@@ -3,8 +3,8 @@
 // A growth that is meant (a new engine, a new font) raises BASELINE_BYTES in the same change, with the reason in its message.
 import { appendFileSync, statSync } from "node:fs";
 
-// The NSIS installer built from main at b1c77bb2 (15-12-2026): 30.15 MiB.
-export const BASELINE_BYTES = 31_616_623;
+// The NSIS installer built from main at 7c570984 (21-12-2026) with a 64 MB LZMA dictionary: 28.76 MiB.
+export const BASELINE_BYTES = 30_153_709;
 export const ALLOWED_GROWTH = 0.05;
 
 export const ceilingOf = (baseline = BASELINE_BYTES, growth = ALLOWED_GROWTH) => Math.floor(baseline * (1 + growth));

@@ -59,7 +59,10 @@ pub mod record_link {
 }
 
 pub mod seats {
-    pub use crate::seats::{Lead, Seat, lead_of, led, let_go, open, sweep};
+    pub use crate::seats::{
+        LEAD_IDLE_MINUTES, Lead, Seat, Standing, lead_of, led, let_go, open, standing,
+        standing_here, sweep,
+    };
 }
 
 pub mod shape {

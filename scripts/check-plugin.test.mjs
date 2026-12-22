@@ -104,6 +104,7 @@ const METHODS = {
   "settings.get": ["settings.own"],
   "ui.open": ["ui.open"],
   "ui.leave": ["ui.views"],
+  "ui.setItems": ["ui.bars", "ui.views"],
   "block.read": ["ui.blocks"],
   "permissions.check": [],
 };

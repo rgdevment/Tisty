@@ -48,6 +48,8 @@ pub enum Method {
     DocsUnflag,
     TasksListRecords,
     TasksListNotes,
+    AgentsListSessions,
+    NoticesShow,
     UiSetItems,
 }
 
@@ -97,6 +99,8 @@ pub const METHODS: &[(&str, Method)] = &[
     ("docs.unflag", Method::DocsUnflag),
     ("tasks.listRecords", Method::TasksListRecords),
     ("tasks.listNotes", Method::TasksListNotes),
+    ("agents.listSessions", Method::AgentsListSessions),
+    ("notices.show", Method::NoticesShow),
     ("ui.setItems", Method::UiSetItems),
 ];
 
@@ -223,6 +227,7 @@ impl Method {
             Self::ProcessesRun => "processes.run",
             Self::SettingsGet => crate::settings::PERMISSION,
             Self::TasksListRecords | Self::TasksListNotes => "tasks.journal",
+            Self::AgentsListSessions => "agents.sessions",
             Self::AgentsState
             | Self::AgentsRows
             | Self::AgentsWaiting
@@ -234,6 +239,7 @@ impl Method {
             | Self::DocsAppend
             | Self::DocsCreate
             | Self::DocsUnflag => "docs.write",
+            Self::NoticesShow => "notices.show",
             Self::UiSetItems => "ui.bars",
         }
     }

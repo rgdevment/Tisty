@@ -11,6 +11,7 @@ export interface Lacking {
 }
 
 const MOST_WATCHED = 32;
+export const NOTIFICATIONS = "notifications";
 
 let shown: readonly Lacking[] = [];
 const listeners = new Set<() => void>();
@@ -38,8 +39,9 @@ export const forgetLacking = () => {
 };
 
 export function tellsLacking(one: Lacking) {
-  const { by, ask } = one.lacks;
+  const { by, ask, permission } = one.lacks;
   if (by === "nowhere" || (by === "person" && ask === "never")) return;
+  if (permission === NOTIFICATIONS) return;
   const key = keyOf(one);
   if (said.has(key) || shown.some((other) => keyOf(other) === key)) return;
   changed([...shown, one]);

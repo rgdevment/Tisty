@@ -202,7 +202,7 @@ fn too_many_of_each_kind_is_refused() {
 
     assert!(read_all(&commands(MOST_COMMANDS)).is_ok());
     assert!(read_all(&views(MOST_VIEWS)).is_ok());
-    assert!(read_all(&bars(MOST_BARS)).is_ok());
+    assert!(read_all(&bars(bars::MOST)).is_ok());
     assert!(read_all(&blocks(MOST_BLOCKS)).is_ok());
     assert_eq!(
         read_all(&commands(MOST_COMMANDS + 1)),
@@ -219,10 +219,10 @@ fn too_many_of_each_kind_is_refused() {
         })
     );
     assert_eq!(
-        read_all(&bars(MOST_BARS + 1)),
+        read_all(&bars(bars::MOST + 1)),
         Err(Refusal::TooManyContributions {
             kind: "bars",
-            most: MOST_BARS
+            most: bars::MOST
         })
     );
     assert_eq!(

@@ -80,6 +80,11 @@ describe("reads", () => {
     }
   });
 
+  it("asks agents.sessions for who worked on a task", () => {
+    expect(READS["agents.listSessions"]).toBe("agents.sessions");
+    expect(reads("kanban-board")["agents.listSessions"].permission).toBe("agents.sessions");
+  });
+
   it("asks platform.wsl for the list of WSL distros", () => {
     expect(READS["platform.wsl.list"]).toBe("platform.wsl");
     expect(reads("kanban-board")["platform.wsl.list"].permission).toBe("platform.wsl");

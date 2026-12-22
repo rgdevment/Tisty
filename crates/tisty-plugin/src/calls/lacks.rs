@@ -68,7 +68,7 @@ pub struct Lacks {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "The permission as the manifest names it or, by the system, folders: the files outside Tisty it keeps to the person."
+            description = "The permission as the manifest names it or one of two others: folders, the files outside Tisty the system keeps to the person, and notifications, the notices of Tisty, turned off by the system or by the person."
         )
     )]
     pub permission: &'static str,

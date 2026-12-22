@@ -203,6 +203,28 @@ export interface InvalidData {
   readonly field: string;
 }
 
+/** What changes of one of the plugin's own entries. What is left out stays as it was. */
+export interface ItemChange {
+  /** Its id in the manifest. */
+  readonly id: string;
+  /** view for its entry in the sidebar, bar for its option in a menu. */
+  readonly kind: ItemKind;
+  /** Whether the option is marked as on. Only for a bar. */
+  readonly active?: boolean;
+  /** The number beside it. 0 or null shows none. */
+  readonly count?: number | null;
+  /**
+   * Whether the option stays in its place and only says the reason the manifest gives. Only for a
+   * bar that declares a reason.
+   */
+  readonly disabled?: boolean;
+  /** Whether it is out of sight. The person can hide it too, and theirs wins. */
+  readonly hidden?: boolean;
+}
+
+/** Where the plugin declares it: contributes.views or contributes.bars. */
+export type ItemKind = "view" | "bar";
+
 /** What a refused call lacks. Tisty asks for it, never the plugin. */
 export interface Lacks {
   /** Whether it can still be given. */
@@ -210,8 +232,9 @@ export interface Lacks {
   /** Whose yes is missing. */
   readonly by: By;
   /**
-   * The permission as the manifest names it or, by the system, folders: the files outside Tisty it
-   * keeps to the person.
+   * The permission as the manifest names it or one of two others: folders, the files outside Tisty
+   * the system keeps to the person, and notifications, the notices of Tisty, turned off by the
+   * system or by the person.
    */
   readonly permission: string;
 }
@@ -337,6 +360,11 @@ export type UiOpenArgs =
       readonly tag?: never;
     };
 
+export interface UiSetItemsArgs {
+  /** The entries that change, each named once. All of them change, or none. */
+  readonly items: readonly ItemChange[];
+}
+
 export interface RefusalData {
   readonly absent: LacksData;
   readonly barred: LacksData;
@@ -361,6 +389,13 @@ export interface TistyMethods {
    * Since 1.0.
    */
   "ui.open": { args: UiOpenArgs; value: null };
+  /**
+   * Shows, hides, disables, marks or counts the plugin's own entries. Only what its manifest
+   * declares, and never its words: titles and reasons come from the manifest. It lasts while the
+   * plugin is on, so a plugin says it again when it starts. Permission `ui.bars` (minimal) or
+   * `ui.views` (minimal). Since 1.0.
+   */
+  "ui.setItems": { args: UiSetItemsArgs; value: null };
 }
 
 export interface PluginMethods {
@@ -374,7 +409,17 @@ export interface PluginMethods {
 }
 
 // What a plugin adds to the window, as its manifest declares it and Tisty checked it.
-export type BarPlace = "doc" | "tasks";
+// Where an option goes: the menu of a document, a task, a folder or a list, or that of the plugin's own entry in the
+// sidebar. It goes last there, under the plugin's name, and only where the plugin may read what the menu opened on.
+export type BarPlace = "doc" | "tasks" | "folder" | "list" | "view";
+
+// What must hold for an option to show; Tisty judges it and the plugin is not asked. `types` are "doc", "diary", "ideas"
+// or the plugin's own, and with `locked` goes only on a document. `archived` goes on a document, a folder or a list.
+export interface BarWhen {
+  readonly types?: readonly string[];
+  readonly locked?: boolean;
+  readonly archived?: boolean;
+}
 
 export interface PluginCommand {
   readonly id: string;
@@ -393,6 +438,11 @@ export interface PluginBarItem {
   readonly title: string;
   readonly where: BarPlace;
   readonly command: string;
+  // One of the icons a view takes; without it, a puzzle piece.
+  readonly icon?: string;
+  readonly when?: BarWhen;
+  // Why it cannot be chosen, said while the plugin has it disabled with `ui.setItems`.
+  readonly reason?: string;
 }
 
 export interface PluginBlock {
@@ -493,6 +543,8 @@ export interface PluginLocale {
   readonly commands?: Readonly<Record<string, string>>;
   readonly views?: Readonly<Record<string, string>>;
   readonly bars?: Readonly<Record<string, string>>;
+  // Why an option is disabled, by the id of the option.
+  readonly reasons?: Readonly<Record<string, string>>;
   // Keyed by the block's language, which is how a block is named.
   readonly blocks?: Readonly<Record<string, string>>;
   readonly settings?: Readonly<Record<string, PluginSettingWords>>;
@@ -526,12 +578,15 @@ export interface PluginTheme {
   readonly dark: Readonly<Partial<Record<ThemeToken, string>>>;
 }
 
-// What the window sends a plugin's main page when the person runs one of its commands. The document or the task they had
-// open comes only when the plugin may read it.
+// What the window sends a plugin's main page when the person runs one of its commands. The document, task, folder or list
+// it was run on comes only when the plugin may read it, and `view` when it was run on its own entry in the sidebar.
 export interface CommandAsked {
   readonly command: string;
   readonly doc?: string;
   readonly task?: string;
+  readonly folder?: string;
+  readonly list?: string;
+  readonly view?: string;
 }
 
 // What Tisty sends a plugin's main page as `capture` when the person keeps words in one of its modes. To answer is to say
@@ -1382,6 +1437,20 @@ export interface SkillMeter {
   readonly onUseTokens: number;
 }
 
+export interface NoticeOpens {
+  readonly kind: "task" | "doc" | "view";
+  readonly id: string;
+}
+
+export interface Notice {
+  readonly text: string;
+  readonly open?: NoticeOpens;
+}
+
+export interface NoticeMethods {
+  "notices.show": { args: Notice; value: { shown: boolean } };
+}
+
 export interface PermissionAsked {
   method: string;
   path?: string;
@@ -1572,6 +1641,25 @@ export interface TaskNote extends Written {
 export interface JournalMethods {
   "tasks.listRecords": { args: { task: string }; value: Listed<TaskRecord> };
   "tasks.listNotes": { args: { task: string; after?: string }; value: Listed<TaskNote> };
+}
+
+// Who worked on a task, under agents.sessions and tasks.read both. `lead` is the last session that led it, known on this
+// computer alone and for a week: when it last wrote the task's state, whether it is still open, and whether it still
+// counts as leading. Nothing names a session: two of the same client on one computer are told as one in `items`.
+export interface TaskSessions extends Listed<TaskClient> {
+  readonly lead: { readonly at: string; readonly open: boolean; readonly leading: boolean } | null;
+}
+
+export interface TaskClient {
+  readonly client: string | null;
+  readonly firstAt: string;
+  readonly lastAt: string;
+  readonly notes: number;
+  readonly records: number;
+}
+
+export interface SessionMethods {
+  "agents.listSessions": { args: { task: string }; value: TaskSessions };
 }
 
 export interface ReadMethods {
