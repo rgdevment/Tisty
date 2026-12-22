@@ -201,13 +201,17 @@ public static class Probe {
     using (Eye eye = new Eye(left, top, width, height)) return eye.Look();
   }
 
-  // Waits until a part of the screen has something written on it that is not what it had before: the ms it took, or -1.
-  public static double Written(Frame before, int left, int top, int width, int height, double most) {
+  // Waits until a part of the screen has something written on it that is not what it had before, and that stays as it is
+  // for as long as quiet says: the ms it took, or -1.
+  public static double Written(Frame before, int left, int top, int width, int height, double quiet, double most) {
     using (Eye eye = new Eye(left, top, width, height)) {
-      double from = Now();
+      double from = Now(), since = from;
+      Frame last = before;
       while (Now() - from < most) {
         Frame now = eye.Look();
-        if (Apart(before.Cells, now.Cells) > 0.3 && Apart(Bare(now), now.Cells) > 0.3) return Now() - from;
+        if (Apart(last.Cells, now.Cells) > 0.3) { last = now; since = Now(); }
+        bool written = Apart(before.Cells, now.Cells) > 0.3 && Apart(Bare(now), now.Cells) > 0.3;
+        if (written && Now() - since >= quiet) return since - from;
         Thread.Sleep(20);
       }
     }

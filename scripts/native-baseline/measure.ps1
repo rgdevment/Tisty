@@ -107,11 +107,9 @@ function Search-Doc($at, $title) {
   Start-Sleep -Milliseconds 500
   [Probe]::Chord(0x41)
   foreach ($one in $title.ToCharArray()) { [Probe]::Type($one); Start-Sleep -Milliseconds 30 }
-  # The first search of a launch may take many seconds, and a click on a list that is not there yet opens nothing.
-  Start-Sleep -Seconds 2
-  $took = [Probe]::Written($before, $list[0], $list[1], $list[2], $list[3], 60000)
+  # The first search of a launch may take many seconds, and a click opens nothing on a list not there yet or being redone.
+  $took = [Probe]::Written($before, $list[0], $list[1], $list[2], $list[3], 3000, 60000)
   if ($took -lt 0) { Save-Shot 'not-listed'; throw "the search never listed '$title': see not-listed.png" }
-  Start-Sleep -Milliseconds 1000
 }
 
 # Each document is weighed as it opens and once more read to its end, as a diagram may be drawn only when it is reached.
@@ -122,25 +120,29 @@ function Measure-Diagrams {
   for ($round = $First; $round -lt $First + $Rounds; $round++) {
     for ($turn = 0; $turn -lt $many; $turn++) {
       $doc = $views.diagrams[($round + $turn) % $many]
-      Restore-State
-      $row = [ordered]@{ round = $round; many = $doc.many; pulse = [Probe]::Pulse() }
-      $one = Start-Tisty
-      Start-Sleep -Seconds 10
-      $row.rest = Get-Weight $one.Process
-      $at = [Probe]::Place($script:window)
-      $left = $at.Left + $region.left; $top = $at.Top + $region.top
-      $width = $at.Right - $left - $region.right; $height = $at.Bottom - $top - $region.bottom
-      Search-Doc $at $doc.title
-      $row.open = Get-Drawn ([Probe]::Click($at.Left + $views.found.x, $at.Top + $views.found.y, $left, $top, $width, $height, 3000, 60000))
-      Start-Sleep -Seconds 5
-      $row.opened = Get-Weight $one.Process
-      if ($round -eq $First) { Save-Shot "diagrams-$($doc.many)" }
-      $row.screens = [Probe]::Read($at.Left + $views.words.x, $top + [int]($height / 2), $left, $top, $width, $height, 200)
-      Start-Sleep -Seconds 5
-      $row.read = Get-Weight $one.Process
-      if ($round -eq $First) { Save-Shot "diagrams-$($doc.many)-read" }
-      # Asked once everything is weighed, as asking for the names makes the browser keep them.
-      $row.whole = [bool](Find-Name "*$($views.last)*" 'Text' -Maybe)
+      # One whose end was not seen is launched anew, as what it weighs says nothing.
+      for ($try = 1; $try -le 3; $try++) {
+        Restore-State
+        $row = [ordered]@{ round = $round; many = $doc.many; tries = $try; pulse = [Probe]::Pulse() }
+        $one = Start-Tisty
+        Start-Sleep -Seconds 10
+        $row.rest = Get-Weight $one.Process
+        $at = [Probe]::Place($script:window)
+        $left = $at.Left + $region.left; $top = $at.Top + $region.top
+        $width = $at.Right - $left - $region.right; $height = $at.Bottom - $top - $region.bottom
+        Search-Doc $at $doc.title
+        $row.open = Get-Drawn ([Probe]::Click($at.Left + $views.found.x, $at.Top + $views.found.y, $left, $top, $width, $height, 3000, 60000))
+        Start-Sleep -Seconds 5
+        $row.opened = Get-Weight $one.Process
+        if ($round -eq $First) { Save-Shot "diagrams-$($doc.many)" }
+        $row.screens = [Probe]::Read($at.Left + $views.words.x, $top + [int]($height / 2), $left, $top, $width, $height, 200)
+        Start-Sleep -Seconds 5
+        $row.read = Get-Weight $one.Process
+        if ($round -eq $First) { Save-Shot "diagrams-$($doc.many)-read" }
+        # Asked once everything is weighed, as asking for the names makes the browser keep them.
+        $row.whole = [bool](Find-Name "*$($views.last)*" 'Text' -Maybe)
+        if ($row.whole) { break }
+      }
       Add-Result 'diagrams.jsonl' $row
     }
   }
