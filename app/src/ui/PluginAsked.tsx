@@ -22,7 +22,6 @@ interface Props {
   places?: Places | null;
   picked?: string;
   onPick?: (id: string) => void;
-  /** A dialog that already names the permission shows only what is behind it. */
   titled?: boolean;
   below?: React.ReactNode;
   children?: React.ReactNode;

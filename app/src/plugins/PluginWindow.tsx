@@ -22,7 +22,7 @@ import PluginApproved from "../ui/PluginApproved";
 import PluginPaused from "../ui/PluginPaused";
 import PluginPermissions, { Allowing } from "../ui/PluginPermissions";
 import PluginSettings from "../ui/PluginSettings";
-import PluginStanding from "../ui/PluginStanding";
+import PluginStanding, { standsWell } from "../ui/PluginStanding";
 import PluginSystem from "../ui/PluginSystem";
 import { mild, risky, strong } from "../ui/Rows";
 import TitleBar from "../ui/viewer/TitleBar";
@@ -198,17 +198,18 @@ interface HeaderProps {
 
 function Header({ kept: { row, paused }, working, onAnswer, onTurnOn }: HeaderProps) {
   const leftOut = leftOutNow(row, paused);
+  const well = standsWell(row, paused);
   return (
     <div className="flex items-start gap-3">
       <span className="min-w-0 flex-1">
         <span className="block text-[12.5px] text-soft">
-          {fill("pluginVersion", row.version)}
-          {row.official && ` · ${t("pluginOfficial")}`}
+          {[
+            fill("pluginVersion", row.version),
+            t(row.official ? "pluginOfficial" : FROM_WORD[row.provenance]).replace(/\.$/, ""),
+            ...(well ? [t("pluginStandingReady")] : []),
+          ].join(" · ")}
         </span>
-        {!row.official && (
-          <span className="block text-[11.5px] text-faint">{t(FROM_WORD[row.provenance])}</span>
-        )}
-        <PluginStanding row={row} paused={paused} />
+        {!well && <PluginStanding row={row} paused={paused} />}
       </span>
       {paused && (
         <button

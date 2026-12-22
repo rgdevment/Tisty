@@ -7,11 +7,14 @@ interface Props {
   readonly paused: PausedUpdate | null;
 }
 
+export const standsWell = (row: Row, paused: PausedUpdate | null): boolean =>
+  row.standing === "ready" && !row.failed && !stoppedNow(row, paused) && !paused;
+
 export default function PluginStanding({ row, paused }: Props) {
   const stopped = stoppedNow(row, paused);
   return (
     <>
-      {row.standing === "ready" && !row.failed && !stopped && !paused && (
+      {standsWell(row, paused) && (
         <span className="block text-[11.5px] text-faint">{t("pluginStandingReady")}</span>
       )}
       {row.standing === "off" && (

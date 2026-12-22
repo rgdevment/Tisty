@@ -153,9 +153,7 @@ describe("a plugin's own window", () => {
 
     const mine = plugin("acme.tidy");
     expect(screen.getAllByText("Tidy Helper"), "only in its title bar").toHaveLength(1);
-    expect(mine.getByText(/Version 1\.2\.0/)).toBeTruthy();
-    expect(mine.getByText(t("pluginFromLoose"))).toBeTruthy();
-    expect(mine.getByText(t("pluginStandingReady"))).toBeTruthy();
+    expect(mine.getByText("Version 1.2.0 · Nobody reviewed this plugin · On")).toBeTruthy();
     expect(called("plugin_kept")[0].args).toEqual({ id: "acme.tidy" });
   });
 
