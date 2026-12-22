@@ -8,6 +8,10 @@ const ipc = vi.hoisted(() => ({
   parts: (): Promise<unknown> => Promise.resolve([]),
 }));
 
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
+  PLUGINS: false,
+}));
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: async (cmd: string, args?: { id?: string }) => {
     switch (cmd) {
