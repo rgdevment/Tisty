@@ -34,7 +34,6 @@ const entry = (over: Partial<Shelved> = {}): Shelved => ({
     { id: "docs.read", required: false, class: "medium" },
   ],
   installed: null,
-  official: false,
   ...over,
 });
 
@@ -155,22 +154,11 @@ describe("The plugin explorer", () => {
     expect(await screen.findByText(t(word))).toBeTruthy();
   });
 
-  it("offers the officials first and says the rest needs the community on", async () => {
-    await mount(
-      shelf([entry({ id: "agents", name: "Agentes", official: true, tags: [] })], "ready", false),
-    );
+  it("with the community off, says what to turn on instead of that nothing was found", async () => {
+    await mount(shelf([], "ready", false));
 
-    expect(await screen.findByText("Agentes")).toBeTruthy();
-    expect(screen.getByText(t("explorerOfficial"))).toBeTruthy();
-    expect(screen.getByText(t("explorerCommunityOff"))).toBeTruthy();
-  });
-
-  it("separates the officials from the community's", async () => {
-    await mount(shelf([entry({ id: "agents", name: "Agentes", official: true }), entry()]));
-
-    expect(await screen.findByText(t("explorerOfficial"))).toBeTruthy();
-    expect(screen.getByText(t("explorerCommunity"))).toBeTruthy();
-    expect(screen.queryByText(t("explorerCommunityOff"))).toBeNull();
+    expect(await screen.findByText(t("explorerCommunityOff"))).toBeTruthy();
+    expect(screen.queryByText(t("explorerNone"))).toBeNull();
   });
 
   it("shows what a chosen entry asks for, with its class", async () => {

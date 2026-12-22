@@ -24,6 +24,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tisty-flags.workspace = true
 tauri-build = { workspace = true }
 tisty-locales.workspace = true
+tisty-plugin.workspace = true
 
 [target."cfg(windows)".dependencies]
 # Which roots the person or whoever runs this machine said no to: no other crate here lists them.

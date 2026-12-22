@@ -97,6 +97,7 @@ fn holding(granted: Vec<Grant>) -> Installed {
         guides: std::collections::BTreeMap::new(),
         linked: Vec::new(),
         stated: tisty_plugin::runs::Stated::default(),
+        sealed_by: None,
     }
 }
 

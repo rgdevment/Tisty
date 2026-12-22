@@ -230,6 +230,7 @@ fn kept(linked: &[&str]) -> Installed {
         api: "1".to_owned(),
         print: String::new(),
         provenance: Provenance::Loose,
+        sealed_by: None,
         declared: Vec::new(),
         granted: Vec::new(),
         guides: std::collections::BTreeMap::new(),

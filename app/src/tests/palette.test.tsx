@@ -10,6 +10,10 @@ const ipc = vi.hoisted(() => ({
   answer: (_cmd: string, _args: Record<string, unknown>): Promise<unknown> => Promise.resolve(null),
 }));
 
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
+  PLUGINS: false,
+}));
 vi.mock("@tauri-apps/api/core", async () => ({
   invoke: (await import("./opened")).opening((cmd: string, args?: Record<string, unknown>) =>
     ipc.answer(cmd, args ?? {}),
