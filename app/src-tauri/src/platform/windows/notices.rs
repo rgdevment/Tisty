@@ -97,7 +97,7 @@ mod plugins {
     pub fn toast(notice: &Notice) -> String {
         format!(
             r#"<toast launch="{}" activationType="protocol"><visual><binding template="ToastGeneric"><text>{}</text><text>{}</text></binding></visual><audio silent="true"/></toast>"#,
-            escaped(&crate::plugin_bridge::notice_link(&notice.id)),
+            escaped(&format!("tisty://notice?id={}", notice.id)),
             escaped(&notice.heading),
             escaped(&notice.text),
         )
