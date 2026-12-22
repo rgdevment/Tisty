@@ -278,12 +278,12 @@ pub struct TaskCard {
 // whatever was written, or deleted, in between.
 #[derive(Debug, Serialize, PartialEq, Eq)]
 pub struct Listed<T> {
-    items: Vec<T>,
-    next: Option<String>,
+    pub items: Vec<T>,
+    pub next: Option<String>,
 }
 
 impl<T> Listed<T> {
-    fn whole(items: Vec<T>) -> Self {
+    pub fn whole(items: Vec<T>) -> Self {
         Self { items, next: None }
     }
 }
@@ -340,11 +340,11 @@ fn task_card(state: &State, record: &Installed, task: &Task) -> TaskCard {
     }
 }
 
-fn list_of(task: &Task) -> Option<String> {
+pub(crate) fn list_of(task: &Task) -> Option<String> {
     task.list.map(|list| list.to_string())
 }
 
-fn task_reached(record: &Installed, task: &Task) -> bool {
+pub(crate) fn task_reached(record: &Installed, task: &Task) -> bool {
     let list = list_of(task);
     !task.folded()
         && reaches(
@@ -480,7 +480,11 @@ fn doc_card(state: &State, record: &Installed, kept: &Kept) -> DocCard {
 }
 
 fn cut(text: String) -> Body {
-    match text.char_indices().nth(LONGEST_BODY) {
+    cut_at(text, LONGEST_BODY)
+}
+
+pub(crate) fn cut_at(text: String, longest: usize) -> Body {
+    match text.char_indices().nth(longest) {
         Some((at, _)) => Body {
             text: text[..at].to_owned(),
             cut: true,
@@ -676,6 +680,9 @@ fn planned(
                 page: None,
             };
             Ok(Planned::Task(read, page))
+        }
+        Method::TasksListRecords | Method::TasksListNotes => {
+            crate::plugin_journal::answered(state, record, method, args).map(Planned::Ready)
         }
         Method::DocsList => {
             let folder = text_arg(args, "folder")?;

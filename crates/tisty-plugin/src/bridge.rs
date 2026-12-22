@@ -41,6 +41,8 @@ pub enum Method {
     DocsListFolders,
     DocsSearch,
     DocsBlocks,
+    TasksListRecords,
+    TasksListNotes,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -82,6 +84,8 @@ pub const METHODS: &[(&str, Method)] = &[
     ("docs.listFolders", Method::DocsListFolders),
     ("docs.search", Method::DocsSearch),
     ("docs.blocks", Method::DocsBlocks),
+    ("tasks.listRecords", Method::TasksListRecords),
+    ("tasks.listNotes", Method::TasksListNotes),
 ];
 
 // What a frame may call that the window answers by itself, each with the permission that opens it.
@@ -175,6 +179,7 @@ impl Method {
             Self::LinkedResolve => "linked.resolve",
             Self::ProcessesRun => "processes.run",
             Self::SettingsGet => crate::settings::PERMISSION,
+            Self::TasksListRecords | Self::TasksListNotes => "tasks.journal",
             Self::AgentsState
             | Self::AgentsRows
             | Self::AgentsWaiting

@@ -11,6 +11,8 @@ const TASK = { id: "01K00000000000000000000000" };
 export const ANSWERS = {
   "tasks.list": { items: [], next: null },
   "tasks.listLists": { items: [], next: null },
+  "tasks.listRecords": { items: [], next: null },
+  "tasks.listNotes": { items: [], next: null },
   "docs.list": { items: [], next: null },
   "docs.listFolders": { items: [], next: null },
   "tasks.search": { found: [], more: false },

@@ -62,6 +62,7 @@
   "pluginAllow": "Autoriser",
   "pluginCanTasksRead": "Lire vos tâches",
   "pluginCanTasksWrite": "Créer et modifier vos tâches",
+  "pluginCanTasksJournal": "Voir les PR, les issues et les notes de vos tâches",
   "pluginCanDocsRead": "Lire vos documents",
   "pluginCanDocsWrite": "Créer et modifier vos documents",
   "pluginCanDocsLocked": "Ouvrir les documents que vous avez verrouillés",
