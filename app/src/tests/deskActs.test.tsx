@@ -50,6 +50,40 @@ const data = (more: Record<string, unknown> = {}) =>
     ...more,
   }) as unknown as Snapshot;
 
+describe("going to the brain by its plugin's entry", () => {
+  const brain = { named: "plugin", plugin: "brain", view: "brain" } as const;
+  const gone = (given: Record<string, unknown>) => {
+    const setChosen = vi.fn();
+    const setCameFrom = vi.fn();
+    deskOf(stand({ setChosen, setCameFrom, ...given }), data()).choose(brain);
+    return { went: setChosen.mock.calls, from: setCameFrom.mock.lastCall?.[0] };
+  };
+
+  it("opens beside the document in front, and knows where to go back", () => {
+    const chosen = { named: "docs", doc: "notes" };
+    expect(gone({ chosen })).toEqual({
+      went: [[{ named: "brainsty", near: "notes", besideTask: undefined }]],
+      from: chosen,
+    });
+  });
+
+  it("opens beside the task that is open, before the document", () => {
+    const { went } = gone({ chosen: { named: "docs", doc: "notes" }, selected: "T1" });
+    expect(went).toEqual([[{ named: "brainsty", near: "T1", besideTask: "T1" }]]);
+  });
+
+  it("stays where it is when the brain is already open", () => {
+    expect(gone({ chosen: { named: "brainsty" } }).went).toEqual([]);
+  });
+
+  it("opens any other plugin's view as it was asked", () => {
+    const setChosen = vi.fn();
+    const other = { named: "plugin", plugin: "board", view: "main" } as const;
+    deskOf(stand({ setChosen, selected: "T1" }), data()).choose(other);
+    expect(setChosen.mock.calls).toEqual([[other]]);
+  });
+});
+
 describe("the maps the desk gives back", () => {
   it("gives the same wholes for the same answers", () => {
     const answer = data();

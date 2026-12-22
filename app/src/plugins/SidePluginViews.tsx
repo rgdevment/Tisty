@@ -2,7 +2,7 @@ import type { PluginView } from "tisty-api";
 import { pluginViewKey, useHidden } from "../hiding";
 import Glyph from "../ui/Glyph";
 import type { Chosen } from "../views";
-import { listedViewsOf, type Shown, useHosted } from "./host";
+import { BRAIN_PLUGIN, type Shown, useHosted, viewsOf } from "./host";
 
 type At = { x: number; y: number };
 
@@ -30,7 +30,7 @@ const menuOn = (asked: ((at: At) => void) | undefined) =>
 
 export default function SidePluginViews({ chosen, onChoose, onMenu, rail = false }: Props) {
   const hidden = useHidden();
-  const views = listedViewsOf(useHosted().plugins).filter(
+  const views = viewsOf(useHosted().plugins).filter(
     ({ plugin, item }) => !hidden.includes(pluginViewKey(plugin.id, item.id)),
   );
   if (views.length === 0) return null;
@@ -40,7 +40,8 @@ export default function SidePluginViews({ chosen, onChoose, onMenu, rail = false
         const { plugin, item } = shown;
         const menu = menuOn(onMenu && ((at: At) => onMenu(shown, at)));
         const on =
-          chosen.named === "plugin" && chosen.plugin === plugin.id && chosen.view === item.id;
+          (chosen.named === "brainsty" && plugin.id === BRAIN_PLUGIN) ||
+          (chosen.named === "plugin" && chosen.plugin === plugin.id && chosen.view === item.id);
         const open = () => onChoose({ named: "plugin", plugin: plugin.id, view: item.id });
         const said = `${item.title} · ${plugin.name}`;
         return rail ? (

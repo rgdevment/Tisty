@@ -10,7 +10,7 @@ import { layoutOf } from "./layout";
 import { type ListHands, listChoices } from "./listMenus";
 import { t } from "./locales";
 import { docPlace, placeOf } from "./places";
-import type { Shown } from "./plugins/host";
+import { BRAIN_PLUGIN, type Shown } from "./plugins/host";
 import { barChoices } from "./plugins/pluginChoices";
 import { saidPlainly } from "./refusal";
 import { taskChoices } from "./taskMenus";
@@ -293,7 +293,7 @@ export function deskOf(state: State, data: Snapshot) {
     setSelected(one.id);
   };
 
-  const choose = (next: Chosen) => {
+  const letGoFor = (next: Chosen) => {
     setChosen(next);
     setQuery("");
     setCameFrom(null);
@@ -301,6 +301,19 @@ export function deskOf(state: State, data: Snapshot) {
     setFound(null);
     setError(null);
   };
+
+  const toBrain = () => {
+    if (chosen.named === "brainsty") return;
+    letGoFor({
+      named: "brainsty",
+      near: selected ?? (chosen.named === "docs" ? chosen.doc : undefined),
+      besideTask: selected,
+    });
+    setCameFrom(chosen);
+  };
+
+  const choose = (next: Chosen) =>
+    next.named === "plugin" && next.plugin === BRAIN_PLUGIN ? toBrain() : letGoFor(next);
 
   const toDiary = () =>
     diaryToday()
@@ -353,6 +366,7 @@ export function deskOf(state: State, data: Snapshot) {
     detailing,
     opening,
     choose,
+    toBrain,
     toDiary,
     toIdeas,
   };

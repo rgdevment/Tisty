@@ -4,7 +4,7 @@ import { PICK_UP_AND_RELAY } from "./featureFlags";
 import { FOCUS_ASKED, focused, focusOffered } from "./focusing";
 import { waysOut } from "./leaving";
 import { soughtBy, t } from "./locales";
-import { listedViewsOf, openPlugins } from "./plugins/host";
+import { openPlugins, viewsOf } from "./plugins/host";
 import { commandChoices } from "./plugins/pluginChoices";
 import { READER_ASKED, readerHere, readerOffered } from "./readerMode";
 import { openTrash } from "./trashing";
@@ -130,7 +130,7 @@ export function actions(a: Acting): Pickable[] {
       go("diary", t("paletteDiary"), a.diary),
       go("keeping", t("keeping"), () => a.choose({ named: "keeping" })),
       go("help", t("help"), () => a.choose({ named: "help" }), "F1"),
-      ...listedViewsOf(openPlugins()).map(({ plugin, item }) => ({
+      ...viewsOf(openPlugins()).map(({ plugin, item }) => ({
         ...go(`plugin:${plugin.id}:${item.id}`, item.title, () =>
           a.choose({ named: "plugin", plugin: plugin.id, view: item.id }),
         ),

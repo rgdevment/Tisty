@@ -4,7 +4,7 @@ import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Folded, Papers } from "../core";
 import { BRAINSTORM, DIARY, hide, isHidden, pluginViewKey, show, showAll } from "../hiding";
-import { setOpen } from "../plugins/host";
+import { BRAIN_PLUGIN, setOpen } from "../plugins/host";
 import SidePluginViews from "../plugins/SidePluginViews";
 import HiddenFolders, { hiddenRows } from "../ui/HiddenFolders";
 
@@ -105,6 +105,16 @@ describe.each([
     expect(container.firstChild).toBeNull();
   });
 
+  it("hides the brain as any other view, and marks its row while the brain is open", () => {
+    setOpen([plugin(BRAIN_PLUGIN), alpha]);
+    render(<SidePluginViews chosen={{ named: "brainsty" }} onChoose={() => {}} rail={rail} />);
+    expect(row(BRAIN_PLUGIN)?.getAttribute("aria-current")).toBe("page");
+    expect(row("alpha")?.getAttribute("aria-current")).toBeNull();
+    act(() => hide(pluginViewKey(BRAIN_PLUGIN, "main")));
+    expect(row(BRAIN_PLUGIN)).toBeNull();
+    expect(row("alpha")).toBeTruthy();
+  });
+
   it("asks for the menu with the view on right click", () => {
     const onMenu = vi.fn();
     setOpen([alpha, beta]);
@@ -154,6 +164,13 @@ describe("hiddenRows with plugins", () => {
     const key = pluginViewKey("alpha", "main");
     expect(hiddenRows([key], papers, null, [alpha, beta])).toEqual([
       { keys: [key], name: "View alpha · Name alpha" },
+    ]);
+  });
+
+  it("names the brain hidden by the person, so it can be shown again", () => {
+    const key = pluginViewKey(BRAIN_PLUGIN, "main");
+    expect(hiddenRows([key], papers, null, [plugin(BRAIN_PLUGIN)])).toEqual([
+      { keys: [key], name: "View brain · Name brain" },
     ]);
   });
 
