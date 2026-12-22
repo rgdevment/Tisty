@@ -286,7 +286,7 @@ earlier release does not receive them. Always use the
   believed none yet has nothing to compare with: it takes any that the key in
   force signed, however old. A plugin withdrawn, or one that asks for a permission
   this version does not know, is left out of what you see. All of it comes over
-  HTTPS alone: the directory is read to 4 MiB and a signature to 32 KiB, each
+  HTTPS alone, on each redirect too: the directory is read to 4 MiB and a signature to 32 KiB, each
   within thirty seconds, and a package to the size the directory gives, 2 MiB at
   most, within ten minutes. A package has to match that size and its SHA-256
   before it is unpacked, and then it is judged like any other: its own signature,
