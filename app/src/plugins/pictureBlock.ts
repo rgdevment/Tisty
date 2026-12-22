@@ -1,5 +1,6 @@
 import { zoomOf } from "tisty-editor/read";
-import { shownIn } from "./blockPicture";
+import { type Layer, layerOver, shownIn } from "./blockPicture";
+import type { Marks } from "./drawnWords";
 import { galleryOf } from "./gallery";
 import type { Picture, Pictured } from "./pictures";
 
@@ -18,6 +19,8 @@ export interface Told {
   resized(height: number): void;
   /** The Tab key walks inside it. */
   walked(): void;
+  /** Something in it scrolled, so nothing outside it knows any more where its words lie. */
+  moved(): void;
   stopped(): void;
 }
 
@@ -30,12 +33,18 @@ interface Needs {
   readonly open: (told: Told, source: string) => Live;
   /** What stands in the block's place now, or null for its words. */
   readonly shows: (picture: Picture | null) => void;
+  /** Whether the words asked to be marked are, each time that changes. */
+  readonly marked: (are: boolean) => void;
 }
 
 export interface PictureBlock {
   changed(source: string): void;
   /** Nothing answered when its picture was asked for, and no frame of its own is open. */
   unanswered(): boolean;
+  /** Marks words of its drawing over whatever stands there, or takes the marks away. */
+  mark(marks: Marks | null): void;
+  /** Brings the word the person is at into view; false when nothing marks it. */
+  reveal(): boolean;
   drop(): void;
 }
 
@@ -101,11 +110,14 @@ export const pictureBlock = ({
   by,
   open,
   shows,
+  marked,
 }: Needs): PictureBlock => {
   const page = drawn.ownerDocument;
   const View = page.defaultView as (Window & typeof globalThis) | null;
   const gallery = galleryOf(page);
-  const shown = shownIn(page, by.title);
+  const shown = shownIn(page, by.title, () => {
+    if (layer && !forth) layer.across = shown.across;
+  });
   let source = first;
   let picture: Picture | null | undefined;
   let fresh = false;
@@ -120,6 +132,11 @@ export const pictureBlock = ({
   let silent = false;
   let inView = !View?.IntersectionObserver;
   let gone = false;
+  let marks: Marks | null = null;
+  let layer: Layer | undefined;
+  let moved = false;
+  // The word lies past the edge of a wide drawing, which only the picture can be scrolled to.
+  let aside = false;
   let unwanted = () => {};
   let dwelling: ReturnType<typeof setTimeout> | undefined;
   let resting: ReturnType<typeof setTimeout> | undefined;
@@ -147,11 +164,13 @@ export const pictureBlock = ({
     if (gone) return;
     if (forth) shown.host.style.display = "block";
     forth = false;
+    moved = false;
+    mark();
     if (spoke && picture !== undefined) shows(picture);
   };
 
   const inUse = (one: Live) =>
-    over ||
+    (over && !aside) ||
     edited ||
     !fresh ||
     one.used() ||
@@ -163,6 +182,27 @@ export const pictureBlock = ({
     if (!live || inUse(live)) return;
     live.stop();
     back();
+  };
+
+  const laid = (): boolean => {
+    aside = false;
+    if (!marks || !picture || !fresh || moved) return false;
+    layer ??= layerOver(page, drawn);
+    if (!drawn.style.position) drawn.style.position = "relative";
+    if (!layer.show(marks, picture)) return false;
+    aside = !layer.sees();
+    layer.across = forth ? 0 : shown.across;
+    return true;
+  };
+
+  const mark = () => {
+    if (!marks && !layer) return;
+    const are = laid();
+    if (!are) {
+      layer?.remove();
+      layer = undefined;
+    }
+    marked(are && !(forth && aside));
   };
 
   const rest = () => {
@@ -184,6 +224,7 @@ export const pictureBlock = ({
     frame.inert = false;
     shown.host.style.display = "none";
     if (reached) frame.focus({ preventScroll: true });
+    mark();
   };
 
   const settled = () => {
@@ -211,6 +252,10 @@ export const pictureBlock = ({
         walked: () => {
           wakeBeside(page, drawn, false);
           wakeBeside(page, drawn, true);
+        },
+        moved: () => {
+          moved = true;
+          mark();
         },
         stopped: back,
       },
@@ -249,7 +294,8 @@ export const pictureBlock = ({
         picture = one;
         if (one) void shown.put(one);
         else shown.code(source);
-        if (!forth) shows(one);
+        if (forth) mark();
+        else shows(one);
         if (!one && inView) wake();
       },
     });
@@ -281,7 +327,9 @@ export const pictureBlock = ({
   let moving = false;
   const dwells = (ms: number) => {
     clearTimeout(dwelling);
-    dwelling = setTimeout(reach, ms);
+    dwelling = setTimeout(() => {
+      if (!aside) reach();
+    }, ms);
   };
   drawn.addEventListener("pointerenter", (event) => {
     over = true;
@@ -329,6 +377,17 @@ export const pictureBlock = ({
       ask(true);
     },
     unanswered: () => silent && !live,
+    mark(now) {
+      marks = now;
+      mark();
+      if (aside) yields();
+    },
+    reveal() {
+      if (!layer || (forth && aside)) return false;
+      layer.reveal();
+      if (!forth) shown.across = layer.across;
+      return true;
+    },
     drop() {
       gone = true;
       for (const one of [dwelling, resting, untold, settling, pressing, resizing])
@@ -341,6 +400,7 @@ export const pictureBlock = ({
       sizes?.disconnect();
       sights?.disconnect();
       live?.stop();
+      layer?.remove();
     },
   };
 };
