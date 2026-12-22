@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-li
 import type { OpenAsked } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PluginWrote, { LINGERS } from "../plugins/PluginWrote";
-import { dismissed, told, useWrote } from "../plugins/wrote";
+import { dismissed, told, toldDoc, useWrote } from "../plugins/wrote";
 
 function now() {
   const shown = renderHook(() => useWrote());
@@ -38,6 +38,26 @@ describe("wrote", () => {
       told("kanban-board", "T1");
     });
     expect(now()[0]?.tasks).toEqual(["T2", "T1"]);
+  });
+
+  it("groups the documents of one plugin apart from its tasks, without doubling one", () => {
+    act(() => {
+      toldDoc("notebook", "D1");
+      told("notebook", "T1");
+      toldDoc("notebook", "D2");
+      toldDoc("notebook", "D1");
+    });
+    expect(now()).toMatchObject([{ plugin: "notebook", tasks: ["T1"], docs: ["D2", "D1"] }]);
+  });
+
+  it("remembers the last thing written, task or document, to open it", () => {
+    act(() => {
+      told("notebook", "T1");
+      toldDoc("notebook", "D1");
+    });
+    expect(now()[0]?.last).toEqual({ doc: "D1" });
+    act(() => told("notebook", "T2"));
+    expect(now()[0]?.last).toEqual({ task: "T2" });
   });
 
   it("keeps one entry per plugin", () => {
@@ -89,6 +109,45 @@ describe("PluginWrote", () => {
     fireEvent.click(screen.getByRole("button", { name: "See" }));
 
     expect(find).toHaveBeenCalledWith({ task: "T1" });
+    expect(open).toHaveBeenCalledOnce();
+    expect(now()).toEqual([]);
+  });
+
+  it("tells the person a plugin changed a document, and says nothing of tasks", () => {
+    render(<PluginWrote />);
+    act(() => toldDoc("notebook", "D1"));
+
+    const text = screen.getByRole("status").textContent ?? "";
+    expect(text).toContain("changed a document");
+    expect(text).not.toContain("task");
+  });
+
+  it("tells of tasks and documents at once, in one notice", () => {
+    render(<PluginWrote />);
+    act(() => {
+      told("notebook", "T1");
+      toldDoc("notebook", "D1");
+      toldDoc("notebook", "D2");
+    });
+
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    const text = screen.getByRole("status").textContent ?? "";
+    expect(text).toContain("changed a task");
+    expect(text).toContain("changed 2 documents");
+  });
+
+  it("opens the last thing written when the person chooses See", () => {
+    const open = vi.fn();
+    const find = vi.fn(() => ({ read: ["docs.read", "D1"] as const, open }));
+    render(<PluginWrote onOpen={find} />);
+    act(() => {
+      told("notebook", "T1");
+      toldDoc("notebook", "D1");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "See" }));
+
+    expect(find).toHaveBeenCalledWith({ doc: "D1" });
     expect(open).toHaveBeenCalledOnce();
     expect(now()).toEqual([]);
   });

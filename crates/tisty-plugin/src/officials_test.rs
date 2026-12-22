@@ -5,7 +5,7 @@ use jiff::Timestamp;
 use tisty_share_proto::identity::{Root, ShareKey};
 
 use crate::archive::{LIMITS, weighed};
-use crate::bridge::{Kind, Target, reaches};
+use crate::bridge::{Kind, NOT_YET, Target, holds, reaches};
 use crate::manifest::{self, Manifest};
 use crate::package::{LISTING, Package, REVIEW};
 use crate::permission::Class;
@@ -217,16 +217,23 @@ fn cerebro_is_also_admitted_with_the_review_that_may_change_tisty() {
 }
 
 #[test]
-fn agents_waits_for_docs_write_and_then_reaches_the_agents_folder_with_nothing_chosen() {
-    let admission = admitted("agents", Seal::Review(Level::Reviewed));
-    if !crate::bridge::served("docs.write") {
-        assert_eq!(
-            admission.unwrap_err(),
-            Refusal::NotYet("docs.write".to_owned())
-        );
-        return;
-    }
-    let admission = admission.unwrap();
+fn agents_is_admitted_with_a_plain_review_and_offered_every_permission() {
+    let admission = admitted("agents", Seal::Review(Level::Reviewed)).unwrap();
+    let wanted = manifest_of("agents");
+
+    assert_eq!(admission.provenance(), Provenance::Reviewed);
+    assert!(admission.is_official());
+    assert!(admission.withheld().is_empty());
+    assert_eq!(admission.offered().len(), wanted.permissions.len());
+    assert_eq!(
+        admission.required().count(),
+        wanted.permissions.iter().filter(|one| one.required).count()
+    );
+}
+
+#[test]
+fn agents_laid_down_by_the_installer_reaches_the_agents_folder_with_nothing_chosen() {
+    let admission = admitted("agents", Seal::Review(Level::Reviewed)).unwrap();
     let record = install::choose(&admission, install::Path::RequiredOnly, false, &[])
         .unwrap()
         .expect("the installer's copy is installed");
@@ -246,6 +253,28 @@ fn agents_waits_for_docs_write_and_then_reaches_the_agents_folder_with_nothing_c
         );
         assert!(!reaches(&record, permission, doc(None)), "{permission}");
     }
+}
+
+#[test]
+fn an_official_installs_with_all_it_requires_as_tisty_serves_each_of_them() {
+    for id in IDS {
+        let admission = admitted(id, Seal::Review(Level::Reviewed)).unwrap();
+        let record = install::choose(&admission, install::Path::RequiredOnly, false, &[])
+            .unwrap()
+            .expect("the installer's copy is installed");
+
+        for one in admission.required() {
+            let named = &one.rule.id;
+            assert!(!NOT_YET.contains(named), "{id} requires {named}");
+            assert!(holds(&record, named), "{id} was not given {named}");
+        }
+    }
+    let agents = manifest_of("agents");
+    let writes = agents
+        .permissions
+        .iter()
+        .find(|one| one.rule.id == "docs.write");
+    assert!(writes.is_some_and(|one| one.required));
 }
 
 #[test]
@@ -361,9 +390,10 @@ fn each_view_an_official_contributes_is_a_file_its_package_holds() {
 fn each_official_names_itself_and_titles_all_it_adds_in_every_language_tisty_speaks() {
     for id in IDS {
         let manifest = manifest_of(id);
-        let locales = crate::locale::read(&manifest, &package(id, Seal::None)).unwrap();
+        let admission = admitted(id, Seal::Review(Level::ReviewedToChangeTisty)).unwrap();
         for tongue in crate::guide::TONGUES {
-            let said = locales
+            let said = admission
+                .locales()
                 .get(*tongue)
                 .unwrap_or_else(|| panic!("{id} has no locales/{tongue}.json"));
             assert!(said.name.is_some(), "{id}/{tongue}: name");
@@ -401,8 +431,8 @@ fn each_official_names_itself_and_titles_all_it_adds_in_every_language_tisty_spe
 fn the_english_words_of_each_official_are_its_manifest_s_own() {
     for id in IDS {
         let manifest = manifest_of(id);
-        let locales = crate::locale::read(&manifest, &package(id, Seal::None)).unwrap();
-        let en = &locales[crate::locale::FALLBACK];
+        let admission = admitted(id, Seal::Review(Level::ReviewedToChangeTisty)).unwrap();
+        let en = &admission.locales()[crate::locale::FALLBACK];
         assert_eq!(en.name.as_deref(), Some(manifest.name.as_str()), "{id}");
         assert_eq!(
             en.description.as_deref(),

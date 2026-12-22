@@ -240,7 +240,7 @@ const fn provenance_name(provenance: Provenance) -> &'static str {
 }
 
 fn chosen_as(id: &str, reach: &Reach) -> Option<&'static str> {
-    if matches!(reach, Reach::Root(_)) {
+    if matches!(reach, Reach::Diary | Reach::Root(_)) {
         return None;
     }
     match rule_of(id)?.narrowing {

@@ -165,6 +165,7 @@ fn a_declaration_is_refused_for_each_thing_only_tisty_s_own_types_have() {
         ),
         (with(&[("/entries", json!({}))]), "by days or by entries"),
         (write("signed", json!(true)), "signs only"),
+        (write("persons", json!(true)), "the person's word"),
         (with(&[("/texts", json!({"makes": "x"}))]), "to word"),
         (
             with(&[("/policy", json!({"indices": ["brain", "calendar"]}))]),
