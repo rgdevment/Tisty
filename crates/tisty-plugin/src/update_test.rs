@@ -1,20 +1,9 @@
 use std::collections::BTreeMap;
 
-use jiff::Timestamp;
-use tisty_share_proto::identity::{Root, ShareKey};
-
 use super::*;
-use crate::package::{LISTING, Package, REVIEW};
-use crate::trust::{Level, Provenance, Roots, listed, reviewed};
-use crate::{admit, manifest};
-
-fn root(n: u8) -> Root {
-    Root::from_bytes(&[n; 32])
-}
-
-fn share() -> ShareKey {
-    ShareKey::from_bytes(&[2; 32])
-}
+use crate::admit;
+use crate::package::Package;
+use crate::trust::Provenance;
 
 fn contents_with(
     id: &str,
@@ -31,14 +20,7 @@ fn contents_with(
     all
 }
 
-#[derive(Clone, Copy)]
-enum Seal {
-    None,
-    Listing,
-    ReviewedToChangeTisty,
-}
-
-fn admitted(id: &str, version: &str, permissions: &[&str], seal: Seal) -> Admission {
+fn admitted(id: &str, version: &str, permissions: &[&str], seal: Provenance) -> Admission {
     admitted_with(id, version, permissions, seal, "")
 }
 
@@ -46,39 +28,11 @@ fn admitted_with(
     id: &str,
     version: &str,
     permissions: &[&str],
-    seal: Seal,
+    seal: Provenance,
     extra: &str,
 ) -> Admission {
-    let permissions = permissions.join(",");
-    let bare = Package::from_contents(contents_with(id, version, &permissions, extra)).unwrap();
-    let parsed = manifest::read(bare.manifest()).unwrap();
-    let mut all = contents_with(id, version, &permissions, extra);
-    let at = Timestamp::from_second(1_000).unwrap();
-    match seal {
-        Seal::None => {}
-        Seal::Listing => {
-            let certificate = root(5).certify(&share().public(), at);
-            let seal = listed(&share(), &certificate, &parsed, &bare).unwrap();
-            all.insert(LISTING.to_owned(), serde_json::to_vec(&seal).unwrap());
-        }
-        Seal::ReviewedToChangeTisty => {
-            let certificate = root(1).certify(&share().public(), at);
-            let level = Level::ReviewedToChangeTisty;
-            let seal = reviewed(&share(), &certificate, level, &parsed, &bare).unwrap();
-            all.insert(REVIEW.to_owned(), serde_json::to_vec(&seal).unwrap());
-        }
-    }
-    let package = Package::from_contents(all).unwrap();
-    let (maker, directory) = (root(1).person().shown(), root(5).person().shown());
-    admit(
-        &package,
-        Roots {
-            maker: &maker,
-            directory: &directory,
-        },
-        &[],
-    )
-    .unwrap()
+    let contents = contents_with(id, version, &permissions.join(","), extra);
+    admit(&Package::from_contents(contents).unwrap(), seal).unwrap()
 }
 
 fn perm(id: &str, required: bool) -> String {
@@ -92,11 +46,11 @@ fn ids(grants: &[Grant]) -> Vec<&str> {
 }
 
 fn loose(version: &str, permissions: &[&str]) -> Admission {
-    admitted("kanban-board", version, permissions, Seal::None)
+    admitted("kanban-board", version, permissions, Provenance::Loose)
 }
 
 fn listed_at(version: &str, permissions: &[&str]) -> Admission {
-    admitted("kanban-board", version, permissions, Seal::Listing)
+    admitted("kanban-board", version, permissions, Provenance::Listed)
 }
 
 fn installed(admission: &Admission, path: Path) -> Installed {
@@ -242,7 +196,7 @@ fn an_optional_permission_turned_required_keeps_its_grant_without_asking() {
 fn an_update_for_another_plugin_is_refused() {
     let a = perm("store.own", true);
     let was = installed(&loose("1.0.0", &[&a]), Path::All);
-    let other = admitted("other-board", "2.0.0", &[&a], Seal::None);
+    let other = admitted("other-board", "2.0.0", &[&a], Provenance::Loose);
 
     assert_eq!(
         update(&was, &other),
@@ -377,19 +331,19 @@ fn changing_tisty(version: &str, permissions: &[&str]) -> Admission {
         "kanban-board",
         version,
         permissions,
-        Seal::ReviewedToChangeTisty,
+        Provenance::ReviewedToChangeTisty,
     )
 }
 
 #[test]
 fn a_new_required_permission_still_pauses_a_plugin_reviewed_to_change_tisty() {
-    let (a, b) = (perm("store.own", true), perm("settings.tisty", true));
+    let (a, b) = (perm("store.own", true), perm("platform.wsl", true));
     let was = installed(&changing_tisty("1.0.0", &[&a]), Path::All);
     assert_eq!(was.provenance, Provenance::ReviewedToChangeTisty);
 
     let paused = paused(update(&was, &changing_tisty("1.1.0", &[&a, &b])));
 
-    assert_eq!(ids(&paused.asks), ["settings.tisty"]);
+    assert_eq!(ids(&paused.asks), ["platform.wsl"]);
     assert_eq!(ids(&paused.record.granted), ["store.own"]);
 }
 
@@ -418,7 +372,7 @@ fn linking(version: &str, named: &[&str]) -> Admission {
         "kanban-board",
         version,
         &[&perm("linked.read", true)],
-        Seal::ReviewedToChangeTisty,
+        Provenance::ReviewedToChangeTisty,
         &format!(r#","linked":[{list}]"#),
     )
 }
@@ -533,4 +487,27 @@ fn a_paused_update_carries_the_whys_of_the_new_version() {
         paused.record.stated.why(&paused.asks[0]),
         Some("To add your tasks.")
     );
+}
+
+#[test]
+fn a_required_permission_the_person_took_back_stays_so_through_an_update() {
+    let mut before = installed(&loose("1.0.0", &[&perm("tasks.read", true)]), Path::All);
+    before.granted.clear();
+
+    let after = ready(update(
+        &before,
+        &loose("1.1.0", &[&perm("tasks.read", true)]),
+    ));
+
+    assert!(after.granted.is_empty());
+    assert_eq!(after.version, "1.1.0");
+}
+
+#[test]
+fn a_required_permission_given_back_is_required_as_before() {
+    let whole = installed(&loose("1.0.0", &[&perm("tasks.read", true)]), Path::All);
+    let mut short = whole.clone();
+    let taken = short.granted.remove(0);
+
+    assert_eq!(allow(short, &taken, false), Ok(whole));
 }

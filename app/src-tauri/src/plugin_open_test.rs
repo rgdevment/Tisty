@@ -42,6 +42,7 @@ fn record_for(id: &str, files: &BTreeMap<String, Vec<u8>>) -> Installed {
         api: "1.0.0".to_owned(),
         print: Package::from_contents(files.clone()).unwrap().print(),
         provenance: Provenance::Loose,
+        sealed_by: None,
         declared: vec![grant("ui.views")],
         granted: vec![grant("ui.views")],
         guides: BTreeMap::new(),
@@ -454,9 +455,17 @@ fn what_is_approved_now_follows_the_record_on_disk() {
     let mut record = install(tmp.path(), "kanban-board");
     assert_eq!(record_now(tmp.path(), "kanban-board"), Some(record.clone()));
 
+    record.linked = vec!["{home}/.claude/skills/**".to_owned()];
+    write_record(tmp.path(), "kanban-board", &record);
+    assert_eq!(record_now(tmp.path(), "kanban-board"), Some(record.clone()));
+
     record.granted.clear();
     write_record(tmp.path(), "kanban-board", &record);
-    assert_eq!(record_now(tmp.path(), "kanban-board"), Some(record));
+    assert_eq!(
+        record_now(tmp.path(), "kanban-board"),
+        None,
+        "it needs what was taken back"
+    );
 
     std::fs::remove_file(tmp.path().join(RECORDS).join("kanban-board.json")).unwrap();
     assert_eq!(record_now(tmp.path(), "kanban-board"), None);
@@ -543,7 +552,7 @@ fn ids_of(all: Vec<(Installed, Opened)>) -> Vec<String> {
 #[test]
 fn with_community_off_only_the_official_plugins_are_let_open() {
     let tmp = tempfile::tempdir().unwrap();
-    install_as(tmp.path(), "agents", Provenance::Reviewed);
+    install_as(tmp.path(), "agents", Provenance::ReviewedToChangeTisty);
     install_as(tmp.path(), "kanban-board", Provenance::Loose);
     install_as(tmp.path(), "listed-board", Provenance::Listed);
     let all = listed(tmp.path());
@@ -596,7 +605,7 @@ fn only_the_officials_settled_as_paused_are_given_as_paused() {
 #[test]
 fn a_paused_official_is_left_out_and_the_rest_open() {
     let tmp = tempfile::tempdir().unwrap();
-    install_as(tmp.path(), "brain", Provenance::Reviewed);
+    install_as(tmp.path(), "brain", Provenance::ReviewedToChangeTisty);
     install(tmp.path(), "kanban-board");
 
     let kept = let_open(listed(tmp.path()), true, &Spared::default(), &["brain"]);
@@ -607,7 +616,7 @@ fn a_paused_official_is_left_out_and_the_rest_open() {
 #[test]
 fn after_a_safe_start_only_officials_open_though_community_is_on() {
     let tmp = tempfile::tempdir().unwrap();
-    install_as(tmp.path(), "brain", Provenance::Reviewed);
+    install_as(tmp.path(), "brain", Provenance::ReviewedToChangeTisty);
     install(tmp.path(), "kanban-board");
     let spared = Spared {
         safe: true,
@@ -622,7 +631,7 @@ fn after_a_safe_start_only_officials_open_though_community_is_on() {
 #[test]
 fn an_official_left_out_stays_out_and_the_rest_open() {
     let tmp = tempfile::tempdir().unwrap();
-    install_as(tmp.path(), "brain", Provenance::Reviewed);
+    install_as(tmp.path(), "brain", Provenance::ReviewedToChangeTisty);
     install(tmp.path(), "kanban-board");
     let spared = Spared {
         safe: false,
@@ -719,6 +728,7 @@ fn a_reviewed_plugin_that_is_installed_may_draw_it_and_one_that_is_not_may_not()
 fn a_reviewed_plugin_without_its_blocks_granted_does_not_draw_it() {
     let tmp = tempfile::tempdir().unwrap();
     let mut record = install_drawing(tmp.path(), "diagrams-one", Provenance::Reviewed);
+    record.declared[0].required = false;
     record.granted.clear();
     write_record(tmp.path(), "diagrams-one", &record);
 

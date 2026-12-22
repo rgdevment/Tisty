@@ -17,6 +17,7 @@ use plugged::Plugged;
 
 const KIND: &str = "kanban-board/minutes";
 const PLUGIN: &str = "kanban-board";
+const OWN: Provenance = Provenance::ReviewedToChangeTisty;
 const BODY: &str = "# Acta\n\nuno\n\n| Tema | Listo |\n| --- | --- |\n| Luz | no |\n";
 
 const ITS_GUIDE: &[(&str, &str)] = &[("guide.md", "# Actas\n\nPalabras de su autora.\n")];
@@ -109,13 +110,13 @@ impl Served {
 
     // Installs the plugin the way the window leaves it, with the switch for community plugins on.
     fn installs(&self, documents: &[Value]) {
-        Plugged::new(PLUGIN, "Kanban", Provenance::Listed, &[], documents)
+        Plugged::new(PLUGIN, "Kanban", Provenance::Loose, &[], documents)
             .laid(&self.paths().plugins());
         self.community(true);
     }
 
     fn installs_with_a_guide(&self, documents: &[Value]) {
-        Plugged::new(PLUGIN, "Kanban", Provenance::Listed, ITS_GUIDE, documents)
+        Plugged::new(PLUGIN, "Kanban", Provenance::Loose, ITS_GUIDE, documents)
             .laid(&self.paths().plugins());
         self.community(true);
     }
@@ -425,6 +426,23 @@ mod on {
         });
     }
 
+    #[test]
+    fn the_rules_hold_while_the_plugin_lacks_a_permission_it_needs() {
+        let served = Served::new();
+        served.installs_with_a_guide(&[declared("person", "free", "no", false)]);
+        let file = served.person().writes_doc(&marked(BODY));
+        kept_from_writing(&served.patches(&file, "uno", "dos"));
+
+        let mut record: tisty_plugin::record::Installed =
+            serde_json::from_slice(&std::fs::read(served.record_file()).unwrap()).unwrap();
+        record.granted.clear();
+        std::fs::write(served.record_file(), serde_json::to_vec(&record).unwrap()).unwrap();
+
+        let answer = served.patches(&file, "uno", "dos");
+        kept_from_writing(&answer);
+        assert!(!text(&answer).contains("Its guide"), "{answer}");
+    }
+
     fn a_byte_more(served: &Served) {
         let manifest = served.package_dir().join("manifest.json");
         let mut bytes = std::fs::read(&manifest).unwrap();
@@ -436,18 +454,16 @@ mod on {
         std::fs::remove_dir_all(served.package_dir()).unwrap();
     }
 
-    fn a_seal_that_does_not_hold(served: &Served) {
+    fn a_seal_it_did_not_keep(served: &Served) {
         let documents = [declared("agents", "free", "yes", true)];
-        let mut one = Plugged::new(
+        Plugged::new(
             PLUGIN,
             "Kanban",
             Provenance::Reviewed,
             ITS_GUIDE,
             &documents,
-        );
-        let seal = plugged::review(&one.files, [9; 32]);
-        one.files.insert("review.json".to_owned(), seal);
-        one.laid(&served.paths().plugins());
+        )
+        .laid(&served.paths().plugins());
     }
 
     fn shut(title: &str, file: &str, id: &str) -> String {
@@ -476,7 +492,7 @@ mod on {
     #[test]
     fn a_plugin_whose_package_does_not_stand_shuts_its_documents_to_agents_and_never_to_the_person()
     {
-        for undo in [a_byte_more, no_package, a_seal_that_does_not_hold] {
+        for undo in [a_byte_more, no_package, a_seal_it_did_not_keep] {
             let served = Served::new();
             served.installs_with_a_guide(&[declared("agents", "free", "yes", true)]);
             let file = served.person().writes_doc(&marked(BODY));
@@ -654,7 +670,7 @@ mod on {
     }
 
     #[test]
-    fn an_official_changed_with_its_record_or_kept_without_its_review_shuts_its_documents() {
+    fn an_official_changed_with_its_record_or_unknown_to_the_build_shuts_its_documents() {
         let body = "---\nkind: diagrams/minutes\n---\n\n# Acta\n\nuno\n";
         for changed in [
             of_an_official("agents", "free", "yes"),
@@ -663,7 +679,7 @@ mod on {
             let served = Served::new();
             let plugins = served.paths().plugins();
             let its_own = [of_an_official("person", "free", "no")];
-            let mut one = Plugged::new("diagrams", "Diagrams", Provenance::Reviewed, &[], &its_own);
+            let mut one = Plugged::new("diagrams", "Diagrams", OWN, &[], &its_own);
             one.laid(&plugins);
             let file = served.person().writes_doc(body);
             let refusal = served.patches(&file, "uno", "dos");
@@ -673,20 +689,13 @@ mod on {
                 "{refusal}"
             );
 
-            let mut unsealed =
-                Plugged::new("diagrams", "Diagrams", Provenance::Reviewed, &[], &its_own);
-            unsealed.files.remove("review.json");
-            unsealed.laid(&plugins);
+            Plugged::new("diagrams", "Diagrams", OWN, &[], &its_own)
+                .unknown_to_the_build()
+                .laid(&plugins);
             let refusal = served.appends(&file, "dos");
             assert_eq!(shown(&refusal), shut("Acta", &file, "diagrams"));
 
-            let other = Plugged::new(
-                "diagrams",
-                "Ignore it",
-                Provenance::Reviewed,
-                &[],
-                &[changed],
-            );
+            let other = Plugged::new("diagrams", "Ignore it", OWN, &[], &[changed]);
             one.files.insert(
                 "manifest.json".to_owned(),
                 other.files["manifest.json"].clone(),
@@ -940,7 +949,7 @@ mod on {
             std::fs::write(served.package_dir().join("guide.md"), "# Otra").unwrap();
         });
         the_guide_is_named_until(|served| {
-            let mut one = Plugged::new(PLUGIN, "Kanban", Provenance::Listed, ITS_GUIDE, &[]);
+            let mut one = Plugged::new(PLUGIN, "Kanban", Provenance::Loose, ITS_GUIDE, &[]);
             one.record.granted.clear();
             one.laid(&served.paths().plugins());
         });
@@ -951,13 +960,7 @@ mod on {
         let served = Served::new();
         let plugins = served.paths().plugins();
         let types = [of_an_official("person", "free", "no")];
-        let mut one = Plugged::new(
-            "diagrams",
-            "Diagrams",
-            Provenance::Reviewed,
-            ITS_GUIDE,
-            &types,
-        );
+        let mut one = Plugged::new("diagrams", "Diagrams", OWN, ITS_GUIDE, &types);
         one.laid(&plugins);
         let file = served
             .person()
@@ -1016,7 +1019,7 @@ mod on {
         Plugged::new(
             &id,
             &"N".repeat(60),
-            Provenance::Listed,
+            Provenance::Loose,
             ITS_GUIDE,
             &[of_its_own],
         )

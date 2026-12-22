@@ -43,7 +43,7 @@ const HEARD: Record<string, Word> = {
   sync: "pluginHearSync",
 };
 
-const ABOUT_A_PERMISSION = new Set(["overCeiling", "notOffered", "warningUnread"]);
+const ABOUT_A_PERMISSION = new Set(["overCeiling", "notOffered", "warningUnread", "notYet"]);
 
 export const refusedAs = (code: string, about?: string | null): string => {
   const key = keyOf("pluginNo", [code]);
@@ -59,6 +59,16 @@ export const troubleOf = (problem: unknown): string => {
     : saidPlainly(problem);
 };
 
+const TYPES: ReadonlyMap<string, Word> = new Map([
+  ["diary", "diary"],
+  ["ideas", "brainstorm"],
+]);
+
+export const typeSaid = (type: string): string => {
+  const word = TYPES.get(type);
+  return word ? t(word) : type;
+};
+
 export const reachSaid = (asked: Asked): string | undefined => {
   const reach = asked.reach;
   if (reach === "everything") return undefined;
@@ -66,6 +76,7 @@ export const reachSaid = (asked: Asked): string | undefined => {
   if ("root" in reach) return t("pluginReachAgents");
   if ("hosts" in reach) return fill("pluginHosts", reach.hosts.join(", "));
   if ("event" in reach) return HEARD[reach.event] ? t(HEARD[reach.event]) : reach.event;
+  if ("type" in reach) return fill("pluginReachType", typeSaid(reach.type));
   if ("list" in reach) return fill("pluginScopeSuggested", reach.list);
   return fill("pluginScopeSuggested", reach.folder);
 };
@@ -94,11 +105,8 @@ export const firstPick = (asked: Asked, places: Place[]): string | undefined => 
   return leaves.length === 1 ? leaves[0].id : undefined;
 };
 
-export const taken = (card: Card, way: Way): Asked[] =>
-  way === "all" ? [...card.required, ...card.optional] : card.required;
-
-export const warnedOn = (card: Card, way: Way): Warning | null =>
-  way === "all" ? card.warnedAll : card.warnedRequired;
+export const taken = (card: Card, way: Way, marked: readonly string[]): Asked[] =>
+  card.optional.filter((one) => way === "all" || marked.includes(one.key));
 
 export const placed = (asked: Asked[], within: Record<string, string>): boolean =>
   asked.every((one) => !mustPick(one) || Boolean(within[one.key]));

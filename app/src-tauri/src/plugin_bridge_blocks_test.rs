@@ -86,6 +86,7 @@ fn holding(who: &str, granted: Vec<Grant>) -> Installed {
         granted,
         guides: BTreeMap::new(),
         linked: Vec::new(),
+        sealed_by: None,
         stated: tisty_plugin::runs::Stated::default(),
     }
 }
@@ -133,7 +134,7 @@ fn install(paths: &Paths, id: &str, languages: &[&str]) -> Installed {
         "id": id, "name": "Demo", "version": "1.0.0", "api": "1.0.0",
         "description": "Draws.", "author": {"name": "Ana", "url": "https://example.com"},
         "repository": "https://example.com/demo", "license": "MIT", "tisty": ">=1.0.0",
-        "platforms": ["windows"],
+        "platforms": ["windows", "macos", "linux"],
         "permissions": [
             {"id": "docs.read", "why": "It reads.", "required": true},
             {"id": "ui.blocks", "why": "It draws.", "required": true}
@@ -309,13 +310,16 @@ fn the_diary_appears_only_to_a_reach_that_approves_it() {
             ..DocAdd::default()
         },
     );
-    let only_diary = holding(
-        "blocks-diary",
-        vec![
-            grant("docs.read", Reach::Diary),
-            grant("ui.blocks", Reach::Everything),
-        ],
-    );
+    let only_diary = Installed {
+        provenance: Provenance::Listed,
+        ..holding(
+            "blocks-diary",
+            vec![
+                grant("docs.private", Reach::Type("diary".to_owned())),
+                grant("ui.blocks", Reach::Everything),
+            ],
+        )
+    };
 
     let broad = gather(&state, tmp.path(), &drawer("blocks-diary"), &["demo"]);
     let diary = gather(&state, tmp.path(), &only_diary, &["demo"]);

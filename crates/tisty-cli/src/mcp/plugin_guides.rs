@@ -1,10 +1,10 @@
 use serde_json::Value;
 use tisty_core::Paths;
 use tisty_core::api::documents::docs;
-use tisty_core::api::documents::guide_seal::{DIRECTORY_ROOT, MAKER_ROOT};
 use tisty_plugin::api::SERVED;
 use tisty_plugin::approved::{self, Hold};
-use tisty_plugin::bundled::makers;
+use tisty_plugin::backing;
+use tisty_plugin::bundled::Prints;
 use tisty_plugin::guide::{self, GUIDE};
 use tisty_plugin::health::{HEALTH, Marks};
 use tisty_plugin::manifest::{Manifest, id_well_formed};
@@ -48,14 +48,30 @@ fn offering(paths: &Paths) -> Vec<Installed> {
     all
 }
 
-fn backed(record: &Installed, manifest: &Manifest, package: &Package) -> bool {
-    approved::backed(
-        record,
-        manifest,
-        package,
-        &makers(MAKER_ROOT),
-        DIRECTORY_ROOT,
-    )
+include!(concat!(env!("OUT_DIR"), "/officials.rs"));
+
+// The tests run this binary over officials of their own making, told here; a release build never looks.
+#[cfg(debug_assertions)]
+fn made_for_a_test(paths: &Paths) -> Vec<(String, String)> {
+    std::fs::read(paths.plugins().join("officials-of-a-test.json"))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or_default()
+}
+
+#[cfg(not(debug_assertions))]
+fn made_for_a_test(_: &Paths) -> Vec<(String, String)> {
+    Vec::new()
+}
+
+fn backed(paths: &Paths, record: &Installed, package: &Package) -> bool {
+    let made = made_for_a_test(paths);
+    let prints: Vec<(&str, &str)> = PRINTS
+        .iter()
+        .copied()
+        .chain(made.iter().map(|(id, print)| (&**id, &**print)))
+        .collect();
+    backing::backed(&paths.plugins(), record, package, &prints)
 }
 
 pub(super) enum Speaking {
@@ -69,12 +85,17 @@ pub(super) enum Speaking {
 
 pub(super) fn speaking(paths: &Paths, id: &str) -> Speaking {
     let community = community_on(paths);
-    let (record, manifest, package) =
-        match approved::held(&paths.plugins(), id, SERVED, community, backed) {
-            Hold::Absent => return Speaking::Absent,
-            Hold::Shut => return Speaking::Shut,
-            Hold::Backed(held) => *held,
-        };
+    let (record, manifest, package) = match approved::held(
+        &paths.plugins(),
+        id,
+        SERVED,
+        community,
+        |record, _, package| backed(paths, record, package),
+    ) {
+        Hold::Absent => return Speaking::Absent,
+        Hold::Shut => return Speaking::Shut,
+        Hold::Backed(held) => *held,
+    };
     let guided = record.offers_guide(SERVED, community)
         && package
             .guides()
@@ -99,14 +120,14 @@ pub(super) fn asked_at(id: &str) -> String {
 }
 
 fn held(paths: &Paths, record: &Installed) -> Result<Package, String> {
-    let (manifest, package) = approved::package(&paths.plugins(), record).ok_or_else(|| {
+    let (_, package) = approved::package(&paths.plugins(), record).ok_or_else(|| {
         format!(
             "The package of the plugin `{}` changed since it was approved, or a file of it is \
              missing on disk, so its guide is not served.",
             record.id
         )
     })?;
-    match backed(record, &manifest, &package) {
+    match backed(paths, record, &package) {
         true => Ok(package),
         false => Err(format!(
             "The package of the plugin `{}` is not one its signature backs, so its guide is not \

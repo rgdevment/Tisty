@@ -33,7 +33,7 @@ FLAGS = (
 NON_CI_WORKFLOWS = re.compile(
     r"^\.github/workflows/("
     r"advisories|android|caches|cla|cla-recheck|codeql|commits|community-plugins|contracts|contributors|"
-    r"feed|fuzz|guide|issue-first|locales|mentions|mutants-sweep|outside-ci|outside-sonar|posts|"
+    r"feed|fuzz|guide|issue-first|locales|mentions|mutants-sweep|outside-ci|outside-sonar|plugin-keys|posts|"
     r"release|rules|stryker-dry-run|versions|warm-release-cache"
     r")\.yml$"
 )
@@ -89,7 +89,6 @@ RUST_ISOLATED_CRATES = (
     "crates/tisty-flags/",
     "crates/tisty-locales/",
     "crates/tisty-plugin/",
-    "crates/tisty-sign-plugin/",
     "crates/tisty-check-plugin/",
 )
 
@@ -103,6 +102,8 @@ TEMPLATE_PREFIXES = (
     "scripts/plugin-contract",
     "scripts/contract-apart",
     "scripts/fixtures/openrpc/",
+    "scripts/feed-plugin-keys",
+    "crates/tisty-carrier/src/cloud/policy.rs",
     "locales/en/app/plugins.json",
     "locales/es/app/plugins.json",
     "locales/fr/app/plugins.json",

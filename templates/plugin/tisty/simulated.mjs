@@ -42,6 +42,7 @@ export const ANSWERS = {
   "docs.create": WRITTEN,
   "docs.unflag": WRITTEN,
   "permissions.check": { lacks: null },
+  "permissions.ask": { lacks: null },
   "linked.list": { files: [], crowded: false },
   "linked.status": [],
   "linked.ask": { approved: [] },

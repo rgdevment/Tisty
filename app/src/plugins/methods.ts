@@ -55,6 +55,13 @@ export const READS = {
   "agents.meters": "agents.read",
 } as const;
 
+const BESIDE: Readonly<Record<string, string>> = {
+  "docs.list": "docs.private",
+  "docs.read": "docs.private",
+  "docs.search": "docs.private",
+  "docs.blocks": "docs.private",
+};
+
 // The plugin's own store: written by Tisty in Rust, so these too are only passed along.
 export const KEEPS = {
   "store.get": "store.own",
@@ -117,6 +124,7 @@ export function reads(plugin: string): Methods {
   for (const [name, permission] of Object.entries(all)) {
     methods[name] = {
       permission,
+      beside: BESIDE[name],
       run: (args, signal) => called(plugin, name, args, signal),
     };
   }

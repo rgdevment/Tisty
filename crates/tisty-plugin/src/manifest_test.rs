@@ -453,11 +453,60 @@ fn reach_of(permission: &str) -> Reach {
 }
 
 #[test]
-fn the_folder_named_diary_on_docs_read_reads_as_the_diary_reach() {
+fn a_folder_named_diary_is_the_diary_to_docs_write_and_a_folder_like_any_other_to_docs_read() {
     assert_eq!(
         reach_of(r#"{"id":"docs.read","why":"It needs it.","required":true,"folder":"diary"}"#),
+        Reach::Folder("diary".to_owned())
+    );
+    assert_eq!(
+        reach_of(r#"{"id":"docs.write","why":"It needs it.","required":true,"folder":"diary"}"#),
         Reach::Diary
     );
+}
+
+fn private(kind: &str) -> String {
+    format!(r#"{{"id":"docs.private","why":"It needs it.","required":true,"type":{kind}}}"#)
+}
+
+#[test]
+fn a_private_type_is_named_and_reads_as_said() {
+    for kind in ["diary", "acme-notes/journal"] {
+        assert_eq!(
+            reach_of(&private(&format!("{kind:?}"))),
+            Reach::Type(kind.to_owned())
+        );
+    }
+}
+
+#[test]
+fn a_private_type_is_required_well_formed_and_only_for_docs_private() {
+    let unfitting = |id: &str| {
+        Err(Refusal::Unfitting {
+            id: id.to_owned(),
+            field: "type",
+        })
+    };
+    for kind in [
+        "null",
+        r#""""#,
+        r#""Diary""#,
+        r#""a b""#,
+        r#""x/y""#,
+        r#""acme/""#,
+        r#""acme/a/b""#,
+    ] {
+        assert_eq!(perms(&private(kind)), unfitting("docs.private"), "{kind}");
+    }
+    assert_eq!(
+        perms(r#"{"id":"docs.read","why":"It needs it.","required":true,"type":"diary"}"#),
+        unfitting("docs.read")
+    );
+}
+
+#[test]
+fn two_private_types_are_two_permissions() {
+    let both = format!("{},{}", private(r#""diary""#), private(r#""acme/journal""#));
+    assert_eq!(perms(&both).unwrap().permissions.len(), 2);
 }
 
 #[test]

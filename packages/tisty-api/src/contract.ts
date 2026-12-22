@@ -147,7 +147,7 @@ export type UiOpenArgs =
 export interface TistyMethods {
   /**
    * Reads one document the plugin reaches. A locked or archived document is read only with
-   * docs.locked. Permission `docs.read` (minimal). Since 1.0.
+   * docs.locked. Permission `docs.read` (minimal) or `docs.private` (risky). Since 1.0.
    */
   "docs.read": { args: DocsReadArgs; value: DocRead };
   /**

@@ -154,6 +154,7 @@ fn holding(who: &str, granted: Vec<Grant>) -> Installed {
         granted,
         guides: BTreeMap::new(),
         linked: Vec::new(),
+        sealed_by: None,
         stated: tisty_plugin::runs::Stated::default(),
     }
 }
@@ -428,7 +429,7 @@ fn a_doc_outside_the_folder_is_not_found() {
 }
 
 #[test]
-fn the_diary_is_found_only_by_a_reach_that_approves_the_diary() {
+fn the_diary_is_found_only_by_the_private_type_that_names_it() {
     let tmp = room();
     let mut state = State::default();
     let book = diary_book(&mut state, tmp.path(), "# Diary\n\nthe zephyr line\n");
@@ -441,7 +442,13 @@ fn the_diary_is_found_only_by_a_reach_that_approves_the_diary() {
             ..DocAdd::default()
         },
     );
-    let only_diary = holding("the-diary", vec![grant("docs.read", Reach::Diary)]);
+    let only_diary = Installed {
+        provenance: Provenance::Listed,
+        ..holding(
+            "the-diary",
+            vec![grant("docs.private", Reach::Type("diary".to_owned()))],
+        )
+    };
 
     let broad = ids_of(
         &state,
@@ -571,7 +578,7 @@ fn a_call_without_the_permission_is_denied() {
         (&docs_only, Method::TasksSearch),
         (&tasks_only, Method::DocsSearch),
     ] {
-        let said = asked(&state, record, method, &args, &|| false);
+        let said = crate::plugin_bridge::plan(&state, record, method, &args);
         assert_eq!(said.err(), Some(Refused::Denied), "{method:?}");
     }
 }

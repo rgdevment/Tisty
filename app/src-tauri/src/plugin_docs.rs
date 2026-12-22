@@ -16,8 +16,8 @@ use tisty_plugin::record::Installed;
 use crate::answers::laying::held_alone;
 use crate::answers::papers::{book_of, made_with, named_anew, writable};
 use crate::plugin_bridge::{
-    Refused, caught_up, class_kept, class_of, doc_judged, doc_writable, folders_up, linked_to,
-    own_kinds, text_arg,
+    Refused, caught_up, class_kept, doc_judged, doc_writable, folders_up, linked_to, own_kinds,
+    text_arg,
 };
 use crate::to_window::ToWindow;
 use crate::viewing::Stirred;
@@ -419,7 +419,8 @@ fn plain(said: &str) -> bool {
 }
 
 fn class_reached(state: &State, record: &Installed, class: &str) -> bool {
-    let of_class = |kept: &&Kept| kept.page_of.is_none() && class_of(state, kept) == class;
+    let of_class =
+        |kept: &&Kept| kept.page_of.is_none() && policy::class_unread(state, kept) == class;
     let mut there = state.papers().filter(of_class).peekable();
     if there.peek().is_some() {
         return there.all(|kept| doc_judged(state, record, kept, PERMISSION, false));
@@ -429,9 +430,10 @@ fn class_reached(state: &State, record: &Installed, class: &str) -> bool {
         Plugins::Own => Seen::Own,
         Plugins::Hidden => Seen::Hidden,
     };
+    let types = [class.to_owned()];
     let kind = Kind {
-        diary: class == policy::DIARY,
         seen,
+        types: &types,
     };
     let target = Target::Doc {
         folders: &[],
