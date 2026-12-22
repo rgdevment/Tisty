@@ -41,6 +41,7 @@ figure.diagram svg {
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: thin;
+  scrollbar-color: var(--tisty-line) transparent;
 }
 .diagram-sheet > svg {
   width: var(--diagram-wide, 100%);
@@ -83,7 +84,7 @@ figure.diagram:has(> .diagram-sheet > pre) {
   pointer-events: none;
   user-select: none;
   transition: opacity 0.12s;
-  font-size: 11.5px;
+  line-height: 1.65;
 }
 figure.diagram:hover .diagram-bar,
 .diagram-bar:focus-within,
@@ -99,16 +100,17 @@ figure.diagram:hover .diagram-bar,
 }
 .diagram-bar output {
   margin-right: 8px;
+  font-size: 11.5px;
   color: var(--tisty-accent);
 }
 .diagram-bar button {
-  margin-left: 4px;
   border: 1px solid var(--tisty-hair);
   border-radius: 6px;
   padding: 2px 8px;
   background: var(--tisty-sheet);
   color: var(--tisty-soft);
   font: inherit;
+  font-size: 11.5px;
   cursor: pointer;
 }
 .diagram-bar button:hover {

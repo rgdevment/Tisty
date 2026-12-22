@@ -1,7 +1,11 @@
 .menu {
   position: absolute;
   z-index: 70;
-  min-width: 190px;
+  box-sizing: border-box;
+  min-width: 210px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
   border: 1px solid var(--tisty-hair);
   border-radius: 10px;
   padding: 4px;
@@ -14,11 +18,12 @@
   width: 100%;
   border: 0;
   border-radius: 6px;
-  padding: 6px 10px;
+  padding: 6px 10px 6px 34px;
   background: transparent;
   color: var(--tisty-ink);
   font: inherit;
   font-size: 12.5px;
+  line-height: 1.5;
   text-align: left;
 }
 .menu button:focus {
