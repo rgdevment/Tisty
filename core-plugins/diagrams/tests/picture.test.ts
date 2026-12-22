@@ -42,7 +42,7 @@ const sized = async (svg: string, width = 600, dark = false) => {
 };
 
 const own = (ems: number, viewBox = "0 0 160 50") =>
-  `<svg xmlns="${NS}" style="--diagram-wide:${ems}em" viewBox="${viewBox}"><rect/></svg>`;
+  `<svg xmlns="${NS}" data-margined="" style="--diagram-wide:${ems}em" viewBox="${viewBox}"><rect/></svg>`;
 const kind = (said: string) =>
   `<svg xmlns="${NS}" aria-roledescription="${said}" viewBox="0 0 160 50"><rect/></svg>`;
 
@@ -73,6 +73,15 @@ describe("the page that draws the picture", () => {
     const answered = await sized(plain);
     expect(answered).toMatchObject({ wide: 320, tall: 80 });
     expect(answered.picture).not.toHaveProperty("letters");
+  });
+
+  it("counts Mermaid's own letters, a pixel larger than the page's, and the room the page leaves over them", async () => {
+    const mermaid = `<svg xmlns="${NS}" style="--diagram-wide:30em" viewBox="0 0 480 90"><rect/></svg>`;
+    const { picture } = await sized(mermaid);
+
+    expect((picture.letters ?? 0) * 15).toBeCloseTo(480, 5);
+    expect(picture).toHaveProperty("above", 32);
+    expect((await sized(own(10))).picture).not.toHaveProperty("above");
   });
 
   it.each(["gantt", "xychart", "radar", "sankey", "pie", "quadrantChart"])(
