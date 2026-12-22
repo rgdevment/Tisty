@@ -2249,6 +2249,7 @@
   "syncNeeds": "No se sincronizó nada, en ningún sentido. Otro de tus equipos usa Tisty {{name}}: actualiza este para seguir sincronizando. Mientras tanto, lo que escribas aquí se queda aquí.",
   "syncNewer": "No se sincronizó nada, en ningún sentido. «{{name}}» escribe con un Tisty más nuevo que este, así que este equipo no escribe nada hasta que lo actualices. Actualízalo y vuelve a intentarlo.",
   "storeNewer": "Una versión más nueva de Tisty actualizó tus datos. Actualiza este Tisty para que los dos vuelvan a entenderse: leer la mitad perdería trabajo.",
+  "storeBusy": "Tisty todavía está guardando otra cosa, así que esto no se hizo. Inténtalo de nuevo en un momento",
   "writesBehind": "No se escribió nada. «{{name}}» escribe con un Tisty más nuevo que este, así que este equipo no escribe nada hasta que lo actualices.",
   "notKeptBefore": "No se escribió nada. Tisty guarda una copia de tus tareas y documentos antes de su primer cambio al formato nuevo, y no pudo ({{name}}). Revisa que haya espacio libre y vuelve a intentarlo.",
   "someLockedAtOdds": "{{name}} está bloqueado aquí y otra máquina trae un texto distinto, así que no se escribió nada encima. Desbloquéalo para decidir qué versión queda.",

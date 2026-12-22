@@ -1185,3 +1185,31 @@ fn a_document_with_no_marks_read_is_owed_them_only_when_a_choice_stands() {
     assert_eq!(owing.len(), 1);
     assert!(session.state.docs.values().all(|one| one.kinds.is_none()));
 }
+
+#[test]
+fn what_a_busy_store_turned_away_says_so_and_leaves_no_loose_file() {
+    let (_tmp, mut session) = session();
+    let page = filed(&mut session, "# Page\n\nstart\n");
+    let id = *session.state.docs.keys().next().unwrap();
+    let dir = session.paths.store().join(&session.config.device_id.0);
+    let theirs = std::fs::OpenOptions::new()
+        .write(true)
+        .open(dir.join(".lock"))
+        .unwrap();
+    theirs.lock().unwrap();
+
+    let made = doc_made(&mut session, None, None, false);
+    let locked = session.commit_all(vec![Op::DocLock { id }]);
+
+    let refusals = [made.err().unwrap(), Refusal::from(locked.unwrap_err())];
+    assert_eq!(
+        refusals.map(|why| (why.code, why.name)),
+        [("storeBusy", None), ("storeBusy", None)]
+    );
+    let docs = session.paths.docs();
+    assert!(tisty_core::docs::strayed(&docs, &[page]).is_empty());
+
+    theirs.unlock().unwrap();
+    let made = doc_made(&mut session, None, None, false).unwrap();
+    assert!(tisty_core::docs::read(&docs, &made.id).is_ok());
+}
