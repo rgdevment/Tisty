@@ -60,7 +60,7 @@ pub(crate) fn zipped_owned(files: &[(&str, Vec<u8>)]) -> Vec<u8> {
 
 fn manifest_with(id: &str, version: &str, license: &str, more: &str, permissions: &str) -> String {
     format!(
-        r#"{{"id":"{id}","name":"Kanban","version":"{version}","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban",{license}"tisty":">=1.0.0","platforms":["windows"],"permissions":[{permissions}],"contributes":{{}}{more}}}"#
+        r#"{{"id":"{id}","name":"Kanban","version":"{version}","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban",{license}"tisty":">=1.0.0","platforms":["windows","macos","linux"],"permissions":[{permissions}],"contributes":{{}}{more}}}"#
     )
 }
 
@@ -399,8 +399,7 @@ fn installed_as(
     named: impl FnOnce(&mut Entry),
 ) -> (Looked, Option<crate::answers::plugins::Judged>) {
     let (samples, home) = (samples(), tempfile::tempdir().unwrap());
-    let manifest = manifest_text("kanban-board", "1.0.0")
-        .replace(r#"["windows"]"#, r#"["windows","macos","linux"]"#);
+    let manifest = manifest_text("kanban-board", "1.0.0");
     let bytes = zipped(&[("manifest.json", manifest.as_bytes()), ("app.js", b"x")]);
     let mut entry = entry_for(&bytes);
     named(&mut entry);
