@@ -1,5 +1,6 @@
 import { type Event, emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import type { NoticeOpens } from "tisty-api";
 import type { CaptureHanded } from "../plugins/captures";
 import type { Changes } from "../plugins/events";
 import type { Freeing } from "./attachments";
@@ -57,6 +58,7 @@ export interface Told {
   pluginCapture: CaptureHanded;
   pluginDoc: { plugin: string; doc: string };
   pluginSettings: string;
+  pluginNotice: { plugin: string; open: NoticeOpens | null };
   calendar: null;
   carried: string;
   carrying: Afoot;

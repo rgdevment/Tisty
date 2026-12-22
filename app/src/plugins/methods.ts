@@ -27,6 +27,7 @@ export const READS = {
   "linked.status": "linked.status",
   "tasks.listRecords": "tasks.journal",
   "tasks.listNotes": "tasks.journal",
+  "agents.listSessions": "agents.sessions",
   "agents.state": "agents.read",
   "agents.rows": "agents.read",
   "agents.waiting": "agents.read",

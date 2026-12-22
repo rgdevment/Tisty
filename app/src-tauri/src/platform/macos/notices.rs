@@ -2,6 +2,8 @@ use tauri::AppHandle;
 
 use crate::booking::{Book, MARK};
 use crate::platform::{Current, Notices};
+#[cfg(tisty_flag = "plugins")]
+use crate::platform::{Notice, Shows};
 
 impl Notices for Current {
     const MOST: usize = 64;
@@ -19,6 +21,39 @@ impl Notices for Current {
 
     fn listen(&self, app: &AppHandle) {
         center::listen(app);
+    }
+
+    #[cfg(tisty_flag = "plugins")]
+    fn shows(&self) -> Shows {
+        center::shows()
+    }
+
+    #[cfg(tisty_flag = "plugins")]
+    fn ask(&self) {
+        center::asked();
+    }
+
+    #[cfg(tisty_flag = "plugins")]
+    fn show(&self, notice: &Notice) -> bool {
+        center::show(notice)
+    }
+
+    #[cfg(tisty_flag = "plugins")]
+    fn withdraw(&self, plugins: &[String]) {
+        center::withdraw(plugins);
+    }
+}
+
+#[cfg(tisty_flag = "plugins")]
+const OF_A_PLUGIN: &str = "plugin-";
+
+fn pressed(app: &AppHandle, key: &str) {
+    #[cfg(tisty_flag = "plugins")]
+    if let Some(plugin) = key.strip_prefix(OF_A_PLUGIN) {
+        return crate::plugin_bridge::notice_pressed(app, plugin);
+    }
+    if let Some(task) = task_of(key) {
+        crate::viewing::to_task(app, task.to_string());
     }
 }
 
@@ -81,26 +116,96 @@ mod center {
         asked: AtomicBool,
     }
 
+    fn standing() -> Option<UNAuthorizationStatus> {
+        let (told, heard) = mpsc::channel();
+        let answer = RcBlock::new(move |settings: NonNull<UNNotificationSettings>| {
+            let settings = unsafe { settings.as_ref() };
+            let _ = told.send(settings.authorizationStatus());
+        });
+        center().getNotificationSettingsWithCompletionHandler(&answer);
+        heard.recv_timeout(WAIT).ok()
+    }
+
+    fn granted(status: UNAuthorizationStatus) -> bool {
+        status == UNAuthorizationStatus::Authorized || status == UNAuthorizationStatus::Provisional
+    }
+
+    #[cfg(tisty_flag = "plugins")]
+    pub fn shows() -> crate::platform::Shows {
+        use crate::platform::Shows;
+        if book().is_none() {
+            return Shows::Off;
+        }
+        match standing() {
+            Some(status) if granted(status) => Shows::Yes,
+            Some(status) if status == UNAuthorizationStatus::NotDetermined => Shows::Unasked,
+            _ => Shows::Off,
+        }
+    }
+
+    #[cfg(tisty_flag = "plugins")]
+    pub fn asked() {
+        if book().is_some() {
+            ask();
+        }
+    }
+
+    #[cfg(tisty_flag = "plugins")]
+    pub fn show(notice: &crate::platform::Notice) -> bool {
+        if book().is_none() {
+            return false;
+        }
+        let content = UNMutableNotificationContent::new();
+        content.setTitle(&NSString::from_str(&notice.heading));
+        content.setBody(&NSString::from_str(&notice.text));
+        added(
+            &format!("{}{}", super::OF_A_PLUGIN, notice.plugin),
+            &content,
+            None,
+        )
+    }
+
+    #[cfg(tisty_flag = "plugins")]
+    pub fn withdraw(plugins: &[String]) {
+        if book().is_none() {
+            return;
+        }
+        let keys: Vec<Retained<NSString>> = plugins
+            .iter()
+            .map(|one| NSString::from_str(&format!("{}{one}", super::OF_A_PLUGIN)))
+            .collect();
+        center().removeDeliveredNotificationsWithIdentifiers(&NSArray::from_retained_slice(&keys));
+    }
+
+    fn added(
+        key: &str,
+        content: &UNMutableNotificationContent,
+        trigger: Option<&UNNotificationTrigger>,
+    ) -> bool {
+        let request = UNNotificationRequest::requestWithIdentifier_content_trigger(
+            &NSString::from_str(key),
+            content,
+            trigger,
+        );
+        let (told, heard) = mpsc::channel();
+        let answer = RcBlock::new(move |trouble: *mut NSError| {
+            let _ = told.send(trouble.is_null());
+        });
+        center().addNotificationRequest_withCompletionHandler(&request, Some(&answer));
+        heard.recv_timeout(WAIT).unwrap_or(false)
+    }
+
     impl Book for Center {
         fn shows(&self) -> bool {
-            let (told, heard) = mpsc::channel();
-            let answer = RcBlock::new(move |settings: NonNull<UNNotificationSettings>| {
-                let settings = unsafe { settings.as_ref() };
-                let _ = told.send(settings.authorizationStatus());
-            });
-            center().getNotificationSettingsWithCompletionHandler(&answer);
-            match heard.recv_timeout(WAIT) {
-                Ok(status) if status == UNAuthorizationStatus::NotDetermined => {
+            match standing() {
+                Some(status) if status == UNAuthorizationStatus::NotDetermined => {
                     if !self.asked.swap(true, Ordering::Relaxed) {
                         ask();
                     }
                     false
                 }
-                Ok(status) => {
-                    status == UNAuthorizationStatus::Authorized
-                        || status == UNAuthorizationStatus::Provisional
-                }
-                Err(_) => false,
+                Some(status) => granted(status),
+                None => false,
             }
         }
 
@@ -139,17 +244,7 @@ mod center {
                 false,
             );
             let trigger: &UNNotificationTrigger = &trigger;
-            let request = UNNotificationRequest::requestWithIdentifier_content_trigger(
-                &NSString::from_str(&ring.key()),
-                &content,
-                Some(trigger),
-            );
-            let (told, heard) = mpsc::channel();
-            let answer = RcBlock::new(move |trouble: *mut NSError| {
-                let _ = told.send(trouble.is_null());
-            });
-            center().addNotificationRequest_withCompletionHandler(&request, Some(&answer));
-            heard.recv_timeout(WAIT).unwrap_or(false)
+            added(&ring.key(), &content, Some(trigger))
         }
     }
 
@@ -206,9 +301,7 @@ mod center {
                 done: &block2::DynBlock<dyn Fn()>,
             ) {
                 let key = response.notification().request().identifier().to_string();
-                if let Some(task) = super::task_of(&key) {
-                    (self.ivars())(task.to_string());
-                }
+                (self.ivars())(key);
                 done.call(());
             }
         }
@@ -224,7 +317,7 @@ mod center {
     // The centre holds its delegate weakly, and this one answers for as long as Tisty runs.
     pub fn listen(app: &tauri::AppHandle) {
         let app = app.clone();
-        let listener = Listener::new(Box::new(move |task| crate::viewing::to_task(&app, task)));
+        let listener = Listener::new(Box::new(move |key| super::pressed(&app, &key)));
         center().setDelegate(Some(ProtocolObject::from_ref(&*listener)));
         std::mem::forget(listener);
     }

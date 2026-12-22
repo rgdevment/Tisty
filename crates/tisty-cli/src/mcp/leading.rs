@@ -18,9 +18,6 @@ static READ: Mutex<BTreeMap<TaskId, jiff::Timestamp>> = Mutex::new(BTreeMap::new
 static STOPPED: Mutex<BTreeMap<TaskId, jiff::Timestamp>> = Mutex::new(BTreeMap::new());
 static TOLD_TAKEN: Mutex<BTreeSet<TaskId>> = Mutex::new(BTreeSet::new());
 
-/// A lead that wrote no state for this long has stopped leading, though its session stays open.
-pub(super) const LEAD_IDLE_MINUTES: i64 = 60;
-
 thread_local! {
     static TAKEN: RefCell<BTreeMap<TaskId, String>> = const { RefCell::new(BTreeMap::new()) };
 }
@@ -64,13 +61,9 @@ fn ours(lead: &Lead, me: &str) -> bool {
     lead.seat == me || lead.parent.is_some_and(|one| Some(one) == parent())
 }
 
-fn idle(lead: &Lead, now: jiff::Timestamp) -> bool {
-    now.as_second() - lead.at.as_second() >= LEAD_IDLE_MINUTES * 60
-}
-
 // Leading still: open, and its state written within the hour.
 fn leading(paths: &Paths, lead: &Lead) -> bool {
-    seats::open(paths.cache(), &lead.seat) && !idle(lead, jiff::Timestamp::now())
+    seats::open(paths.cache(), &lead.seat) && !lead.idle(jiff::Timestamp::now())
 }
 
 pub(super) fn may_state(paths: &Paths, task: TaskId, title: &str) -> Result<(), Refused> {
@@ -84,7 +77,7 @@ pub(super) fn may_state(paths: &Paths, task: TaskId, title: &str) -> Result<(), 
         return Ok(());
     }
     let open = seats::open(paths.cache(), &lead.seat);
-    if !open || idle(&lead, jiff::Timestamp::now()) || taken_over(task, lead.at) {
+    if !open || lead.idle(jiff::Timestamp::now()) || taken_over(task, lead.at) {
         taken(task, title, &lead, open);
         return Ok(());
     }

@@ -185,3 +185,73 @@ fn sweep_removes_a_seat_left_half_made_and_ignores_other_files() {
     assert!(!half.exists());
     assert!(other.exists());
 }
+
+#[test]
+fn a_lead_idles_at_sixty_minutes_and_never_when_written_ahead_of_now() {
+    let now = jiff::Timestamp::from_second(1_700_000_000).unwrap();
+    let lead = |ago: i64| Lead {
+        seat: "00ff00ff00ff00ff".to_string(),
+        parent: None,
+        at: jiff::Timestamp::from_second(1_700_000_000 - ago).unwrap(),
+    };
+
+    assert!(!lead(59 * 60 + 59).idle(now));
+    assert!(lead(60 * 60).idle(now));
+    assert!(lead(61 * 60).idle(now));
+    assert!(!lead(0).idle(now));
+    assert!(!lead(-3600).idle(now));
+}
+
+fn left_over(cache: &Path) -> (String, PathBuf) {
+    let folder = cache.join("seats");
+    std::fs::create_dir_all(&folder).unwrap();
+    let id = "00ff00ff00ff00ff".to_string();
+    let at = folder.join(&id);
+    std::fs::write(&at, b"").unwrap();
+    (id, at)
+}
+
+#[test]
+fn a_seat_left_with_no_session_is_not_open_even_while_another_reader_holds_it_shared() {
+    let cache = tempfile::tempdir().unwrap();
+    let (id, at) = left_over(cache.path());
+    let reader = File::options().read(true).write(true).open(&at).unwrap();
+    reader.try_lock_shared().unwrap();
+
+    assert!(!open(cache.path(), &id));
+
+    reader.unlock().unwrap();
+}
+
+#[test]
+fn a_held_seat_is_open_for_every_reader_that_looks_at_once() {
+    let cache = tempfile::tempdir().unwrap();
+    let seat = Seat::take(cache.path()).unwrap();
+    let id = seat.id().to_string();
+    let path = cache.path().to_path_buf();
+
+    let readers: Vec<_> = (0..4)
+        .map(|_| {
+            let (path, id) = (path.clone(), id.clone());
+            std::thread::spawn(move || (0..50).all(|_| open(&path, &id)))
+        })
+        .collect();
+
+    assert!(open(cache.path(), &id));
+    for one in readers {
+        assert!(one.join().unwrap());
+    }
+}
+
+#[test]
+fn after_a_look_the_sweep_still_removes_the_leftover_and_a_new_seat_is_taken() {
+    let cache = tempfile::tempdir().unwrap();
+    let (id, at) = left_over(cache.path());
+    assert!(!open(cache.path(), &id));
+
+    sweep(cache.path(), std::time::SystemTime::now());
+
+    assert!(!at.exists());
+    let seat = Seat::take(cache.path()).unwrap();
+    assert!(open(cache.path(), seat.id()));
+}

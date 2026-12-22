@@ -9,6 +9,8 @@ use windows::core::HSTRING;
 
 use crate::booking::{Book, Ring};
 use crate::platform::{Current, Notices};
+#[cfg(tisty_flag = "plugins")]
+use crate::platform::{Notice, Shows};
 
 impl Notices for Current {
     const MOST: usize = 256;
@@ -21,12 +23,85 @@ impl Notices for Current {
 
     fn book(&self) -> Option<Box<dyn Book>> {
         joined();
-        Some(Box::new(Toasts {
-            packaged: crate::update::route().route == crate::update::Route::Store,
-        }))
+        Some(Box::new(Toasts::here()))
     }
 
     fn listen(&self, _app: &AppHandle) {}
+
+    #[cfg(tisty_flag = "plugins")]
+    fn shows(&self) -> Shows {
+        joined();
+        let setting = Toasts::here().notifier().and_then(|one| one.Setting());
+        plugins::shows(setting.ok())
+    }
+
+    #[cfg(tisty_flag = "plugins")]
+    fn ask(&self) {}
+
+    #[cfg(tisty_flag = "plugins")]
+    fn show(&self, notice: &Notice) -> bool {
+        joined();
+        plugins::shown(notice)
+            .inspect_err(|why| {
+                witness::warn(
+                    channel::HERALD,
+                    "Windows would not show a plugin's notice",
+                    &[("why", Fact::Why(why.message()))],
+                );
+            })
+            .is_ok()
+    }
+
+    #[cfg(tisty_flag = "plugins")]
+    fn withdraw(&self, _plugins: &[String]) {
+        joined();
+        let _ = plugins::withdrawn();
+    }
+}
+
+#[cfg(tisty_flag = "plugins")]
+mod plugins {
+    use windows::UI::Notifications::{
+        NotificationSetting, ToastNotification, ToastNotificationManager,
+    };
+    use windows::core::HSTRING;
+
+    use super::{NAMED, Toasts, escaped, loaded};
+    use crate::platform::{Notice, Shows};
+
+    const GROUP: &str = "plugins";
+
+    pub fn shows(setting: Option<NotificationSetting>) -> Shows {
+        match setting {
+            None | Some(NotificationSetting::Enabled) => Shows::Yes,
+            Some(_) => Shows::Off,
+        }
+    }
+
+    pub fn shown(notice: &Notice) -> windows::core::Result<()> {
+        let one = ToastNotification::CreateToastNotification(&loaded(&toast(notice))?)?;
+        one.SetTag(&HSTRING::from(&notice.plugin))?;
+        one.SetGroup(&HSTRING::from(GROUP))?;
+        one.SetExpiresOnReboot(true)?;
+        Toasts::here().notifier()?.Show(&one)
+    }
+
+    pub fn withdrawn() -> windows::core::Result<()> {
+        let history = ToastNotificationManager::History()?;
+        match Toasts::here().packaged {
+            true => history.RemoveGroup(&HSTRING::from(GROUP)),
+            false => history.RemoveGroupWithId(&HSTRING::from(GROUP), &HSTRING::from(NAMED)),
+        }
+    }
+
+    pub fn toast(notice: &Notice) -> String {
+        format!(
+            r#"<toast launch="{}" activationType="protocol"><visual><binding template="ToastGeneric"><text>{}</text><text>{}</text></binding></visual><audio silent="true"/></toast>"#,
+            escaped(&crate::plugin_bridge::notice_link(&notice.id)),
+            escaped(&notice.heading),
+            escaped(&notice.text),
+        )
+    }
 }
 
 const GROUP: &str = "reminders";
@@ -64,6 +139,12 @@ struct Toasts {
 type Scheduled = Vec<(ScheduledToastNotification, String)>;
 
 impl Toasts {
+    fn here() -> Self {
+        Self {
+            packaged: crate::update::route().route == crate::update::Route::Store,
+        }
+    }
+
     fn notifier(&self) -> windows::core::Result<ToastNotifier> {
         if self.packaged {
             return ToastNotificationManager::CreateToastNotifier();
@@ -132,8 +213,12 @@ fn booked(notifier: &ToastNotifier, ring: &Ring) -> windows::core::Result<()> {
 }
 
 fn page(ring: &Ring) -> windows::core::Result<XmlDocument> {
+    loaded(&toast(ring))
+}
+
+fn loaded(toast: &str) -> windows::core::Result<XmlDocument> {
     let page = XmlDocument::new()?;
-    page.LoadXml(&HSTRING::from(toast(ring)))?;
+    page.LoadXml(&HSTRING::from(toast))?;
     Ok(page)
 }
 
