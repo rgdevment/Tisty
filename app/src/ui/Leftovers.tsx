@@ -138,7 +138,7 @@ export default function Leftovers({
                   <li key={one.file} className="flex items-baseline justify-between gap-4">
                     <span className="min-w-0">
                       <span className="block truncate">{one.title || t("untitledDoc")}</span>
-                      <span className="block font-mono text-[10.5px] text-faint">
+                      <span className="block text-[10.5px] text-faint">
                         {`${one.file} · ${weigh(one.bytes)} · ${dated(one.when, minute)}`}
                       </span>
                     </span>
@@ -187,7 +187,7 @@ export default function Leftovers({
                 <li key={one.file} className="flex items-baseline justify-between gap-4">
                   <span className="min-w-0">
                     <span className="block truncate">{one.title || t("untitledDoc")}</span>
-                    <span className="block font-mono text-[10.5px] text-faint">{one.file}</span>
+                    <span className="block text-[10.5px] text-faint">{one.file}</span>
                   </span>
                   <span className="flex shrink-0 items-baseline gap-2.5">
                     {quiet ? (
