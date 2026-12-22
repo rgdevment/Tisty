@@ -10,6 +10,7 @@ export type * from "./look";
 export type * from "./manifest";
 export type * from "./mcp";
 export type * from "./meters";
+export type * from "./permissions";
 export type * from "./platform";
 export type * from "./plugins";
 export type * from "./processBridge";

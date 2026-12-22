@@ -350,6 +350,8 @@ export interface OpenPlugin {
   readonly name: string;
   readonly contributes: Contributes;
   readonly granted: readonly string[];
+  // What it asks for that the person left off and can turn on in Settings.
+  readonly off?: readonly string[];
   // By language; the window falls back to "en", then to `name` and the manifest's titles.
   readonly locales?: Readonly<Record<string, PluginLocale>>;
   // It may draw the `mermaid` and `mmd` fences. Only the one the person has draw them carries those blocks.
@@ -462,6 +464,9 @@ export interface LinkedFile {
 export interface LinkedList {
   readonly files: LinkedFile[];
   readonly crowded: boolean;
+  // The approved names the system keeps from Tisty, whole or in part: what they hold is missing from `files`. With
+  // nothing left to list, the call is refused as "barred" instead.
+  readonly barred?: readonly string[];
 }
 
 export interface LinkedText {
@@ -470,7 +475,7 @@ export interface LinkedText {
 }
 
 // Where a file stands against what Tisty last wrote there for the plugin. A file it never wrote is
-// "unwritten", whether or not there is one on disk.
+// "unwritten", whether or not there is one on disk. One the system keeps from Tisty is "unreadable" with "barred" for why.
 export type LinkedSaid =
   | { state: "unwritten" }
   | Extract<Said, { state: "synced" | "pending" | "outside" | "both" | "linked" | "unreadable" }>;
@@ -1209,6 +1214,29 @@ export interface SkillMeter {
   readonly onUseTokens: number;
 }
 
+// What a refused call lacks. Two yeses are apart: the person's to the plugin, given and taken back in Tisty, and the
+// system's to Tisty, as macOS gives for the Documents folder. Tisty asks for both; a plugin never does.
+export interface Lacks {
+  // "person": they did not give the plugin this permission. "system": the system does not let Tisty through.
+  // "nowhere": this system has no such thing, as WSL on a Mac.
+  readonly by: "person" | "system" | "nowhere";
+  // The manifest's id of it or, by the system, "folders": the files outside Tisty it keeps to the person.
+  readonly permission: string;
+  // "now": Tisty can still ask. "settings": it was said no to, and changes only in Settings or in the system's own.
+  // "never": nothing the person is asked would give it.
+  readonly ask: "now" | "settings" | "never";
+}
+
+export interface PermissionMethods {
+  // `lacks` is what a call of that method would lack, null when nothing, so an option can be left out or explained before it is
+  // offered. It needs no permission and brings up no question. `path` is a file as the "linked." methods name it; without
+  // one, it is null while any approved place is within reach. "unknown" for a method Tisty does not have.
+  "permissions.check": {
+    args: { method: string; path?: string };
+    value: { lacks: Lacks | null };
+  };
+}
+
 // What a plugin may know of the system Tisty runs on: only what it asked for, and never by starting anything.
 export interface WslDistro {
   readonly id: string;
@@ -1217,6 +1245,7 @@ export interface WslDistro {
 }
 
 export interface PlatformMethods {
+  // Refused as "absent" where there is no WSL to speak of, never told as an empty list.
   "platform.wsl.list": { args: Record<string, never>; value: WslDistro[] };
 }
 
@@ -1225,7 +1254,8 @@ export interface PlatformMethods {
 // no plugin writes tasks either; full: its own store is at its limit; unapproved, missing and too-big: a file outside
 // Tisty not approved, not there, or over what is read; unfit and changed: it may not take that change, or it moved
 // meanwhile; locked: the document or its folder is locked or archived; behind: another computer of the person's may
-// hold a newer diary, so none is made here yet; timeout and stopped: the call ended unanswered.
+// hold a newer diary, so none is made here yet; barred: the system does not let Tisty reach it; absent: this system has
+// no such thing; timeout and stopped: the call ended unanswered.
 export type Refusal =
   | "unknown"
   | "denied"
@@ -1242,7 +1272,17 @@ export type Refusal =
   | "unfit"
   | "changed"
   | "locked"
-  | "behind";
+  | "behind"
+  | "barred"
+  | "absent";
+
+// What a refused call gets back. `lacks` comes with every "barred" and "absent", and with "denied" when the whole
+// permission is missing; a "denied" without it is about what was asked for, and says no more on purpose.
+export interface Refused {
+  readonly ok: false;
+  readonly error: Refusal;
+  readonly lacks?: Lacks;
+}
 
 // What a plugin's reads give back: only what its approved reach lets it see.
 export interface TaskCard {

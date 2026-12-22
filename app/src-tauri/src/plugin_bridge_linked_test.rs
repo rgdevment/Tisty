@@ -1,4 +1,5 @@
 use super::*;
+use crate::plugin_bridge::lacks::testing::{Shut, barring, letting, open, untouched};
 
 const SKILLS: &str = "{home}/.claude/skills/**";
 
@@ -24,7 +25,9 @@ fn put(home: &Path, rest: &str, bytes: &[u8]) -> PathBuf {
 }
 
 fn list(home: &Path) -> LinkedList {
-    bases(home, |bases| listed(&approved(), bases, &|| false))
+    bases(home, |bases| {
+        listed(&approved(), bases, &open(), &|| false).unwrap()
+    })
 }
 
 fn paths(list: &LinkedList) -> Vec<&str> {
@@ -32,7 +35,7 @@ fn paths(list: &LinkedList) -> Vec<&str> {
 }
 
 fn read_one(home: &Path, said: &str) -> Result<LinkedText, Refused> {
-    bases(home, |bases| read(&approved(), said, bases))
+    bases(home, |bases| read(&approved(), said, bases, &open()))
 }
 
 fn link(target: &Path, at: &Path) -> bool {
@@ -116,7 +119,12 @@ fn the_list_is_empty_without_a_home() {
         case: Case::Kept,
     };
 
-    assert!(listed(&approved(), &none, &|| false).files.is_empty());
+    assert!(
+        listed(&approved(), &none, &open(), &|| false)
+            .unwrap()
+            .files
+            .is_empty()
+    );
 }
 
 #[test]
@@ -124,7 +132,9 @@ fn the_list_stops_when_told_to() {
     let home = tempfile::tempdir().unwrap();
     put(home.path(), ".claude/skills/a.md", b"a");
 
-    let found = bases(home.path(), |bases| listed(&approved(), bases, &|| true));
+    let found = bases(home.path(), |bases| {
+        listed(&approved(), bases, &open(), &|| true).unwrap()
+    });
 
     assert!(found.files.is_empty());
 }
@@ -210,7 +220,9 @@ fn the_list_counts_only_the_files_the_patterns_allow() {
     put(home.path(), ".claude/projects/p1/memory/m.md", b"m");
     let only_memory = vec!["{home}/.claude/projects/*/memory/**".to_owned()];
 
-    let found = bases(home.path(), |bases| listed(&only_memory, bases, &|| false));
+    let found = bases(home.path(), |bases| {
+        listed(&only_memory, bases, &open(), &|| false).unwrap()
+    });
 
     assert_eq!(paths(&found), ["{home}/.claude/projects/p1/memory/m.md"]);
     assert!(!found.crowded);
@@ -236,8 +248,10 @@ fn the_list_lists_a_file_reached_by_two_overlapping_patterns_once() {
             env: &env,
             case: Case::Kept,
         },
+        &open(),
         &|| false,
-    );
+    )
+    .unwrap();
 
     assert_eq!(found.files.len(), 2);
     assert!(!found.crowded);
@@ -265,7 +279,9 @@ fn the_list_lists_a_file_twice_approved_once() {
     put(home.path(), ".claude/skills/a.md", b"a");
     let twice = vec![SKILLS.to_owned(), "{home}/.claude/skills/*".to_owned()];
 
-    let found = bases(home.path(), |bases| listed(&twice, bases, &|| false));
+    let found = bases(home.path(), |bases| {
+        listed(&twice, bases, &open(), &|| false).unwrap()
+    });
 
     assert_eq!(paths(&found), ["{home}/.claude/skills/a.md"]);
 }
@@ -442,10 +458,18 @@ fn a_moved_app_folder_is_listed_and_read() {
 
     moved(home.path(), folder.path(), |approved, bases| {
         assert_eq!(
-            paths(&listed(approved, bases, &|| false)),
+            paths(&listed(approved, bases, &open(), &|| false).unwrap()),
             ["{env:CLAUDE_CONFIG_DIR}/skills/a.md"]
         );
-        assert!(read(approved, "{env:CLAUDE_CONFIG_DIR}/skills/a.md", bases).is_ok());
+        assert!(
+            read(
+                approved,
+                "{env:CLAUDE_CONFIG_DIR}/skills/a.md",
+                bases,
+                &open()
+            )
+            .is_ok()
+        );
     });
 }
 
@@ -460,9 +484,19 @@ fn a_moved_app_folder_that_is_itself_a_link_gives_nothing() {
     }
 
     moved(home.path(), &folder, |approved, bases| {
-        assert!(listed(approved, bases, &|| false).files.is_empty());
+        assert!(
+            listed(approved, bases, &open(), &|| false)
+                .unwrap()
+                .files
+                .is_empty()
+        );
         assert_eq!(
-            read(approved, "{env:CLAUDE_CONFIG_DIR}/skills/a.md", bases),
+            read(
+                approved,
+                "{env:CLAUDE_CONFIG_DIR}/skills/a.md",
+                bases,
+                &open()
+            ),
             Err(Refused::Denied)
         );
     });
@@ -480,4 +514,143 @@ fn a_home_that_is_itself_a_link_is_still_read() {
 
     assert_eq!(paths(&list(&home)), ["{home}/.claude/skills/a.md"]);
     assert!(read_one(&home, "{home}/.claude/skills/a.md").is_ok());
+}
+
+const NOTES: &str = "{home}/Documents/notes/**";
+
+#[test]
+fn a_list_the_system_let_tisty_into_nowhere_fails_instead_of_coming_empty() {
+    let home = tempfile::tempdir().unwrap();
+    put(home.path(), "Documents/notes/a.md", b"a");
+
+    let found = bases(home.path(), |bases| {
+        listed(&[NOTES.to_owned()], bases, &barring(home.path()), &|| false)
+    });
+
+    assert!(matches!(found, Err(Refused::Lacks(lacks)) if lacks.code() == "barred"));
+}
+
+#[test]
+fn a_list_short_of_a_barred_place_says_which() {
+    let home = tempfile::tempdir().unwrap();
+    put(home.path(), "Documents/notes/a.md", b"a");
+    let env = |_: &str| None;
+    put(home.path(), ".claude/skills/a.md", b"a");
+    let both = [SKILLS.to_owned(), NOTES.to_owned()];
+    let here = Bases {
+        home: Some(home.path()),
+        wsl: &[],
+        env: &env,
+        case: Case::Kept,
+    };
+
+    let found = listed(&both, &here, &letting(home.path()), &|| false).unwrap();
+
+    assert_eq!(paths(&found), ["{home}/.claude/skills/a.md"]);
+    assert_eq!(found.barred, [NOTES]);
+}
+
+#[test]
+fn a_whole_list_carries_no_word_of_what_is_barred() {
+    let home = tempfile::tempdir().unwrap();
+    put(home.path(), ".claude/skills/a.md", b"a");
+    let said = serde_json::to_value(list(home.path())).unwrap();
+    assert!(said.get("barred").is_none());
+}
+
+#[test]
+fn a_file_in_a_folder_never_asked_for_is_not_opened() {
+    let home = tempfile::tempdir().unwrap();
+    put(home.path(), "Documents/notes/a.md", b"a");
+    let doors = untouched(home.path());
+
+    let said = bases(home.path(), |bases| {
+        read(
+            &[NOTES.to_owned()],
+            "{home}/Documents/notes/a.md",
+            bases,
+            &doors,
+        )
+    });
+
+    assert!(matches!(said, Err(Refused::Lacks(lacks)) if lacks.code() == "barred"));
+}
+
+#[test]
+fn a_name_not_approved_is_refused_as_such_wherever_it_is() {
+    let home = tempfile::tempdir().unwrap();
+    let doors = untouched(home.path());
+
+    let said = bases(home.path(), |bases| {
+        read(&approved(), "{home}/Documents/notes/a.md", bases, &doors)
+    });
+
+    assert_eq!(said, Err(Refused::Unapproved));
+}
+
+#[test]
+fn a_folder_closed_by_its_permissions_is_barred_and_nothing_can_ask_for_it() {
+    let home = tempfile::tempdir().unwrap();
+    put(home.path(), ".claude/skills/shut/a.md", b"a");
+    let _shut = Shut::at(&home.path().join(".claude/skills/shut"));
+
+    let alone = bases(home.path(), |bases| {
+        listed(&approved(), bases, &open(), &|| false)
+    });
+    let Err(Refused::Lacks(lacks)) = alone else {
+        panic!("a folder kept from Tisty was told as {alone:?}");
+    };
+    let said = serde_json::to_value(lacks).unwrap();
+    assert_eq!(said["by"], "system");
+    assert_eq!(said["ask"], "never");
+
+    put(home.path(), ".claude/skills/b.md", b"b");
+    let found = list(home.path());
+    assert_eq!(paths(&found), ["{home}/.claude/skills/b.md"]);
+    assert_eq!(found.barred, [SKILLS]);
+}
+
+#[test]
+fn a_file_closed_by_its_permissions_is_barred_and_not_missing() {
+    let home = tempfile::tempdir().unwrap();
+    let at = put(home.path(), ".claude/skills/a.md", b"a");
+    let _shut = Shut::at(&at);
+
+    let said = read_one(home.path(), "{home}/.claude/skills/a.md");
+
+    assert!(matches!(said, Err(Refused::Lacks(lacks)) if lacks.code() == "barred"));
+}
+
+#[test]
+fn a_walk_never_enters_a_guarded_folder_nobody_was_asked_for() {
+    let home = tempfile::tempdir().unwrap();
+    put(home.path(), "Library/CloudStorage/Dropbox/a.md", b"a");
+    let clouds = ["{home}/Library/CloudStorage/**".to_owned()];
+
+    let found = bases(home.path(), |bases| {
+        listed(&clouds, bases, &letting(home.path()), &|| false)
+    });
+
+    assert!(matches!(found, Err(Refused::Lacks(lacks)) if lacks.code() == "barred"));
+}
+
+#[test]
+fn what_is_behind_a_link_is_not_looked_into_to_tell_whether_it_is_open() {
+    let home = tempfile::tempdir().unwrap();
+    put(home.path(), "Documents/skills/a.md", b"a");
+    if !link(
+        &home.path().join("Documents/skills"),
+        &home.path().join(".claude/skills"),
+    ) {
+        return;
+    }
+    let doors = untouched(home.path());
+    let skills = home.path().join(".claude/skills");
+
+    assert_eq!(doors.lacking(Some(home.path()), &skills), None);
+    assert_eq!(doors.lacking(Some(home.path()), &skills.join("a.md")), None);
+    let found = bases(home.path(), |bases| {
+        listed(&approved(), bases, &doors, &|| false)
+    });
+    assert!(found.unwrap().files.is_empty());
 }

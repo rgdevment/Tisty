@@ -1,3 +1,4 @@
+import type { Lacks } from "tisty-api";
 import { callToken, pluginCall, pluginCancel } from "../api/plugins";
 import { BridgeRefusal, type Methods, type Refusal } from "./bridge";
 import { seen } from "./linksSeen";
@@ -18,6 +19,8 @@ const SAID_BY_TISTY: readonly Refusal[] = [
   "changed",
   "locked",
   "behind",
+  "barred",
+  "absent",
 ];
 const STOPPED_IN_RUST = "cancelled";
 
@@ -78,10 +81,17 @@ export const DRAFTS = {
   "docs.unflag": "docs.write",
 } as const;
 
+interface Lacking {
+  readonly code: string;
+  readonly lacks?: Lacks;
+}
+
 export function refused(error: unknown): never {
   if (error === STOPPED_IN_RUST) throw new BridgeRefusal("timeout");
-  const code = SAID_BY_TISTY.find((one) => one === error);
-  throw new BridgeRefusal(code ?? "failed");
+  const said: Lacking =
+    typeof error === "object" && error !== null ? (error as Lacking) : { code: String(error) };
+  const code = SAID_BY_TISTY.find((one) => one === said.code);
+  throw code ? new BridgeRefusal(code, said.lacks) : new BridgeRefusal("failed");
 }
 
 export function called(plugin: string, name: string, args: unknown, signal?: AbortSignal) {

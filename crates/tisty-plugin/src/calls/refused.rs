@@ -1,3 +1,56 @@
+use serde::Serialize;
+
+pub const FOLDERS: &str = "folders";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum By {
+    Person,
+    System,
+    Nowhere,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Ask {
+    Now,
+    Settings,
+    Never,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct Lacks {
+    pub by: By,
+    pub permission: &'static str,
+    pub ask: Ask,
+}
+
+impl Lacks {
+    pub const fn code(self) -> &'static str {
+        match self.by {
+            By::Person => "denied",
+            By::System => "barred",
+            By::Nowhere => "absent",
+        }
+    }
+
+    pub const fn system(ask: Ask) -> Self {
+        Self {
+            by: By::System,
+            permission: FOLDERS,
+            ask,
+        }
+    }
+
+    pub const fn nowhere(permission: &'static str) -> Self {
+        Self {
+            by: By::Nowhere,
+            permission,
+            ask: Ask::Never,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Refused {
     Unknown,
@@ -15,6 +68,7 @@ pub enum Refused {
     Closed,
     Locked,
     Behind,
+    Lacks(Lacks),
 }
 
 impl Refused {
@@ -39,6 +93,7 @@ impl Refused {
             Self::Closed => "closed",
             Self::Locked => "locked",
             Self::Behind => "behind",
+            Self::Lacks(lacks) => lacks.code(),
         }
     }
 }
