@@ -1,13 +1,14 @@
 use std::ffi::OsStr;
 use std::io::Read;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 pub const WAITED_AT_MOST: Duration = Duration::from_millis(1_500);
 const LONGEST_ASKED: Duration = Duration::from_secs(60);
 const LOOKED_EVERY: Duration = Duration::from_millis(10);
+const GONE_WITHIN: Duration = Duration::from_secs(1);
 const SAID_AT_MOST: usize = 4 * 1024 * 1024;
 const READ_IN: usize = 64 * 1024;
 
@@ -228,8 +229,7 @@ fn launched(
             Ok(Some(status)) => break Some(status),
             Ok(None) if started.elapsed() < waited => std::thread::sleep(LOOKED_EVERY),
             _ => {
-                let _ = child.kill();
-                let _ = child.wait();
+                stopped(&mut child);
                 break None;
             }
         }
@@ -242,6 +242,15 @@ fn launched(
         said: String::from_utf8_lossy(&said).into_owned(),
         cut,
     })
+}
+
+// A disk that does not answer can hold a process past its end, so it is waited for only a moment.
+pub(super) fn stopped(child: &mut Child) {
+    let _ = child.kill();
+    let asked = Instant::now();
+    while matches!(child.try_wait(), Ok(None)) && asked.elapsed() < GONE_WITHIN {
+        std::thread::sleep(LOOKED_EVERY);
+    }
 }
 
 // Reads on past the cap without keeping it, so git never blocks on a full pipe.

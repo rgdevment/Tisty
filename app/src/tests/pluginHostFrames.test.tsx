@@ -13,6 +13,7 @@ interface Made {
 const made = vi.hoisted(() => [] as Made[]);
 
 vi.mock("../api/plugins", () => ({
+  pluginRuns: vi.fn(async () => []),
   pluginCall: vi.fn().mockResolvedValue({}),
   pluginsOpen: vi.fn(),
   pluginWorked: vi.fn(async () => undefined),
