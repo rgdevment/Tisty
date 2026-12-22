@@ -186,7 +186,7 @@ pub fn pieces(doc: &Doc, about: usize) -> Vec<String> {
         title: titled(doc.blocks()),
         named: true,
         told: Told::default(),
-        coded: handed_over(),
+        coded: false,
     };
     let mut all = Vec::new();
     let mut out = String::new();

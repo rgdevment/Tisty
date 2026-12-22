@@ -1,5 +1,5 @@
 use tisty_markdown::diagrams::handed_over;
-use tisty_markdown::{html, read};
+use tisty_markdown::{html, pieces, read};
 
 fn page(text: &str) -> String {
     html(&read(text))
@@ -129,6 +129,14 @@ fn a_diagram_written_as_mmd_is_a_diagram_too() {
     assert!(
         page("```mmd\ngraph TD; A-->B\n```\n").contains(&format!("<figure class=\"{figure}\""))
     );
+}
+
+#[cfg(feature = "mermaid")]
+#[test]
+fn the_light_viewer_draws_a_diagram_by_itself_even_when_plugins_took_it_over() {
+    let drawn = pieces(&read("```mermaid\ngraph TD; A-->B\n```\n"), 8).concat();
+    assert!(drawn.contains("<figure class=\"diagram\""), "{drawn}");
+    assert!(!drawn.contains("<figure class=\"code\""), "{drawn}");
 }
 
 #[test]
