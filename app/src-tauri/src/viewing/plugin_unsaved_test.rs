@@ -121,8 +121,13 @@ fn first_unsaved_names_a_window_that_holds_words_and_none_once_they_are_let_go()
 #[test]
 fn every_question_has_its_words_in_every_language_with_the_plugin_named() {
     for lang in ["en", "es", "fr"] {
-        for leaving in [Leaving::Window, Leaving::Tisty] {
-            let (question, yes) = leaving.words();
+        for (leaving, silent) in [
+            (Leaving::Window, false),
+            (Leaving::Window, true),
+            (Leaving::Tisty, false),
+            (Leaving::Tisty, true),
+        ] {
+            let (question, yes) = leaving.words(silent);
             let asked = native::with(lang, question, &[("name", "Charts")]);
             assert!(asked.contains("Charts"), "{lang} {question}: {asked}");
             assert!(!asked.contains("{{"), "{lang} {question}: {asked}");
@@ -238,4 +243,22 @@ fn a_forgotten_window_keeps_no_question_no_round_and_nothing_told() {
     assert_eq!(ended(&views, "block-1", round), None);
     assert!(!told_just_now(&views, "block-2"));
     assert_eq!(ended(&views, "block-3", kept), Some(Leaving::Window));
+}
+
+#[test]
+fn only_a_window_whose_page_listens_is_waited_for_and_saying_it_again_ends_no_round() {
+    let views = Views::default();
+    assert!(!may_answer(&views, "block-1"));
+
+    answers(&views, "block-1");
+    assert!(may_answer(&views, "block-1"));
+    assert!(!may_answer(&views, "block-2"));
+    assert!(!told_just_now(&views, "block-1"));
+
+    let round = awaits(&views, "block-1", Leaving::Window).unwrap();
+    answers(&views, "block-1");
+    assert_eq!(ended(&views, "block-1", round), Some(Leaving::Window));
+
+    forgotten(&views, "block-1");
+    assert!(!may_answer(&views, "block-1"));
 }

@@ -220,6 +220,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
         .then(() => pluginBlock({ kind: "heard", round }))
         .catch(() => {});
     });
+    leaving.then(() => (here ? pluginBlock({ kind: "answers" }) : null)).catch(() => {});
     return () => {
       here = false;
       void leaving.then((off) => off());

@@ -17,17 +17,20 @@ pub enum Leaving {
 }
 
 impl Leaving {
-    const fn words(self) -> (&'static str, &'static str) {
-        match self {
-            Self::Window => ("pluginUnsavedClose", "pluginUnsavedCloseYes"),
-            Self::Tisty => ("pluginUnsavedQuit", "pluginUnsavedQuitYes"),
+    const fn words(self, silent: bool) -> (&'static str, &'static str) {
+        match (self, silent) {
+            (Self::Window, false) => ("pluginUnsavedClose", "pluginUnsavedCloseYes"),
+            (Self::Window, true) => ("pluginSilentClose", "pluginUnsavedCloseYes"),
+            (Self::Tisty, false) => ("pluginUnsavedQuit", "pluginUnsavedQuitYes"),
+            (Self::Tisty, true) => ("pluginSilentQuit", "pluginUnsavedQuitYes"),
         }
     }
 }
 
-/// What a page's frame has not said yet when its window leaves: asked for, or just told.
+/// What a page's frame has not said yet when its window leaves. A window with no page to answer is not here.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum LastWords {
+    Unasked,
     Awaited { round: u64, leaving: Leaving },
     Told(Instant),
 }
@@ -53,6 +56,19 @@ pub(crate) fn forgotten(views: &Views, label: &str) {
     if let Ok(mut held) = views.last_words.lock() {
         held.remove(label);
     }
+}
+
+pub(crate) fn answers(views: &Views, label: &str) {
+    if let Ok(mut held) = views.last_words.lock() {
+        held.entry(label.to_owned()).or_insert(LastWords::Unasked);
+    }
+}
+
+fn may_answer(views: &Views, label: &str) -> bool {
+    views
+        .last_words
+        .lock()
+        .is_ok_and(|held| held.contains_key(label))
 }
 
 fn is_asked(views: &Views, label: &str) -> bool {
@@ -107,9 +123,9 @@ pub(crate) fn holds_back<R: Runtime>(app: &AppHandle<R>, label: &str, leaving: L
         return false;
     };
     if viewing::is_unsaved(&views, label) || is_asked(&views, label) {
-        return asks_first(app, label, plugin, leaving);
+        return asks_first(app, label, plugin, leaving, false);
     }
-    if told_just_now(&views, label) {
+    if !may_answer(&views, label) || told_just_now(&views, label) {
         return false;
     }
     let Some(window) = app.get_webview_window(label) else {
@@ -147,8 +163,8 @@ pub(crate) fn heard<R: Runtime>(app: &AppHandle<R>, label: &str, round: u64, ans
     let Some(plugin) = drawn_by(&views, label) else {
         return;
     };
-    if (viewing::is_unsaved(&views, label) || !answered) && asks_first(app, label, plugin, leaving)
-    {
+    let unsaved = viewing::is_unsaved(&views, label);
+    if (unsaved || !answered) && asks_first(app, label, plugin, leaving, !unsaved) {
         return;
     }
     match leaving {
@@ -186,6 +202,7 @@ fn asks_first<R: Runtime>(
     label: &str,
     plugin: String,
     leaving: Leaving,
+    silent: bool,
 ) -> bool {
     let views = app.state::<Views>();
     let Some(window) = app.get_webview_window(label) else {
@@ -202,7 +219,7 @@ fn asks_first<R: Runtime>(
         .map(|open| open.named_in(lang).to_owned())
         .or_else(|| Some(app.state::<Approved>().record(&plugin)?.name))
         .unwrap_or(plugin);
-    let (question, yes) = leaving.words();
+    let (question, yes) = leaving.words(silent);
     let (app, label) = (app.clone(), label.to_owned());
     window
         .dialog()

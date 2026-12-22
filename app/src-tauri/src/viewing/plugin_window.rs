@@ -48,6 +48,7 @@ pub enum BlockAsked {
     Heard {
         round: u64,
     },
+    Answers,
 }
 
 #[derive(Debug, serde::Serialize)]
@@ -246,6 +247,11 @@ pub fn plugin_block(
         BlockAsked::Unsaved { unsaved } => {
             fenced_in(&views, &window)?;
             viewing::mark_unsaved(&views, window.label(), unsaved);
+            Ok(None)
+        }
+        BlockAsked::Answers => {
+            fenced_in(&views, &window)?;
+            plugin_unsaved::answers(&views, window.label());
             Ok(None)
         }
         BlockAsked::Heard { round } => {

@@ -4,11 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BlockShowing } from "../api/app";
 
 const pluginBlock = vi.fn();
+const answers = vi.fn();
 const pluginBlockOrder = vi.fn();
 const pluginSave = vi.fn();
 const pluginCopy = vi.fn();
 vi.mock("../api/plugins", () => ({
-  pluginBlock: (asked: unknown) => pluginBlock(asked),
+  pluginBlock: (asked: { kind: string }) =>
+    asked.kind === "answers" ? Promise.resolve(answers()) : pluginBlock(asked),
   pluginBlockOrder: () => pluginBlockOrder(),
   pluginSave: (...asked: unknown[]) => pluginSave(...asked),
   pluginCopy: (...asked: unknown[]) => pluginCopy(...asked),
@@ -109,6 +111,7 @@ beforeEach(() => {
   listening.clear();
   overAPort = false;
   pluginBlock.mockReset().mockResolvedValue(null);
+  answers.mockReset();
   pluginBlockOrder.mockReset().mockResolvedValue(0);
   pluginSave.mockReset().mockResolvedValue({ answer: "done" });
   pluginCopy.mockReset().mockResolvedValue(null);
@@ -1317,6 +1320,17 @@ describe("BlockWindow asked for its last words", () => {
     mounts[0].call.mockImplementation(answer);
   };
   const pinged = () => expect(mounts[0].call).toHaveBeenCalledExactlyOnceWith("ping", null, 2_000);
+
+  it("says that it answers once it listens, and not when it went before that", async () => {
+    render(<BlockWindow shown={shown()} />);
+    expect(answers).not.toHaveBeenCalled();
+    await settle();
+    expect(answers).toHaveBeenCalledOnce();
+
+    render(<BlockWindow shown={shown()} />).unmount();
+    await settle();
+    expect(answers).toHaveBeenCalledOnce();
+  });
 
   it("is heard at once when its page never spoke", async () => {
     render(<BlockWindow shown={shown()} />);
