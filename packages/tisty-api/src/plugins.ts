@@ -1,10 +1,13 @@
 import type { Body, DocRead, TistyMethods } from "./contract";
 import type { SettingValue } from "./contributes";
+import type { Lacks } from "./permissions";
+
 // Why a call was refused. Tisty's own refusals (unknown, denied, invalid, busy, full, closed, unapproved, missing,
 // too-big) never count against the plugin's health; closed: the person turned assistants off in Settings › Agents, so
 // no plugin writes tasks either; full: its own store is at its limit; unapproved, missing and too-big: a file outside
 // Tisty not approved, not there, or over what is read; unfit and changed: it may not take that change, or it moved
-// meanwhile; timeout and stopped: the call ended unanswered.
+// meanwhile; barred: the system does not let Tisty reach it; absent: this system has no such thing; timeout and stopped:
+// the call ended unanswered.
 export type Refusal =
   | "unknown"
   | "denied"
@@ -19,7 +22,17 @@ export type Refusal =
   | "missing"
   | "too-big"
   | "unfit"
-  | "changed";
+  | "changed"
+  | "barred"
+  | "absent";
+
+// What a refused call gets back. `lacks` comes with every "barred" and "absent", and with "denied" when the whole
+// permission is missing; a "denied" without it is about what was asked for, and says no more on purpose.
+export interface Refused {
+  readonly ok: false;
+  readonly error: Refusal;
+  readonly lacks?: Lacks;
+}
 
 // What a plugin's reads give back: only what its approved reach lets it see.
 export interface TaskCard {

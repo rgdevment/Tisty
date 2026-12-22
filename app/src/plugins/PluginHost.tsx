@@ -193,7 +193,12 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props
     }
     for (const plugin of wantedNow.values()) {
       if (turns && !turns.has(plugin.id)) continue;
-      const made = JSON.stringify([plugin.print, plugin.granted, plugin.hears ?? []]);
+      const made = JSON.stringify([
+        plugin.print,
+        plugin.granted,
+        plugin.off ?? [],
+        plugin.hears ?? [],
+      ]);
       const before = frames.current.get(plugin.id);
       if (before?.made === made && !before.frame.bridge.stopped) continue;
       before?.frame.stop();
@@ -213,6 +218,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props
             ...rounds(plugin.id, commanded),
           },
           grants: grantsOf(plugin),
+          off: plugin.off,
         },
       );
       frames.current.set(plugin.id, { frame, made });

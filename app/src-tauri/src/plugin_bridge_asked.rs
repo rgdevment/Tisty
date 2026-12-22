@@ -4,6 +4,7 @@ use tisty_plugin::record::Installed;
 use tisty_plugin::targets::{self, Bases, MOST};
 
 use super::Refused;
+use super::lacks::Doors;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Target {
@@ -42,12 +43,18 @@ pub fn targets(
     approved: &[String],
     asked: Option<&[String]>,
     bases: &Bases<'_>,
+    doors: &Doors,
 ) -> Result<Vec<Target>, Refused> {
     if asked.is_some_and(|asked| asked.iter().any(|one| !named.contains(one))) {
         return Err(Refused::Invalid);
     }
     let wanted = |one: &&String| asked.is_none_or(|asked| asked.contains(one));
     let covers = |one: &String, other: &String| targets::covers(one, other, bases.case);
+    let unasked = |one: &String| {
+        targets::starts(std::slice::from_ref(one), bases)
+            .iter()
+            .any(|(_, at)| doors.unasked(bases.home, at).is_some())
+    };
     Ok(named
         .iter()
         .filter(wanted)
@@ -56,7 +63,7 @@ pub fn targets(
             Some(Target {
                 pattern: pattern.clone(),
                 at: at.to_string_lossy().into_owned(),
-                approved: approved.iter().any(|one| covers(one, pattern)),
+                approved: approved.iter().any(|one| covers(one, pattern)) && !unasked(pattern),
                 inside: named
                     .iter()
                     .filter(wanted)

@@ -1,6 +1,7 @@
 use std::cell::Cell;
 
 use super::*;
+use crate::plugin_bridge::lacks::testing::{barring, open};
 use tisty_platform::{Current, Facts};
 use tisty_plugin::targets::Case;
 
@@ -54,11 +55,12 @@ fn book_of(files: &[(&Path, Led)]) -> Book {
     }
 }
 
-fn asked<'a>(approved: &'a [String], said: Option<&'a str>) -> Asked<'a> {
+fn asked<'a>(approved: &'a [String], said: Option<&'a str>, doors: &'a Doors) -> Asked<'a> {
     Asked {
         approved,
         said,
         want: &|_, _| None,
+        doors,
     }
 }
 
@@ -70,7 +72,13 @@ fn told_with(
     said: Option<&str>,
 ) -> Result<Vec<Status>, Refused> {
     bases(home, |bases| {
-        status(folder, book, &asked(approved, said), bases, &|| false)
+        status(
+            folder,
+            book,
+            &asked(approved, said, &open()),
+            bases,
+            &|| false,
+        )
     })
 }
 
@@ -434,7 +442,7 @@ fn a_stop_gives_up_between_files() {
         status(
             folder.path(),
             &book,
-            &asked(&approved(), None),
+            &asked(&approved(), None, &open()),
             bases,
             &|| {
                 times.set(times.get() + 1);
@@ -459,7 +467,7 @@ fn a_stop_from_the_start_tells_nothing() {
         status(
             folder.path(),
             &book,
-            &asked(&approved(), None),
+            &asked(&approved(), None, &open()),
             bases,
             &|| true,
         )
@@ -559,4 +567,27 @@ fn disowning_a_plugin_that_wrote_nothing_is_harmless() {
     disown(private.path(), "never-wrote");
 
     assert!(!private.path().exists() || !private.path().join("addon-linked").exists());
+}
+
+#[test]
+fn a_file_in_a_folder_the_system_bars_says_so_and_never_that_it_is_gone() {
+    let home = tempfile::tempdir().unwrap();
+    let folder = tempfile::tempdir().unwrap();
+    let at = put(home.path(), "Documents/notes/a.md", b"a");
+    let book = book_of(&[(&at, led(b"a", "doc-a"))]);
+    let notes = ["{home}/Documents/notes/**".to_owned()];
+
+    let told = bases(home.path(), |bases| {
+        let doors = barring(folder.path());
+        status(
+            folder.path(),
+            &book,
+            &asked(&notes, None, &doors),
+            bases,
+            &|| false,
+        )
+    })
+    .unwrap();
+
+    assert_eq!(told[0].said, Said::Unreadable { why: "barred" });
 }

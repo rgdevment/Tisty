@@ -1310,6 +1310,14 @@ the ones that will come, and for Tisty's own.
   whether a file it did not write exists. What a plugin wrote is noted in
   `private/addon-linked/` on this computer, never synced. An update keeps only
   the names its new manifest still gives.
+- **What macOS keeps to you.** The Desktop, Documents, Downloads, iCloud,
+  another cloud's folder and other drives open to Tisty only with your yes to
+  macOS. A plugin never brings that question up: Tisty reaches a folder of
+  those for a plugin only once you allowed the plugin a name inside it, and
+  that is when macOS asks. Until then, or when you said no, the plugin is told
+  that the system keeps the folder from Tisty, never which one it is. The
+  folders already asked for are noted in `private/folders-asked.json` on this
+  computer, never synced.
 - **Writing files outside Tisty.** With `linked.write`, a plugin may propose
   that one of those files take the words of a document it already reads, or that
   a file it wrote be deleted. It never hands Tisty the bytes: Tisty works them
@@ -1325,6 +1333,14 @@ the ones that will come, and for Tisty's own.
   that a document it may write take what one of those files says now, or that
   one of the copies go back over the file. The text the document had stays in
   its history. A locked document, or one of Agents, is never changed this way.
+- **How Agents stands.** With `agents.read`, a plugin sees whether Agents is on
+  in this computer and which assistants it found, the name and kind of each
+  rule, skill, memory and hook in AGENTS that it may also read as a document,
+  which assistants read those skills, how often those hooks and skills ran in
+  the last month, and which files of yours could still come in. It never sees
+  what a file outside Tisty says, nor a WSL distribution without
+  `platform.wsl`. Places on the disk are told from `~`, so your user's folder is
+  not named; one you moved out of it is told whole.
 - **Running a script.** With `processes.run`, a plugin may ask to run one script
   on this computer. A dialog of Tisty's own shows it whole, with hidden
   characters spelled out, and what would run it; nothing runs until you say yes
