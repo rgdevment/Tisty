@@ -47,11 +47,13 @@ vi.mock("../plugins/frame", async (original) => {
 
 import { pluginSave } from "../api/plugins";
 import {
+  BLOCK_DRAWN,
   blockChanged,
   blockOpens,
   blockShot,
   blockSourceOf,
   blocksAlike,
+  blockWords,
   holdsPluginBlock,
   languageOf,
   pluginBlocks,
@@ -1078,5 +1080,43 @@ describe("a block's frame telling what is lacking", () => {
     ]);
     lent.drop();
     port.close();
+  });
+});
+
+describe("the words of a plugin's block", () => {
+  const drawing = (inside: string) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20">${inside}</svg>`;
+  const blockOf = (source: string) => {
+    const doc = pageDoc(FENCE("chart", source));
+    pluginBlocks(doc, [good]);
+    const drawn = doc.querySelector("figure.plugin-block") as HTMLElement;
+    const run = (svg: string | null) => mounts[0].wiring.methods["block.setDrawing"].run({ svg });
+    return { doc, drawn, run };
+  };
+
+  it("are those of its fence until it gives a drawing", () => {
+    expect(blockWords(blockOf("uno dos").drawn)).toEqual(["uno dos"]);
+  });
+
+  it("are the labels of the last drawing it gave, in text and foreign parts", async () => {
+    const { drawn, run } = blockOf("fuente");
+    await run(drawing("<text>viejo</text>"));
+    await run(
+      drawing(
+        '<text><tspan>Norte</tspan></text><foreignObject><div xmlns="http://www.w3.org/1999/xhtml">Sur &amp; 50%</div></foreignObject>',
+      ),
+    );
+    expect(blockWords(drawn)).toEqual(["Norte", "Sur & 50%"]);
+  });
+
+  it("are told to the page each time it gives a drawing, even one refused or taken back", async () => {
+    const { doc, drawn, run } = blockOf("uno");
+    const heard = vi.fn();
+    doc.addEventListener(BLOCK_DRAWN, heard);
+    await run(drawing("<text>uno</text>"));
+    await run(null);
+    await expect(run("no")).rejects.toMatchObject({ code: "invalid" });
+    expect(heard).toHaveBeenCalledTimes(3);
+    expect(heard.mock.calls[0][0].target).toBe(drawn);
   });
 });

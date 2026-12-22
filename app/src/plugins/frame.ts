@@ -133,7 +133,7 @@ export function mountPlugin(
     frame.contentWindow?.postMessage(hello, "*", [channel.port2]); // NOSONAR
   });
 
-  unkeyed = hearsKeys(frame, wiring.onActed);
+  unkeyed = hearsKeys(frame, plugin.page, wiring.onActed);
   frame.src = address;
   into.append(frame);
   mounted = {
