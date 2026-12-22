@@ -271,8 +271,13 @@ describe("the window that hears a plugin's frame", () => {
     const acted = vi.fn();
     const drop = hearsKeys(frame, acted);
     const port = { postMessage: vi.fn(), close: vi.fn(), onmessage: null as Port["onmessage"] };
-    const say = (data: unknown, ports: unknown[], source: unknown = frame.contentWindow) => {
-      const event = new MessageEvent("message", { data });
+    const say = (
+      data: unknown,
+      ports: unknown[],
+      source: unknown = frame.contentWindow,
+      origin = "null",
+    ) => {
+      const event = new MessageEvent("message", { data, origin });
       Object.defineProperties(event, { source: { value: source }, ports: { value: ports } });
       window.dispatchEvent(event);
     };
@@ -369,6 +374,16 @@ describe("the window that hears a plugin's frame", () => {
     say(KEYS_SAID, [port]);
     expect(port.postMessage).not.toHaveBeenCalled();
     drop();
+  });
+
+  it("hears no port from a frame that kept an origin of its own", () => {
+    for (const origin of ["http://tauri.localhost", "tauri://localhost", ""]) {
+      const { frame, port, say, drop } = met();
+      say(KEYS_SAID, [port], frame.contentWindow, origin);
+      say(KEYS_SAID, [port]);
+      expect(port.postMessage, origin).not.toHaveBeenCalled();
+      drop();
+    }
   });
 
   it("does not take another frame's port for this one's", () => {
