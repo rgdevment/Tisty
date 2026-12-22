@@ -3,6 +3,7 @@ use std::path::Path;
 use std::sync::Mutex;
 
 use serde::Serialize;
+use tisty_markdown::diagrams::handed_over;
 use tisty_plugin::api::SERVED;
 use tisty_plugin::approved;
 use tisty_plugin::bundled::Settled;
@@ -194,6 +195,23 @@ fn drawn_by_one(
     }
 }
 
+// While the window draws the fences itself no plugin claims them, nor is one kept for the day it stops.
+fn shared_out(
+    cache: &Path,
+    all: &mut [(Installed, Opened)],
+    chosen: Option<&str>,
+    handed: bool,
+    keep: impl FnOnce(&str) -> bool,
+) {
+    if handed {
+        return drawn_by_one(cache, all, chosen, keep);
+    }
+    for (_, one) in all {
+        one.draws_mermaid = false;
+        fences::withheld(&mut one.contributes);
+    }
+}
+
 pub(crate) fn heard(record: &Installed) -> Vec<String> {
     let mut kinds: Vec<String> = record
         .granted
@@ -253,12 +271,12 @@ fn paused_of(settled: &[(&'static str, Result<Settled, String>)]) -> Vec<&'stati
         .collect()
 }
 
-fn in_force(cache: &Path, approved: &Approved, drawer: Option<&str>) -> Vec<Opened> {
+fn in_force(cache: &Path, approved: &Approved, drawer: Option<&str>, handed: bool) -> Vec<Opened> {
     let mut all: Vec<(Installed, Opened)> = listed(cache)
         .into_iter()
         .filter(|(record, _)| approved.record(&record.id).is_some())
         .collect();
-    drawn_by_one(cache, &mut all, drawer, |_| false);
+    shared_out(cache, &mut all, drawer, handed, |_| false);
     all.into_iter().map(|(_, one)| one).collect()
 }
 
@@ -271,7 +289,7 @@ pub fn plugins_in_force(
         let now = held(&session);
         (now.paths.plugins(), now.config.plugins_mermaid.clone())
     };
-    in_force(&cache, &approved, drawer.as_deref())
+    in_force(&cache, &approved, drawer.as_deref(), handed_over())
 }
 
 #[tauri::command(async)]
@@ -309,10 +327,16 @@ pub fn plugins_open(
     let community = crate::answers::plugins::community_on(&now);
     let mut all = let_open(all, community, &launch.spared(), &paused);
     let chosen = now.config.plugins_mermaid.clone();
-    drawn_by_one(&cache, &mut all, chosen.as_deref(), |first| {
-        now.keep(|config| config.plugins_mermaid = Some(first.to_owned()))
-            .is_ok()
-    });
+    shared_out(
+        &cache,
+        &mut all,
+        chosen.as_deref(),
+        handed_over(),
+        |first| {
+            now.keep(|config| config.plugins_mermaid = Some(first.to_owned()))
+                .is_ok()
+        },
+    );
     approved.keep(all.iter().map(|(record, _)| record.clone()));
     approved.catch_up(|kept| as_written(&cache, kept));
     captures.keep(all.iter().map(|(record, one)| (record, one)));

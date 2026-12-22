@@ -2,9 +2,9 @@ import type { PluginCreate } from "tisty-api";
 import type { Viewed } from "../api/app";
 import { pluginBlock, pluginStart } from "../api/plugins";
 import { locale } from "../locales";
+import { MERMAID } from "./handed";
 import { blocksOf, createFor, createsOf, openPlugins, type Shown } from "./host";
 
-export const MERMAID = "mermaid";
 const ASKS = "create:";
 
 export type Creating = Shown<PluginCreate>;

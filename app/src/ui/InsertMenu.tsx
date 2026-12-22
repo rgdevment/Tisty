@@ -1,6 +1,7 @@
 import { type Asked, pressed, SLASHED, type Slashed } from "tisty-editor/edit";
 import { saidInEach, soughtBy, t, type Word } from "../locales";
-import { askedAs, MERMAID } from "../plugins/creating";
+import { askedAs } from "../plugins/creating";
+import { MERMAID } from "../plugins/handed";
 import { blocksOf, createsOf, openPlugins } from "../plugins/host";
 import type { Choice } from "./Menu";
 

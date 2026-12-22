@@ -10,8 +10,8 @@ pub struct Diagram {
     inside: Option<Range<usize>>,
 }
 
-/// Turned on together with the official diagrams plugin going in the installer: until then the window goes on
-/// drawing diagrams itself, even in a build with plugins.
+/// Until it is turned on the window goes on drawing diagrams itself, though the installer carries the official
+/// plugin. `MERMAID_HANDED` in `app/src/plugins/handed.ts` says the same to the window.
 pub const HANDED_TO_PLUGINS: bool = false;
 
 /// Whether the page leaves a diagram's fence as its code, for a plugin to draw.

@@ -4,9 +4,13 @@ import type { Asked, Asking } from "tisty-editor/edit";
 import { allowedKinds, folderAllows, type Lodged } from "../folderAllows";
 import { keptAll, pastedKept } from "../kept";
 import { t } from "../locales";
+import { makesDiagrams } from "../plugins/handed";
+import { useHosted } from "../plugins/host";
 import { saidPlainly } from "../refusal";
 import { attachedPicked } from "../reshaping";
 import type { Picked } from "./Picking";
+
+const DIAGRAMS: ReadonlySet<Asked> = new Set<Asked>(["diagram", "diagramFrom"]);
 
 type Asks = {
   readonly bolted: boolean;
@@ -58,12 +62,16 @@ export const useSlashAsks = ({
   onPicked,
 }: Asks): Asking | undefined => {
   const { agents, diary, agentFile } = lodged;
+  const diagrams = makesDiagrams(useHosted().plugins);
   return useMemo<Asking | undefined>(
     () =>
       bolted
         ? undefined
         : {
-            kinds: allowedKinds(leafy ? LEAFY : PAGED, folderAllows({ agents, diary, agentFile })),
+            kinds: allowedKinds(
+              leafy ? LEAFY : PAGED,
+              folderAllows({ agents, diary, agentFile }),
+            ).filter((kind) => diagrams || !DIAGRAMS.has(kind)),
             tags,
             linkable,
             headsOf,
@@ -98,6 +106,19 @@ export const useSlashAsks = ({
               onPicked({ kind, at, put, file, before });
             },
           },
-    [bolted, leafy, agents, diary, agentFile, onError, onPicked, file, tags, linkable, headsOf],
+    [
+      bolted,
+      leafy,
+      agents,
+      diary,
+      agentFile,
+      diagrams,
+      onError,
+      onPicked,
+      file,
+      tags,
+      linkable,
+      headsOf,
+    ],
   );
 };
