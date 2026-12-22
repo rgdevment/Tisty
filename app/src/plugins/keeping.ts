@@ -121,6 +121,11 @@ export const kept = (asked: Asked[], within: Record<string, string>): Record<str
     asked.flatMap((one) => (one.chosen && within[one.key] ? [[one.key, within[one.key]]] : [])),
   );
 
+export const allowing = (plugin: string, permission: string): string => {
+  const can = canOf(permission);
+  return fill("pluginAllowTitle", plugin, can.charAt(0).toLocaleLowerCase() + can.slice(1));
+};
+
 export const warnTitle = (warning: Warning): Word =>
   warning.class === "critical" ? "pluginWarnTitleCritical" : "pluginWarnTitleRisky";
 

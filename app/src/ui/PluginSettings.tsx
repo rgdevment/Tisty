@@ -5,7 +5,7 @@ import { pluginSettingSet, pluginSettings, type SettingsHeld } from "../api/plug
 import { t } from "../locales";
 import { offered } from "../plugins/host";
 import { queued } from "../saving";
-import { Knob } from "./Rows";
+import { Group, Knob } from "./Rows";
 
 interface Props {
   readonly plugin: OpenPlugin | null;
@@ -50,7 +50,7 @@ export default function PluginSettings({ plugin, places, working, onSaved, onFai
   const off = working || busy;
   return (
     <>
-      <h4 className="mt-2 text-[11.5px] font-semibold text-soft">{t("pluginSettings")}</h4>
+      <Group as="h4" label={t("pluginSettings")} />
       <ul data-settings={id}>
         {settings.map((one) => (
           <li key={one.id} className="flex items-center gap-3 border-b border-hair py-2">

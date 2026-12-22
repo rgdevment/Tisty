@@ -152,7 +152,7 @@ describe("a plugin's own window", () => {
     await mount(row());
 
     const mine = plugin("acme.tidy");
-    expect(mine.getByText("Tidy Helper")).toBeTruthy();
+    expect(screen.getAllByText("Tidy Helper"), "only in its title bar").toHaveLength(1);
     expect(mine.getByText(/Version 1\.2\.0/)).toBeTruthy();
     expect(mine.getByText(t("pluginFromLoose"))).toBeTruthy();
     expect(mine.getByText(t("pluginStandingReady"))).toBeTruthy();
@@ -417,7 +417,12 @@ describe("a plugin's own window", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(called("plugin_grant")).toEqual([]);
-    expect(within(dialog).getByText(t("pluginWarnTitleCritical"))).toBeTruthy();
+    expect(
+      within(dialog).getByRole("heading", {
+        name: "Allow Tidy Helper to run programs on this computer?",
+      }),
+    ).toBeTruthy();
+    expect(within(dialog).getByText(t("pluginWarnCritical"))).toBeTruthy();
     const allow = within(dialog).getByRole("button", { name: t("pluginAllow") });
     expect(allow.hasAttribute("disabled")).toBe(true);
 

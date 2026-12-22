@@ -24,9 +24,10 @@ import PluginPermissions, { Allowing } from "../ui/PluginPermissions";
 import PluginSettings from "../ui/PluginSettings";
 import PluginStanding from "../ui/PluginStanding";
 import PluginSystem from "../ui/PluginSystem";
-import { mild, risky } from "../ui/Rows";
+import { mild, risky, strong } from "../ui/Rows";
 import TitleBar from "../ui/viewer/TitleBar";
 import WindowChrome from "../ui/WindowChrome";
+import { Zone } from "../ui/Zone";
 import { spokenAs } from "./host";
 import { FROM_WORD, leftOutNow, stoppedNow, troubleOf, warningFor } from "./keeping";
 
@@ -110,13 +111,11 @@ export default function PluginWindow({ id }: Readonly<{ id: string }>) {
         <div data-plugin={id} className="scroller min-h-0 flex-1 overflow-y-auto px-4 py-3">
           <Header
             kept={kept}
-            name={name}
             working={working}
             onAnswer={setAnswering}
             onTurnOn={(leftOut) =>
               doing(leftOut ? pluginsResume() : pluginTurnOn(id), fill("pluginTurnedOn", name))
             }
-            onRemove={() => void remove()}
           />
           <PluginSettings
             plugin={opened}
@@ -135,6 +134,21 @@ export default function PluginWindow({ id }: Readonly<{ id: string }>) {
             }
           />
           <PluginSystem id={id} from={kept} onFailed={failed} />
+          <Zone>
+            <div className="flex items-center gap-4 py-2.5">
+              <span className="min-w-0 flex-1 text-[12.5px] leading-snug text-faint">
+                {t("pluginRemoveWhy")}
+              </span>
+              <button
+                type="button"
+                onClick={() => void remove()}
+                disabled={working}
+                className={`shrink-0 ${risky}`}
+              >
+                {t("pluginRemove")}
+              </button>
+            </div>
+          </Zone>
         </div>
       )}
       {note && (
@@ -177,31 +191,19 @@ export default function PluginWindow({ id }: Readonly<{ id: string }>) {
 
 interface HeaderProps {
   readonly kept: Kept;
-  readonly name: string;
   readonly working: boolean;
   readonly onAnswer: (update: PausedUpdate) => void;
   readonly onTurnOn: (leftOut: boolean) => void;
-  readonly onRemove: () => void;
 }
 
-function Header({
-  kept: { row, paused },
-  name,
-  working,
-  onAnswer,
-  onTurnOn,
-  onRemove,
-}: HeaderProps) {
+function Header({ kept: { row, paused }, working, onAnswer, onTurnOn }: HeaderProps) {
   const leftOut = leftOutNow(row, paused);
   return (
     <div className="flex items-start gap-3">
       <span className="min-w-0 flex-1">
-        <span className="block text-[13px] font-semibold">
-          {name}
-          <span className="ml-2 text-[11.5px] font-normal text-faint">
-            {fill("pluginVersion", row.version)}
-            {row.official && ` · ${t("pluginOfficial")}`}
-          </span>
+        <span className="block text-[12.5px] text-soft">
+          {fill("pluginVersion", row.version)}
+          {row.official && ` · ${t("pluginOfficial")}`}
         </span>
         {!row.official && (
           <span className="block text-[11.5px] text-faint">{t(FROM_WORD[row.provenance])}</span>
@@ -209,7 +211,12 @@ function Header({
         <PluginStanding row={row} paused={paused} />
       </span>
       {paused && (
-        <button type="button" onClick={() => onAnswer(paused)} disabled={working} className={mild}>
+        <button
+          type="button"
+          onClick={() => onAnswer(paused)}
+          disabled={working}
+          className={strong}
+        >
           {t("pluginPausedLook")}
         </button>
       )}
@@ -218,9 +225,6 @@ function Header({
           {t("pluginTurnOn")}
         </button>
       )}
-      <button type="button" onClick={onRemove} disabled={working} className={risky}>
-        {t("pluginRemove")}
-      </button>
     </div>
   );
 }

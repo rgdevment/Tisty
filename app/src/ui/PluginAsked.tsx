@@ -22,11 +22,21 @@ interface Props {
   places?: Places | null;
   picked?: string;
   onPick?: (id: string) => void;
+  /** A dialog that already names the permission shows only what is behind it. */
+  titled?: boolean;
   below?: React.ReactNode;
   children?: React.ReactNode;
 }
 
-export default function PluginAsked({ asked, places, picked, onPick, below, children }: Props) {
+export default function PluginAsked({
+  asked,
+  places,
+  picked,
+  onPick,
+  titled,
+  below,
+  children,
+}: Props) {
   const reach = asked.within ? undefined : reachSaid(asked);
   const choices = asked.chosen === "list" ? places?.lists : places?.folders;
   const gone = asked.within && choices && !choices.some((one) => one.id === asked.within);
@@ -35,10 +45,10 @@ export default function PluginAsked({ asked, places, picked, onPick, below, chil
     <li
       data-permission={asked.id}
       data-reach={asked.key}
-      className="flex items-start gap-3 border-b border-hair py-2"
+      className={`flex items-start gap-3 ${titled ? "" : "border-b border-hair py-2"}`}
     >
       <span className="min-w-0 flex-1">
-        <span className="block text-[13px]">{canOf(asked.id)}</span>
+        {!titled && <span className="block text-[13px]">{canOf(asked.id)}</span>}
         {reach && <span className="block text-[11.5px] text-faint">{reach}</span>}
         {asked.why && (
           <span data-why className="mt-0.5 block break-words text-[11.5px] text-soft">
@@ -76,7 +86,7 @@ export default function PluginAsked({ asked, places, picked, onPick, below, chil
         )}
         {below}
       </span>
-      <Badge asked={asked} />
+      {!titled && <Badge asked={asked} />}
       {children}
     </li>
   );
@@ -96,9 +106,10 @@ interface WarnedProps {
   onRead: (read: boolean) => void;
   named?: boolean;
   alone?: boolean;
+  titled?: boolean;
 }
 
-export function PluginWarned({ warning, read, onRead, named, alone }: WarnedProps) {
+export function PluginWarned({ warning, read, onRead, named, alone, titled }: WarnedProps) {
   return (
     <div
       role="alert"
@@ -106,7 +117,7 @@ export function PluginWarned({ warning, read, onRead, named, alone }: WarnedProp
         warning.class === "critical" ? "border-urgent/40" : "border-hue-amber/40"
       }`}
     >
-      <span className="block font-semibold">{t(warnTitle(warning))}</span>
+      {!titled && <span className="block font-semibold">{t(warnTitle(warning))}</span>}
       <span className="block text-soft">{t(warnSaid(warning))}</span>
       {named && <span className="block text-soft">{warning.ids.map(canOf).join(" · ")}</span>}
       <label className="mt-2 flex items-center gap-2 text-[13px]">

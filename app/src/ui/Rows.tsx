@@ -173,12 +173,12 @@ export function Knob({
   );
 }
 
-export function Group({ label }: { label: string }) {
+export function Group({ label, as: As = "div" }: { label: string; as?: "div" | "h4" }) {
   return (
-    <div className="mt-5 mb-2 flex items-center gap-2.5 text-[11.5px] font-semibold tracking-[0.05em] text-faint uppercase">
+    <As className="mt-5 mb-2 flex items-center gap-2.5 text-[11.5px] font-semibold tracking-[0.05em] text-faint uppercase">
       <span>{label}</span>
       <span className="h-px flex-1 bg-hair" />
-    </div>
+    </As>
   );
 }
 
