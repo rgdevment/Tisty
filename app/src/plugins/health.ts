@@ -86,6 +86,21 @@ export function faultOf(error: unknown): Fault | undefined {
   return undefined;
 }
 
+// A call answered in time shows the plugin works; silence or garbage counts against it.
+export const tended = (plugin: string, asked: Promise<unknown>): Promise<unknown> =>
+  asked.then(
+    (value) => {
+      worked(plugin);
+      return value;
+    },
+    (error: unknown) => {
+      const fault = faultOf(error);
+      if (fault) void failed(plugin, fault);
+      else if (answered(error)) worked(plugin);
+      throw error;
+    },
+  );
+
 // Only a frame that talks to Tisty is asked; silence or garbage counts, any answer, even a refusal, does not.
 export function watched(
   id: string,

@@ -64,13 +64,13 @@ describe("the line to Tisty", () => {
 
   it("gives each call the answer that names it", async () => {
     await met();
-    const network = bridge.call("links.network", { near: "task-1" });
-    const card = bridge.call("links.card", { id: "task-2" });
+    const network = bridge.call("links.getNetwork", { near: "task-1" });
+    const card = bridge.call("links.getCard", { id: "task-2" });
     await vi.waitFor(() => expect(heard).toHaveLength(2));
 
     expect(heard.map((one) => [one.jsonrpc, one.method, one.params])).toEqual([
-      ["2.0", "links.network", { near: "task-1" }],
-      ["2.0", "links.card", { id: "task-2" }],
+      ["2.0", "links.getNetwork", { near: "task-1" }],
+      ["2.0", "links.getCard", { id: "task-2" }],
     ]);
     refused(heard[1].id, "denied");
     answered(heard[0].id, { nodes: [], edges: [] });

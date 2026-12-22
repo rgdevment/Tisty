@@ -1,7 +1,7 @@
 import type { CommandAsked, CopyAsked, OpenAsked } from "tisty-api";
 import { copied } from "../api/app";
 import { pluginConfigure } from "../api/pluginKeeping";
-import { pluginCall, pluginCopy } from "../api/plugins";
+import { pluginCall, pluginCopy, pluginSees } from "../api/plugins";
 import { BridgeRefusal, type Methods } from "./bridge";
 import type { Hand } from "./gesture";
 import { refusalOf } from "./methods";
@@ -87,12 +87,26 @@ async function surelyReadable(plugin: string, [method, id]: Found["read"]): Prom
 }
 
 export async function withinReach(plugin: string, asked: CommandAsked): Promise<CommandAsked> {
-  const { command, doc, task } = asked;
-  const [seenDoc, seenTask] = await Promise.all([
-    doc !== undefined && surelyReadable(plugin, ["docs.read", doc]),
+  const { command, doc, task, folder, list, view } = asked;
+  const seen = (at: "folder" | "list", id: string) =>
+    pluginSees(at, id).then(
+      ({ by }) => plugin in by,
+      () => false,
+    );
+  const [seenDoc, seenTask, seenFolder, seenList] = await Promise.all([
+    doc !== undefined && surelyReadable(plugin, ["docs.get", doc]),
     task !== undefined && surelyReadable(plugin, ["tasks.get", task]),
+    folder !== undefined && seen("folder", folder),
+    list !== undefined && seen("list", list),
   ]);
-  return { command, ...(seenDoc && { doc }), ...(seenTask && { task }) };
+  return {
+    command,
+    ...(seenDoc && { doc }),
+    ...(seenTask && { task }),
+    ...(seenFolder && { folder }),
+    ...(seenList && { list }),
+    ...(view !== undefined && { view }),
+  };
 }
 
 // The answer is the same whether or not the id exists, so opening tells a plugin nothing it could not read.

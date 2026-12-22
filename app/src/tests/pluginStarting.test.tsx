@@ -7,6 +7,7 @@ const heard = vi.hoisted(() => new Map<string, boolean>());
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string, args?: { id?: string }) => {
+    if (cmd.startsWith("plugin_items")) return Promise.resolve([]);
     ipc.calls.push(args?.id ? `${cmd} ${args.id}` : cmd);
     return ipc.refuse ? Promise.reject({ code: "unwritable" }) : Promise.resolve(null);
   },

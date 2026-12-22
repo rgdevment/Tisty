@@ -41,8 +41,27 @@ const ruling = vi.hoisted(() => {
   return {
     plain: open,
     agents: open,
-    diary: open,
-    ideas: { makes: [], pages: false, moves: false, copies: false, goes: false },
+    diary: {
+      makes: [],
+      pages: false,
+      moves: false,
+      copies: false,
+      goes: true,
+      says: { pages: "diaryHoldsOnlyDays", moves: "diaryStaysPut", copies: "diaryIsOne" },
+    },
+    ideas: {
+      makes: [],
+      pages: false,
+      moves: false,
+      copies: false,
+      goes: false,
+      says: {
+        pages: "ideasHoldNoPages",
+        moves: "ideasStayPut",
+        copies: "ideasAreOne",
+        goes: "ideasStay",
+      },
+    },
   } as Ruling;
 });
 
@@ -870,6 +889,24 @@ describe("the one shape of the menus", () => {
     expect(h.failWith).toHaveBeenCalledWith(t("ideasStay"));
     expect(h.dropDoc).not.toHaveBeenCalled();
     expect(pick(board, "hide").hint).toBeUndefined();
+  });
+
+  it("says why a diary book is not duplicated, by the code its type declares", async () => {
+    await placesRules();
+    const h = hands();
+    const book = { ...doc, id: "b1", file: "dev_a-0003", diary: true } as unknown as Filed;
+    h.papers = { folders: [folder], docs: [doc, book] } as unknown as Papers;
+    const all = docChoices(book, h);
+
+    expect(into(all, "copyAs", "copy").hint).toBe(t("diaryIsOne"));
+    expect(into(all, "copyAs", "asLink").hint).toBeUndefined();
+    expect(pick(all, "away").hint).toBeUndefined();
+  });
+
+  it("notes no trouble by opening a menu that says why something does not apply", async () => {
+    await placesRules();
+    docChoices(doc, hands(), true);
+    expect(sent().filter((cmd) => cmd.includes("trouble"))).toEqual([]);
   });
 
   it("lets an archived sheet that was Ideas once come back", () => {

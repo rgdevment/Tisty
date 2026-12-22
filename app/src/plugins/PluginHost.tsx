@@ -9,7 +9,7 @@ import { CAPTURE_METHOD, type CaptureEnded, type CaptureHanded, endedAs } from "
 import { kindsOf } from "./events";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { type Gesture, handOf, oneGesture } from "./gesture";
-import { answered, failed, faultOf, reopened, worked } from "./health";
+import { reopened, tended } from "./health";
 import {
   COMMAND_METHOD,
   grantsOf,
@@ -19,6 +19,7 @@ import {
   setRunner,
   useHosted,
 } from "./host";
+import { forgetItems, readItems } from "./items";
 import { answersKeys } from "./keyed";
 import { lookAgain } from "./lacking";
 import { asksTargets, takenBack } from "./linkedAsking";
@@ -33,7 +34,7 @@ import { mayShare, setProviders } from "./providing";
 import { rounds } from "./rounds";
 import { started } from "./starting";
 import { useThemeChosen, wearTheme } from "./theming";
-import { toldDoc } from "./wrote";
+import { told, toldDoc } from "./wrote";
 
 interface Props {
   readonly load?: () => Promise<readonly OpenPlugin[]>;
@@ -59,21 +60,6 @@ interface Kept {
   readonly made: string;
   readonly gesture: Gesture;
 }
-
-// A call answered in time shows the plugin works; silence or garbage counts against it.
-const tended = (plugin: string, asked: Promise<unknown>): Promise<unknown> =>
-  asked.then(
-    (value) => {
-      worked(plugin);
-      return value;
-    },
-    (error: unknown) => {
-      const fault = faultOf(error);
-      if (fault) void failed(plugin, fault);
-      else if (answered(error)) worked(plugin);
-      throw error;
-    },
-  );
 
 // Cut off without an answer: the plugin may have done what it was asked, so nobody says it did not.
 const unanswered = (error: unknown): boolean =>
@@ -177,6 +163,19 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
   }, []);
 
   useEffect(() => {
+    const heard = onTold("pluginItems", () => void readItems());
+    return () => void heard.then((off) => off()).catch(() => undefined);
+  }, []);
+
+  // A plugin that left the list takes with it what it changed of its own entries.
+  useEffect(() => void readItems(), [plugins]);
+
+  useEffect(() => {
+    const heard = onTold("pluginTask", ({ payload }) => told(payload.plugin, payload.task));
+    return () => void heard.then((off) => off()).catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
     const heard = onTold("pluginsChanged", ({ payload: { plugin, taken } }) => {
       if (plugin && taken) takenBack(plugin, taken);
       void reopened().catch(() => undefined);
@@ -238,6 +237,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
       before?.frame.stop();
       if (!keep.current) return;
       const commanded = () => (running.current.get(plugin.id) ?? 0) > 0;
+      void forgetItems(plugin.id);
       const hand = handOf(commanded);
       const gesture = oneGesture(Number.POSITIVE_INFINITY);
       const frame = mountPlugin(

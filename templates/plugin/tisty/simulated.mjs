@@ -13,17 +13,15 @@ const WRITTEN = { ...TASK, print: "0".repeat(64) };
 export const ANSWERS = {
   "tasks.list": { items: [], next: null },
   "tasks.listLists": { items: [], next: null },
-  "tasks.listRecords": { items: [], next: null },
-  "tasks.listNotes": { items: [], next: null },
   "agents.listSessions": { items: [], next: null, lead: null },
   "docs.list": { items: [], next: null },
   "docs.listFolders": { items: [], next: null },
   "tasks.search": { found: [], more: false },
   "docs.search": { found: [], more: false },
   "docs.blocks": { found: [], more: false },
-  "links.network": { nodes: [], edges: [] },
-  "links.card": null,
-  "files.thumb": null,
+  "links.getNetwork": { nodes: [], edges: [], near: null, leftOut: null, alike: [], groups: [] },
+  "links.getCard": null,
+  "links.getPreview": null,
   "store.get": null,
   "store.set": null,
   "store.delete": false,
@@ -35,14 +33,17 @@ export const ANSWERS = {
   "network.fetch": { status: 200, headers: {}, body: { text: "", cut: false } },
   "tasks.create": TASK,
   "tasks.update": TASK,
-  "tasks.steps": TASK,
-  "tasks.note": TASK,
+  "tasks.updateSteps": TASK,
+  "tasks.addNote": { id: "01K00000000000000000000001" },
+  "tasks.listNotes": { items: [], next: null },
+  "tasks.listRecords": { items: [], next: null },
   "permissions.check": { lacks: null },
   "docs.update": WRITTEN,
   "docs.append": WRITTEN,
   "docs.addEntry": WRITTEN,
   "docs.create": WRITTEN,
   "docs.unflag": WRITTEN,
+  "docs.moveEntry": { id: TASK.id, removed: true, title: null },
   "permissions.ask": { lacks: null },
   "linked.list": { files: [], crowded: false },
   "linked.status": [],
@@ -61,6 +62,7 @@ export const ANSWERS = {
   "ui.copy": null,
   "ui.save": { answer: "done" },
   "ui.leave": null,
+  "ui.setItems": null,
   "block.get": (_, { language }) => ({ language, source: "" }),
   "block.resize": null,
   "block.open": null,
@@ -69,7 +71,7 @@ export const ANSWERS = {
   "block.hold": null,
   "block.update": null,
 };
-export const BY_NAME = ["tasks.get", "docs.read", "files.facts", "linked.read"];
+export const BY_NAME = ["tasks.get", "docs.get", "links.getFile", "linked.read"];
 
 const TOKENS = ["bg", "panel", "rail", "desk", "sheet", "ink", "soft", "faint", "accent", "line", "hair", "hover", "active", "accent-soft"];
 const HUES = ["red", "orange", "amber", "green", "teal", "blue", "indigo", "purple", "pink", "brown", "gray", "coral"];

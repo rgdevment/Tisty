@@ -1,5 +1,13 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { Answered, Lacks, OpenPlugin, ProcessRan, SaveKind, SettingValue } from "tisty-api";
+import type {
+  Answered,
+  BarPlace,
+  Lacks,
+  OpenPlugin,
+  ProcessRan,
+  SaveKind,
+  SettingValue,
+} from "tisty-api";
 import { PLUGINS } from "../featureFlags";
 import type { CaptureEnded, CaptureModes } from "../plugins/captures";
 
@@ -137,6 +145,31 @@ export const pluginFailed = (
 ): Promise<"again" | "stopped" | "restored"> => invoke("plugin_failed", { id, fault });
 
 export const pluginWorked = (id: string): Promise<void> => invoke("plugin_worked", { id });
+
+/** What a plugin changed of one of its own entries; one it left as declared is not listed. */
+export interface ItemNow {
+  readonly plugin: string;
+  readonly kind: "view" | "bar";
+  readonly id: string;
+  readonly hidden: boolean;
+  readonly disabled: boolean;
+  readonly active: boolean;
+  readonly count: number;
+}
+
+export const pluginItems = (): Promise<ItemNow[]> => invoke("plugin_items");
+export const pluginItemsForget = (id: string): Promise<void> =>
+  invoke("plugin_items_forget", { id });
+
+/** What a menu opens on, with the type each plugin that may read it knows it by; the others are left out. */
+export interface Seen {
+  readonly locked: boolean;
+  readonly archived: boolean;
+  readonly by: Readonly<Record<string, string | null>>;
+}
+
+export const pluginSees = (at: BarPlace, id: string): Promise<Seen> =>
+  invoke("plugin_sees", { at, id });
 
 export const pluginRound = (id: string): Promise<void> => invoke("plugin_round", { id });
 export const pluginRoundHeld = (id: string): Promise<void> => invoke("plugin_round_held", { id });

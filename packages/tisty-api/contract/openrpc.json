@@ -128,6 +128,26 @@
           }
         ]
       },
+      "Author": {
+        "description": "Who wrote something. Never the computer it came from.",
+        "oneOf": [
+          {
+            "const": "person",
+            "description": "The person.",
+            "type": "string"
+          },
+          {
+            "const": "agent",
+            "description": "An assistant.",
+            "type": "string"
+          },
+          {
+            "const": "plugin",
+            "description": "A plugin.",
+            "type": "string"
+          }
+        ]
+      },
       "Became": {
         "description": "What became of a task, by how it stood and how it stands.",
         "oneOf": [
@@ -382,6 +402,133 @@
           }
         ]
       },
+      "ChangedData": {
+        "description": "What comes with a write on a document that says something else by now.",
+        "properties": {
+          "print": {
+            "description": "Names what the document says now.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "print"
+        ],
+        "type": "object"
+      },
+      "Decision": {
+        "description": "A line that says something was decided.",
+        "properties": {
+          "line": {
+            "description": "The line, from 1.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "replaced": {
+            "description": "Whether it is struck out.",
+            "type": "boolean"
+          },
+          "said": {
+            "description": "What it says, cut past 100 characters.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "line",
+          "said",
+          "replaced"
+        ],
+        "type": "object"
+      },
+      "DocCard": {
+        "description": "A document, without its words.",
+        "properties": {
+          "archived": {
+            "description": "Whether it is archived, by itself or by what holds it.",
+            "type": "boolean"
+          },
+          "flagged": {
+            "description": "Whether an assistant left a mark on it that waits for the person.",
+            "type": "boolean"
+          },
+          "folder": {
+            "description": "The id of the folder it is in, or null when it is loose.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The id of the document, the same the links and the other calls name it by.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "One of doc, diary and ideas, or the plugin's own type as it declared it. Another plugin's reads doc.",
+            "type": "string"
+          },
+          "lang": {
+            "description": "The language it is written in, or null when it says none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locked": {
+            "description": "Whether it is locked, by itself or by what holds it.",
+            "type": "boolean"
+          },
+          "madeAt": {
+            "description": "When it was made, or null when that is not known.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pageOf": {
+            "description": "The id of the document it is a page of, or null: it is none's, or the plugin may not read that one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tags": {
+            "description": "Its tags.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "description": "Its title, or null when it has none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "wroteAt": {
+            "description": "When it was last written, or null when that is not known.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "folder",
+          "pageOf",
+          "kind",
+          "tags",
+          "lang",
+          "madeAt",
+          "wroteAt",
+          "locked",
+          "archived",
+          "flagged"
+        ],
+        "type": "object"
+      },
       "DocRead": {
         "description": "A document with its words.",
         "properties": {
@@ -434,7 +581,7 @@
             "description": "Whether it is locked, by itself or by what holds it.",
             "type": "boolean"
           },
-          "made": {
+          "madeAt": {
             "description": "When it was made, or null when that is not known.",
             "type": [
               "string",
@@ -476,7 +623,7 @@
               "null"
             ]
           },
-          "wrote": {
+          "wroteAt": {
             "description": "When it was last written, or null when that is not known.",
             "type": [
               "string",
@@ -492,8 +639,8 @@
           "kind",
           "tags",
           "lang",
-          "made",
-          "wrote",
+          "madeAt",
+          "wroteAt",
           "locked",
           "archived",
           "flagged",
@@ -504,7 +651,96 @@
         ],
         "type": "object"
       },
-      "DocsReadArgs": {
+      "DocWritten": {
+        "description": "A document that was written.",
+        "properties": {
+          "id": {
+            "description": "The id of the document.",
+            "type": "string"
+          },
+          "print": {
+            "description": "Names what it says now, to send to docs.update.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "print"
+        ],
+        "type": "object"
+      },
+      "DocsAddEntryArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "description": "In a type written by days, whether it is a short note stuck beside the day and not words of the day.",
+            "type": "boolean"
+          },
+          "text": {
+            "description": "What the entry says.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": {
+            "description": "How to name the document of a type written by entries, if there is none yet. Such a type always asks for it.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": {
+            "description": "The type that takes the entry, such as diary or ideas.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "text"
+        ],
+        "type": "object"
+      },
+      "DocsAppendArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "The id of the document, as docs.list gives it.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "text": {
+            "description": "What to add at its end, in Markdown.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "DocsCreateArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "folder": {
+            "description": "The id of the folder it goes in. Left out, it is loose.",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          },
+          "text": {
+            "description": "What the document says, in Markdown. Its first heading is its title.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "DocsGetArgs": {
         "additionalProperties": false,
         "properties": {
           "after": {
@@ -521,6 +757,118 @@
         },
         "required": [
           "id"
+        ],
+        "type": "object"
+      },
+      "DocsListArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "description": "What next said, for the page that follows.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "folder": {
+            "description": "The id of a folder, for the documents in it and in those below it.",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DocsListFoldersArgs": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "DocsMoveEntryArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "entry": {
+            "description": "The heading of the entry, as the document writes it.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of the document the entry is on, as docs.list gives it.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EntryGoes",
+            "description": "What it becomes."
+          },
+          "print": {
+            "description": "The print docs.get or the last write gave: the entry goes only while it still names what the document says.",
+            "type": "string"
+          },
+          "text": {
+            "description": "What the entry says, to tell which one when several have that heading. Not needed when it is the only one.",
+            "type": "string"
+          },
+          "to": {
+            "description": "The id of the document it goes to, which kind doc always asks for, or of the list a task goes in. The diary takes none.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "print",
+          "entry",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "DocsUnflagArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "heading": {
+            "description": "The heading of the idea, as ideasFlagged gives it.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of the document, as docs.list gives it.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "text": {
+            "description": "What the idea says, as ideasFlagged gives it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "heading",
+          "text"
+        ],
+        "type": "object"
+      },
+      "DocsUpdateArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "The id of the document, as docs.list gives it.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "print": {
+            "description": "The print docs.get or the last write gave: the text goes in only while it still names what the document says.",
+            "type": "string"
+          },
+          "text": {
+            "description": "What the whole document is to say, in Markdown.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "print",
+          "text"
         ],
         "type": "object"
       },
@@ -558,6 +906,92 @@
         },
         "required": [
           "svg"
+        ],
+        "type": "object"
+      },
+      "Due": {
+        "description": "How the days of an open task stand today.",
+        "oneOf": [
+          {
+            "const": "undated",
+            "description": "It has none.",
+            "type": "string"
+          },
+          {
+            "const": "ahead",
+            "description": "They are still to come.",
+            "type": "string"
+          },
+          {
+            "const": "today",
+            "description": "It is for today.",
+            "type": "string"
+          },
+          {
+            "const": "late",
+            "description": "Its day passed and it has no deadline.",
+            "type": "string"
+          },
+          {
+            "const": "underway",
+            "description": "Its day came and its deadline is still far.",
+            "type": "string"
+          },
+          {
+            "const": "due-soon",
+            "description": "Its deadline is near.",
+            "type": "string"
+          },
+          {
+            "const": "overdue",
+            "description": "Its deadline passed.",
+            "type": "string"
+          }
+        ]
+      },
+      "EntryGoes": {
+        "description": "What an entry becomes when it is moved.",
+        "oneOf": [
+          {
+            "const": "task",
+            "description": "A task.",
+            "type": "string"
+          },
+          {
+            "const": "doc",
+            "description": "A note at the end of another document.",
+            "type": "string"
+          },
+          {
+            "const": "diary",
+            "description": "A note under today in the diary.",
+            "type": "string"
+          }
+        ]
+      },
+      "EntryMoved": {
+        "description": "Where an entry went.",
+        "properties": {
+          "id": {
+            "description": "The id of the task or of the document that has it now.",
+            "type": "string"
+          },
+          "removed": {
+            "description": "Whether it was taken off where it was. When false, that document changed or was being written meanwhile, and the entry is in both: do not move it again.",
+            "type": "boolean"
+          },
+          "title": {
+            "description": "The title of the task it became, once Tisty read the days and tags in its words, or null when it went elsewhere.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "removed",
+          "title"
         ],
         "type": "object"
       },
@@ -611,6 +1045,189 @@
           "more"
         ],
         "type": "object"
+      },
+      "FileFacts": {
+        "description": "What Tisty knows of a file.",
+        "properties": {
+          "bytes": {
+            "description": "How many bytes it has.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "changedAt": {
+            "description": "When it last changed, or null when it is not on this computer.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "bytes",
+          "changedAt"
+        ],
+        "type": "object"
+      },
+      "FolderCard": {
+        "description": "A folder of documents.",
+        "properties": {
+          "color": {
+            "description": "The name of its colour, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "icon": {
+            "description": "The name of its icon, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The id of the folder.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name, as the person sees it.",
+            "type": "string"
+          },
+          "parent": {
+            "description": "The id of the folder it is in, or null: it is in none, or in one out of reach.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "parent",
+          "icon",
+          "color"
+        ],
+        "type": "object"
+      },
+      "Guess": {
+        "description": "Two nodes Tisty guesses go together, though nobody linked them.",
+        "properties": {
+          "from": {
+            "description": "The place of one of them in nodes.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "score": {
+            "description": "How sure the guess is, from 0 to 1.",
+            "format": "double",
+            "type": "number"
+          },
+          "shared": {
+            "description": "The words they share.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "to": {
+            "description": "The place of the other in nodes.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "score",
+          "shared"
+        ],
+        "type": "object"
+      },
+      "Guessed": {
+        "description": "Something Tisty guesses goes with it.",
+        "properties": {
+          "id": {
+            "description": "The id of the node: that of its task, its document or its file, or the name of its tag after a #.",
+            "type": "string"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NodeKind"
+              }
+            ],
+            "description": "What it is."
+          },
+          "method": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GuessedBy"
+              }
+            ],
+            "description": "What made Tisty guess it."
+          },
+          "score": {
+            "description": "How sure the guess is, from 0 to 1.",
+            "format": "double",
+            "type": "number"
+          },
+          "shared": {
+            "description": "The words they share.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NodeState"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How it stands, or null."
+          },
+          "title": {
+            "description": "Its title, or its name for a tag or a file.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "state",
+          "score",
+          "shared",
+          "method"
+        ],
+        "type": "object"
+      },
+      "GuessedBy": {
+        "description": "What made Tisty guess that two things go together.",
+        "oneOf": [
+          {
+            "const": "words",
+            "description": "Words they share.",
+            "type": "string"
+          },
+          {
+            "const": "typo",
+            "description": "Words they share, one of them misspelt.",
+            "type": "string"
+          },
+          {
+            "const": "dictionary",
+            "description": "Words that mean the same.",
+            "type": "string"
+          }
+        ]
       },
       "IdeaMark": {
         "description": "Why an assistant left a mark, waiting for the person.",
@@ -667,6 +1284,61 @@
         ],
         "type": "object"
       },
+      "ItemChange": {
+        "additionalProperties": false,
+        "description": "What changes of one of the plugin's own entries. What is left out stays as it was.",
+        "properties": {
+          "active": {
+            "description": "Whether the option is marked as on. Only for a bar. Words with no command show only while they are.",
+            "type": "boolean"
+          },
+          "count": {
+            "description": "The number beside it. 0 or null shows none.",
+            "format": "uint32",
+            "maximum": 9999,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "disabled": {
+            "description": "Whether the option stays in its place and only says the reason the manifest gives. Only for a bar that declares a reason.",
+            "type": "boolean"
+          },
+          "hidden": {
+            "description": "Whether it is out of sight. The person can hide it too, and theirs wins.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "Its id in the manifest.",
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ItemKind"
+              }
+            ],
+            "description": "view for its entry in the sidebar, bar for its option in a menu or its button in a block's window."
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "type": "object"
+      },
+      "ItemKind": {
+        "description": "Where the plugin declares it: contributes.views or contributes.bars.",
+        "enum": [
+          "view",
+          "bar"
+        ],
+        "type": "string"
+      },
       "Lacks": {
         "description": "What a refused call lacks. Tisty asks for it, never the plugin.",
         "properties": {
@@ -715,6 +1387,632 @@
         ],
         "type": "object"
       },
+      "LeftOut": {
+        "description": "How much did not fit.",
+        "properties": {
+          "edges": {
+            "description": "How many links.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "nodes": {
+            "description": "How many nodes.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "nodes",
+          "edges"
+        ],
+        "type": "object"
+      },
+      "LinkCard": {
+        "description": "A task or a document with what is beside it, naming only what the plugin reaches.",
+        "properties": {
+          "address": {
+            "description": "Its tisty:// link, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "book": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Near"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The document it is a page of, or null."
+          },
+          "born": {
+            "description": "The tasks made from it.",
+            "items": {
+              "$ref": "#/components/schemas/Near"
+            },
+            "type": "array"
+          },
+          "bytes": {
+            "description": "How many bytes a document has, or null.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "citedBy": {
+            "description": "What cites it.",
+            "items": {
+              "$ref": "#/components/schemas/Near"
+            },
+            "type": "array"
+          },
+          "cites": {
+            "description": "What it cites.",
+            "items": {
+              "$ref": "#/components/schemas/Near"
+            },
+            "type": "array"
+          },
+          "day": {
+            "description": "The day a task is for, as 2026-12-21, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deadline": {
+            "description": "The day a task is due by, as 2026-12-21, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decisions": {
+            "description": "The lines of a document that say something was decided, up to 60.",
+            "items": {
+              "$ref": "#/components/schemas/Decision"
+            },
+            "type": "array"
+          },
+          "decisionsMore": {
+            "description": "How many more of them there are.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "files": {
+            "description": "The files it uses.",
+            "items": {
+              "$ref": "#/components/schemas/UsedFile"
+            },
+            "type": "array"
+          },
+          "guessed": {
+            "description": "What Tisty guesses goes with it.",
+            "items": {
+              "$ref": "#/components/schemas/Guessed"
+            },
+            "type": "array"
+          },
+          "id": {
+            "description": "The id of the node: that of its task, its document or its file, or the name of its tag after a #.",
+            "type": "string"
+          },
+          "ideas": {
+            "description": "What came from its ideas.",
+            "items": {
+              "$ref": "#/components/schemas/Near"
+            },
+            "type": "array"
+          },
+          "ideasFrom": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Near"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sheet of ideas it came from, or null."
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NodeKind"
+              }
+            ],
+            "description": "What it is."
+          },
+          "lang": {
+            "description": "The language a document is written in, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "languages": {
+            "description": "The same document in other languages.",
+            "items": {
+              "$ref": "#/components/schemas/Tongue"
+            },
+            "type": "array"
+          },
+          "lines": {
+            "description": "How many lines a document has, or null.",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "links": {
+            "description": "The addresses a task keeps.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "madeAt": {
+            "description": "When a document was made, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mentionedBy": {
+            "description": "What mentions it.",
+            "items": {
+              "$ref": "#/components/schemas/Near"
+            },
+            "type": "array"
+          },
+          "mentions": {
+            "description": "What it mentions.",
+            "items": {
+              "$ref": "#/components/schemas/Near"
+            },
+            "type": "array"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Near"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What a task was made from, or null."
+          },
+          "pages": {
+            "description": "Its pages.",
+            "items": {
+              "$ref": "#/components/schemas/Near"
+            },
+            "type": "array"
+          },
+          "partOf": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Near"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The task it is part of, or null."
+          },
+          "parts": {
+            "description": "The tasks that are part of it.",
+            "items": {
+              "$ref": "#/components/schemas/Near"
+            },
+            "type": "array"
+          },
+          "place": {
+            "description": "The name of the folder or the list it is in, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Priority"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How much a task asks of the person, or null."
+          },
+          "sections": {
+            "description": "The headings of a document, in order.",
+            "items": {
+              "$ref": "#/components/schemas/Section"
+            },
+            "type": "array"
+          },
+          "source": {
+            "description": "Where a task came from, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "standing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Due"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How the days of a task stand today, or null for a document, a task with none and one that is not open."
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NodeState"
+              }
+            ],
+            "description": "How it stands."
+          },
+          "steps": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StepsCount"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How many steps a task has, or null when it has none."
+          },
+          "tags": {
+            "description": "Its tags.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "description": "Its title, or its name for a tag or a file.",
+            "type": "string"
+          },
+          "words": {
+            "description": "How many words a document has, or null.",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "wroteAt": {
+            "description": "When a document was last written, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "state",
+          "place",
+          "address",
+          "standing",
+          "priority",
+          "day",
+          "deadline",
+          "steps",
+          "source",
+          "links",
+          "partOf",
+          "parts",
+          "origin",
+          "born",
+          "ideasFrom",
+          "ideas",
+          "lang",
+          "bytes",
+          "lines",
+          "words",
+          "madeAt",
+          "wroteAt",
+          "book",
+          "pages",
+          "languages",
+          "sections",
+          "decisions",
+          "decisionsMore",
+          "tags",
+          "files",
+          "cites",
+          "mentions",
+          "citedBy",
+          "mentionedBy",
+          "guessed"
+        ],
+        "type": "object"
+      },
+      "LinkGroup": {
+        "description": "A folder or a list some node is in.",
+        "properties": {
+          "agents": {
+            "description": "Whether it holds what assistants read of themselves.",
+            "type": "boolean"
+          },
+          "color": {
+            "description": "The name of its colour, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The id of the folder or the list.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name, as the person sees it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "color",
+          "agents"
+        ],
+        "type": "object"
+      },
+      "LinksGetCardArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "The id of a task or a document, as the network gives it.",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "LinksGetFileArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "The id of the file, as the network gives it.",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "LinksGetNetworkArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "near": {
+            "description": "The id of the node to start beside. Left out, it is what was touched last.",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "LinksGetPreviewArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "The id of the file, as the network gives it.",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "ListCard": {
+        "description": "A list of tasks.",
+        "properties": {
+          "archived": {
+            "description": "Whether the person put it away.",
+            "type": "boolean"
+          },
+          "color": {
+            "description": "Its color as Tisty names it, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The id of the list.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "color",
+          "archived"
+        ],
+        "type": "object"
+      },
+      "ListOfDocCard": {
+        "description": "One page of a list that can be read to its end.",
+        "properties": {
+          "items": {
+            "description": "What this page holds.",
+            "items": {
+              "$ref": "#/components/schemas/DocCard"
+            },
+            "type": "array"
+          },
+          "next": {
+            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next"
+        ],
+        "type": "object"
+      },
+      "ListOfFolderCard": {
+        "description": "One page of a list that can be read to its end.",
+        "properties": {
+          "items": {
+            "description": "What this page holds.",
+            "items": {
+              "$ref": "#/components/schemas/FolderCard"
+            },
+            "type": "array"
+          },
+          "next": {
+            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next"
+        ],
+        "type": "object"
+      },
+      "ListOfListCard": {
+        "description": "One page of a list that can be read to its end.",
+        "properties": {
+          "items": {
+            "description": "What this page holds.",
+            "items": {
+              "$ref": "#/components/schemas/ListCard"
+            },
+            "type": "array"
+          },
+          "next": {
+            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next"
+        ],
+        "type": "object"
+      },
+      "ListOfTaskCard": {
+        "description": "One page of a list that can be read to its end.",
+        "properties": {
+          "items": {
+            "description": "What this page holds.",
+            "items": {
+              "$ref": "#/components/schemas/TaskCard"
+            },
+            "type": "array"
+          },
+          "next": {
+            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next"
+        ],
+        "type": "object"
+      },
+      "ListOfTaskNote": {
+        "description": "One page of a list that can be read to its end.",
+        "properties": {
+          "items": {
+            "description": "What this page holds.",
+            "items": {
+              "$ref": "#/components/schemas/TaskNote"
+            },
+            "type": "array"
+          },
+          "next": {
+            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next"
+        ],
+        "type": "object"
+      },
+      "ListOfTaskRecord": {
+        "description": "One page of a list that can be read to its end.",
+        "properties": {
+          "items": {
+            "description": "What this page holds.",
+            "items": {
+              "$ref": "#/components/schemas/TaskRecord"
+            },
+            "type": "array"
+          },
+          "next": {
+            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next"
+        ],
+        "type": "object"
+      },
       "MarkedIdea": {
         "description": "An idea with a mark on it.",
         "properties": {
@@ -742,11 +2040,360 @@
         ],
         "type": "object"
       },
+      "Near": {
+        "description": "Something beside a task or a document.",
+        "properties": {
+          "id": {
+            "description": "The id of the node: that of its task, its document or its file, or the name of its tag after a #.",
+            "type": "string"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NodeKind"
+              }
+            ],
+            "description": "What it is."
+          },
+          "state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NodeState"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How it stands, or null for a tag or a file."
+          },
+          "title": {
+            "description": "Its title, or its name for a tag or a file.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "state"
+        ],
+        "type": "object"
+      },
+      "Network": {
+        "description": "The links between what the plugin reaches.",
+        "properties": {
+          "alike": {
+            "description": "What Tisty guesses goes together.",
+            "items": {
+              "$ref": "#/components/schemas/Guess"
+            },
+            "type": "array"
+          },
+          "edges": {
+            "description": "The links, each as three numbers: the places in nodes of what links and of what is linked, and the kind, which is 0 for a citation, 1 for a mention, 2 for what holds what, 3 for a tag and 4 for a file it uses.",
+            "items": {
+              "items": {
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "groups": {
+            "description": "The folders and the lists the nodes are in.",
+            "items": {
+              "$ref": "#/components/schemas/LinkGroup"
+            },
+            "type": "array"
+          },
+          "leftOut": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LeftOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How much did not fit, or null when all did."
+          },
+          "near": {
+            "description": "The place in nodes of the one to start beside, or null.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "nodes": {
+            "description": "What is linked.",
+            "items": {
+              "$ref": "#/components/schemas/Neuron"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "nodes",
+          "edges",
+          "near",
+          "leftOut",
+          "alike",
+          "groups"
+        ],
+        "type": "object"
+      },
+      "Neuron": {
+        "description": "A node of the links.",
+        "properties": {
+          "day": {
+            "description": "The day it was last touched, as 2026-12-21, or null when that is not known.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "group": {
+            "description": "The id of the folder or the list it is in, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The id of the node: that of its task, its document or its file, or the name of its tag after a #.",
+            "type": "string"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NodeKind"
+              }
+            ],
+            "description": "What it is."
+          },
+          "state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NodeState"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How it stands, or null for a tag or a file."
+          },
+          "title": {
+            "description": "Its title, or its name for a tag or a file.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "group",
+          "state",
+          "day"
+        ],
+        "type": "object"
+      },
+      "NodeKind": {
+        "description": "What a node of the links is.",
+        "oneOf": [
+          {
+            "const": "doc",
+            "description": "A document.",
+            "type": "string"
+          },
+          {
+            "const": "page",
+            "description": "A page of a document.",
+            "type": "string"
+          },
+          {
+            "const": "task",
+            "description": "A task.",
+            "type": "string"
+          },
+          {
+            "const": "tag",
+            "description": "A tag.",
+            "type": "string"
+          },
+          {
+            "const": "file",
+            "description": "A file kept in Tisty.",
+            "type": "string"
+          }
+        ]
+      },
+      "NodeState": {
+        "description": "How a task or a document stands.",
+        "oneOf": [
+          {
+            "const": "open",
+            "description": "A task still to do, or a document in use.",
+            "type": "string"
+          },
+          {
+            "const": "said-done",
+            "description": "A task an assistant says is done, waiting for the person.",
+            "type": "string"
+          },
+          {
+            "const": "said-dropped",
+            "description": "A task an assistant says is not to be done, waiting for the person.",
+            "type": "string"
+          },
+          {
+            "const": "done",
+            "description": "A task that was done.",
+            "type": "string"
+          },
+          {
+            "const": "dropped",
+            "description": "A task that was dropped.",
+            "type": "string"
+          },
+          {
+            "const": "archived",
+            "description": "A document that was archived.",
+            "type": "string"
+          }
+        ]
+      },
+      "NoteWritten": {
+        "description": "The note that was written.",
+        "properties": {
+          "id": {
+            "description": "The id of the note.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
       "OwnWindow": {
         "enum": [
           "settings"
         ],
         "type": "string"
+      },
+      "Owner": {
+        "description": "Whose task it is.",
+        "oneOf": [
+          {
+            "const": "person",
+            "description": "The person's.",
+            "type": "string"
+          },
+          {
+            "const": "agent",
+            "description": "An assistant's.",
+            "type": "string"
+          }
+        ]
+      },
+      "Preview": {
+        "description": "A small picture of a file.",
+        "properties": {
+          "image": {
+            "description": "The picture as a data: address, made anew and no wider than 640 pixels.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "type": "object"
+      },
+      "Priority": {
+        "description": "How much a task asks of the person.",
+        "oneOf": [
+          {
+            "const": "do",
+            "description": "Do it first.",
+            "type": "string"
+          },
+          {
+            "const": "decide",
+            "description": "Plan when to do it.",
+            "type": "string"
+          },
+          {
+            "const": "delegate",
+            "description": "Let someone else do it.",
+            "type": "string"
+          },
+          {
+            "const": "minor",
+            "description": "It can wait.",
+            "type": "string"
+          }
+        ]
+      },
+      "RecordKind": {
+        "description": "What a record keeps.",
+        "oneOf": [
+          {
+            "const": "pr",
+            "description": "A pull request. With no url, a branch that has none yet.",
+            "type": "string"
+          },
+          {
+            "const": "issue",
+            "description": "An issue.",
+            "type": "string"
+          },
+          {
+            "const": "pending",
+            "description": "Something left to do.",
+            "type": "string"
+          }
+        ]
+      },
+      "RecordStage": {
+        "description": "Where a record stands.",
+        "oneOf": [
+          {
+            "const": "open",
+            "description": "It is under way.",
+            "type": "string"
+          },
+          {
+            "const": "failed",
+            "description": "A check or a review failed.",
+            "type": "string"
+          },
+          {
+            "const": "fixed",
+            "description": "What failed was fixed.",
+            "type": "string"
+          },
+          {
+            "const": "merged",
+            "description": "It was merged.",
+            "type": "string"
+          },
+          {
+            "const": "solved",
+            "description": "It was solved.",
+            "type": "string"
+          },
+          {
+            "const": "discarded",
+            "description": "It was given up.",
+            "type": "string"
+          }
+        ]
       },
       "Refusal": {
         "description": "Why a call was refused. None of them counts against the plugin.",
@@ -845,6 +2492,210 @@
         ],
         "type": "string"
       },
+      "Section": {
+        "description": "A heading and what is under it.",
+        "properties": {
+          "bytes": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Span"
+              }
+            ],
+            "description": "Its first byte, and the one past its last."
+          },
+          "level": {
+            "description": "How deep it is, from 1.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "lines": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Span"
+              }
+            ],
+            "description": "Its first and its last line, from 1."
+          },
+          "title": {
+            "description": "What the heading says.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "level",
+          "lines",
+          "bytes"
+        ],
+        "type": "object"
+      },
+      "Span": {
+        "description": "From one place to another.",
+        "properties": {
+          "from": {
+            "description": "Where it begins.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "to": {
+            "description": "Where it ends.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object"
+      },
+      "StepCard": {
+        "description": "A step of a task.",
+        "properties": {
+          "done": {
+            "description": "Whether it is ticked.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The id of the step.",
+            "type": "string"
+          },
+          "text": {
+            "description": "What the step says.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "done"
+        ],
+        "type": "object"
+      },
+      "StepsCount": {
+        "description": "How many steps a task has.",
+        "properties": {
+          "done": {
+            "description": "How many are done.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "saidDone": {
+            "description": "How many an assistant says are done, waiting for the person.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "total": {
+            "description": "How many there are.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "done",
+          "total",
+          "saidDone"
+        ],
+        "type": "object"
+      },
+      "TaskCard": {
+        "description": "A task, without what it holds.",
+        "properties": {
+          "closedAt": {
+            "description": "When it was done, or null while it is open.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "day": {
+            "description": "The day it is for, or null. With an hour, it is in this computer's zone.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deadline": {
+            "description": "The day it is due by, or null, written as day is.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "done": {
+            "description": "Whether it is done.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The id of the task.",
+            "type": "string"
+          },
+          "list": {
+            "description": "The id of its list, or null when it is in none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "owner": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Owner"
+              }
+            ],
+            "description": "Whose task it is."
+          },
+          "partOf": {
+            "description": "The id of the task it is a part of, or null. Null too when the plugin does not reach that one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Priority"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its priority, or null when the person gave it none."
+          },
+          "tags": {
+            "description": "Its tags, without their #.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "description": "What the task says.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "done",
+          "list",
+          "day",
+          "deadline",
+          "priority",
+          "tags",
+          "partOf",
+          "closedAt",
+          "owner"
+        ],
+        "type": "object"
+      },
       "TaskChange": {
         "description": "One task that changed.",
         "properties": {
@@ -867,6 +2718,307 @@
         ],
         "type": "object"
       },
+      "TaskNote": {
+        "description": "A note in a task's journal.",
+        "properties": {
+          "at": {
+            "description": "When it was written.",
+            "type": "string"
+          },
+          "body": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Body"
+              }
+            ],
+            "description": "What the note says. A secret Tisty knows by its shape comes cut out."
+          },
+          "by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Author"
+              }
+            ],
+            "description": "Who wrote it."
+          },
+          "client": {
+            "description": "The assistant's name or the plugin's id, or null when it is not known or the person wrote it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The id of the note.",
+            "type": "string"
+          },
+          "replacedBy": {
+            "description": "The id of the note that took its place, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "step": {
+            "description": "The id of the step it is about, or null when it is about the whole task.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "body",
+          "replacedBy",
+          "at",
+          "by",
+          "client",
+          "step"
+        ],
+        "type": "object"
+      },
+      "TaskRead": {
+        "description": "A task with what it holds.",
+        "properties": {
+          "closedAt": {
+            "description": "When it was done, or null while it is open.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "day": {
+            "description": "The day it is for, or null. With an hour, it is in this computer's zone.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deadline": {
+            "description": "The day it is due by, or null, written as day is.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "description": "What was written to describe it, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "done": {
+            "description": "Whether it is done.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The id of the task.",
+            "type": "string"
+          },
+          "list": {
+            "description": "The id of its list, or null when it is in none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "owner": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Owner"
+              }
+            ],
+            "description": "Whose task it is."
+          },
+          "page": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Body"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What its page says, or null when it has none. Null too when docs.read does not reach it, which a plugin kept to one folder never does."
+          },
+          "partOf": {
+            "description": "The id of the task it is a part of, or null. Null too when the plugin does not reach that one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Priority"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its priority, or null when the person gave it none."
+          },
+          "steps": {
+            "description": "Its steps, in order.",
+            "items": {
+              "$ref": "#/components/schemas/StepCard"
+            },
+            "type": "array"
+          },
+          "tags": {
+            "description": "Its tags, without their #.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "description": "What the task says.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "done",
+          "list",
+          "day",
+          "deadline",
+          "priority",
+          "tags",
+          "partOf",
+          "closedAt",
+          "owner",
+          "description",
+          "steps",
+          "page"
+        ],
+        "type": "object"
+      },
+      "TaskRecord": {
+        "description": "A pull request, an issue or something pending, filed on a task.",
+        "properties": {
+          "at": {
+            "description": "When it was written.",
+            "type": "string"
+          },
+          "branch": {
+            "description": "Its branch, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Author"
+              }
+            ],
+            "description": "Who wrote it."
+          },
+          "client": {
+            "description": "The assistant's name or the plugin's id, or null when it is not known or the person wrote it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "commit": {
+            "description": "Its last commit, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The id of the record.",
+            "type": "string"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RecordKind"
+              }
+            ],
+            "description": "What it is."
+          },
+          "repo": {
+            "description": "Its repository, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stage": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RecordStage"
+              }
+            ],
+            "description": "Where it stands."
+          },
+          "step": {
+            "description": "The id of the step it is about, or null when it is about the whole task.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "description": "Its title.",
+            "type": "string"
+          },
+          "url": {
+            "description": "Its address, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "why": {
+            "description": "Why it stands where it does, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "stage",
+          "title",
+          "url",
+          "repo",
+          "branch",
+          "commit",
+          "why",
+          "at",
+          "by",
+          "client",
+          "step"
+        ],
+        "type": "object"
+      },
+      "TaskStatus": {
+        "description": "Which tasks to list.",
+        "oneOf": [
+          {
+            "const": "open",
+            "description": "Those still to do.",
+            "type": "string"
+          },
+          {
+            "const": "closed",
+            "description": "Those done. One that was dropped is never told.",
+            "type": "string"
+          }
+        ]
+      },
       "TaskWritten": {
         "description": "The task that was written.",
         "properties": {
@@ -877,6 +3029,27 @@
         },
         "required": [
           "id"
+        ],
+        "type": "object"
+      },
+      "TasksAddNoteArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "task": {
+            "description": "The id of the task.",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          },
+          "text": {
+            "description": "What the note says.",
+            "maxLength": 10000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "task",
+          "text"
         ],
         "type": "object"
       },
@@ -895,8 +3068,7 @@
           },
           "list": {
             "description": "The id of the list it goes in. Left out, the task goes in no list.",
-            "maxLength": 64,
-            "minLength": 1,
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
             "type": "string"
           },
           "steps": {
@@ -918,6 +3090,188 @@
         },
         "required": [
           "title"
+        ],
+        "type": "object"
+      },
+      "TasksGetArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "The id of the task.",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "TasksListArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "description": "What next said, for the page that follows.",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          },
+          "from": {
+            "description": "With status closed, the first day they were done on, that day too.",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "list": {
+            "description": "The id of a list, for the tasks in it alone.",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TaskStatus",
+            "description": "Which ones to list. Left out, the open ones."
+          },
+          "to": {
+            "description": "With status closed, the last day they were done on, that day too.",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TasksListListsArgs": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "TasksListNotesArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "description": "What next said, for the notes before those.",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          },
+          "task": {
+            "description": "The id of the task.",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task"
+        ],
+        "type": "object"
+      },
+      "TasksListRecordsArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "task": {
+            "description": "The id of the task.",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task"
+        ],
+        "type": "object"
+      },
+      "TasksUpdateArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "day": {
+            "description": "The day it is for, as 2026-12-21, or 2026-12-21T09:30 with an hour in this computer's zone. Null takes it off.",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2})?$",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deadline": {
+            "description": "The day it is due by, written as day is. Null takes it off.",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2})?$",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The id of the task.",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          },
+          "list": {
+            "description": "The id of the list to move it to.",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          },
+          "title": {
+            "description": "What the task is to say.",
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "TasksUpdateStepsArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "add": {
+            "description": "Steps to add at the end, in order.",
+            "items": {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array"
+          },
+          "task": {
+            "description": "The id of the task.",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          },
+          "tick": {
+            "description": "The ids of the steps to tick.",
+            "items": {
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array"
+          },
+          "untick": {
+            "description": "The ids of the steps to open again.",
+            "items": {
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array"
+          }
+        },
+        "required": [
+          "task"
+        ],
+        "type": "object"
+      },
+      "Tongue": {
+        "description": "The same document in another language.",
+        "properties": {
+          "doc": {
+            "description": "The id of that document.",
+            "type": "string"
+          },
+          "lang": {
+            "description": "The language.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lang",
+          "doc"
         ],
         "type": "object"
       },
@@ -1087,6 +3441,44 @@
         "required": [
           "kind",
           "text"
+        ],
+        "type": "object"
+      },
+      "UiSetItemsArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "The entries that change, each named once. All of them change, or none.",
+            "items": {
+              "$ref": "#/components/schemas/ItemChange"
+            },
+            "maxItems": 25,
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "UsedFile": {
+        "description": "A file it uses.",
+        "properties": {
+          "id": {
+            "description": "The id of the file.",
+            "type": "string"
+          },
+          "shows": {
+            "description": "The words that show it, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "shows"
         ],
         "type": "object"
       }
@@ -1909,6 +4301,118 @@
       "x-tisty-since": "1.0"
     },
     {
+      "description": "Up to 500 at a time, oldest first, without their words. A locked or archived one comes only with docs.locked. A folder that is not there, or out of its reach, gives none.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "The documents of a folder",
+          "params": [
+            {
+              "name": "folder",
+              "value": "01JH2ZB7E5T8QH3MWK6XVN4D0R"
+            }
+          ],
+          "result": {
+            "name": "documents",
+            "value": {
+              "items": [
+                {
+                  "archived": false,
+                  "flagged": false,
+                  "folder": "01JH2ZB7E5T8QH3MWK6XVN4D0R",
+                  "id": "4nnctnme-0354",
+                  "kind": "doc",
+                  "lang": "en",
+                  "locked": false,
+                  "madeAt": "2026-12-01T12:00:00Z",
+                  "pageOf": null,
+                  "tags": [
+                    "travel"
+                  ],
+                  "title": "Trip to Valdivia",
+                  "wroteAt": "2026-12-21T18:08:00Z"
+                }
+              ],
+              "next": null
+            }
+          }
+        }
+      ],
+      "name": "docs.list",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "What next said, for the page that follows.",
+          "name": "after",
+          "required": false,
+          "schema": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "The id of a folder, for the documents in it and in those below it.",
+          "name": "folder",
+          "required": false,
+          "schema": {
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "documents",
+        "schema": {
+          "$ref": "#/components/schemas/ListOfDocCard"
+        }
+      },
+      "summary": "Lists the documents the plugin reaches.",
+      "tags": [
+        {
+          "name": "docs"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/DocsListArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission.",
+        "invalid": "The folder is not an id, or after is not what next said."
+      },
+      "x-tisty-limits": {
+        "itemsAtOnce": 500,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "any",
+        "of": [
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          },
+          {
+            "id": "docs.private",
+            "reach": "type",
+            "risk": "risky"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
       "description": "A locked or archived document is read only with docs.locked.",
       "errors": [
         {
@@ -1942,7 +4446,7 @@
               "kind": "doc",
               "lang": "en",
               "locked": false,
-              "made": "2026-12-01T12:00:00Z",
+              "madeAt": "2026-12-01T12:00:00Z",
               "next": null,
               "pageOf": null,
               "print": "5f2c1b7a9d3e4f60a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718",
@@ -1950,12 +4454,12 @@
                 "travel"
               ],
               "title": "Trip to Valdivia",
-              "wrote": "2026-12-21T18:08:00Z"
+              "wroteAt": "2026-12-21T18:08:00Z"
             }
           }
         }
       ],
-      "name": "docs.read",
+      "name": "docs.get",
       "paramStructure": "by-name",
       "params": [
         {
@@ -1994,7 +4498,7 @@
         "tisty"
       ],
       "x-tisty-args": {
-        "$ref": "#/components/schemas/DocsReadArgs"
+        "$ref": "#/components/schemas/DocsGetArgs"
       },
       "x-tisty-errors": {
         "denied": "The plugin lacks the permission, there is no such document, or it is out of its reach.",
@@ -2017,6 +4521,825 @@
             "id": "docs.private",
             "reach": "type",
             "risk": "risky"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "In the person's order. They come all at once.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        }
+      ],
+      "examples": [
+        {
+          "name": "The only folder",
+          "params": [],
+          "result": {
+            "name": "folders",
+            "value": {
+              "items": [
+                {
+                  "color": "green",
+                  "icon": null,
+                  "id": "01JH2ZB7E5T8QH3MWK6XVN4D0R",
+                  "name": "Travel",
+                  "parent": null
+                }
+              ],
+              "next": null
+            }
+          }
+        }
+      ],
+      "name": "docs.listFolders",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "folders",
+        "schema": {
+          "$ref": "#/components/schemas/ListOfFolderCard"
+        }
+      },
+      "summary": "Lists the folders the plugin reaches.",
+      "tags": [
+        {
+          "name": "docs"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/DocsListFoldersArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Only while print names what it says now. Tisty keeps what it said before in its history, and tells the person unless the entry is their own.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/changed"
+        },
+        {
+          "$ref": "#/components/errors/locked"
+        },
+        {
+          "$ref": "#/components/errors/too-big"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A line more",
+          "params": [
+            {
+              "name": "id",
+              "value": "4nnctnme-0354"
+            },
+            {
+              "name": "print",
+              "value": "5f2c1b7a9d3e4f60a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718"
+            },
+            {
+              "name": "text",
+              "value": "# Trip to Valdivia\n\nThe bus leaves at ten.\n"
+            }
+          ],
+          "result": {
+            "name": "written",
+            "value": {
+              "id": "4nnctnme-0354",
+              "print": "5f2c1b7a9d3e4f60a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718"
+            }
+          }
+        }
+      ],
+      "name": "docs.update",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of the document, as docs.list gives it.",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "The print docs.get or the last write gave: the text goes in only while it still names what the document says.",
+          "name": "print",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "What the whole document is to say, in Markdown.",
+          "name": "text",
+          "required": true,
+          "schema": {
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "written",
+        "schema": {
+          "$ref": "#/components/schemas/DocWritten"
+        }
+      },
+      "summary": "Puts a text in place of all a document says.",
+      "tags": [
+        {
+          "name": "docs"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/DocsUpdateArgs"
+      },
+      "x-tisty-errors": {
+        "busy": "The document is being written by someone else right now.",
+        "changed": "The document says something else than print names. What it says now is in data.print.",
+        "denied": "The plugin lacks the permission, or the document is out of its reach or not there.",
+        "invalid": "The text is empty or has control characters, or an entry in it is too long.",
+        "locked": "The document, or what holds it, is locked or archived.",
+        "too-big": "The document would pass 500 KB.",
+        "unfit": "The document also lives outside Tisty, waits for the person to keep a shorter version, takes only entries, or would turn into another type."
+      },
+      "x-tisty-limits": {
+        "documentBytes": 512000,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "docs.write",
+            "reach": "folder",
+            "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Tisty keeps what it said before in its history, and tells the person unless the entry is their own.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/locked"
+        },
+        {
+          "$ref": "#/components/errors/too-big"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        }
+      ],
+      "examples": [
+        {
+          "name": "One more line",
+          "params": [
+            {
+              "name": "id",
+              "value": "4nnctnme-0354"
+            },
+            {
+              "name": "text",
+              "value": "Take the blue bag."
+            }
+          ],
+          "result": {
+            "name": "written",
+            "value": {
+              "id": "4nnctnme-0354",
+              "print": "5f2c1b7a9d3e4f60a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718"
+            }
+          }
+        }
+      ],
+      "name": "docs.append",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of the document, as docs.list gives it.",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "What to add at its end, in Markdown.",
+          "name": "text",
+          "required": true,
+          "schema": {
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "written",
+        "schema": {
+          "$ref": "#/components/schemas/DocWritten"
+        }
+      },
+      "summary": "Adds a text at the end of a document.",
+      "tags": [
+        {
+          "name": "docs"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/DocsAppendArgs"
+      },
+      "x-tisty-errors": {
+        "busy": "The document is being written by someone else right now.",
+        "denied": "The plugin lacks the permission, or the document is out of its reach or not there.",
+        "invalid": "The text is empty or has control characters.",
+        "locked": "The document, or what holds it, is locked or archived.",
+        "too-big": "The document would pass 500 KB.",
+        "unfit": "The document also lives outside Tisty, waits for the person to keep a shorter version, takes only entries, or would turn into another type."
+      },
+      "x-tisty-limits": {
+        "documentBytes": 512000,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "docs.write",
+            "reach": "folder",
+            "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Under today for a type written by days, or one more for a type written by entries. The type says whose word an entry is: the person's own, through an official plugin, or the plugin's. An idea or a note holds up to 140 characters.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/behind"
+        },
+        {
+          "$ref": "#/components/errors/locked"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        }
+      ],
+      "examples": [
+        {
+          "name": "An idea",
+          "params": [
+            {
+              "name": "text",
+              "value": "A map of every bus stop."
+            },
+            {
+              "name": "title",
+              "value": "Ideas"
+            },
+            {
+              "name": "type",
+              "value": "ideas"
+            }
+          ],
+          "result": {
+            "name": "written",
+            "value": {
+              "id": "4nnctnme-0354",
+              "print": "5f2c1b7a9d3e4f60a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718"
+            }
+          }
+        }
+      ],
+      "name": "docs.addEntry",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "What the entry says.",
+          "name": "text",
+          "required": true,
+          "schema": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "The type that takes the entry, such as diary or ideas.",
+          "name": "type",
+          "required": true,
+          "schema": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "In a type written by days, whether it is a short note stuck beside the day and not words of the day.",
+          "name": "note",
+          "required": false,
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
+          "description": "How to name the document of a type written by entries, if there is none yet. Such a type always asks for it.",
+          "name": "title",
+          "required": false,
+          "schema": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "written",
+        "schema": {
+          "$ref": "#/components/schemas/DocWritten"
+        }
+      },
+      "summary": "Adds an entry to a type, the way that type is written.",
+      "tags": [
+        {
+          "name": "docs"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/DocsAddEntryArgs"
+      },
+      "x-tisty-errors": {
+        "behind": "Another of the person's computers may hold something newer of this type.",
+        "busy": "The document is being written by someone else right now.",
+        "denied": "The plugin lacks the permission, or the type is out of its reach.",
+        "invalid": "There is no such type, the text is empty or too long, title is missing where the type asks for it, or note goes with a type not written by days.",
+        "locked": "The document, or what holds it, is locked or archived.",
+        "unfit": "The type takes no entries, or its document also lives outside Tisty or cannot grow more."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "docs.write",
+            "reach": "folder",
+            "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Tisty tells the person.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/locked"
+        },
+        {
+          "$ref": "#/components/errors/too-big"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A loose document",
+          "params": [
+            {
+              "name": "text",
+              "value": "# Trip to Valdivia\n"
+            }
+          ],
+          "result": {
+            "name": "written",
+            "value": {
+              "id": "4nnctnme-0354",
+              "print": "5f2c1b7a9d3e4f60a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718"
+            }
+          }
+        }
+      ],
+      "name": "docs.create",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "What the document says, in Markdown. Its first heading is its title.",
+          "name": "text",
+          "required": true,
+          "schema": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "The id of the folder it goes in. Left out, it is loose.",
+          "name": "folder",
+          "required": false,
+          "schema": {
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "written",
+        "schema": {
+          "$ref": "#/components/schemas/DocWritten"
+        }
+      },
+      "summary": "Creates a document in a folder the plugin reaches, or loose.",
+      "tags": [
+        {
+          "name": "docs"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/DocsCreateArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission, or the folder is out of its reach or not there.",
+        "invalid": "The text is empty or has control characters, or the folder is not an id.",
+        "locked": "The folder is locked or archived.",
+        "too-big": "The document would pass 500 KB.",
+        "unfit": "The text claims a type that is not the plugin's own, or the folder takes no such document."
+      },
+      "x-tisty-limits": {
+        "documentBytes": 512000,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "docs.write",
+            "reach": "folder",
+            "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "The words stay as they are.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/locked"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A mark that was seen",
+          "params": [
+            {
+              "name": "heading",
+              "value": "2026-12-21 09:30 · teal"
+            },
+            {
+              "name": "id",
+              "value": "4nnctnme-0354"
+            },
+            {
+              "name": "text",
+              "value": "A map of every bus stop."
+            }
+          ],
+          "result": {
+            "name": "written",
+            "value": {
+              "id": "4nnctnme-0354",
+              "print": "5f2c1b7a9d3e4f60a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718"
+            }
+          }
+        }
+      ],
+      "name": "docs.unflag",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The heading of the idea, as ideasFlagged gives it.",
+          "name": "heading",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "The id of the document, as docs.list gives it.",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "What the idea says, as ideasFlagged gives it.",
+          "name": "text",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "written",
+        "schema": {
+          "$ref": "#/components/schemas/DocWritten"
+        }
+      },
+      "summary": "Lifts the mark an assistant left on an idea.",
+      "tags": [
+        {
+          "name": "docs"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/DocsUnflagArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission, or the document is out of its reach or not there.",
+        "invalid": "The heading or the text is missing.",
+        "locked": "The document, or what holds it, is locked or archived.",
+        "missing": "There is no such mark on it."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "docs.write",
+            "reach": "folder",
+            "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write. Through an official plugin it stays the person's own word, and in the diary it always is. Another plugin may take it only to a document that already has ideas.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/changed"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/behind"
+        },
+        {
+          "$ref": "#/components/errors/locked"
+        },
+        {
+          "$ref": "#/components/errors/too-big"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
+        },
+        {
+          "$ref": "#/components/errors/closed"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        }
+      ],
+      "examples": [
+        {
+          "name": "An idea that becomes a task",
+          "params": [
+            {
+              "name": "entry",
+              "value": "2026-12-21 09:30 · teal"
+            },
+            {
+              "name": "id",
+              "value": "4nnctnme-0354"
+            },
+            {
+              "name": "kind",
+              "value": "task"
+            },
+            {
+              "name": "print",
+              "value": "5f2c1b7a9d3e4f60a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718"
+            },
+            {
+              "name": "to",
+              "value": "01JH2ZB7E5T8QH3MWK6XVN4D0R"
+            }
+          ],
+          "result": {
+            "name": "moved",
+            "value": {
+              "id": "01JH2Z8Q4W3N7RV5KX0M9TCDEF",
+              "removed": true,
+              "title": "A map of every bus stop."
+            }
+          }
+        }
+      ],
+      "name": "docs.moveEntry",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The heading of the entry, as the document writes it.",
+          "name": "entry",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "The id of the document the entry is on, as docs.list gives it.",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "What it becomes.",
+          "name": "kind",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/EntryGoes"
+          }
+        },
+        {
+          "description": "The print docs.get or the last write gave: the entry goes only while it still names what the document says.",
+          "name": "print",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "What the entry says, to tell which one when several have that heading. Not needed when it is the only one.",
+          "name": "text",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "The id of the document it goes to, which kind doc always asks for, or of the list a task goes in. The diary takes none.",
+          "name": "to",
+          "required": false,
+          "schema": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "moved",
+        "schema": {
+          "$ref": "#/components/schemas/EntryMoved"
+        }
+      },
+      "summary": "Moves an entry from a document written by entries, such as the ideas, to a task, another document or the diary.",
+      "tags": [
+        {
+          "name": "docs"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/DocsMoveEntryArgs"
+      },
+      "x-tisty-errors": {
+        "behind": "Another of the person's computers may hold something newer of the diary.",
+        "busy": "One of the documents is being written by someone else right now.",
+        "changed": "The document says something else than print names. What it says now is in data.print.",
+        "closed": "The task would be an assistant's, and the person turned assistants off in Settings, Agents.",
+        "denied": "The plugin lacks the permission, tasks.write for a task among them, or one of the two is out of its reach or not there.",
+        "invalid": "kind is none of the three, or to is missing, not wanted, or not the id of a list.",
+        "locked": "One of the two documents, or what holds it, is locked or archived.",
+        "missing": "There is no entry with that heading on it.",
+        "too-big": "The other document would pass 500 KB.",
+        "unfit": "The document is not written by entries, several entries have that heading and text is none of theirs, the entry is empty, or where it goes is a diary, a sheet of ideas or another that does not take the change."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "docs.write",
+            "reach": "folder",
+            "risk": "medium"
           }
         ]
       },
@@ -2140,6 +5463,759 @@
       "x-tisty-since": "1.0"
     },
     {
+      "description": "With the tags and the files beside them. It is null while Tisty has not read the links yet.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A task that cites a document",
+          "params": [],
+          "result": {
+            "name": "network",
+            "value": {
+              "alike": [
+                {
+                  "from": 0,
+                  "score": 0.62,
+                  "shared": [
+                    "valdivia"
+                  ],
+                  "to": 1
+                }
+              ],
+              "edges": [
+                [
+                  0,
+                  1,
+                  0
+                ]
+              ],
+              "groups": [
+                {
+                  "agents": false,
+                  "color": "green",
+                  "id": "01JH2ZB7E5T8QH3MWK6XVN4D0R",
+                  "name": "Travel"
+                }
+              ],
+              "leftOut": null,
+              "near": 0,
+              "nodes": [
+                {
+                  "day": "2026-12-21",
+                  "group": "01JH2ZB7E5T8QH3MWK6XVN4D0R",
+                  "id": "01JH2Z8Q4W3N7RV5KX0M9TCDEF",
+                  "kind": "task",
+                  "state": "open",
+                  "title": "Buy the tickets"
+                },
+                {
+                  "day": "2026-12-20",
+                  "group": null,
+                  "id": "4nnctnme-0354",
+                  "kind": "doc",
+                  "state": "open",
+                  "title": "Trip to Valdivia"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "links.getNetwork",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of the node to start beside. Left out, it is what was touched last.",
+          "name": "near",
+          "required": false,
+          "schema": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "network",
+        "schema": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/Network"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "summary": "Reads the links between the tasks and the documents the plugin reaches.",
+      "tags": [
+        {
+          "name": "links"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/LinksGetNetworkArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission.",
+        "invalid": "near is empty, too long or not a text."
+      },
+      "x-tisty-limits": {
+        "edges": 40000,
+        "nodes": 12000,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "links.read",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It names only what the plugin reaches. It is null for a tag or a file, and while Tisty has not read the links yet.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A short document",
+          "params": [
+            {
+              "name": "id",
+              "value": "4nnctnme-0354"
+            }
+          ],
+          "result": {
+            "name": "card",
+            "value": {
+              "address": "tisty:doc/4nnctnme-0354",
+              "book": null,
+              "born": [],
+              "bytes": 47,
+              "citedBy": [
+                {
+                  "id": "01JH2Z8Q4W3N7RV5KX0M9TCDEF",
+                  "kind": "task",
+                  "state": "open",
+                  "title": "Buy the tickets"
+                }
+              ],
+              "cites": [],
+              "day": null,
+              "deadline": null,
+              "decisions": [],
+              "decisionsMore": 0,
+              "files": [
+                {
+                  "id": "attachments/ticket-1a2b3c4d.pdf",
+                  "shows": "The ticket"
+                }
+              ],
+              "guessed": [],
+              "id": "4nnctnme-0354",
+              "ideas": [],
+              "ideasFrom": null,
+              "kind": "doc",
+              "lang": null,
+              "languages": [],
+              "lines": 3,
+              "links": [],
+              "madeAt": null,
+              "mentionedBy": [],
+              "mentions": [],
+              "origin": null,
+              "pages": [],
+              "partOf": null,
+              "parts": [],
+              "place": null,
+              "priority": null,
+              "sections": [],
+              "source": null,
+              "standing": null,
+              "state": "open",
+              "steps": null,
+              "tags": [],
+              "title": "Trip to Valdivia",
+              "words": 8,
+              "wroteAt": null
+            }
+          }
+        }
+      ],
+      "name": "links.getCard",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of a task or a document, as the network gives it.",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "card",
+        "schema": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/LinkCard"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "summary": "Reads what is beside one task or document.",
+      "tags": [
+        {
+          "name": "links"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/LinksGetCardArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission, or there is no such thing within its reach.",
+        "invalid": "The id is missing, empty or too long."
+      },
+      "x-tisty-limits": {
+        "decisions": 60,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "links.read",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A ticket",
+          "params": [
+            {
+              "name": "id",
+              "value": "attachments/ticket-1a2b3c4d.pdf"
+            }
+          ],
+          "result": {
+            "name": "file",
+            "value": {
+              "bytes": 48213,
+              "changedAt": "2026-12-20T15:04:05Z"
+            }
+          }
+        }
+      ],
+      "name": "links.getFile",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of the file, as the network gives it.",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "file",
+        "schema": {
+          "$ref": "#/components/schemas/FileFacts"
+        }
+      },
+      "summary": "Reads the size of a file beside something the plugin reaches.",
+      "tags": [
+        {
+          "name": "links"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/LinksGetFileArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission, or there is no such thing within its reach.",
+        "invalid": "The id is missing, empty or too long."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "links.read",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It is null for what is no picture, or is not on this computer.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/barred"
+        }
+      ],
+      "examples": [
+        {
+          "name": "What is no picture",
+          "params": [
+            {
+              "name": "id",
+              "value": "attachments/ticket-1a2b3c4d.pdf"
+            }
+          ],
+          "result": {
+            "name": "preview",
+            "value": null
+          }
+        }
+      ],
+      "name": "links.getPreview",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of the file, as the network gives it.",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "preview",
+        "schema": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/Preview"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "summary": "Reads a small picture of a file beside something the plugin reaches.",
+      "tags": [
+        {
+          "name": "links"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/LinksGetPreviewArgs"
+      },
+      "x-tisty-errors": {
+        "barred": "The system does not let Tisty into the folder that holds it.",
+        "denied": "The plugin lacks the permission, or there is no such thing within its reach.",
+        "invalid": "The id is missing, empty or too long."
+      },
+      "x-tisty-limits": {
+        "pixelsWide": 640,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "links.read",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Up to 500 at a time, oldest first. One that was dropped, or put out of sight, is never told. A list that is not there, or out of its reach, gives none.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "What is still to do in a list",
+          "params": [
+            {
+              "name": "list",
+              "value": "01JH2ZB7E5T8QH3MWK6XVN4D0R"
+            }
+          ],
+          "result": {
+            "name": "tasks",
+            "value": {
+              "items": [
+                {
+                  "closedAt": null,
+                  "day": "2026-12-21T09:30",
+                  "deadline": null,
+                  "done": false,
+                  "id": "01JH2Z8Q4W3N7RV5KX0M9TCDEF",
+                  "list": "01JH2ZB7E5T8QH3MWK6XVN4D0R",
+                  "owner": "agent",
+                  "partOf": null,
+                  "priority": "do",
+                  "tags": [
+                    "pets"
+                  ],
+                  "title": "Vaccinate Rina"
+                }
+              ],
+              "next": null
+            }
+          }
+        },
+        {
+          "name": "What was done in a week",
+          "params": [
+            {
+              "name": "from",
+              "value": "2026-12-14"
+            },
+            {
+              "name": "status",
+              "value": "closed"
+            },
+            {
+              "name": "to",
+              "value": "2026-12-20"
+            }
+          ],
+          "result": {
+            "name": "tasks",
+            "value": {
+              "items": [],
+              "next": null
+            }
+          }
+        }
+      ],
+      "name": "tasks.list",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "What next said, for the page that follows.",
+          "name": "after",
+          "required": false,
+          "schema": {
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          }
+        },
+        {
+          "description": "With status closed, the first day they were done on, that day too.",
+          "name": "from",
+          "required": false,
+          "schema": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          }
+        },
+        {
+          "description": "The id of a list, for the tasks in it alone.",
+          "name": "list",
+          "required": false,
+          "schema": {
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Which ones to list. Left out, the open ones.",
+          "name": "status",
+          "required": false,
+          "schema": {
+            "$ref": "#/components/schemas/TaskStatus"
+          }
+        },
+        {
+          "description": "With status closed, the last day they were done on, that day too.",
+          "name": "to",
+          "required": false,
+          "schema": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "tasks",
+        "schema": {
+          "$ref": "#/components/schemas/ListOfTaskCard"
+        }
+      },
+      "summary": "Lists the tasks the plugin reaches.",
+      "tags": [
+        {
+          "name": "tasks"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/TasksListArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission.",
+        "invalid": "A day is not a whole day, or from and to go without status closed."
+      },
+      "x-tisty-limits": {
+        "itemsAtOnce": 500,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "tasks.read",
+            "reach": "list",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "An open one or a done one.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A task with one step",
+          "params": [
+            {
+              "name": "id",
+              "value": "01JH2Z8Q4W3N7RV5KX0M9TCDEF"
+            }
+          ],
+          "result": {
+            "name": "task",
+            "value": {
+              "closedAt": null,
+              "day": "2026-12-21T09:30",
+              "deadline": null,
+              "description": "Bring her card.",
+              "done": false,
+              "id": "01JH2Z8Q4W3N7RV5KX0M9TCDEF",
+              "list": "01JH2ZB7E5T8QH3MWK6XVN4D0R",
+              "owner": "agent",
+              "page": {
+                "cut": false,
+                "text": "# Vaccinate Rina\n"
+              },
+              "partOf": null,
+              "priority": "do",
+              "steps": [
+                {
+                  "done": true,
+                  "id": "01JH2ZC1S9PJ6FAGY2B8E7KTXM",
+                  "text": "Book the visit"
+                }
+              ],
+              "tags": [
+                "pets"
+              ],
+              "title": "Vaccinate Rina"
+            }
+          }
+        }
+      ],
+      "name": "tasks.get",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of the task.",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "task",
+        "schema": {
+          "$ref": "#/components/schemas/TaskRead"
+        }
+      },
+      "summary": "Reads one task whole: its description, its steps and its page.",
+      "tags": [
+        {
+          "name": "tasks"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/TasksGetArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission, there is no such task, or it is out of its reach.",
+        "invalid": "The id is missing or is not one."
+      },
+      "x-tisty-limits": {
+        "pageCharacters": 200000,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "tasks.read",
+            "reach": "list",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "In the person's order. They come all at once.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        }
+      ],
+      "examples": [
+        {
+          "name": "The only list",
+          "params": [],
+          "result": {
+            "name": "lists",
+            "value": {
+              "items": [
+                {
+                  "archived": false,
+                  "color": "green",
+                  "id": "01JH2ZB7E5T8QH3MWK6XVN4D0R",
+                  "name": "Home"
+                }
+              ],
+              "next": null
+            }
+          }
+        }
+      ],
+      "name": "tasks.listLists",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "lists",
+        "schema": {
+          "$ref": "#/components/schemas/ListOfListCard"
+        }
+      },
+      "summary": "Lists the lists of tasks the plugin reaches.",
+      "tags": [
+        {
+          "name": "tasks"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/TasksListListsArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "tasks.read",
+            "reach": "list",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
       "description": "Tisty writes it as this computer's agent and tells the person.",
       "errors": [
         {
@@ -2216,8 +6292,7 @@
           "name": "list",
           "required": false,
           "schema": {
-            "maxLength": 64,
-            "minLength": 1,
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
             "type": "string"
           }
         },
@@ -2270,6 +6345,577 @@
             "id": "tasks.write",
             "reach": "list",
             "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "What is left out stays as it was. Asking for what it already says writes nothing. Tisty writes it as this computer's agent and tells the person.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/closed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A new day, and no deadline",
+          "params": [
+            {
+              "name": "day",
+              "value": "2026-12-22"
+            },
+            {
+              "name": "deadline",
+              "value": null
+            },
+            {
+              "name": "id",
+              "value": "01JH2Z8Q4W3N7RV5KX0M9TCDEF"
+            }
+          ],
+          "result": {
+            "name": "written",
+            "value": {
+              "id": "01JH2Z8Q4W3N7RV5KX0M9TCDEF"
+            }
+          }
+        }
+      ],
+      "name": "tasks.update",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of the task.",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          }
+        },
+        {
+          "description": "The day it is for, as 2026-12-21, or 2026-12-21T09:30 with an hour in this computer's zone. Null takes it off.",
+          "name": "day",
+          "required": false,
+          "schema": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2})?$",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "The day it is due by, written as day is. Null takes it off.",
+          "name": "deadline",
+          "required": false,
+          "schema": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2})?$",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "The id of the list to move it to.",
+          "name": "list",
+          "required": false,
+          "schema": {
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          }
+        },
+        {
+          "description": "What the task is to say.",
+          "name": "title",
+          "required": false,
+          "schema": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "written",
+        "schema": {
+          "$ref": "#/components/schemas/TaskWritten"
+        }
+      },
+      "summary": "Changes the title, the days or the list of a task an assistant owns.",
+      "tags": [
+        {
+          "name": "tasks"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/TasksUpdateArgs"
+      },
+      "x-tisty-errors": {
+        "closed": "The person turned assistants off in Settings, Agents.",
+        "denied": "The plugin lacks the permission, the task is closed, out of its reach or not there, or it is the person's, where a plugin only leaves notes.",
+        "invalid": "Nothing is asked to change, a limit is passed, or there is no such list."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "tasks.write",
+            "reach": "list",
+            "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "All in one go, or nothing.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/closed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "One done and one more",
+          "params": [
+            {
+              "name": "add",
+              "value": [
+                "Ask for the next dose"
+              ]
+            },
+            {
+              "name": "task",
+              "value": "01JH2Z8Q4W3N7RV5KX0M9TCDEF"
+            },
+            {
+              "name": "tick",
+              "value": [
+                "01JH2ZC1S9PJ6FAGY2B8E7KTXM"
+              ]
+            }
+          ],
+          "result": {
+            "name": "written",
+            "value": {
+              "id": "01JH2Z8Q4W3N7RV5KX0M9TCDEF"
+            }
+          }
+        }
+      ],
+      "name": "tasks.updateSteps",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of the task.",
+          "name": "task",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Steps to add at the end, in order.",
+          "name": "add",
+          "required": false,
+          "schema": {
+            "items": {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array"
+          }
+        },
+        {
+          "description": "The ids of the steps to tick.",
+          "name": "tick",
+          "required": false,
+          "schema": {
+            "items": {
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array"
+          }
+        },
+        {
+          "description": "The ids of the steps to open again.",
+          "name": "untick",
+          "required": false,
+          "schema": {
+            "items": {
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array"
+          }
+        }
+      ],
+      "result": {
+        "name": "written",
+        "schema": {
+          "$ref": "#/components/schemas/TaskWritten"
+        }
+      },
+      "summary": "Adds, ticks and unticks the steps of a task an assistant owns.",
+      "tags": [
+        {
+          "name": "tasks"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/TasksUpdateStepsArgs"
+      },
+      "x-tisty-errors": {
+        "closed": "The person turned assistants off in Settings, Agents.",
+        "denied": "The plugin lacks the permission, the task is closed, out of its reach or not there, or it is the person's, where a plugin only leaves notes.",
+        "invalid": "Nothing is asked, a limit is passed, or a step is not in the task."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "tasks.write",
+            "reach": "list",
+            "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Also on a task of the person's. Tisty writes it as this computer's agent and tells the person.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/closed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A short note",
+          "params": [
+            {
+              "name": "task",
+              "value": "01JH2Z8Q4W3N7RV5KX0M9TCDEF"
+            },
+            {
+              "name": "text",
+              "value": "The vet opens at nine."
+            }
+          ],
+          "result": {
+            "name": "written",
+            "value": {
+              "id": "01JH2ZDQ3HW5R0V9N4CZ7MA6PS"
+            }
+          }
+        }
+      ],
+      "name": "tasks.addNote",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of the task.",
+          "name": "task",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          }
+        },
+        {
+          "description": "What the note says.",
+          "name": "text",
+          "required": true,
+          "schema": {
+            "maxLength": 10000,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "written",
+        "schema": {
+          "$ref": "#/components/schemas/NoteWritten"
+        }
+      },
+      "summary": "Leaves a note in a task's journal.",
+      "tags": [
+        {
+          "name": "tasks"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/TasksAddNoteArgs"
+      },
+      "x-tisty-errors": {
+        "closed": "The person turned assistants off in Settings, Agents.",
+        "denied": "The plugin lacks the permission, or the task is closed, out of its reach or not there.",
+        "invalid": "The text is missing or passes its limit."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "tasks.write",
+            "reach": "list",
+            "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Newest first, each cut past 10,000 characters. A secret Tisty knows by its shape comes cut out.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "One note",
+          "params": [
+            {
+              "name": "task",
+              "value": "01JH2Z8Q4W3N7RV5KX0M9TCDEF"
+            }
+          ],
+          "result": {
+            "name": "notes",
+            "value": {
+              "items": [
+                {
+                  "at": "2026-12-21T18:08:00Z",
+                  "body": {
+                    "cut": false,
+                    "text": "The vet opens at nine."
+                  },
+                  "by": "plugin",
+                  "client": "open-tasks",
+                  "id": "01JH2ZDQ3HW5R0V9N4CZ7MA6PS",
+                  "replacedBy": null,
+                  "step": null
+                }
+              ],
+              "next": null
+            }
+          }
+        }
+      ],
+      "name": "tasks.listNotes",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of the task.",
+          "name": "task",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          }
+        },
+        {
+          "description": "What next said, for the notes before those.",
+          "name": "after",
+          "required": false,
+          "schema": {
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "notes",
+        "schema": {
+          "$ref": "#/components/schemas/ListOfTaskNote"
+        }
+      },
+      "summary": "Lists the notes in a task's journal.",
+      "tags": [
+        {
+          "name": "tasks"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/TasksListNotesArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission, there is no such task, or it is out of its reach.",
+        "invalid": "The id is not one, or after is not a note of that task."
+      },
+      "x-tisty-limits": {
+        "itemsAtOnce": 50,
+        "noteCharacters": 10000,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "tasks.journal",
+            "reach": "list",
+            "risk": "medium"
+          },
+          {
+            "id": "tasks.read",
+            "reach": "list",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "They come all at once.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "One pull request",
+          "params": [
+            {
+              "name": "task",
+              "value": "01JH2Z8Q4W3N7RV5KX0M9TCDEF"
+            }
+          ],
+          "result": {
+            "name": "records",
+            "value": {
+              "items": [
+                {
+                  "at": "2026-12-21T18:08:00Z",
+                  "branch": "fix/opening-hour",
+                  "by": "plugin",
+                  "client": "open-tasks",
+                  "commit": null,
+                  "id": "01JH2ZDQ3HW5R0V9N4CZ7MA6PS",
+                  "kind": "pr",
+                  "repo": "github.com/you/calendar",
+                  "stage": "open",
+                  "step": null,
+                  "title": "fix: open the calendar at nine",
+                  "url": "https://github.com/you/calendar/pull/7",
+                  "why": null
+                }
+              ],
+              "next": null
+            }
+          }
+        }
+      ],
+      "name": "tasks.listRecords",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of the task.",
+          "name": "task",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "records",
+        "schema": {
+          "$ref": "#/components/schemas/ListOfTaskRecord"
+        }
+      },
+      "summary": "Lists the pull requests, issues and pending items filed on a task.",
+      "tags": [
+        {
+          "name": "tasks"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/TasksListRecordsArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission, there is no such task, or it is out of its reach.",
+        "invalid": "The id is not one."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "tasks.journal",
+            "reach": "list",
+            "risk": "medium"
+          },
+          {
+            "id": "tasks.read",
+            "reach": "list",
+            "risk": "minimal"
           }
         ]
       },
@@ -2698,6 +7344,123 @@
         ]
       },
       "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Only what its manifest declares, and never its words: titles and reasons come from the manifest. It lasts while the plugin is on, so a plugin says it again when it starts. What is in a block's window changes from the page of that window and only there: each window has its own.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        }
+      ],
+      "examples": [
+        {
+          "name": "Three cards wait in the board",
+          "params": [
+            {
+              "name": "items",
+              "value": [
+                {
+                  "count": 3,
+                  "id": "board",
+                  "kind": "view"
+                }
+              ]
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        },
+        {
+          "name": "An option that cannot be chosen now",
+          "params": [
+            {
+              "name": "items",
+              "value": [
+                {
+                  "disabled": true,
+                  "id": "send",
+                  "kind": "bar"
+                }
+              ]
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "ui.setItems",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The entries that change, each named once. All of them change, or none.",
+          "name": "items",
+          "required": true,
+          "schema": {
+            "items": {
+              "$ref": "#/components/schemas/ItemChange"
+            },
+            "maxItems": 25,
+            "type": "array"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Shows, hides, disables, marks or counts the plugin's own entries.",
+      "tags": [
+        {
+          "name": "ui"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/UiSetItemsArgs"
+      },
+      "x-tisty-errors": {
+        "busy": "It was called too many times in a while.",
+        "denied": "The plugin lacks ui.views for a view, ui.bars or ui.commands for a bar, or ui.bars or ui.blocks for one in a block's window.",
+        "invalid": "An entry is named twice, a count is too high, a view is disabled or marked, a bar with no reason in the manifest is disabled, words with no command change in anything but active, or what is in a block's window changes from another page.",
+        "missing": "The manifest declares no such entry."
+      },
+      "x-tisty-limits": {
+        "callsInAWhile": 20,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000,
+        "whileMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "any",
+        "of": [
+          {
+            "id": "ui.bars",
+            "risk": "minimal"
+          },
+          {
+            "id": "ui.views",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
     }
   ],
   "openrpc": "1.3.2",
@@ -2707,6 +7470,9 @@
     },
     "barred": {
       "$ref": "#/components/schemas/LacksData"
+    },
+    "changed": {
+      "$ref": "#/components/schemas/ChangedData"
     },
     "denied": {
       "$ref": "#/components/schemas/LacksData"

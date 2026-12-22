@@ -9,6 +9,17 @@ window.addEventListener("unhandledrejection", noted("window"));
 const DRAWN = new Set(["doc_placed", "doc_drawn"]);
 // How much later than it could the core answers, as on a busy machine, so keys come before their drawings.
 let lateBy = 0;
+// A formula or a diagram opens and is written back by questions of its own, which ask for no drawing until they are answered.
+const PIECES = new Set(["piece_in_place", "piece_put_back"]);
+let piecesAsked = 0;
+const bridged = async (cmd: string, args: unknown) => {
+  const answer = await fetch("/bridge", { method: "POST", body: JSON.stringify({ cmd, args }) });
+  const said = await answer.json();
+  if (lateBy > 0) await new Promise((done) => setTimeout(done, lateBy));
+  if (said && typeof said === "object" && "refused" in said)
+    throw new Error(`the core refused ${cmd}: ${said.refused}`);
+  return DRAWN.has(cmd) ? new TextEncoder().encode(said).buffer : said;
+};
 const PICTURE =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAAMklEQVR42u3OQQ0AAAgEoOsfwBCGMJstnA82ApDqeSVCQkJCQkJCQkJCQkJCQkJCQpcWu0j0ppZpK1kAAAAASUVORK5CYII=";
 
@@ -20,12 +31,13 @@ Object.assign(window, {
           throw new Error("the harness keeps no picture by that name");
         return PICTURE;
       }
-      const answer = await fetch("/bridge", { method: "POST", body: JSON.stringify({ cmd, args }) });
-      const said = await answer.json();
-      if (lateBy > 0) await new Promise((done) => setTimeout(done, lateBy));
-      if (said && typeof said === "object" && "refused" in said)
-        throw new Error(`the core refused ${cmd}: ${said.refused}`);
-      return DRAWN.has(cmd) ? new TextEncoder().encode(said).buffer : said;
+      if (!PIECES.has(cmd)) return bridged(cmd, args);
+      piecesAsked += 1;
+      try {
+        return await bridged(cmd, args);
+      } finally {
+        piecesAsked -= 1;
+      }
     },
     transformCallback: () => 0,
     convertFileSrc: (path: string) => path,
@@ -290,6 +302,7 @@ Object.assign(window, {
     consistent,
     colonsDrawn,
     drawn: () => awaited === 0,
+    settled: () => awaited === 0 && piecesAsked === 0,
     text: () => text,
     caret: () => writer?.caretAt() ?? null,
     shown: () => frame?.contentDocument?.querySelector<HTMLElement>(".page")?.innerText ?? "",

@@ -83,7 +83,7 @@ fn a_valid_contributes_with_all_four_kinds_parses_and_keeps_order() {
     assert_eq!(got.views[0].entry, "v/two.html");
     assert_eq!(got.bars[0].at, Bar::Doc);
     assert_eq!(got.bars[1].at, Bar::Tasks);
-    assert_eq!(got.bars[1].command, "zeta");
+    assert_eq!(got.bars[1].command.as_deref(), Some("zeta"));
     assert_eq!(
         ids(got.blocks.iter().map(|one| one.language.as_str()).collect()),
         ["kanban-board", "kanban-board:chart"]
@@ -202,7 +202,7 @@ fn too_many_of_each_kind_is_refused() {
 
     assert!(read_all(&commands(MOST_COMMANDS)).is_ok());
     assert!(read_all(&views(MOST_VIEWS)).is_ok());
-    assert!(read_all(&bars(MOST_BARS)).is_ok());
+    assert!(read_all(&bars(bars::MOST)).is_ok());
     assert!(read_all(&blocks(MOST_BLOCKS)).is_ok());
     assert_eq!(
         read_all(&commands(MOST_COMMANDS + 1)),
@@ -219,10 +219,10 @@ fn too_many_of_each_kind_is_refused() {
         })
     );
     assert_eq!(
-        read_all(&bars(MOST_BARS + 1)),
+        read_all(&bars(bars::MOST + 1)),
         Err(Refusal::TooManyContributions {
             kind: "bars",
-            most: MOST_BARS
+            most: bars::MOST
         })
     );
     assert_eq!(
@@ -428,7 +428,7 @@ fn a_field_it_does_not_know_is_unreadable_in_contributes_and_in_every_item() {
         r#"{"commands":[{"id":"go","title":"G","icon":"grid"}]}"#.to_owned(),
         r#"{"views":[{"id":"v","title":"V","icon":"grid","entry":"a.html","width":3}]}"#.to_owned(),
         r#"{"commands":[{"id":"go","title":"G"}],
-        "bars":[{"id":"b","title":"B","where":"doc","command":"go","icon":"grid"}]}"#
+        "bars":[{"id":"b","title":"B","where":"doc","command":"go","colour":"red"}]}"#
             .to_owned(),
         r#"{"blocks":[{"language":"kanban-board","title":"T","entry":"a.html","icon":"grid"}]}"#
             .to_owned(),
@@ -499,7 +499,11 @@ fn contributions_read_back_from_their_record_as_they_were_written() {
             id: "here".to_owned(),
             title: "Count here".to_owned(),
             at: Bar::Doc,
-            command: "count".to_owned(),
+            command: Some("count".to_owned()),
+            menu: false,
+            icon: None,
+            when: None,
+            reason: None,
         }],
         blocks: vec![],
         captures: vec![],
@@ -727,4 +731,33 @@ fn a_block_named_mmd_widget_or_math_is_refused_for_every_plugin() {
     for language in ["mmd", "widget", "math"] {
         bad_one(read_all(&block(language)), "blocks");
     }
+}
+
+const BLOCK_BUTTON: &str = r#"{"id":"send","title":"Send","where":"block","command":"send"}"#;
+
+#[test]
+fn a_bar_of_a_block_window_needs_a_block_with_a_window() {
+    for blocks in [
+        "",
+        r#","blocks":[{"language":"kanban-board","title":"T","entry":"a.html"}]"#,
+    ] {
+        bad_one(
+            read_all(&format!(r#"{{"bars":[{BLOCK_BUTTON}]{blocks}}}"#)),
+            "bars",
+        );
+    }
+}
+
+#[test]
+fn buttons_of_a_block_window_alone_need_no_main_page() {
+    let got = read_all(&format!(
+        r#"{{"bars":[{BLOCK_BUTTON}],
+        "blocks":[{{"language":"kanban-board","title":"T","entry":"a.html","window":"w.html"}}]}}"#
+    ))
+    .unwrap();
+
+    assert_eq!(
+        got.entries().into_iter().collect::<Vec<_>>(),
+        ["a.html", "w.html"]
+    );
 }

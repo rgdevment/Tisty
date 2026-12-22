@@ -766,7 +766,10 @@ pub(crate) fn open(app: &AppHandle, shown: Shown) {
                 }
                 mark_unsaved(&views, &named, false);
                 #[cfg(tisty_flag = "plugins")]
-                plugin_unsaved::asked(&views, &named);
+                {
+                    plugin_unsaved::asked(&views, &named);
+                    gone.state::<crate::plugin_items::Items>().closed(&named);
+                }
                 if let Ok(mut held) = views.waiting_pieces.lock() {
                     held.remove(&named);
                 }

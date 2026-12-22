@@ -37,10 +37,11 @@ import { waysOut } from "./leaving";
 import { fill, perCount, t, type Word } from "./locales";
 import { measureChoice, widens } from "./measureMenu";
 import { AGENTS_PLUGIN } from "./officialPlugins";
-import { folderPlace, type Place, placeOf, rulesOf } from "./places";
+import { folderPlace, type Place, placeOf, type Rule, rulesOf } from "./places";
 import { askedAs, type Creating } from "./plugins/creating";
 import { MERMAID, tistyDrawsMermaid } from "./plugins/handed";
 import { createsOf, openPlugins } from "./plugins/host";
+import { plainly } from "./refusal";
 import { tongueChoices } from "./tongueMenus";
 import { openTrash } from "./trashing";
 import type { Choice } from "./ui/Menu";
@@ -84,26 +85,11 @@ const anotherWhy = (doc: Filed): string | null => {
 const unless = (h: Hands, choice: Choice, why: string | null): Choice =>
   why === null ? choice : { ...choice, into: undefined, hint: why, onPick: () => h.failWith(why) };
 
-const IDEAS_SAY: Record<Rule, Word> = {
-  pages: "ideasHoldNoPages",
-  moves: "ideasStayPut",
-  copies: "ideasAreOne",
-  goes: "ideasStay",
-};
-
-type Rule = "moves" | "copies" | "pages" | "goes";
-
 const placeWhy = (place: Place, rule: Rule): string | null => {
-  if (rulesOf(place)[rule]) return null;
-  const said: Record<Place, Word | null> = {
-    plain: null,
-    agents: null,
-    ideas: IDEAS_SAY[rule],
-    diary:
-      rule === "pages" ? "diaryHoldsOnlyDays" : rule === "moves" ? "diaryStaysPut" : "diaryIsOne",
-  };
-  const word = said[place];
-  return word ? t(word) : null;
+  const rules = rulesOf(place);
+  if (rules[rule]) return null;
+  const code = rules.says?.[rule];
+  return code ? plainly({ code }) : t("notHereSaid");
 };
 
 const creates = (h: Hands, folder?: string): Choice[] => {
