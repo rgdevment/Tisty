@@ -13,6 +13,7 @@ vi.mock("../api/plugins", () => ({
 
 import { pluginCall, pluginCancel, pluginProcessYes } from "../api/plugins";
 import { fill, t } from "../locales";
+import { handOf } from "../plugins/gesture";
 import { PROPOSE_METHOD, proposes } from "../plugins/linkedProposing";
 import { forgetNoes, NOES_IN_A_ROW } from "../plugins/noes";
 import { RUN_METHOD, runs } from "../plugins/processAsking";
@@ -63,13 +64,13 @@ const run = (
     allowed?: () => boolean;
     signal?: AbortSignal;
   },
-) => runs(plugin(), allowed)[RUN_METHOD].run(args, signal);
+) => runs(plugin(), handOf(allowed))[RUN_METHOD].run(args, signal);
 
 const propose = () =>
-  proposes(plugin(), () => true)[PROPOSE_METHOD].run(
-    { path: "{home}/.claude/skills/a.md", doc: "doc-1" },
-    undefined,
-  );
+  proposes(
+    plugin(),
+    handOf(() => true),
+  )[PROPOSE_METHOD].run({ path: "{home}/.claude/skills/a.md", doc: "doc-1" }, undefined);
 
 const button = (word: Parameters<typeof t>[0]) => screen.getByRole("button", { name: t(word) });
 
@@ -376,7 +377,10 @@ describe("a plugin asks to run a script", () => {
   });
 
   it("goes by the permission to run, and runs no clock", () => {
-    const method = runs(plugin(), () => true)[RUN_METHOD];
+    const method = runs(
+      plugin(),
+      handOf(() => true),
+    )[RUN_METHOD];
 
     expect(method.permission).toBe("processes.run");
     expect(method.patient).toBe(true);

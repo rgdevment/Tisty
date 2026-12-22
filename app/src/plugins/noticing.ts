@@ -2,6 +2,7 @@ import type { NoticeOpens } from "tisty-api";
 import { onTold } from "../api/events";
 import { focused } from "../focusing";
 import type { Methods } from "./bridge";
+import { handOf } from "./gesture";
 import { openPlugins, viewOf } from "./host";
 import { called } from "./methods";
 import { opens } from "./opening";
@@ -36,7 +37,7 @@ export async function openPressed(
     opens(
       plugin,
       () => mine.granted.includes("ui.open"),
-      async () => false,
+      handOf(() => false),
     ),
   );
   await method.run({ [open.kind]: open.id });

@@ -18,6 +18,7 @@ vi.mock("../api/events", () => ({ onTold: async () => () => undefined }));
 
 import { openFilesSettings, pluginFoldersKept, pluginKnock, pluginStanding } from "../api/plugins";
 import { fill, t } from "../locales";
+import { handOf } from "../plugins/gesture";
 import { setOpen } from "../plugins/host";
 import { canOf } from "../plugins/keeping";
 import { follows, forgetLacking, lookAgain, onChange, tellsLacking } from "../plugins/lacking";
@@ -49,7 +50,7 @@ const SILENCED: readonly Lacks[] = [
 ];
 
 const ask = async (acting = true, args: unknown = { method: "linked.read" }) => {
-  const wired = { methods: {}, grants: new Map(), acting: () => acting };
+  const wired = { methods: {}, grants: new Map(), hand: handOf(() => acting) };
   const said = await asksPermissions("acme", wired)[REQUEST_METHOD].run(args);
   return (said as { lacks: Lacks | null }).lacks;
 };
@@ -209,7 +210,7 @@ describe("a question that comes too late", () => {
     const said = asksPermissions("acme", {
       methods: {},
       grants: new Map(),
-      acting: () => acting,
+      hand: handOf(() => acting),
     })[REQUEST_METHOD].run({ method: "linked.read" });
     await expect(said).rejects.toMatchObject({ code: "denied" });
     expect(screen.queryByRole("dialog")).toBeNull();

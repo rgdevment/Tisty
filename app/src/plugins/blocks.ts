@@ -3,7 +3,7 @@ import { placeCopied, placeOf, placeTakenBack } from "../ui/pagePlaces";
 import type { Lending } from "../ui/widgeting";
 import { BridgeRefusal, type Method } from "./bridge";
 import { mountPlugin } from "./frame";
-import { oneGesture } from "./gesture";
+import { handWhile, oneGesture } from "./gesture";
 import { blocksOf, grantsOf, openPlugins, type Shown } from "./host";
 import { reads } from "./methods";
 import { opens } from "./opening";
@@ -111,9 +111,10 @@ export function pluginBlocks(
     figure.replaceWith(drawn);
     let here = true;
     const gesture = oneGesture();
+    const hand = handWhile(() => here, gesture);
     const methods: Record<string, Method> = {
       ...reads(plugin.id),
-      ...opens(plugin.id, () => here, gesture.spent),
+      ...opens(plugin.id, () => here, hand),
       [BLOCK_READ]: { permission: BLOCKS, run: async () => ({ language, source }) },
     };
     if (item.window && onOpen)
@@ -122,7 +123,7 @@ export function pluginBlocks(
         run: async () => {
           if (!here) throw new BridgeRefusal("stopped");
           // A window comes to the front, so only a click or a key opens it, never the page on its own.
-          if (navigator.userActivation?.isActive === false) throw new BridgeRefusal("denied");
+          if (!(await hand.claim())?.()) throw new BridgeRefusal("denied");
           const { at, nth } = whereOf(drawn, language);
           onOpen(plugin.id, language, at, nth, source);
           return null;

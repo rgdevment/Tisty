@@ -2,6 +2,7 @@ import type { OpenPlugin } from "tisty-api";
 import { pluginLinkedApprove } from "../api/plugins";
 import { askPerson, oneAtATime, reached, type Target } from "./asking";
 import { BridgeRefusal, type Methods, type Waiting } from "./bridge";
+import type { Hand } from "./gesture";
 import { called } from "./methods";
 
 export const ASK_METHOD = "linked.ask";
@@ -38,18 +39,19 @@ const byCode = (one: string, other: string) => Number(one > other) - Number(one 
 
 async function askedOnce(
   plugin: OpenPlugin,
-  allowed: () => boolean,
+  hand: Hand,
   args: unknown,
   signal?: AbortSignal,
   waiting: Waiting = (asked) => asked,
 ) {
+  const claimed = hand.claimToAsk();
   const resolved = (await called(plugin.id, ASK_METHOD, args, signal)) as Resolved[];
   const had = resolved.filter((one) => one.approved).map((one) => one.pattern);
   const targets = resolved.filter(
     (one) => !one.approved && !unmarked.has(keyOf(plugin.id, one.pattern)),
   );
   if (targets.length === 0 || refusing.has(plugin.id)) return { approved: had };
-  if (!allowed()) throw new BridgeRefusal("denied");
+  if (!(await claimed)?.()) throw new BridgeRefusal("denied");
   const marked = await waiting(
     askPerson(
       {
@@ -63,9 +65,13 @@ async function askedOnce(
     ),
   );
   if (!marked) {
-    if (!signal?.aborted) refusing.add(plugin.id);
+    if (!signal?.aborted) {
+      refusing.add(plugin.id);
+      hand.refused();
+    }
     return { approved: had };
   }
+  hand.agreed();
   const given = targets.filter((one) => reached(one, marked)).map((one) => one.pattern);
   for (const { pattern } of targets)
     if (!given.includes(pattern)) unmarked.add(keyOf(plugin.id, pattern));
@@ -73,9 +79,9 @@ async function askedOnce(
 }
 
 // The plugin learns which names it may use, never where they are: the place is shown to the person alone.
-export function asksTargets(plugin: OpenPlugin, allowed: () => boolean): Methods {
+export function asksTargets(plugin: OpenPlugin, hand: Hand): Methods {
   const run = (args: unknown, signal?: AbortSignal, waiting?: Waiting) =>
-    oneAtATime(plugin.id, () => askedOnce(plugin, allowed, args, signal, waiting));
+    oneAtATime(plugin.id, () => askedOnce(plugin, hand, args, signal, waiting));
   const permission = LINKED.find((one) => plugin.granted.includes(one)) ?? LINKED[0];
   return { [ASK_METHOD]: { permission, patient: true, run } };
 }

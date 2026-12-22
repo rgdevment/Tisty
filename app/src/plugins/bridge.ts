@@ -1,4 +1,5 @@
 import type { Lacks, Refusal, Refused } from "tisty-api";
+import type { Hand } from "./gesture";
 
 export const BRIDGE_VERSION = 1;
 export const CALL_TIMEOUT_MS = 10_000;
@@ -50,9 +51,11 @@ export interface Wiring {
   methods: Methods;
   grants: Grants;
   off?: readonly string[];
+  // Whether the person is at it now, only to tell them what a call of theirs lacks.
   acting?: () => boolean;
+  hand?: Hand;
   onActed?: () => void;
-  onLacking?: (method: string, args: unknown, lacks: Lacks) => void;
+  onLacking?: (method: string, args: unknown, lacks: Lacks, acting: boolean) => void;
   timeoutMs?: number;
   mostPending?: number;
   mostPerSecond?: number;
@@ -197,10 +200,13 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     const id = data.id;
     if (typeof id !== "number" || !Number.isSafeInteger(id) || id < 0 || unanswered.has(id)) return;
     let args: unknown;
+    const atIt = () => wiring.acting?.() ?? false;
+    const acting = atIt();
     const reply = (said: Reply) => {
       unanswered.delete(id);
       send({ kind: "reply", id, ...said });
-      if (!said.ok && said.lacks) wiring.onLacking?.(String(data.method), args, said.lacks);
+      if (!said.ok && said.lacks)
+        wiring.onLacking?.(String(data.method), args, said.lacks, acting || atIt());
     };
     unanswered.add(id);
     if (running >= mostPending) return reply({ ok: false, error: "busy" });

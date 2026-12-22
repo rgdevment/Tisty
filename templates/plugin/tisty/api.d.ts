@@ -548,8 +548,9 @@ export interface LinkedResolved {
 
 export interface LinkedMethods {
   // Asks the person for these names of the manifest, or for all of them, and waits for their answer.
-  // Only right after they pressed something while its view is open, or while one of its commands runs, and
-  // "denied" otherwise. A no stands until Tisty opens again.
+  // Only within a second of a click or a key in the view that asks, or while one of its commands runs, and "denied"
+  // otherwise. Each click or key brings one question, and a yes makes room for one more. A no stands until Tisty
+  // opens again.
   "linked.ask": { args: { patterns?: readonly string[] }; value: LinkedApproved };
   // Asks the person to write a document's words into that file, or to take away a file the plugin wrote. Tisty
   // works out the bytes and shows what changes; the plugin learns only how it ended. Refused as "unfit" when
@@ -1299,9 +1300,10 @@ export interface PermissionMethods {
   // "unknown" for a method Tisty does not have.
   "permissions.check": { args: PermissionAsked; value: { lacks: Lacks | null } };
   // Has Tisty ask the person for what that method lacks, in a dialog of its own, and answers with what is lacking after
-  // it, null when nothing. Only right after they pressed something while its view is open, or while one of its commands
-  // runs, and "denied" otherwise. Each thing is asked for once until Tisty opens again, and so many in all: past that,
-  // as with "never" and with "notifications", it answers what is lacking and asks nothing.
+  // it, null when nothing. Only within a second of a click or a key in the view that asks, or while one of its commands
+  // runs, and "denied" otherwise. Each click or key brings one question, and a yes makes room for one more. Each thing
+  // is asked for once until Tisty opens again, and so many in all: past that, as with "never" and with
+  // "notifications", it answers what is lacking and asks nothing.
   "permissions.ask": { args: PermissionAsked; value: { lacks: Lacks | null } };
 }
 

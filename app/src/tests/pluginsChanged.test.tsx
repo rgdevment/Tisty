@@ -21,6 +21,7 @@ vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string) => (cmd === "plugins_open" ? open() : call(cmd)),
 }));
 
+import { handOf } from "../plugins/gesture";
 import { openPlugins, setOpen } from "../plugins/host";
 import { ASK_METHOD, asksTargets, forgetDeclined } from "../plugins/linkedAsking";
 import PluginHost from "../plugins/PluginHost";
@@ -69,7 +70,10 @@ describe("what a plugin's own window changed, heard where its frames run", () =>
 
     await changed({ plugin: "acme", taken: RULES });
 
-    const asked = asksTargets(plugin("acme"), () => true)[ASK_METHOD];
+    const asked = asksTargets(
+      plugin("acme"),
+      handOf(() => true),
+    )[ASK_METHOD];
     await expect(asked.run({})).resolves.toEqual({ approved: [] });
   });
 });

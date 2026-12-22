@@ -9,6 +9,7 @@ import { copied } from "../api/app";
 import { pluginConfigure } from "../api/pluginKeeping";
 import { pluginCall } from "../api/plugins";
 import { BridgeRefusal } from "../plugins/bridge";
+import { handOf } from "../plugins/gesture";
 import {
   askedOf,
   COPY_METHOD,
@@ -121,7 +122,11 @@ describe("askedOf", () => {
 
 describe("ui.open with its own settings", () => {
   const run = (allowed: () => boolean, args: unknown) =>
-    opens("my-plugin", allowed, async () => true)[OPEN_METHOD].run(args);
+    opens(
+      "my-plugin",
+      allowed,
+      handOf(() => true),
+    )[OPEN_METHOD].run(args);
 
   it("opens the window of the plugin that calls and answers null", async () => {
     await expect(run(() => true, { kind: "settings" })).resolves.toBeNull();
@@ -153,7 +158,7 @@ describe("ui.open with its own settings", () => {
     const open = opens(
       "my-plugin",
       () => true,
-      async () => acted,
+      handOf(() => acted),
     )[OPEN_METHOD];
 
     await expect(open.run({ kind: "settings" })).resolves.toBeNull();
@@ -188,10 +193,20 @@ describe("copyAskedOf", () => {
 
 describe("copies", () => {
   const run = (allowed: () => boolean, args: unknown) =>
-    copies("my-plugin", allowed)[COPY_METHOD].run(args);
+    copies(
+      "my-plugin",
+      allowed,
+      handOf(() => true),
+    )[COPY_METHOD].run(args);
 
   it("is guarded by a permission of its own", () => {
-    expect(copies("p", () => true)[COPY_METHOD].permission).toBe("ui.copy");
+    expect(
+      copies(
+        "p",
+        () => true,
+        handOf(() => true),
+      )[COPY_METHOD].permission,
+    ).toBe("ui.copy");
   });
 
   it("refuses bad arguments as invalid", async () => {
@@ -280,7 +295,11 @@ describe("leaves", () => {
 
 describe("opens", () => {
   const run = (allowed: () => boolean, args: unknown) => {
-    const method = opens("my-plugin", allowed, async () => false)[OPEN_METHOD];
+    const method = opens(
+      "my-plugin",
+      allowed,
+      handOf(() => false),
+    )[OPEN_METHOD];
     return method.run(args);
   };
 
@@ -289,7 +308,7 @@ describe("opens", () => {
       opens(
         "p",
         () => true,
-        async () => false,
+        handOf(() => false),
       )[OPEN_METHOD].permission,
     ).toBe("ui.open");
   });

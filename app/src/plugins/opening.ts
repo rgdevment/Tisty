@@ -3,6 +3,7 @@ import { copied } from "../api/app";
 import { pluginConfigure } from "../api/pluginKeeping";
 import { pluginCall } from "../api/plugins";
 import { BridgeRefusal, type Methods } from "./bridge";
+import type { Hand } from "./gesture";
 
 export const OPEN_METHOD = "ui.open";
 export const COPY_METHOD = "ui.copy";
@@ -79,11 +80,7 @@ export async function withinReach(plugin: string, asked: CommandAsked): Promise<
 }
 
 // The answer is the same whether or not the id exists, so opening tells a plugin nothing it could not read.
-export function opens(
-  plugin: string,
-  allowed: () => boolean,
-  acted: () => Promise<boolean>,
-): Methods {
+export function opens(plugin: string, allowed: () => boolean, hand: Hand): Methods {
   return {
     [OPEN_METHOD]: {
       permission: OPEN_METHOD,
@@ -91,7 +88,7 @@ export function opens(
         const asked = askedOf(args);
         if (!asked) throw new BridgeRefusal("invalid");
         if (asked.kind === "settings") {
-          if (allowed() && (await acted()) && allowed())
+          if (allowed() && (await hand.claim())?.() && allowed())
             await pluginConfigure(plugin).catch(() => undefined);
           return null;
         }
@@ -104,14 +101,15 @@ export function opens(
 }
 
 // Only a link the plugin could already read, and only right after the person pressed something in its frame.
-export function copies(plugin: string, allowed: () => boolean): Methods {
+export function copies(plugin: string, allowed: () => boolean, hand: Hand): Methods {
   return {
     [COPY_METHOD]: {
       permission: COPY_METHOD,
       run: async (args) => {
         const asked = copyAskedOf(args);
         if (!asked) throw new BridgeRefusal("invalid");
-        const found = allowed() ? finder?.(asked) : undefined;
+        // Spent whether or not it could be read, which the plugin would learn otherwise.
+        const found = (await hand.claim())?.() && allowed() ? finder?.(asked) : undefined;
         if (found?.address && (await readable(plugin, found.read)) && allowed())
           await copied(await found.address());
         return null;

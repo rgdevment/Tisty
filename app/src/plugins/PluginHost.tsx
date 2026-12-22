@@ -8,7 +8,7 @@ import { BridgeRefusal } from "./bridge";
 import { CAPTURE_METHOD, type CaptureEnded, type CaptureHanded, endedAs } from "./captures";
 import { kindsOf } from "./events";
 import { mountPlugin, type PluginFrame } from "./frame";
-import { type Gesture, oneGesture } from "./gesture";
+import { type Gesture, handOf, oneGesture } from "./gesture";
 import { answered, failed, faultOf, reopened, worked } from "./health";
 import {
   COMMAND_METHOD,
@@ -238,6 +238,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
       before?.frame.stop();
       if (!keep.current) return;
       const commanded = () => (running.current.get(plugin.id) ?? 0) > 0;
+      const hand = handOf(commanded);
       const gesture = oneGesture(Number.POSITIVE_INFINITY);
       const frame = mountPlugin(
         keep.current,
@@ -246,16 +247,17 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
           // Out of sight, a plugin moves the window, asks the person or sets out a round only while one of its commands runs.
           methods: {
             ...reads(plugin.id),
-            ...opens(plugin.id, commanded, gesture.spent),
-            ...asksTargets(plugin, commanded),
-            ...proposes(plugin, commanded),
-            ...runs(plugin, commanded),
+            ...opens(plugin.id, commanded, gesture),
+            ...asksTargets(plugin, hand),
+            ...proposes(plugin, hand),
+            ...runs(plugin, hand),
             ...rounds(plugin.id, commanded),
             ...notices(plugin.id),
           },
           grants: grantsOf(plugin),
           off: plugin.off,
           acting: commanded,
+          hand,
         },
       );
       frames.current.set(plugin.id, { frame, made, gesture });
