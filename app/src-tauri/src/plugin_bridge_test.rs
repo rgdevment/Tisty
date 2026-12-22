@@ -875,6 +875,66 @@ fn a_locked_document_and_a_locked_task_page_are_shown_only_with_docs_locked() {
     assert!(with.shows(&seen_file(&state, page)));
 }
 
+fn kept_from_the_brain(state: &mut State, kind: &str) {
+    let kept = json!({ "indices": ["alike", "review", "forgotten"] });
+    state.apply(&Event::new(
+        DeviceId("dev_a".into()),
+        policy::POLICY_FROM,
+        Op::DocPolicy(policy::Declared {
+            kind: kind.to_owned(),
+            d: policy::Word::from(kept),
+        }),
+    ));
+}
+
+#[test]
+fn sight_leaves_out_the_documents_whose_type_the_person_keeps_from_the_brain() {
+    let tmp = room();
+    let mut state = State::default();
+    let common = doc(&mut state, tmp.path(), "common", None);
+    let owner = task(&mut state, "Moving", None);
+    let page = doc_with(&mut state, tmp.path(), "page", None, None, Some(owner));
+    let record = holding(vec![
+        grant("links.read", Reach::Everything),
+        grant("tasks.read", Reach::Everything),
+        grant("docs.read", Reach::Everything),
+    ]);
+    assert!(sight(&state, &record).shows(&seen_file(&state, common)));
+
+    kept_from_the_brain(&mut state, policy::DOC);
+    let seen = sight(&state, &record);
+
+    assert!(!seen.shows(&seen_file(&state, common)));
+    assert!(
+        seen.shows(&seen_file(&state, page)),
+        "a task's page is Tisty's own, as in its native view"
+    );
+    assert!(doc_reached(&state, &record, &state.docs[&common]));
+}
+
+#[test]
+fn a_document_of_a_type_kept_from_the_brain_stays_out_wherever_it_sits() {
+    let tmp = room();
+    let mut state = State::default();
+    let agents = top_folder(&mut state, "AGENTS", Some("robot"), None);
+    let loose = marked_doc(&mut state, tmp.path(), Some(&["kanban-board/board"]));
+    let in_agents = marked_doc(&mut state, tmp.path(), Some(&["kanban-board/board"]));
+    state.docs.get_mut(&in_agents).unwrap().folder = Some(agents);
+    let plain = marked_doc(&mut state, tmp.path(), Some(&[]));
+    let record = holding(vec![
+        grant("links.read", Reach::Everything),
+        grant("docs.read", Reach::Everything),
+    ]);
+    assert!(sight(&state, &record).shows(&seen_file(&state, in_agents)));
+
+    kept_from_the_brain(&mut state, "kanban-board/board");
+    let seen = sight(&state, &record);
+
+    assert!(!seen.shows(&seen_file(&state, loose)));
+    assert!(!seen.shows(&seen_file(&state, in_agents)));
+    assert!(seen.shows(&seen_file(&state, plain)));
+}
+
 #[test]
 fn an_id_the_state_does_not_know_such_as_a_tag_is_shown_beside_a_shown_node() {
     let state = State::default();

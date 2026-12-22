@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use serde::Serialize;
 use serde_json::Value;
 use tisty_core::Paths;
-use tisty_core::api::documents::policy::{self, Plugins};
+use tisty_core::api::documents::policy::{self, Index, Plugins};
 use tisty_core::api::links::brainsty;
 use tisty_core::api::tasks::task_docs;
 use tisty_core::model::{DocId, FolderId, Kept};
@@ -532,6 +532,15 @@ impl Sight {
     }
 }
 
+fn counts_in_the_brain(state: &State, kept: &Kept) -> bool {
+    let class = match policy::class_unread(state, kept) {
+        policy::DIARY => return true,
+        policy::DOC if state.of_a_task(kept).is_some() => policy::TISTY,
+        class => class,
+    };
+    policy::marked::held_unread(state, kept, class).counts(Index::Brain)
+}
+
 pub fn sight(state: &State, record: &Installed) -> Sight {
     let tasks = state
         .tasks
@@ -539,6 +548,7 @@ pub fn sight(state: &State, record: &Installed) -> Sight {
         .map(|task| (task.id.to_string(), task_reached(record, task)));
     let docs = state.docs.values().map(|kept| {
         let shown = state.doc_in_sight(kept)
+            && counts_in_the_brain(state, kept)
             && match state.of_a_task(kept) {
                 Some(task) => cards::page_reached(state, record, kept, task),
                 None => doc_reached(state, record, kept),
