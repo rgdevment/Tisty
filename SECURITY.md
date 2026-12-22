@@ -147,8 +147,10 @@ earlier release does not receive them. Always use the
 - **What the world sends is read to a limit, never to the end.** A request goes
   to an address Tisty did not choose only when you press a button for it: a
   link's preview, which asks the page and then the picture it names, possibly
-  on another site, and the pictures from the internet in the viewer of a file
-  from outside. A page is read to 256 KiB and the picture it offers to
+  on another site, the pictures from the internet in the viewer of a file
+  from outside and, once installing them is offered, the package of a plugin
+  from the community's directory. A page is read to 256 KiB and the picture it
+  offers to
   400 KiB — read *to* the cap off the wire, not fetched whole and measured
   afterwards, so how much of your memory a page takes is not that page's
   decision. The request has a deadline of six seconds, the answer is parsed
@@ -275,6 +277,18 @@ earlier release does not receive them. Always use the
   Taking a key back stops what it signed from being installed. A plugin already
   installed goes on, with the permissions you gave it, until you remove it, but
   agents are no longer handed its guide and write nothing in its documents.
+- **The community's directory is believed for its signature, not for where it
+  came from.** The signature is checked over the bytes as they came, before the
+  directory is read, and again each time the copy kept on this computer is
+  opened. One older than the last one believed under the same key is refused, so
+  nobody can bring back a plugin that was withdrawn by serving an old list, and
+  so is one dated more than two days ahead of this computer. The directory is
+  read to 4 MiB and a package to the size the directory gives, 2 MiB at most. A
+  package has to match that size and its SHA-256 before it is unpacked, and then
+  it is judged like any other: its own signature, its manifest and what it asks
+  for. One you install from a folder or a `.zip` of your own carries no such
+  backing and is held to a lower ceiling: it cannot require a risky or a critical
+  permission.
 - **`unsafe` is forbidden** at the workspace level, not merely discouraged. The
   window's crate is the one exception, and a narrow one: it denies `unsafe`
   too, and lets it in only where the operating system offers no other door,
