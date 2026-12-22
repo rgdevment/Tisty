@@ -105,6 +105,16 @@ describe("what the contract says a sheet looks like is what Tisty's own sheet we
     });
   });
 
+  it("lays out a plugin's block even far from view, since what it draws unlaid has no size", () => {
+    const rules = page.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
+    const skipped = rules.indexOf(".page > * { content-visibility: auto;");
+    const kept = rules.indexOf(
+      ".page > :is(.plugin-block, :has(.plugin-block)) { content-visibility: visible; }",
+    );
+    expect(skipped).toBeGreaterThan(-1);
+    expect(kept).toBeGreaterThan(skipped);
+  });
+
   it("its letters", () => {
     const body = said(page, "body", "font")?.replace(/\s+/g, " ");
     expect(body).toContain(`${style.body.size} / ${style.body.line_height}`);
