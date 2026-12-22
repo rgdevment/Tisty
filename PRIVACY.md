@@ -1405,13 +1405,16 @@ the ones that will come, and for Tisty's own.
   Those shares never count against Folio's limits, since Folio never sees
   them.
 - **The community's directory.** Settings › Plugins opens a list of the plugins
-  others publish. No version asks for that list yet: it does nothing until Tisty
-  ships the keys that verify it. From then on, opening it reads the copy kept in
-  `private/plugins/` on this computer, never synced, and searching it happens
-  here, so what you look for goes nowhere. Only two buttons ask the network:
+  others publish. No version asks for that list yet: until Tisty ships the keys
+  that verify it, its button only answers that there is nothing to update. From
+  then on, opening it reads the copy kept in `private/plugins/` on this computer,
+  never synced, and searching it happens here, so what you look for goes nowhere.
+  It stays empty, and nothing in it can be installed, until you turn on **Allow
+  community plugins**. Only two buttons ask the network:
   - **Update the directory** reads
     `https://github.com/rgdevment/tisty-plugins/releases/latest/download/directory.json`,
-    or the address you set in `plugins_directory`.
+    or the address you set in `plugins_directory`. The same file brings the list
+    of keys that may sign plugins, so nothing more is asked for it.
   - **Install** reads the package at the address the signed directory gives for
     that plugin, which may be its author's own server, and its signature at that
     same address with `.seal.json` added. What it asks to do is shown after that,
