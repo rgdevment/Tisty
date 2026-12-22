@@ -26,8 +26,10 @@ export const tellsDone = (methods: Methods, tell: (said: string) => void): Metho
       {
         ...method,
         run: async (...given: Parameters<Method["run"]>) => {
-          const [args] = given;
-          const answer = await method.run(...given);
+          const [args, , waiting] = given;
+          const work = method.run(...given);
+          // The person chooses where in their own time, which is no silence of the page that waits for it.
+          const answer = await (method.patient && waiting ? waiting(work) : work);
           const said = saidOf(name, args, answer);
           if (said) tell(said);
           return answer;

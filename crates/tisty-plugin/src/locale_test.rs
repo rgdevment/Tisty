@@ -518,3 +518,42 @@ fn a_reason_is_worded_only_for_an_option_that_gives_one() {
     assert!(worded("plain").is_err());
     assert!(worded("other").is_err());
 }
+
+#[test]
+fn a_worded_title_takes_no_braces_but_the_document_in_a_block_window() {
+    let said = MANIFEST
+        .replace(
+            r#"{"id":"ui.commands","#,
+            r#"{"id":"ui.bars","why":"It needs it.","required":true},{"id":"ui.blocks","why":"It needs it.","required":true},{"id":"ui.commands","#,
+        )
+        .replace(
+            r#""commands":[{"id":"sort","title":"Sort"}]"#,
+            r#""commands":[{"id":"sort","title":"Sort"}],
+            "blocks":[{"language":"kanban-board","title":"T","entry":"board.html","window":"board.html"}],
+            "bars":[{"id":"plain","title":"Plain","where":"doc","command":"sort"},
+            {"id":"send","title":"Send {document}","where":"block","command":"send"}]"#,
+        );
+    let manifest = manifest::read(said.as_bytes()).unwrap();
+    let worded = |id: &str, title: &str| {
+        let words = format!(r#"{{"bars":{{"{id}":"{title}"}}}}"#);
+        one("locales/es.json", words.as_bytes(), &manifest)
+    };
+
+    assert!(worded("send", "Enviar {document}").is_ok());
+    for (id, title) in [
+        ("send", "Enviar {documento}"),
+        ("send", "{document} y {document}"),
+        ("plain", "Enviar {document}"),
+    ] {
+        assert!(
+            matches!(
+                worded(id, title),
+                Err(Refusal::BadLocale {
+                    why: "a title in bars has braces that are not {document} in a block's window",
+                    ..
+                })
+            ),
+            "{id} {title}"
+        );
+    }
+}

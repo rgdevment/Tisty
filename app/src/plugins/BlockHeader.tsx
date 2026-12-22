@@ -1,7 +1,8 @@
-import { type KeyboardEvent, useRef, useState } from "react";
+import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from "react";
 import type { OpenPlugin, PluginBarItem } from "tisty-api";
 import type { BlockShowing } from "../api/app";
 import { t } from "../locales";
+import { letterOf, modKey } from "../ui/macKeys";
 import { button, tinted } from "../ui/viewer/Glyphs";
 import TitleBar from "../ui/viewer/TitleBar";
 import { barOf } from "./host";
@@ -54,22 +55,41 @@ export default function BlockHeader({ plugin, paper, title, told, standing, onPr
   const under = [...words.map(({ item }) => filled(item.title)), paper.place, plugin.name];
 
   const press = (item: PluginBarItem, from: HTMLElement) => {
-    // The press that takes the keys from an open menu has already closed it.
-    if (wasOpen.current) {
-      wasOpen.current = false;
-      return;
-    }
     if (item.menu) setOpen(item.id);
     void onPress(item, from.getBoundingClientRect().left).then((back) => {
       if (item.menu) setOpen((now) => (now === item.id ? null : now));
       if (back) from.focus();
     });
   };
+  const clicked = (item: PluginBarItem, event: MouseEvent<HTMLButtonElement>) => {
+    const closed = event.detail > 0 && wasOpen.current;
+    wasOpen.current = false;
+    // The press that takes the keys from an open menu has already closed it.
+    if (closed) setOpen(null);
+    else press(item, event.currentTarget);
+  };
   const walked = (item: PluginBarItem, event: KeyboardEvent<HTMLButtonElement>) => {
     if (!item.menu || event.key !== "ArrowDown") return;
     event.preventDefault();
     press(item, event.currentTarget);
   };
+
+  const saves = buttons.find(({ item }) => item.title.includes(DOCUMENT));
+  const save = () => {
+    if (saves && !saves.now?.hidden && !saves.now?.disabled) void onPress(saves.item, 0);
+  };
+  const latest = useRef(save);
+  latest.current = save;
+  // The page hears its own keys; these are the ones pressed while they are on what Tisty draws.
+  useEffect(() => {
+    const heard = (event: globalThis.KeyboardEvent) => {
+      if (!modKey(event) || letterOf(event) !== "s") return;
+      event.preventDefault();
+      latest.current();
+    };
+    window.addEventListener("keydown", heard);
+    return () => window.removeEventListener("keydown", heard);
+  }, []);
 
   return (
     <TitleBar title={`${title} · ${named}`} under={under.filter(Boolean).join(" · ")}>
@@ -93,7 +113,7 @@ export default function BlockHeader({ plugin, paper, title, told, standing, onPr
             onPointerDown={() => {
               wasOpen.current = open === item.id;
             }}
-            onClick={(event) => press(item, event.currentTarget)}
+            onClick={(event) => clicked(item, event)}
             onKeyDown={(event) => walked(item, event)}
           >
             <Titled said={item.title} named={named} />

@@ -209,14 +209,16 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
         acting: () => here && (running > 0 || gesture.recent()),
         hand,
         onActed: gesture.made,
-        onStopped: () => void holding(false).catch(() => {}),
+        onStopped: () => {
+          void holding(false).catch(() => {});
+          setUnsaved(null);
+        },
       },
     );
     frame.frame.className = "h-full w-full border-0";
     if (blockTitle) frame.frame.setAttribute("aria-label", blockTitle);
     mounted.current = frame;
     runs.current = async ({ command, menu }, left) => {
-      gesture.made();
       setTold(null);
       if (menu) {
         frame.frame.focus();

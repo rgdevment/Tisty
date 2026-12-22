@@ -1415,7 +1415,8 @@ export interface PluginView {
 
 export interface PluginBarItem {
   readonly id: string;
-  // In "block", `{document}` stands for the name of the document: Tisty writes it, and the plugin is never told.
+  // In "block", `{document}` stands for the name of the document: Tisty writes it, and the plugin is never told. The
+  // button that names it is the one that saves, and Ctrl+S or ⌘S runs it while the keys are out of the page.
   readonly title: string;
   readonly where: BarPlace;
   // One of `commands`, told to the main page. In "block" it is not declared there: only the page of that window is told.
