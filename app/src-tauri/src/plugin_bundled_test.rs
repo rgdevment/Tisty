@@ -511,16 +511,22 @@ fn restoring_without_the_carried_copy_fails_and_keeps_the_mark() {
 }
 
 #[test]
-fn a_removed_official_that_is_carried_is_listed_away_with_its_name() {
+fn a_removed_official_that_is_carried_is_listed_away_named_in_the_persons_language() {
     let cache = tempfile::tempdir().unwrap();
     let resources = resources_with(carried());
     mark_removed(cache.path(), "brain").unwrap();
 
-    let away = away(&resources, cache.path());
-
-    assert_eq!(away.len(), 1);
-    assert_eq!(away[0].0, "brain");
-    assert!(!away[0].1.is_empty());
+    for (tongue, name) in [
+        ("en", "Brain viewer"),
+        ("es", "Visor del cerebro"),
+        ("fr", "Visionneuse du cerveau"),
+        ("de", "Brain viewer"),
+    ] {
+        assert_eq!(
+            away(&resources, cache.path(), tongue),
+            [("brain", name.to_owned())]
+        );
+    }
 }
 
 #[test]
@@ -529,7 +535,7 @@ fn nothing_is_listed_away_when_no_official_was_removed() {
     let resources = resources_with(carried());
     mark_removed(cache.path(), "other").unwrap();
 
-    assert!(away(&resources, cache.path()).is_empty());
+    assert!(away(&resources, cache.path(), "en").is_empty());
 }
 
 #[test]
@@ -537,7 +543,7 @@ fn nothing_is_listed_away_when_the_carried_copy_is_missing() {
     let (resources, cache) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
     mark_removed(cache.path(), "brain").unwrap();
 
-    assert!(away(resources.path(), cache.path()).is_empty());
+    assert!(away(resources.path(), cache.path(), "en").is_empty());
 }
 
 #[test]
@@ -547,7 +553,7 @@ fn nothing_is_listed_away_once_the_mark_is_cleared() {
     mark_removed(cache.path(), "brain").unwrap();
     unmark_removed(cache.path(), "brain").unwrap();
 
-    assert!(away(&resources, cache.path()).is_empty());
+    assert!(away(&resources, cache.path(), "en").is_empty());
 }
 
 #[test]

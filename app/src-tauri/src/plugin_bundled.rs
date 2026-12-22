@@ -5,6 +5,7 @@ use std::sync::Mutex;
 use tisty_plugin::archive::LIMITS;
 use tisty_plugin::bundled::{self, Prints, Settled};
 use tisty_plugin::health::HEALTH;
+use tisty_plugin::locale;
 use tisty_plugin::package::Package;
 use tisty_plugin::record::{Installed, PACKAGES, RECORDS, REMOVED};
 use tisty_plugin::safe::LAUNCHES;
@@ -288,8 +289,8 @@ pub fn unmark_removed(cache: &Path, id: &str) -> std::io::Result<()> {
     }
 }
 
-/// The officials the person removed that the installer still carries, with the name their copy gives.
-pub fn away(resources: &Path, cache: &Path) -> Vec<(&'static str, String)> {
+/// The officials the person removed that the installer still carries, named in their language as their copy says.
+pub fn away(resources: &Path, cache: &Path, tongue: &str) -> Vec<(&'static str, String)> {
     OFFICIALS
         .into_iter()
         .filter(|id| removed_at(cache, id).exists())
@@ -298,7 +299,9 @@ pub fn away(resources: &Path, cache: &Path) -> Vec<(&'static str, String)> {
             read(&resources.join(CARRIED).join(id), "", &mut contents)?;
             let package = Package::from_contents(contents).ok()?;
             let manifest = tisty_plugin::manifest::read(package.manifest()).ok()?;
-            Some((id, manifest.name))
+            let locales = locale::read(&manifest, &package).unwrap_or_default();
+            let named = locale::named(&locales, &manifest.name, tongue).to_owned();
+            Some((id, named))
         })
         .collect()
 }
