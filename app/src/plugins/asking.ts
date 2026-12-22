@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
-import type { Lacks, Line } from "tisty-api";
+import type { Lacks } from "tisty-api";
+import type { Line } from "../api/linkedFiles";
 import { BridgeRefusal } from "./bridge";
 
 // One file or folder outside Tisty a plugin asks for: the name its manifest gives it, and where that is on this computer.
@@ -71,10 +72,6 @@ function put(next: Question | null) {
   question = next;
   for (const one of listeners) one();
 }
-
-// Whether the person pressed something in the window, a plugin's view included, a moment ago. The webview
-// tells it, so a view merely left open cannot bring up a question on its own.
-export const justActed = () => navigator.userActivation?.isActive ?? false;
 
 export const isAsked = (asked: Asked) => question?.asked === asked;
 

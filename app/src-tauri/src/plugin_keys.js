@@ -55,19 +55,79 @@
     }
   }
 
+  const writes = (event) => {
+    try {
+      const at = apply(composedPath, event, [])[0]
+      const name = apply(nameOf, at, [])
+      return name === 'input' || name === 'textarea' || apply(editableOf, at, [])
+    } catch {
+      return false
+    }
+  }
+
+  const { performance: clock, navigator: { userActivation: activation } = {} } = self
+  const { now } = clock
+  const activeOf = activation && Reflect.getOwnPropertyDescriptor(Reflect.getPrototypeOf(activation), 'isActive')?.get
+  const ACTIVE_MS = 5000
+
+  let touched = -ACTIVE_MS
+  const real = (event) => event.isTrusted
+  const touch = () => {
+    touched = apply(now, clock, [])
+  }
+  const acted = () => apply(say, port1, ['acted'])
+  const idle = (key) =>
+    key === 'Escape' || key === 'Shift' || key === 'Control' || key === 'Alt' || key === 'AltGraph' || key === 'Meta'
+
   port1.onmessage = (event) => {
     list = apply(dataOf, event, [])
   }
   self.addEventListener(
     'keydown',
     (event) => {
-      if (!event.isTrusted || apply(altOf, event, []) || apply(composingOf, event, [])) return
-      const one = asked(event)
-      if (!one || written(event, one.keeps)) return
+      if (!real(event)) return
+      touch()
+      const held = apply(altOf, event, []) || apply(composingOf, event, [])
+      const one = held ? null : asked(event)
+      if (!one || written(event, one.keeps)) {
+        if (!apply(repeatOf, event, []) && !idle(apply(keyOf, event, []))) acted()
+        return
+      }
       apply(preventDefault, event, [])
       apply(stopImmediatePropagation, event, [])
       if (!apply(repeatOf, event, [])) apply(say, port1, [one.name])
     },
     true,
   )
+  self.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (real(event)) touch()
+    },
+    true,
+  )
+  self.addEventListener(
+    'pointerup',
+    (event) => {
+      if (!real(event)) return
+      touch()
+      acted()
+    },
+    true,
+  )
+  // A screen reader presses a button with no key nor pointer: its click counts if it alone can have woken the frame.
+  self.addEventListener(
+    'click',
+    (event) => {
+      if (!real(event) || apply(now, clock, []) - touched <= ACTIVE_MS) return
+      if (!activeOf || !apply(activeOf, activation, [])) return
+      touch()
+      acted()
+    },
+    true,
+  )
+  // Heard on its way out, so the page's own parts meet the event before it is cancelled.
+  self.addEventListener('contextmenu', (event) => {
+    if (!writes(event)) apply(preventDefault, event, [])
+  })
 })()

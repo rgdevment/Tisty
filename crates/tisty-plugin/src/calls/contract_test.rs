@@ -75,7 +75,6 @@ const UNDECLARED: &[&str] = &[
     "tasks.search",
     "tasks.steps",
     "tasks.update",
-    "ui.copy",
     "ui.leave",
 ];
 
@@ -462,7 +461,7 @@ fn no_param_of_ui_open_is_required_because_its_shapes_exclude_each_other() {
     let document = document();
     let open = method_of(&document, "ui.open");
     let params = open["params"].as_array().unwrap();
-    assert_eq!(params.len(), 5);
+    assert_eq!(params.len(), 6);
     assert!(params.iter().all(|one| one["required"] == false));
     let reference = open["x-tisty-args"]["$ref"].as_str().unwrap();
     let name = reference.strip_prefix("#/components/schemas/").unwrap();

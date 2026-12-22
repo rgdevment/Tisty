@@ -58,6 +58,7 @@ export interface Told {
   pluginCapture: CaptureHanded;
   pluginDoc: { plugin: string; doc: string };
   pluginSettings: string;
+  pluginsChanged: { plugin: string | null; taken: string | null };
   pluginNotice: { plugin: string; open: NoticeOpens | null };
   calendar: null;
   carried: string;

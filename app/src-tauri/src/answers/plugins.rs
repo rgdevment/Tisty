@@ -19,6 +19,7 @@ use tisty_plugin::{Admission, Refusal as Refused, admit, api::SERVED};
 
 use crate::platform::{Current, PluginFrames};
 use crate::plugin_keys::Keyring;
+use crate::viewing::plugin_setup::{self, Changed};
 use crate::{Answer, Refusal, Session, elsewhere, held};
 
 const MOST_FILES: usize = 2_000;
@@ -878,9 +879,11 @@ pub fn plugin_update_approve(
     print: String,
     within: BTreeMap<String, String>,
     app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
     session: tauri::State<'_, Mutex<Session>>,
 ) -> Answer<()> {
     use tauri::Manager;
+    plugin_setup::main_or_its_own(&window, &id)?;
     let resources = app
         .path()
         .resource_dir()
@@ -891,7 +894,9 @@ pub fn plugin_update_approve(
     };
     crate::plugin_bundled::approved(&resources, &cache, &id, &print, |paused| {
         taken(paused, &within, &state)
-    })
+    })?;
+    plugin_setup::tell(&app, window.label(), Changed::of(&id));
+    Ok(())
 }
 
 // Only Tisty's own pause, and they show no warning: any other that came this way would be refused for not reading it.
@@ -957,6 +962,70 @@ fn standing(
     ("ready", None, None)
 }
 
+fn row_of(
+    record: &Installed,
+    community: bool,
+    launches: &tisty_plugin::safe::Launches,
+    health: &tisty_plugin::health::Marks,
+) -> Row {
+    let (standing, why, about) = standing(record, community, launches.safe().is_some());
+    Row {
+        id: record.id.clone(),
+        name: record.name.clone(),
+        version: record.version.clone(),
+        provenance: provenance_name(record.provenance),
+        official: record.is_official(),
+        standing,
+        why,
+        about,
+        failed: launches.failed(&record.id),
+        stopped: health.stopped(&record.id).is_some(),
+        granted: record.granted.iter().map(granted).collect(),
+        off: record
+            .off()
+            .into_iter()
+            .map(|one| offered(one, &record.stated))
+            .collect(),
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Kept {
+    row: Row,
+    paused: Option<PausedUpdate>,
+    package: Option<crate::plugin_open::Opened>,
+}
+
+#[tauri::command(async)]
+pub fn plugin_kept(
+    id: String,
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    session: tauri::State<'_, Mutex<Session>>,
+) -> Answer<Kept> {
+    use tauri::Manager;
+    plugin_setup::main_or_its_own(&window, &id)?;
+    let (cache, community) = {
+        let now = held(&session);
+        (now.paths.plugins(), community_on(&now))
+    };
+    let record = record_of(&cache, &id)?;
+    let launches = crate::plugin_launch::read(&cache);
+    let health = crate::plugin_health::marks(&cache);
+    let paused = app.path().resource_dir().ok().and_then(|resources| {
+        crate::plugin_bundled::paused(&resources, &cache)
+            .iter()
+            .find(|one| one.record.id == id)
+            .map(paused_update)
+    });
+    Ok(Kept {
+        row: row_of(&record, community, &launches, &health),
+        paused,
+        package: crate::plugin_open::opened(&cache, &record),
+    })
+}
+
 #[tauri::command]
 pub fn plugins_listed(session: tauri::State<'_, Mutex<Session>>) -> Answer<Listed> {
     let now = held(&session);
@@ -966,27 +1035,7 @@ pub fn plugins_listed(session: tauri::State<'_, Mutex<Session>>) -> Answer<Liste
     let health = crate::plugin_health::marks(&now.paths.plugins());
     let mut plugins: Vec<Row> = installed(&now.paths.plugins())
         .iter()
-        .map(|record| {
-            let (standing, why, about) = standing(record, community, safe.is_some());
-            Row {
-                id: record.id.clone(),
-                name: record.name.clone(),
-                version: record.version.clone(),
-                provenance: provenance_name(record.provenance),
-                official: record.is_official(),
-                standing,
-                why,
-                about,
-                failed: launches.failed(&record.id),
-                stopped: health.stopped(&record.id).is_some(),
-                granted: record.granted.iter().map(granted).collect(),
-                off: record
-                    .off()
-                    .into_iter()
-                    .map(|one| offered(one, &record.stated))
-                    .collect(),
-            }
-        })
+        .map(|record| row_of(record, community, &launches, &health))
         .collect();
     plugins.sort_by(|a, b| b.official.cmp(&a.official).then(a.name.cmp(&b.name)));
     let safe = safe.map(|safe| SafeStart {
@@ -1035,10 +1084,12 @@ fn removed(paths: &tisty_core::Paths, record: &Installed) -> std::io::Result<()>
 pub fn plugin_remove(
     id: String,
     app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
     session: tauri::State<'_, Mutex<Session>>,
     approved: tauri::State<'_, crate::plugin_bridge::Approved>,
 ) -> Answer<()> {
     use tauri::Manager;
+    plugin_setup::main_or_its_own(&window, &id)?;
     let paths = held(&session).paths.clone();
     let record = record_of(&paths.plugins(), &id)?;
     // Still open in a frame, it could write its store again after the removal emptied it.
@@ -1046,7 +1097,10 @@ pub fn plugin_remove(
     if let Some(live) = app.try_state::<crate::plugin_frame::Live>() {
         live.close(&record.id);
     }
-    removed(&paths, &record).map_err(|_| Refusal::of("unwritable"))
+    removed(&paths, &record).map_err(|_| Refusal::of("unwritable"))?;
+    plugin_setup::tell(&app, window.label(), Changed::of(&id));
+    plugin_setup::closed(&app, &id);
+    Ok(())
 }
 
 #[tauri::command]
@@ -1056,10 +1110,12 @@ pub fn plugin_grant(
     on: bool,
     warning_read: bool,
     within: Option<String>,
-    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
     session: tauri::State<'_, Mutex<Session>>,
 ) -> Answer<()> {
     use tauri::Manager;
+    plugin_setup::main_or_its_own(&window, &id)?;
+    let app = window.app_handle();
     let now = held(&session);
     let cache = now.paths.plugins();
     let record = record_of(&cache, &id)?;
@@ -1095,6 +1151,8 @@ pub fn plugin_grant(
         live.close(&record.id);
     }
     app.state::<crate::plugin_bridge::Approved>().renew(record);
+    drop(now);
+    plugin_setup::tell(app, window.label(), Changed::of(&id));
     Ok(())
 }
 
@@ -1156,11 +1214,16 @@ pub fn plugin_folders_kept(
 pub fn plugin_linked_withdraw(
     id: String,
     pattern: String,
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
     session: tauri::State<'_, Mutex<Session>>,
     approved: tauri::State<'_, crate::plugin_bridge::Approved>,
 ) -> Answer<()> {
+    plugin_setup::main_or_its_own(&window, &id)?;
     let now = held(&session);
     approved.renew(withdrawn_linked(&now.paths.plugins(), &id, &pattern)?);
+    drop(now);
+    plugin_setup::tell(&app, window.label(), Changed::taken(&id, &pattern));
     Ok(())
 }
 
@@ -1260,12 +1323,15 @@ pub fn plugin_places(session: tauri::State<'_, Mutex<Session>>) -> Answer<Places
 pub fn plugins_community(
     on: bool,
     app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
     session: tauri::State<'_, Mutex<Session>>,
     approved: tauri::State<'_, crate::plugin_bridge::Approved>,
 ) -> Answer<Vec<String>> {
     use tauri::Manager;
     let live = app.try_state::<crate::plugin_frame::Live>();
-    community_turned(on, &session, &approved, live.as_deref())
+    let closed = community_turned(on, &session, &approved, live.as_deref())?;
+    plugin_setup::tell(&app, window.label(), Changed::all());
+    Ok(closed)
 }
 
 /// The person picks which of their plugins draws the mermaid fences.

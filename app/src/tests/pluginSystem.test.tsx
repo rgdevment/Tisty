@@ -7,19 +7,19 @@ vi.mock("../api/plugins", () => ({
   openFilesSettings: vi.fn(),
 }));
 
-import type { Listed } from "../api/pluginKeeping";
+import type { Kept } from "../api/pluginKeeping";
 import { openFilesSettings, pluginFoldersKept } from "../api/plugins";
 import { t } from "../locales";
 import PluginSystem from "../ui/PluginSystem";
 
 const folders = vi.mocked(pluginFoldersKept);
 const settings = vi.mocked(openFilesSettings);
-const listed: Listed = { community: false, safe: null, plugins: [] };
+const kept = { paused: null, package: null } as Kept;
 const failed = vi.fn();
 
 const shown = () =>
   act(async () => {
-    render(<PluginSystem id="acme" listed={listed} onFailed={failed} />);
+    render(<PluginSystem id="acme" from={kept} onFailed={failed} />);
   });
 const button = () => screen.queryByRole("button", { name: t("pluginNeedsSystem") });
 
