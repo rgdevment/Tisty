@@ -1,3 +1,4 @@
+import { measuringRoom } from "../ui/measuringRoom";
 import { addressOf, labelsIn, SVG, svgOf } from "./blockPicture";
 import { inert } from "./inert";
 
@@ -37,7 +38,6 @@ const RULES = [
   `[data-ink="here"] ${LABELS}{fill:${HERE_INK}!important;color:${HERE_INK}!important}`,
 ].join("");
 
-// Sealed from the page and with no script, so the rules of a drawing reach nothing but the drawing.
 let room: HTMLIFrameElement | null = null;
 const laid = new Map<string, SVGSVGElement>();
 
@@ -50,13 +50,7 @@ export const forgetDrawnWords = () => {
 const roomNow = (): Document | null => {
   if (!room?.isConnected) {
     forgetDrawnWords();
-    room = document.createElement("iframe");
-    room.setAttribute("sandbox", "allow-same-origin");
-    room.setAttribute("aria-hidden", "true");
-    room.tabIndex = -1;
-    room.inert = true;
-    room.style.cssText =
-      "position:fixed;left:0;top:0;width:1000px;height:1000px;border:0;opacity:0;pointer-events:none;z-index:-1";
+    room = measuringRoom();
     document.body.append(room);
   }
   return room.contentDocument;
