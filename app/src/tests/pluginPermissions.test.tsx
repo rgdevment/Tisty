@@ -289,6 +289,30 @@ describe("the notice of what a plugin could not do", () => {
     expect(screen.getByRole("status")).toBeTruthy();
   });
 
+  it("keeps the word of a folder when it is the notices of the system that came back", async () => {
+    render(<PluginWrote />);
+    act(() =>
+      tellsLacking({
+        plugin: "acme",
+        method: "linked.read",
+        option: "linked.read",
+        lacks: SETTINGS,
+      }),
+    );
+    expect(screen.getByRole("status")).toBeTruthy();
+    follows("acme", "linked.read", undefined, SETTINGS);
+    follows("acme", "notices.show", undefined, {
+      by: "system",
+      permission: "notifications",
+      ask: "now",
+    });
+
+    standing.mockImplementation(async (_, method) => (method === "notices.show" ? null : SETTINGS));
+    await act(lookAgain);
+
+    expect(screen.getByRole("status")).toBeTruthy();
+  });
+
   it("stops looking for changes of a plugin that is gone", async () => {
     render(<PluginWrote />);
     follows("acme", "linked.read", undefined, SETTINGS);
