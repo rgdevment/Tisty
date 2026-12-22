@@ -150,6 +150,16 @@ pub fn may_draw_mermaid(cache: &Path, id: &str) -> bool {
     })
 }
 
+pub fn languages_of(cache: &Path, record: &Installed, drawer: Option<&str>) -> Option<Vec<String>> {
+    let mut manifest = approved_manifest(cache, record)?;
+    match drawer == Some(record.id.as_str()) && claims_mermaid(record, &manifest) {
+        true => fences::spelled_out(&mut manifest.contributes),
+        false => fences::withheld(&mut manifest.contributes),
+    }
+    let blocks = manifest.contributes.blocks.into_iter();
+    Some(blocks.map(|one| one.language).collect())
+}
+
 /// Leaves the mermaid fences to one plugin at most. The first to draw them is told to `keep`, so one installed or
 /// turned on later never takes its place; where that is not kept nobody draws them, as its window would be refused.
 fn drawn_by_one(
@@ -230,6 +240,27 @@ fn paused_of(settled: &[(&'static str, Result<Settled, String>)]) -> Vec<&'stati
         .filter(|(_, said)| matches!(said, Ok(Settled::Paused(_))))
         .map(|(id, _)| *id)
         .collect()
+}
+
+fn in_force(cache: &Path, approved: &Approved, drawer: Option<&str>) -> Vec<Opened> {
+    let mut all: Vec<(Installed, Opened)> = listed(cache)
+        .into_iter()
+        .filter(|(record, _)| approved.record(&record.id).is_some())
+        .collect();
+    drawn_by_one(cache, &mut all, drawer, |_| false);
+    all.into_iter().map(|(_, one)| one).collect()
+}
+
+#[tauri::command(async)]
+pub fn plugins_in_force(
+    session: tauri::State<'_, Mutex<Session>>,
+    approved: tauri::State<'_, Approved>,
+) -> Vec<Opened> {
+    let (cache, drawer) = {
+        let now = held(&session);
+        (now.paths.plugins(), now.config.plugins_mermaid.clone())
+    };
+    in_force(&cache, &approved, drawer.as_deref())
 }
 
 #[tauri::command(async)]

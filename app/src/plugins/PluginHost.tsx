@@ -18,11 +18,12 @@ import {
   setRunner,
   useHosted,
 } from "./host";
+import { answersKeys } from "./keyed";
 import { asksTargets } from "./linkedAsking";
 import { proposes } from "./linkedProposing";
 import { setGroups } from "./linksSeen";
 import { reads } from "./methods";
-import { type Found, opens, setOpener } from "./opening";
+import { type Found, opens, setOpener, withinReach } from "./opening";
 import PluginWrote from "./PluginWrote";
 import { runs } from "./processAsking";
 import { mayShare, setProviders } from "./providing";
@@ -81,9 +82,11 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props
   grouped.current = groups;
 
   useEffect(() => {
+    answersKeys(true);
     setOpener((asked) => opened.current?.(asked));
     setGroups(() => grouped.current?.() ?? []);
     return () => {
+      answersKeys(false);
       setOpener(null);
       setGroups(null);
     };
@@ -109,9 +112,9 @@ export default function PluginHost({ load = pluginsOpen, onOpen, groups }: Props
       const frame = kept.get(plugin)?.frame;
       if (!frame) return Promise.reject(new BridgeRefusal("stopped"));
       count(plugin, 1);
-      return tended(plugin, frame.bridge.call(COMMAND_METHOD, asked)).finally(() =>
-        count(plugin, -1),
-      );
+      return withinReach(plugin, asked)
+        .then((told) => tended(plugin, frame.bridge.call(COMMAND_METHOD, told)))
+        .finally(() => count(plugin, -1));
     });
     setProviders((id) => {
       const frame = kept.get(id)?.frame;

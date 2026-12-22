@@ -30,8 +30,17 @@ pub enum Method {
     LinkedResolve,
     ProcessesRun,
     SettingsGet,
+    AgentsState,
+    AgentsRows,
+    AgentsWaiting,
+    AgentsReaders,
+    AgentsPlan,
+    AgentsMeters,
     TasksSearch,
+    TasksListLists,
+    DocsListFolders,
     DocsSearch,
+    DocsBlocks,
     TasksListRecords,
     TasksListNotes,
     AgentsListSessions,
@@ -65,11 +74,34 @@ pub const METHODS: &[(&str, Method)] = &[
     ("linked.resolve", Method::LinkedResolve),
     ("processes.run", Method::ProcessesRun),
     ("settings.get", Method::SettingsGet),
+    ("agents.state", Method::AgentsState),
+    ("agents.rows", Method::AgentsRows),
+    ("agents.waiting", Method::AgentsWaiting),
+    ("agents.readers", Method::AgentsReaders),
+    ("agents.plan", Method::AgentsPlan),
+    ("agents.meters", Method::AgentsMeters),
     ("tasks.search", Method::TasksSearch),
+    ("tasks.listLists", Method::TasksListLists),
+    ("docs.listFolders", Method::DocsListFolders),
     ("docs.search", Method::DocsSearch),
+    ("docs.blocks", Method::DocsBlocks),
     ("tasks.listRecords", Method::TasksListRecords),
     ("tasks.listNotes", Method::TasksListNotes),
     ("agents.listSessions", Method::AgentsListSessions),
+];
+
+// What a frame may call that the window answers by itself, each with the permission that opens it.
+pub const WINDOW_METHODS: &[(&str, &str)] = &[
+    ("ui.open", "ui.open"),
+    ("ui.copy", "ui.open"),
+    ("ui.leave", "ui.views"),
+    ("sync.round", "sync.round"),
+    ("block.read", "ui.blocks"),
+    ("block.size", "ui.blocks"),
+    ("block.open", "ui.blocks"),
+    ("block.propose", "ui.blocks"),
+    ("block.hold", "ui.blocks"),
+    ("block.write", "blocks.write"),
 ];
 
 // Any of them may ask the person for the files it needs: none does anything before that yes.
@@ -117,10 +149,16 @@ impl Method {
             .map(|(_, method)| *method)
     }
 
-    pub fn permission(self) -> &'static str {
+    pub const fn permission(self) -> &'static str {
         match self {
-            Self::TasksList | Self::TasksGet | Self::TasksSearch => "tasks.read",
-            Self::DocsList | Self::DocsRead | Self::DocsSearch => "docs.read",
+            Self::TasksList | Self::TasksGet | Self::TasksListLists | Self::TasksSearch => {
+                "tasks.read"
+            }
+            Self::DocsList
+            | Self::DocsRead
+            | Self::DocsListFolders
+            | Self::DocsSearch
+            | Self::DocsBlocks => "docs.read",
             // A file is seen only beside a task or a document the network shows.
             Self::LinksNetwork | Self::LinksCard | Self::FilesFacts | Self::FilesThumb => {
                 "links.read"
@@ -143,6 +181,12 @@ impl Method {
             Self::SettingsGet => crate::settings::PERMISSION,
             Self::TasksListRecords | Self::TasksListNotes => "tasks.journal",
             Self::AgentsListSessions => "agents.sessions",
+            Self::AgentsState
+            | Self::AgentsRows
+            | Self::AgentsWaiting
+            | Self::AgentsReaders
+            | Self::AgentsPlan
+            | Self::AgentsMeters => "agents.read",
         }
     }
 }

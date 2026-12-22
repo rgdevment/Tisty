@@ -9,7 +9,7 @@ use tisty_core::state::State;
 use tisty_plugin::bridge::{Method, Target, reaches};
 use tisty_plugin::record::Installed;
 
-use crate::plugin_bridge::{Body, Refused, cut_at, json, list_of, task_reached, text_arg};
+use crate::plugin_bridge::{Body, Listed, Refused, cut_at, json, list_of, task_reached, text_arg};
 
 const PERMISSION: &str = "tasks.journal";
 const NOTES_AT_ONCE: usize = 50;
@@ -58,13 +58,6 @@ struct NoteCard {
     written: Written,
 }
 
-#[derive(Debug, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-struct Page<Card> {
-    items: Vec<Card>,
-    next: Option<String>,
-}
-
 pub fn answered(
     state: &State,
     record: &Installed,
@@ -75,10 +68,7 @@ pub fn answered(
     match method {
         Method::TasksListRecords => {
             let cards = task.records.iter().map(|one| record_card(state, one));
-            json(&Page::<RecordCard> {
-                items: cards.collect(),
-                next: None,
-            })
+            json(&Listed::<RecordCard>::whole(cards.collect()))
         }
         Method::TasksListNotes => json(&notes(state, task, text_arg(args, "after")?)?),
         _ => Err(Refused::Unknown),
@@ -112,7 +102,7 @@ pub fn task_read<'a>(
         .ok_or(Refused::Denied)
 }
 
-fn notes(state: &State, task: &Task, after: Option<&str>) -> Result<Page<NoteCard>, Refused> {
+fn notes(state: &State, task: &Task, after: Option<&str>) -> Result<Listed<NoteCard>, Refused> {
     let kept: Vec<&LogEntry> = task.journal().collect();
     let upto = match after {
         None => kept.len(),
@@ -124,7 +114,7 @@ fn notes(state: &State, task: &Task, after: Option<&str>) -> Result<Page<NoteCar
     };
     let from = upto.saturating_sub(NOTES_AT_ONCE);
     let page = &kept[from..upto];
-    Ok(Page {
+    Ok(Listed {
         items: page
             .iter()
             .rev()

@@ -95,7 +95,7 @@ fn a_mark_names_the_fault_that_stopped_it_and_keeps_the_others() {
 #[test]
 fn an_official_comes_back_once_from_the_installer_before_it_is_stopped() {
     let cache = tempfile::tempdir().unwrap();
-    let (approved, live) = opened("cerebro");
+    let (approved, live) = opened("brain");
     let warding = Warding::default();
     let mut said = Vec::new();
 
@@ -105,7 +105,7 @@ fn an_official_comes_back_once_from_the_installer_before_it_is_stopped() {
             cache.path(),
             &approved,
             Some(&live),
-            "cerebro",
+            "brain",
             Fault::Silent,
         ));
     }
@@ -253,14 +253,14 @@ fn clearing_a_cache_with_no_marks_writes_nothing() {
 fn a_forgotten_official_comes_back_from_the_installer_once_more() {
     let cache = tempfile::tempdir().unwrap();
     let warding = Warding::default();
-    let (approved, live) = opened("cerebro");
+    let (approved, live) = opened("brain");
     for _ in 1..FAILURES_BEFORE_STOP {
         told(
             &warding,
             cache.path(),
             &approved,
             Some(&live),
-            "cerebro",
+            "brain",
             Fault::Silent,
         );
     }
@@ -269,19 +269,19 @@ fn a_forgotten_official_comes_back_from_the_installer_once_more() {
         cache.path(),
         &approved,
         Some(&live),
-        "cerebro",
+        "brain",
         Fault::Silent,
     );
     assert_eq!(said, Told::Restored);
 
-    forgotten(&warding, "cerebro");
+    forgotten(&warding, "brain");
     for _ in 1..FAILURES_BEFORE_STOP {
         told(
             &warding,
             cache.path(),
             &approved,
             Some(&live),
-            "cerebro",
+            "brain",
             Fault::Silent,
         );
     }
@@ -290,7 +290,7 @@ fn a_forgotten_official_comes_back_from_the_installer_once_more() {
         cache.path(),
         &approved,
         Some(&live),
-        "cerebro",
+        "brain",
         Fault::Silent,
     );
 
@@ -377,7 +377,7 @@ fn a_mark_file_that_does_not_read_is_replaced_by_the_next_stop() {
 #[test]
 fn an_official_stopped_after_its_installer_copy_is_marked_and_leaves_the_bridge() {
     let cache = tempfile::tempdir().unwrap();
-    let (approved, live) = opened("cerebro");
+    let (approved, live) = opened("brain");
     let warding = Warding::default();
     let mut all = Vec::new();
 
@@ -387,13 +387,13 @@ fn an_official_stopped_after_its_installer_copy_is_marked_and_leaves_the_bridge(
             cache.path(),
             &approved,
             Some(&live),
-            "cerebro",
+            "brain",
             Fault::Silent,
         ));
     }
 
     assert_eq!(all.iter().filter(|one| **one == Told::Restored).count(), 1);
     assert_eq!(all.last(), Some(&Told::Stopped));
-    assert!(approved.record("cerebro").is_none());
-    assert_eq!(marks(cache.path()).stopped("cerebro"), Some(Fault::Silent));
+    assert!(approved.record("brain").is_none());
+    assert_eq!(marks(cache.path()).stopped("brain"), Some(Fault::Silent));
 }

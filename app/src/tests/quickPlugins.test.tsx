@@ -101,7 +101,7 @@ const community = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 const official = () => ({
-  plugin: "diario",
+  plugin: "diary",
   name: "Diario",
   official: true,
   captures: [page],

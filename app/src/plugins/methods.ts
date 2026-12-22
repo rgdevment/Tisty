@@ -22,10 +22,13 @@ const STOPPED_IN_RUST = "cancelled";
 export const READS = {
   "tasks.list": "tasks.read",
   "tasks.get": "tasks.read",
+  "tasks.listLists": "tasks.read",
   "docs.list": "docs.read",
+  "docs.listFolders": "docs.read",
   "docs.read": "docs.read",
   "tasks.search": "tasks.read",
   "docs.search": "docs.read",
+  "docs.blocks": "docs.read",
   "links.network": "links.read",
   "links.card": "links.read",
   "files.facts": "links.read",
@@ -39,6 +42,12 @@ export const READS = {
   "tasks.listRecords": "tasks.journal",
   "tasks.listNotes": "tasks.journal",
   "agents.listSessions": "agents.sessions",
+  "agents.state": "agents.read",
+  "agents.rows": "agents.read",
+  "agents.waiting": "agents.read",
+  "agents.readers": "agents.read",
+  "agents.plan": "agents.read",
+  "agents.meters": "agents.read",
 } as const;
 
 // The plugin's own store: written by Tisty in Rust, so these too are only passed along.

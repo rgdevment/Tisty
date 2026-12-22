@@ -72,14 +72,14 @@ describe("failed", () => {
 
   it("opens a restored official again from what Rust lists", async () => {
     told.mockResolvedValue("restored");
-    vi.mocked(pluginsOpen).mockResolvedValueOnce([plugin("cerebro")]);
+    vi.mocked(pluginsOpen).mockResolvedValueOnce([plugin("brain")]);
     const stop = vi.fn();
-    held("cerebro", stop);
+    held("brain", stop);
 
-    await failed("cerebro", "silent");
+    await failed("brain", "silent");
 
     expect(stop).toHaveBeenCalledTimes(1);
-    expect(openPlugins().map((one) => one.id)).toEqual(["cerebro"]);
+    expect(openPlugins().map((one) => one.id)).toEqual(["brain"]);
   });
 
   it("does not stop a frame that was let go", async () => {

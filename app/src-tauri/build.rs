@@ -27,7 +27,6 @@ fn officials_staged(on: bool) {
     }
 }
 
-// A key that is not a minisign SLH-DSA public key would leave the copy believing only Ed25519.
 fn feed_pq_keys() {
     let read = |name: &str| {
         println!("cargo:rerun-if-env-changed={name}");
@@ -43,6 +42,10 @@ fn feed_pq_keys() {
     assert!(
         key.is_none() || key != spare,
         "TISTY_FEED_PQ_KEY and TISTY_FEED_PQ_KEY_SPARE have to differ"
+    );
+    assert!(
+        read("TISTY_FEED_KEY").is_some() == key.is_some(),
+        "TISTY_FEED_KEY and TISTY_FEED_PQ_KEY go together, or neither"
     );
 }
 

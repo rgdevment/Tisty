@@ -22,6 +22,7 @@ fn plugin(granted: &[&str], window: Option<&str>) -> Opened {
                 entry: "block.html".into(),
                 window: window.map(str::to_owned),
                 picture: None,
+                starter: None,
             }],
             ..Contributes::default()
         },
@@ -397,4 +398,23 @@ fn a_plugin_that_is_not_installed_does_not_open() {
         open_one(&session, "absent").unwrap_err().code.to_string(),
         "notAllowed"
     );
+}
+
+#[test]
+fn what_the_window_says_about_unsaved_words_parses_and_nothing_else_does() {
+    let said: BlockAsked = serde_json::from_str(r#"{"kind":"unsaved","unsaved":true}"#).unwrap();
+    assert!(matches!(said, BlockAsked::Unsaved { unsaved: true }));
+    let said: BlockAsked = serde_json::from_str(r#"{"kind":"unsaved","unsaved":false}"#).unwrap();
+    assert!(matches!(said, BlockAsked::Unsaved { unsaved: false }));
+    for wrong in [
+        r#"{"kind":"unsaved"}"#,
+        r#"{"kind":"unsaved","unsaved":"yes"}"#,
+        r#"{"kind":"unsaved","unsaved":1}"#,
+        r#"{"kind":"unsaved","unsaved":null}"#,
+    ] {
+        assert!(
+            serde_json::from_str::<BlockAsked>(wrong).is_err(),
+            "{wrong}"
+        );
+    }
 }

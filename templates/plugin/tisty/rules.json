@@ -1,0 +1,418 @@
+{
+  "api": "1.0.0",
+  "permissions": [
+    {
+      "id": "tasks.read",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
+      "id": "tasks.write",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
+      "id": "tasks.journal",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
+      "id": "docs.read",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
+      "id": "docs.write",
+      "class": "medium",
+      "not_yet": true
+    },
+    {
+      "id": "blocks.write",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
+      "id": "docs.locked",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
+      "id": "links.read",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
+      "id": "events.hear",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
+      "id": "store.own",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
+      "id": "settings.own",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
+      "id": "libraries.bundled",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
+      "id": "ui.commands",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
+      "id": "ui.views",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
+      "id": "ui.bars",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
+      "id": "ui.blocks",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
+      "id": "ui.open",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
+      "id": "ui.capture",
+      "class": "risky",
+      "not_yet": false
+    },
+    {
+      "id": "sync.status",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
+      "id": "sync.round",
+      "class": "risky",
+      "not_yet": false
+    },
+    {
+      "id": "sync.linked",
+      "class": "critical",
+      "not_yet": false
+    },
+    {
+      "id": "share.folio",
+      "class": "risky",
+      "not_yet": true
+    },
+    {
+      "id": "share.provider",
+      "class": "risky",
+      "not_yet": false
+    },
+    {
+      "id": "network",
+      "class": "risky",
+      "not_yet": false
+    },
+    {
+      "id": "mcp.guide",
+      "class": "risky",
+      "not_yet": false
+    },
+    {
+      "id": "mcp.tools",
+      "class": "risky",
+      "not_yet": true
+    },
+    {
+      "id": "mcp.guard",
+      "class": "critical",
+      "not_yet": false
+    },
+    {
+      "id": "linked.status",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
+      "id": "linked.read",
+      "class": "critical",
+      "not_yet": false
+    },
+    {
+      "id": "linked.write",
+      "class": "critical",
+      "not_yet": false
+    },
+    {
+      "id": "linked.resolve",
+      "class": "critical",
+      "not_yet": false
+    },
+    {
+      "id": "agents.read",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
+      "id": "agents.sessions",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
+      "id": "processes.run",
+      "class": "critical",
+      "not_yet": false
+    },
+    {
+      "id": "platform.wsl",
+      "class": "critical",
+      "not_yet": false
+    },
+    {
+      "id": "editor.inside",
+      "class": "critical",
+      "not_yet": false
+    },
+    {
+      "id": "settings.tisty",
+      "class": "critical",
+      "not_yet": false
+    },
+    {
+      "id": "docs.protect",
+      "class": "critical",
+      "not_yet": false
+    }
+  ],
+  "methods": {
+    "agents.listSessions": [
+      "agents.sessions"
+    ],
+    "agents.meters": [
+      "agents.read"
+    ],
+    "agents.plan": [
+      "agents.read"
+    ],
+    "agents.readers": [
+      "agents.read"
+    ],
+    "agents.rows": [
+      "agents.read"
+    ],
+    "agents.state": [
+      "agents.read"
+    ],
+    "agents.waiting": [
+      "agents.read"
+    ],
+    "block.hold": [
+      "ui.blocks"
+    ],
+    "block.open": [
+      "ui.blocks"
+    ],
+    "block.propose": [
+      "ui.blocks"
+    ],
+    "block.read": [
+      "ui.blocks"
+    ],
+    "block.size": [
+      "ui.blocks"
+    ],
+    "block.write": [
+      "blocks.write"
+    ],
+    "docs.blocks": [
+      "docs.read"
+    ],
+    "docs.list": [
+      "docs.read"
+    ],
+    "docs.listFolders": [
+      "docs.read"
+    ],
+    "docs.read": [
+      "docs.read"
+    ],
+    "docs.search": [
+      "docs.read"
+    ],
+    "files.facts": [
+      "links.read"
+    ],
+    "files.thumb": [
+      "links.read"
+    ],
+    "linked.ask": [
+      "linked.status",
+      "linked.read",
+      "linked.write",
+      "linked.resolve"
+    ],
+    "linked.list": [
+      "linked.read"
+    ],
+    "linked.propose": [
+      "linked.write"
+    ],
+    "linked.read": [
+      "linked.read"
+    ],
+    "linked.resolve": [
+      "linked.resolve"
+    ],
+    "linked.status": [
+      "linked.status",
+      "linked.read",
+      "linked.write",
+      "linked.resolve"
+    ],
+    "links.card": [
+      "links.read"
+    ],
+    "links.network": [
+      "links.read"
+    ],
+    "network.fetch": [
+      "network"
+    ],
+    "platform.wsl.list": [
+      "platform.wsl"
+    ],
+    "processes.run": [
+      "processes.run"
+    ],
+    "settings.get": [
+      "settings.own"
+    ],
+    "store.delete": [
+      "store.own"
+    ],
+    "store.get": [
+      "store.own"
+    ],
+    "store.keys": [
+      "store.own"
+    ],
+    "store.set": [
+      "store.own"
+    ],
+    "sync.round": [
+      "sync.round"
+    ],
+    "sync.status": [
+      "sync.status"
+    ],
+    "tasks.create": [
+      "tasks.write"
+    ],
+    "tasks.get": [
+      "tasks.read"
+    ],
+    "tasks.list": [
+      "tasks.read"
+    ],
+    "tasks.listLists": [
+      "tasks.read"
+    ],
+    "tasks.listNotes": [
+      "tasks.journal"
+    ],
+    "tasks.listRecords": [
+      "tasks.journal"
+    ],
+    "tasks.note": [
+      "tasks.write"
+    ],
+    "tasks.search": [
+      "tasks.read"
+    ],
+    "tasks.steps": [
+      "tasks.write"
+    ],
+    "tasks.update": [
+      "tasks.write"
+    ],
+    "ui.copy": [
+      "ui.open"
+    ],
+    "ui.leave": [
+      "ui.views"
+    ],
+    "ui.open": [
+      "ui.open"
+    ]
+  },
+  "licenses": [
+    "MIT",
+    "ISC",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "Apache-2.0",
+    "MPL-2.0",
+    "LGPL-3.0",
+    "GPL-3.0",
+    "AGPL-3.0",
+    "LGPL-3.0-only",
+    "LGPL-3.0-or-later",
+    "GPL-3.0-only",
+    "GPL-3.0-or-later",
+    "AGPL-3.0-only",
+    "AGPL-3.0-or-later"
+  ],
+  "reserved": [
+    "tisty",
+    "agents",
+    "brain",
+    "diary",
+    "ideas",
+    "diagrams"
+  ],
+  "seals": [
+    "review.json",
+    "listing.json"
+  ],
+  "limits": {
+    "packed_bytes": 2097152,
+    "total_bytes": 134217728,
+    "file_bytes": 33554432,
+    "files": 2000
+  },
+  "headers": {
+    "Access-Control-Allow-Origin": "*",
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "default-src 'none'; script-src {own} 'wasm-unsafe-eval'; worker-src blob:; style-src {own} 'unsafe-inline'; img-src {own} data: blob:; font-src {own}; media-src {own} blob:; connect-src {own}; frame-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; webrtc 'block'; sandbox allow-scripts",
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff"
+  },
+  "kinds": {
+    "": "application/octet-stream",
+    "css": "text/css; charset=utf-8",
+    "gif": "image/gif",
+    "html": "text/html; charset=utf-8",
+    "jpeg": "image/jpeg",
+    "jpg": "image/jpeg",
+    "js": "text/javascript; charset=utf-8",
+    "json": "application/json",
+    "md": "text/plain; charset=utf-8",
+    "mjs": "text/javascript; charset=utf-8",
+    "png": "image/png",
+    "svg": "image/svg+xml",
+    "ttf": "font/ttf",
+    "txt": "text/plain; charset=utf-8",
+    "wasm": "application/wasm",
+    "webp": "image/webp",
+    "woff": "font/woff",
+    "woff2": "font/woff2"
+  }
+}
