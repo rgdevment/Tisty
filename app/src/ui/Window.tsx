@@ -93,7 +93,7 @@ export default function Window({
           </Line>
         )}
 
-        <LookOptions />
+        <LookOptions fail={fail} />
 
         {PLUGINS && <ThemePicker tell={tell} />}
 

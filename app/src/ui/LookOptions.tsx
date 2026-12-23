@@ -3,18 +3,25 @@ import { PLUGINS } from "../featureFlags";
 import { t, type Word } from "../locales";
 import { useHosted } from "../plugins/host";
 import { themedOf, useThemeChosen } from "../plugins/theming";
+import { saidPlainly } from "../refusal";
 import {
   chooseLook,
+  chooseRightBar,
   chooseTone,
+  chooseTranslucent,
   LOOKS,
+  OFFERED,
+  RIGHT_BARS,
+  type RightBar,
   TONES,
   type Tone,
   toneOf,
   useDress,
   type WindowLook,
 } from "../windowLook";
+import type { Word as Said } from "./Card";
 import { Note } from "./RowNotes";
-import { Line } from "./Rows";
+import { Knob, Line } from "./Rows";
 import { Swatches } from "./Swatches";
 
 const LOOK_NAMES: Record<WindowLook, Word> = {
@@ -26,6 +33,11 @@ const TONE_NAMES: Record<Tone, Word> = {
   cool: "windowToneCool",
   neutral: "windowToneNeutral",
   warm: "windowToneWarm",
+};
+const BAR_NAMES: Record<RightBar, Word> = {
+  tabs: "rightBarTabs",
+  whole: "rightBarWhole",
+  rail: "rightBarRail",
 };
 const SHADES = [
   ["", "lookTheirs"],
@@ -80,7 +92,7 @@ const usePluginColours = (): boolean => {
   return PLUGINS && themedOf(plugins).some((one) => one.id === chosen);
 };
 
-export default function LookOptions() {
+export default function LookOptions({ fail }: { readonly fail: (word?: Said) => void }) {
   const dress = useDress();
   const ruled = usePluginColours();
   return (
@@ -125,6 +137,35 @@ export default function LookOptions() {
           }))}
         />
       </Line>
+      {OFFERED.rightBar && (
+        <Line row="rightBar" why={t("rightBarWhy")} which="look" quiet hushed>
+          <select
+            aria-label={t("rightBar")}
+            value={dress.rightBar}
+            onChange={(e) => chooseRightBar(e.target.value as RightBar)}
+            className="rounded-[10px] border border-line bg-bg px-2 py-1 text-[12.5px]"
+          >
+            {RIGHT_BARS.map((one) => (
+              <option key={one} value={one}>
+                {t(BAR_NAMES[one])}
+              </option>
+            ))}
+          </select>
+        </Line>
+      )}
+      {OFFERED.translucent && (
+        <Line row="translucent" why={t("translucentWhy")} which="look" quiet hushed>
+          <Knob
+            on={dress.translucent}
+            label={t("translucent")}
+            onPress={() =>
+              void chooseTranslucent(!dress.translucent).catch((e) =>
+                fail({ card: "look", text: saidPlainly(e) }),
+              )
+            }
+          />
+        </Line>
+      )}
     </>
   );
 }

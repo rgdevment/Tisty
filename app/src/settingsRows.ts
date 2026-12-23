@@ -4,6 +4,7 @@ import { AGENTS_PLUGIN } from "./officialPlugins";
 import { anySheetWay } from "./plugins/sheets";
 import { GROUPS, pageOf, shown } from "./settingsPages";
 import type { Chosen, Tab } from "./views";
+import { OFFERED } from "./windowLook";
 
 type Word = Parameters<typeof t>[0];
 
@@ -35,6 +36,8 @@ export const ROWS = {
   look: row("window", "look", "lookWhy"),
   windowLook: row("window", "windowLook", "windowLookWhy", ["windowLookWords"]),
   windowTone: row("window", "windowTone", "windowToneWhy", ["windowLookWords"]),
+  rightBar: row("window", "rightBar", "rightBarWhy", ["windowLookWords"]),
+  translucent: row("window", "translucent", "translucentWhy", ["windowLookWords"]),
   textSize: row("window", "textSize", "textSizeWhy", ["textSizeWords"]),
   beaver: row("window", "beaverPeeks", "beaverPeeksWhy"),
   focusCount: row("window", "focusCount", "focusCountWhy", ["focusMode"]),
@@ -130,6 +133,7 @@ export const offered = (id: RowId): boolean => {
   if (id === "relay" && !PICK_UP_AND_RELAY) return false;
   if (id === "diaryReach" && !PLUGINS) return false;
   if (id === "pluginSheets" && !anySheetWay()) return false;
+  if ((id === "rightBar" || id === "translucent") && !OFFERED[id]) return false;
   if (!shown(ROWS[id].page)) return false;
   const shelf = ROWS[id].shelf;
   return shelf === undefined || shelfOffered(shelf);
