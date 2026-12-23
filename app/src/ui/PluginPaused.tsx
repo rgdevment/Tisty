@@ -19,7 +19,25 @@ interface Props {
 export default function PluginPaused({ update, name, places, has, onClose, onAllow }: Props) {
   const [within, setWithin] = useState<Record<string, string>>({});
   return (
-    <Modal title={fill("pluginPausedTitle", name)} onClose={onClose}>
+    <Modal
+      title={fill("pluginPausedTitle", name)}
+      onClose={onClose}
+      foot={
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={onClose} className={mild}>
+            {t("cancel")}
+          </button>
+          <button
+            type="button"
+            onClick={() => onAllow(kept(update.asks, within))}
+            disabled={!placed(update.asks, within)}
+            className={strong}
+          >
+            {t("pluginPausedAllow")}
+          </button>
+        </div>
+      }
+    >
       <p className="text-[12.5px] text-faint">{fill("pluginVersion", update.version)}</p>
       <ul className="mt-2">
         {update.asks.map((one) => (
@@ -34,19 +52,6 @@ export default function PluginPaused({ update, name, places, has, onClose, onAll
       </ul>
       {mayLeave([...has, ...update.asks]) && <PluginMayLeave />}
       <p className="mt-3 text-[12.5px] text-faint">{t("pluginPausedStays")}</p>
-      <div className="mt-5 flex justify-end gap-2">
-        <button type="button" onClick={onClose} className={mild}>
-          {t("cancel")}
-        </button>
-        <button
-          type="button"
-          onClick={() => onAllow(kept(update.asks, within))}
-          disabled={!placed(update.asks, within)}
-          className={strong}
-        >
-          {t("pluginPausedAllow")}
-        </button>
-      </div>
     </Modal>
   );
 }

@@ -7,22 +7,27 @@ use tisty_plugin::archive::{self, LIMITS, weighed};
 use tisty_plugin::backing::{self, Against, Backing, Backs, backs};
 use tisty_plugin::documents::{DocumentType, Maker, Mode, Rewrite};
 use tisty_plugin::install::{self, Path as Way};
+use tisty_plugin::locale::Locales;
 use tisty_plugin::manifest::{Permission, Reach};
 use tisty_plugin::package::Package;
-use tisty_plugin::permission::{Class, Narrowing, rule_of};
+use tisty_plugin::permission::Class;
 use tisty_plugin::record::{Grant, Installed, PACKAGES, RECORDS, Standing};
-use tisty_plugin::runs::Stated;
 use tisty_plugin::sealed::Sealed;
 use tisty_plugin::trust::{Provenance, SealFault, Trust, vouched};
 use tisty_plugin::update::Paused;
 use tisty_plugin::{Admission, Refusal as Refused, admit, api::SERVED};
 
 use crate::platform::{Current, PluginFrames};
-use crate::plugin_bundled::backs_at;
+use crate::plugin_bundled::{backs_at, carried_locales};
 use crate::plugin_keys::Keyring;
-use crate::plugin_open::as_said;
+use crate::plugin_open::{as_said, locales_of, unshared};
 use crate::viewing::plugin_setup::{self, Changed};
 use crate::{Answer, Refusal, Session, elsewhere, held};
+
+#[path = "plugins_asked.rs"]
+mod asked;
+pub use asked::{Asked, key_of};
+use asked::{asked, chosen_as, granted, offered};
 
 const MOST_FILES: usize = 2_000;
 const MOST_BYTES: u64 = 64 * 1024 * 1024;
@@ -55,21 +60,6 @@ pub enum Source {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Asked {
-    key: String,
-    id: String,
-    required: bool,
-    class: &'static str,
-    changes_tisty: bool,
-    reach: Reach,
-    chosen: Option<&'static str>,
-    within: Option<String>,
-    /// Why it asks, in its author's own words; none on what the person already gave it.
-    why: Option<String>,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
 pub struct Warning {
     class: &'static str,
     ids: Vec<String>,
@@ -95,6 +85,8 @@ pub struct Card {
     pub linked: Vec<String>,
     /// The types of document it declares, and what each holds agents to: no permission covers it, so it is told.
     pub documents: Vec<Typed>,
+    /// Its name and description by language, as its package says them.
+    pub locales: Locales,
 }
 
 #[derive(Serialize)]
@@ -247,61 +239,6 @@ pub(crate) const fn provenance_name(provenance: Provenance) -> &'static str {
         Provenance::Listed => "listed",
         Provenance::Reviewed => "reviewed",
         Provenance::ReviewedToChangeTisty => "reviewedToChangeTisty",
-    }
-}
-
-fn chosen_as(id: &str, reach: &Reach) -> Option<&'static str> {
-    if matches!(reach, Reach::Diary | Reach::Root(_)) {
-        return None;
-    }
-    match rule_of(id)?.narrowing {
-        Narrowing::OptionalList => Some("list"),
-        Narrowing::OptionalFolder => Some("folder"),
-        Narrowing::Nothing
-        | Narrowing::RequiredHosts
-        | Narrowing::RequiredEvent
-        | Narrowing::RequiredType => None,
-    }
-}
-
-// A manifest may ask one permission twice with another reach, so the window names each by both.
-pub fn key_of(id: &str, reach: &Reach) -> String {
-    format!("{id} {}", serde_json::to_string(reach).unwrap_or_default())
-}
-
-fn asked(permission: &Permission) -> Asked {
-    Asked {
-        key: key_of(permission.rule.id, &permission.reach),
-        id: permission.rule.id.to_owned(),
-        required: permission.required,
-        class: class_name(permission.rule.class),
-        changes_tisty: permission.rule.changes_tisty,
-        reach: permission.reach.clone(),
-        chosen: chosen_as(permission.rule.id, &permission.reach),
-        within: None,
-        why: Some(permission.why.clone()),
-    }
-}
-
-fn granted(grant: &Grant) -> Asked {
-    let rule = rule_of(&grant.id);
-    Asked {
-        key: key_of(&grant.id, &grant.reach),
-        id: grant.id.clone(),
-        required: grant.required,
-        class: rule.map_or("critical", |rule| class_name(rule.class)),
-        changes_tisty: rule.is_some_and(|rule| rule.changes_tisty),
-        reach: grant.reach.clone(),
-        chosen: chosen_as(&grant.id, &grant.reach),
-        within: grant.within.clone(),
-        why: None,
-    }
-}
-
-fn offered(grant: &Grant, stated: &Stated) -> Asked {
-    Asked {
-        why: stated.why(grant).map(str::to_owned),
-        ..granted(grant)
     }
 }
 
@@ -514,6 +451,8 @@ pub struct LookingAt<'a> {
 fn card_of(admission: &Admission) -> Card {
     let manifest = admission.manifest();
     let official = admission.is_official();
+    let locales = admission.locales();
+    let asked = |one: &Permission| asked(one, manifest, locales);
     Card {
         print: admission.print().to_owned(),
         id: manifest.id.clone(),
@@ -529,6 +468,7 @@ fn card_of(admission: &Admission) -> Card {
         warned_required: warning(official, admission.required()),
         linked: manifest.linked.clone(),
         documents: manifest.documents.iter().map(typed).collect(),
+        locales: locales.clone(),
     }
 }
 
@@ -853,7 +793,7 @@ pub struct PausedUpdate {
     asks: Vec<Asked>,
 }
 
-fn paused_update(paused: &Paused) -> PausedUpdate {
+fn paused_update(paused: &Paused, locales: &Locales) -> PausedUpdate {
     let record = &paused.record;
     PausedUpdate {
         id: record.id.clone(),
@@ -862,7 +802,7 @@ fn paused_update(paused: &Paused) -> PausedUpdate {
         asks: paused
             .asks
             .iter()
-            .map(|one| offered(one, &record.stated))
+            .map(|one| offered(one, &record.stated, locales))
             .collect(),
     }
 }
@@ -880,7 +820,7 @@ pub fn plugins_paused(
     let cache = held(&session).paths.plugins();
     crate::plugin_bundled::paused(&resources, &cache)
         .iter()
-        .map(paused_update)
+        .map(|one| paused_update(one, &carried_locales(&resources, &one.record.id)))
         .collect()
 }
 
@@ -979,13 +919,21 @@ fn standing(
 }
 
 fn row_of(
+    cache: &Path,
     record: &Installed,
     community: bool,
     launches: &tisty_plugin::safe::Launches,
     health: &tisty_plugin::health::Marks,
     backed: bool,
+    locales: &Locales,
 ) -> Row {
-    let (standing, why, about) = standing(record, community, launches.safe().is_some(), backed);
+    let (standing, why, about) =
+        match standing(record, community, launches.safe().is_some(), backed) {
+            ("ready", ..) => unshared(cache, record).map_or(("ready", None, None), |library| {
+                ("disabled", Some("library"), Some(library))
+            }),
+            said => said,
+        };
     Row {
         id: record.id.clone(),
         name: record.name.clone(),
@@ -1001,7 +949,7 @@ fn row_of(
         off: record
             .off()
             .into_iter()
-            .map(|one| offered(one, &record.stated))
+            .map(|one| offered(one, &record.stated, locales))
             .collect(),
     }
 }
@@ -1034,14 +982,22 @@ pub fn plugin_kept(
         crate::plugin_bundled::paused(&resources, &cache)
             .iter()
             .find(|one| one.record.id == id)
-            .map(paused_update)
+            .map(|one| paused_update(one, &carried_locales(&resources, &id)))
     });
     let backs = backs_at(&cache);
     let (record, backed) = judged_now(&cache, record, &backs, |_| paused.is_some())?;
     Ok(Kept {
         row: Row {
             name: name_of(&app, &session, &record),
-            ..row_of(&record, community, &launches, &health, backed)
+            ..row_of(
+                &cache,
+                &record,
+                community,
+                &launches,
+                &health,
+                backed,
+                &locales_of(&cache, &record),
+            )
         },
         paused,
         package: crate::plugin_open::opened(&cache, &record, &backs),
@@ -1068,7 +1024,15 @@ pub fn plugins_listed(
             let (record, backed) = judged_now(&cache, record, &backs, waits).ok()?;
             Some(Row {
                 name: name_of(&app, &session, &record),
-                ..row_of(&record, community, &launches, &health, backed)
+                ..row_of(
+                    &cache,
+                    &record,
+                    community,
+                    &launches,
+                    &health,
+                    backed,
+                    &Locales::new(),
+                )
             })
         })
         .collect();
@@ -1141,9 +1105,11 @@ pub(crate) fn removed(paths: &tisty_core::Paths, record: &Installed) -> std::io:
     let cache = &paths.plugins();
     crate::plugin_own::forget(&paths.private(), &record.id)?;
     crate::plugin_settings::forget(&paths.private(), &record.id)?;
+    crate::plugin_trees::forget(&paths.private(), &record.id);
     crate::plugin_bridge::proposed::disown(&paths.private(), &record.id);
     crate::plugin_agents::resolve::disown(&record.id);
     crate::plugin_agents::write::disown(&record.id);
+    crate::plugin_agents::hooks::disown(&record.id);
     // An official the installer carries would come back at the next start unless its removal is kept.
     if tisty_plugin::RESERVED_IDS.contains(&record.id.as_str()) {
         crate::plugin_bundled::mark_removed(cache, &record.id)?;

@@ -35,7 +35,7 @@ test("the desktop job in CI runs each slice of its count once", () => {
     shards.map(({ index }) => index).sort((a, b) => a - b),
     Array.from({ length: total }, (_, at) => at + 1),
   );
-  assert.ok(workflow.jobs["desktop-shards"].steps.some((step) => /npm run e2e -- --shard \$\{\{ matrix\.shard \}\}/.test(step.run ?? "")));
+  assert.ok(workflow.jobs["desktop-shards"].steps.some((step) => /pnpm run e2e --shard \$\{\{ matrix\.shard \}\}/.test(step.run ?? "")));
 });
 
 test("the cases of plugins run apart, all of them, in a window built with the flag on", () => {
@@ -47,5 +47,5 @@ test("the cases of plugins run apart, all of them, in a window built with the fl
   assert.equal(legs.length, 1);
   const built = jobs["desktop-build"].strategy.matrix.include.find((one) => one.window === legs[0].window);
   assert.equal(built.flags, "plugins");
-  assert.ok(jobs["desktop-shards"].steps.some((step) => step.run === "npm run e2e -- --plugins" && step.if === "${{ !matrix.shard }}"));
+  assert.ok(jobs["desktop-shards"].steps.some((step) => step.run === "pnpm run e2e --plugins" && step.if === "${{ !matrix.shard }}"));
 });

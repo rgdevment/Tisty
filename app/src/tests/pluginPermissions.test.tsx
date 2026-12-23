@@ -123,7 +123,7 @@ describe("permissions.ask", () => {
     await press(t("pluginNeedsGrantGo"));
 
     expect(await said).toEqual(GRANT);
-    expect(configure).toHaveBeenCalledExactlyOnceWith("acme");
+    expect(configure).toHaveBeenCalledExactlyOnceWith("acme", "linked.read");
   });
 
   it.each(SILENCED)("answers that notices are off, and asks nothing: %j", async (lacks) => {

@@ -849,10 +849,10 @@ the_check_runs_what_ci_runs() {
   if ! node --test scripts/check-runs-ci.test.mjs > /dev/null; then
     amiss "the check on what CI runs does not do what its tests say"
   elif missing=$(node scripts/check-runs-ci.mjs 2>&1); then
-    went_well "npm run check runs every step of CI's frontend job"
+    went_well "pnpm run check runs every step of CI's frontend job"
   else
     printf '%s\n' "$missing"
-    amiss "npm run check skips these steps of CI's frontend job; add them to scripts/check-steps.mjs"
+    amiss "pnpm run check skips these steps of CI's frontend job; add them to scripts/check-steps.mjs"
   fi
 }
 

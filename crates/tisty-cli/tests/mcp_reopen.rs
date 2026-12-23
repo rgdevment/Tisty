@@ -3,7 +3,7 @@ use std::process::{Command, Stdio};
 
 use tempfile::TempDir;
 
-mod person;
+use crate::person;
 
 struct Served {
     home: TempDir,

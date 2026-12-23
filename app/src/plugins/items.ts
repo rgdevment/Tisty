@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { OpenPlugin, PluginView } from "tisty-api";
 import { type ItemNow, pluginItems, pluginItemsForget } from "../api/plugins";
-import { listedViewsOf, type Shown } from "./host";
+import { type Shown, viewsOf } from "./host";
 
 type Items = ReadonlyMap<string, ItemNow>;
 
@@ -48,9 +48,7 @@ export const shownViewsOf = (
   plugins: readonly OpenPlugin[],
   all: Items = items,
 ): Shown<PluginView>[] =>
-  listedViewsOf(plugins).filter(
-    ({ plugin, item }) => !itemOf(plugin.id, "view", item.id, all)?.hidden,
-  );
+  viewsOf(plugins).filter(({ plugin, item }) => !itemOf(plugin.id, "view", item.id, all)?.hidden);
 
 const MOST_SHOWN = 999;
 

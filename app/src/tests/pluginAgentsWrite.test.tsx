@@ -107,10 +107,12 @@ const LEFT = [
   "pluginAgentsLeftPaused",
   "pluginAgentsLeftEmpty",
   "pluginAgentsLeftShut",
+  "pluginAgentsLeftChanged",
 ] as const;
 
 const METHODS = [
   { method: "agents.setHere", does: "applies", yes: "pluginAgentsAppliesYes", made: false },
+  { method: "agents.setHere", does: "quits", yes: "agentSkillLeave", made: false },
   { method: "agents.addLead", does: "leads", yes: "pluginAgentsLeadsYes", made: false },
   { method: "agents.createRule", does: "makes", yes: "pluginAgentsMakesYes", made: true },
   { method: "agents.copyRule", does: "copies", yes: "pluginAgentsCopiesYes", made: true },
@@ -119,6 +121,53 @@ const METHODS = [
 ] as const;
 
 describe("a plugin asks to change what Agents writes", () => {
+  it("shows a rule too long to compare whole, once, and waits for the end of every text", async () => {
+    const ends: { at: Element; reach: () => void }[] = [];
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(private readonly tell: (all: unknown[]) => void) {}
+        observe(at: Element) {
+          ends.push({
+            at,
+            reach: () => this.tell([{ isIntersecting: true, intersectionRatio: 1 }]),
+          });
+        }
+        disconnect() {}
+      },
+    );
+    const long = { lines: [], cut: true, whole: "Spanish.\nlast line" };
+    call.mockResolvedValue(
+      looked({
+        does: "copies",
+        rule: { ...file({ does: "takes", at: "" }), ...long },
+        files: [file(long), file({ at: OTHER, ...long, whole: "Other words." })],
+      }),
+    );
+    render(<PluginAsking />);
+    const answered = ask("agents.copyRule");
+
+    await screen.findByRole("dialog");
+    const texts = screen.getAllByRole("region", { name: t("agentChoiceWhole") });
+    expect(texts.map((one) => one.textContent)).toStrictEqual([
+      expect.stringContaining("last line"),
+      expect.stringContaining("Other words."),
+    ]);
+    const yes = () => button("pluginAgentsCopiesYes") as HTMLButtonElement;
+    await settle();
+    expect(yes().disabled).toBe(true);
+    const reach = (one: HTMLElement) =>
+      act(() => {
+        for (const end of ends) if (one.contains(end.at)) end.reach();
+      });
+    reach(texts[0]);
+    expect(yes().disabled).toBe(true);
+    reach(texts[1]);
+    await userEvent.click(yes());
+    await expect(answered).resolves.toMatchObject({ answer: "done" });
+    vi.unstubAllGlobals();
+  });
+
   it("offers exactly the six methods, each patient and under agents.write", () => {
     const methods = writesAgents(
       plugin(),
@@ -559,13 +608,28 @@ describe("what the person said to a change of Agents", () => {
     await answer("pluginAgentsAppliesYes");
 
     expect((await screen.findByRole("alert")).textContent).toBe(t("pluginNoChanged"));
-    expect(screen.getByRole("dialog")).toBeTruthy();
-    await userEvent.click(button("pluginWriteNo"));
+    expect(screen.queryByRole("button", { name: t("pluginAgentsAppliesYes") })).toBeNull();
+    expect(document.activeElement).toBe(button("close"));
+    await userEvent.click(button("close"));
     await expect(answered).resolves.toStrictEqual({ answer: "declined" });
 
     const again = ask();
     await answer("pluginAgentsAppliesYes");
     await expect(again).resolves.toStrictEqual({ answer: "done" });
+  });
+
+  it("lets the person say yes again when only the writing failed", async () => {
+    render(<PluginAsking />);
+    call.mockResolvedValue(looked());
+    write.mockRejectedValueOnce({ code: "notWritten" });
+    const answered = ask();
+    await answer("pluginAgentsAppliesYes");
+    expect((await screen.findByRole("alert")).textContent).toBe(t("pluginNoNotWritten"));
+
+    await userEvent.click(button("pluginAgentsAppliesYes"));
+
+    await expect(answered).resolves.toStrictEqual({ answer: "done" });
+    expect(write).toHaveBeenCalledTimes(2);
   });
 
   it.each([
@@ -668,6 +732,8 @@ const WORDS = [
   "pluginAgentsCopies",
   "pluginAgentsStarts",
   "pluginAgentsMoves",
+  "pluginAgentsQuitsTitle",
+  "pluginAgentsQuits",
   "pluginAgentsAppliesYes",
   "pluginAgentsLeavesYes",
   "pluginAgentsLeadsYes",

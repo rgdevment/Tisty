@@ -1,6 +1,6 @@
 import type { LinkedAnswer, OpenPlugin } from "tisty-api";
 import { pluginAgentsYes, pluginLinkedYes } from "../api/plugins";
-import { askPerson, LeftOut, oneAtATime, type WriteAsked } from "./asking";
+import { askPerson, LeftOut, oneAtATime, type TogetherAsked, type WriteAsked } from "./asking";
 import { BridgeRefusal, type Methods, type Waiting } from "./bridge";
 import type { Claim, Hand } from "./gesture";
 import { called } from "./methods";
@@ -12,7 +12,8 @@ export const KEEP_METHOD = "agents.keep";
 
 type Ask = { kind: "ask"; ticket: string; print: string } & Omit<WriteAsked, "kind" | "plugin">;
 type Looked = { kind: "settled" } | Ask;
-type Among = { path: string } & (Looked | { kind: "refused"; why: string });
+type AskAmong = Omit<Ask, "does"> & Pick<TogetherAsked["files"][number], "does">;
+type Among = { path: string } & (AskAmong | { kind: "settled" } | { kind: "refused"; why: string });
 type Together = { kind: "together"; files: readonly Among[] };
 
 type Said = readonly { path: string; answer: LinkedAnswer }[];
@@ -83,7 +84,8 @@ async function several(
   waiting: Waiting,
 ): Promise<Said> {
   const asks = files.filter(
-    (one): one is { path: string } & Ask => one.kind === "ask" && !saidNoTo(plugin.id, one.print),
+    (one): one is { path: string } & AskAmong =>
+      one.kind === "ask" && !saidNoTo(plugin.id, one.print),
   );
   const tried = new Map<string, LinkedAnswer>();
   const write = async (ticket: string) => {

@@ -8,7 +8,7 @@ use crate::package::Package;
 use crate::permission::Class;
 use crate::runs::{Here, Platform};
 use crate::trust::Provenance;
-use crate::{Admission, RESERVED_IDS, Refusal, admit_on, api, guide, install};
+use crate::{Admission, RESERVED_IDS, Refusal, admit_on, api, fences, guide, install};
 
 const IDS: [&str; 4] = ["agents", "brain", "diary", "ideas"];
 const GUIDED: [&str; 2] = ["agents", "brain"];
@@ -453,6 +453,145 @@ fn cerebro_bundles_its_libraries_and_asks_for_the_permission_as_required() {
     assert_eq!(modified, ["sigma"]);
 }
 
+const DIAGRAMS: &str = "diagrams";
+const DIAGRAMS_CARRIED: [&str; 6] = [
+    "manifest.json",
+    "LICENSE",
+    "README.md",
+    "locales/es.json",
+    "locales/en.json",
+    "locales/fr.json",
+];
+
+#[test]
+fn diagrams_has_a_reserved_id_its_manifest_reads_under() {
+    assert!(RESERVED_IDS.contains(&DIAGRAMS));
+    assert_eq!(manifest_of(DIAGRAMS).id, DIAGRAMS);
+    assert_eq!(manifest_of(DIAGRAMS).license, "AGPL-3.0-only");
+    assert!(api::served(&manifest_of(DIAGRAMS).api.to_string()).is_ok());
+}
+
+#[test]
+fn diagrams_is_admitted_as_tistys_own_and_offered_every_permission() {
+    let admission = admitted(DIAGRAMS, Provenance::ReviewedToChangeTisty).unwrap();
+
+    assert_eq!(admission.provenance(), Provenance::ReviewedToChangeTisty);
+    assert_eq!(
+        admission.offered().len(),
+        manifest_of(DIAGRAMS).permissions.len()
+    );
+    assert!(admission.withheld().is_empty());
+    assert!(admission.is_official());
+    assert!(admission.guides().is_empty());
+}
+
+#[test]
+fn diagrams_is_refused_when_it_is_not_tistys_own() {
+    for seal in [Provenance::Loose, Provenance::Listed, Provenance::Reviewed] {
+        assert_eq!(
+            admitted(DIAGRAMS, seal).unwrap_err(),
+            Refusal::ReservedId(DIAGRAMS.to_owned())
+        );
+    }
+}
+
+#[test]
+fn diagrams_claims_the_mermaid_fence_which_only_a_review_may_take() {
+    let manifest = manifest_of(DIAGRAMS);
+
+    assert!(fences::claims(&manifest.contributes));
+    assert!(fences::may_claim(Provenance::Reviewed));
+    assert!(fences::may_claim(Provenance::ReviewedToChangeTisty));
+    assert!(!fences::may_claim(Provenance::Listed));
+    assert!(!fences::may_claim(Provenance::Loose));
+}
+
+#[test]
+fn diagrams_borrows_mermaid_from_tisty_and_bundles_the_rest_of_what_it_needs() {
+    let manifest = manifest_of(DIAGRAMS);
+
+    assert_eq!(manifest.uses, ["mermaid@12"]);
+    assert!(manifest.bundles.iter().all(|one| one.name != "mermaid"));
+    assert!(
+        manifest
+            .permissions
+            .iter()
+            .any(|one| one.rule.id == crate::libraries::PERMISSION && one.required)
+    );
+    assert!(manifest.bundles.iter().all(|one| !one.modified));
+}
+
+#[test]
+fn diagrams_asks_for_nothing_critical_and_nothing_that_changes_tisty() {
+    for one in &manifest_of(DIAGRAMS).permissions {
+        assert!(one.rule.class < Class::Critical, "{}", one.rule.id);
+        assert!(!one.rule.changes_tisty, "{}", one.rule.id);
+    }
+}
+
+#[test]
+fn diagrams_names_itself_and_its_block_in_every_language_tisty_speaks() {
+    let manifest = manifest_of(DIAGRAMS);
+    let admission = admitted(DIAGRAMS, Provenance::ReviewedToChangeTisty).unwrap();
+
+    for tongue in guide::TONGUES {
+        let said = admission
+            .locales()
+            .get(*tongue)
+            .unwrap_or_else(|| panic!("no locales/{tongue}.json"));
+        assert!(said.name.is_some(), "{tongue}: name");
+        assert!(said.description.is_some(), "{tongue}: description");
+        for block in &manifest.contributes.blocks {
+            assert!(said.blocks.contains_key(&block.language), "{tongue}");
+        }
+    }
+    let en = &admission.locales()[crate::locale::FALLBACK];
+    for block in &manifest.contributes.blocks {
+        assert_eq!(en.blocks.get(&block.language), Some(&block.title));
+    }
+}
+
+#[test]
+fn diagrams_package_holds_every_page_it_contributes_and_the_files_its_plugin_keeps() {
+    let all = contents(DIAGRAMS);
+    for block in &manifest_of(DIAGRAMS).contributes.blocks {
+        for page in [
+            Some(&block.entry),
+            block.window.as_ref(),
+            block.picture.as_ref(),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            assert!(all.contains_key(page), "{page}");
+        }
+    }
+    for name in DIAGRAMS_CARRIED {
+        assert_eq!(
+            all.get(name),
+            Some(&file(DIAGRAMS, name)),
+            "package/{name} is stale: run its build"
+        );
+    }
+    assert!(!all.keys().any(|name| guide::is_guide(name)));
+}
+
+#[test]
+fn diagrams_package_holds_no_seal_and_fits_the_archive_limits() {
+    let all = contents(DIAGRAMS);
+    let total: u64 = all.values().map(|bytes| bytes.len() as u64).sum();
+
+    assert!(!all.contains_key("review.json") && !all.contains_key("listing.json"));
+    assert!(all.len() <= LIMITS.files);
+    assert!(total <= LIMITS.total_bytes, "{total}");
+    assert!(
+        all.values()
+            .all(|bytes| bytes.len() as u64 <= LIMITS.file_bytes)
+    );
+    assert!(weighed(&all, LIMITS).is_ok());
+    assert!(Package::from_contents(all).is_ok());
+}
+
 fn probe_contents() -> BTreeMap<String, Vec<u8>> {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../app/e2e/plugins/probe");
     let mut all = BTreeMap::new();
@@ -509,15 +648,15 @@ fn ideas_only_writes_in_the_diary_and_never_reads_it() {
 #[test]
 fn an_official_starts_with_the_optional_ones_it_already_used_before_being_a_plugin() {
     for (id, named) in [
-        ("agents", "platform.wsl"),
-        ("brain", "docs.locked"),
-        ("ideas", "tasks.read"),
+        ("agents", &["docs.locked", "platform.wsl"][..]),
+        ("brain", &["docs.locked"]),
+        ("ideas", &["tasks.read"]),
     ] {
         let admission = admitted(id, Provenance::ReviewedToChangeTisty).unwrap();
         let more = crate::bundled::as_before(&admission);
 
         let ids: Vec<&str> = more.iter().map(|one| one.id.as_str()).collect();
-        assert_eq!(ids, [named], "{id}");
+        assert_eq!(ids, named, "{id}");
         assert!(more.iter().all(|one| !one.required), "{id}");
     }
 }

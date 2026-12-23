@@ -187,6 +187,14 @@ describe("The plugin explorer", () => {
     await mount(shelf([], standing));
 
     expect(await screen.findByText(t(word))).toBeTruthy();
+    const renew = screen.getByRole("button", { name: t("explorerRefresh") });
+    await waitFor(() => expect(document.activeElement).toBe(renew));
+  });
+
+  it("opens in the search when there is a directory to look in", async () => {
+    await mount(shelf([entry()]));
+
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("searchbox")));
   });
 
   it("with the community off, says what to turn on instead of that nothing was found", async () => {
@@ -194,6 +202,17 @@ describe("The plugin explorer", () => {
 
     expect(await screen.findByText(t("explorerCommunityOff"))).toBeTruthy();
     expect(screen.queryByText(t("explorerNone"))).toBeNull();
+  });
+
+  it("closes with Escape from a chosen entry too, and goes back to the search from it", async () => {
+    const { onClose } = await mount(shelf([entry()]));
+    await choose("Kanban Board");
+
+    await userEvent.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(screen.getByRole("button", { name: new RegExp(t("explorerBack")) }));
+    expect(document.activeElement).toBe(screen.getByRole("searchbox"));
   });
 
   it("shows what a chosen entry asks for, with its class", async () => {
@@ -226,7 +245,10 @@ describe("The plugin explorer", () => {
 
     await userEvent.click(screen.getByRole("button", { name: t("explorerInstall") }));
 
-    expect((await screen.findByRole("alert")).textContent).toBe(t("pluginNoNotDelivered"));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe(t("pluginNoNotDelivered"));
+    const go = screen.getByRole("button", { name: t("explorerInstall") });
+    expect(alert.compareDocumentPosition(go)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(onCard).not.toHaveBeenCalled();
   });
 

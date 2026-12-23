@@ -9,7 +9,7 @@ fn ask(method: Method, path: &str) -> Request<Vec<u8>> {
 }
 
 fn get(live: &Live, path: &str) -> Response<Vec<u8>> {
-    serve(live, &Shelf::default(), &ask(Method::GET, path))
+    serve(live, &Shelf::EMPTY, &ask(Method::GET, path))
 }
 
 fn package() -> (tempfile::TempDir, Live) {
@@ -130,11 +130,7 @@ fn anything_but_a_get_is_not_allowed() {
         Method::HEAD,
         Method::OPTIONS,
     ] {
-        let reply = serve(
-            &live,
-            &Shelf::default(),
-            &ask(method.clone(), "/demo/app.js"),
-        );
+        let reply = serve(&live, &Shelf::EMPTY, &ask(method.clone(), "/demo/app.js"));
         assert_eq!(reply.status(), StatusCode::METHOD_NOT_ALLOWED, "{method}");
         assert!(reply.body().is_empty());
     }
@@ -292,14 +288,16 @@ fn keeping_the_open_plugins_serves_those_alone() {
 }
 
 const LIBRARY_CODE: &[u8] = b"export default 1;";
-const LIBRARY_SHA: &str = "56332e0a55734bc2b73df56a2df8635ed5c5b24b6d7a456b41de7cab9a2f3814";
 const SHARED_TABLE: &[Library] = &[Library {
     named: "mermaid@11",
-    files: &[("mermaid.min.js", LIBRARY_SHA), ("style.css", LIBRARY_SHA)],
+    table: "# mermaid 11.4.0
+56332e0a55734bc2b73df56a2df8635ed5c5b24b6d7a456b41de7cab9a2f3814  mermaid.min.js
+56332e0a55734bc2b73df56a2df8635ed5c5b24b6d7a456b41de7cab9a2f3814  style.css
+",
 }];
 
-// A plugin that declares the library, one that does not, and the shelf holding the library's files.
-fn declared() -> (tempfile::TempDir, tempfile::TempDir, Live, Shelf) {
+// A plugin that declares the library, one that does not, and the folder holding the library's files.
+fn declared() -> (tempfile::TempDir, tempfile::TempDir, Live) {
     let (plugin, live) = package();
     let shelf = tempfile::tempdir().unwrap();
     let folder = shelf.path().join("mermaid@11");
@@ -326,20 +324,20 @@ fn declared() -> (tempfile::TempDir, tempfile::TempDir, Live, Shelf) {
             },
         ),
     ]);
-    let table = Shelf {
-        root: shelf.path().to_path_buf(),
-        shared: SHARED_TABLE,
-    };
-    (plugin, shelf, live, table)
+    (plugin, shelf, live)
 }
 
-fn through(live: &Live, shelf: &Shelf, path: &str) -> Response<Vec<u8>> {
-    serve(live, shelf, &ask(Method::GET, path))
+fn through(live: &Live, root: &tempfile::TempDir, path: &str) -> Response<Vec<u8>> {
+    let shelf = Shelf {
+        read: &|at| std::fs::read(root.path().join(at)).ok(),
+        shared: SHARED_TABLE,
+    };
+    serve(live, &shelf, &ask(Method::GET, path))
 }
 
 #[test]
 fn a_plugin_that_declares_a_library_gets_its_file_with_the_right_type_and_its_own_policy() {
-    let (_plugin, _shelf, live, shelf) = declared();
+    let (_plugin, shelf, live) = declared();
 
     let script = through(&live, &shelf, "/demo/@uses/mermaid@11/mermaid.min.js");
     let style = through(&live, &shelf, "/demo/@uses/mermaid@11/style.css");
@@ -366,7 +364,7 @@ fn a_plugin_that_declares_a_library_gets_its_file_with_the_right_type_and_its_ow
 
 #[test]
 fn a_plugin_that_does_not_declare_the_library_does_not_get_it() {
-    let (_plugin, _shelf, live, shelf) = declared();
+    let (_plugin, shelf, live) = declared();
 
     assert_eq!(
         through(&live, &shelf, "/bare/@uses/mermaid@11/mermaid.min.js").status(),
@@ -380,7 +378,7 @@ fn a_plugin_that_does_not_declare_the_library_does_not_get_it() {
 
 #[test]
 fn a_file_or_library_the_table_does_not_name_is_not_found() {
-    let (_plugin, _shelf, live, shelf) = declared();
+    let (_plugin, shelf, live) = declared();
 
     for path in [
         "/demo/@uses/mermaid@11/unlisted.js",
@@ -399,9 +397,9 @@ fn a_file_or_library_the_table_does_not_name_is_not_found() {
 
 #[test]
 fn a_tampered_copy_of_a_library_is_not_found() {
-    let (_plugin, shelf_dir, live, shelf) = declared();
+    let (_plugin, shelf, live) = declared();
     std::fs::write(
-        shelf_dir.path().join("mermaid@11").join("mermaid.min.js"),
+        shelf.path().join("mermaid@11").join("mermaid.min.js"),
         b"export default 2;",
     )
     .unwrap();
@@ -414,7 +412,7 @@ fn a_tampered_copy_of_a_library_is_not_found() {
 
 #[test]
 fn a_path_climbing_out_of_a_library_is_not_found() {
-    let (_plugin, _shelf, live, shelf) = declared();
+    let (_plugin, shelf, live) = declared();
 
     for path in [
         "/demo/@uses/mermaid@11/../secret.js",
@@ -431,7 +429,7 @@ fn a_path_climbing_out_of_a_library_is_not_found() {
 
 #[test]
 fn a_package_file_is_still_served_beside_the_libraries() {
-    let (_plugin, _shelf, live, shelf) = declared();
+    let (_plugin, shelf, live) = declared();
 
     assert_eq!(
         through(&live, &shelf, "/demo/app.js").status(),

@@ -146,3 +146,158 @@ fn its_reason_is_a_text_as_its_title_is() {
         "its title is empty, too long or carries control characters"
     );
 }
+
+fn read_block(bars: &str) -> Result<BarItem, Refusal> {
+    let asked = ["ui.bars", "ui.blocks"]
+        .map(|id| format!(r#"{{"id":"{id}","why":"It needs it.","required":true}}"#))
+        .join(",");
+    let bytes = format!(
+        r#"{{"id":"kanban","name":"Kanban","version":"1.0.0","api":"1.0.0","description":"A board.",
+        "author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban",
+        "license":"MIT","tisty":">=1.0.0","platforms":["windows"],"permissions":[{asked}],
+        "contributes":{{"bars":[{bars}],
+        "blocks":[{{"language":"kanban","title":"T","entry":"a.html","window":"w.html"}}]}}}}"#
+    );
+    manifest::read(bytes.as_bytes()).map(|one| one.contributes.bars[0].clone())
+}
+
+fn in_block(fields: &str) -> Result<BarItem, Refusal> {
+    read_block(&format!(
+        r#"{{"id":"send","title":"Send","where":"block",{fields}}}"#
+    ))
+}
+
+fn titled(title: &str, at: &str) -> String {
+    format!(r#"{{"id":"send","title":"{title}","where":"{at}","command":"go"}}"#)
+}
+
+#[test]
+fn a_button_of_a_block_window_runs_a_command_it_need_not_declare() {
+    let read = in_block(r#""command":"send-it","menu":true,"reason":"Nothing to send""#).unwrap();
+    assert_eq!(
+        (read.at, read.command.as_deref(), read.menu),
+        (Bar::Block, Some("send-it"), true)
+    );
+    let written = serde_json::to_string(&read).unwrap();
+    assert_eq!(serde_json::from_str::<BarItem>(&written).unwrap(), read);
+}
+
+#[test]
+fn words_of_a_block_window_are_read_with_no_command() {
+    let read = read_block(r#"{"id":"draft","title":"Draft","where":"block"}"#).unwrap();
+    assert_eq!((read.command.as_deref(), read.menu), (None, false));
+    let written = serde_json::to_string(&read).unwrap();
+    assert!(!written.contains("command") && !written.contains("menu"));
+}
+
+#[test]
+fn the_command_of_a_button_of_a_block_window_is_well_formed() {
+    for command in ["", "Send", "send_it", "-send", "send it"] {
+        let said = in_block(&format!(r#""command":"{command}""#));
+        assert_eq!(
+            why(said),
+            "its command is not lowercase letters, digits and dashes",
+            "{command}"
+        );
+    }
+}
+
+#[test]
+fn a_button_of_a_block_window_takes_no_icon() {
+    let said = in_block(r#""command":"send","icon":"graph""#);
+    assert_eq!(why(said), "a button of a block's window takes no icon");
+}
+
+#[test]
+fn only_a_button_of_a_block_window_opens_a_menu() {
+    let said = read_bar(r#""where":"doc","menu":true"#);
+    assert_eq!(why(said), "only a button of a block's window opens a menu");
+}
+
+#[test]
+fn words_with_no_command_take_no_menu_icon_or_reason() {
+    for more in [r#""menu":true"#, r#""icon":"graph""#, r#""reason":"No""#] {
+        assert_eq!(
+            why(in_block(more)),
+            "words with no command take no menu, icon or reason",
+            "{more}"
+        );
+    }
+}
+
+#[test]
+fn an_option_anywhere_else_runs_a_command() {
+    for at in ["doc", "tasks", "folder", "list", "view"] {
+        let said = read_block(&format!(r#"{{"id":"send","title":"Send","where":"{at}"}}"#));
+        assert_eq!(why(said), "it runs no command", "{at}");
+    }
+}
+
+#[test]
+fn a_block_window_takes_three_buttons_and_words_do_not_count() {
+    let button = |id: u8| format!(r#"{{"id":"b{id}","title":"B","where":"block","command":"go"}}"#);
+    let words = |id: u8| format!(r#"{{"id":"w{id}","title":"W","where":"block"}}"#);
+    let mut all = vec![words(1), button(1), button(2), button(3), words(2)];
+    assert!(read_block(&all.join(",")).is_ok());
+    all.push(button(4));
+    assert_eq!(
+        why(read_block(&all.join(","))),
+        "a block's window takes 3 buttons"
+    );
+}
+
+#[test]
+fn a_title_of_a_block_window_names_the_document_once_and_takes_no_other_braces() {
+    assert!(read_block(&titled("Send {document} now", "block")).is_ok());
+    for title in [
+        "{document} and {document}",
+        "Send {name}",
+        "Send {document} {",
+        "Send }",
+        "{{document}}",
+    ] {
+        assert_eq!(
+            why(read_block(&titled(title, "block"))),
+            "its title takes {document} once, in a block's window, and no other braces",
+            "{title}"
+        );
+    }
+}
+
+#[test]
+fn only_a_title_of_a_block_window_names_the_document() {
+    let asked = ["ui.commands", "ui.bars"]
+        .map(|id| format!(r#"{{"id":"{id}","why":"It needs it.","required":true}}"#))
+        .join(",");
+    for title in ["Send {document}", "Send {"] {
+        let bar = titled(title, "doc");
+        let bytes = format!(
+            r#"{{"id":"kanban","name":"Kanban","version":"1.0.0","api":"1.0.0","description":"A board.",
+            "author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban",
+            "license":"MIT","tisty":">=1.0.0","platforms":["windows"],"permissions":[{asked}],
+            "contributes":{{"commands":[{{"id":"go","title":"Go"}}],"bars":[{bar}]}}}}"#
+        );
+        let said = manifest::read(bytes.as_bytes()).map(|one| one.contributes.bars[0].clone());
+        assert_eq!(
+            why(said),
+            "its title takes {document} once, in a block's window, and no other braces",
+            "{title}"
+        );
+    }
+}
+
+#[test]
+fn an_option_of_a_block_window_waits_for_no_condition() {
+    for when in [
+        r#"{"types":["doc"]}"#,
+        r#"{"locked":true}"#,
+        r#"{"archived":false}"#,
+    ] {
+        let said = in_block(&format!(r#""command":"send","when":{when}"#));
+        assert_eq!(
+            why(said),
+            "its `when` names a condition that place does not have",
+            "{when}"
+        );
+    }
+}

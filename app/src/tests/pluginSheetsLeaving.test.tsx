@@ -127,14 +127,15 @@ describe("the install dialog and what a sheet may send out", () => {
     expect(leaving()).toBeNull();
   });
 
-  it("warns only for the way that takes the network, when that is optional", async () => {
+  it("warns only while the network is marked, when that is optional", async () => {
     mount(card({ optional: [network({ required: false })] }));
     expect(leaving()).toBeNull();
 
-    await userEvent.click(screen.getByRole("radio", { name: t("pluginWayAll") }));
+    const net = screen.getByRole("checkbox", { name: "Connect to the internet" });
+    await userEvent.click(net);
     expect(leaving()).toBeTruthy();
 
-    await userEvent.click(screen.getByRole("radio", { name: t("pluginWayChosen") }));
+    await userEvent.click(net);
     expect(leaving()).toBeNull();
   });
 });

@@ -235,6 +235,7 @@ fn opened(id: &str, sheets: Vec<Sheet>) -> Opened {
         hears: vec![],
         theme: None,
         uses: vec![],
+        lent_everywhere: false,
     }
 }
 

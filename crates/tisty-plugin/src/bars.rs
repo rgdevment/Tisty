@@ -8,6 +8,9 @@ use crate::documents::DocumentType;
 const KIND: &str = "bars";
 pub const MOST: usize = 20;
 const MOST_TYPES: usize = 10;
+const MOST_BUTTONS: usize = 3;
+/// Where a title of a block's window says the name of the document, which Tisty writes and the plugin never learns.
+const DOCUMENT: &str = "{document}";
 const OF_TISTY: [&str; 3] = ["doc", "diary", "ideas"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -18,6 +21,7 @@ pub enum Bar {
     Folder,
     List,
     View,
+    Block,
 }
 
 /// What must hold for an option to show, judged by Tisty without asking the plugin.
@@ -37,7 +41,12 @@ pub struct BarItem {
     pub title: String,
     #[serde(rename = "where")]
     pub at: Bar,
-    pub command: String,
+    /// Without it, in a block's window, it is words that show while the plugin has them active.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub command: Option<String>,
+    /// The button opens a menu the page of the window draws, right under it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub menu: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icon: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -54,7 +63,10 @@ pub(crate) struct SaidBar {
     title: String,
     #[serde(rename = "where")]
     at: Bar,
-    command: String,
+    #[serde(default)]
+    command: Option<String>,
+    #[serde(default)]
+    menu: bool,
     #[serde(default)]
     icon: Option<String>,
     #[serde(default)]
@@ -68,10 +80,17 @@ pub(crate) fn read(
     commands: &[Command],
     plugin: &str,
 ) -> Result<Vec<BarItem>, Refusal> {
+    let buttons = |one: &&SaidBar| one.at == Bar::Block && one.command.is_some();
+    if let Some(past) = said.iter().filter(buttons).nth(MOST_BUTTONS) {
+        return Err(bad(KIND, &past.id, "a block's window takes 3 buttons"));
+    }
     keyed(said, KIND, MOST, |one| {
         let wrong = |why| bad(KIND, &one.id, why);
-        if !commands.iter().any(|command| command.id == one.command) {
-            return Err(wrong("it runs a command the plugin does not declare"));
+        runs(&one, commands).map_err(wrong)?;
+        if !marked(&one.title, one.at) {
+            return Err(wrong(
+                "its title takes {document} once, in a block's window, and no other braces",
+            ));
         }
         if one
             .icon
@@ -97,12 +116,45 @@ pub(crate) fn read(
                 id: one.id,
                 at: one.at,
                 command: one.command,
+                menu: one.menu,
                 icon: one.icon,
                 when,
                 reason,
             },
         ))
     })
+}
+
+fn runs(one: &SaidBar, commands: &[Command]) -> Result<(), &'static str> {
+    let Some(command) = &one.command else {
+        let plain = !one.menu && one.reason.is_none() && one.icon.is_none();
+        return match one.at {
+            Bar::Block if plain => Ok(()),
+            Bar::Block => Err("words with no command take no menu, icon or reason"),
+            _ => Err("it runs no command"),
+        };
+    };
+    if one.at == Bar::Block {
+        return match (key_well_formed(command), &one.icon) {
+            (false, _) => Err("its command is not lowercase letters, digits and dashes"),
+            (_, Some(_)) => Err("a button of a block's window takes no icon"),
+            _ => Ok(()),
+        };
+    }
+    if one.menu {
+        return Err("only a button of a block's window opens a menu");
+    }
+    let declared = commands.iter().any(|known| known.id == *command);
+    declared
+        .then_some(())
+        .ok_or("it runs a command the plugin does not declare")
+}
+
+/// Whether what a title says between braces is what Tisty fills in there.
+pub(crate) fn marked(title: &str, at: Bar) -> bool {
+    let most = usize::from(at == Bar::Block);
+    title.matches(DOCUMENT).count() <= most
+        && !title.replacen(DOCUMENT, "", most).contains(['{', '}'])
 }
 
 fn when(said: &Map<String, Value>, at: Bar, plugin: &str) -> Result<When, &'static str> {

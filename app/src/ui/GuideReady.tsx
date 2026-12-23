@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { onTold } from "../api/events";
 import { t } from "../locales";
+import { CornerNote, noteTitle } from "./CornerStack";
 
 // Written after the welcome let the person in: said once it is there, and opened only when they ask.
 export default function GuideReady({
@@ -27,33 +28,19 @@ export default function GuideReady({
   if (!ready) return null;
 
   return (
-    <div
-      role="status"
-      data-testid="guide-ready"
-      className="shadow-lift fixed right-4 bottom-5 z-[60] flex w-[320px] items-center gap-2.5 rounded-[10px] border border-hair bg-bg px-3.5 py-2 text-[12.5px] text-ink"
-    >
-      <span className="min-w-0 flex-1 font-semibold">{t("guideReady")}</span>
-      <button
-        type="button"
-        data-testid="guide-ready-open"
-        onClick={() => {
+    <CornerNote
+      testid="guide-ready"
+      go={{
+        label: t("guideReadyOpen"),
+        onClick: () => {
           setReady(null);
           onOpen(ready);
-        }}
-        className="shrink-0 rounded-md border border-hair px-1.5 py-0.5 text-[11.5px] text-ink hover:bg-hover"
-      >
-        {t("guideReadyOpen")}
-      </button>
-      <button
-        type="button"
-        data-testid="guide-ready-later"
-        aria-label={t("guideReadyLater")}
-        title={t("guideReadyLater")}
-        onClick={() => setReady(null)}
-        className="shrink-0 rounded-md px-1.5 py-0.5 text-[11.5px] text-soft hover:bg-hover"
-      >
-        ×
-      </button>
-    </div>
+        },
+      }}
+      later={t("guideReadyLater")}
+      onLater={() => setReady(null)}
+    >
+      <span className={noteTitle}>{t("guideReady")}</span>
+    </CornerNote>
   );
 }

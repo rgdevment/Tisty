@@ -37,7 +37,11 @@ vi.mock("../plugins/pictures", () => ({
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (cmd: string, args: { start?: string }) => {
+  invoke: (cmd: string, args: { start?: string; files?: string[] }) => {
+    if (cmd === "plugin_blocks_lent")
+      return Promise.resolve(
+        Object.fromEntries((args.files ?? []).map((one) => [one, ["charts"]])),
+      );
     if (cmd !== "plugin_start") return Promise.resolve(null);
     core.starts.push(args.start ?? "");
     const said = { source: "a\n", fence: "```charts\na\n```" };

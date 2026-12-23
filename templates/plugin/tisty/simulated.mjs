@@ -8,6 +8,18 @@ import { RULES } from "./rules.mjs";
 export const ANSWER_MS = 5_000;
 const SEAL = join(import.meta.dirname, "seal.js");
 
+// Tisty takes no larger tree of the sidebar than this, whatever its rows say.
+export function treeFits(rows) {
+  const { tree_rows: most, tree_levels: levels, tree_bytes: bytes } = RULES.limits;
+  let left = most;
+  const counted = (some, level) => {
+    if (!Array.isArray(some) || some.length === 0) return true;
+    left -= some.length;
+    return level <= levels && left >= 0 && some.every((one) => counted(one?.rows, level + 1));
+  };
+  return counted(rows, 1) && Buffer.byteLength(JSON.stringify(rows ?? null)) <= bytes;
+}
+
 const TASK = { id: "01K00000000000000000000000" };
 const WRITTEN = { ...TASK, print: "0".repeat(64) };
 export const ANSWERS = {
@@ -51,13 +63,13 @@ export const ANSWERS = {
   "linked.propose": { answer: "done", items: [] },
   "linked.resolve": { answer: "done", items: [] },
   "processes.run": { answer: "declined", code: null, error: null, timedOut: false, tookMs: null },
-  "agents.state": { folder: null, held: 0, consented: false, allOn: false, assistants: [] },
-  "agents.rows": [],
-  "agents.waiting": { files: null, memories: [] },
-  "agents.readers": { readers: [], short: [] },
-  "agents.plan": [],
+  "agents.check": { folder: null, held: 0, consented: false, allOn: false, assistants: [], home: null },
+  "agents.list": { items: [], next: null },
+  "agents.listWaiting": { files: null, memories: [] },
+  "agents.listReaders": { readers: [], short: [] },
+  "agents.planSkill": { items: [], next: null },
   "agents.get": null,
-  "agents.getDiff": { items: [] },
+  "agents.getDiff": { items: [], more: false },
   "agents.keep": { answer: "done" },
   "agents.setHere": { answer: "done" },
   "agents.addLead": { answer: "done" },
@@ -65,13 +77,27 @@ export const ANSWERS = {
   "agents.copyRule": { answer: "done", id: "simulated" },
   "agents.createSkill": { answer: "done", id: "simulated" },
   "agents.moveSkill": { answer: "done" },
-  "agents.meters": { hooks: [], skills: [], countsSkills: false },
+  "agents.listHooks": { items: [], next: null },
+  "agents.createHook": { answer: "done", id: "simulated" },
+  "agents.setHook": { answer: "done" },
+  "agents.runHook": {
+    answer: "done",
+    code: 0,
+    error: { text: "", cut: false },
+    timedOut: false,
+    tookMs: 1,
+    needs: null,
+  },
+  "agents.setHookEntry": { answer: "done" },
+  "agents.openImport": { answer: "declined", brought: 0 },
+  "agents.getMeters": { hooks: [], skills: [], countsSkills: false },
   "notices.show": { shown: true },
   "ui.open": null,
   "ui.copy": null,
   "ui.save": { answer: "done" },
   "ui.leave": null,
   "ui.setItems": null,
+  "tree.show": (asked) => (treeFits(asked?.rows) ? null : refuses("too-big")()),
   "block.get": (_, { language }) => ({ language, source: "" }),
   "block.resize": null,
   "block.open": null,
@@ -81,12 +107,16 @@ export const ANSWERS = {
   "block.update": null,
   "sheet.hold": null,
   "sheet.resize": null,
+  "card.resize": null,
+  "card.openMenu": null,
+  "card.copyPath": null,
 };
-export const BY_NAME = ["tasks.get", "docs.get", "links.getFile", "linked.get", "agents.getCopy"];
+export const BY_NAME = ["tasks.get", "docs.get", "links.getFile", "linked.get", "agents.getCopy", "agents.getHook"];
 
 const TOKENS = ["bg", "panel", "rail", "desk", "sheet", "ink", "soft", "faint", "accent", "line", "hair", "hover", "active", "accent-soft"];
 const HUES = ["red", "orange", "amber", "green", "teal", "blue", "indigo", "purple", "pink", "brown", "gray", "coral"];
 const SHEET = { doc: "2026-01-01-sheet.md", title: "Sheet", book: null, today: "2026-01-01", writable: true };
+const CARD = { doc: "2026-01-01-card.md", locked: false, editing: false, rowsAbove: false };
 export const helloIn = (language, page = "view", permissions = []) => ({
   tisty: 1,
   kind: "hello",
@@ -95,8 +125,10 @@ export const helloIn = (language, page = "view", permissions = []) => ({
   permissions,
   look: lookIn(language),
   ...(page === "sheet" && { sheet: SHEET }),
+  ...(page === "card" && { card: CARD }),
 });
-const pageOf = (entry, { views = [], sheets = [], blocks }) => {
+const pageOf = (entry, { views = [], sheets = [], cards = [], blocks }) => {
+  if (cards.some((one) => one.entry === entry)) return "card";
   if (sheets.some((one) => one.entry === entry)) return "sheet";
   if (blocks.some((one) => one.entry === entry)) return "block";
   if (blocks.some((one) => one.window === entry)) return "block-window";
@@ -110,6 +142,7 @@ const lookIn = (language) => ({
   lift: "none",
   dark: false,
   language,
+  size: 16,
 });
 
 class Refused extends Error {}

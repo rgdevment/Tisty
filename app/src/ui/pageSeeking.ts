@@ -1,13 +1,22 @@
 import type { Editing } from "tisty-editor/edit";
 import { folded, foldWith } from "../folding";
-import { blockWords } from "../plugins/blocks";
+import { blockMarked, blockRevealed, blockWords } from "../plugins/blocks";
+import {
+  FOUND as FOUND_COLOUR,
+  FOUND_OVER,
+  forgetDrawnWords,
+  HERE as HERE_COLOUR,
+  HERE_INK,
+  HERE_OVER,
+  type Spot,
+} from "../plugins/drawnWords";
 
 export type Sought = { readonly at: number; readonly of: number };
 
 const FOUND = "tisty-found";
 const HERE = "tisty-found-here";
 const PAINT = "tisty-seeking";
-const PAINTED = `::highlight(${FOUND}){background-color:rgb(255 214 10 / 0.45)}::highlight(${HERE}){background-color:rgb(255 149 0 / 0.8);color:#1d1d1f}@media screen{[data-sought]{outline:2px solid rgb(255 214 10 / 0.9)}[data-sought="here"]{outline-color:rgb(255 149 0 / 0.9)}}`;
+const PAINTED = `::highlight(${FOUND}){background-color:rgb(${FOUND_COLOUR} / ${FOUND_OVER})}::highlight(${HERE}){background-color:rgb(${HERE_COLOUR} / ${HERE_OVER});color:${HERE_INK}}@media screen{[data-sought]{outline:2px solid rgb(${FOUND_COLOUR} / 0.9)}[data-sought="here"]{outline-color:rgb(${HERE_COLOUR} / 0.9)}}`;
 const LENT = "figure.plugin-block";
 
 // A mark joins the letter before it, so a hit ending on that letter takes its whole syllable.
@@ -57,11 +66,14 @@ const pointIn = (pieces: readonly Piece[], at: number, end: boolean) => {
   return { node: one.node, offset: at - one.from };
 };
 
-export type Hit = Range | HTMLElement;
+/** A word in what a plugin draws, where the page has no text of its own to take. */
+export type Drawn = Omit<Spot, "here"> & { readonly drawn: HTMLElement };
+
+export type Hit = Range | Drawn;
 
 const isRange = (hit: Hit): hit is Range => "startContainer" in hit;
 
-const standing = (hit: Hit) => (isRange(hit) ? hit.startContainer : hit).isConnected;
+const standing = (hit: Hit) => (isRange(hit) ? hit.startContainer : hit.drawn).isConnected;
 
 const isLent = (node: Node): node is HTMLElement =>
   node.nodeType === Node.ELEMENT_NODE && (node as Element).matches(LENT);
@@ -91,7 +103,9 @@ export const hitsIn = (sheet: Element, sought: string): Hit[] => {
   }
   return blocks.flatMap((one): Hit[] => {
     if (!("pieces" in one))
-      return blockWords(one).flatMap((words) => spansIn(words, sought).map(() => one));
+      return blockWords(one).flatMap((words, label) =>
+        spansIn(words, sought).map(([from, to]) => ({ drawn: one, label, from, to })),
+      );
     const { text, pieces } = one;
     return spansIn(text, sought).map(([from, to]) => {
       const start = pointIn(pieces, from, false);
@@ -104,11 +118,17 @@ export const hitsIn = (sheet: Element, sought: string): Hit[] => {
   });
 };
 
-const marked = (sheet: Element, all: readonly Hit[], here?: Hit) => {
-  const now = new Set<Element>(all.filter((one): one is HTMLElement => !isRange(one)));
-  for (const one of sheet.querySelectorAll("[data-sought]"))
-    if (!now.has(one)) one.removeAttribute("data-sought");
-  for (const one of now) one.setAttribute("data-sought", one === here ? "here" : "found");
+const marker = () => {
+  let were = new Set<HTMLElement>();
+  return (all: readonly Hit[], here?: Hit) => {
+    const now = new Map<HTMLElement, Drawn[]>();
+    for (const one of all)
+      if (!isRange(one)) now.set(one.drawn, [...(now.get(one.drawn) ?? []), one]);
+    for (const one of were) if (!now.has(one)) blockMarked(one, []);
+    for (const [one, spots] of now)
+      blockMarked(one, spots, here && !isRange(here) ? here : undefined);
+    were = new Set(now.keys());
+  };
 };
 
 type Painted = { readonly add: (range: Range) => unknown; readonly clear: () => void };
@@ -161,20 +181,22 @@ const NONE: Sought = { at: 0, of: 0 };
 export const pageSeeker = (sheet: Element): Seeker => {
   const page = sheet.ownerDocument;
   const paints = painter(page);
+  const marked = marker();
   let said = "";
   let hits: Hit[] = [];
   let at = 0;
   const show = (scroll: boolean): Sought => {
     const hit = hits[at];
-    marked(sheet, hits, hit);
+    marked(hits, hit);
     if (!hit) {
       paints?.wipe();
       return NONE;
     }
     paints?.paint(FOUND, hits.filter(isRange));
     paints?.paint(HERE, [hit].filter(isRange));
-    const on = isRange(hit) ? hit.startContainer.parentElement : hit;
-    if (scroll) on?.scrollIntoView({ block: "center" });
+    if (scroll && isRange(hit))
+      hit.startContainer.parentElement?.scrollIntoView({ block: "center" });
+    if (scroll && !isRange(hit)) blockRevealed(hit.drawn);
     return { at: at + 1, of: hits.length };
   };
   const found = () => {
@@ -200,10 +222,11 @@ export const pageSeeker = (sheet: Element): Seeker => {
     done(chosen) {
       const hit = hits[at];
       paints?.wipe();
-      marked(sheet, []);
+      marked([]);
+      forgetDrawnWords();
       if (!chosen || !hit || !standing(hit)) return;
       const range = isRange(hit) ? hit : page.createRange();
-      if (!isRange(hit)) range.selectNode(hit);
+      if (!isRange(hit)) range.selectNode(hit.drawn);
       const window = page.defaultView;
       window?.focus();
       const choice = window?.getSelection();

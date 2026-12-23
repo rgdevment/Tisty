@@ -7,6 +7,7 @@ var probe = (function () {
     });
     document.documentElement.lang = look.language || "";
     document.documentElement.dataset.dark = look.dark ? "yes" : "no";
+    document.documentElement.style.colorScheme = look.dark ? "dark" : "light";
   };
   var port = null;
   var shown = null;

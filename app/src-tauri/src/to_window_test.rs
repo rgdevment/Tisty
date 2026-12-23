@@ -213,6 +213,14 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
     #[cfg(not(tisty_flag = "plugins"))]
     here.push("pluginItems".to_string());
     #[cfg(tisty_flag = "plugins")]
+    here.push(ToWindow::PluginPermission(None).name().to_string());
+    #[cfg(not(tisty_flag = "plugins"))]
+    here.push("pluginPermission".to_string());
+    #[cfg(tisty_flag = "plugins")]
+    here.push(ToWindow::PluginTrees.name().to_string());
+    #[cfg(not(tisty_flag = "plugins"))]
+    here.push("pluginTrees".to_string());
+    #[cfg(tisty_flag = "plugins")]
     here.push(
         ToWindow::PluginsChanged(crate::viewing::plugin_setup::Changed::default())
             .name()
@@ -280,7 +288,7 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
     let mut there = told_keys_in_the_window();
     there.sort();
     assert_eq!(here, there);
-    assert_eq!(here.len(), 45);
+    assert_eq!(here.len(), 47);
 }
 
 fn sources(dir: &Path, found: &mut Vec<std::path::PathBuf>) {

@@ -4,6 +4,11 @@ import { modKey } from "../ui/macKeys";
 export const KEYS_SAID = "tisty-keys";
 export const ACTED = "acted";
 export const MENU = "menu";
+export const STEPPED = "stepped";
+export const MOVED = "moved";
+export const OVER = "over";
+export const AWAY = "away";
+const POINTED = "tisty:frame-pointed";
 const SEALED_ORIGIN = "null";
 
 interface Shortcut {
@@ -81,16 +86,27 @@ const asksMenu = (frame: HTMLIFrameElement, across: unknown, down: unknown) => {
   frame.dispatchEvent(new MouseEvent("contextmenu", pressed));
 };
 
+/** Tells a block's page whether the mouse rests on it, which the page cannot know until it moves. */
+export const pointsAt = (frame: HTMLIFrameElement, over: boolean) =>
+  frame.dispatchEvent(new CustomEvent(POINTED, { detail: over }));
+
 let answering = false;
 
 export const answersKeys = (yes: boolean) => {
   answering = yes;
 };
 
+export interface Heard {
+  /** A press of the person's, and whether it only walks to the next button. */
+  onActed?(walking?: boolean): void;
+  /** They scrolled something in the frame. */
+  onMoved?(): void;
+}
+
 export function hearsKeys(
   frame: HTMLIFrameElement,
   kind: PageKind = "view",
-  onActed?: () => void,
+  { onActed, onMoved }: Heard = {},
 ): () => void {
   const page = frame.ownerDocument;
   const window = page.defaultView;
@@ -104,7 +120,8 @@ export function hearsKeys(
     const heard = heardIn(kind, answering);
     const menus = kind === "block";
     port.onmessage = ({ data }) => {
-      if (data === ACTED) return onActed?.();
+      if (data === ACTED || data === STEPPED) return onActed?.(data === STEPPED);
+      if (data === MOVED) return onMoved?.();
       if (Array.isArray(data) && data[0] === MENU)
         return menus ? asksMenu(frame, data[1], data[2]) : undefined;
       const one = heard.find(({ name }) => name === data);
@@ -114,8 +131,12 @@ export function hearsKeys(
     if (menus) port.postMessage(MENU);
     if (heard.length) port.postMessage(told(kind, answering));
   };
+  const points = (event: Event) =>
+    port?.postMessage((event as CustomEvent<boolean>).detail ? OVER : AWAY);
   window?.addEventListener("message", met);
+  if (kind === "block") frame.addEventListener(POINTED, points);
   return () => {
+    frame.removeEventListener(POINTED, points);
     window?.removeEventListener("message", met);
     port?.close();
   };

@@ -12,6 +12,8 @@ import TaskWords from "../ui/TaskWords";
 const KEY = "task:one";
 
 type Sheeted = {
+  file?: string;
+  lentFile?: string;
   value: string;
   onWrite: (text: string) => void;
   onSettle?: (before: string, now: string) => void;
@@ -304,6 +306,22 @@ describe("a new task page and an agent's note", () => {
     expect(sent("task_doc_make")).toHaveLength(1);
     expect(ipc.mounts).toBe(1);
     expect(draftOf(KEY)).toBeUndefined();
+  });
+});
+
+describe("a new task page and the file its first words make", () => {
+  it("lends its blocks by that file from the first save on, with the same sheet on screen", async () => {
+    ipc.doc = { file: "", body: "Template.\n", held: false };
+    render(<TaskWords task={task} onError={() => {}} />);
+    await screen.findByText("sheet:Template.");
+    expect(sheet().lentFile || sheet().file).toBe("unwritten:one");
+
+    await typing("mine\n");
+    await blur();
+
+    await waitFor(() => expect(sheet().lentFile).toBe("t_one-0001"));
+    expect(sheet().file).toBe("unwritten:one");
+    expect(ipc.mounts).toBe(1);
   });
 });
 

@@ -4,16 +4,13 @@
   "homepage": "https://www.tisty.app/",
   "license": "AGPL-3.0-only",
   "repository": "github:rgdevment/Tisty",
-  "workspaces": [
-    "app",
-    "packages/*",
-    "contracts/dist/typescript"
-  ],
+  "packageManager": "pnpm@12.15.0",
   "devDependencies": {
     "@babel/core": "^7.29.0",
     "ajv": "^8.20.0",
     "js-yaml": "^5.5.0",
     "markdownlint-cli2": "^0.24.2",
+    "typescript": "~7.0.2",
     "typescript-api": "npm:typescript@~6.0.3"
   },
   "scripts": {
@@ -26,26 +23,5 @@
     "notices": "node scripts/third-party.mjs",
     "guide": "node app/scripts/guide.mjs",
     "format:md": "markdownlint-cli2 --fix"
-  },
-  "overrides": {
-    "@stryker-mutator/core": {
-      "minimatch": "^11.0.1"
-    },
-    "css-what": "^8.1.0",
-    "markdown-it": "^15.0.3",
-    "mermaid": {
-      "katex": "^0.19.1"
-    },
-    "micromark-extension-math": {
-      "katex": "^0.18.9"
-    },
-    "re2js": "^2.8.7",
-    "readdir-glob": {
-      "minimatch": "^11.0.8"
-    },
-    "smol-toml": "^1.9.0",
-    "typed-rest-client": {
-      "qs": "^6.15.2"
-    }
   }
 }

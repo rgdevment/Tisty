@@ -46,7 +46,7 @@ runs:
         ENGINES: ${{ inputs.engines }}
       run: |
         read -ra engines <<< "$ENGINES"
-        npx playwright install --with-deps "${engines[@]}"
+        pnpm exec playwright install --with-deps "${engines[@]}"
         sudo apt-get autoclean -qq
 
     # Main keeps them for every branch; a branch does only while there is nothing kept to start from.

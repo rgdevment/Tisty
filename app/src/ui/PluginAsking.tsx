@@ -1,8 +1,10 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { agentsBrought } from "../agentsSync";
 import { onTold } from "../api/events";
 import { fill, t } from "../locales";
 import {
+  type ImportAsked,
   type PermissionAsked,
   type ProcessAsked,
   type Question,
@@ -13,21 +15,30 @@ import {
   type WriteAsked,
 } from "../plugins/asking";
 import { canOf } from "../plugins/keeping";
+import AgentsFirst from "./AgentsFirst";
 import {
+  Answers,
   type Asking,
+  type Change,
   Changes,
   LeftUndone,
   movedIn,
   openAtOnce,
+  SAYS_SAME,
   Trouble,
   useAnswer,
+  WholeChange,
 } from "./AskingParts";
+import EntryAsking from "./EntryAsking";
+import FormAsking from "./FormAsking";
 import Modal, { UnderTitle } from "./Modal";
 import PathSaid from "./PathSaid";
 import PluginAgentsAsking from "./PluginAgentsAsking";
 import PluginFrom from "./PluginFrom";
+import PluginHookAsking from "./PluginHookAsking";
 import { mild, strong } from "./Rows";
 import { useSeenToEnd } from "./seenToEnd";
+import WholeScript from "./WholeScript";
 
 const WRITE_TITLE = {
   makes: "pluginWriteMakesTitle",
@@ -36,6 +47,7 @@ const WRITE_TITLE = {
   takes: "pluginWriteTakesTitle",
   restores: "pluginWriteRestoresTitle",
   adopts: "pluginWriteAdoptsTitle",
+  keeps: "pluginWriteKeepsTitle",
 } as const;
 
 const WRITE_YES = {
@@ -45,13 +57,22 @@ const WRITE_YES = {
   takes: "pluginWriteYesTakes",
   restores: "pluginWriteYesRestores",
   adopts: "pluginWriteYesAdopts",
+  keeps: "pluginWriteYesKeeps",
 } as const;
 
 function Write({ asked, question }: Asking<WriteAsked>) {
-  const { ready, busy, trouble, no, yes } = useAnswer(question);
+  const answer = useAnswer(question);
+  const why = useId();
+  const [seen, setSeen] = useState<WriteAsked | Change>();
+  const whole = asked.whole !== undefined;
   const takes = asked.does === "takes";
   return (
-    <Modal title={fill(WRITE_TITLE[asked.does], asked.plugin)} wide="page" uncalled onClose={no}>
+    <Modal
+      title={fill(WRITE_TITLE[asked.does], asked.plugin)}
+      wide={SAYS_SAME[asked.does] || asked.onlyEndings ? true : "page"}
+      uncalled
+      onClose={answer.no}
+    >
       <p className="text-[12.5px] text-ink">
         <PathSaid at={asked.at} />
       </p>
@@ -60,16 +81,18 @@ function Write({ asked, question }: Asking<WriteAsked>) {
           {fill(takes ? "pluginWriteInto" : "pluginWriteFrom", asked.title || t("untitledDoc"))}
         </p>
       )}
-      <Changes asked={asked} tall />
-      <Trouble said={trouble} />
-      <div className="mt-5 flex justify-end gap-2">
-        <button type="button" className={mild} disabled={busy} onClick={no}>
-          {t("pluginWriteNo")}
-        </button>
-        <button type="button" className={strong} disabled={!ready} onClick={() => yes([])}>
-          {t(WRITE_YES[asked.does])}
-        </button>
-      </div>
+      {whole ? (
+        <WholeChange asked={asked} why={why} onSeen={setSeen} />
+      ) : (
+        <Changes asked={asked} tall />
+      )}
+      <Trouble said={answer.trouble} />
+      <Answers
+        answer={answer}
+        yes={t(WRITE_YES[asked.does])}
+        reads={whole ? why : undefined}
+        unread={whole && seen !== asked}
+      />
     </Modal>
   );
 }
@@ -80,7 +103,28 @@ function Process({ asked, question }: Asking<ProcessAsked>) {
   const seen = useSeenToEnd(end, asked);
   const { ready, busy, trouble, no, yes } = useAnswer(question);
   return (
-    <Modal title={fill("pluginRunTitle", asked.plugin)} wide="page" uncalled onClose={no}>
+    <Modal
+      title={
+        asked.hook
+          ? fill("pluginHookTriesTitle", asked.plugin, asked.name)
+          : fill("pluginRunTitle", asked.plugin)
+      }
+      wide="page"
+      uncalled
+      onClose={no}
+    >
+      {asked.hook && (
+        <p className="mb-2 text-[12.5px] text-ink">
+          {asked.hook.distro
+            ? fill("agentHookTrySaidWsl", asked.hook.distro)
+            : t("agentHookTrySaid")}
+        </p>
+      )}
+      {asked.hook?.distro && (
+        <p className="mb-2 text-[12.5px] text-ink">
+          {fill("pluginHookTriesOn", asked.hook.distro)}
+        </p>
+      )}
       <p className="text-[12.5px] text-soft">{t("pluginRunPowers")}</p>
       <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[12.5px]">
         <dt className="text-faint">{t("pluginRunName")}</dt>
@@ -96,25 +140,7 @@ function Process({ asked, question }: Asking<ProcessAsked>) {
         <dt className="text-faint">{t("pluginRunSeconds")}</dt>
         <dd className="text-ink">{asked.seconds}</dd>
       </dl>
-      <section
-        aria-label={t("pluginRunScript")}
-        aria-describedby={why}
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: the keys scroll the script, so Tab has to reach it
-        tabIndex={0}
-        className="mt-3 max-h-[50vh] overflow-auto rounded-[10px] border border-hair px-3 py-2"
-      >
-        <pre className="whitespace-pre-wrap font-mono text-[12.5px] leading-relaxed text-ink [overflow-wrap:anywhere]">
-          {asked.script}
-        </pre>
-        <p
-          ref={end}
-          // biome-ignore lint/a11y/noNoninteractiveTabindex: a screen reader that does not scroll gets to the end by Tab
-          tabIndex={0}
-          className="mt-2 text-[11.5px] text-faint"
-        >
-          {t("pluginRunEnd")}
-        </p>
-      </section>
+      <WholeScript text={asked.script} end={end} why={why} />
       <p id={why} role="status" className="mt-2 text-[11.5px] text-faint">
         {t(seen ? "pluginRunSeen" : "pluginRunUnseen")}
       </p>
@@ -374,6 +400,19 @@ function Targets({ asked, question }: Asking<TargetsAsked>) {
   );
 }
 
+// The very dialog of the AGENTS folder, saying who opened it: what to bring is picked here and told to nobody.
+function Import({ asked, question }: Asking<ImportAsked>) {
+  return (
+    <AgentsFirst
+      more
+      by={asked.plugin}
+      onClose={question.no}
+      onChanged={agentsBrought}
+      onBrought={asked.brought}
+    />
+  );
+}
+
 const LEFT_OUT = "[inert], [data-plugin-asking], [data-plugin-running], [data-chrome]";
 
 function restOf(page: Element): Element[] {
@@ -418,6 +457,10 @@ function Asked({ question }: { question: Question }) {
   if (asked.kind === "permission") return <Permission asked={asked} question={question} />;
   if (asked.kind === "process") return <Process asked={asked} question={question} />;
   if (asked.kind === "agents") return <PluginAgentsAsking asked={asked} question={question} />;
+  if (asked.kind === "hook") return <PluginHookAsking asked={asked} question={question} />;
+  if (asked.kind === "form") return <FormAsking asked={asked} question={question} />;
+  if (asked.kind === "entry") return <EntryAsking asked={asked} question={question} />;
+  if (asked.kind === "import") return <Import asked={asked} question={question} />;
   if (asked.kind === "together") return <Together asked={asked} question={question} />;
   return <Targets asked={asked} question={question} />;
 }

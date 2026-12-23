@@ -1,6 +1,12 @@
 {
   "name": "Tareas abiertas",
   "description": "Muestra tus tareas abiertas y agrega una tarea para revisarlas.",
+  "permissions": {
+    "tasks.read": "Mostrar tus tareas abiertas.",
+    "tasks.write": "Agregar una tarea para revisar las que tienes abiertas.",
+    "ui.commands": "Agregar el comando que crea la tarea de revisión.",
+    "ui.views": "Agregar la vista de tus tareas abiertas."
+  },
   "commands": { "add-review": "Agregar una tarea para revisar las abiertas" },
   "views": { "open": "Tareas abiertas" }
 }

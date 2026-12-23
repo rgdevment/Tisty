@@ -5,6 +5,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { mapsOf } from "./coverage.mjs";
 import { amissIn, sourcesOf, unsaid } from "./deps.mjs";
+import { dead, formsIn } from "./forms.mjs";
 import { opened } from "./pages.mjs";
 import { ADDS, added, read, real } from "./reading.mjs";
 import { idle, KINDS, oneWay, tested, testsIn, thin } from "./testing.mjs";
@@ -178,9 +179,15 @@ export async function checked(folder, judge = null) {
   console.log(`     ${told.id} ${told.version}, ${told.license}, ${Math.ceil(told.weight / 1024)} KB of ${told.most / 1024} KB zipped`);
   const reviewed = told.permissions.filter((one) => ["risky", "critical"].includes(one.class));
   for (const one of reviewed) console.log(`     ${one.id} is ${one.class}: a person decides on it before the plugin is listed, and from a folder Tisty does not give it`);
+  for (const [tongue, ids] of Object.entries(told.unsaid)) {
+    console.log(`!    a person who uses Tisty in "${tongue}" reads in the manifest's words why it asks for ${ids.join(", ")}: say it under "permissions" in locales/${tongue}.json`);
+  }
   if (told.contributes.blocks.some((one) => one.language === "mermaid")) {
     console.log("     it draws the mermaid fence: a person decides on it before the plugin is listed, and from a folder Tisty refuses it");
   }
+
+  const pages = Object.keys(told.headers).filter((path) => path.endsWith(".html"));
+  const warned = dead(formsIn(folder, built, pages, maps));
 
   const codes = Object.keys(told.headers)
     .filter((path) => /\.(?:m?js|html)$/.test(path))
@@ -199,14 +206,15 @@ export async function checked(folder, judge = null) {
   }
 
   step("each of its pages opens in Tisty's isolation, with no error, and answers", await opened(built, told));
-  return { failed, unchecked };
+  return { failed, unchecked, warned };
 }
 
-export function ended({ failed, unchecked }) {
-  if (failed.length > 0) return { said: `x  ${failed.length} to fix`, code: 1 };
-  if (unchecked.length === 0) return { said: "ok the plugin is ready", code: 0 };
+export function ended({ failed, unchecked, warned = [] }) {
+  const beside = warned.map((one) => `!  ${one}\n`).join("");
+  if (failed.length > 0) return { said: `${beside}x  ${failed.length} to fix`, code: 1 };
+  if (unchecked.length === 0) return { said: `${beside}ok the plugin is ready`, code: 0 };
   return {
-    said: `ok all that was checked passes. Not checked, and Tisty may still refuse it when it is installed:\n   ${unchecked.join("\n   ")}`,
+    said: `${beside}ok all that was checked passes. Not checked, and Tisty may still refuse it when it is installed:\n   ${unchecked.join("\n   ")}`,
     code: 0,
   };
 }

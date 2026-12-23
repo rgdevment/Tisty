@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { build } from "vite";
 import { atOdds, ended, judgedBy, misplaced, mistyped, named, rebuilt, unmatched, untyped } from "../templates/plugin/tisty/check.mjs";
 import { covered, mapsOf, ran, ranInNode, tied, together } from "../templates/plugin/tisty/coverage.mjs";
+import { dead, formsIn } from "../templates/plugin/tisty/forms.mjs";
 import { opened } from "../templates/plugin/tisty/pages.mjs";
 import { read } from "../templates/plugin/tisty/reading.mjs";
 import { RULES } from "../templates/plugin/tisty/rules.mjs";
@@ -394,6 +396,8 @@ const COMMAND = { id: "add", title: "Add" };
 const CAPTURE = { id: "idea", title: "Idea", icon: "leaf", hint: "What came to mind", to: "Your ideas" };
 const SHEET = { kind: "diary", entry: "sheet.html", layout: "days" };
 const SHOWS = { ...asks("ui.sheets.others")[0], type: "diary" };
+const CARD = { id: "file", title: "Files", root: "agents", entry: "card.html" };
+const IN_AGENTS = { ...asks("docs.read")[0], root: "agents" };
 const START = { id: "blank", title: "Blank", source: "starts/x.mmd" };
 const CREATE = { id: "chart", title: "New chart", language: BLOCK.language, starts: [START] };
 const creating = (create, files = { "starts/x.mmd": "a\n" }) => ({ manifest: { permissions: asks("ui.blocks"), contributes: { blocks: [BLOCK], create } }, files });
@@ -405,12 +409,23 @@ const PACKAGES = {
   },
   "a mode of the quick capture": { manifest: { permissions: asks("ui.capture"), contributes: { captures: [CAPTURE] } } },
   "a sheet of another's type": { manifest: { permissions: [SHOWS], contributes: { sheets: [SHEET] } } },
+  "a card over the agents folder": { manifest: { permissions: [...asks("ui.cards"), IN_AGENTS], contributes: { cards: [CARD] } } },
   "a block with its window and its picture": { manifest: { permissions: asks("ui.blocks"), contributes: { blocks: [BLOCK] } } },
   "what only hears": { manifest: { permissions: [HEARS], contributes: {} } },
   "a start of its block and its translation": creating([CREATE], { "starts/x.mmd": "a\n", "starts/x.es.mmd": "uno\n" }),
+  "a reason said in Spanish and one left in the manifest's words": {
+    manifest: { permissions: asks("ui.views", "tasks.read") },
+    files: { "locales/es.json": '{"permissions":{"ui.views":"Lo necesita."}}' },
+  },
+  "one permission asked twice, each with its own reason": {
+    manifest: {
+      permissions: [...asks("ui.views"), { ...HEARS }, { ...HEARS, on: "docs" }, { id: "docs.write", folder: "diary", required: false, why: "It needs it." }, { id: "docs.write", root: "agents", required: false, why: "It needs it." }],
+    },
+    files: { "locales/fr.json": '{"permissions":{"events.hear":"Il en a besoin.","events.hear on:docs":"Il en a besoin.","docs.write folder:diary":"Il en a besoin."}}' },
+  },
   "a view that hears too": { manifest: { permissions: [...asks("ui.views"), HEARS] } },
 };
-const PAGES = ["index.html", "view.html", "block.html", "board.html", "paper.html", "sheet.html"];
+const PAGES = ["index.html", "view.html", "block.html", "board.html", "paper.html", "sheet.html", "card.html"];
 const packageOf = (name, { manifest = {}, files = {}, without = [] } = {}) => {
   const all = { ...Object.fromEntries(PAGES.map((one) => [one, "<!doctype html>"])), ...files, "manifest.json": JSON.stringify({ ...MANIFEST, ...manifest }) };
   for (const one of without) delete all[one];
@@ -437,6 +452,9 @@ for (const [name, one, text] of [
   ["a mode of the capture it does not ask to add", { manifest: { contributes: { captures: [CAPTURE] } } }, /contributes captures and does not ask for ui\.capture/],
   ["a sheet whose page is not there", { manifest: { permissions: [SHOWS], contributes: { sheets: [SHEET] } }, without: ["sheet.html"] }, /has no sheet\.html, which Tisty opens/],
   ["a sheet it does not ask to show", { manifest: { contributes: { sheets: [SHEET] } } }, /ui\.sheets\.others/],
+  ["a card it does not ask to show", { manifest: { permissions: [IN_AGENTS], contributes: { cards: [CARD] } } }, /contributes cards and does not ask for ui\.cards/],
+  ["a card in a folder it does not read", { manifest: { permissions: asks("ui.cards"), contributes: { cards: [CARD] } } }, /card file stands in a folder the plugin does not ask to read/],
+  ["a card in a folder it reads only in part", { manifest: { permissions: [...asks("ui.cards"), { ...asks("docs.read")[0], folder: "Recipes" }], contributes: { cards: [CARD] } } }, /card file stands in a folder the plugin does not ask to read/],
   ["a library it does not ask to bring", { manifest: { bundles: [{ name: "sigma", version: "4.0.6", license: "MIT" }] } }, /bundles and libraries\.bundled go together/],
   ["a permission to bring libraries and none brought", { manifest: { permissions: asks("ui.views", "libraries.bundled") } }, /bundles and libraries\.bundled go together/],
   ["a create of a block it does not declare", creating([{ ...CREATE, language: "demo-plugin:other" }]), /a block manifest\.json does not declare/],
@@ -446,6 +464,8 @@ for (const [name, one, text] of [
   ["a start outside starts/", creating([{ ...CREATE, starts: [{ ...START, source: "starts/a/b.mmd" }] }], { "starts/a/b.mmd": "a\n" }), /is not a file right under starts\//],
   ["a start that is not there", creating([CREATE], {}), /has no starts\/x\.mmd, which create chart starts from/],
   ["a start that is empty", creating([CREATE], { "starts/x.mmd": " \n" }), /starts\/x\.mmd is empty/],
+  ["a translation with a comma too many", { files: { "locales/es.json": '{"name":"Uno",}' } }, /locales\/es\.json is not the JSON Tisty reads/],
+  ["a translation that holds nothing", { files: { "locales/fr.json": "null" } }, /locales\/fr\.json is not the JSON Tisty reads/],
   ["a translated start that is too long", creating([CREATE], { "starts/x.mmd": "a\n", "starts/x.es.mmd": "a".repeat(RULES.limits.start_bytes + 1) }), /starts\/x\.es\.mmd is over 16384 bytes/],
 ]) {
   test(`${name} is refused with and without Tisty's program`, async () => {
@@ -577,6 +597,33 @@ test("a call that takes long holds back no other, a broken one is invalid, and a
   assert.deepEqual(mine.scripts, []);
 });
 
+const ROWS = `window.addEventListener("message", (event) => {
+  const port = event.ports[0];
+  if (!port) return;
+  port.onmessage = ({ data }) => {
+    const { id, method, result, error } = JSON.parse(data);
+    if (!method) document.body.append(\`\${id}:\${error ? error.message : JSON.stringify(result)} \`);
+  };
+  const show = (id, rows) => port.postMessage(JSON.stringify({ jsonrpc: "2.0", id, method: "tree.show", params: { tree: "agents", rows } }));
+  const deep = (levels) => (levels === 1 ? [{ doc: "d" }] : [{ folder: "f" + levels, rows: deep(levels - 1) }]);
+  const many = (most) => Array.from({ length: most }, (_, at) => ({ doc: "d" + at }));
+  show(1, [{ section: "rules", rows: [{ name: "Claude", rows: [{ doc: "d1", state: "synced" }] }] }]);
+  show(2, many(500));
+  show(3, many(501));
+  show(4, deep(5));
+  show(5, deep(6));
+  show(6, [{ doc: "d".repeat(70000) }]);
+});`;
+
+test("a plugin that puts rows in the sidebar is told when they are more than Tisty takes", async () => {
+  const { built, told } = packed("page-rows", { "index.html": page(), "view.js": ROWS }, { trees: [{ id: "agents", root: "agents" }] });
+  const world = { ...told, entries: ["index.html"], permissions: [{ id: "ui.trees" }], methods: { "tree.show": RULES.methods["tree.show"] } };
+  const mine = await simulated({ built, told: world });
+  const { frame } = await mine.open("index.html");
+  await frame.getByText("1:null 2:null 3:too-big 4:null 5:too-big 6:too-big").waitFor({ timeout: 5000 });
+  await mine.close();
+});
+
 test("a source map is read to the place each piece came from", () => {
   assert.deepEqual(tied("AAAA,IACE;;AADF,A"), [
     { builtLine: 0, builtColumn: 0, source: 0, line: 0, column: 0 },
@@ -646,6 +693,109 @@ test("what Node ran is told only of src/", () => {
 test("lines one after another are told as one", () => {
   assert.equal(together([3, 4, 5, 9]), "3-5, 9");
   assert.equal(together([]), "");
+});
+
+const builtWith = async (name, files, more = {}) => {
+  const folder = write(join(scratch, name), files);
+  const built = join(folder, "package");
+  await build({
+    root: join(folder, "src"),
+    configFile: false,
+    logLevel: "error",
+    build: { outDir: built, target: "es2022", modulePreload: false, sourcemap: "hidden", ...more, rolldownOptions: { input: join(folder, "src/view.html"), external: ["react/jsx-runtime"] } },
+  });
+  if (files["package/view.html"]) write(folder, { "package/view.html": files["package/view.html"] });
+  const pages = readdirSync(built, { recursive: true }).filter((one) => one.endsWith(".html"));
+  return formsIn(folder, built, pages, mapsOf(built));
+};
+const loads = (body = "") => `<!doctype html>\n<title>x</title>\n${body}<script type="module" src="./view.tsx"></script>`;
+
+test("a form is told where the plugin's own code or page makes it, however it writes it", async () => {
+  const code = `import { list } from "./list";
+import { made } from "./made";
+export const page = () => (
+  <form>
+    <input />
+  </form>
+);
+document.body.innerHTML = list("a") + made().tagName + page();
+document.body.append(\`
+  <main>
+    <form action="x"></form>
+  </main>\`);
+`;
+  const said = await builtWith("forms-own", {
+    "src/view.html": loads(`<!-- a <form> here is only told of -->\n<form>\n<p>one</p></form>\n<button class="go" type=submit>Go</button>\n`),
+    "src/view.tsx": code,
+    "src/list.ts": "export const list = (one: string) => `<form class=\"${one}\"><p></p></form>`;\n",
+    "src/made.ts": 'export const made = () =>\n  document.createElement("form");\n',
+  });
+  assert.deepEqual(said, ["src/list.ts:1", "src/made.ts:2", "src/view.html:4", "src/view.html:6", "src/view.tsx:11", "src/view.tsx:4"]);
+});
+
+test("a form is not told when a library makes it, when it is only a word, or when a button does the work by hand", async () => {
+  const said = await builtWith("forms-none", {
+    "src/view.html": loads(`<!-- <form> -->\n<button type="button" id="submit">Go</button><formula-row></formula-row>\n`),
+    "src/view.tsx": `import { clean } from "library";
+// A <form> would do nothing here.
+const tell = (kind: string, more: object | null) => document.title = kind + JSON.stringify(more);
+tell("form", { type: "submit" });
+tell("form", null);
+tell("Use no <form> here, it does nothing", document.querySelector("form"));
+document.body.append(clean("form"));
+`,
+    "node_modules/library/package.json": '{ "name": "library", "version": "1.0.0", "main": "index.js", "type": "module" }',
+    "node_modules/library/index.js": 'export const clean = (one) => one + document.createElement("form").tagName + "<form></form>";\n',
+  });
+  assert.deepEqual(said, []);
+});
+
+test("a form the build puts in a page is told in the package, where it is", async () => {
+  const said = await builtWith("forms-put", {
+    "src/view.html": loads("<main></main>\n"),
+    "src/view.tsx": 'document.title = "x";\n',
+    "package/view.html": loads("<main>\n<form></form></main>\n"),
+  });
+  assert.deepEqual(said, ["package/view.html:4"]);
+});
+
+test("a remark the build leaves in the code is no form, and the form beside it is", async () => {
+  const code = `/** Draws a <form> by hand,
+ * with no <form> at all. */
+export function one() { return document.title; }
+/** Draws a real one. */
+export function two() { return "/* " + "<form></form>" + " */"; }
+Object.assign(globalThis, { one, two });
+`;
+  const said = await builtWith("forms-remarks", { "src/view.html": loads(), "src/view.tsx": code }, { minify: false });
+  assert.ok(readFileSync(join(scratch, "forms-remarks/package/assets", readdirSync(join(scratch, "forms-remarks/package/assets")).find((one) => one.endsWith(".js"))), "utf8").includes("Draws a <form>"));
+  assert.deepEqual(said, ["src/view.tsx:5"]);
+});
+
+test("a form is a warning with its way out, and never what makes the check fail", () => {
+  assert.deepEqual(dead([]), []);
+  const [warned] = dead(["src/view.tsx:4"]);
+  assert.match(warned, /type="button".*src\/view\.tsx:4$/);
+  const { said, code } = ended({ failed: [], unchecked: [], warned: [warned] });
+  assert.equal(code, 0);
+  assert.equal(said, `!  ${warned}\nok the plugin is ready`);
+  assert.ok(ended({ failed: ["x"], unchecked: [], warned: [warned] }).said.startsWith(`!  ${warned}`));
+});
+
+const SENDS = `const say = (one) => document.body.append(\`[\${one}]\`);
+document.addEventListener("submit", () => say("sent"));
+document.querySelector("button").addEventListener("click", () => say("clicked"));`;
+
+test("a form in Tisty's isolation never sends, and the browser says why in its console", async () => {
+  const { built, told } = packed("page-form", { "view.html": page("<form><input><button>Go</button></form>"), "view.js": ANSWERS + SENDS });
+  const mine = await simulated({ built, told });
+  const { frame, said } = await mine.open("view.html");
+  await frame.getByRole("button").click();
+  await frame.getByRole("textbox").press("Enter");
+  await frame.getByText("[clicked][clicked]").waitFor({ timeout: 5000 });
+  assert.equal(await frame.getByText("[sent]").count(), 0);
+  assert.ok([...said].some((one) => /Blocked form submission/.test(one)), [...said].join());
+  await mine.close();
 });
 
 test("a kind of test that touches nothing of the plugin is told", () => {

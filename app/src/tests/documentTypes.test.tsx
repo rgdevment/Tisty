@@ -90,6 +90,15 @@ describe("the types of document in Settings", () => {
     expect(change.disabled).toBe(false);
   });
 
+  it("sums up in one line what was decided", async () => {
+    const rules: Rules = { ...COMMON, agents: "ask", share: "never", plugins: "own" };
+    await shown(told([row({ decided: true, rules })]));
+
+    expect(
+      screen.getByText("Agents ask you · Never shared · Only their plugin sees them"),
+    ).toBeTruthy();
+  });
+
   it("says no plugin declares any when there is none", async () => {
     await shown(told([]));
     expect(screen.getByText(t("docTypesNone"))).toBeTruthy();

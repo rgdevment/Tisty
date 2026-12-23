@@ -17,11 +17,15 @@ use tisty_plugin::record::Installed;
 
 use crate::plugin_bridge::{Approved, cards, doc_named, doc_reached, task_reached};
 use crate::to_window::ToWindow;
+use crate::viewing::{Shown, Views, shown_in};
 use crate::{Session, held};
 
 const A_WHILE: Duration = Duration::from_millis(A_WHILE_MS);
 
 type Named = (ItemKind, String);
+
+/// The window of a block of the plugin the call comes from, or none for its other pages.
+type At<'a> = Option<&'a str>;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
 pub struct Standing {
@@ -38,9 +42,14 @@ struct Said {
     begun: VecDeque<Instant>,
 }
 
-/// What each plugin changed of its own entries, only while it is open as it was when it said so.
+/// What each plugin changed of its own entries, only while it is open as it was when it said so: those of the main
+/// window together, and those of a block's window by its label.
 #[derive(Default)]
-pub struct Items(Mutex<BTreeMap<String, Said>>);
+pub struct Items(Mutex<BTreeMap<(String, Option<String>), Said>>);
+
+fn spot(record: &Installed, at: At) -> (String, Option<String>) {
+    (record.id.clone(), at.map(str::to_owned))
+}
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
 pub struct Item {
@@ -59,18 +68,30 @@ fn invalid() -> Fault {
     }
 }
 
+struct Changed {
+    named: Named,
+    change: ItemChange,
+    in_block: bool,
+}
+
 fn judged(
     record: &Installed,
     adds: &Contributes,
     asked: UiSetItems,
-) -> Result<Vec<(Named, ItemChange)>, Fault> {
+    at: At,
+) -> Result<Vec<Changed>, Fault> {
     let mut seen = BTreeSet::new();
     let mut all = Vec::new();
     for one in asked.items {
         let named = (one.kind, one.id.as_str().to_owned());
         let marks = one.disabled.0.is_some() || one.active.0.is_some();
+        let bar = (one.kind == ItemKind::Bar)
+            .then(|| adds.bars.iter().find(|bar| bar.id == named.1))
+            .flatten();
+        let in_block = bar.is_some_and(|bar| bar.at == Bar::Block);
         let needs: &[&str] = match one.kind {
             ItemKind::View => &["ui.views"],
+            ItemKind::Bar if in_block => &["ui.bars", "ui.blocks"],
             ItemKind::Bar => &["ui.bars", "ui.commands"],
         };
         if !needs.iter().all(|permission| holds(record, permission)) {
@@ -83,16 +104,25 @@ fn judged(
                 !marks
             }
             ItemKind::Bar => {
-                let bar = adds.bars.iter().find(|bar| bar.id == named.1);
-                let reason = &bar.ok_or(Refused::Missing)?.reason;
-                one.disabled.0 != Some(true) || reason.is_some()
+                let bar = bar.ok_or(Refused::Missing)?;
+                let words = bar.command.is_none();
+                let only_active = one.hidden.0.is_none()
+                    && one.disabled.0.is_none()
+                    && matches!(one.count, Change::Keep);
+                (one.disabled.0 != Some(true) || bar.reason.is_some())
+                    && (!words || only_active)
+                    && (!in_block || at.is_some())
             }
         };
         let high = matches!(one.count, Change::Set(count) if count > HIGHEST_COUNT);
         if !fits || high || !seen.insert(named.clone()) {
             return Err(invalid());
         }
-        all.push((named, one));
+        all.push(Changed {
+            named,
+            change: one,
+            in_block,
+        });
     }
     Ok(all)
 }
@@ -113,9 +143,9 @@ impl Standing {
 }
 
 impl Items {
-    fn paced(&self, record: &Installed, now: Instant) -> Result<(), Refused> {
+    fn paced(&self, record: &Installed, at: At, now: Instant) -> Result<(), Refused> {
         let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let said = all.entry(record.id.clone()).or_default();
+        let said = all.entry(spot(record, at)).or_default();
         said.begun
             .retain(|at| now.saturating_duration_since(*at) < A_WHILE);
         if said.begun.len() >= MOST_AT_A_TIME {
@@ -129,41 +159,49 @@ impl Items {
     fn change(
         &self,
         record: &Installed,
-        changes: &[(Named, ItemChange)],
+        changes: &[Changed],
+        at: At,
         stopped: &dyn Fn() -> bool,
     ) -> Result<(), Refused> {
         let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         if stopped() {
             return Err(Refused::Cancelled);
         }
-        let said = all.entry(record.id.clone()).or_default();
-        if said.print != record.print {
-            said.print.clone_from(&record.print);
-            said.now.clear();
-        }
-        for (named, change) in changes {
-            let now = said.now.entry(named.clone()).or_default();
-            *now = now.with(change);
+        for one in changes {
+            let spot = spot(record, at.filter(|_| one.in_block));
+            let said = all.entry(spot).or_default();
+            if said.print != record.print {
+                said.print.clone_from(&record.print);
+                said.now.clear();
+            }
+            let now = said.now.entry(one.named.clone()).or_default();
+            *now = now.with(&one.change);
         }
         Ok(())
     }
 
-    fn forget(&self, id: &str) {
+    fn forget(&self, id: &str, at: At) {
         let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(said) = all.get_mut(id) {
+        if let Some(said) = all.get_mut(&(id.to_owned(), at.map(str::to_owned))) {
             said.now.clear();
         }
     }
 
-    fn standing(&self, approved: &Approved) -> Vec<Item> {
+    pub fn closed(&self, window: &str) {
         let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        all.retain(|id, said| {
+        all.retain(|(_, at), _| at.as_deref() != Some(window));
+    }
+
+    fn standing(&self, approved: &Approved, at: At) -> Vec<Item> {
+        let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        all.retain(|(id, _), said| {
             approved
                 .record(id)
                 .is_some_and(|record| said.print.is_empty() || record.print == said.print)
         });
         all.iter()
-            .flat_map(|(plugin, said)| {
+            .filter(|((_, window), _)| window.as_deref() == at)
+            .flat_map(|((plugin, _), said)| {
                 said.now.iter().map(|((kind, id), now)| Item {
                     plugin: plugin.clone(),
                     kind: *kind,
@@ -181,47 +219,69 @@ fn set(
     cache: &Path,
     record: &Installed,
     args: &Value,
+    at: At,
     now: Instant,
     stopped: &dyn Fn() -> bool,
-) -> Result<(), Fault> {
+) -> Result<bool, Fault> {
     let asked = read::<UiSetItems>(args)?;
-    items.paced(record, now)?;
+    items.paced(record, at, now)?;
     let manifest = crate::plugin_open::approved_manifest(cache, record).ok_or(Refused::Failed)?;
-    let changes = judged(record, &manifest.contributes, asked)?;
-    Ok(items.change(record, &changes, stopped)?)
+    let changes = judged(record, &manifest.contributes, asked, at)?;
+    items.change(record, &changes, at, stopped)?;
+    Ok(changes.iter().any(|one| !one.in_block))
+}
+
+fn block_window(app: &tauri::AppHandle, label: &str, plugin: &str) -> bool {
+    use tauri::Manager;
+    let views = app.state::<Views>();
+    matches!(shown_in(&views, label), Ok(Shown::Block(one)) if one.plugin == plugin)
 }
 
 pub fn call(
     app: &tauri::AppHandle,
+    window: &str,
     record: &Installed,
     args: &Value,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Value, Fault> {
     use tauri::Manager;
+    let at = block_window(app, window, &record.id).then_some(window);
     let cache = held(&app.state::<Mutex<Session>>()).paths.plugins();
-    set(
+    let in_main = set(
         &app.state::<Items>(),
         &cache,
         record,
         args,
+        at,
         Instant::now(),
         stopped,
     )?;
-    let _ = ToWindow::PluginItems.to(app, "main");
+    for label in at.into_iter().chain(in_main.then_some("main")) {
+        let _ = ToWindow::PluginItems.to(app, label);
+    }
     Ok(Value::Null)
 }
 
 #[tauri::command]
 pub fn plugin_items(
+    window: tauri::WebviewWindow,
     items: tauri::State<'_, Items>,
     approved: tauri::State<'_, Approved>,
 ) -> Vec<Item> {
-    items.standing(&approved)
+    items.standing(&approved, beside_main(window.label()))
+}
+
+fn beside_main(label: &str) -> At<'_> {
+    (label != "main").then_some(label)
 }
 
 #[tauri::command]
-pub fn plugin_items_forget(items: tauri::State<'_, Items>, id: String) {
-    items.forget(&id);
+pub fn plugin_items_forget(
+    window: tauri::WebviewWindow,
+    items: tauri::State<'_, Items>,
+    id: String,
+) {
+    items.forget(&id, beside_main(window.label()));
 }
 
 /// What a menu opens on, as each plugin that may read it sees it; the others are left out.
@@ -275,7 +335,7 @@ fn seen(state: &State, records: &[Installed], at: Bar, id: &str) -> Option<Seen>
                 ..Seen::default()
             })
         }
-        Bar::View => None,
+        Bar::View | Bar::Block => None,
     }
 }
 

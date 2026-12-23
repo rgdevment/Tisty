@@ -10,9 +10,9 @@ import { useFilled, useFocused } from "./focusing";
 import { destinations } from "./folders";
 import { cameFrom } from "./guide/help";
 import { fill, t } from "./locales";
-import { AGENTS_PLUGIN, BRAINSTY_PLUGIN } from "./officialPlugins";
+import { AGENTS_PLUGIN } from "./officialPlugins";
 import { finderOf } from "./plugins/finding";
-import { drawsTheBrain, useHosted } from "./plugins/host";
+import { useNativeBrain } from "./plugins/nativeBrain";
 import PluginHost from "./plugins/PluginHost";
 import { saidPlainly } from "./refusal";
 import { useTongue } from "./speaking";
@@ -20,6 +20,7 @@ import AgentsDropping from "./ui/AgentsDropping";
 import AgentsKeeper from "./ui/AgentsKeeper";
 import { WEEK } from "./ui/Ahead";
 import Calendars from "./ui/Calendars";
+import CornerStack from "./ui/CornerStack";
 import DropUndo from "./ui/DropUndo";
 import { FocusSaid } from "./ui/Focusing";
 import FolderDropping from "./ui/FolderDropping";
@@ -54,8 +55,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
   const { data, error } = held;
   const shown = data ? deskOf(held, data) : null;
   const acting = useDeskActsHeld(held, shown);
-  // Brainsty's entry stays while either the built-in view or the brain plugin draws it.
-  const brainPlugged = drawsTheBrain(useHosted().plugins);
+  const nativeBrain = useNativeBrain();
   if (!data || !shown) {
     return (
       <div className="grid h-full font-sans" style={{ gridTemplateColumns: "1fr" }}>
@@ -162,15 +162,6 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
         ],
       }),
   };
-  const openNetwork = () => {
-    if (chosen.named === "brainsty") return;
-    choose({
-      named: "brainsty",
-      near: desk.selected ?? (chosen.named === "docs" ? chosen.doc : undefined),
-      besideTask: desk.selected,
-    });
-    desk.setCameFrom(chosen);
-  };
 
   return (
     <DeskProvider value={desk}>
@@ -186,17 +177,19 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
           {!filled && <WindowChrome />}
           <FocusSaid />
 
-          <Layers parcels={desk.parcels.shown} />
-          <News />
-          {AGENTS_PLUGIN && <AgentsKeeper />}
-          {AGENTS_PLUGIN && <AgentsDropping />}
-          {PLUGINS && (
-            <PluginHost
-              onOpen={findAsked}
-              onView={(plugin, view) => choose({ named: "plugin", plugin, view })}
-              groups={() => brainGroups(papers.folders, data.every ?? data.lists)}
-            />
-          )}
+          <CornerStack>
+            <Layers parcels={desk.parcels.shown} />
+            <News />
+            {AGENTS_PLUGIN && <AgentsKeeper />}
+            {AGENTS_PLUGIN && <AgentsDropping />}
+            {PLUGINS && (
+              <PluginHost
+                onOpen={findAsked}
+                onView={(plugin, view) => choose({ named: "plugin", plugin, view })}
+                groups={() => brainGroups(papers.folders, data.every ?? data.lists)}
+              />
+            )}
+          </CornerStack>
           <FolderDropping folders={papers.folders} />
           <DropUndo />
           <Trash onChanged={papersChanged} onTrouble={setError} />
@@ -239,7 +232,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
             onPage={(doc, pageOf) => hangIt(doc, pageOf)}
             onDiary={toDiary}
             onIdeas={toIdeas}
-            onBrainsty={BRAINSTY_PLUGIN || brainPlugged ? openNetwork : undefined}
+            onBrainsty={nativeBrain ? desk.toBrain : undefined}
             onDiaryMenu={diaryMenu}
             onIdeasMenu={ideasMenu}
             onAgentsMenu={agentsMenu}

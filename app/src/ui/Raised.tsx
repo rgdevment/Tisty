@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { onTold } from "../api/events";
 import { placeRaised, placeRaisedTold } from "../core";
 import { fill, t } from "../locales";
+import { InCorner } from "./CornerStack";
 
 // Said once, by the copy that raised the place: the others stop there until they update.
 export default function Raised() {
@@ -32,23 +33,25 @@ export default function Raised() {
   };
 
   return (
-    <div
-      role="status"
-      className="shadow-lift fixed right-4 bottom-5 z-[60] flex w-[320px] items-start gap-2.5 rounded-[10px] border border-hue-amber/40 bg-bg px-3.5 py-2 text-[11.5px] leading-relaxed text-soft"
-    >
-      <span className="min-w-0 flex-1">
-        <span className="block text-[12.5px] font-semibold text-ink">
-          {fill("placeRaised", needs)}
-        </span>
-        {fill("placeRaisedWhy", needs)}
-      </span>
-      <button
-        type="button"
-        onClick={told}
-        className="shrink-0 rounded-md border border-hair px-1.5 py-0.5 text-ink hover:bg-hover"
+    <InCorner>
+      <div
+        role="status"
+        className="pointer-events-auto shadow-lift flex w-[320px] items-start gap-2.5 rounded-[10px] border border-hue-amber/40 bg-bg px-3.5 py-2 text-[11.5px] leading-relaxed text-soft"
       >
-        {t("placeRaisedTold")}
-      </button>
-    </div>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[12.5px] font-semibold text-ink">
+            {fill("placeRaised", needs)}
+          </span>
+          {fill("placeRaisedWhy", needs)}
+        </span>
+        <button
+          type="button"
+          onClick={told}
+          className="shrink-0 rounded-md border border-hair px-1.5 py-0.5 text-ink hover:bg-hover"
+        >
+          {t("placeRaisedTold")}
+        </button>
+      </div>
+    </InCorner>
   );
 }

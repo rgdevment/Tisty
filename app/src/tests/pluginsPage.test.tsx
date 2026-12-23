@@ -20,7 +20,7 @@ const ipc = vi.hoisted(() => ({
   places: { lists: [], folders: [] } as unknown,
   away: [] as unknown,
   stopped: [] as string[],
-  open: null as unknown,
+  open: [] as unknown,
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -107,7 +107,7 @@ beforeEach(() => {
   ipc.places = { lists: [], folders: [] };
   ipc.away = [];
   ipc.stopped = [];
-  ipc.open = null;
+  ipc.open = [];
   sure = [];
   yes = true;
   asksSure((said) => {
@@ -178,7 +178,7 @@ describe("Settings > Plugins", () => {
     await userEvent.click(screen.getByRole("button", { name: t("pluginsResume") }));
 
     await waitFor(() =>
-      expect(tell).toHaveBeenCalledWith({ card: "plugins", text: t("pluginsResumed") }),
+      expect(tell).toHaveBeenCalledWith({ card: "pluginsAdd", text: t("pluginsResumed") }),
     );
     expect(called("plugins_resume")).toHaveLength(1);
     expect(called("plugins_open")).toHaveLength(PLUGINS ? 1 : 0);
@@ -411,10 +411,39 @@ describe("Settings > Plugins", () => {
     expect(called("plugin_look")).toEqual([]);
   });
 
+  it("offers nothing to install while community plugins are off, and says what to turn on", async () => {
+    await mount(listing([], false));
+
+    const said = await screen.findByText(fill("pluginsAddOff", t("pluginsCommunity")));
+    expect(said.closest("[data-note]")?.getAttribute("data-note")).toBe("dep");
+    for (const word of ["pluginsExplore", "pluginsInstallZip"] as const)
+      expect(screen.getByRole("button", { name: t(word) }).hasAttribute("disabled")).toBe(true);
+    expect(screen.queryByRole("button", { name: t("pluginsInstall") })).toBeNull();
+  });
+
+  it("puts the community first, and says nothing is missing while it is on", async () => {
+    await mount(listing([]));
+
+    const [first, second] = [t("pluginsExplore"), t("pluginsInstallZip")].map((name) =>
+      screen.getByRole("button", { name }),
+    );
+    await waitFor(() => expect(first.hasAttribute("disabled")).toBe(false));
+    expect(first.compareDocumentPosition(second)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(document.querySelector("[data-note]")).toBeNull();
+  });
+
+  it("says above everything else that community plugins were left out", async () => {
+    await mount({ ...listing([row({ standing: "safe" })]), safe: { suspect: null } });
+
+    const said = await screen.findByText(t("pluginsSafe"));
+    const knob = screen.getByRole("switch", { name: t("pluginsCommunity") });
+    expect(said.compareDocumentPosition(knob)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it("says why a folder was refused", async () => {
     ipc.folder = "C:/plugins/tidy";
     ipc.looked = { kind: "refused", code: "communityOff", about: null };
-    await mount(listing([], false));
+    await mount(listing([]));
 
     await userEvent.click(screen.getByRole("button", { name: t("pluginsInstall") }));
 

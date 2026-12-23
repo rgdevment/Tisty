@@ -1076,6 +1076,20 @@ describe("writing the code of a plugin's block in its place on the page", () => 
     expect(said).toEqual([CHART.replace("a b", "a bc")]);
   });
 
+  it("gives the keys back to the open words when the page takes them back with none of its parts holding them", async () => {
+    const frame = await insideTheFrame();
+    down(frame, 2);
+    area()?.blur();
+    expect(document.activeElement).toBe(document.body);
+    window.dispatchEvent(new Event("focus"));
+    expect(document.activeElement).toBe(area());
+    expect(said).toEqual([]);
+
+    frame.focus();
+    window.dispatchEvent(new Event("focus"));
+    expect(document.activeElement).toBe(frame);
+  });
+
   it("closes and writes them when the page is pressed once a menu over the block kept them and is gone", async () => {
     const frame = await insideTheFrame();
     down(frame, 2);
@@ -1251,6 +1265,83 @@ describe("writing the code of a plugin's block in its place on the page", () => 
     expect(old.isConnected).toBe(false);
     expect(area()?.value).toBe("two");
     expect(fresh.nextElementSibling?.classList.contains("in-place")).toBe(true);
+  });
+
+  it("opens the block pressed once, drawn anew as the one left open was written while a second press could come", async () => {
+    shown(TWO);
+    press(blocks()[0]);
+    await flush();
+    typeInto(" more");
+    const old = blocks()[1];
+    core.opens.set(old, () => {});
+
+    press(old);
+    await vi.advanceTimersByTimeAsync(DOUBLE_MS - 20);
+    const fresh = old.cloneNode(true) as Element;
+    old.replaceWith(fresh);
+    expect(area()?.value).toBe("one more");
+    await vi.advanceTimersByTimeAsync(40);
+
+    expect(area()?.value).toBe("two");
+    expect(fresh.nextElementSibling?.classList.contains("in-place")).toBe(true);
+    expect(text).toContain("one more");
+  });
+
+  it("opens nothing on the page that came after the one pressed", async () => {
+    shown(TWO);
+    core.opens.set(blocks()[1], () => {});
+    press(blocks()[1]);
+    shown(TWO);
+    await vi.advanceTimersByTimeAsync(DOUBLE_MS * 2);
+
+    expect(area()).toBeNull();
+  });
+
+  it("writes nothing while another block's own frame is pressed, whose press the page drawn anew would lose", async () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    shown(TWO);
+    press(blocks()[0]);
+    await flush();
+    typeInto(" more");
+    const other = blocks()[1];
+    core.opens.set(other, () => {});
+    const frame = other.querySelector("iframe") as HTMLIFrameElement;
+    frame.tabIndex = 0;
+    frame.focus();
+    await flush();
+    other.dispatchEvent(new Event(BLOCK_PRESSED, { bubbles: true }));
+    await flush();
+    expect(area()?.value).toBe("one more");
+    expect(text).toBe(TWO);
+
+    press(other);
+    await vi.advanceTimersByTimeAsync(DOUBLE_MS + 20);
+
+    expect(text).toContain("one more");
+    expect(area()?.value).toBe("two");
+  });
+
+  it("writes the words once the keys go on from another block's frame to something else on the page", async () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    shown(TWO);
+    press(blocks()[1]);
+    await flush();
+    typeInto(" more");
+    const frame = blocks()[0].querySelector("iframe") as HTMLIFrameElement;
+    frame.tabIndex = 0;
+    frame.focus();
+    await flush();
+    expect(area()?.value).toBe("two more");
+
+    const link = document.createElement("a");
+    link.href = "#there";
+    document.querySelector("p")?.append(link);
+    link.focus();
+    await flush();
+
+    expect(area()).toBeNull();
+    expect(text).toContain("two more");
+    expect(document.activeElement).toBe(link);
   });
 
   it("goes on as before for a formula, a diagram and a widget", async () => {

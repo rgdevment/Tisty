@@ -34,7 +34,9 @@ pub enum ItemKind {
 pub struct ItemChange {
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "view for its entry in the sidebar, bar for its option in a menu.")
+        schemars(
+            description = "view for its entry in the sidebar, bar for its option in a menu or its button in a block's window."
+        )
     )]
     pub kind: ItemKind,
     #[cfg_attr(
@@ -61,7 +63,9 @@ pub struct ItemChange {
     #[serde(default)]
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "Whether the option is marked as on. Only for a bar.")
+        schemars(
+            description = "Whether the option is marked as on. Only for a bar. Words with no command show only while they are."
+        )
     )]
     pub active: Maybe<bool>,
     #[serde(default)]
@@ -104,18 +108,18 @@ mod told {
     impl Described for UiSetItems {
         const TEXT: Text = Text {
             summary: "Shows, hides, disables, marks or counts the plugin's own entries.",
-            description: "Only what its manifest declares, and never its words: titles and reasons come from the manifest. It lasts while the plugin is on, so a plugin says it again when it starts.",
+            description: "Only what its manifest declares, and never its words: titles and reasons come from the manifest. It lasts while the plugin is on, so a plugin says it again when it starts. What is in a block's window changes from the page of that window and only there: each window has its own.",
             who: Who::Tisty,
             since: "1.0",
             result: "nothing",
             refusals: &[
                 (
                     Refused::Denied,
-                    "The plugin lacks ui.views for a view, or ui.bars or ui.commands for a bar.",
+                    "The plugin lacks ui.views for a view, ui.bars or ui.commands for a bar, or ui.bars or ui.blocks for one in a block's window.",
                 ),
                 (
                     Refused::Invalid,
-                    "An entry is named twice, a count is too high, a view is disabled or marked, or a bar with no reason in the manifest is disabled.",
+                    "An entry is named twice, a count is too high, a view is disabled or marked, a bar with no reason in the manifest is disabled, words with no command change in anything but active, or what is in a block's window changes from another page.",
                 ),
                 (Refused::Missing, "The manifest declares no such entry."),
                 (Refused::Busy, "It was called too many times in a while."),

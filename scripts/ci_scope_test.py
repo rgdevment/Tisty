@@ -54,6 +54,20 @@ class ClassifyTest(unittest.TestCase):
         self.assertEqual(unclassified, [])
         self.assertTrue(scope["installer"])
 
+    def test_the_table_of_a_shared_library_runs_the_window_that_builds_it(self) -> None:
+        scope, unclassified = ci_scope.classify(
+            ["crates/tisty-plugin/src/libraries/mermaid@12.sha256"], "pull_request"
+        )
+        self.assertEqual(unclassified, [])
+        for job in ("rust", "rust_os", "window", "engines"):
+            self.assertTrue(scope[job], job)
+
+    def test_what_writes_the_shared_libraries_runs_the_window_and_no_rust(self) -> None:
+        scope, unclassified = ci_scope.classify(["app/scripts/libraries.mjs", "app/scripts/sharedLibraries.ts"], "pull_request")
+        self.assertEqual(unclassified, [])
+        self.assertTrue(scope["window"])
+        self.assertFalse(scope["rust"])
+
     def test_the_officials_build_step_runs_installer_and_rust_os(self) -> None:
         scope, unclassified = ci_scope.classify(["app/src-tauri/build/officials.rs"], "pull_request")
         self.assertEqual(unclassified, [])
@@ -314,7 +328,7 @@ class ClassifyTest(unittest.TestCase):
         self.assertFalse(scope["rust_fmt"])
 
     def test_npm_lockfile_runs_engines_native_notices_and_installer_on_pr(self) -> None:
-        scope, unclassified = ci_scope.classify(["package-lock.json"], "pull_request")
+        scope, unclassified = ci_scope.classify(["pnpm-lock.yaml", "pnpm-workspace.yaml"], "pull_request")
         self.assertEqual(unclassified, [])
         self.assertTrue(scope["deps_npm"])
         self.assertTrue(scope["notices"])

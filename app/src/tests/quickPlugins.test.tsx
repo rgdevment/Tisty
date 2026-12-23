@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fill, t } from "../locales";
@@ -23,6 +23,7 @@ const ipc = vi.hoisted(() => ({
   // What `plugin_capture` does: answer at once, or wait to be settled by hand.
   capture: "ok" as "ok" | "wait" | { rejects: unknown },
   waiting: [] as Waiting[],
+  jot: "ok" as "ok" | { rejects: unknown },
 }));
 
 const win = vi.hoisted(() => ({
@@ -57,6 +58,8 @@ vi.mock("@tauri-apps/api/core", () => ({
           });
         });
       }
+      case "jot":
+        return ipc.jot === "ok" ? Promise.resolve(null) : Promise.reject(ipc.jot.rejects);
       case "shortcut":
         return Promise.resolve("Ctrl+Shift+Space");
       case "read":
@@ -70,6 +73,13 @@ vi.mock("@tauri-apps/api/core", () => ({
         return Promise.resolve(null);
     }
   },
+}));
+
+const clipboard = vi.hoisted(() => [] as string[]);
+
+vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
+  writeText: async (text: string) => void clipboard.push(text),
+  writeHtml: async () => undefined,
 }));
 
 vi.mock("@tauri-apps/api/window", () => ({
@@ -122,6 +132,8 @@ beforeEach(() => {
   ipc.modes = [community(), official()];
   ipc.capture = "ok";
   ipc.waiting = [];
+  ipc.jot = "ok";
+  clipboard.length = 0;
   win.hidden = 0;
   win.told = [];
   win.focus = null;
@@ -423,14 +435,18 @@ describe("keeping words in a plugin's mode", () => {
     act(() => win.focus?.({ payload: true }));
     await waitFor(() => expect(sent("plugin_captures").length).toBe(2));
 
-    expect(names()).toContain("Jot");
+    const left = fill("captureUnsaved", "Jot");
+    await waitFor(() => expect(names()).toContain(left));
     const back = await screen.findByRole("textbox", { name: "Say it" });
     expect((back as HTMLInputElement).value).toBe("orphan");
-    expect(pressed()).toEqual(["Jot"]);
+    expect(pressed()).toEqual([left]);
+    expect(await screen.findByText(t("captureWasHeld"))).toBeTruthy();
+    expect(screen.getByRole("button", { name: t("copyIt") })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: fill("captureToOwn", t("modeIdea")) })).toBeNull();
 
     await userEvent.clear(back);
 
-    await waitFor(() => expect(names()).not.toContain("Jot"));
+    await waitFor(() => expect(names()).not.toContain(left));
     expect(heldNow()).toEqual({});
     expect(pressed()).toEqual(["Task"]);
   });
@@ -525,23 +541,96 @@ describe("the mode of an official plugin that stands for one of Tisty's", () => 
     expect(sent("plugin_capture")).toEqual([]);
   });
 
-  it("leaves what it did not keep at hand when it is off, beside Tisty's own", async () => {
-    ipc.capture = { rejects: { code: "captureOff" } };
+  const unsent = async (kind: "idea" | "diary", words = "left") => {
+    ipc.capture = { rejects: { code: "captureFailed" } };
+    ipc.modes = [ideas(), diary()];
     render(<Quick />);
-    await jotMode();
-    door("idea");
-    await userEvent.type(await screen.findByRole("textbox", { name: "Its idea" }), "left{Enter}");
-    await screen.findByText(t("captureOff"));
-
+    await asked(1);
+    await userEvent.click(
+      await screen.findByRole("button", { name: kind === "idea" ? "Idea" : "Diary" }),
+    );
+    const hint = kind === "idea" ? "Its idea" : "Its day";
+    await userEvent.type(await screen.findByRole("textbox", { name: hint }), `${words}{Enter}`);
+    await screen.findByText(t("captureFailed"));
     ipc.modes = [];
     opened();
     await asked(2);
-    await waitFor(() => expect(names()).toEqual(["Task", "Idea", "Diary", "Idea"]));
-    expect(screen.getByRole("textbox", { name: t("jotIdea") })).toBeTruthy();
+    return waitFor(() => {
+      const back = screen.getByRole("textbox", { name: hint }) as HTMLInputElement;
+      expect(back.value).toBe(words);
+      expect(screen.getByText(t("captureWasHeld"))).toBeTruthy();
+      return back;
+    });
+  };
+  const toOwn = (named: "modeIdea" | "modeDiary") =>
+    screen.getByRole("button", { name: fill("captureToOwn", t(named)) });
 
+  it("says which words it left unsaved when it is off, apart from Tisty's own mode", async () => {
+    await unsent("idea");
+    expect(names()).toEqual(["Task", "Idea", "Diary", fill("captureUnsaved", "Idea")]);
+
+    await userEvent.click(screen.getByRole("button", { name: "Idea" }));
+    expect(screen.getByRole("textbox", { name: t("jotIdea") })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: fill("captureLeft", "Idea") }));
     const back = await screen.findByRole("textbox", { name: "Its idea" });
     expect((back as HTMLInputElement).value).toBe("left");
+  });
+
+  it.each([
+    ["idea", "modeIdea", "jot", { idea: "left" }],
+    ["diary", "modeDiary", "diary_write", { text: "left" }],
+  ] as const)("hands to Tisty's own %s the words it left", async (kind, named, cmd, args) => {
+    await unsent(kind);
+    const tried = sent("plugin_capture").length;
+
+    await userEvent.click(toOwn(named));
+
+    await waitFor(() => expect(sent(cmd)).toHaveLength(1));
+    expect(sent(cmd)[0].args).toMatchObject(args);
+    expect(sent("plugin_capture")).toHaveLength(tried);
+    await waitFor(() => expect(heldNow()).toEqual({}));
+    expect(await screen.findByText("left")).toBeTruthy();
+  });
+
+  it("hands them to Tisty's own with Enter too, as they were mended", async () => {
+    const back = await unsent("idea");
+    await userEvent.type(back, " it{Enter}");
+
+    await waitFor(() => expect(sent("jot")).toHaveLength(1));
+    expect(sent("jot")[0].args).toMatchObject({ idea: "left it" });
+    await waitFor(() => expect(heldNow()).toEqual({}));
+  });
+
+  it("keeps the words when Tisty's own cannot take them either", async () => {
+    await unsent("idea");
+    ipc.jot = { rejects: { code: "docLocked" } };
+
+    await userEvent.click(toOwn("modeIdea"));
+
+    await waitFor(() => expect(sent("jot")).toHaveLength(1));
+    const back = await screen.findByRole("textbox", { name: "Its idea" });
+    expect((back as HTMLInputElement).value).toBe("left");
+    expect(Object.values(heldNow())).toHaveLength(1);
+    expect(toOwn("modeIdea")).toBeTruthy();
+  });
+
+  it("says why when only blanks are left to hand over", async () => {
+    fireEvent.change(await unsent("idea"), { target: { value: "   " } });
+
+    await userEvent.click(toOwn("modeIdea"));
+
+    expect(await screen.findByText(t("untitled"))).toBeTruthy();
+    expect(sent("jot")).toEqual([]);
+  });
+
+  it("copies the words, and leaves them where they are", async () => {
+    await unsent("idea");
+
+    await userEvent.click(screen.getByRole("button", { name: t("copyIt") }));
+
+    expect(await screen.findByRole("button", { name: t("asideCopied") })).toBeTruthy();
+    expect(clipboard).toEqual(["left"]);
+    expect(Object.values(heldNow())).toHaveLength(1);
   });
 
   it("does not lose what is being typed when the plugin comes in meanwhile", async () => {

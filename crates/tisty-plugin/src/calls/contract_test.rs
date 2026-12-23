@@ -10,22 +10,29 @@ use crate::calls::{Ask, By, Lacks};
 
 const UNDECLARED: &[&str] = &[
     "agents.addLead",
+    "agents.check",
     "agents.copyRule",
+    "agents.createHook",
     "agents.createRule",
     "agents.createSkill",
     "agents.get",
     "agents.getCopy",
     "agents.getDiff",
+    "agents.getHook",
+    "agents.getMeters",
     "agents.keep",
+    "agents.list",
+    "agents.listHooks",
+    "agents.listReaders",
     "agents.listSessions",
-    "agents.meters",
+    "agents.listWaiting",
     "agents.moveSkill",
-    "agents.plan",
-    "agents.readers",
-    "agents.rows",
+    "agents.openImport",
+    "agents.planSkill",
+    "agents.runHook",
     "agents.setHere",
-    "agents.state",
-    "agents.waiting",
+    "agents.setHook",
+    "agents.setHookEntry",
     "linked.ask",
     "linked.check",
     "linked.get",
@@ -212,7 +219,7 @@ fn ten_methods_of_the_tasks_area_are_declared() {
 }
 
 #[test]
-fn reading_the_journal_asks_for_its_own_permission_and_for_reading_tasks() {
+fn only_the_journal_and_the_path_of_a_card_ask_for_two_permissions_at_once() {
     let document = document();
     for method in document["methods"].as_array().unwrap() {
         let name = method["name"].as_str().unwrap();
@@ -226,6 +233,10 @@ fn reading_the_journal_asks_for_its_own_permission_and_for_reading_tasks() {
         match name {
             "tasks.listNotes" | "tasks.listRecords" => {
                 assert_eq!(ids, ["tasks.journal", "tasks.read"], "{name}");
+                assert_eq!(asked["needs"], "all", "{name}");
+            }
+            "card.copyPath" => {
+                assert_eq!(ids, ["ui.cards", "ui.copy"], "{name}");
                 assert_eq!(asked["needs"], "all", "{name}");
             }
             _ => assert!(ids.len() <= 1 || asked["needs"] == "any", "{name}"),

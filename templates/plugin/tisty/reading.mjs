@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 import { deflateRawSync } from "node:zlib";
 import { RULES } from "./rules.mjs";
 
-export const ADDS = { "ui.commands": "commands", "ui.views": "views", "ui.bars": "bars", "ui.blocks": "blocks", "ui.capture": "captures", "settings.own": "settings" };
+export const ADDS = { "ui.commands": "commands", "ui.views": "views", "ui.bars": "bars", "ui.blocks": "blocks", "ui.capture": "captures", "ui.trees": "trees", "settings.own": "settings", "ui.cards": "cards" };
 
 export const added = (contributes, kind) => contributes[kind] ?? [];
 
@@ -28,6 +28,36 @@ const CLOSING = 22;
 
 const STARTS = /^starts\/[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
 const TONGUES = ["es", "en", "fr"];
+
+const TOLD_APART = ["list", "folder", "root", "on", "type"];
+
+// Which reasons have no words in a language Tisty speaks: English is the manifest's own.
+function unsaid(permissions, locales) {
+  const lacking = TONGUES.filter((one) => one !== "en").map((tongue) => {
+    const said = locales[tongue]?.permissions ?? {};
+    const names = permissions.flatMap((one) => {
+      const by = TOLD_APART.find((field) => one[field] !== undefined);
+      const apart = by ? `${one.id} ${by}:${one[by]}` : one.id;
+      const once = permissions.filter(({ id }) => id === one.id).length < 2;
+      if (Object.hasOwn(said, apart) || (once && Object.hasOwn(said, one.id))) return [];
+      return [once ? one.id : apart];
+    });
+    return [tongue, names];
+  });
+  return Object.fromEntries(lacking.filter(([, names]) => names.length > 0));
+}
+
+function localesIn(bytes, refused) {
+  const found = TONGUES.filter((one) => bytes.has(`locales/${one}.json`)).map((tongue) => {
+    try {
+      const said = JSON.parse(bytes.get(`locales/${tongue}.json`).toString("utf8"));
+      if (said !== null && typeof said === "object") return [tongue, said];
+    } catch {}
+    refused.push(`locales/${tongue}.json is not the JSON Tisty reads`);
+    return [tongue, {}];
+  });
+  return Object.fromEntries(found);
+}
 
 function unstartable(contributes, bytes, limits) {
   const wrong = [];
@@ -78,9 +108,10 @@ export function read(built) {
   for (const id of asks) if (!known.has(id)) refused.push(`Tisty has no permission called "${id}"`);
   const contributes = { commands: [], views: [], bars: [], blocks: [], settings: [], ...said.contributes };
   const entries = new Set([
-    ...(contributes.commands.length > 0 || added(contributes, "captures").length > 0 || asks.has("share.provider") || (asks.has("events.hear") && contributes.views.length === 0) ? [MAIN] : []),
+    ...(contributes.commands.length > 0 || added(contributes, "captures").length > 0 || added(contributes, "trees").length > 0 || asks.has("share.provider") || (asks.has("events.hear") && contributes.views.length === 0) ? [MAIN] : []),
     ...contributes.views.map((one) => one.entry),
     ...added(contributes, "sheets").map((one) => one.entry),
+    ...added(contributes, "cards").map((one) => one.entry),
     ...contributes.blocks.flatMap((one) => [one.entry, one.window, one.picture].filter(Boolean)),
   ]);
   for (const [id, kind] of Object.entries(ADDS)) {
@@ -90,9 +121,13 @@ export function read(built) {
     const id = kind.startsWith(`${said.id}/`) ? "ui.sheets" : "ui.sheets.others";
     if (!said.permissions.some((one) => one.id === id && one.type === kind)) refused.push(`manifest.json shows ${kind} and does not ask for ${id} with that type`);
   }
+  for (const { id, root } of added(contributes, "cards")) {
+    if (!said.permissions.some((one) => one.id === "docs.read" && one.folder === undefined && (one.root ?? root) === root)) refused.push(`card ${id} stands in a folder the plugin does not ask to read`);
+  }
   if ((said.bundles ?? []).length > 0 !== asks.has("libraries.bundled")) {
     refused.push("bundles and libraries.bundled go together: manifest.json has one without the other");
   }
+  const locales = localesIn(bytes, refused);
   refused.push(...unstartable(contributes, bytes, limits));
   for (const entry of entries) if (!bytes.has(entry)) refused.push(`the package has no ${entry}, which Tisty opens`);
   if (refused.length > 0) return { refused };
@@ -107,6 +142,7 @@ export function read(built) {
       weight,
       most: limits.packed_bytes,
       permissions: said.permissions.map(({ id, required }) => ({ id, required, class: known.get(id).class, not_yet: known.get(id).not_yet })),
+      unsaid: unsaid(said.permissions, locales),
       contributes,
       entries: [...entries].sort(),
       headers: Object.fromEntries(names.filter((name) => name.split("/").every((one) => SERVED.test(one))).map((name) => [name, headers(name)])),

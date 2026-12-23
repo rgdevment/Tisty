@@ -8,7 +8,6 @@ import {
   commandsOf,
   drawsTheBrain,
   grantsOf,
-  listedViewsOf,
   offered,
   openPlugins,
   runCommand,
@@ -56,6 +55,8 @@ describe("offered", () => {
       captures: [],
       sheets: [],
       create: [],
+      trees: [],
+      cards: [],
     });
   });
 
@@ -69,6 +70,8 @@ describe("offered", () => {
       captures: [],
       sheets: [],
       create: [],
+      trees: [],
+      cards: [],
     });
   });
 
@@ -96,6 +99,25 @@ describe("offered", () => {
     expect(offered(plugin(["ui.commands"])).bars).toEqual([]);
   });
 
+  it("keeps the entries of a block's window out of every menu and the palette, with no ui.commands", () => {
+    const inBlock = plugin(["ui.bars", "ui.blocks"], "block-one", {
+      contributes: {
+        ...contributes,
+        commands: [],
+        bars: [
+          { id: "words", title: "Words", where: "block" },
+          { id: "send", title: "Send", where: "block", command: "send" },
+        ],
+      },
+    });
+    expect(offered(inBlock).bars.map((one) => one.id)).toEqual(["words", "send"]);
+    setOpen([inBlock]);
+    const seen = { locked: false, archived: false, by: { "block-one": "doc" } };
+    for (const where of ["doc", "tasks", "folder", "list", "view"] as const)
+      expect(barChoices(where, seen, {}, vi.fn())).toEqual([]);
+    expect(commandChoices({}, vi.fn())).toEqual([]);
+  });
+
   it("copes with a plugin that has no contributes", () => {
     const bare = { id: "bare-one", name: "Bare", granted: ALL } as unknown as OpenPlugin;
     expect(offered(bare)).toEqual({
@@ -107,6 +129,8 @@ describe("offered", () => {
       captures: [],
       sheets: [],
       create: [],
+      trees: [],
+      cards: [],
     });
   });
 
@@ -196,11 +220,12 @@ describe("the lists the window shows", () => {
     expect(viewOf([brain], BRAIN_PLUGIN, "main")?.plugin).toBe(brain);
   });
 
-  it("gives the brain plugin's view no entry of its own, since it takes Brainsty's", () => {
+  it("lists the brain plugin's view among the others, by the entry it declares", () => {
     const brain = plugin(["ui.views"], BRAIN_PLUGIN);
-    expect(listedViewsOf([...plugins, brain]).map((one) => one.plugin.id)).toEqual([
+    expect(viewsOf([...plugins, brain]).map((one) => one.plugin.id)).toEqual([
       "first-one",
       "second-one",
+      BRAIN_PLUGIN,
     ]);
   });
 

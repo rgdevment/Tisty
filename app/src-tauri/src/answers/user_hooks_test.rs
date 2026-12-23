@@ -31,11 +31,14 @@ fn script_name() -> &'static str {
     }
 }
 
+// Room for PowerShell on a slow runner, and short of the minute at which nextest stops these tests.
+const ROOM_TO_START: u32 = 50;
+
 fn trigger(agents: &[&str]) -> Trigger {
     Trigger {
         event: Event::BeforeTool,
         tools: Tools::Shell,
-        timeout: 20,
+        timeout: ROOM_TO_START,
         agents: agents.iter().map(|one| (*one).to_string()).collect(),
     }
 }
@@ -421,9 +424,9 @@ fn a_dry_run_refuses_a_print_that_was_not_shown_and_runs_the_one_that_was() {
     );
     let print = tisty_core::docs::print_of_text(&body_of(&room, &file));
     let ran = tried(trial(&room.session, &file, &print, None).unwrap()).unwrap();
-    assert_eq!(ran.code, Some(2));
+    assert!(!ran.timed_out, "the script ran out of time: {ran:?}");
+    assert_eq!(ran.code, Some(2), "{ran:?}");
     assert_eq!(ran.said, "seen");
-    assert!(!ran.timed_out);
 }
 
 #[test]
@@ -435,7 +438,8 @@ fn a_dry_run_of_a_registered_hook_uses_the_kept_script_not_the_edited_words() {
     rewritten(&mut room, &file, &edited);
     let print = tisty_core::docs::print_of_text(&edited);
     let ran = tried(trial(&room.session, &file, &print, None).unwrap()).unwrap();
-    assert_eq!(ran.code, Some(0));
+    assert!(!ran.timed_out, "the script ran out of time: {ran:?}");
+    assert_eq!(ran.code, Some(0), "{ran:?}");
 }
 
 #[test]

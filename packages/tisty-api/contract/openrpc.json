@@ -485,6 +485,90 @@
         ],
         "type": "object"
       },
+      "CardChangedArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "doc": {
+            "description": "The id of the document the card is over.",
+            "type": "string"
+          },
+          "editing": {
+            "description": "Whether the person is writing in it now.",
+            "type": "boolean"
+          },
+          "locked": {
+            "description": "Whether the document is locked or archived, so nothing the card asks to write will be.",
+            "type": "boolean"
+          },
+          "rowsAbove": {
+            "description": "Whether Tisty drew rows of its own right above the card, in a box left open below. The card closes that box: its first box goes with no gap above, nor round corners at its top. It is only true for a plugin of Tisty's own.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "doc",
+          "locked",
+          "editing",
+          "rowsAbove"
+        ],
+        "type": "object"
+      },
+      "CardCopyPathArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "description": "The place of the document whose path is copied, as agents.get tells it in at.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "at"
+        ],
+        "type": "object"
+      },
+      "CardOpenMenuArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "description": "The place of the document the menu is of, as agents.get tells it in at.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "x": {
+            "description": "How far from the left of the page it opens, in pixels, such as where the button pressed is.",
+            "format": "double",
+            "type": "number"
+          },
+          "y": {
+            "description": "How far from the top of the page it opens, in pixels.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "at",
+          "x",
+          "y"
+        ],
+        "type": "object"
+      },
+      "CardResizeArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "height": {
+            "description": "How tall what the card says is, in pixels. With 0 it takes no room, as when it has nothing to say.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "height"
+        ],
+        "type": "object"
+      },
       "Carried": {
         "description": "How a round of sync ended.",
         "oneOf": [
@@ -541,6 +625,10 @@
       "CommandRunArgs": {
         "additionalProperties": false,
         "properties": {
+          "choice": {
+            "description": "The value of the option the person took in the + of a section of tree.show.",
+            "type": "string"
+          },
           "command": {
             "description": "The id of the command, as the manifest names it.",
             "type": "string"
@@ -552,6 +640,11 @@
           "folder": {
             "description": "The id of the folder it was run on. It comes only when the plugin may read it.",
             "type": "string"
+          },
+          "left": {
+            "description": "How many pixels in from the left edge of the page its button lies. It comes only to the window of a block, for a button that opens a menu.",
+            "format": "double",
+            "type": "number"
           },
           "list": {
             "description": "The id of the list it was run on. It comes only when the plugin may read it.",
@@ -1173,6 +1266,14 @@
       "Drawing": {
         "description": "A block as a drawing, for where no page runs.",
         "properties": {
+          "above": {
+            "description": "The room its block leaves above it in the document, in pixels, so the picture stands where the block draws it. Paper and the web leave none.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "letters": {
             "description": "How wide it is in the letters of the page around it, as CSS counts an em, so its words match the page's on paper and on the web. One that says it may run over several sheets.",
             "format": "double",
@@ -1706,7 +1807,7 @@
         "description": "What changes of one of the plugin's own entries. What is left out stays as it was.",
         "properties": {
           "active": {
-            "description": "Whether the option is marked as on. Only for a bar.",
+            "description": "Whether the option is marked as on. Only for a bar. Words with no command show only while they are.",
             "type": "boolean"
           },
           "count": {
@@ -1739,7 +1840,7 @@
                 "$ref": "#/components/schemas/ItemKind"
               }
             ],
-            "description": "view for its entry in the sidebar, bar for its option in a menu."
+            "description": "view for its entry in the sidebar, bar for its option in a menu or its button in a block's window."
           }
         },
         "required": [
@@ -2508,6 +2609,11 @@
           "lift": {
             "description": "The shadow of what floats, as CSS writes it.",
             "type": "string"
+          },
+          "size": {
+            "description": "How large the words around the page are, in pixels: those of its document for a block, those of the window for any other page.",
+            "format": "double",
+            "type": "number"
           },
           "theme": {
             "$ref": "#/components/schemas/Theme",
@@ -4526,6 +4632,16 @@
         ],
         "type": "object"
       },
+      "TistyRow": {
+        "description": "What Tisty draws by itself in Agents: skill-readers, whether an agent may read another's skills; skills-short, the skills some agents do not reach; skills-unused, the line that narrows its section to the skills nobody used; and tisty-own, the section of Tisty's own skills and hooks.",
+        "enum": [
+          "skill-readers",
+          "skills-short",
+          "skills-unused",
+          "tisty-own"
+        ],
+        "type": "string"
+      },
       "Tongue": {
         "description": "The same document in another language.",
         "properties": {
@@ -4541,6 +4657,212 @@
         "required": [
           "lang",
           "doc"
+        ],
+        "type": "object"
+      },
+      "TreeAdd": {
+        "additionalProperties": false,
+        "description": "The + of a section, which runs one of the plugin's commands.",
+        "properties": {
+          "action": {
+            "description": "The id of an action of the tree in the manifest.",
+            "type": "string"
+          },
+          "choices": {
+            "description": "What the menu of the + offers, each value once. With one, the + takes it with no menu.",
+            "items": {
+              "$ref": "#/components/schemas/TreeChoice"
+            },
+            "maxItems": 30,
+            "type": "array"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      "TreeChoice": {
+        "additionalProperties": false,
+        "description": "One of the options the + of a section offers.",
+        "properties": {
+          "name": {
+            "description": "What the person reads.",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "value": {
+            "description": "What the command gets as choice.",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "type": "object"
+      },
+      "TreeNote": {
+        "additionalProperties": false,
+        "description": "The few words at the right of a document.",
+        "properties": {
+          "id": {
+            "description": "The id of a note of the tree in the manifest.",
+            "type": "string"
+          },
+          "name": {
+            "description": "What goes where the note says {name}: there when it says it, and only then.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "TreeRow": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "add": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/TreeAdd"
+                  }
+                ],
+                "description": "The + beside it."
+              },
+              "rows": {
+                "description": "What it holds.",
+                "items": {
+                  "$ref": "#/components/schemas/TreeRow"
+                },
+                "type": "array"
+              },
+              "section": {
+                "description": "The id of a section of the tree in the manifest, once in each place.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "section",
+              "rows"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "folder": {
+                "description": "The id of a folder under the root, once in the whole tree.",
+                "type": "string"
+              },
+              "rows": {
+                "description": "What it holds. Whatever else is in it goes after, drawn as Tisty would.",
+                "items": {
+                  "$ref": "#/components/schemas/TreeRow"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "folder",
+              "rows"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "description": "The name of an agent or a skill, on one line. Over the files of one skill it folds, as a skill does.",
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              "rows": {
+                "description": "What goes under it.",
+                "items": {
+                  "$ref": "#/components/schemas/TreeRow"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "name",
+              "rows"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "doc": {
+                "description": "The id of a document under the root, once in the whole tree. Its name, its menu and what opens it are Tisty's.",
+                "type": "string"
+              },
+              "note": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/TreeNote"
+                  }
+                ],
+                "description": "The few words at its right."
+              },
+              "state": {
+                "description": "The id of a state of the tree in the manifest. Once the document changes, Tisty shows it as not confirmed until the tree is said again.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "doc"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "tisty": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/TistyRow"
+                  }
+                ],
+                "description": "Which one, once in each place."
+              }
+            },
+            "required": [
+              "tisty"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "A row of the sidebar, drawn by Tisty: a section, a folder, a name over some documents, a document, or one Tisty draws by itself."
+      },
+      "TreeShowArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "rows": {
+            "description": "The whole tree, every time: what the last call said and this one does not is gone.",
+            "items": {
+              "$ref": "#/components/schemas/TreeRow"
+            },
+            "type": "array"
+          },
+          "tree": {
+            "description": "The id of the tree in the manifest.",
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "tree",
+          "rows"
         ],
         "type": "object"
       },
@@ -4895,7 +5217,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Answered late or in another way, the block leaves as its code. A page that says it cannot draw one is still asked for the next.",
+      "description": "Answered late or in another way, the block leaves as its code. A page that says it cannot draw one is still asked for the next. In the document the picture stands for the block, whose own page opens as the person reaches it and may close once they leave it unused.",
       "errors": [],
       "examples": [
         {
@@ -4921,6 +5243,7 @@
           "result": {
             "name": "drawing",
             "value": {
+              "above": 32.0,
               "letters": 21.5,
               "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 80\"/>"
             }
@@ -4971,7 +5294,7 @@
           "$ref": "#/components/schemas/Drawing"
         }
       },
-      "summary": "Asks the block's picture page for one block as an SVG, for paper, Word, the web and Folio.",
+      "summary": "Asks the block's picture page for one block as an SVG, for paper, Word, the web, Folio and the document itself.",
       "tags": [
         {
           "name": "block"
@@ -4985,6 +5308,7 @@
       },
       "x-tisty-errors": {},
       "x-tisty-limits": {
+        "aboveMost": 200,
         "lettersMost": 2000,
         "svgCharacters": 900000,
         "timeoutMs": 8000
@@ -7478,6 +7802,385 @@
       "x-tisty-since": "1.0"
     },
     {
+      "description": "It comes when any of these changes, and with the same ones when the words or the files of the document did. The first ones come in the hello of the page, as card. Another document is another page.",
+      "errors": [],
+      "examples": [
+        {
+          "name": "The person began to write in it",
+          "params": [
+            {
+              "name": "doc",
+              "value": "2026-10-04-rules.md"
+            },
+            {
+              "name": "editing",
+              "value": true
+            },
+            {
+              "name": "locked",
+              "value": false
+            },
+            {
+              "name": "rowsAbove",
+              "value": false
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "card.changed",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of the document the card is over.",
+          "name": "doc",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "Whether the person is writing in it now.",
+          "name": "editing",
+          "required": true,
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
+          "description": "Whether the document is locked or archived, so nothing the card asks to write will be.",
+          "name": "locked",
+          "required": true,
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
+          "description": "Whether Tisty drew rows of its own right above the card, in a box left open below. The card closes that box: its first box goes with no gap above, nor round corners at its top. It is only true for a plugin of Tisty's own.",
+          "name": "rowsAbove",
+          "required": true,
+          "schema": {
+            "type": "boolean"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Tells a card to look at its document again.",
+      "tags": [
+        {
+          "name": "card"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/CardChangedArgs"
+      },
+      "x-tisty-errors": {},
+      "x-tisty-limits": {
+        "timeoutMs": 2000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.cards",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Once for a click or a key in the card, within a second, and never out of the card. Tisty puts the person's own folder where the plugin sees ~, and the plugin never receives the whole path.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/failed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "The button beside a path was pressed",
+          "params": [
+            {
+              "name": "at",
+              "value": "~/.claude/CLAUDE.md"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "card.copyPath",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The place of the document whose path is copied, as agents.get tells it in at.",
+          "name": "at",
+          "required": true,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Copies the whole path of one place of the document, for the person to open it.",
+      "tags": [
+        {
+          "name": "card"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/CardCopyPathArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks one of the two permissions, this page is not a card, or no click or key of the person is behind the call.",
+        "failed": "The clipboard did not take it.",
+        "invalid": "at is not a text.",
+        "missing": "The document has no such place."
+      },
+      "x-tisty-limits": {
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.cards",
+            "risk": "minimal"
+          },
+          {
+            "id": "ui.copy",
+            "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It opens once for a click or a key in the card, within a second, and never out of the card. Tisty draws it, names the place and does what the person chooses. It answers the same whatever they choose, or if there is nothing to choose there.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "The button of a folder was pressed",
+          "params": [
+            {
+              "name": "at",
+              "value": "~/.claude/skills/review/SKILL.md"
+            },
+            {
+              "name": "x",
+              "value": 640
+            },
+            {
+              "name": "y",
+              "value": 58
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "card.openMenu",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The place of the document the menu is of, as agents.get tells it in at.",
+          "name": "at",
+          "required": true,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "How far from the left of the page it opens, in pixels, such as where the button pressed is.",
+          "name": "x",
+          "required": true,
+          "schema": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        {
+          "description": "How far from the top of the page it opens, in pixels.",
+          "name": "y",
+          "required": true,
+          "schema": {
+            "format": "double",
+            "type": "number"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Opens Tisty's own menu of one place of the document, to pause or resume it.",
+      "tags": [
+        {
+          "name": "card"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/CardOpenMenuArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin may not show a card, or no click or key of the person is behind the call.",
+        "invalid": "x or y is not a number.",
+        "missing": "The document has no such place."
+      },
+      "x-tisty-limits": {
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.cards",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Say it once the card is drawn and after each card.changed. A page with no height is one the browser slows down, so measure it there and then, not when it is told of a new size. Tisty keeps the height for each document and opens it so the next time.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "Three lines",
+          "params": [
+            {
+              "name": "height",
+              "value": 96
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        },
+        {
+          "name": "Nothing to say of this one",
+          "params": [
+            {
+              "name": "height",
+              "value": 0
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "card.resize",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "How tall what the card says is, in pixels. With 0 it takes no room, as when it has nothing to say.",
+          "name": "height",
+          "required": true,
+          "schema": {
+            "format": "double",
+            "type": "number"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Says how tall the plugin's card over a document is.",
+      "tags": [
+        {
+          "name": "card"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/CardResizeArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin may not show a card, or this page is not one.",
+        "invalid": "The height is not a number."
+      },
+      "x-tisty-limits": {
+        "tallest": 2400,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.cards",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
       "description": "Answer when it is done. Until then the plugin may open and ask what a click of the person lets it.",
       "errors": [
         {
@@ -7515,6 +8218,14 @@
           }
         },
         {
+          "description": "The value of the option the person took in the + of a section of tree.show.",
+          "name": "choice",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
           "description": "The id of the document it was run on. It comes only when the plugin may read it.",
           "name": "doc",
           "required": false,
@@ -7528,6 +8239,15 @@
           "required": false,
           "schema": {
             "type": "string"
+          }
+        },
+        {
+          "description": "How many pixels in from the left edge of the page its button lies. It comes only to the window of a block, for a button that opens a menu.",
+          "name": "left",
+          "required": false,
+          "schema": {
+            "format": "double",
+            "type": "number"
           }
         },
         {
@@ -7705,6 +8425,15 @@
           "required": true,
           "schema": {
             "type": "string"
+          }
+        },
+        {
+          "description": "How large the words around the page are, in pixels: those of its document for a block, those of the window for any other page.",
+          "name": "size",
+          "required": false,
+          "schema": {
+            "format": "double",
+            "type": "number"
           }
         }
       ],
@@ -10351,6 +11080,174 @@
       "x-tisty-since": "1.0"
     },
     {
+      "description": "Tisty draws them. The words come from the manifest: only the names of agents and skills are free. A row that names what the plugin may not read, or what is not under the root, is left out without a word, and a document of the folder that no row names goes at the end, so none is hidden. Tisty keeps the last tree on this computer and shows it when it opens, until the plugin is turned off, removed or updated. One plugin draws a folder at a time: Tisty's own first, and otherwise the first by its id.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/too-big"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A section with a skill only Claude reads",
+          "params": [
+            {
+              "name": "rows",
+              "value": [
+                {
+                  "add": {
+                    "action": "new-skill"
+                  },
+                  "rows": [
+                    {
+                      "doc": "2026-01-01-review.md",
+                      "note": {
+                        "id": "only",
+                        "name": "Claude"
+                      },
+                      "state": "synced"
+                    }
+                  ],
+                  "section": "skills"
+                }
+              ]
+            },
+            {
+              "name": "tree",
+              "value": "agents"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        },
+        {
+          "name": "A rule under the name of its agent, and a + that asks for whom",
+          "params": [
+            {
+              "name": "rows",
+              "value": [
+                {
+                  "add": {
+                    "action": "new-rule",
+                    "choices": [
+                      {
+                        "name": "All agents",
+                        "value": "global"
+                      },
+                      {
+                        "name": "Claude",
+                        "value": "claude"
+                      }
+                    ]
+                  },
+                  "rows": [
+                    {
+                      "name": "Claude",
+                      "rows": [
+                        {
+                          "doc": "2026-01-02-tests.md"
+                        }
+                      ]
+                    }
+                  ],
+                  "section": "rules"
+                }
+              ]
+            },
+            {
+              "name": "tree",
+              "value": "agents"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "tree.show",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The whole tree, every time: what the last call said and this one does not is gone.",
+          "name": "rows",
+          "required": true,
+          "schema": {
+            "items": {
+              "$ref": "#/components/schemas/TreeRow"
+            },
+            "type": "array"
+          }
+        },
+        {
+          "description": "The id of the tree in the manifest.",
+          "name": "tree",
+          "required": true,
+          "schema": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Says which rows a folder of Tisty's own shows in the sidebar.",
+      "tags": [
+        {
+          "name": "tree"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/TreeShowArgs"
+      },
+      "x-tisty-errors": {
+        "busy": "It was called too many times in a second.",
+        "denied": "The plugin lacks the permission.",
+        "invalid": "A row names what the manifest does not declare, a document or a folder comes twice, or a name does not fit on one line.",
+        "missing": "The manifest declares no such tree.",
+        "too-big": "It has too many rows or levels, or weighs too much."
+      },
+      "x-tisty-limits": {
+        "bytes": 65536,
+        "callsInASecond": 4,
+        "levels": 5,
+        "rows": 500,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.trees",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
       "description": "Once for a click or a key in the frame that asks, within a second. A link is answered the same whether or not it was copied, so a plugin learns nothing it could not read.",
       "errors": [
         {
@@ -10808,7 +11705,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Only what its manifest declares, and never its words: titles and reasons come from the manifest. It lasts while the plugin is on, so a plugin says it again when it starts.",
+      "description": "Only what its manifest declares, and never its words: titles and reasons come from the manifest. It lasts while the plugin is on, so a plugin says it again when it starts. What is in a block's window changes from the page of that window and only there: each window has its own.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -10899,8 +11796,8 @@
       },
       "x-tisty-errors": {
         "busy": "It was called too many times in a while.",
-        "denied": "The plugin lacks ui.views for a view, or ui.bars or ui.commands for a bar.",
-        "invalid": "An entry is named twice, a count is too high, a view is disabled or marked, or a bar with no reason in the manifest is disabled.",
+        "denied": "The plugin lacks ui.views for a view, ui.bars or ui.commands for a bar, or ui.bars or ui.blocks for one in a block's window.",
+        "invalid": "An entry is named twice, a count is too high, a view is disabled or marked, a bar with no reason in the manifest is disabled, words with no command change in anything but active, or what is in a block's window changes from another page.",
         "missing": "The manifest declares no such entry."
       },
       "x-tisty-limits": {

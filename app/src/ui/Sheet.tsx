@@ -31,6 +31,7 @@ import { DOC, taskCard } from "../markdown";
 import { type Held, type PiecePlace, viewPiece } from "../pieceWindow";
 import { docPlaced, docPlacedNear } from "../placing";
 import type { BlockOpener, BlockReach } from "../plugins/blocks";
+import { tistyDrawsMermaid } from "../plugins/handed";
 import { named } from "../previews";
 import { handsOver, settled as savedAll } from "../saving";
 import { inEditor, reanchored, touches } from "./anchoring";
@@ -171,6 +172,7 @@ export default function Sheet(props: Readonly<Props>) {
       .catch((e) => said.current.onFail?.(e));
   const blocks: BlockReach | undefined = PLUGINS
     ? {
+        still: fixed,
         open: reading || fixed || !props.wholeable ? undefined : block,
         title: () => said.current.label,
       }
@@ -1219,6 +1221,7 @@ export default function Sheet(props: Readonly<Props>) {
           sheet={props.sheet}
           design={props.design}
           lang={props.lang}
+          file={props.lentFile || file}
           body={drawn}
           label={label}
           folds={file}
@@ -1264,9 +1267,11 @@ export default function Sheet(props: Readonly<Props>) {
           onTaskDone={props.onTaskDone && ((id, title) => said.current.onTaskDone?.(id, title))}
           onTaskStep={props.onTaskStep && ((...asked) => said.current.onTaskStep?.(...asked))}
           again={`${arrived}:${redrawn}:${props.again ?? ""}`}
-          onDiagram={reading || fixed || !props.wholeable ? undefined : diagram}
+          onDiagram={
+            reading || fixed || !props.wholeable || !tistyDrawsMermaid() ? undefined : diagram
+          }
           blocks={blocks}
-          onDiagramExport={fixed ? undefined : diagramOut}
+          onDiagramExport={fixed || !tistyDrawsMermaid() ? undefined : diagramOut}
           onPiece={piece}
           onOutline={(heads) => said.current.onOutline?.(heads)}
           onShown={(page, body, failed, drawnWith) => {

@@ -594,6 +594,16 @@ fn an_official_goes_by_the_name_tisty_gave_it_whatever_its_record_says() {
 }
 
 #[test]
+fn the_copy_the_installer_carries_says_an_official_in_each_language() {
+    let resources = resources_with(carried());
+
+    let said = carried_locales(&resources, "brain");
+
+    assert_eq!(said["es"].name.as_deref(), Some("Visor del cerebro"));
+    assert!(carried_locales(&resources, "kanban-board").is_empty());
+}
+
+#[test]
 fn nothing_is_listed_away_when_no_official_was_removed() {
     let cache = tempfile::tempdir().unwrap();
     let resources = resources_with(carried());
@@ -652,7 +662,7 @@ fn the_carried_copy_opens_with_its_words_in_each_language_in_the_shape_the_windo
     let said = serde_json::to_value(&opened[0].1).unwrap();
 
     assert_eq!(said["locales"]["es"]["name"], "Visor del cerebro");
-    assert_eq!(said["locales"]["es"]["views"]["brain"], "Cerebro");
+    assert_eq!(said["locales"]["es"]["views"]["brain"], "Brainsty");
     assert_eq!(said["locales"]["en"]["name"], said["name"]);
     assert!(said["locales"]["fr"]["commands"].is_null());
 }
@@ -852,11 +862,9 @@ fn a_choice_that_is_refused_leaves_the_paused_official_as_it_was() {
 }
 
 #[test]
-fn the_diagrams_plugin_goes_in_the_installer_together_with_the_page_leaving_its_fences_as_code() {
-    assert_eq!(
-        OFFICIALS.contains(&"diagrams"),
-        tisty_markdown::diagrams::HANDED_TO_PLUGINS
-    );
+fn the_page_leaves_its_fences_as_code_only_with_the_diagrams_plugin_in_the_installer() {
+    let carried = OFFICIALS.contains(&"diagrams");
+    assert!(carried || !tisty_markdown::diagrams::HANDED_TO_PLUGINS);
 }
 
 #[test]

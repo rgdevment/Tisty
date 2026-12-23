@@ -1296,6 +1296,12 @@ the ones that will come, and for Tisty's own.
   languages in those documents, never in an archived one. A task's page is a
   document, so it takes both reads. A command of a plugin learns which task or
   document you have open only when it may read it.
+- **The blocks it draws.** With `ui.blocks`, a plugin draws the blocks of its own
+  languages and is handed the words of each of those, never the document's title
+  nor anything else in it. That holds also where it may not read the document,
+  your diary included. In a kind of document you hid from plugins, the block stays
+  as its code, also when you print, export or share; only Tisty's own plugins
+  still draw theirs there.
 - **What was written on your tasks.** With `tasks.journal`, a plugin sees the
   pull requests, issues, pending items and notes of the tasks it may also read,
   when each was written, and whether by you, by an assistant or by a plugin,
@@ -1414,11 +1420,39 @@ the ones that will come, and for Tisty's own.
   after, and nothing does until you say yes. Only what it showed is written: if
   anything moved meanwhile, nothing is. It reaches only the documents of AGENTS
   the plugin may read, never one with words you have not approved, and it
-  learns how it ended, not what a file says.
+  learns how it ended, not what a file says. Taking an applied skill out of this
+  computer deletes the copies nobody changed, with a backup, and the dialog
+  names those and the ones that stay. When a plugin asks for a new skill or a new
+  hook without saying all of it, Tisty opens its own form with the rest left to
+  you: what you save there is made, and the plugin hears only of what it may
+  read.
+- **Your agents' hooks.** A hook is a script an agent runs on this computer.
+  With `agents.hooks`, a plugin reads the ones Tisty holds, with their script,
+  and the ones already in your agents' own files: their name, their command and
+  when they run. A command or a script with a secret Tisty recognizes is left
+  out. It can ask to make one, bring one, register it in your agents or take it
+  out of them. Every time, a dialog of Tisty's own shows every file that would
+  change, and the script unless it only leaves: you read it to its end before
+  registering it, and Tisty refuses one with a line end the dialog would not
+  show as one.
+  Nothing runs until you say yes, and only what you saw is registered. Inside a
+  WSL distribution it needs `platform.wsl` too, and asking there starts the
+  distribution if it was stopped, as doing it yourself does. It can also ask to
+  try a hook: the script runs once for real, with a sample of what an agent
+  sends, after you read it whole, every time, with a button to stop it.
+  Inside a WSL distribution it may go on after that, until the time of its hook
+  is up. The plugin learns how it ended and what it wrote as an error, unless Tisty
+  recognizes a secret there. And it can ask to take out of an agent's file the
+  entry a hook was brought from, or to put it back: the dialog shows that entry
+  whole.
+- **Bringing your agents' files.** With `agents.import`, a plugin can open
+  Tisty's own window for bringing rules, skills and memories into Tisty. You
+  pick them there. The plugin names no file and is told of none, only how many
+  came in. It cannot open it until you have turned Agents on yourself.
 - **Your WSL distributions.** With `platform.wsl`, a plugin sees the name and
   identifier of each WSL distribution on this computer and whether it is
   running, read from what Windows keeps. Tisty never opens or starts one for
-  it.
+  it, except to ask you about a hook inside one, with `agents.hooks` too.
 - **The quick capture.** With `ui.capture`, a plugin may add up to five modes
   of its own to the window the global shortcut opens. The window, the shortcut
   and the field stay Tisty's: the plugin sees no key and nothing you type, only

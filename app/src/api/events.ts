@@ -59,9 +59,11 @@ export interface Told {
   pluginCapture: CaptureHanded;
   pluginDoc: { plugin: string; doc: string };
   pluginItems: null;
+  pluginTrees: null;
   pluginTask: { plugin: string; task: string };
   pluginRuns: readonly PluginRun[];
   pluginSettings: string;
+  pluginPermission: string | null;
   pluginsChanged: { plugin: string | null; taken: string | null };
   pluginNotice: { plugin: string; open: NoticeOpens | null };
   calendar: null;

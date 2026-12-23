@@ -1,5 +1,4 @@
 use std::collections::BTreeSet;
-use std::path::Path;
 
 use semver::Version;
 use serde::Deserialize;
@@ -21,18 +20,29 @@ const LONGEST_NAME: usize = 214;
 pub struct Library {
     /// Its package and major version, as a manifest declares it: `mermaid@11`.
     pub named: &'static str,
-    /// Each file it is made of, with its sha256.
-    pub files: &'static [(&'static str, &'static str)],
+    /// Each file it is made of, as `sha256sum` writes it, under the exact version it was made from.
+    pub table: &'static str,
 }
 
-// Which libraries Tisty brings is not decided yet, so none is.
-pub const SHARED: &[Library] = &[];
+/// The ones the installer carries, once, for the window and the plugins alike. Their tables are written by
+/// `pnpm run libraries` in `app`, and the window does not build with files that say otherwise.
+pub const SHARED: &[Library] = &[Library {
+    named: "mermaid@12",
+    table: include_str!("libraries/mermaid@12.sha256"),
+}];
 
 impl Library {
     fn package(&self) -> &'static str {
         self.named
             .rsplit_once('@')
             .map_or(self.named, |(package, _)| package)
+    }
+
+    fn print_of(&self, file: &str) -> Option<&'static str> {
+        self.table
+            .lines()
+            .filter_map(|line| line.split_once("  "))
+            .find_map(|(print, name)| (name == file).then_some(print))
     }
 }
 
@@ -141,12 +151,18 @@ fn name_well_formed(name: &str) -> bool {
         }
 }
 
-/// One file of a shared library, only as the table names it and only with the bytes the table pinned.
-pub fn copy(root: &Path, shared: &[Library], named: &str, file: &str) -> Option<Vec<u8>> {
+/// One file of a shared library, only as the table names it and only with the bytes the table pinned. `read` answers
+/// for the place all of them lie in, each under its own name.
+pub fn copy(
+    read: impl FnOnce(&str) -> Option<Vec<u8>>,
+    shared: &[Library],
+    named: &str,
+    file: &str,
+) -> Option<Vec<u8>> {
     let library = shared.iter().find(|one| one.named == named)?;
-    let (path, print) = library.files.iter().find(|(path, _)| *path == file)?;
-    let bytes = std::fs::read(root.join(library.named).join(path)).ok()?;
-    (sha256(&bytes) == *print).then_some(bytes)
+    let print = library.print_of(file)?;
+    let bytes = read(&format!("{named}/{file}"))?;
+    (sha256(&bytes) == print).then_some(bytes)
 }
 
 #[cfg(test)]

@@ -1,5 +1,6 @@
 import { pluginFailed, pluginsOpen, pluginWorked } from "../api/plugins";
 import type { Bridge, Fault } from "./bridge";
+import { openedWith } from "./carrying";
 import { openPlugins, setOpen } from "./host";
 
 // The watch asks each frame that talks to Tisty whether it is still there; any answer will do.
@@ -35,7 +36,7 @@ export function letGo(id: string): void {
 // What the person just changed holds at once, without a restart: the open list is asked for anew,
 // and a plugin no longer in it stops wherever it still has a frame.
 export async function reopened(): Promise<void> {
-  const open = await pluginsOpen();
+  const open = await openedWith(pluginsOpen);
   for (const id of [...frames.keys()]) if (!open.some((one) => one.id === id)) stopAll(id);
   setOpen(open);
 }

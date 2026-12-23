@@ -3,7 +3,7 @@ import type { Kept } from "../api/pluginKeeping";
 import { type LinkedApproval, pluginLinkedApproved } from "../api/plugins";
 import { fill, t } from "../locales";
 import PathSaid from "./PathSaid";
-import { mild } from "./Rows";
+import { Group, mild } from "./Rows";
 
 interface Props {
   readonly id: string;
@@ -30,7 +30,7 @@ export default function PluginApproved({ id, kept, working, onTake }: Props) {
     approved.find((one) => one.pattern === pattern)?.at ?? pattern;
   return (
     <>
-      <h4 className="mt-2 text-[11.5px] font-semibold text-soft">{t("pluginApproved")}</h4>
+      <Group as="h4" label={t("pluginApproved")} />
       <ul data-approved>
         {approved.map((one) => (
           <li
