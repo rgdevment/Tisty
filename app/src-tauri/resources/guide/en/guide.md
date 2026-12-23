@@ -297,7 +297,7 @@ In **Settings › Look and window** you choose how Tisty looks on this computer.
 | --- | --- | --- |
 | **Theme** | How the window is laid out | Harmony, Serene, Symmetry |
 | **Background tone** | The color of the side columns | Cool, Neutral, Warm |
-| **Right bar** | The shape of the column beside a task or a document | Tabs, One piece, Rail |
+| **Right bar** | The shape of the column beside your tasks or a document | Tabs, One piece, Rail |
 | **Transparency** | On Windows 11 only: lets a little of the desktop background through the side columns | On or off |
 
 Tisty starts with Harmony, the cool tone and Tabs. Light or dark is chosen apart, under **Look**.
@@ -508,8 +508,8 @@ The arrow beside it has **New folder** and the rest.
 Folders start folded; open them on the arrow.
 
 The first line of the document is its title: there's no name to fill in anywhere else.
-Under it goes the day it speaks of, the day it was made until you choose one: click it and pick another in the calendar. It goes to the PDF too, unless **Sheets** is on.
-Its properties show in the panel beside it: the paper it prints on, next to **Sheets**, under **Design**; its tags and the rest, under **Info**.
+Under it goes the day it speaks of, the day it was made until you choose one: click it and pick another in the calendar. It goes to the PDF too, unless the document is shown on sheets.
+Its properties show in the panel beside it: the paper it prints on, under **Design**; its tags and the rest, under **Info**.
 
 To write:
 
@@ -592,15 +592,15 @@ If a document will end up printed or as a PDF, you decide where each sheet start
 A line with only `---` cuts it: what follows goes on the next sheet.
 `Ctrl`/`⌘` + `Enter` writes it for you.
 
-Turn on **Sheets** in the document's panel, under **Design**, to see it on real sheets (A4, Letter or Folio, portrait or landscape).
+In the document's panel, under **Design**, choose its paper (A4, Letter or Folio) to see it on real sheets, portrait or landscape. **No sheets** puts it back as it was.
 A sheet that fills up turns to the next on its own.
 Exporting to PDF gives those same sheets.
 
 On screen, the page follows the window's width up to the document's own.
 You choose that under **Text width** in its menu (**Narrow**, **Normal**, **Wide** or **Full**).
-The paper look is only for Sheets and print.
+The paper look is only for sheets and print.
 
-**Try it:** there's one of those rules just below. Turn on **Sheets** and see where the next paragraph lands.
+**Try it:** there's one of those rules just below. Choose a paper and see where the next paragraph lands.
 
 ---
 

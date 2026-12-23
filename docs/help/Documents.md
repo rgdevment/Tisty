@@ -67,7 +67,7 @@ Beside it, on screen only, comes when it was last edited.
 - It is written in its properties as `date: 2026-12-06`. Picking the day it was made takes the line away again.
 - Every language of a document says the same date: changing it in one changes it in the others, except a locked one, which keeps its own.
 - It goes under the title in the PDF, the web page and the Word file too, without the edit time.
-- With **Sheets** on, no date is drawn, on screen or on paper. The **Markdown** view doesn't draw it either.
+- When the document is shown on sheets, no date is drawn, on screen or on paper. The **Markdown** view doesn't draw it either.
 - A locked or archived document shows its date but doesn't let you change it.
 - An agent's document has none.
 
@@ -550,7 +550,7 @@ The viewer reads up to 1 MB, about a million characters. When a file is heavier,
 - Light or dark.
 - **More**, which also holds larger and smaller text, **Copy Markdown**, **Print** and **Show in folder**.
 
-The theme and your place in the file are remembered.
+Tisty remembers whether you read in light or dark, and your place in the file.
 
 **It reads the file as it was written for other programs.**
 

@@ -135,7 +135,7 @@ No hace falta aprenderse estas tablas: **Leyenda** dice qué significa cada form
 
 Arriba lleva dos interruptores, **Viajeros** y **Girar**, que cuenta [La red viva](#la-red-viva). Debajo tiene cuatro partes.
 
-Cada muestra se dibuja con el mismo pincel que la red, así que lo que ves en la leyenda es exactamente lo que ves en la red, también en tema oscuro:
+Cada muestra se dibuja con el mismo pincel que la red, así que lo que ves en la leyenda es exactamente lo que ves en la red, también en oscuro:
 
 | Parte | Qué muestra |
 | :-- | :-- |
@@ -159,7 +159,7 @@ Una carpeta sin color, como **Recetas**, no está en la lista: sus documentos se
 
 Mientras la miras, la red se mueve: gira y la recorren viajeros por sus líneas. Viene así de fábrica. Si la prefieres quieta, la apagas desde la leyenda.
 
-![La ventana de Tisty con Brainsty abierto, en el tema oscuro y en inglés: la barra lateral con las tareas de hoy y la Biblioteca y, al lado, la red viva, 1931 nodos y 2811 conexiones, girando despacio como un globo mientras viajeros de luz recorren sus líneas, con la Leyenda plegada abajo a la izquierda](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-brainsty-living-dark.webp)
+![La ventana de Tisty con Brainsty abierto, en oscuro y en inglés: la barra lateral con las tareas de hoy y la Biblioteca y, al lado, la red viva, 1931 nodos y 2811 conexiones, girando despacio como un globo mientras viajeros de luz recorren sus líneas, con la Leyenda plegada abajo a la izquierda](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-brainsty-living-dark.webp)
 
 **El giro**
 

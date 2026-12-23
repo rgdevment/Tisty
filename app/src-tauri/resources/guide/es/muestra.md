@@ -978,7 +978,7 @@ https://www.tisty.app
 **Salto de página**, en el menú `/`, o `Ctrl`/`⌘` + `Enter`: una línea con solo `---`.
 En pantalla se ve como un corte. Al imprimir o en el PDF, lo que sigue empieza en la hoja siguiente.
 Esta hoja tiene uno entre cada parte, y aquí va otro.
-Enciende **Hojas**, en el panel de al lado, y mira dónde cae la última línea.
+Elige un papel en el panel de al lado, en **Diseño**, y mira dónde cae la última línea.
 
 ---
 

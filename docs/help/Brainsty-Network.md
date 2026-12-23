@@ -135,7 +135,7 @@ You do not need to learn these tables: **Legend** says what each shape, each col
 
 At the top it carries two switches, **Travellers** and **Turning**, which [The living network](#the-living-network) tells. Below, it has four parts.
 
-Each sample is drawn with the same brush as the network, so what you see in the legend is exactly what you see in the network, in the dark theme too:
+Each sample is drawn with the same brush as the network, so what you see in the legend is exactly what you see in the network, in dark too:
 
 | Part | What it shows |
 | :-- | :-- |
@@ -159,7 +159,7 @@ A folder with no colour, like **Recipes**, is not on the list: its documents sho
 
 While you look at it, the network moves: it turns, and travellers walk its lines. It comes that way. If you would rather have it still, you turn that off from the legend.
 
-![The Tisty window with Brainsty open, in the dark theme: the sidebar with the tasks for today and the Library, and beside it the living network, 1,931 nodes and 2,811 connections, turning slowly like a globe while travellers of light walk its lines, with the Legend folded at the bottom left](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-brainsty-living-dark.webp)
+![The Tisty window with Brainsty open, in dark: the sidebar with the tasks for today and the Library, and beside it the living network, 1,931 nodes and 2,811 connections, turning slowly like a globe while travellers of light walk its lines, with the Legend folded at the bottom left](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-brainsty-living-dark.webp)
 
 **The turning**
 

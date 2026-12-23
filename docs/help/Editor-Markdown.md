@@ -308,7 +308,7 @@ La vista Markdown sirve para:
 
 - Usa el **⋯** a la derecha del título, o `Ctrl`/`⌘` + `E`.
 - El **⋯** se va con el texto al bajar.
-- Con **Hojas** encendidas, o en un documento de Agentes, está en la barra de arriba.
+- Con el documento en hojas, o en un documento de Agentes, está en la barra de arriba.
 - En una tarea, **Ver Markdown** en su columna hace lo mismo. **Ver enriquecido** vuelve.
 
 **En la vista Markdown**
@@ -385,7 +385,7 @@ La página sigue el ancho de la ventana, hasta el ancho del documento.
 Ese ancho lo fijas con **Ancho del texto**, en el panel del documento o en su menú del árbol: **Estrecho**, **Normal**, **Ancho** o **Completo**.
 Un documento en que nunca lo fijaste se abre en **Estrecho**, unas 70 letras por línea.
 Una sección plegable que dejaste abierta sigue abierta cuando vuelves, en este equipo.
-El aspecto de papel queda para Hojas y la impresión.
+El aspecto de papel queda para las hojas y la impresión.
 
 **El tamaño del texto**
 

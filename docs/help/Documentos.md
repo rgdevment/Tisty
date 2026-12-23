@@ -67,7 +67,7 @@ Al lado, solo en pantalla, va cuándo se editó por última vez.
 - Queda escrita en sus propiedades como `date: 2026-12-06`. Si eliges el día en que se creó, la línea se quita.
 - Todos los idiomas de un documento dicen la misma fecha: cambiarla en uno la cambia en los demás, salvo en uno bloqueado, que conserva la suya.
 - También va bajo el título en el PDF, la página web y el Word, sin la hora de edición.
-- Con **Hojas** encendido no se dibuja ninguna fecha, ni en pantalla ni en papel. La vista **Markdown** tampoco la dibuja.
+- Cuando el documento se ve en hojas no se dibuja ninguna fecha, ni en pantalla ni en papel. La vista **Markdown** tampoco la dibuja.
 - Un documento bloqueado o archivado muestra su fecha pero no deja cambiarla.
 - Un documento de agente no tiene.
 
@@ -550,7 +550,7 @@ El visor lee hasta 1 MB, cerca de un millón de caracteres. Si un archivo pesa m
 - Claro u oscuro.
 - **Más**, que además trae texto más grande y más pequeño, **Copiar el Markdown**, **Imprimir** y **Mostrar en la carpeta**.
 
-El tema y tu lugar en el archivo se recuerdan.
+Tisty recuerda si lo lees en claro u oscuro, y tu lugar en el archivo.
 
 **Lee el archivo como se escribió para otros programas.**
 

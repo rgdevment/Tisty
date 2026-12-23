@@ -297,7 +297,7 @@ En **Configuración › Aspecto y ventana** eliges cómo se ve Tisty en este equ
 | --- | --- | --- |
 | **Tema** | Cómo se reparte la ventana | Armonía, Sereno, Simetría |
 | **Tono del fondo** | El color de los laterales | Frío, Neutro, Cálido |
-| **Barra derecha** | La forma de la columna que acompaña a una tarea o a un documento | Pestañas, Una pieza, Riel |
+| **Barra derecha** | La forma de la columna que va junto a tus tareas o a un documento | Pestañas, Una pieza, Riel |
 | **Transparencia** | Solo en Windows 11: deja pasar un poco del fondo de escritorio por los laterales | Encendida o apagada |
 
 Tisty empieza con Armonía, tono frío y Pestañas. El claro u oscuro se elige aparte, en **Aspecto**.
@@ -508,8 +508,8 @@ La flecha de al lado trae **Carpeta nueva** y lo demás.
 Las carpetas aparecen plegadas; ábrelas con la flecha.
 
 La primera línea del documento es su título: no hay que ponerle nombre en ninguna otra parte.
-Bajo él va el día del que habla, el día en que se creó mientras no eliges otro: haz clic en él y elige otro en el calendario. También va al PDF, salvo con **Hojas** encendido.
-Sus propiedades se ven en el panel de al lado: el papel en que se imprime, junto a **Hojas**, en **Diseño**; las etiquetas y las demás, en **Datos**.
+Bajo él va el día del que habla, el día en que se creó mientras no eliges otro: haz clic en él y elige otro en el calendario. También va al PDF, salvo cuando el documento se ve en hojas.
+Sus propiedades se ven en el panel de al lado: el papel en que se imprime, en **Diseño**; las etiquetas y las demás, en **Datos**.
 
 Para escribir:
 
@@ -592,15 +592,15 @@ Si un documento va a terminar impreso o en PDF, tú decides dónde empieza cada 
 Una línea con solo `---` la corta: lo que sigue va en la hoja siguiente.
 `Ctrl`/`⌘` + `Enter` la escribe por ti.
 
-Enciende **Hojas** en el panel del documento, en **Diseño**, para verlo en hojas de verdad (A4, Carta u Oficio, en vertical u horizontal).
+En el panel del documento, en **Diseño**, elige su papel (A4, Carta u Oficio) para verlo en hojas de verdad, en vertical u horizontal. **Sin hojas** lo devuelve a como estaba.
 Una hoja que se llena pasa sola a la siguiente.
 Al exportar a PDF salen esas mismas hojas.
 
 En pantalla, la página sigue el ancho de la ventana hasta el del documento.
 Ese ancho lo eliges en **Ancho del texto**, en su menú (**Estrecho**, **Normal**, **Ancho** o **Completo**).
-El aspecto de papel queda para Hojas y la impresión.
+El aspecto de papel queda para las hojas y la impresión.
 
-**Pruébalo:** aquí abajo hay una raya de esas. Enciende **Hojas** y mira dónde cae el párrafo que sigue.
+**Pruébalo:** aquí abajo hay una raya de esas. Elige un papel y mira dónde cae el párrafo que sigue.
 
 ---
 

@@ -67,7 +67,7 @@ There is no form to fill in.
 2. As you type, Tisty pulls out the day, the list and the priority.
 3. It shows you what it understood as chips, **before** anything is saved. You correct any of them with one click.
 
-![Tasks for today, in the dark theme: the Add a task bar with its hints, tag, list, priority, dates as you say them, every tuesday and / to pick; Overdue, Due soon and Late, each task with its date, priority, list and tags; and Installer: test the update from the previous version open beside the list](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-tasks-today-dark.webp)
+![Tasks for today, in dark: the Add a task bar with its hints, tag, list, priority, dates as you say them, every tuesday and / to pick; Overdue, Due soon and Late, each task with its date, priority, list and tags; and Installer: test the update from the previous version open beside the list](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-tasks-today-dark.webp)
 
 | You write | It understands |
 | :-- | :-- |
@@ -175,7 +175,8 @@ There is no prize for emptying the list.
 - The window has three columns at most: what you are looking at, the list, and the task you opened.
 - The list stands where it stands. It does not drift to the middle of whatever room is left, so opening a task moves nothing.
 - Where the window is wide enough, a column tells you the rest of the day: what is coming this week, the four quadrants with their counts and the lists in use, in three parts: **Upcoming**, **Lists** and **Priorities**. It counts your whole store. What is coming, the quadrants and the lists open with a click.
-- Narrow the window and that column steps aside. A task always wins the room over it.
+- Narrow the window and that column steps aside. The button at the top right also puts it away or brings it back.
+- An open task takes the place of that column. Close it and the column is back.
 - The day's four counts stay at the top of the sidebar.
 
 ## Priorities: the Eisenhower matrix
@@ -250,7 +251,7 @@ In the task's column, **Show Markdown** shows the text with its marks. **Show ri
 
 **A reminder, or your calendar**
 
-The row at the top also sets a reminder:
+Under the title of the task you also set a reminder:
 
 1. Click **reminder**.
 2. Choose when.
@@ -425,7 +426,7 @@ What you write under **This time** belongs to the round under way.
 **To end a routine**
 
 - Press **End the repeat**, where another task has **Not doing it**. No more rounds are made, and what is in the archive stays.
-- To give it a last day, click **↻** in the row at the top and choose **Ends on…**.
+- To give it a last day, click its **Repeat**, under the title, and choose **Ends on…**.
 
 ## Weekly review
 

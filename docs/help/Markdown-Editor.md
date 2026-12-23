@@ -308,7 +308,7 @@ The Markdown view is there for:
 
 - Use the **⋯** to the right of the title, or `Ctrl`/`⌘` + `E`.
 - The **⋯** scrolls away with the text.
-- With **Sheets** on, or in an Agents document, it is in the bar at the top.
+- With the document on sheets, or in an Agents document, it is in the bar at the top.
 - On a task, **Show Markdown** in its column does the same. **Show rich text** goes back.
 
 **In the Markdown view**
@@ -385,7 +385,7 @@ The page follows the window's width, up to the document's own width.
 You set that width with **Text width**, in the document's panel or in its menu in the tree: **Narrow**, **Normal**, **Wide** or **Full**.
 A document you never set opens at **Narrow**, about 70 letters a line.
 A collapsible section you left open stays open when you come back, on this computer.
-The paper look is for Sheets and print.
+The paper look is for sheets and print.
 
 **The text size**
 

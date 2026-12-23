@@ -978,7 +978,7 @@ https://www.tisty.app
 **Page break**, in the `/` menu, or `Ctrl`/`⌘` + `Enter`: a line with only `---`.
 On screen it shows as a cut. When printed or in the PDF, what follows starts on the next sheet.
 This sheet has one between each part, and here goes another.
-Turn on **Sheets**, in the panel beside the page, and see where the last line lands.
+Choose a paper in the panel beside the page, under **Design**, and see where the last line lands.
 
 ---
 
