@@ -189,7 +189,7 @@ fn what_was_withdrawn_says_why_for_the_versions_it_reaches() {
     )
     .unwrap();
 
-    let why = |id, version| opened.withdrawal(id, version).map(|one| one.reason);
+    let why = |id, version| opened.pauses(id, version).map(|one| one.reason);
     assert_eq!(why("kanban-board", "0.9.1"), Some(Reason::Security));
     assert_eq!(why("kanban-board", "1.0.0"), None);
     assert_eq!(why("daily-notes", "7.0.0"), Some(Reason::Security));
@@ -222,8 +222,29 @@ fn a_reason_of_a_later_index_is_read_and_never_loses_the_withdrawal() {
 
     let opened = opened_body(body).unwrap();
 
-    let one = opened.withdrawal("kanban-board", "1.0.0").unwrap();
-    assert_eq!(one.reason, Reason::Other);
+    assert_eq!(opened.withdrawn[0].reason, Reason::Other);
+}
+
+#[test]
+fn only_security_and_broken_terms_pause_and_no_other_reason_hides_them() {
+    let of = |reason| Withdrawn {
+        reason,
+        ..gone("kanban-board", &["*"])
+    };
+    let paused_by = |withdrawn| {
+        let opened = opened_without(Vec::new(), withdrawn).unwrap();
+        opened.pauses("kanban-board", "1.0.0").map(|one| one.reason)
+    };
+
+    for reason in [Reason::Reports, Reason::Author, Reason::Other] {
+        assert_eq!(paused_by(vec![of(reason)]), None, "{reason:?}");
+    }
+    for reason in [Reason::Security, Reason::Terms] {
+        assert_eq!(
+            paused_by(vec![of(Reason::Author), of(reason)]),
+            Some(reason)
+        );
+    }
 }
 
 #[test]

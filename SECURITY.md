@@ -294,8 +294,9 @@ earlier release does not receive them. Always use the
   answer: it hears of a new list when you refresh the explorer or with its next
   version, and if neither happens, what is left is the day the key runs out.
   Taking a key back stops what it signed from being installed. A plugin already
-  installed goes on, with the permissions you gave it, until you remove it, but
-  agents are no longer handed its guide and write nothing in its documents.
+  installed under it no longer opens either: Settings › Plugins says so, agents
+  are no longer handed its guide and write nothing in its documents. What it
+  kept stays until you remove it.
 - **The community's directory is believed for its signature, not for where it
   came from.** The signature is checked over the bytes as they came, before the
   directory is read, and again each time the copy kept on this computer is
@@ -304,7 +305,14 @@ earlier release does not receive them. Always use the
   so is one dated more than two days ahead of this computer. A computer that has
   believed none yet has nothing to compare with: it takes any that the key in
   force signed, however old. A plugin withdrawn, or one that asks for a
-  permission this version does not know, is left out of what you see. All of it
+  permission this version does not know, is left out of what you see. One
+  already installed here whose version was withdrawn for security, or for
+  breaking the terms, is paused when you update the directory, and only then:
+  Settings › Plugins gives the reason, and you choose whether to turn it on
+  again or remove it. Until then it does not run, agents are no longer handed its
+  guide and write nothing in its documents. The same withdrawal never pauses it
+  twice. One of Tisty's own can be withdrawn too, and what Tisty has built in
+  takes its place. All of it
   comes over HTTPS alone, on each redirect too: the directory is read to 4 MiB
   and a signature to 32 KiB, each within thirty seconds, and a package to the
   size the directory gives, 2 MiB at most, within ten minutes. A package has to
