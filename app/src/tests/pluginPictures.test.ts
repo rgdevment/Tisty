@@ -82,6 +82,7 @@ describe("the blocks a plugin draws for where no page runs", () => {
     expect(room.isConnected).toBe(true);
     expect(room.inert).toBe(true);
     expect(room.style.opacity).toBe("0");
+    expect(room.style.fontSize).toBe("15px");
     expect(mounts[0].look).toBe(room);
     const found = await asking;
 

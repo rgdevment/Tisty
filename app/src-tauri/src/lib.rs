@@ -75,6 +75,8 @@ mod plugin_keys;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_launch;
 #[cfg(tisty_flag = "plugins")]
+mod plugin_lending;
+#[cfg(tisty_flag = "plugins")]
 mod plugin_open;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_own;

@@ -1076,6 +1076,20 @@ describe("writing the code of a plugin's block in its place on the page", () => 
     expect(said).toEqual([CHART.replace("a b", "a bc")]);
   });
 
+  it("gives the keys back to the open words when the page takes them back with none of its parts holding them", async () => {
+    const frame = await insideTheFrame();
+    down(frame, 2);
+    area()?.blur();
+    expect(document.activeElement).toBe(document.body);
+    window.dispatchEvent(new Event("focus"));
+    expect(document.activeElement).toBe(area());
+    expect(said).toEqual([]);
+
+    frame.focus();
+    window.dispatchEvent(new Event("focus"));
+    expect(document.activeElement).toBe(frame);
+  });
+
   it("closes and writes them when the page is pressed once a menu over the block kept them and is gone", async () => {
     const frame = await insideTheFrame();
     down(frame, 2);

@@ -397,8 +397,9 @@ export interface TistyMethods {
   /**
    * Shows, hides, disables, marks or counts the plugin's own entries. Only what its manifest
    * declares, and never its words: titles and reasons come from the manifest. It lasts while the
-   * plugin is on, so a plugin says it again when it starts. Permission `ui.bars` (minimal) or
-   * `ui.views` (minimal). Since 1.0.
+   * plugin is on, so a plugin says it again when it starts. What is in a block's window changes
+   * from the page of that window and only there: each window has its own. Permission `ui.bars`
+   * (minimal) or `ui.views` (minimal). Since 1.0.
    */
   "ui.setItems": { args: UiSetItemsArgs; value: null };
 }
@@ -416,9 +417,11 @@ export interface PluginMethods {
    */
   "block.decided": { args: BlockDecidedArgs; value: null };
   /**
-   * Asks the block's picture page for one block as an SVG, for paper, Word, the web and Folio.
-   * Answered late or in another way, the block leaves as its code. A page that says it cannot draw
-   * one is still asked for the next. Permission `ui.blocks` (minimal). Since 1.0.
+   * Asks the block's picture page for one block as an SVG, for paper, Word, the web, Folio and the
+   * document itself. Answered late or in another way, the block leaves as its code. A page that
+   * says it cannot draw one is still asked for the next. In the document the picture stands for the
+   * block, whose own page opens as the person reaches it and may close once they leave it unused.
+   * Permission `ui.blocks` (minimal). Since 1.0.
    */
   "block.draw": { args: BlockDrawArgs; value: Drawing };
   /**

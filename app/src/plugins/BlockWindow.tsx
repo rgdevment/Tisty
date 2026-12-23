@@ -8,17 +8,20 @@ import { saidPlainly } from "../refusal";
 import ComparedLines from "../ui/ComparedLines";
 import Modal from "../ui/Modal";
 import { mild, strong } from "../ui/Rows";
-import TitleBar from "../ui/viewer/TitleBar";
 import WindowChrome from "../ui/WindowChrome";
 import { argued } from "./argued";
+import BlockHeader, { type Pressed } from "./BlockHeader";
 import { BridgeRefusal, type Method } from "./bridge";
 import { mountPlugin, type PluginFrame } from "./frame";
-import { handWhile, oneGesture } from "./gesture";
+import { commanded, handWhile, oneGesture } from "./gesture";
 import { answered, PING_METHOD } from "./health";
-import { grantsOf, spokenAs } from "./host";
+import { COMMAND_METHOD, grantsOf, spokenAs } from "./host";
+import { forgetItems, readItems } from "./items";
 import { checks, reads } from "./methods";
 import { copies } from "./opening";
 import { namedAfter, saves } from "./saving";
+import { tellsDone } from "./tellsDone";
+import { tended } from "./tended";
 
 export const BLOCK_GET = "block.get";
 export const BLOCK_UPDATE = "block.update";
@@ -30,6 +33,8 @@ const BLOCKS = "ui.blocks";
 const LONGEST = 200_000;
 const MOST_PAIRS = 1_000_000;
 const ARMED_AFTER_MS = 700;
+// A menu stays open for as long as the person looks at it, and its command with it.
+const MENU_OPEN_MS = 3_600_000;
 const LAST_WORDS_MS = 2_000;
 
 const said = (args: unknown): string => {
@@ -88,7 +93,10 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
   const [moved, setMoved] = useState(false);
   const [armedFor, setArmedFor] = useState(0);
   const [asking, setAsking] = useState(0);
-  const [unsaved, setUnsaved] = useState(false);
+  const [unsaved, setUnsaved] = useState<boolean | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [told, setTold] = useState<string | null>(null);
+  const runs = useRef<Pressed | null>(null);
   const [stopped, setStopped] = useState<"pluginBlockStopped" | "pluginBlockStoppedLost" | null>(
     null,
   );
@@ -102,7 +110,11 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
     setStopped(null);
     let here = true;
     const gesture = oneGesture();
-    const hand = handWhile(() => here, gesture);
+    let running = 0;
+    const hand = handWhile(
+      () => here,
+      commanded(() => running > 0, gesture),
+    );
     const written = (now: string) => {
       source.current = now;
       known.current = now;
@@ -111,12 +123,17 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
     const methods: Record<string, Method> = {
       ...reads(plugin.id),
       ...checks(plugin),
-      ...copies(plugin.id, () => here, hand),
-      ...saves(
-        plugin.id,
-        () => here,
-        hand,
-        async () => namedAfter(documentTitle, await pluginBlockOrder().catch(() => 0)),
+      ...tellsDone(
+        {
+          ...copies(plugin.id, () => here, hand),
+          ...saves(
+            plugin.id,
+            () => here,
+            hand,
+            async () => namedAfter(documentTitle, await pluginBlockOrder().catch(() => 0)),
+          ),
+        },
+        setTold,
       ),
       [BLOCK_GET]: {
         permission: BLOCKS,
@@ -134,6 +151,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
           // The diff the person is reading must stay true to the block until they decide.
           if (pending.current !== null || writing.current) throw new BridgeRefusal("busy");
           writing.current = true;
+          setSaving(true);
           try {
             const says = await pluginBlock({ kind: "write", now, over: known.current });
             if (says === null) written(now);
@@ -147,6 +165,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
             throw new BridgeRefusal("failed");
           } finally {
             writing.current = false;
+            setSaving(false);
           }
           return null;
         },
@@ -183,10 +202,12 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
       run: async (args) => {
         const nothing = argued(args, ["source"]).source === null;
         if (!nothing) said(args);
+        setTold(null);
         await holding(!nothing);
         return null;
       },
     };
+    void forgetItems(plugin.id);
     const frame = mountPlugin(
       room.current,
       { id: plugin.id, page: "block-window", entry: shown.window },
@@ -194,18 +215,34 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
         methods,
         grants: grantsOf(plugin),
         off: plugin.off,
-        acting: () => here && gesture.recent(),
+        acting: () => here && (running > 0 || gesture.recent()),
         hand,
         onActed: gesture.made,
         onStopped: () => {
           if (here) setStopped(words ? "pluginBlockStoppedLost" : "pluginBlockStopped");
           void holding(false).catch(() => {});
+          setUnsaved(null);
         },
       },
     );
     frame.frame.className = "h-full w-full border-0";
     if (blockTitle) frame.frame.setAttribute("aria-label", blockTitle);
     mounted.current = frame;
+    runs.current = async ({ command, menu }, left) => {
+      setTold(null);
+      if (menu) {
+        frame.frame.focus();
+        const closed = await frame.bridge.call(COMMAND_METHOD, { command, left }, MENU_OPEN_MS);
+        return (closed as { back?: unknown } | null)?.back === true;
+      }
+      running += 1;
+      try {
+        await tended(plugin.id, frame.bridge.call(COMMAND_METHOD, { command }));
+      } finally {
+        running -= 1;
+      }
+      return false;
+    };
     // The answer comes behind whatever the page had already sent, so all it holds is known by then.
     const saidAll = async () => {
       const { bridge } = frame;
@@ -229,6 +266,22 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
       frame.stop();
     };
   }, [shown.window, shown.language, shown.asks, documentTitle, blockTitle, plugin]);
+
+  useEffect(() => {
+    const heard = onToldHere("pluginItems", () => void readItems());
+    return () => void heard.then((off) => off()).catch(() => undefined);
+  }, []);
+
+  const press: Pressed = (item, left) =>
+    (runs.current?.(item, left) ?? Promise.resolve(false)).catch(() => {
+      if (mounted.current) setNote(fill("pluginNoAnswer", plugin.name));
+      return false;
+    });
+  const standing = () => {
+    if (saving || busy) return t("saving");
+    if (unsaved === null) return null;
+    return t(unsaved ? "pluginBlockUnsaved" : "pluginBlockSaved");
+  };
 
   const waits = proposed !== null;
   useEffect(() => {
@@ -278,9 +331,14 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
   return (
     <main className="relative flex h-full flex-col bg-desk font-sans">
       <WindowChrome flush />
-      <TitleBar title={title} under={`${plugin.name} · ${shown.paper.title}`}>
-        {unsaved && <output className="text-[11.5px] text-faint">{t("pluginBlockUnsaved")}</output>}
-      </TitleBar>
+      <BlockHeader
+        plugin={plugin}
+        paper={shown.paper}
+        title={title}
+        told={told}
+        standing={standing()}
+        onPress={press}
+      />
       {note && (
         <p className="m-0 shrink-0 px-4 py-1.5 text-[12.5px] text-urgent" role="alert">
           {note}

@@ -277,6 +277,11 @@ export interface Drawing {
    */
   readonly svg: string;
   /**
+   * The room its block leaves above it in the document, in pixels, so the picture stands where the
+   * block draws it. Paper and the web leave none.
+   */
+  readonly above?: number | null;
+  /**
    * How wide it is in the letters of the page around it, as CSS counts an em, so its words match
    * the page's on paper and on the web. One that says it may run over several sheets.
    */
@@ -473,9 +478,15 @@ export interface InvalidData {
 export interface ItemChange {
   /** Its id in the manifest. */
   readonly id: string;
-  /** view for its entry in the sidebar, bar for its option in a menu. */
+  /**
+   * view for its entry in the sidebar, bar for its option in a menu or its button in a block's
+   * window.
+   */
   readonly kind: ItemKind;
-  /** Whether the option is marked as on. Only for a bar. */
+  /**
+   * Whether the option is marked as on. Only for a bar. Words with no command show only while they
+   * are.
+   */
   readonly active?: boolean;
   /** The number beside it. 0 or null shows none. */
   readonly count?: number | null;

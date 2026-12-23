@@ -20,7 +20,7 @@ use tisty_plugin::{Admission, Refusal as Refused, admit, api::SERVED};
 use crate::platform::{Current, PluginFrames};
 use crate::plugin_bundled::{backs_at, carried_locales};
 use crate::plugin_keys::Keyring;
-use crate::plugin_open::{as_said, locales_of};
+use crate::plugin_open::{as_said, locales_of, unshared};
 use crate::viewing::plugin_setup::{self, Changed};
 use crate::{Answer, Refusal, Session, elsewhere, held};
 
@@ -919,6 +919,7 @@ fn standing(
 }
 
 fn row_of(
+    cache: &Path,
     record: &Installed,
     community: bool,
     launches: &tisty_plugin::safe::Launches,
@@ -926,7 +927,13 @@ fn row_of(
     backed: bool,
     locales: &Locales,
 ) -> Row {
-    let (standing, why, about) = standing(record, community, launches.safe().is_some(), backed);
+    let (standing, why, about) =
+        match standing(record, community, launches.safe().is_some(), backed) {
+            ("ready", ..) => unshared(cache, record).map_or(("ready", None, None), |library| {
+                ("disabled", Some("library"), Some(library))
+            }),
+            said => said,
+        };
     Row {
         id: record.id.clone(),
         name: record.name.clone(),
@@ -983,6 +990,7 @@ pub fn plugin_kept(
         row: Row {
             name: name_of(&app, &session, &record),
             ..row_of(
+                &cache,
                 &record,
                 community,
                 &launches,
@@ -1017,6 +1025,7 @@ pub fn plugins_listed(
             Some(Row {
                 name: name_of(&app, &session, &record),
                 ..row_of(
+                    &cache,
                     &record,
                     community,
                     &launches,

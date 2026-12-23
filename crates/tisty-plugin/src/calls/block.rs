@@ -10,6 +10,7 @@ const LONGEST_DRAWING: usize = 900_000;
 const SHORTEST: u64 = 40;
 const TALLEST: u64 = 12_000;
 const MOST_LETTERS: u64 = 2_000;
+const MOST_ABOVE: u64 = 200;
 const DRAWN_WITHIN_MS: u64 = 8_000;
 const HEARD_WITHIN_MS: u64 = 5_000;
 
@@ -438,6 +439,11 @@ pub struct Drawing {
         description = "Whether it is read at once, as a chart is: a web page then fits it to a narrower room, and scrolls across any other."
     )]
     pub whole: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(
+        description = "The room its block leaves above it in the document, in pixels, so the picture stands where the block draws it. Paper and the web leave none."
+    )]
+    pub above: Option<f64>,
 }
 
 impl Call for BlockDraw {
@@ -447,8 +453,8 @@ impl Call for BlockDraw {
 
 impl Described for BlockDraw {
     const TEXT: Text = Text {
-        summary: "Asks the block's picture page for one block as an SVG, for paper, Word, the web and Folio.",
-        description: "Answered late or in another way, the block leaves as its code. A page that says it cannot draw one is still asked for the next.",
+        summary: "Asks the block's picture page for one block as an SVG, for paper, Word, the web, Folio and the document itself.",
+        description: "Answered late or in another way, the block leaves as its code. A page that says it cannot draw one is still asked for the next. In the document the picture stands for the block, whose own page opens as the person reaches it and may close once they leave it unused.",
         who: Who::Plugin,
         since: "1.0",
         result: "drawing",
@@ -457,6 +463,7 @@ impl Described for BlockDraw {
             ("timeoutMs", DRAWN_WITHIN_MS),
             ("svgCharacters", LONGEST_DRAWING as u64),
             ("lettersMost", MOST_LETTERS),
+            ("aboveMost", MOST_ABOVE),
         ],
     };
 
@@ -469,6 +476,7 @@ impl Described for BlockDraw {
                     .to_owned(),
                 letters: Some(21.5),
                 whole: None,
+                above: Some(32.0),
             },
         }]
     }

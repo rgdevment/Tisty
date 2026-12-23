@@ -215,6 +215,7 @@ export default function DiaryView(props: Readonly<Props>) {
       </div>
       {paged && (
         <Page
+          file={file}
           body={body}
           draw={draw}
           again={String(restrips)}

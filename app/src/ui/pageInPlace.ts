@@ -19,6 +19,7 @@ import { placeOf } from "./pagePlaces";
 import { endIn, startIn } from "./pageSpots";
 import type { Step } from "./pageStepping";
 import { composingKey, type Writer } from "./pageWriter";
+import { frameBodyHeld } from "./wordsBack";
 
 const SELECTOR: Record<InPlace, string> = {
   formula: "div.math[data-at]",
@@ -504,11 +505,19 @@ export const inPlaceOn = (
     one.area.focus({ preventScroll: true });
   };
 
+  // A menu that took the keys gives them back to the page, whose engine leaves them on its body and not in the field.
+  const cameBack = () => {
+    if (open?.box.isConnected && frameBodyHeld(page.defaultView))
+      open.area.focus({ preventScroll: true });
+  };
+
   page.addEventListener(BLOCK_PRESSED, pressedInside);
+  page.defaultView?.addEventListener("focus", cameBack);
 
   const stop = () => {
     live = false;
     page.removeEventListener(BLOCK_PRESSED, pressedInside);
+    page.defaultView?.removeEventListener("focus", cameBack);
     walking = null;
     clearTimeout(looking);
     clearTimeout(drawing);

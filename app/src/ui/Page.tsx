@@ -14,6 +14,7 @@ import {
 } from "tisty-editor/read";
 import { docDrawn, type Mend, mendsIn } from "../core";
 import { t } from "../locales";
+import { useLending } from "../plugins/lending";
 import { plainly } from "../refusal";
 import { useTextSize } from "../textSize";
 import { datedSteps, type Reaching } from "./dressing";
@@ -24,6 +25,8 @@ import Stumbled, { Trouble } from "./Stumbled";
 import { signers } from "./signers";
 
 type Props = Reaching & {
+  /** The document these words are of, so its blocks go only to whom Rust says; left out, to Tisty's own plugins alone. */
+  readonly file?: string;
   readonly label: string;
   readonly folds?: string;
   readonly tall?: boolean;
@@ -53,6 +56,8 @@ type Props = Reaching & {
 };
 
 type Drawn = {
+  /** The document it was drawn of: the page stays in view while the next one is drawn. */
+  of: string | undefined;
   html: string;
   turn: number;
   body: string;
@@ -69,6 +74,13 @@ const drawnBy = (props: Readonly<Props>, asked: readonly CardAsked[]) =>
     more: Boolean(props.onMore),
     examples: Boolean(props.cardsShown?.examples),
   }).catch(() => new Map<string, string>());
+
+// A page never written yet goes by a name of its own until its first save gives it a file.
+const sameDocument = (drawn: string | undefined, now: string | undefined) =>
+  drawn === now || Boolean(drawn?.startsWith("unwritten:"));
+
+// Only the sheet says what the blocks of its document may do; every other page is read.
+const ONLY_READ = { still: true } as const;
 
 const Undrawn = ({
   why,
@@ -103,7 +115,13 @@ function Drawing(props: Readonly<Props>) {
   const zoom = props.zoom ?? kept;
   const reach = useRef(props);
   reach.current = props;
+  const { plugins: lentNow, known } = useLending(props.file);
+  const lending = useRef(known);
+  lending.current = known;
   const [drawing, setDrawing] = useState<Drawn | null>(null);
+  const lentTo = useRef(lentNow);
+  if (!drawing || sameDocument(drawing.of, props.file)) lentTo.current = lentNow;
+  const lent = lentTo.current;
   const [seen, setSeen] = useState(false);
   const [tried, setTried] = useState(0);
   const undrawn = useRef(false);
@@ -163,14 +181,15 @@ function Drawing(props: Readonly<Props>) {
     let live = true;
     // The page written on in place already shows these words, so only what the handlers read moves on.
     if (reach.current.already === body && turns.current > 0 && !undrawn.current) {
-      setDrawing((was) => was && { ...was, body });
+      setDrawing((was) => was && { ...was, body, of: reach.current.file });
       return;
     }
+    const of = reach.current.file;
     const drawn = (html: string, why: string | null) => {
       if (!live) return;
       turns.current += 1;
       undrawn.current = why !== null;
-      setDrawing({ html, turn: turns.current, body, mends, tried, why, by: draw });
+      setDrawing({ of, html, turn: turns.current, body, mends, tried, why, by: draw });
     };
     const mends: Promise<readonly Mend[]> = reach.current.onMend
       ? mendsIn(body)
@@ -185,7 +204,8 @@ function Drawing(props: Readonly<Props>) {
       .then(({ html, why }) => {
         const askedAs = seenAs.current;
         const missing = cardsIn(html).filter((one) => !cards.current.has(cardKey(one)));
-        return drawnBy(reach.current, missing).then((fresh) => {
+        const cardsDrawn = drawnBy(reach.current, missing);
+        return Promise.all([cardsDrawn, lending.current()]).then(([fresh]) => {
           if (!live) return;
           if (seenAs.current === askedAs) cards.current = new Map([...cards.current, ...fresh]);
           drawn(html, why);
@@ -246,9 +266,12 @@ function Drawing(props: Readonly<Props>) {
           design={props.design}
           lang={props.lang}
           zoom={zoom}
+          lent={lent}
           reach={() => ({
             ...reach.current,
             body: drawing.body,
+            lent,
+            blocks: reach.current.blocks ?? ONLY_READ,
             // A page with a newer drawing on its way names bytes nobody is writing any more.
             onBegin: current("onBegin"),
             onHintWords: current("onHintWords"),

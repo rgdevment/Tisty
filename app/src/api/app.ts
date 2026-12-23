@@ -7,6 +7,8 @@ import type { PieceShowing } from "../pieceWindow";
 export interface Unfinished {
   name: string;
   html: string;
+  /** The plugins its blocks may go to. */
+  lent?: readonly string[];
 }
 
 export const finishingAsked = (): Promise<Unfinished[]> => invoke("finishing_asked");

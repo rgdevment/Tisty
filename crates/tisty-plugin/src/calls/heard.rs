@@ -84,6 +84,11 @@ pub struct LookChanged {
     pub dark: bool,
     #[schemars(description = "The language Tisty speaks: en, es or fr.")]
     pub language: String,
+    #[serde(default)]
+    #[schemars(
+        description = "How large the words around the page are, in pixels: those of its document for a block, those of the window for any other page."
+    )]
+    pub size: Maybe<f64>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -116,6 +121,11 @@ pub struct CommandRun {
         description = "The id of the plugin's own view, when it was run on that entry of the sidebar."
     )]
     pub view: Maybe<String>,
+    #[serde(default)]
+    #[schemars(
+        description = "How many pixels in from the left edge of the page its button lies. It comes only to the window of a block, for a button that opens a menu."
+    )]
+    pub left: Maybe<f64>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
