@@ -289,16 +289,31 @@ first.
 The interface keeps one scale, and `app/src/tests/manners.test.ts` fails when
 something falls outside it, so no view feels like another application.
 
-- **Six type sizes, one role each:** `21` a view title, `13` a task title or
-  emphasised body, `12.5` body, `11.5` secondary, `10.5` chips, pills and small
-  caps, `9` the smallest annotation. A sidebar may sit one role lower.
+- **Eight type sizes, one role each:** `27` a view title, `21` the title of a
+  task or a card and a large figure, `14.5` a task in a list and the name of a
+  priority, `13` a heading or emphasised body, `12.5` body, `11.5` secondary,
+  `10.5` chips, pills and small caps, `9` the smallest annotation. A sidebar may
+  sit one role lower.
 - **One hand:** an idea shown as a note is written in `--font-hand` at `16`, and
   nothing else uses either.
 - **Three corners:** `rounded-md` for controls, rows and chips, `rounded-[10px]`
   for cards, panels and windows, `rounded-full` for pills.
 - **Three veils:** `/10` a faint fill, `/40` a soft border, `/70` dimmed text.
-- **Colour** comes from the tokens in `app/src/index.css`. A literal hex is only
-  for somebody else's brand.
+- **Colour** comes from the tokens in `app/src/index.css` and `app/src/looks.css`.
+  A literal hex is only for somebody else's brand.
+- **Three looks and three tones:** Harmony, Serene and Symmetry lay the window
+  out; Cool, Neutral and Warm colour it, in light and in dark. The person picks
+  them in Settings, `app/src/windowLook.ts` marks them on `:root` as `data-look`
+  and `data-tone`, and only `app/src/looks.css` reads the tone.
+- **A look paints four places:** `--look-sides` the side columns, `--look-block`
+  a block on the right, `--look-ground` what lies behind everything and
+  `--look-shade` the edge of what rests on it. `--look-amber` is the amber the
+  side columns wear. A view takes its colours from these and the tokens, whichever
+  look is on.
+- **What a plugin's theme can colour, a tone sets as `--tisty-own-*`:** the
+  plugin sets `--tisty-*` and has to win. The names stay; only the values change.
+- **Every grey reads at 4.5** on every ground it can lie on, in the 18
+  combinations, and `app/src/tests/lookContrast.test.ts` measures them.
 - **Type** is the system's: `--font-small` under 12px, `--font-sans` in between,
   `--font-display` for titles. Below 12px, code keeps `font-mono`.
 

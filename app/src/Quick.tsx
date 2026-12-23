@@ -294,7 +294,7 @@ export default function Quick() {
           invite={where === "unset" ? example : fill("addTo", said(where))}
           lists={data.lists}
           tags={data.tags}
-          hushed={Boolean(left)}
+          hints={left ? "never" : "always"}
           onCapture={(written, edits) => {
             setError(null);
             const asked = where === "unset" ? edits : { ...edits, priority: where };

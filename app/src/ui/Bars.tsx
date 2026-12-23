@@ -70,7 +70,7 @@ export function SliceBar({
   const waiting = chosen.slice === "said" || Boolean(counted(counts, "said", chosen));
   const shown = [...(standing ? [standing] : []), ...SLICES, ...(waiting ? ["said" as const] : [])];
   return (
-    <div className="flex gap-1 px-2.5 pb-1">
+    <div className="flex flex-wrap items-center gap-1 px-1 pb-1">
       {shown.map((slice) => {
         const on = (chosen.slice ?? "today") === slice;
         const many = counted(counts, slice === "today" ? "tasks" : slice, chosen);
@@ -85,8 +85,8 @@ export function SliceBar({
               if (SLICES.includes(slice)) window.localStorage.setItem("tisty.slice", slice);
               setChosen({ named: "tasks", slice, lists: chosen.lists, wholes: chosen.wholes });
             }}
-            className={`rounded-full border px-2.5 py-0.5 text-[11.5px] ${
-              on ? "border-ink bg-ink text-bg" : "border-line text-faint hover:text-soft"
+            className={`rounded-md px-2 py-0.5 text-[12.5px] ${
+              on ? "font-semibold text-ink" : "text-faint hover:bg-hover hover:text-ink"
             }`}
           >
             {spoken && (
@@ -95,7 +95,7 @@ export function SliceBar({
               </span>
             )}
             {t(sliceWord(slice))}
-            {many ? <span className="ml-1 tabular-nums opacity-70">{many}</span> : null}
+            {many ? <span className="ml-1 tabular-nums">{many}</span> : null}
           </button>
         );
       })}
@@ -146,7 +146,7 @@ export function ArchiveBar({
     <>
       {found === null && !chosen.folded && <Cover onError={fail} />}
       {found === null && !chosen.folded && <Tally counts={counts} onError={fail} />}
-      <fieldset className="flex flex-wrap items-center gap-1 px-2.5 pb-1">
+      <fieldset className="flex flex-wrap items-center gap-1 px-1 pb-1">
         <legend className="sr-only">{t("archiveShowing")}</legend>
         {LAYERS.map((layer) => {
           const on = !chosen.folded && (chosen.layer ?? "story") === layer;
@@ -161,12 +161,12 @@ export function ArchiveBar({
                 setFound(null);
                 setChosen({ named: "archive", layer });
               }}
-              className={`rounded-full border px-2.5 py-0.5 text-[11.5px] ${
-                on ? "border-ink bg-ink text-bg" : "border-line text-faint hover:text-soft"
+              className={`rounded-md px-2 py-0.5 text-[12.5px] ${
+                on ? "font-semibold text-ink" : "text-faint hover:bg-hover hover:text-ink"
               }`}
             >
               {t(layerWord(layer))}
-              {many ? <span className="ml-1 tabular-nums opacity-70">{many}</span> : null}
+              {many ? <span className="ml-1 tabular-nums">{many}</span> : null}
             </button>
           );
         })}
@@ -180,14 +180,12 @@ export function ArchiveBar({
               setFound(null);
               setChosen({ named: "archive", folded: !chosen.folded });
             }}
-            className={`rounded-full border px-2.5 py-0.5 text-[11.5px] ${
-              chosen.folded ? "border-ink bg-ink text-bg" : "border-line text-faint hover:text-soft"
+            className={`rounded-md px-2 py-0.5 text-[12.5px] ${
+              chosen.folded ? "font-semibold text-ink" : "text-faint hover:bg-hover hover:text-ink"
             }`}
           >
             {t("hiddenOnes")}
-            {counts.folded ? (
-              <span className="ml-1 tabular-nums opacity-70">{counts.folded}</span>
-            ) : null}
+            {counts.folded ? <span className="ml-1 tabular-nums">{counts.folded}</span> : null}
           </button>
         ) : null}
         {!chosen.folded && (chosen.layer ?? "story") !== "routine" && (

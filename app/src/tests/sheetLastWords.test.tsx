@@ -40,7 +40,7 @@ vi.mock("../plugins/frame", async (original) => {
   };
 });
 
-import { asideWords, letAsideGo } from "../keptAside";
+import { asideWords, letAsideGo, setAside } from "../keptAside";
 import { setOpen } from "../plugins/host";
 import { setOpener } from "../plugins/opening";
 import PluginSheet from "../plugins/PluginSheet";
@@ -234,11 +234,17 @@ describe("the last words of a page the person leaves at once", () => {
       await passed(2_100);
     });
 
-    it("lets its frame go though a write of its own never ends, and sets the words aside", async () => {
+    const leftWriting = async () => {
       const { view, its } = await opened();
       await act(async () => void (await its.call("sheet.hold", { text: "zeta" })));
-      const unanswered: ((said: unknown) => void)[] = [];
-      ipc.call.mockImplementation(() => new Promise((done) => unanswered.push(done)));
+      const write = { lands: () => {}, fails: (_why: string) => {} };
+      ipc.call.mockImplementationOnce(
+        () =>
+          new Promise((done, refuse) => {
+            write.lands = () => done({ id: DOC, print: "print of zeta" });
+            write.fails = refuse;
+          }),
+      );
       void its.call("docs.update", { id: DOC, print: disk.print, text: "zeta" });
       await passed(0);
       silent();
@@ -247,12 +253,36 @@ describe("the last words of a page the person leaves at once", () => {
       await passed(2_100);
       await passed(10_100);
       expect(document.querySelectorAll("iframe")).toHaveLength(0);
-      await passed(30_100);
-      await passed(30_100);
+      expect(asideWords(FILE)).not.toBe("zeta");
+      await passed(18_100);
+      expect(asideWords(FILE)).toBe("zeta");
+      return write;
+    };
+
+    it("lets its frame go though a write of its own never ends, and sets the words aside", async () => {
+      const write = await leftWriting();
+
+      write.lands();
+      await passed(0);
+      expect(asideWords(FILE)).toBeUndefined();
+    });
+
+    it("gives back what was set aside before, once its own words land", async () => {
+      setAside(FILE, "from another day");
+      const write = await leftWriting();
+
+      write.lands();
+      await passed(0);
+      expect(asideWords(FILE)).toBe("from another day");
+    });
+
+    it("keeps the words aside when the write is refused at last and theirs cannot land either", async () => {
+      const write = await leftWriting();
+      ipc.call.mockRejectedValue("changed");
+      write.fails("changed");
+      await passed(0);
 
       expect(asideWords(FILE)).toBe("zeta");
-      for (const done of unanswered) done(null);
-      await passed(0);
     });
   });
 
