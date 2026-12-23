@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import { platform } from "tisty-platform";
 import { onToldHere } from "./api/events";
 import { materialCovered, materialLaid, materialOffered } from "./api/material";
@@ -6,9 +7,19 @@ import { materialCovered, materialLaid, materialOffered } from "./api/material";
 const MATERIAL = platform.chrome.buttons === "lights" ? "vibrancy" : "mica";
 
 let offered = false;
+const watching = new Set<() => void>();
 
-/** Whether this system has a material to lay, known from the start of the page. */
+/** Whether this system has a material to lay: `false` until the core answers. */
 export const materialHere = (): boolean => offered;
+
+const watch = (change: () => void) => {
+  watching.add(change);
+  return () => {
+    watching.delete(change);
+  };
+};
+
+export const useMaterialHere = (): boolean => useSyncExternalStore(watch, materialHere);
 
 const drawn = () =>
   new Promise<void>((then) => requestAnimationFrame(() => requestAnimationFrame(() => then())));
@@ -30,6 +41,7 @@ export async function backed(): Promise<void> {
   try {
     offered = await materialOffered();
     if (!offered) return;
+    for (const change of watching) change();
     await onToldHere("material", ({ payload }) => {
       told = true;
       paint(payload);

@@ -6,7 +6,7 @@ const core = vi.hoisted(() => ({ invoke: vi.fn() }));
 const material = vi.hoisted(() => ({ here: true }));
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: core.invoke }));
-vi.mock("../backing", () => ({ materialHere: () => material.here }));
+vi.mock("../backing", () => ({ useMaterialHere: () => material.here }));
 vi.mock("../featureFlags", async (real) => ({
   ...(await real<typeof import("../featureFlags")>()),
   PLUGINS: true,
@@ -39,8 +39,7 @@ const run: Run = (_card, work, then) => {
 const tell = vi.fn();
 
 const shown = (busy: Working = IDLE) => render(<Translucent busy={busy} run={run} tell={tell} />);
-const knob = () =>
-  screen.getByRole("switch", { name: t("translucent") }) as HTMLButtonElement;
+const knob = () => screen.getByRole("switch", { name: t("translucent") }) as HTMLButtonElement;
 const checked = () => knob().getAttribute("aria-checked");
 const sent = () => core.invoke.mock.calls.filter(([command]) => command === "keep_translucent");
 
@@ -110,9 +109,7 @@ describe("Translucent", () => {
     shown();
 
     expect(knob().disabled).toBe(true);
-    expect(
-      screen.getByText(t("translucentRuled")).closest('[data-note="sys"]'),
-    ).not.toBeNull();
+    expect(screen.getByText(t("translucentRuled")).closest('[data-note="sys"]')).not.toBeNull();
 
     fireEvent.click(knob());
 

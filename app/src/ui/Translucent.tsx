@@ -1,4 +1,4 @@
-import { materialHere } from "../backing";
+import { useMaterialHere } from "../backing";
 import { t } from "../locales";
 import { chooseTranslucent, useDress } from "../windowLook";
 import type { Run, Word } from "./Card";
@@ -16,7 +16,8 @@ interface Props {
 export default function Translucent({ busy, run, tell }: Props) {
   const { translucent } = useDress();
   const ruled = usePluginColours();
-  if (!materialHere()) return null;
+  const here = useMaterialHere();
+  if (!here) return null;
   return (
     <Line
       row="translucent"

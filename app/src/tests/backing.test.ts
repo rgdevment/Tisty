@@ -1,3 +1,4 @@
+import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type Hearing = (said: { payload: boolean }) => void;
@@ -19,6 +20,7 @@ let atCover: boolean[] = [];
 let offering: () => Promise<boolean>;
 let backed: () => Promise<void>;
 let materialHere: () => boolean;
+let useMaterialHere: () => boolean;
 
 const settle = async () => {
   for (let turn = 0; turn < 10; turn++) await Promise.resolve();
@@ -33,7 +35,7 @@ const tell = (payload: boolean) => heard({ payload });
 
 beforeEach(async () => {
   vi.resetModules();
-  ({ backed, materialHere } = await import("../backing"));
+  ({ backed, materialHere, useMaterialHere } = await import("../backing"));
   offering = () => Promise.resolve(true);
   frames = [];
   atCover = [];
@@ -89,6 +91,15 @@ describe("the page over the system's material", () => {
     await backed();
 
     expect(materialHere()).toBe(true);
+  });
+
+  it("tells what was drawn before the core answered that the material is here", async () => {
+    const { result } = renderHook(() => useMaterialHere());
+    expect(result.current).toBe(false);
+
+    await act(() => backed());
+
+    expect(result.current).toBe(true);
   });
 
   it("stays opaque when the offer cannot be asked", async () => {
