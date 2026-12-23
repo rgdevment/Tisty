@@ -4,6 +4,7 @@ import { linesSaid } from "./picture";
 
 /** A shape drawn in its own box from (0, 0): a body to fill and outline, and lines over it. */
 export interface Outline {
+  /** Empty for shapes that are only lines or only words. */
   readonly body: string;
   readonly lines: readonly string[];
   // How far below the middle its words sit, for shapes whose top is not for words.

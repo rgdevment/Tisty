@@ -72,6 +72,7 @@ export const withChild = (mind: Mind, path: Path, text: string): Changed => {
   };
 };
 
+/** The root has no siblings, so a sibling of it is a child. */
 export const withSibling = (mind: Mind, path: Path, text: string): Changed => {
   if (!path.length) return withChild(mind, path, text);
   const parent = path.slice(0, -1);

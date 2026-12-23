@@ -8,7 +8,7 @@ export interface PaletteGroup<Key extends string> {
   readonly items: readonly { readonly key: Key; readonly label: string }[];
 }
 
-const SLACK = 4;
+const DRAG_FROM = 4;
 
 export function Sketch({ paths }: Readonly<{ paths: readonly string[] }>) {
   return (
@@ -50,7 +50,7 @@ export default function Palette<Key extends string>({
     let moved = false;
     swallowed.current = false;
     const move = (m: PointerEvent) => {
-      moved ||= Math.hypot(m.clientX - from.x, m.clientY - from.y) > SLACK;
+      moved ||= Math.hypot(m.clientX - from.x, m.clientY - from.y) > DRAG_FROM;
       if (moved) setGhost({ key, at: { x: m.clientX, y: m.clientY } });
     };
     const up = (u: PointerEvent) => {

@@ -12,6 +12,7 @@ export type ClassPicked =
 
 export interface ClassAltered {
   readonly body: readonly string[];
+  /** Left out when the places stay as they were. */
   readonly places?: readonly Place[];
   readonly picked: ClassPicked;
 }

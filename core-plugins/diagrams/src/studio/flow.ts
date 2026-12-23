@@ -50,6 +50,7 @@ export interface FlowNode {
   readonly id: string;
   readonly text: string;
   readonly shape: Shape | null;
+  /** Null when its `@{ … }` is not there: written in brackets or not at all. */
   readonly keys: Keys | null;
   readonly def: Span | null;
   readonly first: Span;

@@ -21,7 +21,9 @@ export type FlowPicked =
 
 export interface FlowAltered {
   readonly body: readonly string[];
+  /** Left out when the places stay as they were. */
   readonly places?: readonly Place[];
+  /** Left out when the chart runs the way it did. */
   readonly head?: readonly string[];
   readonly picked: FlowPicked;
 }

@@ -240,6 +240,7 @@ export function RemoveTools({
   removable: boolean;
   refused: string | undefined;
   onRemove: () => void;
+  /** Left out where nothing can be duplicated; null while what is chosen cannot be. */
   onDuplicate?: (() => void) | null;
 }>) {
   const t = useSay();

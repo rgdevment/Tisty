@@ -99,6 +99,7 @@ export interface Lane {
   readonly across: boolean;
 }
 
+/** Only the groups whose place carries a size. */
 export const lanesIn = (
   groups: readonly { readonly id: string; readonly title: string }[],
   places: readonly Place[],

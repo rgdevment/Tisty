@@ -4,6 +4,7 @@ import { around, type Rect } from "./graphlayout";
 import { placed, type Spot } from "./places";
 import { classLaid, type Lane, laneHolding, lanesAround, lanesIn } from "./scenes";
 
+/** Only the namespaces whose place carries a size. */
 export const classLanesOf = (diagram: Classes) =>
   lanesIn(
     diagram.groups.map((one) => ({ id: one.id, title: one.id })),
