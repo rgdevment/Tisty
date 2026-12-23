@@ -17,6 +17,17 @@ import { saves } from "./saving";
 // Past it, a view that never asked for its network is seen as it is, with whatever it says.
 export const OPENS_WITHIN_MS = 10_000;
 
+// Focused any sooner, WebView2 leaves the window believing it has no focus, and the frame's shortcuts are dropped.
+const focusOnceLoaded = (frame: HTMLIFrameElement) => {
+  const page = frame.ownerDocument;
+  const from = page.activeElement;
+  const loaded = () => {
+    const now = page.activeElement;
+    if (now === from || now === page.body) frame.focus({ preventScroll: true });
+  };
+  frame.addEventListener("load", loaded, { once: true });
+};
+
 interface Props {
   readonly plugin?: string;
   readonly view?: string;
@@ -105,7 +116,7 @@ export default function PluginStage({
       },
     );
     mounted.frame.className = "h-full w-full border-0";
-    if (ownHeader) mounted.frame.focus({ preventScroll: true });
+    if (ownHeader) focusOnceLoaded(mounted.frame);
     return () => {
       here = false;
       clearTimeout(late);
