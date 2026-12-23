@@ -151,7 +151,6 @@ html {
 body {
   background: transparent;
   color: var(--tisty-ink);
-  -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
 
