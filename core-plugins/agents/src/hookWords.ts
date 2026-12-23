@@ -36,7 +36,7 @@ export const DISTRO_WORD: Record<HookLook["distros"][number]["state"], Word> = {
   changed: "agentHookChanged",
 };
 
-export const STANDS_WORD: Record<HookPlace["stands"], Word> = {
+const STANDS_WORD: Record<HookPlace["stands"], Word> = {
   there: "agentHookAgentOk",
   missing: "agentHookAgentMissing",
   astray: "agentHookAgentAstray",
@@ -47,6 +47,11 @@ export const STANDS_WORD: Record<HookPlace["stands"], Word> = {
   "no-moment": "agentHookAgentNoMoment",
   "not-installed": "agentHookAgentNotInstalled",
 };
+
+export const standsSaid = ({ stands, sought }: HookPlace): string =>
+  stands === "not-installed" && sought
+    ? fill("agentHookAgentNotFound", sought)
+    : t(STANDS_WORD[stands]);
 
 export const registrable = (state: HookState): boolean =>
   state === "registered" || state === "waiting" || state === "changed";

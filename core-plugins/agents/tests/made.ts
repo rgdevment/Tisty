@@ -97,6 +97,7 @@ export const hookLook = (over: Partial<HookLook> = {}): HookLook => ({
       name: "Claude Code",
       at: "~/.claude/settings.json",
       stands: "there",
+      sought: null,
       trustedByHand: false,
     },
   ],

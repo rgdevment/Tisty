@@ -499,12 +499,32 @@
           "locked": {
             "description": "Whether the document is locked or archived, so nothing the card asks to write will be.",
             "type": "boolean"
+          },
+          "rowsAbove": {
+            "description": "Whether Tisty drew rows of its own right above the card, in a box left open below. The card closes that box: its first box goes with no gap above, nor round corners at its top. It is only true for a plugin of Tisty's own.",
+            "type": "boolean"
           }
         },
         "required": [
           "doc",
           "locked",
-          "editing"
+          "editing",
+          "rowsAbove"
+        ],
+        "type": "object"
+      },
+      "CardCopyPathArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "description": "The place of the document whose path is copied, as agents.get tells it in at.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "at"
         ],
         "type": "object"
       },
@@ -7799,6 +7819,10 @@
             {
               "name": "locked",
               "value": false
+            },
+            {
+              "name": "rowsAbove",
+              "value": false
             }
           ],
           "result": {
@@ -7833,6 +7857,14 @@
           "schema": {
             "type": "boolean"
           }
+        },
+        {
+          "description": "Whether Tisty drew rows of its own right above the card, in a box left open below. The card closes that box: its first box goes with no gap above, nor round corners at its top. It is only true for a plugin of Tisty's own.",
+          "name": "rowsAbove",
+          "required": true,
+          "schema": {
+            "type": "boolean"
+          }
         }
       ],
       "result": {
@@ -7863,6 +7895,93 @@
           {
             "id": "ui.cards",
             "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Once for a click or a key in the card, within a second, and never out of the card. Tisty puts the person's own folder where the plugin sees ~, and the plugin never receives the whole path.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/failed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "The button beside a path was pressed",
+          "params": [
+            {
+              "name": "at",
+              "value": "~/.claude/CLAUDE.md"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "card.copyPath",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The place of the document whose path is copied, as agents.get tells it in at.",
+          "name": "at",
+          "required": true,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Copies the whole path of one place of the document, for the person to open it.",
+      "tags": [
+        {
+          "name": "card"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/CardCopyPathArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks one of the two permissions, this page is not a card, or no click or key of the person is behind the call.",
+        "failed": "The clipboard did not take it.",
+        "invalid": "at is not a text.",
+        "missing": "The document has no such place."
+      },
+      "x-tisty-limits": {
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.cards",
+            "risk": "minimal"
+          },
+          {
+            "id": "ui.copy",
+            "risk": "medium"
           }
         ]
       },

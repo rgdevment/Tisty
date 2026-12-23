@@ -80,6 +80,7 @@ export const wordsOf = async (id: string): Promise<string> => {
 };
 
 export const copyText = (text: string) => call<null>("ui.copy", { text });
+export const copyPath = (at: string) => call<null>("card.copyPath", { at });
 
 export const openMenu = (at: string, x: number, y: number) =>
   call<null>(CARD_OPEN_MENU, { at, x, y });

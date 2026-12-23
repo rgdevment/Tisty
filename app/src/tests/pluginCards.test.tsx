@@ -16,6 +16,8 @@ interface Made {
 const made = vi.hoisted(() => [] as Made[]);
 const ipc = vi.hoisted(() => ({
   calls: [] as string[],
+  copied: [] as unknown[],
+  refusal: null as unknown,
   card: null as unknown,
   // Rust tells each place from the home folder.
   told: (at: string) => at.replace("/home/me", "~"),
@@ -25,6 +27,11 @@ const ipc = vi.hoisted(() => ({
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: async (cmd: string, args?: { at: string; among: string[] }) => {
     ipc.calls.push(cmd);
+    if (cmd === "plugin_copy") {
+      if (ipc.refusal) throw ipc.refusal;
+      ipc.copied.push(args);
+      return null;
+    }
     if (cmd === "plugin_card_place")
       return args?.among.find((one) => ipc.told(one) === args.at) ?? null;
     if (cmd !== "plugin_card") return null;
@@ -217,6 +224,8 @@ beforeEach(() => {
   localStorage.clear();
   made.length = 0;
   ipc.calls = [];
+  ipc.copied = [];
+  ipc.refusal = null;
   ipc.hold = undefined;
   ipc.card = officials();
   asks.answer = { answer: "done" };
@@ -502,6 +511,56 @@ describe("the menu of a folder a card asks Tisty to open", () => {
     await opened({ one: skill() });
     const under = screen.getByRole("navigation", { name: t("agentCardActions") });
     expect(under.textContent).not.toContain(fill("agentPause", "Claude"));
+  });
+});
+
+describe("the path of a place a card asks Tisty to copy", () => {
+  const other = "/home/me/.codex/AGENTS.md";
+  const both = () => doc({ places: [outside, { ...outside, at: other }] });
+  const copy = (args: unknown) => last().methods["card.copyPath"].run(args);
+  const code = async (args: unknown) =>
+    ((await copy(args).catch((error) => error)) as { code?: string } | null)?.code;
+
+  it.each([
+    ["~/.claude/CLAUDE.md", AT],
+    ["~/.codex/AGENTS.md", other],
+  ])("is the whole one of %s, which the page is never told", async (at, text) => {
+    await opened({ one: both() });
+    expect(last().methods["card.copyPath"].permission).toBe("ui.cards");
+    last().acted();
+
+    expect(await copy({ at })).toBeNull();
+    expect(ipc.copied).toEqual([{ id: "agents", content: { text } }]);
+  });
+
+  it("is copied only for a click or a key of the person, once for each", async () => {
+    await opened({ one: both() });
+    const at = "~/.claude/CLAUDE.md";
+    expect(await code({ at })).toBe("denied");
+
+    last().acted();
+    const answers = await Promise.all([code({ at }), code({ at })]);
+    expect(answers.filter((one) => one === "denied")).toHaveLength(1);
+    expect(ipc.copied).toHaveLength(1);
+  });
+
+  it.each([
+    ["missing", { at: "~/.codex/hooks.json" }],
+    ["missing", { at: AT }],
+    ["invalid", { at: 3 }],
+    ["invalid", null],
+  ])("is refused as %s for %o, and nothing is copied", async (why, args) => {
+    await opened({ one: both() });
+    last().acted();
+    expect(await code(args)).toBe(why);
+    expect(ipc.copied).toEqual([]);
+  });
+
+  it.each(["failed", "denied"])("says it was %s, as Tisty told when it copied", async (why) => {
+    ipc.refusal = { code: why };
+    await opened({ one: both() });
+    last().acted();
+    expect(await code({ at: "~/.claude/CLAUDE.md" })).toBe(why);
   });
 });
 

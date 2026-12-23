@@ -9,6 +9,7 @@ use super::*;
 use crate::answers::agents_sync::tests::put;
 use crate::answers::hooks_original::tests::{SCRIPT, Set, body, rewritten, set, written};
 use crate::plugin_agents::tests::{Lent, grant, hide_from_plugins, holding, lend, ordered};
+use crate::wiring::places::Os;
 
 pub(crate) const GUARD: &str = "guard.sh";
 pub(crate) const CLAUDE: &str = "claude-code";
@@ -169,6 +170,20 @@ fn registering_shows_the_whole_script_and_every_file_and_writes_nothing_until_th
     assert_eq!(lab.look()["state"], "registered");
     assert_eq!(lab.look()["places"][0]["stands"], "there");
     assert!(lab.agents_file().contains("\"run-hook\""));
+}
+
+#[test]
+fn an_agent_that_is_not_here_is_told_with_the_command_tisty_looked_for() {
+    let mut lab = lab("hooks-sought");
+    assert_eq!(lab.look()["places"][0]["stands"], "missing");
+    assert_eq!(lab.look()["places"][0]["sought"], Value::Null);
+
+    lab.place.bins.clear();
+    lab.place.os = Os::Windows;
+    lab.place.local = Some(lab.place.home.join("AppData/Local"));
+
+    assert_eq!(lab.look()["places"][0]["stands"], "not-installed");
+    assert_eq!(lab.look()["places"][0]["sought"], "claude");
 }
 
 #[test]
