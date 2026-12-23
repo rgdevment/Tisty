@@ -1,7 +1,19 @@
 import type { CaptureKeepArgs, CommandRunArgs } from "./args";
 import type { ThemeToken } from "./look";
 // What a plugin adds to the window, as its manifest declares it and Tisty checked it.
-export type BarPlace = "doc" | "tasks";
+// Where an option goes: the menu of a document, a task, a folder or a list, or that of the plugin's own entry in the
+// sidebar. It goes last there, under the plugin's name, and only where the plugin may read what the menu opened on.
+export type BarPlace = "doc" | "tasks" | "folder" | "list" | "view";
+
+// What must hold for an option to show; Tisty judges it and the plugin is not asked. `types` are "doc", "diary", "ideas"
+// or the plugin's own, and with `locked` goes only on a document. `archived` goes on a document, a folder or a list.
+// A locked or archived document is read only with docs.locked, and a private one, as the diary is at first, only with
+// docs.private: without it, an option for them never shows.
+export interface BarWhen {
+  readonly types?: readonly string[];
+  readonly locked?: boolean;
+  readonly archived?: boolean;
+}
 
 export interface PluginCommand {
   readonly id: string;
@@ -20,6 +32,11 @@ export interface PluginBarItem {
   readonly title: string;
   readonly where: BarPlace;
   readonly command: string;
+  // One of the icons a view takes; without it, a puzzle piece.
+  readonly icon?: string;
+  readonly when?: BarWhen;
+  // Why it cannot be chosen, said while the plugin has it disabled with `ui.setItems`.
+  readonly reason?: string;
 }
 
 export interface PluginBlock {
@@ -118,6 +135,8 @@ export interface PluginLocale {
   readonly commands?: Readonly<Record<string, string>>;
   readonly views?: Readonly<Record<string, string>>;
   readonly bars?: Readonly<Record<string, string>>;
+  // Why an option is disabled, by the id of the option.
+  readonly reasons?: Readonly<Record<string, string>>;
   // Keyed by the block's language, which is how a block is named.
   readonly blocks?: Readonly<Record<string, string>>;
   readonly settings?: Readonly<Record<string, PluginSettingWords>>;

@@ -43,6 +43,7 @@ import type {
   TasksUpdateStepsArgs,
   UiCopyArgs,
   UiOpenArgs,
+  UiSetItemsArgs,
 } from "./args";
 import type {
   ChangedData,
@@ -302,6 +303,13 @@ export interface TistyMethods {
    * Permission `ui.open` (minimal). Since 1.0.
    */
   "ui.open": { args: UiOpenArgs; value: null };
+  /**
+   * Shows, hides, disables, marks or counts the plugin's own entries. Only what its manifest
+   * declares, and never its words: titles and reasons come from the manifest. It lasts while the
+   * plugin is on, so a plugin says it again when it starts. Permission `ui.bars` (minimal) or
+   * `ui.views` (minimal). Since 1.0.
+   */
+  "ui.setItems": { args: UiSetItemsArgs; value: null };
 }
 
 export interface PluginMethods {

@@ -17,7 +17,7 @@ import { pluginCall, pluginCancel } from "../api/plugins";
 import { NUMBERS } from "../plugins/api";
 import { BridgeRefusal, granted, openBridge, type Refusal } from "../plugins/bridge";
 import { setGroups } from "../plugins/linksSeen";
-import { DRAFTS, KEEPS, READS, reads, SENDS, WRITES } from "../plugins/methods";
+import { DRAFTS, KEEPS, READS, reads, SENDS, SHOWS, WRITES } from "../plugins/methods";
 import { dismissed, useWrote, type Wrote } from "../plugins/wrote";
 
 const call = vi.mocked(pluginCall);
@@ -41,7 +41,7 @@ beforeEach(() => {
 describe("reads", () => {
   it("makes a method of each read and each store call with its permission", () => {
     const methods = reads("kanban-board");
-    const all = { ...READS, ...KEEPS, ...SENDS, ...WRITES, ...DRAFTS };
+    const all = { ...READS, ...KEEPS, ...SENDS, ...WRITES, ...DRAFTS, ...SHOWS };
     expect(Object.keys(methods).sort()).toEqual(Object.keys(all).sort());
     for (const [name, permission] of Object.entries(all)) {
       expect(methods[name].permission).toBe(permission);
@@ -53,6 +53,11 @@ describe("reads", () => {
     for (const name of ["store.get", "store.set", "store.delete", "store.list"]) {
       expect(methods[name].permission).toBe("store.own");
     }
+  });
+
+  it("opens ui.setItems with the bars or, without them, with the views", () => {
+    const { permission, beside } = reads("kanban-board")["ui.setItems"];
+    expect([permission, beside]).toEqual(["ui.bars", "ui.views"]);
   });
 
   it("asks tasks.read to search tasks and docs.read to search documents", () => {

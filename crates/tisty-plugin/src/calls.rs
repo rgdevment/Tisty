@@ -17,6 +17,7 @@ pub mod fault;
 #[cfg(feature = "contract")]
 pub mod heard;
 mod held;
+pub mod items;
 mod lacks;
 pub mod links;
 mod maybe;

@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::Refusal;
 use crate::api;
+use crate::bars;
 use crate::contributes::{self, Contributes, SaidContributes, key_well_formed};
 use crate::documents::{self, DocumentType, SaidDocument};
 use crate::libraries::{self, Bundled, Library, SHARED, SaidBundled};
@@ -195,6 +196,13 @@ pub(crate) fn read_with(bytes: &[u8], shared: &[Library]) -> Result<Manifest, Re
     let theme = said.theme.map(theme::read).transpose()?;
     let contributes = contributes::read(contributes, &id, &permissions)?;
     let documents = documents::read(said.documents, &id)?;
+    if let Some(bar) = bars::typeless(&contributes.bars, &documents) {
+        return Err(contributes::bad(
+            "bars",
+            bar,
+            "its `when` names a type the plugin does not declare",
+        ));
+    }
     Ok(Manifest {
         id,
         name,

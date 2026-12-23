@@ -12,6 +12,7 @@ use super::docs::{
 use super::events::EventsChanged;
 use super::fault::{ChangedData, InvalidData, UnfitData};
 use super::heard::{CaptureKeep, CommandRun, LookChanged, Ping, SettingsChanged};
+use super::items::UiSetItems;
 use super::links::{LinksGetCard, LinksGetFile, LinksGetNetwork, LinksGetPreview};
 use super::own::{SettingsGet, StoreDelete, StoreGet, StoreList, StoreSet};
 use super::search::{DocsSearch, TasksSearch};
@@ -428,6 +429,7 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<TasksSearch>()?;
     made.method::<UiCopy>()?;
     made.method::<UiOpen>()?;
+    made.method::<UiSetItems>()?;
     made.whole()
 }
 

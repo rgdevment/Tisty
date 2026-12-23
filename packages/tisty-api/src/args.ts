@@ -3,6 +3,7 @@ import type {
   EntryGoes,
   EventKind,
   Hues,
+  ItemChange,
   NoticeOpens,
   OwnWindow,
   TaskChange,
@@ -21,10 +22,16 @@ export interface CaptureKeepArgs {
 export interface CommandRunArgs {
   /** The id of the command, as the manifest names it. */
   readonly command: string;
-  /** The id of the document the person had open. It comes only when the plugin may read it. */
+  /** The id of the document it was run on. It comes only when the plugin may read it. */
   readonly doc?: string;
-  /** The id of the task the person had open. It comes only when the plugin may read it. */
+  /** The id of the folder it was run on. It comes only when the plugin may read it. */
+  readonly folder?: string;
+  /** The id of the list it was run on. It comes only when the plugin may read it. */
+  readonly list?: string;
+  /** The id of the task it was run on. It comes only when the plugin may read it. */
   readonly task?: string;
+  /** The id of the plugin's own view, when it was run on that entry of the sidebar. */
+  readonly view?: string;
 }
 
 export interface DocsAddEntryArgs {
@@ -387,3 +394,8 @@ export type UiOpenArgs =
       readonly doc?: never;
       readonly tag?: never;
     };
+
+export interface UiSetItemsArgs {
+  /** The entries that change, each named once. All of them change, or none. */
+  readonly items: readonly ItemChange[];
+}

@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { platform } from "tisty-platform";
 import { waysOut } from "../leaving";
 import { t } from "../locales";
+import type { AsksBars } from "../plugins/pluginChoices";
 import { docReach, pageReach } from "./editorReach";
 import Menu, { type Choice } from "./Menu";
 
@@ -146,15 +147,24 @@ const historyOf = (markdown: boolean): Choice[] => {
 };
 
 // The page's own choices wait behind one quiet button on the ribbon, first how its words are seen.
-export function PageMore({ markdown, onTurn }: Viewing) {
+export function PageMore({ markdown, onTurn, bars }: Viewing & { readonly bars?: AsksBars }) {
   const trigger = useRef<HTMLButtonElement>(null);
-  const [at, setAt] = useState<{ x: number; y: number; within: Window | null } | null>(null);
+  const [at, setAt] = useState<{
+    x: number;
+    y: number;
+    within: Window | null;
+    theirs: Choice[];
+  } | null>(null);
   const toggled = (button: HTMLElement) => {
     const box = button.getBoundingClientRect();
     const within = button.ownerDocument.defaultView;
     const frame = within?.frameElement?.getBoundingClientRect();
     const x = (frame?.left ?? 0) + box.right - 210;
-    setAt(at ? null : { x, y: (frame?.top ?? 0) + box.bottom + 6, within: frame ? within : null });
+    if (at) return setAt(null);
+    const spot = { x, y: (frame?.top ?? 0) + box.bottom + 6, within: frame ? within : null };
+    const opened = (theirs: Choice[]) => setAt({ ...spot, theirs });
+    if (bars) bars(opened);
+    else opened([]);
   };
   const rolling = at?.within;
   useEffect(() => {
@@ -222,6 +232,7 @@ export function PageMore({ markdown, onTurn }: Viewing) {
               into: { label: t("exportAs"), choices: waysOut(false) },
             },
             ...versionsOf(),
+            ...at.theirs,
           ]}
           onClose={() => setAt(null)}
         />

@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use crate::State;
@@ -45,6 +45,9 @@ pub struct Rules {
     pub moves: bool,
     pub copies: bool,
     pub goes: bool,
+    /// The refusal's code of each rule that says no, as its type declares it.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub says: BTreeMap<&'static str, &'static str>,
 }
 
 impl Place {
@@ -93,6 +96,12 @@ impl Place {
     }
 
     pub fn rules(self) -> Rules {
+        let asked = [
+            ("pages", self.takes_pages()),
+            ("moves", self.moves()),
+            ("copies", self.copies()),
+            ("goes", self.goes()),
+        ];
         Rules {
             makes: MAKINGS
                 .into_iter()
@@ -102,6 +111,10 @@ impl Place {
             moves: self.moves().is_ok(),
             copies: self.copies().is_ok(),
             goes: self.goes().is_ok(),
+            says: asked
+                .into_iter()
+                .filter_map(|(rule, said)| said.err().map(|why| (rule, why.0)))
+                .collect(),
         }
     }
 }

@@ -93,14 +93,29 @@ pub struct CommandRun {
     pub command: String,
     #[serde(default)]
     #[schemars(
-        description = "The id of the document the person had open. It comes only when the plugin may read it."
+        description = "The id of the document it was run on. It comes only when the plugin may read it."
     )]
     pub doc: Maybe<String>,
     #[serde(default)]
     #[schemars(
-        description = "The id of the task the person had open. It comes only when the plugin may read it."
+        description = "The id of the task it was run on. It comes only when the plugin may read it."
     )]
     pub task: Maybe<String>,
+    #[serde(default)]
+    #[schemars(
+        description = "The id of the folder it was run on. It comes only when the plugin may read it."
+    )]
+    pub folder: Maybe<String>,
+    #[serde(default)]
+    #[schemars(
+        description = "The id of the list it was run on. It comes only when the plugin may read it."
+    )]
+    pub list: Maybe<String>,
+    #[serde(default)]
+    #[schemars(
+        description = "The id of the plugin's own view, when it was run on that entry of the sidebar."
+    )]
+    pub view: Maybe<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]

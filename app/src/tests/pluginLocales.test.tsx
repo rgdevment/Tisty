@@ -14,7 +14,7 @@ const plugin: OpenPlugin = {
       { id: "stop", title: "Stop" },
     ],
     views: [{ id: "main", title: "Main", icon: "puzzle", entry: "v.html" }],
-    bars: [{ id: "b", title: "Bar", where: "doc", command: "run" }],
+    bars: [{ id: "b", title: "Bar", where: "doc", command: "run", reason: "Nothing open" }],
     blocks: [
       { language: "mermaid", title: "Diagram", entry: "m.html" },
       { language: "other", title: "Other", entry: "o.html" },
@@ -26,6 +26,7 @@ const plugin: OpenPlugin = {
       commands: { run: "Ejecutar" },
       views: { main: "Principal" },
       bars: { b: "Barra" },
+      reasons: { b: "Nada abierto" },
       blocks: { mermaid: "Diagrama" },
     },
     en: {
@@ -53,6 +54,17 @@ describe("spokenAs", () => {
       bars: ["Barra"],
       blocks: ["Diagrama", "Other"],
     });
+  });
+
+  it("says why an option is disabled in the spoken language, and never makes up a reason", () => {
+    const reason = (chain: string[], one = plugin) =>
+      spokenAs(one, chain).contributes.bars[0].reason;
+    expect(reason(["es", "en"])).toBe("Nada abierto");
+    expect(reason(["fr", "en"])).toBe("Nothing open");
+    const [bar] = plugin.contributes.bars;
+    const bars = [{ ...bar, reason: undefined }];
+    const without = { ...plugin, contributes: { ...plugin.contributes, bars } };
+    expect(reason(["es", "en"], without)).toBeUndefined();
   });
 
   it("falls back to en for words the spoken language lacks, and to the manifest when neither has it", () => {

@@ -45,7 +45,13 @@ import { useWholeKeys } from "./wholeKeys";
 const UNSEEN: StepsSeen = { said: {}, steps: [] };
 
 // Refusals that a later try can get past; any other waits for the next words or for leaving the app.
-const PASSING = new Set(["documentHeldOpen", "documentBeingWritten", "saveStuck", "internal"]);
+const PASSING = new Set([
+  "documentHeldOpen",
+  "documentBeingWritten",
+  "storeBusy",
+  "saveStuck",
+  "internal",
+]);
 
 interface Props {
   task: Task;
@@ -619,6 +625,16 @@ function Written({
     pace.soon();
   };
 
+  // Words of a field left open answer once the page is gone, and are saved there and then, with no retry.
+  const keptLate = (next: string) => {
+    typed.current = next;
+    waiting.current = next;
+    const stays = live.current;
+    live.current = true;
+    parting.current();
+    live.current = stays;
+  };
+
   const mineStands = () => {
     const mine = typed.current;
     setClash(false);
@@ -669,6 +685,7 @@ function Written({
         shaping={shaping}
         view={view}
         onWrite={wrote}
+        onKeep={keptLate}
         onSettle={onSettle ? settled : undefined}
         onFail={onError}
         onDoc={onDoc}

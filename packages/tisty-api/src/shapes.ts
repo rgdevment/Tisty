@@ -380,6 +380,28 @@ export interface InvalidData {
   readonly field: string;
 }
 
+/** What changes of one of the plugin's own entries. What is left out stays as it was. */
+export interface ItemChange {
+  /** Its id in the manifest. */
+  readonly id: string;
+  /** view for its entry in the sidebar, bar for its option in a menu. */
+  readonly kind: ItemKind;
+  /** Whether the option is marked as on. Only for a bar. */
+  readonly active?: boolean;
+  /** The number beside it. 0 or null shows none. */
+  readonly count?: number | null;
+  /**
+   * Whether the option stays in its place and only says the reason the manifest gives. Only for a
+   * bar that declares a reason.
+   */
+  readonly disabled?: boolean;
+  /** Whether it is out of sight. The person can hide it too, and theirs wins. */
+  readonly hidden?: boolean;
+}
+
+/** Where the plugin declares it: contributes.views or contributes.bars. */
+export type ItemKind = "view" | "bar";
+
 /** What a refused call lacks. Tisty asks for it, never the plugin. */
 export interface Lacks {
   /** Whether it can still be given. */
