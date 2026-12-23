@@ -389,6 +389,10 @@
     ],
     "ui.open": [
       "ui.open"
+    ],
+    "ui.setItems": [
+      "ui.bars",
+      "ui.views"
     ]
   },
   "refusals": {

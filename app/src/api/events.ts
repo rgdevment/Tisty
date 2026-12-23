@@ -58,6 +58,7 @@ export interface Told {
   blockWritten: { via: string; title: string };
   pluginCapture: CaptureHanded;
   pluginDoc: { plugin: string; doc: string };
+  pluginItems: null;
   pluginTask: { plugin: string; task: string };
   pluginRuns: readonly PluginRun[];
   pluginSettings: string;

@@ -814,7 +814,8 @@ fn planned(
         | Method::DocsAppend
         | Method::DocsCreate
         | Method::DocsUnflag
-        | Method::DocsMoveEntry => Err(Refused::Unknown.into()),
+        | Method::DocsMoveEntry
+        | Method::UiSetItems => Err(Refused::Unknown.into()),
     }
 }
 
@@ -1116,6 +1117,9 @@ pub async fn plugin_call(
         };
         if notices::answers(method) {
             return notices::call(&app, &record, &args, &stopped).map_err(|why| ended(why.into()));
+        }
+        if method == Method::UiSetItems {
+            return crate::plugin_items::call(&app, &record, &args, &stopped).map_err(ended);
         }
         if crate::plugin_docs::answers(method) {
             let written = crate::plugin_docs::call(&session, &record, method, &args, &stopped)

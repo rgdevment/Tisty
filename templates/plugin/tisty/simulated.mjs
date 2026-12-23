@@ -61,6 +61,7 @@ export const ANSWERS = {
   "ui.open": null,
   "ui.copy": null,
   "ui.leave": null,
+  "ui.setItems": null,
   "block.read": (_, { language }) => ({ language, source: "" }),
   "block.size": null,
   "block.open": null,
