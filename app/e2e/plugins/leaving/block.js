@@ -6,6 +6,6 @@ document.getElementById("open").onclick = function () {
   probe.call("block.open", {});
 };
 probe.ready(function () {
-  probe.call("block.size", { height: 160 });
+  probe.call("block.resize", { height: 160 });
   document.documentElement.dataset.ready = "yes";
 });
