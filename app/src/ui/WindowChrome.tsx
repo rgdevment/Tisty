@@ -35,6 +35,18 @@ const Grown = () => (
   </svg>
 );
 
+const Traced = ({ d }: { d: string }) => (
+  <svg
+    viewBox="0 0 10 10"
+    className="size-2.5"
+    fill="none"
+    stroke="currentColor"
+    aria-hidden="true"
+  >
+    <path d={d} strokeWidth="1" />
+  </svg>
+);
+
 export default function WindowChrome({ flush = false }: { flush?: boolean }) {
   const held = useRef<ReturnType<typeof getCurrentWindow>>(null);
   held.current ??= getCurrentWindow();
@@ -126,10 +138,10 @@ export default function WindowChrome({ flush = false }: { flush?: boolean }) {
     );
   }
 
-  const buttons: { key: keyof typeof acts; glyph: string; danger?: boolean }[] = [
-    { key: "minimise", glyph: "─" },
-    { key: "maximise", glyph: "□" },
-    { key: "close", glyph: "✕", danger: true },
+  const buttons: { key: keyof typeof acts; trace: string; danger?: boolean }[] = [
+    { key: "minimise", trace: "M0.5 5.5h9" },
+    { key: "maximise", trace: "M0.5 0.5h9v9h-9z" },
+    { key: "close", trace: "M0.5 0.5l9 9M9.5 0.5l-9 9", danger: true },
   ];
 
   // The main window's pane is inset by `my-2 mr-2`; a window drawn edge to edge centres them on its bar.
@@ -146,11 +158,11 @@ export default function WindowChrome({ flush = false }: { flush?: boolean }) {
           onClick={acts[button.key]}
           aria-label={t(button.key)}
           title={t(button.key)}
-          className={`grid h-7 w-8 place-items-center rounded-md text-[11.5px] text-soft ${
+          className={`grid h-7 w-8 place-items-center rounded-md text-soft ${
             button.danger ? "hover:bg-urgent hover:text-bg" : "hover:bg-hover"
           }`}
         >
-          <span aria-hidden="true">{button.glyph}</span>
+          <Traced d={button.trace} />
         </button>
       ))}
     </div>
