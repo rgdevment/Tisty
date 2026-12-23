@@ -52,7 +52,7 @@ const kept = () => JSON.parse(localStorage.getItem("tisty.windowLook") ?? "{}");
 
 describe("LookOptions", () => {
   it("keeps the chosen theme and marks its own tone while the person has picked none", () => {
-    render(<LookOptions fail={() => {}} />);
+    render(<LookOptions />);
     expect(look(t("lookHarmony")).checked).toBe(true);
     expect(tone(t("windowToneCool")).checked).toBe(true);
 
@@ -64,7 +64,7 @@ describe("LookOptions", () => {
   });
 
   it("keeps a picked tone across a change of theme", () => {
-    render(<LookOptions fail={() => {}} />);
+    render(<LookOptions />);
 
     fireEvent.click(tone(t("windowToneNeutral")));
     expect(kept()).toMatchObject({ look: "harmony", tone: "neutral" });
@@ -80,7 +80,7 @@ describe("LookOptions", () => {
   it("holds the tone and says why while a plugin's colours are chosen", () => {
     setOpen([themed]);
     chooseTheme(themed.id);
-    render(<LookOptions fail={() => {}} />);
+    render(<LookOptions />);
 
     expect(radios(t("windowTone")).map((one) => one.disabled)).toEqual([true, true, true]);
     expect(radios(t("windowLook")).map((one) => one.disabled)).toEqual([false, false, false]);
@@ -89,14 +89,14 @@ describe("LookOptions", () => {
 
   it("leaves the tone free while the themed plugin is open and not chosen", () => {
     setOpen([themed]);
-    render(<LookOptions fail={() => {}} />);
+    render(<LookOptions />);
 
     expect(radios(t("windowTone")).some((one) => one.disabled)).toBe(false);
     expect(screen.queryByText(t("windowToneRuled"))).toBeNull();
   });
 
   it("offers only the theme and the tone, with no right bar or transparency row", () => {
-    const { container } = render(<LookOptions fail={() => {}} />);
+    const { container } = render(<LookOptions />);
 
     expect(container.querySelectorAll("[data-line]")).toHaveLength(2);
     expect(screen.getAllByRole("radiogroup").map((one) => one.getAttribute("aria-label"))).toEqual([
