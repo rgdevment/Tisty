@@ -600,7 +600,7 @@ fn the_copy_the_installer_carries_says_an_official_in_each_language() {
     let said = carried_locales(&resources, "brain");
 
     assert_eq!(said["es"].name.as_deref(), Some("Visor del cerebro"));
-    assert!(carried_locales(&resources, "agents").is_empty());
+    assert!(carried_locales(&resources, "kanban-board").is_empty());
 }
 
 #[test]
