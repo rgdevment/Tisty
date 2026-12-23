@@ -7,8 +7,10 @@ import type {
   DocsCreateArgs,
   DocsGetArgs,
   DocsListArgs,
+  DocsListBlocksArgs,
   DocsListFoldersArgs,
   DocsMoveEntryArgs,
+  DocsSearchArgs,
   DocsUnflagArgs,
   DocsUpdateArgs,
   EventsChangedArgs,
@@ -36,6 +38,7 @@ import type {
   TasksListListsArgs,
   TasksListNotesArgs,
   TasksListRecordsArgs,
+  TasksSearchArgs,
   TasksUpdateArgs,
   TasksUpdateStepsArgs,
   UiCopyArgs,
@@ -65,6 +68,9 @@ import type {
   Preview,
   ProcessEnded,
   Shown,
+  SomeOfBlockFound,
+  SomeOfDocFound,
+  SomeOfTaskFound,
   Stored,
   SyncState,
   TaskRead,
@@ -134,6 +140,20 @@ export interface TistyMethods {
    * it only to a document that already has ideas. Permission `docs.write` (medium). Since 1.0.
    */
   "docs.moveEntry": { args: DocsMoveEntryArgs; value: EntryMoved };
+  /**
+   * Searches the documents the plugin reads, best match first. It looks in titles and words with
+   * Tisty's own search, and never says that something out of reach matched. A locked or archived
+   * document is found only with docs.locked. Permission `docs.read` (minimal) or `docs.private`
+   * (risky). Since 1.0.
+   */
+  "docs.search": { args: DocsSearchArgs; value: SomeOfDocFound };
+  /**
+   * Finds the plugin's own blocks in the documents it reads. The mermaid and mmd blocks are the
+   * plugin's own only while it draws them. An archived document is never looked at, and a locked
+   * one only with docs.locked. Permission `docs.read` (minimal) or `docs.private` (risky), and also
+   * `ui.blocks` (minimal). Since 1.0.
+   */
+  "docs.listBlocks": { args: DocsListBlocksArgs; value: SomeOfBlockFound };
   /**
    * Reads the links between the tasks and the documents the plugin reaches. With the tags and the
    * files beside them. It is null while Tisty has not read the links yet. Permission `links.read`
@@ -263,6 +283,13 @@ export interface TistyMethods {
    * Permission `tasks.journal` (medium) and `tasks.read` (minimal). Since 1.0.
    */
   "tasks.listRecords": { args: TasksListRecordsArgs; value: ListOfTaskRecord };
+  /**
+   * Searches the tasks the plugin reads, open and done, in the order the window shows them. It
+   * finds a task by what tasks.get tells of it: its title, description, tags, steps and, where
+   * docs.read reaches it, its page. It never says that something out of reach matched. Permission
+   * `tasks.read` (minimal). Since 1.0.
+   */
+  "tasks.search": { args: TasksSearchArgs; value: SomeOfTaskFound };
   /**
    * Copies the link of a task or a document. It copies once for each click or key in the frame that
    * asks, within a second of it, and otherwise nothing. It answers the same whether or not it

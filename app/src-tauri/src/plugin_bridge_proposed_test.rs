@@ -1,5 +1,6 @@
 use super::*;
 use crate::plugin_bridge::lacks::testing::Shut;
+use crate::plugin_bridge::linking::link;
 use serde_json::json;
 use tisty_core::event::DocAdd;
 use tisty_core::{Op, Paths};
@@ -62,23 +63,6 @@ pub(super) fn plugin(id: &str) -> Installed {
         linked: vec![SKILLS.to_owned()],
         stated: tisty_plugin::runs::Stated::default(),
     }
-}
-
-pub(super) fn link(target: &Path, at: &Path) -> bool {
-    std::fs::create_dir_all(at.parent().unwrap()).unwrap();
-    #[cfg(unix)]
-    return std::os::unix::fs::symlink(target, at).is_ok();
-    #[cfg(windows)]
-    return std::os::windows::fs::symlink_dir(target, at).is_ok() || junction(target, at);
-}
-
-#[cfg(windows)]
-fn junction(target: &Path, at: &Path) -> bool {
-    std::process::Command::new("cmd")
-        .args(["/c", "mklink", "/J"])
-        .args([at, target])
-        .output()
-        .is_ok_and(|ran| ran.status.success())
 }
 
 impl Room {

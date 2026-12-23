@@ -33,6 +33,22 @@ export type Became =
   /** It was deleted, hidden or dropped, or left what the plugin may read; never which. */
   | "removed";
 
+/** One block of the plugin's own in a document it reads. */
+export interface BlockFound {
+  /** Whether its source was longer than fits. */
+  readonly cut: boolean;
+  /** The document it is in. */
+  readonly doc: DocCard;
+  /** The language it is written with, which may be mmd for mermaid. */
+  readonly language: string;
+  /** Its place among the document's blocks of that language, from 0. */
+  readonly nth: number;
+  /** The heading it sits under, or null when there is none but the document's own title. */
+  readonly section: string | null;
+  /** What the block holds. */
+  readonly source: string;
+}
+
 /** Words that may be cut. */
 export interface Body {
   /** Whether there was more than fits. */
@@ -89,6 +105,45 @@ export interface DocCard {
   readonly kind: string;
   /** The language it is written in, or null when it says none. */
   readonly lang: string | null;
+  /** Whether it is locked, by itself or by what holds it. */
+  readonly locked: boolean;
+  /** When it was made, or null when that is not known. */
+  readonly madeAt: string | null;
+  /**
+   * The id of the document it is a page of, or null: it is none's, or the plugin may not read that
+   * one.
+   */
+  readonly pageOf: string | null;
+  /** Its tags. */
+  readonly tags: readonly string[];
+  /** Its title, or null when it has none. */
+  readonly title: string | null;
+  /** When it was last written, or null when that is not known. */
+  readonly wroteAt: string | null;
+}
+
+/** A document that holds the words. */
+export interface DocFound {
+  /** Whether it is archived, by itself or by what holds it. */
+  readonly archived: boolean;
+  /** Whether an assistant left a mark on it that waits for the person. */
+  readonly flagged: boolean;
+  /** The id of the folder it is in, or null when it is loose. */
+  readonly folder: string | null;
+  /** The id of the document, the same the links and the other calls name it by. */
+  readonly id: string;
+  /**
+   * One of doc, diary and ideas, or the plugin's own type as it declared it. Another plugin's reads
+   * doc.
+   */
+  readonly kind: string;
+  /** The language it is written in, or null when it says none. */
+  readonly lang: string | null;
+  /**
+   * A line that holds at least one of the words, or null when there is none to show, as when the
+   * title holds them all.
+   */
+  readonly line: string | null;
   /** Whether it is locked, by itself or by what holds it. */
   readonly locked: boolean;
   /** When it was made, or null when that is not known. */
@@ -775,6 +830,30 @@ export interface Shown {
   readonly shown: boolean;
 }
 
+/** What fits of a list that is not read to its end. */
+export interface SomeOfBlockFound {
+  /** What fits. */
+  readonly items: readonly BlockFound[];
+  /** Whether there was more than fits; never how much. */
+  readonly more: boolean;
+}
+
+/** What fits of a list that is not read to its end. */
+export interface SomeOfDocFound {
+  /** What fits. */
+  readonly items: readonly DocFound[];
+  /** Whether there was more than fits; never how much. */
+  readonly more: boolean;
+}
+
+/** What fits of a list that is not read to its end. */
+export interface SomeOfTaskFound {
+  /** What fits. */
+  readonly items: readonly TaskFound[];
+  /** Whether there was more than fits; never how much. */
+  readonly more: boolean;
+}
+
 /** From one place to another. */
 export interface Span {
   /** Where it begins. */
@@ -860,6 +939,39 @@ export interface TaskChange {
   readonly change: Became;
   /** The id of the task. */
   readonly id: string;
+}
+
+/** A task that holds the words. */
+export interface TaskFound {
+  /** When it was done, or null while it is open. */
+  readonly closedAt: string | null;
+  /** The day it is for, or null. With an hour, it is in this computer's zone. */
+  readonly day: string | null;
+  /** The day it is due by, or null, written as day is. */
+  readonly deadline: string | null;
+  /** Whether it is done. */
+  readonly done: boolean;
+  /** The id of the task. */
+  readonly id: string;
+  /**
+   * A line that holds at least one of the words, or null when there is none to show, as when the
+   * title holds them all.
+   */
+  readonly line: string | null;
+  /** The id of its list, or null when it is in none. */
+  readonly list: string | null;
+  /** Whose task it is. */
+  readonly owner: Owner;
+  /**
+   * The id of the task it is a part of, or null. Null too when the plugin does not reach that one.
+   */
+  readonly partOf: string | null;
+  /** Its priority, or null when the person gave it none. */
+  readonly priority: Priority | null;
+  /** Its tags, without their #. */
+  readonly tags: readonly string[];
+  /** What the task says. */
+  readonly title: string;
 }
 
 /** A note in a task's journal. */

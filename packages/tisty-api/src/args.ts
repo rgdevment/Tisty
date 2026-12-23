@@ -72,6 +72,11 @@ export interface DocsListArgs {
   readonly folder?: string;
 }
 
+export interface DocsListBlocksArgs {
+  /** One of the plugin's own languages. Left out, all those its manifest declares. */
+  readonly language?: string;
+}
+
 export type DocsListFoldersArgs = Record<string, never>;
 
 export interface DocsMoveEntryArgs {
@@ -96,6 +101,15 @@ export interface DocsMoveEntryArgs {
    * in. The diary takes none.
    */
   readonly to?: string;
+}
+
+export interface DocsSearchArgs {
+  /**
+   * The words to find, every one of them, with a "quoted phrase" whole. Blank, it finds nothing.
+   */
+  readonly query: string;
+  /** How many to tell at most. Left out, 20. */
+  readonly limit?: number;
 }
 
 export interface DocsUnflagArgs {
@@ -272,6 +286,15 @@ export interface TasksListNotesArgs {
 export interface TasksListRecordsArgs {
   /** The id of the task. */
   readonly task: string;
+}
+
+export interface TasksSearchArgs {
+  /**
+   * The words to find, every one of them, with a "quoted phrase" whole. Blank, it finds nothing.
+   */
+  readonly query: string;
+  /** How many to tell at most. Left out, 20. */
+  readonly limit?: number;
 }
 
 export interface TasksUpdateArgs {

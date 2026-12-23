@@ -2,6 +2,7 @@ use std::cell::Cell;
 
 use super::*;
 use crate::plugin_bridge::lacks::testing::{barring, open};
+use crate::plugin_bridge::linking::link;
 use tisty_platform::{Current, Facts};
 use tisty_plugin::targets::Case;
 
@@ -97,23 +98,6 @@ fn one_said(home: &Path, folder: &Path, book: &Book, said: &str) -> Status {
         .into_iter()
         .next()
         .unwrap()
-}
-
-fn link(target: &Path, at: &Path) -> bool {
-    std::fs::create_dir_all(at.parent().unwrap()).unwrap();
-    #[cfg(unix)]
-    return std::os::unix::fs::symlink(target, at).is_ok();
-    #[cfg(windows)]
-    return std::os::windows::fs::symlink_dir(target, at).is_ok() || junction(target, at);
-}
-
-#[cfg(windows)]
-fn junction(target: &Path, at: &Path) -> bool {
-    std::process::Command::new("cmd")
-        .args(["/c", "mklink", "/J"])
-        .args([at, target])
-        .output()
-        .is_ok_and(|ran| ran.status.success())
 }
 
 const A: &str = "{home}/.claude/skills/a.md";
