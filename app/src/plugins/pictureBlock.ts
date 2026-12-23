@@ -363,11 +363,17 @@ export const pictureBlock = ({
   });
   page.addEventListener("pointerup", released);
   page.addEventListener("pointercancel", released);
-  drawn.addEventListener("pointerleave", () => {
+  const parted = () => {
     over = false;
     clearTimeout(dwelling);
-    if (live && forth) pointsAt(live.frame, false);
-  });
+    if (live && forth && mouse) pointsAt(live.frame, false);
+  };
+  drawn.addEventListener("pointerleave", parted);
+  // A block the page put back as it wrote is told of no leaving: the next move beside it says so.
+  const beside = (event: PointerEvent) => {
+    if (over && !drawn.contains(event.target as Node | null)) parted();
+  };
+  page.addEventListener("pointermove", beside, true);
   shown.host.addEventListener("focus", wake);
 
   all.add(reached);
@@ -400,6 +406,7 @@ export const pictureBlock = ({
       gone = true;
       for (const one of [dwelling, resting, untold, settling, pressing, resizing])
         clearTimeout(one);
+      page.removeEventListener("pointermove", beside, true);
       page.removeEventListener("pointerup", released);
       page.removeEventListener("pointercancel", released);
       unwanted();

@@ -768,6 +768,19 @@ describe("a live frame that rests", () => {
     expect(decodeURIComponent(blockShot(figure) ?? "")).toContain(">a<");
   });
 
+  it("hears the mouse gone by a move beside the block, when nothing told the block it was left", async () => {
+    const [figure] = await drawnOn(["a"]);
+    point(figure, "pointerenter");
+    await pass(STAYS_MS);
+    const { frame } = await relay(figure);
+    expect(pointsAt).toHaveBeenLastCalledWith(frame, true);
+
+    point(document.body, "pointermove");
+    expect(pointsAt).toHaveBeenLastCalledWith(frame, false);
+    await pass(RESTS_MS * 2);
+    expect(isFront(figure)).toBe(false);
+  });
+
   it("closes after a press that was handed to Tisty", async () => {
     const View = document.defaultView as Window & typeof globalThis;
     const Real = View.MouseEvent;
