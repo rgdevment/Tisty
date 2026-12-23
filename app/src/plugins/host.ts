@@ -27,6 +27,7 @@ export function offered(plugin: OpenPlugin): Contributes {
     blocks,
     settings = [],
     captures = [],
+    sheets = [],
     create = [],
   } = plugin.contributes ?? NOTHING;
   return {
@@ -36,6 +37,7 @@ export function offered(plugin: OpenPlugin): Contributes {
     blocks: has("ui.blocks") ? blocks : [],
     settings: has("settings.own") ? settings : [],
     captures: has("ui.capture") ? captures : [],
+    sheets: has("ui.sheets") || has("ui.sheets.others") ? sheets : [],
     create: has("ui.blocks") ? create : [],
   };
 }
@@ -67,7 +69,11 @@ export function spokenAs(plugin: OpenPlugin, chain: readonly string[] = chainOf(
         title: word((l) => l.commands?.[one.id], one.title),
       })),
       views: views.map((one) => ({ ...one, title: word((l) => l.views?.[one.id], one.title) })),
-      bars: bars.map((one) => ({ ...one, title: word((l) => l.bars?.[one.id], one.title) })),
+      bars: bars.map((one) => ({
+        ...one,
+        title: word((l) => l.bars?.[one.id], one.title),
+        ...(one.reason !== undefined && { reason: word((l) => l.reasons?.[one.id], one.reason) }),
+      })),
       blocks: blocks.map((one) => ({
         ...one,
         title: word((l) => l.blocks?.[one.language], one.title),

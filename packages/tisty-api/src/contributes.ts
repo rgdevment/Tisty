@@ -1,6 +1,18 @@
 import type { ThemeToken } from "./look";
 // What a plugin adds to the window, as its manifest declares it and Tisty checked it.
-export type BarPlace = "doc" | "tasks";
+// Where an option goes: the menu of a document, a task, a folder or a list, or that of the plugin's own entry in the
+// sidebar. It goes last there, under the plugin's name, and only where the plugin may read what the menu opened on.
+export type BarPlace = "doc" | "tasks" | "folder" | "list" | "view";
+
+// What must hold for an option to show; Tisty judges it and the plugin is not asked. `types` are "doc", "diary", "ideas"
+// or the plugin's own, and with `locked` goes only on a document. `archived` goes on a document, a folder or a list.
+// A locked or archived document is read only with docs.locked, and a private one, as the diary is at first, only with
+// docs.private: without it, an option for them never shows.
+export interface BarWhen {
+  readonly types?: readonly string[];
+  readonly locked?: boolean;
+  readonly archived?: boolean;
+}
 
 export interface PluginCommand {
   readonly id: string;
@@ -19,6 +31,11 @@ export interface PluginBarItem {
   readonly title: string;
   readonly where: BarPlace;
   readonly command: string;
+  // One of the icons a view takes; without it, a puzzle piece.
+  readonly icon?: string;
+  readonly when?: BarWhen;
+  // Why it cannot be chosen, said while the plugin has it disabled with `ui.setItems`.
+  readonly reason?: string;
 }
 
 export interface PluginBlock {
@@ -68,6 +85,19 @@ export interface PluginCapture {
   readonly most?: number;
 }
 
+// The page that shows the documents of a type: one the plugin declares, under ui.sheets, or one it does not, under the
+// risky ui.sheets.others, which a loose package may not hold. Each kind is asked for by a permission of its own. With
+// "own" the page draws the document; with "days", for a type written by days, Tisty draws them and the page sits above
+// them and says its height with `sheet.resize`. Tisty always draws who shows it and a way out to the document as any other,
+// and opens it so when the plugin may not read it, or write it where the type is not its own.
+// `menu` names up to 3 of the plugin's commands for the entry the type has in the sidebar.
+export interface PluginSheet {
+  readonly kind: string;
+  readonly entry: string;
+  readonly layout: "own" | "days";
+  readonly menu?: readonly string[];
+}
+
 export interface PluginStart {
   readonly id: string;
   readonly title: string;
@@ -91,6 +121,7 @@ export interface Contributes {
   readonly blocks: readonly PluginBlock[];
   readonly settings?: readonly PluginSetting[];
   readonly captures?: readonly PluginCapture[];
+  readonly sheets?: readonly PluginSheet[];
   readonly create?: readonly PluginCreate[];
 }
 
@@ -119,6 +150,8 @@ export interface PluginLocale {
   readonly commands?: Readonly<Record<string, string>>;
   readonly views?: Readonly<Record<string, string>>;
   readonly bars?: Readonly<Record<string, string>>;
+  // Why an option is disabled, by the id of the option.
+  readonly reasons?: Readonly<Record<string, string>>;
   // Keyed by the block's language, which is how a block is named.
   readonly blocks?: Readonly<Record<string, string>>;
   readonly settings?: Readonly<Record<string, PluginSettingWords>>;
@@ -152,12 +185,15 @@ export interface PluginTheme {
   readonly dark: Readonly<Partial<Record<ThemeToken, string>>>;
 }
 
-// What the window sends a plugin's main page when the person runs one of its commands. The document or the task they had
-// open comes only when the plugin may read it.
+// What the window sends a plugin's main page when the person runs one of its commands. The document, task, folder or list
+// it was run on comes only when the plugin may read it, and `view` when it was run on its own entry in the sidebar.
 export interface CommandAsked {
   readonly command: string;
   readonly doc?: string;
   readonly task?: string;
+  readonly folder?: string;
+  readonly list?: string;
+  readonly view?: string;
 }
 
 // What Tisty sends a plugin's main page as `capture` when the person keeps words in one of its modes. To answer is to say

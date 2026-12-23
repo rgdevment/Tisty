@@ -54,6 +54,7 @@ describe("offered", () => {
       ...contributes,
       settings: [],
       captures: [],
+      sheets: [],
       create: [],
     });
   });
@@ -66,6 +67,7 @@ describe("offered", () => {
       blocks: [],
       settings: [],
       captures: [],
+      sheets: [],
       create: [],
     });
   });
@@ -103,8 +105,19 @@ describe("offered", () => {
       blocks: [],
       settings: [],
       captures: [],
+      sheets: [],
       create: [],
     });
+  });
+
+  it("offers the sheets with either of the two sheet permissions, and with neither none", () => {
+    const sheets = [{ kind: "diary", entry: "diary.html", layout: "days" as const }];
+    const withSheets = (granted: string[]) =>
+      offered({ ...plugin(granted), contributes: { ...contributes, sheets } }).sheets;
+
+    expect(withSheets(["ui.sheets"])).toEqual(sheets);
+    expect(withSheets(["ui.sheets.others"])).toEqual(sheets);
+    expect(withSheets(["ui.commands"])).toEqual([]);
   });
 
   it("offers the modes of the capture only with ui.capture, whatever else is granted", () => {
@@ -250,6 +263,7 @@ describe("runCommand", () => {
 
 describe("menu choices", () => {
   const failWith = vi.fn();
+  const seen = { locked: false, archived: false, by: { "first-one": "doc" } };
   let runner: Mock<(plugin: string, asked: CommandAsked) => Promise<unknown>>;
 
   beforeEach(() => {
@@ -259,26 +273,25 @@ describe("menu choices", () => {
     setOpen([plugin(ALL, "first-one"), plugin(["ui.commands"], "second-one")]);
   });
 
-  it("barChoices builds a keyed, hinted choice per bar item, the first set apart", () => {
-    const all = barChoices("doc", { doc: "D1" }, failWith);
+  it("barChoices builds a keyed choice per bar item, under the name of its plugin", () => {
+    const all = barChoices("doc", seen, { doc: "D1" }, failWith);
     expect(all).toHaveLength(1);
     expect(all[0]).toMatchObject({
       key: "plugin:first-one:b1",
       label: "Bar doc",
-      hint: "Name of first-one",
+      group: "Name of first-one",
       words: "Name of first-one",
-      apart: true,
     });
   });
 
   it("barChoices runs the item's command with the context", () => {
-    barChoices("tasks", { task: "T1" }, failWith)[0]?.onPick?.();
+    barChoices("tasks", seen, { task: "T1" }, failWith)[0]?.onPick?.();
     expect(runner).toHaveBeenCalledWith("first-one", { task: "T1", command: "run" });
   });
 
   it("barChoices is empty when nothing is open", () => {
     setOpen([]);
-    expect(barChoices("doc", {}, failWith)).toEqual([]);
+    expect(barChoices("doc", seen, {}, failWith)).toEqual([]);
   });
 
   it("commandChoices lists each offered command with the doc context", () => {

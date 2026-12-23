@@ -13,7 +13,7 @@ export const READS = {
   "docs.get": "docs.read",
   "tasks.search": "tasks.read",
   "docs.search": "docs.read",
-  "docs.blocks": "docs.read",
+  "docs.listBlocks": "docs.read",
   "links.getNetwork": "links.read",
   "links.getCard": "links.read",
   "links.getFile": "links.read",
@@ -39,7 +39,8 @@ const BESIDE: Readonly<Record<string, string>> = {
   "docs.list": "docs.private",
   "docs.get": "docs.private",
   "docs.search": "docs.private",
-  "docs.blocks": "docs.private",
+  "docs.listBlocks": "docs.private",
+  "ui.setItems": "ui.views",
 };
 
 // The plugin's own store: written by Tisty in Rust, so these too are only passed along.
@@ -72,10 +73,19 @@ export const DRAFTS = {
   "docs.moveEntry": "docs.write",
 } as const;
 
+// What a plugin shows of its own entries, held by Tisty in Rust and drawn by the window.
+export const SHOWS = {
+  "ui.setItems": "ui.bars",
+} as const;
+
 const KEPT_BY_HAND: readonly string[] = ["store.set", "store.delete"];
 
 const writes = (name: string): boolean =>
   name in WRITES || name in DRAFTS || KEPT_BY_HAND.includes(name);
+
+// Rust answers calls side by side, so two sent together could end with the older one written last.
+const lineOf = (plugin: string, name: string): string | undefined =>
+  writes(name) || name in KEEPS ? `plugin ${plugin} ${name.split(".")[0]}` : undefined;
 
 const isRefusal = (word: unknown): word is Refusal =>
   typeof word === "string" && Object.prototype.hasOwnProperty.call(NUMBERS, word);
@@ -111,11 +121,12 @@ export function called(plugin: string, name: string, args: unknown, signal?: Abo
 // Reach is judged in Rust on what it loads, so these grants carry no `within` of their own.
 export function reads(plugin: string): Methods {
   const methods: Record<string, Methods[string]> = {};
-  const all = { ...READS, ...KEEPS, ...SENDS, ...WRITES, ...DRAFTS };
+  const all = { ...READS, ...KEEPS, ...SENDS, ...WRITES, ...DRAFTS, ...SHOWS };
   for (const [name, permission] of Object.entries(all)) {
     methods[name] = {
       permission,
       beside: BESIDE[name],
+      line: lineOf(plugin, name),
       run: (args, signal) => called(plugin, name, args, signal),
     };
   }

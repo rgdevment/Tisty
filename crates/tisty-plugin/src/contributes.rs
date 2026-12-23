@@ -3,18 +3,21 @@ use std::collections::BTreeSet;
 use serde::{Deserialize, Serialize};
 
 use crate::Refusal;
+use crate::bars::{self, SaidBar};
+pub use crate::bars::{Bar, BarItem, When};
 use crate::capture::{self, Capture, SaidCapture};
 use crate::create::{self, Create, SaidCreate};
+use crate::documents::DocumentType;
 use crate::fences;
 use crate::manifest::{Permission, hidden_or_reordering};
 use crate::settings::{self, SaidSetting, Setting};
+use crate::sheets::{self, SaidSheet, Sheet};
 
 // The page that answers a plugin's commands and bar items, and takes what is captured in its modes: it runs behind the window, never shown.
 pub const MAIN_ENTRY: &str = "index.html";
 
 const MOST_COMMANDS: usize = 30;
-const MOST_VIEWS: usize = 5;
-const MOST_BARS: usize = 20;
+pub const MOST_VIEWS: usize = 5;
 const MOST_BLOCKS: usize = 10;
 const LONGEST_KEY: usize = 40;
 const LONGEST_TITLE: usize = 60;
@@ -22,16 +25,31 @@ const LONGEST_ENTRY: usize = 200;
 const LONGEST_STARTER: usize = 2_000;
 
 pub const ICONS: &[&str] = &[
-    "puzzle", "grid", "list", "chart", "calendar", "star", "bolt", "book", "layout", "code",
-    "table", "kanban", "flag", "tag", "clock", "map", "bell", "pencil", "leaf",
+    "puzzle",
+    "grid",
+    "list",
+    "chart",
+    "calendar",
+    "star",
+    "bolt",
+    "book",
+    "layout",
+    "code",
+    "table",
+    "kanban",
+    "flag",
+    "tag",
+    "clock",
+    "map",
+    "bell",
+    "pencil",
+    "leaf",
+    "network",
+    "robot",
+    "idea",
+    "book-heart",
+    "graph",
 ];
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Bar {
-    Doc,
-    Tasks,
-}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Command {
@@ -45,15 +63,6 @@ pub struct View {
     pub title: String,
     pub icon: String,
     pub entry: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct BarItem {
-    pub id: String,
-    pub title: String,
-    #[serde(rename = "where")]
-    pub at: Bar,
-    pub command: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -86,6 +95,8 @@ pub struct Contributes {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub captures: Vec<Capture>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sheets: Vec<Sheet>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub create: Vec<Create>,
 }
 
@@ -97,6 +108,7 @@ impl Contributes {
             && self.blocks.is_empty()
             && self.settings.is_empty()
             && self.captures.is_empty()
+            && self.sheets.is_empty()
             && self.create.is_empty()
     }
 
@@ -104,6 +116,7 @@ impl Contributes {
         let main = (!self.commands.is_empty() || !self.captures.is_empty()).then_some(MAIN_ENTRY);
         main.into_iter()
             .chain(self.views.iter().map(|one| one.entry.as_str()))
+            .chain(self.sheets.iter().map(|one| one.entry.as_str()))
             .chain(self.blocks.iter().map(|one| one.entry.as_str()))
             .chain(self.blocks.iter().filter_map(|one| one.window.as_deref()))
             .chain(self.blocks.iter().filter_map(|one| one.picture.as_deref()))
@@ -127,6 +140,8 @@ pub(crate) struct SaidContributes {
     #[serde(default)]
     captures: Vec<SaidCapture>,
     #[serde(default)]
+    sheets: Vec<SaidSheet>,
+    #[serde(default)]
     create: Vec<SaidCreate>,
 }
 
@@ -148,16 +163,6 @@ struct SaidView {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct SaidBar {
-    id: String,
-    title: String,
-    #[serde(rename = "where")]
-    at: Bar,
-    command: String,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
 struct SaidBlock {
     language: String,
     title: String,
@@ -174,6 +179,7 @@ pub(crate) fn read(
     said: SaidContributes,
     plugin: &str,
     permissions: &[Permission],
+    documents: &[DocumentType],
 ) -> Result<Contributes, Refusal> {
     let asked = |permission: &'static str, kind: &'static str, present: bool| {
         if present && !permissions.iter().any(|one| one.rule.id == permission) {
@@ -210,25 +216,7 @@ pub(crate) fn read(
             },
         ))
     })?;
-    let bars = keyed(said.bars, "bars", MOST_BARS, |one| {
-        if !commands.iter().any(|command| command.id == one.command) {
-            return Err(bad(
-                "bars",
-                &one.id,
-                "it runs a command the plugin does not declare",
-            ));
-        }
-        let title = title(one.title, "bars", &one.id)?;
-        Ok((
-            one.id.clone(),
-            BarItem {
-                id: one.id,
-                title,
-                at: one.at,
-                command: one.command,
-            },
-        ))
-    })?;
+    let bars = bars::read(said.bars, &commands, plugin)?;
     let blocks = keyed(said.blocks, "blocks", MOST_BLOCKS, |one| {
         if !language_well_formed(&one.language, plugin) {
             return Err(bad(
@@ -263,6 +251,7 @@ pub(crate) fn read(
             },
         ))
     })?;
+    let sheets = sheets::read(said.sheets, plugin, documents, permissions, &commands)?;
     let create = create::read(said.create, &blocks)?;
     Ok(Contributes {
         commands,
@@ -271,6 +260,7 @@ pub(crate) fn read(
         blocks,
         settings,
         captures,
+        sheets,
         create,
     })
 }
@@ -288,7 +278,7 @@ pub(crate) fn keyed<S, T>(
     let mut read = Vec::with_capacity(said.len());
     for each in said {
         let (key, value) = one(each)?;
-        if !matches!(kind, "blocks" | "documents") && !key_well_formed(&key) {
+        if !matches!(kind, "blocks" | "documents" | "sheets") && !key_well_formed(&key) {
             return Err(bad(
                 kind,
                 &key,
@@ -333,7 +323,7 @@ pub(crate) fn title(said: String, kind: &'static str, key: &str) -> Result<Strin
     }
 }
 
-fn entry(said: String, kind: &'static str, key: &str) -> Result<String, Refusal> {
+pub(crate) fn entry(said: String, kind: &'static str, key: &str) -> Result<String, Refusal> {
     let fine = said.len() <= LONGEST_ENTRY
         && said.ends_with(".html")
         && said.split('/').all(|segment| {

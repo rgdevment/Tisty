@@ -9,7 +9,7 @@ Los [términos comerciales](https://github.com/rgdevment/Tisty/blob/main/docs/CO
 
 **¿Necesita cuenta o conexión?**
 Ninguna de las dos.
-- Por su cuenta, Tisty solo pregunta si hay una versión más nueva. Para eso no envía nada.
+- Por su cuenta, Tisty solo pregunta si hay una versión más nueva, y solo dice qué versión usa.
 - Si activas las actualizaciones automáticas, además la descarga.
 - Si sincronizas con una nube o compartes un documento, además lee los pocos archivos pequeños que lista [[Privacidad]].
 
@@ -171,7 +171,7 @@ Solo encima de la versión que leyó.
 Los documentos, sí. Las tareas hay que escribirlas.
 - *Importar un documento* toma `.md`, `.markdown`, `.txt`, `.html` o de Word (`.docx`), uno a la vez, y lo pasa a Markdown: de Word a Markdown, de HTML a Markdown, de Obsidian a Markdown.
 - Si pegas desde Word, Google Docs o una página web, también lo convierte.
-- Un `.tistyx` de otro Tisty se desempaca entero.
+- Un `.tistyx` de otro Tisty se desempaca entero, con **Importar desde Tisty…**, en el **+** de la Biblioteca.
 
 Mira [Documentos](Documentos#importar).
 

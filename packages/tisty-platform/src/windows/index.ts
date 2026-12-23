@@ -21,6 +21,8 @@ export const windows: Platform = {
     appleCalendar: false,
     hookExt: "ps1",
     dropInCss: false,
+    clickAsksFrame: 1,
+    clickFocusesButton: true,
     startupSettings: "ms-settings:startupapps",
     // WebView2 serves a scheme of the app's behind `http://<scheme>.localhost`.
     schemeOrigin: (scheme) => `http://${scheme}.localhost`,

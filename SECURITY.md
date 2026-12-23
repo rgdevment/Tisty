@@ -93,11 +93,11 @@ earlier release does not receive them. Always use the
   on a document; then that document reaches Folio sealed, so nothing readable
   sits on our side to breach. On its own, Tisty checks for a newer version, when
   it opens and through the day, with a GET for a version manifest and one for
-  its signature, carrying nothing but the version you are running; syncing and a
-  document that has a link add checks of their own. The rest waits for you:
-  updating (or, once you turn on automatic updates, the download that follows a
-  newer version by itself), the guide, the help's pictures, a link's preview,
-  the pictures from the internet in the viewer of a file from outside,
+  each of its two signatures, carrying nothing but the version you are running;
+  syncing and a document that has a link add checks of their own. The rest waits
+  for you: updating (or, once you turn on automatic updates, the download that
+  follows a newer version by itself), the guide, the help's pictures, a link's
+  preview, the pictures from the internet in the viewer of a file from outside,
   connecting a cloud, and sharing. A copy from the Microsoft Store asks Windows
   what the Store has for it and reads the Store's catalog, and the manifest only
   if the catalog does not answer. Each one is written out in
@@ -248,11 +248,19 @@ earlier release does not receive them. Always use the
   name may cover a whole home or an app's whole folder, nor a script, a
   program or any other file that says what runs, wherever it sits, nor
   anything in a folder such as `.git`, `hooks` or `bin`, nor a credential, a
-  private key or a folder like `.ssh`. A script a plugin asks to run behind
+  private key or a folder like `.ssh`. None reaches the folders where Tisty
+  keeps its own data, settings and cache, the window's web storage, nor what
+  Tisty writes in the folder you sync through, judged where they really are on
+  disk, and a package with a name that points only there is refused before it
+  installs. Tisty cannot know the folders you chose by hand for another copy of
+  it, nor a folder you no longer sync through: approve no name that reaches
+  them. A script a plugin asks to run behind
   `processes.run` is the exception to all of this: it runs outside the frame
   with your own permissions, so it reaches what you do. That is why the dialog
-  shows it whole and for every run, why Tisty refuses one with a line end the
-  dialog would not show as one, or with a secret inside, and why no yes is kept.
+  shows it whole and for every run, and takes a yes only once its end was on
+  screen; why a notice with a button to stop it stays while it runs, over any
+  other dialog; why Tisty refuses one with a line end the dialog would not show
+  as one, or with a secret inside; and why no yes is kept.
   On Windows every run is held in a job that ends with Tisty, however it ends; on
   a Mac by its process group, which a child can leave and a crash of Tisty does
   not end. Each read is weighed in Rust against

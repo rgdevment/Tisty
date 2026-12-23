@@ -213,7 +213,7 @@ fn made_anew(session: &mut Session, title: &str) -> Answer<String> {
             .map(|one| one.order.as_str()),
     );
     let by = signing(&session.state);
-    session.commit(Op::DocAdd {
+    let added = Op::DocAdd {
         id: ulid::Ulid::generate(),
         d: tisty_core::event::DocAdd {
             step_of: None,
@@ -230,7 +230,8 @@ fn made_anew(session: &mut Session, title: &str) -> Answer<String> {
             task_of: None,
             edited: None,
         },
-    })?;
+    };
+    session.commit_new(&made.id, added)?;
     Ok(made.id)
 }
 

@@ -16,4 +16,8 @@ impl Folders for System {
     fn legacy_home(&self) -> Option<PathBuf> {
         None
     }
+
+    fn window_homes(&self, _id: &str) -> Vec<PathBuf> {
+        Vec::new()
+    }
 }

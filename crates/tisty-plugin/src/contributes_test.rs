@@ -202,7 +202,7 @@ fn too_many_of_each_kind_is_refused() {
 
     assert!(read_all(&commands(MOST_COMMANDS)).is_ok());
     assert!(read_all(&views(MOST_VIEWS)).is_ok());
-    assert!(read_all(&bars(MOST_BARS)).is_ok());
+    assert!(read_all(&bars(bars::MOST)).is_ok());
     assert!(read_all(&blocks(MOST_BLOCKS)).is_ok());
     assert_eq!(
         read_all(&commands(MOST_COMMANDS + 1)),
@@ -219,10 +219,10 @@ fn too_many_of_each_kind_is_refused() {
         })
     );
     assert_eq!(
-        read_all(&bars(MOST_BARS + 1)),
+        read_all(&bars(bars::MOST + 1)),
         Err(Refusal::TooManyContributions {
             kind: "bars",
-            most: MOST_BARS
+            most: bars::MOST
         })
     );
     assert_eq!(
@@ -428,7 +428,7 @@ fn a_field_it_does_not_know_is_unreadable_in_contributes_and_in_every_item() {
         r#"{"commands":[{"id":"go","title":"G","icon":"grid"}]}"#.to_owned(),
         r#"{"views":[{"id":"v","title":"V","icon":"grid","entry":"a.html","width":3}]}"#.to_owned(),
         r#"{"commands":[{"id":"go","title":"G"}],
-        "bars":[{"id":"b","title":"B","where":"doc","command":"go","icon":"grid"}]}"#
+        "bars":[{"id":"b","title":"B","where":"doc","command":"go","colour":"red"}]}"#
             .to_owned(),
         r#"{"blocks":[{"language":"kanban-board","title":"T","entry":"a.html","icon":"grid"}]}"#
             .to_owned(),
@@ -500,9 +500,13 @@ fn contributions_read_back_from_their_record_as_they_were_written() {
             title: "Count here".to_owned(),
             at: Bar::Doc,
             command: "count".to_owned(),
+            icon: None,
+            when: None,
+            reason: None,
         }],
         blocks: vec![],
         captures: vec![],
+        sheets: vec![],
         create: vec![],
         settings: vec![crate::settings::Setting {
             id: "days".to_owned(),

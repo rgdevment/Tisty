@@ -33,6 +33,7 @@ fn plugin(granted: &[&str], window: Option<&str>) -> Opened {
         hears: Vec::new(),
         theme: None,
         uses: Vec::new(),
+        files: Default::default(),
     }
 }
 
@@ -293,8 +294,8 @@ fn fenced() -> Fenced {
 fn a_block_finds_its_plugin_where_plugins_are_kept() {
     let (_tmp, session) = session_with(&mut record(&["ui.blocks"]));
 
-    assert_eq!(open_one(&session, "probe").unwrap().id, "probe");
-    assert!(open_one(&session, "other").is_err());
+    assert_eq!(open_as_said(&session, "probe").unwrap().id, "probe");
+    assert!(open_as_said(&session, "other").is_err());
 }
 
 #[test]
@@ -309,6 +310,19 @@ fn a_grant_taken_back_on_disk_stops_a_window_already_open() {
     written(&held(&session).paths, &one);
     assert!(may_write(granted_now(&session, &approved, &fenced()), true).is_err());
     assert!(may_write(granted_now(&session, &approved, &fenced()), false).is_ok());
+}
+
+#[test]
+fn a_level_raised_on_disk_stops_a_window_already_open() {
+    let mut one = record(&["ui.blocks", WRITE]);
+    let (_tmp, session) = session_with(&mut one);
+    let approved = Approved::default();
+    assert!(approved.open(one.clone()));
+
+    one.provenance = Provenance::Reviewed;
+    written(&held(&session).paths, &one);
+
+    assert!(granted_now(&session, &approved, &fenced()).is_none());
 }
 
 fn drawing_manifest(id: &str) -> String {
@@ -344,6 +358,10 @@ fn installed_drawing(home: &std::path::Path, id: &str) {
     .unwrap();
 }
 
+fn open_as_said(session: &Mutex<Session>, id: &str) -> Answer<Opened> {
+    open_by(session, id, &|_, _| true)
+}
+
 fn languages(open: &Opened) -> Vec<&str> {
     open.contributes
         .blocks
@@ -369,7 +387,7 @@ fn room_with(ids: &[&str], drawer: Option<&str>) -> (tempfile::TempDir, Mutex<Se
 fn the_plugin_that_draws_the_fence_opens_its_window_with_the_fence() {
     let (_room, session) = room_with(&["diagrams-a", "diagrams-b"], Some("diagrams-a"));
 
-    let open = open_one(&session, "diagrams-a").unwrap();
+    let open = open_as_said(&session, "diagrams-a").unwrap();
 
     assert_eq!(languages(&open), ["mermaid", "diagrams-a", "mmd"]);
 }
@@ -378,7 +396,7 @@ fn the_plugin_that_draws_the_fence_opens_its_window_with_the_fence() {
 fn a_plugin_that_is_not_the_drawer_opens_without_the_fence_and_keeps_its_own_blocks() {
     let (_room, session) = room_with(&["diagrams-a", "diagrams-b"], Some("diagrams-a"));
 
-    let open = open_one(&session, "diagrams-b").unwrap();
+    let open = open_as_said(&session, "diagrams-b").unwrap();
 
     assert_eq!(languages(&open), ["diagrams-b"]);
 }
@@ -387,7 +405,7 @@ fn a_plugin_that_is_not_the_drawer_opens_without_the_fence_and_keeps_its_own_blo
 fn with_nobody_drawing_no_plugin_opens_with_the_fence() {
     let (_room, session) = room_with(&["diagrams-a"], None);
 
-    let open = open_one(&session, "diagrams-a").unwrap();
+    let open = open_as_said(&session, "diagrams-a").unwrap();
 
     assert_eq!(languages(&open), ["diagrams-a"]);
 }
@@ -397,7 +415,10 @@ fn a_plugin_that_is_not_installed_does_not_open() {
     let (_room, session) = room_with(&["diagrams-a"], Some("diagrams-a"));
 
     assert_eq!(
-        open_one(&session, "absent").unwrap_err().code.to_string(),
+        open_as_said(&session, "absent")
+            .unwrap_err()
+            .code
+            .to_string(),
         "notAllowed"
     );
 }
@@ -419,4 +440,13 @@ fn what_the_window_says_about_unsaved_words_parses_and_nothing_else_does() {
             "{wrong}"
         );
     }
+}
+
+#[test]
+fn a_level_nothing_backs_opens_no_window_of_its_block() {
+    let (_room, session) = room_with(&["diagrams-a"], Some("diagrams-a"));
+
+    assert!(open_as_said(&session, "diagrams-a").is_ok());
+    let refused = open_one(&session, "diagrams-a").map(|one| one.id);
+    assert_eq!(refused.unwrap_err().code.to_string(), "notAllowed");
 }

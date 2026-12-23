@@ -28,6 +28,7 @@ use tisty_plugin::calls::{Mark, Text};
 use tisty_plugin::manifest::Root;
 use tisty_plugin::record::{Installed, Standing};
 
+use crate::plugin_journal::hand_named;
 use crate::{Session, held};
 
 #[path = "plugin_bridge_asked.rs"]
@@ -51,6 +52,8 @@ mod links;
 mod net;
 #[path = "plugin_bridge_notices.rs"]
 mod notices;
+#[path = "plugin_bridge_own_folders.rs"]
+mod own_folders;
 #[path = "plugin_bridge_process.rs"]
 pub mod process;
 #[path = "plugin_bridge_proposed.rs"]
@@ -70,6 +73,14 @@ use lacks::{Doors, Lacks};
 #[allow(unused_imports, reason = "Windows brings a press back by an address")]
 pub use notices::pressed as notice_pressed;
 pub use notices::{Pressed as NoticePressed, gone as notices_gone, told as notices_told};
+
+/// The first of these patterns that names nothing on this computer but Tisty's own folders.
+pub fn only_own(named: &[String]) -> Option<String> {
+    linked::with_bases_here(|bases| {
+        let own = |one: &&String| tisty_plugin::targets::only_own(one, bases);
+        named.iter().find(own).cloned()
+    })
+}
 
 pub fn linked_approved(record: &Installed) -> Vec<Approval> {
     linked::with_bases_here(|bases| asked::approved(record, bases))
@@ -130,8 +141,11 @@ impl Approved {
             return self.close(&record.id);
         }
         let mut open = self.open.write().unwrap_or_else(PoisonError::into_inner);
-        if let Some(kept) = open.get_mut(&record.id) {
-            *kept = record;
+        match open.get_mut(&record.id) {
+            Some(kept) if record.is_as_judged(kept) => *kept = record,
+            // Another package or level than the one judged when it opened: it waits to be judged again.
+            Some(_) => drop(open.remove(&record.id)),
+            None => {}
         }
     }
 
@@ -164,7 +178,7 @@ impl Approved {
             .write()
             .unwrap_or_else(PoisonError::into_inner)
             .retain(|_, kept| match read(kept) {
-                Some(now) if now.print == kept.print && now.standing(SERVED) == Standing::Ready => {
+                Some(now) if now.is_as_judged(kept) && now.standing(SERVED) == Standing::Ready => {
                     *kept = now;
                     true
                 }
@@ -444,7 +458,7 @@ fn idea_marked(one: &FlaggedIdea) -> MarkedIdea {
         mark: IdeaMark {
             at: one.mark.at.to_string(),
             said: one.mark.body.clone(),
-            via: one.mark.via.clone(),
+            via: one.mark.via.as_deref().map(hand_named),
             reason: one.mark.reason.clone(),
             instead: one.mark.instead.clone(),
         },
@@ -722,7 +736,7 @@ fn planned(
             let asked = search::asked(state, record, method, args, stopped)?;
             Ok(Planned::Search(Box::new(asked)))
         }
-        Method::DocsBlocks => {
+        Method::DocsListBlocks => {
             let asked = blocks::asked(state, record, args, stopped)?;
             Ok(Planned::Blocks(Box::new(asked)))
         }
@@ -814,7 +828,8 @@ fn planned(
         | Method::DocsAppend
         | Method::DocsCreate
         | Method::DocsUnflag
-        | Method::DocsMoveEntry => Err(Refused::Unknown.into()),
+        | Method::DocsMoveEntry
+        | Method::UiSetItems => Err(Refused::Unknown.into()),
     }
 }
 
@@ -1117,6 +1132,9 @@ pub async fn plugin_call(
         if notices::answers(method) {
             return notices::call(&app, &record, &args, &stopped).map_err(|why| ended(why.into()));
         }
+        if method == Method::UiSetItems {
+            return crate::plugin_items::call(&app, &record, &args, &stopped).map_err(ended);
+        }
         if crate::plugin_docs::answers(method) {
             let written = crate::plugin_docs::call(&session, &record, method, &args, &stopped)
                 .map_err(ended)?;
@@ -1248,6 +1266,9 @@ pub async fn plugin_linked_yes(
     Ok(())
 }
 
+#[cfg(test)]
+#[path = "plugin_bridge_linking_test.rs"]
+mod linking;
 #[cfg(test)]
 #[path = "plugin_bridge_test.rs"]
 mod tests;

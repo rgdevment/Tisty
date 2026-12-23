@@ -5,7 +5,7 @@ use std::process::ExitCode;
 use serde::Serialize;
 use tisty_plugin::api::SERVED;
 use tisty_plugin::archive::{LIMITS, weighed};
-use tisty_plugin::bridge::{FREE, LINKED, METHODS, NOT_YET, WINDOW_METHODS};
+use tisty_plugin::bridge::{FREE, LINKED, METHODS, Method, NOT_YET, WINDOW_METHODS};
 use tisty_plugin::calls;
 use tisty_plugin::calls::Refused;
 use tisty_plugin::contributes::{Contributes, MAIN_ENTRY};
@@ -15,6 +15,7 @@ use tisty_plugin::package::Package;
 use tisty_plugin::permission::{self, Class};
 use tisty_plugin::runs::Here;
 use tisty_plugin::share::PROVIDER;
+use tisty_plugin::sheets;
 use tisty_plugin::trust::Provenance;
 use tisty_plugin::{Admission, RESERVED_IDS, admit_on, frame, license, manifest};
 
@@ -186,14 +187,17 @@ fn methods() -> BTreeMap<&'static str, Vec<&'static str>> {
     let bridged = METHODS.iter().map(|(name, method)| {
         let own = method.permission();
         // Any linked permission opens what the least of them does.
-        let opens = if own == LINKED[0] {
-            LINKED.to_vec()
-        } else {
-            vec![own]
+        let opens = match method {
+            _ if own == LINKED[0] => LINKED.to_vec(),
+            Method::UiSetItems => std::iter::once(own).chain(method.beside()).collect(),
+            _ => vec![own],
         };
         (*name, opens)
     });
-    let shown = WINDOW_METHODS.iter().map(|(name, own)| (*name, vec![*own]));
+    let shown = WINDOW_METHODS.iter().map(|(name, own)| match *own {
+        sheets::OWN => (*name, vec![sheets::OWN, sheets::OTHERS]),
+        own => (*name, vec![own]),
+    });
     let free = FREE.iter().map(|name| (*name, vec![]));
     bridged.chain(shown).chain(free).collect()
 }

@@ -13,7 +13,11 @@ export interface Rules {
   moves: boolean;
   copies: boolean;
   goes: boolean;
+  /** Why, by its code, for each rule its type says no to. */
+  says?: Partial<Record<Rule, string>>;
 }
+
+export type Rule = "pages" | "moves" | "copies" | "goes";
 
 export type Ruling = Record<Place, Rules>;
 

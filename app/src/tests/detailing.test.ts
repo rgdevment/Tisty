@@ -50,6 +50,7 @@ const hands = (): Hands & Record<string, ReturnType<typeof vi.fn>> =>
     say: vi.fn(),
     noted: vi.fn(),
     fail: vi.fn(),
+    failWith: vi.fn(),
   }) as unknown as Hands & Record<string, ReturnType<typeof vi.fn>>;
 
 const sent = () => calls.map((one) => one.cmd);

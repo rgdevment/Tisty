@@ -40,7 +40,7 @@ pub enum Method {
     TasksListLists,
     DocsListFolders,
     DocsSearch,
-    DocsBlocks,
+    DocsListBlocks,
     DocsUpdate,
     DocsAppend,
     DocsAddEntry,
@@ -51,6 +51,7 @@ pub enum Method {
     TasksListNotes,
     AgentsListSessions,
     NoticesShow,
+    UiSetItems,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -91,7 +92,7 @@ pub const METHODS: &[(&str, Method)] = &[
     ("tasks.listLists", Method::TasksListLists),
     ("docs.listFolders", Method::DocsListFolders),
     ("docs.search", Method::DocsSearch),
-    ("docs.blocks", Method::DocsBlocks),
+    ("docs.listBlocks", Method::DocsListBlocks),
     ("docs.update", Method::DocsUpdate),
     ("docs.append", Method::DocsAppend),
     ("docs.addEntry", Method::DocsAddEntry),
@@ -102,6 +103,7 @@ pub const METHODS: &[(&str, Method)] = &[
     ("tasks.listNotes", Method::TasksListNotes),
     ("agents.listSessions", Method::AgentsListSessions),
     ("notices.show", Method::NoticesShow),
+    ("ui.setItems", Method::UiSetItems),
 ];
 
 // What a frame may call that the window answers by itself, each with the permission that opens it.
@@ -116,6 +118,8 @@ pub const WINDOW_METHODS: &[(&str, &str)] = &[
     ("block.propose", "ui.blocks"),
     ("block.hold", "ui.blocks"),
     ("block.write", "blocks.write"),
+    ("sheet.hold", crate::sheets::OWN),
+    ("sheet.resize", crate::sheets::OWN),
 ];
 
 pub const FREE: &[&str] = &["permissions.check", "permissions.ask"];
@@ -130,6 +134,7 @@ pub const PLUGIN_METHODS: &[(&str, Option<&str>)] = &[
     ("permissions.changed", None),
     ("block.decided", Some("ui.blocks")),
     ("block.picture", Some("ui.blocks")),
+    ("sheet.changed", Some(crate::sheets::OWN)),
     ("share.send", Some("share.provider")),
     ("share.renew", Some("share.provider")),
     ("share.stop", Some("share.provider")),
@@ -154,7 +159,6 @@ pub const PRIVATE: &str = "docs.private";
 pub const IN_WINDOW: &[&str] = &[
     "ui.commands",
     "ui.views",
-    "ui.bars",
     "ui.blocks",
     "ui.open",
     "ui.copy",
@@ -171,6 +175,8 @@ pub const ELSEWHERE: &[&str] = &[
     "share.provider",
     // Judged where the capture hands the words over, before any frame sees them.
     crate::capture::PERMISSION,
+    crate::sheets::OWN,
+    crate::sheets::OTHERS,
     // Opens no call: it only tells the person what the package brings.
     "libraries.bundled",
 ];
@@ -206,7 +212,7 @@ impl Method {
             | Self::DocsGet
             | Self::DocsListFolders
             | Self::DocsSearch
-            | Self::DocsBlocks => READ,
+            | Self::DocsListBlocks => READ,
             // A file is seen only beside a task or a document the network shows.
             Self::LinksGetNetwork
             | Self::LinksGetCard
@@ -243,15 +249,19 @@ impl Method {
             | Self::DocsUnflag
             | Self::DocsMoveEntry => "docs.write",
             Self::NoticesShow => "notices.show",
+            Self::UiSetItems => "ui.bars",
         }
     }
 
     pub fn beside(self) -> Option<&'static str> {
-        let reads = matches!(
-            self,
-            Self::DocsList | Self::DocsGet | Self::DocsSearch | Self::DocsBlocks
-        );
-        reads.then_some(PRIVATE)
+        match self {
+            Self::DocsList | Self::DocsGet | Self::DocsSearch | Self::DocsListBlocks => {
+                Some(PRIVATE)
+            }
+            // An entry in the sidebar or an option in a menu: each is judged by its own.
+            Self::UiSetItems => Some("ui.views"),
+            _ => None,
+        }
     }
 }
 

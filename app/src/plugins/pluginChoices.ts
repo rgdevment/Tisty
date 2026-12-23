@@ -1,19 +1,25 @@
-import type { BarPlace, CommandAsked, OpenPlugin } from "tisty-api";
+import type { BarPlace, CommandAsked, OpenPlugin, PluginBarItem } from "tisty-api";
+import { pluginSees, type Seen } from "../api/plugins";
 import { fill } from "../locales";
 import type { Choice } from "../ui/Menu";
-import { barOf, commandsOf, openPlugins, runCommand } from "./host";
+import { barOf, commandsOf, offered, openPlugins, runCommand } from "./host";
+import { countSaid, itemOf } from "./items";
+import { holderOf } from "./sheets";
 
 type Context = Omit<CommandAsked, "command">;
+type FailWith = (text: string) => void;
+
+const PLAIN = "puzzle";
 
 const choice = (
   plugin: OpenPlugin,
   key: string,
   title: string,
   asked: CommandAsked,
-  failWith: (text: string) => void,
+  failWith: FailWith,
 ): Choice => ({
   key: `plugin:${plugin.id}:${key}`,
-  glyph: "puzzle",
+  glyph: PLAIN,
   label: title,
   hint: plugin.name,
   words: plugin.name,
@@ -21,17 +27,105 @@ const choice = (
     void runCommand(plugin.id, asked).catch(() => failWith(fill("pluginNoAnswer", plugin.name))),
 });
 
+const holds = (item: PluginBarItem, plugin: string, seen: Seen): boolean => {
+  if (!(plugin in seen.by)) return false;
+  const { types, locked = seen.locked, archived = seen.archived } = item.when ?? {};
+  const type = seen.by[plugin];
+  return (
+    locked === seen.locked &&
+    archived === seen.archived &&
+    (!types || (type !== null && types.includes(type)))
+  );
+};
+
 export const barChoices = (
   where: BarPlace,
+  seen: Seen,
   context: Context,
-  failWith: (text: string) => void,
+  failWith: FailWith,
 ): Choice[] =>
-  barOf(openPlugins(), where).map(({ plugin, item }, at) => ({
-    ...choice(plugin, item.id, item.title, { ...context, command: item.command }, failWith),
-    apart: at === 0,
-  }));
+  barOf(openPlugins(), where)
+    .filter(({ plugin, item }) => holds(item, plugin.id, seen))
+    .flatMap(({ plugin, item }): Choice[] => {
+      const now = itemOf(plugin.id, "bar", item.id);
+      if (now?.hidden) return [];
+      const reason = now?.disabled ? item.reason : undefined;
+      const asked = { ...context, command: item.command };
+      const plain = choice(plugin, item.id, item.title, asked, failWith);
+      return [
+        {
+          ...plain,
+          glyph: item.icon ?? PLAIN,
+          group: plugin.name,
+          hint: reason,
+          mark: countSaid(now?.count),
+          on: now?.active || undefined,
+          onPick: reason ? () => failWith(reason) : plain.onPick,
+        },
+      ];
+    });
 
-export const commandChoices = (context: Context, failWith: (text: string) => void): Choice[] =>
+// Rust may be busy with a round, and Tisty's own options never wait for it longer than this.
+export const SEEN_WITHIN_MS = 300;
+
+const seenSoon = (where: BarPlace, id: string): Promise<Seen> =>
+  Promise.race([
+    pluginSees(where, id),
+    new Promise<never>((_ready, late) => {
+      setTimeout(late, SEEN_WITHIN_MS);
+    }),
+  ]);
+
+let latest = 0;
+
+/** Whatever menu opens, the one still waiting for Rust does not open over it. */
+export const dropWaiting = () => {
+  latest += 1;
+};
+
+/** Opens a menu with what plugins add to it at its end; with nothing to add, at once. */
+export const withBars = (
+  where: Exclude<BarPlace, "view">,
+  id: string,
+  context: Context,
+  failWith: FailWith,
+  open: (theirs: Choice[]) => void,
+) => {
+  latest += 1;
+  const mine = latest;
+  if (barOf(openPlugins(), where).length === 0) return open([]);
+  void seenSoon(where, id)
+    .then((seen) => barChoices(where, seen, context, failWith))
+    .catch((): Choice[] => [])
+    .then((theirs) => {
+      if (mine === latest) open(theirs);
+    });
+};
+
+/** Has a menu opened with what plugins add to it, for whoever draws it without knowing what they are. */
+export type AsksBars = (open: (theirs: Choice[]) => void) => void;
+
+/** What a plugin adds to the menu of its own entry in the sidebar. */
+export const viewChoices = (plugin: string, view: string, failWith: FailWith): Choice[] =>
+  barChoices(
+    "view",
+    { locked: false, archived: false, by: { [plugin]: null } },
+    { view },
+    failWith,
+  );
+
+export const sheetChoices = (kind: string, failWith: FailWith): Choice[] => {
+  const plugin = openPlugins().find((one) => one.id === holderOf(kind));
+  if (!plugin) return [];
+  const { commands, sheets = [] } = offered(plugin);
+  const menu = sheets.find((one) => one.kind === kind)?.menu ?? [];
+  return menu.flatMap((id) => {
+    const command = commands.find((one) => one.id === id);
+    return command ? [choice(plugin, id, command.title, { command: id }, failWith)] : [];
+  });
+};
+
+export const commandChoices = (context: Context, failWith: FailWith): Choice[] =>
   commandsOf(openPlugins()).map(({ plugin, command, title }) =>
     choice(plugin, command, title, { ...context, command }, failWith),
   );

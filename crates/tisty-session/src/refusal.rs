@@ -35,20 +35,21 @@ pub type Answer<T> = std::result::Result<T, Refusal>;
 
 pub fn blamed(channel: &'static str, said: &'static str, error: tisty_core::Error) -> Refusal {
     witness::error(channel, said, &error.told());
-    match error {
+    let otherwise = match &error {
         tisty_core::Error::UnsupportedVersion { .. } => Refusal::of("storeNewer"),
-        tisty_core::Error::BehindAPeer { device, .. } => Refusal::about("writesBehind", device),
-        tisty_core::Error::NotKeptBefore { why } => Refusal::about("notKeptBefore", why),
+        tisty_core::Error::NotKeptBefore { why } => Refusal::about("notKeptBefore", why.clone()),
         other => Refusal::about("internalNamed", other.to_string()),
-    }
+    };
+    or_behind(&error, otherwise)
 }
 
-/// What a caller words its own way still says plainly that this machine is behind another.
+/// What a caller words its own way still says plainly that this machine is behind another, or that the store is busy.
 pub fn or_behind(error: &tisty_core::Error, otherwise: Refusal) -> Refusal {
     match error {
         tisty_core::Error::BehindAPeer { device, .. } => {
             Refusal::about("writesBehind", device.clone())
         }
+        tisty_core::Error::AlreadyRunning => Refusal::of("storeBusy"),
         _ => otherwise,
     }
 }

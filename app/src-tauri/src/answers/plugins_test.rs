@@ -204,6 +204,39 @@ fn a_card_lists_the_outside_files_the_manifest_names_in_its_order() {
 }
 
 #[test]
+fn a_package_that_names_tistys_own_folders_is_refused_naming_them() {
+    use tisty_platform::{Current, Folders};
+    let home = Current.home().unwrap();
+    let data = Current.defaults().unwrap().data;
+    let Ok(under) = data.strip_prefix(&home) else {
+        return;
+    };
+    let names: Vec<_> = under
+        .components()
+        .map(|one| one.as_os_str().to_string_lossy())
+        .collect();
+    let own = format!("{{home}}/{}/docs/**", names.join("/"));
+    let folder = tempfile::tempdir().unwrap();
+    let text = manifest_text(ID, &perm("linked.read", false));
+    let linked = format!(r#""linked":["{{home}}/.claude/skills/**","{own}"],"contributes""#);
+    std::fs::write(
+        folder.path().join("manifest.json"),
+        text.replace(r#""contributes""#, &linked),
+    )
+    .unwrap();
+    std::fs::write(folder.path().join("app.js"), b"x").unwrap();
+    let cache = tempfile::tempdir().unwrap();
+
+    let (looked, judged) = looked_at(folder.path(), true, cache.path());
+
+    let told = said(&looked);
+    assert_eq!(told["kind"], "refused");
+    assert_eq!(told["code"], "ownFolder");
+    assert_eq!(told["about"], own);
+    assert!(judged.is_none());
+}
+
+#[test]
 fn a_card_without_outside_files_has_an_empty_list() {
     let folder = loose(&[perm("store.own", true)]);
     let cache = tempfile::tempdir().unwrap();
@@ -727,11 +760,11 @@ fn a_record_with_an_api_this_tisty_no_longer_serves_is_disabled() {
     let kept = record(ID, "2.0.0", Provenance::Loose);
 
     assert_eq!(
-        standing(&kept, true, false),
+        standing(&kept, true, false, true),
         ("disabled", Some("apiOther"), Some("2.0.0".to_owned()))
     );
     assert_eq!(
-        standing(&kept, false, false),
+        standing(&kept, false, false, true),
         ("disabled", Some("apiOther"), Some("2.0.0".to_owned()))
     );
 }
@@ -741,7 +774,7 @@ fn a_record_with_an_api_newer_than_this_tisty_knows_is_disabled() {
     let kept = record(ID, "1.9.0", Provenance::Loose);
 
     assert_eq!(
-        standing(&kept, true, false),
+        standing(&kept, true, false, true),
         ("disabled", Some("apiAhead"), Some("1.9.0".to_owned()))
     );
 }
@@ -751,7 +784,7 @@ fn a_record_with_an_unreadable_api_is_disabled_as_malformed() {
     let kept = record(ID, "latest", Provenance::Loose);
 
     assert_eq!(
-        standing(&kept, true, false),
+        standing(&kept, true, false, true),
         ("disabled", Some("malformed"), None)
     );
 }
@@ -761,17 +794,75 @@ fn a_community_record_is_off_while_community_is_off() {
     let kept = record(ID, "1.0.0", Provenance::Loose);
 
     assert_eq!(
-        standing(&kept, false, false),
+        standing(&kept, false, false, true),
         ("off", Some("communityOff"), None)
     );
-    assert_eq!(standing(&kept, true, false), ("ready", None, None));
+    assert_eq!(standing(&kept, true, false, true), ("ready", None, None));
 }
 
 #[test]
 fn an_official_record_stays_ready_with_community_off() {
     let kept = record("agents", "1.0.0", Provenance::ReviewedToChangeTisty);
 
-    assert_eq!(standing(&kept, false, false), ("ready", None, None));
+    assert_eq!(standing(&kept, false, false, true), ("ready", None, None));
+}
+
+#[test]
+fn a_plugin_nothing_backs_waits_and_says_why_whatever_else_is_on() {
+    for provenance in [Provenance::Loose, Provenance::Reviewed] {
+        let kept = record(ID, "1.0.0", provenance);
+        for (community, safe) in [(true, false), (false, false), (true, true)] {
+            assert_eq!(
+                standing(&kept, community, safe, false),
+                ("disabled", Some("unbacked"), None)
+            );
+        }
+    }
+    let old = record(ID, "2.0.0", Provenance::Loose);
+    assert_eq!(standing(&old, true, false, false).1, Some("apiOther"));
+}
+
+#[test]
+fn a_doubted_plugin_is_read_again_unless_its_new_version_waits_for_an_answer() {
+    let (cache, file) = linked_cache();
+    let record: Installed = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    let mut stale = record.clone();
+    stale.print = "the one before".to_owned();
+    let judged = |one: &Installed, backed: bool, waits: bool| {
+        judged_now(cache.path(), one.clone(), &|_, _| backed, |_| waits)
+    };
+
+    assert_eq!(
+        judged(&record, true, false).unwrap(),
+        (record.clone(), true)
+    );
+    assert_eq!(judged(&stale, true, false).unwrap(), (record.clone(), true));
+    assert_eq!(judged(&stale, false, true).unwrap(), (stale.clone(), true));
+    assert_eq!(
+        judged(&record, false, false).unwrap(),
+        (record.clone(), false)
+    );
+
+    std::fs::remove_file(&file).unwrap();
+    assert_eq!(judged(&stale, true, false).unwrap_err().code, "gone");
+}
+
+#[test]
+fn an_official_nothing_backs_is_not_told_as_tistys_own() {
+    let kept = record("agents", "1.0.0", Provenance::ReviewedToChangeTisty);
+    let told = |backed: bool| {
+        let row = row_of(
+            &kept,
+            true,
+            &tisty_plugin::safe::Launches::default(),
+            &tisty_plugin::health::Marks::default(),
+            backed,
+        );
+        (row.official, row.standing, row.why)
+    };
+
+    assert_eq!(told(true), (true, "ready", None));
+    assert_eq!(told(false), (false, "disabled", Some("unbacked")));
 }
 
 #[test]
@@ -779,7 +870,7 @@ fn a_reserved_id_that_is_not_reviewed_is_not_official() {
     let kept = record("agents", "1.0.0", Provenance::Loose);
 
     assert_eq!(
-        standing(&kept, false, false),
+        standing(&kept, false, false, true),
         ("off", Some("communityOff"), None)
     );
 }
@@ -1283,14 +1374,14 @@ fn a_community_plugin_waits_after_a_safe_start_and_an_official_does_not() {
     let ours = record("brain", "1.0.0", Provenance::ReviewedToChangeTisty);
 
     assert_eq!(
-        standing(&theirs, true, true),
+        standing(&theirs, true, true, true),
         ("safe", Some("safeStart"), None)
     );
     assert_eq!(
-        standing(&theirs, false, true),
+        standing(&theirs, false, true, true),
         ("off", Some("communityOff"), None)
     );
-    assert_eq!(standing(&ours, true, true), ("ready", None, None));
+    assert_eq!(standing(&ours, true, true, true), ("ready", None, None));
 }
 
 fn zip_of(folder: &Path) -> (tempfile::TempDir, PathBuf) {
@@ -1626,6 +1717,132 @@ fn a_new_ask_narrowed_to_a_place_that_does_not_exist_refuses_with_scope_gone() {
     assert_eq!(refusal.code, "scopeGone");
 }
 
+fn asking_twice(list: &str) -> (Installed, String, String) {
+    let (all, work) = (Reach::Everything, Reach::List("Work".to_owned()));
+    let mut kept = record(ID, "1.0.0", Provenance::Loose);
+    kept.declared = vec![
+        grant("tasks.read", all.clone()),
+        grant("tasks.read", work.clone()),
+        grant("docs.read", all.clone()),
+        grant("links.read", all.clone()),
+    ];
+    let mut narrowed = grant("tasks.read", work.clone());
+    narrowed.within = Some(list.to_owned());
+    kept.granted = vec![narrowed, grant("links.read", all.clone())];
+    (
+        kept,
+        key_of("tasks.read", &all),
+        key_of("tasks.read", &work),
+    )
+}
+
+#[test]
+fn turning_a_permission_on_gives_that_reach_alone_and_leaves_the_rest_as_it_was() {
+    let (state, list, _) = world();
+    let (before, all, _) = asking_twice(&list);
+
+    let after = switched(before.clone(), &all, true, false, None, &state).unwrap();
+
+    let mut expected = before;
+    expected
+        .granted
+        .push(grant("tasks.read", Reach::Everything));
+    assert_eq!(after, expected);
+}
+
+#[test]
+fn turning_a_permission_off_takes_that_reach_alone_and_leaves_the_rest_as_it_was() {
+    let (state, list, _) = world();
+    let (mut before, all, work) = asking_twice(&list);
+    before.granted.push(grant("tasks.read", Reach::Everything));
+
+    let without_all = switched(before.clone(), &all, false, false, None, &state).unwrap();
+    let without_work = switched(before.clone(), &work, false, false, None, &state).unwrap();
+
+    let mut expected = before.clone();
+    expected.granted.remove(2);
+    assert_eq!(without_all, expected);
+    let mut expected = before;
+    expected.granted.remove(0);
+    assert_eq!(without_work, expected);
+}
+
+#[test]
+fn a_permission_turned_on_keeps_only_a_place_that_is_there() {
+    let (mut state, list, folder) = world();
+    let shelved = ulid::Ulid::generate();
+    let mut old = List::new(shelved, "Old", "a1");
+    old.archived = true;
+    state.lists.insert(shelved, old);
+    let (before, all, _) = asking_twice(&list);
+    let on = |within: &str| {
+        let within = within.to_owned();
+        switched(before.clone(), &all, true, false, Some(&within), &state)
+    };
+
+    let after = on(&list).unwrap();
+    assert_eq!(after.granted.last().unwrap().within, Some(list));
+
+    let gone = ulid::Ulid::generate().to_string();
+    for within in [gone, folder, shelved.to_string(), "not-an-id".to_owned()] {
+        assert_eq!(on(&within).unwrap_err().code, "scopeGone", "{within}");
+    }
+}
+
+#[test]
+fn a_permission_for_one_place_is_not_turned_on_until_the_place_is_told() {
+    let (state, list, _) = world();
+    let (mut before, _, work) = asking_twice(&list);
+    before.granted.clear();
+
+    let refusal = switched(before.clone(), &work, true, false, None, &state).unwrap_err();
+    assert_eq!(refusal.code, "scopeMissing");
+
+    let after = switched(before, &work, true, false, Some(&list), &state).unwrap();
+    assert_eq!(after.granted.len(), 1);
+    assert_eq!(after.granted[0].within, Some(list));
+}
+
+#[test]
+fn only_what_is_asked_and_off_turns_on_and_only_what_is_on_turns_off() {
+    let (state, list, _) = world();
+    let (before, all, work) = asking_twice(&list);
+    let undeclared = key_of("tasks.write", &Reach::Everything);
+    let elsewhere = key_of("docs.read", &Reach::Folder("Notes".to_owned()));
+
+    for (key, on) in [
+        (&work, true),
+        (&undeclared, true),
+        (&elsewhere, true),
+        (&"tasks.read".to_owned(), true),
+        (&all, false),
+        (&undeclared, false),
+        (&"tasks.read".to_owned(), false),
+    ] {
+        let refusal = switched(before.clone(), key, on, true, Some(&list), &state).unwrap_err();
+        assert_eq!(refusal.code, "notOffered", "{key} {on}");
+    }
+}
+
+#[test]
+fn a_critical_permission_turns_on_only_within_the_ceiling_and_once_its_warning_was_read() {
+    let (state, _, _) = world();
+    let key = key_of("linked.read", &Reach::Everything);
+    let switch = |provenance, read| {
+        let mut kept = record(ID, "1.0.0", provenance);
+        kept.declared = vec![grant("linked.read", Reach::Everything)];
+        switched(kept, &key, true, read, None, &state)
+    };
+
+    for provenance in [Provenance::Loose, Provenance::Listed] {
+        assert_eq!(switch(provenance, true).unwrap_err().code, "notOffered");
+    }
+    let unread = switch(Provenance::Reviewed, false).unwrap_err();
+    assert_eq!(unread.code, "warningUnread");
+    let after = switch(Provenance::Reviewed, true).unwrap();
+    assert_eq!(granted_ids(&after), ["linked.read"]);
+}
+
 #[test]
 fn a_paused_update_is_shown_with_its_id_version_print_and_the_keys_of_what_it_asks() {
     let inbox = Reach::List("Inbox".to_owned());
@@ -1851,11 +2068,11 @@ fn a_row_for_another_system_is_disabled_with_why_and_about() {
     let (_, shown) = other_system_json();
 
     assert_eq!(
-        standing(&kept, true, false),
+        standing(&kept, true, false, true),
         ("disabled", Some("systemOther"), Some(shown.to_owned()))
     );
     assert_eq!(
-        standing(&kept, false, false),
+        standing(&kept, false, false, true),
         ("disabled", Some("systemOther"), Some(shown.to_owned()))
     );
 }

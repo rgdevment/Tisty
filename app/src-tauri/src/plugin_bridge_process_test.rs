@@ -34,6 +34,24 @@ fn script(name: &str, script: &str) -> Value {
     json!({"name": name, "script": script})
 }
 
+fn unseen() -> &'static Runs {
+    static RUNS: std::sync::OnceLock<Runs> = std::sync::OnceLock::new();
+    RUNS.get_or_init(Runs::default)
+}
+
+fn run(
+    who: &Installed,
+    ticket: &str,
+    scratch: &Path,
+    stopped: &dyn Fn() -> bool,
+) -> Result<Ran, Refused> {
+    let shown = Shown {
+        runs: unseen(),
+        tell: &|_| (),
+    };
+    super::run(who, ticket, scratch, shown, stopped)
+}
+
 // What this computer can run, as the neighbours' hook tests do: PowerShell and a POSIX shell, wherever found.
 fn shells<'a>(posix: &'a str, windows: &'a str) -> Vec<(&'static str, &'a str)> {
     let mut all = Vec::new();
@@ -632,19 +650,33 @@ fn one_stopped_before_its_turn_never_starts() {
     assert_eq!(left_in(scratch.path()), 0);
 }
 
+// Starts a child that writes `begun` at once and `mark` some seconds later, unless it was ended before.
+fn starting_one(begun: &Path, mark: &Path, seconds: u64) -> (String, String) {
+    let (begun, mark) = (begun.display(), mark.display());
+    let posix =
+        format!("(echo x > '{begun}'; sleep {seconds}; echo x > '{mark}') >/dev/null 2>&1 &\n");
+    // Only on Windows is it called `powershell` and does it take a window style.
+    let windows = format!(
+        "$inner = \"Set-Content -Path '{begun}' -Value x; Start-Sleep {seconds}; Set-Content -Path '{mark}' -Value x\"
+$way = @{{}}
+if (-not ($IsMacOS -or $IsLinux)) {{ $way.WindowStyle = 'Hidden' }}
+Start-Process (Get-Process -Id $PID).Path @way -ArgumentList '-NoProfile', '-Command', $inner\n"
+    );
+    (posix, windows)
+}
+
 // What a script leaves running goes with it, whether it ended by itself or was stopped.
 #[test]
 fn what_a_script_started_ends_with_it() {
     let who = plugin("pr-tree");
     let scratch = tempfile::tempdir().unwrap();
-    let mark = scratch.path().join("alive");
-    let posix = format!(
-        "(sleep 3; echo x > '{}') >/dev/null 2>&1 &\nexit 0\n",
-        mark.display()
-    );
+    let begun = scratch.path().with_extension("begun");
+    let mark = scratch.path().with_extension("alive");
+    let (posix, windows) = starting_one(&begun, &mark, 3);
+    let at = begun.display();
+    let posix = format!("{posix}while [ ! -e '{at}' ]; do sleep 0.1; done\nexit 0\n");
     let windows = format!(
-        "$inner = \"Start-Sleep 3; Set-Content -Path '{}' -Value x\"\nStart-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', $inner\nexit 0\n",
-        mark.display()
+        "{windows}while (-not (Test-Path -LiteralPath '{at}')) {{ Start-Sleep -Milliseconds 50 }}\nexit 0\n"
     );
     for (name, body) in shells(&posix, &windows) {
         let ran = quick(&who, name, body, scratch.path()).unwrap();
@@ -652,5 +684,120 @@ fn what_a_script_started_ends_with_it() {
         assert_eq!(left_in(scratch.path()), 0, "{name}");
         std::thread::sleep(Duration::from_secs(6));
         assert!(!mark.exists(), "{name}: what it started outlived it");
+        std::fs::remove_file(&begun).unwrap();
+    }
+}
+
+fn told_of(
+    who: &Installed,
+    (name, body, seconds): (&str, &str, u64),
+    scratch: &Path,
+    runs: &Runs,
+    stopped: &dyn Fn() -> bool,
+) -> (Result<Ran, Refused>, Vec<Vec<Going>>) {
+    let args = json!({"name": name, "script": body, "seconds": seconds});
+    let ticket = look(who, asked(&args).unwrap()).unwrap().ticket;
+    let lists = Mutex::new(Vec::new());
+    let tell = |going: Vec<Going>| lists.lock().unwrap().push(going);
+    let shown = Shown { runs, tell: &tell };
+    let ran = super::run(who, &ticket, scratch, shown, stopped);
+    (ran, lists.into_inner().unwrap())
+}
+
+#[test]
+fn a_run_is_told_as_it_starts_and_again_as_it_ends_however_it_does() {
+    for (name, body) in shells("exit 3", "exit 3") {
+        let who = plugin(&format!("p-told-{name}"));
+        let scratch = tempfile::tempdir().unwrap();
+        let runs = Runs::default();
+
+        let (ran, lists) = told_of(&who, (name, body, 60), scratch.path(), &runs, &|| false);
+
+        assert_eq!(ran.unwrap().code, Some(3), "{name}");
+        assert_eq!(lists.len(), 2, "{name}");
+        assert_eq!(lists[0].len(), 1);
+        assert_eq!(
+            (&*lists[0][0].plugin, &*lists[0][0].script),
+            (&*who.id, name)
+        );
+        assert!(lists[1].is_empty());
+        assert!(runs.now().is_empty());
+    }
+}
+
+#[test]
+fn a_run_past_its_time_or_whose_plugin_went_away_is_told_no_more() {
+    for (name, body) in shells("sleep 30", "Start-Sleep -Seconds 30") {
+        let who = plugin(&format!("p-told-cut-{name}"));
+        let scratch = tempfile::tempdir().unwrap();
+        let runs = Runs::default();
+        let cut = |seconds, stopped: &dyn Fn() -> bool| {
+            let script = (name, body, seconds);
+            told_of(&who, script, scratch.path(), &runs, stopped)
+        };
+
+        let (late, lists) = cut(1, &|| false);
+        assert!(late.unwrap().timed_out, "{name}");
+        assert_eq!(lists.last(), Some(&Vec::new()), "{name}");
+
+        let began = Instant::now();
+        let gone = || began.elapsed() > Duration::from_millis(500);
+        let (gone, lists) = cut(600, &gone);
+        assert_eq!(gone, Err(Refused::Cancelled), "{name}");
+        assert_eq!(lists.len(), 2, "{name}");
+        assert_eq!(lists.last(), Some(&Vec::new()), "{name}");
+    }
+}
+
+#[test]
+fn one_that_never_starts_is_never_told() {
+    let Some(ending) = ending() else {
+        return;
+    };
+    let who = plugin("p-told-never");
+    let scratch = tempfile::tempdir().unwrap();
+    let runs = Runs::default();
+    let script = (&*format!("t.{ending}"), "exit 0\n", 60);
+
+    let (ran, lists) = told_of(&who, script, scratch.path(), &runs, &|| true);
+
+    assert_eq!(ran, Err(Refused::Cancelled));
+    assert!(lists.is_empty());
+}
+
+#[test]
+fn the_person_stopping_a_run_ends_it_with_what_it_started() {
+    let who = plugin("p-told-stop");
+    let scratch = tempfile::tempdir().unwrap();
+    let begun = scratch.path().with_extension("begun");
+    let mark = scratch.path().with_extension("alive");
+    let (posix, windows) = starting_one(&begun, &mark, 5);
+    let posix = format!("{posix}sleep 30\n");
+    let windows = format!("{windows}Start-Sleep 30\n");
+    for (name, body) in shells(&posix, &windows) {
+        let _ = std::fs::remove_file(&begun);
+        let runs = Runs::default();
+        let began = Instant::now();
+        let ran = std::thread::scope(|scope| {
+            scope.spawn(|| {
+                while !begun.exists() && began.elapsed() < Duration::from_secs(20) {
+                    std::thread::sleep(Duration::from_millis(20));
+                }
+                for one in runs.now() {
+                    runs.stop(&one.run);
+                }
+            });
+            let script = (name, body, 600);
+            told_of(&who, script, scratch.path(), &runs, &|| false).0
+        });
+
+        let ran = ran.unwrap();
+        assert_eq!((ran.code, ran.timed_out), (None, false), "{name}");
+        assert!(began.elapsed() < Duration::from_secs(28), "{name}");
+        assert!(begun.exists(), "{name}: what it started never began");
+        assert!(runs.now().is_empty(), "{name}");
+        std::thread::sleep(Duration::from_secs(7));
+        assert!(!mark.exists(), "{name}: what it started outlived it");
+        std::fs::remove_file(&begun).unwrap();
     }
 }

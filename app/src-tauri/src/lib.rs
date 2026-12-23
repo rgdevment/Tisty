@@ -15,6 +15,8 @@ mod command;
 mod desktop;
 mod diagramming;
 mod drawn;
+#[cfg(test)]
+mod ending;
 mod engine;
 mod entering;
 mod finding;
@@ -24,6 +26,8 @@ mod handed;
 mod handlers;
 mod hearing;
 mod herald;
+#[cfg(all(test, tisty_flag = "plugins"))]
+mod housed;
 mod identity;
 mod leaving;
 mod light_view;
@@ -61,6 +65,8 @@ mod plugin_frame;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_health;
 #[cfg(tisty_flag = "plugins")]
+mod plugin_items;
+#[cfg(tisty_flag = "plugins")]
 mod plugin_journal;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_keys;
@@ -79,6 +85,8 @@ mod plugin_samples;
 mod plugin_sessions;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_settings;
+#[cfg(tisty_flag = "plugins")]
+mod plugin_sheets;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_tasks;
 mod queued;

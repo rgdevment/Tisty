@@ -104,6 +104,12 @@ describe("the words a plugin permission is told in", () => {
     expect(refusedAs("lookAgain")).toBe("The package changed since you chose it. Choose it again.");
   });
 
+  it("says which of Tisty's own files a plugin may not ask for", () => {
+    expect(refusedAs("ownFolder", "{home}/.tisty/**")).toBe(
+      "It asks for files in Tisty's own folders ({home}/.tisty/**), and no plugin reaches them that way. It does not install.",
+    );
+  });
+
   it("falls back to the general refusal when the code is not a plugin one", () => {
     expect(refusedAs("nothingLikeIt")).toBe(saidPlainly({ code: "nothingLikeIt" }));
     expect(refusedAs("nothingLikeIt")).not.toContain("pluginNo");

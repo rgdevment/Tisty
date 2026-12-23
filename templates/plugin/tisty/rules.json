@@ -92,6 +92,16 @@
       "not_yet": false
     },
     {
+      "id": "ui.sheets",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
+      "id": "ui.sheets.others",
+      "class": "risky",
+      "not_yet": false
+    },
+    {
       "id": "ui.copy",
       "class": "medium",
       "not_yet": false
@@ -253,9 +263,6 @@
     "docs.append": [
       "docs.write"
     ],
-    "docs.blocks": [
-      "docs.read"
-    ],
     "docs.create": [
       "docs.write"
     ],
@@ -263,6 +270,9 @@
       "docs.read"
     ],
     "docs.list": [
+      "docs.read"
+    ],
+    "docs.listBlocks": [
       "docs.read"
     ],
     "docs.listFolders": [
@@ -333,6 +343,14 @@
     "settings.get": [
       "settings.own"
     ],
+    "sheet.hold": [
+      "ui.sheets",
+      "ui.sheets.others"
+    ],
+    "sheet.resize": [
+      "ui.sheets",
+      "ui.sheets.others"
+    ],
     "store.delete": [
       "store.own"
     ],
@@ -389,6 +407,10 @@
     ],
     "ui.open": [
       "ui.open"
+    ],
+    "ui.setItems": [
+      "ui.bars",
+      "ui.views"
     ]
   },
   "refusals": {
