@@ -62,8 +62,6 @@ export function composer(first: Words, keep: (written: Written) => Promise<unkno
     const asks = note ? words.note.replace("{{most}}", String(NOTE_AT_MOST)) : words.writing;
     text.placeholder = asks;
     text.setAttribute("aria-label", note ? words.stick : words.writing);
-    if (note) text.maxLength = NOTE_AT_MOST;
-    else text.removeAttribute("maxlength");
     stick.setAttribute("aria-pressed", String(note));
     named(stick, words.stick);
     named(send, words.keep);
