@@ -47,6 +47,7 @@ const mother = (more: Partial<WithTask> = {}): WithTask => ({
 const beside = (more: Record<string, unknown> = {}) =>
   cloneElement(
     <Beside
+      shape="tabs"
       title="Notas"
       paper="dev_a-0001"
       body="# Notas"
@@ -59,7 +60,6 @@ const beside = (more: Record<string, unknown> = {}) =>
       making={false}
       onCopy={() => {}}
       onTakeOut={() => {}}
-      onShut={() => {}}
       onApart={() => {}}
     />,
     more,
@@ -68,6 +68,7 @@ const beside = (more: Record<string, unknown> = {}) =>
 const shown = async (more: Record<string, unknown>) => {
   const view = render(beside(more));
   await act(async () => {});
+  await userEvent.click(screen.getByRole("tab", { name: t("sideFacts") }));
   return view;
 };
 
@@ -125,6 +126,7 @@ describe("the parent task of a document, in its column", () => {
     await shown({ namesTask: true, onMother });
 
     expect(screen.getByText(t("motherNone"))).toBeTruthy();
+    expect(screen.getByText(t("motherNoneShort"))).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: t("motherName") }));
     await waitFor(() => expect(store.sent.some((one) => one.cmd === "mothers_offered")).toBe(true));
     expect(store.sent.find((one) => one.cmd === "mothers_offered")?.args).toEqual({

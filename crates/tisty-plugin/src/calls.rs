@@ -44,7 +44,7 @@ pub mod trees;
 pub mod ui;
 
 pub use answers::{Answer, Answered, Listed, Partly};
-pub use fault::Fault;
+pub use fault::{Fault, Reason};
 pub use held::{Count, Day, Few, Id, Mark, Sought, Text, WholeDay, plain};
 pub use lacks::{Ask, By, FOLDERS, Lacks, LacksData};
 pub use maybe::{Change, Maybe};

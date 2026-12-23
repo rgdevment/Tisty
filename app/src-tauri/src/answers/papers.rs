@@ -156,7 +156,7 @@ fn read_minded(session: &Mutex<Session>, id: String) -> Answer<String> {
     read
 }
 
-fn still_coming(session: &Mutex<Session>, id: &str) -> bool {
+pub(crate) fn still_coming(session: &Mutex<Session>, id: &str) -> bool {
     let carrier = held(session).carrier();
     carrier.is_some_and(|carrier| carrier.paper_waiting(id))
 }
