@@ -293,6 +293,7 @@ function Wide({
               onNewRule={newRule}
               onNewHook={() => setHookAsked(true)}
               onNewSkill={(here) => setSkillAsked({ here })}
+              onTrouble={onTrouble}
             />
           </div>
         </div>
