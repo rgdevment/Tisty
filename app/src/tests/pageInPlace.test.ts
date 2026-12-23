@@ -1076,6 +1076,23 @@ describe("writing the code of a plugin's block in its place on the page", () => 
     expect(said).toEqual([CHART.replace("a b", "a bc")]);
   });
 
+  it("closes and writes them when the page is pressed once a menu over the block kept them and is gone", async () => {
+    const frame = await insideTheFrame();
+    down(frame, 2);
+    await writing?.fieldHanded();
+    const focused = vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    document.querySelector<HTMLElement>(".page")?.focus();
+    await flush();
+    expect(area()?.value).toBe("a bc");
+
+    focused.mockReturnValue(true);
+    down(document.querySelector("h1"), 0);
+    await flush();
+
+    expect(area()).toBeNull();
+    expect(said).toEqual([CHART.replace("a b", "a bc")]);
+  });
+
   it("tells the block each time the words are written, as they are typed, and keeps nothing yet", async () => {
     shown(CHART);
     press(blocks()[0]);

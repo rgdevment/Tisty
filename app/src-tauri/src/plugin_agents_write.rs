@@ -415,7 +415,7 @@ impl<'a> Desk<'a> {
         if !one_line || !agent_skills::name_fits(name) {
             return Err(Refused::Invalid);
         }
-        if own(name) || tisty_core::agent::secret_in(about.as_bytes()).is_some() {
+        if own(name) || tisty_core::api::mcp::agent::secret_in(about.as_bytes()).is_some() {
             return Err(Refused::Unfit);
         }
         let seed = agent_skills::seeded(self.session, name, about, to, None).map_err(|why| {
