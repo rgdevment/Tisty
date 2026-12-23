@@ -45,7 +45,13 @@ import { useWholeKeys } from "./wholeKeys";
 const UNSEEN: StepsSeen = { said: {}, steps: [] };
 
 // Refusals that a later try can get past; any other waits for the next words or for leaving the app.
-const PASSING = new Set(["documentHeldOpen", "documentBeingWritten", "saveStuck", "internal"]);
+const PASSING = new Set([
+  "documentHeldOpen",
+  "documentBeingWritten",
+  "storeBusy",
+  "saveStuck",
+  "internal",
+]);
 
 interface Props {
   task: Task;
