@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BlockShowing } from "../api/app";
+import { t } from "../locales";
 import BlockWindow, { linesBetween } from "../plugins/BlockWindow";
 import { pluginBlocks } from "../plugins/blocks";
 import { BridgeRefusal } from "../plugins/bridge";
@@ -293,9 +294,7 @@ describe("BlockWindow", () => {
     await act(async () => {
       await methods()["block.propose"].run({ source: "one\nthree" });
     });
-    const refuse =
-      buttons(container).find((b) => b.textContent === "Leave it as it is") ??
-      buttons(container)[buttons(container).length - 2];
+    const refuse = buttons(container).find((b) => b.textContent === t("pluginBlockRefuse"));
     await act(async () => refuse?.click());
     expect(pluginBlock).not.toHaveBeenCalled();
     expect(mounts[0].call).toHaveBeenCalledWith("block.decided", {
@@ -789,7 +788,9 @@ describe("BlockWindow over an agent's own file", () => {
   const buttons = (container: HTMLElement) =>
     Array.from(container.querySelectorAll(".tisty-own button")) as HTMLButtonElement[];
   const refuse = (container: HTMLElement) =>
-    buttons(container).find((one) => one.textContent === "Leave it as it is") as HTMLButtonElement;
+    buttons(container).find(
+      (one) => one.textContent === t("pluginBlockRefuse"),
+    ) as HTMLButtonElement;
   const proposed = async (words: string) =>
     act(async () => {
       await methods()["block.propose"].run({ source: words });

@@ -123,6 +123,13 @@ pub fn approved_manifest(cache: &Path, record: &Installed) -> Option<Manifest> {
     approved::package(cache, record).map(|(manifest, _)| manifest)
 }
 
+/// What its installed package says in each language: nothing when it is no longer the one approved.
+pub(crate) fn locales_of(cache: &Path, record: &Installed) -> Locales {
+    approved::package(cache, record)
+        .and_then(|(manifest, package)| locale::read(&manifest, &package).ok())
+        .unwrap_or_default()
+}
+
 pub(crate) fn as_said(cache: &Path, record: &Installed, backs: Backs<'_>) -> bool {
     approved::package(cache, record).is_some_and(|(_, package)| backs(record, &package))
 }

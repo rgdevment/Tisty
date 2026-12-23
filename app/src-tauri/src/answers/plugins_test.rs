@@ -3,6 +3,8 @@ use tisty_core::State;
 use tisty_core::model::{Folder, List};
 use tisty_plugin::manifest;
 use tisty_plugin::package::sha256;
+use tisty_plugin::permission::rule_of;
+use tisty_plugin::runs::Stated;
 
 #[path = "plugins_unserved_test.rs"]
 mod unserved;
@@ -859,6 +861,7 @@ fn an_official_nothing_backs_is_not_told_as_tistys_own() {
             &tisty_plugin::safe::Launches::default(),
             &tisty_plugin::health::Marks::default(),
             backed,
+            &Locales::new(),
         );
         (row.official, row.standing, row.why)
     };
@@ -1869,7 +1872,7 @@ fn a_paused_update_is_shown_with_its_id_version_print_and_the_keys_of_what_it_as
         ],
     );
 
-    let shown = paused_update(&paused);
+    let shown = paused_update(&paused, &Locales::new());
 
     assert_eq!(shown.id, ID);
     assert_eq!(shown.version, "1.1.0");
@@ -2116,7 +2119,7 @@ fn what_a_row_has_off_carries_the_why_and_what_it_was_granted_does_not() {
 
     assert_eq!(off.len(), 1);
     assert_eq!(
-        serde_json::to_value(offered(off[0], &kept.stated)).unwrap()["why"],
+        serde_json::to_value(offered(off[0], &kept.stated, &Locales::new())).unwrap()["why"],
         "To add cards."
     );
     assert!(serde_json::to_value(granted(&one)).unwrap()["why"].is_null());
@@ -2144,7 +2147,7 @@ fn the_asks_of_a_paused_update_carry_the_why_of_the_new_version() {
         asks: vec![new],
     };
 
-    let said = serde_json::to_value(paused_update(&paused)).unwrap();
+    let said = serde_json::to_value(paused_update(&paused, &Locales::new())).unwrap();
 
     assert_eq!(said["asks"][0]["why"], "To add cards, now.");
 }
@@ -2172,3 +2175,6 @@ fn a_plugin_whose_library_tisty_no_longer_brings_says_which_one() {
 
 #[path = "plugins_mermaid_test.rs"]
 mod mermaid;
+
+#[path = "plugins_asked_test.rs"]
+mod asked_words;

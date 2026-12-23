@@ -232,7 +232,7 @@ describe("a plugin keeps a side of an agent's file", () => {
     await answer("pluginWriteYesTakes");
 
     expect((await screen.findByRole("alert")).textContent).toBe(t("pluginNoChanged"));
-    await userEvent.click(button("pluginWriteNo"));
+    await userEvent.click(button("close"));
 
     await expect(answered).resolves.toStrictEqual({ answer: "declined" });
     expect(linkedYes).not.toHaveBeenCalled();

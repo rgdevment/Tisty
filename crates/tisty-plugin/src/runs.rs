@@ -96,6 +96,10 @@ impl Stated {
             .map(|one| one.why.as_str())
     }
 
+    pub fn asks_once(&self, id: &str) -> bool {
+        self.whys.iter().filter(|one| one.id == id).count() < 2
+    }
+
     pub fn fits(&self, here: &Here) -> Result<(), Refusal> {
         if !self.platforms.is_empty()
             && !here.system.is_some_and(|one| self.platforms.contains(&one))
