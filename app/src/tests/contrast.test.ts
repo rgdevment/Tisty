@@ -125,6 +125,13 @@ describe("the palette holds up where it is actually painted", () => {
     }
   });
 
+  it("lets green be read as text on the sheet and on the desk", () => {
+    for (const block of [LIGHT, DARK]) {
+      const grounds = ["bg", "rail", "desk", "sheet"].map((name) => declared(block, name).rgb);
+      expect(worst(declared(block, "hue-green").rgb, grounds)).toBeGreaterThanOrEqual(AA);
+    }
+  });
+
   it.each(["ink", "soft", "faint", "accent", "urgent", "high", "bg", "panel", "rail"])(
     "wires --color-%s to the token it was measured on",
     (name) => {
