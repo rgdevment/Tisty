@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { Mounted } from "../api/pluginSheets";
 import { fill, t } from "../locales";
-import { queued, within } from "../saving";
+import { handsOver, queued, within } from "../saving";
 import { sized } from "./blocks";
 import { type Bridge, CALL_TIMEOUT_MS, type Method } from "./bridge";
 import { mountPlugin } from "./frame";
@@ -155,8 +155,18 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
     if (layout === "days") frame.style.height = lastTall.get(tall) ?? "";
     bridge.current = mount.bridge;
     framed.current = frame;
+    // Closing Tisty hears every key the page had waiting; a page too busy to answer keeps nobody in.
+    const offered = handsOver({
+      open: () => true,
+      handed: () =>
+        within(mount.bridge.call(PING_METHOD, {}, SHEET_TIMEOUT_MS), SHEET_TIMEOUT_MS).then(
+          () => true,
+          () => true,
+        ),
+    });
     return () => {
       here = false;
+      offered();
       bridge.current = null;
       framed.current = null;
       const away = keepsFocus(frame, () => false);
@@ -170,7 +180,9 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
         .finally(() => {
           away();
           mount.stop();
-        });
+        })
+        // The page goes, what it asked to write does not: whoever opens the document next reads all of it.
+        .then(going.ended);
       if (hold) hold.close(lastWords);
       else void queued(file, () => lastWords);
     };

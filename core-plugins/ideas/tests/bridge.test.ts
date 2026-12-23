@@ -88,12 +88,19 @@ describe("the line of Ideas to Tisty", () => {
     await expect(broken).rejects.toThrow("failed");
   });
 
-  it("gives up on a call that nobody answers", async () => {
-    await met();
+  it("gives up on a call that nobody answers, but never on an entry", async () => {
+    const port = await met();
     vi.useFakeTimers();
-    const lost = expect(bridge.addEntry({ type: "ideas", text: "a" })).rejects.toThrow("timeout");
+    const lost = expect(bridge.call("docs.get", { id: "a" })).rejects.toThrow("timeout");
+    const entry = bridge.addEntry({ type: "ideas", text: "a" });
     await vi.advanceTimersByTimeAsync(10_000);
     await lost;
+    await vi.advanceTimersByTimeAsync(600_000);
+    vi.useRealTimers();
+    await vi.waitFor(() => expect(said).toHaveLength(2));
+
+    tell(port, { id: said[1].id, result: { id: "page" } });
+    expect(await entry).toEqual({ id: "page" });
   });
 
   it("asks to open a page without minding a refusal", async () => {
