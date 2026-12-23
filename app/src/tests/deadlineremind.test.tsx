@@ -19,7 +19,7 @@ function put(over: Partial<Task>) {
     ...over,
   } as Task;
   render(<Fields task={one} lists={[]} known={[]} onPatch={vi.fn()} />);
-  fireEvent.click(screen.getByText(/⏰ reminder/));
+  fireEvent.click(screen.getByText(/^reminder$/));
 }
 
 const spec = (at: string) => ({ at, has_time: true, tz: "Europe/Madrid" });
