@@ -32,6 +32,7 @@ pub mod search;
 #[cfg(feature = "contract")]
 pub mod share;
 pub mod tasks;
+pub mod trees;
 #[cfg(feature = "contract")]
 pub mod ui;
 

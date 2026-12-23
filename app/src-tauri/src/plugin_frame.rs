@@ -251,6 +251,7 @@ pub fn hearing(building: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wr
         .manage(crate::plugin_sheets::Sheets::default())
         .manage(crate::plugin_health::Warding::default())
         .manage(crate::plugin_items::Items::default())
+        .manage(crate::plugin_trees::Trees::default())
         .manage(crate::plugin_rounds::Rounds::default())
         .manage(crate::plugin_launch::Launch::default())
         .manage(crate::answers::plugins::Looking::default())

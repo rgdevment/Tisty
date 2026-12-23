@@ -541,6 +541,10 @@
       "CommandRunArgs": {
         "additionalProperties": false,
         "properties": {
+          "choice": {
+            "description": "The value of the option the person took in the + of a section of tree.show.",
+            "type": "string"
+          },
           "command": {
             "description": "The id of the command, as the manifest names it.",
             "type": "string"
@@ -4544,6 +4548,16 @@
         ],
         "type": "object"
       },
+      "TistyRow": {
+        "description": "What Tisty draws by itself in Agents: skill-readers, whether an agent may read another's skills; skills-short, the skills some agents do not reach; skills-unused, the line that narrows its section to the skills nobody used; and tisty-own, the section of Tisty's own skills and hooks.",
+        "enum": [
+          "skill-readers",
+          "skills-short",
+          "skills-unused",
+          "tisty-own"
+        ],
+        "type": "string"
+      },
       "Tongue": {
         "description": "The same document in another language.",
         "properties": {
@@ -4559,6 +4573,212 @@
         "required": [
           "lang",
           "doc"
+        ],
+        "type": "object"
+      },
+      "TreeAdd": {
+        "additionalProperties": false,
+        "description": "The + of a section, which runs one of the plugin's commands.",
+        "properties": {
+          "action": {
+            "description": "The id of an action of the tree in the manifest.",
+            "type": "string"
+          },
+          "choices": {
+            "description": "What the menu of the + offers, each value once. With one, the + takes it with no menu.",
+            "items": {
+              "$ref": "#/components/schemas/TreeChoice"
+            },
+            "maxItems": 30,
+            "type": "array"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      "TreeChoice": {
+        "additionalProperties": false,
+        "description": "One of the options the + of a section offers.",
+        "properties": {
+          "name": {
+            "description": "What the person reads.",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "value": {
+            "description": "What the command gets as choice.",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "type": "object"
+      },
+      "TreeNote": {
+        "additionalProperties": false,
+        "description": "The few words at the right of a document.",
+        "properties": {
+          "id": {
+            "description": "The id of a note of the tree in the manifest.",
+            "type": "string"
+          },
+          "name": {
+            "description": "What goes where the note says {name}: there when it says it, and only then.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "TreeRow": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "add": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/TreeAdd"
+                  }
+                ],
+                "description": "The + beside it."
+              },
+              "rows": {
+                "description": "What it holds.",
+                "items": {
+                  "$ref": "#/components/schemas/TreeRow"
+                },
+                "type": "array"
+              },
+              "section": {
+                "description": "The id of a section of the tree in the manifest, once in each place.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "section",
+              "rows"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "folder": {
+                "description": "The id of a folder under the root, once in the whole tree.",
+                "type": "string"
+              },
+              "rows": {
+                "description": "What it holds. Whatever else is in it goes after, drawn as Tisty would.",
+                "items": {
+                  "$ref": "#/components/schemas/TreeRow"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "folder",
+              "rows"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "description": "The name of an agent or a skill, on one line. Over the files of one skill it folds, as a skill does.",
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              "rows": {
+                "description": "What goes under it.",
+                "items": {
+                  "$ref": "#/components/schemas/TreeRow"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "name",
+              "rows"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "doc": {
+                "description": "The id of a document under the root, once in the whole tree. Its name, its menu and what opens it are Tisty's.",
+                "type": "string"
+              },
+              "note": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/TreeNote"
+                  }
+                ],
+                "description": "The few words at its right."
+              },
+              "state": {
+                "description": "The id of a state of the tree in the manifest. Once the document changes, Tisty shows it as not confirmed until the tree is said again.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "doc"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "tisty": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/TistyRow"
+                  }
+                ],
+                "description": "Which one, once in each place."
+              }
+            },
+            "required": [
+              "tisty"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "A row of the sidebar, drawn by Tisty: a section, a folder, a name over some documents, a document, or one Tisty draws by itself."
+      },
+      "TreeShowArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "rows": {
+            "description": "The whole tree, every time: what the last call said and this one does not is gone.",
+            "items": {
+              "$ref": "#/components/schemas/TreeRow"
+            },
+            "type": "array"
+          },
+          "tree": {
+            "description": "The id of the tree in the manifest.",
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "tree",
+          "rows"
         ],
         "type": "object"
       },
@@ -7535,6 +7755,14 @@
           }
         },
         {
+          "description": "The value of the option the person took in the + of a section of tree.show.",
+          "name": "choice",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
           "description": "The id of the document it was run on. It comes only when the plugin may read it.",
           "name": "doc",
           "required": false,
@@ -10382,6 +10610,174 @@
           {
             "id": "tasks.read",
             "reach": "list",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Tisty draws them. The words come from the manifest: only the names of agents and skills are free. A row that names what the plugin may not read, or what is not under the root, is left out without a word, and a document of the folder that no row names goes at the end, so none is hidden. Tisty keeps the last tree on this computer and shows it when it opens, until the plugin is turned off, removed or updated. One plugin draws a folder at a time: Tisty's own first, and otherwise the first by its id.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/too-big"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A section with a skill only Claude reads",
+          "params": [
+            {
+              "name": "rows",
+              "value": [
+                {
+                  "add": {
+                    "action": "new-skill"
+                  },
+                  "rows": [
+                    {
+                      "doc": "2026-01-01-review.md",
+                      "note": {
+                        "id": "only",
+                        "name": "Claude"
+                      },
+                      "state": "synced"
+                    }
+                  ],
+                  "section": "skills"
+                }
+              ]
+            },
+            {
+              "name": "tree",
+              "value": "agents"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        },
+        {
+          "name": "A rule under the name of its agent, and a + that asks for whom",
+          "params": [
+            {
+              "name": "rows",
+              "value": [
+                {
+                  "add": {
+                    "action": "new-rule",
+                    "choices": [
+                      {
+                        "name": "All agents",
+                        "value": "global"
+                      },
+                      {
+                        "name": "Claude",
+                        "value": "claude"
+                      }
+                    ]
+                  },
+                  "rows": [
+                    {
+                      "name": "Claude",
+                      "rows": [
+                        {
+                          "doc": "2026-01-02-tests.md"
+                        }
+                      ]
+                    }
+                  ],
+                  "section": "rules"
+                }
+              ]
+            },
+            {
+              "name": "tree",
+              "value": "agents"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "tree.show",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The whole tree, every time: what the last call said and this one does not is gone.",
+          "name": "rows",
+          "required": true,
+          "schema": {
+            "items": {
+              "$ref": "#/components/schemas/TreeRow"
+            },
+            "type": "array"
+          }
+        },
+        {
+          "description": "The id of the tree in the manifest.",
+          "name": "tree",
+          "required": true,
+          "schema": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Says which rows a folder of Tisty's own shows in the sidebar.",
+      "tags": [
+        {
+          "name": "tree"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/TreeShowArgs"
+      },
+      "x-tisty-errors": {
+        "busy": "It was called too many times in a second.",
+        "denied": "The plugin lacks the permission.",
+        "invalid": "A row names what the manifest does not declare, a document or a folder comes twice, or a name does not fit on one line.",
+        "missing": "The manifest declares no such tree.",
+        "too-big": "It has too many rows or levels, or weighs too much."
+      },
+      "x-tisty-limits": {
+        "bytes": 65536,
+        "callsInASecond": 4,
+        "levels": 5,
+        "rows": 500,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.trees",
             "risk": "minimal"
           }
         ]
