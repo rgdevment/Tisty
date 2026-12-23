@@ -86,6 +86,11 @@ describe("an idea an assistant marked", () => {
     expect(why({ reason: "duplicate_of", instead: kept })).toBe("A copy of a task");
     expect(why({ reason: "superseded", instead: kept })).toBe("Replaced by a task");
     expect(why({ reason: "moved", instead: asked })).toBe("Moved to «…»");
+    const unread = { notes, docs: null, tasks: null };
+    const early = (instead: string) =>
+      said(whyOf(mark({ reason: "moved", instead }), unread, words));
+    expect(early("d2")).toBe("Moved to «…»");
+    expect(early(task)).toBe("Moved to a task");
     expect(why({ reason: "odd", via: "Robin" })).toBe("Robin says this idea has had its day");
   });
 });

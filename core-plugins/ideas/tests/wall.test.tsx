@@ -5,14 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const bridge = vi.hoisted(() => ({ hello: vi.fn(), hear: vi.fn(), call: vi.fn(), open: vi.fn() }));
 vi.mock("../src/bridge", () => ({
   ...bridge,
-  Refused: class Refused extends Error {
-    constructor(
-      why: string,
-      readonly lacks = false,
-    ) {
-      super(why);
-    }
-  },
+  Refused: class Refused extends Error {},
 }));
 
 import { Refused } from "../src/bridge";
@@ -40,7 +33,9 @@ let docs: object[];
 let cut: boolean;
 let refuse: Record<string, string | undefined>;
 let stays: boolean;
-let lacks: boolean;
+let permissions: string[];
+let asking: number;
+let mostAsking: number;
 let calls: { method: string; args: Record<string, unknown> }[];
 
 const asked = (method: string) => calls.filter((one) => one.method === method);
@@ -88,7 +83,7 @@ const type = async (box: HTMLTextAreaElement | HTMLInputElement, said: string) =
   });
 };
 const started = async (sheet = told()) => {
-  bridge.hello.mockResolvedValue({ look: look(), sheet });
+  bridge.hello.mockResolvedValue({ look: look(), sheet, permissions });
   const into = document.createElement("div");
   document.body.append(into);
   await act(async () => start(into));
@@ -107,15 +102,23 @@ beforeEach(() => {
   cut = false;
   refuse = {};
   stays = false;
-  lacks = false;
+  permissions = ["tasks.read"];
+  asking = 0;
+  mostAsking = 0;
   calls = [];
   for (const one of Object.values(bridge)) one.mockReset();
   bridge.open.mockResolvedValue(undefined);
   bridge.call.mockImplementation(async (method: string, args: Record<string, unknown>) => {
     calls.push({ method, args });
     const why = refuse[method];
-    if (why) throw new Refused(why, lacks);
-    if (method === "tasks.get") return { id: args.id, title: "Buy milk" };
+    if (why) throw new Refused(why);
+    if (method === "tasks.get") {
+      asking += 1;
+      mostAsking = Math.max(mostAsking, asking);
+      await Promise.resolve();
+      asking -= 1;
+      return { id: args.id, title: "Buy milk" };
+    }
     const print = `print of ${kept}`;
     if (method === "docs.get")
       return { id: "sheet", title: "Ideas", print, body: { text: kept, cut }, ideasFlagged: marks };
@@ -507,14 +510,28 @@ describe("ideas an assistant marked", () => {
     });
 
     it("say it is a task, and all else goes on, when the person does not let it read them", async () => {
-      refuse["tasks.get"] = "denied";
-      lacks = true;
+      permissions = [];
       await started();
       expect(note("Milk").textContent).toContain("Moved to a task");
       expect(document.querySelector('[role="alert"]')).toBeNull();
       await press(button("Remove the mark", note("Milk")));
       expect(document.querySelector(".bar")).toBeNull();
       expect(words()).toEqual(["Milk", "Bread"]);
+      expect(asked("tasks.get")).toHaveLength(0);
+    });
+
+    it("name every one of many, asking for one at a time", async () => {
+      const all = Array.from({ length: 40 }, (_, at) => ({
+        ...marked("2026-12-20 09:30", `Idea ${at}`),
+        mark: { reason: "moved", instead: TASK.slice(0, -2) + String(at + 10), at: "", said: "" },
+      }));
+      marks = all;
+      kept = `${HEAD}${all.map((one) => idea(one.heading, one.text)).join("\n")}`;
+      await started();
+      expect([...document.querySelectorAll(".why")].map((one) => one.textContent)).toEqual(
+        all.map(() => "◆ Moved to «Buy milk»"),
+      );
+      expect(mostAsking).toBe(1);
     });
 
     it("say so when that task is gone", async () => {
@@ -528,6 +545,14 @@ describe("ideas an assistant marked", () => {
       await started();
       expect(asked("tasks.get")).toHaveLength(0);
     });
+  });
+
+  it("say no document is gone while the list of them could not be read", async () => {
+    const [one] = marks as ReturnType<typeof marked>[];
+    marks = [{ ...one, mark: { ...one.mark, reason: "moved", instead: "Shopping" } }];
+    refuse["docs.list"] = "busy";
+    await started();
+    expect(note("Milk").textContent).toContain("Moved to «…»");
   });
 
   it("lose the rest when one was already gone", async () => {

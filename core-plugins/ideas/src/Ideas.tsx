@@ -63,14 +63,15 @@ interface Props {
   readonly turn: number;
   readonly words: Words;
   readonly language: string;
+  readonly readsTasks: boolean;
 }
 
-export default function Ideas({ sheet, turn, words, language }: Props) {
+export default function Ideas({ sheet, turn, words, language, readsTasks }: Props) {
   const id = sheet.doc ?? "";
   const [kept, setKept] = useState<Sheet | null>(null);
   const reading = !sheet.writable || kept?.doc.body.cut === true;
   const [trouble, setTrouble] = useState<string | null>(null);
-  const [docs, setDocs] = useState<readonly DocCard[]>([]);
+  const [docs, setDocs] = useState<readonly DocCard[] | null>(null);
   const [filing, setFiling] = useState<Note | null>(null);
   const [asking, setAsking] = useState(false);
   const [fresh, setFresh] = useState<string | null>(null);
@@ -107,9 +108,9 @@ export default function Ideas({ sheet, turn, words, language }: Props) {
   const wantsDocs = filing !== null || marks.length > 0;
   useEffect(() => {
     if (!wantsDocs) return;
-    everyDoc().then(setDocs, () => setDocs([]));
+    everyDoc().then(setDocs, () => setDocs(null));
   }, [wantsDocs]);
-  const tasks = useTasks(marks);
+  const tasks = useTasks(marks, readsTasks);
 
   const change = useCallback((made: Change) => {
     setTrouble(null);
@@ -292,7 +293,7 @@ export default function Ideas({ sheet, turn, words, language }: Props) {
       {filing && (
         <FileIdea
           idea={filing.text}
-          docs={docs.filter((one) => one.id !== id)}
+          docs={(docs ?? []).filter((one) => one.id !== id)}
           words={words}
           onClose={() => setFiling(null)}
           onToday={() => run(carry(filing, { kind: "diary" }, words.today))}

@@ -63,8 +63,10 @@ export const tasksIn = (marks: readonly MarkedIdea[]): readonly string[] =>
 
 export interface Known {
   readonly notes: readonly Note[];
-  readonly docs: readonly DocCard[];
-  readonly tasks: Tasks;
+  // Null until the list has come: a document is said to be gone only by a list that lacks it.
+  readonly docs: readonly DocCard[] | null;
+  // Null when the person does not let it read them.
+  readonly tasks: Tasks | null;
 }
 
 interface Pointed {
@@ -72,7 +74,9 @@ interface Pointed {
   readonly at?: OpenAsked;
 }
 
-// Nothing when it is a task the person keeps to themself.
+const COMING: Pointed = { name: "…" };
+
+// Nothing when it is a task that could not be read.
 function pointed(
   instead: string,
   { notes, docs, tasks }: Known,
@@ -83,13 +87,13 @@ function pointed(
     const heading = instead.slice(cut + 1).trim();
     return { name: notes.find((one) => one.heading === heading)?.text ?? words.gone };
   }
-  const doc = docs.find((one) => one.id === instead);
+  const doc = docs?.find((one) => one.id === instead);
   if (doc) return { name: doc.title || words.untitled, at: { doc: doc.id } };
-  if (!TASK.test(instead)) return { name: words.gone };
-  const task = tasks.get(instead);
+  if (!TASK.test(instead)) return docs ? { name: words.gone } : COMING;
+  const task = tasks ? tasks.get(instead) : "unread";
   if (task === "unread") return undefined;
   if (task === "gone") return { name: words.gone };
-  return task ? { name: task.title, at: { task: instead } } : { name: "…" };
+  return task ? { name: task.title, at: { task: instead } } : COMING;
 }
 
 export interface Why {

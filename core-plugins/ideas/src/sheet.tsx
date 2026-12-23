@@ -10,12 +10,19 @@ export async function start(into: HTMLElement): Promise<void> {
   const met = await hello();
   let look: Look = met.look;
   let sheet: SheetTold | undefined = met.sheet;
+  const readsTasks = met.permissions.includes("tasks.read");
   let turn = 0;
   const root = createRoot(into);
   const draw = () => {
     if (!sheet?.doc) return;
     root.render(
-      <Ideas sheet={sheet} turn={turn} words={wordsIn(look.language)} language={look.language} />,
+      <Ideas
+        sheet={sheet}
+        turn={turn}
+        words={wordsIn(look.language)}
+        language={look.language}
+        readsTasks={readsTasks}
+      />,
     );
   };
   hear("look.changed", (next) => {

@@ -19,15 +19,7 @@ const met = new Promise<{ hello: Hello; port: MessagePort }>((done) => {
   greeted = done;
 });
 
-export class Refused extends Error {
-  constructor(
-    why: string,
-    // Whether it was refused for a permission the person has not given.
-    readonly lacks = false,
-  ) {
-    super(why);
-  }
-}
+export class Refused extends Error {}
 
 // What was captured was not kept, said in the person's language.
 export class Unkept extends Error {}
@@ -61,8 +53,8 @@ function settle(id: number, reply: Record<string, unknown>) {
   if (!pending) return;
   waiting.delete(id);
   if ("result" in reply) return pending.done(reply.result);
-  const { message, data } = isRecord(reply.error) ? reply.error : {};
-  pending.refuse(new Refused(String(message ?? "failed"), isRecord(data) && "lacks" in data));
+  const why = isRecord(reply.error) ? reply.error.message : undefined;
+  pending.refuse(new Refused(String(why ?? "failed")));
 }
 
 function read(text: unknown): unknown {

@@ -3,26 +3,30 @@ import type { MarkedIdea, TaskRead } from "tisty-api";
 import { call, Refused } from "./bridge";
 import { type Named, type Tasks, tasksIn } from "./marks";
 
-// Tisty answers the same for a task that is gone and for one out of reach, unless it lacks the permission.
-const gone = (why: unknown) => why instanceof Refused && why.message === "denied" && !why.lacks;
+const named = (id: string): Promise<Named> =>
+  call<TaskRead>("tasks.get", { id }).then(
+    ({ title }) => ({ title }),
+    (why) => (why instanceof Refused && why.message === "denied" ? "gone" : "unread"),
+  );
 
-export function useTasks(marks: readonly MarkedIdea[]): Tasks {
+// One after another, since Tisty refuses a page that asks too much at once; and none without the permission, since asking would offer it again.
+export function useTasks(marks: readonly MarkedIdea[], may: boolean): Tasks | null {
   const [tasks, setTasks] = useState<Tasks>(new Map());
-  const asked = tasksIn(marks).join(" ");
+  const asked = may ? tasksIn(marks).join(" ") : "";
   useEffect(() => {
     if (!asked) return;
     let here = true;
-    const named = asked.split(" ").map(
-      (id): Promise<readonly [string, Named]> =>
-        call<TaskRead>("tasks.get", { id }).then(
-          ({ title }) => [id, { title }] as const,
-          (why) => [id, gone(why) ? "gone" : "unread"] as const,
-        ),
-    );
-    void Promise.all(named).then((all) => here && setTasks(new Map(all)));
+    const ask = async () => {
+      for (const id of asked.split(" ")) {
+        const said = await named(id);
+        if (!here) return;
+        setTasks((were) => new Map(were).set(id, said));
+      }
+    };
+    void ask();
     return () => {
       here = false;
     };
   }, [asked]);
-  return tasks;
+  return may ? tasks : null;
 }

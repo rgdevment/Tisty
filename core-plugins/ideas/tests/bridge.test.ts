@@ -88,18 +88,6 @@ describe("the line of Ideas to Tisty", () => {
     await expect(broken).rejects.toThrow("failed");
   });
 
-  it("tells a permission the person has not given from a thing out of reach", async () => {
-    const port = await met();
-    const refused = async (data?: object) => {
-      said = [];
-      const why = bridge.call("tasks.get", { id: "t" }).catch((one: unknown) => one);
-      tell(port, { id: (await heardOne()).id, error: { code: 1, message: "denied", data } });
-      return why;
-    };
-    expect(await refused({ lacks: { permission: "tasks.read" } })).toMatchObject({ lacks: true });
-    expect(await refused()).toMatchObject({ message: "denied", lacks: false });
-  });
-
   it("gives up on a call that nobody answers", async () => {
     await met();
     vi.useFakeTimers();
