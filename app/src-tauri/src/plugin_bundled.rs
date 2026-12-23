@@ -6,7 +6,8 @@ use tisty_plugin::archive::LIMITS;
 use tisty_plugin::backing;
 use tisty_plugin::bundled::{self, Before, Prints, Settled};
 use tisty_plugin::health::HEALTH;
-use tisty_plugin::locale;
+use tisty_plugin::locale::{self, Locales};
+use tisty_plugin::manifest::Manifest;
 use tisty_plugin::package::Package;
 use tisty_plugin::record::{Installed, PACKAGES, RECORDS, REMOVED};
 use tisty_plugin::safe::LAUNCHES;
@@ -333,12 +334,24 @@ pub fn away(resources: &Path, cache: &Path, tongue: &str) -> Vec<(&'static str, 
         .collect()
 }
 
-fn carried_name(resources: &Path, id: &str, tongue: &str) -> Option<String> {
+fn carried(resources: &Path, id: &str) -> Option<(Manifest, Locales)> {
     let mut contents = BTreeMap::new();
     read(&resources.join(CARRIED).join(id), "", &mut contents)?;
     let package = Package::from_contents(contents).ok()?;
     let manifest = tisty_plugin::manifest::read(package.manifest()).ok()?;
     let locales = locale::read(&manifest, &package).unwrap_or_default();
+    Some((manifest, locales))
+}
+
+/// What the copy the installer carries of an official says in each language.
+pub fn carried_locales(resources: &Path, id: &str) -> Locales {
+    carried(resources, id)
+        .map(|(_, said)| said)
+        .unwrap_or_default()
+}
+
+fn carried_name(resources: &Path, id: &str, tongue: &str) -> Option<String> {
+    let (manifest, locales) = carried(resources, id)?;
     Some(locale::named(&locales, &manifest.name, tongue).to_owned())
 }
 

@@ -214,6 +214,31 @@ describe("the install dialog", () => {
     expect(document.querySelector("q strong")).toBeNull();
   });
 
+  it("says why, its name and what it does in the language Tisty speaks, else in English, else as the manifest", () => {
+    const whys = { en: "To show your board, in English.", es: "Para mostrar tu tablero." };
+    const one = card({
+      required: [asking("tasks.read", { why: "To show your board.", whys })],
+      optional: [asking("docs.write", { required: false, why: "To save notes." })],
+      locales: { en: { name: "Tidy" }, es: { name: "Orden", description: "Ordena el tablero." } },
+    });
+    const seen = (tongue: string) => {
+      adopt(tongue);
+      const { unmount } = render(
+        <PluginInstall card={one} places={places} onClose={vi.fn()} onInstalled={vi.fn()} />,
+      );
+      const said = [...document.querySelectorAll("[data-why] q")].map((it) => it.textContent);
+      const titled = screen.queryByText(fill("pluginInstallTitle", NAMES[tongue]));
+      const does = screen.queryByText(tongue === "es" ? "Ordena el tablero." : "Tidies the board.");
+      const found = [titled !== null, does !== null];
+      unmount();
+      return [...said, ...found];
+    };
+    const NAMES: Record<string, string> = { es: "Orden", fr: "Tidy" };
+
+    expect(seen("es")).toEqual(["Para mostrar tu tablero.", "To save notes.", true, true]);
+    expect(seen("fr")).toEqual(["To show your board, in English.", "To save notes.", true, true]);
+  });
+
   it("draws no why when the permission has none", () => {
     mount(card());
 

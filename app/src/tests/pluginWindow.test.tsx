@@ -166,6 +166,20 @@ describe("a plugin's own window", () => {
     expect(plugin("brain").queryByText(t("pluginFromReviewed"))).toBeNull();
   });
 
+  it("says why it asks for what was left off, and for what its new version asks, in the language Tisty speaks", async () => {
+    adopt("es");
+    const off = asking("tasks.read", { why: "To list.", whys: { es: "Para listarlas." } });
+    const asks = [asking("links.read", { why: "To map.", whys: { es: "Para el mapa." } })];
+    await mount(row({ off: [off] }), {
+      paused: { id: "acme.tidy", version: "1.3.0", print: "new", asks },
+    });
+
+    expect(document.querySelector("[data-why] q")?.textContent).toBe("Para listarlas.");
+    await userEvent.click(screen.getByRole("button", { name: t("pluginPausedLook") }));
+    const said = [...document.querySelectorAll("[role=dialog] [data-why] q")];
+    expect(said.map((one) => one.textContent)).toEqual(["Para el mapa."]);
+  });
+
   it("waits and says why when Tisty cannot back what it is, and claims nothing of who reviewed it", async () => {
     await mount(row({ provenance: "reviewed", standing: "disabled", why: "unbacked" }));
 
