@@ -31,7 +31,12 @@ pub fn run(started: Started) -> std::io::Result<Ran> {
 }
 
 /// Dropping it ends the child and all it started.
-pub type Tied = Box<dyn Send>;
+pub trait Tie: Send {
+    /// Lets go of what is left running and ends none of it.
+    fn loosed(self: Box<Self>);
+}
+
+pub type Tied = Box<dyn Tie>;
 
 /// What a run is held by, beside its time.
 pub struct Held<'a> {
@@ -39,6 +44,8 @@ pub struct Held<'a> {
     pub stopped: &'a dyn Fn() -> bool,
     /// Ties the child as it starts, so nothing it started outlives it. One that cannot be tied does not run.
     pub tied: &'a dyn Fn(&Child) -> std::io::Result<Tied>,
+    /// Whether what it leaves running goes on when it ends by itself. Cut short, it always takes all with it.
+    pub lets_go: bool,
 }
 
 pub fn run_held(started: Started, held: Held<'_>) -> std::io::Result<Ran> {
@@ -121,7 +128,11 @@ fn ran(started: Started, held: Option<Held<'_>>) -> std::io::Result<Ran> {
             Err(_) => break None,
         }
     };
-    drop(tied);
+    let lets_go = status.is_some() && held.as_ref().is_some_and(|held| held.lets_go);
+    match tied.flatten() {
+        Some(tied) if lets_go => tied.loosed(),
+        tied => drop(tied),
+    }
     if !cut {
         let left = timeout.saturating_sub(asked_at.elapsed()) + AFTER_END;
         let _ = ended.recv_timeout(SAID_AFTER.min(left));
