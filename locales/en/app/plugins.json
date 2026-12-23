@@ -286,6 +286,7 @@
   "pluginAgentsFileMakes": "Made for {{name}}.",
   "pluginAgentsFileChanges": "Changes for {{name}}.",
   "pluginAgentsFileRemoves": "Deleted from {{name}}.",
+  "pluginAgentsFileCut": "It is longer than what is shown here. The backup keeps all of it.",
   "pluginAgentsLeftWhy": "These files changed while you looked, or Tisty could not write them. The rest is done.",
   "pluginHookMakesTitle": "{{name}} wants to make the hook “{{other}}”",
   "pluginHookBringsTitle": "{{name}} wants to bring the hook “{{other}}”",

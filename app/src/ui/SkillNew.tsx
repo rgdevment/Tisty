@@ -74,6 +74,11 @@ export default function SkillNew({
         className={`mt-1 ${field}`}
       />
       <p className="mt-1 text-[11.5px] text-soft">{t("skillAboutHint")}</p>
+      {given?.about && (
+        <p data-about className="mt-1 text-[12.5px] text-ink [overflow-wrap:anywhere]">
+          {about}
+        </p>
+      )}
       <SkillWhom
         name={skillNameFits(name) ? name : "skill"}
         from={null}

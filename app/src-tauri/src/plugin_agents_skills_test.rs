@@ -773,3 +773,22 @@ fn a_skill_for_this_computer_alone_is_made_in_its_own_folder_as_the_window_makes
         Err(Refused::Invalid)
     );
 }
+
+#[test]
+fn a_skill_with_a_very_long_file_leaves_and_the_question_says_it_shows_only_part_of_it() {
+    let mut room = brought();
+    let said = "One more line.\n".repeat(agents_sync::LINES_AT_MOST + 5);
+    let file = doc_here(&mut room, GLOBAL, Kind::Skill, "voice/SKILL.md", &said);
+    written(&mut room);
+    let lab = lab("skill-quits-long", room);
+    assert!(lab.at(VOICE).exists());
+
+    let asked = lab.asks(Method::AgentsSetHere, here(&file, false)).unwrap();
+
+    for one in asked["files"].as_array().unwrap() {
+        assert_eq!(one["cut"], true);
+        assert_eq!(told_lines(one).len(), agents_sync::LINES_AT_MOST);
+    }
+    assert_eq!(lab.yes(&asked), Ok(Written::default()));
+    assert!(!lab.at(VOICE).exists());
+}

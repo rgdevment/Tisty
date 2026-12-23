@@ -109,6 +109,8 @@ struct Question {
 #[derive(Debug, Serialize)]
 struct Reached {
     assistant: String,
+    /// Longer than what is shown of it.
+    cut: bool,
     #[serde(flatten)]
     looked: Looked,
 }
@@ -279,14 +281,21 @@ fn question(ticket: &str, homes: &Homes, change: &Change) -> Result<Question, Re
             (Some(_), Some(_)) => "changes",
             (Some(_), None) => "removes",
         };
+        // A copy as Tisty wrote it, kept as a backup: its length is no reason to refuse to take it away.
+        let cut = one.will.is_none() && one.was.as_deref().is_some_and(agents_sync::too_long);
+        let was = match one.was.as_deref() {
+            Some(was) if cut => Some(first_lines(was)),
+            was => was.map(<[u8]>::to_vec),
+        };
         files.push(Reached {
             assistant: called(&one.assistant),
+            cut,
             looked: asked_for(
                 ticket,
                 does,
                 &one.at,
                 None,
-                (one.was.as_deref(), one.will.as_deref()),
+                (was.as_deref(), one.will.as_deref()),
             )?,
         });
     }
@@ -316,6 +325,15 @@ fn question(ticket: &str, homes: &Homes, change: &Change) -> Result<Question, Re
         untouched: change.untouched.clone(),
         everywhere: change.everywhere,
     })
+}
+
+fn first_lines(bytes: &[u8]) -> Vec<u8> {
+    let lines = bytes.split_inclusive(|byte| *byte == b'\n');
+    lines
+        .take(agents_sync::LINES_AT_MOST)
+        .flatten()
+        .copied()
+        .collect()
 }
 
 fn printed(homes: &Homes, change: &Change) -> String {

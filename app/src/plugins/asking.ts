@@ -84,7 +84,11 @@ export interface AgentsAsked {
   // Whether the other computers take the change too.
   readonly everywhere: boolean;
   readonly rule: Omit<WriteAsked, "kind" | "plugin"> | null;
-  readonly files: readonly ({ readonly assistant: string } & Omit<WriteAsked, "kind" | "plugin">)[];
+  // `cut` when a file is longer than the lines shown of it.
+  readonly files: readonly ({ readonly assistant: string; readonly cut?: boolean } & Omit<
+    WriteAsked,
+    "kind" | "plugin"
+  >)[];
 }
 
 // Why an agent the hook names does not take it.

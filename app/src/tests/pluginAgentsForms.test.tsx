@@ -100,6 +100,29 @@ describe("a plugin asks to make a skill or a hook without telling all of it", ()
     expect(tauri.invoke).not.toHaveBeenCalledWith("agents_skill_new", expect.anything());
   });
 
+  it("shows whole the description a plugin told, however long", async () => {
+    const about = `Reads PDF files. ${"And then does more. ".repeat(40)}The end.`;
+    await open("skill", { name: "pdf", about });
+    expect(document.querySelector("[data-about]")?.textContent).toBe(about);
+  });
+
+  it("is not closed while what it saves is being made", async () => {
+    let made: (doc: { id: string; title: string; told: boolean }) => void = () => undefined;
+    saves.mockReturnValue(
+      new Promise((done) => {
+        made = done;
+      }),
+    );
+    const { promise } = await open("skill", { name: "pdf", about: "Reads PDF files." });
+    await settle();
+    await userEvent.click(button("skillMake"));
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(button("cancel"));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    made({ id: "doc-1", title: "Made", told: true });
+    await expect(promise).resolves.toStrictEqual({ answer: "done", id: "doc-1" });
+  });
+
   it("takes no click before the person could see a form that came almost full", async () => {
     await open("skill", { name: "pdf", about: "Reads PDF files." });
     expect(button("skillMake").disabled).toBe(true);

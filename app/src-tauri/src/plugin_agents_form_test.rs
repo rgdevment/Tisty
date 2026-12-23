@@ -150,6 +150,11 @@ fn a_part_that_does_not_fit_is_refused_as_the_whole_would_be() {
         ),
         (
             Method::AgentsCreateSkill,
+            json!({ "about": "Reads PDF\u{200b} files." }),
+            Refused::Unfit,
+        ),
+        (
+            Method::AgentsCreateSkill,
             json!({ "to": "nobody" }),
             Refused::Invalid,
         ),

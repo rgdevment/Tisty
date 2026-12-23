@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AGENTS_CHANGED } from "../agentsSync";
 import { type Wired, wiringKnown } from "../api/mcp";
+import type { FormSaved } from "../api/plugins";
 import type { FormAsked } from "../plugins/asking";
 import { copilotHomes, hookAgentKnown } from "../userHooks";
 import { type Asking, useAnswer } from "./AskingParts";
@@ -9,6 +10,14 @@ import SkillNew from "./SkillNew";
 
 export default function FormAsking({ asked, question }: Asking<FormAsked>) {
   const { ready, no } = useAnswer(question);
+  const saving = useRef(false);
+  // Closed while it is being made, it would tell the plugin no about something that is there.
+  const save = (saved: FormSaved) => {
+    saving.current = true;
+    return asked.save(saved).finally(() => {
+      saving.current = false;
+    });
+  };
   const [seen, setSeen] = useState<readonly Wired[] | null>(null);
   useEffect(() => {
     if (asked.makes !== "hook") return;
@@ -20,14 +29,14 @@ export default function FormAsking({ asked, question }: Asking<FormAsked>) {
     window.dispatchEvent(new Event(AGENTS_CHANGED));
     question.no();
   };
-  const said = { by: asked.plugin, ready, onMade: made, onClose: no };
+  const said = { by: asked.plugin, ready, onMade: made, onClose: () => !saving.current && no() };
   if (asked.makes === "skill")
     return (
       <SkillNew
         {...said}
         given={asked.told}
         here={asked.told.everyone === false}
-        make={(name, about, level, here) => asked.save({ kind: "skill", name, about, level, here })}
+        make={(name, about, level, here) => save({ kind: "skill", name, about, level, here })}
       />
     );
   if (!seen) return null;
@@ -40,8 +49,8 @@ export default function FormAsking({ asked, question }: Asking<FormAsked>) {
         .map((one) => one.id)
         .filter(hookAgentKnown)}
       homes={copilotHomes(seen)}
-      make={(hook) => asked.save({ kind: "hook", asked: hook })}
-      bring={(key) => asked.save({ kind: "found", key })}
+      make={(hook) => save({ kind: "hook", asked: hook })}
+      bring={(key) => save({ kind: "found", key })}
     />
   );
 }

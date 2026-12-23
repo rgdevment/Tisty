@@ -99,6 +99,9 @@ function FileChange({ all, open }: { all: readonly OneFile[]; open: boolean }) {
         {shown ? t("pluginTogetherHide") : fill("pluginTogetherShow", String(movedIn(one)))}
       </button>
       {shown && <Changes asked={one} brief />}
+      {shown && one.cut && (
+        <p className="mt-2 text-[11.5px] text-faint">{t("pluginAgentsFileCut")}</p>
+      )}
     </li>
   );
 }

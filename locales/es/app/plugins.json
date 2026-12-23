@@ -286,6 +286,7 @@
   "pluginAgentsFileMakes": "Se crea para {{name}}.",
   "pluginAgentsFileChanges": "Cambia para {{name}}.",
   "pluginAgentsFileRemoves": "Se elimina de {{name}}.",
+  "pluginAgentsFileCut": "Es más largo que lo que se muestra aquí. El respaldo lo guarda entero.",
   "pluginAgentsLeftWhy": "Estos archivos cambiaron mientras los mirabas, o Tisty no pudo escribirlos. Lo demás está hecho.",
   "pluginHookMakesTitle": "{{name}} quiere crear el hook «{{other}}»",
   "pluginHookBringsTitle": "{{name}} quiere traer el hook «{{other}}»",
