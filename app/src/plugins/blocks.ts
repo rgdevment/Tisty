@@ -17,6 +17,7 @@ export const BLOCK_OPEN = "block.open";
 export const BLOCK_SET_DRAWING = "block.setDrawing";
 export const BLOCK_CHANGED = "block.changed";
 export const BLOCK_DRAWN = "tisty:block-drawn";
+export const BLOCK_PRESSED = "tisty:block-pressed";
 const BLOCKS = "ui.blocks";
 const DRAWING = "data:image/svg+xml;charset=utf-8,";
 const LABELS = "text, foreignObject";
@@ -239,7 +240,10 @@ export function pluginBlocks(
         off: plugin.off,
         acting: () => here && gesture.recent(),
         hand,
-        onActed: gesture.made,
+        onActed: () => {
+          gesture.made();
+          drawn.dispatchEvent(new Event(BLOCK_PRESSED, { bubbles: true }));
+        },
       },
       page.documentElement,
     );
