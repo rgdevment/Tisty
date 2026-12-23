@@ -277,8 +277,7 @@ export function QuietBar({
   };
   const tab = (at: number) => (at === current ? 0 : -1);
   const kept = (event: React.MouseEvent) => event.preventDefault();
-  const look =
-    "flex h-7 w-7 items-center justify-center rounded-md outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent";
+  const look = "flex h-7 w-7 items-center justify-center rounded-md hover:bg-hover hover:text-ink";
   let at = -1;
   return (
     <div

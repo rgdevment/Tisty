@@ -5,6 +5,7 @@ import { finishingAnswered } from "./api/app";
 import { rejected, thrown } from "./broke";
 import { drawsHeicHere } from "./core";
 import { locale } from "./locales";
+import { pointed } from "./pointed";
 import { drawsHeic } from "./previews";
 import Standing, { fell } from "./Standing";
 import { unnavigated } from "./unnavigated";
@@ -27,6 +28,7 @@ document.documentElement.lang = locale();
   dark.addEventListener("change", paint);
 }
 
+pointed();
 window.addEventListener("keydown", unnavigated);
 window.addEventListener("error", thrown);
 window.addEventListener("unhandledrejection", rejected);

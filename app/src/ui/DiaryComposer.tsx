@@ -45,7 +45,7 @@ export default function DiaryComposer({ onBefore, onWritten, onError }: Props) {
         e.preventDefault();
         keep();
       }}
-      className="flex items-end gap-2 rounded-[10px] border border-line bg-bg px-3 py-2 focus-within:border-accent"
+      className="ringed flex items-end gap-2 rounded-[10px] border border-line bg-bg px-3 py-2 focus-within:border-accent"
     >
       {noting ? (
         <input

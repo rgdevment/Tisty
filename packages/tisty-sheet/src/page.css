@@ -26,6 +26,10 @@ body {
     sans-serif;
   overflow-wrap: break-word;
 }
+:focus-visible {
+  outline: 2px solid var(--tisty-accent);
+  outline-offset: 1px;
+}
 .page {
   display: flow-root;
   box-sizing: border-box;
