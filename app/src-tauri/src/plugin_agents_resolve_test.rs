@@ -406,10 +406,22 @@ fn a_file_too_long_to_show_is_compared_in_part_and_written_over_but_never_taken_
     assert_eq!(desk.file_now(), MINE);
 
     let restores = json!({ "id": desk.file, "at": desk.at, "keep": "copy", "copy": 1 });
+    assert_eq!(desk.ask(Method::AgentsKeep, restores), Err(Refused::Unfit));
+    assert_eq!(desk.file_now(), MINE);
+}
+
+#[test]
+fn a_kept_copy_shown_whole_goes_back_over_a_file_too_long_to_show() {
+    let desk = outside("keep-long-copy");
+    desk.yes(&desk.ticket("tisty")).unwrap();
+    put(&desk.on_disk, &"Tests never.\n".repeat(2_005));
+
+    let restores = json!({ "id": desk.file, "at": desk.at, "keep": "copy", "copy": 1 });
     let asked = desk.ask(Method::AgentsKeep, restores).unwrap();
+
     assert_eq!(asked["cut"], true);
     assert_eq!(desk.yes(asked["ticket"].as_str().unwrap()), Ok(false));
-    assert_eq!(desk.file_now(), long);
+    assert_eq!(desk.file_now(), THEIRS);
 }
 
 #[test]

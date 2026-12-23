@@ -195,10 +195,15 @@ fn look(
     let (was, will) = shown.unwrap_or_else(|| (change.was.clone(), change.will.clone()));
     let ticket = ulid::Ulid::generate().to_string();
     let (does, at, sides) = (change.does(), &spot.target.at, (Some(&*was), Some(&*will)));
-    // What comes into Tisty goes on to other agents, so the person sees all of it. Over a file, a backup keeps it.
-    let looked = match change.asked.side {
-        Side::File => asked_for(&ticket, does, at, title, sides)?,
-        _ => asked_in_part(&ticket, does, at, title, sides),
+    // The person sees all that comes in from outside Tisty. What a file loses, its backup keeps.
+    let whole = match change.asked.side {
+        Side::File => true,
+        Side::Copy(_) => too_long(&will),
+        Side::Tisty => false,
+    };
+    let looked = match whole {
+        true => asked_for(&ticket, does, at, title, sides)?,
+        false => asked_in_part(&ticket, does, at, title, sides),
     };
     WAITING
         .lock()
