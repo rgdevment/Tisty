@@ -2,9 +2,10 @@ use std::path::PathBuf;
 
 use super::*;
 use crate::answers::agents_sync::round_here;
+use crate::answers::agents_sync::tests::shared_rules_tests::{applied, rules_room};
 use crate::answers::agents_sync::tests::{
-    HERE, Room, answered as left_or_taken, doc_here, doc_of_file, file_brought_from, gemini_rule,
-    moved_out, put, room,
+    HERE, Room, answered as left_or_taken, doc_here, doc_of_file, file_brought_from, moved_out,
+    put, room,
 };
 use crate::answers::laying;
 use crate::plugin_agents::tests::hide_from_plugins;
@@ -1257,24 +1258,19 @@ fn a_file_left_with_its_agent_is_told_to_none_who_may_not_read_the_document_that
 }
 
 #[test]
-fn geminis_memory_is_told_after_the_rule_whose_line_it_holds_is_thrown_away() {
-    let mut room = room();
-    put(&room.home.join(GEMINI), "- remembered\n");
-    room.bring(&[CLAUDE, GEMINI]);
-    let before = "- remembered\n- by Gemini, since\n";
-    put(&room.home.join(GEMINI), before);
-    let rule = gemini_rule(&mut room, "Spanish.\n");
+fn geminis_memory_is_told_though_tisty_put_its_lines_there_before_it_was_brought() {
+    let mut room = rules_room();
+    applied(&mut room, "a.md", "Spanish.\n");
+    applied(&mut room, "b.md", "Short.\n");
+    room.bring(&[GEMINI]);
     round_here(&mut room.session, &room.homes, HERE).unwrap();
     let now = room.read(GEMINI) + "- likes tea\n";
-    assert!(now.contains("@tisty-rules.md"), "{now}");
+    assert!(now.contains("@shared-a.md\n@shared-b.md\n"), "{now}");
     put(&room.home.join(GEMINI), &now);
-    let id = doc_of_file(&room, &rule);
-    let thrown = Op::DocTrash { id, with: None };
-    room.session.commit(thrown).unwrap();
 
     let desk = desk("gemini-memory", room, "GEMINI.md", GEMINI);
     assert_eq!(desk.copy(Value::Null), whole(&now));
-    assert_eq!(desk.copy(json!(1)), whole(before));
+    assert_eq!(desk.copy(json!(1)), whole("- remembered\n"));
 }
 
 #[test]
