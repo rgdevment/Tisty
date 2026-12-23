@@ -79,10 +79,11 @@ export interface Dated {
 export const datedIn = (carried: Carried, days: string[]): Dated[] =>
   days.flatMap((on) => (carried.get(on) ?? []).map((task) => ({ on, task })));
 
+export const oncePerTask = (all: Dated[]): Dated[] =>
+  all.filter(({ task }, at) => all.findIndex((one) => one.task.id === task.id) === at);
+
 export const datedBefore = (carried: Carried, day: string): Dated[] =>
-  datedIn(carried, [...carried.keys()].filter((key) => key < day).sort()).filter(
-    ({ task }, at, all) => all.findIndex((one) => one.task.id === task.id) === at,
-  );
+  oncePerTask(datedIn(carried, [...carried.keys()].filter((key) => key < day).sort()));
 
 export interface Stretch {
   days: string[];

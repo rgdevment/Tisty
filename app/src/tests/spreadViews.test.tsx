@@ -97,6 +97,17 @@ describe("the week", () => {
     expect(spot(day(10))?.textContent).toContain("Cuatro");
   });
 
+  it("names once at the foot a task with both its date and its deadline next week", () => {
+    const owed = {
+      ...made("01A", "Informe", day(7)),
+      deadline: { at: `${day(9)}T00:00:00`, tz: "UTC", floating: true, has_time: false },
+    } as unknown as Task;
+    shown([owed, made("01B", "Feria", day(10))]);
+
+    expect(screen.getAllByText("Informe")).toHaveLength(1);
+    expect(screen.getByText("Feria")).toBeTruthy();
+  });
+
   it("lays out next week's seven days while you carry, and takes a drop there", () => {
     const { onPlace } = shown([made("01A", "Sin fecha")]);
     expect(spot(day(9))).toBeNull();

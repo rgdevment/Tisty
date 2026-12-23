@@ -17,7 +17,7 @@ export default function SpreadTray({ waiting, many, hand, losing, column }: Prop
   const [spills, setSpills] = useState(false);
   const chips = useRef<HTMLUListElement>(null);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: what waits changes what fits
+  // What waits changes what fits.
   useLayoutEffect(() => {
     const row = chips.current;
     if (!row || whole) return;
@@ -90,7 +90,7 @@ export default function SpreadTray({ waiting, many, hand, losing, column }: Prop
           ))}
         </ul>
       )}
-      {(spills || whole) && (
+      {waiting.length > 0 && (spills || whole) && (
         <button
           type="button"
           aria-expanded={whole}

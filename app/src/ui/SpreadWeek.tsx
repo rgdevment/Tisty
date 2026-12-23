@@ -8,6 +8,7 @@ import {
   dayNumber,
   daysOn,
   mondayOf,
+  oncePerTask,
   rangeSaid,
   resting,
   shortName,
@@ -33,7 +34,7 @@ export default function SpreadWeek({ from, today, carried, hand, onReach }: Prop
     .map((key) => `minmax(0, ${resting(key) && !carried.get(key)?.length ? 0.7 : 1}fr)`)
     .join(" ");
   const next = walk(daysOn(from, WEEK), WEEK);
-  const coming = datedIn(carried, next);
+  const coming = oncePerTask(datedIn(carried, next));
   const before = from <= today ? datedBefore(carried, from) : [];
   const upcoming = daysOn(mondayOf(today), WEEK) === next[0];
 

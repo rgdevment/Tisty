@@ -22,6 +22,19 @@ const LOOKS: Record<Look, string> = {
     "items-center gap-1 rounded-md px-1 text-[11.5px] leading-[15px] text-soft hover:bg-hover hover:text-ink",
 };
 
+const VOWEL = "aeiouáéíóúüàâèêëîïôùûœ";
+const SYLLABLE = new RegExp(
+  String.raw`(?<=\p{L}{4})(?<![cpstgw](?=h)|l(?=l)|r(?=r)|[bcfgkp](?=[lr])|[dt](?=r))(?=(?:ch|ll|rr|[bcfgkp][lr]|[dt]r|[^${VOWEL}\P{L}])[${VOWEL}])(?=\p{L}{4})`,
+  "giu",
+);
+
+// WebView2 ships no hyphenation dictionary, so a long word carries its own break points.
+export const syllabled = (title: string): string =>
+  title.replace(/\p{L}{12,}/gu, (word) => word.replace(SYLLABLE, "\u00ad"));
+
+// A word this long outgrows even a wide column.
+const OUTSIZED = /\p{L}{18,}/u;
+
 export const MOVES = "Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown Alt+Delete";
 
 const ringed = (task: Task): string =>
@@ -41,6 +54,7 @@ interface Props {
 
 export default function SpreadCard({ task, hand, look, on, beside }: Props) {
   const small = look === "small";
+  const whole = look === "card" && !OUTSIZED.test(task.title);
   return (
     <button
       type="button"
@@ -49,7 +63,7 @@ export default function SpreadCard({ task, hand, look, on, beside }: Props) {
       title={look === "line" ? undefined : task.title}
       data-task={task.id}
       {...hand.grip(task, on)}
-      className={`flex w-full min-w-0 touch-none text-left select-none ${LOOKS[look]} ${
+      className={`flex w-full min-w-0 touch-none text-left select-none ${whole ? "hyphens-none" : ""} ${LOOKS[look]} ${
         hand.held === task.id ? "cursor-grabbing opacity-30" : "cursor-grab"
       }`}
     >
@@ -69,7 +83,7 @@ export default function SpreadCard({ task, hand, look, on, beside }: Props) {
             </span>{" "}
           </>
         )}
-        {task.title}
+        {look === "card" ? syllabled(task.title) : task.title}
       </span>
       {beside && (
         <span className="ml-auto max-w-40 shrink-0 truncate pl-3 text-[11.5px] text-faint">
