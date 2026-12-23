@@ -9,6 +9,7 @@ import { t } from "../locales";
 import { placed, QUADRANTS, said } from "../quadrants";
 import { useMinute } from "../today";
 import { useEdge } from "./edge";
+import Glyph from "./Glyph";
 import { stepped } from "./menuKeys";
 import Recall from "./Recall";
 import When from "./When";
@@ -211,10 +212,12 @@ export default function Fields({ task, lists, known, onPatch, onError }: Props) 
         <Worn
           key={at.at}
           tint={task.repeat ? "bg-mark-repeat" : "bg-hover"}
+          glyph="bell"
+          named={t("reminder")}
           label={
             task.repeat
-              ? `⏰↻ ${cadence(task.repeat)}${clockOf(at) ? ` · ${clockOf(at)}` : ""}`
-              : `⏰ ${whenLabel(at, minute)}`
+              ? `↻ ${cadence(task.repeat)}${clockOf(at) ? ` · ${clockOf(at)}` : ""}`
+              : whenLabel(at, minute)
           }
           onDrop={() => onPatch({ unremind: civil(at.at) })}
         />
@@ -226,7 +229,8 @@ export default function Fields({ task, lists, known, onPatch, onError }: Props) 
         onOpen={setOpen}
         tint="bg-hover"
         empty
-        label={`⏰ ${t("reminder")}`}
+        glyph="bell"
+        label={t("reminder")}
       >
         <Sheet roomy label={t("reminder")} onClose={close}>
           <Recall
@@ -262,7 +266,7 @@ function Saving({ task, onError }: { task: string; onError?: (problem: unknown) 
         }}
         className="inline-flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1 text-[11.5px] text-faint hover:bg-hover hover:text-ink"
       >
-        <span aria-hidden="true">📅</span>
+        <Glyph name="calendar" className="h-[13px] w-[13px]" />
         {t("calendarSave")}
       </button>
       {asking && (
@@ -295,13 +299,14 @@ interface HeldProps {
   open: Slot | null;
   tint: string;
   empty: boolean;
+  glyph?: string;
   label: string;
   menu?: boolean;
   onOpen: (slot: Slot | null) => void;
   children: React.ReactNode;
 }
 
-function Held({ slot, open, tint, empty, label, menu, onOpen, children }: HeldProps) {
+function Held({ slot, open, tint, empty, glyph, label, menu, onOpen, children }: HeldProps) {
   return (
     <span className="relative inline-flex">
       <button
@@ -314,6 +319,7 @@ function Held({ slot, open, tint, empty, label, menu, onOpen, children }: HeldPr
         }`}
       >
         {empty && <span className="text-[13px] leading-none">＋</span>}
+        {glyph && <Glyph name={glyph} className="h-[13px] w-[13px]" />}
         {label}
       </button>
       {open === slot && children}
@@ -321,15 +327,28 @@ function Held({ slot, open, tint, empty, label, menu, onOpen, children }: HeldPr
   );
 }
 
-function Worn({ label, tint, onDrop }: { label: string; tint: string; onDrop: () => void }) {
+function Worn({
+  label,
+  tint,
+  glyph,
+  named,
+  onDrop,
+}: {
+  label: string;
+  tint: string;
+  glyph?: string;
+  named?: string;
+  onDrop: () => void;
+}) {
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-md py-1 pr-1 pl-2.5 text-[11.5px] ${tint}`}
     >
+      {glyph && <Glyph name={glyph} className="h-[13px] w-[13px]" />}
       {label}
       <button
         type="button"
-        aria-label={`${t("remove")} ${label}`}
+        aria-label={[t("remove"), named, label].filter(Boolean).join(" ")}
         onClick={onDrop}
         className="flex h-4 w-4 items-center justify-center rounded-md text-faint hover:bg-line hover:text-ink"
       >

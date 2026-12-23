@@ -338,7 +338,7 @@ function Finder({ query, onSearch }: { query: string; onSearch: (query: string) 
   return (
     <form
       onSubmit={(e) => e.preventDefault()}
-      className="mb-2 flex h-[30px] shrink-0 items-center gap-2 rounded-md bg-hover px-2.5 text-faint focus-within:bg-active"
+      className="ringed mb-2 flex h-[30px] shrink-0 items-center gap-2 rounded-md bg-hover px-2.5 text-faint focus-within:bg-active"
     >
       <Glyph name="search" className="h-[13px] w-[13px]" />
       <input

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { List, Priority, Task } from "../core";
 import { fill, t } from "../locales";
-import { QUADRANTS, said, tint } from "../quadrants";
+import { edge, QUADRANTS, said, tint } from "../quadrants";
 import Only from "./Only";
 import { Pip, spokenLabel } from "./Spoke";
 
@@ -141,8 +141,8 @@ export default function Matrix({
       >
         <span
           aria-hidden
-          className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border-[1.5px] ${
-            task.resolved ? "border-hue-teal" : "border-line"
+          className={`flex size-4 shrink-0 items-center justify-center rounded-full border-[1.5px] ${
+            task.resolved ? "border-hue-teal" : edge(task.priority)
           }`}
         >
           <Pip task={task} />

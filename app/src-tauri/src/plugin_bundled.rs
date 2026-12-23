@@ -143,6 +143,21 @@ fn weighed(
     })
 }
 
+// An installer copy that did not read tells nothing of the pause, so the mark stays as it was.
+fn pause_told(cache: &Path, id: &str, settled: &Settled) {
+    let waits = matches!(settled, Settled::Paused(_));
+    let _ = crate::plugin_health::paused(cache, id, waits);
+}
+
+fn settled_and_told(
+    carried: &Path,
+    cache: &Path,
+    id: &str,
+    prints: Prints<'_>,
+) -> Result<Settled, String> {
+    settle_one(carried, cache, id, prints).inspect(|settled| pause_told(cache, id, settled))
+}
+
 // Err when the copy is not there to read or cannot be put in place; the person's own plugins are never touched.
 pub fn settle_one(
     carried: &Path,
@@ -230,7 +245,9 @@ fn approved_one(
         return Err(Refusal::of("notAnUpdate"));
     }
     let record = choose(paused)?;
-    place(cache, &record, &found.contents).map_err(|_| Refusal::of("unwritable"))
+    place(cache, &record, &found.contents).map_err(|_| Refusal::of("unwritable"))?;
+    let _ = crate::plugin_health::paused(cache, id, false);
+    Ok(())
 }
 
 // What a Tisty before this one kept of its plugins in the cache, moved in the order a cut leaves whole:
@@ -374,7 +391,8 @@ pub fn restored(resources: &Path, cache: &Path, id: &str) -> Result<Settled, Str
         return Err("the installer carries no copy to lay down".to_owned());
     }
     unmark_removed(cache, id).map_err(|why| why.to_string())?;
-    let settled = laid_down(&resources.join(CARRIED), cache, id, PRINTS, true);
+    let settled = laid_down(&resources.join(CARRIED), cache, id, PRINTS, true)
+        .inspect(|settled| pause_told(cache, id, settled));
     // A copy that would not lay down leaves it as it was: still away, and offered again.
     if !matches!(
         settled,
@@ -393,7 +411,10 @@ pub fn settle_officials(
     let _alone = alone();
     OFFICIALS
         .into_iter()
-        .map(|id| (id, settle_one(&resources.join(CARRIED), cache, id, PRINTS)))
+        .map(|id| {
+            let settled = settled_and_told(&resources.join(CARRIED), cache, id, PRINTS);
+            (id, settled)
+        })
         .collect()
 }
 

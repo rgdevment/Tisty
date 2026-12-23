@@ -354,7 +354,7 @@ function Choice({ place, how, label }: { place: Place; how: Signing; label: stri
       {CHOICES.map(([one, word]) => (
         <label
           key={one}
-          className="cursor-pointer rounded-md border border-line px-2.5 py-0.5 text-[12.5px] text-soft hover:border-ink has-checked:border-ink has-checked:bg-ink has-checked:text-bg has-focus-visible:outline-2 has-focus-visible:outline-accent"
+          className="cursor-pointer rounded-md border border-line px-2.5 py-0.5 text-[12.5px] text-soft hover:border-ink has-checked:border-ink has-checked:bg-ink has-checked:text-bg"
         >
           <input
             type="radio"

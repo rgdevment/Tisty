@@ -121,3 +121,35 @@ fn each_fault_is_named_as_it_is_written() {
         assert_eq!(Fault::named(other), None, "{other}");
     }
 }
+
+#[test]
+fn a_pause_is_kept_beside_what_stopped_and_each_goes_alone() {
+    let mut marks = Marks::default();
+    marks.stop("brain", Fault::Silent);
+    assert!(marks.pause("brain", true));
+    assert!(!marks.pause("brain", true));
+
+    let mut kept = Marks::read(&marks.written());
+    assert!(kept.is_paused("brain") && !kept.is_paused("agents"));
+    assert!(kept.again("brain"));
+    assert!(kept.is_paused("brain"));
+    assert!(kept.pause("brain", false));
+    assert!(!kept.pause("brain", false));
+    assert_eq!(kept, Marks::default());
+}
+
+#[test]
+fn marks_that_are_there_and_do_not_read_are_told_from_having_none() {
+    let home = tempfile::tempdir().unwrap();
+    assert_eq!(Marks::under(home.path()), Some(Marks::default()));
+
+    std::fs::write(home.path().join(HEALTH), br#"{"stopped":{}}"#).unwrap();
+    assert_eq!(Marks::under(home.path()), Some(Marks::default()));
+
+    std::fs::write(home.path().join(HEALTH), b"cut sho").unwrap();
+    assert_eq!(Marks::under(home.path()), None);
+
+    std::fs::remove_file(home.path().join(HEALTH)).unwrap();
+    std::fs::create_dir(home.path().join(HEALTH)).unwrap();
+    assert_eq!(Marks::under(home.path()), None);
+}

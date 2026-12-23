@@ -60,7 +60,7 @@ export default function QuickLine() {
           e.preventDefault();
           submit();
         }}
-        className="flex h-[30px] items-center gap-2 rounded-md border border-line px-2.5 text-faint focus-within:border-accent"
+        className="ringed flex h-[30px] items-center gap-2 rounded-md border border-line px-2.5 text-faint focus-within:border-accent"
       >
         <Glyph name="plus" className="h-[12px] w-[12px] shrink-0" />
         <input

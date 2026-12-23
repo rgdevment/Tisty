@@ -1104,8 +1104,8 @@ pub(crate) fn removed(paths: &tisty_core::Paths, record: &Installed) -> std::io:
         crate::plugin_bundled::mark_removed(cache, &record.id)?;
     }
     std::fs::remove_file(records_at(cache).join(format!("{}.json", record.id)))?;
-    // Installed again later, it starts without the mark that stopped it.
-    let _ = crate::plugin_health::cleared(cache, &record.id);
+    // Installed again later, it starts without the mark that stopped or paused it.
+    let _ = crate::plugin_health::unmarked(cache, &record.id);
     let _ = std::fs::remove_dir_all(cache.join(PACKAGES).join(&record.id));
     let _ = backing::keep(cache, &record.id, None);
     Ok(())
