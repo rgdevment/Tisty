@@ -37,6 +37,8 @@ export const useSheetWays = (): readonly SheetWay[] =>
     now,
   );
 
+export const anySheetWay = (): boolean => ways.length > 0;
+
 const bringSheets = (plugins: readonly OpenPlugin[]): boolean =>
   plugins.some((one) => (offered(one).sheets ?? []).length > 0);
 
