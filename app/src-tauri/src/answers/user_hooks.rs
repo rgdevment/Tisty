@@ -572,13 +572,17 @@ pub(crate) fn trial(
     })
 }
 
-// Held, or what the script started would outlive its cut, its end or Tisty itself.
 fn tried(trial: Trial) -> Answer<Tried> {
-    let held = Held {
+    tried_held(trial, by_the_window())
+}
+
+// Cut short, or with Tisty gone, it takes all it started. Ended by itself it leaves it, as it will for the agent.
+fn by_the_window() -> Held<'static> {
+    Held {
         stopped: &|| false,
         tied: &|child| Current.tethered(child),
-    };
-    tried_held(trial, held)
+        lets_go: true,
+    }
 }
 
 /// The same dry run, which its holder may stop.
@@ -1038,3 +1042,7 @@ pub(super) fn silent(
 #[cfg(test)]
 #[path = "user_hooks_test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "user_hooks_leaving_test.rs"]
+mod leaving_tests;

@@ -458,31 +458,6 @@ fn a_dry_run_of_a_registered_hook_uses_the_kept_script_not_the_edited_words() {
 }
 
 #[test]
-fn what_a_dry_run_started_never_outlives_it() {
-    let mut room = opened_room();
-    let marks = tempfile::tempdir().unwrap();
-    let (begun, alive) = (marks.path().join("begun"), marks.path().join("alive"));
-    let (at, late) = (begun.display(), alive.display());
-    let script = match cfg!(windows) {
-        true => format!(
-            "Start-Process cmd.exe -WindowStyle Hidden -ArgumentList '/c echo x>\"{at}\" & ping -n 5 127.0.0.1 >nul & echo x>\"{late}\"'\nwhile (-not (Test-Path -LiteralPath '{at}')) {{ Start-Sleep -Milliseconds 50 }}\nexit 0\n"
-        ),
-        false => format!(
-            "(echo x > '{at}'; sleep 4; echo x > '{late}') >/dev/null 2>&1 &\nwhile [ ! -e '{at}' ]; do sleep 0.1; done\nexit 0\n"
-        ),
-    };
-    let file = hook_in_agents(&mut room, script_name(), &script);
-    let print = tisty_core::docs::print_of_text(&body_of(&room, &file));
-
-    let ran = tried(trial(&room.session, &file, &print, None).unwrap()).unwrap();
-
-    // Cut on a stalled disk before it started anything, it still must leave nothing.
-    assert!(begun.exists() || ran.timed_out, "{ran:?}");
-    std::thread::sleep(Duration::from_secs(6));
-    assert!(!alive.exists(), "what it started outlived it: {ran:?}");
-}
-
-#[test]
 fn looking_at_a_document_that_is_not_a_hook_or_not_there_is_refused() {
     let mut room = opened_room();
     assert_eq!(code(looked(&room.session, "nothing")), "noSuchDoc");
