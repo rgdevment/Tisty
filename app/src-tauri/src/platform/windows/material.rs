@@ -31,24 +31,26 @@ impl Material for Current {
         let _ = window_vibrancy::clear_mica(window);
     }
 
-    // A contrast theme writes under Themes as well, so this one key hears both.
     fn follow_welcome<R: Runtime>(&self, app: AppHandle<R>) {
-        std::thread::spawn(move || {
-            let Ok(key) =
-                winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER).open_subkey(THEMES)
-            else {
-                return;
-            };
-            let mut welcome = Current.welcome();
-            while changed(&key) {
-                std::thread::sleep(Duration::from_millis(250));
-                let now = Current.welcome();
-                if now != welcome {
-                    welcome = now;
-                    crate::material::settle(&app);
-                }
-            }
-        });
+        for key in [THEMES, CONTRAST] {
+            let app = app.clone();
+            std::thread::spawn(move || followed(&app, key));
+        }
+    }
+}
+
+fn followed<R: Runtime>(app: &AppHandle<R>, key: &str) {
+    let Ok(key) = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER).open_subkey(key) else {
+        return;
+    };
+    let mut welcome = Current.welcome();
+    while changed(&key) {
+        std::thread::sleep(Duration::from_millis(250));
+        let now = Current.welcome();
+        if now != welcome {
+            welcome = now;
+            crate::material::settle(app);
+        }
     }
 }
 

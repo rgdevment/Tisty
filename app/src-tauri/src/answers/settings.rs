@@ -531,7 +531,7 @@ pub fn keep_translucent(
         session.keep(|config| config.translucent = (!on).then_some(false))?;
         session.config.translucent()
     };
-    crate::material::settle(&app);
+    crate::material::chosen(&app, kept);
     Ok(kept)
 }
 

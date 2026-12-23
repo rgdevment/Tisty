@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 
 use tauri::{AppHandle, Manager, Runtime, WebviewWindow};
@@ -9,11 +10,15 @@ use crate::to_window::ToWindow;
 
 /// The windows that take the system's material, and whether each has it now.
 #[derive(Default)]
-pub(crate) struct Laid(Mutex<HashMap<String, bool>>);
+pub(crate) struct Laid {
+    windows: Mutex<HashMap<String, bool>>,
+    // Kept apart from the session, whose lock the window's thread must never wait for.
+    chosen: AtomicBool,
+}
 
 impl Laid {
     fn held(&self) -> std::sync::MutexGuard<'_, HashMap<String, bool>> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        self.windows.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     fn has(&self, label: &str) -> bool {
@@ -29,8 +34,18 @@ impl Laid {
 }
 
 pub(crate) fn begun<R: Runtime>(main: &WebviewWindow<R>) {
+    let app = main.app_handle();
+    let on = crate::held(&app.state::<Mutex<crate::Session>>())
+        .config
+        .translucent();
+    app.state::<Laid>().chosen.store(on, Ordering::Release);
     joined(main);
-    Current.follow_welcome(main.app_handle().clone());
+    Current.follow_welcome(app.clone());
+}
+
+pub(crate) fn chosen<R: Runtime>(app: &AppHandle<R>, on: bool) {
+    app.state::<Laid>().chosen.store(on, Ordering::Release);
+    settle(app);
 }
 
 pub(crate) fn joined<R: Runtime>(window: &WebviewWindow<R>) {
@@ -49,11 +64,9 @@ pub(crate) fn joined<R: Runtime>(window: &WebviewWindow<R>) {
 pub(crate) fn settle<R: Runtime>(app: &AppHandle<R>) {
     let on_main = app.clone();
     let _ = app.run_on_main_thread(move || {
-        let chosen = crate::held(&on_main.state::<Mutex<crate::Session>>())
-            .config
-            .translucent();
-        let wanted = chosen && Current.welcome();
-        let labels: Vec<String> = on_main.state::<Laid>().held().keys().cloned().collect();
+        let all = on_main.state::<Laid>();
+        let wanted = all.chosen.load(Ordering::Acquire) && Current.welcome();
+        let labels: Vec<String> = all.held().keys().cloned().collect();
         for label in labels {
             if let Some(window) = on_main.get_webview_window(&label) {
                 settled(&window, wanted);
