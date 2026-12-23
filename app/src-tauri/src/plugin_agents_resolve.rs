@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use tisty_core::api::mcp::agent::secret_in;
 use tisty_core::api::syncing::agents::{self, Standing};
 use tisty_core::api::syncing::linked as files;
-use tisty_plugin::bridge::Method;
+use tisty_plugin::bridge::{Method, unlocks};
 use tisty_plugin::record::Installed;
 
 use super::{from_home, named};
@@ -128,10 +128,11 @@ fn spot(
         from_home(homes, &one.to_string_lossy()) == at
     })
     .map_err(stuck)?;
-    let mut written = spot.ledger.applied_at(&spot.target.at);
-    let past = |file: &str| tells == Tells::Nothing && gone(session, record, file);
-    let all = spot.target.files().all(reached) && written.all(|one| reached(one) || past(one));
-    match all {
+    let past =
+        |file: &str| reached(file) || (tells == Tells::Nothing && gone(session, record, file));
+    let whole =
+        spot.target.files().all(reached) && spot.ledger.applied_at(&spot.target.at).all(past);
+    match whole {
         true => Ok(spot),
         false => Err(Refused::Denied),
     }
@@ -142,13 +143,13 @@ fn reached(session: &Session, record: &Installed, file: &str) -> bool {
     all.any(|kept| kept.file == file && doc_reached(&session.state, record, kept))
 }
 
-// A document no longer there, unless it waits in the trash and the plugin could not read it before.
+// A document no longer there that the plugin could read before, or, once out of the trash too, that nobody can tell.
 fn gone(session: &Session, record: &Installed, file: &str) -> bool {
     let state = &session.state;
     let mut trash = state.trash.values().map(|one| &one.kept);
     match trash.find(|kept| kept.file == file) {
         Some(kept) => !kept.locked && doc_reached(state, record, kept),
-        None => !state.docs.values().any(|kept| kept.file == file),
+        None => unlocks(record) && !state.docs.values().any(|kept| kept.file == file),
     }
 }
 

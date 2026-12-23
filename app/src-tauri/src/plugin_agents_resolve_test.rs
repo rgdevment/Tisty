@@ -1119,6 +1119,27 @@ fn a_file_made_with_a_document_thrown_away_is_written_over_and_its_words_told_to
 }
 
 #[test]
+fn a_file_made_with_a_document_gone_for_good_is_written_over_only_for_who_reads_locked_ones() {
+    let mut desk = mixed_with_one_gone("mixed-purged", false);
+    {
+        let mut session = held(&desk.lent.session);
+        let row = session.state.trash.values().next().unwrap();
+        let purge = Op::DocPurge {
+            id: row.kept.id,
+            thrown: row.at,
+        };
+        session.commit(purge).unwrap();
+        assert!(session.state.trash.is_empty());
+    }
+    let keep = desk.ask(Method::AgentsKeep, desk.args("tisty"));
+    assert_eq!(keep, Err(Refused::Denied));
+
+    let locked = grant("docs.locked", Reach::Everything);
+    desk.record.granted.push(locked);
+    assert_eq!(desk.question("tisty")["does"], "changes");
+}
+
+#[test]
 fn a_file_made_with_a_document_the_plugin_could_not_read_stays_denied_once_that_is_thrown_away() {
     let desk = mixed_with_one_gone("mixed-gone-hidden", true);
     for keep in ["file", "tisty"] {
