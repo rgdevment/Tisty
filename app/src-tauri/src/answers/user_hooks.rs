@@ -634,6 +634,7 @@ fn tried_with(
             missing: Some(ext.to_string()),
         },
         Err(hook_run::NotRun::Io(why)) => return Err(Refusal::about("cannotWrite", why)),
+        Err(hook_run::NotRun::Untied(why)) => return Err(Refusal::about("agentHookUntied", why)),
     })
 }
 

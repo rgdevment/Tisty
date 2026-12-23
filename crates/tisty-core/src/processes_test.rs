@@ -109,7 +109,10 @@ fn the_deadline_counts_from_when_it_was_asked() {
 #[test]
 fn a_missing_program_is_an_error() {
     let command = Command::new("tisty-no-such-program-anywhere");
-    assert!(run(started(command, b"", Duration::from_secs(5))).is_err());
+    assert!(matches!(
+        run(started(command, b"", Duration::from_secs(5))),
+        Err(NotRan::Unstarted(why)) if why.kind() == std::io::ErrorKind::NotFound
+    ));
 }
 
 impl Tie for () {
@@ -158,7 +161,10 @@ fn a_child_that_cannot_be_tied_does_not_run() {
         lets_go: false,
     };
 
-    assert!(run_held(started(command, b"", Duration::from_secs(60)), held).is_err());
+    assert!(matches!(
+        run_held(started(command, b"", Duration::from_secs(60)), held),
+        Err(NotRan::Untied(why)) if why.to_string() == "untied"
+    ));
     assert!(before.elapsed() < Duration::from_secs(10));
 }
 

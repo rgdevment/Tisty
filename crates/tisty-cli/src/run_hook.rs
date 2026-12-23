@@ -428,7 +428,7 @@ fn ended(
                 )
             }
         }
-        Err(hook_run::NotRun::Io(why)) => Answer {
+        Err(hook_run::NotRun::Io(why) | hook_run::NotRun::Untied(why)) => Answer {
             said: hearer.down("it could not start"),
             ..Answer::failed_with(
                 Outcome::NotStarted,
