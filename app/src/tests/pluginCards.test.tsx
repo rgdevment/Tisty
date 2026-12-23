@@ -246,6 +246,22 @@ describe("the card of a plugin over an agents document", () => {
     expect(approve.compareDocumentPosition(card)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
+  it("keeps the pause of a skill under the words, once for each assistant, while an official draws its folders", async () => {
+    const pause = () =>
+      screen.queryAllByRole("button", { name: fill("agentPause", "Claude") }).length;
+    const folder = { ...outside, said: { state: "synced" }, named: "Claude" } as Place;
+    const skill = doc({
+      kind: "skill",
+      name: "review",
+      places: [folder, { ...folder, at: "/home/me/.agents/skills/review/SKILL.md" }],
+    });
+    await opened({ one: skill });
+    await waitFor(() => expect(pause()).toBe(1));
+
+    act(() => last().stopped(true));
+    expect(screen.queryByRole("button", { name: fill("agentPause", "Claude") })).toBeNull();
+  });
+
   it("draws any other plugin after the whole native card, and says whose it is", async () => {
     ipc.card = mounted();
     setOpen([plugin()]);

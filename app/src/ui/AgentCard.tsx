@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { type AgentDoc, type Place, type Said, tistyMemory, touched } from "../agentDocs";
 import { skillLacks, skillOf, withHeaderIn } from "../agentFronts";
 import { folderShown } from "../agentsSync";
@@ -299,7 +299,10 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
   const { doc } = card;
   const state = worst(doc.places);
   const lent = useCardHere(card.file, JSON.stringify([card.locked, doc.here]));
-  const whole = !lent.waiting && !lent.mounted?.official;
+  const official = lent.mounted?.official ?? false;
+  const whole = !lent.waiting && !official;
+  const { setLent } = shelf;
+  useEffect(() => setLent(official ? card.file : null), [official, card.file, setLent]);
   const head = skill && skill.trouble === null && (
     <LinkedFact label={t("skillHead")} value={skill.header.name}>
       {headed && <Link label={t("skillHeadChange")} onClick={() => setHeadAsked(true)} />}
@@ -452,12 +455,20 @@ interface Buttons {
   readonly onEarlier?: () => void;
 }
 
+// The rows of a skill pause each folder beside it. A pause is the assistant's, so without those rows one is enough for each.
+const pausable = (doc: AgentDoc, lent: boolean): readonly Place[] => {
+  if (doc.kind !== "skill") return doc.places;
+  const first = (one: Place, at: number) =>
+    doc.places.findIndex((other) => other.assistant === one.assistant) === at;
+  return lent ? doc.places.filter(first) : [];
+};
+
 // Under the words, so they stay at hand however long the file is.
 export function AgentButtons({ card, shelf, onEarlier }: Buttons) {
   const hands = useAgentCard(card, shelf);
   const { doc, editing, locked, onEdit } = card;
   const single = hands.single;
-  const turnable = doc.kind === "skill" ? [] : doc.places.filter(hands.turnable);
+  const turnable = pausable(doc, shelf.lent).filter(hands.turnable);
   const pauses = (place: Place) => place.said.state !== "off";
   // Where the edit would be, a quiet word on why there is none.
   const readOnly = hands.own
