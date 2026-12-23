@@ -325,7 +325,7 @@ fn what_a_community_plugin_moves_to_a_task_or_a_document_is_signed_by_it_and_tol
 }
 
 #[test]
-fn what_a_community_plugin_moves_to_the_diary_is_the_persons_there_and_its_own_on_the_sheet() {
+fn what_a_community_plugin_moves_to_the_diary_is_signed_by_it_there_and_on_the_sheet() {
     let room = seated();
     let sheet = room.sheet(SHEET);
     room.sign_as("Ana");
@@ -335,8 +335,7 @@ fn what_a_community_plugin_moves_to_the_diary_is_the_persons_there_and_its_own_o
 
     assert!(written.told);
     let page = room.doc_of(&written.said["id"]);
-    assert_eq!(room.noted_on(&page), None);
-    assert_eq!(room.edited_by(&page).as_deref(), Some("Ana"));
+    assert_eq!(room.edited_by(&page), None);
     assert_eq!(room.noted_on(&sheet), Some(through_plugin(WRITER)));
     assert_eq!(room.edited_by(&sheet), None);
     let log = room.log();
@@ -351,7 +350,7 @@ fn what_a_community_plugin_moves_to_the_diary_is_the_persons_there_and_its_own_o
     let via = Some(through_plugin(WRITER));
     assert!(!on_sheet.is_empty() && !on_page.is_empty());
     assert!(on_sheet.iter().all(|one| *one == via), "{on_sheet:?}");
-    assert!(on_page.iter().all(Option::is_none), "{on_page:?}");
+    assert!(on_page.iter().all(|one| *one == via), "{on_page:?}");
 }
 
 fn worded(text: &str) -> String {
