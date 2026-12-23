@@ -66,7 +66,7 @@ export function Ask({ said, end }: { said: string; end?: boolean }) {
           if (e.currentTarget.matches(":focus-visible")) setOpen(true);
         }}
         onBlur={() => setOpen(false)}
-        className="flex h-[15px] w-[15px] items-center justify-center rounded-md text-[11.5px] leading-none text-faint hover:bg-line hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        className="flex h-[15px] w-[15px] items-center justify-center rounded-md text-[11.5px] leading-none text-faint hover:bg-line hover:text-ink"
       >
         ?
       </button>
@@ -160,13 +160,13 @@ export function Knob({
       aria-label={label}
       disabled={disabled}
       onClick={onPress}
-      className={`relative h-5 w-[34px] shrink-0 rounded-full transition-colors motion-reduce:transition-none disabled:opacity-50 ${
-        on ? "bg-accent" : "bg-hair"
+      className={`relative h-5 w-[34px] shrink-0 rounded-full border transition-colors motion-reduce:transition-none disabled:opacity-50 ${
+        on ? "border-accent bg-accent" : "border-faint bg-transparent"
       }`}
     >
       <span
-        className={`absolute top-0.5 block size-4 rounded-full bg-bg shadow-sm transition-[left] motion-reduce:transition-none ${
-          on ? "left-[16px]" : "left-0.5"
+        className={`absolute top-px block size-4 rounded-full transition-[left] motion-reduce:transition-none forced-colors:bg-[ButtonText] ${
+          on ? "left-[15px] bg-bg" : "left-px bg-faint"
         }`}
       />
     </button>
