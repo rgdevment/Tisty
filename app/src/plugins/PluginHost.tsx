@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { LinkGroup, OpenPlugin } from "tisty-api";
 import { onFocused, onTold } from "../api/events";
 import { pluginLoaded, pluginLoading, pluginsOpened } from "../api/pluginStart";
@@ -15,7 +15,6 @@ import {
   notKept,
 } from "./captures";
 import { openedWith } from "./carrying";
-import { kindsOf } from "./events";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { type Gesture, handOf, oneGesture } from "./gesture";
 import { reopened } from "./health";
@@ -23,7 +22,6 @@ import {
   awaitPlugins,
   COMMAND_METHOD,
   grantsOf,
-  offered,
   openPlugins,
   setOpen,
   setRunner,
@@ -37,12 +35,12 @@ import { proposes } from "./linkedProposing";
 import { setGroups } from "./linksSeen";
 import { reads } from "./methods";
 import { notices, onPressed, openPressed } from "./noticing";
-import { OPENING_MS, takesCaptures, useOnDemand } from "./onDemand";
+import { inTheBack, OPENING_MS, setWaker, sleeps, takesCaptures, useOnDemand } from "./onDemand";
 import { type Found, opens, setOpener, type Thing, withinReach } from "./opening";
 import PluginRunning from "./PluginRunning";
 import PluginWrote from "./PluginWrote";
 import { runs } from "./processAsking";
-import { mayShare, setProviders } from "./providing";
+import { setProviders } from "./providing";
 import { rounds } from "./rounds";
 import { seeWays } from "./sheets";
 import { started } from "./starting";
@@ -55,13 +53,6 @@ interface Props {
   readonly onOpen?: (asked: Thing) => Found | undefined;
   readonly onView?: (plugin: string, view: string) => void;
   readonly groups?: () => readonly LinkGroup[];
-}
-
-// One with views hears through those the person has open, and what is captured opens its page on demand.
-export function inTheBack(plugin: OpenPlugin): boolean {
-  const { commands, views } = offered(plugin);
-  if (commands.length > 0 || mayShare(plugin)) return true;
-  return kindsOf(plugin.hears).size > 0 && views.length === 0;
 }
 
 // A start that could not be written down goes on all the same: what is lost is a hint for the next one.
@@ -126,22 +117,49 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
   const running = useRef(new Map<string, number>());
   const [summoned, hold] = useOnDemand();
   const placing = useRef(new Map<string, (() => void)[]>());
+  const asleep = useRef(new Map<string, string>());
   // While Tisty opens, the plugins whose turn came; null once it opened, when any may run.
   const [turns, setTurns] = useState<ReadonlySet<string> | null>(() => new Set());
+
+  // Not with a timer: hidden in the tray, this window's run a minute apart.
+  const placed = useCallback(async (plugin: string): Promise<Kept | undefined> => {
+    if (!frames.current.has(plugin))
+      await new Promise<void>((done) => {
+        placing.current.set(plugin, [...(placing.current.get(plugin) ?? []), done]);
+      });
+    return frames.current.get(plugin);
+  }, []);
+
+  useEffect(() => {
+    setWaker((id) => {
+      if (openPlugins().some((one) => one.id === id && sleeps(one))) hold(id)();
+    });
+    return () => setWaker(null);
+  }, [hold]);
 
   useEffect(() => {
     const kept = frames.current;
     const count = (plugin: string, by: number) =>
       running.current.set(plugin, (running.current.get(plugin) ?? 0) + by);
-    setRunner((plugin, asked) => {
-      const one = kept.get(plugin);
-      if (!one) return Promise.reject(new BridgeRefusal("stopped"));
-      const { frame, gesture } = one;
+    setRunner(async (plugin, asked) => {
+      const waits = openPlugins().some((one) => one.id === plugin && sleeps(one));
+      const release = waits ? hold(plugin) : undefined;
       count(plugin, 1);
-      gesture.made();
-      return withinReach(plugin, asked)
-        .then((told) => tended(plugin, frame.bridge.call(COMMAND_METHOD, told)))
-        .finally(() => count(plugin, -1));
+      try {
+        const one = waits ? await placed(plugin) : kept.get(plugin);
+        if (!one) throw new BridgeRefusal("stopped");
+        const { bridge } = one.frame;
+        one.gesture.made();
+        const told = await withinReach(plugin, asked);
+        const call =
+          waits && !bridge.heard
+            ? bridge.call(COMMAND_METHOD, told, OPENING_MS)
+            : bridge.call(COMMAND_METHOD, told);
+        return await tended(plugin, call);
+      } finally {
+        count(plugin, -1);
+        release?.();
+      }
     });
     setProviders((id) => {
       const frame = kept.get(id)?.frame;
@@ -153,22 +171,16 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
       for (const { frame } of kept.values()) frame.stop();
       kept.clear();
     };
-  }, []);
+  }, [hold, placed]);
 
   // What the person kept in a plugin's mode goes to that plugin alone, and how it ended back to the capture that waits.
   // It is no command: it moves the window, asks or syncs nothing.
   useEffect(() => {
     const handed = async ({ plugin, mode, text }: CaptureHanded): Promise<CaptureEnded> => {
       if (!openPlugins().some((one) => one.id === plugin)) return { how: "off" };
-      const running = () => frames.current.get(plugin)?.frame;
       const release = hold(plugin);
       try {
-        // Not with a timer: hidden in the tray, this window's run a minute apart.
-        if (!running())
-          await new Promise<void>((done) => {
-            placing.current.set(plugin, [...(placing.current.get(plugin) ?? []), done]);
-          });
-        const frame = running();
+        const frame = (await placed(plugin))?.frame;
         if (!frame || frame.bridge.stopped) return { how: "off" };
         const within = frame.bridge.heard ? CALL_TIMEOUT_MS : OPENING_MS;
         const asked = frame.bridge.call(CAPTURE_METHOD, { mode, text }, within);
@@ -189,7 +201,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
     return () => {
       for (const one of [heard, coming]) void one.then((off) => off()).catch(() => undefined);
     };
-  }, [hold]);
+  }, [hold, placed]);
 
   useEffect(() => {
     const heard = onTold("pluginDoc", ({ payload }) => toldDoc(payload.plugin, payload.doc));
@@ -223,7 +235,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
     const inTurn = async (open: readonly OpenPlugin[]) => {
       if (!live) return;
       setOpen(open);
-      for (const { id } of open.filter(inTheBack)) {
+      for (const { id } of open.filter((one) => inTheBack(one) && !sleeps(one))) {
         await noted(pluginLoading(id));
         if (!live) return;
         setTurns((was) => new Set(was).add(id));
@@ -253,12 +265,13 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
   // The frames follow the open list: one that left it stops, one that came back, was granted anew or was
   // updated starts, and one that only changed its words stays as it is.
   useEffect(() => {
-    const takes = (one: OpenPlugin) => summoned.has(one.id) && takesCaptures(one);
-    const wantedNow = new Map(
-      plugins.filter((one) => inTheBack(one) || takes(one)).map((one) => [one.id, one]),
-    );
-    for (const [id, { frame }] of [...frames.current]) {
+    const onDemand = (one: OpenPlugin) => sleeps(one) || takesCaptures(one);
+    const here = (one: OpenPlugin) =>
+      (inTheBack(one) && !sleeps(one)) || (summoned.has(one.id) && onDemand(one));
+    const wantedNow = new Map(plugins.filter(here).map((one) => [one.id, one]));
+    for (const [id, { frame, made }] of [...frames.current]) {
       if (wantedNow.has(id)) continue;
+      if (plugins.some((one) => one.id === id && sleeps(one))) asleep.current.set(id, made);
       frame.stop();
       frames.current.delete(id);
     }
@@ -275,7 +288,9 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
       before?.frame.stop();
       if (!keep.current) return;
       const commanded = () => (running.current.get(plugin.id) ?? 0) > 0;
-      void forgetItems(plugin.id);
+      // One that only slept finds its entries as it left them.
+      if (asleep.current.get(plugin.id) !== made) void forgetItems(plugin.id);
+      asleep.current.delete(plugin.id);
       const hand = handOf(commanded);
       const gesture = oneGesture(Number.POSITIVE_INFINITY);
       const frame = mountPlugin(
@@ -302,7 +317,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
       frames.current.set(plugin.id, { frame, made, gesture });
     }
     for (const [id, waiting] of [...placing.current]) {
-      const gone = !plugins.some((one) => one.id === id && takesCaptures(one));
+      const gone = !plugins.some((one) => one.id === id && onDemand(one));
       if (!gone && !frames.current.has(id)) continue;
       placing.current.delete(id);
       for (const done of waiting) done();
