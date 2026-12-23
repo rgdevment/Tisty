@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { begun } from "tisty-editor/read";
 import { platform } from "tisty-platform";
 import { useAttended } from "../attended";
@@ -9,6 +9,7 @@ import { t } from "../locales";
 import { placed, QUADRANTS, said } from "../quadrants";
 import { useMinute } from "../today";
 import { useEdge } from "./edge";
+import { stepped } from "./menuKeys";
 import Recall from "./Recall";
 import When from "./When";
 
@@ -28,6 +29,7 @@ export default function Fields({ task, lists, known, onPatch, onError }: Props) 
   const cycle = task.repeat;
   const [until, setUntil] = useState(false);
   const list = lists.find((l) => l.id === task.list);
+  const offeredLists = lists.filter((one) => !one.archived || one.id === task.list);
   const close = () => setOpen(null);
   const apply = (change: Change) => {
     onPatch(change);
@@ -44,15 +46,21 @@ export default function Fields({ task, lists, known, onPatch, onError }: Props) 
         empty={list === undefined}
         label={`@ ${list?.name ?? t("fieldList")}`}
       >
-        <Sheet onClose={close}>
-          {list && <Row onPick={() => apply({ inbox: true })}>{t("noList")}</Row>}
-          {lists
-            .filter((one) => !one.archived || one.id === task.list)
-            .map((one) => (
-              <Row key={one.id} onPick={() => apply({ list: one.id })}>
-                {one.name}
-              </Row>
-            ))}
+        <Sheet label={t("fieldList")} onClose={close}>
+          {offeredLists.length > 0 && (
+            <Rows label={t("fieldList")}>
+              {list && (
+                <Row on={false} onPick={() => apply({ inbox: true })}>
+                  {t("noList")}
+                </Row>
+              )}
+              {offeredLists.map((one) => (
+                <Row key={one.id} on={one.id === task.list} onPick={() => apply({ list: one.id })}>
+                  {one.name}
+                </Row>
+              ))}
+            </Rows>
+          )}
           <Filing onName={(name) => apply({ listNamed: name })} />
         </Sheet>
       </Held>
@@ -69,7 +77,7 @@ export default function Fields({ task, lists, known, onPatch, onError }: Props) 
             empty={!spec}
             label={`${slot === "date" ? "☀" : "⚑"} ${spec ? whenLabel(spec, minute) : t(fieldOf(slot))}`}
           >
-            <Sheet roomy onClose={close}>
+            <Sheet roomy label={t(fieldOf(slot))} onClose={close}>
               <When
                 value={spec?.at.slice(0, 10)}
                 clock={spec?.has_time ? spec.at.slice(11, 16) : undefined}
@@ -84,15 +92,20 @@ export default function Fields({ task, lists, known, onPatch, onError }: Props) 
 
       <Held
         slot="priority"
+        menu
         open={open}
         onOpen={setOpen}
         tint="bg-mark-priority"
         empty={!placed(task.priority)}
         label={`! ${placed(task.priority) ? said(task.priority) : t("fieldPriority")}`}
       >
-        <Sheet onClose={close}>
+        <Sheet menu label={t("fieldPriority")} onClose={close}>
           {[...QUADRANTS, "unset" as const].map((level) => (
-            <Row key={level} onPick={() => apply({ priority: level })}>
+            <Row
+              key={level}
+              on={placed(level) && level === task.priority}
+              onPick={() => apply({ priority: level })}
+            >
               {said(level)}
             </Row>
           ))}
@@ -100,7 +113,15 @@ export default function Fields({ task, lists, known, onPatch, onError }: Props) 
       </Held>
 
       {until && task.repeat && (
-        <Sheet roomy onClose={() => setUntil(false)}>
+        <Sheet
+          roomy
+          label={t("endsOn")}
+          onClose={() => setUntil(false)}
+          onLeave={(to) => {
+            setUntil(false);
+            if (!to.closest("[role=menu]")) close();
+          }}
+        >
           <When
             never
             confirm={t("endsOn")}
@@ -117,16 +138,25 @@ export default function Fields({ task, lists, known, onPatch, onError }: Props) 
 
       <Held
         slot="repeat"
+        menu
         open={open}
         onOpen={setOpen}
         tint="bg-mark-repeat"
         empty={!task.repeat}
         label={`↻ ${task.repeat ? cadence(task.repeat) : t("fieldRepeat")}`}
       >
-        <Sheet onClose={close}>
+        <Sheet
+          menu
+          label={t("fieldRepeat")}
+          onClose={close}
+          onLeave={() => {
+            if (!until) close();
+          }}
+        >
           {CADENCES.map(({ every, unit }) => (
             <Row
               key={`${every}${unit}`}
+              on={cycle?.each.every === every && cycle.each.unit === unit}
               onPick={() =>
                 apply({
                   repeat: {
@@ -168,7 +198,7 @@ export default function Fields({ task, lists, known, onPatch, onError }: Props) 
         empty
         label={`# ${t("fieldTag")}`}
       >
-        <Sheet onClose={close}>
+        <Sheet label={t("fieldTag")} onClose={close}>
           <Naming
             known={known}
             taken={task.tags ?? []}
@@ -198,7 +228,7 @@ export default function Fields({ task, lists, known, onPatch, onError }: Props) 
         empty
         label={`⏰ ${t("reminder")}`}
       >
-        <Sheet roomy onClose={close}>
+        <Sheet roomy label={t("reminder")} onClose={close}>
           <Recall
             on={task.date ?? task.deadline}
             due={!task.date && !!task.deadline}
@@ -236,21 +266,23 @@ function Saving({ task, onError }: { task: string; onError?: (problem: unknown) 
         {t("calendarSave")}
       </button>
       {asking && (
-        <Sheet onClose={() => setAsking(false)}>
+        <Sheet label={t("calendarSave")} onClose={() => setAsking(false)}>
           <p className="px-2.5 pt-1.5 pb-1 text-[11.5px] text-faint">{t("calendarWhich")}</p>
-          {offered(platform.abilities.appleCalendar)
-            .filter((one) => !one.away)
-            .map((one) => (
-              <Row
-                key={one.choice}
-                onPick={() => {
-                  setAsking(false);
-                  saveToCalendar(task, one.choice).catch(fail);
-                }}
-              >
-                {t(one.label)}
-              </Row>
-            ))}
+          <Rows label={t("calendarWhich")}>
+            {offered(platform.abilities.appleCalendar)
+              .filter((one) => !one.away)
+              .map((one) => (
+                <Row
+                  key={one.choice}
+                  onPick={() => {
+                    setAsking(false);
+                    saveToCalendar(task, one.choice).catch(fail);
+                  }}
+                >
+                  {t(one.label)}
+                </Row>
+              ))}
+          </Rows>
           <p className="px-2.5 pt-1 pb-1.5 text-[11.5px] text-faint">{t("calendarWhichLater")}</p>
         </Sheet>
       )}
@@ -264,17 +296,18 @@ interface HeldProps {
   tint: string;
   empty: boolean;
   label: string;
+  menu?: boolean;
   onOpen: (slot: Slot | null) => void;
   children: React.ReactNode;
 }
 
-function Held({ slot, open, tint, empty, label, onOpen, children }: HeldProps) {
+function Held({ slot, open, tint, empty, label, menu, onOpen, children }: HeldProps) {
   return (
     <span className="relative inline-flex">
       <button
         type="button"
         aria-expanded={open === slot}
-        aria-haspopup="menu"
+        aria-haspopup={menu ? "menu" : "dialog"}
         onClick={() => onOpen(open === slot ? null : slot)}
         className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11.5px] ${
           empty ? "border border-dashed border-line text-faint" : `${tint} text-ink`
@@ -306,36 +339,98 @@ function Worn({ label, tint, onDrop }: { label: string; tint: string; onDrop: ()
   );
 }
 
+const ROWS = "[role^=menuitem], :scope > button";
+
+const enter = (sheet: HTMLElement) =>
+  (
+    sheet.querySelector<HTMLElement>("[aria-checked=true]") ??
+    sheet.querySelector<HTMLElement>("input, textarea, button")
+  )?.focus();
+
+const walk = (event: React.KeyboardEvent<HTMLElement>) => {
+  if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+  if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+  const sheet = event.currentTarget;
+  const rows = [...sheet.querySelectorAll<HTMLElement>(ROWS)];
+  if (rows.length === 0) return;
+  const on = event.target as HTMLElement;
+  let to: HTMLElement | undefined;
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    const stops = [...sheet.querySelectorAll<HTMLElement>(`${ROWS}, input`)];
+    to = stops[stepped(stops.length, stops.indexOf(on), event.key === "ArrowDown" ? 1 : -1)];
+  } else if (!(on instanceof HTMLInputElement)) {
+    if (event.key === "Home") to = rows[0];
+    if (event.key === "End") to = rows[rows.length - 1];
+  }
+  if (!to) return;
+  event.preventDefault();
+  event.stopPropagation();
+  to.focus();
+};
+
 function Sheet({
   children,
+  label,
+  menu,
   roomy,
   onClose,
+  onLeave = onClose,
 }: {
   children: React.ReactNode;
+  label: string;
+  menu?: boolean;
   roomy?: boolean;
   onClose: () => void;
+  onLeave?: (to: Element) => void;
 }) {
   const { box, away } = useEdge<HTMLDivElement>();
+  const came = useRef<HTMLElement | null>(null);
+  const settling = useRef(0);
+  const leave = useRef(onLeave);
+  leave.current = onLeave;
+
+  useLayoutEffect(() => {
+    came.current = document.activeElement as HTMLElement | null;
+  }, []);
 
   useEffect(() => {
-    const at = box.current;
-    const came = document.activeElement as HTMLElement | null;
-    const wants = at?.querySelector<HTMLElement>("input, textarea");
-    if (wants) {
-      wants.focus();
-    } else if (!at?.contains(document.activeElement)) {
-      at?.querySelector<HTMLElement>("button")?.focus();
-    }
-    return () => came?.focus?.();
+    if (box.current) enter(box.current);
+    return () => {
+      window.clearTimeout(settling.current);
+      if (nowhere()) came.current?.focus?.();
+    };
   }, [box]);
+
+  // Only once the focus has landed is it known whether it left, and an iframe never names itself in the event.
+  const settle = (event: React.SyntheticEvent) => {
+    const from = event.target as HTMLElement;
+    window.clearTimeout(settling.current);
+    settling.current = window.setTimeout(() => {
+      const sheet = box.current;
+      const to = document.activeElement;
+      if (!sheet || sheet.contains(to)) return;
+      if (to && to !== document.body) leave.current(to);
+      else if (!from.isConnected) enter(sheet);
+    });
+  };
 
   return (
     <>
-      <span aria-hidden="true" className="fixed inset-0 z-10" onClick={onClose} />
+      <span
+        aria-hidden="true"
+        className="fixed inset-0 z-10"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={onClose}
+      />
       <div
         ref={box}
+        role={menu ? "menu" : "dialog"}
+        aria-label={label}
+        tabIndex={-1}
+        onBlur={settle}
+        onClick={settle}
         onKeyDown={(event) => {
-          if (event.key !== "Escape") return;
+          if (event.key !== "Escape") return walk(event);
           event.preventDefault();
           event.stopPropagation();
           onClose();
@@ -350,10 +445,30 @@ function Sheet({
   );
 }
 
-function Row({ children, onPick }: { children: React.ReactNode; onPick: () => void }) {
+const nowhere = () => !document.activeElement || document.activeElement === document.body;
+
+function Rows({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div role="menu" aria-label={label}>
+      {children}
+    </div>
+  );
+}
+
+function Row({
+  children,
+  on,
+  onPick,
+}: {
+  children: React.ReactNode;
+  on?: boolean;
+  onPick: () => void;
+}) {
   return (
     <button
       type="button"
+      {...(on === undefined ? { role: "menuitem" } : { role: "menuitemradio", "aria-checked": on })}
+      tabIndex={-1}
       onClick={onPick}
       className="block w-full rounded-md px-2.5 py-1.5 text-left text-ink hover:bg-hover"
     >
@@ -418,11 +533,13 @@ function Naming({
       {offered.length === 0 ? (
         <p className="px-2.5 py-1.5 text-faint">{t("noTagsHere")}</p>
       ) : (
-        offered.map((one) => (
-          <Row key={one} onPick={() => onName(one)}>
-            # {one}
-          </Row>
-        ))
+        <Rows label={t("fieldTag")}>
+          {offered.map((one) => (
+            <Row key={one} onPick={() => onName(one)}>
+              # {one}
+            </Row>
+          ))}
+        </Rows>
       )}
     </>
   );

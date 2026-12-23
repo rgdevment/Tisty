@@ -34,7 +34,7 @@ async function changed(
   let failed = false;
   const yes = await waiting(
     askPerson(
-      { ...shown, kind: "write", plugin: plugin.name },
+      { ...shown, kind: "write", plugin: plugin.name, from: plugin },
       () =>
         pluginLinkedYes(plugin.id, ticket).catch((problem) => {
           failed = true;

@@ -75,10 +75,29 @@ describe("the mermaid picker in Settings > Plugins", () => {
     expect(picker()).toBeNull();
   });
 
-  it("is not shown when one plugin draws them and nobody else may", async () => {
-    await mount([drawing("acme-a", {}, ["mermaid", "mmd"])]);
+  it("is not shown while only Tisty's own plugin may draw them", async () => {
+    await mount([drawing("diagrams", {}, ["mermaid", "mmd"])]);
 
     expect(picker()).toBeNull();
+  });
+
+  it("offers Tisty and the one drawing, so the person can go back", async () => {
+    await mount([drawing("acme-a", {}, ["mermaid", "mmd"])]);
+
+    const box = picker() as HTMLSelectElement;
+    expect(box.value).toBe("acme-a");
+    await userEvent.selectOptions(box, "");
+
+    await waitFor(() => expect(called("plugin_draws_mermaid")).toHaveLength(1));
+    expect(called("plugin_draws_mermaid")[0].args).toEqual({ id: null });
+  });
+
+  it("offers Tisty's own plugin in the place of Tisty while it is open", async () => {
+    await mount([drawing("diagrams", {}, ["mermaid"]), drawing("acme-a")]);
+
+    const box = picker() as HTMLSelectElement;
+    expect(box.value).toBe("diagrams");
+    expect(Array.from(box.options).map((one) => one.value)).toEqual(["diagrams", "acme-a"]);
   });
 
   it("is shown when two plugins may draw them, naming each and the one drawing", async () => {
@@ -87,19 +106,20 @@ describe("the mermaid picker in Settings > Plugins", () => {
     const box = picker() as HTMLSelectElement;
     expect(box.value).toBe("acme-a");
     expect(Array.from(box.options).map((one) => one.textContent)).toEqual([
+      t("pluginMermaidOwn"),
       "Name acme-a",
       "Name acme-b",
     ]);
     expect(screen.getByText(t("pluginMermaidWhy"))).toBeTruthy();
   });
 
-  it("is shown with nothing chosen when one may and none carries the block", async () => {
+  it("stays with Tisty when one may and the person has not chosen it", async () => {
     await mount([drawing("acme-a")]);
 
     const box = picker() as HTMLSelectElement;
     expect(box.value).toBe("");
     expect(Array.from(box.options).map((one) => one.textContent)).toEqual([
-      t("pluginMermaidNone"),
+      t("pluginMermaidOwn"),
       "Name acme-a",
     ]);
   });
@@ -131,6 +151,16 @@ describe("the mermaid picker in Settings > Plugins", () => {
     await userEvent.selectOptions(picker() as HTMLSelectElement, "acme-b");
 
     if (PLUGINS) await waitFor(() => expect((picker() as HTMLSelectElement).value).toBe("acme-b"));
+  });
+});
+
+describe("the refusal of a plugin that goes by a code language", () => {
+  it("names the language, in each language", () => {
+    for (const tongue of ["en", "es", "fr"] as const) {
+      adopt(tongue);
+      expect(refusedAs("languageId", "python")).toBe(fill("pluginNoLanguageId", "python"));
+      expect(refusedAs("languageId", "python")).toContain("python");
+    }
   });
 });
 

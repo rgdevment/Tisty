@@ -48,6 +48,19 @@ pub fn folders(system: &impl Folders) {
             home.display()
         );
     }
+    let windows = system.window_homes("app.example");
+    assert!(
+        system.home().is_none() || !windows.is_empty(),
+        "the window keeps its storage somewhere"
+    );
+    for at in windows {
+        assert!(at.is_absolute(), "{} is not absolute", at.display());
+        assert!(
+            at.ends_with("app.example"),
+            "{} is not its own",
+            at.display()
+        );
+    }
 }
 
 pub fn permissions(system: &impl Permissions, room: &Path) {

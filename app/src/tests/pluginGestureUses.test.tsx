@@ -263,7 +263,7 @@ describe("a person who says no, or takes their time", () => {
     const first = call("processes.run");
     await screen.findByRole("dialog");
     await say("pluginRunYes");
-    await expect(first).resolves.toMatchObject({ answer: "ran" });
+    await expect(first).resolves.toMatchObject({ answer: "done" });
     await call("ui.copy", { task: "t1" });
     await call("ui.open", { kind: "settings" });
     expect(copied).not.toHaveBeenCalled();
@@ -309,7 +309,7 @@ describe("a person who says no, or takes their time", () => {
     const first = call("processes.run");
     await screen.findByRole("dialog");
     await say("pluginRunYes");
-    await expect(first).resolves.toMatchObject({ answer: "ran", code: null });
+    await expect(first).resolves.toMatchObject({ answer: "done", code: null });
 
     await expect(call("processes.run")).rejects.toMatchObject({ code: "denied" });
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -338,7 +338,7 @@ describe("a person who says no, or takes their time", () => {
       await screen.findByRole("button", { name: fill("pluginRunningStopThis", "a.sh", "Acme") }),
     );
     expect(tauri.invoke).toHaveBeenCalledWith("plugin_run_stop", { run: "R1" });
-    await expect(first).resolves.toMatchObject({ answer: "ran", code: null });
+    await expect(first).resolves.toMatchObject({ answer: "done", code: null });
 
     await expect(call("processes.run")).rejects.toMatchObject({ code: "denied" });
     expect(screen.queryByRole("dialog")).toBeNull();

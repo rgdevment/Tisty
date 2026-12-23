@@ -116,7 +116,7 @@ describe("the notice of a script that runs", () => {
     let answered: Promise<unknown> = Promise.resolve();
     act(() => {
       answered = askPerson(
-        { kind: "process", plugin: "Zeta", ...script },
+        { kind: "process", plugin: "Zeta", from: { id: "zeta" }, ...script },
         async () => undefined,
         halt.signal,
       );

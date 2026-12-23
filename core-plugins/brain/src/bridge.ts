@@ -25,7 +25,7 @@ const isLook = (said: unknown): said is Look =>
 // What Tisty asks of the view: its new look, and whether it still answers.
 function answer(method: string, look: unknown): boolean {
   if (method === "ping") return true;
-  if (method !== "look" || !isLook(look)) return false;
+  if (method !== "look.changed" || !isLook(look)) return false;
   for (const one of lookers) one(look);
   return true;
 }

@@ -204,6 +204,39 @@ fn a_card_lists_the_outside_files_the_manifest_names_in_its_order() {
 }
 
 #[test]
+fn a_package_that_names_tistys_own_folders_is_refused_naming_them() {
+    use tisty_platform::{Current, Folders};
+    let home = Current.home().unwrap();
+    let data = Current.defaults().unwrap().data;
+    let Ok(under) = data.strip_prefix(&home) else {
+        return;
+    };
+    let names: Vec<_> = under
+        .components()
+        .map(|one| one.as_os_str().to_string_lossy())
+        .collect();
+    let own = format!("{{home}}/{}/docs/**", names.join("/"));
+    let folder = tempfile::tempdir().unwrap();
+    let text = manifest_text(ID, &perm("linked.read", false));
+    let linked = format!(r#""linked":["{{home}}/.claude/skills/**","{own}"],"contributes""#);
+    std::fs::write(
+        folder.path().join("manifest.json"),
+        text.replace(r#""contributes""#, &linked),
+    )
+    .unwrap();
+    std::fs::write(folder.path().join("app.js"), b"x").unwrap();
+    let cache = tempfile::tempdir().unwrap();
+
+    let (looked, judged) = looked_at(folder.path(), true, cache.path());
+
+    let told = said(&looked);
+    assert_eq!(told["kind"], "refused");
+    assert_eq!(told["code"], "ownFolder");
+    assert_eq!(told["about"], own);
+    assert!(judged.is_none());
+}
+
+#[test]
 fn a_card_without_outside_files_has_an_empty_list() {
     let folder = loose(&[perm("store.own", true)]);
     let cache = tempfile::tempdir().unwrap();
@@ -874,6 +907,14 @@ fn refusals_with_a_name_carry_it_as_what_they_are_about() {
     assert_eq!(
         code(&Refused::ReservedId("agents".to_owned())),
         ("reserved", Some("agents".to_owned()))
+    );
+    assert_eq!(
+        code(&Refused::TistysName("Diario".to_owned())),
+        ("reserved", Some("Diario".to_owned()))
+    );
+    assert_eq!(
+        code(&Refused::LanguageId("python".to_owned())),
+        ("languageId", Some("python".to_owned()))
     );
     assert_eq!(
         code(&Refused::ReviewedFence("mermaid")),

@@ -18,10 +18,12 @@ pub mod guide;
 pub mod health;
 pub mod install;
 pub mod keys;
+pub mod languages;
 pub mod libraries;
 pub mod license;
 pub mod locale;
 pub mod manifest;
+pub mod names;
 pub mod own;
 pub mod package;
 pub mod permission;
@@ -86,6 +88,8 @@ pub enum Refusal {
     BundlesUnasked,
     #[error("the id {0:?} is not 3 to 40 lowercase letters, digits and single dashes")]
     BadId(String),
+    #[error("the id {0:?} is a code language Tisty colours")]
+    LanguageId(String),
     #[error("the name {0:?} is empty, too long or carries control characters")]
     BadName(String),
     #[error("the description is empty, too long or carries control characters")]
@@ -112,6 +116,8 @@ pub enum Refusal {
     },
     #[error("the id {0:?} belongs to a plugin of Tisty, which comes only in its installer")]
     ReservedId(String),
+    #[error("the name {0:?} could pass for Tisty or for one of its own plugins")]
+    TistysName(String),
     #[error("the fence {0} is drawn only by a plugin Tisty reviewed")]
     ReviewedFence(&'static str),
     #[error("{0} can only be asked for as optional")]
@@ -124,6 +130,10 @@ pub enum Refusal {
         "the file outside Tisty {0:?} is no pattern Tisty takes, names a file no plugin reaches, or is repeated"
     )]
     BadTarget(String),
+    #[error(
+        "the files outside Tisty {0:?} are in Tisty's own folders, which no plugin reaches this way"
+    )]
+    OwnFolder(String),
     #[error("the plugin names more than {0} files outside Tisty")]
     TooManyTargets(usize),
     #[error("{0} is asked for twice")]
@@ -264,6 +274,14 @@ pub(crate) fn is_official(id: &str, provenance: Provenance) -> bool {
     RESERVED_IDS.contains(&id) && provenance == Provenance::ReviewedToChangeTisty
 }
 
+fn names_of<'a>(
+    manifest: &'a Manifest,
+    locales: &'a locale::Locales,
+) -> impl Iterator<Item = &'a str> {
+    let said = locales.values().filter_map(|one| one.name.as_deref());
+    std::iter::once(manifest.name.as_str()).chain(said)
+}
+
 pub fn admit(package: &Package, vouched: impl Into<Vouched>) -> Result<Admission, Refusal> {
     admit_on(package, vouched, &Here::now())
 }
@@ -285,6 +303,11 @@ pub fn admit_on(
     }
     let guides = guides(&manifest, package)?;
     let locales = locale::read(&manifest, package)?;
+    if !is_official(&manifest.id, provenance)
+        && let Some(name) = names_of(&manifest, &locales).find(|one| names::passes_for_tistys(one))
+    {
+        return Err(Refusal::TistysName(name.to_owned()));
+    }
     create::judged(&manifest, package)?;
     if let Some(missing) = manifest
         .contributes

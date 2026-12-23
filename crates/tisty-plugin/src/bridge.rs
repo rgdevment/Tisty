@@ -14,9 +14,9 @@ pub enum Method {
     StoreGet,
     StoreSet,
     StoreDelete,
-    StoreKeys,
-    WslList,
-    SyncStatus,
+    StoreList,
+    PlatformListWsl,
+    SyncCheck,
     NetworkFetch,
     TasksCreate,
     TasksUpdate,
@@ -66,9 +66,9 @@ pub const METHODS: &[(&str, Method)] = &[
     ("store.get", Method::StoreGet),
     ("store.set", Method::StoreSet),
     ("store.delete", Method::StoreDelete),
-    ("store.keys", Method::StoreKeys),
-    ("platform.wsl.list", Method::WslList),
-    ("sync.status", Method::SyncStatus),
+    ("store.list", Method::StoreList),
+    ("platform.listWsl", Method::PlatformListWsl),
+    ("sync.check", Method::SyncCheck),
     ("network.fetch", Method::NetworkFetch),
     ("tasks.create", Method::TasksCreate),
     ("tasks.update", Method::TasksUpdate),
@@ -126,10 +126,10 @@ pub const FREE: &[&str] = &["permissions.check", "permissions.ask"];
 
 pub const PLUGIN_METHODS: &[(&str, Option<&str>)] = &[
     ("ping", None),
-    ("look", None),
-    ("settings", Some("settings.own")),
-    ("command", Some("ui.commands")),
-    ("capture", Some("ui.capture")),
+    ("look.changed", None),
+    ("settings.changed", Some("settings.own")),
+    ("command.run", Some("ui.commands")),
+    ("capture.keep", Some("ui.capture")),
     ("events.changed", Some("events.hear")),
     ("permissions.changed", None),
     ("block.decided", Some("ui.blocks")),
@@ -218,11 +218,11 @@ impl Method {
             | Self::LinksGetCard
             | Self::LinksGetFile
             | Self::LinksGetPreview => "links.read",
-            Self::StoreGet | Self::StoreSet | Self::StoreDelete | Self::StoreKeys => {
+            Self::StoreGet | Self::StoreSet | Self::StoreDelete | Self::StoreList => {
                 crate::own::PERMISSION
             }
-            Self::WslList => "platform.wsl",
-            Self::SyncStatus => "sync.status",
+            Self::PlatformListWsl => "platform.wsl",
+            Self::SyncCheck => "sync.status",
             Self::NetworkFetch => crate::share::NETWORK,
             Self::TasksCreate | Self::TasksUpdate | Self::TasksUpdateSteps | Self::TasksAddNote => {
                 "tasks.write"

@@ -123,7 +123,7 @@ describe("the page above the days", () => {
 
     const text = document.querySelector("textarea") as HTMLTextAreaElement;
     text.value = "half";
-    heard("look")(look({ dark: true, language: "fr" }));
+    heard("look.changed")(look({ dark: true, language: "fr" }));
     expect(root.dataset.theme).toBe("dark");
     expect(root.lang).toBe("fr");
     expect(text.placeholder).toBe("Que s'est-il passé aujourd'hui ?");

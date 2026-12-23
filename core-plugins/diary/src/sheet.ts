@@ -15,7 +15,7 @@ export async function start(into: HTMLElement): Promise<void> {
     if (page.id !== shown?.doc) void open({ doc: page.id });
   };
   const { box, say } = composer(wordsIn(met.look.language), keep);
-  hear("look", (look) => {
+  hear("look.changed", (look) => {
     wear(look);
     say(wordsIn(look.language));
   });

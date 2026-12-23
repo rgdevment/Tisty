@@ -76,11 +76,11 @@ function made() {
   const { license } = JSON.parse(readFileSync(join(API, "package.json"), "utf8"));
   const said = told("--contract");
   const contract = JSON.parse(said);
-  const contractTypes = typesOf(contract);
-  files["contract.ts"] = contractTypes;
+  const written = typesOf(contract);
+  Object.assign(files, written);
   return {
     [join(API, "contract", "openrpc.json")]: said,
-    [join(src, "contract.ts")]: contractTypes,
+    ...Object.fromEntries(Object.entries(written).map(([name, code]) => [join(src, name), code])),
     [join(ROOT, "app", "src", "plugins", "api.ts")]: numbersOf(contract),
     [join(KIT, "api.d.ts")]: typesIn(files, license),
     [join(KIT, "rules.json")]: told("--rules"),
