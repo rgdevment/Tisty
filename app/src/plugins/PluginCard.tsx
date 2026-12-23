@@ -51,16 +51,16 @@ const declined = (said: unknown): boolean =>
   (said as { answer?: unknown } | null)?.answer === "declined";
 
 const menuAsked = (args: unknown) => {
-  const { at, x, y } = (args ?? {}) as { at?: unknown; x?: unknown; y?: unknown };
-  if (typeof at !== "string" || !Number.isFinite(x) || !Number.isFinite(y))
+  const { path, x, y } = (args ?? {}) as { path?: unknown; x?: unknown; y?: unknown };
+  if (typeof path !== "string" || !Number.isFinite(x) || !Number.isFinite(y))
     throw new BridgeRefusal("invalid");
-  return { at, x: x as number, y: y as number };
+  return { path, x: x as number, y: y as number };
 };
 
 const pathAsked = (args: unknown): string => {
-  const { at } = (args ?? {}) as { at?: unknown };
-  if (typeof at !== "string") throw new BridgeRefusal("invalid");
-  return at;
+  const { path } = (args ?? {}) as { path?: unknown };
+  if (typeof path !== "string") throw new BridgeRefusal("invalid");
+  return path;
 };
 
 // Kept within what is seen of the card, so a page never puts a menu of Tisty over something else, or out of sight.
@@ -180,8 +180,8 @@ export default function PluginCard(props: Props) {
     methods[CARD_OPEN_MENU] = {
       permission: CARDS,
       run: async (args) => {
-        const { at, x, y } = menuAsked(args);
-        const place = await pressed(at);
+        const { path, x, y } = menuAsked(args);
+        const place = await pressed(path);
         now.current.onMenu(place, pointIn(mount.frame, x, y));
         return null;
       },

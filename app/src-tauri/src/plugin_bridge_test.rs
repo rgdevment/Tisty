@@ -1444,7 +1444,7 @@ fn a_real_network_and_a_real_card_say_exactly_what_their_types_declare() {
         edges: Vec::new(),
         near: None,
         left_out: None,
-        alike: Vec::new(),
+        guessed: Vec::new(),
         groups: Vec::new(),
     };
     let bare = tisty_plugin::calls::links::LinkCard::bare(

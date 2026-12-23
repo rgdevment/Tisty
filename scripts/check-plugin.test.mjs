@@ -473,7 +473,7 @@ for (const [name, one, text] of [
   ["a view it does not ask to add", { manifest: { permissions: asks("tasks.read") } }, /contributes views and does not ask for ui\.views/],
   ["a mode of the capture it does not ask to add", { manifest: { contributes: { captures: [CAPTURE] } } }, /contributes captures and does not ask for ui\.capture/],
   ["a sheet whose page is not there", { manifest: { permissions: [SHOWS], contributes: { sheets: [SHEET] } }, without: ["sheet.html"] }, /has no sheet\.html, which Tisty opens/],
-  ["a sheet it does not ask to show", { manifest: { contributes: { sheets: [SHEET] } } }, /ui\.sheets\.others/],
+  ["a sheet it does not ask to show", { manifest: { contributes: { sheets: [SHEET] } } }, /ui\.sheets-others/],
   ["a card it does not ask to show", { manifest: { permissions: [IN_AGENTS], contributes: { cards: [CARD] } } }, /contributes cards and does not ask for ui\.cards/],
   ["a card in a folder it does not read", { manifest: { permissions: asks("ui.cards"), contributes: { cards: [CARD] } } }, /card file stands in a folder the plugin does not ask to read/],
   ["a card in a folder it reads only in part", { manifest: { permissions: [...asks("ui.cards"), { ...asks("docs.read")[0], folder: "Recipes" }], contributes: { cards: [CARD] } } }, /card file stands in a folder the plugin does not ask to read/],

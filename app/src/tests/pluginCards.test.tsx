@@ -445,7 +445,8 @@ describe("the menu of a folder a card asks Tisty to open", () => {
   const skill = (more: Partial<Place> = {}) =>
     doc({ kind: "skill", name: "review", places: [{ ...place, ...more }] });
   const at = "~/.claude/skills/review/SKILL.md";
-  const ask = (args: object) => last().methods["card.openMenu"].run({ at, x: 0, y: 0, ...args });
+  const ask = (args: object) =>
+    last().methods["card.openMenu"].run({ path: at, x: 0, y: 0, ...args });
   const menu = () => screen.queryByRole("menu");
   const pressed = (args: object = {}) =>
     act(async () => {
@@ -483,7 +484,7 @@ describe("the menu of a folder a card asks Tisty to open", () => {
   it("answers that a place of no part of the document is missing, and leaves the click unspent", async () => {
     await opened({ one: skill() });
     last().acted();
-    await expect(ask({ at: "~/.codex/hooks.json" })).rejects.toMatchObject({ code: "missing" });
+    await expect(ask({ path: "~/.codex/hooks.json" })).rejects.toMatchObject({ code: "missing" });
     expect(menu()).toBeNull();
 
     await act(async () => void (await ask({})));
@@ -522,7 +523,7 @@ describe("the menu of a folder a card asks Tisty to open", () => {
     expect(menu()).toBeNull();
   });
 
-  it.each([{ at: 3 }, { x: "1" }, { y: Number.NaN }])("refuses %o", async (wrong) => {
+  it.each([{ path: 3 }, { x: "1" }, { y: Number.NaN }])("refuses %o", async (wrong) => {
     await opened({ one: skill() });
     last().acted();
     await expect(ask(wrong)).rejects.toMatchObject({ code: "invalid" });
@@ -550,25 +551,25 @@ describe("the path of a place a card asks Tisty to copy", () => {
     expect(last().methods["card.copyPath"].permission).toBe("ui.cards");
     last().acted();
 
-    expect(await copy({ at })).toBeNull();
+    expect(await copy({ path: at })).toBeNull();
     expect(ipc.copied).toEqual([{ id: "agents", content: { text } }]);
   });
 
   it("is copied only for a click or a key of the person, once for each", async () => {
     await opened({ one: both() });
     const at = "~/.claude/CLAUDE.md";
-    expect(await code({ at })).toBe("denied");
+    expect(await code({ path: at })).toBe("denied");
 
     last().acted();
-    const answers = await Promise.all([code({ at }), code({ at })]);
+    const answers = await Promise.all([code({ path: at }), code({ path: at })]);
     expect(answers.filter((one) => one === "denied")).toHaveLength(1);
     expect(ipc.copied).toHaveLength(1);
   });
 
   it.each([
-    ["missing", { at: "~/.codex/hooks.json" }],
-    ["missing", { at: AT }],
-    ["invalid", { at: 3 }],
+    ["missing", { path: "~/.codex/hooks.json" }],
+    ["missing", { path: AT }],
+    ["invalid", { path: 3 }],
     ["invalid", null],
   ])("is refused as %s for %o, and nothing is copied", async (why, args) => {
     await opened({ one: both() });
@@ -581,7 +582,7 @@ describe("the path of a place a card asks Tisty to copy", () => {
     ipc.refusal = { code: why };
     await opened({ one: both() });
     last().acted();
-    expect(await code({ at: "~/.claude/CLAUDE.md" })).toBe(why);
+    expect(await code({ path: "~/.claude/CLAUDE.md" })).toBe(why);
   });
 });
 

@@ -737,7 +737,7 @@ export interface TreeNote {
 }
 
 /**
- * A row of the sidebar, drawn by Tisty: a section, a folder, a name over some documents, a
+ * A row of the sidebar, drawn by Tisty: a section, a folder, a group of documents under a name, a
  * document, or one Tisty draws by itself.
  */
 export type TreeRow =

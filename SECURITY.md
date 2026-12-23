@@ -236,7 +236,7 @@ earlier release does not receive them. Always use the
   lets a plugin fetch only its own files, WebRTC, which that policy does not
   govern, is taken out of the frame and of any frame it makes, and so are the
   hints to connect ahead on a Mac, so a plugin reaches no network by itself.
-  The hosts a manifest names behind `network` are asked by Tisty, in Rust,
+  The hosts a manifest names behind `network.fetch` are asked by Tisty, in Rust,
   once you approve them: only over `https`, only public addresses, checked on
   the same lookup the connection uses, and a redirect is followed only to
   another approved host. Of the files outside Tisty a manifest names behind
@@ -712,7 +712,7 @@ accept are checked against a print in that same signed file. Folio applies its
 own limits either way.
 
 **Another way to share.** A plugin may offer to share instead of Folio, with
-its own servers, only with `share.provider` and `network` to those hosts
+its own servers, only with `share.provider` and `network.fetch` to those hosts
 approved, and only once you choose it. None of the above holds for it: the
 plugin gets the document's text, its title and its identifier, unencrypted, and
 seals it, keeps it and limits it as it sees fit. What Tisty refuses to send to

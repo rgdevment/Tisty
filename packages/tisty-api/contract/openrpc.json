@@ -774,10 +774,6 @@
             "description": "The id of the assistant.",
             "type": "string"
           },
-          "at": {
-            "description": "The file, from ~.",
-            "type": "string"
-          },
           "bytes": {
             "description": "How many bytes it holds, or null when there is none.",
             "format": "uint64",
@@ -820,6 +816,10 @@
             "description": "Its name.",
             "type": "string"
           },
+          "path": {
+            "description": "The file, from ~.",
+            "type": "string"
+          },
           "readers": {
             "description": "The names of the assistants that read it.",
             "items": {
@@ -856,7 +856,7 @@
         "required": [
           "agent",
           "name",
-          "at",
+          "path",
           "state",
           "shared",
           "changedAt",
@@ -1483,12 +1483,6 @@
       "AgentsGetCopyArgs": {
         "additionalProperties": false,
         "properties": {
-          "at": {
-            "description": "The file, as agents.get tells it, from ~.",
-            "maxLength": 1024,
-            "minLength": 1,
-            "type": "string"
-          },
           "copy": {
             "description": "The number of a copy kept of it, as agents.get tells it. Left out, the file as it is now.",
             "format": "uint64",
@@ -1500,25 +1494,31 @@
             "maxLength": 1024,
             "minLength": 1,
             "type": "string"
+          },
+          "path": {
+            "description": "The file, as agents.get tells it, from ~.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
           }
         },
         "required": [
           "id",
-          "at"
+          "path"
         ],
         "type": "object"
       },
       "AgentsGetDiffArgs": {
         "additionalProperties": false,
         "properties": {
-          "at": {
-            "description": "The file, as agents.get tells it, from ~.",
+          "id": {
+            "description": "The id of the document, as agents.list or agents.listHooks gives it.",
             "maxLength": 1024,
             "minLength": 1,
             "type": "string"
           },
-          "id": {
-            "description": "The id of the document, as agents.list or agents.listHooks gives it.",
+          "path": {
+            "description": "The file, as agents.get tells it, from ~.",
             "maxLength": 1024,
             "minLength": 1,
             "type": "string"
@@ -1526,7 +1526,7 @@
         },
         "required": [
           "id",
-          "at"
+          "path"
         ],
         "type": "object"
       },
@@ -1552,6 +1552,14 @@
         "type": "object"
       },
       "AgentsGetMetersArgs": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "AgentsGetReadersArgs": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "AgentsGetWaitingArgs": {
         "additionalProperties": false,
         "type": "object"
       },
@@ -1582,12 +1590,6 @@
       "AgentsKeepArgs": {
         "additionalProperties": false,
         "properties": {
-          "at": {
-            "description": "The file, as agents.get tells it, from ~.",
-            "maxLength": 1024,
-            "minLength": 1,
-            "type": "string"
-          },
           "copy": {
             "description": "The number of the copy, as agents.get tells it. Only to put one back, and then it is needed.",
             "format": "uint64",
@@ -1603,11 +1605,17 @@
           "keep": {
             "$ref": "#/components/schemas/AgentKeep",
             "description": "Which side stays."
+          },
+          "path": {
+            "description": "The file, as agents.get tells it, from ~.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
           }
         },
         "required": [
           "id",
-          "at",
+          "path",
           "keep"
         ],
         "type": "object"
@@ -1639,10 +1647,6 @@
         ],
         "type": "object"
       },
-      "AgentsListReadersArgs": {
-        "additionalProperties": false,
-        "type": "object"
-      },
       "AgentsListSessionsArgs": {
         "additionalProperties": false,
         "properties": {
@@ -1655,10 +1659,6 @@
         "required": [
           "task"
         ],
-        "type": "object"
-      },
-      "AgentsListWaitingArgs": {
-        "additionalProperties": false,
         "type": "object"
       },
       "AgentsMeters": {
@@ -1693,16 +1693,11 @@
       "AgentsMoveSkillArgs": {
         "additionalProperties": false,
         "properties": {
-          "ids": {
+          "id": {
             "description": "The id of one document of the skill. One skill for each call.",
-            "items": {
-              "maxLength": 1024,
-              "minLength": 1,
-              "type": "string"
-            },
-            "maxItems": 1,
-            "minItems": 1,
-            "type": "array"
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
           },
           "to": {
             "$ref": "#/components/schemas/AgentWhom",
@@ -1710,7 +1705,7 @@
           }
         },
         "required": [
-          "ids",
+          "id",
           "to"
         ],
         "type": "object"
@@ -1843,12 +1838,6 @@
             "minLength": 1,
             "type": "string"
           },
-          "at": {
-            "description": "The file, as agents.getHook tells it.",
-            "maxLength": 1024,
-            "minLength": 1,
-            "type": "string"
-          },
           "do": {
             "$ref": "#/components/schemas/HookEntryDo",
             "description": "What to do with the entry."
@@ -1858,12 +1847,18 @@
             "maxLength": 1024,
             "minLength": 1,
             "type": "string"
+          },
+          "path": {
+            "description": "The file, as agents.getHook tells it.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
           }
         },
         "required": [
           "id",
           "agent",
-          "at",
+          "path",
           "do"
         ],
         "type": "object"
@@ -2313,8 +2308,8 @@
       "CaptureKeepArgs": {
         "additionalProperties": false,
         "properties": {
-          "mode": {
-            "description": "The id of the mode, as the manifest names it.",
+          "capture": {
+            "description": "The id of the mode, as captures names it in the manifest.",
             "type": "string"
           },
           "text": {
@@ -2323,7 +2318,7 @@
           }
         },
         "required": [
-          "mode",
+          "capture",
           "text"
         ],
         "type": "object"
@@ -2359,23 +2354,23 @@
       "CardCopyPathArgs": {
         "additionalProperties": false,
         "properties": {
-          "at": {
-            "description": "The place of the document whose path is copied, as agents.get tells it in at.",
+          "path": {
+            "description": "The place of the document whose path is copied, as agents.get tells it in path.",
             "maxLength": 1024,
             "minLength": 1,
             "type": "string"
           }
         },
         "required": [
-          "at"
+          "path"
         ],
         "type": "object"
       },
       "CardOpenMenuArgs": {
         "additionalProperties": false,
         "properties": {
-          "at": {
-            "description": "The place of the document the menu is of, as agents.get tells it in at.",
+          "path": {
+            "description": "The place of the document the menu is of, as agents.get tells it in path.",
             "maxLength": 1024,
             "minLength": 1,
             "type": "string"
@@ -2392,7 +2387,7 @@
           }
         },
         "required": [
-          "at",
+          "path",
           "x",
           "y"
         ],
@@ -2874,6 +2869,12 @@
       "DocsAddEntryArgs": {
         "additionalProperties": false,
         "properties": {
+          "kind": {
+            "description": "The type that takes the entry, such as diary or ideas.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
           "note": {
             "description": "In a type written by days, whether it is a short note stuck beside the day and not words of the day.",
             "type": "boolean"
@@ -2888,16 +2889,10 @@
             "maxLength": 200,
             "minLength": 1,
             "type": "string"
-          },
-          "type": {
-            "description": "The type that takes the entry, such as diary or ideas.",
-            "maxLength": 200,
-            "minLength": 1,
-            "type": "string"
           }
         },
         "required": [
-          "type",
+          "kind",
           "text"
         ],
         "type": "object"
@@ -2998,14 +2993,14 @@
       "DocsMoveEntryArgs": {
         "additionalProperties": false,
         "properties": {
-          "heading": {
-            "description": "The heading of the entry, as the document writes it.",
-            "type": "string"
-          },
-          "id": {
+          "doc": {
             "description": "The id of the document the entry is on, as docs.list gives it.",
             "maxLength": 200,
             "minLength": 1,
+            "type": "string"
+          },
+          "heading": {
+            "description": "The heading of the entry, as the document writes it.",
             "type": "string"
           },
           "kind": {
@@ -3028,7 +3023,7 @@
           }
         },
         "required": [
-          "id",
+          "doc",
           "print",
           "heading",
           "kind"
@@ -3058,14 +3053,14 @@
       "DocsUnflagArgs": {
         "additionalProperties": false,
         "properties": {
-          "heading": {
-            "description": "The heading of the idea, as ideasFlagged gives it.",
-            "type": "string"
-          },
-          "id": {
+          "doc": {
             "description": "The id of the document, as docs.list gives it.",
             "maxLength": 200,
             "minLength": 1,
+            "type": "string"
+          },
+          "heading": {
+            "description": "The heading of the idea, as ideasFlagged gives it.",
             "type": "string"
           },
           "text": {
@@ -3074,7 +3069,7 @@
           }
         },
         "required": [
-          "id",
+          "doc",
           "heading",
           "text"
         ],
@@ -3601,7 +3596,7 @@
             "description": "The id of the assistant.",
             "type": "string"
           },
-          "at": {
+          "path": {
             "description": "The file, from ~.",
             "type": "string"
           },
@@ -3616,7 +3611,7 @@
         },
         "required": [
           "agent",
-          "at",
+          "path",
           "state"
         ],
         "type": "object"
@@ -4264,12 +4259,12 @@
             "description": "The id of the assistant.",
             "type": "string"
           },
-          "at": {
-            "description": "The file, from ~.",
-            "type": "string"
-          },
           "name": {
             "description": "Its name.",
+            "type": "string"
+          },
+          "path": {
+            "description": "The file, from ~.",
             "type": "string"
           },
           "sought": {
@@ -4295,7 +4290,7 @@
         "required": [
           "agent",
           "name",
-          "at",
+          "path",
           "state",
           "sought",
           "trustedByHand"
@@ -7108,13 +7103,6 @@
       "Network": {
         "description": "The links between what the plugin reaches.",
         "properties": {
-          "alike": {
-            "description": "What Tisty guesses goes together.",
-            "items": {
-              "$ref": "#/components/schemas/Guess"
-            },
-            "type": "array"
-          },
           "edges": {
             "description": "The links, each as three numbers: the places in nodes of what links and of what is linked, and the kind, which is 0 for a citation, 1 for a mention, 2 for what holds what, 3 for a tag and 4 for a file it uses.",
             "items": {
@@ -7133,6 +7121,13 @@
             "description": "The folders and the lists the nodes are in.",
             "items": {
               "$ref": "#/components/schemas/LinkGroup"
+            },
+            "type": "array"
+          },
+          "guessed": {
+            "description": "What Tisty guesses goes together.",
+            "items": {
+              "$ref": "#/components/schemas/Guess"
             },
             "type": "array"
           },
@@ -7169,7 +7164,7 @@
           "edges",
           "near",
           "leftOut",
-          "alike",
+          "guessed",
           "groups"
         ],
         "type": "object"
@@ -9489,7 +9484,8 @@
         "type": "object"
       },
       "TreeRow": {
-        "anyOf": [
+        "description": "A row of the sidebar, drawn by Tisty: a section, a folder, a group of documents under a name, a document, or one Tisty draws by itself.",
+        "oneOf": [
           {
             "additionalProperties": false,
             "properties": {
@@ -9501,20 +9497,25 @@
                 ],
                 "description": "The + beside it."
               },
+              "id": {
+                "description": "The id of a section of the tree in the manifest, once in each place.",
+                "type": "string"
+              },
+              "kind": {
+                "const": "section",
+                "type": "string"
+              },
               "rows": {
                 "description": "What it holds.",
                 "items": {
                   "$ref": "#/components/schemas/TreeRow"
                 },
                 "type": "array"
-              },
-              "section": {
-                "description": "The id of a section of the tree in the manifest, once in each place.",
-                "type": "string"
               }
             },
             "required": [
-              "section",
+              "kind",
+              "id",
               "rows"
             ],
             "type": "object"
@@ -9522,8 +9523,12 @@
           {
             "additionalProperties": false,
             "properties": {
-              "folder": {
+              "id": {
                 "description": "The id of a folder under the root, once in the whole tree.",
+                "type": "string"
+              },
+              "kind": {
+                "const": "folder",
                 "type": "string"
               },
               "rows": {
@@ -9535,7 +9540,8 @@
               }
             },
             "required": [
-              "folder",
+              "kind",
+              "id",
               "rows"
             ],
             "type": "object"
@@ -9543,6 +9549,10 @@
           {
             "additionalProperties": false,
             "properties": {
+              "kind": {
+                "const": "group",
+                "type": "string"
+              },
               "name": {
                 "description": "The name of an agent or a skill, on one line. Over the files of one skill it folds, as a skill does.",
                 "maxLength": 100,
@@ -9558,6 +9568,7 @@
               }
             },
             "required": [
+              "kind",
               "name",
               "rows"
             ],
@@ -9566,8 +9577,12 @@
           {
             "additionalProperties": false,
             "properties": {
-              "doc": {
+              "id": {
                 "description": "The id of a document under the root, once in the whole tree. Its name, its menu and what opens it are Tisty's.",
+                "type": "string"
+              },
+              "kind": {
+                "const": "doc",
                 "type": "string"
               },
               "note": {
@@ -9584,14 +9599,19 @@
               }
             },
             "required": [
-              "doc"
+              "kind",
+              "id"
             ],
             "type": "object"
           },
           {
             "additionalProperties": false,
             "properties": {
-              "tisty": {
+              "kind": {
+                "const": "tisty",
+                "type": "string"
+              },
+              "row": {
                 "allOf": [
                   {
                     "$ref": "#/components/schemas/TistyRow"
@@ -9601,12 +9621,12 @@
               }
             },
             "required": [
-              "tisty"
+              "kind",
+              "row"
             ],
             "type": "object"
           }
-        ],
-        "description": "A row of the sidebar, drawn by Tisty: a section, a folder, a name over some documents, a document, or one Tisty draws by itself."
+        ]
       },
       "TreeShowArgs": {
         "additionalProperties": false,
@@ -10584,7 +10604,6 @@
               "places": [
                 {
                   "agent": "claude",
-                  "at": "~/.claude/CLAUDE.md",
                   "bytes": 1204,
                   "changedAt": "2026-12-21T18:08:00Z",
                   "clash": false,
@@ -10598,6 +10617,7 @@
                   "folder": "~/.claude",
                   "heldBy": [],
                   "name": "Claude Code",
+                  "path": "~/.claude/CLAUDE.md",
                   "readers": [
                     "Claude Code"
                   ],
@@ -10704,12 +10724,12 @@
           "name": "The file as it is now",
           "params": [
             {
-              "name": "at",
-              "value": "~/.claude/CLAUDE.md"
-            },
-            {
               "name": "id",
               "value": "2026-12-01-how-i-write.md"
+            },
+            {
+              "name": "path",
+              "value": "~/.claude/CLAUDE.md"
             }
           ],
           "result": {
@@ -10727,8 +10747,8 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "description": "The file, as agents.get tells it, from ~.",
-          "name": "at",
+          "description": "The id of the document, as agents.list or agents.listHooks gives it.",
+          "name": "id",
           "required": true,
           "schema": {
             "maxLength": 1024,
@@ -10737,8 +10757,8 @@
           }
         },
         {
-          "description": "The id of the document, as agents.list or agents.listHooks gives it.",
-          "name": "id",
+          "description": "The file, as agents.get tells it, from ~.",
+          "name": "path",
           "required": true,
           "schema": {
             "maxLength": 1024,
@@ -10819,12 +10839,12 @@
           "name": "One line added outside",
           "params": [
             {
-              "name": "at",
-              "value": "~/.claude/CLAUDE.md"
-            },
-            {
               "name": "id",
               "value": "2026-12-01-how-i-write.md"
+            },
+            {
+              "name": "path",
+              "value": "~/.claude/CLAUDE.md"
             }
           ],
           "result": {
@@ -10849,8 +10869,8 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "description": "The file, as agents.get tells it, from ~.",
-          "name": "at",
+          "description": "The id of the document, as agents.list or agents.listHooks gives it.",
+          "name": "id",
           "required": true,
           "schema": {
             "maxLength": 1024,
@@ -10859,8 +10879,8 @@
           }
         },
         {
-          "description": "The id of the document, as agents.list or agents.listHooks gives it.",
-          "name": "id",
+          "description": "The file, as agents.get tells it, from ~.",
+          "name": "path",
           "required": true,
           "schema": {
             "maxLength": 1024,
@@ -10951,8 +10971,8 @@
               "places": [
                 {
                   "agent": "claude",
-                  "at": "~/.claude/settings.json",
                   "name": "Claude Code",
+                  "path": "~/.claude/settings.json",
                   "sought": null,
                   "state": "there",
                   "trustedByHand": false
@@ -11185,16 +11205,16 @@
           "name": "The document takes what the file says",
           "params": [
             {
-              "name": "at",
-              "value": "~/.claude/CLAUDE.md"
-            },
-            {
               "name": "id",
               "value": "2026-12-01-how-i-write.md"
             },
             {
               "name": "keep",
               "value": "file"
+            },
+            {
+              "name": "path",
+              "value": "~/.claude/CLAUDE.md"
             }
           ],
           "result": {
@@ -11208,10 +11228,6 @@
           "name": "A copy is put back",
           "params": [
             {
-              "name": "at",
-              "value": "~/.claude/CLAUDE.md"
-            },
-            {
               "name": "copy",
               "value": 1
             },
@@ -11222,6 +11238,10 @@
             {
               "name": "keep",
               "value": "copy"
+            },
+            {
+              "name": "path",
+              "value": "~/.claude/CLAUDE.md"
             }
           ],
           "result": {
@@ -11235,16 +11255,6 @@
       "name": "agents.keep",
       "paramStructure": "by-name",
       "params": [
-        {
-          "description": "The file, as agents.get tells it, from ~.",
-          "name": "at",
-          "required": true,
-          "schema": {
-            "maxLength": 1024,
-            "minLength": 1,
-            "type": "string"
-          }
-        },
         {
           "description": "The id of the document, as agents.list or agents.listHooks gives it.",
           "name": "id",
@@ -11261,6 +11271,16 @@
           "required": true,
           "schema": {
             "$ref": "#/components/schemas/AgentKeep"
+          }
+        },
+        {
+          "description": "The file, as agents.get tells it, from ~.",
+          "name": "path",
+          "required": true,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
           }
         },
         {
@@ -11565,7 +11585,7 @@
           }
         }
       ],
-      "name": "agents.listReaders",
+      "name": "agents.getReaders",
       "paramStructure": "by-name",
       "params": [],
       "result": {
@@ -11584,7 +11604,7 @@
         "tisty"
       ],
       "x-tisty-args": {
-        "$ref": "#/components/schemas/AgentsListReadersArgs"
+        "$ref": "#/components/schemas/AgentsGetReadersArgs"
       },
       "x-tisty-errors": {
         "denied": "The plugin lacks the permission."
@@ -11722,7 +11742,7 @@
           }
         }
       ],
-      "name": "agents.listWaiting",
+      "name": "agents.getWaiting",
       "paramStructure": "by-name",
       "params": [],
       "result": {
@@ -11741,7 +11761,7 @@
         "tisty"
       ],
       "x-tisty-args": {
-        "$ref": "#/components/schemas/AgentsListWaitingArgs"
+        "$ref": "#/components/schemas/AgentsGetWaitingArgs"
       },
       "x-tisty-errors": {
         "denied": "The plugin lacks the permission."
@@ -11791,10 +11811,8 @@
           "name": "For every assistant",
           "params": [
             {
-              "name": "ids",
-              "value": [
-                "2026-12-02-release-notes.md"
-              ]
+              "name": "id",
+              "value": "2026-12-02-release-notes.md"
             },
             {
               "name": "to",
@@ -11814,17 +11832,12 @@
       "params": [
         {
           "description": "The id of one document of the skill. One skill for each call.",
-          "name": "ids",
+          "name": "id",
           "required": true,
           "schema": {
-            "items": {
-              "maxLength": 1024,
-              "minLength": 1,
-              "type": "string"
-            },
-            "maxItems": 1,
-            "minItems": 1,
-            "type": "array"
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
           }
         },
         {
@@ -12416,16 +12429,16 @@
               "value": "claude"
             },
             {
-              "name": "at",
-              "value": "~/.claude/settings.json"
-            },
-            {
               "name": "do",
               "value": "take"
             },
             {
               "name": "id",
               "value": "2026-12-03-guard.md"
+            },
+            {
+              "name": "path",
+              "value": "~/.claude/settings.json"
             }
           ],
           "result": {
@@ -12450,16 +12463,6 @@
           }
         },
         {
-          "description": "The file, as agents.getHook tells it.",
-          "name": "at",
-          "required": true,
-          "schema": {
-            "maxLength": 1024,
-            "minLength": 1,
-            "type": "string"
-          }
-        },
-        {
           "description": "What to do with the entry.",
           "name": "do",
           "required": true,
@@ -12470,6 +12473,16 @@
         {
           "description": "The id of the document of the hook.",
           "name": "id",
+          "required": true,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "The file, as agents.getHook tells it.",
+          "name": "path",
           "required": true,
           "schema": {
             "maxLength": 1024,
@@ -13428,7 +13441,7 @@
           },
           {
             "id": "docs.private",
-            "reach": "type",
+            "reach": "kind",
             "risk": "risky"
           }
         ]
@@ -13550,7 +13563,7 @@
           },
           {
             "id": "docs.private",
-            "reach": "type",
+            "reach": "kind",
             "risk": "risky"
           }
         ]
@@ -13894,16 +13907,16 @@
           "name": "An idea",
           "params": [
             {
+              "name": "kind",
+              "value": "ideas"
+            },
+            {
               "name": "text",
               "value": "A map of every bus stop."
             },
             {
               "name": "title",
               "value": "Ideas"
-            },
-            {
-              "name": "type",
-              "value": "ideas"
             }
           ],
           "result": {
@@ -13919,20 +13932,20 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "description": "What the entry says.",
-          "name": "text",
+          "description": "The type that takes the entry, such as diary or ideas.",
+          "name": "kind",
           "required": true,
           "schema": {
+            "maxLength": 200,
             "minLength": 1,
             "type": "string"
           }
         },
         {
-          "description": "The type that takes the entry, such as diary or ideas.",
-          "name": "type",
+          "description": "What the entry says.",
+          "name": "text",
           "required": true,
           "schema": {
-            "maxLength": 200,
             "minLength": 1,
             "type": "string"
           }
@@ -14125,12 +14138,12 @@
           "name": "A mark that was seen",
           "params": [
             {
-              "name": "heading",
-              "value": "2026-12-21 09:30 · teal"
+              "name": "doc",
+              "value": "4nnctnme-0354"
             },
             {
-              "name": "id",
-              "value": "4nnctnme-0354"
+              "name": "heading",
+              "value": "2026-12-21 09:30 · teal"
             },
             {
               "name": "text",
@@ -14150,20 +14163,20 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "description": "The heading of the idea, as ideasFlagged gives it.",
-          "name": "heading",
-          "required": true,
-          "schema": {
-            "type": "string"
-          }
-        },
-        {
           "description": "The id of the document, as docs.list gives it.",
-          "name": "id",
+          "name": "doc",
           "required": true,
           "schema": {
             "maxLength": 200,
             "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "The heading of the idea, as ideasFlagged gives it.",
+          "name": "heading",
+          "required": true,
+          "schema": {
             "type": "string"
           }
         },
@@ -14255,12 +14268,12 @@
           "name": "An idea that becomes a task",
           "params": [
             {
-              "name": "heading",
-              "value": "2026-12-21 09:30 · teal"
+              "name": "doc",
+              "value": "4nnctnme-0354"
             },
             {
-              "name": "id",
-              "value": "4nnctnme-0354"
+              "name": "heading",
+              "value": "2026-12-21 09:30 · teal"
             },
             {
               "name": "kind",
@@ -14289,20 +14302,20 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "description": "The heading of the entry, as the document writes it.",
-          "name": "heading",
-          "required": true,
-          "schema": {
-            "type": "string"
-          }
-        },
-        {
           "description": "The id of the document the entry is on, as docs.list gives it.",
-          "name": "id",
+          "name": "doc",
           "required": true,
           "schema": {
             "maxLength": 200,
             "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "The heading of the entry, as the document writes it.",
+          "name": "heading",
+          "required": true,
+          "schema": {
             "type": "string"
           }
         },
@@ -14501,7 +14514,7 @@
           },
           {
             "id": "docs.private",
-            "reach": "type",
+            "reach": "kind",
             "risk": "risky"
           }
         ]
@@ -14624,7 +14637,7 @@
           },
           {
             "id": "docs.private",
-            "reach": "type",
+            "reach": "kind",
             "risk": "risky"
           }
         ]
@@ -15382,16 +15395,6 @@
           "result": {
             "name": "network",
             "value": {
-              "alike": [
-                {
-                  "from": 0,
-                  "score": 0.62,
-                  "shared": [
-                    "valdivia"
-                  ],
-                  "to": 1
-                }
-              ],
               "edges": [
                 [
                   0,
@@ -15405,6 +15408,16 @@
                   "color": "green",
                   "id": "01JH2ZB7E5T8QH3MWK6XVN4D0R",
                   "name": "Travel"
+                }
+              ],
+              "guessed": [
+                {
+                  "from": 0,
+                  "score": 0.62,
+                  "shared": [
+                    "valdivia"
+                  ],
+                  "to": 1
                 }
               ],
               "leftOut": null,
@@ -15805,7 +15818,7 @@
           "name": "A few words",
           "params": [
             {
-              "name": "mode",
+              "name": "capture",
               "value": "stop"
             },
             {
@@ -15823,8 +15836,8 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "description": "The id of the mode, as the manifest names it.",
-          "name": "mode",
+          "description": "The id of the mode, as captures names it in the manifest.",
+          "name": "capture",
           "required": true,
           "schema": {
             "type": "string"
@@ -15994,7 +16007,7 @@
           "name": "The button beside a path was pressed",
           "params": [
             {
-              "name": "at",
+              "name": "path",
               "value": "~/.claude/CLAUDE.md"
             }
           ],
@@ -16008,8 +16021,8 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "description": "The place of the document whose path is copied, as agents.get tells it in at.",
-          "name": "at",
+          "description": "The place of the document whose path is copied, as agents.get tells it in path.",
+          "name": "path",
           "required": true,
           "schema": {
             "maxLength": 1024,
@@ -16039,7 +16052,7 @@
       "x-tisty-errors": {
         "denied": "The plugin lacks one of the two permissions, this page is not a card, or no click or key of the person is behind the call.",
         "failed": "The clipboard did not take it.",
-        "invalid": "at is not a text.",
+        "invalid": "path is not a text.",
         "missing": "The document has no such place."
       },
       "x-tisty-limits": {
@@ -16078,7 +16091,7 @@
           "name": "The button of a folder was pressed",
           "params": [
             {
-              "name": "at",
+              "name": "path",
               "value": "~/.claude/skills/review/SKILL.md"
             },
             {
@@ -16100,8 +16113,8 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "description": "The place of the document the menu is of, as agents.get tells it in at.",
-          "name": "at",
+          "description": "The place of the document the menu is of, as agents.get tells it in path.",
+          "name": "path",
           "required": true,
           "schema": {
             "maxLength": 1024,
@@ -16661,7 +16674,7 @@
         "needs": "all",
         "of": [
           {
-            "id": "network",
+            "id": "network.fetch",
             "reach": "hosts",
             "risk": "risky"
           }
@@ -17897,12 +17910,12 @@
         "of": [
           {
             "id": "ui.sheets",
-            "reach": "type",
+            "reach": "kind",
             "risk": "medium"
           },
           {
-            "id": "ui.sheets.others",
-            "reach": "type",
+            "id": "ui.sheets-others",
+            "reach": "kind",
             "risk": "risky"
           }
         ]
@@ -17981,12 +17994,12 @@
         "of": [
           {
             "id": "ui.sheets",
-            "reach": "type",
+            "reach": "kind",
             "risk": "medium"
           },
           {
-            "id": "ui.sheets.others",
-            "reach": "type",
+            "id": "ui.sheets-others",
+            "reach": "kind",
             "risk": "risky"
           }
         ]
@@ -18063,12 +18076,12 @@
         "of": [
           {
             "id": "ui.sheets",
-            "reach": "type",
+            "reach": "kind",
             "risk": "medium"
           },
           {
-            "id": "ui.sheets.others",
-            "reach": "type",
+            "id": "ui.sheets-others",
+            "reach": "kind",
             "risk": "risky"
           }
         ]
@@ -18451,7 +18464,7 @@
         "needs": "all",
         "of": [
           {
-            "id": "sync.status",
+            "id": "sync.read",
             "risk": "medium"
           }
         ]
@@ -18532,7 +18545,7 @@
         "needs": "all",
         "of": [
           {
-            "id": "sync.round",
+            "id": "sync.run",
             "risk": "risky"
           }
         ]
@@ -19724,17 +19737,19 @@
                   "add": {
                     "action": "new-skill"
                   },
+                  "id": "skills",
+                  "kind": "section",
                   "rows": [
                     {
-                      "doc": "2026-01-01-review.md",
+                      "id": "2026-01-01-review.md",
+                      "kind": "doc",
                       "note": {
                         "id": "only",
                         "name": "Claude"
                       },
                       "state": "synced"
                     }
-                  ],
-                  "section": "skills"
+                  ]
                 }
               ]
             },
@@ -19768,17 +19783,20 @@
                       }
                     ]
                   },
+                  "id": "rules",
+                  "kind": "section",
                   "rows": [
                     {
+                      "kind": "group",
                       "name": "Claude",
                       "rows": [
                         {
-                          "doc": "2026-01-02-tests.md"
+                          "id": "2026-01-02-tests.md",
+                          "kind": "doc"
                         }
                       ]
                     }
-                  ],
-                  "section": "rules"
+                  ]
                 }
               ]
             },

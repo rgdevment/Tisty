@@ -308,7 +308,7 @@ describe("the last words of a page the person leaves at once", () => {
       says(`${disk.text}, less an entry`);
       return { id: "made", removed: true, title: "Buy milk" };
     });
-    const move = () => its.call("docs.moveEntry", { id: DOC, kind: "task" });
+    const move = () => its.call("docs.moveEntry", { doc: DOC, kind: "task" });
 
     await act(async () => void (await its.call("ui.open", { kind: "task", id: "made" })));
     expect(opens).not.toHaveBeenCalled();

@@ -256,7 +256,7 @@ export interface BlockUpdateArgs {
 }
 
 export interface CaptureKeepArgs {
-  /** The id of the mode, as the manifest names it. */
+  /** The id of the mode, as captures names it in the manifest. */
   readonly capture: string;
   /** What the person wrote. */
   readonly text: string;
@@ -278,12 +278,12 @@ export interface CardChangedArgs {
 }
 
 export interface CardCopyPathArgs {
-  /** The place of the document whose path is copied, as agents.get tells it in at. */
+  /** The place of the document whose path is copied, as agents.get tells it in path. */
   readonly path: string;
 }
 
 export interface CardOpenMenuArgs {
-  /** The place of the document the menu is of, as agents.get tells it in at. */
+  /** The place of the document the menu is of, as agents.get tells it in path. */
   readonly path: string;
   /** How far from the left of the page it opens, in pixels, such as where the button pressed is. */
   readonly x: number;
