@@ -41,6 +41,7 @@ impl Described for NoticesShow {
 }
 
 impl Described for ProcessesRun {
+    const ASKS_THE_PERSON: bool = true;
     const TEXT: Words = Words {
         summary: "Asks the person to run a script once on this computer.",
         description: "They read it whole every time, and a yes is never remembered. It reads no input and runs in an empty folder of its own. When it ends, or the plugin or Tisty does, Tisty ends what it started too, but for what steps out on purpose.",

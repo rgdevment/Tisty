@@ -72,6 +72,8 @@ A plugin that explains itself to assistants adds a `guide.md` and asks for
 - What you write to your store, documents or tasks has no such limit: Tisty writes
   it however long it takes, so wait for its answer. Sent again, it is written twice.
   With 32 of your writes still in line, the next one is refused as `busy`.
+- What asks the person, such as `linked.ask` or `ui.save`, has no such limit: the
+  answer comes once they decide, however long they take. `src/bridge.ts` lists them.
 - `hello` tells which page this is and the permissions the person gave, so you can
   hide what cannot work before you show it.
 - `onAsked("share.create", …)` answers what Tisty asks of you: the methods are in

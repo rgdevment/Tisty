@@ -2,10 +2,10 @@ use std::collections::BTreeMap;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
-use serde::Serialize;
 use tisty_core::api::documents::docs::BODY_AT_MOST;
 use tisty_core::api::mcp::agent::secret_in;
 use tisty_platform::{Current, Facts, Folders};
+use tisty_plugin::calls::linked::{LinkedFile, LinkedList, LinkedText, MOST_FILES};
 use tisty_plugin::targets::{self, Bases, Case};
 
 use super::lacks::{Doors, Lacks};
@@ -13,27 +13,6 @@ use super::own_folders::OwnFolders;
 use super::{Body, Refused};
 
 const DEEPEST: usize = 8;
-const MOST_FILES: usize = 2_000;
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct LinkedFile {
-    pub path: String,
-    pub bytes: u64,
-}
-
-#[derive(Debug, PartialEq, Eq, Serialize)]
-pub struct LinkedText {
-    pub path: String,
-    pub body: Body,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct LinkedList {
-    pub items: Vec<LinkedFile>,
-    pub more: bool,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub barred: Vec<String>,
-}
 
 // No distribution: its home is known only by starting it, and its names keep their case.
 pub fn with_bases_here<T>(run: impl FnOnce(&Bases<'_>) -> T) -> T {

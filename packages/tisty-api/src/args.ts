@@ -1,14 +1,15 @@
 // Written by scripts/plugin-kit.mjs from what crates/tisty-plugin/src/calls declares: do not edit.
+import type { EntryGoes, TaskStatus } from "./cards";
 import type {
-  EntryGoes,
   EventKind,
   Hues,
   ItemChange,
+  LinkedMove,
+  LinkedWrite,
   NoticeOpens,
   OpenKind,
   SaveKind,
   TaskChange,
-  TaskStatus,
   Theme,
   TreeRow,
   Verb,
@@ -254,6 +255,33 @@ export interface EventsChangedArgs {
   readonly more: boolean;
 }
 
+export interface LinkedAskArgs {
+  /** The names to ask for, each as the manifest gives it. Left out, all of them. */
+  readonly patterns?: readonly string[];
+}
+
+export interface LinkedCheckArgs {
+  /** The one file to look at. Left out, every file the plugin wrote. */
+  readonly path?: string;
+}
+
+export interface LinkedGetArgs {
+  /** The file, as linked.list names it. */
+  readonly path: string;
+}
+
+export type LinkedListArgs = Record<string, never>;
+
+export interface LinkedProposeArgs {
+  /** The files, each named once. */
+  readonly changes: readonly LinkedWrite[];
+}
+
+export interface LinkedResolveArgs {
+  /** The files, each named once. */
+  readonly changes: readonly LinkedMove[];
+}
+
 export interface LinksGetCardArgs {
   /** The id of a task or a document, as the network gives it. */
   readonly id: string;
@@ -315,6 +343,28 @@ export interface NoticesShowArgs {
   readonly open?: NoticeOpens;
 }
 
+export interface PermissionsAskArgs {
+  /** The method the plugin wants to call. */
+  readonly method: string;
+  /**
+   * For a linked method: a file as linked.list names it, or a name as it says it is barred. Left
+   * out, it is enough that any approved place is within reach.
+   */
+  readonly path?: string;
+}
+
+export type PermissionsChangedArgs = Record<string, never>;
+
+export interface PermissionsCheckArgs {
+  /** The method to look at. */
+  readonly method: string;
+  /**
+   * For a linked method: a file as linked.list names it, or a name as it says it is barred. Left
+   * out, it is enough that any approved place is within reach.
+   */
+  readonly path?: string;
+}
+
 export type PingArgs = Record<string, never>;
 
 export type PlatformListWslArgs = Record<string, never>;
@@ -358,6 +408,35 @@ export interface ShareDeleteArgs {
 export interface ShareRenewArgs {
   /** The share, as the plugin named it. */
   readonly share: string;
+}
+
+export interface SheetChangedArgs {
+  /** The title of the document it is a page of, or null when it is of none the plugin reads. */
+  readonly book: string | null;
+  /**
+   * The id of the document, or null for a day the person closed: Tisty shows it under the page,
+   * which only takes today's words.
+   */
+  readonly doc: string | null;
+  /** Its title, or null when it has none or doc is null. */
+  readonly title: string | null;
+  /** Today, as the person's computer has it, such as 2026-10-04. */
+  readonly today: string;
+  /**
+   * Whether the plugin may write in it now. For a sheet laid out by days, whether today takes an
+   * entry, whatever page is on the screen.
+   */
+  readonly writable: boolean;
+}
+
+export interface SheetHoldArgs {
+  /** The whole text as the plugin would write it, or null once nothing is left. */
+  readonly text: string | null;
+}
+
+export interface SheetResizeArgs {
+  /** How tall the sheet is, in pixels. */
+  readonly height: number;
 }
 
 export interface StoreDeleteArgs {

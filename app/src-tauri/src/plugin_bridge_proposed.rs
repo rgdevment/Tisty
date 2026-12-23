@@ -7,6 +7,7 @@ use serde_json::Value;
 use tisty_core::api::syncing::agents::invisible;
 use tisty_core::api::syncing::linked::{self as files, Fault};
 use tisty_plugin::bridge::holds;
+use tisty_plugin::calls::linked::{MOST_CHANGES, MOST_THERE_BYTES, MOST_TOGETHER_BYTES};
 use tisty_plugin::manifest::hidden_or_reordering;
 use tisty_plugin::record::Installed;
 use tisty_plugin::targets::{self, Bases};
@@ -136,17 +137,13 @@ struct Spot {
 static WAITING: Mutex<BTreeMap<String, Vec<(String, Change)>>> = Mutex::new(BTreeMap::new());
 static WRITING: Mutex<()> = Mutex::new(());
 
-pub const TOGETHER_AT_MOST: usize = 50;
-const OWN_AT_MOST: usize = 4 * 1024 * 1024;
-const THERE_AT_MOST: usize = 256 * 1024;
-
 pub fn changes(
     args: &Value,
     one: fn(&Value) -> Result<Asked, Refused>,
 ) -> Result<Vec<Asked>, Refused> {
     only(args, &["changes"])?;
     let all = args["changes"].as_array().ok_or(Refused::Invalid)?;
-    if all.is_empty() || all.len() > TOGETHER_AT_MOST {
+    if all.is_empty() || all.len() > MOST_CHANGES {
         return Err(Refused::Invalid);
     }
     let all: Vec<Asked> = all.iter().map(one).collect::<Result<_, _>>()?;
@@ -234,10 +231,10 @@ fn look_together_in(
         let looked = looked_at(words, one, bases).and_then(|(looked, change)| {
             if let Some(change) = change {
                 let (brought, there) = change.1.weight();
-                if there > THERE_AT_MOST {
+                if there > MOST_THERE_BYTES {
                     return Err(Refused::Unfit);
                 }
-                if own + brought > OWN_AT_MOST {
+                if own + brought > MOST_TOGETHER_BYTES {
                     return Err(Refused::TooBig);
                 }
                 own += brought;
