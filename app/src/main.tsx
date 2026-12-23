@@ -13,6 +13,7 @@ import { unnavigated } from "./unnavigated";
 import { followLook, translucencyMatched } from "./windowLook";
 import "tisty-editor/tokens.css";
 import "tisty-editor/side.css";
+import "./sideFrame.css";
 import "./index.css";
 import "./looks.css";
 import "./material.css";

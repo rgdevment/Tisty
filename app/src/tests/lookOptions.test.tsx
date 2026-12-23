@@ -12,7 +12,7 @@ import { t } from "../locales";
 import { setOpen } from "../plugins/host";
 import { chooseTheme } from "../plugins/theming";
 import LookOptions from "../ui/LookOptions";
-import { chooseLook, chooseTone, dressNow } from "../windowLook";
+import { chooseLook, chooseRightBar, chooseTone, dressNow } from "../windowLook";
 
 const THEME: PluginTheme = { light: { bg: "#fbf7f0" }, dark: { bg: "#1d1a16" } };
 
@@ -27,6 +27,7 @@ const themed: OpenPlugin = {
 const reset = () => {
   chooseLook("harmony");
   chooseTone(null);
+  chooseRightBar("tabs");
   chooseTheme(null);
   setOpen(null);
   localStorage.clear();
@@ -95,16 +96,26 @@ describe("LookOptions", () => {
     expect(screen.queryByText(t("windowToneRuled"))).toBeNull();
   });
 
-  it("offers only the theme and the tone, with no right bar or transparency row", () => {
+  it("keeps the shape picked for the right bar", () => {
+    render(<LookOptions />);
+    const shapes = screen.getByRole("combobox", { name: t("rightBar") }) as HTMLSelectElement;
+    expect(shapes.value).toBe("tabs");
+
+    fireEvent.change(shapes, { target: { value: "rail" } });
+
+    expect(kept()).toMatchObject({ rightBar: "rail" });
+  });
+
+  it("offers the theme, the tone and the right bar, leaving transparency to its own row", () => {
     const { container } = render(<LookOptions />);
 
-    expect(container.querySelectorAll("[data-line]")).toHaveLength(2);
+    expect(container.querySelectorAll("[data-line]")).toHaveLength(3);
     expect(screen.getAllByRole("radiogroup").map((one) => one.getAttribute("aria-label"))).toEqual([
       t("windowLook"),
       t("windowTone"),
     ]);
     expect(screen.queryByRole("switch")).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.getAllByRole("combobox")).toHaveLength(1);
   });
 });

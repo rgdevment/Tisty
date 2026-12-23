@@ -28,14 +28,17 @@ import { useCalledTasks, useWakeOffer } from "./reminding";
 import { asksShape, type ShapeChoice } from "./reshaping";
 import { useSettingsDesk } from "./settingsDesk";
 import { useSnapshot } from "./snapshotting";
+import { useStored } from "./stored";
 import { asksSure } from "./sure";
 import type { Cheered } from "./ui/Cheer";
 import type { Asked, MenuOpen, Shaping, Torn } from "./ui/Layers";
 import { useParcels } from "./ui/Parcels";
 import { SETTLING_MS } from "./ui/Sure";
+import { upcomingKept } from "./upcoming";
 import { usePapers } from "./usePapers";
 import { type Chosen, useReach } from "./views";
 import { useAloneOffer, useAloud, useTight, useUpdates } from "./watching";
+import { useDress } from "./windowLook";
 
 export type Mode = "columns" | "sheet";
 
@@ -80,6 +83,8 @@ export function useWindow() {
   const [renaming, setRenaming] = useState<Folded | null>(null);
   const [editingList, setEditingList] = useState<List | null>(null);
   const [docRoom, setDocRoom] = useState(DOC_ASIDE_FROM);
+  const side = useDress().rightBar;
+  const upcomingHidden = useStored(upcomingKept).hidden;
   const { note, noted, said } = useNote();
   const afoot = useFleetingHeld<Afoot | null>(null);
   const setAfoot = afoot.set;
@@ -229,6 +234,8 @@ export function useWindow() {
     behind,
     setBehind,
     tight,
+    side,
+    upcomingHidden,
     aloud,
     say,
     error,
