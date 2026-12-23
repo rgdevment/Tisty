@@ -537,21 +537,24 @@ pub(crate) fn rule_made(session: &mut Session, level: &str) -> Answer<docs::Doc>
     super::papers::made_with(session, Some(global), None, &seed)
 }
 
+pub(crate) fn global_folder(
+    state: &tisty_core::State,
+    root: tisty_core::model::FolderId,
+) -> Option<tisty_core::model::FolderId> {
+    let mut all = state.folders.values();
+    all.find(|one| {
+        one.parent == Some(root)
+            && one.computer.is_none()
+            && one.name == crate::wiring::agents::GLOBAL_FOLDER
+    })
+    .map(|one| one.id)
+}
+
 pub(crate) fn global_made(session: &mut Session) -> Answer<tisty_core::model::FolderId> {
     let root =
         super::agents_sync::root_of(&session.state).ok_or_else(|| Refusal::of("noSuchFolder"))?;
     // Global put away is asked about as it is, never made a second time beside it.
-    let kept = session
-        .state
-        .folders
-        .values()
-        .find(|one| {
-            one.parent == Some(root)
-                && one.computer.is_none()
-                && one.name == crate::wiring::agents::GLOBAL_FOLDER
-        })
-        .map(|one| one.id);
-    let global = match kept {
+    let global = match global_folder(&session.state, root) {
         Some(at) => at,
         None => {
             let mut ops = Vec::new();
@@ -727,7 +730,7 @@ fn held_by(
         .collect()
 }
 
-fn titled(state: &tisty_core::State, file: &str) -> String {
+pub(crate) fn titled(state: &tisty_core::State, file: &str) -> String {
     state
         .docs
         .values()

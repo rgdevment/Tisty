@@ -9,15 +9,21 @@ use crate::bridge::{FREE, METHODS, PLUGIN_METHODS};
 use crate::calls::{Ask, By, Lacks};
 
 const UNDECLARED: &[&str] = &[
+    "agents.addLead",
+    "agents.copyRule",
+    "agents.createRule",
+    "agents.createSkill",
     "agents.get",
     "agents.getCopy",
     "agents.getDiff",
     "agents.keep",
     "agents.listSessions",
     "agents.meters",
+    "agents.moveSkill",
     "agents.plan",
     "agents.readers",
     "agents.rows",
+    "agents.setHere",
     "agents.state",
     "agents.waiting",
     "block.decided",

@@ -1143,6 +1143,20 @@ fn disowning_a_plugin_drops_its_waiting_ticket_and_its_book_and_leaves_the_copie
 }
 
 #[test]
+fn a_yes_that_comes_after_its_plugin_is_removed_writes_nothing() {
+    let room = room();
+    let doc = room.doc("# Voice\n\none");
+    let who = plugin("p-removed");
+    let waiting = ticket(room.look(&who, &writes(&doc, A)));
+    let paths = crate::held(&room.session).paths.clone();
+
+    crate::answers::plugins::tests::installed_and_removed(&paths, &who);
+
+    assert_eq!(room.write(&who, &waiting), Err(Refused::Missing));
+    assert!(!room.at("a.md").exists());
+}
+
+#[test]
 fn a_write_that_fails_keeps_the_ticket_so_the_same_yes_works_once_the_cause_is_gone() {
     let room = room();
     let doc = room.doc("# Voice\n\nnew");

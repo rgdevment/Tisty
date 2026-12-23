@@ -1553,7 +1553,7 @@ fn a_codex_override_that_appears_later_can_be_brought_and_leaves_the_main_file_a
     );
 }
 
-fn gemini_room() -> (Room, Ledger) {
+pub(crate) fn gemini_room() -> (Room, Ledger) {
     let mut room = room();
     put(Path::new(&room.at(".gemini/GEMINI.md")), "- remembered\n");
     room.bring(&[".claude/CLAUDE.md"]);
@@ -3057,7 +3057,7 @@ mod twins_tests;
 mod skills_tests;
 
 #[path = "agents_shared_rules_test.rs"]
-mod shared_rules_tests;
+pub(crate) mod shared_rules_tests;
 
 #[path = "agent_rule_copy_test.rs"]
 mod rule_copy_tests;

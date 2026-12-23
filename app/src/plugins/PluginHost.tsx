@@ -4,6 +4,7 @@ import { onFocused, onTold } from "../api/events";
 import { pluginLoaded, pluginLoading, pluginsOpened } from "../api/pluginStart";
 import { pluginCaptured, pluginsOpen } from "../api/plugins";
 import PluginAsking from "../ui/PluginAsking";
+import { writesAgents } from "./agentsProposing";
 import { BridgeRefusal, CALL_TIMEOUT_MS } from "./bridge";
 import { CAPTURE_METHOD, type CaptureEnded, type CaptureHanded, endedAs } from "./captures";
 import { kindsOf } from "./events";
@@ -285,6 +286,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
             ...opens(plugin.id, commanded, gesture),
             ...asksTargets(plugin, hand),
             ...proposes(plugin, hand),
+            ...writesAgents(plugin, hand),
             ...runs(plugin, hand),
             ...rounds(plugin.id, commanded),
             ...notices(plugin.id),

@@ -17,24 +17,27 @@ use crate::{Session, held};
 
 #[path = "plugin_agents_resolve.rs"]
 pub mod resolve;
+#[path = "plugin_agents_write.rs"]
+pub mod write;
 
 const LONGEST_NAME: usize = 1024;
 const MOST_FILES: usize = 500;
 
 pub const fn answers(method: Method) -> bool {
-    matches!(
-        method,
-        Method::AgentsState
-            | Method::AgentsRows
-            | Method::AgentsWaiting
-            | Method::AgentsReaders
-            | Method::AgentsPlan
-            | Method::AgentsMeters
-            | Method::AgentsGet
-            | Method::AgentsGetDiff
-            | Method::AgentsGetCopy
-            | Method::AgentsKeep
-    )
+    write::answers(method)
+        || matches!(
+            method,
+            Method::AgentsState
+                | Method::AgentsRows
+                | Method::AgentsWaiting
+                | Method::AgentsReaders
+                | Method::AgentsPlan
+                | Method::AgentsMeters
+                | Method::AgentsGet
+                | Method::AgentsGetDiff
+                | Method::AgentsGetCopy
+                | Method::AgentsKeep
+        )
 }
 
 #[derive(Debug, Serialize)]
@@ -141,6 +144,7 @@ fn answered(
         Method::AgentsGetDiff | Method::AgentsGetCopy | Method::AgentsKeep => {
             resolve::answered(session, record, homes, here, method, args)
         }
+        one if write::answers(one) => write::answered(session, record, homes, here, one, args),
         _ => Err(Refused::Unknown),
     }
 }

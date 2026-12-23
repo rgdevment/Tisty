@@ -326,7 +326,7 @@ fn one_rules_file_only_looks_in_the_scope_of_the_folder_it_is_asked_in() {
     assert_eq!(found(&room, mine), Some(own));
 }
 
-fn rivals(room: &mut Room) -> (String, String) {
+pub(crate) fn rivals(room: &mut Room) -> (String, String) {
     room.bring(&[".claude/CLAUDE.md"]);
     let standing = file_brought_from(room, "CLAUDE.md");
     let rival = doc_here(room, "claude", Kind::Rule, "CLAUDE.md", "Spanish.\n");

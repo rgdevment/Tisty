@@ -182,6 +182,11 @@
       "not_yet": false
     },
     {
+      "id": "agents.write",
+      "class": "critical",
+      "not_yet": false
+    },
+    {
       "id": "agents.sessions",
       "class": "medium",
       "not_yet": false
@@ -213,6 +218,18 @@
     }
   ],
   "methods": {
+    "agents.addLead": [
+      "agents.write"
+    ],
+    "agents.copyRule": [
+      "agents.write"
+    ],
+    "agents.createRule": [
+      "agents.write"
+    ],
+    "agents.createSkill": [
+      "agents.write"
+    ],
     "agents.get": [
       "agents.read"
     ],
@@ -231,6 +248,9 @@
     "agents.meters": [
       "agents.read"
     ],
+    "agents.moveSkill": [
+      "agents.write"
+    ],
     "agents.plan": [
       "agents.read"
     ],
@@ -239,6 +259,9 @@
     ],
     "agents.rows": [
       "agents.read"
+    ],
+    "agents.setHere": [
+      "agents.write"
     ],
     "agents.state": [
       "agents.read"

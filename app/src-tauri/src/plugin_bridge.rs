@@ -834,7 +834,13 @@ fn planned(
         | Method::AgentsGet
         | Method::AgentsGetDiff
         | Method::AgentsGetCopy
-        | Method::AgentsKeep => Err(Refused::Unknown.into()),
+        | Method::AgentsKeep
+        | Method::AgentsSetHere
+        | Method::AgentsAddLead
+        | Method::AgentsCreateRule
+        | Method::AgentsCopyRule
+        | Method::AgentsCreateSkill
+        | Method::AgentsMoveSkill => Err(Refused::Unknown.into()),
         Method::TasksCreate
         | Method::TasksUpdate
         | Method::TasksUpdateSteps
@@ -1267,7 +1273,7 @@ pub async fn plugin_linked_yes(
     ticket: String,
 ) -> crate::Answer<()> {
     said_yes(app, &approved, &id, move |session, record| {
-        proposed::write(&Words::of(session, record), &ticket)
+        proposed::write(&Words::of(session, record), &ticket).map(|moved| (moved, ()))
     })
     .await
 }
@@ -1280,23 +1286,36 @@ pub async fn plugin_agents_yes(
     ticket: String,
 ) -> crate::Answer<()> {
     said_yes(app, &approved, &id, move |session, record| {
-        crate::plugin_agents::resolve::said_yes(session, record, &ticket)
+        crate::plugin_agents::resolve::said_yes(session, record, &ticket).map(|moved| (moved, ()))
     })
     .await
 }
 
-async fn said_yes(
+#[tauri::command]
+pub async fn plugin_agents_write(
+    app: tauri::AppHandle,
+    approved: tauri::State<'_, Approved>,
+    id: String,
+    ticket: String,
+) -> crate::Answer<crate::plugin_agents::write::Written> {
+    said_yes(app, &approved, &id, move |session, record| {
+        crate::plugin_agents::write::said_yes(session, record, &ticket).map(|done| (true, done))
+    })
+    .await
+}
+
+async fn said_yes<T: Send + 'static>(
     app: tauri::AppHandle,
     approved: &Approved,
     id: &str,
-    write: impl FnOnce(&Mutex<Session>, &Installed) -> Result<bool, Refused> + Send + 'static,
-) -> crate::Answer<()> {
+    write: impl FnOnce(&Mutex<Session>, &Installed) -> Result<(bool, T), Refused> + Send + 'static,
+) -> crate::Answer<T> {
     use tauri::Manager;
     let record = approved
         .record(id)
         .ok_or_else(|| crate::Refusal::of("gone"))?;
     let window = app.clone();
-    let moved = crate::elsewhere(move || {
+    let (moved, done) = crate::elsewhere(move || {
         let session = app.state::<Mutex<Session>>();
         write(&session, &record)
     })
@@ -1310,7 +1329,7 @@ async fn said_yes(
     if moved {
         let _ = crate::to_window::ToWindow::Stirred(None).everywhere(&window);
     }
-    Ok(())
+    Ok(done)
 }
 
 #[cfg(test)]

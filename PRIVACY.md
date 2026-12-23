@@ -1400,6 +1400,17 @@ the ones that will come, and for Tisty's own.
   Tisty recognizes. To keep the file's words, Tisty's or a copy, it must ask: a
   dialog of Tisty's own shows what would change, and nothing does until you say
   yes. What the document or the file said before is kept.
+- **Your agents' rules and skills.** With `agents.write`, a plugin can ask to
+  apply a rule or a skill on this computer or stop applying it, make an empty
+  rule, copy a shared rule into another one, make a skill, move one to another
+  assistant, or put back the line Gemini reads the shared rules through. A rule
+  or a skill that is for all your computers changes on every one that syncs,
+  not only here, and the dialog says so for a skill. Every time, a dialog of
+  Tisty's own shows each file that would change, with its text before and
+  after, and nothing does until you say yes. Only what it showed is written: if
+  anything moved meanwhile, nothing is. It reaches only the documents of AGENTS
+  the plugin may read, never one with words you have not approved, and it
+  learns how it ended, not what a file says.
 - **Your WSL distributions.** With `platform.wsl`, a plugin sees the name and
   identifier of each WSL distribution on this computer and whether it is
   running, read from what Windows keeps. Tisty never opens or starts one for

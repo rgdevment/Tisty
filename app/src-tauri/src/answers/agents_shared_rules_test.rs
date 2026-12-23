@@ -16,7 +16,7 @@ const GEMINI: &str = ".gemini/shared-style.md";
 const ANTIGRAVITY: &str = ".gemini/config/rules/style.md";
 const MEMORY: &str = ".gemini/GEMINI.md";
 
-fn rules_room() -> Room {
+pub(crate) fn rules_room() -> Room {
     let mut room = room();
     put(&room.home.join(MEMORY), "- remembered\n");
     std::fs::create_dir_all(room.home.join(".gemini/config")).unwrap();
@@ -24,17 +24,17 @@ fn rules_room() -> Room {
     room
 }
 
-fn made(room: &mut Room, name: &str, said: &str) -> String {
+pub(crate) fn made(room: &mut Room, name: &str, said: &str) -> String {
     doc_here(room, GLOBAL, Kind::Rule, name, said)
 }
 
-fn applied(room: &mut Room, name: &str, said: &str) -> String {
+pub(crate) fn applied(room: &mut Room, name: &str, said: &str) -> String {
     let file = made(room, name, said);
     take_here(&room.session, Some(&room.homes), HERE, &file, true).unwrap();
     file
 }
 
-fn round(room: &Room) -> Rounded {
+pub(crate) fn round(room: &Room) -> Rounded {
     let mut ledger = Ledger::open(room.session.paths.data(), HERE);
     round_now(&room.session, &room.homes, &mut ledger)
 }

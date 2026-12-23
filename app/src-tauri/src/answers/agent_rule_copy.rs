@@ -2,8 +2,9 @@ use std::collections::BTreeSet;
 use std::sync::Mutex;
 
 use tisty_core::api::syncing::agents::{self, Card, Endings, GLOBAL, Kind, Ledger};
+use tisty_core::witness;
 
-use super::agent_docs::{global_made, rule_for_all, rule_made};
+use super::agent_docs::{global_made, rule_for_all};
 use super::agents_sync::{bodies, homes, joined_here, rewritten_by, round_now};
 use crate::wiring::agents::{self as places, Homes};
 use crate::{Answer, Refusal, Session, held};
@@ -35,9 +36,14 @@ pub(crate) fn global_rule_made(session: &mut Session, here: &str) -> Answer<docs
     let made = super::papers::made_with(session, Some(global), None, &seed)?;
     let mut ledger = Ledger::open(session.paths.data(), here);
     ledger.take_rule(&made.id, true);
-    ledger
-        .keep(session.paths.data())
-        .map_err(super::agents_sync::refused)?;
+    // The rule is made by now, so failing here would make whoever tries again make another.
+    if let Err(why) = ledger.keep(session.paths.data()) {
+        witness::warn(
+            witness::channel::AGENT,
+            "a rule was made but could not be applied on this computer",
+            &[("why", witness::Fact::Why(why.to_string()))],
+        );
+    }
     Ok(made)
 }
 
@@ -152,17 +158,16 @@ pub(crate) fn copy_plan(
     })
 }
 
-pub(crate) fn rule_copied(
-    session: &mut Session,
-    homes: &Homes,
-    file: &str,
-    to: &str,
-    seen: &str,
-) -> Answer<docs::Doc> {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Copying {
+    pub(crate) into: Option<String>,
+    pub(crate) was: String,
+    pub(crate) now: String,
+    pub(crate) plan: CopyPlan,
+}
+
+pub(crate) fn copying(session: &Session, homes: &Homes, file: &str, to: &str) -> Answer<Copying> {
     let plan = copy_plan(session, homes, file, to)?;
-    if plan.adds != seen {
-        return Err(Refusal::of("agentRuleMoved"));
-    }
     if plan.already {
         let (name, _) = rule_text(session, file)?;
         return Err(Refusal::about("agentRuleCopied", name));
@@ -170,21 +175,49 @@ pub(crate) fn rule_copied(
     if plan.outside {
         return Err(Refusal::about("agentBringFirst", plan.path));
     }
-    let into = match own_rule(session, to) {
-        Some(found) => found,
-        None => rule_made(session, to)?.id,
+    let into = own_rule(session, to);
+    let was = match &into {
+        Some(one) => docs::read(&session.paths.docs(), one)
+            .map_err(|e| Refusal::about("cannotWrite", e.to_string()))?,
+        None => rule_for_all(session, to).ok_or_else(|| Refusal::of("agentNoPlace"))?,
     };
-    let was = docs::read(&session.paths.docs(), &into)
-        .map_err(|e| Refusal::about("cannotWrite", e.to_string()))?;
     let now = match written_words(&was).trim().is_empty() {
         true => format!("{}\n{}\n", was.trim_end(), plan.adds),
         false => format!("{}\n\n{}\n", was.trim_end(), plan.adds),
     };
-    rewritten_by(session, &into, &now, None)?;
-    Ok(docs::Doc {
-        title: docs::titled(&now),
-        id: into,
+    Ok(Copying {
+        into,
+        was,
+        now,
+        plan,
     })
+}
+
+// Made whole at once, so a step that fails never leaves an empty rule behind.
+pub(crate) fn copied(session: &mut Session, one: &Copying) -> Answer<docs::Doc> {
+    let Some(into) = &one.into else {
+        let global = global_made(session)?;
+        return super::papers::made_with(session, Some(global), None, &one.now);
+    };
+    rewritten_by(session, into, &one.now, None)?;
+    Ok(docs::Doc {
+        title: docs::titled(&one.now),
+        id: into.clone(),
+    })
+}
+
+pub(crate) fn rule_copied(
+    session: &mut Session,
+    homes: &Homes,
+    file: &str,
+    to: &str,
+    seen: &str,
+) -> Answer<docs::Doc> {
+    if copy_plan(session, homes, file, to)?.adds != seen {
+        return Err(Refusal::of("agentRuleMoved"));
+    }
+    let one = copying(session, homes, file, to)?;
+    copied(session, &one)
 }
 
 #[tauri::command(async)]

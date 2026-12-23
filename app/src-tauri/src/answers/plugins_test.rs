@@ -1037,6 +1037,11 @@ fn a_held_package_missing_a_judged_file_asks_to_look_again() {
     assert!(!cache.path().join(PACKAGES).join(ID).exists());
 }
 
+pub(crate) fn installed_and_removed(paths: &tisty_core::Paths, record: &Installed) {
+    laid(paths, &record.id);
+    removed(paths, record).unwrap();
+}
+
 fn laid(paths: &tisty_core::Paths, id: &str) -> Installed {
     let one = record(id, "1.0.0", Provenance::Loose);
     let home = paths.plugins().join(PACKAGES).join(id);
