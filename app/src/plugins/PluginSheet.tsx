@@ -9,7 +9,7 @@ import { handWhile, oneGesture } from "./gesture";
 import { PING_METHOD } from "./health";
 import { grantsOf, useHosted } from "./host";
 import { DRAFTS, reads } from "./methods";
-import { copies, opens } from "./opening";
+import { copies, opens, wentBy } from "./opening";
 import { holdOn } from "./sheetHold";
 import { keepsFocus, outOfSight } from "./sheetLeaving";
 
@@ -118,11 +118,13 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
     let here = true;
     const gesture = oneGesture();
     const hand = handWhile(() => here, gesture);
-    const methods: Record<string, Method> = {
-      ...reads(owner.id),
-      ...opens(owner.id, () => here, hand),
-      ...copies(owner.id, () => here, hand),
-    };
+    const methods: Record<string, Method> = { ...reads(owner.id) };
+    const went = wentBy(methods);
+    Object.assign(
+      methods,
+      opens(owner.id, () => here, hand, went),
+      copies(owner.id, () => here, hand),
+    );
     const permission = sheetPermission(owner.id, kind);
     const hold =
       page === null

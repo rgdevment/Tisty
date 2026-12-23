@@ -1,14 +1,15 @@
-import type { CommandAsked, CopyAsked, OpenAsked } from "tisty-api";
+import type { CommandAsked, CopyAsked, DocWriteMethods, OpenAsked } from "tisty-api";
 import { copied } from "../api/app";
 import { pluginConfigure } from "../api/pluginKeeping";
 import { pluginCall, pluginSees } from "../api/plugins";
-import { BridgeRefusal, type Methods } from "./bridge";
+import { BridgeRefusal, type Method, type Methods } from "./bridge";
 import type { Hand } from "./gesture";
 import { refusalOf } from "./methods";
 
 export const OPEN_METHOD = "ui.open";
 export const COPY_METHOD = "ui.copy";
 export const LEAVE_METHOD = "ui.leave";
+const MOVE = "docs.moveEntry" satisfies keyof DocWriteMethods;
 const LONGEST_ID = 200;
 
 // What the window found for an id: the read Rust judges it by, how to open it and, for a task or a document, its link.
@@ -94,8 +95,31 @@ export async function withinReach(plugin: string, asked: CommandAsked): Promise<
   };
 }
 
+const nameOf = ([method, id]: Found["read"]): string => `${method} ${id}`;
+
+// Where an entry went is named by Tisty in its answer, so a page may take the person there though it cannot read it.
+export function wentBy(methods: Record<string, Method>): ReadonlySet<string> {
+  const went = new Set<string>();
+  const move = methods[MOVE];
+  methods[MOVE] = {
+    ...move,
+    run: async (args, ...rest) => {
+      const said = (await move.run(args, ...rest)) as DocWriteMethods[typeof MOVE]["value"];
+      const { kind } = args as DocWriteMethods[typeof MOVE]["args"];
+      went.add(nameOf([kind === "task" ? "tasks.get" : "docs.get", said.id]));
+      return said;
+    },
+  };
+  return went;
+}
+
 // The answer is the same whether or not the id exists, so opening tells a plugin nothing it could not read.
-export function opens(plugin: string, allowed: () => boolean, hand: Hand): Methods {
+export function opens(
+  plugin: string,
+  allowed: () => boolean,
+  hand: Hand,
+  went?: ReadonlySet<string>,
+): Methods {
   return {
     [OPEN_METHOD]: {
       permission: OPEN_METHOD,
@@ -108,7 +132,9 @@ export function opens(plugin: string, allowed: () => boolean, hand: Hand): Metho
           return null;
         }
         const found = allowed() ? finder?.(asked) : undefined;
-        if (found && (await readable(plugin, found.read)) && allowed()) found.open();
+        const within =
+          found && (went?.has(nameOf(found.read)) || (await readable(plugin, found.read)));
+        if (within && allowed()) found.open();
         return null;
       },
     },
