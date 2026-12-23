@@ -1,0 +1,70 @@
+import { MOST_PENDING } from "./bridge";
+
+interface Write {
+  readonly plugin: string;
+  readonly doc: string | undefined;
+  readonly work: Promise<unknown>;
+}
+
+const under = new Set<Write>();
+const holding = new Map<() => boolean, string>();
+let lost: Map<string, string> | null = null;
+
+const docOf = (args: unknown): string | undefined => {
+  const id = (args as { id?: unknown } | null)?.id;
+  return typeof id === "string" ? id : undefined;
+};
+
+const keyOf = (plugin: string, what: string) => `${plugin} ${what}`;
+
+export const landedIn = (plugin: string, doc: string): void => {
+  lost?.delete(keyOf(plugin, doc));
+};
+
+/** Follows a write from the moment it gets in line, whatever becomes of the page that asked for it. */
+export function writing(plugin: string, method: string, args: unknown, work: Promise<unknown>) {
+  const doc = docOf(args);
+  const one: Write = { plugin, doc, work };
+  const key = keyOf(plugin, doc ?? method);
+  under.add(one);
+  work.then(
+    () => {
+      under.delete(one);
+      lost?.delete(key);
+    },
+    () => {
+      under.delete(one);
+      lost?.set(key, plugin);
+    },
+  );
+}
+
+/** Counted for the whole plugin: a page let go leaves its writes in line, and the next page has a bridge of its own. */
+export const fullOf = (plugin: string): boolean =>
+  [...under].filter((one) => one.plugin === plugin).length >= MOST_PENDING;
+
+export const keepsWords = (plugin: string, holds: () => boolean): (() => void) => {
+  holding.set(holds, plugin);
+  return () => {
+    holding.delete(holds);
+  };
+};
+
+export const writesIn = (docs: readonly string[]): Promise<unknown> | undefined => {
+  const all = [...under].filter((one) => one.doc !== undefined && docs.includes(one.doc));
+  return all.length ? Promise.allSettled(all.map((one) => one.work)) : undefined;
+};
+
+export const stillWriting = (): boolean => under.size > 0;
+
+/** From here on, a write refused and never made good counts as one the person would lose. */
+export function followsLosses(): () => string[] {
+  const mine = new Map<string, string>();
+  lost = mine;
+  return () => {
+    if (lost === mine) lost = null;
+    const held = [...holding].filter(([holds]) => holds()).map(([, plugin]) => plugin);
+    const pending = [...under].map((one) => one.plugin);
+    return [...new Set([...mine.values(), ...held, ...pending])];
+  };
+}
