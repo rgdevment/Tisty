@@ -68,6 +68,9 @@ A plugin that explains itself to assistants adds a `guide.md` and asks for
   inside the HTML, and nothing from other sites.
 - A block is drawn inside the document's own page. That page is your `parent`, and
   Tisty is `window.top`: `src/bridge.ts` hears only Tisty.
+- A block's page may appear under a mouse at rest, and then nothing in it matches
+  `:hover` until the mouse moves. Tisty sets `data-pointed` on `<html>` meanwhile:
+  write `:root[data-pointed]` beside the `:hover` that shows your buttons.
 
 What your pages say is in `src/words.ts`; what Tisty says of your plugin, in
 `locales/`.
