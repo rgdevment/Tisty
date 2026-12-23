@@ -8,6 +8,7 @@ import ComparedLines from "./ComparedLines";
 import Glyph from "./Glyph";
 import Menu from "./Menu";
 import type { Anchor } from "./menuKeys";
+import PathSaid from "./PathSaid";
 
 export type Shown = { place: Place; text: string };
 
@@ -244,7 +245,13 @@ export function LinkedFact({
 }
 
 // When a hook runs, with a quiet way to change it beside: its script is edited apart.
-function WhenFact({ row, onWhen }: { row: { label: string; value: string }; onWhen?: () => void }) {
+export function WhenFact({
+  row,
+  onWhen,
+}: {
+  row: { label: string; value: string };
+  onWhen?: () => void;
+}) {
   return (
     <LinkedFact label={row.label} value={row.value}>
       {onWhen && <Link label={t("agentHookRunsChange")} onClick={onWhen} />}
@@ -273,9 +280,51 @@ function WhomFact({
   );
 }
 
+// Room for a folder in two or three lines, however long it is.
+const MENU_WIDE = 260;
+
+export function PauseMenu({
+  at,
+  place,
+  turn,
+  named,
+  onClose,
+}: {
+  at: Anchor;
+  place: Place;
+  turn: (place: Place) => void;
+  /** Its folder, where the row the menu answers is not Tisty's own. */
+  named?: string;
+  onClose: () => void;
+}) {
+  const paused = place.said.state === "off";
+  return (
+    <Menu
+      at={at}
+      label={named ?? t("agentCopyMore")}
+      foot={
+        named && (
+          <span className="text-[11.5px]">
+            <PathSaid at={named} />
+          </span>
+        )
+      }
+      wide={named ? MENU_WIDE : undefined}
+      choices={[
+        {
+          key: "turn",
+          label: fill(paused ? "agentResume" : "agentPause", place.named),
+          glyph: paused ? "refresh" : "pause",
+          onPick: () => turn(place),
+        },
+      ]}
+      onClose={onClose}
+    />
+  );
+}
+
 function CopyMore({ place, turn }: { place: Place; turn: (place: Place) => void }) {
   const [at, setAt] = useState<Anchor | null>(null);
-  const paused = place.said.state === "off";
   return (
     <>
       <button
@@ -290,21 +339,7 @@ function CopyMore({ place, turn }: { place: Place; turn: (place: Place) => void 
       >
         <Glyph name="more" className="h-[13px] w-[13px]" />
       </button>
-      {at && (
-        <Menu
-          at={at}
-          label={t("agentCopyMore")}
-          choices={[
-            {
-              key: "turn",
-              label: fill(paused ? "agentResume" : "agentPause", place.named),
-              glyph: paused ? "refresh" : "pause",
-              onPick: () => turn(place),
-            },
-          ]}
-          onClose={() => setAt(null)}
-        />
-      )}
+      {at && <PauseMenu at={at} place={place} turn={turn} onClose={() => setAt(null)} />}
     </>
   );
 }

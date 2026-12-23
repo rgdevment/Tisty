@@ -22,11 +22,18 @@ const leftForGood = () => void ask("ui.leave", {});
 
 interface Props {
   readonly near?: string;
+  // What the person left chosen, read beside the network: the drawing waits for both, as it starts from them.
+  readonly choices?: Promise<void>;
   readonly onOpen?: (neuron: Neuron) => void;
   readonly onLeave?: () => void;
 }
 
-export default function BrainstyView({ near, onOpen = openedHere, onLeave = leftForGood }: Props) {
+export default function BrainstyView({
+  near,
+  choices,
+  onOpen = openedHere,
+  onLeave = leftForGood,
+}: Props) {
   const [read, setRead] = useState<Read | null>(null);
   const escaping: Escaping = useRef(null);
   const view = useRef<HTMLElement>(null);
@@ -39,6 +46,7 @@ export default function BrainstyView({ near, onOpen = openedHere, onLeave = left
     // Tisty keeps the same title and words over this page until it is asked, so they are on screen first.
     void painted()
       .then(() => (live ? brainNetwork(near) : null))
+      .then((network) => Promise.resolve(choices).then(() => network))
       .then(
         (network) => live && setRead({ network }),
         (e: unknown) => live && setRead({ failed: saidPlainly(e) }),
@@ -46,7 +54,7 @@ export default function BrainstyView({ near, onOpen = openedHere, onLeave = left
     return () => {
       live = false;
     };
-  }, [near]);
+  }, [near, choices]);
 
   useEffect(() => {
     // Heard after the rest of the window, so a menu or a dialog open over the view shuts first.

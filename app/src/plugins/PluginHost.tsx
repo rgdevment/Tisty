@@ -49,6 +49,7 @@ import { seeWays } from "./sheets";
 import { started } from "./starting";
 import { tended } from "./tended";
 import { useThemeChosen, wearTheme } from "./theming";
+import { readTrees } from "./trees";
 import { told, toldDoc } from "./wrote";
 
 interface Props {
@@ -60,8 +61,8 @@ interface Props {
 
 // One with views hears through those the person has open, and what is captured opens its page on demand.
 export function inTheBack(plugin: OpenPlugin): boolean {
-  const { commands, views } = offered(plugin);
-  if (commands.length > 0 || mayShare(plugin)) return true;
+  const { commands, views, trees = [] } = offered(plugin);
+  if (commands.length > 0 || trees.length > 0 || mayShare(plugin)) return true;
   return kindsOf(plugin.hears).size > 0 && views.length === 0;
 }
 
@@ -215,8 +216,16 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
     return () => void heard.then((off) => off()).catch(() => undefined);
   }, []);
 
-  // A plugin that left the list takes with it what it changed of its own entries.
-  useEffect(() => void readItems(), [plugins]);
+  // A plugin that left the list takes with it what it changed of its own entries, and its rows in the sidebar.
+  useEffect(() => {
+    void readItems();
+    void readTrees();
+  }, [plugins]);
+
+  useEffect(() => {
+    const heard = onTold("pluginTrees", () => void readTrees());
+    return () => void heard.then((off) => off()).catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     let live = true;
