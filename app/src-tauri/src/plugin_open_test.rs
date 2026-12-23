@@ -967,7 +967,7 @@ fn what_is_in_force_leaves_the_mermaid_fence_to_its_one_drawer() {
 #[test]
 fn while_the_window_draws_mermaid_no_plugin_claims_it_nor_is_kept_for_it() {
     let tmp = tempfile::tempdir().unwrap();
-    install_drawing(tmp.path(), "diagrams-a", Provenance::Reviewed);
+    install_drawing(tmp.path(), "diagrams", Provenance::ReviewedToChangeTisty);
     let others = |all: &[(Installed, Opened)]| all[0].1.contributes.views.len();
     let mut all = opened_ones(tmp.path());
     let before = others(&all);
@@ -975,7 +975,7 @@ fn while_the_window_draws_mermaid_no_plugin_claims_it_nor_is_kept_for_it() {
     shared_out(
         tmp.path(),
         &mut all,
-        Some("diagrams-a"),
+        Some("diagrams"),
         false,
         &as_it_says,
         |_| panic!("kept one"),
@@ -993,7 +993,7 @@ fn while_the_window_draws_mermaid_no_plugin_claims_it_nor_is_kept_for_it() {
         true
     });
 
-    assert_eq!(kept.as_deref(), Some("diagrams-a"));
+    assert_eq!(kept.as_deref(), Some("diagrams"));
     assert_eq!(languages_of(&all[0].1), ["mermaid", "mmd"]);
 }
 
