@@ -1081,3 +1081,14 @@ fn what_is_opened_names_the_hash_of_every_file_of_its_package() {
     assert_eq!(open.files.len(), 2);
     assert!(serde_json::to_value(&open).unwrap().get("files").is_none());
 }
+
+#[test]
+fn a_plugin_made_for_another_major_version_of_the_api_does_not_open() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut record = install(tmp.path(), "kanban-board");
+    record.api = "2.0.0".to_owned();
+    write_record(tmp.path(), "kanban-board", &record);
+
+    assert!(listed(tmp.path()).is_empty());
+    assert!(record_now(tmp.path(), "kanban-board").is_none());
+}

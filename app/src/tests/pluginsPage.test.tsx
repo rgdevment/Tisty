@@ -207,6 +207,15 @@ describe("Settings > Plugins", () => {
     );
   });
 
+  it("says a plugin made for another major version of the API is paused, and for which", async () => {
+    const disabled = row({ standing: "disabled", why: "apiOther", about: "2.0.0" });
+    await mount(listing([disabled]));
+
+    const status = plugin("acme.tidy").getByRole("status");
+    expect(status.textContent).toBe(`${t("pluginPaused")} · ${refusedAs("apiOther", "2.0.0")}`);
+    expect(status.textContent).toContain("2.0.0");
+  });
+
   it("says a plugin made for another system is paused and names the systems", async () => {
     const disabled = row({ standing: "disabled", why: "systemOther", about: "Windows, macOS" });
     await mount(listing([disabled]));
