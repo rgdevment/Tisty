@@ -188,12 +188,10 @@ label:has(> input.sr-only:focus-visible) {
   outline: 2px solid var(--ring);
   outline-offset: 1px;
 }
-/* A field wears it over its own border, and what fills its place wears it inside. */
+/* A field, and what sits at the edge of what scrolls, wears it inside, where nothing cuts it. */
 .ringed.ringed:has(:focus-visible),
+.ringed-inside,
 :is(textarea, select, input:not([type="checkbox"], [type="radio"])):focus-visible {
-  outline-offset: -1px;
-}
-.ringed-inside {
   outline-offset: -2px;
 }
 
