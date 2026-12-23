@@ -66,7 +66,8 @@ function finish() {
       loads,
       first,
       missing,
-      busyGap,
+      busyGap: Math.max(0, ...busySpins.map((spin) => spin.held)),
+      busySpins,
       baseGap,
       busyEnded,
       strays,
@@ -78,21 +79,31 @@ function finish() {
   })
 }
 
-// The longest the window's own clock stood still while a plugin frame spun its thread, and before it ever did.
+// The longest the window's own clock stood still within each spin of a plugin frame, and before the first one.
 let busyEnded = false
-let busyGap = 0
 let baseGap = 0
 let lastTick = Date.now()
-setInterval(() => {
+const busySpins = []
+const stood = []
+function tick() {
   const now = Date.now()
-  if (busyStarted && !busyEnded) busyGap = Math.max(busyGap, now - lastTick)
-  else if (!busyStarted) baseGap = Math.max(baseGap, now - lastTick)
-  else busyGap = Math.max(busyGap, now - lastTick)
+  if (!busyStarted) baseGap = Math.max(baseGap, now - lastTick)
+  stood.push([lastTick, now])
   lastTick = now
-}, 50)
+}
+setInterval(tick, 50)
+
+// A machine that stalls holds the clock now and then, a frame on the window's thread in every spin: so it spins again.
+function spun({ from, to }) {
+  tick()
+  const held = Math.max(...stood.map(([since, until]) => Math.min(until, to) - Math.max(since, from)))
+  busySpins.push({ held, lasted: to - from })
+  if (!mac && held * 2 >= to - from && busySpins.length < 3) spin()
+  else busyEnded = true
+}
 
 window.addEventListener('message', (event) => {
-  if (event.data?.busy === 'end') busyEnded = true
+  if (event.data?.busy === 'end') spun(event.data)
   const name = byWindow.get(event.source)
   if (name) first[name] ??= { said: event.data, ports: event.ports.length }
   if (!name && event.data?.probe)
@@ -109,6 +120,10 @@ let busyStarted = false
 function startBusy() {
   if (busyStarted) return
   busyStarted = true
+  spin()
+}
+
+function spin() {
   const busy = document.createElement('iframe')
   busy.setAttribute('sandbox', 'allow-scripts')
   busy.src = `${plugin}/busy/busy.html`
@@ -147,7 +162,7 @@ window.__TAURI_INTERNALS__.invoke('probe_hit', { from: 'main:invoke' }).then(() 
   }
   if (!mac) startBusy()
   if (!mac) leave()
-  setTimeout(finish, mac ? 60000 : 25000)
+  setTimeout(finish, 60000)
 })
 
 // The window itself must never leave the app's pages for a plugin's: Tauri would count that page as the app.
