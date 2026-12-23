@@ -5,11 +5,17 @@ import { hide, pluginViewKey, showAll } from "../hiding";
 import { BRAIN_PLUGIN, setOpen } from "../plugins/host";
 import { useNativeBrain } from "../plugins/nativeBrain";
 
-const flags = vi.hoisted(() => ({ PLUGINS: true }));
+const flags = vi.hoisted(() => ({ PLUGINS: true, BRAINSTY_PLUGIN: true }));
 vi.mock("../featureFlags", () => ({
   get PLUGINS() {
     return flags.PLUGINS;
   },
+}));
+vi.mock("../officialPlugins", () => ({
+  get BRAINSTY_PLUGIN() {
+    return flags.BRAINSTY_PLUGIN;
+  },
+  AGENTS_PLUGIN: true,
 }));
 
 const brain: OpenPlugin = {
@@ -26,6 +32,7 @@ const brain: OpenPlugin = {
 
 beforeEach(() => {
   flags.PLUGINS = true;
+  flags.BRAINSTY_PLUGIN = true;
   showAll();
   setOpen(null);
 });
@@ -56,5 +63,17 @@ describe("the native entry of the brain", () => {
     flags.PLUGINS = false;
     hide(pluginViewKey(BRAIN_PLUGIN, "brain"));
     expect(renderHook(() => useNativeBrain()).result.current).toBe(true);
+  });
+
+  it("is never there in a build without the brain, whether the plugins load or not", () => {
+    flags.BRAINSTY_PLUGIN = false;
+    const { result } = renderHook(() => useNativeBrain());
+    expect(result.current).toBe(false);
+    act(() => setOpen([]));
+    expect(result.current).toBe(false);
+    act(() => setOpen([brain]));
+    expect(result.current).toBe(false);
+    flags.PLUGINS = false;
+    expect(renderHook(() => useNativeBrain()).result.current).toBe(false);
   });
 });
