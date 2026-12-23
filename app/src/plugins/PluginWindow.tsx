@@ -151,6 +151,7 @@ export default function PluginWindow({ id }: Readonly<{ id: string }>) {
           update={answering}
           name={name}
           places={places}
+          has={kept?.row.granted ?? []}
           onClose={() => setAnswering(null)}
           onAllow={(within) => {
             setAnswering(null);

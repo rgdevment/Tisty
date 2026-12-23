@@ -92,6 +92,16 @@
       "not_yet": false
     },
     {
+      "id": "ui.sheets",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
+      "id": "ui.sheets.others",
+      "class": "risky",
+      "not_yet": false
+    },
+    {
       "id": "ui.copy",
       "class": "medium",
       "not_yet": false
@@ -349,6 +359,14 @@
     ],
     "settings.get": [
       "settings.own"
+    ],
+    "sheet.hold": [
+      "ui.sheets",
+      "ui.sheets.others"
+    ],
+    "sheet.resize": [
+      "ui.sheets",
+      "ui.sheets.others"
     ],
     "store.delete": [
       "store.own"
