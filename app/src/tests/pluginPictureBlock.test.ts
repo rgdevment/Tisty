@@ -39,6 +39,10 @@ let asked: BlockDrawArgs[] = [];
 let draw: (about: BlockDrawArgs) => Promise<unknown>;
 let refusesLive = false;
 
+vi.mock("../plugins/keyed", async (whole) => ({
+  ...(await whole<typeof import("../plugins/keyed")>()),
+  pointsAt: vi.fn(),
+}));
 vi.mock("../plugins/frame", () => ({
   mountPlugin: (into: HTMLElement, plugin: { page: string }, wiring: Mount["wiring"]) => {
     if (refusesLive && plugin.page === "block") throw new Error("cannot mount");
@@ -77,8 +81,9 @@ import {
 } from "../plugins/blocks";
 import { BridgeRefusal } from "../plugins/bridge";
 import { forgetPictures, LINGERS_MS } from "../plugins/gallery";
+import { pointsAt } from "../plugins/keyed";
 import { tellsChange } from "../plugins/lacking";
-import { DWELLS_MS, RESTS_MS } from "../plugins/pictureBlock";
+import { DWELLS_MS, RESTS_MS, STAYS_MS } from "../plugins/pictureBlock";
 import { pageSeeker } from "../ui/pageSeeking";
 import type { Lending } from "../ui/widgeting";
 
@@ -209,6 +214,7 @@ const held = () => {
 
 beforeEach(() => {
   vi.useFakeTimers();
+  vi.mocked(pointsAt).mockClear();
   serial += 1;
   forgetPictures(`picture-${serial}`);
   mounts = [];
@@ -378,6 +384,35 @@ describe("a plugin that fails to draw a block", () => {
     expect(live()).toHaveLength(1);
     await pass(RESTS_MS * 3);
     expect(liveOf(figure).bridge.stopped).toBe(false);
+  });
+
+  const enter = (figure: HTMLElement, pointerType: string) =>
+    figure.dispatchEvent(Object.assign(new MouseEvent("pointerenter"), { pointerType }));
+
+  it("tells the frame that comes to the front under a mouse at rest, and when the mouse leaves", async () => {
+    const [figure] = await drawnOn();
+    enter(figure, "mouse");
+    await pass(STAYS_MS);
+    const { frame } = await relay(figure);
+    expect(isFront(figure)).toBe(true);
+    expect(vi.mocked(pointsAt).mock.calls).toEqual([[frame, true]]);
+
+    point(figure, "pointerleave");
+    expect(pointsAt).toHaveBeenLastCalledWith(frame, false);
+  });
+
+  it("tells nothing of a finger, nor of a mouse gone before the frame is there", async () => {
+    const [figure, other] = await drawnOn(["a", "b"]);
+    enter(figure, "touch");
+    press(figure);
+    release("pointerup");
+    await pass(600);
+    await relay(figure);
+    expect(isFront(figure)).toBe(true);
+
+    await opened(other);
+    expect(isFront(other)).toBe(true);
+    expect(pointsAt).not.toHaveBeenCalled();
   });
 
   it("does not break the page when the live frame cannot be mounted either", async () => {

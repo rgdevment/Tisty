@@ -25,6 +25,7 @@
   const editableOf = getter(self.HTMLElement, 'isContentEditable')
   const nameOf = getter(self.Element, 'localName')
   const { preventDefault, stopImmediatePropagation, composedPath } = self.Event.prototype
+  const { toggleAttribute } = self.Element.prototype
   const say = self.MessagePort.prototype.postMessage
   const letterAt = String.prototype.charCodeAt
 
@@ -91,9 +92,17 @@
   const idle = (key) =>
     key === 'Escape' || key === 'Shift' || key === 'Control' || key === 'Alt' || key === 'AltGraph' || key === 'Meta'
 
+  // A page that appears under a pointer at rest matches no :hover until it moves, so an attribute says it meanwhile.
+  let pointed = false
+  const points = (over) => {
+    pointed = over
+    apply(toggleAttribute, self.document.documentElement, ['data-pointed', over])
+  }
+
   port1.onmessage = (event) => {
     const told = apply(dataOf, event, [])
     if (told === 'menu') menus = true
+    else if (told === 'over' || told === 'away') points(told === 'over')
     else list = told
   }
   self.addEventListener(
@@ -151,6 +160,13 @@
       apply(preventDefault, event, [])
       apply(stopImmediatePropagation, event, [])
       apply(say, port1, [['menu', share(event, leftOf, wideOf), share(event, topOf, tallOf)]])
+    },
+    true,
+  )
+  self.addEventListener(
+    'pointermove',
+    (event) => {
+      if (pointed && real(event)) points(false)
     },
     true,
   )

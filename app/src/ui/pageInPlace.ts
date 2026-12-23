@@ -7,7 +7,7 @@ import {
   pieceInPlace,
   piecePutBack,
 } from "../pieceWindow";
-import { blockChanged, blockOpens, blocksAlike } from "../plugins/blocks";
+import { BLOCK_PRESSED, blockChanged, blockOpens, blocksAlike } from "../plugins/blocks";
 import { DOUBLE_MS } from "./dressing";
 import { lineKey, modKey } from "./macKeys";
 import type { Caret } from "./pageCaret";
@@ -97,6 +97,8 @@ export const inPlaceOn = (
   // The block a press fell on while another was open, found again by its place if that one's writing draws it anew.
   let pressedOn: { block: Element; held: InPlace; place: InPlaceAt } | null = null;
   let walking: (() => void) | null = null;
+  // The open block whose own frame was pressed, with which button not known yet.
+  let leaning: Open | null = null;
   let live = true;
   let opens: Promise<void> | null = null;
 
@@ -228,8 +230,17 @@ export const inPlaceOn = (
     setTimeout(() => {
       const one = open;
       if (!one?.box.isConnected || !page.hasFocus() || page.activeElement === one.area) return;
-      void close(false);
+      const at = page.activeElement;
+      if (at?.localName === "iframe" && one.block.contains(at)) leaning = one;
+      else void close(false);
     });
+  };
+
+  const leansOn = (one: Open | null): one is Open => one !== null && leaning === one;
+
+  // A press inside a frame takes the focus before anyone is told of it: one that asks for a menu leaves the words open.
+  const pressedInside = (event: Event) => {
+    if (leansOn(open) && event.target === open.block) void close(false);
   };
 
   const nthOf = (held: InPlace, { nth, language }: InPlaceAt) =>
@@ -307,6 +318,11 @@ export const inPlaceOn = (
     pressedOn = block && held && place ? { block, held, place } : null;
     if (open && target?.closest && open.block.contains(target) && !target.closest(".diagram-bar"))
       event.preventDefault();
+    if (!leansOn(open) || !target?.closest) return;
+    leaning = null;
+    if (open.box.contains(target)) return;
+    if (!open.block.contains(target)) return void close(false);
+    open.area.focus({ preventScroll: true });
   };
 
   // Writing the block left open moves the blocks under it, or draws them anew, between the press and the click:
@@ -480,8 +496,11 @@ export const inPlaceOn = (
     one.area.focus({ preventScroll: true });
   };
 
+  page.addEventListener(BLOCK_PRESSED, pressedInside);
+
   const stop = () => {
     live = false;
+    page.removeEventListener(BLOCK_PRESSED, pressedInside);
     walking = null;
     clearTimeout(looking);
     clearTimeout(drawing);
