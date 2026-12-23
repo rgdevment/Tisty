@@ -350,6 +350,7 @@ pub fn plugins_open(
     launch: tauri::State<'_, Launch>,
     captures: tauri::State<'_, crate::plugin_capture::Captures>,
     sheets: tauri::State<'_, crate::plugin_sheets::Sheets>,
+    cards: tauri::State<'_, crate::plugin_cards::Cards>,
 ) -> Vec<Opened> {
     use tauri::Manager;
     // Where no frame is held apart from the window, none is served, so no plugin opens.
@@ -395,6 +396,7 @@ pub fn plugins_open(
     captures.keep(all.iter().map(|(record, one)| (record, one)));
     sheets.keep(all.iter().map(|(record, one)| (record, one)));
     crate::plugin_trees::forget_all_but(&now.paths.private(), all.iter().map(|(record, _)| record));
+    cards.keep(all.iter().map(|(record, one)| (record, one)));
     live.keep(all.iter().map(|(record, one)| {
         let served = Served {
             folder: cache.join(PACKAGES).join(&record.id),

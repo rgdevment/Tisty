@@ -116,6 +116,7 @@
   "pluginCanUiCopy": "Copier dans le presse-papiers un texte, une image ou le lien de ce qu'elle lit",
   "pluginCanUiSave": "Enregistrer un fichier où tu choisis",
   "pluginCanUiCapture": "Recevoir ce que tu écris dans son mode de la capture rapide",
+  "pluginCanUiCards": "Afficher une carte au-dessus des documents d'un dossier de Tisty",
   "pluginCanUiSheets": "Afficher à sa façon les documents de son propre type",
   "pluginCanUiSheetsOthers": "Prendre la place d'une feuille qui n'est pas la sienne : ce que tu y écris passe par l'extension",
   "pluginCanUiTrees": "Placer des lignes dans la barre latérale, dans le dossier des agents",

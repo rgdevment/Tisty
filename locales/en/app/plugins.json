@@ -116,6 +116,7 @@
   "pluginCanUiCopy": "Copy a text, an image or the link of what it reads to the clipboard",
   "pluginCanUiSave": "Save a file where you choose",
   "pluginCanUiCapture": "Take what you write in its mode of the quick capture",
+  "pluginCanUiCards": "Show a card above the documents of a folder of Tisty's",
   "pluginCanUiSheets": "Show the documents of its own type its way",
   "pluginCanUiSheetsOthers": "Take the place of a sheet that is not its own: what you write there passes through the plugin",
   "pluginCanUiTrees": "Put rows in the sidebar, in the folder of agents",

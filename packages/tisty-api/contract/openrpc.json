@@ -485,6 +485,70 @@
         ],
         "type": "object"
       },
+      "CardChangedArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "doc": {
+            "description": "The id of the document the card is over.",
+            "type": "string"
+          },
+          "editing": {
+            "description": "Whether the person is writing in it now.",
+            "type": "boolean"
+          },
+          "locked": {
+            "description": "Whether the document is locked or archived, so nothing the card asks to write will be.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "doc",
+          "locked",
+          "editing"
+        ],
+        "type": "object"
+      },
+      "CardOpenMenuArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "description": "The place of the document the menu is of, as agents.get tells it in at.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "x": {
+            "description": "How far from the left of the page it opens, in pixels, such as where the button pressed is.",
+            "format": "double",
+            "type": "number"
+          },
+          "y": {
+            "description": "How far from the top of the page it opens, in pixels.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "at",
+          "x",
+          "y"
+        ],
+        "type": "object"
+      },
+      "CardResizeArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "height": {
+            "description": "How tall what the card says is, in pixels. With 0 it takes no room, as when it has nothing to say.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "height"
+        ],
+        "type": "object"
+      },
       "Carried": {
         "description": "How a round of sync ended.",
         "oneOf": [
@@ -7712,6 +7776,286 @@
           {
             "id": "ui.capture",
             "risk": "risky"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It comes when any of these changes, and with the same ones when the words or the files of the document did. The first ones come in the hello of the page, as card. Another document is another page.",
+      "errors": [],
+      "examples": [
+        {
+          "name": "The person began to write in it",
+          "params": [
+            {
+              "name": "doc",
+              "value": "2026-10-04-rules.md"
+            },
+            {
+              "name": "editing",
+              "value": true
+            },
+            {
+              "name": "locked",
+              "value": false
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "card.changed",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of the document the card is over.",
+          "name": "doc",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "Whether the person is writing in it now.",
+          "name": "editing",
+          "required": true,
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
+          "description": "Whether the document is locked or archived, so nothing the card asks to write will be.",
+          "name": "locked",
+          "required": true,
+          "schema": {
+            "type": "boolean"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Tells a card to look at its document again.",
+      "tags": [
+        {
+          "name": "card"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/CardChangedArgs"
+      },
+      "x-tisty-errors": {},
+      "x-tisty-limits": {
+        "timeoutMs": 2000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.cards",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It opens once for a click or a key in the card, within a second, and never out of the card. Tisty draws it, names the place and does what the person chooses. It answers the same whatever they choose, or if there is nothing to choose there.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "The button of a folder was pressed",
+          "params": [
+            {
+              "name": "at",
+              "value": "~/.claude/skills/review/SKILL.md"
+            },
+            {
+              "name": "x",
+              "value": 640
+            },
+            {
+              "name": "y",
+              "value": 58
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "card.openMenu",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The place of the document the menu is of, as agents.get tells it in at.",
+          "name": "at",
+          "required": true,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "How far from the left of the page it opens, in pixels, such as where the button pressed is.",
+          "name": "x",
+          "required": true,
+          "schema": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        {
+          "description": "How far from the top of the page it opens, in pixels.",
+          "name": "y",
+          "required": true,
+          "schema": {
+            "format": "double",
+            "type": "number"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Opens Tisty's own menu of one place of the document, to pause or resume it.",
+      "tags": [
+        {
+          "name": "card"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/CardOpenMenuArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin may not show a card, or no click or key of the person is behind the call.",
+        "invalid": "x or y is not a number.",
+        "missing": "The document has no such place."
+      },
+      "x-tisty-limits": {
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.cards",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Say it once the card is drawn and after each card.changed. A page with no height is one the browser slows down, so measure it there and then, not when it is told of a new size. Tisty keeps the height for each document and opens it so the next time.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "Three lines",
+          "params": [
+            {
+              "name": "height",
+              "value": 96
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        },
+        {
+          "name": "Nothing to say of this one",
+          "params": [
+            {
+              "name": "height",
+              "value": 0
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "card.resize",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "How tall what the card says is, in pixels. With 0 it takes no room, as when it has nothing to say.",
+          "name": "height",
+          "required": true,
+          "schema": {
+            "format": "double",
+            "type": "number"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Says how tall the plugin's card over a document is.",
+      "tags": [
+        {
+          "name": "card"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/CardResizeArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin may not show a card, or this page is not one.",
+        "invalid": "The height is not a number."
+      },
+      "x-tisty-limits": {
+        "tallest": 2400,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.cards",
+            "risk": "minimal"
           }
         ]
       },

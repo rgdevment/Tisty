@@ -396,6 +396,8 @@ const COMMAND = { id: "add", title: "Add" };
 const CAPTURE = { id: "idea", title: "Idea", icon: "leaf", hint: "What came to mind", to: "Your ideas" };
 const SHEET = { kind: "diary", entry: "sheet.html", layout: "days" };
 const SHOWS = { ...asks("ui.sheets.others")[0], type: "diary" };
+const CARD = { id: "file", title: "Files", root: "agents", entry: "card.html" };
+const IN_AGENTS = { ...asks("docs.read")[0], root: "agents" };
 const START = { id: "blank", title: "Blank", source: "starts/x.mmd" };
 const CREATE = { id: "chart", title: "New chart", language: BLOCK.language, starts: [START] };
 const creating = (create, files = { "starts/x.mmd": "a\n" }) => ({ manifest: { permissions: asks("ui.blocks"), contributes: { blocks: [BLOCK], create } }, files });
@@ -407,6 +409,7 @@ const PACKAGES = {
   },
   "a mode of the quick capture": { manifest: { permissions: asks("ui.capture"), contributes: { captures: [CAPTURE] } } },
   "a sheet of another's type": { manifest: { permissions: [SHOWS], contributes: { sheets: [SHEET] } } },
+  "a card over the agents folder": { manifest: { permissions: [...asks("ui.cards"), IN_AGENTS], contributes: { cards: [CARD] } } },
   "a block with its window and its picture": { manifest: { permissions: asks("ui.blocks"), contributes: { blocks: [BLOCK] } } },
   "what only hears": { manifest: { permissions: [HEARS], contributes: {} } },
   "a start of its block and its translation": creating([CREATE], { "starts/x.mmd": "a\n", "starts/x.es.mmd": "uno\n" }),
@@ -422,7 +425,7 @@ const PACKAGES = {
   },
   "a view that hears too": { manifest: { permissions: [...asks("ui.views"), HEARS] } },
 };
-const PAGES = ["index.html", "view.html", "block.html", "board.html", "paper.html", "sheet.html"];
+const PAGES = ["index.html", "view.html", "block.html", "board.html", "paper.html", "sheet.html", "card.html"];
 const packageOf = (name, { manifest = {}, files = {}, without = [] } = {}) => {
   const all = { ...Object.fromEntries(PAGES.map((one) => [one, "<!doctype html>"])), ...files, "manifest.json": JSON.stringify({ ...MANIFEST, ...manifest }) };
   for (const one of without) delete all[one];
@@ -449,6 +452,9 @@ for (const [name, one, text] of [
   ["a mode of the capture it does not ask to add", { manifest: { contributes: { captures: [CAPTURE] } } }, /contributes captures and does not ask for ui\.capture/],
   ["a sheet whose page is not there", { manifest: { permissions: [SHOWS], contributes: { sheets: [SHEET] } }, without: ["sheet.html"] }, /has no sheet\.html, which Tisty opens/],
   ["a sheet it does not ask to show", { manifest: { contributes: { sheets: [SHEET] } } }, /ui\.sheets\.others/],
+  ["a card it does not ask to show", { manifest: { permissions: [IN_AGENTS], contributes: { cards: [CARD] } } }, /contributes cards and does not ask for ui\.cards/],
+  ["a card in a folder it does not read", { manifest: { permissions: asks("ui.cards"), contributes: { cards: [CARD] } } }, /card file stands in a folder the plugin does not ask to read/],
+  ["a card in a folder it reads only in part", { manifest: { permissions: [...asks("ui.cards"), { ...asks("docs.read")[0], folder: "Recipes" }], contributes: { cards: [CARD] } } }, /card file stands in a folder the plugin does not ask to read/],
   ["a library it does not ask to bring", { manifest: { bundles: [{ name: "sigma", version: "4.0.6", license: "MIT" }] } }, /bundles and libraries\.bundled go together/],
   ["a permission to bring libraries and none brought", { manifest: { permissions: asks("ui.views", "libraries.bundled") } }, /bundles and libraries\.bundled go together/],
   ["a create of a block it does not declare", creating([{ ...CREATE, language: "demo-plugin:other" }]), /a block manifest\.json does not declare/],

@@ -117,6 +117,11 @@
       "not_yet": false
     },
     {
+      "id": "ui.cards",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
       "id": "ui.capture",
       "class": "risky",
       "not_yet": false
@@ -340,6 +345,12 @@
     ],
     "block.update": [
       "blocks.write"
+    ],
+    "card.openMenu": [
+      "ui.cards"
+    ],
+    "card.resize": [
+      "ui.cards"
     ],
     "docs.addEntry": [
       "docs.write"
