@@ -233,9 +233,6 @@ fn entries(said: &Manifest, contents: &BTreeMap<String, Vec<u8>>) -> Result<Vec<
     }
 }
 
-// The contract does not declare these yet, so it cannot tell it.
-const UNDECLARED_ALSO: &[(&str, &str)] = &[("agents.listSessions", "tasks.read")];
-
 fn also() -> Result<BTreeMap<String, Vec<String>>, String> {
     let contract = calls::contract::openrpc()?;
     let ids = |said: &serde_json::Value| -> Vec<String> {
@@ -243,10 +240,7 @@ fn also() -> Result<BTreeMap<String, Vec<String>>, String> {
         each.filter_map(|one| one["id"].as_str().map(str::to_owned))
             .collect()
     };
-    let mut all: BTreeMap<String, Vec<String>> = UNDECLARED_ALSO
-        .iter()
-        .map(|(name, id)| ((*name).to_owned(), vec![(*id).to_owned()]))
-        .collect();
+    let mut all = BTreeMap::new();
     for method in contract["methods"].as_array().into_iter().flatten() {
         let permissions = &method["x-tisty-permissions"];
         let mut more = ids(&permissions["also"]);

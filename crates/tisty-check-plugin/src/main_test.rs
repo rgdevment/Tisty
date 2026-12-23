@@ -352,7 +352,7 @@ fn a_view_that_hears_needs_no_page_behind_the_window() {
 
 #[test]
 fn the_rules_tell_what_is_known_of_any_package() {
-    let said = rules();
+    let said = rules().unwrap();
 
     assert_eq!(said.permissions.len(), permission::TABLE.len());
     assert_eq!(said.methods, methods());
@@ -378,7 +378,7 @@ fn the_rules_serve_each_file_as_a_package_is_told_to_be() {
         "f.woff2",
     ];
     let policy = frame::policy(OWN);
-    let said = rules();
+    let said = rules().unwrap();
 
     for name in names {
         let ending = name
