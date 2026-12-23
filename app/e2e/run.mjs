@@ -1,4 +1,4 @@
-// `npm run e2e` runs every case; `npm run e2e -- --shard 2/4` runs the second of four slices of the same files.
+// `pnpm run e2e` runs every case; `pnpm run e2e --shard 2/4` runs the second of four slices of the same files.
 import { spawnSync } from "node:child_process";
 import { filesFor } from "./files.mjs";
 
