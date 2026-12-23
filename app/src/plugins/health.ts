@@ -24,7 +24,7 @@ export function held(id: string, stop: () => void): () => void {
   };
 }
 
-function stopAll(id: string) {
+export function stopAll(id: string): void {
   for (const stop of [...(frames.get(id) ?? [])]) stop();
   movesOut(id);
 }

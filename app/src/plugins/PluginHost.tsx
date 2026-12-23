@@ -19,7 +19,7 @@ import { openedWith } from "./carrying";
 import { kindsOf } from "./events";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { type Gesture, handOf, oneGesture } from "./gesture";
-import { reopened } from "./health";
+import { reopened, stopAll } from "./health";
 import { ownPlace } from "./homes";
 import {
   awaitPlugins,
@@ -205,8 +205,9 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
   }, []);
 
   useEffect(() => {
-    const heard = onTold("pluginsChanged", ({ payload: { plugin, taken } }) => {
+    const heard = onTold("pluginsChanged", ({ payload: { plugin, taken, stopped } }) => {
       if (plugin && taken) takenBack(plugin, taken);
+      if (plugin && stopped) stopAll(plugin);
       void reopened().catch(() => undefined);
     });
     return () => void heard.then((off) => off()).catch(() => undefined);

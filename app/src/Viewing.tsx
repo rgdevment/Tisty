@@ -53,7 +53,7 @@ export default function Viewing() {
   );
 
   if (shown?.kind === "diagram") return <Diagramming paper={shown.paper} source={shown.source} />;
-  if (PLUGINS && shown?.kind === "block") return <BlockWindow shown={shown} />;
+  if (PLUGINS && shown?.kind === "block") return <BlockWindow shown={shown} onAgain={look} />;
   if (PLUGINS && shown?.kind === "plugin")
     return <PluginWindow id={shown.id} permission={shown.permission} />;
   return <Piece shown={shown} trouble={trouble} />;

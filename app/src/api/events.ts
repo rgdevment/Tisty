@@ -64,7 +64,7 @@ export interface Told {
   pluginRuns: readonly PluginRun[];
   pluginSettings: string;
   pluginPermission: string | null;
-  pluginsChanged: { plugin: string | null; taken: string | null };
+  pluginsChanged: { plugin: string | null; taken: string | null; stopped: boolean };
   pluginNotice: { plugin: string; open: NoticeOpens | null };
   calendar: null;
   carried: string;

@@ -107,6 +107,44 @@ fn what_changed_is_told_to_the_main_window_and_every_setup_but_the_one_that_aske
 }
 
 #[test]
+fn a_stop_is_told_to_main_once_to_every_setup_and_to_the_blocks_of_that_plugin_only() {
+    let views = views([
+        ("view-1", setup("probe")),
+        ("view-2", setup("other")),
+        ("view-3", block("probe")),
+        ("view-4", block("other")),
+        ("view-5", block("probe")),
+        ("view-6", Shown::File("notes.md".into())),
+    ]);
+    let mut told = told_stopped(&views, "probe");
+    told.sort();
+    assert_eq!(told, [MAIN, "view-1", "view-2", "view-3", "view-5"]);
+}
+
+#[test]
+fn only_the_windows_of_its_blocks_are_named_as_blocks_of_a_plugin() {
+    let views = views([
+        ("view-1", setup("probe")),
+        ("view-2", block("probe")),
+        ("view-3", block("other")),
+    ]);
+    assert_eq!(blocks_of(&views, "probe"), ["view-2"]);
+    assert!(blocks_of(&views, "absent").is_empty());
+}
+
+#[test]
+fn what_changed_says_whether_the_plugin_stopped() {
+    assert_eq!(
+        serde_json::to_value(Changed::stopped("probe")).unwrap(),
+        serde_json::json!({ "plugin": "probe", "taken": null, "stopped": true })
+    );
+    assert_eq!(
+        serde_json::to_value(Changed::of("probe")).unwrap(),
+        serde_json::json!({ "plugin": "probe", "taken": null, "stopped": false })
+    );
+}
+
+#[test]
 fn every_command_that_keeps_a_plugin_asks_first_which_window_calls_it() {
     for (command, source) in JUDGED {
         let after = source

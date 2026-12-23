@@ -131,6 +131,14 @@ pub fn told(
     }
 }
 
+// A window that missed the stop still counts what its old frame does: it is told to let it go.
+fn not_open(cache: &Path, id: &str) -> Result<Told, String> {
+    match crate::plugin_open::record_now(cache, id) {
+        Some(_) => Err("denied".to_owned()),
+        None => Ok(Told::Stopped),
+    }
+}
+
 #[tauri::command]
 pub fn plugin_failed(
     app: tauri::AppHandle,
@@ -142,12 +150,16 @@ pub fn plugin_failed(
 ) -> Result<&'static str, String> {
     use tauri::Manager;
     let fault = Fault::named(&fault).ok_or_else(|| "invalid".to_owned())?;
-    if approved.record(&id).is_none() {
-        return Err("denied".to_owned());
-    }
     let cache = held(&session).paths.plugins();
+    if approved.record(&id).is_none() {
+        return not_open(&cache, &id).map(Told::said);
+    }
     let live = app.try_state::<Live>();
-    Ok(told(&warding, &cache, &approved, live.as_deref(), &id, fault).said())
+    let now = told(&warding, &cache, &approved, live.as_deref(), &id, fault);
+    if now != Told::Again {
+        plugin_setup::tell_stopped(&app, &id);
+    }
+    Ok(now.said())
 }
 
 // The person turns on again a plugin Tisty stopped: it starts from no failures and opens at the next list.
