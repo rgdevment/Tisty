@@ -5,7 +5,8 @@ use std::sync::Mutex;
 use serde::Serialize;
 use serde_json::Value;
 use tisty_core::api::syncing::agents::{self, Ledger};
-use tisty_plugin::bridge::{Method, holds};
+use tisty_plugin::bridge::{Kind, Method, Target, holds, reaches};
+use tisty_plugin::manifest::Root;
 use tisty_plugin::record::Installed;
 
 use crate::answers::{
@@ -127,6 +128,9 @@ fn answered(
     method: Method,
     args: &Value,
 ) -> Result<Value, Refused> {
+    if tells_of_files(method) && !reaches_agents(&held(session), record) {
+        return Err(Refused::Denied);
+    }
     match method {
         Method::AgentsCheck => {
             let session = held(session);
@@ -193,6 +197,28 @@ fn answered(
         one if write::answers(one) => write::answered(session, record, homes, here, one, args),
         _ => Err(Refused::Unknown),
     }
+}
+
+// They say where the assistants keep their files, which only who reads AGENTS is let know.
+const fn tells_of_files(method: Method) -> bool {
+    matches!(
+        method,
+        Method::AgentsCheck
+            | Method::AgentsListWaiting
+            | Method::AgentsListReaders
+            | Method::AgentsPlanSkill
+    )
+}
+
+fn reaches_agents(session: &Session, record: &Installed) -> bool {
+    let folder = agents_sync::root_of(&session.state).map(|at| at.to_string());
+    let target = Target::Doc {
+        folders: folder.as_slice(),
+        root: Some(Root::Agents),
+        held_back: false,
+        kind: Kind::DOC,
+    };
+    reaches(record, "docs.read", target)
 }
 
 // The first yes to Agents is Tisty's own to ask for: a plugin only opens the dialog that comes after it.
