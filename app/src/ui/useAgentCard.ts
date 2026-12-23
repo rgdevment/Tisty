@@ -170,6 +170,15 @@ export function useAgentCard(props: CardProps, shelf: AgentShelf) {
       ),
     discard: (proposal: Proposal) =>
       asked(t("agentDiscardSure"), () => agentDiscard(file, proposal.print).finally(done)),
+    before: () =>
+      Promise.resolve(onSettle()).catch((problem) => {
+        failed(problem);
+        throw problem;
+      }),
+    written: () => {
+      if (editing) onEdit(false);
+      void Promise.resolve(reread()).then(papersChanged).catch(failed).finally(done);
+    },
     lead: () => agentsLead().then(done).catch(failed),
     turn: (place: Place) =>
       agentsTurn(place.assistant, place.said.state === "off")

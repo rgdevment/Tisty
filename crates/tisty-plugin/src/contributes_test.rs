@@ -509,6 +509,13 @@ fn contributions_read_back_from_their_record_as_they_were_written() {
         captures: vec![],
         sheets: vec![],
         create: vec![],
+        trees: vec![],
+        cards: vec![crate::cards::Card {
+            id: "file".to_owned(),
+            title: "Files".to_owned(),
+            root: crate::manifest::Root::Agents,
+            entry: "card.html".to_owned(),
+        }],
         settings: vec![crate::settings::Setting {
             id: "days".to_owned(),
             title: "Days".to_owned(),

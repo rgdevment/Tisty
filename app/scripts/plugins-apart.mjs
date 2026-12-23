@@ -40,25 +40,25 @@ const INSIDE_A_PLUGIN = {
   "desk.tsx": 2,
   "docMenus.ts": 1,
   "making.ts": 1,
-  "ui/Docs.tsx": 10,
+  "ui/AgentGroupRows.tsx": 1,
+  "ui/Docs.tsx": 9,
   "ui/Earlier.tsx": 1,
-  "ui/EarlierCopies.tsx": 2,
-  "ui/FileChoice.tsx": 3,
+  "ui/EarlierCopies.tsx": 1,
+  "ui/FileChoice.tsx": 2,
   "ui/Folder.tsx": 3,
+  "ui/HomeSkills.tsx": 1,
   "ui/Keeping.tsx": 1,
   "ui/KeepingPages.tsx": 1,
   "ui/Layers.tsx": 1,
   "ui/MendAsk.tsx": 1,
   "ui/OriginalEntries.tsx": 1,
   "ui/Picking.tsx": 2,
-  "ui/RuleCopies.tsx": 2,
+  "ui/RuleCopies.tsx": 1,
   "ui/Sheet.tsx": 2,
   "ui/SideRail.tsx": 1,
   "ui/Sidebar.tsx": 2,
   "ui/Sparkline.tsx": 1,
-  "ui/Tree.tsx": 6,
-  "ui/TreeSection.tsx": 1,
-  "ui/TreeTrace.tsx": 1,
+  "ui/Tree.tsx": 1,
   "ui/WiredRow.tsx": 1,
   "ui/Wiring.tsx": 2,
   "ui/dressing.ts": 2,
@@ -84,9 +84,11 @@ export const pastApiIn = (code) =>
   [...code.matchAll(FROM)].filter(([, from]) => /^@tauri-apps\//.test(from) || /^(\.\.?\/)+core$/.test(from))
     .length;
 
-// The core's, whatever their names say: the protected AGENTS folder, connecting MCP clients, Tisty's own skills, and the
-// forms and the import Tisty itself opens for a plugin.
+// The core's, whatever their names say: the protected AGENTS folder, connecting MCP clients, Tisty's own skills, the
+// forms and the import Tisty itself opens for a plugin, and the pieces it draws the rows of a plugin with.
 export const STAYS_IN_THE_CORE = new Set([
+  "agentDocs.ts",
+  "agentGroups.ts",
   "agentsDropping.ts",
   "agentsSync.ts",
   "agentsMoving.ts",
@@ -100,6 +102,8 @@ export const STAYS_IN_THE_CORE = new Set([
   "skillFolders.ts",
   "skillMaking.ts",
   "userHooks.ts",
+  "skillReaders.ts",
+  "ui/AgentGroupRows.tsx",
   "ui/AgentWord.tsx",
   "ui/AgentsFirst.tsx",
   "ui/AgentsReview.tsx",
@@ -110,6 +114,10 @@ export const STAYS_IN_THE_CORE = new Set([
   "ui/SkillWhom.tsx",
   "ui/TistySkills.tsx",
   "ui/WelcomeAgents.tsx",
+  "ui/HomeSkills.tsx",
+  "ui/SkillReaders.tsx",
+  "ui/SkillsShort.tsx",
+  "ui/agentRows.ts",
 ]);
 
 export const pluginOf = (path) =>

@@ -94,6 +94,7 @@ export const DRAFTS = {
 // What a plugin shows of its own entries, held by Tisty in Rust and drawn by the window.
 export const SHOWS = {
   "ui.setItems": "ui.bars",
+  "tree.show": "ui.trees",
 } as const;
 
 const KEPT_BY_HAND: readonly string[] = ["store.set", "store.delete"];

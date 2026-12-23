@@ -911,7 +911,8 @@ fn planned(
         | Method::DocsCreate
         | Method::DocsUnflag
         | Method::DocsMoveEntry
-        | Method::UiSetItems => Err(Refused::Unknown.into()),
+        | Method::UiSetItems
+        | Method::TreeShow => Err(Refused::Unknown.into()),
     }
 }
 
@@ -1219,6 +1220,9 @@ pub async fn plugin_call(
         if method == Method::UiSetItems {
             let label = window.label();
             return crate::plugin_items::call(&app, label, &record, &args, &stopped).map_err(ended);
+        }
+        if method == Method::TreeShow {
+            return crate::plugin_trees::call(&app, &record, &args, &stopped).map_err(ended);
         }
         if crate::plugin_docs::answers(method) {
             let written = crate::plugin_docs::call(&session, &record, method, &args, &stopped)

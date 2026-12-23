@@ -106,6 +106,50 @@ function IdleLine({
   );
 }
 
+const keyOf = (one: Drawn): string => ("doc" in one ? one.doc.id : one.skill.key);
+
+/// The line that narrows a section to the skills nobody used: `children` draws those `idle` keeps, or all without one.
+export function IdleSkills({
+  drawn,
+  rows,
+  rowKey,
+  rowOf,
+  depth,
+  step,
+  children,
+}: Readonly<{
+  drawn: readonly Drawn[];
+  rows: ReadonlyMap<string, AgentRow>;
+  rowKey: string;
+  rowOf: RowOf;
+  depth: number;
+  step: number;
+  children: (idle: ((one: Drawn) => boolean) | null) => ReactNode;
+}>) {
+  const idle = useIdle(drawn, rows);
+  const [only, setOnly] = useState(false);
+  const narrowed = only && idle.length > 0;
+  useEffect(() => {
+    if (idle.length === 0) setOnly(false);
+  }, [idle.length]);
+  const keys = new Set(idle.map(keyOf));
+  return (
+    <>
+      {idle.length > 0 && (
+        <IdleLine
+          many={idle.length}
+          only={narrowed}
+          rowKey={rowKey}
+          rowOf={rowOf}
+          indent={8 + depth * step + ICON}
+          onTurn={() => setOnly(!narrowed)}
+        />
+      )}
+      {children(narrowed ? (one) => keys.has(keyOf(one)) : null)}
+    </>
+  );
+}
+
 export default function HomeSkills({
   top,
   depth,
@@ -121,12 +165,6 @@ export default function HomeSkills({
   sections,
 }: Readonly<Props>) {
   const drawn = grouped(skillsUnder(papers, rows, top), rows);
-  const idle = useIdle(drawn, rows);
-  const [only, setOnly] = useState(false);
-  const narrowed = only && idle.length > 0;
-  useEffect(() => {
-    if (idle.length === 0) setOnly(false);
-  }, [idle.length]);
   const section = { depth, step, rowOf, sections };
   return (
     <>
@@ -146,19 +184,22 @@ export default function HomeSkills({
             )
           }
         >
-          {idle.length > 0 && (
-            <IdleLine
-              many={idle.length}
-              only={narrowed}
-              rowKey={`skills:idle:${top}`}
-              rowOf={rowOf}
-              indent={8 + (depth + 1) * step + ICON}
-              onTurn={() => setOnly(!narrowed)}
-            />
-          )}
-          {(narrowed ? idle : drawn).map((one) =>
-            "doc" in one ? paper(one.doc, depth + 1) : skill(one.skill, depth + 1),
-          )}
+          <IdleSkills
+            drawn={drawn}
+            rows={rows}
+            rowKey={`skills:idle:${top}`}
+            rowOf={rowOf}
+            depth={depth + 1}
+            step={step}
+          >
+            {(idle) =>
+              drawn
+                .filter((one) => !idle || idle(one))
+                .map((one) =>
+                  "doc" in one ? paper(one.doc, depth + 1) : skill(one.skill, depth + 1),
+                )
+            }
+          </IdleSkills>
         </TreeSection>
       )}
       {folders ? (

@@ -16,6 +16,7 @@
     { "id": "ui.open", "required": true, "why": "Check that it can open a task or a document." },
     { "id": "ui.capture", "required": false, "why": "Check that it takes what is captured in its mode." },
     { "id": "ui.blocks", "required": true, "why": "Check that a block is drawn." },
+    { "id": "ui.cards", "required": false, "why": "Check that a card is drawn over a document of AGENTS." },
     { "id": "tasks.read", "required": false, "why": "Check what it reads of tasks." },
     { "id": "docs.read", "required": false, "why": "Check what it reads of documents." },
     { "id": "blocks.write", "required": false, "why": "Check that a block writes its own fence." },
@@ -39,6 +40,7 @@
       { "id": "count-here", "title": "Count from this document", "where": "doc", "command": "count-docs" },
       { "id": "count-task", "title": "Count from this task", "where": "tasks", "command": "count-docs" }
     ],
+    "cards": [{ "id": "file", "title": "Probe card", "root": "agents", "entry": "card.html" }],
     "blocks": [
       {
         "language": "probe-points:chart",

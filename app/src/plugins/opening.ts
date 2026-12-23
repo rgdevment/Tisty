@@ -104,7 +104,7 @@ async function surelyReadable(plugin: string, [method, id]: Found["read"]): Prom
 }
 
 export async function withinReach(plugin: string, asked: CommandAsked): Promise<CommandAsked> {
-  const { command, doc, task, folder, list, view } = asked;
+  const { command, doc, task, folder, list, view, choice } = asked;
   const seen = (at: "folder" | "list", id: string) =>
     pluginSees(at, id).then(
       ({ by }) => plugin in by,
@@ -123,6 +123,7 @@ export async function withinReach(plugin: string, asked: CommandAsked): Promise<
     ...(seenFolder && { folder }),
     ...(seenList && { list }),
     ...(view !== undefined && { view }),
+    ...(choice !== undefined && { choice }),
   };
 }
 

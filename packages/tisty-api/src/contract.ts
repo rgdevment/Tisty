@@ -11,6 +11,10 @@ import type {
   BlockSetDrawingArgs,
   BlockUpdateArgs,
   CaptureKeepArgs,
+  CardChangedArgs,
+  CardCopyPathArgs,
+  CardOpenMenuArgs,
+  CardResizeArgs,
   CommandRunArgs,
   DocsAddEntryArgs,
   DocsAppendArgs,
@@ -56,6 +60,7 @@ import type {
   TasksSearchArgs,
   TasksUpdateArgs,
   TasksUpdateStepsArgs,
+  TreeShowArgs,
   UiCopyArgs,
   UiLeaveArgs,
   UiOpenArgs,
@@ -263,6 +268,27 @@ export interface TistyMethods {
    */
   "links.getPreview": { args: LinksGetPreviewArgs; value: Preview | null };
   /**
+   * Copies the whole path of one place of the document, for the person to open it. Once for a click
+   * or a key in the card, within a second, and never out of the card. Tisty puts the person's own
+   * folder where the plugin sees ~, and the plugin never receives the whole path. Permission
+   * `ui.cards` (minimal) and `ui.copy` (medium). Since 1.0.
+   */
+  "card.copyPath": { args: CardCopyPathArgs; value: null };
+  /**
+   * Opens Tisty's own menu of one place of the document, to pause or resume it. It opens once for a
+   * click or a key in the card, within a second, and never out of the card. Tisty draws it, names
+   * the place and does what the person chooses. It answers the same whatever they choose, or if
+   * there is nothing to choose there. Permission `ui.cards` (minimal). Since 1.0.
+   */
+  "card.openMenu": { args: CardOpenMenuArgs; value: null };
+  /**
+   * Says how tall the plugin's card over a document is. Say it once the card is drawn and after
+   * each card.changed. A page with no height is one the browser slows down, so measure it there and
+   * then, not when it is told of a new size. Tisty keeps the height for each document and opens it
+   * so the next time. Permission `ui.cards` (minimal). Since 1.0.
+   */
+  "card.resize": { args: CardResizeArgs; value: null };
+  /**
    * Sends a request to a host the person approved. Tisty sends it, since a frame reaches nothing by
    * itself. A redirect is followed only to another approved host. Permission `network` (risky).
    * Since 1.0.
@@ -383,6 +409,16 @@ export interface TistyMethods {
    */
   "tasks.search": { args: TasksSearchArgs; value: SomeOfTaskFound };
   /**
+   * Says which rows a folder of Tisty's own shows in the sidebar. Tisty draws them. The words come
+   * from the manifest: only the names of agents and skills are free. A row that names what the
+   * plugin may not read, or what is not under the root, is left out without a word, and a document
+   * of the folder that no row names goes at the end, so none is hidden. Tisty keeps the last tree
+   * on this computer and shows it when it opens, until the plugin is turned off, removed or
+   * updated. One plugin draws a folder at a time: Tisty's own first, and otherwise the first by its
+   * id. Permission `ui.trees` (minimal). Since 1.0.
+   */
+  "tree.show": { args: TreeShowArgs; value: null };
+  /**
    * Copies the link of a task or a document, a text or an image for the person to paste. Once for a
    * click or a key in the frame that asks, within a second. A link is answered the same whether or
    * not it was copied, so a plugin learns nothing it could not read. Permission `ui.copy` (medium).
@@ -453,6 +489,13 @@ export interface PluginMethods {
    * `ui.capture` (risky). Since 1.0.
    */
   "capture.keep": { args: CaptureKeepArgs; value: null };
+  /**
+   * Tells a card to look at its document again. It comes when any of these changes, and with the
+   * same ones when the words or the files of the document did. The first ones come in the hello of
+   * the page, as card. Another document is another page. Permission `ui.cards` (minimal). Since
+   * 1.0.
+   */
+  "card.changed": { args: CardChangedArgs; value: null };
   /**
    * Runs one of the plugin's commands, which the person chose. Answer when it is done. Until then
    * the plugin may open and ask what a click of the person lets it. Permission `ui.commands`
