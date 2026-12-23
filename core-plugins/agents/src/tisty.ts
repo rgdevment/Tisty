@@ -9,7 +9,8 @@ import type {
   FolderCard,
   Whom,
 } from "tisty-api";
-import { call, callForYes } from "./bridge";
+import { call } from "./bridge";
+import { askInTime, callInLine } from "./line";
 import { CARD_OPEN_MENU } from "./provisional";
 
 type Read = AgentsMethods &
@@ -22,12 +23,12 @@ type Asked = Pick<AgentsResolveMethods, "agents.keep"> &
 export type EntryTurn = AgentsHooksMethods["agents.setHookEntry"]["args"]["do"];
 
 const read = <M extends keyof Read>(method: M, args: Read[M]["args"]): Promise<Read[M]["value"]> =>
-  call(method, args);
+  callInLine(method, args);
 
 const ask = <M extends keyof Asked>(
   method: M,
   args: Asked[M]["args"],
-): Promise<Asked[M]["value"]> => callForYes(method, args);
+): Promise<Asked[M]["value"]> => askInTime(method, args);
 
 export const agentsState = () => read("agents.check", {});
 export const agentRows = () => read("agents.list", {}).then((one) => one.items);
@@ -71,7 +72,7 @@ export const wordsOf = async (id: string): Promise<string> => {
   let text = "";
   let after: string | null = null;
   for (let page = 0; page < PAGES_AT_MOST; page += 1) {
-    const said: DocRead = await call("docs.get", after ? { id, after } : { id });
+    const said: DocRead = await callInLine("docs.get", after ? { id, after } : { id });
     text += said.body.text;
     after = said.next;
     if (!after) break;
@@ -96,7 +97,7 @@ const listed = async <T>(method: string, args: object): Promise<T[]> => {
   const all: T[] = [];
   let after: string | null = null;
   for (let page = 0; page < PAGES_AT_MOST; page += 1) {
-    const said: Page<T> = await call(method, after ? { ...args, after } : args);
+    const said: Page<T> = await callInLine(method, after ? { ...args, after } : args);
     all.push(...said.items);
     after = said.next;
     if (!after) break;

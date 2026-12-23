@@ -82,6 +82,28 @@ const started = async () => {
 };
 
 describe("what the sidebar is told", () => {
+  it("tells how each of many hooks stands, though Tisty runs four calls at once", async () => {
+    const names = Array.from({ length: 9 }, (_, at) => `hook-${at}`);
+    const { Refused } = await import("../src/bridge");
+    let running = 0;
+    bridge.call.mockImplementation(async (method: string, args: Args) => {
+      if (running === 4) throw new Refused("busy");
+      running += 1;
+      await new Promise((done) => setTimeout(done, 20));
+      running -= 1;
+      if (method === "agents.listHooks")
+        return { items: names.map((one) => hook(one)), next: null };
+      return answer(method, args);
+    });
+    await started();
+    await rest();
+
+    const [drawn] = asked("tree.show");
+    const told = JSON.stringify(drawn.args);
+    for (const one of names) expect(told).toContain(`"doc":"${one}","state":"hook-on"`);
+    expect(told).not.toContain("hook-failed");
+  });
+
   it("is asked to show at start, with every page of folders and documents", async () => {
     await started();
     expect(shown()).toBe(1);
@@ -151,6 +173,20 @@ describe("what the sidebar is told", () => {
     held = null;
     await rest();
     expect(shown()).toBe(2);
+  });
+
+  it("is told again when Tisty was busy with something else", async () => {
+    const { Refused } = await import("../src/bridge");
+    let left = 3;
+    bridge.call.mockImplementation(async (method: string, args: Args) => {
+      if (method !== "tree.show" || left === 0) return answer(method, args);
+      left -= 1;
+      throw new Refused("busy");
+    });
+    await started();
+    await rest();
+    expect(left).toBe(0);
+    expect(shown()).toBe(1);
   });
 
   it("can be asked again after a reading that failed", async () => {
