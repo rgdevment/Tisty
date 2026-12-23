@@ -24,8 +24,8 @@ const ipc = vi.hoisted(() => ({
   capture: "ok" as "ok" | "wait" | { rejects: unknown },
   waiting: [] as Waiting[],
   jot: "ok" as "ok" | { rejects: unknown },
-  // The sheet of ideas as it is on disk, and none when nothing was ever jotted.
-  sheet: null as string | null | "fail",
+  // The words of the newest idea on the sheet, and null with no idea on any.
+  newest: null as string | null | "fail",
 }));
 
 const win = vi.hoisted(() => ({
@@ -63,9 +63,9 @@ vi.mock("@tauri-apps/api/core", () => ({
       case "jot":
         return ipc.jot === "ok" ? Promise.resolve(null) : Promise.reject(ipc.jot.rejects);
       case "brainstorm_of":
-        return Promise.resolve(ipc.sheet === null ? null : { file: "s", ideas: 1, marked: 0 });
-      case "doc_read":
-        return ipc.sheet === "fail" ? Promise.reject(new Error("no")) : Promise.resolve(ipc.sheet);
+        return ipc.newest === "fail"
+          ? Promise.reject(new Error("no"))
+          : Promise.resolve({ file: "s", ideas: 1, marked: 0, newest: ipc.newest });
       case "shortcut":
         return Promise.resolve("Ctrl+Shift+Space");
       case "read":
@@ -139,7 +139,7 @@ beforeEach(() => {
   ipc.capture = "ok";
   ipc.waiting = [];
   ipc.jot = "ok";
-  ipc.sheet = null;
+  ipc.newest = null;
   clipboard.length = 0;
   win.hidden = 0;
   win.told = [];
@@ -671,8 +671,6 @@ describe("the mode of an official plugin that stands for one of Tisty's", () => 
     expect(await screen.findByRole("textbox", { name: t("jotIdea") })).toBeTruthy();
   });
 
-  const sheet = (...said: string[]) =>
-    `# Ideas\n\n${said.map((one) => `> [!IDEA] 2026-12-23 · pink\n${one}\n`).join("\n")}`;
   const heldAs = (text: string, over: Record<string, unknown> = {}) => {
     const mode = {
       ...idea,
@@ -686,12 +684,12 @@ describe("the mode of an official plugin that stands for one of Tisty's", () => 
   };
   const looked = async () => {
     render(<Quick />);
-    await waitFor(() => expect(sent("doc_read").length).toBe(1));
+    await waitFor(() => expect(sent("brainstorm_of").length).toBe(1));
     await act(async () => {});
   };
 
   it("does not offer again an idea that is already the newest on the sheet", async () => {
-    ipc.sheet = sheet("> old", "> milk  \n> and eggs");
+    ipc.newest = "milk  \nand eggs";
     heldAs("  milk \nand eggs\n");
 
     await looked();
@@ -701,11 +699,11 @@ describe("the mode of an official plugin that stands for one of Tisty's", () => 
   });
 
   it.each([
-    ["is not the newest", sheet("> milk", "> bread")],
-    ["was worded otherwise", sheet("> milk and more")],
-    ["never reached the sheet", "# Ideas\n"],
-  ])("goes on offering an idea that %s", async (_, body) => {
-    ipc.sheet = body;
+    ["is not the newest", "bread"],
+    ["was worded otherwise", "milk and more"],
+    ["never reached the sheet", null],
+  ])("goes on offering an idea that %s", async (_, newest) => {
+    ipc.newest = newest;
     heldAs("milk");
 
     await looked();
@@ -714,7 +712,7 @@ describe("the mode of an official plugin that stands for one of Tisty's", () => 
   });
 
   it("keeps the words when the sheet cannot be read", async () => {
-    ipc.sheet = "fail";
+    ipc.newest = "fail";
     heldAs("milk");
 
     await looked();
@@ -723,7 +721,7 @@ describe("the mode of an official plugin that stands for one of Tisty's", () => 
   });
 
   it("leaves what another plugin holds, though the sheet says the same", async () => {
-    ipc.sheet = sheet("> milk");
+    ipc.newest = "milk";
     heldAs("milk", { key: "plugin:notebook/idea", plugin: "notebook", official: false });
 
     render(<Quick />);
