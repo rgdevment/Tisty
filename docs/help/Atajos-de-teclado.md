@@ -84,6 +84,14 @@ Si otro programa ya usa el atajo de captura, Tisty toma otro y te dice cuál en 
 | `F2` (sobre una carpeta de la Biblioteca) | Cambiarle el nombre |
 | `Alt` + flecha (sobre la fila de una página) | Subir o bajar una página dentro de su documento |
 
+## En el Reparto
+
+| Atajo | Qué hace |
+| :-- | :-- |
+| `Enter` (sobre una tarea del Reparto) | Abrirla |
+| `Alt` + ← → · `Alt` + ↑ ↓ (sobre una tarea del Reparto) | Moverla un día · una semana. Si está en **Sin día**, le da el día de hoy, o el primero que se ve |
+| `Alt` + `Supr` (sobre una tarea del Reparto) | Quitarle el día |
+
 ## En la ventana de diagramas
 
 | Atajo | Qué hace |

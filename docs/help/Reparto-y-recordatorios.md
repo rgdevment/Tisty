@@ -2,22 +2,27 @@
 
 Las prioridades ordenan lo que importa. El reparto decide **cuándo**.
 
-## Un río de días
+## Tres maneras de verlo
 
-El reparto es un río de días que recorres con el scroll. No es una semana que pasas página a página.
+Arriba a la derecha eliges **Semana**, **Agenda** o **Mes**. Tisty recuerda en este equipo la que elegiste.
+Con ‹ y › vas hacia atrás y hacia adelante. **Hoy** te trae de vuelta.
 
-- **Cada día es una fila**, y la fila crece con lo que lleva. Un viernes cargado es alto; un martes libre es una línea.
-- **Lo que escribiste sin día** espera a la izquierda, en la bandeja **Sin día**. Arrástralo a un día. Si lo devuelves a la bandeja, le quitas el día.
-- **Si sueltas una tarea en un día que ya lleva dos**, Tisty te lo dice y te ofrece el siguiente día libre. Nunca insiste.
+- **Semana** son siete columnas, de lunes a domingo. Al pie está lo de la próxima semana. Si algo se quedó en días anteriores, ahí mismo dice cuántas tareas son, y un clic te lleva a ellas.
+- **Agenda** es una sola columna desde hoy, con la lista de cada tarea. Los días libres seguidos van juntos en una línea.
+- **Mes** muestra el mes en cuadrícula, con las primeras tareas de cada día. Presiona un día para ver su semana.
 
-## El mes
+En las tres, un día con tres tareas o más lleva su número en ámbar.
 
-El botón **Mes** está para mirar, no para repartir. Muestra los mismos días, en cuadrícula.
-Presiona un día y llegas a él en el río.
+## Repartir
+
+- **Lo que escribiste sin día** espera en **Sin día**. Arrástralo a un día. Si lo devuelves ahí, le quitas el día.
+- **Para llevar una tarea a la próxima semana**, en Semana, suéltala al pie: mientras arrastras, aparecen ahí sus siete días. En Agenda, los días libres también se separan mientras arrastras.
+- **Con el teclado**, sobre una tarea: `Alt` + ← → la mueve un día, `Alt` + ↑ ↓ una semana, y `Alt` + `Supr` le quita el día.
+- **Si dejas una tarea en un día que ya lleva dos**, Tisty te lo dice y te ofrece el siguiente día libre. Nunca insiste.
 
 Tisty no ve el calendario que llevas en otra parte.
-Por eso, un cuadro vacío es solo un cuadro sin nada escrito. Nunca es una promesa de que el día está libre.
-Las tareas que se repiten no se dibujan aquí, ni en el río ni en el mes: un día que solo tiene una de ellas sale como libre. Míralas en **Se repiten**.
+Por eso, un día vacío es solo un día sin nada escrito. Nunca es una promesa de que está libre.
+Las tareas que se repiten no se dibujan aquí, en ninguna de las tres vistas: un día que solo tiene una de ellas sale como libre. Míralas en **Se repiten**.
 
 ## Tareas que se repiten
 

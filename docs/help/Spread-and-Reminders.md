@@ -2,22 +2,27 @@
 
 Priorities sort what matters. The spread decides **when**.
 
-## A river of days
+## Three ways to see it
 
-The spread is a river of days you scroll through. It is not a week you page through.
+At the top right you choose **Week**, **Agenda** or **Month**. Tisty remembers your choice on this computer.
+‹ and › take you back and forward. **Today** brings you back.
 
-- **Every day is a row**, and the row grows with what it carries. A heavy Friday is tall; a free Tuesday is a line.
-- **What you wrote with no day** waits on the left, in the **With no day** tray. Drag it onto a day. Drag it back to take the day away again.
-- **If you drop a task onto a day that already carries two**, Tisty says so and offers the next day that is free. It never insists.
+- **Week** is seven columns, Monday to Sunday. At the foot is what next week holds. If something was left on earlier days, it says there how many tasks, and a click takes you to them.
+- **Agenda** is a single column from today, with the list of each task. Free days in a row share one line.
+- **Month** shows the month as a grid, with the first tasks of each day. Press a day to see its week.
 
-## The month
+In all three, a day with three tasks or more has its number in amber.
 
-The **Month** button is there for looking, not for dealing. It shows the same days, laid out as a grid.
-Press a day and you land on it in the river.
+## Dealing
+
+- **What you wrote with no day** waits in **With no day**. Drag it onto a day. Drag it back to take the day away again.
+- **To take a task to next week**, in Week, drop it at the foot: its seven days show there while you drag. In Agenda, the free days also come apart while you drag.
+- **With the keyboard**, on a task: `Alt` + ← → moves it a day, `Alt` + ↑ ↓ a week, and `Alt` + `Delete` takes its day away.
+- **If you leave a task on a day that already carries two**, Tisty says so and offers the next day that is free. It never insists.
 
 Tisty cannot see the calendar you keep somewhere else.
-So an empty square is only a square with nothing written on it. It is never a promise that the day is free.
-Tasks that repeat are not drawn here, neither in the river nor in the month: a day that only has one of them shows as free. See them in **Repeating**.
+So an empty day is only a day with nothing written on it. It is never a promise that it is free.
+Tasks that repeat are not drawn here, in any of the three views: a day that only has one of them shows as free. See them in **Repeating**.
 
 ## Repeating tasks
 
