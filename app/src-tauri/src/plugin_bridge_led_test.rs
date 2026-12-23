@@ -358,7 +358,7 @@ fn a_file_over_the_read_cap_is_unreadable_too_big() {
 
     let told = one_said(home.path(), folder.path(), &book, A);
 
-    assert_eq!(told.said, Said::Unreadable { why: "too-big" });
+    assert_eq!(told.said, Said::Unreadable { why: Why::TooBig });
 }
 
 #[test]
@@ -371,7 +371,12 @@ fn a_file_that_cannot_be_read_is_unreadable() {
 
     let told = one_said(home.path(), folder.path(), &book, A);
 
-    assert_eq!(told.said, Said::Unreadable { why: "unreadable" });
+    assert_eq!(
+        told.said,
+        Said::Unreadable {
+            why: Why::Unreadable
+        }
+    );
 }
 
 #[test]
@@ -567,7 +572,7 @@ fn a_kept_copy_says_when_it_was_saved_or_null_when_that_is_unknown() {
             n: 1,
             bytes: 3,
             pinned: false,
-            when: when.map(str::to_owned),
+            saved_at: when.map(str::to_owned),
         };
 
         assert_eq!(
@@ -597,7 +602,7 @@ fn a_file_in_a_folder_the_system_bars_says_so_and_never_that_it_is_gone() {
     })
     .unwrap();
 
-    assert_eq!(told[0].said, Said::Unreadable { why: "barred" });
+    assert_eq!(told[0].said, Said::Unreadable { why: Why::Barred });
 }
 
 #[test]

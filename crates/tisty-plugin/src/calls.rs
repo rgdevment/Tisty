@@ -21,9 +21,12 @@ pub mod heard;
 mod held;
 pub mod items;
 mod lacks;
+pub mod linked;
 pub mod links;
 mod maybe;
 pub mod own;
+#[cfg(feature = "contract")]
+pub mod permissions;
 mod refused;
 #[cfg(feature = "contract")]
 pub mod round;
@@ -31,6 +34,7 @@ mod saving;
 pub mod search;
 #[cfg(feature = "contract")]
 pub mod share;
+pub mod sheets;
 pub mod tasks;
 #[cfg(feature = "contract")]
 pub mod ui;

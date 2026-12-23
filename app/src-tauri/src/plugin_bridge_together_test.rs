@@ -822,3 +822,57 @@ fn withdrawing_any_linked_grant_ends_a_check_under_way_and_withdrawing_another_d
         assert!(approved.stands(&record, method));
     }
 }
+
+// The arguments are declared for the plugins in one place and read here in another: both must take the same.
+#[test]
+fn what_the_contract_says_of_a_change_is_what_is_taken() {
+    use tisty_plugin::calls::linked::{LinkedPropose, LinkedResolve};
+    use tisty_plugin::calls::read;
+
+    let write = |one: Value| {
+        let args = changes(vec![one]);
+        (
+            read::<LinkedPropose>(&args).is_ok(),
+            super::changes(&args, asked).is_ok(),
+        )
+    };
+    let settle = |one: Value| {
+        let args = changes(vec![one]);
+        (
+            read::<LinkedResolve>(&args).is_ok(),
+            super::changes(&args, resolving).is_ok(),
+        )
+    };
+
+    for one in [
+        json!({"path": A, "do": "write", "doc": "x"}),
+        json!({"path": A, "do": "delete"}),
+    ] {
+        assert_eq!(write(one.clone()), (true, true), "{one}");
+    }
+    for one in [
+        json!({"path": A, "do": "remove"}),
+        json!({"path": A, "do": "write", "doc": 7}),
+        json!({"path": A, "do": "delete", "bytes": "x"}),
+        json!({"do": "delete"}),
+        json!({"path": A}),
+    ] {
+        assert_eq!(write(one.clone()), (false, false), "{one}");
+    }
+    for one in [
+        json!({"path": A, "keep": "file"}),
+        json!({"path": A, "keep": "neither"}),
+        json!({"path": A, "keep": "copy", "copy": 2}),
+    ] {
+        assert_eq!(settle(one.clone()), (true, true), "{one}");
+    }
+    for one in [
+        json!({"path": A, "keep": "mine"}),
+        json!({"path": A, "keep": "copy", "copy": -1}),
+        json!({"path": A, "keep": "file", "do": "write"}),
+        json!({"keep": "file"}),
+        json!({"path": A}),
+    ] {
+        assert_eq!(settle(one.clone()), (false, false), "{one}");
+    }
+}

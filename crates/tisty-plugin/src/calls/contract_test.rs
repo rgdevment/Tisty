@@ -26,18 +26,6 @@ const UNDECLARED: &[&str] = &[
     "agents.setHere",
     "agents.state",
     "agents.waiting",
-    "linked.ask",
-    "linked.check",
-    "linked.get",
-    "linked.list",
-    "linked.propose",
-    "linked.resolve",
-    "permissions.ask",
-    "permissions.changed",
-    "permissions.check",
-    "sheet.changed",
-    "sheet.hold",
-    "sheet.resize",
 ];
 
 fn document() -> Value {
@@ -53,6 +41,20 @@ fn method_of(document: &Value, name: &str) -> Value {
         .cloned()
         .unwrap()
 }
+
+const EITHER: &[(&str, &[&str])] = &[
+    (
+        "linked.ask",
+        &["linked.read", "linked.write", "linked.resolve"],
+    ),
+    (
+        "linked.check",
+        &["linked.read", "linked.write", "linked.resolve"],
+    ),
+    ("sheet.changed", &["ui.sheets.others"]),
+    ("sheet.hold", &["ui.sheets.others"]),
+    ("sheet.resize", &["ui.sheets.others"]),
+];
 
 const FAKE_TEXT: Text = Text {
     summary: "Does it.",
@@ -286,6 +288,7 @@ fn the_permission_and_risk_told_match_the_bridge_and_the_table() {
                     .iter()
                     .map(|(one, id)| (*one, Some(*id)))
                     .chain(PLUGIN_METHODS.iter().copied())
+                    .chain(FREE.iter().map(|one| (*one, None)))
                     .find(|(one, _)| *one == name)
                     .unwrap()
                     .1
@@ -297,9 +300,20 @@ fn the_permission_and_risk_told_match_the_bridge_and_the_table() {
         };
         let rule = rule_of(id).unwrap();
         let beside = Method::named(name).and_then(Method::beside);
-        assert_eq!(told["needs"], if beside.is_some() { "any" } else { "all" });
-        if beside.is_some() {
-            assert_eq!(told["of"][1]["id"].as_str(), beside);
+        let either = EITHER.iter().find(|(one, _)| *one == name);
+        let others: Vec<&str> = either
+            .map_or(&[][..], |(_, others)| others)
+            .iter()
+            .copied()
+            .chain(beside)
+            .collect();
+        assert_eq!(
+            told["needs"],
+            if others.is_empty() { "all" } else { "any" },
+            "{name}"
+        );
+        for (at, other) in others.iter().enumerate() {
+            assert_eq!(told["of"][at + 1]["id"], *other, "{name}");
         }
         assert_eq!(told["of"][0]["id"], id);
         assert_eq!(told["of"][0]["risk"], rule.class.name());
@@ -530,6 +544,8 @@ fn every_param_has_a_description_and_the_required_ones_come_first() {
     let bare = [
         "block.get",
         "docs.listFolders",
+        "linked.list",
+        "permissions.changed",
         "ping",
         "platform.listWsl",
         "settings.changed",
@@ -729,4 +745,49 @@ fn the_arguments_of_a_block_say_which_are_needed_and_what_they_take() {
             .unwrap()
             .is_empty()
     );
+}
+
+#[test]
+fn whatever_opens_the_files_outside_opens_asking_for_them_and_looking_at_them() {
+    let document = document();
+    let opens: BTreeSet<&str> = crate::bridge::LINKED.iter().copied().collect();
+    for name in ["linked.ask", "linked.check"] {
+        let told = method_of(&document, name);
+        let of = told["x-tisty-permissions"]["of"].as_array().unwrap();
+        let ids: BTreeSet<&str> = of.iter().map(|one| one["id"].as_str().unwrap()).collect();
+        assert_eq!(ids, opens, "{name}");
+    }
+}
+
+#[test]
+fn a_sheet_is_told_every_field_even_one_that_is_null() {
+    let document = document();
+    let told = &document["components"]["schemas"]["SheetChangedArgs"];
+    let required: BTreeSet<&str> = told["required"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one.as_str().unwrap())
+        .collect();
+
+    assert_eq!(
+        required,
+        BTreeSet::from(["book", "doc", "title", "today", "writable"])
+    );
+    for name in ["book", "doc", "title"] {
+        let one = told["properties"][name].to_string();
+        assert!(one.contains("null"), "{name}: {one}");
+    }
+}
+
+#[test]
+fn asking_for_a_permission_takes_none_and_says_what_still_lacks() {
+    let document = document();
+    for name in ["permissions.ask", "permissions.check"] {
+        let told = method_of(&document, name);
+        assert_eq!(told["x-tisty-permissions"]["of"], json!([]), "{name}");
+        assert!(told["x-tisty-errors"]["unknown"].is_string(), "{name}");
+    }
+    let lacks = &document["components"]["schemas"]["Lacking"]["properties"]["lacks"];
+    assert!(lacks.to_string().contains("null"), "{lacks}");
 }

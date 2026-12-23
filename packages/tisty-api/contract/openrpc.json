@@ -1769,6 +1769,26 @@
         ],
         "type": "string"
       },
+      "Lacking": {
+        "description": "Whether a call would go through.",
+        "properties": {
+          "lacks": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Lacks"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the call would lack now, or null when nothing."
+          }
+        },
+        "required": [
+          "lacks"
+        ],
+        "type": "object"
+      },
       "Lacks": {
         "description": "What a refused call lacks. Tisty asks for it, never the plugin.",
         "properties": {
@@ -2221,6 +2241,574 @@
         ],
         "type": "object"
       },
+      "LinkedAnswer": {
+        "description": "How one file of a question ended.",
+        "oneOf": [
+          {
+            "const": "done",
+            "description": "It was done, or a file the plugin wrote already says so.",
+            "type": "string"
+          },
+          {
+            "const": "declined",
+            "description": "The person said no, or left this one out.",
+            "type": "string"
+          },
+          {
+            "const": "changed",
+            "description": "The file or its document moved while the person looked. It is told only of one asked for among others.",
+            "type": "string"
+          },
+          {
+            "const": "failed",
+            "description": "It could not be written. It is told only of one asked for among others.",
+            "type": "string"
+          },
+          {
+            "const": "unfit",
+            "description": "It was not asked for: the document may not go there, the plugin never wrote the file it would take away or settle, or something is wrong with the file there, without saying what. Among others, also a file past eachFileTogetherBytes, which may still be asked for alone.",
+            "type": "string"
+          },
+          {
+            "const": "too-big",
+            "description": "It was not asked for: its document or copy is too large, or does not fit in togetherBytes with those before it. The ones that fit are still asked for, and one left out for that may be asked for alone.",
+            "type": "string"
+          },
+          {
+            "const": "missing",
+            "description": "It was not asked for: the document or the copy is not there.",
+            "type": "string"
+          },
+          {
+            "const": "barred",
+            "description": "It was not asked for: the system does not let Tisty through.",
+            "type": "string"
+          },
+          {
+            "const": "denied",
+            "description": "It was not asked for: the document is out of the plugin's reach, or holds a password or a key Tisty knows.",
+            "type": "string"
+          }
+        ]
+      },
+      "LinkedApproved": {
+        "description": "The names of files the plugin may use from now on.",
+        "properties": {
+          "answer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Answer"
+              }
+            ],
+            "description": "Declined when the person said no to the question, now or before, and also with nobody asked, when none is approved and none is left to ask for: this computer may have no such place."
+          },
+          "approved": {
+            "description": "The approved ones, each as the manifest gives it.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "answer",
+          "approved"
+        ],
+        "type": "object"
+      },
+      "LinkedAskArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "patterns": {
+            "description": "The names to ask for, each as the manifest gives it. Left out, all of them.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 128,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "LinkedBackup": {
+        "description": "A copy Tisty kept of a file before it wrote over it.",
+        "properties": {
+          "bytes": {
+            "description": "How many bytes it holds.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "n": {
+            "description": "Its number, to put it back with linked.resolve.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "pinned": {
+            "description": "Whether it is kept for good.",
+            "type": "boolean"
+          },
+          "savedAt": {
+            "description": "When it was kept, or null when that is not known.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "n",
+          "bytes",
+          "pinned",
+          "savedAt"
+        ],
+        "type": "object"
+      },
+      "LinkedChanged": {
+        "description": "How the files of a question ended.",
+        "properties": {
+          "answer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Answer"
+              }
+            ],
+            "description": "Done when at least one of them was."
+          },
+          "items": {
+            "description": "Each file, in the order the call gave them.",
+            "items": {
+              "$ref": "#/components/schemas/LinkedEnded"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "answer",
+          "items"
+        ],
+        "type": "object"
+      },
+      "LinkedCheckArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "description": "The one file to look at. Left out, every file the plugin wrote.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "LinkedDo": {
+        "description": "What to do with a file outside Tisty.",
+        "oneOf": [
+          {
+            "const": "write",
+            "description": "Writes the words of a document there.",
+            "type": "string"
+          },
+          {
+            "const": "delete",
+            "description": "Takes away a file the plugin wrote.",
+            "type": "string"
+          }
+        ]
+      },
+      "LinkedEnded": {
+        "description": "How one file ended.",
+        "properties": {
+          "answer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LinkedAnswer"
+              }
+            ],
+            "description": "How it ended."
+          },
+          "path": {
+            "description": "The file, as the call named it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "answer"
+        ],
+        "type": "object"
+      },
+      "LinkedFile": {
+        "description": "A file outside Tisty the person approved on this computer.",
+        "properties": {
+          "bytes": {
+            "description": "How many bytes it holds.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "path": {
+            "description": "The file, from the base its name starts at. Never where it is on the disk.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "bytes"
+        ],
+        "type": "object"
+      },
+      "LinkedGetArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "description": "The file, as linked.list names it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      },
+      "LinkedKeep": {
+        "description": "Which side of a file that moved outside is kept.",
+        "oneOf": [
+          {
+            "const": "file",
+            "description": "What the file says now goes into its document, which docs.write must reach.",
+            "type": "string"
+          },
+          {
+            "const": "copy",
+            "description": "One of the copies kept of it goes back over the file.",
+            "type": "string"
+          },
+          {
+            "const": "neither",
+            "description": "The file is left as it is, and Tisty forgets the plugin wrote it. There is nothing to ask.",
+            "type": "string"
+          }
+        ]
+      },
+      "LinkedList": {
+        "description": "The files outside Tisty the plugin may read.",
+        "properties": {
+          "barred": {
+            "description": "The approved names the system keeps from Tisty, whole or in part: what they hold is missing from items. It comes only when there is one.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "items": {
+            "description": "The files, by name.",
+            "items": {
+              "$ref": "#/components/schemas/LinkedFile"
+            },
+            "type": "array"
+          },
+          "more": {
+            "description": "Whether there are more than the ones it goes through.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "more"
+        ],
+        "type": "object"
+      },
+      "LinkedListArgs": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "LinkedMove": {
+        "additionalProperties": false,
+        "description": "One file to settle.",
+        "properties": {
+          "copy": {
+            "description": "The number of the copy, as n of linked.check. Only to put one back, and then it is needed.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "keep": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LinkedKeep"
+              }
+            ],
+            "description": "Which side is kept."
+          },
+          "path": {
+            "description": "The file, under a name the person approved.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "keep"
+        ],
+        "type": "object"
+      },
+      "LinkedProposeArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "changes": {
+            "description": "The files, each named once.",
+            "items": {
+              "$ref": "#/components/schemas/LinkedWrite"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "changes"
+        ],
+        "type": "object"
+      },
+      "LinkedResolveArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "changes": {
+            "description": "The files, each named once.",
+            "items": {
+              "$ref": "#/components/schemas/LinkedMove"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "changes"
+        ],
+        "type": "object"
+      },
+      "LinkedSaid": {
+        "description": "Where a file stands against what Tisty last wrote there for the plugin.",
+        "oneOf": [
+          {
+            "description": "The plugin never wrote it, whether or not there is one on the disk.",
+            "properties": {
+              "state": {
+                "const": "unwritten",
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "It says what its document says.",
+            "properties": {
+              "state": {
+                "const": "synced",
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Its document changed, and the file has not been written since.",
+            "properties": {
+              "state": {
+                "const": "pending",
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The file and its document both changed.",
+            "properties": {
+              "state": {
+                "const": "both",
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The file changed outside Tisty.",
+            "properties": {
+              "gone": {
+                "description": "Whether the file is gone.",
+                "type": "boolean"
+              },
+              "mine": {
+                "description": "Whether there is a file whose words can be taken into the document.",
+                "type": "boolean"
+              },
+              "state": {
+                "const": "outside",
+                "type": "string"
+              }
+            },
+            "required": [
+              "state",
+              "mine",
+              "gone"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "It is a link now, or lies behind one, and Tisty follows none.",
+            "properties": {
+              "state": {
+                "const": "linked",
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Tisty cannot read it.",
+            "properties": {
+              "state": {
+                "const": "unreadable",
+                "type": "string"
+              },
+              "why": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/LinkedWhy"
+                  }
+                ],
+                "description": "Why not."
+              }
+            },
+            "required": [
+              "state",
+              "why"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "LinkedStatus": {
+        "description": "How a file the plugin wrote stands.",
+        "properties": {
+          "doc": {
+            "description": "The id of the document it was written from, or null when the plugin never wrote it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kept": {
+            "description": "The copies kept of it.",
+            "items": {
+              "$ref": "#/components/schemas/LinkedBackup"
+            },
+            "type": "array"
+          },
+          "path": {
+            "description": "The file, as linked.list names it.",
+            "type": "string"
+          },
+          "said": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LinkedSaid"
+              }
+            ],
+            "description": "Where it stands."
+          }
+        },
+        "required": [
+          "path",
+          "doc",
+          "said",
+          "kept"
+        ],
+        "type": "object"
+      },
+      "LinkedText": {
+        "description": "What a file outside Tisty says.",
+        "properties": {
+          "body": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Body"
+              }
+            ],
+            "description": "Its text. It always comes whole."
+          },
+          "path": {
+            "description": "The file, as linked.list names it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "body"
+        ],
+        "type": "object"
+      },
+      "LinkedWhy": {
+        "description": "Why a file the plugin wrote cannot be read.",
+        "oneOf": [
+          {
+            "const": "barred",
+            "description": "The system does not let Tisty through.",
+            "type": "string"
+          },
+          {
+            "const": "too-big",
+            "description": "It is larger than Tisty takes.",
+            "type": "string"
+          },
+          {
+            "const": "unreadable",
+            "description": "It could not be read.",
+            "type": "string"
+          }
+        ]
+      },
+      "LinkedWrite": {
+        "additionalProperties": false,
+        "description": "One file to write or to take away.",
+        "properties": {
+          "do": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LinkedDo"
+              }
+            ],
+            "description": "What to do with it."
+          },
+          "doc": {
+            "description": "The id of the document whose words go there. Only to write, and then it is needed.",
+            "type": "string"
+          },
+          "path": {
+            "description": "The file, under a name the person approved.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "do"
+        ],
+        "type": "object"
+      },
       "LinksGetCardArgs": {
         "additionalProperties": false,
         "properties": {
@@ -2366,6 +2954,30 @@
               "maxLength": 128,
               "minLength": 1,
               "type": "string"
+            },
+            "type": "array"
+          },
+          "next": {
+            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next"
+        ],
+        "type": "object"
+      },
+      "ListOfLinkedStatus": {
+        "description": "One page of a list that can be read to its end.",
+        "properties": {
+          "items": {
+            "description": "What this page holds.",
+            "items": {
+              "$ref": "#/components/schemas/LinkedStatus"
             },
             "type": "array"
           },
@@ -2953,6 +3565,48 @@
           }
         ]
       },
+      "PermissionsAskArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "method": {
+            "description": "The method the plugin wants to call.",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "path": {
+            "description": "For a linked method: a file as linked.list names it, or a name as it says it is barred. Left out, it is enough that any approved place is within reach.",
+            "maxLength": 1000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "method"
+        ],
+        "type": "object"
+      },
+      "PermissionsChangedArgs": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "PermissionsCheckArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "method": {
+            "description": "The method to look at.",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "path": {
+            "description": "For a linked method: a file as linked.list names it, or a name as it says it is barred. Left out, it is enough that any approved place is within reach.",
+            "maxLength": 1000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "method"
+        ],
+        "type": "object"
+      },
       "PingArgs": {
         "additionalProperties": false,
         "type": "object"
@@ -3421,6 +4075,79 @@
         },
         "required": [
           "live"
+        ],
+        "type": "object"
+      },
+      "SheetChangedArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "book": {
+            "description": "The title of the document it is a page of, or null when it is of none the plugin reads.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "doc": {
+            "description": "The id of the document, or null for a day the person closed: Tisty shows it under the page, which only takes today's words.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "description": "Its title, or null when it has none or doc is null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "today": {
+            "description": "Today, as the person's computer has it, such as 2026-10-04.",
+            "type": "string"
+          },
+          "writable": {
+            "description": "Whether the plugin may write in it now. For a sheet laid out by days, whether today takes an entry, whatever page is on the screen.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "doc",
+          "title",
+          "book",
+          "today",
+          "writable"
+        ],
+        "type": "object"
+      },
+      "SheetHoldArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "description": "The whole text as the plugin would write it, or null once nothing is left.",
+            "maxLength": 500000,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "SheetResizeArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "height": {
+            "description": "How tall the sheet is, in pixels.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "height"
         ],
         "type": "object"
       },
@@ -6989,6 +7716,623 @@
       "x-tisty-since": "1.0"
     },
     {
+      "description": "Once for a click or a key in the view that asks, within a second, or while one of its commands runs; a yes makes room for one more. It answers at once when there is nothing left to ask. A no stands until Tisty opens again, and so does a name the person left out or took back. The plugin learns which names it may use, never where they are.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "The person approved the only one",
+          "params": [
+            {
+              "name": "patterns",
+              "value": [
+                "{home}/.notes/**"
+              ]
+            }
+          ],
+          "result": {
+            "name": "approved",
+            "value": {
+              "answer": "done",
+              "approved": [
+                "{home}/.notes/**"
+              ]
+            }
+          }
+        }
+      ],
+      "name": "linked.ask",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The names to ask for, each as the manifest gives it. Left out, all of them.",
+          "name": "patterns",
+          "required": false,
+          "schema": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 128,
+            "type": "array"
+          }
+        }
+      ],
+      "result": {
+        "name": "approved",
+        "schema": {
+          "$ref": "#/components/schemas/LinkedApproved"
+        }
+      },
+      "summary": "Asks the person for files outside Tisty the manifest names, and waits for their answer.",
+      "tags": [
+        {
+          "name": "linked"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/LinkedAskArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin has none of the permissions over files outside Tisty, or no click or key of the person, nor a command they ran, is behind the call.",
+        "invalid": "One of the names is not in the manifest, or they are too many."
+      },
+      "x-tisty-limits": {
+        "names": 128,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "any",
+        "of": [
+          {
+            "id": "linked.status",
+            "risk": "medium"
+          },
+          {
+            "id": "linked.read",
+            "risk": "critical"
+          },
+          {
+            "id": "linked.write",
+            "risk": "critical"
+          },
+          {
+            "id": "linked.resolve",
+            "risk": "critical"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It never says a word, a size or a print of what the file holds now. A file the person no longer approves is left out. They come all at once, so next is always null.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/unapproved"
+        }
+      ],
+      "examples": [
+        {
+          "name": "One the person changed outside",
+          "params": [
+            {
+              "name": "path",
+              "value": "{home}/.notes/today.md"
+            }
+          ],
+          "result": {
+            "name": "files",
+            "value": {
+              "items": [
+                {
+                  "doc": "2026-10-04-today.md",
+                  "kept": [
+                    {
+                      "bytes": 1180,
+                      "n": 1,
+                      "pinned": false,
+                      "savedAt": "2026-10-04T09:12:00Z"
+                    }
+                  ],
+                  "path": "{home}/.notes/today.md",
+                  "said": {
+                    "gone": false,
+                    "mine": true,
+                    "state": "outside"
+                  }
+                }
+              ],
+              "next": null
+            }
+          }
+        }
+      ],
+      "name": "linked.check",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The one file to look at. Left out, every file the plugin wrote.",
+          "name": "path",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "files",
+        "schema": {
+          "$ref": "#/components/schemas/ListOfLinkedStatus"
+        }
+      },
+      "summary": "Tells how the files the plugin wrote outside Tisty stand.",
+      "tags": [
+        {
+          "name": "linked"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/LinkedCheckArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin has none of the permissions over files outside Tisty.",
+        "invalid": "The file is not named from a base Tisty knows, such as {home}.",
+        "unapproved": "The person has not approved a name that reaches the file."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "any",
+        "of": [
+          {
+            "id": "linked.status",
+            "risk": "medium"
+          },
+          {
+            "id": "linked.read",
+            "risk": "critical"
+          },
+          {
+            "id": "linked.write",
+            "risk": "critical"
+          },
+          {
+            "id": "linked.resolve",
+            "risk": "critical"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It is judged on the file as it stands then, not on an earlier list.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/unapproved"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/too-big"
+        },
+        {
+          "$ref": "#/components/errors/barred"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A short file",
+          "params": [
+            {
+              "name": "path",
+              "value": "{home}/.notes/today.md"
+            }
+          ],
+          "result": {
+            "name": "file",
+            "value": {
+              "body": {
+                "cut": false,
+                "text": "Buy the tickets.\n"
+              },
+              "path": "{home}/.notes/today.md"
+            }
+          }
+        }
+      ],
+      "name": "linked.get",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The file, as linked.list names it.",
+          "name": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "file",
+        "schema": {
+          "$ref": "#/components/schemas/LinkedText"
+        }
+      },
+      "summary": "Reads a file outside Tisty the person approved.",
+      "tags": [
+        {
+          "name": "linked"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/LinkedGetArgs"
+      },
+      "x-tisty-errors": {
+        "barred": "The system does not let Tisty through to it.",
+        "denied": "The plugin lacks the permission, a link lies on the way, the file changed while it was read, or it holds a password or a key Tisty knows.",
+        "invalid": "The path is missing or names no base Tisty knows, or the file is not UTF-8 text.",
+        "missing": "There is no such file.",
+        "too-big": "The file passes the limit.",
+        "unapproved": "The person has not approved a name that reaches the file."
+      },
+      "x-tisty-limits": {
+        "fileBytes": 512000,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "linked.read",
+            "risk": "critical"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It follows no link. A name the system keeps from Tisty comes in barred, and with nothing left to list the call is refused instead.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/barred"
+        }
+      ],
+      "examples": [
+        {
+          "name": "Two files of one folder",
+          "params": [],
+          "result": {
+            "name": "files",
+            "value": {
+              "items": [
+                {
+                  "bytes": 912,
+                  "path": "{home}/.notes/old.md"
+                },
+                {
+                  "bytes": 1204,
+                  "path": "{home}/.notes/today.md"
+                }
+              ],
+              "more": false
+            }
+          }
+        }
+      ],
+      "name": "linked.list",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "files",
+        "schema": {
+          "$ref": "#/components/schemas/LinkedList"
+        }
+      },
+      "summary": "Lists the files outside Tisty the person approved for the plugin on this computer.",
+      "tags": [
+        {
+          "name": "linked"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/LinkedListArgs"
+      },
+      "x-tisty-errors": {
+        "barred": "The system does not let Tisty into any of the approved places.",
+        "denied": "The plugin lacks the permission."
+      },
+      "x-tisty-limits": {
+        "files": 2000,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "linked.read",
+            "risk": "critical"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Tisty works out the bytes and shows what changes; the plugin learns only how each file ended. All go in one question, where the person may leave out any of them, and one that cannot be written stops no other. One alone that cannot be asked for is refused as a call, and ends as done or declined. It is asked for as linked.ask is. A change the person said no to is not asked for again, and after three noes in a row nothing is until Tisty opens again: both are answered as declined.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/unapproved"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
+        },
+        {
+          "$ref": "#/components/errors/too-big"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/barred"
+        }
+      ],
+      "examples": [
+        {
+          "name": "One written, and one the person left out",
+          "params": [
+            {
+              "name": "changes",
+              "value": [
+                {
+                  "do": "write",
+                  "doc": "2026-10-04-today.md",
+                  "path": "{home}/.notes/today.md"
+                },
+                {
+                  "do": "delete",
+                  "path": "{home}/.notes/old.md"
+                }
+              ]
+            }
+          ],
+          "result": {
+            "name": "changed",
+            "value": {
+              "answer": "done",
+              "items": [
+                {
+                  "answer": "done",
+                  "path": "{home}/.notes/today.md"
+                },
+                {
+                  "answer": "declined",
+                  "path": "{home}/.notes/old.md"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "linked.propose",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The files, each named once.",
+          "name": "changes",
+          "required": true,
+          "schema": {
+            "items": {
+              "$ref": "#/components/schemas/LinkedWrite"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          }
+        }
+      ],
+      "result": {
+        "name": "changed",
+        "schema": {
+          "$ref": "#/components/schemas/LinkedChanged"
+        }
+      },
+      "summary": "Asks the person to write documents into files outside Tisty, or to take away files the plugin wrote.",
+      "tags": [
+        {
+          "name": "linked"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/LinkedProposeArgs"
+      },
+      "x-tisty-errors": {
+        "barred": "Of one file alone: the system does not let Tisty through to it.",
+        "denied": "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call. Of one file alone, also when its document is out of the plugin's reach, or holds a password or a key Tisty knows.",
+        "invalid": "The changes are none, too many or not well formed, or two name the same file.",
+        "missing": "Of one file alone: its document cannot be read.",
+        "too-big": "Of one file alone: its document is too large to show or to write.",
+        "unapproved": "The person has not approved a name that reaches the file.",
+        "unfit": "Of one file alone: something is wrong with the file there, without saying what, its document may not go there, or the plugin never wrote the file it would take away."
+      },
+      "x-tisty-limits": {
+        "documentBytes": 512000,
+        "eachFileTogetherBytes": 262144,
+        "files": 50,
+        "timeoutMs": 10000,
+        "togetherBytes": 4194304
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "linked.write",
+            "risk": "critical"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "They are asked for, and end, as those of linked.propose. To write the document over the file again, propose it. Leaving a file as it is, with neither, asks nothing.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/unapproved"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/too-big"
+        },
+        {
+          "$ref": "#/components/errors/barred"
+        }
+      ],
+      "examples": [
+        {
+          "name": "What the file says now, into its document",
+          "params": [
+            {
+              "name": "changes",
+              "value": [
+                {
+                  "keep": "file",
+                  "path": "{home}/.notes/today.md"
+                }
+              ]
+            }
+          ],
+          "result": {
+            "name": "changed",
+            "value": {
+              "answer": "done",
+              "items": [
+                {
+                  "answer": "done",
+                  "path": "{home}/.notes/today.md"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "linked.resolve",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The files, each named once.",
+          "name": "changes",
+          "required": true,
+          "schema": {
+            "items": {
+              "$ref": "#/components/schemas/LinkedMove"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          }
+        }
+      ],
+      "result": {
+        "name": "changed",
+        "schema": {
+          "$ref": "#/components/schemas/LinkedChanged"
+        }
+      },
+      "summary": "Asks the person to settle files the plugin wrote that moved outside Tisty.",
+      "tags": [
+        {
+          "name": "linked"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/LinkedResolveArgs"
+      },
+      "x-tisty-errors": {
+        "barred": "Of one file alone: the system does not let Tisty through to it.",
+        "denied": "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call. Of one file alone, also when docs.write does not reach the document its words would go into.",
+        "invalid": "The changes are none, too many or not well formed, or two name the same file.",
+        "missing": "Of one file alone: there is no copy with that number, or its document cannot be read.",
+        "too-big": "Of one file alone: the copy passes the limit.",
+        "unapproved": "The person has not approved a name that reaches the file.",
+        "unfit": "Of one file alone: the plugin never wrote it, or something is wrong with the file there or its document may not take it, without saying which."
+      },
+      "x-tisty-limits": {
+        "documentBytes": 512000,
+        "eachFileTogetherBytes": 262144,
+        "files": 50,
+        "timeoutMs": 10000,
+        "togetherBytes": 4194304
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "linked.resolve",
+            "risk": "critical"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
       "description": "With the tags and the files beside them. It is null while Tisty has not read the links yet.",
       "errors": [
         {
@@ -8008,6 +9352,246 @@
       "x-tisty-since": "1.0"
     },
     {
+      "description": "In a dialog of Tisty's own. Once for a click or a key in the view that asks, within a second, or while one of its commands runs; a yes makes room for one more. Each thing is asked for once until Tisty opens again. Past the limit, or when what lacks can never be given or is the notices the person turned off, it asks nothing and answers what lacks.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/unknown"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/unapproved"
+        }
+      ],
+      "examples": [
+        {
+          "name": "The person said yes",
+          "params": [
+            {
+              "name": "method",
+              "value": "tasks.create"
+            }
+          ],
+          "result": {
+            "name": "lacking",
+            "value": {
+              "lacks": null
+            }
+          }
+        }
+      ],
+      "name": "permissions.ask",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The method the plugin wants to call.",
+          "name": "method",
+          "required": true,
+          "schema": {
+            "maxLength": 1000,
+            "type": "string"
+          }
+        },
+        {
+          "description": "For a linked method: a file as linked.list names it, or a name as it says it is barred. Left out, it is enough that any approved place is within reach.",
+          "name": "path",
+          "required": false,
+          "schema": {
+            "maxLength": 1000,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "lacking",
+        "schema": {
+          "$ref": "#/components/schemas/Lacking"
+        }
+      },
+      "summary": "Has Tisty ask the person for what a method lacks, and answers with what it lacks after that.",
+      "tags": [
+        {
+          "name": "permissions"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/PermissionsAskArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "No click or key of the person, nor a command they ran, is behind the call.",
+        "invalid": "The method or the path is too long or not a text, or the path names no base Tisty knows.",
+        "unapproved": "The person has not approved a name that reaches the file of that path.",
+        "unknown": "Tisty has no such method on this page."
+      },
+      "x-tisty-limits": {
+        "questionsUntilTistyOpens": 5,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": []
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Look again with permissions.check at what it was told it lacked.",
+      "errors": [],
+      "examples": [
+        {
+          "name": "Something may be open now",
+          "params": [],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "permissions.changed",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Tells the plugin that what the system lets through may have changed.",
+      "tags": [
+        {
+          "name": "permissions"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/PermissionsChangedArgs"
+      },
+      "x-tisty-errors": {},
+      "x-tisty-limits": {
+        "timeoutMs": 2000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": []
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "With it an option can be left out, or explained before it is offered. It brings up no question.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/unknown"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/unapproved"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A folder the system keeps to the person",
+          "params": [
+            {
+              "name": "method",
+              "value": "linked.get"
+            },
+            {
+              "name": "path",
+              "value": "{home}/Documents/list.md"
+            }
+          ],
+          "result": {
+            "name": "lacking",
+            "value": {
+              "lacks": {
+                "ask": "now",
+                "by": "system",
+                "permission": "folders"
+              }
+            }
+          }
+        },
+        {
+          "name": "Nothing lacks",
+          "params": [
+            {
+              "name": "method",
+              "value": "tasks.list"
+            }
+          ],
+          "result": {
+            "name": "lacking",
+            "value": {
+              "lacks": null
+            }
+          }
+        }
+      ],
+      "name": "permissions.check",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The method to look at.",
+          "name": "method",
+          "required": true,
+          "schema": {
+            "maxLength": 1000,
+            "type": "string"
+          }
+        },
+        {
+          "description": "For a linked method: a file as linked.list names it, or a name as it says it is barred. Left out, it is enough that any approved place is within reach.",
+          "name": "path",
+          "required": false,
+          "schema": {
+            "maxLength": 1000,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "lacking",
+        "schema": {
+          "$ref": "#/components/schemas/Lacking"
+        }
+      },
+      "summary": "Tells what a method would lack if it were called now.",
+      "tags": [
+        {
+          "name": "permissions"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/PermissionsCheckArgs"
+      },
+      "x-tisty-errors": {
+        "invalid": "The method or the path is too long or not a text, or the path names no base Tisty knows.",
+        "unapproved": "The person has not approved a name that reaches the file of that path.",
+        "unknown": "Tisty has no such method on this page."
+      },
+      "x-tisty-limits": {
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": []
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
       "description": "Any answer will do. A page that gives none stops, and Tisty tells the person.",
       "errors": [],
       "examples": [
@@ -8773,6 +10357,298 @@
         "of": [
           {
             "id": "share.provider",
+            "risk": "risky"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It comes when any of these changes, and with the same ones when the document says something else: read it then with docs.get. The first ones come in the hello of the page, as sheet.",
+      "errors": [],
+      "examples": [
+        {
+          "name": "A page of the diary",
+          "params": [
+            {
+              "name": "book",
+              "value": "Diary"
+            },
+            {
+              "name": "doc",
+              "value": "2026-10-04-diary.md"
+            },
+            {
+              "name": "title",
+              "value": "4 October"
+            },
+            {
+              "name": "today",
+              "value": "2026-10-04"
+            },
+            {
+              "name": "writable",
+              "value": true
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "sheet.changed",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The title of the document it is a page of, or null when it is of none the plugin reads.",
+          "name": "book",
+          "required": true,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "The id of the document, or null for a day the person closed: Tisty shows it under the page, which only takes today's words.",
+          "name": "doc",
+          "required": true,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "Its title, or null when it has none or doc is null.",
+          "name": "title",
+          "required": true,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "Today, as the person's computer has it, such as 2026-10-04.",
+          "name": "today",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "Whether the plugin may write in it now. For a sheet laid out by days, whether today takes an entry, whatever page is on the screen.",
+          "name": "writable",
+          "required": true,
+          "schema": {
+            "type": "boolean"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Tells a sheet to look at its document again.",
+      "tags": [
+        {
+          "name": "sheet"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/SheetChangedArgs"
+      },
+      "x-tisty-errors": {},
+      "x-tisty-limits": {
+        "timeoutMs": 2000
+      },
+      "x-tisty-permissions": {
+        "needs": "any",
+        "of": [
+          {
+            "id": "ui.sheets",
+            "reach": "type",
+            "risk": "medium"
+          },
+          {
+            "id": "ui.sheets.others",
+            "reach": "type",
+            "risk": "risky"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Only a sheet that draws the document itself has it. Say it at each change, before its docs.update, and null once nothing is left. If the page goes before that write lands, Tisty makes it, under the same rules; refused, the words wait for the person.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "What was just typed",
+          "params": [
+            {
+              "name": "text",
+              "value": "Rye bread, 20 minutes at 220."
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "sheet.hold",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The whole text as the plugin would write it, or null once nothing is left.",
+          "name": "text",
+          "required": true,
+          "schema": {
+            "maxLength": 500000,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Says what the sheet holds and has not saved, so Tisty can save it if the page goes.",
+      "tags": [
+        {
+          "name": "sheet"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/SheetHoldArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin may not show this sheet, or may not write in the document now.",
+        "invalid": "The text is missing or too long."
+      },
+      "x-tisty-limits": {
+        "textCharacters": 500000,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "any",
+        "of": [
+          {
+            "id": "ui.sheets",
+            "reach": "type",
+            "risk": "medium"
+          },
+          {
+            "id": "ui.sheets.others",
+            "reach": "type",
+            "risk": "risky"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Only a sheet laid out by days has it. Past the limits it stays at them, and one that keeps growing by itself is held where it got to. Tisty opens it at that height the next time.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A page of 640 pixels",
+          "params": [
+            {
+              "name": "height",
+              "value": 640
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "sheet.resize",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "How tall the sheet is, in pixels.",
+          "name": "height",
+          "required": true,
+          "schema": {
+            "format": "double",
+            "type": "number"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Makes the sheet as tall as what it draws.",
+      "tags": [
+        {
+          "name": "sheet"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/SheetResizeArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin may not show this sheet.",
+        "invalid": "The height is not a number."
+      },
+      "x-tisty-limits": {
+        "heightLeast": 40,
+        "heightMost": 12000,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "any",
+        "of": [
+          {
+            "id": "ui.sheets",
+            "reach": "type",
+            "risk": "medium"
+          },
+          {
+            "id": "ui.sheets.others",
+            "reach": "type",
             "risk": "risky"
           }
         ]

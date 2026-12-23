@@ -197,12 +197,32 @@ test("the package of the types carries them with the contract, at its version, a
 
 test("each file of the types takes from the others only what it names", () => {
   const files = typesOf(contract);
-  assert.deepEqual(Object.keys(files), ["args.ts", "shapes.ts", "contract.ts"]);
+  assert.deepEqual(Object.keys(files), ["args.ts", "cards.ts", "shapes.ts", "contract.ts"]);
   assert.match(files["args.ts"], /^import type \{[^}]*\bTheme\b[^}]*\} from "\.\/shapes";$/m);
   assert.doesNotMatch(files["shapes.ts"], /^import /m);
   assert.doesNotMatch(files["shapes.ts"], /^export (?:type|interface) \w+Args\b/m);
   assert.match(files["contract.ts"], /^\} from "\.\/args";$/m);
   for (const [name, code] of Object.entries(files)) assert.ok(code.split("\n").length < 1_500, name);
+});
+
+test("what only tasks, documents and links use goes apart from what the rest share", () => {
+  const files = typesOf(contract);
+  const declares = (name, type) => new RegExp(`^export (?:type|interface) ${type}\\b`, "m").test(files[name]);
+  for (const one of ["TaskCard", "DocCard", "LinkCard"]) {
+    assert.ok(declares("cards.ts", one), one);
+    assert.ok(!declares("shapes.ts", one), one);
+  }
+  for (const one of ["Body", "Lacks", "LinkedStatus", "Refusal"]) {
+    assert.ok(declares("shapes.ts", one), one);
+    assert.ok(!declares("cards.ts", one), one);
+  }
+});
+
+test("each shape a value may take says what it means", () => {
+  const { oneOf } = contract.components.schemas.LinkedSaid;
+  const code = typesOf(contract)["shapes.ts"].replaceAll(/\s*\n\s*\* /g, " ");
+  assert.equal(oneOf.length, 7);
+  for (const { description } of oneOf) assert.ok(code.includes(description), description);
 });
 
 test("the page of a call that answers a map or may answer null shows it, and only null is nothing", () => {
