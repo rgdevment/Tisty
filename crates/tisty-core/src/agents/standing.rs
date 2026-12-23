@@ -731,20 +731,33 @@ fn led_over(
     read: Option<Vec<u8>>,
 ) -> Result<bool, Refused> {
     let seen = read.as_deref().map(printed);
-    let was = read.unwrap_or_default();
-    let text = std::str::from_utf8(&was).map_err(|_| Refused::NotText)?;
-    if holds_line(text, line) {
+    let Some(now) = with_line(&read.unwrap_or_default(), line)? else {
         return Ok(false);
+    };
+    written_over(data, &target.at, &now, Some(&seen))?;
+    Ok(true)
+}
+
+pub fn with_line(was: &[u8], line: &str) -> Result<Option<Vec<u8>>, Refused> {
+    let text = std::str::from_utf8(was).map_err(|_| Refused::NotText)?;
+    if holds_line(text, line) {
+        return Ok(None);
     }
-    let newline = separator(&was);
-    let mut now = was.clone();
+    let newline = separator(was);
+    let mut now = was.to_vec();
     if !now.is_empty() && !now.ends_with(b"\n") {
         now.extend_from_slice(newline);
     }
     now.extend_from_slice(line.as_bytes());
     now.extend_from_slice(newline);
-    written_over(data, &target.at, &now, Some(&seen))?;
-    Ok(true)
+    Ok(Some(now))
+}
+
+pub fn seen(target: &Target) -> Result<Option<Vec<u8>>, Refused> {
+    match linked(target) {
+        true => Err(Refused::Linked),
+        false => on_disk(&target.at),
+    }
 }
 
 fn fence(line: &str) -> bool {

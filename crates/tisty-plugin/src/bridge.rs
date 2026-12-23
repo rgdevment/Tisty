@@ -45,6 +45,12 @@ pub enum Method {
     AgentsGetDiff,
     AgentsGetCopy,
     AgentsKeep,
+    AgentsSetHere,
+    AgentsAddLead,
+    AgentsCreateRule,
+    AgentsCopyRule,
+    AgentsCreateSkill,
+    AgentsMoveSkill,
     DocsUpdate,
     DocsAppend,
     DocsAddEntry,
@@ -101,6 +107,12 @@ pub const METHODS: &[(&str, Method)] = &[
     ("agents.getDiff", Method::AgentsGetDiff),
     ("agents.getCopy", Method::AgentsGetCopy),
     ("agents.keep", Method::AgentsKeep),
+    ("agents.setHere", Method::AgentsSetHere),
+    ("agents.addLead", Method::AgentsAddLead),
+    ("agents.createRule", Method::AgentsCreateRule),
+    ("agents.copyRule", Method::AgentsCopyRule),
+    ("agents.createSkill", Method::AgentsCreateSkill),
+    ("agents.moveSkill", Method::AgentsMoveSkill),
     ("docs.update", Method::DocsUpdate),
     ("docs.append", Method::DocsAppend),
     ("docs.addEntry", Method::DocsAddEntry),
@@ -256,6 +268,12 @@ impl Method {
             | Self::AgentsMeters
             | Self::AgentsGet => "agents.read",
             Self::AgentsGetDiff | Self::AgentsGetCopy | Self::AgentsKeep => "agents.resolve",
+            Self::AgentsSetHere
+            | Self::AgentsAddLead
+            | Self::AgentsCreateRule
+            | Self::AgentsCopyRule
+            | Self::AgentsCreateSkill
+            | Self::AgentsMoveSkill => "agents.write",
             Self::DocsUpdate
             | Self::DocsAddEntry
             | Self::DocsAppend

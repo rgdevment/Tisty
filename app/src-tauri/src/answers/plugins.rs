@@ -1137,12 +1137,13 @@ fn record_of(cache: &Path, id: &str) -> Answer<Installed> {
 }
 
 // Taken away whole: its store first, so one that cannot be emptied changes nothing, and its record before its package.
-fn removed(paths: &tisty_core::Paths, record: &Installed) -> std::io::Result<()> {
+pub(crate) fn removed(paths: &tisty_core::Paths, record: &Installed) -> std::io::Result<()> {
     let cache = &paths.plugins();
     crate::plugin_own::forget(&paths.private(), &record.id)?;
     crate::plugin_settings::forget(&paths.private(), &record.id)?;
     crate::plugin_bridge::proposed::disown(&paths.private(), &record.id);
     crate::plugin_agents::resolve::disown(&record.id);
+    crate::plugin_agents::write::disown(&record.id);
     // An official the installer carries would come back at the next start unless its removal is kept.
     if tisty_plugin::RESERVED_IDS.contains(&record.id.as_str()) {
         crate::plugin_bundled::mark_removed(cache, &record.id)?;
@@ -1484,4 +1485,4 @@ fn community_turned(
 
 #[cfg(test)]
 #[path = "plugins_test.rs"]
-mod tests;
+pub(crate) mod tests;

@@ -76,6 +76,15 @@ export const pluginLinkedYes = (id: string, ticket: string): Promise<void> =>
 export const pluginAgentsYes = (id: string, ticket: string): Promise<void> =>
   invoke("plugin_agents_yes", { id, ticket });
 
+// What was made, and the files that were left as they were.
+export interface AgentsWritten {
+  readonly id: string | null;
+  readonly left: readonly string[];
+}
+
+export const pluginAgentsWrite = (id: string, ticket: string): Promise<AgentsWritten> =>
+  invoke("plugin_agents_write", { id, ticket });
+
 // What the person approved, and where it is on this computer: null when it has no such place now.
 export interface LinkedApproval {
   readonly pattern: string;
