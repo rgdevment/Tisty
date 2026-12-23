@@ -1,16 +1,16 @@
-import type { BlockPictureAsked, OpenPlugin } from "tisty-api";
+import type { BlockDrawArgs, OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BridgeRefusal } from "../plugins/bridge";
 
 vi.mock("../api/plugins", () => ({ pluginCall: vi.fn().mockResolvedValue({}) }));
 
-type Answer = (asked: BlockPictureAsked, within: number) => Promise<unknown>;
+type Answer = (asked: BlockDrawArgs, within: number) => Promise<unknown>;
 const mounts: {
   into: HTMLElement;
   plugin: { id: string; entry?: string };
   look: HTMLElement;
   stop: ReturnType<typeof vi.fn>;
-  asked: BlockPictureAsked[];
+  asked: BlockDrawArgs[];
   methods: Record<string, { permission: string }>;
 }[] = [];
 const answers: Record<string, Answer> = {};
@@ -26,10 +26,10 @@ vi.mock("../plugins/frame", () => ({
     const frame = document.createElement("iframe");
     into.append(frame);
     const stop = vi.fn();
-    const asked: BlockPictureAsked[] = [];
+    const asked: BlockDrawArgs[] = [];
     mounts.push({ into, plugin, look, stop, asked, methods: wiring.methods });
-    const call = (method: string, about: BlockPictureAsked, within: number) => {
-      expect(method).toBe("block.picture");
+    const call = (method: string, about: BlockDrawArgs, within: number) => {
+      expect(method).toBe("block.draw");
       asked.push(about);
       return answers[plugin.id](about, within);
     };

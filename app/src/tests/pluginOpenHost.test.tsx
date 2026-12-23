@@ -1,5 +1,5 @@
 import { cleanup, render, waitFor } from "@testing-library/react";
-import type { OpenAsked, OpenPlugin } from "tisty-api";
+import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const wirings = new Map<
@@ -38,6 +38,7 @@ vi.mock("../plugins/frame", async (original) => {
 });
 
 import { runCommand, setOpen } from "../plugins/host";
+import type { Thing } from "../plugins/opening";
 import PluginHost from "../plugins/PluginHost";
 import { providerOf } from "../plugins/providing";
 
@@ -81,32 +82,29 @@ describe("PluginHost sharing", () => {
 describe("PluginHost ui.open", () => {
   it("honours it only while a command of that plugin runs", async () => {
     const opened = vi.fn();
-    const onOpen = (asked: OpenAsked) => ({
-      read: [
-        asked.task === undefined ? "docs.get" : "tasks.get",
-        asked.task ?? asked.doc ?? "",
-      ] as const,
+    const onOpen = (asked: Thing) => ({
+      read: [asked.kind === "task" ? "tasks.get" : "docs.get", asked.id] as const,
       open: () => opened(asked),
     });
     render(<PluginHost load={() => Promise.resolve([one])} onOpen={onOpen} />);
     await waitFor(() => expect(open()).toBeDefined());
 
-    await expect(open()?.run({ task: "t1" })).resolves.toBeNull();
+    await expect(open()?.run({ kind: "task", id: "t1" })).resolves.toBeNull();
     expect(opened).not.toHaveBeenCalled();
 
     let finish: (v: unknown) => void = () => {};
     calls.get("with-commands")?.mockReturnValue(new Promise((done) => (finish = done)));
     const running = runCommand("with-commands", { command: "run" });
-    await expect(open()?.run({ task: "t1" })).resolves.toBeNull();
+    await expect(open()?.run({ kind: "task", id: "t1" })).resolves.toBeNull();
     expect(opened).toHaveBeenCalledTimes(1);
-    expect(opened).toHaveBeenCalledWith({ task: "t1" });
+    expect(opened).toHaveBeenCalledWith({ kind: "task", id: "t1" });
 
-    await expect(open()?.run({ doc: "d1" })).resolves.toBeNull();
-    expect(opened).toHaveBeenLastCalledWith({ doc: "d1" });
+    await expect(open()?.run({ kind: "doc", id: "d1" })).resolves.toBeNull();
+    expect(opened).toHaveBeenLastCalledWith({ kind: "doc", id: "d1" });
 
     finish("done");
     await running;
-    await expect(open()?.run({ task: "t2" })).resolves.toBeNull();
+    await expect(open()?.run({ kind: "task", id: "t2" })).resolves.toBeNull();
     expect(opened).toHaveBeenCalledTimes(2);
   });
 
@@ -132,11 +130,8 @@ describe("PluginHost ui.open", () => {
 
   it("does not open when the command ends while reading", async () => {
     const opened = vi.fn();
-    const onOpen = (asked: OpenAsked) => ({
-      read: [
-        asked.task === undefined ? "docs.get" : "tasks.get",
-        asked.task ?? asked.doc ?? "",
-      ] as const,
+    const onOpen = (asked: Thing) => ({
+      read: [asked.kind === "task" ? "tasks.get" : "docs.get", asked.id] as const,
       open: () => opened(asked),
     });
     render(<PluginHost load={() => Promise.resolve([one])} onOpen={onOpen} />);
@@ -150,7 +145,7 @@ describe("PluginHost ui.open", () => {
       await running;
       return {};
     });
-    await open()?.run({ task: "t1" });
+    await open()?.run({ kind: "task", id: "t1" });
     expect(opened).not.toHaveBeenCalled();
   });
 });

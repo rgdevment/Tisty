@@ -13,6 +13,7 @@ fn a_ran_script_blocks_only_on_two_within_its_time() {
     let ran = |code, timed_out| Ran {
         code: Some(code),
         said: String::new(),
+        said_more: false,
         timed_out,
         took: Duration::ZERO,
     };
@@ -377,6 +378,7 @@ fn left_after(code: Option<i32>, said: &str, took: Duration) -> Ran {
     Ran {
         code,
         said: said.into(),
+        said_more: false,
         timed_out: false,
         took,
     }

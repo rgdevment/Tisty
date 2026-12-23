@@ -1,0 +1,100 @@
+{
+  "id": "ideas",
+  "name": "Ideas",
+  "version": "0.1.0",
+  "api": "1.0.0",
+  "description": "Loose ideas on one sheet: jot them, sort them, and turn each into a task or file it where it belongs.",
+  "author": {
+    "name": "Mario Hidalgo",
+    "url": "https://github.com/rgdevment"
+  },
+  "repository": "https://github.com/rgdevment/Tisty",
+  "license": "AGPL-3.0-only",
+  "tisty": ">=1.61.0",
+  "platforms": ["windows", "macos"],
+  "permissions": [
+    {
+      "id": "ui.sheets.others",
+      "required": true,
+      "type": "ideas",
+      "why": "Show your ideas as notes on a wall."
+    },
+    {
+      "id": "docs.read",
+      "required": true,
+      "why": "Open your ideas, and name the documents you can file one in."
+    },
+    {
+      "id": "docs.write",
+      "required": true,
+      "why": "Keep what you change in Ideas, and file an idea in the document you choose."
+    },
+    {
+      "id": "docs.write",
+      "required": true,
+      "folder": "diary",
+      "why": "Carry an idea to today's page of your diary."
+    },
+    {
+      "id": "tasks.write",
+      "required": true,
+      "why": "Turn an idea into a task."
+    },
+    {
+      "id": "tasks.read",
+      "required": false,
+      "why": "Name and open the task an idea went to. It reads that one, never your list."
+    },
+    {
+      "id": "ui.open",
+      "required": true,
+      "why": "Open the task or the document an idea went to."
+    },
+    {
+      "id": "ui.capture",
+      "required": true,
+      "why": "Add the Idea mode to the quick capture."
+    },
+    {
+      "id": "libraries.bundled",
+      "required": true,
+      "why": "Draw the wall with React."
+    }
+  ],
+  "bundles": [
+    {
+      "name": "react",
+      "version": "19.3.1",
+      "license": "MIT"
+    },
+    {
+      "name": "react-dom",
+      "version": "19.3.1",
+      "license": "MIT"
+    },
+    {
+      "name": "scheduler",
+      "version": "0.28.0",
+      "license": "MIT"
+    }
+  ],
+  "contributes": {
+    "sheets": [
+      {
+        "kind": "ideas",
+        "entry": "sheet.html",
+        "layout": "own"
+      }
+    ],
+    "captures": [
+      {
+        "id": "idea",
+        "title": "Idea",
+        "icon": "pencil",
+        "hint": "Jot down a loose idea",
+        "to": "Ideas",
+        "most": 140
+      }
+    ]
+  }
+}

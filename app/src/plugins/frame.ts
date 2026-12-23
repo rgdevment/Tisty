@@ -59,7 +59,7 @@ export function mountPlugin(
   frame.setAttribute("sandbox", "allow-scripts");
   frame.setAttribute("allow", "");
   frame.referrerPolicy = "no-referrer";
-  frame.title = plugin.id;
+  frame.setAttribute("aria-label", plugin.id);
 
   const channel = new MessageChannel();
   let mounted: PluginFrame | undefined;

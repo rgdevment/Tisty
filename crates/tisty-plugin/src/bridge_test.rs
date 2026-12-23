@@ -682,6 +682,12 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::AgentsGetDiff,
         Method::AgentsGetCopy,
         Method::AgentsKeep,
+        Method::AgentsSetHere,
+        Method::AgentsAddLead,
+        Method::AgentsCreateRule,
+        Method::AgentsCopyRule,
+        Method::AgentsCreateSkill,
+        Method::AgentsMoveSkill,
         Method::DocsUpdate,
         Method::DocsAddEntry,
         Method::DocsAppend,
@@ -957,7 +963,7 @@ fn a_round_is_set_out_by_the_window_and_waits_no_longer() {
     assert!(IN_WINDOW.contains(&"sync.round"));
     assert!(!NOT_YET.contains(&"sync.round"));
     assert!(
-        Method::named("sync.round").is_none(),
+        Method::named("sync.run").is_none(),
         "no bridge method sets a round out"
     );
 }

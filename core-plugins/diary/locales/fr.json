@@ -1,0 +1,11 @@
+{
+  "name": "Journal",
+  "description": "Ton journal : écris ce qui s'est passé aujourd'hui, colle de courtes notes sur la journée et garde tout en Markdown.",
+  "captures": {
+    "day": {
+      "title": "Journal",
+      "hint": "Que s'est-il passé aujourd'hui ?",
+      "to": "la page du jour de ton journal"
+    }
+  }
+}

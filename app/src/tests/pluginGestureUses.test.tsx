@@ -52,6 +52,7 @@ const acme = {
     "linked.read",
     "linked.write",
     "agents.resolve",
+    "agents.write",
     "processes.run",
   ],
 } as unknown as OpenPlugin;
@@ -70,6 +71,20 @@ const WRITE = {
 };
 const CHANGES = { changes: [{ path: "{home}/a.md", do: "write", doc: "d1" }] };
 const KEPT = { id: "d1", at: "~/.claude/CLAUDE.md", keep: "file" };
+const AGENTS = {
+  kind: "agents",
+  ticket: "t",
+  print: "p",
+  does: "applies",
+  title: "Voice",
+  to: null,
+  loses: [],
+  loose: [],
+  untouched: [],
+  everywhere: false,
+  rule: null,
+  files: [{ ...WRITE, assistant: "Claude" }],
+};
 const TOGETHER = {
   kind: "together",
   files: ["a", "b"].map((one) => ({
@@ -95,6 +110,12 @@ const LOOKED: Record<string, unknown> = {
   "linked.propose": WRITE,
   "linked.resolve": WRITE,
   "agents.keep": WRITE,
+  "agents.setHere": AGENTS,
+  "agents.addLead": AGENTS,
+  "agents.createRule": AGENTS,
+  "agents.copyRule": AGENTS,
+  "agents.createSkill": AGENTS,
+  "agents.moveSkill": AGENTS,
   "processes.run": SCRIPT,
 };
 
@@ -162,6 +183,12 @@ const QUESTIONS: readonly (readonly [string, unknown])[] = [
   ["linked.propose", CHANGES],
   ["linked.resolve", { changes: [{ path: "{home}/a.md", keep: "file" }] }],
   ["agents.keep", KEPT],
+  ["agents.setHere", { id: "d1", here: true }],
+  ["agents.addLead", {}],
+  ["agents.createRule", { to: "claude" }],
+  ["agents.copyRule", { id: "d1", to: "claude" }],
+  ["agents.createSkill", { name: "a", about: "A", to: "claude" }],
+  ["agents.moveSkill", { ids: ["d1"], to: "claude" }],
   ["processes.run", { name: "a.sh", script: "x" }],
   ["permissions.ask", { method: "docs.read" }],
 ];
@@ -221,7 +248,7 @@ describe.each(QUESTIONS)("%s from a view", (method, args) => {
 });
 
 describe("a question that takes long to get ready", () => {
-  it.each(QUESTIONS.slice(0, 5))(
+  it.each(QUESTIONS.slice(0, 11))(
     "%s still comes up for the click that asked for it",
     async (method, args) => {
       slow = GESTURE_MS + 200;

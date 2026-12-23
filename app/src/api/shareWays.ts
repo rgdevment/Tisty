@@ -25,6 +25,7 @@ export interface StaysHere {
 export interface ShareParcel {
   plugin: string;
   hosts: string[];
+  doc: string;
   title: string;
   text: string;
   share: string | null;

@@ -14,4 +14,3 @@ export type * from "./platform";
 export type * from "./plugins";
 export type * from "./processBridge";
 export type * from "./shapes";
-export type * from "./sharing";

@@ -3,11 +3,12 @@ use std::path::Path;
 use tisty_core::agents::{self, Card, Kind};
 
 use crate::Session;
+use crate::answers::agent_rewrite::approved;
 use crate::answers::agent_skills::{
-    PlanRow, name_fits, plan, short_of_claude, skill_made, whom_changed,
+    PlanRow, Was, name_fits, plan, short_of_claude, skill_made, whole, whom_changed,
 };
 use crate::answers::agents_sync::tests::{HERE, Room, doc_here, loose, put, room};
-use crate::answers::agents_sync::{bodies, round_here};
+use crate::answers::agents_sync::{bodies, rewritten, round_here};
 use crate::wiring::agents::{GLOBAL_FOLDER, Homes, Readers};
 
 fn shown(path: &str) -> String {
@@ -588,4 +589,101 @@ fn skills_for_everyone_or_for_one_computer_are_never_short() {
     let mine = skill_made(&mut room.session, "m", "d", "codex", true).unwrap();
     assert_eq!(card_of(&room.session, &mine.id).level, "codex");
     assert!(short_of_claude(&room.session, &room.homes).is_empty());
+}
+
+fn three_shared_files(room: &mut Room) -> Vec<(String, String)> {
+    let (one, two) = two_shared_files(room, "x");
+    let three = doc_here(room, "codex", Kind::Skill, "x/notes.md", "Notes.\n");
+    let files = [one, two, three];
+    bodies(&room.session)
+        .into_iter()
+        .filter(|(file, _)| files.contains(file))
+        .collect()
+}
+
+fn as_they_were(room: &Room, docs: &[(String, String)]) -> Vec<Was> {
+    docs.iter()
+        .map(|one| {
+            let now = agents::leveled(&one.1, "global").unwrap();
+            Was::of(&room.session, one, &now)
+        })
+        .collect()
+}
+
+fn agreed_of(room: &Room) -> Vec<(String, Option<String>)> {
+    let docs = room.session.state.docs.values();
+    let mut all: Vec<_> = docs
+        .map(|one| (one.file.clone(), one.agreed.clone()))
+        .collect();
+    all.sort();
+    all
+}
+
+#[test]
+fn a_skill_whose_second_file_cannot_be_written_stays_as_it_was_and_the_next_try_works() {
+    let mut room = opened();
+    let docs = three_shared_files(&mut room);
+    assert_eq!(docs.len(), 3);
+    let (before, agreed) = (bodies(&room.session), agreed_of(&room));
+    let was = as_they_were(&room, &docs);
+
+    let refused = whole(&mut room.session, &was, |session| {
+        let now = agents::leveled(&docs[0].1, "global").unwrap();
+        rewritten(session, &docs[0].0, &now)?;
+        Err(crate::Refusal::of("cannotWrite"))
+    })
+    .unwrap_err();
+
+    assert_eq!(refused.code, "cannotWrite");
+    assert_eq!(bodies(&room.session), before);
+    assert_eq!(agreed_of(&room), agreed);
+
+    whom_changed(&mut room.session, &docs[1].0, "global").unwrap();
+    for (file, _) in &docs {
+        assert_eq!(card_of(&room.session, file).level, "global");
+    }
+}
+
+#[test]
+fn a_file_of_a_skill_that_was_not_approved_goes_back_without_being_approved() {
+    let mut room = opened();
+    let docs = three_shared_files(&mut room);
+    let (file, body) = docs[0].clone();
+    let slipped = format!("{body}Slipped in.\n");
+    let folder = room.session.paths.docs();
+    tisty_core::docs::write(&folder, &file, &slipped).unwrap();
+    room.session.retell(&file, &slipped, None);
+    assert!(!approved(&room.session, &file, &slipped));
+    let was = as_they_were(&room, &[(file.clone(), slipped.clone())]);
+
+    whole(&mut room.session, &was, |session| {
+        let now = agents::leveled(&slipped, "global").unwrap();
+        rewritten(session, &file, &now)?;
+        Err(crate::Refusal::of("cannotWrite"))
+    })
+    .unwrap_err();
+
+    assert_eq!(tisty_core::docs::read(&folder, &file).unwrap(), slipped);
+    assert!(!approved(&room.session, &file, &slipped));
+}
+
+#[test]
+fn what_someone_else_wrote_while_a_skill_was_moved_is_kept_when_the_move_fails() {
+    let mut room = opened();
+    let docs = three_shared_files(&mut room);
+    let was = as_they_were(&room, &docs);
+    let folder = room.session.paths.docs();
+    let theirs = format!("{}Written meanwhile.\n", docs[1].1);
+
+    whole(&mut room.session, &was, |session| {
+        let now = agents::leveled(&docs[0].1, "global").unwrap();
+        rewritten(session, &docs[0].0, &now)?;
+        tisty_core::docs::write(&folder, &docs[1].0, &theirs).unwrap();
+        Err(crate::Refusal::of("documentMoved"))
+    })
+    .unwrap_err();
+
+    let read = |file: &str| tisty_core::docs::read(&folder, file).unwrap();
+    assert_eq!(read(&docs[0].0), docs[0].1);
+    assert_eq!(read(&docs[1].0), theirs);
 }

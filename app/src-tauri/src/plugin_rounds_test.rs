@@ -21,11 +21,11 @@ fn a_plugin_sets_out_at_most_one_round_a_minute() {
 fn a_plugin_sets_out_at_most_its_rounds_for_the_day_and_again_the_next() {
     let rounds = Rounds::default();
     let start = Instant::now();
-    for one in 0..A_DAY {
+    for one in 0..ROUNDS_A_DAY {
         assert_eq!(rounds.take(ONE, start + EVERY * one, 7), Ok(()));
     }
 
-    let after = start + EVERY * A_DAY;
+    let after = start + EVERY * ROUNDS_A_DAY;
     assert_eq!(rounds.take(ONE, after, 7), Err("full"));
     assert_eq!(rounds.take(OTHER, after, 7), Ok(()));
     assert_eq!(rounds.take(ONE, after, 8), Ok(()));
@@ -35,17 +35,20 @@ fn a_plugin_sets_out_at_most_its_rounds_for_the_day_and_again_the_next() {
 fn one_that_never_left_is_not_counted_for_the_day_and_still_makes_the_next_wait() {
     let rounds = Rounds::default();
     let start = Instant::now();
-    for one in 0..A_DAY * 2 {
+    for one in 0..ROUNDS_A_DAY * 2 {
         assert_eq!(rounds.take(ONE, start + EVERY * one, 7), Ok(()));
         assert_eq!(rounds.take(ONE, start + EVERY * one, 7), Err("busy"));
         rounds.give_back(ONE, 7);
     }
     rounds.give_back(OTHER, 7);
     rounds.give_back(ONE, 7);
-    for one in A_DAY * 2..A_DAY * 3 {
+    for one in ROUNDS_A_DAY * 2..ROUNDS_A_DAY * 3 {
         assert_eq!(rounds.take(ONE, start + EVERY * one, 7), Ok(()));
     }
-    assert_eq!(rounds.take(ONE, start + EVERY * A_DAY * 3, 7), Err("full"));
+    assert_eq!(
+        rounds.take(ONE, start + EVERY * ROUNDS_A_DAY * 3, 7),
+        Err("full")
+    );
 }
 
 #[test]
