@@ -4,11 +4,10 @@ vi.mock("../api/plugins", () => ({ pluginCall: vi.fn(), pluginSees: vi.fn() }));
 vi.mock("../api/app", () => ({ copied: vi.fn() }));
 vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: vi.fn() }));
 
-import type { OpenAsked } from "tisty-api";
 import { copied } from "../api/app";
 import { pluginConfigure } from "../api/pluginKeeping";
 import { pluginCall, pluginSees } from "../api/plugins";
-import { BridgeRefusal } from "../plugins/bridge";
+import { BridgeRefusal, type Method } from "../plugins/bridge";
 import { handOf } from "../plugins/gesture";
 import {
   askedOf,
@@ -21,6 +20,8 @@ import {
   OPEN_METHOD,
   opens,
   setOpener,
+  type Thing,
+  wentBy,
   withinReach,
 } from "../plugins/opening";
 
@@ -30,17 +31,16 @@ const configure = vi.mocked(pluginConfigure);
 const opened = vi.fn();
 // The window knows a doc by its id or by its file, and reads it in Rust by its id.
 const FILES: Record<string, string> = { "dev_a-12": "d1" };
-const opener = vi.fn((asked: OpenAsked): Found | undefined => {
-  if (asked.task !== undefined)
+const opener = vi.fn((asked: Thing): Found | undefined => {
+  if (asked.kind === "task")
     return {
-      read: ["tasks.get", asked.task],
+      read: ["tasks.get", asked.id],
       open: () => opened(asked),
-      address: () => Promise.resolve(`tisty://task?id=${asked.task}`),
+      address: () => Promise.resolve(`tisty://task?id=${asked.id}`),
     };
-  if (asked.tag !== undefined)
-    return { read: ["links.getCard", `#${asked.tag}`], open: () => opened(asked) };
-  const doc = asked.doc ?? "";
-  const id = FILES[doc] ?? doc;
+  if (asked.kind === "tag")
+    return { read: ["links.getCard", `#${asked.id}`], open: () => opened(asked) };
+  const id = FILES[asked.id] ?? asked.id;
   return id === "unknown"
     ? undefined
     : {
@@ -62,38 +62,21 @@ beforeEach(() => {
 afterEach(() => setOpener(null));
 
 describe("askedOf", () => {
-  it("accepts exactly a task or a doc id", () => {
-    expect(askedOf({ task: "t1" })).toEqual({ task: "t1" });
-    expect(askedOf({ doc: "d1" })).toEqual({ doc: "d1" });
-    expect(askedOf({ task: "a".repeat(200) })).toEqual({ task: "a".repeat(200) });
+  it("accepts a task, a document, a tag or a file, each by its kind and its id", () => {
+    for (const kind of ["task", "doc", "tag", "file"])
+      expect(askedOf({ kind, id: "one" })).toEqual({ kind, id: "one" });
+    const longest = { kind: "task", id: "a".repeat(200) };
+    expect(askedOf(longest)).toEqual(longest);
   });
 
-  it("accepts a tag alone", () => {
-    expect(askedOf({ tag: "work" })).toEqual({ tag: "work" });
-  });
-
-  it("refuses a tag mixed with a task or a doc", () => {
-    expect(askedOf({ tag: "work", task: "t1" })).toBeUndefined();
-    expect(askedOf({ tag: "work", doc: "d1" })).toBeUndefined();
-    expect(askedOf({ tag: "" })).toBeUndefined();
-    expect(askedOf({ tag: 1 })).toBeUndefined();
-  });
-
-  it("accepts a file alone, in its folder only when folder is true", () => {
-    expect(askedOf({ file: "kept/a.png" })).toEqual({ file: "kept/a.png" });
-    expect(askedOf({ file: "kept/a.png", folder: true })).toEqual({
-      file: "kept/a.png",
-      folder: true,
-    });
-    expect(askedOf({ file: "kept/a.png", folder: false })).toEqual({ file: "kept/a.png" });
-  });
-
-  it("refuses a folder without a file, a folder that is not a yes or no, and a file mixed with another", () => {
-    expect(askedOf({ folder: true })).toBeUndefined();
-    expect(askedOf({ task: "t1", folder: true })).toBeUndefined();
-    expect(askedOf({ file: "kept/a.png", folder: "yes" })).toBeUndefined();
-    expect(askedOf({ file: "kept/a.png", doc: "d1" })).toBeUndefined();
-    expect(askedOf({ file: "" })).toBeUndefined();
+  it("takes inFolder for a file alone, and only as a yes or a no", () => {
+    for (const inFolder of [true, false]) {
+      const file = { kind: "file", id: "kept/a.png", inFolder };
+      expect(askedOf(file)).toEqual(file);
+    }
+    expect(askedOf({ kind: "file", id: "kept/a.png", inFolder: "yes" })).toBeUndefined();
+    expect(askedOf({ kind: "task", id: "t1", inFolder: true })).toBeUndefined();
+    expect(askedOf({ kind: "doc", id: "d1", inFolder: false })).toBeUndefined();
   });
 
   it("refuses anything else", () => {
@@ -105,18 +88,19 @@ describe("askedOf", () => {
       [],
       ["t1"],
       {},
-      { task: "" },
-      { doc: "" },
-      { task: 1 },
-      { doc: null },
-      { task: "a".repeat(201) },
-      { task: "t", doc: "d" },
-      { task: "t", extra: 1 },
-      { id: "t" },
-      { task: "t", doc: undefined, other: undefined },
-    ]) {
+      { id: "t1" },
+      { kind: "task" },
+      { kind: "task", id: "" },
+      { kind: "task", id: 1 },
+      { kind: "doc", id: null },
+      { kind: "task", id: "a".repeat(201) },
+      { kind: "folder", id: "f1" },
+      { kind: "task", id: "t", extra: 1 },
+      { task: "t1" },
+      { doc: "d1" },
+      { file: "kept/a.png", folder: true },
+    ])
       expect(askedOf(bad), JSON.stringify(bad)).toBeUndefined();
-    }
   });
 });
 
@@ -139,8 +123,8 @@ describe("ui.open with its own settings", () => {
     for (const bad of [
       { kind: "settings", plugin: "other" },
       { kind: "settings", id: "other" },
-      { kind: "settings", task: "t1" },
-      { kind: "settings", folder: true },
+      { kind: "settings", id: "t1" },
+      { kind: "settings", inFolder: true },
       { kind: "permissions" },
       { kind: null },
     ])
@@ -163,7 +147,7 @@ describe("ui.open with its own settings", () => {
 
     await expect(open.run({ kind: "settings" })).resolves.toBeNull();
     expect(configure).not.toHaveBeenCalled();
-    await open.run({ task: "t1" });
+    await open.run({ kind: "task", id: "t1" });
     expect(opened).toHaveBeenCalledOnce();
 
     acted = true;
@@ -328,7 +312,9 @@ describe("opens", () => {
   });
 
   it("refuses bad arguments as invalid", async () => {
-    const refused = (await run(() => true, { task: 1 }).catch((e) => e)) as BridgeRefusal;
+    const refused = (await run(() => true, { kind: "task", id: 1 }).catch(
+      (e) => e,
+    )) as BridgeRefusal;
     expect(refused).toBeInstanceOf(BridgeRefusal);
     expect(refused.code).toBe("invalid");
     expect(opened).not.toHaveBeenCalled();
@@ -336,31 +322,31 @@ describe("opens", () => {
   });
 
   it("answers null and opens a task the plugin can read", async () => {
-    await expect(run(() => true, { task: "t1" })).resolves.toBeNull();
+    await expect(run(() => true, { kind: "task", id: "t1" })).resolves.toBeNull();
     expect(call).toHaveBeenCalledWith("my-plugin", "tasks.get", { id: "t1" });
-    expect(opened).toHaveBeenCalledWith({ task: "t1" });
+    expect(opened).toHaveBeenCalledWith({ kind: "task", id: "t1" });
   });
 
   it("opens a tag it can read through links.getCard", async () => {
-    await expect(run(() => true, { tag: "work" })).resolves.toBeNull();
+    await expect(run(() => true, { kind: "tag", id: "work" })).resolves.toBeNull();
     expect(call).toHaveBeenCalledWith("my-plugin", "links.getCard", { id: "#work" });
-    expect(opened).toHaveBeenCalledWith({ tag: "work" });
+    expect(opened).toHaveBeenCalledWith({ kind: "tag", id: "work" });
   });
 
-  it("opens a doc through docs.read", async () => {
-    await expect(run(() => true, { doc: "d1" })).resolves.toBeNull();
+  it("opens a doc through docs.get", async () => {
+    await expect(run(() => true, { kind: "doc", id: "d1" })).resolves.toBeNull();
     expect(call).toHaveBeenCalledWith("my-plugin", "docs.get", { id: "d1" });
-    expect(opened).toHaveBeenCalledWith({ doc: "d1" });
+    expect(opened).toHaveBeenCalledWith({ kind: "doc", id: "d1" });
   });
 
   it("answers null without opening when it cannot be read", async () => {
     call.mockRejectedValue(new Error("denied"));
-    await expect(run(() => true, { task: "t1" })).resolves.toBeNull();
+    await expect(run(() => true, { kind: "task", id: "t1" })).resolves.toBeNull();
     expect(opened).not.toHaveBeenCalled();
   });
 
   it("does not even read when not allowed beforehand", async () => {
-    await expect(run(() => false, { task: "t1" })).resolves.toBeNull();
+    await expect(run(() => false, { kind: "task", id: "t1" })).resolves.toBeNull();
     expect(call).not.toHaveBeenCalled();
     expect(opened).not.toHaveBeenCalled();
   });
@@ -371,38 +357,38 @@ describe("opens", () => {
       on = false;
       return {};
     });
-    await expect(run(() => on, { task: "t1" })).resolves.toBeNull();
+    await expect(run(() => on, { kind: "task", id: "t1" })).resolves.toBeNull();
     expect(call).toHaveBeenCalledTimes(1);
     expect(opened).not.toHaveBeenCalled();
   });
 
   it("answers the same for a missing and a present id", async () => {
-    const present = await run(() => true, { doc: "here" });
+    const present = await run(() => true, { kind: "doc", id: "here" });
     call.mockRejectedValue(new Error("not found"));
-    const missing = await run(() => true, { doc: "gone" });
+    const missing = await run(() => true, { kind: "doc", id: "gone" });
     expect(missing).toStrictEqual(present);
   });
 
   it("copes with no opener set", async () => {
     setOpener(null);
-    await expect(run(() => true, { task: "t1" })).resolves.toBeNull();
+    await expect(run(() => true, { kind: "task", id: "t1" })).resolves.toBeNull();
     expect(call).not.toHaveBeenCalled();
   });
 
   it("opens a doc named by the file its links give, read in Rust by its id", async () => {
-    await expect(run(() => true, { doc: "dev_a-12" })).resolves.toBeNull();
+    await expect(run(() => true, { kind: "doc", id: "dev_a-12" })).resolves.toBeNull();
     expect(call).toHaveBeenCalledWith("my-plugin", "docs.get", { id: "d1" });
-    expect(opened).toHaveBeenCalledWith({ doc: "dev_a-12" });
+    expect(opened).toHaveBeenCalledWith({ kind: "doc", id: "dev_a-12" });
   });
 
   it("answers null without reading what the window does not know", async () => {
-    await expect(run(() => true, { doc: "unknown" })).resolves.toBeNull();
+    await expect(run(() => true, { kind: "doc", id: "unknown" })).resolves.toBeNull();
     expect(call).not.toHaveBeenCalled();
     expect(opened).not.toHaveBeenCalled();
   });
 
   it("does not look anything up when not allowed", async () => {
-    await run(() => false, { doc: "d1" });
+    await run(() => false, { kind: "doc", id: "d1" });
     expect(opener).not.toHaveBeenCalled();
   });
 });
@@ -477,5 +463,49 @@ describe("withinReach", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("what a move just made", () => {
+  const moving = (said: Promise<unknown>) => {
+    const methods: Record<string, Method> = {
+      "docs.moveEntry": { permission: "docs.write", run: () => said },
+    };
+    const went = wentBy(methods);
+    const move = (kind: string) =>
+      Promise.resolve(methods["docs.moveEntry"].run({ kind }, new AbortController().signal));
+    const { [OPEN_METHOD]: open } = opens(
+      "ideas",
+      () => true,
+      handOf(() => true),
+      went,
+    );
+    return { move, open: (at: object) => open.run(at, new AbortController().signal) };
+  };
+  beforeEach(() => {
+    call.mockRejectedValue("denied");
+  });
+
+  it.each([
+    ["task", { kind: "task", id: "made" }, { kind: "doc", id: "made" }],
+    ["diary", { kind: "doc", id: "made" }, { kind: "task", id: "made" }],
+    ["doc", { kind: "doc", id: "made" }, { kind: "task", id: "made" }],
+  ])("opens for a page that cannot read it: %s", async (kind, at, other) => {
+    const { move, open } = moving(Promise.resolve({ id: "made", removed: true, title: null }));
+    await open(at);
+    expect(opened).not.toHaveBeenCalled();
+
+    expect(await move(kind)).toEqual({ id: "made", removed: true, title: null });
+    await open(other);
+    expect(opened).not.toHaveBeenCalled();
+    await open(at);
+    expect(opened).toHaveBeenCalledWith(at);
+  });
+
+  it("opens nothing when the move was refused", async () => {
+    const { move, open } = moving(Promise.reject(new BridgeRefusal("busy")));
+    await expect(move("task")).rejects.toThrow("busy");
+    await open({ kind: "task", id: "made" });
+    expect(opened).not.toHaveBeenCalled();
   });
 });

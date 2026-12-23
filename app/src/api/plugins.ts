@@ -1,11 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { Answered, BarPlace, Lacks, OpenPlugin, SaveKind } from "tisty-api";
+import type { Answered, BarPlace, Body, Lacks, OpenPlugin, SaveKind } from "tisty-api";
 import { PLUGINS } from "../featureFlags";
 import type { CaptureEnded, CaptureModes } from "../plugins/captures";
 
 export interface ProcessRan {
   readonly code: number | null;
-  readonly said: string;
+  readonly error: Body;
   readonly timedOut: boolean;
   readonly tookMs: number;
 }

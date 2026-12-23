@@ -187,23 +187,24 @@ fn an_unknown_argument_of_a_document_read_is_refused() {
 
 #[cfg(feature = "contract")]
 #[test]
-fn ui_open_refuses_an_unknown_argument_two_targets_and_a_null_folder() {
+fn ui_open_takes_a_kind_and_an_id_and_none_of_the_names_it_had_before() {
     use super::ui::UiOpen;
 
-    assert!(read::<UiOpen>(&json!({ "file": "files/a.pdf" })).is_ok());
-    assert!(read::<UiOpen>(&json!({ "file": "files/a.pdf", "folder": true })).is_ok());
     for args in [
-        json!({ "tag": "home", "colour": "red" }),
-        json!({ "task": ULID, "doc": DOC }),
-        json!({ "file": "files/a.pdf", "folder": null }),
-        json!({}),
+        json!({ "kind": "settings" }),
+        json!({ "kind": "tag", "id": "home" }),
+        json!({ "kind": "file", "id": "files/a.pdf", "inFolder": true }),
     ] {
-        assert_eq!(
-            read::<UiOpen>(&args).unwrap_err(),
-            Refused::Invalid,
-            "{args}"
-        );
+        assert!(read::<UiOpen>(&args).is_ok(), "{args}");
     }
+    refused_naming::<UiOpen>(json!({}), "kind");
+    refused_naming::<UiOpen>(json!({ "kind": "folder", "id": "f1" }), "kind");
+    refused_naming::<UiOpen>(json!({ "kind": "task", "id": null }), "id");
+    refused_naming::<UiOpen>(
+        json!({ "kind": "file", "id": "a", "inFolder": null }),
+        "inFolder",
+    );
+    refused_naming::<UiOpen>(json!({ "task": ULID }), "task");
 }
 
 #[cfg(feature = "contract")]

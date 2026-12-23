@@ -59,7 +59,21 @@ fn stderr_is_capped_at_the_most_it_keeps() {
     };
     let ran = run(started(command, b"", Duration::from_secs(30))).unwrap();
     assert_eq!(ran.said.len(), SAID_AT_MOST);
+    assert!(ran.said_more);
     assert!(ran.said.bytes().all(|one| one == b'a'));
+}
+
+#[test]
+fn stderr_that_fits_to_the_last_byte_is_not_told_as_cut() {
+    let Some(command) = shell(
+        "head -c 65536 /dev/zero | tr '\\0' 'a' >&2",
+        "[Console]::Error.Write('a' * 65536)",
+    ) else {
+        return;
+    };
+    let ran = run(started(command, b"", Duration::from_secs(30))).unwrap();
+    assert_eq!(ran.said.len(), SAID_AT_MOST);
+    assert!(!ran.said_more);
 }
 
 #[test]
@@ -177,4 +191,5 @@ fn a_child_that_says_more_than_is_kept_still_ends_on_its_own() {
 
     assert_eq!(ran.code, Some(5));
     assert_eq!(ran.said.len(), SAID_AT_MOST);
+    assert!(ran.said_more);
 }

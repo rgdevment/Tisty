@@ -83,6 +83,24 @@
       }
     },
     "schemas": {
+      "AbsentData": {
+        "description": "What comes with something that is not here: what Tisty lacks, or when a plugin can share again.",
+        "properties": {
+          "lacks": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Lacks"
+              }
+            ],
+            "description": "What Tisty lacks, when it is Tisty that refuses."
+          },
+          "untilAt": {
+            "description": "The instant to try again, as 2026-12-21T18:08:00Z, when it is the plugin that refuses.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "Answer": {
         "description": "What the person said when Tisty asked them.",
         "enum": [
@@ -467,6 +485,46 @@
         ],
         "type": "object"
       },
+      "Carried": {
+        "description": "How a round of sync ended.",
+        "oneOf": [
+          {
+            "const": "came",
+            "description": "What another computer wrote arrived.",
+            "type": "string"
+          },
+          {
+            "const": "sent",
+            "description": "What this one wrote went out.",
+            "type": "string"
+          },
+          {
+            "const": "both",
+            "description": "Both.",
+            "type": "string"
+          },
+          {
+            "const": "same",
+            "description": "There was nothing to carry.",
+            "type": "string"
+          },
+          {
+            "const": "busy",
+            "description": "A round was under way already, so this one did not set out.",
+            "type": "string"
+          },
+          {
+            "const": "off",
+            "description": "This computer syncs through nothing.",
+            "type": "string"
+          },
+          {
+            "const": "held",
+            "description": "Tisty does not sync right now: it is paused or offline, a choice or a limit waits, or the round could not finish.",
+            "type": "string"
+          }
+        ]
+      },
       "ChangedData": {
         "description": "What comes with a write on a document that says something else by now.",
         "properties": {
@@ -532,7 +590,7 @@
             "type": "boolean"
           },
           "said": {
-            "description": "What it says, cut past 100 characters.",
+            "description": "What it says. Past 100 characters it is cut and ends in …",
             "type": "string"
           }
         },
@@ -1389,6 +1447,42 @@
         ],
         "type": "object"
       },
+      "FullData": {
+        "description": "What a plugin tells when a limit keeps it from sharing.",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FullKind"
+              }
+            ],
+            "description": "Which limit it is."
+          },
+          "untilAt": {
+            "description": "The instant to try again, as 2026-12-21T18:08:00Z.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      "FullKind": {
+        "description": "Which limit was reached.",
+        "oneOf": [
+          {
+            "const": "quota",
+            "description": "What the person may share in a while.",
+            "type": "string"
+          },
+          {
+            "const": "full",
+            "description": "What the service holds.",
+            "type": "string"
+          }
+        ]
+      },
       "Guess": {
         "description": "Two nodes Tisty guesses go together, though nobody linked them.",
         "properties": {
@@ -1721,6 +1815,16 @@
         "required": [
           "lacks"
         ],
+        "type": "object"
+      },
+      "LaterData": {
+        "description": "What a plugin tells when it cannot share for now.",
+        "properties": {
+          "untilAt": {
+            "description": "The instant to try again, as 2026-12-21T18:08:00Z.",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "LeftOut": {
@@ -2804,11 +2908,35 @@
         ],
         "type": "object"
       },
-      "OwnWindow": {
-        "enum": [
-          "settings"
-        ],
-        "type": "string"
+      "OpenKind": {
+        "description": "What Tisty opens.",
+        "oneOf": [
+          {
+            "const": "task",
+            "description": "A task.",
+            "type": "string"
+          },
+          {
+            "const": "doc",
+            "description": "A document.",
+            "type": "string"
+          },
+          {
+            "const": "tag",
+            "description": "What carries a tag.",
+            "type": "string"
+          },
+          {
+            "const": "file",
+            "description": "A file, in the program that opens it on this computer.",
+            "type": "string"
+          },
+          {
+            "const": "settings",
+            "description": "The plugin's own window where the person sets it up, and never another plugin's. It opens once for a click or a key in the frame that asks, within a second, or once for a command they ran while it runs; otherwise nothing opens.",
+            "type": "string"
+          }
+        ]
       },
       "Owner": {
         "description": "Whose task it is.",
@@ -2891,11 +3019,15 @@
             ]
           },
           "error": {
-            "description": "What it wrote to its error output, cut at 64 KB, or null when it did not run. Its standard output is not kept.",
-            "type": [
-              "string",
-              "null"
-            ]
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Body"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What it wrote to its error output, up to 64 KB, or null when it did not run. Its standard output is not kept."
           },
           "timedOut": {
             "description": "Whether it was cut for running too long.",
@@ -3085,6 +3217,23 @@
           }
         ]
       },
+      "RoundRun": {
+        "description": "What came of a round of sync.",
+        "properties": {
+          "carried": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Carried"
+              }
+            ],
+            "description": "How it ended, never what moved."
+          }
+        },
+        "required": [
+          "carried"
+        ],
+        "type": "object"
+      },
       "SaveKind": {
         "description": "The kinds of file a plugin may save: none that a system runs.",
         "enum": [
@@ -3141,6 +3290,138 @@
       },
       "SettingsGetArgs": {
         "additionalProperties": false,
+        "type": "object"
+      },
+      "ShareCheckArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "share": {
+            "description": "The share, as the plugin named it.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "share"
+        ],
+        "type": "object"
+      },
+      "ShareCreateArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "doc": {
+            "description": "The id of the document, as docs.list gives it.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "share": {
+            "description": "The share the plugin already holds of this document, which this one takes the place of.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "text": {
+            "description": "The document as Markdown, not encrypted by Tisty.",
+            "maxLength": 950000,
+            "type": "string"
+          },
+          "title": {
+            "description": "What the document is called.",
+            "maxLength": 500,
+            "type": "string"
+          },
+          "ttlDays": {
+            "description": "How many days the person wants it to last. Left out, the plugin decides.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "doc",
+          "title",
+          "text"
+        ],
+        "type": "object"
+      },
+      "ShareDeleteArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "share": {
+            "description": "The share, as the plugin named it.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "share"
+        ],
+        "type": "object"
+      },
+      "ShareMade": {
+        "description": "What the plugin shared.",
+        "properties": {
+          "link": {
+            "description": "An https address with no port and no user, on a host approved under network. Tisty refuses any other.",
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "share": {
+            "description": "The plugin's own name for the share, which Tisty gives back in the other calls.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "share",
+          "link"
+        ],
+        "type": "object"
+      },
+      "ShareRenewArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "share": {
+            "description": "The share, as the plugin named it.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "share"
+        ],
+        "type": "object"
+      },
+      "ShareRenewed": {
+        "description": "Where a share is now.",
+        "properties": {
+          "link": {
+            "description": "An address held to the same as the one of share.create.",
+            "maxLength": 2048,
+            "type": "string"
+          }
+        },
+        "required": [
+          "link"
+        ],
+        "type": "object"
+      },
+      "ShareStanding": {
+        "description": "How a share stands.",
+        "properties": {
+          "live": {
+            "description": "Whether its link still opens the document.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "live"
+        ],
         "type": "object"
       },
       "Shown": {
@@ -3381,6 +3662,10 @@
             "type": "string"
           }
         ]
+      },
+      "SyncRunArgs": {
+        "additionalProperties": false,
+        "type": "object"
       },
       "SyncState": {
         "description": "How this computer syncs, and when it last did.",
@@ -4341,86 +4626,32 @@
           }
         ]
       },
+      "UiLeaveArgs": {
+        "additionalProperties": false,
+        "type": "object"
+      },
       "UiOpenArgs": {
-        "anyOf": [
-          {
-            "additionalProperties": false,
-            "properties": {
-              "kind": {
-                "$ref": "#/components/schemas/OwnWindow",
-                "description": "The plugin's own window where the person sets it up, and never another plugin's. It opens once for a click or a key in the frame that asks, within a second, or once for a command they ran while it runs; otherwise nothing opens."
-              }
-            },
-            "required": [
-              "kind"
-            ],
-            "type": "object"
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "The id of the task, of the document or of the file, as Tisty gives it, or the name of the tag without its #. Every kind needs it but settings, which takes none.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
           },
-          {
-            "additionalProperties": false,
-            "properties": {
-              "task": {
-                "description": "The id of the task.",
-                "maxLength": 200,
-                "minLength": 1,
-                "type": "string"
-              }
-            },
-            "required": [
-              "task"
-            ],
-            "type": "object"
+          "inFolder": {
+            "description": "Whether to open the folder that holds the file instead of the file. Only for a file.",
+            "type": "boolean"
           },
-          {
-            "additionalProperties": false,
-            "properties": {
-              "doc": {
-                "description": "The id of the document, as docs.list or the links give it.",
-                "maxLength": 200,
-                "minLength": 1,
-                "type": "string"
-              }
-            },
-            "required": [
-              "doc"
-            ],
-            "type": "object"
-          },
-          {
-            "additionalProperties": false,
-            "properties": {
-              "tag": {
-                "description": "The name of the tag, without its #.",
-                "maxLength": 200,
-                "minLength": 1,
-                "type": "string"
-              }
-            },
-            "required": [
-              "tag"
-            ],
-            "type": "object"
-          },
-          {
-            "additionalProperties": false,
-            "properties": {
-              "file": {
-                "description": "The id the links give the file.",
-                "maxLength": 200,
-                "minLength": 1,
-                "type": "string"
-              },
-              "folder": {
-                "description": "Whether to open the folder that holds the file instead of the file.",
-                "type": "boolean"
-              }
-            },
-            "required": [
-              "file"
-            ],
-            "type": "object"
+          "kind": {
+            "$ref": "#/components/schemas/OpenKind",
+            "description": "What to open."
           }
-        ]
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
       },
       "UiSaveArgs": {
         "additionalProperties": false,
@@ -7930,7 +8161,10 @@
             "value": {
               "answer": "done",
               "code": 0,
-              "error": "",
+              "error": {
+                "cut": false,
+                "text": ""
+              },
               "timedOut": false,
               "tookMs": 8412
             }
@@ -8143,6 +8377,403 @@
           {
             "id": "settings.own",
             "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It changes nothing.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/busy"
+        },
+        {
+          "$ref": "#/components/errors/absent"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A share that ended",
+          "params": [
+            {
+              "name": "share",
+              "value": "b7Qx2"
+            }
+          ],
+          "result": {
+            "name": "standing",
+            "value": {
+              "live": false
+            }
+          }
+        }
+      ],
+      "name": "share.check",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The share, as the plugin named it.",
+          "name": "share",
+          "required": true,
+          "schema": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "standing",
+        "schema": {
+          "$ref": "#/components/schemas/ShareStanding"
+        }
+      },
+      "summary": "Asks the plugin whether a share is still there.",
+      "tags": [
+        {
+          "name": "share"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/ShareCheckArgs"
+      },
+      "x-tisty-errors": {
+        "absent": "The service is not there now. data.untilAt may say when to try again.",
+        "busy": "The service asks to slow down. data.untilAt may say when to try again."
+      },
+      "x-tisty-limits": {
+        "timeoutMs": 60000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "share.provider",
+            "risk": "risky"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It comes once the person picks the plugin in the Share dialog and reads what leaves. Sent again, it brings the share it takes the place of.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/too-big"
+        },
+        {
+          "$ref": "#/components/errors/full"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        },
+        {
+          "$ref": "#/components/errors/absent"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A document for a week",
+          "params": [
+            {
+              "name": "doc",
+              "value": "4nnctnme-0341"
+            },
+            {
+              "name": "text",
+              "value": "# Trip to Valdivia\n"
+            },
+            {
+              "name": "title",
+              "value": "Trip to Valdivia"
+            },
+            {
+              "name": "ttlDays",
+              "value": 7
+            }
+          ],
+          "result": {
+            "name": "shared",
+            "value": {
+              "link": "https://share.example.com/b7Qx2",
+              "share": "b7Qx2"
+            }
+          }
+        },
+        {
+          "name": "The same document, sent again",
+          "params": [
+            {
+              "name": "doc",
+              "value": "4nnctnme-0341"
+            },
+            {
+              "name": "share",
+              "value": "b7Qx2"
+            },
+            {
+              "name": "text",
+              "value": "# Trip to Valdivia\n\nBy train.\n"
+            },
+            {
+              "name": "title",
+              "value": "Trip to Valdivia"
+            }
+          ],
+          "result": {
+            "name": "shared",
+            "value": {
+              "link": "https://share.example.com/b7Qx2",
+              "share": "b7Qx2"
+            }
+          }
+        }
+      ],
+      "name": "share.create",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of the document, as docs.list gives it.",
+          "name": "doc",
+          "required": true,
+          "schema": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "The document as Markdown, not encrypted by Tisty.",
+          "name": "text",
+          "required": true,
+          "schema": {
+            "maxLength": 950000,
+            "type": "string"
+          }
+        },
+        {
+          "description": "What the document is called.",
+          "name": "title",
+          "required": true,
+          "schema": {
+            "maxLength": 500,
+            "type": "string"
+          }
+        },
+        {
+          "description": "The share the plugin already holds of this document, which this one takes the place of.",
+          "name": "share",
+          "required": false,
+          "schema": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "How many days the person wants it to last. Left out, the plugin decides.",
+          "name": "ttlDays",
+          "required": false,
+          "schema": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        }
+      ],
+      "result": {
+        "name": "shared",
+        "schema": {
+          "$ref": "#/components/schemas/ShareMade"
+        }
+      },
+      "summary": "Asks the plugin to share a document the person sends through it.",
+      "tags": [
+        {
+          "name": "share"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/ShareCreateArgs"
+      },
+      "x-tisty-errors": {
+        "absent": "The service is not there now. data.untilAt may say when to try again.",
+        "busy": "The service asks to slow down. data.untilAt may say when to try again.",
+        "full": "A limit was reached. data.kind says which, and data.untilAt may say when to try again.",
+        "too-big": "The document is larger than the service takes."
+      },
+      "x-tisty-limits": {
+        "timeoutMs": 60000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "share.provider",
+            "risk": "risky"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It is asked even of a plugin that lost its hosts, as stopping sends nothing out. A share the service no longer holds is stopped already: answer as done.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/busy"
+        },
+        {
+          "$ref": "#/components/errors/absent"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A share the person stops",
+          "params": [
+            {
+              "name": "share",
+              "value": "b7Qx2"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "share.delete",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The share, as the plugin named it.",
+          "name": "share",
+          "required": true,
+          "schema": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Asks the plugin to stop a share, so its link opens nothing.",
+      "tags": [
+        {
+          "name": "share"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/ShareDeleteArgs"
+      },
+      "x-tisty-errors": {
+        "absent": "The service is not there now. data.untilAt may say when to try again.",
+        "busy": "The service asks to slow down. data.untilAt may say when to try again."
+      },
+      "x-tisty-limits": {
+        "timeoutMs": 60000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "share.provider",
+            "risk": "risky"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "The document is not sent again.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/full"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        },
+        {
+          "$ref": "#/components/errors/absent"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A share that was about to end",
+          "params": [
+            {
+              "name": "share",
+              "value": "b7Qx2"
+            }
+          ],
+          "result": {
+            "name": "renewed",
+            "value": {
+              "link": "https://share.example.com/b7Qx2"
+            }
+          }
+        }
+      ],
+      "name": "share.renew",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The share, as the plugin named it.",
+          "name": "share",
+          "required": true,
+          "schema": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "renewed",
+        "schema": {
+          "$ref": "#/components/schemas/ShareRenewed"
+        }
+      },
+      "summary": "Asks the plugin to make a share last longer.",
+      "tags": [
+        {
+          "name": "share"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/ShareRenewArgs"
+      },
+      "x-tisty-errors": {
+        "absent": "The service is not there now. data.untilAt may say when to try again.",
+        "busy": "The service asks to slow down. data.untilAt may say when to try again.",
+        "full": "A limit was reached. data.kind says which, and data.untilAt may say when to try again."
+      },
+      "x-tisty-limits": {
+        "timeoutMs": 60000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "share.provider",
+            "risk": "risky"
           }
         ]
       },
@@ -8528,6 +9159,87 @@
           {
             "id": "sync.status",
             "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Only while a command of the plugin runs or its view is in front, and only when Tisty itself would sync. One held back or with nothing to sync through does not count for the day.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        },
+        {
+          "$ref": "#/components/errors/full"
+        }
+      ],
+      "examples": [
+        {
+          "name": "Something came from the phone",
+          "params": [],
+          "result": {
+            "name": "round",
+            "value": {
+              "carried": "came"
+            }
+          }
+        },
+        {
+          "name": "The person paused the sync",
+          "params": [],
+          "result": {
+            "name": "round",
+            "value": {
+              "carried": "held"
+            }
+          }
+        }
+      ],
+      "name": "sync.run",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "round",
+        "schema": {
+          "$ref": "#/components/schemas/RoundRun"
+        }
+      },
+      "summary": "Sets out a round of sync, both ways, as one of Tisty's own.",
+      "tags": [
+        {
+          "name": "sync"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/SyncRunArgs"
+      },
+      "x-tisty-errors": {
+        "busy": "It asked less than a minute ago.",
+        "denied": "The plugin lacks the permission, or asked with no command running and no view in front.",
+        "full": "It asked for all the rounds of the day.",
+        "invalid": "It takes no arguments."
+      },
+      "x-tisty-limits": {
+        "apartMs": 60000,
+        "callsADay": 30,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "sync.round",
+            "risk": "risky"
           }
         ]
       },
@@ -9817,6 +10529,61 @@
       "x-tisty-since": "1.0"
     },
     {
+      "description": "As Escape does in Tisty's own views. It does nothing out of a view in front.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        }
+      ],
+      "examples": [
+        {
+          "name": "The person closed the board",
+          "params": [],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "ui.leave",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Goes back where the person was before the plugin's view.",
+      "tags": [
+        {
+          "name": "ui"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/UiLeaveArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission."
+      },
+      "x-tisty-limits": {
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.views",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
       "description": "It answers the same whether or not there is such a thing, so a plugin learns nothing it could not read.",
       "errors": [
         {
@@ -9831,8 +10598,12 @@
           "name": "A task",
           "params": [
             {
-              "name": "task",
+              "name": "id",
               "value": "01JH2Z8Q4W3N7RV5KX0M9TCDEF"
+            },
+            {
+              "name": "kind",
+              "value": "task"
             }
           ],
           "result": {
@@ -9857,12 +10628,16 @@
           "name": "The folder a file is in",
           "params": [
             {
-              "name": "file",
+              "name": "id",
               "value": "files/ticket.pdf"
             },
             {
-              "name": "folder",
+              "name": "inFolder",
               "value": true
+            },
+            {
+              "name": "kind",
+              "value": "file"
             }
           ],
           "result": {
@@ -9875,26 +10650,16 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "description": "The plugin's own window where the person sets it up, and never another plugin's. It opens once for a click or a key in the frame that asks, within a second, or once for a command they ran while it runs; otherwise nothing opens.",
+          "description": "What to open.",
           "name": "kind",
-          "required": false,
+          "required": true,
           "schema": {
-            "$ref": "#/components/schemas/OwnWindow"
+            "$ref": "#/components/schemas/OpenKind"
           }
         },
         {
-          "description": "The id of the task.",
-          "name": "task",
-          "required": false,
-          "schema": {
-            "maxLength": 200,
-            "minLength": 1,
-            "type": "string"
-          }
-        },
-        {
-          "description": "The id of the document, as docs.list or the links give it.",
-          "name": "doc",
+          "description": "The id of the task, of the document or of the file, as Tisty gives it, or the name of the tag without its #. Every kind needs it but settings, which takes none.",
+          "name": "id",
           "required": false,
           "schema": {
             "maxLength": 200,
@@ -9903,28 +10668,8 @@
           }
         },
         {
-          "description": "The name of the tag, without its #.",
-          "name": "tag",
-          "required": false,
-          "schema": {
-            "maxLength": 200,
-            "minLength": 1,
-            "type": "string"
-          }
-        },
-        {
-          "description": "The id the links give the file.",
-          "name": "file",
-          "required": false,
-          "schema": {
-            "maxLength": 200,
-            "minLength": 1,
-            "type": "string"
-          }
-        },
-        {
-          "description": "Whether to open the folder that holds the file instead of the file.",
-          "name": "folder",
+          "description": "Whether to open the folder that holds the file instead of the file. Only for a file.",
+          "name": "inFolder",
           "required": false,
           "schema": {
             "type": "boolean"
@@ -9951,7 +10696,7 @@
       },
       "x-tisty-errors": {
         "denied": "The plugin lacks the permission.",
-        "invalid": "None of the five is named, or more than one is."
+        "invalid": "The kind is not one of these, the id is missing or comes with settings, or inFolder comes with what is not a file."
       },
       "x-tisty-limits": {
         "timeoutMs": 10000
@@ -10221,16 +10966,22 @@
   "openrpc": "1.3.2",
   "x-tisty-error-data": {
     "absent": {
-      "$ref": "#/components/schemas/LacksData"
+      "$ref": "#/components/schemas/AbsentData"
     },
     "barred": {
       "$ref": "#/components/schemas/LacksData"
+    },
+    "busy": {
+      "$ref": "#/components/schemas/LaterData"
     },
     "changed": {
       "$ref": "#/components/schemas/ChangedData"
     },
     "denied": {
       "$ref": "#/components/schemas/LacksData"
+    },
+    "full": {
+      "$ref": "#/components/schemas/FullData"
     },
     "invalid": {
       "$ref": "#/components/schemas/InvalidData"

@@ -9,45 +9,40 @@ const LONGEST_ID: usize = 200;
 const LONGEST_NAME: usize = 200;
 const LONGEST_FILE: usize = 900_000;
 
-#[derive(Debug, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub enum OwnWindow {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
+#[schemars(description = "What Tisty opens.")]
+#[serde(rename_all = "kebab-case")]
+pub enum OpenKind {
+    #[schemars(description = "A task.")]
+    Task,
+    #[schemars(description = "A document.")]
+    Doc,
+    #[schemars(description = "What carries a tag.")]
+    Tag,
+    #[schemars(description = "A file, in the program that opens it on this computer.")]
+    File,
+    #[schemars(
+        description = "The plugin's own window where the person sets it up, and never another plugin's. It opens once for a click or a key in the frame that asks, within a second, or once for a command they ran while it runs; otherwise nothing opens."
+    )]
     Settings,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
-#[serde(untagged, deny_unknown_fields)]
-pub enum UiOpen {
-    Own {
-        #[schemars(
-            description = "The plugin's own window where the person sets it up, and never another plugin's. It opens once for a click or a key in the frame that asks, within a second, or once for a command they ran while it runs; otherwise nothing opens."
-        )]
-        kind: OwnWindow,
-    },
-    Task {
-        #[schemars(description = "The id of the task.", length(min = 1, max = LONGEST_ID))]
-        task: String,
-    },
-    Doc {
-        #[schemars(
-            description = "The id of the document, as docs.list or the links give it.",
-            length(min = 1, max = LONGEST_ID)
-        )]
-        doc: String,
-    },
-    Tag {
-        #[schemars(description = "The name of the tag, without its #.", length(min = 1, max = LONGEST_ID))]
-        tag: String,
-    },
-    File {
-        #[schemars(description = "The id the links give the file.", length(min = 1, max = LONGEST_ID))]
-        file: String,
-        #[serde(default)]
-        #[schemars(
-            description = "Whether to open the folder that holds the file instead of the file."
-        )]
-        folder: Maybe<bool>,
-    },
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct UiOpen {
+    #[schemars(description = "What to open.")]
+    pub kind: OpenKind,
+    #[serde(default)]
+    #[schemars(
+        description = "The id of the task, of the document or of the file, as Tisty gives it, or the name of the tag without its #. Every kind needs it but settings, which takes none.",
+        length(min = 1, max = LONGEST_ID)
+    )]
+    pub id: Maybe<String>,
+    #[serde(default)]
+    #[schemars(
+        description = "Whether to open the folder that holds the file instead of the file. Only for a file."
+    )]
+    pub in_folder: Maybe<bool>,
 }
 
 impl Call for UiOpen {
@@ -66,7 +61,7 @@ impl Described for UiOpen {
             (Refused::Denied, "The plugin lacks the permission."),
             (
                 Refused::Invalid,
-                "None of the five is named, or more than one is.",
+                "The kind is not one of these, the id is missing or comes with settings, or inFolder comes with what is not a file.",
             ),
         ],
         limits: &[],
@@ -76,7 +71,7 @@ impl Described for UiOpen {
         vec![
             Example {
                 name: "A task",
-                args: json!({ "task": "01JH2Z8Q4W3N7RV5KX0M9TCDEF" }),
+                args: json!({ "kind": "task", "id": "01JH2Z8Q4W3N7RV5KX0M9TCDEF" }),
                 value: (),
             },
             Example {
@@ -86,7 +81,7 @@ impl Described for UiOpen {
             },
             Example {
                 name: "The folder a file is in",
-                args: json!({ "file": "files/ticket.pdf", "folder": true }),
+                args: json!({ "kind": "file", "id": "files/ticket.pdf", "inFolder": true }),
                 value: (),
             },
         ]
@@ -246,5 +241,34 @@ impl Described for UiSave {
                 },
             },
         ]
+    }
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct UiLeave {}
+
+impl Call for UiLeave {
+    const NAME: &'static str = "ui.leave";
+    type Value = ();
+}
+
+impl Described for UiLeave {
+    const TEXT: Text = Text {
+        summary: "Goes back where the person was before the plugin's view.",
+        description: "As Escape does in Tisty's own views. It does nothing out of a view in front.",
+        who: Who::Window,
+        since: "1.0",
+        result: "nothing",
+        refusals: &[(Refused::Denied, "The plugin lacks the permission.")],
+        limits: &[],
+    };
+
+    fn examples() -> Vec<Example<()>> {
+        vec![Example {
+            name: "The person closed the board",
+            args: json!({}),
+            value: (),
+        }]
     }
 }

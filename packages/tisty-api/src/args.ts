@@ -5,7 +5,7 @@ import type {
   Hues,
   ItemChange,
   NoticeOpens,
-  OwnWindow,
+  OpenKind,
   SaveKind,
   TaskChange,
   TaskStatus,
@@ -292,6 +292,34 @@ export type SettingsChangedArgs = Record<string, never>;
 
 export type SettingsGetArgs = Record<string, never>;
 
+export interface ShareCheckArgs {
+  /** The share, as the plugin named it. */
+  readonly share: string;
+}
+
+export interface ShareCreateArgs {
+  /** The id of the document, as docs.list gives it. */
+  readonly doc: string;
+  /** The document as Markdown, not encrypted by Tisty. */
+  readonly text: string;
+  /** What the document is called. */
+  readonly title: string;
+  /** The share the plugin already holds of this document, which this one takes the place of. */
+  readonly share?: string;
+  /** How many days the person wants it to last. Left out, the plugin decides. */
+  readonly ttlDays?: number;
+}
+
+export interface ShareDeleteArgs {
+  /** The share, as the plugin named it. */
+  readonly share: string;
+}
+
+export interface ShareRenewArgs {
+  /** The share, as the plugin named it. */
+  readonly share: string;
+}
+
 export interface StoreDeleteArgs {
   /** The name it was kept under. */
   readonly key: string;
@@ -312,6 +340,8 @@ export interface StoreSetArgs {
 }
 
 export type SyncCheckArgs = Record<string, never>;
+
+export type SyncRunArgs = Record<string, never>;
 
 export interface TasksAddNoteArgs {
   /** The id of the task. */
@@ -431,57 +461,19 @@ export type UiCopyArgs =
       readonly text?: never;
     };
 
-export type UiOpenArgs =
-  | {
-      /**
-       * The plugin's own window where the person sets it up, and never another plugin's. It opens
-       * once for a click or a key in the frame that asks, within a second, or once for a command
-       * they ran while it runs; otherwise nothing opens.
-       */
-      readonly kind: OwnWindow;
-      readonly task?: never;
-      readonly doc?: never;
-      readonly tag?: never;
-      readonly file?: never;
-      readonly folder?: never;
-    }
-  | {
-      /** The id of the task. */
-      readonly task: string;
-      readonly kind?: never;
-      readonly doc?: never;
-      readonly tag?: never;
-      readonly file?: never;
-      readonly folder?: never;
-    }
-  | {
-      /** The id of the document, as docs.list or the links give it. */
-      readonly doc: string;
-      readonly kind?: never;
-      readonly task?: never;
-      readonly tag?: never;
-      readonly file?: never;
-      readonly folder?: never;
-    }
-  | {
-      /** The name of the tag, without its #. */
-      readonly tag: string;
-      readonly kind?: never;
-      readonly task?: never;
-      readonly doc?: never;
-      readonly file?: never;
-      readonly folder?: never;
-    }
-  | {
-      /** The id the links give the file. */
-      readonly file: string;
-      /** Whether to open the folder that holds the file instead of the file. */
-      readonly folder?: boolean;
-      readonly kind?: never;
-      readonly task?: never;
-      readonly doc?: never;
-      readonly tag?: never;
-    };
+export type UiLeaveArgs = Record<string, never>;
+
+export interface UiOpenArgs {
+  /** What to open. */
+  readonly kind: OpenKind;
+  /**
+   * The id of the task, of the document or of the file, as Tisty gives it, or the name of the tag
+   * without its #. Every kind needs it but settings, which takes none.
+   */
+  readonly id?: string;
+  /** Whether to open the folder that holds the file instead of the file. Only for a file. */
+  readonly inFolder?: boolean;
+}
 
 export interface UiSaveArgs {
   /** What kind of file it is, which is also its ending. */

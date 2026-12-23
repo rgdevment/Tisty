@@ -1,0 +1,11 @@
+{
+  "name": "Ideas",
+  "description": "Ideas sueltas en una sola hoja: anótalas, ordénalas y convierte cada una en tarea o llévala a su documento.",
+  "captures": {
+    "idea": {
+      "title": "Idea",
+      "hint": "Anota una idea suelta",
+      "to": "Ideas"
+    }
+  }
+}

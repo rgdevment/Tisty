@@ -5,6 +5,7 @@ import { BRIDGE_VERSION, type Bridge, openBridge, type Wiring } from "./bridge";
 import { kindsOf } from "./events";
 import { failed, held, watched } from "./health";
 import { theHall } from "./hearing";
+import { holdsClicks } from "./heldClick";
 import { hearsKeys } from "./keyed";
 import { follows, onChange, tellsLacking } from "./lacking";
 import { LOOK_METHOD, LOOK_TIMEOUT_MS, lookNow, onLook } from "./look";
@@ -69,6 +70,7 @@ export function mountPlugin(
   let unsettled = () => {};
   let unkeyed = () => {};
   let unfollowed = () => {};
+  let unheld = () => {};
   const bridge = openBridge(channel.port1, {
     ...wiring,
     methods: { ...wiring.methods, ...asksPermissions(plugin.id, wiring) },
@@ -87,6 +89,7 @@ export function mountPlugin(
       unsettled();
       unkeyed();
       unfollowed();
+      unheld();
       frame.remove();
       if (fault) void failed(plugin.id, fault);
       wiring.onStopped?.(fault);
@@ -94,6 +97,7 @@ export function mountPlugin(
   });
   letGo = held(plugin.id, () => bridge.stop());
   unpinged = watched(plugin.id, bridge);
+  unheld = holdsClicks(frame, bridge, platform.abilities);
   const hears = kindsOf(plugin.hears);
   if (hears.size) {
     frames += 1;

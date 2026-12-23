@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import type { Bridge } from "../plugins/bridge";
+import { type Bridge, BridgeRefusal } from "../plugins/bridge";
 import {
+  deleteThrough,
   liveThrough,
   type Parcel,
   type Provider,
@@ -9,8 +10,7 @@ import {
   SHARE_WITHIN_MS,
   type SharePass,
   ShareRefusal,
-  sendThrough,
-  stopThrough,
+  shareThrough,
 } from "../plugins/sharing";
 
 const pass: SharePass = { id: "sender-plugin", hosts: ["a.example.com"] };
@@ -21,6 +21,13 @@ function providerSaying(reply: unknown, id = "sender-plugin") {
   const bridge: Bridge = { call, stop: vi.fn(), stopped: false, heard: true };
   const provider: Provider = { id, bridge };
   return { provider, call };
+}
+
+function providerRefusing(message: string, data?: unknown) {
+  const { provider, call } = providerSaying(null);
+  const theirs = data === undefined ? { message } : { message, data };
+  call.mockRejectedValue(new BridgeRefusal("failed", { theirs }));
+  return provider;
 }
 
 async function refusalOf(run: Promise<unknown>) {
@@ -34,16 +41,16 @@ async function refusalOf(run: Promise<unknown>) {
 }
 
 const calls: [string, (p: Provider, s: SharePass) => Promise<unknown>][] = [
-  ["send", (p, s) => sendThrough(p, s, parcel)],
+  ["create", (p, s) => shareThrough(p, s, parcel)],
   ["renew", (p, s) => renewThrough(p, s, "s1")],
-  ["live", (p, s) => liveThrough(p, s, "s1")],
+  ["check", (p, s) => liveThrough(p, s, "s1")],
 ];
 
 describe("sharing through a plugin provider", () => {
-  it("stop reaches a plugin that holds no pass any more", async () => {
-    const { provider, call } = providerSaying({});
-    await expect(stopThrough(provider, "s1")).resolves.toBeUndefined();
-    expect(call).toHaveBeenCalledWith(SHARE_METHODS.stop, { share: "s1" }, SHARE_WITHIN_MS);
+  it("a delete reaches a plugin that holds no pass any more", async () => {
+    const { provider, call } = providerSaying(null);
+    await expect(deleteThrough(provider, "s1")).resolves.toBeUndefined();
+    expect(call).toHaveBeenCalledWith(SHARE_METHODS.delete, { share: "s1" }, SHARE_WITHIN_MS);
   });
 
   it.each(calls)("%s is denied without calling the bridge when the ids differ", async (_n, run) => {
@@ -63,16 +70,16 @@ describe("sharing through a plugin provider", () => {
     },
   );
 
-  it("a good send returns the share id and the link and passes the parcel to the bridge", async () => {
+  it("a good create returns the share id and the link and passes the parcel to the bridge", async () => {
     const { provider, call } = providerSaying({
       share: "s1",
       link: "https://a.example.com/s/s1",
     });
-    expect(await sendThrough(provider, pass, parcel)).toEqual({
+    expect(await shareThrough(provider, pass, parcel)).toEqual({
       share: "s1",
       link: "https://a.example.com/s/s1",
     });
-    expect(call).toHaveBeenCalledWith(SHARE_METHODS.send, parcel, SHARE_WITHIN_MS);
+    expect(call).toHaveBeenCalledWith(SHARE_METHODS.create, parcel, SHARE_WITHIN_MS);
   });
 
   it("a good renew returns the new link", async () => {
@@ -81,18 +88,18 @@ describe("sharing through a plugin provider", () => {
     expect(call).toHaveBeenCalledWith(SHARE_METHODS.renew, { share: "s1" }, SHARE_WITHIN_MS);
   });
 
-  it("a good stop resolves and asks the bridge to stop that share", async () => {
-    const { provider, call } = providerSaying({});
-    await expect(stopThrough(provider, "s1")).resolves.toBeUndefined();
-    expect(call).toHaveBeenCalledWith(SHARE_METHODS.stop, { share: "s1" }, SHARE_WITHIN_MS);
+  it("a good delete resolves and asks the bridge to delete that share", async () => {
+    const { provider, call } = providerSaying(null);
+    await expect(deleteThrough(provider, "s1")).resolves.toBeUndefined();
+    expect(call).toHaveBeenCalledWith(SHARE_METHODS.delete, { share: "s1" }, SHARE_WITHIN_MS);
   });
 
-  it("a good status returns whether the share is live", async () => {
+  it("a good check returns whether the share is live", async () => {
     expect(await liveThrough(providerSaying({ live: true }).provider, pass, "s1")).toBe(true);
     expect(await liveThrough(providerSaying({ live: false }).provider, pass, "s1")).toBe(false);
   });
 
-  it("a status that does not say live as a boolean is garbled", async () => {
+  it("a check that does not say live as a boolean is garbled", async () => {
     const refusal = await refusalOf(
       liveThrough(providerSaying({ live: "yes" }).provider, pass, "s1"),
     );
@@ -112,7 +119,7 @@ describe("sharing through a plugin provider", () => {
     ["a link too long", `https://a.example.com/${"x".repeat(2100)}`],
   ])("a link on %s is refused as garbled", async (_why, link) => {
     const sent = await refusalOf(
-      sendThrough(providerSaying({ share: "s1", link }).provider, pass, parcel),
+      shareThrough(providerSaying({ share: "s1", link }).provider, pass, parcel),
     );
     expect(sent.code).toBe("garbled");
     const renewed = await refusalOf(renewThrough(providerSaying({ link }).provider, pass, "s1"));
@@ -126,13 +133,13 @@ describe("sharing through a plugin provider", () => {
     ["too long", "x".repeat(201)],
   ])("a share id that is %s is refused as garbled", async (_why, share) => {
     const reply = { share, link: "https://a.example.com/s/s1" };
-    const refusal = await refusalOf(sendThrough(providerSaying(reply).provider, pass, parcel));
+    const refusal = await refusalOf(shareThrough(providerSaying(reply).provider, pass, parcel));
     expect(refusal.code).toBe("garbled");
   });
 
   it("a missing link is refused as garbled", async () => {
     const refusal = await refusalOf(
-      sendThrough(providerSaying({ share: "s1" }).provider, pass, parcel),
+      shareThrough(providerSaying({ share: "s1" }).provider, pass, parcel),
     );
     expect(refusal.code).toBe("garbled");
   });
@@ -140,52 +147,71 @@ describe("sharing through a plugin provider", () => {
   it.each([null, "ok", 3, [], undefined])(
     "a reply that is not an object (%j) is garbled",
     async (reply) => {
-      const refusal = await refusalOf(sendThrough(providerSaying(reply).provider, pass, parcel));
+      const refusal = await refusalOf(shareThrough(providerSaying(reply).provider, pass, parcel));
       expect(refusal.code).toBe("garbled");
     },
   );
 
-  it.each(["tooBig", "quota", "slow", "full", "off"])(
-    "a typed refusal %s passes through with its until",
-    async (code) => {
-      const refusal = await refusalOf(
-        sendThrough(providerSaying({ refused: code, until: 1_800_000_000 }).provider, pass, parcel),
-      );
-      expect(refusal.code).toBe(code);
-      expect(refusal.until).toBe(1_800_000_000);
-    },
-  );
-
-  it("a typed refusal without a usable until carries none", async () => {
-    for (const until of [undefined, "soon", -1, 0, 1.5, Number.NaN, 2 ** 60]) {
-      const refusal = await refusalOf(
-        stopThrough(providerSaying({ refused: "quota", until }).provider, "s1"),
-      );
-      expect(refusal.code).toBe("quota");
-      expect(refusal.until).toBeUndefined();
+  it("a delete answered with anything but nothing is garbled, as the share may still be there", async () => {
+    for (const reply of [{}, { refused: "off" }, "ok", undefined]) {
+      const refusal = await refusalOf(deleteThrough(providerSaying(reply).provider, "s1"));
+      expect(refusal.code).toBe("garbled");
     }
   });
 
-  it.each(["boom", "denied", "garbled", "", 5, null])(
-    "a refusal the plugin has no right to say (%j) is garbled",
-    async (refused) => {
+  it.each([
+    ["too-big", undefined, "too-big"],
+    ["busy", {}, "busy"],
+    ["absent", {}, "absent"],
+    ["full", { kind: "full" }, "full"],
+    ["full", { kind: "quota" }, "quota"],
+    ["full", { kind: "else" }, "full"],
+    ["full", undefined, "full"],
+    ["busy", { kind: "quota" }, "busy"],
+  ])("what a plugin refuses with %s and %j is told as such", async (message, data, code) => {
+    const refusal = await refusalOf(shareThrough(providerRefusing(message, data), pass, parcel));
+    expect(refusal.code).toBe(code);
+    expect(refusal.untilAt).toBeUndefined();
+  });
+
+  it("a refusal says when to try again, when that is an instant", async () => {
+    const untilAt = "2026-12-21T18:08:00Z";
+    for (const [message, data] of [
+      ["busy", { untilAt }],
+      ["absent", { untilAt }],
+      ["full", { kind: "quota", untilAt }],
+    ] as const) {
+      const refusal = await refusalOf(renewThrough(providerRefusing(message, data), pass, "s1"));
+      expect(refusal.untilAt, message).toBe(untilAt);
+    }
+    for (const bad of [1_800_000_000, "soon", "2026-12-21", "2026-99-21T18:08:00Z", null, {}]) {
       const refusal = await refusalOf(
-        renewThrough(providerSaying({ refused, until: 5 }).provider, pass, "s1"),
+        renewThrough(providerRefusing("busy", { untilAt: bad }), pass, "s1"),
+      );
+      expect(refusal.untilAt, JSON.stringify(bad)).toBeUndefined();
+    }
+  });
+
+  it.each(["boom", "denied", "quota", "tooBig", "constructor", "failed", ""])(
+    "a refusal the plugin has no right to say (%j) is garbled",
+    async (message) => {
+      const refusal = await refusalOf(
+        renewThrough(providerRefusing(message, { untilAt: "2026-12-21T18:08:00Z" }), pass, "s1"),
       );
       expect(refusal.code).toBe("garbled");
-      expect(refusal.until).toBeUndefined();
+      expect(refusal.untilAt).toBeUndefined();
     },
   );
 
-  it("a refusal beats any link or share the same reply carries", async () => {
-    const reply = { refused: "off", share: "s1", link: "https://a.example.com/s/s1" };
-    const refusal = await refusalOf(sendThrough(providerSaying(reply).provider, pass, parcel));
-    expect(refusal.code).toBe("off");
+  it("a refusal of Tisty's own bridge is no word of the plugin's", async () => {
+    const { provider, call } = providerSaying(null);
+    call.mockRejectedValue(new BridgeRefusal("busy"));
+    await expect(shareThrough(provider, pass, parcel)).rejects.toBeInstanceOf(BridgeRefusal);
   });
 
   it("an error from the bridge itself is not turned into a share", async () => {
     const { provider, call } = providerSaying({});
     call.mockRejectedValueOnce(new Error("bridge down"));
-    await expect(sendThrough(provider, pass, parcel)).rejects.toThrow("bridge down");
+    await expect(shareThrough(provider, pass, parcel)).rejects.toThrow("bridge down");
   });
 });

@@ -20,6 +20,9 @@ export const macos: Platform = {
     appleCalendar: true,
     hookExt: "sh",
     dropInCss: true,
+    // Asked only once, a frame held up for a moment still lost the end of half the words.
+    clickAsksFrame: 2,
+    clickFocusesButton: false,
     startupSettings: null,
     // WebKit serves it as the scheme itself.
     schemeOrigin: (scheme) => `${scheme}://localhost`,

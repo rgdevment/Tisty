@@ -32,12 +32,13 @@ var probe = (function () {
       } else if (data.method) {
         var answer = data.method === "look.changed" ? function (look) { dress(look); } : answers[data.method];
         var reply = function (ok, value) {
-          send(ok ? { id: data.id, result: value === undefined ? null : value } : { id: data.id, error: { code: -32603, message: "failed" } });
+          var error = (value && value.refusal) || { code: -32603, message: "failed" };
+          send(ok ? { id: data.id, result: value === undefined ? null : value } : { id: data.id, error: error });
         };
         if (!answer) return reply(false);
         Promise.resolve()
           .then(function () { return answer(data.params); })
-          .then(function (value) { reply(true, value); }, function () { reply(false); });
+          .then(function (value) { reply(true, value); }, function (why) { reply(false, why); });
       }
     };
     ready.forEach(function (one) { one(); });
@@ -52,6 +53,7 @@ var probe = (function () {
       });
     },
     answer: function (method, run) { answers[method] = run; },
+    refuse: function (code, message) { return Promise.reject({ refusal: { code: code, message: message } }); },
     ready: function (then) { if (port) then(); else ready.push(then); },
   };
 })();

@@ -35,15 +35,9 @@ const UNDECLARED: &[&str] = &[
     "permissions.ask",
     "permissions.changed",
     "permissions.check",
-    "share.renew",
-    "share.send",
-    "share.status",
-    "share.stop",
     "sheet.changed",
     "sheet.hold",
     "sheet.resize",
-    "sync.round",
-    "ui.leave",
 ];
 
 fn document() -> Value {
@@ -416,7 +410,9 @@ fn an_invalid_call_names_a_field_and_a_lacking_one_says_what_lacks() {
     let words: BTreeSet<&str> = data.keys().map(String::as_str).collect();
     assert_eq!(
         words,
-        BTreeSet::from(["absent", "barred", "changed", "denied", "invalid", "unfit"])
+        BTreeSet::from([
+            "absent", "barred", "busy", "changed", "denied", "full", "invalid", "unfit"
+        ])
     );
     let shape = |word: &str| {
         let reference = data[word]["$ref"].as_str().unwrap();
@@ -427,6 +423,35 @@ fn an_invalid_call_names_a_field_and_a_lacking_one_says_what_lacks() {
     assert_eq!(shape("changed")["properties"]["print"]["type"], "string");
     for word in ["absent", "barred", "denied"] {
         assert!(shape(word)["properties"]["lacks"].is_object(), "{word}");
+    }
+}
+
+#[test]
+fn a_plugin_that_cannot_share_tells_which_limit_and_when_to_try_again() {
+    let document = document();
+    let data = document["x-tisty-error-data"].as_object().unwrap();
+    let shape = |word: &str| {
+        let reference = data[word]["$ref"].as_str().unwrap();
+        document["components"]["schemas"][reference.rsplit('/').next().unwrap()].clone()
+    };
+    assert_eq!(shape("full")["required"], json!(["kind"]));
+    for word in ["absent", "busy", "full"] {
+        assert!(shape(word)["properties"]["untilAt"].is_object(), "{word}");
+    }
+}
+
+#[test]
+fn sharing_is_answered_by_the_plugin_within_a_minute_and_under_one_permission() {
+    let document = document();
+    for name in ["share.check", "share.create", "share.delete", "share.renew"] {
+        let told = method_of(&document, name);
+        assert_eq!(told["x-implemented-by"], json!(["plugin"]), "{name}");
+        assert_eq!(
+            told["x-tisty-permissions"]["of"][0]["id"], "share.provider",
+            "{name}"
+        );
+        assert_eq!(told["x-tisty-limits"]["timeoutMs"], 60_000, "{name}");
+        assert!(told["x-tisty-errors"]["absent"].is_string(), "{name}");
     }
 }
 
@@ -511,7 +536,9 @@ fn every_param_has_a_description_and_the_required_ones_come_first() {
         "settings.get",
         "store.list",
         "sync.check",
+        "sync.run",
         "tasks.listLists",
+        "ui.leave",
     ];
     let document = document();
     for method in document["methods"].as_array().unwrap() {
@@ -538,15 +565,29 @@ fn the_title_of_a_task_is_required_and_listed_first() {
 }
 
 #[test]
-fn no_param_of_ui_open_is_required_because_its_shapes_exclude_each_other() {
+fn opening_is_told_with_its_kind_required_and_named_the_same_for_all() {
     let document = document();
-    let open = method_of(&document, "ui.open");
-    let params = open["params"].as_array().unwrap();
-    assert_eq!(params.len(), 6);
-    assert!(params.iter().all(|one| one["required"] == false));
-    let reference = open["x-tisty-args"]["$ref"].as_str().unwrap();
-    let name = reference.strip_prefix("#/components/schemas/").unwrap();
-    assert!(document["components"]["schemas"].get(name).is_some());
+    let params: Vec<(String, bool)> = method_of(&document, "ui.open")["params"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| {
+            (
+                one["name"].as_str().unwrap().to_owned(),
+                one["required"].as_bool().unwrap(),
+            )
+        })
+        .collect();
+    let told = |name: &str, required| (name.to_owned(), required);
+
+    assert_eq!(
+        params,
+        [
+            told("kind", true),
+            told("id", false),
+            told("inFolder", false)
+        ]
+    );
 }
 
 #[test]
