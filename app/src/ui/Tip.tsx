@@ -59,7 +59,7 @@ export default function Tip({ apart, tip, onOk, onNever, onOff, onGo, onShown, o
           aria-label={t("tipsOk")}
           title={t("tipsOk")}
           onClick={onOk}
-          className="-mr-1 shrink-0 cursor-pointer rounded-md px-1 text-[11.5px] text-faint outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-accent"
+          className="-mr-1 shrink-0 cursor-pointer rounded-md px-1 text-[11.5px] text-faint hover:text-ink"
         >
           ✕
         </button>
@@ -84,7 +84,7 @@ export default function Tip({ apart, tip, onOk, onNever, onOff, onGo, onShown, o
               <button
                 type="button"
                 onClick={() => copy(tip.example?.line ?? "")}
-                className="shrink-0 cursor-pointer rounded-md border border-line bg-bg px-2 py-0.5 text-[11.5px] text-soft outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-accent"
+                className="shrink-0 cursor-pointer rounded-md border border-line bg-bg px-2 py-0.5 text-[11.5px] text-soft hover:text-ink"
               >
                 {t(took ? "tipsCopied" : "tipsCopy")}
               </button>
@@ -105,7 +105,7 @@ export default function Tip({ apart, tip, onOk, onNever, onOff, onGo, onShown, o
             aria-expanded={open}
             aria-controls={steps}
             onClick={() => setOpen((was) => !was)}
-            className="flex cursor-pointer items-center gap-1.5 rounded-md font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="flex cursor-pointer items-center gap-1.5 rounded-md font-semibold text-ink"
           >
             <span
               aria-hidden="true"
@@ -133,14 +133,14 @@ export default function Tip({ apart, tip, onOk, onNever, onOff, onGo, onShown, o
         <button
           type="button"
           onClick={onOk}
-          className="cursor-pointer rounded-[10px] bg-accent px-4 py-1.5 text-[12.5px] font-semibold text-bg outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+          className="cursor-pointer rounded-[10px] bg-accent px-4 py-1.5 text-[12.5px] font-semibold text-bg"
         >
           {t("tipsOk")}
         </button>
         <button
           type="button"
           onClick={onNever}
-          className="cursor-pointer rounded-[10px] border border-line px-2.5 py-1 text-[12.5px] text-soft outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
+          className="cursor-pointer rounded-[10px] border border-line px-2.5 py-1 text-[12.5px] text-soft hover:bg-hover"
         >
           {t("tipsNever")}
         </button>
@@ -148,7 +148,7 @@ export default function Tip({ apart, tip, onOk, onNever, onOff, onGo, onShown, o
           <button
             type="button"
             onClick={() => tip.go && onGo(tip.go.to)}
-            className="ml-auto cursor-pointer rounded-md px-1 text-[12.5px] text-accent outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent"
+            className="ml-auto cursor-pointer rounded-md px-1 text-[12.5px] text-accent hover:underline"
           >
             {tip.go.label}
           </button>
@@ -159,7 +159,7 @@ export default function Tip({ apart, tip, onOk, onNever, onOff, onGo, onShown, o
         <button
           type="button"
           onClick={onOff}
-          className="cursor-pointer rounded-md whitespace-nowrap underline underline-offset-2 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-accent"
+          className="cursor-pointer rounded-md whitespace-nowrap underline underline-offset-2 hover:text-ink"
         >
           {t("tipsOff")}
         </button>

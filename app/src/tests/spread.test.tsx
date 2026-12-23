@@ -105,6 +105,19 @@ describe("the river of days", () => {
     expect(new Set(said).size).toBe(said.length);
   });
 
+  it("rings each task in its priority's colour, and in amber when it has a deadline", () => {
+    const urgent = { ...made("01A", "Kermés", weekDay(1)), priority: "do" } as Task;
+    const plain = made("01B", "Feria", weekDay(1));
+    const owed = { ...owing("01C", "Informe", weekDay(1)), priority: "do" } as Task;
+    render(<Spread tasks={[urgent, plain, owed]} counts={{}} onPlace={vi.fn()} onOpen={vi.fn()} />);
+    const ringed = (title: RegExp) =>
+      screen.getByRole("button", { name: title }).querySelector("[aria-hidden]")?.className;
+
+    expect(ringed(/Kermés/)).toContain("border-urgent");
+    expect(ringed(/Feria/)).toContain("border-faint");
+    expect(ringed(/Informe/)).toContain("border-hue-amber");
+  });
+
   it("puts each task under the day it carries", () => {
     render(
       <Spread

@@ -317,7 +317,6 @@
 .side-tongue-item:focus-visible {
   background: var(--tisty-hover);
   color: var(--tisty-ink);
-  outline: none;
 }
 .side-tongue-item.on {
   color: var(--tisty-ink);

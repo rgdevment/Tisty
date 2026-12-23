@@ -6,7 +6,7 @@ use tisty_plugin::approved::{self, Hold};
 use tisty_plugin::backing;
 use tisty_plugin::bundled::Prints;
 use tisty_plugin::guide::{self, GUIDE};
-use tisty_plugin::health::{HEALTH, Marks};
+use tisty_plugin::health::Marks;
 use tisty_plugin::manifest::{Manifest, id_well_formed};
 use tisty_plugin::package::{Package, sha256};
 use tisty_plugin::record::{Installed, PACKAGES, RECORDS};
@@ -23,12 +23,13 @@ fn community_on(paths: &Paths) -> bool {
         .unwrap_or(false)
 }
 
-// What the window opens offers a guide: a plugin removed, let in by no switch, or stopped for failing offers none.
+// What the window opens offers a guide: a plugin removed, let in by no switch, stopped for failing, or waiting for the
+// person to answer its new version offers none. Marks that do not read could hide any of these, so then none does.
 fn offering(paths: &Paths) -> Vec<Installed> {
     let community = community_on(paths);
-    let stopped = std::fs::read(paths.plugins().join(HEALTH))
-        .map(|bytes| Marks::read(&bytes))
-        .unwrap_or_default();
+    let Some(marks) = Marks::under(&paths.plugins()) else {
+        return Vec::new();
+    };
     let Ok(records) = std::fs::read_dir(paths.plugins().join(RECORDS)) else {
         return Vec::new();
     };
@@ -41,7 +42,7 @@ fn offering(paths: &Paths) -> Vec<Installed> {
             (path.extension()? == "json" && record.id == stem && id_well_formed(&record.id))
                 .then_some(record)
         })
-        .filter(|record| stopped.stopped(&record.id).is_none())
+        .filter(|record| marks.stopped(&record.id).is_none() && !marks.is_paused(&record.id))
         .filter(|record| record.offers_guide(SERVED, community))
         .collect();
     all.sort_by(|one, other| one.id.cmp(&other.id));
@@ -96,7 +97,8 @@ pub(super) fn speaking(paths: &Paths, id: &str) -> Speaking {
         Hold::Shut => return Speaking::Shut,
         Hold::Backed(held) => *held,
     };
-    let guided = record.offers_guide(SERVED, community)
+    let guided = Marks::under(&paths.plugins()).is_some_and(|marks| !marks.is_paused(id))
+        && record.offers_guide(SERVED, community)
         && package
             .guides()
             .get(GUIDE)
