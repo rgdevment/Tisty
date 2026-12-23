@@ -118,6 +118,7 @@
   "pluginNoReserved": "It uses a name reserved for Tisty's own plugins: {{name}}.",
   "pluginNoReviewedFence": "It wants to draw the {{name}} blocks, and only a plugin Tisty reviewed may. It does not install.",
   "pluginNoLanguageId": "It goes by the name of a code language, {{name}}, and would take over those blocks. It does not install.",
+  "pluginNoOwnFolder": "It asks for files in Tisty's own folders ({{name}}), and no plugin reaches them that way. It does not install.",
   "pluginMermaid": "Mermaid diagrams",
   "pluginMermaidWhy": "A plugin can draw them instead of Tisty. Choose who does.",
   "pluginMermaidOwn": "Tisty",

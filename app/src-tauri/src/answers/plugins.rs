@@ -169,6 +169,7 @@ pub fn code(refused: &Refused) -> (&'static str, Option<String>) {
         Refused::MissingField(field) => ("missing", Some(field.clone())),
         Refused::BadLicense(license) => ("license", Some(license.clone())),
         Refused::UnknownLibrary(library) => ("library", Some(library.clone())),
+        Refused::OwnFolder(files) => ("ownFolder", Some(files.clone())),
         Refused::NoManifest
         | Refused::BadPath(_)
         | Refused::SamePath(_)
@@ -556,6 +557,9 @@ pub fn judged_from(
             || semver::Version::parse(version).ok().as_ref() != Some(&manifest.version))
     {
         return spoken("notThatOne");
+    }
+    if let Some(own) = crate::plugin_bridge::only_own(&manifest.linked) {
+        return refused(&Refused::OwnFolder(own));
     }
     if installed(at.cache).iter().any(|one| one.id == manifest.id) {
         return refused(&Refused::AlreadyInstalled(manifest.id.clone()));

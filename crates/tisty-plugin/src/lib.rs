@@ -129,6 +129,10 @@ pub enum Refusal {
         "the file outside Tisty {0:?} is no pattern Tisty takes, names a file no plugin reaches, or is repeated"
     )]
     BadTarget(String),
+    #[error(
+        "the files outside Tisty {0:?} are in Tisty's own folders, which no plugin reaches this way"
+    )]
+    OwnFolder(String),
     #[error("the plugin names more than {0} files outside Tisty")]
     TooManyTargets(usize),
     #[error("{0} is asked for twice")]
