@@ -8,7 +8,7 @@ import { sized } from "./blocks";
 import { type Bridge, BridgeRefusal, type Method } from "./bridge";
 import { heightOf, keepHeight } from "./cards";
 import { mountPlugin } from "./frame";
-import { handWhile, oneGesture } from "./gesture";
+import { type Hand, handWhile, oneGesture } from "./gesture";
 import { grantsOf, offered, useHosted } from "./host";
 import { proposes } from "./linkedProposing";
 import { DRAFTS, reads } from "./methods";
@@ -62,27 +62,38 @@ export default function PluginCard(props: Props) {
       mount.frame.tabIndex = height === 0 ? -1 : 0;
     };
     const size = sized(() => mount.frame, 0);
-    // Judged on what is on disk, so the words not saved yet go there first.
-    const saved = (method: Method, then?: () => void): Method => ({
-      ...method,
-      run: async (...asked) => {
-        await now.current.onBefore().catch(() => {
-          throw new BridgeRefusal("failed");
-        });
-        const said = await method.run(...asked);
-        if (here && !declined(said)) then?.();
-        return said;
+    // What a call writes is judged on what is on disk, so the words not saved yet go there first.
+    const kept = () =>
+      now.current.onBefore().catch(() => {
+        throw new BridgeRefusal("failed");
+      });
+    const asking: Hand = {
+      ...hand,
+      claimToAsk: async () => {
+        const claim = await hand.claimToAsk();
+        if (claim) await kept();
+        return claim;
       },
-    });
+    };
     const methods: Record<string, Method> = {
       ...reads(owner.id),
       ...opens(owner.id, () => here, hand),
       ...copies(owner.id, () => here, hand),
     };
-    for (const name of Object.keys(DRAFTS)) methods[name] = saved(methods[name]);
-    const asks = { ...proposes(owner, hand), ...writesAgents(owner, hand) };
+    for (const name of Object.keys(DRAFTS)) {
+      const method = methods[name];
+      methods[name] = { ...method, run: (...asked) => kept().then(() => method.run(...asked)) };
+    }
+    const asks = { ...proposes(owner, asking), ...writesAgents(owner, asking) };
     for (const [name, method] of Object.entries(asks))
-      methods[name] = saved(method, () => now.current.onWritten());
+      methods[name] = {
+        ...method,
+        run: async (...asked) => {
+          const said = await method.run(...asked);
+          if (here && !declined(said)) now.current.onWritten();
+          return said;
+        },
+      };
     methods[CARD_RESIZE] = {
       permission: CARDS,
       run: async (args) => {
@@ -103,8 +114,8 @@ export default function PluginCard(props: Props) {
         acting: () => here && gesture.recent(),
         hand,
         onActed: gesture.made,
-        onStopped: (fault) => {
-          if (here && fault) now.current.onFailed();
+        onStopped: () => {
+          if (here) now.current.onFailed();
         },
       },
     );

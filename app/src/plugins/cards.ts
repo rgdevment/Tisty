@@ -47,7 +47,7 @@ export function useCardHere(file: string, stamp: string): Here {
   const any = all.length > 0;
   const official = all.some((one) => one.provenance === "reviewedToChangeTisty");
   const [held, setHeld] = useState<{ file: string; mounted: MountedCard | null } | null>(null);
-  const [fell, setFell] = useState<string | null>(null);
+  const [fell, setFell] = useState<{ file: string; plugins: readonly OpenPlugin[] } | null>(null);
   useEffect(() => {
     if (!any) return;
     let live = true;
@@ -60,10 +60,12 @@ export function useCardHere(file: string, stamp: string): Here {
     };
   }, [any, file, stamp, plugins]);
   const answered = held !== null && held.file === file;
-  const failed = useCallback(() => setFell(file), [file]);
+  const failed = useCallback(() => setFell({ file, plugins }), [file, plugins]);
+  // Tried again once the open plugins are another list, as when Tisty puts one of its own back.
+  const down = fell !== null && fell.file === file && fell.plugins === plugins;
   return {
-    mounted: any && answered && fell !== file ? held.mounted : null,
-    waiting: official && !answered && fell !== file,
+    mounted: any && answered && !down ? held.mounted : null,
+    waiting: official && !answered && !down,
     failed,
   };
 }

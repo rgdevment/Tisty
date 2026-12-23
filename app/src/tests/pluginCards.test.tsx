@@ -11,6 +11,7 @@ interface Made {
   call: ReturnType<typeof vi.fn>;
   stop: ReturnType<typeof vi.fn>;
   stopped: (fault: boolean) => void;
+  acted: () => void;
 }
 const made = vi.hoisted(() => [] as Made[]);
 const ipc = vi.hoisted(() => ({
@@ -36,10 +37,11 @@ const desk = vi.hoisted(() => ({ papersChanged: vi.fn() }));
 vi.mock("../desk", () => ({ useDesk: () => desk, useDeskActs: () => desk }));
 const asks = vi.hoisted(() => ({ answer: { answer: "done" } as unknown, order: [] as string[] }));
 vi.mock("../plugins/linkedProposing", () => ({
-  proposes: () => ({
+  proposes: (_: unknown, hand: { claimToAsk(): Promise<unknown> }) => ({
     "agents.keep": {
       permission: "agents.resolve",
       run: async () => {
+        if (!(await hand.claimToAsk())) throw new Error("denied");
         asks.order.push("asked");
         return asks.answer;
       },
@@ -52,7 +54,11 @@ vi.mock("../plugins/frame", async (original) => ({
     (
       into: HTMLElement,
       plugin: Made["plugin"],
-      wiring: { methods: Made["methods"]; onStopped: (fault: boolean) => void },
+      wiring: {
+        methods: Made["methods"];
+        onStopped: (fault: boolean) => void;
+        onActed: () => void;
+      },
     ) => {
       const frame = document.createElement("iframe");
       into.append(frame);
@@ -64,6 +70,7 @@ vi.mock("../plugins/frame", async (original) => ({
         frame,
         call,
         stop,
+        acted: wiring.onActed,
         stopped: (fault) => {
           frame.remove();
           wiring.onStopped(fault);
@@ -263,12 +270,24 @@ describe("the card of a plugin over an agents document", () => {
     expect(facts()).not.toBeNull();
   });
 
-  it("puts the whole native card back when the page of the plugin fails", async () => {
+  it.each([
+    ["fails", true],
+    ["is stopped with no fault told", false],
+  ])("puts the whole native card back when the page of the plugin %s", async (_, fault) => {
     await opened();
-    act(() => last().stopped(true));
+    act(() => last().stopped(fault));
 
     expect(facts()).not.toBeNull();
     expect(document.querySelector("[data-card]")).toBeNull();
+  });
+
+  it("tries the card again when the plugin is opened anew", async () => {
+    await opened();
+    act(() => last().stopped(false));
+    act(() => setOpen([official()]));
+
+    await waitFor(() => expect(made).toHaveLength(2));
+    expect(facts()).toBeNull();
   });
 
   it("takes no room and no focus until it says how tall it is, and again with nothing to say", async () => {
@@ -327,7 +346,11 @@ describe("the card of a plugin over an agents document", () => {
 });
 
 describe("what a card asks to write", () => {
-  const keep = () => act(async () => void (await last().methods["agents.keep"].run({})));
+  const keep = () =>
+    act(async () => {
+      last().acted();
+      await last().methods["agents.keep"].run({});
+    });
 
   it("waits for the words not saved yet, then ends the writing and reads the document again", async () => {
     await opened({ editing: true });
@@ -351,10 +374,42 @@ describe("what a card asks to write", () => {
   it("asks nothing when the words could not be saved, and the person is told", async () => {
     hands.onSettle.mockRejectedValueOnce({ code: "unsavedStays" });
     await opened();
+    last().acted();
 
     await expect(last().methods["agents.keep"].run({})).rejects.toMatchObject({ code: "failed" });
     expect(asks.order).toEqual([]);
     expect(hands.onError).toHaveBeenCalledWith(t("unsavedStays"));
+  });
+});
+
+describe("the click behind what a card asks", () => {
+  it("counts from the call, however long the words take to be kept", async () => {
+    let settled = () => {};
+    hands.onSettle.mockImplementationOnce(
+      () =>
+        new Promise<undefined>((done) => {
+          settled = () => done(undefined);
+        }),
+    );
+    await opened();
+    const clock = vi.spyOn(performance, "now");
+    clock.mockReturnValue(1_000);
+    last().acted();
+    const asked = last().methods["agents.keep"].run({});
+    await waitFor(() => expect(hands.onSettle).toHaveBeenCalled());
+    clock.mockReturnValue(9_000);
+    settled();
+
+    await act(async () => void (await asked));
+    expect(asks.order).toEqual(["asked"]);
+    clock.mockRestore();
+  });
+
+  it("is needed before the words are touched at all", async () => {
+    await opened();
+
+    await expect(last().methods["agents.keep"].run({})).rejects.toThrow("denied");
+    expect(hands.onSettle).not.toHaveBeenCalled();
   });
 });
 
