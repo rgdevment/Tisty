@@ -38,7 +38,7 @@ function One({ going, name }: { going: PluginRun; name: string }) {
         aria-disabled={stopping}
         aria-label={stopping ? undefined : fill("pluginRunningStopThis", going.script, name)}
         onClick={() => !stopping && stop()}
-        className="rounded-md text-[11.5px] text-accent outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent aria-disabled:text-faint aria-disabled:no-underline"
+        className="rounded-md text-[11.5px] text-accent hover:underline aria-disabled:text-faint aria-disabled:no-underline"
       >
         {t(stopping ? "pluginRunningStopping" : "pluginRunningStop")}
       </button>

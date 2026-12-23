@@ -22,8 +22,6 @@ export function InCorner({ children }: Readonly<{ children: ReactNode }>) {
   return at ? createPortal(children, at) : children;
 }
 
-const focused = "outline-none focus-visible:ring-2 focus-visible:ring-accent";
-
 interface NoteProps {
   readonly testid?: string;
   readonly go?: { readonly label: string; readonly onClick: () => void };
@@ -47,7 +45,7 @@ export function CornerNote({ testid, go, later, onLater, children, ...marks }: N
             type="button"
             data-testid={testid && `${testid}-open`}
             onClick={go.onClick}
-            className={`shrink-0 rounded-md text-[11.5px] leading-[18px] text-accent hover:underline ${focused}`}
+            className="shrink-0 rounded-md text-[11.5px] leading-[18px] text-accent hover:underline"
           >
             {go.label}
           </button>
@@ -58,7 +56,7 @@ export function CornerNote({ testid, go, later, onLater, children, ...marks }: N
           onClick={onLater}
           aria-label={later}
           title={later}
-          className={`shrink-0 rounded-md text-[11.5px] leading-[18px] text-faint hover:text-ink ${focused}`}
+          className="shrink-0 rounded-md text-[11.5px] leading-[18px] text-faint hover:text-ink"
         >
           ✕
         </button>

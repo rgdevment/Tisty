@@ -90,7 +90,7 @@ const named = (one: Asked): string => {
 function Basics({ all }: { all: readonly Asked[] }) {
   return (
     <details data-basics className="group border-b border-hair py-2">
-      <summary className="-mx-1.5 flex cursor-pointer list-none items-start gap-2 rounded-md px-1.5 py-0.5 outline-none focus-visible:ring-2 focus-visible:ring-accent">
+      <summary className="-mx-1.5 flex cursor-pointer list-none items-start gap-2 rounded-md px-1.5 py-0.5">
         <Glyph
           name="chevron"
           className="mt-0.5 size-3.5 shrink-0 -rotate-90 text-soft transition-transform group-open:rotate-0 motion-reduce:transition-none"

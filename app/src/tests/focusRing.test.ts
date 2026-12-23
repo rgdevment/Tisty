@@ -10,8 +10,6 @@ const depthAt = (at: number) => {
   return before.split("{").length - before.split("}").length;
 };
 
-const OPEN_BRANCH = ["src/plugins/PluginRunning.tsx", "src/plugins/PluginWrote.tsx"];
-
 const tsx = (root: string): string[] =>
   readdirSync(root, { recursive: true, encoding: "utf8" })
     .map((one) => `${root}/${one.replace(/\\/g, "/")}`)
@@ -39,8 +37,8 @@ describe("the one focus ring", () => {
 
   it("is never redrawn by a component", () => {
     const own = /(focus|focus-visible|focus-within):ring|focus-visible:outline-/;
-    const drawn = [...tsx("src"), ...tsx("../packages/tisty-diagrams/src")].filter(
-      (one) => !OPEN_BRANCH.includes(one) && own.test(readFileSync(one, "utf8")),
+    const drawn = [...tsx("src"), ...tsx("../packages/tisty-diagrams/src")].filter((one) =>
+      own.test(readFileSync(one, "utf8")),
     );
 
     expect(drawn).toEqual([]);
