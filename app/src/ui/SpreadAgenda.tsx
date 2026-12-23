@@ -108,7 +108,7 @@ export default function SpreadAgenda({ from, today, carried, lists, hand }: Prop
                     <DayDrops days={ends ? days.slice(0, DROPS) : days} hand={hand} />
                   </div>
                 ) : (
-                  <p className="px-2 py-1 text-[12.5px] text-faint">{t("spreadFree")}</p>
+                  <p className="px-2 py-1 text-[12.5px] text-faint">{capital(t("spreadFree"))}</p>
                 )}
               </Row>
             );
@@ -129,7 +129,7 @@ export default function SpreadAgenda({ from, today, carried, lists, hand }: Prop
                       first === today ? "text-accent" : ""
                     }`}
                   >
-                    {name} <Load many={mine.length} />
+                    {name} <Load many={mine.length} heavy />
                   </span>
                   <span className="block text-[11.5px] text-faint">{date}</span>
                 </h3>
@@ -138,7 +138,7 @@ export default function SpreadAgenda({ from, today, carried, lists, hand }: Prop
               {mine.length ? (
                 lines(mine)
               ) : (
-                <p className="px-2 py-1 text-[12.5px] text-faint">{t("spreadFree")}</p>
+                <p className="px-2 py-1 text-[12.5px] text-faint">{capital(t("spreadFree"))}</p>
               )}
             </Row>
           );
@@ -163,7 +163,7 @@ function Row({ head, children, item, day, now, over }: RowProps) {
     <Box
       data-day={day}
       aria-current={now ? "date" : undefined}
-      className={`grid grid-cols-[152px_minmax(0,1fr)] gap-x-2 border-b border-hair py-2.5 transition-colors last:border-b-0 ${
+      className={`grid grid-cols-[176px_minmax(0,1fr)] gap-x-2 border-b border-hair py-2.5 transition-colors last:border-b-0 ${
         over ? `rounded-[10px] ${lit(true)}` : ""
       }`}
     >

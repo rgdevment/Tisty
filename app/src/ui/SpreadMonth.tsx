@@ -4,7 +4,6 @@ import {
   CELLS,
   dayNumber,
   mondayOf,
-  resting,
   sameMonth,
   shortName,
   WEEK,
@@ -53,19 +52,17 @@ export default function SpreadMonth({ from, today, carried, hand, moved, onReach
               data-day={key}
               aria-current={now ? "date" : undefined}
               aria-label={[wholeDay(key), ...mine.map((one) => one.title)].join(", ")}
-              className={`relative flex min-h-0 min-w-0 flex-col gap-px overflow-hidden rounded-[10px] border p-1 transition-colors hover:border-line ${
+              className={`relative flex min-h-0 min-w-0 flex-col gap-px overflow-hidden rounded-[10px] border px-1 py-0.5 transition-colors hover:border-line ${
                 hand.over === key
                   ? `border-transparent ${lit(true)}`
                   : now
                     ? "border-transparent bg-accent-soft"
                     : away
-                      ? "border-hair border-dashed"
-                      : resting(key)
-                        ? "border-transparent bg-hover"
-                        : "border-hair bg-sheet"
+                      ? "border-hair"
+                      : "border-transparent bg-hover"
               }`}
             >
-              <span className="flex items-baseline justify-between px-1">
+              <span className="flex shrink-0 items-baseline justify-between px-1 leading-[18px]">
                 <button
                   type="button"
                   aria-label={wholeDay(key)}
@@ -76,7 +73,7 @@ export default function SpreadMonth({ from, today, carried, hand, moved, onReach
                 >
                   {dayNumber(key)}
                 </button>
-                <Load many={mine.length} />
+                <Load many={mine.length} heavy />
               </span>
               {glanced(mine, moved).map((task) => (
                 <span key={task.id} className="relative flex min-w-0 shrink-0">
@@ -84,7 +81,7 @@ export default function SpreadMonth({ from, today, carried, hand, moved, onReach
                 </span>
               ))}
               {mine.length > GLANCE && (
-                <span className="px-1 text-[10.5px] text-faint tabular-nums">
+                <span className="px-1 text-[10.5px] leading-[11px] text-faint tabular-nums">
                   +{mine.length - GLANCE}
                 </span>
               )}

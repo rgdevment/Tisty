@@ -15,10 +15,11 @@ export interface Hand {
 }
 
 const LOOKS: Record<Look, string> = {
-  card: "items-start gap-2 rounded-md border border-hair bg-sheet px-2 py-1.5 text-[13px] leading-snug hover:border-line",
-  chip: "h-8 max-w-48 items-center gap-2 rounded-md border border-hair bg-sheet px-2.5 text-[13px] hover:border-line",
+  card: "items-start gap-1.5 rounded-md border border-hair bg-sheet px-2 py-1.5 text-[13px] leading-snug hover:border-line @max-[1080px]:text-[12.5px]",
+  chip: "h-8 max-w-48 @min-[1240px]:max-w-64 items-center gap-2 rounded-md border border-hair bg-sheet px-2.5 text-[13px] hover:border-line",
   line: "items-center gap-2 rounded-md px-2 py-1.5 text-[13px] hover:bg-hover",
-  small: "items-center gap-1 rounded-md px-1 text-[11.5px] text-soft hover:bg-hover hover:text-ink",
+  small:
+    "items-center gap-1 rounded-md px-1 text-[11.5px] leading-[15px] text-soft hover:bg-hover hover:text-ink",
 };
 
 export const MOVES = "Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown Alt+Delete";
@@ -55,12 +56,12 @@ export default function SpreadCard({ task, hand, look, on, beside }: Props) {
       <span
         aria-hidden="true"
         className={`flex shrink-0 items-center justify-center rounded-full border-[1.5px] ${
-          small ? "size-2" : "size-4"
-        } ${look === "card" ? "mt-px" : ""} ${ringed(task)}`}
+          small ? "size-2" : look === "card" ? "mt-0.5 size-3.5" : "size-4"
+        } ${ringed(task)}`}
       >
         {!small && <Pip task={task} />}
       </span>
-      <span className={`min-w-0 ${look === "card" ? "line-clamp-3 break-words" : "truncate"}`}>
+      <span className={`min-w-0 ${look === "card" ? "line-clamp-4 break-words" : "truncate"}`}>
         {task.date?.has_time && !small && (
           <span className="mr-1.5 text-[11.5px] text-faint tabular-nums">{clockOf(task.date)}</span>
         )}
@@ -75,8 +76,8 @@ export default function SpreadCard({ task, hand, look, on, beside }: Props) {
   );
 }
 
-export function Load({ many }: { many: number }) {
-  if (!many) return null;
+export function Load({ many, heavy }: { many: number; heavy?: boolean }) {
+  if (many < (heavy ? HEAVY : 1)) return null;
   return (
     <span
       className={`text-[11.5px] tabular-nums ${

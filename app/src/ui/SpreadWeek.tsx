@@ -1,12 +1,14 @@
 import { perCount, t } from "../locales";
 import {
   type Carried,
+  capital,
   datedBefore,
   datedIn,
   dayNumber,
   daysOn,
   mondayOf,
   rangeSaid,
+  resting,
   shortName,
   WEEK,
   walk,
@@ -25,6 +27,10 @@ interface Props {
 }
 
 export default function SpreadWeek({ from, today, carried, hand, onReach }: Props) {
+  const days = walk(from, WEEK);
+  const columns = days
+    .map((key) => `minmax(0, ${resting(key) && !carried.get(key)?.length ? 0.7 : 1}fr)`)
+    .join(" ");
   const next = walk(daysOn(from, WEEK), WEEK);
   const coming = datedIn(carried, next);
   const before = from <= today ? datedBefore(carried, from) : [];
@@ -32,8 +38,8 @@ export default function SpreadWeek({ from, today, carried, hand, onReach }: Prop
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <ol className="grid min-h-0 flex-1 grid-cols-[repeat(5,minmax(0,1fr))_repeat(2,minmax(0,0.7fr))] gap-2 @max-[1080px]:grid-cols-7">
-        {walk(from, WEEK).map((key) => {
+      <ol className="grid min-h-0 flex-1 gap-2" style={{ gridTemplateColumns: columns }}>
+        {days.map((key) => {
           const mine = carried.get(key) ?? [];
           const now = key === today;
           return (
@@ -41,7 +47,7 @@ export default function SpreadWeek({ from, today, carried, hand, onReach }: Prop
               key={key}
               data-day={key}
               aria-current={now ? "date" : undefined}
-              className={`flex min-h-0 min-w-0 flex-col gap-2 rounded-[10px] p-2 transition-colors ${
+              className={`flex min-h-0 min-w-0 flex-col gap-2 rounded-[10px] p-1.5 pt-2 transition-colors ${
                 hand.over === key ? lit(true) : now ? "bg-accent-soft" : "bg-hover"
               }`}
             >
@@ -97,7 +103,7 @@ export default function SpreadWeek({ from, today, carried, hand, onReach }: Prop
               <SpreadCard task={task} hand={hand} look="line" on={on} />
             </li>
           ))}
-          {coming.length === 0 && <li className="text-faint">{t("spreadFree")}</li>}
+          {coming.length === 0 && <li className="text-faint">{capital(t("spreadFree"))}</li>}
           {coming.length > NEXT_SHOWN && (
             <li className="shrink-0">
               <button
