@@ -154,7 +154,7 @@ fn summed_up(sealed: tisty_sharing::Sealed) -> Sealed {
 }
 
 // The machine's own converter is only a way in for what `image` cannot read: its bytes are read and made anew.
-pub(super) fn turned(from: &Path) -> Option<Vec<u8>> {
+pub(crate) fn turned(from: &Path) -> Option<Vec<u8>> {
     let made = crate::drawn::reshaped(from, "turned.jpg", false)?;
     let bytes = std::fs::read(&made).ok();
     if let Some(room) = made.parent() {

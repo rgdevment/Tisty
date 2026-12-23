@@ -3,17 +3,17 @@ import { call } from "./bridge";
 const held = new Map<string, string>();
 
 // Read once before the view draws, so it starts as the person left it; each change goes back to Tisty.
+// One at a time and only what is there: Tisty refuses a fifth call at once, and the network is being read meanwhile.
 export async function recalled(keys: readonly string[]): Promise<void> {
-  await Promise.all(
-    keys.map((key) =>
-      call("store.get", { key }).then(
-        ({ value }) => {
-          if (typeof value === "string") held.set(key, value);
-        },
-        () => undefined,
-      ),
-    ),
-  );
+  try {
+    const { items } = await call("store.list", {});
+    for (const key of keys.filter((one) => items.includes(one))) {
+      const { value } = await call("store.get", { key });
+      if (typeof value === "string") held.set(key, value);
+    }
+  } catch {
+    // The rest starts as new: waiting on each that fails would keep the view blank.
+  }
 }
 
 export const kept = (key: string): string | null => held.get(key) ?? null;
