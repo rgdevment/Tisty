@@ -9,6 +9,7 @@ var probe = (function () {
     document.documentElement.dataset.dark = look.dark ? "yes" : "no";
   };
   var port = null;
+  var shown = null;
   var asked = 0;
   var waiting = {};
   var answers = {};
@@ -20,6 +21,7 @@ var probe = (function () {
   window.addEventListener("message", function (event) {
     if (port || !event.data || event.data.kind !== "hello" || !event.ports[0]) return;
     port = event.ports[0];
+    shown = event.data.sheet || null;
     if (event.data.look) dress(event.data.look);
     port.onmessage = function (heard) {
       var data = JSON.parse(heard.data);
@@ -50,6 +52,7 @@ var probe = (function () {
         send({ id: id, method: method, params: args || {} });
       });
     },
+    sheet: function () { return shown; },
     answer: function (method, run) { answers[method] = run; },
     ready: function (then) { if (port) then(); else ready.push(then); },
   };

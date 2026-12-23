@@ -13,6 +13,8 @@ const run = driving("plugin-leaving");
 const TITLE = "Nota con bloque";
 const ELSEWHERE = "Otra nota";
 const FIRST = "marca del bloque";
+const PAGE = "Pagina del complemento";
+const LINES = Array.from({ length: 30 }, (_, at) => `linea ${at + 1}.`);
 let plugin;
 
 const found = async (title) => {
@@ -98,6 +100,48 @@ const keptWords = (text) =>
     timeoutMsg: `the plugin's store never held "${text}": ${JSON.stringify(storeOf(run.home, plugin))}`,
   });
 
+// A page let go stays out of sight until its last writes land, so the one on screen is told from it.
+const SHEET = 'iframe[title="Leaving words"]:not([aria-hidden="true"] *)';
+
+const inPluginSheet = async (work) => {
+  const frame = await run.browser.$(SHEET);
+  await frame.waitForExist({ timeout: SLOW, timeoutMsg: "the plugin's page never showed its document" });
+  await run.browser.switchFrame(frame);
+  try {
+    await run.browser.waitUntil(() => run.browser.execute(() => document.documentElement.dataset.ready === "yes"), {
+      timeout: SLOW,
+      timeoutMsg: "the plugin's page never read its document",
+    });
+    return await work();
+  } finally {
+    await run.browser.switchFrame(null);
+  }
+};
+
+// Out to the list of documents and straight back, with no driver between the two clicks, so the writes are still in line.
+const awayAndBack = (title) =>
+  run.browser.execute(
+    async (back, sheet) => {
+      const named = (text) => [...document.querySelectorAll("button, a, span")].findLast((one) => one.textContent.trim() === text && one.getClientRects().length > 0);
+      const until = async (what) => {
+        const from = performance.now();
+        for (;;) {
+          const got = what();
+          if (got) return got;
+          if (performance.now() - from > 20_000) throw new Error(`never came: ${what}`);
+          await new Promise((done) => setTimeout(done, 5));
+        }
+      };
+      const from = performance.now();
+      named("Sin carpeta").click();
+      await until(() => !document.querySelector(sheet));
+      (await until(() => named(back))).click();
+      return performance.now() - from;
+    },
+    title,
+    SHEET,
+  );
+
 describe("leaving a plugin right after typing in it", { concurrency: false }, () => {
   before(async () => {
     await run.open();
@@ -106,6 +150,7 @@ describe("leaving a plugin right after typing in it", { concurrency: false }, ()
     await agent.started();
     await agent.call("doc_create", { body: `# ${TITLE}\n\nAntes del bloque\n\n\`\`\`leaving-words:note\n${FIRST}\n\`\`\`\n` });
     await agent.call("doc_create", { body: `# ${ELSEWHERE}\n\nNada que ver\n` });
+    await agent.call("doc_create", { body: `---\nkind: leaving-words/page\n---\n\n# ${PAGE}\n\nAl principio.\n` });
     agent.stop();
     await run.close();
     plugin = installed(run.home, "leaving");
@@ -142,6 +187,16 @@ describe("leaving a plugin right after typing in it", { concurrency: false }, ()
       await (await run.browser.$('[data-testid="capture"]')).waitForDisplayed({ timeout: SLOW, timeoutMsg: "the click never opened the tasks" });
       await keptWords(`zeta${tail}`);
     });
+
+  it("shows every line its page had sent to whoever opens the document next", async () => {
+    await opened(PAGE);
+    await inPluginSheet(() => run.browser.execute(() => document.getElementById("add").click()));
+    const gone = await awayAndBack(PAGE);
+    const first = await inPluginSheet(async () => (await run.browser.$("#first")).getText());
+    const landed = LINES.filter((line) => first.includes(line)).length;
+    console.log(`# back in ${Math.round(gone)} ms, the next page read ${landed} of ${LINES.length} lines`);
+    assert.equal(landed, LINES.length, first);
+  });
 
   it("holds the block's window open while its words are unsaved, and writes them on Save", async () => {
     await opened(TITLE);
