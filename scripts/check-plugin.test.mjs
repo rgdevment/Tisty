@@ -510,16 +510,12 @@ test("the simulated Tisty answers every call a plugin may make", () => {
   assert.deepEqual([...Object.keys(ANSWERED), ...BY_NAME].filter((one) => !Object.hasOwn(RULES.methods, one)), []);
 });
 
-const API = readFileSync(join(ROOT, "templates/plugin/tisty/api.d.ts"), "utf8");
-const groups = [...new Set([...API.matchAll(/^export interface (\w+Methods) /gm)].map(([, name]) => name))];
-const WITH_NO_TYPE = ["ui.copy", "ui.open"];
 const againstApi = (answers, hello = helloIn("en"), refusals = ["denied", "failed", "invalid", "missing", "unknown"]) =>
   mistyped(
     ROOT,
     "simulated",
-    (types) => `import type { Hello, Refusal, ${groups.join(", ")} } from ${types};
-type All = ${groups.join(" & ")} & Record<${WITH_NO_TYPE.map((one) => JSON.stringify(one)).join(" | ")}, { value: null }>;
-export const answers: { readonly [M in keyof All]?: All[M]["value"] } = ${JSON.stringify(answers)};
+    (types) => `import type { Hello, Refusal, TistyMethods } from ${types};
+export const answers: { readonly [M in keyof TistyMethods]?: TistyMethods[M]["value"] } = ${JSON.stringify(answers)};
 export const hello: Hello = ${JSON.stringify(hello)};
 export const refusals: readonly Refusal[] = ${JSON.stringify(refusals)};
 `,
@@ -527,8 +523,8 @@ export const refusals: readonly Refusal[] = ${JSON.stringify(refusals)};
 const given = Object.fromEntries(Object.entries(ANSWERED).map(([name, one]) => [name, typeof one === "function" ? one(null, { language: "x" }) : one]));
 
 test("what the simulated Tisty answers and says is what the types of the API say", () => {
-  assert.ok(groups.length > 5, groups.join());
   assert.deepEqual(againstApi(given), []);
+  assert.match(againstApi({ ...given, "tasks.burn": null }).join("\n"), /tasks\.burn/);
   assert.match(againstApi({ ...given, "tasks.list": [] }).join("\n"), /next/);
   assert.match(againstApi({ ...given, "sync.run": { carried: "off", more: 1 } }).join("\n"), /more/);
   assert.match(againstApi(given, { ...helloIn("en"), look: { ...helloIn("en").look, lift: 0 } }).join("\n"), /number/);
