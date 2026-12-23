@@ -73,6 +73,8 @@ export interface Wiring {
   acting?: () => boolean;
   hand?: Hand;
   onActed?: () => void;
+  // Each call of a line as it gets in line, long before its turn.
+  onLined?: (work: Promise<unknown>) => void;
   onLacking?: (method: string, args: unknown, lacks: Lacks, acting: boolean) => void;
   timeoutMs?: number;
   turnMs?: number;
@@ -296,6 +298,7 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
       return method.run(params, halt.signal, onPerson);
     };
     const work = method.line ? queued(method.line, run) : Promise.resolve().then(run);
+    if (method.line) wiring.onLined?.(work);
     const release = () => {
       running -= 1;
       halting.delete(halt);

@@ -61,7 +61,13 @@ const ENTRY = {
   script: "/home/me/own.sh",
   codex: false,
 };
-const RAN = { code: 2, said: "no", timedOut: false, tookMs: 12, missing: null };
+const RAN = {
+  code: 2,
+  error: { text: "no", cut: false },
+  timedOut: false,
+  tookMs: 12,
+  needs: null,
+};
 
 let reach: (() => void) | undefined;
 class Watching {
@@ -117,7 +123,7 @@ describe("a plugin asks to try a hook", () => {
     await expect(promise).resolves.toStrictEqual({
       answer: "done",
       code: 2,
-      error: "no",
+      error: { text: "no", cut: false },
       timedOut: false,
       tookMs: 12,
       needs: null,
@@ -127,7 +133,7 @@ describe("a plugin asks to try a hook", () => {
   });
 
   it("says in which distribution it runs, and what nothing there could run", async () => {
-    tries.mockResolvedValue({ ...RAN, code: null, said: "", missing: "py" });
+    tries.mockResolvedValue({ ...RAN, code: null, error: { text: "", cut: false }, needs: "py" });
     const { promise } = await up({ ...TRY, distro: "Ubuntu" }, tryIt);
     expect(screen.getByText(fill("agentHookTrySaidWsl", "Ubuntu"))).toBeTruthy();
     expect(screen.getByText(fill("pluginHookTriesOn", "Ubuntu"))).toBeTruthy();

@@ -1,6 +1,7 @@
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import type { Editing } from "tisty-editor/edit";
 import { fill, t } from "../locales";
+import { BLOCK_DRAWN } from "../plugins/blocks";
 import { pageSeeker, type Seeker, type Sought, textSeeker } from "./pageSeeking";
 import { findAsked } from "./wholeKeys";
 
@@ -97,17 +98,20 @@ function Finder({
     const on = held.current?.on;
     if (!said || !on || !("nodeType" in on)) return;
     let waiting: ReturnType<typeof setTimeout> | undefined;
-    const changed = new MutationObserver(() => {
+    const again = () => {
       clearTimeout(waiting);
       waiting = setTimeout(() => {
         const one = seeker();
         if (one) setSought(held.current?.on === on ? one.again() : one.seek(said));
       }, AGAIN_MS);
-    });
+    };
+    const changed = new MutationObserver(again);
+    on.addEventListener(BLOCK_DRAWN, again);
     changed.observe(on, { subtree: true, childList: true, characterData: true });
     return () => {
       clearTimeout(waiting);
       changed.disconnect();
+      on.removeEventListener(BLOCK_DRAWN, again);
     };
   }, [said, sought.of]);
 

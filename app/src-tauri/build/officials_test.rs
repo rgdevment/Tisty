@@ -2,6 +2,7 @@ use std::path::Path;
 use std::time::{Duration, SystemTime};
 
 use super::*;
+use crate::making_links::link;
 
 fn put(at: &Path, bytes: &[u8]) {
     std::fs::create_dir_all(at.parent().unwrap()).unwrap();
@@ -134,6 +135,68 @@ fn off_removes_what_an_earlier_build_laid_down_nested_files_included() {
     assert!(names(&into).is_empty());
 }
 
+fn laid(folder: &Path) -> Vec<String> {
+    let mut found: Vec<String> = std::fs::read_dir(folder)
+        .unwrap()
+        .map(|one| one.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    found.sort();
+    found
+}
+
+#[test]
+fn a_plugin_gone_leaves_no_empty_folder_behind() {
+    let (_room, plugins, into) = two();
+    plugin(&plugins, "brain");
+    plugin(&plugins, "diagrams");
+    staged(&plugins, &into, true).unwrap();
+    std::fs::remove_dir_all(plugins.join("diagrams")).unwrap();
+    std::fs::remove_file(plugins.join("brain/package/deep/view.js")).unwrap();
+
+    staged(&plugins, &into, true).unwrap();
+
+    assert_eq!(laid(&into), ["brain"]);
+    assert_eq!(laid(&into.join("brain")), ["manifest.json"]);
+}
+
+#[test]
+fn folders_an_earlier_build_left_empty_go_too_and_the_one_of_the_officials_stays() {
+    let (_room, plugins, into) = two();
+    plugin(&plugins, "brain");
+    std::fs::create_dir_all(into.join("diagrams/locales/deeper")).unwrap();
+    std::fs::create_dir_all(into.join("diagrams/starts")).unwrap();
+
+    staged(&plugins, &into, true).unwrap();
+    assert_eq!(laid(&into), ["brain"]);
+
+    staged(&plugins, &into, false).unwrap();
+    assert!(laid(&into).is_empty());
+}
+
+#[test]
+fn a_link_is_taken_away_itself_and_what_it_leads_to_is_left_alone() {
+    let (room, plugins, into) = two();
+    plugin(&plugins, "brain");
+    let outside = room.path().join("outside");
+    put(&outside.join("deep/keep.txt"), b"not ours");
+    std::fs::create_dir_all(outside.join("empty")).unwrap();
+    for at in ["stray", "brain"] {
+        if !link(&outside, &into.join(at)) {
+            return;
+        }
+    }
+
+    staged(&plugins, &into, true).unwrap();
+
+    assert_eq!(laid(&into), ["brain"]);
+    assert_eq!(names(&into), ["brain/deep/view.js", "brain/manifest.json"]);
+    assert_eq!(laid(&outside), ["deep", "empty"]);
+    assert_eq!(
+        std::fs::read(outside.join("deep/keep.txt")).unwrap(),
+        b"not ours"
+    );
+}
+
 #[test]
 fn a_file_gone_from_the_package_is_removed_and_one_changed_is_rewritten() {
     let (_room, plugins, into) = two();
@@ -177,7 +240,7 @@ fn a_second_run_rewrites_nothing() {
 }
 
 #[test]
-fn the_repository_carries_cerebro_with_its_flag_and_nothing_without_it() {
+fn the_repository_carries_each_package_with_the_flag_and_nothing_without_it() {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
     let carried = manifest.join("officials");
 
@@ -185,19 +248,15 @@ fn the_repository_carries_cerebro_with_its_flag_and_nothing_without_it() {
         assert!(names(&carried).is_empty(), "{:?}", names(&carried));
         return;
     }
-    let brain = manifest.join("../../core-plugins/brain");
-    let wanted: Vec<(String, std::path::PathBuf)> = names(&brain.join("package"))
-        .into_iter()
-        .map(|one| (format!("brain/{one}"), brain.join("package").join(one)))
-        .collect();
-    let found = names(&carried);
-    assert_eq!(
-        found,
-        wanted
-            .iter()
-            .map(|(one, _)| one.clone())
-            .collect::<Vec<_>>()
-    );
+    let mut wanted = Vec::new();
+    for id in ["brain", "diary", "ideas"] {
+        let package = manifest.join("../../core-plugins").join(id).join("package");
+        for one in names(&package) {
+            wanted.push((format!("{id}/{one}"), package.join(one)));
+        }
+    }
+    let laid: Vec<String> = wanted.iter().map(|(one, _)| one.clone()).collect();
+    assert_eq!(names(&carried), laid);
     for (one, from) in wanted {
         assert_eq!(
             std::fs::read(carried.join(&one)).unwrap(),

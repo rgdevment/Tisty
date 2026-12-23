@@ -6,6 +6,7 @@ use tisty_core::api::syncing::agents::{self, hook_run};
 use tisty_core::api::syncing::linked as files;
 use tisty_core::processes::Held;
 use tisty_plugin::bridge::Method;
+use tisty_plugin::calls::docs::Body;
 use tisty_plugin::record::Installed;
 
 use super::hooks::{distro, enters, misread, only, reached, refused, seen};
@@ -43,6 +44,18 @@ struct Question {
     print: String,
     #[serde(flatten)]
     shown: Shown,
+}
+
+/// How it ended, in the words of any other script a plugin runs.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Ended {
+    code: Option<i32>,
+    error: Body,
+    timed_out: bool,
+    took_ms: u64,
+    /// The kind of script nothing there runs.
+    needs: Option<String>,
 }
 
 static WAITING: Tickets<Asked> = Tickets::new();
@@ -118,7 +131,7 @@ pub fn run(
     ticket: &str,
     shown: Running<'_>,
     stopped: &dyn Fn() -> bool,
-) -> Result<Tried, Refused> {
+) -> Result<Ended, Refused> {
     admitted(record, Method::AgentsRunHook)?;
     let asked = WAITING.of(&record.id, ticket)?;
     WAITING.drop(&record.id);
@@ -135,7 +148,7 @@ pub fn run(
     if stopped() {
         return Err(Refused::Cancelled);
     }
-    Ok(quiet(tried))
+    Ok(told(tried))
 }
 
 // The session is let go before the script runs: it may take as long as its hook allows.
@@ -155,11 +168,24 @@ fn allowed(session: &Mutex<Session>, record: &Installed, asked: &Asked) -> Resul
 }
 
 // What the script wrote goes to the plugin, but never a secret Tisty knows.
-fn quiet(mut tried: Tried) -> Tried {
-    if tisty_core::api::mcp::agent::secret_in(tried.said.as_bytes()).is_some() {
-        tried.said.clear();
+fn told(tried: Tried) -> Ended {
+    let hides = tisty_core::api::mcp::agent::secret_in(tried.said.as_bytes()).is_some();
+    Ended {
+        code: tried.code,
+        error: match hides {
+            true => Body {
+                text: String::new(),
+                cut: false,
+            },
+            false => Body {
+                text: tried.said,
+                cut: tried.said_more,
+            },
+        },
+        timed_out: tried.timed_out,
+        took_ms: tried.took_ms,
+        needs: tried.missing,
     }
-    tried
 }
 
 pub fn disown(plugin: &str) {

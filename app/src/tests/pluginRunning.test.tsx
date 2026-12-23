@@ -27,7 +27,7 @@ const yes = vi.mocked(pluginProcessYes);
 const cancel = vi.mocked(pluginCancel);
 
 const ARGS = { name: "tidy.sh", script: "echo hi >&2\nexit 3\n", timeoutMs: 20_000 };
-const ENDED = { code: 3, said: "hi", timedOut: false, tookMs: 12 };
+const ENDED = { code: 3, error: { text: "hi", cut: false }, timedOut: false, tookMs: 12 };
 const DECLINED = {
   answer: "declined",
   code: null,
@@ -163,7 +163,7 @@ describe("a plugin asks to run a script", () => {
     expect(reply).toStrictEqual({
       answer: "done",
       code: 3,
-      error: "hi",
+      error: { text: "hi", cut: false },
       timedOut: false,
       tookMs: 12,
     });
@@ -175,7 +175,12 @@ describe("a plugin asks to run a script", () => {
   it("tells the plugin a cut script ended with no code", async () => {
     render(<PluginAsking />);
     call.mockResolvedValue(looked());
-    yes.mockResolvedValue({ code: null, said: "", timedOut: true, tookMs: 20000 });
+    yes.mockResolvedValue({
+      code: null,
+      error: { text: "", cut: false },
+      timedOut: true,
+      tookMs: 20000,
+    });
     const answered = run();
 
     await answer("pluginRunYes");
@@ -183,7 +188,7 @@ describe("a plugin asks to run a script", () => {
     await expect(answered).resolves.toStrictEqual({
       answer: "done",
       code: null,
-      error: "",
+      error: { text: "", cut: false },
       timedOut: true,
       tookMs: 20000,
     });
@@ -367,7 +372,7 @@ describe("a plugin asks to run a script", () => {
     act(() => halt.abort());
 
     expect(cancel).toHaveBeenCalledExactlyOnceWith("acme", "token");
-    end({ code: null, said: "", timedOut: false, tookMs: 5 });
+    end({ code: null, error: { text: "", cut: false }, timedOut: false, tookMs: 5 });
     await answered;
   });
 

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ACTED, answersKeys, hearsKeys, KEYS_SAID, MENU, SHORTCUTS, told } from "../plugins/keyed";
 import { quickly } from "../ui/quickly";
+import { findAsked } from "../ui/wholeKeys";
 import { inTheRepo } from "./repo";
 
 const SCRIPT = readFileSync(inTheRepo("app/src-tauri/src/plugin_keys.js"), "utf8");
@@ -190,6 +191,16 @@ describe("the keys in a plugin's frame", () => {
     expect(one.said).toEqual([ACTED]);
     expect(event.defaultPrevented).toBe(false);
     expect(heard).toHaveBeenCalledOnce();
+  });
+
+  it("tells the window of the page's search only where the window asked for it", () => {
+    const init = { key: "f", code: "KeyF", ...CTRL };
+    expect(press(one.win, one.body, init).defaultPrevented).toBe(false);
+    expect(one.said).toEqual([ACTED]);
+    const block = framed();
+    block.tell(told("block"));
+    expect(press(block.win, block.body, init).defaultPrevented).toBe(true);
+    expect(block.said).toEqual(["seek"]);
   });
 
   it("leaves every key to the plugin until the window tells which ones are its own", () => {
@@ -586,6 +597,64 @@ describe("the window that hears a plugin's frame", () => {
     answersKeys(true);
     port.onmessage?.({ data: "palette" });
     expect(heard).not.toHaveBeenCalled();
+    drop();
+  });
+
+  it("hears that the person acted in any window, and only from Tisty's own port", () => {
+    for (const keys of [true, false]) {
+      answersKeys(keys);
+      const { port, say, acted, heard, drop } = met();
+      say(KEYS_SAID, [port]);
+      const forged = { postMessage: vi.fn(), onmessage: null };
+      say(ACTED, []);
+      say(KEYS_SAID, [forged]);
+      expect(forged.onmessage).toBeNull();
+      expect(acted).not.toHaveBeenCalled();
+      port.onmessage?.({ data: ACTED });
+      expect(acted).toHaveBeenCalledOnce();
+      expect(heard).not.toHaveBeenCalled();
+      drop();
+    }
+  });
+
+  const names = (port: { postMessage: ReturnType<typeof vi.fn> }) =>
+    port.postMessage.mock.calls.flatMap(([list]) =>
+      Array.isArray(list) ? (list as ReturnType<typeof told>).map(({ name }) => name) : [],
+    );
+
+  it("asks for the page's search from a block's frame, never from a view's", () => {
+    const view = met("view");
+    view.say(KEYS_SAID, [view.port]);
+    expect(names(view.port)).not.toContain("seek");
+    view.port.onmessage?.({ data: "seek" });
+    expect(view.heard).not.toHaveBeenCalled();
+    view.drop();
+
+    const block = met("block");
+    block.say(KEYS_SAID, [block.port]);
+    expect(names(block.port)).toEqual([...names(view.port), "seek"]);
+    block.port.onmessage?.({ data: "seek" });
+    expect(block.heard).toHaveBeenCalledOnce();
+    const event = block.heard.mock.calls[0][0] as KeyboardEvent;
+    expect([event.key, event.code, event.ctrlKey, event.shiftKey]).toEqual([
+      "f",
+      "KeyF",
+      true,
+      false,
+    ]);
+    expect(findAsked(event)).toBe(true);
+    block.drop();
+  });
+
+  it("asks a block's frame for the search alone in a window with no shortcuts of Tisty's", () => {
+    answersKeys(false);
+    const { port, say, heard, drop } = met("block");
+    say(KEYS_SAID, [port]);
+    expect(names(port)).toEqual(["seek"]);
+    port.onmessage?.({ data: "palette" });
+    expect(heard).not.toHaveBeenCalled();
+    port.onmessage?.({ data: "seek" });
+    expect(heard).toHaveBeenCalledOnce();
     drop();
   });
 

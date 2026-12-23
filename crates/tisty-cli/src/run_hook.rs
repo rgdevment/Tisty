@@ -339,6 +339,7 @@ fn answer_of(asked: &Asked, heard: Vec<u8>, listened: &Heard, call: &mut Call) -
         true => Ok(hook_run::Ran {
             code: None,
             said: String::new(),
+            said_more: false,
             timed_out: true,
             took: Duration::ZERO,
         }),

@@ -29,7 +29,7 @@ export const ANSWERS = {
   "settings.get": {},
   "platform.listWsl": { items: [], next: null },
   "sync.check": { mode: "off", lastAt: null },
-  "sync.round": { carried: "off" },
+  "sync.run": { carried: "off" },
   "network.fetch": { status: 200, headers: {}, body: { text: "", cut: false } },
   "tasks.create": TASK,
   "tasks.update": TASK,
@@ -71,7 +71,7 @@ export const ANSWERS = {
   "agents.runHook": {
     answer: "done",
     code: 0,
-    error: "",
+    error: { text: "", cut: false },
     timedOut: false,
     tookMs: 1,
     needs: null,
@@ -82,14 +82,16 @@ export const ANSWERS = {
   "notices.show": { shown: true },
   "ui.open": null,
   "ui.copy": null,
+  "ui.save": { answer: "done" },
   "ui.leave": null,
   "ui.setItems": null,
-  "block.read": (_, { language }) => ({ language, source: "" }),
-  "block.size": null,
+  "block.get": (_, { language }) => ({ language, source: "" }),
+  "block.resize": null,
   "block.open": null,
+  "block.setDrawing": null,
   "block.propose": null,
   "block.hold": null,
-  "block.write": null,
+  "block.update": null,
   "sheet.hold": null,
   "sheet.resize": null,
 };
@@ -153,7 +155,7 @@ export function held({ address, hello, inDocument }) {
   port1.onmessage = ({ data }) => {
     const said = heard(data);
     if (said?.jsonrpc !== "2.0") return console.error("sent a message that is not JSON-RPC 2.0, which Tisty refuses");
-    if (said.method === undefined) return answers.get(said.id)?.({ ok: "result" in said, value: said.result ?? null });
+    if (said.method === undefined) return answers.get(said.id)?.({ ok: "result" in said, value: said.result ?? null, error: said.error ?? null });
     const call = { id: said.id, method: String(said.method), args: said.params };
     if (!hungry) return asked.push(call);
     hungry(call);
@@ -356,7 +358,7 @@ export async function tisty(t, { without = [], answers = {}, language = "en" } =
   const reply = async (one, method, args) => {
     const said = await one.ask(method, args);
     if (!said) throw new Error(`the plugin did not answer ${method} in ${ANSWER_MS / 1000} s`);
-    return { ok: said.ok, value: said.ok ? said.value : null };
+    return { ok: said.ok, value: said.ok ? said.value : null, refused: said.ok ? null : { message: said.error?.message ?? "failed", data: said.error?.data ?? null } };
   };
   return {
     calls: mine.calls,

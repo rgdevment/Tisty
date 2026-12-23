@@ -995,6 +995,30 @@ fn listing(root: &Path) -> Vec<(std::path::PathBuf, Vec<u8>)> {
 }
 
 #[test]
+fn a_plugin_is_named_in_the_tongue_asked_for_else_in_english_else_as_its_manifest_says() {
+    let cache = tempfile::tempdir().unwrap();
+    install(cache.path(), "kanban");
+    let (_, mut open) = listed(cache.path()).pop().unwrap();
+    let said = |name: Option<&str>| locale::Said {
+        name: name.map(str::to_owned),
+        ..locale::Said::default()
+    };
+
+    assert_eq!(open.named_in("es"), "Kanban");
+
+    open.locales.insert("es".to_owned(), said(Some("Tablero")));
+    assert_eq!(open.named_in("es"), "Tablero");
+    assert_eq!(open.named_in("fr"), "Kanban");
+
+    open.locales.insert("en".to_owned(), said(Some("Board")));
+    assert_eq!(open.named_in("es"), "Tablero");
+    assert_eq!(open.named_in("fr"), "Board");
+
+    open.locales.insert("es".to_owned(), said(None));
+    assert_eq!(open.named_in("es"), "Board");
+}
+
+#[test]
 fn a_level_raised_by_hand_in_the_record_opens_nothing_and_the_rest_open_the_same() {
     let tmp = tempfile::tempdir().unwrap();
     install(tmp.path(), "kanban-board");

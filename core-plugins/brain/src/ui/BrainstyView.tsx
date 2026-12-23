@@ -11,9 +11,9 @@ type Read = { network: Network | null } | { failed: string };
 
 // Tisty opens what the person picked, as its own brain view does: a tag shows the tasks that carry it.
 export const openedHere = (one: Neuron) => {
-  if (one.kind === "doc" || one.kind === "page") void ask("ui.open", { doc: one.id });
-  else if (one.kind === "task") void ask("ui.open", { task: one.id });
-  else if (one.kind === "tag") void ask("ui.open", { tag: one.title });
+  if (one.kind === "doc" || one.kind === "page") void ask("ui.open", { kind: "doc", id: one.id });
+  else if (one.kind === "task") void ask("ui.open", { kind: "task", id: one.id });
+  else if (one.kind === "tag") void ask("ui.open", { kind: "tag", id: one.title });
 };
 
 const leftForGood = () => void ask("ui.leave", {});

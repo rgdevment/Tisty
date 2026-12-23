@@ -5,7 +5,8 @@ use serde::Serialize;
 use tisty_core::State;
 use tisty_core::api::documents::policy;
 use tisty_core::api::sharing::share_ways::{Chosen, Offered, Route, Sent, Way, Ways};
-use tisty_sharing::{Desk, StaysHere, words_alone};
+use tisty_plugin::share::{LONGEST_LINK, LONGEST_SHARE, LONGEST_TEXT, LONGEST_TITLE};
+use tisty_sharing::{Desk, StaysHere, Words, words_alone};
 
 use super::folio::{Secret, apart, file_of, folio_holds, secrets_in};
 use super::sharing::{doc_id, refused, the_maker_here, turned};
@@ -17,11 +18,6 @@ pub(super) const UNAVAILABLE: &str = "shareWayUnavailable";
 const KEPT_FROM_PLUGINS: &str = "shareWayKeptFromPlugins";
 const GARBLED: &str = "shareWayGarbled";
 const TOO_LONG: &str = "shareWayTooLong";
-
-const LONGEST_SHARE: usize = 200;
-const LONGEST_LINK: usize = 2048;
-// The bridge takes a message of a million characters as JSON, and the rest of the parcel needs some of them.
-const LONGEST_TEXT: usize = 950_000;
 
 // The choices are read, changed and written whole, so one change at a time.
 static CHOOSING: Mutex<()> = Mutex::new(());
@@ -220,12 +216,29 @@ fn came_back(
 pub struct Parcel {
     plugin: String,
     hosts: Vec<String>,
+    doc: String,
     title: String,
     text: String,
     // The plugin's own name for what it already holds of this document, so it takes the place of it.
     share: Option<String>,
     stays: StaysHere,
     secrets: Vec<Secret>,
+}
+
+fn packed(offered: &Offered, chosen: &Chosen, file: String, words: Words) -> Answer<Parcel> {
+    if !fits(&words.text) {
+        return Err(Refusal::of(TOO_LONG));
+    }
+    Ok(Parcel {
+        plugin: offered.id.clone(),
+        hosts: offered.hosts.clone(),
+        secrets: secrets_in(&words.text),
+        title: words.title.chars().take(LONGEST_TITLE).collect(),
+        text: words.text,
+        share: chosen.held(&file).map(|sent| sent.share.clone()),
+        stays: words.stays,
+        doc: file,
+    })
 }
 
 fn fits(text: &str) -> bool {
@@ -294,18 +307,7 @@ pub async fn doc_share_parcel(
             maker: the_maker_here(&paths, &state, &device),
         };
         let words = words_alone(&desk, doc).map_err(|wrong| refused(&wrong))?;
-        if !fits(&words.text) {
-            return Err(Refusal::of(TOO_LONG));
-        }
-        Ok(Parcel {
-            plugin: offered.id.clone(),
-            hosts: offered.hosts.clone(),
-            secrets: secrets_in(&words.text),
-            title: words.title,
-            text: words.text,
-            share: chosen.held(&file).map(|sent| sent.share.clone()),
-            stays: words.stays,
-        })
+        packed(offered, &chosen, file, words)
     })
     .await
 }

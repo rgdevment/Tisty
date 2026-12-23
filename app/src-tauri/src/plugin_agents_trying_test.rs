@@ -28,7 +28,7 @@ fn asks(lab: &Lab) -> Result<Value, Refused> {
     answered(&lab.lent.session, &lab.record, &json!({ "id": lab.file }))
 }
 
-fn runs(lab: &Lab, asked: &Value, stopped: &dyn Fn() -> bool) -> (Result<Tried, Refused>, usize) {
+fn runs(lab: &Lab, asked: &Value, stopped: &dyn Fn() -> bool) -> (Result<Ended, Refused>, usize) {
     let all = Runs::default();
     let told = RefCell::new(0);
     let shown = Running {
@@ -62,7 +62,7 @@ fn it_is_shown_whole_and_runs_once_only_on_the_yes() {
 
     let ran = ran.unwrap();
     assert_eq!(ran.code, Some(2));
-    assert_eq!(ran.said.trim(), "hello");
+    assert_eq!(ran.error.text.trim(), "hello");
     assert_eq!(told, 2, "the window hears it begin and end");
     assert_eq!(std::fs::read_to_string(&marker).unwrap(), "ran\n");
     let (again, _) = runs(&lab, &asked, &|| false);
@@ -103,6 +103,31 @@ fn a_stop_ends_what_was_running() {
 }
 
 #[test]
+fn a_try_ends_in_the_words_of_any_other_script_and_says_when_its_error_was_cut() {
+    let tried = |said: &str, said_more| Tried {
+        code: Some(1),
+        said: said.to_owned(),
+        said_more,
+        timed_out: false,
+        took_ms: 7,
+        missing: None,
+    };
+    assert_eq!(
+        serde_json::to_value(told(tried("no", true))).unwrap(),
+        json!({
+            "code": 1,
+            "error": { "text": "no", "cut": true },
+            "timedOut": false,
+            "tookMs": 7,
+            "needs": null,
+        })
+    );
+    let key = format!("ghp_{}", "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8");
+    let hidden = serde_json::to_value(told(tried(&key, true))).unwrap();
+    assert_eq!(hidden["error"], json!({ "text": "", "cut": false }));
+}
+
+#[test]
 fn what_it_wrote_is_told_but_never_a_secret() {
     let key = format!("ghp_{}", "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8");
     let split = format!("console.error('{}' + '{}');", &key[..12], &key[12..]);
@@ -111,7 +136,7 @@ fn what_it_wrote_is_told_but_never_a_secret() {
     };
     let asked = asks(&lab).unwrap();
     let (ran, _) = runs(&lab, &asked, &|| false);
-    assert_eq!(ran.unwrap().said, "");
+    assert_eq!(ran.unwrap().error.text, "");
 }
 
 #[test]

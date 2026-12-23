@@ -1,3 +1,5 @@
+import type { Body } from "./shapes";
+
 // When a hook runs. `tools` other than "any" only goes with the two moments around a tool.
 export type HookEvent = "start" | "prompt" | "before-tool" | "after-tool" | "stop";
 export type HookTools = "any" | "shell" | "write" | "mcp";
@@ -130,7 +132,7 @@ export interface HookEntry {
 export interface HookTried {
   readonly answer: "done" | "declined";
   readonly code: number | null;
-  readonly error: string | null;
+  readonly error: Body | null;
   readonly timedOut: boolean;
   readonly tookMs: number | null;
   readonly needs: string | null;

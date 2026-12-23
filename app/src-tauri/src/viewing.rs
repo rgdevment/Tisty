@@ -125,6 +125,8 @@ pub struct Views {
     unsaved: Mutex<std::collections::HashSet<String>>,
     #[cfg(tisty_flag = "plugins")]
     asking: Mutex<HashMap<String, plugin_unsaved::Leaving>>,
+    #[cfg(tisty_flag = "plugins")]
+    last_words: Mutex<HashMap<String, plugin_unsaved::LastWords>>,
     pub(crate) waiting_pieces: Mutex<HashMap<String, Vec<String>>>,
     edits_owed: Mutex<Vec<String>>,
     docs_owed: Mutex<Vec<String>>,
@@ -753,7 +755,7 @@ pub(crate) fn open(app: &AppHandle, shown: Shown) {
             window.on_window_event(move |event| {
                 #[cfg(tisty_flag = "plugins")]
                 if let tauri::WindowEvent::CloseRequested { api, .. } = event
-                    && plugin_unsaved::asks_first(&gone, &named, plugin_unsaved::Leaving::Window)
+                    && plugin_unsaved::holds_back(&gone, &named, plugin_unsaved::Leaving::Window)
                 {
                     api.prevent_close();
                 }
@@ -766,7 +768,7 @@ pub(crate) fn open(app: &AppHandle, shown: Shown) {
                 }
                 mark_unsaved(&views, &named, false);
                 #[cfg(tisty_flag = "plugins")]
-                plugin_unsaved::asked(&views, &named);
+                plugin_unsaved::forgotten(&views, &named);
                 if let Ok(mut held) = views.waiting_pieces.lock() {
                     held.remove(&named);
                 }

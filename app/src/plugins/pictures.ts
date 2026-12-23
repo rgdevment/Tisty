@@ -1,10 +1,12 @@
-import type { BlockPictureAsked, BlockSource, OpenPlugin } from "tisty-api";
+import type { BlockDrawArgs, OpenPlugin } from "tisty-api";
 import { lit } from "../ui/lit";
 import { mountPlugin } from "./frame";
 import { blocksOf, grantsOf, openPlugins } from "./host";
 import { checks, reads } from "./methods";
 
-export const BLOCK_PICTURE = "block.picture";
+export type BlockSource = Pick<BlockDrawArgs, "language" | "source">;
+
+export const BLOCK_DRAW = "block.draw";
 export const PICTURE_WITHIN_MS = 8_000;
 // However many blocks a document holds, a plugin keeps the person waiting no longer than this.
 export const PICTURES_WITHIN_MS = 20_000;
@@ -88,7 +90,7 @@ const costOf = (root: Element): number => {
 };
 
 // What the plugin answered, only as an image of a known size: its markup never enters a page of Tisty's.
-export const pictured = (said: unknown): string | null => {
+export const pictured = (said: unknown, largest = LARGEST): string | null => {
   const svg = (said as { svg?: unknown } | null)?.svg;
   if (typeof svg !== "string" || svg.length > LONGEST) return null;
   if (DECLARES.test(svg) || HALVED.test(svg)) return null;
@@ -105,7 +107,7 @@ export const pictured = (said: unknown): string | null => {
   const high = pixels(root.getAttribute("height")) || (boxed ? box[3] : 0);
   if (!(wide > 0 && high > 0)) return null;
   if (!boxed) root.setAttribute("viewBox", `0 0 ${wide} ${high}`);
-  const scale = Math.min(1, LARGEST / Math.max(wide, high));
+  const scale = Math.min(1, largest / Math.max(wide, high));
   root.setAttribute("width", String(wide * scale));
   root.setAttribute("height", String(high * scale));
   root.removeAttribute("style");
@@ -170,9 +172,9 @@ const drawnBy = async (
     for (const { language, source } of asked) {
       const left = Math.min(PICTURE_WITHIN_MS, until - Date.now());
       if (left <= 0) return;
-      const about: BlockPictureAsked = { language, source, width, dark };
+      const about: BlockDrawArgs = { language, source, width, dark };
       try {
-        const said = await bridge.call(BLOCK_PICTURE, about, left);
+        const said = await bridge.call(BLOCK_DRAW, about, left);
         const svg = pictured(said);
         if (svg)
           found.set(pictureKey({ language, source }), { svg, title, ...measuredIn(said, svg) });

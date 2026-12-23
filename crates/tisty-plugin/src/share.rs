@@ -4,6 +4,11 @@ use crate::record::{Grant, Installed, Standing};
 pub const PROVIDER: &str = "share.provider";
 pub const NETWORK: &str = "network";
 
+pub const LONGEST_TITLE: usize = 500;
+pub const LONGEST_TEXT: usize = 950_000;
+pub const LONGEST_SHARE: usize = 200;
+pub const LONGEST_LINK: usize = 2_048;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Provider {
     pub id: String,

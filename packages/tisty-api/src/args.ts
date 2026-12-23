@@ -5,12 +5,72 @@ import type {
   Hues,
   ItemChange,
   NoticeOpens,
-  OwnWindow,
+  OpenKind,
+  SaveKind,
   TaskChange,
   TaskStatus,
   Theme,
   Verb,
 } from "./shapes";
+
+export interface BlockChangedArgs {
+  /** What the block would say, not saved yet. */
+  readonly source: string;
+}
+
+export interface BlockDecidedArgs {
+  /** Whether the person accepted the change and it was written. */
+  readonly accepted: boolean;
+  /** What the fence says from now on. */
+  readonly source: string;
+}
+
+export interface BlockDrawArgs {
+  /** Whether it is drawn for a dark page. */
+  readonly dark: boolean;
+  /** The language its fence is written in. */
+  readonly language: string;
+  /** What the fence says. */
+  readonly source: string;
+  /** The room it has across, in pixels. */
+  readonly width: number;
+}
+
+export type BlockGetArgs = Record<string, never>;
+
+export interface BlockHoldArgs {
+  /** What the window holds and has not saved, or null once nothing is left. */
+  readonly source: string | null;
+}
+
+export interface BlockOpenArgs {
+  /**
+   * How many times the person pressed the block, when Tisty is to do what it does with its own
+   * drawings: one looks at it large, or opens its words in place while the document is written; two
+   * open its window. Without it, the window opens.
+   */
+  readonly clicks?: number;
+}
+
+export interface BlockProposeArgs {
+  /** What the fence would say. */
+  readonly source: string;
+}
+
+export interface BlockResizeArgs {
+  /** How tall the block is, in pixels. */
+  readonly height: number;
+}
+
+export interface BlockSetDrawingArgs {
+  /** How the block looks now, as an SVG with its size, or null for nothing to look at. */
+  readonly svg: string | null;
+}
+
+export interface BlockUpdateArgs {
+  /** What the fence says from now on. */
+  readonly source: string;
+}
 
 export interface CaptureKeepArgs {
   /** The id of the mode, as the manifest names it. */
@@ -222,6 +282,34 @@ export type SettingsChangedArgs = Record<string, never>;
 
 export type SettingsGetArgs = Record<string, never>;
 
+export interface ShareCheckArgs {
+  /** The share, as the plugin named it. */
+  readonly share: string;
+}
+
+export interface ShareCreateArgs {
+  /** The id of the document, as docs.list gives it. */
+  readonly doc: string;
+  /** The document as Markdown, not encrypted by Tisty. */
+  readonly text: string;
+  /** What the document is called. */
+  readonly title: string;
+  /** The share the plugin already holds of this document, which this one takes the place of. */
+  readonly share?: string;
+  /** How many days the person wants it to last. Left out, the plugin decides. */
+  readonly ttlDays?: number;
+}
+
+export interface ShareDeleteArgs {
+  /** The share, as the plugin named it. */
+  readonly share: string;
+}
+
+export interface ShareRenewArgs {
+  /** The share, as the plugin named it. */
+  readonly share: string;
+}
+
 export interface StoreDeleteArgs {
   /** The name it was kept under. */
   readonly key: string;
@@ -242,6 +330,8 @@ export interface StoreSetArgs {
 }
 
 export type SyncCheckArgs = Record<string, never>;
+
+export type SyncRunArgs = Record<string, never>;
 
 export interface TasksAddNoteArgs {
   /** The id of the task. */
@@ -333,67 +423,59 @@ export interface TasksUpdateStepsArgs {
 
 export type UiCopyArgs =
   | {
-      /** The id of the task. */
+      /** The id of a task the plugin reads, to copy its link. */
       readonly task: string;
       readonly doc?: never;
+      readonly text?: never;
+      readonly png?: never;
     }
   | {
-      /** The id of the document, as docs.list or the links give it. */
+      /** The id of a document the plugin reads, to copy its link. */
       readonly doc: string;
       readonly task?: never;
+      readonly text?: never;
+      readonly png?: never;
+    }
+  | {
+      /** Words to copy as plain text, never as HTML and without control characters. */
+      readonly text: string;
+      readonly task?: never;
+      readonly doc?: never;
+      readonly png?: never;
+    }
+  | {
+      /** One SVG that says its size, which Tisty paints and copies as a PNG image. */
+      readonly png: string;
+      readonly task?: never;
+      readonly doc?: never;
+      readonly text?: never;
     };
 
-export type UiOpenArgs =
-  | {
-      /**
-       * The plugin's own window where the person sets it up, and never another plugin's. It opens
-       * once for a click or a key in the frame that asks, within a second, or once for a command
-       * they ran while it runs; otherwise nothing opens.
-       */
-      readonly kind: OwnWindow;
-      readonly task?: never;
-      readonly doc?: never;
-      readonly tag?: never;
-      readonly file?: never;
-      readonly folder?: never;
-    }
-  | {
-      /** The id of the task. */
-      readonly task: string;
-      readonly kind?: never;
-      readonly doc?: never;
-      readonly tag?: never;
-      readonly file?: never;
-      readonly folder?: never;
-    }
-  | {
-      /** The id of the document, as docs.list or the links give it. */
-      readonly doc: string;
-      readonly kind?: never;
-      readonly task?: never;
-      readonly tag?: never;
-      readonly file?: never;
-      readonly folder?: never;
-    }
-  | {
-      /** The name of the tag, without its #. */
-      readonly tag: string;
-      readonly kind?: never;
-      readonly task?: never;
-      readonly doc?: never;
-      readonly file?: never;
-      readonly folder?: never;
-    }
-  | {
-      /** The id the links give the file. */
-      readonly file: string;
-      /** Whether to open the folder that holds the file instead of the file. */
-      readonly folder?: boolean;
-      readonly kind?: never;
-      readonly task?: never;
-      readonly doc?: never;
-      readonly tag?: never;
-    };
+export type UiLeaveArgs = Record<string, never>;
+
+export interface UiOpenArgs {
+  /** What to open. */
+  readonly kind: OpenKind;
+  /**
+   * The id of the task, of the document or of the file, as Tisty gives it, or the name of the tag
+   * without its #. Every kind needs it but settings, which takes none.
+   */
+  readonly id?: string;
+  /** Whether to open the folder that holds the file instead of the file. Only for a file. */
+  readonly inFolder?: boolean;
+}
+
+export interface UiSaveArgs {
+  /** What kind of file it is, which is also its ending. */
+  readonly kind: SaveKind;
+  /** What the file says. For a png, a jpg or an svg, one SVG that says its size. */
+  readonly text: string;
+  /**
+   * The name the dialog comes up with, without its ending. Without it, the title of the document
+   * the block is in and its order there, or the plugin's own name in a view.
+   */
+  readonly name?: string;
+}
 
 export interface UiSetItemsArgs {
   /** The entries that change, each named once. All of them change, or none. */

@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
-import type { OpenAsked } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Thing } from "../plugins/opening";
 import PluginWrote, { LINGERS } from "../plugins/PluginWrote";
 import { dismissed, told, toldDoc, useWrote } from "../plugins/wrote";
 
@@ -55,9 +55,9 @@ describe("wrote", () => {
       told("notebook", "T1");
       toldDoc("notebook", "D1");
     });
-    expect(now()[0]?.last).toEqual({ doc: "D1" });
+    expect(now()[0]?.last).toEqual({ kind: "doc", id: "D1" });
     act(() => told("notebook", "T2"));
-    expect(now()[0]?.last).toEqual({ task: "T2" });
+    expect(now()[0]?.last).toEqual({ kind: "task", id: "T2" });
   });
 
   it("keeps one entry per plugin", () => {
@@ -98,8 +98,8 @@ describe("PluginWrote", () => {
 
   it("tells the person a plugin changed a task and opens the last one", () => {
     const open = vi.fn();
-    const find = vi.fn((asked: OpenAsked) => ({
-      read: ["tasks.get", asked.task ?? ""] as const,
+    const find = vi.fn((asked: Thing) => ({
+      read: ["tasks.get", asked.id] as const,
       open,
     }));
     render(<PluginWrote onOpen={find} />);
@@ -108,7 +108,7 @@ describe("PluginWrote", () => {
     expect(screen.getByRole("status").textContent).toContain("kanban-board");
     fireEvent.click(screen.getByRole("button", { name: "See" }));
 
-    expect(find).toHaveBeenCalledWith({ task: "T1" });
+    expect(find).toHaveBeenCalledWith({ kind: "task", id: "T1" });
     expect(open).toHaveBeenCalledOnce();
     expect(now()).toEqual([]);
   });
@@ -147,7 +147,7 @@ describe("PluginWrote", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "See" }));
 
-    expect(find).toHaveBeenCalledWith({ doc: "D1" });
+    expect(find).toHaveBeenCalledWith({ kind: "doc", id: "D1" });
     expect(open).toHaveBeenCalledOnce();
     expect(now()).toEqual([]);
   });

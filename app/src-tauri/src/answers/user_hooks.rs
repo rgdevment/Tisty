@@ -63,6 +63,9 @@ pub struct DistroHook {
 pub struct Tried {
     pub code: Option<i32>,
     pub said: String,
+    /// Whether it said more than is kept.
+    #[serde(skip)]
+    pub said_more: bool,
     pub timed_out: bool,
     pub took_ms: u64,
     pub missing: Option<String>,
@@ -607,6 +610,7 @@ fn tried_with(
         Ok(ran) => Tried {
             code: ran.code,
             said: ran.said,
+            said_more: ran.said_more,
             timed_out: ran.timed_out,
             took_ms: u64::try_from(ran.took.as_millis()).unwrap_or(u64::MAX),
             missing: None,
@@ -614,6 +618,7 @@ fn tried_with(
         Err(hook_run::NotRun::NoInterpreter(ext)) => Tried {
             code: None,
             said: String::new(),
+            said_more: false,
             timed_out: false,
             took_ms: 0,
             missing: Some(ext.to_string()),

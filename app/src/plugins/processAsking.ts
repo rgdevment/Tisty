@@ -1,5 +1,12 @@
 import type { HookTried, OpenPlugin, ProcessEnded } from "tisty-api";
-import { callToken, pluginAgentsTry, pluginCancel, pluginProcessYes } from "../api/plugins";
+import {
+  callToken,
+  type HookRan,
+  type ProcessRan,
+  pluginAgentsTry,
+  pluginCancel,
+  pluginProcessYes,
+} from "../api/plugins";
 import { askPerson, oneAtATime, type ProcessAsked } from "./asking";
 import { BridgeRefusal, type Methods, type Waiting } from "./bridge";
 import type { Hand } from "./gesture";
@@ -9,26 +16,19 @@ import { saidEnough, saidNo, saidNoTo, saidYes } from "./noes";
 export const RUN_METHOD = "processes.run";
 export const TRY_METHOD = "agents.runHook";
 
-const DECLINED: ProcessEnded = {
+const DECLINED = {
   answer: "declined",
   code: null,
   error: null,
   timedOut: false,
   tookMs: null,
-};
-
-interface Ran {
-  readonly code: number | null;
-  readonly said: string;
-  readonly timedOut: boolean;
-  readonly tookMs: number;
-}
+} as const;
 
 type Shown = Omit<ProcessAsked, "kind" | "plugin" | "hook">;
 type Looked<T> = { readonly ticket: string; readonly print: string } & T;
 
 // How a method shows what runs, starts it at the yes and tells its end.
-interface Kind<T extends Shown, R extends Ran, E> {
+interface Kind<T extends Shown, R extends ProcessRan, E> {
   readonly method: string;
   readonly declined: E;
   asked(shown: T): Shown & Pick<ProcessAsked, "hook">;
@@ -36,32 +36,20 @@ interface Kind<T extends Shown, R extends Ran, E> {
   ended(ran: R): E;
 }
 
-const endedOf = ({ code, said, timedOut, tookMs }: Ran): ProcessEnded => ({
-  answer: "done",
-  error: said,
-  code,
-  timedOut,
-  tookMs,
-});
-
-const SCRIPT: Kind<Shown, Ran, ProcessEnded> = {
+const SCRIPT: Kind<Shown, ProcessRan, ProcessEnded> = {
   method: RUN_METHOD,
   declined: DECLINED,
   asked: (shown) => shown,
   yes: (plugin, ticket, call) => pluginProcessYes(plugin, ticket, call),
-  ended: endedOf,
+  ended: (ran) => ({ answer: "done", ...ran }),
 };
 
-const HOOK: Kind<
-  Shown & { readonly distro: string | null },
-  Ran & { readonly missing: string | null },
-  HookTried
-> = {
+const HOOK: Kind<Shown & { readonly distro: string | null }, HookRan, HookTried> = {
   method: TRY_METHOD,
   declined: { ...DECLINED, needs: null },
   asked: ({ distro, ...shown }) => ({ ...shown, hook: { distro } }),
   yes: (plugin, ticket, call) => pluginAgentsTry(plugin, ticket, call),
-  ended: (ran) => ({ ...endedOf(ran), needs: ran.missing }),
+  ended: (ran) => ({ answer: "done", ...ran }),
 };
 
 // The run belongs to the call: once the plugin goes away, whatever still runs is stopped.
@@ -78,7 +66,7 @@ function ran<R>(
   return running.catch(refused).finally(() => signal?.removeEventListener("abort", stop));
 }
 
-async function askedToRun<T extends Shown, R extends Ran, E>(
+async function askedToRun<T extends Shown, R extends ProcessRan, E>(
   kind: Kind<T, R, E>,
   plugin: OpenPlugin,
   hand: Hand,

@@ -14,13 +14,14 @@ use tisty_plugin::bridge::Method;
 use tisty_plugin::calls::asks::{
     LONGEST_RUN_MS, ProcessesRun, RUN_MS, SCRIPT_AT_MOST, SHORTEST_RUN_MS,
 };
+use tisty_plugin::calls::docs::Body;
 use tisty_plugin::calls::read;
 use tisty_plugin::record::Installed;
 
 use super::proposed::plain_to_see;
 use super::{Approved, Calls, Fault, Refused, admitted};
-use crate::answers::user_hooks::Tried;
 use crate::platform::{Current, Tether};
+use crate::plugin_agents::trying::Ended;
 use crate::plugin_capture::only;
 use crate::to_window::ToWindow;
 use crate::{Answer, Session, held};
@@ -59,8 +60,7 @@ pub struct Looked {
 #[serde(rename_all = "camelCase")]
 pub struct Ran {
     code: Option<i32>,
-    /// What it wrote to its error output, cut.
-    said: String,
+    error: Body,
     timed_out: bool,
     took_ms: u64,
 }
@@ -216,7 +216,10 @@ pub fn run(
     }
     Ok(Ran {
         code: ran.code,
-        said: ran.said,
+        error: Body {
+            text: ran.said,
+            cut: ran.said_more,
+        },
         timed_out: ran.timed_out,
         took_ms: u64::try_from(ran.took.as_millis()).unwrap_or(u64::MAX),
     })
@@ -304,7 +307,7 @@ pub async fn plugin_agents_try(
     id: String,
     ticket: String,
     call: String,
-) -> Result<Tried, Fault> {
+) -> Result<Ended, Fault> {
     let record = approved.record(&id).ok_or(Refused::Denied)?;
     let place = calls.begin(&id, &call)?;
     held_run(app, record, place, Method::AgentsRunHook, move |run| {

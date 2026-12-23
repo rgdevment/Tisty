@@ -17,6 +17,10 @@ fn fenced(plugin: &str) -> Shown {
     })
 }
 
+fn unsaved_by(views: &Views, label: &str) -> Option<String> {
+    drawn_by(views, label).filter(|_| viewing::is_unsaved(views, label))
+}
+
 fn show(views: &Views, label: &str, shown: Shown) {
     views.shown.lock().unwrap().insert(label.into(), shown);
 }
@@ -117,8 +121,13 @@ fn first_unsaved_names_a_window_that_holds_words_and_none_once_they_are_let_go()
 #[test]
 fn every_question_has_its_words_in_every_language_with_the_plugin_named() {
     for lang in ["en", "es", "fr"] {
-        for leaving in [Leaving::Window, Leaving::Tisty] {
-            let (question, yes) = leaving.words();
+        for (leaving, silent) in [
+            (Leaving::Window, false),
+            (Leaving::Window, true),
+            (Leaving::Tisty, false),
+            (Leaving::Tisty, true),
+        ] {
+            let (question, yes) = leaving.words(silent);
             let asked = native::with(lang, question, &[("name", "Charts")]);
             assert!(asked.contains("Charts"), "{lang} {question}: {asked}");
             assert!(!asked.contains("{{"), "{lang} {question}: {asked}");
@@ -129,4 +138,127 @@ fn every_question_has_its_words_in_every_language_with_the_plugin_named() {
             "{lang}"
         );
     }
+}
+
+#[test]
+fn one_round_is_awaited_at_a_time_and_each_window_apart() {
+    let views = Views::default();
+    let first = awaits(&views, "block-1", Leaving::Window);
+    let other = awaits(&views, "block-2", Leaving::Window);
+
+    assert!(first.is_some());
+    assert!(other.is_some());
+    assert_ne!(first, other);
+    assert_eq!(awaits(&views, "block-1", Leaving::Window), None);
+}
+
+#[test]
+fn a_round_ends_once_and_says_how_its_window_was_leaving() {
+    let views = Views::default();
+    let round = awaits(&views, "block-1", Leaving::Window).unwrap();
+
+    assert_eq!(ended(&views, "block-2", round), None);
+    assert_eq!(ended(&views, "block-1", round), Some(Leaving::Window));
+    assert_eq!(ended(&views, "block-1", round), None);
+}
+
+#[test]
+fn an_old_round_does_not_end_the_new_one() {
+    let views = Views::default();
+    let old = awaits(&views, "block-1", Leaving::Window).unwrap();
+    assert!(ended(&views, "block-1", old).is_some());
+    let new = awaits(&views, "block-1", Leaving::Window).unwrap();
+
+    assert_ne!(old, new);
+    assert_eq!(ended(&views, "block-1", old), None);
+    assert_eq!(ended(&views, "block-1", new), Some(Leaving::Window));
+}
+
+#[test]
+fn quitting_tisty_wins_over_closing_the_window_while_a_round_is_awaited() {
+    let views = Views::default();
+    let closing = awaits(&views, "block-1", Leaving::Window).unwrap();
+    assert_eq!(awaits(&views, "block-1", Leaving::Tisty), None);
+    let quitting = awaits(&views, "block-2", Leaving::Tisty).unwrap();
+    assert_eq!(awaits(&views, "block-2", Leaving::Window), None);
+
+    assert_eq!(ended(&views, "block-1", closing), Some(Leaving::Tisty));
+    assert_eq!(ended(&views, "block-2", quitting), Some(Leaving::Tisty));
+}
+
+#[test]
+fn only_the_window_whose_round_just_ended_was_told_just_now() {
+    let views = Views::default();
+    let round = awaits(&views, "block-1", Leaving::Window).unwrap();
+    assert!(!told_just_now(&views, "block-1"));
+
+    ended(&views, "block-1", round);
+
+    assert!(told_just_now(&views, "block-1"));
+    assert!(!told_just_now(&views, "block-2"));
+}
+
+#[test]
+fn what_was_told_a_while_ago_is_asked_for_again() {
+    let views = Views::default();
+    let before = Instant::now()
+        .checked_sub(ANSWERS_WITHIN + Duration::from_millis(1))
+        .unwrap();
+    views
+        .last_words
+        .lock()
+        .unwrap()
+        .insert("block-1".into(), LastWords::Told(before));
+
+    assert!(!told_just_now(&views, "block-1"));
+    assert!(awaits(&views, "block-1", Leaving::Window).is_some());
+}
+
+#[test]
+fn a_window_is_asked_only_while_its_question_is_open() {
+    let views = Views::default();
+    assert!(!is_asked(&views, "block-1"));
+
+    asking(&views, "block-1", Leaving::Window);
+    assert!(is_asked(&views, "block-1"));
+    assert!(!is_asked(&views, "block-2"));
+
+    asked(&views, "block-1");
+    assert!(!is_asked(&views, "block-1"));
+}
+
+#[test]
+fn a_forgotten_window_keeps_no_question_no_round_and_nothing_told() {
+    let views = Views::default();
+    asking(&views, "block-1", Leaving::Window);
+    let round = awaits(&views, "block-1", Leaving::Window).unwrap();
+    let told = awaits(&views, "block-2", Leaving::Window).unwrap();
+    ended(&views, "block-2", told);
+    let kept = awaits(&views, "block-3", Leaving::Window).unwrap();
+
+    forgotten(&views, "block-1");
+    forgotten(&views, "block-2");
+
+    assert!(!is_asked(&views, "block-1"));
+    assert_eq!(ended(&views, "block-1", round), None);
+    assert!(!told_just_now(&views, "block-2"));
+    assert_eq!(ended(&views, "block-3", kept), Some(Leaving::Window));
+}
+
+#[test]
+fn only_a_window_whose_page_listens_is_waited_for_and_saying_it_again_ends_no_round() {
+    let views = Views::default();
+    assert!(!may_answer(&views, "block-1"));
+
+    answers(&views, "block-1");
+    assert!(may_answer(&views, "block-1"));
+    assert!(!may_answer(&views, "block-2"));
+    assert!(!told_just_now(&views, "block-1"));
+
+    let round = awaits(&views, "block-1", Leaving::Window).unwrap();
+    answers(&views, "block-1");
+    assert_eq!(ended(&views, "block-1", round), Some(Leaving::Window));
+
+    forgotten(&views, "block-1");
+    assert!(!may_answer(&views, "block-1"));
 }
