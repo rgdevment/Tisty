@@ -305,8 +305,9 @@ something falls outside it, so no view feels like another application.
   and `data-tone`, and only `app/src/looks.css` reads the tone.
 - **A look paints four places:** `--look-sides` the side columns, `--look-block`
   a block on the right, `--look-ground` what lies behind everything and
-  `--look-shade` the edge of what rests on it. A view takes its colours from these
-  and the tokens, whichever look is on.
+  `--look-shade` the edge of what rests on it. `--look-amber` is the amber the
+  side columns wear. A view takes its colours from these and the tokens, whichever
+  look is on.
 - **What a plugin's theme can colour, a tone sets as `--tisty-own-*`:** the
   plugin sets `--tisty-*` and has to win. The names stay; only the values change.
 - **Every grey reads at 4.5** on every ground it can lie on, in the 18

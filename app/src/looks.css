@@ -5,6 +5,7 @@
   --look-ground: var(--tisty-desk);
   --look-field: var(--tisty-hover);
   --look-shade: 0 0 0 0.5px rgb(0 0 0 / 0.09), 0 2px 12px rgb(0 0 0 / 0.055);
+  --look-amber: var(--tisty-hue-amber);
 }
 :root[data-theme="dark"] {
   --look-shade: inset 0 0.5px 0 rgb(255 255 255 / 0.08), 0 2px 14px rgb(0 0 0 / 0.3);
@@ -15,6 +16,7 @@
   --tisty-own-accent-soft: rgb(0 87 207 / 0.08);
   --tisty-urgent: #b4252a;
   --tisty-high: #882600;
+  --tisty-high-edge: #bc6b1e;
 }
 :root[data-look][data-theme="dark"] {
   --tisty-own-accent: #5da9ff;
@@ -195,6 +197,11 @@
   --tisty-own-accent: #66aeff;
 }
 
+/* The sides are darker than the sheet the amber was chosen for. */
+:root[data-look][data-theme="light"]:not([data-plugin-theme]) {
+  --look-amber: #715600;
+}
+
 /* The soft gradients are Tisty's own: under a plugin's theme the sides, the blocks and the ground take its plain colours. */
 :root[data-look][data-tone="cool"][data-theme="light"]:not([data-plugin-theme]) {
   --look-sides: linear-gradient(172deg, #e9eef6, #e4eaf2);
@@ -207,9 +214,15 @@
 :root[data-look="symmetry"][data-tone="neutral"][data-theme="light"]:not([data-plugin-theme]) {
   --look-sides: linear-gradient(172deg, #e9edf4 0%, #efeeec 48%, #ebe8e2 100%);
 }
+:root[data-look="symmetry"][data-tone="cool"][data-theme="light"]:not([data-plugin-theme]) {
+  --look-sides: linear-gradient(172deg, #e1eafa 0%, #e9edf4 48%, #efeeec 100%);
+}
 :root[data-look][data-tone="warm"][data-theme="light"]:not([data-plugin-theme]) {
   --look-sides: linear-gradient(172deg, #f2eeea, #efe7df);
   --look-block: #f5f0ea;
+}
+:root[data-look="symmetry"][data-tone="warm"][data-theme="light"]:not([data-plugin-theme]) {
+  --look-sides: linear-gradient(172deg, #efeeec 0%, #f1ebe4 48%, #f0e4d9 100%);
 }
 :root[data-look][data-tone="cool"][data-theme="dark"]:not([data-plugin-theme]) {
   --look-sides: linear-gradient(172deg, #252a33, #23272f);
@@ -222,9 +235,15 @@
 :root[data-look="symmetry"][data-tone="neutral"][data-theme="dark"]:not([data-plugin-theme]) {
   --look-sides: linear-gradient(172deg, #262a31 0%, #29292a 48%, #2b2826 100%);
 }
+:root[data-look="symmetry"][data-tone="cool"][data-theme="dark"]:not([data-plugin-theme]) {
+  --look-sides: linear-gradient(172deg, #222b39 0%, #262a31 48%, #29292a 100%);
+}
 :root[data-look][data-tone="warm"][data-theme="dark"]:not([data-plugin-theme]) {
   --look-sides: linear-gradient(172deg, #2b2826, #2d2723);
   --look-block: #2a2623;
+}
+:root[data-look="symmetry"][data-tone="warm"][data-theme="dark"]:not([data-plugin-theme]) {
+  --look-sides: linear-gradient(172deg, #29292a 0%, #2b2826 48%, #302820 100%);
 }
 :root[data-look="serene"][data-tone="cool"][data-theme="light"]:not([data-plugin-theme]) {
   --look-sides: rgb(252 253 255 / 0.74);
@@ -287,6 +306,7 @@
 }
 
 [data-shell] > aside {
+  --tisty-hue-amber: var(--look-amber);
   background: var(--look-sides);
   box-shadow: inset -1px 0 0 var(--tisty-hair);
 }
@@ -294,6 +314,14 @@
   margin: 8px 0 8px 8px;
   border-radius: 10px;
   box-shadow: var(--look-shade);
+}
+/* The Mac's window buttons sit on the sides, so they move with them and keep their place on the narrow one. */
+[data-look="serene"] [data-shell] > [data-lights] {
+  top: 8px;
+  left: 8px;
+}
+[data-look="serene"] [data-shell]:has(> aside[data-folded]) > [data-lights] {
+  left: 3px;
 }
 /* Serene's ground is one wash behind the whole window, so what fills the middle lets it through. */
 [data-look="serene"]:not([data-plugin-theme]) [data-pane],

@@ -22,7 +22,7 @@ const DOT: Record<Dot, string> = {
   off: "bg-line",
 };
 
-const box = "mt-2.5 overflow-hidden rounded-[10px] border border-hair";
+const box = "mt-2.5 overflow-hidden";
 const line =
   "flex w-full items-center gap-2.5 border-t border-hair px-3 py-2 text-left first:border-t-0 hover:bg-hover";
 
@@ -34,7 +34,7 @@ export default function Summary({ items, whole, steps, tiles, onLand, extras, on
       {items && items.length > 0 && (
         <>
           <Band label={fill("toAttendMany", String(items.length))} />
-          <div className={box}>
+          <div data-group="" className={box}>
             {items.map((one) => (
               <button key={one.key} type="button" onClick={() => onLand(one.spot)} className={line}>
                 <span
@@ -108,7 +108,7 @@ function Steps({ steps, onLand }: { steps: Step[]; onLand: (spot: Spot) => void 
   return (
     <>
       <Band label={fill("firstSteps", String(done))} />
-      <div className={box}>
+      <div data-group="" className={box}>
         {steps.map((one, at) => (
           <button key={one.key} type="button" onClick={() => onLand(one.spot)} className={line}>
             <span
@@ -158,7 +158,7 @@ function Tiled({
       type="button"
       aria-busy={tile === null}
       onClick={() => onLand({ page })}
-      className="block rounded-[10px] border border-hair bg-bg px-3 py-3 text-left hover:bg-hover"
+      className="block rounded-[10px] bg-sheet px-3 py-3 text-left shadow-[var(--look-shade)] hover:bg-hover"
     >
       <span className="flex items-center gap-2 text-[13px] font-semibold">
         <span className="text-soft">

@@ -23,7 +23,7 @@ const TINT = {
 
 const EDGE = {
   do: "border-urgent",
-  decide: "border-high",
+  decide: "border-high-edge",
   delegate: "border-accent",
   minor: "border-faint",
   unset: "border-faint",

@@ -178,6 +178,37 @@ describe("every look, tone and theme holds up where it is painted", () => {
     expect(short(ink, () => true)).toEqual([]);
   });
 
+  it("draws the amber of the sides at AA, on them and on their blocks", () => {
+    const dim = COMBOS.flatMap((combo) => {
+      const amber = only(resolver(combo)("--look-amber")).rgb;
+      return groundsOf(combo)
+        .filter(
+          (one) => ["sides", "rail"].includes(one.kind) && !one.label.endsWith("+accent-soft"),
+        )
+        .filter((one) => ratio(amber, one.rgb) < AA)
+        .map((one) => `${named(combo)} on ${one.label} = ${ratio(amber, one.rgb).toFixed(3)}`);
+    });
+    expect(dim).toEqual([]);
+  });
+
+  it.each(COMBOS)("tells the edge of Plan from Do's in $look/$tone/$theme", (combo) => {
+    const read = resolver(combo);
+    const [edge, urgent] = ["high-edge", "urgent"].map((name) => only(read(`--tisty-${name}`)).rgb);
+    expect(ratio(edge, urgent)).toBeGreaterThanOrEqual(1.35);
+    for (const one of groundsOf(combo).filter(({ kind }) => ["sheet", "desk"].includes(kind)))
+      expect(ratio(edge, one.rgb), one.label).toBeGreaterThanOrEqual(3);
+  });
+
+  it("gives Symmetry sides of its own in every tone", () => {
+    for (const tone of TONES)
+      for (const theme of ["light", "dark"] as const) {
+        const [symmetry, harmony] = ["symmetry", "harmony"].map((look) =>
+          resolver({ look, tone, theme })("--look-sides"),
+        );
+        expect(symmetry, `${tone}/${theme}`).not.toBe(harmony);
+      }
+  });
+
   it.each(["urgent", "high"])("%s clears AA on desk, sheet, panel and block", (ink) => {
     expect(
       short(
