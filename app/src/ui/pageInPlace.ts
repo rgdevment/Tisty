@@ -165,16 +165,24 @@ export const inPlaceOn = (
   const fresh = (one: Open, ready: Ready | null) =>
     Boolean(ready && ready.now === one.area.value && ready.text === hands.text());
 
-  const kept = (one: Open) => {
+  const kept = async (one: Open) => {
     const keep = () => {
       if (open === one) open = { ...one, was: asRead(one.area.value), ready: null };
     };
     // The window keeps the document as the key arrives, so words already made for it are written first.
     if (one.ready && fresh(one, one.ready)) {
       rewrite(one.ready.next);
-      return keep();
+      keep();
+      return true;
     }
-    void putBack(one).then((done) => done && keep());
+    const done = await putBack(one);
+    if (done) keep();
+    return done;
+  };
+
+  const handedOver = async () => {
+    await closing;
+    return open ? kept(open) : true;
   };
 
   const keyed = (event: KeyboardEvent) => {
@@ -186,7 +194,7 @@ export const inPlaceOn = (
       void close(true);
       return;
     }
-    if (modKey(event) && event.key.toLowerCase() === "s") return kept(one);
+    if (modKey(event) && event.key.toLowerCase() === "s") return void kept(one);
     // A Mac only scrolls with Home and End, in a field as on the page.
     const edge = lineKey(event);
     if (edge) {
@@ -477,6 +485,8 @@ export const inPlaceOn = (
     walked,
     relaid,
     stop,
+    handedOver,
+    writing: () => open !== null,
     typedInto,
     typedIn,
     steppedIn,

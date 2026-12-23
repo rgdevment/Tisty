@@ -28,3 +28,16 @@ fn a_copy_that_could_not_be_kept_is_refused_saying_why() {
     assert_eq!(said.code, "notKeptBefore");
     assert_eq!(said.name.as_deref(), Some("the disk is full"));
 }
+
+#[test]
+fn a_busy_store_is_told_in_words_of_its_own_and_never_in_those_of_the_core() {
+    let busy = || tisty_core::Error::AlreadyRunning;
+
+    for said in [
+        blamed("store", "a write was refused", busy()),
+        Refusal::from(busy()),
+        or_behind(&busy(), Refusal::about("cannotWrite", busy().to_string())),
+    ] {
+        assert_eq!((said.code, said.name), ("storeBusy", None));
+    }
+}
