@@ -344,6 +344,8 @@ export interface Pinned {
   file: string;
   ideas: number;
   marked: number;
+  // The words of the last idea on it.
+  newest?: string | null;
 }
 
 // The core refuses a longer one, caught as an idea or stuck on a day of the diary.

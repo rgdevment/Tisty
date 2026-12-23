@@ -339,3 +339,21 @@ fn a_second_look_for_the_pinned_sheet_never_reads_the_library_again() {
     assert_eq!(beginning(&mut session, "Ideas").unwrap(), "mine-1");
     assert_eq!(session.state.docs.len(), 1, "no second sheet was made");
 }
+
+#[test]
+fn the_pinned_sheet_says_the_words_of_its_newest_idea_as_the_core_reads_them() {
+    let (_tmp, mut session) = session();
+    let file = beginning(&mut session, "Ideas").unwrap();
+    assert_eq!(pinned(&mut session).unwrap().newest, None);
+    let body = "---\nview: notes\nbrainstorm: on\n---\n\n# Ideas\n\n> [!IDEA] 2026-12-23 09:00 · pink\n> bread\n\n> [!IDEA] 2026-12-23 09:01 · blue\n> milk\n> and eggs\n";
+    std::fs::write(
+        tisty_core::docs::resolve(&session.paths.docs(), &file).unwrap(),
+        body,
+    )
+    .unwrap();
+
+    assert_eq!(
+        pinned(&mut session).unwrap().newest.as_deref(),
+        Some("milk\nand eggs")
+    );
+}

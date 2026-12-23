@@ -14,6 +14,7 @@ import {
   holdWords,
   isPluginMode,
   letWordsGo,
+  letWrittenIdeasGo,
   type ModeKey,
   modesOf,
   type OwnMode,
@@ -108,6 +109,11 @@ export default function Quick() {
       .catch(() => setKeys(null));
   }, [place, round]);
   const [example, setExample] = useState(() => t("addTask"));
+
+  useEffect(() => {
+    // Once, as Tisty opens: what was held until now is what may already be written.
+    void letWrittenIdeasGo().catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     const window = getCurrentWindow();

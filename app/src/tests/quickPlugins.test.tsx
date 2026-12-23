@@ -24,6 +24,8 @@ const ipc = vi.hoisted(() => ({
   capture: "ok" as "ok" | "wait" | { rejects: unknown },
   waiting: [] as Waiting[],
   jot: "ok" as "ok" | { rejects: unknown },
+  // The words of the newest idea on the sheet, and null with no idea on any.
+  newest: null as string | null | "fail",
 }));
 
 const win = vi.hoisted(() => ({
@@ -60,6 +62,10 @@ vi.mock("@tauri-apps/api/core", () => ({
       }
       case "jot":
         return ipc.jot === "ok" ? Promise.resolve(null) : Promise.reject(ipc.jot.rejects);
+      case "brainstorm_of":
+        return ipc.newest === "fail"
+          ? Promise.reject(new Error("no"))
+          : Promise.resolve({ file: "s", ideas: 1, marked: 0, newest: ipc.newest });
       case "shortcut":
         return Promise.resolve("Ctrl+Shift+Space");
       case "read":
@@ -133,6 +139,7 @@ beforeEach(() => {
   ipc.capture = "ok";
   ipc.waiting = [];
   ipc.jot = "ok";
+  ipc.newest = null;
   clipboard.length = 0;
   win.hidden = 0;
   win.told = [];
@@ -662,5 +669,66 @@ describe("the mode of an official plugin that stands for one of Tisty's", () => 
     door("idea");
 
     expect(await screen.findByRole("textbox", { name: t("jotIdea") })).toBeTruthy();
+  });
+
+  const heldAs = (text: string, over: Record<string, unknown> = {}) => {
+    const mode = {
+      ...idea,
+      key: "plugin:ideas/idea" as const,
+      plugin: "ideas",
+      name: "Ideas",
+      official: true,
+      ...over,
+    };
+    unkept.put({ [mode.key]: { text, mode } });
+  };
+  const looked = async () => {
+    render(<Quick />);
+    await waitFor(() => expect(sent("brainstorm_of").length).toBe(1));
+    await act(async () => {});
+  };
+
+  it("does not offer again an idea that is already the newest on the sheet", async () => {
+    ipc.newest = "milk  \nand eggs";
+    heldAs("  milk \nand eggs\n");
+
+    await looked();
+
+    expect(heldNow()).toEqual({});
+    expect(screen.queryByText(fill("captureLeft", "Idea"))).toBeNull();
+  });
+
+  it.each([
+    ["is not the newest", "bread"],
+    ["was worded otherwise", "milk and more"],
+    ["never reached the sheet", null],
+  ])("goes on offering an idea that %s", async (_, newest) => {
+    ipc.newest = newest;
+    heldAs("milk");
+
+    await looked();
+
+    expect(heldNow()["plugin:ideas/idea"].text).toBe("milk");
+  });
+
+  it("keeps the words when the sheet cannot be read", async () => {
+    ipc.newest = "fail";
+    heldAs("milk");
+
+    await looked();
+
+    expect(heldNow()["plugin:ideas/idea"].text).toBe("milk");
+  });
+
+  it("leaves what another plugin holds, though the sheet says the same", async () => {
+    ipc.newest = "milk";
+    heldAs("milk", { key: "plugin:notebook/idea", plugin: "notebook", official: false });
+
+    render(<Quick />);
+    await screen.findByRole("textbox");
+    await act(async () => {});
+
+    expect(sent("brainstorm_of")).toEqual([]);
+    expect(heldNow()["plugin:notebook/idea"].text).toBe("milk");
   });
 });
