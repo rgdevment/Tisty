@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const lines = (folder, name) => {
+export const lines = (folder, name) => {
   const file = join(folder, name);
   if (!existsSync(file)) return [];
   return readFileSync(file, "utf8")

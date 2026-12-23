@@ -134,7 +134,7 @@ Mientras Tisty está abierto, aunque esté en la bandeja, lo que un agente escri
 
 ## Adjuntos grandes
 
-Por defecto, cada equipo lleva todos los adjuntos. Así cualquiera abre cualquier cosa sin red.
+Si sincronizas con una carpeta, cada equipo lleva por defecto todos los adjuntos. Así cualquiera abre cualquier cosa sin red.
 
 Para archivos de más de **25 MB**, **Configuración › Almacenamiento › Dónde se quedan los adjuntos grandes** ofrece otras dos formas:
 
@@ -143,6 +143,8 @@ Para archivos de más de **25 MB**, **Configuración › Almacenamiento › Dón
 
 Una copia local solo se suelta después de comprobar que la de la carpeta compartida tiene el mismo hash. Si la carpeta no está disponible, Tisty lo dice claramente.
 
+Con Google Drive, OneDrive o WebDAV directo, este ajuste no aparece: mira [Lo que viaja y lo que se queda](#lo-que-viaja-y-lo-que-se-queda).
+
 ## Respaldos
 
 **Respalda a mano, sincronices o no**: una carpeta compartida no es un respaldo.
@@ -150,7 +152,7 @@ Una copia local solo se suelta después de comprobar que la de la carpeta compar
 **Para crear un respaldo**
 
 1. Abre **Configuración › Copias**.
-2. Presiona **Crear respaldo…**. Escribe un zip con toda tu historia.
+2. Presiona **Crear respaldo…**. Escribe un zip con toda tu historia. Los adjuntos que este equipo no tiene quedan fuera, y Tisty dice cuántos.
 3. Guárdalo donde quieras.
 
 **Para restaurarlo**
@@ -159,9 +161,11 @@ Una copia local solo se suelta después de comprobar que la de la carpeta compar
 2. Antes de restaurar, te muestra lo que se pierde.
 3. No sigue hasta que marcas **Entiendo que no se puede deshacer**.
 
+Si este equipo sincroniza directo con Google Drive, OneDrive o WebDAV, **Restaurar** no aparece, porque algunos adjuntos pueden estar solo en tu nube. Múdate antes a una carpeta, o restaura en un equipo que no sincronice así.
+
 **Lo que no entra en un respaldo**
 
-Lo que anota el [Relevo entre tus equipos](Agentes-y-MCP) nunca entra en un respaldo, y restaurar uno no lo trae de vuelta. Antes de restaurar, este equipo vacía su archivo del relevo y sincroniza, para que no quede el archivo viejo.
+Si usaste el Relevo entre tus equipos en una versión anterior, lo que anotó nunca entra en un respaldo, y restaurar uno no lo trae de vuelta. Antes de restaurar, este equipo vacía su archivo viejo del relevo y sincroniza. El Relevo está apagado en esta versión.
 
 **Las versiones anteriores sí van**
 
@@ -232,6 +236,7 @@ Si te interesa el detalle: es una petición a `www.googleapis.com` sin nada tuyo
 - **«Esta copia es de otra cuenta»**: entraste con una cuenta de Google distinta de la que esta copia ya usa para sincronizar. Tisty se detiene antes que mezclar dos cuentas.
   - Presiona **Cambiar cuenta** y entra con la que usaste antes.
   - Si de verdad quieres sincronizar con otra cuenta, múdate a ella (más abajo).
+- **«Se borraron las copias de Tisty en Google Drive»**: se borraron fuera de Tisty. En este equipo no cambió nada. **Subirlo todo de nuevo** las sube desde aquí.
 - **«Tu Google Drive está lleno»**: tu Drive no tiene más espacio. Tisty manda primero tus tareas. El resto, incluido lo que mandan tus otros equipos, espera hasta que liberes espacio en Drive o consigas más. **Ver espacio** abre la página de Google para eso.
 - **«Tu nube llegó a su límite de hoy»**: cada equipo tiene su propia cuota diaria, para que ninguna copia pueda gastarse la cuota que Google le da al proyecto.
   - Es el equivalente a 2.000.000 de peticiones y 50 GB descargados.

@@ -257,8 +257,10 @@ earlier release does not receive them. Always use the
   them. A script a plugin asks to run behind
   `processes.run` is the exception to all of this: it runs outside the frame
   with your own permissions, so it reaches what you do. That is why the dialog
-  shows it whole and for every run, why Tisty refuses one with a line end the
-  dialog would not show as one, or with a secret inside, and why no yes is kept.
+  shows it whole and for every run, and takes a yes only once its end was on
+  screen; why a notice with a button to stop it stays while it runs, over any
+  other dialog; why Tisty refuses one with a line end the dialog would not show
+  as one, or with a secret inside; and why no yes is kept.
   On Windows every run is held in a job that ends with Tisty, however it ends; on
   a Mac by its process group, which a child can leave and a crash of Tisty does
   not end. Each read is weighed in Rust against

@@ -7,7 +7,7 @@ use std::time::Instant;
 
 use tisty_platform::{Current, Facts};
 
-use super::run::WAITED_AT_MOST;
+use super::run::{WAITED_AT_MOST, stopped};
 
 const NAME: &str = "git";
 const SHIM: &str = "/usr/bin/git";
@@ -64,8 +64,7 @@ fn absent(program: &Path) -> bool {
     tisty_platform::Processes::windowless(&tisty_platform::Current, &mut command);
     match command.spawn() {
         Ok(mut child) => {
-            let _ = child.kill();
-            let _ = child.wait();
+            stopped(&mut child);
             false
         }
         Err(failed) => failed.kind() == ErrorKind::NotFound,
@@ -95,8 +94,7 @@ fn selected() -> Option<String> {
     let started = Instant::now();
     while child.try_wait().ok()?.is_none() {
         if started.elapsed() >= WAITED_AT_MOST {
-            let _ = child.kill();
-            let _ = child.wait();
+            stopped(&mut child);
             return None;
         }
         std::thread::sleep(std::time::Duration::from_millis(10));

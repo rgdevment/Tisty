@@ -1,5 +1,6 @@
 use super::*;
 use crate::plugin_bridge::lacks::testing::{Shut, in_tisty};
+use crate::plugin_bridge::linking::link;
 use serde_json::json;
 use tisty_core::event::DocAdd;
 use tisty_core::{Op, Paths};
@@ -62,23 +63,6 @@ pub(super) fn plugin(id: &str) -> Installed {
         linked: vec![SKILLS.to_owned()],
         stated: tisty_plugin::runs::Stated::default(),
     }
-}
-
-pub(super) fn link(target: &Path, at: &Path) -> bool {
-    std::fs::create_dir_all(at.parent().unwrap()).unwrap();
-    #[cfg(unix)]
-    return std::os::unix::fs::symlink(target, at).is_ok();
-    #[cfg(windows)]
-    return std::os::windows::fs::symlink_dir(target, at).is_ok() || junction(target, at);
-}
-
-#[cfg(windows)]
-fn junction(target: &Path, at: &Path) -> bool {
-    std::process::Command::new("cmd")
-        .args(["/c", "mklink", "/J"])
-        .args([at, target])
-        .output()
-        .is_ok_and(|ran| ran.status.success())
 }
 
 impl Room {
@@ -337,9 +321,11 @@ fn a_link_to_a_place_of_tisty_not_there_yet_is_unfit_on_the_way_and_as_the_file(
     let doc = room.doc("# Voice\n\nhello");
     let who = plugin("p-door-to-nowhere");
     let missing = room.home.path().join(".tisty").join("later");
+    std::fs::create_dir_all(&missing).unwrap();
     if !link(&missing, &room.at("door")) || !link(&missing, &room.at("door.md")) {
         return;
     }
+    std::fs::remove_dir(&missing).unwrap();
 
     for path in [
         "{home}/.claude/skills/door/a.md",

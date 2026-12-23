@@ -25,6 +25,12 @@ fn card() -> DocCard {
     }
 }
 
+impl DocCard {
+    pub(crate) fn example() -> Self {
+        card()
+    }
+}
+
 fn written() -> DocWritten {
     DocWritten {
         id: DOC.to_owned(),

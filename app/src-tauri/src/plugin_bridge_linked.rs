@@ -245,4 +245,4 @@ fn read_unswapped(
 
 #[cfg(test)]
 #[path = "plugin_bridge_linked_test.rs"]
-pub(super) mod tests;
+mod tests;
