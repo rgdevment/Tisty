@@ -18,7 +18,7 @@
     "!core-plugins/*/package",
     "!templates/*/package",
     "!app/src-tauri/officials",
-    "!fixtures/ideas"
+    "!core-plugins/ideas/tests/sheet.md"
   ],
   "config": {
     "default": true,

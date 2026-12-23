@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import said from "../../../fixtures/ideas/sheet.json";
-import sheet from "../../../fixtures/ideas/sheet.md?raw";
 import {
   added,
   amongOf,
@@ -14,6 +12,8 @@ import {
 } from "../src/board";
 import { markOf } from "../src/marks";
 import { HUES, hueOf, shapeOf, stampOf, whenOf } from "../src/note";
+import said from "./sheet.json";
+import sheet from "./sheet.md?raw";
 
 const ONE = { heading: "2026-12-20 09:30 · teal", text: "Bread" };
 const TWO = { heading: "2026-12-21 09:30 · coral", text: "Milk\nand eggs" };

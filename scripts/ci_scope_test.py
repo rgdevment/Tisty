@@ -117,7 +117,7 @@ class ClassifyTest(unittest.TestCase):
         self.assertTrue(scope["installer"])
 
     def test_the_ideas_sheet_both_sides_read_runs_the_crates_and_the_window(self) -> None:
-        scope, unclassified = ci_scope.classify(["fixtures/ideas/sheet.md"], "pull_request")
+        scope, unclassified = ci_scope.classify(["core-plugins/ideas/tests/sheet.md"], "pull_request")
         self.assertEqual(unclassified, [])
         self.assertTrue(scope["rust"])
         self.assertTrue(scope["window"])
