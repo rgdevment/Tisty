@@ -141,9 +141,9 @@ describe("what a plugin writes, one call right after another", () => {
     expect(told.has(question)).toBe(false);
   });
 
-  it("starts the clock of a call at its turn, not while it waits", async () => {
+  it("starts the clock of a read at its turn, not while it waits", async () => {
     const { ask, told } = page({ timeoutMs: 400 });
-    for (const one of [1, 2, 3]) ask("store.set", one);
+    for (const one of [1, 2, 3]) ask("store.get", one);
     for (const n of [0, 1, 2]) {
       await until(() => expect(sent).toHaveLength(n + 1));
       await quiet(250);
@@ -154,24 +154,29 @@ describe("what a plugin writes, one call right after another", () => {
     expect(ipc.cancel).not.toHaveBeenCalled();
   });
 
-  it("never lets a newer write pass one that took too long and has not ended", async () => {
-    const { ask, told } = page({ timeoutMs: 30 });
-    ask("store.set", 1);
-    ask("store.set", 2);
-    await until(() => expect(told.get(1)).toBe("timeout"));
-    await quiet();
-    expect(ipc.cancel).toHaveBeenCalledTimes(1);
-    expect(names()).toEqual(["store.set 1"]);
+  it.each(["store.set", "docs.addEntry", "tasks.create"])(
+    "never gives up on a %s by the clock, neither at its turn nor while it waits for it",
+    async (name) => {
+      const { ask, told } = page({ timeoutMs: 20, turnMs: 40 });
+      ask(name, 1);
+      ask(name, 2);
+      await quiet(150);
+      expect(told.size).toBe(0);
+      expect(ipc.cancel).not.toHaveBeenCalled();
+      expect(names()).toEqual([`${name} 1`]);
 
-    sent[0].fail("cancelled");
+      sent[0].done(null);
+      await until(() => expect(names()).toEqual([`${name} 1`, `${name} 2`]));
+      sent[1].done(null);
 
-    await until(() => expect(names()).toEqual(["store.set 1", "store.set 2"]));
-  });
+      await until(() => expect([...told.values()]).toEqual(["ok", "ok"]));
+    },
+  );
 
-  it("tells a call whose turn never comes, and never sends it after that", async () => {
+  it("tells a read whose turn never comes, and never sends it after that", async () => {
     const { ask, told } = page({ timeoutMs: 20, turnMs: 60 });
     ask("store.set", 1);
-    ask("store.set", 2);
+    ask("store.get", 2);
     await until(() => expect(told.get(2)).toBe("timeout"));
 
     sent[0].done(null);
@@ -200,11 +205,30 @@ describe("what a plugin writes, one call right after another", () => {
     expect(ipc.cancel).not.toHaveBeenCalled();
   });
 
-  it("is answered before the library of a plugin gives up on it", () => {
+  it("is answered before the library of a plugin gives up on a read", () => {
     const library = readFileSync("../templates/plugin/src/bridge.ts", "utf8");
     const waits = Number(/LATEST_ANSWER_MS = ([\d_]+)/.exec(library)?.[1].replace(/_/g, ""));
 
     expect(waits).toBeGreaterThan(TURN_TIMEOUT_MS + CALL_TIMEOUT_MS);
+  });
+
+  it("is waited for by the library of a plugin and by Tisty's own, all that Tisty writes and nothing else", () => {
+    const listed = (at: string) => {
+      const said = /const WRITES: readonly string\[\] = \[([^\]]*)\]/.exec(
+        readFileSync(at, "utf8"),
+      );
+      return [...(said?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((one) => one[1]);
+    };
+    const lasting = Object.keys(reads("p")).filter((name) => reads("p")[name].lasting);
+
+    const template = readFileSync("../templates/plugin/src/bridge.ts", "utf8");
+    const writes = new RegExp(/const WRITES = \/(.*)\/;/.exec(template)?.[1] ?? "never^");
+    expect(Object.keys(reads("p")).filter((name) => writes.test(name))).toEqual(lasting);
+    for (const own of ["diary", "ideas"]) {
+      const asks = listed(`../core-plugins/${own}/src/bridge.ts`);
+      expect(asks).not.toEqual([]);
+      expect(asks.filter((name) => !lasting.includes(name))).toEqual([]);
+    }
   });
 
   it("has Tisty wait for them as it closes", async () => {

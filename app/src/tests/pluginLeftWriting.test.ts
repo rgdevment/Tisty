@@ -54,9 +54,12 @@ describe("what a plugin was writing when the person left its page", () => {
     expect(ipc.cancel).toHaveBeenCalledWith(plugin, "token");
   });
 
-  it("stops when it took too long, since the plugin was told it was not written", async () => {
+  it("goes on though it takes long, and only a read is given up", async () => {
     await asked("docs.addEntry", 20);
+    await new Promise((done) => setTimeout(done, 100));
+    expect(ipc.cancel).not.toHaveBeenCalled();
 
+    await asked("tasks.list", 20);
     await vi.waitFor(() => expect(ipc.cancel).toHaveBeenCalledWith(plugin, "token"));
   });
 
