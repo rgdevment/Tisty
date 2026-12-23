@@ -87,6 +87,7 @@ figure.diagram:has(> .diagram-sheet > pre) {
   line-height: 1.65;
 }
 figure.diagram:hover .diagram-bar,
+:root[data-pointed] .diagram-bar,
 .diagram-bar:focus-within,
 .diagram-bar:has(output:not(:empty)) {
   opacity: 1;
