@@ -586,7 +586,7 @@ fn a_kept_copy_says_when_it_was_saved_or_null_when_that_is_unknown() {
         (None, serde_json::Value::Null),
     ] {
         let copy = Backup {
-            n: 1,
+            copy: 1,
             bytes: 3,
             pinned: false,
             saved_at: when.map(str::to_owned),

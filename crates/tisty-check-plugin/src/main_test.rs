@@ -325,7 +325,7 @@ fn a_file_no_page_can_be_given_comes_with_no_headers() {
 #[test]
 fn the_page_behind_the_window_is_opened_for_what_shares_or_only_hears() {
     const SHARES: &str = r#"{"id":"share.provider","required":true,"why":"Share."}"#;
-    const HEARS: &str = r#"{"id":"events.hear","required":true,"why":"Hear.","on":"tasks"}"#;
+    const HEARS: &str = r#"{"id":"events.hear","required":true,"why":"Hear.","event":"tasks"}"#;
     for asked in [SHARES, HEARS] {
         let said = manifest("open-tasks", &[asked], all_systems(), "{}");
         let whole = folder(&[("manifest.json", &said), ("index.html", b"x")]);
@@ -340,7 +340,7 @@ fn the_page_behind_the_window_is_opened_for_what_shares_or_only_hears() {
 
 #[test]
 fn a_view_that_hears_needs_no_page_behind_the_window() {
-    const HEARS: &str = r#"{"id":"events.hear","required":true,"why":"Hear.","on":"tasks"}"#;
+    const HEARS: &str = r#"{"id":"events.hear","required":true,"why":"Hear.","event":"tasks"}"#;
     let views = r#"{"views":[{"id":"open","title":"Open","icon":"list","entry":"view.html"}]}"#;
     let said = manifest("open-tasks", &[VIEWS, HEARS], all_systems(), views);
     let dir = folder(&[("manifest.json", &said), ("view.html", b"x")]);

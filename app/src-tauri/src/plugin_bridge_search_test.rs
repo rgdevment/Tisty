@@ -268,7 +268,7 @@ fn a_done_task_is_found_and_says_so() {
     );
 
     assert_eq!(said["items"][0]["id"], id.to_string());
-    assert_eq!(said["items"][0]["done"], true);
+    assert_eq!(said["items"][0]["closed"], true);
 }
 
 #[test]

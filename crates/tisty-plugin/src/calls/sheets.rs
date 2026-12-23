@@ -8,7 +8,7 @@ fn there<'de, D: Deserializer<'de>>(from: D) -> Result<Option<String>, D::Error>
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
-#[serde(deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SheetChanged {
     #[serde(deserialize_with = "there")]
     #[cfg_attr(
