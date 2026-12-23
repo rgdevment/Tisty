@@ -387,7 +387,7 @@ fn each_side_asks_a_question_that_says_what_it_does_and_with_which_lines() {
 }
 
 #[test]
-fn a_file_too_long_to_compare_is_told_in_part_and_written_over_and_a_copy_that_long_stays_away() {
+fn a_file_too_long_to_compare_is_told_in_part_written_over_and_put_back_once_shown_whole() {
     let desk = outside("keep-long");
     let long = format!("# Claude\n{}", "Tests last.\n".repeat(2_005));
     put(&desk.on_disk, &long);
@@ -402,8 +402,11 @@ fn a_file_too_long_to_compare_is_told_in_part_and_written_over_and_a_copy_that_l
     assert_eq!(desk.file_now(), MINE);
 
     let restores = json!({ "id": desk.file, "at": desk.at, "keep": "copy", "copy": 1 });
-    assert_eq!(desk.ask(Method::AgentsKeep, restores), Err(Refused::Unfit));
-    assert_eq!(desk.file_now(), MINE);
+    let asked = desk.ask(Method::AgentsKeep, restores).unwrap();
+    assert_eq!(asked["does"], "restores");
+    assert_eq!(asked["whole"], json!(long));
+    assert_eq!(desk.yes(asked["ticket"].as_str().unwrap()), Ok(false));
+    assert_eq!(desk.file_now(), long);
 }
 
 #[test]
@@ -466,6 +469,8 @@ fn a_kept_copy_shown_whole_goes_back_over_a_file_too_long_to_show() {
     let asked = desk.ask(Method::AgentsKeep, restores).unwrap();
 
     assert_eq!(asked["cut"], true);
+    assert!(asked.get("whole").is_none(), "{asked}");
+    assert!(has(&asked["lines"], "file", "Tests last."), "{asked}");
     assert_eq!(desk.yes(asked["ticket"].as_str().unwrap()), Ok(false));
     assert_eq!(desk.file_now(), THEIRS);
 }

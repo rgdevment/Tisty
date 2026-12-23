@@ -121,6 +121,53 @@ const METHODS = [
 ] as const;
 
 describe("a plugin asks to change what Agents writes", () => {
+  it("shows a rule too long to compare whole, once, and waits for the end of every text", async () => {
+    const ends: { at: Element; reach: () => void }[] = [];
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(private readonly tell: (all: unknown[]) => void) {}
+        observe(at: Element) {
+          ends.push({
+            at,
+            reach: () => this.tell([{ isIntersecting: true, intersectionRatio: 1 }]),
+          });
+        }
+        disconnect() {}
+      },
+    );
+    const long = { lines: [], cut: true, whole: "Spanish.\nlast line" };
+    call.mockResolvedValue(
+      looked({
+        does: "copies",
+        rule: { ...file({ does: "takes", at: "" }), ...long },
+        files: [file(long), file({ at: OTHER, ...long, whole: "Other words." })],
+      }),
+    );
+    render(<PluginAsking />);
+    const answered = ask("agents.copyRule");
+
+    await screen.findByRole("dialog");
+    const texts = screen.getAllByRole("region", { name: t("agentChoiceWhole") });
+    expect(texts.map((one) => one.textContent)).toStrictEqual([
+      expect.stringContaining("last line"),
+      expect.stringContaining("Other words."),
+    ]);
+    const yes = () => button("pluginAgentsCopiesYes") as HTMLButtonElement;
+    await settle();
+    expect(yes().disabled).toBe(true);
+    const reach = (one: HTMLElement) =>
+      act(() => {
+        for (const end of ends) if (one.contains(end.at)) end.reach();
+      });
+    reach(texts[0]);
+    expect(yes().disabled).toBe(true);
+    reach(texts[1]);
+    await userEvent.click(yes());
+    await expect(answered).resolves.toMatchObject({ answer: "done" });
+    vi.unstubAllGlobals();
+  });
+
   it("offers exactly the six methods, each patient and under agents.write", () => {
     const methods = writesAgents(
       plugin(),

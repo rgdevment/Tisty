@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fill, t } from "../locales";
 import { LeftOut, type Question, type WriteAsked } from "../plugins/asking";
 import { troubleOf } from "../plugins/keeping";
@@ -6,7 +6,9 @@ import ComparedLines from "./ComparedLines";
 import Modal from "./Modal";
 import PathSaid from "./PathSaid";
 import { strong } from "./Rows";
+import { useSeenToEnd } from "./seenToEnd";
 import { useSettled } from "./settled";
+import WholeScript from "./WholeScript";
 
 export interface Asking<T> {
   readonly asked: T;
@@ -78,6 +80,43 @@ export function Changes({
       )}
       {asked.cut && <p className="mt-2 text-[11.5px] text-hue-amber">{t("pluginWriteCut")}</p>}
       {!(brief && asked.does === "makes") && (
+        <p className="mt-2 text-[11.5px] text-faint">
+          {t(asked.does === "takes" ? "pluginWriteKeptDoc" : "pluginWriteKept")}
+        </p>
+      )}
+    </>
+  );
+}
+
+// All that comes in, for what is too long to compare: `onSeen` tells its last line was reached, and `why` names who says so.
+export function WholeChange({
+  asked,
+  why,
+  onSeen,
+}: {
+  asked: Change;
+  why: string;
+  onSeen: (asked: Change) => void;
+}) {
+  const end = useRef<HTMLParagraphElement>(null);
+  const seen = useSeenToEnd(end, asked);
+  useEffect(() => {
+    if (seen) onSeen(asked);
+  }, [seen, asked, onSeen]);
+  return (
+    <>
+      <p className="mt-3 text-[12.5px] text-soft">{t("pluginWriteWhole")}</p>
+      <WholeScript
+        text={asked.whole ?? ""}
+        end={end}
+        why={why}
+        label="agentChoiceWhole"
+        last="pluginWriteWholeEnd"
+      />
+      <p id={why} role="status" className="mt-2 text-[11.5px] text-faint">
+        {t(seen ? "pluginWriteWholeSeen" : "pluginWriteWholeUnseen")}
+      </p>
+      {asked.does !== "makes" && (
         <p className="mt-2 text-[11.5px] text-faint">
           {t(asked.does === "takes" ? "pluginWriteKeptDoc" : "pluginWriteKept")}
         </p>

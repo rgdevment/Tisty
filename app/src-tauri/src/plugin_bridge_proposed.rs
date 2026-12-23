@@ -344,7 +344,7 @@ pub fn asked_in_part(
     }
 }
 
-/// The same question over words too long to compare: they are shown one after another, all of them.
+/// The same question, but what would come in is shown whole, one line after another, when it is too long to compare.
 pub fn asked_whole(
     ticket: &str,
     does: &'static str,
@@ -354,12 +354,8 @@ pub fn asked_whole(
 ) -> Looked {
     let will = sides.1.unwrap_or_default();
     let mut looked = asked_in_part(ticket, does, at, title, sides);
-    if let Looked::Ask {
-        cut: true,
-        lines,
-        whole,
-        ..
-    } = &mut looked
+    if let Looked::Ask { lines, whole, .. } = &mut looked
+        && too_long(will)
     {
         lines.clear();
         *whole = Some(String::from_utf8_lossy(&plain_to_see(will)).into_owned());

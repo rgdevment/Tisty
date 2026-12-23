@@ -19,12 +19,14 @@ import AgentsAsking from "./AgentsAsking";
 import AgentsFirst from "./AgentsFirst";
 import {
   type Asking,
+  type Change,
   Changes,
   LeftUndone,
   movedIn,
   openAtOnce,
   Trouble,
   useAnswer,
+  WholeChange,
 } from "./AskingParts";
 import EntryAsking from "./EntryAsking";
 import FormAsking from "./FormAsking";
@@ -55,11 +57,10 @@ const WRITE_YES = {
 } as const;
 
 function Write({ asked, question }: Asking<WriteAsked>) {
-  const end = useRef<HTMLParagraphElement>(null);
   const why = useId();
-  const seen = useSeenToEnd(end, asked);
+  const [seen, setSeen] = useState<WriteAsked | Change>();
   const { ready, busy, trouble, no, yes } = useAnswer(question);
-  const { whole } = asked;
+  const whole = asked.whole !== undefined;
   const takes = asked.does === "takes";
   return (
     <Modal title={fill(WRITE_TITLE[asked.does], asked.plugin)} wide="page" uncalled onClose={no}>
@@ -71,23 +72,10 @@ function Write({ asked, question }: Asking<WriteAsked>) {
           {fill(takes ? "pluginWriteInto" : "pluginWriteFrom", asked.title || t("untitledDoc"))}
         </p>
       )}
-      {whole === undefined ? (
-        <Changes asked={asked} tall />
+      {whole ? (
+        <WholeChange asked={asked} why={why} onSeen={setSeen} />
       ) : (
-        <>
-          <p className="mt-3 text-[12.5px] text-soft">{t("pluginWriteWhole")}</p>
-          <WholeScript
-            text={whole}
-            end={end}
-            why={why}
-            label="agentChoiceWhole"
-            last="pluginWriteWholeEnd"
-          />
-          <p id={why} role="status" className="mt-2 text-[11.5px] text-faint">
-            {t(seen ? "pluginWriteWholeSeen" : "pluginWriteWholeUnseen")}
-          </p>
-          <p className="mt-2 text-[11.5px] text-faint">{t("pluginWriteKeptDoc")}</p>
-        </>
+        <Changes asked={asked} tall />
       )}
       <Trouble said={trouble} />
       <div className="mt-5 flex justify-end gap-2">
@@ -97,8 +85,8 @@ function Write({ asked, question }: Asking<WriteAsked>) {
         <button
           type="button"
           className={strong}
-          disabled={!ready || (whole !== undefined && !seen)}
-          aria-describedby={whole === undefined ? undefined : why}
+          disabled={!ready || (whole && seen !== asked)}
+          aria-describedby={whole ? why : undefined}
           onClick={() => yes([])}
         >
           {t(WRITE_YES[asked.does])}

@@ -437,7 +437,7 @@ export interface AgentsResolveMethods {
   // Tisty shows the person what would change, and only their yes does it: the document takes what the file says, the
   // file takes what the document says, or a kept copy goes back over the file. A file of more than 2,000 lines comes in
   // only for a document written to one place and one assistant, and the person reads all of it first; for any other it is
-  // "unfit", and so is a copy that long to go back.
+  // "unfit". A copy that long goes back once the person reads all of it too.
   // Only within a second of a click or a key in the view that asks, or while one of its commands runs, and "denied"
   // otherwise. Each click or key brings one question, and a yes makes room for one more.
   "agents.keep": {

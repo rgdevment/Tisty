@@ -197,10 +197,9 @@ fn look(
     let (does, at, sides) = (change.does(), &spot.target.at, (Some(&*was), Some(&*will)));
     // The person sees all that comes in from outside Tisty. What a file loses, its backup keeps.
     let looked = match change.asked.side {
-        Side::File if spot.alone => asked_whole(&ticket, does, at, title, sides),
-        Side::File => asked_for(&ticket, does, at, title, sides)?,
-        Side::Copy(_) if too_long(&will) => asked_for(&ticket, does, at, title, sides)?,
-        _ => asked_in_part(&ticket, does, at, title, sides),
+        Side::File if !spot.alone => asked_for(&ticket, does, at, title, sides)?,
+        Side::File | Side::Copy(_) => asked_whole(&ticket, does, at, title, sides),
+        Side::Tisty => asked_in_part(&ticket, does, at, title, sides),
     };
     WAITING
         .lock()

@@ -24,7 +24,7 @@ use crate::answers::agents_foreseen::{self as foreseeing, Aside, Expected, Left,
 use crate::answers::agents_homes::Rooms;
 use crate::answers::agents_sync::{self, bodies, gated};
 use crate::answers::papers::writable;
-use crate::plugin_bridge::proposed::{Looked, asked_for, asked_in_part};
+use crate::plugin_bridge::proposed::{Looked, asked_in_part, asked_whole};
 use crate::plugin_bridge::{Refused, admitted, doc_reached, folders_up, json as said};
 use crate::wiring::agents::{self as places, Homes, Stance};
 use crate::{Refusal, Session, held};
@@ -283,7 +283,7 @@ fn question(ticket: &str, homes: &Homes, change: &Change) -> Result<Question, Re
         // A copy as Tisty wrote it, kept as a backup: its length is no reason to refuse to take it away.
         let looked = match one.will {
             None => asked_in_part(ticket, does, &one.at, None, sides),
-            Some(_) => asked_for(ticket, does, &one.at, None, sides)?,
+            Some(_) => asked_whole(ticket, does, &one.at, None, sides),
         };
         files.push(Reached {
             assistant: called(&one.assistant),
@@ -295,7 +295,7 @@ fn question(ticket: &str, homes: &Homes, change: &Change) -> Result<Question, Re
             let words = |body: &str| agents::rendered(body).map_err(|_| Refused::Unfit);
             let (was, now) = (words(&rule.was)?, words(&rule.now)?);
             let sides = (Some(was.as_slice()), Some(now.as_slice()));
-            Some(asked_for(ticket, "takes", Path::new(""), None, sides)?)
+            Some(asked_whole(ticket, "takes", Path::new(""), None, sides))
         }
         None => None,
     };
