@@ -277,7 +277,7 @@ export default function Brainsty({ network, groups, onOpen, escaping }: Props) {
         // biome-ignore lint/a11y/noNoninteractiveTabindex: the arrows walk the network, so Tab has to reach it
         tabIndex={0}
         aria-label={t("brainstyNetwork")}
-        className="absolute inset-0 m-0 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-accent"
+        className="ringed-inside absolute inset-0 m-0"
       />
       <Toolbar
         network={network}

@@ -161,6 +161,42 @@ label[for] {
   user-select: none;
 }
 
+/* One ring for whatever the keyboard reaches: out of any layer, so no utility takes it away, and an outline, which high contrast keeps. */
+:root {
+  --ring: var(--tisty-accent);
+}
+@media (forced-colors: active) {
+  :root {
+    --ring: Highlight;
+  }
+}
+:focus-visible {
+  outline: none;
+}
+:focus-visible:not(
+  :where(
+    iframe,
+    :is(main, aside, dialog, h2)[tabindex="-1"],
+    div[tabindex="-1"]:not([role]),
+    [contenteditable]:not([contenteditable="false"]),
+    .ringed :is(input, textarea),
+    [data-pointed] :is(input, textarea, select)
+  )
+),
+.ringed:has(:is(input, textarea):focus-visible):not(:where([data-pointed] *)),
+label:has(> input.sr-only:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+/* A field wears it over its own border, and what fills its place wears it inside. */
+.ringed.ringed:has(:focus-visible),
+:is(textarea, select, input:not([type="checkbox"], [type="radio"])):focus-visible {
+  outline-offset: -1px;
+}
+.ringed-inside {
+  outline-offset: -2px;
+}
+
 [class*="text-[9px]"]:where(:not(.font-mono)),
 [class*="text-[10.5px]"]:where(:not(.font-mono)),
 [class*="text-[11.5px]"]:where(:not(.font-mono)) {
@@ -924,13 +960,9 @@ label[for] {
 .widget-menu button:hover,
 .widget-menu button:focus-visible {
   background: var(--tisty-hover);
-  outline: none;
 }
 .viewed-widget {
   display: flex;
-}
-.viewed-doc .scroller:focus {
-  outline: none;
 }
 .viewed-widget .lit-widget {
   flex: 1;
