@@ -1,0 +1,89 @@
+diff --git a/app/src-tauri/src/material.rs b/app/src-tauri/src/material.rs
+index ea9f6683d..c5c197abc 100644
+--- a/app/src-tauri/src/material.rs
++++ b/app/src-tauri/src/material.rs
+@@ -32,6 +32,8 @@ pub(crate) fn begun<R: Runtime>(main: &WebviewWindow<R>) {
+         .translucent();
+     chosen(app, on);
+     Current.follow_welcome(app.clone());
++    #[cfg(target_os = "macos")]
++    crate::platform::probe(main.clone());
+ }
+ 
+ pub(crate) fn chosen<R: Runtime>(app: &AppHandle<R>, on: bool) {
+diff --git a/app/src-tauri/src/platform/macos/material.rs b/app/src-tauri/src/platform/macos/material.rs
+index 496255456..2fa8ebe36 100644
+--- a/app/src-tauri/src/platform/macos/material.rs
++++ b/app/src-tauri/src/platform/macos/material.rs
+@@ -58,3 +58,47 @@ impl Material for Current {
+         std::mem::forget(kept);
+     }
+ }
++
++// PRUEBA LOCAL: no va en ninguna rama. Lee órdenes de ~/look-probe: `material` cambia el fondo y `js` corre en la ventana.
++pub(crate) fn probe<R: Runtime>(main: WebviewWindow<R>) {
++    let Some(home) = std::env::home_dir() else { return };
++    let dir = home.join("look-probe");
++    if !dir.is_dir() {
++        return;
++    }
++    std::thread::spawn(move || {
++        loop {
++            std::thread::sleep(std::time::Duration::from_millis(200));
++            let take = |name: &str| {
++                let at = dir.join(name);
++                let said = std::fs::read_to_string(&at).ok()?;
++                std::fs::remove_file(&at).ok()?;
++                Some(said)
++            };
++            if let Some(said) = take("material") {
++                let on = main.clone();
++                let _ = main.run_on_main_thread(move || {
++                    let _ = window_vibrancy::clear_vibrancy(&on);
++                    let material = match said.trim() {
++                        "sidebar" => NSVisualEffectMaterial::Sidebar,
++                        "window" => NSVisualEffectMaterial::WindowBackground,
++                        "under" => NSVisualEffectMaterial::UnderWindowBackground,
++                        _ => return,
++                    };
++                    let _ = window_vibrancy::apply_vibrancy(
++                        &on,
++                        material,
++                        Some(NSVisualEffectState::FollowsWindowActiveState),
++                        Some(CORNER),
++                    );
++                });
++            }
++            if let Some(js) = take("js") {
++                let out = dir.join("said");
++                let _ = main.eval_with_callback(js, move |said| {
++                    let _ = std::fs::write(&out, said);
++                });
++            }
++        }
++    });
++}
+diff --git a/app/src-tauri/src/platform/macos/mod.rs b/app/src-tauri/src/platform/macos/mod.rs
+index c7e0af41c..ef5c3f75a 100644
+--- a/app/src-tauri/src/platform/macos/mod.rs
++++ b/app/src-tauri/src/platform/macos/mod.rs
+@@ -13,7 +13,7 @@ pub mod frame_probe;
+ mod global_shortcut;
+ mod lifecycle;
+ mod links;
+-mod material;
++pub(crate) mod material;
+ mod notices;
+ mod pasting;
+ mod pdf;
+diff --git a/app/src-tauri/src/platform/mod.rs b/app/src-tauri/src/platform/mod.rs
+index 2ea942ceb..877916b67 100644
+--- a/app/src-tauri/src/platform/mod.rs
++++ b/app/src-tauri/src/platform/mod.rs
+@@ -51,3 +51,6 @@ mod plain;
+ 
+ #[cfg(not(any(windows, target_os = "macos")))]
+ compile_error!("Tisty builds for macOS and Windows only");
++
++#[cfg(target_os = "macos")]
++pub(crate) use system::material::probe;

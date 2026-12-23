@@ -1,0 +1,20 @@
+import {SHOTS} from "./lib.mjs";
+export const O=SHOTS;
+export const side=(p,n)=>p.locator("aside").first().getByRole("button",{name:n}).first();
+export const toDoc=async p=>{await side(p,/^Viajes/).click({timeout:4000});await p.waitForTimeout(300);await p.getByText("Viaje al sur").last().click({timeout:4000});await p.waitForTimeout(1100)};
+export const toTask=async p=>{await p.locator("[data-list] [data-row]").first().click({timeout:4000});await p.waitForTimeout(600)};
+export const geo=()=>{const R=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(n=>Math.round(n*10)/10)};const vis=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=="hidden"};
+ const nm=e=>(e.getAttribute("aria-label")||e.innerText||"").trim().replace(/\n/g," ").slice(0,34);
+ const f=[...document.querySelectorAll(".side-frame")].filter(vis);const out={};
+ out.marco=f.map(e=>({de:nm(e),forma:e.dataset.sideShape,encima:e.dataset.over!==undefined,caja:R(e),pila:R(e.firstElementChild)}));
+ out.arribaDerecha=[...document.querySelectorAll("button")].filter(vis).filter(b=>{const r=b.getBoundingClientRect();return r.top<140&&r.left>innerWidth*.6}).map(b=>nm(b)+" "+R(b));
+ out.cerrar=[...document.querySelectorAll("button")].filter(vis).filter(b=>/cerrar|ocultar|mostrar/i.test(nm(b)+b.title)).map(b=>nm(b)+" "+R(b));
+ out.bloques=f.flatMap(e=>[...e.querySelectorAll(".side-block,.side-tabs,.side-flyout")].filter(vis).map(b=>b.className.match(/side-(tabs|flyout|foot|fold|block)/)[0]+" "+nm(b).slice(0,18)+" "+R(b)+(b.scrollHeight>b.clientHeight+1?` desborda ${b.scrollHeight}>${b.clientHeight}`:"")+(b.scrollWidth>b.clientWidth+1?` ANCHO ${b.scrollWidth}>${b.clientWidth}`:"")));
+ out.cortados=f.flatMap(e=>[...e.querySelectorAll("*")].filter(vis).filter(x=>[...x.childNodes].some(n=>n.nodeType===3&&n.data.trim())&&x.scrollWidth>x.clientWidth+1&&x.clientWidth>0&&getComputedStyle(x).overflow!=="visible").map(x=>`${x.innerText.trim().slice(0,30)} ${x.scrollWidth}>${x.clientWidth}`));
+ const paper=document.querySelector("iframe");if(paper)out.papel=R(paper);const det=[...document.querySelectorAll("[data-detail],.side-task")].filter(vis);out.detalle=det.map(e=>e.className.slice(0,40)+R(e));
+ const h=[...document.querySelectorAll("h1,h2")].filter(vis)[0];if(h)out.titulo=nm(h)+R(h);return JSON.stringify(out)};
+export const contrast=()=>{const c=document.createElement("canvas").getContext("2d",{willReadFrequently:true});const rgba=s=>{c.clearRect(0,0,1,1);c.fillStyle="rgba(0,0,0,0)";c.fillStyle=s;c.fillRect(0,0,1,1);const d=c.getImageData(0,0,1,1).data;return[d[0],d[1],d[2],d[3]/255]};const over=(a,b)=>[0,1,2].map(i=>a[i]*a[3]+b[i]*(1-a[3])).concat(1);const lum=x=>{const f=x.slice(0,3).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*f[0]+.7152*f[1]+.0722*f[2]};const R=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+ const base=document.documentElement.dataset.theme==="dark"?[24,24,26,1]:[255,255,255,1],out={};
+ for(const root of document.querySelectorAll(".side-frame,.side-task,[data-side-turn]"))for(const e of [root,...root.querySelectorAll("*")]){const t=[...e.childNodes].filter(n=>n.nodeType===3&&n.data.trim()).map(n=>n.data.trim()).join(" ");if(!t||e.offsetWidth<4||getComputedStyle(e).fontSize==="0px")continue;let bgs=[base],op=1;const ch=[];for(let q=e;q;q=q.parentElement){ch.push(q);op*=+getComputedStyle(q).opacity}
+  for(const q of ch.reverse()){const s=getComputedStyle(q);bgs=bgs.map(x=>over(rgba(s.backgroundColor),x));if(s.backgroundImage.includes("gradient")){const cs=(s.backgroundImage.match(/(rgba?|color|oklab|oklch)\([^)]*\)/g)||[]).map(rgba).filter(x=>x[3]>.9);if(cs.length)bgs=cs}}
+  const s=getComputedStyle(e),col=rgba(s.color);col[3]*=op;let r=99,w;for(const x of bgs){const v=R(over(col,x),x);if(v<r){r=v;w=x}}const k=s.color+w;if(r<4.5&&!(k in out))out[k]=`${r.toFixed(2)} ${s.fontSize} «${t.slice(0,24)}» sobre ${w.slice(0,3).map(Math.round)}`}return Object.values(out)};

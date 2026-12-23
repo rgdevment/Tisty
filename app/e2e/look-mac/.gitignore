@@ -1,0 +1,7 @@
+shots/
+mockup/
+dist-*/
+md/*.html
+draw/target/
+draw/Cargo.lock
+log*.txt
