@@ -7,7 +7,7 @@ use tisty_core::Op;
 use tisty_core::event::{Flag, TaskPatch};
 use tisty_core::model::{DateSpec, Priority};
 
-mod person;
+use crate::person;
 
 struct Served {
     home: TempDir,

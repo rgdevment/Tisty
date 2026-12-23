@@ -18,9 +18,9 @@ for the formulas, [lowlight](https://github.com/wooorm/lowlight) and
 [serde](https://serde.rs), [jiff](https://github.com/BurntSushi/jiff),
 [SQLite](https://sqlite.org) and [clap](https://github.com/clap-rs/clap)
 underneath. Each one is permissively licensed, and `Cargo.lock` and
-`package-lock.json` name every last transitive one with its version.
+`pnpm-lock.yaml` name every last transitive one with its version.
 
-`npm run notices` writes that whole list out into
+`pnpm run notices` writes that whole list out into
 [THIRD-PARTY-BUNDLED.md](THIRD-PARTY-BUNDLED.md), with each package's notice in
 full, and the licence texts the crates carry into
 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md), each written once with the

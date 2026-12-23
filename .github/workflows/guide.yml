@@ -44,12 +44,13 @@ jobs:
           # A page's date is read from the history of its topic.
           fetch-depth: 0
       - uses: ./.github/actions/toolchain
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           package-manager-cache: false
       - name: Frontend
-        run: npm ci
+        run: pnpm install --frozen-lockfile
       - name: Draw the guide
         env:
           GUIDE_DATES: required

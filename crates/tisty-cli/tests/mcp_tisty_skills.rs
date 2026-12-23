@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 use tisty_core::agents::{self, Bundled, GLOBAL, Kind, Ledger, Standing};
 
-mod person;
+use crate::person;
 
 const SAID: &str = "---\nname: tisty\n---\n\nZorblax: the word only Tisty's own skill carries.\n";
 const OURS: &str = "tisty:skill/tisty/SKILL.md";
