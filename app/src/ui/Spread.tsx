@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { Task } from "../core";
 import { clockOf } from "../format";
 import { fill, locale, t } from "../locales";
+import { edge } from "../quadrants";
 import { HEAVY, weekday } from "./Ahead";
 import Glyph from "./Glyph";
 import { Pip, spokenLabel } from "./Spoke";
@@ -218,8 +219,12 @@ export default function Spread({ tasks, counts, onPlace, onOpen, onCarrying }: P
     >
       <span
         aria-hidden="true"
-        className={`flex size-3.5 shrink-0 items-center justify-center rounded-full border-[1.5px] ${
-          task.resolved ? "border-hue-teal" : task.deadline ? "border-hue-amber" : "border-line"
+        className={`flex size-4 shrink-0 items-center justify-center rounded-full border-[1.5px] ${
+          task.resolved
+            ? "border-hue-teal"
+            : task.deadline
+              ? "border-hue-amber"
+              : edge(task.priority)
         }`}
       >
         <Pip task={task} />
@@ -331,7 +336,7 @@ export default function Spread({ tasks, counts, onPlace, onOpen, onCarrying }: P
                     ? "border-hue-teal bg-hue-teal"
                     : task.deadline
                       ? "border-hue-amber"
-                      : "border-line"
+                      : "border-faint"
                 }`}
               />
               <span className="min-w-0 truncate">{task.title}</span>
