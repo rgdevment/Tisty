@@ -133,7 +133,8 @@ const awayAndBack = (title) =>
         }
       };
       const from = performance.now();
-      named("Sin carpeta").click();
+      // The one way to the list that the sidebar has both open and folded, as it folds by itself in a narrow window.
+      (await until(() => [...document.querySelectorAll("aside button")].find((one) => (one.ariaLabel ?? one.textContent).trim() === "Biblioteca" && one.getClientRects().length > 0))).click();
       await until(() => !document.querySelector(sheet));
       (await until(() => named(back))).click();
       return performance.now() - from;
