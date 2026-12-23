@@ -1,6 +1,6 @@
 import type { AgentDoc, Line } from "./agentDocs";
-import type { Body } from "./shapes";
 import type { Meter, SkillMeter } from "./meters";
+import type { Body } from "./shapes";
 
 // A document of the AGENTS folder that carries an agent's rule, skill, memory or hook, read from its first lines.
 export interface AgentRow {
