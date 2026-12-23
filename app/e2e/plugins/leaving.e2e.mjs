@@ -101,7 +101,7 @@ const keptWords = (text) =>
   });
 
 // A page let go stays out of sight until its last writes land, so the one on screen is told from it.
-const SHEET = 'iframe[title="Leaving words"]:not([aria-hidden="true"] *)';
+const SHEET = 'iframe[aria-label="Leaving words"]:not([aria-hidden="true"] *)';
 
 const inPluginSheet = async (work) => {
   const frame = await run.browser.$(SHEET);
