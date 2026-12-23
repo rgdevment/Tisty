@@ -55,6 +55,10 @@ export const standing = (added: readonly CaptureMode[]): ReadonlyMap<OwnMode, Mo
       .map((one) => [STANDS_FOR[one.key], one.key]),
   );
 
+// Which of Tisty's own keeps the words an official plugin left behind once it is off.
+export const ownFor = ({ official, key }: CaptureMode): OwnMode | undefined =>
+  official ? STANDS_FOR[key] : undefined;
+
 export const isPluginMode = (mode: string): mode is ModeKey => mode.startsWith("plugin:");
 
 // In the spoken language, then in English, then the manifest's own words, as the rest of what a plugin shows.
