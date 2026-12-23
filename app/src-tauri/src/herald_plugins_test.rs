@@ -233,6 +233,17 @@ fn a_reading_the_window_began_before_a_plugin_heard_never_takes_the_change_from_
 }
 
 #[test]
+fn a_session_left_behind_with_a_store_nobody_can_read_still_answers_with_what_it_holds() {
+    let mut desk = desk();
+    beside(&desk.paths, renamed(desk.task, "Buy bread"));
+    assert!(desk.told().is_some());
+
+    unreadable(&desk.paths);
+    desk.session.lock().unwrap().fell_behind();
+    assert_eq!(desk.title(), "Buy bread");
+}
+
+#[test]
 fn a_change_no_plugin_hears_has_nothing_read_again_for_them() {
     let mut desk = desk();
     desk.hearing.set(&["docs".to_owned()]);
