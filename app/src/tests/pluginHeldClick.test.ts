@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Bridge } from "../plugins/bridge";
 import { HELD_AT_MOST_MS, holdsClicks } from "../plugins/heldClick";
 
+const ONCE = { clickAsksFrame: 1, clickFocusesButton: true } as const;
 let answers: (() => void)[] = [];
 let frame: HTMLIFrameElement;
 let button: HTMLButtonElement;
@@ -32,7 +33,7 @@ beforeEach(() => {
         answers.push(done);
       }),
   );
-  letGo = holdsClicks(frame, bridge as unknown as Bridge);
+  letGo = holdsClicks(frame, bridge as unknown as Bridge, ONCE);
   frame.focus();
 });
 afterEach(() => {
@@ -98,6 +99,54 @@ describe("a click outside a plugin's frame that has the keys", () => {
     await passes();
 
     expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks twice where the system wants it, though the frame answers at once both times", async () => {
+    letGo();
+    letGo = holdsClicks(frame, bridge as unknown as Bridge, { ...ONCE, clickAsksFrame: 2 });
+    mouse("mousedown", button);
+    mouse("click", button);
+    answers[0]();
+    await passes(79);
+    expect(heard).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(frame);
+    await passes(1);
+    expect(answers).toHaveLength(2);
+
+    answers[1]();
+    await passes();
+
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(bridge.call).toHaveBeenCalledTimes(2);
+  });
+
+  // Where WebKit on a Mac was seen to leave the focus after a plain click.
+  it.each([
+    ["<button>x</button>", "BODY"],
+    ["<a href='#x'>x</a>", "BODY"],
+    ["<div role='button'>x</div>", "BODY"],
+    ["<button tabindex='0'>x</button>", "BUTTON"],
+    ["<button tabindex='-1'>x</button>", "BUTTON"],
+    ["<div role='tab' tabindex='-1'>x</div>", "DIV"],
+    ["<details><summary>x</summary></details>", "SUMMARY"],
+    ["<section tabindex='-1'><button>x</button></section>", "SECTION"],
+  ])("leaves the focus where a click does when it focuses no button: %s", async (html, where) => {
+    letGo();
+    letGo = holdsClicks(frame, bridge as unknown as Bridge, { ...ONCE, clickFocusesButton: false });
+    const room = document.createElement("div");
+    room.innerHTML = html;
+    document.body.append(room);
+    const control = room.querySelector("button, a, summary, [role]") as HTMLElement;
+    const clicked = vi.fn((event: Event) => event.preventDefault());
+    control.addEventListener("click", clicked);
+    mouse("mousedown", control);
+    mouse("click", control);
+    answers[0]();
+    await passes();
+
+    expect(document.activeElement?.tagName).toBe(where);
+    expect(clicked).toHaveBeenCalledTimes(1);
+    expect(room.innerHTML).toBe(html.replace(/'/g, '"'));
   });
 
   it("never waits for good on a frame that does not answer", async () => {
@@ -176,7 +225,7 @@ describe("a click outside a plugin's frame that has the keys", () => {
       event.stopPropagation();
     };
     window.addEventListener("click", swallow, true);
-    letGo = holdsClicks(frame, bridge as unknown as Bridge);
+    letGo = holdsClicks(frame, bridge as unknown as Bridge, ONCE);
     mouse("mousedown", button);
     mouse("click", button);
     window.removeEventListener("click", swallow, true);
