@@ -161,6 +161,7 @@ export default function PluginHookAsking({ asked, question }: Asking<HookAsked>)
         )}
         {asked.script !== null && (
           <WholeScript
+            flat
             text={asked.script}
             end={runs ? end : undefined}
             why={runs ? why : undefined}

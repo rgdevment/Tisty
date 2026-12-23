@@ -115,7 +115,7 @@ function FileChange({
           {shown && <Changes asked={one} brief />}
         </>
       ) : (
-        open && <WholeChange asked={one} why={why} onSeen={onSeen} />
+        open && <WholeChange flat asked={one} why={why} onSeen={onSeen} />
       )}
     </li>
   );
@@ -180,7 +180,7 @@ export default function PluginAgentsAsking({ asked, question }: Asking<AgentsAsk
           (asked.rule.whole === undefined ? (
             <Changes asked={asked.rule} brief />
           ) : (
-            <WholeChange asked={asked.rule} why={`${why}-0`} onSeen={onSeen} />
+            <WholeChange flat asked={asked.rule} why={`${why}-0`} onSeen={onSeen} />
           ))}
         {changes.length > 0 ? (
           <>

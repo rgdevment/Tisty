@@ -105,6 +105,13 @@ afterEach(async () => {
 });
 
 describe("a plugin asks to register a hook", () => {
+  it("scrolls the script with the rest of the question, with no second bar inside to hide its end", async () => {
+    await up();
+    const script = screen.getByRole("region", { name: t("pluginRunScript") });
+    expect(script.className).not.toContain("overflow");
+    expect(script.closest(".overflow-auto")).not.toBeNull();
+  });
+
   it("lets the yes be given only once the script was seen to its end", async () => {
     const { promise } = await up();
     expect(screen.getByText(/exit 2/)).toBeTruthy();
