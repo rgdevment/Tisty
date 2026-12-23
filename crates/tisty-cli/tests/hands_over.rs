@@ -5,7 +5,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use tempfile::TempDir;
 
-mod person;
+use crate::person;
 
 /// A scanner may still hold a copy just made, and Windows moves no file that another process holds.
 const HELD_BY_ANOTHER: i32 = 32;

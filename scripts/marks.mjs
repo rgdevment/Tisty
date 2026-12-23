@@ -157,7 +157,7 @@ const run = async () => {
   );
   writeFileSync(join(root, "app", "src", "marks.ts"), ts.join("\n"));
   try {
-    execFileSync("npx biome format --write src/marks.ts", {
+    execFileSync("pnpm exec biome format --write src/marks.ts", {
       cwd: join(root, "app"),
       shell: true,
       stdio: "ignore",
