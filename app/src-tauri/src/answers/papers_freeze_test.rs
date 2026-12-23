@@ -170,6 +170,7 @@ fn the_window_acting_while_an_agent_writes(
             }
             waits
         });
+        let ending = crate::ending::Ending(&over);
         let output = {
             use std::io::Read;
             let mut out = String::new();
@@ -182,7 +183,7 @@ fn the_window_acting_while_an_agent_writes(
             out
         };
         agent.wait().unwrap();
-        over.store(true, Ordering::SeqCst);
+        drop(ending);
         println!(
             "{}",
             output
