@@ -6290,8 +6290,7 @@
       },
       "x-tisty-limits": {
         "documentBytes": 512000,
-        "runningAtOnce": 4,
-        "timeoutMs": 10000
+        "runningAtOnce": 4
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -6400,8 +6399,7 @@
       },
       "x-tisty-limits": {
         "documentBytes": 512000,
-        "runningAtOnce": 4,
-        "timeoutMs": 10000
+        "runningAtOnce": 4
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -6531,8 +6529,7 @@
         "unfit": "The type takes no entries, or its document also lives outside Tisty or cannot grow more."
       },
       "x-tisty-limits": {
-        "runningAtOnce": 4,
-        "timeoutMs": 10000
+        "runningAtOnce": 4
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -6632,8 +6629,7 @@
       },
       "x-tisty-limits": {
         "documentBytes": 512000,
-        "runningAtOnce": 4,
-        "timeoutMs": 10000
+        "runningAtOnce": 4
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -6744,8 +6740,7 @@
         "missing": "There is no such mark on it."
       },
       "x-tisty-limits": {
-        "runningAtOnce": 4,
-        "timeoutMs": 10000
+        "runningAtOnce": 4
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -6915,8 +6910,7 @@
         "unfit": "The document is not written by entries, several entries have that heading and text is none of theirs, the entry is empty, or where it goes is a diary, a sheet of ideas or another that does not take the change."
       },
       "x-tisty-limits": {
-        "runningAtOnce": 4,
-        "timeoutMs": 10000
+        "runningAtOnce": 4
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -9642,7 +9636,6 @@
         "keys": 1000,
         "runningAtOnce": 4,
         "storeBytes": 1048576,
-        "timeoutMs": 10000,
         "valueBytes": 65536
       },
       "x-tisty-permissions": {
@@ -9720,8 +9713,7 @@
         "invalid": "The key is missing or is not a name."
       },
       "x-tisty-limits": {
-        "runningAtOnce": 4,
-        "timeoutMs": 10000
+        "runningAtOnce": 4
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -10381,8 +10373,7 @@
         "invalid": "The title is missing, a limit is passed, there is no such list, or no list is named by a plugin kept to one."
       },
       "x-tisty-limits": {
-        "runningAtOnce": 4,
-        "timeoutMs": 10000
+        "runningAtOnce": 4
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -10514,8 +10505,7 @@
         "invalid": "Nothing is asked to change, a limit is passed, or there is no such list."
       },
       "x-tisty-limits": {
-        "runningAtOnce": 4,
-        "timeoutMs": 10000
+        "runningAtOnce": 4
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -10648,8 +10638,7 @@
         "invalid": "Nothing is asked, a limit is passed, or a step is not in the task."
       },
       "x-tisty-limits": {
-        "runningAtOnce": 4,
-        "timeoutMs": 10000
+        "runningAtOnce": 4
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -10744,8 +10733,7 @@
         "invalid": "The text is missing or passes its limit."
       },
       "x-tisty-limits": {
-        "runningAtOnce": 4,
-        "timeoutMs": 10000
+        "runningAtOnce": 4
       },
       "x-tisty-permissions": {
         "needs": "all",

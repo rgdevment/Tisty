@@ -10,6 +10,7 @@ interface Made {
   call: ReturnType<typeof vi.fn>;
   stop: ReturnType<typeof vi.fn>;
   stopped: (fault: boolean) => void;
+  lined: (work: Promise<unknown>) => void;
 }
 const made = vi.hoisted(() => [] as Made[]);
 const ipc = vi.hoisted(() => ({
@@ -42,7 +43,11 @@ vi.mock("../plugins/frame", async (original) => {
       (
         into: HTMLElement,
         plugin: Made["plugin"],
-        wiring: { methods: Made["methods"]; onStopped: (fault: boolean) => void },
+        wiring: {
+          methods: Made["methods"];
+          onStopped: (fault: boolean) => void;
+          onLined: Made["lined"];
+        },
       ) => {
         const frame = document.createElement("iframe");
         frame.title = plugin.id;
@@ -56,6 +61,7 @@ vi.mock("../plugins/frame", async (original) => {
           call,
           stop,
           stopped: wiring.onStopped,
+          lined: wiring.onLined,
         });
         return { frame, bridge: { call, stop, stopped: false }, stop };
       },
@@ -68,6 +74,7 @@ import { adopt, fill, t } from "../locales";
 import { setOpen } from "../plugins/host";
 import PluginSheet, { SheetBorder } from "../plugins/PluginSheet";
 import { useSheetHere } from "../plugins/sheets";
+import { busy, leftUnsaved, unsettled } from "../saving";
 
 const owner = (over: Partial<OpenPlugin> = {}): OpenPlugin => ({
   id: "scribe",
@@ -539,6 +546,47 @@ describe("PluginSheet", () => {
     view.unmount();
 
     await waitFor(() => expect(last().stop).toHaveBeenCalled());
+  });
+
+  it("is asked for the keys it has waiting before Tisty closes, and keeps nobody in", async () => {
+    vi.useFakeTimers();
+    try {
+      render(<PluginSheet file="monday.md" mounted={mounted()} body="x" onFailed={() => {}} />);
+      last().call.mockReturnValue(new Promise(() => {}));
+      const left = vi.fn();
+      void leftUnsaved().then(left);
+      expect(last().call).toHaveBeenCalledWith("ping", {}, 2_000);
+      expect(unsettled()).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(2_100);
+      expect(left).toHaveBeenCalledWith(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("lets its page go after a while, and still holds the document until what it asked ended", async () => {
+    vi.useFakeTimers();
+    try {
+      const view = render(
+        <PluginSheet file="slow.md" mounted={mounted()} body="x" onFailed={() => {}} />,
+      );
+      let ends = () => {};
+      last().lined(new Promise<void>((done) => (ends = done)));
+      view.unmount();
+      const free = vi.fn();
+      void busy("slow.md")?.then(free);
+
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(last().stop).toHaveBeenCalled();
+      expect(free).not.toHaveBeenCalled();
+
+      ends();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(free).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
