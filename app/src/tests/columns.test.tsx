@@ -110,7 +110,7 @@ describe("the room the desk keeps for the lanes beside it", () => {
     expect(lane().contains(board)).toBe(true);
   });
 
-  it("keeps room for the day on its own, and for the task beside it", async () => {
+  it("keeps room for the day on its own, and for the task in its place", async () => {
     const user = userEvent.setup();
     render(<App />);
     await screen.findByText("write the report");
@@ -121,7 +121,7 @@ describe("the room the desk keeps for the lanes beside it", () => {
     await screen.findByRole("textbox", { name: "Title" });
 
     expect(lane().className).toContain("pr-[404px]");
-    expect(lane().className).toContain("pr-[716px]");
+    expect(lane().className).not.toContain("pr-[324px]");
   });
 
   it("keeps no room in the spread: the lane floats over the days instead", async () => {
@@ -137,5 +137,7 @@ describe("the room the desk keeps for the lanes beside it", () => {
     await screen.findByRole("textbox", { name: "Title" });
 
     expect(lane().className).not.toContain("pr-[");
+    // Its header lies there, and a drag strip over it would take its presses.
+    expect(document.querySelector(".absolute[data-tauri-drag-region]")).toBeNull();
   });
 });

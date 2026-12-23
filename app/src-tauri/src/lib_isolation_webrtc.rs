@@ -92,9 +92,12 @@ fn a_plugins_frame_reaches_no_turn_nor_stun_even_where_another_frame_does() {
         shipped_home.path().to_path_buf(),
     );
     let reports = Reports::default();
+    let context = tauri::generate_context!("tests/isolation/tauri.conf.json");
     let app = tauri::Builder::default()
         .any_thread()
-        .plugin(plugin_frame::sealing())
+        .plugin(plugin_frame::sealing(&crate::engine::origin(
+            context.config(),
+        )))
         .manage(reports.clone())
         .register_uri_scheme_protocol(SCHEME, move |_, request| {
             let (body, kind) = match request.uri().path() {
@@ -122,7 +125,7 @@ fn a_plugins_frame_reaches_no_turn_nor_stun_even_where_another_frame_does() {
                 .build()?;
             Ok(())
         })
-        .build(tauri::generate_context!("tests/isolation/tauri.conf.json"))
+        .build(context)
         .unwrap();
 
     let (ended, waiting) = std::sync::mpsc::channel::<()>();

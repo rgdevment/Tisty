@@ -33,11 +33,13 @@ const store = vi.hoisted(() => ({
   sent: [] as string[],
   stamped: [] as boolean[],
   body: null as string | null,
+  written: [] as string[],
 }));
 
 vi.mock("@tauri-apps/api/core", async () => ({
-  invoke: (await import("./opened")).opening((cmd: string) => {
+  invoke: (await import("./opened")).opening((cmd: string, args?: { body?: string }) => {
     store.sent.push(cmd);
+    if (cmd === "doc_write") store.written.push(String(args?.body));
     switch (cmd) {
       case "doc_read":
         return Promise.resolve(store.body ?? "# Compras\n\nleche");
@@ -139,6 +141,15 @@ const showBare = () => render(<Docs known={known} onKept={vi.fn()} onError={vi.f
 
 const column = () => screen.queryByRole("complementary", { name: "About this document" });
 
+const pick = async (paper: string) => {
+  const choice = await waitFor(() => {
+    const found = document.querySelector<HTMLElement>("[data-sheet-choice]");
+    expect(found).not.toBeNull();
+    return found as HTMLElement;
+  });
+  await userEvent.click(within(choice).getByRole("button", { name: paper }));
+};
+
 describe("the column beside a document", () => {
   beforeEach(() => {
     store.ran = [];
@@ -149,6 +160,7 @@ describe("the column beside a document", () => {
     store.edited = undefined;
     store.sent = [];
     store.body = null;
+    store.written = [];
     widen(1700);
   });
 
@@ -204,15 +216,15 @@ describe("the column beside a document", () => {
     expect(column()).toBeNull();
   });
 
-  it("shows itself by default right at the 1596 threshold", async () => {
-    widen(1596);
+  it("shows itself by default right at the 1576 threshold", async () => {
+    widen(1576);
     show();
 
     expect(await screen.findByRole("complementary", { name: "About this document" })).toBeTruthy();
   });
 
   it("stays away by default a pixel short of the room it needs beside the sidebar", async () => {
-    widen(1595);
+    widen(1575);
     show();
 
     await screen.findByLabelText("editor");
@@ -230,7 +242,7 @@ describe("the column beside a document", () => {
 
   it("stays closed while the window stays the size it was", async () => {
     show();
-    await userEvent.click(await screen.findByRole("button", { name: "Close this column" }));
+    await userEvent.click(await screen.findByRole("button", { name: t("asideHide") }));
 
     resize(1720);
     expect(column()).toBeNull();
@@ -246,14 +258,14 @@ describe("the column beside a document", () => {
 
   it("stays closed when the window grows again once it was closed by hand", async () => {
     show();
-    await userEvent.click(await screen.findByRole("button", { name: "Close this column" }));
+    await userEvent.click(await screen.findByRole("button", { name: t("asideHide") }));
     expect(column()).toBeNull();
 
     resize(1100);
     resize(1700);
 
     expect(column()).toBeNull();
-    expect(screen.getByRole("button", { name: "About the document" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: t("asideShow") })).toBeTruthy();
   });
 
   it("comes back by itself when the window grows again after it hid by itself", async () => {
@@ -270,7 +282,7 @@ describe("the column beside a document", () => {
   it("holds a column asked for on a narrow window", async () => {
     widen(1100);
     show();
-    await userEvent.click(await screen.findByRole("button", { name: /About the document/ }));
+    await userEvent.click(await screen.findByRole("button", { name: t("asideShow") }));
 
     expect(await screen.findByRole("complementary", { name: "About this document" })).toBeTruthy();
   });
@@ -286,9 +298,9 @@ describe("the column beside a document", () => {
     expect(column()).toBeNull();
     await waitFor(() => expect(asked).toHaveBeenLastCalledWith(928));
 
-    await userEvent.click(await screen.findByRole("button", { name: /About the document/ }));
+    await userEvent.click(await screen.findByRole("button", { name: t("asideShow") }));
     expect(await screen.findByRole("complementary", { name: "About this document" })).toBeTruthy();
-    await waitFor(() => expect(asked).toHaveBeenLastCalledWith(928 + 344));
+    await waitFor(() => expect(asked).toHaveBeenLastCalledWith(928 + 324));
     act(() => unwiden());
   });
 
@@ -307,7 +319,7 @@ describe("the column beside a document", () => {
     store.body = "---\nsheets: on\n---\n# Compras\n\nleche";
     widen(1200);
     show();
-    await userEvent.click(await screen.findByRole("button", { name: /About the document/ }));
+    await userEvent.click(await screen.findByRole("button", { name: t("asideShow") }));
 
     expect(await screen.findByRole("complementary", { name: "About this document" })).toBeTruthy();
   });
@@ -315,8 +327,9 @@ describe("the column beside a document", () => {
   it("stays up when sheets are switched on from it, folding the sidebar for their room", async () => {
     show();
     const column = await screen.findByRole("complementary", { name: "About this document" });
-    // The panels are drawn into the column just after it mounts, so the switch is waited for.
-    await userEvent.click(await within(column).findByRole("button", { name: t("sheetsShown") }));
+    // The panels are drawn into the column just after it mounts, so the paper is waited for.
+    await userEvent.click(within(column).getByRole("tab", { name: t("designIs") }));
+    await pick(t("leafA4"));
 
     await waitFor(() => expect(store.sent).toContain("doc_write"));
     expect(await screen.findByRole("complementary", { name: "About this document" })).toBeTruthy();
@@ -326,20 +339,48 @@ describe("the column beside a document", () => {
   it("stays up when sheets are switched on from a column asked for on a narrow window", async () => {
     widen(1200);
     show();
-    await userEvent.click(await screen.findByRole("button", { name: /About the document/ }));
+    await userEvent.click(await screen.findByRole("button", { name: t("asideShow") }));
     const column = await screen.findByRole("complementary", { name: "About this document" });
-    // The panels are drawn into the column just after it mounts, so the switch is waited for.
-    await userEvent.click(await within(column).findByRole("button", { name: t("sheetsShown") }));
+    // The panels are drawn into the column just after it mounts, so the paper is waited for.
+    await userEvent.click(within(column).getByRole("tab", { name: t("designIs") }));
+    await pick(t("leafA4"));
 
     await waitFor(() => expect(store.sent).toContain("doc_write"));
     expect(await screen.findByRole("complementary", { name: "About this document" })).toBeTruthy();
   });
 
-  it("keeps the handle out of sight while the column is up", async () => {
+  it("is read after its button and before the page, which keeps Tab to itself", async () => {
+    show();
+    const aside = await screen.findByRole("complementary", { name: "About this document" });
+    const turn = document.querySelector("[data-side-turn]") as Element;
+    const page = await screen.findByLabelText("editor");
+
+    expect(turn.compareDocumentPosition(aside)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(aside.compareDocumentPosition(page)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("turns the sheets on when a paper is picked on a document without them", async () => {
+    show();
+    const aside = await screen.findByRole("complementary", { name: "About this document" });
+    await userEvent.click(within(aside).getByRole("tab", { name: t("designIs") }));
+
+    await pick(t("leafLetter"));
+
+    await waitFor(() => expect(store.written).not.toEqual([]));
+    const [front, text] = store.written[store.written.length - 1].split("\n---\n");
+    expect(front.split("\n").sort()).toEqual(["---", "paper: letter", "sheets: on"]);
+    expect(text).toContain("# Compras\n\nleche");
+    act(() => unwiden());
+  });
+
+  it("turns its one button into the way to hide the column while it is up", async () => {
     show();
     await screen.findByRole("complementary", { name: "About this document" });
 
-    expect(screen.queryByRole("button", { name: /About the document/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: t("asideShow") })).toBeNull();
+    expect(screen.getByRole("button", { name: t("asideHide") })).toBeTruthy();
+    expect(document.querySelectorAll("[data-side-turn]")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: t("besideShut") })).toBeNull();
   });
 
   it("offers neither column nor handle when no document is open", async () => {
@@ -347,7 +388,7 @@ describe("the column beside a document", () => {
 
     expect(await screen.findByText("Pick a document, or make one")).toBeTruthy();
     expect(column()).toBeNull();
-    expect(screen.queryByRole("button", { name: /About the document/ })).toBeNull();
+    expect(document.querySelector("[data-side-turn]")).toBeNull();
   });
 });
 
@@ -396,7 +437,7 @@ describe("where the document rests", () => {
     show();
     await screen.findByRole("complementary", { name: "About this document" });
 
-    expect(roomOf()?.style.paddingRight).toBe("344px");
+    expect(roomOf()?.style.paddingRight).toBe("324px");
   });
 
   it("makes room for the column where the page has to narrow beside it", async () => {
@@ -404,33 +445,34 @@ describe("where the document rests", () => {
     show();
     await screen.findByRole("complementary", { name: "About this document" });
 
-    expect(roomOf()?.style.paddingRight).toBe("344px");
+    expect(roomOf()?.style.paddingRight).toBe("324px");
   });
 
   it("moves the text aside for a column asked for on a narrow window, never lying over it", async () => {
     act(() => fold(true));
     widen(1100);
     show();
-    await userEvent.click(await screen.findByRole("button", { name: "About the document" }));
+    await userEvent.click(await screen.findByRole("button", { name: t("asideShow") }));
     await screen.findByRole("complementary", { name: "About this document" });
 
-    expect(roomOf()?.style.paddingRight).toBe("344px");
+    expect(roomOf()?.style.paddingRight).toBe("324px");
     act(() => unwiden());
   });
 
   it("lets the column lie over a page it would squeeze past reading", async () => {
     widen(900);
     show();
-    await userEvent.click(await screen.findByRole("button", { name: "About the document" }));
+    await userEvent.click(await screen.findByRole("button", { name: t("asideShow") }));
     await screen.findByRole("complementary", { name: "About this document" });
 
     expect(roomOf()?.style.paddingRight).toBe("0px");
+    expect(column()?.hasAttribute("data-over")).toBe(true);
   });
 
   it("reserves nothing while the column is away", async () => {
     widen(1700);
     show();
-    await userEvent.click(await screen.findByRole("button", { name: "Close this column" }));
+    await userEvent.click(await screen.findByRole("button", { name: t("asideHide") }));
 
     expect(roomOf()?.style.paddingRight).toBe("0px");
   });
@@ -438,7 +480,7 @@ describe("where the document rests", () => {
   it("is never narrowed, whatever the window", async () => {
     widen(1100);
     show();
-    await userEvent.click(await screen.findByRole("button", { name: "About the document" }));
+    await userEvent.click(await screen.findByRole("button", { name: t("asideShow") }));
 
     expect(sheetOf()?.style.maxWidth).toBe("");
   });
@@ -632,8 +674,8 @@ describe("the panel gives way before the sidebar does", () => {
     render(<Quiet />);
   });
 
-  it("shows the panel from 1596 with the sidebar of 316 untouched", async () => {
-    widen(1596);
+  it("shows the panel from 1576 with the sidebar of 316 untouched", async () => {
+    widen(1576);
     await ready();
     expect(await panel()).toBeTruthy();
     expect(side()).toBe(316);
@@ -644,7 +686,7 @@ describe("the panel gives way before the sidebar does", () => {
   });
 
   it("hides the panel a pixel short of the room, keeping the sidebar open", async () => {
-    widen(1595);
+    widen(1575);
     await ready();
 
     expect(column()).toBeNull();
@@ -663,7 +705,7 @@ describe("the panel gives way before the sidebar does", () => {
     widen(1700);
     await ready();
 
-    for (const across of [1595, 1440, 1439, 1300, 1240]) {
+    for (const across of [1575, 1440, 1439, 1300, 1240]) {
       resize(across);
       expect(column()).toBeNull();
       expect(side()).toBeGreaterThan(RAIL);
@@ -675,14 +717,14 @@ describe("the panel gives way before the sidebar does", () => {
     expect(1200 - RAIL - 8).toBeGreaterThanOrEqual(DOC_FROM);
   });
 
-  it("hides the panel under 1760 with a sidebar of 480, and keeps the sidebar", async () => {
+  it("hides the panel under 1740 with a sidebar of 480, and keeps the sidebar", async () => {
     act(() => dragTo(WIDEST));
-    widen(1760);
+    widen(1740);
     await ready();
     expect(await panel()).toBeTruthy();
     expect(side()).toBe(WIDEST);
 
-    resize(1759);
+    resize(1739);
     expect(column()).toBeNull();
     expect(side()).toBe(WIDEST);
   });
@@ -698,14 +740,14 @@ describe("the panel gives way before the sidebar does", () => {
     expect(column()).toBeNull();
   });
 
-  it("hides the panel under 1632 with a sidebar of 352, and folds it under 1288", async () => {
+  it("hides the panel under 1612 with a sidebar of 352, and folds it under 1288", async () => {
     act(() => dragTo(352));
-    widen(1632);
+    widen(1612);
     await ready();
     expect(await panel()).toBeTruthy();
     expect(side()).toBe(352);
 
-    resize(1631);
+    resize(1611);
     expect(column()).toBeNull();
     expect(side()).toBe(352);
 
@@ -715,14 +757,14 @@ describe("the panel gives way before the sidebar does", () => {
     expect(side()).toBe(RAIL);
   });
 
-  it("hides the panel under 1574 with the narrowest sidebar, and folds it under 1230", async () => {
+  it("hides the panel under 1554 with the narrowest sidebar, and folds it under 1230", async () => {
     act(() => dragTo(NARROWEST));
-    widen(1574);
+    widen(1554);
     await ready();
     expect(await panel()).toBeTruthy();
     expect(side()).toBe(NARROWEST);
 
-    resize(1573);
+    resize(1553);
     expect(column()).toBeNull();
     expect(side()).toBe(NARROWEST);
 
@@ -748,7 +790,7 @@ describe("the panel gives way before the sidebar does", () => {
       if (beside) expect(across - bar - 8).toBeGreaterThanOrEqual(DOC_ASIDE_FROM);
       else expect(across - bar - 8).toBeGreaterThanOrEqual(DOC_FROM);
     }
-    expect(seen.find(([, beside]) => !beside)?.[0]).toBe(1750);
+    expect(seen.find(([, beside]) => !beside)?.[0]).toBe(1730);
     expect(seen.find(([, , bar]) => bar === RAIL)?.[0]).toBe(1410);
     expect(seen[seen.length - 1]).toEqual([1200, false, RAIL]);
   });
@@ -813,7 +855,7 @@ describe("the panel gives way before the sidebar does", () => {
     expect(column()).toBeNull();
     expect(side()).toBe(304);
 
-    await userEvent.click(await screen.findByRole("button", { name: "About the document" }));
+    await userEvent.click(await screen.findByRole("button", { name: t("asideShow") }));
     expect(await panel()).toBeTruthy();
     expect(side()).toBe(RAIL);
 
@@ -833,31 +875,31 @@ describe("the panel gives way before the sidebar does", () => {
     expect(column()).toBeNull();
     expect(side()).toBe(304);
 
-    await userEvent.click(await screen.findByRole("button", { name: "About the document" }));
+    await userEvent.click(await screen.findByRole("button", { name: t("asideShow") }));
     expect(await panel()).toBeTruthy();
     expect(side()).toBe(RAIL);
   });
 
   it("asks A4 sheets no more room than a column, since the text already needs 928", async () => {
     store.body = SHEETS;
-    widen(1596);
+    widen(1576);
     await ready();
     expect(await panel()).toBeTruthy();
     expect(side()).toBe(316);
 
-    resize(1595);
+    resize(1575);
     expect(column()).toBeNull();
     expect(side()).toBe(316);
   });
 
   it("asks a wider paper its own width and margins, hiding the panel before folding the sidebar", async () => {
     store.body = TABLOID;
-    widen(1772);
+    widen(1752);
     await ready();
     expect(await panel()).toBeTruthy();
     expect(side()).toBe(316);
 
-    resize(1771);
+    resize(1751);
     expect(column()).toBeNull();
     expect(side()).toBe(316);
 
@@ -872,7 +914,8 @@ describe("the panel gives way before the sidebar does", () => {
     await ready();
     const aside = await panel();
 
-    await userEvent.click(await within(aside).findByRole("button", { name: t("sheetsShown") }));
+    await userEvent.click(within(aside).getByRole("tab", { name: t("designIs") }));
+    await pick(t("leafA4"));
 
     await waitFor(() => expect(store.sent).toContain("doc_write"));
     expect(await panel()).toBeTruthy();
@@ -896,7 +939,7 @@ describe("what a document tells the window it needs", () => {
     mount(onRoom, "a3f1-0001");
     await screen.findByRole("complementary", { name: "About this document" });
 
-    await waitFor(() => expect(last(onRoom)).toBe(DOC_FROM + 344));
+    await waitFor(() => expect(last(onRoom)).toBe(DOC_FROM + 324));
   });
 
   it("asks for the text alone when the panel hid by itself", async () => {
@@ -911,7 +954,7 @@ describe("what a document tells the window it needs", () => {
   it("asks for the text alone once the panel is closed by hand", async () => {
     const onRoom = vi.fn();
     mount(onRoom, "a3f1-0001");
-    await userEvent.click(await screen.findByRole("button", { name: "Close this column" }));
+    await userEvent.click(await screen.findByRole("button", { name: t("asideHide") }));
 
     await waitFor(() => expect(last(onRoom)).toBe(DOC_FROM));
   });
@@ -919,7 +962,7 @@ describe("what a document tells the window it needs", () => {
   it("asks for the text again once the panel is hidden by hand and the window grows", async () => {
     const onRoom = vi.fn();
     mount(onRoom, "a3f1-0001");
-    await userEvent.click(await screen.findByRole("button", { name: "Close this column" }));
+    await userEvent.click(await screen.findByRole("button", { name: t("asideHide") }));
     resize(1900);
 
     await waitFor(() => expect(last(onRoom)).toBe(DOC_FROM));
@@ -934,7 +977,7 @@ describe("what a document tells the window it needs", () => {
     await screen.findByLabelText("editor");
     await waitFor(() => expect(last(onRoom)).toBe(1056 + 48));
 
-    await userEvent.click(await screen.findByRole("button", { name: "About the document" }));
+    await userEvent.click(await screen.findByRole("button", { name: t("asideShow") }));
 
     await waitFor(() => expect(last(onRoom)).toBe(1300 - RAIL - 8));
   });
@@ -943,7 +986,7 @@ describe("what a document tells the window it needs", () => {
     widen(1300);
     const onRoom = vi.fn();
     mount(onRoom, "a3f1-0001");
-    await userEvent.click(await screen.findByRole("button", { name: "About the document" }));
+    await userEvent.click(await screen.findByRole("button", { name: t("asideShow") }));
 
     await waitFor(() => expect(last(onRoom)).toBe(1300 - RAIL - 8));
     expect(givesWay(1300, last(onRoom), null)).toBe(true);
@@ -953,16 +996,16 @@ describe("what a document tells the window it needs", () => {
     widen(1400);
     const onRoom = vi.fn();
     mount(onRoom, "a3f1-0001");
-    await userEvent.click(await screen.findByRole("button", { name: "About the document" }));
+    await userEvent.click(await screen.findByRole("button", { name: t("asideShow") }));
 
-    await waitFor(() => expect(last(onRoom)).toBe(DOC_FROM + 344));
+    await waitFor(() => expect(last(onRoom)).toBe(DOC_FROM + 324));
   });
 
   it("asks what the rail leaves for a panel forced at 1200", async () => {
     widen(1200);
     const onRoom = vi.fn();
     mount(onRoom, "a3f1-0001");
-    await userEvent.click(await screen.findByRole("button", { name: "About the document" }));
+    await userEvent.click(await screen.findByRole("button", { name: t("asideShow") }));
 
     await waitFor(() => expect(last(onRoom)).toBe(1200 - RAIL - 8));
   });
