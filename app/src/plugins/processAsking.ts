@@ -42,7 +42,7 @@ async function askedToRun(
   if (saidNoTo(plugin.id, print)) return DECLINED;
   // A command may have ended while Rust looked, or the gesture gone to another call.
   if (!claim()) throw new BridgeRefusal("denied");
-  const question = { ...shown, kind: "process", plugin: plugin.name } as const;
+  const question = { ...shown, kind: "process", plugin: plugin.name, from: plugin } as const;
   const yes = await waiting(askPerson(question, async () => undefined, signal));
   if (!yes) {
     if (!signal?.aborted) {

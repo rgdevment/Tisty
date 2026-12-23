@@ -29,6 +29,8 @@ pub struct Opened {
     // The mark of the package its frames load: another one, and what they run is another plugin's code.
     pub print: String,
     pub name: String,
+    // Who answers for it, which the window says wherever it asks the person something in its name.
+    pub provenance: &'static str,
     pub contributes: Contributes,
     pub granted: Vec<String>,
     pub off: Vec<String>,
@@ -140,6 +142,7 @@ pub(crate) fn opened(cache: &Path, record: &Installed, backs: Backs<'_>) -> Opti
         id: record.id.clone(),
         print: record.print.clone(),
         name: record.name.clone(),
+        provenance: crate::answers::plugins::provenance_name(record.provenance),
         contributes: manifest.contributes,
         granted,
         off: record.off().iter().map(|one| one.id.clone()).collect(),
@@ -174,8 +177,8 @@ pub fn languages_of(cache: &Path, record: &Installed, drawer: Option<&str>) -> O
     Some(blocks.map(|one| one.language).collect())
 }
 
-/// Leaves the mermaid fences to one plugin at most. The first to draw them is told to `keep`, so one installed or
-/// turned on later never takes its place; where that is not kept nobody draws them, as its window would be refused.
+/// Leaves the mermaid fences to one plugin at most. Tisty's own, the first time it draws them, is told to `keep`, so one
+/// installed or turned on later never takes its place; where that is not kept nobody draws them, as its window would be refused.
 fn drawn_by_one(
     cache: &Path,
     all: &mut [(Installed, Opened)],

@@ -222,6 +222,7 @@ fn opened(id: &str, sheets: Vec<Sheet>) -> Opened {
         id: id.to_owned(),
         print: "abc".to_owned(),
         name: format!("Name of {id}"),
+        provenance: "reviewed",
         contributes: Contributes {
             sheets,
             ..Contributes::default()
