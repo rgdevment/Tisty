@@ -214,6 +214,23 @@ fn a_file_deleted_on_disk_is_outside_and_gone() {
 }
 
 #[test]
+fn a_path_past_the_longest_name_is_invalid_however_long_it_is() {
+    let home = tempfile::tempdir().unwrap();
+    let folder = tempfile::tempdir().unwrap();
+    let book = Book::open(folder.path(), HERE);
+    let start = "{home}/.claude/skills/";
+    let asking = |chars: usize| {
+        let long = format!("{start}{}", "a".repeat(chars - start.len()));
+        told(home.path(), folder.path(), &book, Some(&long))
+    };
+
+    assert_eq!(asking(240).unwrap()[0].said, Said::Unwritten);
+    for chars in [241, 1_000_000] {
+        assert_eq!(asking(chars), Err(Refused::Invalid), "{chars}");
+    }
+}
+
+#[test]
 fn a_file_never_written_says_unwritten_with_no_doc_and_no_copies_whether_or_not_it_exists() {
     let home = tempfile::tempdir().unwrap();
     let folder = tempfile::tempdir().unwrap();

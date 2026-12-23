@@ -319,6 +319,19 @@ fn a_path_with_a_wildcard_or_parent_steps_is_invalid() {
 }
 
 #[test]
+fn a_path_past_the_longest_name_is_invalid_however_long_it_is() {
+    let home = tempfile::tempdir().unwrap();
+    let start = "{home}/.claude/skills/";
+    let long = |chars: usize| format!("{start}{}", "a".repeat(chars - start.len()));
+
+    assert_eq!(read_one(home.path(), &long(240)), Err(Refused::Missing));
+    for chars in [241, 1_000_000] {
+        let said = read_one(home.path(), &long(chars));
+        assert_eq!(said, Err(Refused::Invalid), "{chars}");
+    }
+}
+
+#[test]
 fn a_file_outside_the_approved_patterns_is_unapproved() {
     let home = tempfile::tempdir().unwrap();
     put(home.path(), ".claude/agents/a.md", b"a");
