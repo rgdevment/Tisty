@@ -756,6 +756,30 @@ describe("a hook's rows on its card", () => {
     await waitFor(() => expect(screen.getByText("guard.sh could not be written")).toBeTruthy());
   });
 
+  it("shows only how the last try ended, whether it failed or not", async () => {
+    const again = () => {
+      fireEvent.click(screen.getByRole("button", { name: "Try it once" }));
+      fireEvent.click(screen.getByRole("button", { name: "Run it" }));
+    };
+    const failed = /could not keep hold/;
+    const passed = /It ended with 0/;
+    await tryingFailsWith("agentHookUntied", "denied");
+    await waitFor(() => expect(screen.getByText(failed)).toBeTruthy());
+
+    const failing = ipc.answer;
+    const tried: Tried = { code: 0, said: "", timedOut: false, tookMs: 41, missing: null };
+    ipc.answer = (cmd) =>
+      Promise.resolve(cmd === "agent_hook_try" ? tried : look({ state: "registered", kept: true }));
+    again();
+    await waitFor(() => expect(screen.getByText(passed)).toBeTruthy());
+    expect(screen.queryByText(failed)).toBeNull();
+
+    ipc.answer = failing;
+    again();
+    await waitFor(() => expect(screen.getByText(failed)).toBeTruthy());
+    expect(screen.queryByText(passed)).toBeNull();
+  });
+
   it("takes a registered hook out of the agents from verify, once confirmed", async () => {
     ipc.answer = (cmd) =>
       Promise.resolve(
