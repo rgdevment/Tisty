@@ -101,7 +101,7 @@ function Basics({ all }: { all: readonly Asked[] }) {
         </span>
         <Badge asked={all[0]} />
       </summary>
-      <ul className="mt-1.5 pl-5">
+      <ul className="mt-1.5 pl-5 [&>li:last-child]:border-b-0 [&>li:last-child]:pb-0">
         {all.map((one) => (
           <PluginAsked key={one.key} asked={one} />
         ))}
