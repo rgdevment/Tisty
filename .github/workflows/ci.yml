@@ -122,9 +122,8 @@ jobs:
           TISTY_FLAGS: relay,phone,plugins
         run: cargo nextest run -p tisty-gui
       # The Dev Drive maps TEMP to a folder of this job alone: a test that left a store in it dropped its folder with a file still open.
-      # Not after the flagged tests yet: 177 of them still end with their store open.
       - name: No test left a store in the temp folder
-        if: matrix.part != 'clippy' && matrix.part != 'flags'
+        if: matrix.part != 'clippy'
         shell: bash
         run: node scripts/leftover-stores.mjs "$TEMP"
       - name: The core and the window still build without the official plugins

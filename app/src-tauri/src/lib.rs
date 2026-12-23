@@ -24,6 +24,8 @@ mod handed;
 mod handlers;
 mod hearing;
 mod herald;
+#[cfg(all(test, tisty_flag = "plugins"))]
+mod housed;
 mod identity;
 mod leaving;
 mod light_view;
