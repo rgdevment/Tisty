@@ -751,6 +751,50 @@ fn approving_the_print_that_was_shown_lays_the_new_version_down() {
     assert_eq!(listed(cache.path()).len(), 1);
 }
 
+fn waits(cache: &Path) -> bool {
+    crate::plugin_health::marks(cache).is_paused("brain")
+}
+
+#[test]
+fn a_paused_official_is_marked_for_the_agents_until_the_person_allows_it() {
+    let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
+    kept_back(&carried, cache.path());
+    assert!(!waits(cache.path()));
+
+    settled_and_told(&carried, cache.path(), "brain", PRINTS).unwrap();
+    assert!(waits(cache.path()));
+
+    let shown = paused_one(&carried, cache.path(), "brain", PRINTS).unwrap();
+    let print = &shown.record.print;
+    let refuse = |_| Err(Refusal::of("scopeMissing"));
+    approved_one(&carried, cache.path(), "brain", PRINTS, print, refuse).unwrap_err();
+    assert!(waits(cache.path()));
+
+    approved_one(&carried, cache.path(), "brain", PRINTS, print, taken_whole).unwrap();
+    assert!(!waits(cache.path()));
+}
+
+#[test]
+fn an_official_that_no_longer_waits_loses_its_mark_at_the_next_start() {
+    let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
+    settle_one(&carried, cache.path(), "brain", PRINTS).unwrap();
+    crate::plugin_health::paused(cache.path(), "brain", true).unwrap();
+
+    settled_and_told(&carried, cache.path(), "brain", PRINTS).unwrap();
+
+    assert!(!waits(cache.path()));
+}
+
+#[test]
+fn an_installer_copy_that_does_not_read_leaves_the_mark_as_it_was() {
+    let (nothing, cache) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    crate::plugin_health::paused(cache.path(), "brain", true).unwrap();
+
+    settled_and_told(nothing.path(), cache.path(), "brain", PRINTS).unwrap_err();
+
+    assert!(waits(cache.path()));
+}
+
 #[test]
 fn approving_another_print_than_the_one_shown_changes_nothing() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());

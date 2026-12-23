@@ -70,7 +70,7 @@ export default function AgentsDiary({ busy, quietly, fail }: Props) {
           return (
             <label
               key={one}
-              className={`rounded-md border border-line px-2.5 py-0.5 text-[12.5px] text-soft has-checked:border-ink has-checked:bg-ink has-checked:text-bg has-focus-visible:outline-2 has-focus-visible:outline-accent ${
+              className={`rounded-md border border-line px-2.5 py-0.5 text-[12.5px] text-soft has-checked:border-ink has-checked:bg-ink has-checked:text-bg ${
                 off ? "cursor-default opacity-50" : "cursor-pointer hover:border-ink"
               }`}
             >
