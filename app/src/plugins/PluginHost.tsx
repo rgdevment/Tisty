@@ -297,6 +297,9 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
       (inTheBack(one) && !sleeps(one)) ||
       ((summoned.has(one.id) || stays(one.id)) && onDemand(one));
     const wantedNow = new Map(plugins.filter(here).map((one) => [one.id, one]));
+    // Stopped while it slept, it starts anew.
+    for (const id of [...asleep.current.keys()])
+      if (!plugins.some((one) => one.id === id)) asleep.current.delete(id);
     for (const [id, { frame, made }] of [...frames.current]) {
       if (wantedNow.has(id)) continue;
       if (plugins.some((one) => one.id === id && sleeps(one))) asleep.current.set(id, made);

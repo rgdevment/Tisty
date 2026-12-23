@@ -530,4 +530,24 @@ describe("a page that sleeps while Tisty's own are parted", () => {
     await waitFor(() => expect(srcs()).toContain(`${alone("ideas")}/ideas/index.html`));
     expect(forgotten()).toHaveLength(1);
   });
+
+  it("starts anew, with nothing it had changed, when it was stopped while it slept", async () => {
+    const { health, host } = await asleep();
+    const forgotten = () => ipc.forgot.mock.calls.filter((one) => String(one) === "ideas");
+    const listed = host.openPlugins();
+
+    await act(async () => health.letGo("ideas"));
+    await act(async () => host.setOpen(listed));
+    expect(srcs()).toEqual([BRAIN]);
+    let said: Promise<unknown> = Promise.resolve();
+    act(() => {
+      said = host.runCommand("ideas", { command: "go" });
+    });
+    await waitFor(() => expect(srcs()).toHaveLength(2));
+    page();
+    await act(async () => void (await said));
+
+    expect(srcs()[1]).toMatch(movedTo("ideas"));
+    expect(forgotten()).toHaveLength(2);
+  });
 });
