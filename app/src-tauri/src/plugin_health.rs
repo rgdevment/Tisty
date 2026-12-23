@@ -1,3 +1,4 @@
+use std::io::ErrorKind;
 use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 
@@ -29,16 +30,51 @@ impl Told {
 #[derive(Default)]
 pub struct Warding(Mutex<Ward>);
 
+// The marks are read, changed and written whole, from more than one thread.
+static MARKING: Mutex<()> = Mutex::new(());
+
 pub fn marks(cache: &Path) -> Marks {
     std::fs::read(cache.join(HEALTH))
         .map(|bytes| Marks::read(&bytes))
         .unwrap_or_default()
 }
 
+fn changed(cache: &Path, change: impl FnOnce(&mut Marks) -> bool) -> std::io::Result<bool> {
+    let _alone = MARKING.lock().unwrap_or_else(PoisonError::into_inner);
+    let said = match std::fs::read(cache.join(HEALTH)) {
+        Ok(bytes) => serde_json::from_slice(&bytes).ok(),
+        Err(why) if why.kind() == ErrorKind::NotFound => Some(Marks::default()),
+        Err(why) => return Err(why),
+    };
+    // Marks that no longer read hide every guide from the agents, so they are written anew even with nothing to change.
+    let broken = said.is_none();
+    let mut all = said.unwrap_or_default();
+    let changed = change(&mut all);
+    if changed || broken {
+        kept(cache, &all)?;
+    }
+    Ok(changed)
+}
+
 fn marked(cache: &Path, id: &str, fault: Fault) -> std::io::Result<()> {
-    let mut all = marks(cache);
-    all.stop(id, fault);
-    kept(cache, &all)
+    changed(cache, |all| {
+        all.stop(id, fault);
+        true
+    })
+    .map(|_| ())
+}
+
+/// Whether an official waits for the person's answer, kept for the agents, who see no installer to work it out from.
+pub fn paused(cache: &Path, id: &str, waits: bool) -> std::io::Result<bool> {
+    changed(cache, |all| all.pause(id, waits))
+}
+
+/// Taken away by the person, it leaves no mark of any kind.
+pub fn unmarked(cache: &Path, id: &str) -> std::io::Result<bool> {
+    changed(cache, |all| {
+        let was_stopped = all.again(id);
+        all.pause(id, false) || was_stopped
+    })
 }
 
 fn kept(cache: &Path, all: &Marks) -> std::io::Result<()> {
@@ -50,11 +86,7 @@ fn kept(cache: &Path, all: &Marks) -> std::io::Result<()> {
 
 // Turned on again by the person: its mark goes, so the next list opens it. Nothing written when it had none.
 pub fn cleared(cache: &Path, id: &str) -> std::io::Result<bool> {
-    let mut all = marks(cache);
-    if !all.again(id) {
-        return Ok(false);
-    }
-    kept(cache, &all).map(|()| true)
+    changed(cache, |all| all.again(id))
 }
 
 // Turned on again by the person: its count starts from no failures, and an official may come back from the installer once more.

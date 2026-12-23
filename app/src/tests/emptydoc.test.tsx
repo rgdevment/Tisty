@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { Filed, Papers } from "../core";
 import Docs from "../ui/Docs";
 import Tree from "../ui/Tree";
@@ -17,6 +17,9 @@ const known: Filed[] = [
   { id: "01A", file: "914kqe8z-0001", title: "", folder: null, archived: false, away: false },
 ];
 const papers: Papers = { folders: [], docs: known };
+
+// The page is loaded the first time one opens, longer than a test waits on a busy machine.
+beforeAll(() => import("../ui/Sheet"), 30000);
 
 describe("a document that was left with no title", () => {
   it("opens without taking the window down", async () => {
