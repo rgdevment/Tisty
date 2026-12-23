@@ -136,7 +136,7 @@ describe("reads", () => {
     ["agents.get", { id: "doc-1" }, { places: [] }],
     ["agents.listHooks", { kind: "tisty" }, { items: [], next: null }],
     ["agents.getHook", { id: "doc-1" }, null],
-    ["agents.getDiff", { id: "doc-1", at: "~/.claude/CLAUDE.md" }, { items: [] }],
+    ["agents.getDiff", { id: "doc-1", at: "~/.claude/CLAUDE.md" }, { items: [], more: false }],
     [
       "agents.getCopy",
       { id: "doc-1", at: "~/.claude/CLAUDE.md", copy: 1 },
@@ -149,11 +149,13 @@ describe("reads", () => {
   });
 
   it("forwards an agents call with its args and returns the answer", async () => {
-    call.mockResolvedValue([{ folder: "~/.claude/skills", readers: [], change: "+" }]);
+    const said = {
+      items: [{ folder: "~/.claude/skills", readers: [], change: "add" }],
+      next: null,
+    };
+    call.mockResolvedValue(said);
     const args = { name: "pdf", to: "global" };
-    await expect(reads("kanban-board")["agents.planSkill"].run(args)).resolves.toEqual([
-      { folder: "~/.claude/skills", readers: [], change: "+" },
-    ]);
+    await expect(reads("kanban-board")["agents.planSkill"].run(args)).resolves.toEqual(said);
     expect(call).toHaveBeenCalledWith("kanban-board", "agents.planSkill", args, expect.any(String));
   });
 

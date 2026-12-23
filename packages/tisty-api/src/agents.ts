@@ -4,7 +4,7 @@ import type { Body } from "./shapes";
 
 // A document of the AGENTS folder that carries an agent's rule, skill, memory or hook, read from its first lines.
 export interface AgentRow {
-  readonly file: string;
+  readonly id: string;
   // Outside every computer's own folder, so it is for all of them.
   readonly everyone: boolean;
   readonly kind: "rule" | "skill" | "memory" | "hook";
@@ -27,17 +27,17 @@ export interface AgentsState {
   }[];
 }
 
-// A folder a skill would be written to: new, as it is now, or left.
+// A folder a skill would be written to: a new copy, the one there now, or one no longer written, whose files stay.
 export interface PlanRow {
   readonly folder: string;
   readonly readers: readonly string[];
-  readonly change: "+" | "=" | "-";
+  readonly change: "add" | "keep" | "leave";
 }
 
 // A skill of every assistant that only some of those found here read.
 export interface Short {
   readonly name: string;
-  readonly file: string;
+  readonly id: string;
   readonly readers: readonly string[];
 }
 
@@ -47,7 +47,7 @@ export interface SkillReader {
   id: string;
   named: string;
   folder: string;
-  said: "unasked" | "yes" | "notNow";
+  said: "unasked" | "yes" | "not-now";
   clashes: string[];
 }
 
@@ -60,8 +60,11 @@ export interface AgentsMethods {
     args: Record<string, never>;
     value: AgentsState & { readonly home: string | null };
   };
-  // `only` names files.
-  "agents.list": { args: { only?: readonly string[] }; value: AgentRow[] };
+  // `only` holds ids.
+  "agents.list": {
+    args: { only?: readonly string[] };
+    value: { readonly items: readonly AgentRow[]; readonly next: null };
+  };
   // What could still come into the folder: `files` is null until the person says yes to Agents on this computer, and
   // `memories` names the folders whose memories have not been brought.
   "agents.listWaiting": {
@@ -73,7 +76,10 @@ export interface AgentsMethods {
     value: { readonly readers: readonly SkillReader[]; readonly short: readonly Short[] };
   };
   // Where a skill of that name would be written for `to`, against where it is for `from`. It writes nothing.
-  "agents.planSkill": { args: { name: string; from?: Whom; to: Whom }; value: PlanRow[] };
+  "agents.planSkill": {
+    args: { name: string; from?: Whom; to: Whom };
+    value: { readonly items: readonly PlanRow[]; readonly next: null };
+  };
   // How often each hook and skill ran in the last month. `countsSkills` is false when the person turned that count off.
   // A hook's `seats` name WSL distributions, so they come empty without "platform.wsl".
   "agents.getMeters": {
@@ -84,19 +90,19 @@ export interface AgentsMethods {
       readonly countsSkills: boolean;
     };
   };
-  // How a document stands in each file it is written to here; null when it carries nothing of an agent. A place's `lines`
-  // come empty and its `filePrint` null: what a file outside Tisty says takes "agents.resolve". The `lines` and
-  // `signals` of a proposal, and the `lines` of what waits for approval, come empty too.
+  // How a document stands in each file it is written to here; null when it carries nothing of an agent. What a
+  // file outside Tisty says takes "agents.resolve", and the words that wait for the person only Tisty shows.
   "agents.get": { args: { id: string }; value: AgentDoc | null };
 }
 
 // Under "agents.resolve", over the files a document of Agents is written to. `at` is a place as "agents.get" tells it.
 // Nothing with a secret in it is told.
 export interface AgentsResolveMethods {
-  // What the file says now against what Tisty would write there; empty when both agree.
+  // What the file says now against what Tisty would write there; empty when both agree. `more` when either is longer than
+  // the 2,000 lines compared.
   "agents.getDiff": {
     args: { id: string; at: string };
-    value: { readonly items: readonly Line[] };
+    value: { readonly items: readonly Line[]; readonly more: boolean };
   };
   // The whole text of the file, or of one of the copies kept of it.
   "agents.getCopy": {
@@ -104,7 +110,8 @@ export interface AgentsResolveMethods {
     value: { readonly body: Body };
   };
   // Tisty shows the person what would change, and only their yes does it: the document takes what the file says, the
-  // file takes what the document says, or a kept copy goes back over the file.
+  // file takes what the document says, or a kept copy goes back over the file. A file of more than 2,000 lines is "unfit"
+  // to come into the document: the person could not see all of it.
   // Only within a second of a click or a key in the view that asks, or while one of its commands runs, and "denied"
   // otherwise. Each click or key brings one question, and a yes makes room for one more.
   "agents.keep": {

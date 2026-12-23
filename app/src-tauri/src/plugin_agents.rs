@@ -24,6 +24,8 @@ pub mod hooks;
 pub mod resolve;
 #[path = "plugin_agents_tickets.rs"]
 mod tickets;
+#[path = "plugin_agents_told.rs"]
+mod told;
 #[path = "plugin_agents_write.rs"]
 pub mod write;
 
@@ -64,15 +66,15 @@ struct Waiting {
 
 #[derive(Debug, Serialize)]
 struct Readers {
-    readers: Vec<agents_readers::ReaderSaid>,
-    short: Vec<agent_skills::Short>,
+    readers: Vec<Value>,
+    short: Vec<Value>,
 }
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Meters {
-    hooks: Vec<user_hooks::HookMeter>,
-    skills: Vec<skill_meter::SkillMeter>,
+    hooks: Vec<Value>,
+    skills: Vec<Value>,
     counts_skills: bool,
 }
 
@@ -129,7 +131,7 @@ fn answered(
                 home: own_folder(&session),
             })
         }
-        Method::AgentsList => json(&rows(session, record, only(args)?)),
+        Method::AgentsList => told::rows(&rows(session, record, only(args)?)),
         Method::AgentsListWaiting => {
             let session = held(session);
             json(&Waiting {
@@ -151,21 +153,28 @@ fn answered(
             }
             let mut short = agent_skills::short_here(&session, homes, here);
             short.retain(|one| named.files.contains(&one.file));
-            json(&Readers { readers, short })
+            json(&Readers {
+                readers: told::readers(&readers)?,
+                short: told::short(&short)?,
+            })
         }
         Method::AgentsPlanSkill => {
             let name = named(args, "name")?.ok_or(Refused::Invalid)?;
             let to = named(args, "to")?.ok_or(Refused::Invalid)?;
             let from = named(args, "from")?;
-            json(&agent_skills::planned(session, homes, name, from, to))
+            told::plan(&agent_skills::planned(session, homes, name, from, to))
         }
         Method::AgentsGetMeters => {
             let named = Named::of(&rows(session, record, None));
             let mut skills = skill_meter::skill_meters(session, homes, here);
             skills.retain(|one| named.skills.contains(&one.skill));
             json(&Meters {
-                hooks: hooks_told(user_hooks::hook_meters(session), record, &named),
-                skills,
+                hooks: told::hook_meters(&hooks_told(
+                    user_hooks::hook_meters(session),
+                    record,
+                    &named,
+                ))?,
+                skills: told::skill_meters(&skills)?,
                 counts_skills: held(session).config.skill_use(),
             })
         }
@@ -214,26 +223,7 @@ fn card(
     let Some(card) = card.map_err(|_| Refused::Failed)? else {
         return Ok(Value::Null);
     };
-    let mut card = json(&card)?;
-    for place in card["places"].as_array_mut().into_iter().flatten() {
-        place["lines"] = Value::Array(Vec::new());
-        place["filePrint"] = Value::Null;
-        place["at"] = home_of(homes, &place["at"]);
-        if !place["theirs"].is_null() {
-            place["theirs"]["unit"] = home_of(homes, &place["theirs"]["unit"]);
-        }
-    }
-    for waiting in ["proposal", "agreeing"] {
-        let Some(waiting) = card[waiting].as_object_mut() else {
-            continue;
-        };
-        for (name, words) in waiting {
-            if ["lines", "signals"].contains(&name.as_str()) {
-                *words = Value::Array(Vec::new());
-            }
-        }
-    }
-    Ok(card)
+    told::card(&card, |at| home_of(homes, at))
 }
 
 fn home_of(homes: &Homes, at: &Value) -> Value {

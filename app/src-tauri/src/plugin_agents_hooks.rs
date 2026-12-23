@@ -514,7 +514,7 @@ fn stands(row: &AgentHook) -> &'static str {
     }
 }
 
-fn kebab(word: &str) -> String {
+pub(super) fn kebab(word: &str) -> String {
     let mut out = String::with_capacity(word.len() + 2);
     for one in word.chars() {
         if one.is_ascii_uppercase() {

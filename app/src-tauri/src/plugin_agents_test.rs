@@ -110,11 +110,11 @@ fn strings(value: &Value, into: &mut Vec<String>) {
 }
 
 fn files_of(rows: &Value) -> Vec<String> {
-    let mut files: Vec<String> = rows
+    let mut files: Vec<String> = rows["items"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|one| one["file"].as_str().unwrap().to_owned())
+        .map(|one| one["id"].as_str().unwrap().to_owned())
         .collect();
     files.sort();
     files
@@ -309,8 +309,8 @@ fn plan_is_the_one_the_window_draws_for_the_same_name_and_levels() {
         let said = lent.said(Method::AgentsPlanSkill, args);
         let native = agent_skills::planned(&lent.session, &lent.homes, "x", from, "global");
         assert!(!native.is_empty());
-        assert_eq!(said, serde_json::to_value(&native).unwrap());
-        for row in said.as_array().unwrap() {
+        assert_eq!(said, told::plan(&native).unwrap());
+        for row in said["items"].as_array().unwrap() {
             let folder = row["folder"].as_str().unwrap();
             assert!(folder.starts_with('~'), "{folder}");
         }
@@ -325,7 +325,7 @@ fn a_name_the_window_would_not_write_is_planned_as_a_skill() {
         json!({ "name": "../x", "to": "global" }),
     );
     let native = agent_skills::planned(&lent.session, &lent.homes, "skill", None, "global");
-    assert_eq!(said, serde_json::to_value(&native).unwrap());
+    assert_eq!(said, told::plan(&native).unwrap());
 }
 
 #[test]
@@ -374,7 +374,7 @@ fn rows_name_the_documents_of_the_folder_to_a_plugin_that_reads_it() {
         .ask(&in_agents(), Method::AgentsList, json!({}))
         .unwrap();
     assert_eq!(files_of(&said), sorted(vec![rule, skill]));
-    for row in said.as_array().unwrap() {
+    for row in said["items"].as_array().unwrap() {
         assert!(row["kind"].is_string() && row["name"].is_string(), "{row}");
         assert!(row["everyone"].is_boolean());
     }
@@ -395,7 +395,7 @@ fn rows_give_what_the_window_gives_for_the_documents_reached() {
             .collect();
         agent_rows::rows(&docs, &files, &agent_rows::shared(&session))
     };
-    assert_eq!(said, serde_json::to_value(&native).unwrap());
+    assert_eq!(said, told::rows(&native).unwrap());
 }
 
 #[test]
@@ -404,7 +404,7 @@ fn rows_name_none_without_docs_read_or_with_it_over_another_folder() {
     let elsewhere = status_and_docs(Reach::Folder(ulid::Ulid::generate().to_string()));
     for record in [status(), elsewhere] {
         let said = lent.ask(&record, Method::AgentsList, json!({})).unwrap();
-        assert_eq!(said, json!([]));
+        assert_eq!(said["items"], json!([]));
     }
 }
 
@@ -422,7 +422,7 @@ fn rows_leave_out_a_document_whose_class_the_policy_hides_from_plugins() {
             json!({ "only": [secret] }),
         )
         .unwrap();
-    assert_eq!(asked, json!([]));
+    assert_eq!(asked["items"], json!([]));
 }
 
 #[test]
@@ -738,14 +738,15 @@ fn a_card_says_what_the_window_says_but_no_place_holds_lines_or_the_print_of_its
     let places = said["places"].as_array().unwrap();
     assert_eq!(places.len(), native["places"].as_array().unwrap().len());
     for place in places {
-        assert_eq!(place["lines"], json!([]), "{place}");
-        assert_eq!(place["filePrint"], Value::Null, "{place}");
+        for quiet in ["lines", "cut", "filePrint"] {
+            assert!(place.get(quiet).is_none(), "{place}");
+        }
     }
     let here = places
         .iter()
         .find(|one| one["said"]["state"] == "outside")
         .unwrap();
-    assert!(here["changed"].is_string() || here["changed"].is_null());
+    assert!(here.get("changedAt").is_some());
     assert_eq!(said["print"], native["print"]);
     assert_eq!(said["kind"], native["kind"]);
 }
@@ -992,8 +993,8 @@ fn a_hook_proposal_read_against_the_registered_script_or_the_approved_text_has_n
 
         let said = card_of_file(&lent, &file)["proposal"].clone();
         assert_eq!(said["against"], against, "{said}");
-        assert_eq!(said["lines"], json!([]), "{said}");
-        assert_eq!(said["signals"], json!([]), "{said}");
+        assert!(said.get("lines").is_none(), "{said}");
+        assert!(said.get("signals").is_none(), "{said}");
         assert_eq!(said["print"], native["print"]);
         assert_eq!(said["stale"], native["stale"]);
     }
@@ -1046,8 +1047,8 @@ fn the_proposal_of_a_rule_comes_without_its_lines_and_keeps_the_rest() {
     let native = native_card(&lent, &file)["proposal"].clone();
     assert!(!native["lines"].as_array().unwrap().is_empty(), "{native}");
     let said = card_of_file(&lent, &file)["proposal"].clone();
-    assert_eq!(said["lines"], json!([]), "{said}");
-    assert_eq!(said["signals"], json!([]), "{said}");
+    assert!(said.get("lines").is_none(), "{said}");
+    assert!(said.get("signals").is_none(), "{said}");
     for kept in ["print", "via", "at", "stale", "unfit", "against", "retimed"] {
         assert_eq!(said[kept], native[kept], "{kept}");
     }
@@ -1076,7 +1077,7 @@ fn words_waiting_for_the_persons_approval_are_told_without_their_lines() {
     assert!(native.is_object(), "{native}");
     assert!(!native["lines"].as_array().unwrap().is_empty(), "{native}");
     let said = card_of_file(&lent, &file)["agreeing"].clone();
-    assert_eq!(said["lines"], json!([]), "{said}");
+    assert!(said.get("lines").is_none(), "{said}");
     assert_eq!(said["approved"], native["approved"]);
     assert_eq!(said["hand"], native["hand"]);
     assert!(!said.to_string().contains("rm -rf"), "{said}");
