@@ -5,8 +5,7 @@ import { useAttended } from "../attended";
 import { diagramsEverywhere, type FoundDiagram } from "../drawing";
 import { locale, t } from "../locales";
 import type { Creating } from "../plugins/creating";
-import { MERMAID } from "../plugins/handed";
-import { openPlugins } from "../plugins/host";
+import { MERMAID, openPlugins } from "../plugins/host";
 import { blockPictures, pictureKey } from "../plugins/pictures";
 import { darkNow } from "./theming";
 

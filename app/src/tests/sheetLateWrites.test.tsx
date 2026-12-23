@@ -150,6 +150,34 @@ describe("a table's change answered after the sheet moved to another document", 
     expect(told).toEqual([t("tableKept")]);
   });
 
+  it("saves the change in the first document where its window can still save it", async () => {
+    const told: unknown[] = [];
+    const intoNext: string[] = [];
+    const saved: [string, string][] = [];
+    const sheet = (file: string, value: string, into: string[]) => (
+      <Sheet
+        file={file}
+        value={value}
+        label={file}
+        asking={telling(told)}
+        onKeep={(words) => saved.push([file, words])}
+        onAside={() => told.push("aside")}
+        onWrite={(text) => into.push(text)}
+      />
+    );
+    const view = render(sheet("compras.md", TABLED, []));
+    pressed(await writable(view.container), "button[data-act='toggle']");
+    await waitFor(() => expect(ipc.edits).toHaveLength(1));
+
+    view.rerender(sheet("otra.md", "# Otra\n", intoNext));
+    ipc.edits[0](TICKED);
+    await settled();
+
+    expect(intoNext).toEqual([]);
+    expect(saved).toEqual([["compras.md", TICKED]]);
+    expect(told).toEqual([]);
+  });
+
   it("lands on the sheet that shows the same page now, when its holder keeps the page", async () => {
     const seat: Seat = { current: null };
     const intoFirst: string[] = [];

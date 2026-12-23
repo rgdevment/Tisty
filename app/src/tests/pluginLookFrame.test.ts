@@ -84,7 +84,7 @@ describe("mountPlugin look", () => {
       { dark: boolean },
       number,
     ];
-    expect(method).toBe("look");
+    expect(method).toBe("look.changed");
     expect(look.dark).toBe(true);
     expect(timeout).toBe(2000);
   });

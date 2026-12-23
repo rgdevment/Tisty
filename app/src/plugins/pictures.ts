@@ -2,7 +2,7 @@ import type { BlockDrawArgs, OpenPlugin } from "tisty-api";
 import { lit } from "../ui/lit";
 import { mountPlugin } from "./frame";
 import { blocksOf, grantsOf, openPlugins } from "./host";
-import { reads } from "./methods";
+import { checks, reads } from "./methods";
 
 export type BlockSource = Pick<BlockDrawArgs, "language" | "source">;
 
@@ -171,7 +171,11 @@ export const drawer = (
     const { frame, bridge } = mountPlugin(
       room,
       { id: plugin.id, page: "block-picture", entry: page },
-      { methods: reads(plugin.id), grants: grantsOf(plugin), off: plugin.off },
+      {
+        methods: { ...reads(plugin.id), ...checks(plugin) },
+        grants: grantsOf(plugin),
+        off: plugin.off,
+      },
       look ?? room,
     );
     frame.style.cssText = "display:block;width:100%;height:100%;border:0";

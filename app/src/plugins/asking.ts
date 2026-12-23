@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { Lacks } from "tisty-api";
+import type { Lacks, OpenPlugin } from "tisty-api";
 import type { Line } from "../api/linkedFiles";
 import { BridgeRefusal } from "./bridge";
 
@@ -46,6 +46,45 @@ export interface ProcessAsked {
   readonly seconds: number;
 }
 
+export interface TogetherAsked {
+  readonly kind: "together";
+  readonly plugin: string;
+  readonly files: readonly ({ readonly ticket: string } & Omit<WriteAsked, "kind" | "plugin">)[];
+}
+
+// A change to the rules and skills of agents: every file it writes, and whose words leave one.
+// Why a file of the change stays as it is: other words are there, the person took it away, its agent is paused, it has
+// no words, or it is a link or cannot be read.
+export type LeftFor = "asks" | "gone" | "paused" | "empty" | "shut";
+
+export interface Untouched {
+  readonly at: string;
+  readonly why: LeftFor;
+}
+
+export interface AgentsAsked {
+  readonly kind: "agents";
+  readonly plugin: string;
+  readonly does: "applies" | "leaves" | "leads" | "makes" | "copies" | "starts" | "moves";
+  readonly title: string | null;
+  // The assistant a rule or a skill is for; null for all of them.
+  readonly to: string | null;
+  readonly loses: readonly string[];
+  // Folders whose copies Tisty stops keeping, and leaves there.
+  readonly loose: readonly string[];
+  readonly untouched: readonly Untouched[];
+  // Whether the other computers take the change too.
+  readonly everywhere: boolean;
+  readonly rule: Omit<WriteAsked, "kind" | "plugin"> | null;
+  readonly files: readonly ({ readonly assistant: string } & Omit<WriteAsked, "kind" | "plugin">)[];
+}
+
+export class LeftOut extends Error {
+  constructor(readonly tickets: readonly string[]) {
+    super("some files were not written");
+  }
+}
+
 export interface PermissionAsked {
   readonly kind: "permission";
   readonly plugin: string;
@@ -53,7 +92,13 @@ export interface PermissionAsked {
   readonly folders: readonly string[];
 }
 
-export type Asked = TargetsAsked | WriteAsked | ProcessAsked | PermissionAsked;
+// Which plugin asks and who answers for it: its name alone could be any other's.
+export interface AskedBy {
+  readonly from: Pick<OpenPlugin, "id" | "provenance">;
+}
+
+export type Asked = AskedBy &
+  (TargetsAsked | WriteAsked | ProcessAsked | TogetherAsked | PermissionAsked | AgentsAsked);
 
 // What the person left marked; null when they said no or the plugin went away first.
 export type Answer = readonly string[] | null;

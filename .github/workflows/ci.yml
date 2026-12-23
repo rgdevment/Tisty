@@ -65,10 +65,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # A Windows job builds for five minutes whatever share of the tests it then runs, so four parts take them and clippy has a job of its own.
+        # A Windows job builds for five minutes whatever share of the tests it then runs, so four parts take them, and clippy and the flags have a job each.
         include:
           - os: windows-latest
             part: clippy
+          - os: windows-latest
+            part: flags
           - os: windows-latest
             part: 1/4
           - os: windows-latest
@@ -105,25 +107,25 @@ jobs:
       - name: The contracts hold in Rust too
         if: matrix.part == 'clippy'
         run: cargo test --manifest-path contracts/dist/rust/Cargo.toml
-      - if: matrix.part != 'clippy'
+      - if: matrix.part != 'clippy' && matrix.part != 'flags'
         run: cargo nextest run --workspace --no-tests=pass ${{ matrix.part && format('--partition count:{0}', matrix.part) || '' }}
+      # features.toml keeps relay, phone and plugins off in every shipped build; TISTY_FLAGS turns them on here so they do not rot while off.
+      - name: The relay, phone and plugins flags still build
+        if: matrix.part == 'flags'
+        env:
+          TISTY_FLAGS: relay,phone,plugins
+        run: cargo clippy -p tisty-flags -p tisty-core -p tisty-cli -p tisty-gui --all-targets -- -D warnings
+      # Every test and no filter: one behind a flag would be left out of a list of names, and nobody would know.
+      - name: Every GUI test passes with the relay, phone and plugins flags on
+        if: matrix.part == 'flags'
+        env:
+          TISTY_FLAGS: relay,phone,plugins
+        run: cargo nextest run -p tisty-gui
       # The Dev Drive maps TEMP to a folder of this job alone: a test that left a store in it dropped its folder with a file still open.
       - name: No test left a store in the temp folder
         if: matrix.part != 'clippy'
         shell: bash
         run: node scripts/leftover-stores.mjs "$TEMP"
-      # features.toml keeps relay, phone and plugins off in every shipped build; TISTY_FLAGS turns them on here so they do not rot while off.
-      - name: The relay, phone and plugins flags still build
-        if: matrix.part == 'clippy'
-        env:
-          TISTY_FLAGS: relay,phone,plugins
-        run: cargo clippy -p tisty-flags -p tisty-core -p tisty-cli -p tisty-gui --all-targets -- -D warnings
-      # The plugin tests sit behind the plugins flag, off in every shipped build, so they run here with it on.
-      - name: The relay, phone and plugins flags still pass their GUI tests
-        if: matrix.part == 'clippy'
-        env:
-          TISTY_FLAGS: relay,phone,plugins
-        run: cargo nextest run -p tisty-gui -E 'test(/relay/) | test(/phone/) | test(/^plugin_/) | test(/answers::(plugins|directory)/)'
       - name: The core and the window still build without the official plugins
         if: matrix.part == 'clippy'
         env:
@@ -166,10 +168,17 @@ jobs:
         env:
           TISTY_FLAGS: relay,phone,plugins
         run: cargo clippy -p tisty-flags -p tisty-core -p tisty-cli -p tisty-gui --all-targets -- -D warnings
-      - name: The relay, phone and plugins flags still pass their GUI tests
+      # Built with the probe, so the step after this one compiles nothing again.
+      - name: Every GUI test passes with the relay, phone and plugins flags on
         env:
           TISTY_FLAGS: relay,phone,plugins
-        run: cargo nextest run -p tisty-gui --no-fail-fast -E 'test(/relay/) | test(/phone/) | test(/^plugin_/) | test(/answers::(plugins|directory)/)'
+        run: cargo nextest run -p tisty-gui --features isolation-probe --no-fail-fast
+      - name: WebKit holds a plugin's frame apart from the window
+        timeout-minutes: 15
+        env:
+          TISTY_FLAGS: relay,phone,plugins
+          TISTY_ISOLATION_PROBE: 1
+        run: cargo test -p tisty-gui --features isolation-probe --test isolation_macos
 
   # The crates take a Linux branch of their own; news.json and locales run targeted checks here without GTK or macOS/Windows.
   crates-on-linux:
@@ -211,11 +220,11 @@ jobs:
         run: node scripts/leftover-stores.mjs "$TMPDIR"
       - if: needs.changes.outputs.rust == 'true'
         run: cargo test --doc --workspace --exclude tisty-gui --exclude tisty-mobile --exclude tisty-reminders --exclude tisty-keystore
-      - name: The relay flag still passes its tests
+      - name: Every test of the crates that read the flags passes with relay, phone and plugins on
         if: needs.changes.outputs.rust == 'true'
         env:
-          TISTY_FLAGS: relay
-        run: cargo nextest run -p tisty-flags -p tisty-core -p tisty-cli -E 'test(/relay/) | binary(hook_relay) | package(tisty-flags)'
+          TISTY_FLAGS: relay,phone,plugins
+        run: cargo nextest run -p tisty-flags -p tisty-core -p tisty-markdown -p tisty-cli
       - name: The core still passes its tests without the official plugins
         if: needs.changes.outputs.rust == 'true'
         env:
@@ -474,9 +483,9 @@ jobs:
         run: node scripts/light-viewer.mjs
 
 
-  # The official plugins ship on; the window and the core still build and pass their tests without them.
-  window-without-plugins:
-    name: frontend without the official plugins
+  # The window as no shipped build has it: without the official plugins, which ship on, and with the flags that ship off.
+  window-by-flags:
+    name: frontend ${{ matrix.name }}
     needs: changes
     if: >-
       needs.changes.outputs.window == 'true'
@@ -484,11 +493,19 @@ jobs:
       || needs.changes.outputs.locales_data == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: without the official plugins
+            flags: -brainsty_plugin,-agents_plugin
+          - name: with relay, phone and plugins on
+            flags: relay,phone,plugins
     defaults:
       run:
         working-directory: app
     env:
-      TISTY_FLAGS: -brainsty_plugin,-agents_plugin
+      TISTY_FLAGS: ${{ matrix.flags }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -589,7 +606,7 @@ jobs:
         run: node app/scripts/engines-tick.mjs
       - name: The budgets' own tests
         if: success() || failure()
-        run: node --test app/scripts/engines/gauged.test.mjs scripts/native-baseline/report.test.mjs scripts/native-baseline/only-in-a-vm.test.mjs
+        run: node --test app/scripts/engines/gauged.test.mjs scripts/native-baseline/report.test.mjs scripts/native-baseline/compare.test.mjs scripts/native-baseline/only-in-a-vm.test.mjs
 
   # engines.mjs asks WebKit for Mac keys (Option and Cmd with Backspace, Control+A/E), which only WebKit on macOS honours.
   # A macOS runner can keep a pull request waiting for hours, so the owner's own leave macOS to main, where the release requires it.
@@ -1372,7 +1389,7 @@ jobs:
   gate:
     name: CI / gate
     if: always()
-    needs: [changes, tests, lint, window, window-without-plugins, engines-summed, engines-edge, pace, guide, plugin-template, plugin-template-away, prose, audit]
+    needs: [changes, tests, lint, window, window-by-flags, engines-summed, engines-edge, pace, guide, plugin-template, plugin-template-away, prose, audit]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -1382,7 +1399,7 @@ jobs:
           TESTS: ${{ needs.tests.result }}
           LINT: ${{ needs.lint.result }}
           WINDOW: ${{ needs.window.result }}
-          WINDOW_BARE: ${{ needs.window-without-plugins.result }}
+          WINDOW_BY_FLAGS: ${{ needs.window-by-flags.result }}
           ENGINES: ${{ needs.engines-summed.result }}
           EDGE: ${{ needs.engines-edge.result }}
           PACE: ${{ needs.pace.result }}
@@ -1439,7 +1456,7 @@ jobs:
 
           check_when "fmt" "$NEED_FMT" "$LINT"
           check_when "frontend" "$need_front" "$WINDOW"
-          check_when "frontend without the official plugins" "$need_front" "$WINDOW_BARE"
+          check_when "frontend by flags" "$need_front" "$WINDOW_BY_FLAGS"
           check_when "engines-edge" "$NEED_NATIVE" "$EDGE"
           check_when "pace" "$NEED_PACE" "$PACE"
           check_when "guide" "$need_guide" "$GUIDE"

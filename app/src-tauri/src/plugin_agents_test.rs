@@ -2,13 +2,17 @@ use std::collections::BTreeMap;
 
 use super::*;
 use crate::answers::agents_readers::reader_let;
-use crate::answers::agents_sync::tests::{HERE, Room, doc_here, gemini_only_room, put, room};
+use crate::answers::agents_sync::round_here;
+use crate::answers::agents_sync::tests::{
+    HERE, Room, doc_here, file_brought_from, gemini_only_room, proposed, put, room,
+};
 use crate::answers::user_hooks::HookMeter;
 use serde_json::json;
 use tisty_core::Op;
-use tisty_core::agents::Kind;
+use tisty_core::agents::{Kind, Tools, Trigger, hook_doc};
 use tisty_core::api::documents::policy::{Declared, POLICY_FROM, Word};
 use tisty_core::api::mcp::hook_meter::measured;
+use tisty_core::api::syncing::agents::{self as engine, Ledger};
 use tisty_core::event::{DeviceId, Event};
 use tisty_core::hook_runs::{Outcome, Run};
 use tisty_plugin::manifest::{Reach, Root};
@@ -24,14 +28,14 @@ const SIX: [Method; 6] = [
     Method::AgentsMeters,
 ];
 
-struct Lent {
-    session: Mutex<Session>,
-    homes: Homes,
-    home: std::path::PathBuf,
+pub(super) struct Lent {
+    pub(super) session: Mutex<Session>,
+    pub(super) homes: Homes,
+    pub(super) home: std::path::PathBuf,
     _tmp: tempfile::TempDir,
 }
 
-fn lend(room: Room) -> Lent {
+pub(super) fn lend(room: Room) -> Lent {
     Lent {
         session: Mutex::new(room.session),
         homes: room.homes,
@@ -41,7 +45,12 @@ fn lend(room: Room) -> Lent {
 }
 
 impl Lent {
-    fn ask(&self, record: &Installed, method: Method, args: Value) -> Result<Value, Refused> {
+    pub(super) fn ask(
+        &self,
+        record: &Installed,
+        method: Method,
+        args: Value,
+    ) -> Result<Value, Refused> {
         answered(&self.session, record, &self.homes, HERE, method, &args)
     }
 
@@ -50,7 +59,7 @@ impl Lent {
     }
 }
 
-fn grant(id: &str, reach: Reach) -> Grant {
+pub(super) fn grant(id: &str, reach: Reach) -> Grant {
     Grant {
         id: id.to_owned(),
         required: false,
@@ -59,7 +68,7 @@ fn grant(id: &str, reach: Reach) -> Grant {
     }
 }
 
-fn holding(granted: Vec<Grant>) -> Installed {
+pub(super) fn holding(granted: Vec<Grant>) -> Installed {
     Installed {
         id: "agent-board".to_owned(),
         name: "Agent board".to_owned(),
@@ -124,7 +133,7 @@ fn kiro_room() -> (Room, String) {
     (room, skill)
 }
 
-fn hide_from_plugins(room: &mut Room, file: &str) {
+pub(super) fn hide_from_plugins(room: &mut Room, file: &str) {
     let state = std::sync::Arc::make_mut(&mut room.session.state);
     for kept in state.docs.values_mut() {
         kept.kinds = Some(match kept.file == file {
@@ -157,7 +166,7 @@ fn only_the_six_agents_methods_are_answered_here() {
     for method in SIX {
         assert!(answers(method), "{method:?}");
     }
-    for method in [Method::DocsList, Method::SyncStatus, Method::LinkedStatus] {
+    for method in [Method::DocsList, Method::SyncCheck, Method::LinkedCheck] {
         assert!(!answers(method), "{method:?}");
     }
 }
@@ -671,4 +680,398 @@ fn a_call_never_stopped_gives_its_answer_and_a_refusal_passes_through() {
         unless_stopped(&|| false, || Err(Refused::Invalid)),
         Err(Refused::Invalid)
     );
+}
+
+#[test]
+fn the_four_agents_methods_of_a_file_are_answered_here() {
+    for method in [
+        Method::AgentsGet,
+        Method::AgentsGetDiff,
+        Method::AgentsGetCopy,
+        Method::AgentsKeep,
+    ] {
+        assert!(answers(method), "{method:?}");
+    }
+}
+
+fn changed_outside() -> (Lent, String) {
+    let mut room = room();
+    room.bring(&[".claude/CLAUDE.md"]);
+    let file = file_brought_from(&room, "CLAUDE.md");
+    put(
+        &room.home.join(".claude/CLAUDE.md"),
+        "# Claude\nTests last.\n",
+    );
+    (lend(room), file)
+}
+
+fn native_card(lent: &Lent, file: &str) -> Value {
+    let card = agent_docs::card_of(&held(&lent.session), Some(&lent.homes), HERE, file).unwrap();
+    serde_json::to_value(card.unwrap()).unwrap()
+}
+
+fn card_of_file(lent: &Lent, file: &str) -> Value {
+    lent.ask(&in_agents(), Method::AgentsGet, json!({ "id": file }))
+        .unwrap()
+}
+
+#[test]
+fn a_card_says_what_the_window_says_but_no_place_holds_lines_or_the_print_of_its_file() {
+    let (lent, file) = changed_outside();
+    let native = native_card(&lent, &file);
+    let outside = native["places"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|one| one["said"]["state"] == "outside")
+        .unwrap_or_else(|| panic!("{native}"));
+    assert!(!outside["lines"].as_array().unwrap().is_empty());
+    assert!(outside["filePrint"].is_string());
+
+    let said = card_of_file(&lent, &file);
+    let places = said["places"].as_array().unwrap();
+    assert_eq!(places.len(), native["places"].as_array().unwrap().len());
+    for place in places {
+        assert_eq!(place["lines"], json!([]), "{place}");
+        assert_eq!(place["filePrint"], Value::Null, "{place}");
+    }
+    let here = places
+        .iter()
+        .find(|one| one["said"]["state"] == "outside")
+        .unwrap();
+    assert!(here["changed"].is_string() || here["changed"].is_null());
+    assert_eq!(said["print"], native["print"]);
+    assert_eq!(said["kind"], native["kind"]);
+}
+
+#[test]
+fn every_place_of_a_card_is_told_from_the_tilde_and_none_holds_the_path_of_the_home() {
+    let (lent, file) = changed_outside();
+    let said = card_of_file(&lent, &file);
+    let home = lent.home.to_string_lossy().into_owned();
+    let tmp = lent.home.parent().unwrap().to_string_lossy().into_owned();
+    for place in said["places"].as_array().unwrap() {
+        let at = place["at"].as_str().unwrap();
+        assert!(at.starts_with('~'), "{at}");
+    }
+    let mut found = Vec::new();
+    strings(&said, &mut found);
+    assert!(found.len() > 10);
+    for one in &found {
+        for bare in [&home, &tmp] {
+            assert!(
+                !one.replace('\\', "/").contains(&bare.replace('\\', "/")),
+                "{one}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_folder_of_a_hand_made_skill_is_told_from_the_tilde_too() {
+    let (lent, file) = clashing_with_file();
+    let native = native_card(&lent, &file);
+    let bare = |card: &Value| {
+        card["places"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find_map(|one| one["theirs"]["unit"].as_str().map(str::to_owned))
+            .unwrap_or_else(|| panic!("{card}"))
+    };
+    assert!(!bare(&native).starts_with('~'));
+    let said = card_of_file(&lent, &file);
+    assert!(bare(&said).starts_with('~'), "{said}");
+    assert_eq!(bare(&said), from_home(&lent.homes, &bare(&native)));
+}
+
+#[test]
+fn a_card_of_a_document_the_plugin_may_not_read_is_denied_and_so_is_one_that_does_not_exist() {
+    let (lent, [rule, _, secret]) = with_three_documents();
+    let asked =
+        |record: &Installed, file: &str| lent.ask(record, Method::AgentsGet, json!({ "id": file }));
+    assert!(asked(&in_agents(), &rule).is_ok());
+    assert_eq!(asked(&in_agents(), &secret), Err(Refused::Denied));
+    assert_eq!(asked(&in_agents(), "not-a-file"), Err(Refused::Denied));
+    assert_eq!(asked(&status(), &rule), Err(Refused::Denied));
+    assert_eq!(asked(&elsewhere(), &rule), Err(Refused::Denied));
+}
+
+#[test]
+fn a_card_without_an_id_or_with_an_odd_one_is_invalid() {
+    let lent = lend(room());
+    let long = "a".repeat(LONGEST_NAME + 1);
+    for args in [
+        json!({}),
+        json!({ "id": "" }),
+        json!({ "id": 5 }),
+        json!({ "id": long }),
+    ] {
+        assert_eq!(
+            lent.ask(&in_agents(), Method::AgentsGet, args.clone()),
+            Err(Refused::Invalid),
+            "{args}"
+        );
+    }
+}
+
+#[test]
+fn a_card_without_agents_read_is_denied_before_anything_is_looked_at() {
+    let lent = lend(room());
+    let docs_only = holding(vec![grant("docs.read", Reach::Root(Root::Agents))]);
+    for record in [holding(Vec::new()), docs_only] {
+        assert_eq!(
+            call(
+                &lent.session,
+                &record,
+                Method::AgentsGet,
+                &json!({ "id": "x" }),
+                &|| false
+            ),
+            Err(Refused::Denied)
+        );
+    }
+}
+
+fn retitle(room: &mut Room, file: &str, title: &str) {
+    let state = std::sync::Arc::make_mut(&mut room.session.state);
+    for kept in state.docs.values_mut().filter(|one| one.file == file) {
+        kept.title = Some(title.to_owned());
+    }
+}
+
+fn held_back(hide_holder: bool, retitled: bool) -> (Lent, String, String) {
+    let mut room = room();
+    room.bring(&[".claude/CLAUDE.md"]);
+    let holder = file_brought_from(&room, "CLAUDE.md");
+    let other = doc_here(&mut room, "claude", Kind::Rule, "CLAUDE.md", "Spanish.");
+    round_here(&mut room.session, &room.homes, HERE).unwrap();
+    let body = tisty_core::docs::read(&room.session.paths.docs(), &holder).unwrap();
+    let around = body.replace("Tests first.", "Tests later.");
+    tisty_core::docs::write(&room.session.paths.docs(), &holder, &around).unwrap();
+    if retitled {
+        retitle(&mut room, &holder, "Hidden holder");
+    }
+    if hide_holder {
+        hide_from_plugins(&mut room, &holder);
+    }
+    (lend(room), other, holder)
+}
+
+fn held_by(card: &Value) -> Vec<String> {
+    let mut found = Vec::new();
+    for place in card["places"].as_array().unwrap() {
+        strings(&place["heldBy"], &mut found);
+    }
+    found
+}
+
+#[test]
+fn held_by_names_only_documents_the_plugin_may_read() {
+    let (lent, other, _) = held_back(false, true);
+    let native = held_by(&native_card(&lent, &other));
+    assert_eq!(native, ["Hidden holder"]);
+    assert_eq!(held_by(&card_of_file(&lent, &other)), native);
+
+    let (lent, other, _) = held_back(true, true);
+    assert_eq!(held_by(&native_card(&lent, &other)), ["Hidden holder"]);
+    let said = card_of_file(&lent, &other);
+    assert!(held_by(&said).is_empty(), "{said}");
+}
+
+#[test]
+fn held_by_leaves_out_a_hidden_holder_titled_like_the_document_that_is_read() {
+    let (lent, other, _) = held_back(true, false);
+    assert!(!held_by(&native_card(&lent, &other)).is_empty());
+    let said = card_of_file(&lent, &other);
+    assert!(held_by(&said).is_empty(), "{said}");
+}
+
+fn rivalled(hide_rival: bool, retitled: bool) -> (Lent, String) {
+    let mut room = room();
+    room.bring(&[".claude/CLAUDE.md"]);
+    let standing = file_brought_from(&room, "CLAUDE.md");
+    let rival = doc_here(&mut room, "claude", Kind::Rule, "CLAUDE.md", "Spanish.\n");
+    round_here(&mut room.session, &room.homes, HERE).unwrap();
+    if retitled {
+        retitle(&mut room, &rival, "Hidden rival");
+    }
+    if hide_rival {
+        hide_from_plugins(&mut room, &rival);
+    }
+    (lend(room), standing)
+}
+
+#[test]
+fn rivals_name_only_documents_the_plugin_may_read() {
+    let (lent, standing) = rivalled(false, true);
+    let native = native_card(&lent, &standing);
+    assert_eq!(native["rivals"].as_array().unwrap().len(), 1, "{native}");
+    assert_eq!(card_of_file(&lent, &standing)["rivals"], native["rivals"]);
+
+    let (lent, standing) = rivalled(true, true);
+    assert_eq!(
+        native_card(&lent, &standing)["rivals"][0]["title"],
+        "Hidden rival"
+    );
+    assert_eq!(card_of_file(&lent, &standing)["rivals"], json!([]));
+}
+
+#[test]
+fn rivals_leave_out_a_hidden_rival_titled_like_the_document_that_is_read() {
+    let (lent, standing) = rivalled(true, false);
+    assert_eq!(
+        native_card(&lent, &standing)["rivals"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    assert_eq!(card_of_file(&lent, &standing)["rivals"], json!([]));
+}
+
+fn clashing_with_file() -> (Lent, String) {
+    let (room, file) = kiro_room();
+    put(&room.home.join(".kiro/skills/x/SKILL.md"), "By hand.\n");
+    let said = reader_let(&room.session, &room.homes, HERE, "kiro", true).unwrap();
+    assert_eq!(said[0].clashes, ["x"]);
+    (lend(room), file)
+}
+
+fn a_hook_with_a_proposal(registered: bool) -> (Lent, String) {
+    let mut room = room();
+    room.bring(&[".claude/CLAUDE.md"]);
+    let trigger = Trigger {
+        event: tisty_core::agents::Event::BeforeTool,
+        tools: Tools::Shell,
+        timeout: 20,
+        agents: vec!["nobody".to_owned()],
+    };
+    let body = hook_doc("guard.sh", None, &trigger, "exit 2\n").unwrap();
+    let root = engine::root_of(&room.session.state).unwrap();
+    let device = room.session.store.device().clone();
+    let made = tisty_core::docs::create(&room.session.paths.docs(), &device, &body).unwrap();
+    room.session
+        .commit(Op::DocAdd {
+            id: ulid::Ulid::generate(),
+            d: tisty_core::event::DocAdd {
+                file: made.id.clone(),
+                folder: Some(root),
+                order: "a".to_string(),
+                said: Some(tisty_core::event::Said::of(&body).agreed()),
+                ..Default::default()
+            },
+        })
+        .unwrap();
+    if registered {
+        let data = room.session.paths.data().to_path_buf();
+        let (yes, bytes) = engine::yes_of(&body).unwrap();
+        let mut ledger = Ledger::open(&data, &agents_sync::here());
+        engine::keep_script(&ledger.scripts(&data), &yes, &bytes).unwrap();
+        ledger.register_hook(&made.id, yes);
+        ledger.keep(&data).unwrap();
+    }
+    proposed(&mut room, &made.id, &body.replace("exit 2", "exit 0"));
+    (lend(room), made.id)
+}
+
+#[test]
+fn a_hook_proposal_read_against_the_registered_script_or_the_approved_text_has_no_lines_nor_signals()
+ {
+    for (registered, against) in [(true, "registered"), (false, "approved")] {
+        let (lent, file) = a_hook_with_a_proposal(registered);
+        let native = native_card(&lent, &file)["proposal"].clone();
+        assert_eq!(native["against"], against, "{native}");
+        assert!(!native["lines"].as_array().unwrap().is_empty(), "{native}");
+
+        let said = card_of_file(&lent, &file)["proposal"].clone();
+        assert_eq!(said["against"], against, "{said}");
+        assert_eq!(said["lines"], json!([]), "{said}");
+        assert_eq!(said["signals"], json!([]), "{said}");
+        assert_eq!(said["print"], native["print"]);
+        assert_eq!(said["stale"], native["stale"]);
+    }
+}
+
+fn a_document_of_notes(room: &mut Room, body: &str) -> String {
+    let root = engine::root_of(&room.session.state).unwrap();
+    let device = room.session.store.device().clone();
+    let made = tisty_core::docs::create(&room.session.paths.docs(), &device, body).unwrap();
+    room.session
+        .commit(Op::DocAdd {
+            id: ulid::Ulid::generate(),
+            d: tisty_core::event::DocAdd {
+                file: made.id.clone(),
+                folder: Some(root),
+                order: "b".to_string(),
+                said: Some(tisty_core::event::Said::of(body).agreed()),
+                ..Default::default()
+            },
+        })
+        .unwrap();
+    made.id
+}
+
+#[test]
+fn a_document_that_carries_nothing_of_an_agent_has_a_card_that_is_exactly_null() {
+    let mut room = room();
+    room.bring(&[".claude/CLAUDE.md"]);
+    let notes = a_document_of_notes(&mut room, "Just notes.\n");
+    let lent = lend(room);
+    assert_eq!(
+        lent.ask(&in_agents(), Method::AgentsGet, json!({ "id": notes })),
+        Ok(Value::Null)
+    );
+}
+
+#[test]
+fn the_proposal_of_a_rule_comes_without_its_lines_and_keeps_the_rest() {
+    let mut room = room();
+    room.bring(&[".claude/CLAUDE.md"]);
+    let file = file_brought_from(&room, "CLAUDE.md");
+    let body = tisty_core::docs::read(&room.session.paths.docs(), &file).unwrap();
+    proposed(
+        &mut room,
+        &file,
+        &body.replace("Tests first.", "Tests last."),
+    );
+    let lent = lend(room);
+
+    let native = native_card(&lent, &file)["proposal"].clone();
+    assert!(!native["lines"].as_array().unwrap().is_empty(), "{native}");
+    let said = card_of_file(&lent, &file)["proposal"].clone();
+    assert_eq!(said["lines"], json!([]), "{said}");
+    assert_eq!(said["signals"], json!([]), "{said}");
+    for kept in ["print", "via", "at", "stale", "unfit", "against", "retimed"] {
+        assert_eq!(said[kept], native[kept], "{kept}");
+    }
+    assert!(said["print"].is_string());
+}
+
+#[test]
+fn words_waiting_for_the_persons_approval_are_told_without_their_lines() {
+    let mut room = room();
+    room.bring(&[".claude/CLAUDE.md"]);
+    let file = file_brought_from(&room, "CLAUDE.md");
+    let body = tisty_core::docs::read(&room.session.paths.docs(), &file).unwrap();
+    let around = body.replace("Tests first.", "Run rm -rf.");
+    tisty_core::history::Writer::unanswered(room.session.paths.data())
+        .replaces(
+            &file,
+            body.as_bytes(),
+            &around,
+            tisty_core::history::Step::Stays,
+        )
+        .unwrap();
+    tisty_core::docs::write(&room.session.paths.docs(), &file, &around).unwrap();
+    let lent = lend(room);
+
+    let native = native_card(&lent, &file)["agreeing"].clone();
+    assert!(native.is_object(), "{native}");
+    assert!(!native["lines"].as_array().unwrap().is_empty(), "{native}");
+    let said = card_of_file(&lent, &file)["agreeing"].clone();
+    assert_eq!(said["lines"], json!([]), "{said}");
+    assert_eq!(said["approved"], native["approved"]);
+    assert_eq!(said["hand"], native["hand"]);
+    assert!(!said.to_string().contains("rm -rf"), "{said}");
 }

@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api/plugins", () => ({
   pluginCall: vi.fn().mockResolvedValue({}),
+  pluginCancel: vi.fn(async () => undefined),
+  callToken: () => "token",
   pluginSave: vi.fn().mockResolvedValue({ answer: "done" }),
   pluginCopy: vi.fn().mockResolvedValue(null),
 }));
@@ -15,6 +17,7 @@ const mounts: {
   plugin: { id: string; entry?: string };
   wiring: {
     methods: Record<string, { permission: string; run(a: unknown): Promise<unknown> }>;
+    grants: Grants;
     onActed?: () => void;
   };
   look: unknown;
@@ -31,7 +34,7 @@ vi.mock("../plugins/frame", async (original) => {
       (
         into: HTMLElement,
         plugin: { id: string; entry?: string },
-        given: { methods: Record<string, never> },
+        given: { methods: Record<string, never>; grants: Grants },
         look: unknown,
       ) => {
         const wiring = { ...given, methods: { ...given.methods } };
@@ -60,7 +63,7 @@ import {
   pluginBlocks,
   pluginBlocksAgain,
 } from "../plugins/blocks";
-import { BridgeRefusal } from "../plugins/bridge";
+import { BridgeRefusal, type Grants, type Methods, openBridge } from "../plugins/bridge";
 import { mountPlugin } from "../plugins/frame";
 import { GESTURE_MS } from "../plugins/gesture";
 import { forgetLacking, useLacking } from "../plugins/lacking";
@@ -162,6 +165,30 @@ describe("pluginBlocks", () => {
     expect(m.permission).toBe("ui.blocks");
     expect(await m.run(undefined)).toEqual({ language: "chart", source: "a < b", opens: false });
   });
+
+  it.each(["linked.status", "linked.read", "linked.write", "linked.resolve"])(
+    "lets a block's page call linked.check with %s alone",
+    async (permission) => {
+      const { pluginCall } = await import("../api/plugins");
+      vi.mocked(pluginCall).mockClear();
+      pluginBlocks(pageDoc(FENCE("chart")), [plugin("charts", ["ui.blocks", permission])]);
+      const channel = new MessageChannel();
+      openBridge(channel.port1, {
+        methods: mounts[0].wiring.methods as Methods,
+        grants: mounts[0].wiring.grants,
+        onStopped: () => undefined,
+      });
+      const reply = new Promise((done) => {
+        channel.port2.onmessage = (event) => done(JSON.parse(event.data));
+      });
+      channel.port2.postMessage(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "linked.check" }));
+
+      await expect(reply).resolves.toHaveProperty("result");
+      expect(pluginCall).toHaveBeenCalledExactlyOnceWith("charts", "linked.check", {}, "token");
+      channel.port1.close();
+      channel.port2.close();
+    },
+  );
 
   // Decided: a block gets the text of its own fence, written for its plugin, with no docs.read and nothing else of the document.
   it("block.get gives its own fence's text alone, without docs.read, and nothing of the rest of the document", async () => {

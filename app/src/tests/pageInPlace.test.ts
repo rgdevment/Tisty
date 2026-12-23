@@ -348,6 +348,35 @@ describe("writing a formula in its place on the page", () => {
     },
   );
 
+  it("puts the words in the page as Tisty closes, with the field still open", async () => {
+    const own = open(FORMULA);
+    await opened();
+    typeInto("+1");
+    const handed = own.fieldHanded();
+    await flush();
+
+    expect(await handed).toBe(true);
+    expect(said).toEqual([FORMULA.replace("x^2", "x^2+1")]);
+    expect(area()?.value).toBe("x^2+1");
+  });
+
+  it("says the words found no place as Tisty closes", async () => {
+    const own = open(FORMULA);
+    await opened();
+    typeInto("+1");
+    core.refuse = true;
+    const handed = own.fieldHanded();
+    await flush();
+
+    expect(await handed).toBe(false);
+    expect(said).toEqual([]);
+  });
+
+  it("has nothing to put in the page when no field is open", async () => {
+    expect(await open(FORMULA).fieldHanded()).toBe(true);
+    expect(said).toEqual([]);
+  });
+
   it("says nothing when the page stops over a field left as it was", async () => {
     const own = open(FORMULA);
     await opened();

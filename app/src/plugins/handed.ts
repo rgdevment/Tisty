@@ -1,8 +1,6 @@
 import type { OpenPlugin } from "tisty-api";
 import { PLUGINS } from "../featureFlags";
-import { createFor, pluginsComing } from "./host";
-
-export const MERMAID = "mermaid";
+import { createsOf, isTistysDiagram, pluginsComing } from "./host";
 
 // Goes with `HANDED_TO_PLUGINS` in `crates/tisty-markdown/src/diagrams.rs`, which says it to the core.
 export const MERMAID_HANDED: boolean = false;
@@ -17,4 +15,4 @@ export const diagramsWait = (): boolean => !tistyDrawsMermaid() && pluginsComing
 export const makesDiagrams = (
   plugins: readonly OpenPlugin[],
   own: boolean = tistyDrawsMermaid(),
-): boolean => own || createFor(plugins, MERMAID) !== undefined;
+): boolean => own || createsOf(plugins).some(isTistysDiagram);

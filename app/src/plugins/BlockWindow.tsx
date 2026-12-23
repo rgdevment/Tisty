@@ -17,7 +17,7 @@ import { commanded, handWhile, oneGesture } from "./gesture";
 import { answered, PING_METHOD } from "./health";
 import { COMMAND_METHOD, grantsOf, spokenAs } from "./host";
 import { forgetItems, readItems } from "./items";
-import { reads } from "./methods";
+import { checks, reads } from "./methods";
 import { copies } from "./opening";
 import { namedAfter, saves } from "./saving";
 import { tellsDone } from "./tellsDone";
@@ -122,6 +122,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
     };
     const methods: Record<string, Method> = {
       ...reads(plugin.id),
+      ...checks(plugin),
       ...tellsDone(
         {
           ...copies(plugin.id, () => here, hand),

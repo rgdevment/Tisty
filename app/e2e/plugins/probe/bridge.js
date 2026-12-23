@@ -30,7 +30,7 @@ var probe = (function () {
         if ("result" in data) pending.done(data.result);
         else pending.refuse(data.error.message);
       } else if (data.method) {
-        var answer = data.method === "look" ? function (look) { dress(look); } : answers[data.method];
+        var answer = data.method === "look.changed" ? function (look) { dress(look); } : answers[data.method];
         var reply = function (ok, value) {
           send(ok ? { id: data.id, result: value === undefined ? null : value } : { id: data.id, error: { code: -32603, message: "failed" } });
         };

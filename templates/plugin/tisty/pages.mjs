@@ -15,7 +15,7 @@ export async function opened(built, told) {
       else {
         if ((await ask("ping", null)) === undefined) amiss.push(`did not answer Tisty in ${ANSWER_MS / 1000} s`);
         for (const { id } of entry === "index.html" ? told.contributes.commands : []) {
-          if ((await ask("command", { command: id })) === undefined) amiss.push(`did not answer the command ${id} in ${ANSWER_MS / 1000} s`);
+          if ((await ask("command.run", { command: id })) === undefined) amiss.push(`did not answer the command ${id} in ${ANSWER_MS / 1000} s`);
         }
       }
       await page.waitForTimeout(WATCHED_MS);

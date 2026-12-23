@@ -145,6 +145,7 @@ const REFUSALS: &[&str] = &[
     "manyLists",
     "internal",
     "internalNamed",
+    "storeBusy",
     "saveStuck",
     "saveLate",
     "documentHeldOpen",

@@ -8,11 +8,12 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 
-public class Frame { public double At; public float[] Cells; public float[] Hues; }
+public class Frame { public double At; public float[] Cells; public float[] Hues; public bool[] Ink; }
 
 public class Drawn {
   public double First;    // ms to the first frame that differs from the one before the click
   public double Done;     // ms to the first frame from which 95 % of the change stays on the screen, or 75 % if it never stops
+  public double Legible;  // ms to the first frame from which all there is to read stays, though a background may still fade
   public double Step;     // median ms between frames: the resolution of the two above
   public int Frames;
   public bool Still;      // false when it was still moving at the end, as the turning graph is
@@ -101,11 +102,42 @@ public static class Probe {
       }
       for (int i = 0; i < cells.Length; i++) cells[i] /= Math.Max(1, many[i / 3]);
       for (int i = 0; i < hues.Length; i++) hues[i] /= Math.Max(1, all);
-      return new Frame { At = at, Cells = cells, Hues = hues };
+      return new Frame { At = at, Cells = cells, Hues = hues, Ink = Inked(bytes, w, h) };
+    }
+    // Every pixel as it is, for a strip small enough to be read whole.
+    public byte[] Whole() {
+      BitBlt(memory, 0, 0, w, h, screen, x, y, 0x00CC0020);
+      Marshal.Copy(bits, bytes, 0, bytes.Length);
+      return (byte[])bytes.Clone();
     }
     public void Dispose() {
       SelectObject(memory, was); DeleteObject(picture); DeleteDC(memory); ReleaseDC(IntPtr.Zero, screen);
     }
+  }
+
+  // Where something is written or drawn: what stands well out of the tone most of the picture has. A pale background does not.
+  public static bool[] Inked(byte[] bytes, int w, int h) {
+    int across = (w + Every - 1) / Every, down = (h + Every - 1) / Every;
+    int[] tones = new int[across * down], many = new int[256];
+    for (int y = 0; y < down; y++) for (int x = 0; x < across; x++) {
+      int pixel = (y * Every * w + x * Every) * 4;
+      int tone = (bytes[pixel] + bytes[pixel + 1] * 2 + bytes[pixel + 2]) / 4;
+      tones[y * across + x] = tone; many[tone]++;
+    }
+    int ground = 0;
+    for (int i = 1; i < 256; i++) if (many[i] > many[ground]) ground = i;
+    bool[] ink = new bool[tones.Length];
+    for (int i = 0; i < ink.Length; i++) ink[i] = Math.Abs(tones[i] - ground) > 60;
+    return ink;
+  }
+
+  // Whether all there is to read in the last picture is already in this one, in its place, and nothing else.
+  public static bool Legible(bool[] now, bool[] last) {
+    int all = 0, there = 0, other = 0;
+    for (int i = 0; i < last.Length; i++) {
+      if (last[i]) { all++; if (now[i]) there++; } else if (now[i]) other++;
+    }
+    return all > 0 && there >= all * 0.95 && other <= all * 0.05;
   }
 
   static double Apart(float[] a, float[] b) {
@@ -133,9 +165,10 @@ public static class Probe {
 
   // Looks until nothing moves for `quiet` ms or `most` ms went by. `acted` is when the click or the launch went out.
   static Drawn Told(Frame before, List<Frame> frames, double acted, double quiet) {
-    Drawn told = new Drawn { First = -1, Done = -1, Frames = frames.Count };
+    Drawn told = new Drawn { First = -1, Done = -1, Legible = -1, Frames = frames.Count };
     if (frames.Count < 2) return told;
     Frame last = frames[frames.Count - 1];
+    for (int i = frames.Count - 1; i >= 0 && Legible(frames[i].Ink, last.Ink); i--) told.Legible = frames[i].At - acted;
     List<double> steps = new List<double>();
     double moved = acted;
     for (int i = 0; i < frames.Count; i++) {
@@ -179,16 +212,40 @@ public static class Probe {
     }
   }
 
-  // The pointer is on its target before the clock starts, so a hover is never counted as the view.
-  public static Drawn Click(int x, int y, int left, int top, int width, int height, double quiet, double most) {
+  // The pointer is on its target before the clock starts, so a hover is never counted as the view. With whole it looks for
+  // as long as most says, as a view that loads with nothing drawn yet looks just like one that is done. Once pressed the
+  // pointer goes to asideX and asideY, for a page that does something of its own wherever it is left.
+  public static Drawn Click(int x, int y, int left, int top, int width, int height, double quiet, double most, bool whole, int asideX, int asideY) {
     SetCursorPos(x, y);
     Thread.Sleep(400);
     using (Eye eye = new Eye(left, top, width, height)) {
       Frame before = eye.Look();
       double acted = Now();
       Press(x, y);
-      return Told(before, Watch(eye, acted, quiet, most), acted, quiet);
+      if (asideX != x || asideY != y) { Thread.Sleep(30); SetCursorPos(asideX, asideY); }
+      return Told(before, Watch(eye, acted, whole ? most : quiet, most), acted, quiet);
     }
+  }
+
+  public static Frame Shown(int left, int top, int width, int height) {
+    using (Eye eye = new Eye(left, top, width, height)) return eye.Look();
+  }
+
+  // Waits until a part of the screen has something written on it that is not what it had before, and that stays as it is
+  // for as long as quiet says: the ms it took, or -1.
+  public static double Written(Frame before, int left, int top, int width, int height, double quiet, double most) {
+    using (Eye eye = new Eye(left, top, width, height)) {
+      double from = Now(), since = from;
+      Frame last = before;
+      while (Now() - from < most) {
+        Frame now = eye.Look();
+        if (Apart(last.Cells, now.Cells) > 0.3) { last = now; since = Now(); }
+        bool written = Apart(before.Cells, now.Cells) > 0.3 && Apart(Bare(now), now.Cells) > 0.3;
+        if (written && Now() - since >= quiet) return since - from;
+        Thread.Sleep(20);
+      }
+    }
+    return -1;
   }
 
   public static void Press(int x, int y) {
@@ -203,6 +260,52 @@ public static class Probe {
     down.What.Key.Scan = one; down.What.Key.Flags = 4;
     up.What.Key.Scan = one; up.What.Key.Flags = 6;
     SendInput(2, new[] { down, up }, Marshal.SizeOf(typeof(Input)));
+  }
+
+  // One key, and the ms until its letter is on the strip of the screen its line is in; -1 when it never comes.
+  // A caret that blinks changes a column or two of it, and a letter with the words it moves, many.
+  public static double Typed(char one, int left, int top, int width, int height, double most) {
+    using (Eye eye = new Eye(left, top, width, height)) {
+      byte[] before = eye.Whole();
+      double acted = Now();
+      Type(one);
+      while (Now() - acted < most) {
+        byte[] now = eye.Whole();
+        double at = Now() - acted;
+        int columns = 0;
+        for (int x = 0; x < width && columns < 5; x++) {
+          for (int y = 0; y < height; y++) {
+            int pixel = (y * width + x) * 4;
+            if (Math.Abs(now[pixel] - before[pixel]) + Math.Abs(now[pixel + 1] - before[pixel + 1]) + Math.Abs(now[pixel + 2] - before[pixel + 2]) < 60) continue;
+            columns++;
+            break;
+          }
+        }
+        if (columns >= 5) return at;
+        Thread.Sleep(1);
+      }
+    }
+    return -1;
+  }
+
+  // Turns the wheel over a page until it moves no more, stopping at each screenful as a person who reads it: how many it took.
+  public static int Read(int x, int y, int left, int top, int width, int height, int most) {
+    SetCursorPos(x, y);
+    using (Eye eye = new Eye(left, top, width, height)) {
+      Frame was = eye.Look();
+      int still = 0;
+      for (int turn = 1; turn <= most; turn++) {
+        Input down = new Input();
+        down.What.Mouse.Flags = 0x0800; down.What.Mouse.Data = unchecked((uint)(-120 * 4));
+        SendInput(1, new[] { down }, Marshal.SizeOf(typeof(Input)));
+        Thread.Sleep(500);
+        Frame now = eye.Look();
+        still = Apart(now.Cells, was.Cells) > Same ? 0 : still + 1;
+        if (still == 3) return turn - 3;
+        was = now;
+      }
+    }
+    return -1;
   }
 
   // Ctrl and a key, as Ctrl+A.
@@ -362,6 +465,32 @@ public static class Probe {
       return Now() - from;
     }
   }
+}
+
+// The most private memory the app took, looked at all the time from beside: a peak of a second is over before anyone asks.
+public sealed class Scale : IDisposable {
+  readonly Thread looking;
+  readonly object held = new object();
+  volatile bool over;
+  double most = -1;
+
+  public Scale(int root) {
+    looking = new Thread(delegate() {
+      while (!over) {
+        try {
+          double now = Probe.Weigh(root).Private;
+          lock (held) most = Math.Max(most, now);
+        } catch (Exception) { }
+        Thread.Sleep(100);
+      }
+    });
+    looking.IsBackground = true;
+    looking.Start();
+  }
+
+  // The most since the last time it was asked.
+  public double Taken() { lock (held) { double told = most; most = -1; return told; } }
+  public void Dispose() { over = true; looking.Join(); }
 }
 
 // `tisty mcp` as an assistant holds it: one line out, one line back, timed between the two.

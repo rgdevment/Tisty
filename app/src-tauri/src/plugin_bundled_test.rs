@@ -3,7 +3,11 @@ use std::path::PathBuf;
 use tisty_plugin::record::Grant;
 
 use super::*;
-use crate::plugin_open::listed;
+use crate::plugin_open::Opened;
+
+fn listed(cache: &Path) -> Vec<(Installed, Opened)> {
+    crate::plugin_open::listed(cache, &backs_at(cache))
+}
 
 fn carried() -> PathBuf {
     carried_of("brain")
@@ -586,6 +590,22 @@ fn a_removed_official_that_is_carried_is_listed_away_named_in_the_persons_langua
 }
 
 #[test]
+fn an_official_goes_by_the_name_tisty_gave_it_whatever_its_record_says() {
+    let resources = resources_with(carried());
+    let cache = tempfile::tempdir().unwrap();
+    settle_one(&resources.join(CARRIED), cache.path(), "brain", PRINTS).unwrap();
+    let mut record = record_in(cache.path(), "brain").unwrap();
+    record.name = "Another".to_owned();
+
+    assert_eq!(named(&resources, &record, "es"), "Visor del cerebro");
+    assert_ne!(named(&resources, &record, "en"), "Another");
+    assert_eq!(named(cache.path(), &record, "es"), "Another");
+
+    record.id = "kanban-board".to_owned();
+    assert_eq!(named(&resources, &record, "es"), "Another");
+}
+
+#[test]
 fn nothing_is_listed_away_when_no_official_was_removed() {
     let cache = tempfile::tempdir().unwrap();
     let resources = resources_with(carried());
@@ -803,4 +823,27 @@ fn a_choice_that_is_refused_leaves_the_paused_official_as_it_was() {
 fn the_page_leaves_its_fences_as_code_only_with_the_diagrams_plugin_in_the_installer() {
     let carried = OFFICIALS.contains(&"diagrams");
     assert!(carried || !tisty_markdown::diagrams::HANDED_TO_PLUGINS);
+}
+
+#[test]
+fn an_official_whose_package_and_record_were_both_changed_is_not_opened() {
+    let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
+    settle_one(&carried, cache.path(), "brain", PRINTS).unwrap();
+    assert_eq!(listed(cache.path()).len(), 1);
+
+    let home = cache.path().join(PACKAGES).join("brain");
+    std::fs::write(home.join("view.js"), b"other").unwrap();
+    let mut contents = BTreeMap::new();
+    read(&home, "", &mut contents).unwrap();
+    let mut record = record_in(cache.path(), "brain").unwrap();
+    record.print = Package::from_contents(contents).unwrap().print();
+    record.version = "9.9.9".to_owned();
+    std::fs::write(
+        cache.path().join(RECORDS).join("brain.json"),
+        serde_json::to_vec(&record).unwrap(),
+    )
+    .unwrap();
+
+    assert!(tisty_plugin::approved::package(cache.path(), &record).is_some());
+    assert!(listed(cache.path()).is_empty());
 }

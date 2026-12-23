@@ -8,9 +8,8 @@ import { type Bridge, BridgeRefusal, type Method } from "./bridge";
 import { type Marks, marksOn, type Spot } from "./drawnWords";
 import { mountPlugin } from "./frame";
 import { handWhile, oneGesture } from "./gesture";
-import { MERMAID } from "./handed";
-import { blocksOf, grantsOf, openPlugins, type Shown } from "./host";
-import { reads } from "./methods";
+import { blocksOf, grantsOf, MERMAID, openPlugins, type Shown } from "./host";
+import { checks, reads } from "./methods";
 import { copies, opens } from "./opening";
 import { type Live, pictureBlock, type Told } from "./pictureBlock";
 import { type Picture, pages, pictured } from "./pictures";
@@ -118,7 +117,7 @@ export const holdsPluginBlock = (one: Element, plugins = openPlugins()): boolean
 };
 
 // A frame says how tall it wants to be; one that keeps climbing stops where it got to.
-const sized = (framed: () => HTMLIFrameElement, heard?: (height: number) => void) => {
+export const sized = (framed: () => HTMLIFrameElement, heard?: (height: number) => void) => {
   const climbs: number[] = [];
   return async (args: unknown) => {
     const frame = framed();
@@ -239,6 +238,7 @@ export function pluginBlocks(
       let moved = false;
       const methods: Record<string, Method> = {
         ...reads(plugin.id),
+        ...checks(plugin),
         ...opens(plugin.id, () => here, hand),
         ...copies(plugin.id, () => here, hand),
         ...saves(

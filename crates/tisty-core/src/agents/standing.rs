@@ -407,10 +407,15 @@ fn written_over(data: &Path, at: &Path, bytes: &[u8], seen: Option<&Seen>) -> Re
     crate::linked::write_over(&super::folder(data), at, bytes, seen).map_err(Refused::from)
 }
 
-pub fn overwrite(data: &Path, ledger: &mut Ledger, target: &Target) -> Result<(), Refused> {
-    if target.shipped() {
-        return Err(Refused::Foreign);
+pub fn overwritable(ledger: &Ledger, target: &Target) -> Result<Vec<u8>, Refused> {
+    match target.shipped() {
+        true => Err(Refused::Foreign),
+        false => writable(ledger, target),
     }
+}
+
+pub fn overwrite(data: &Path, ledger: &mut Ledger, target: &Target) -> Result<(), Refused> {
+    overwritable(ledger, target)?;
     written(data, ledger, target, None)?;
     kept_ledger(data, ledger);
     Ok(())
@@ -671,7 +676,12 @@ pub fn bring(ledger: &Ledger, target: &Target, piece: usize) -> Result<String, R
     super::brought(one.body(), &now)
 }
 
-pub fn restore(data: &Path, ledger: &Ledger, target: &Target, n: u64) -> Result<(), Refused> {
+pub fn restorable(
+    data: &Path,
+    ledger: &Ledger,
+    target: &Target,
+    n: u64,
+) -> Result<Vec<u8>, Refused> {
     if !ledger.consented() {
         return Err(Refused::NoConsent);
     }
@@ -688,6 +698,11 @@ pub fn restore(data: &Path, ledger: &Ledger, target: &Target, n: u64) -> Result<
     if blank(&bytes) {
         return Err(Refused::Empty);
     }
+    Ok(bytes)
+}
+
+pub fn restore(data: &Path, ledger: &Ledger, target: &Target, n: u64) -> Result<(), Refused> {
+    let bytes = restorable(data, ledger, target, n)?;
     written_over(data, &target.at, &bytes, None)
 }
 
@@ -716,20 +731,33 @@ fn led_over(
     read: Option<Vec<u8>>,
 ) -> Result<bool, Refused> {
     let seen = read.as_deref().map(printed);
-    let was = read.unwrap_or_default();
-    let text = std::str::from_utf8(&was).map_err(|_| Refused::NotText)?;
-    if holds_line(text, line) {
+    let Some(now) = with_line(&read.unwrap_or_default(), line)? else {
         return Ok(false);
+    };
+    written_over(data, &target.at, &now, Some(&seen))?;
+    Ok(true)
+}
+
+pub fn with_line(was: &[u8], line: &str) -> Result<Option<Vec<u8>>, Refused> {
+    let text = std::str::from_utf8(was).map_err(|_| Refused::NotText)?;
+    if holds_line(text, line) {
+        return Ok(None);
     }
-    let newline = separator(&was);
-    let mut now = was.clone();
+    let newline = separator(was);
+    let mut now = was.to_vec();
     if !now.is_empty() && !now.ends_with(b"\n") {
         now.extend_from_slice(newline);
     }
     now.extend_from_slice(line.as_bytes());
     now.extend_from_slice(newline);
-    written_over(data, &target.at, &now, Some(&seen))?;
-    Ok(true)
+    Ok(Some(now))
+}
+
+pub fn seen(target: &Target) -> Result<Option<Vec<u8>>, Refused> {
+    match linked(target) {
+        true => Err(Refused::Linked),
+        false => on_disk(&target.at),
+    }
 }
 
 fn fence(line: &str) -> bool {

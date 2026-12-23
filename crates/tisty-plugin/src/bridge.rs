@@ -14,17 +14,17 @@ pub enum Method {
     StoreGet,
     StoreSet,
     StoreDelete,
-    StoreKeys,
-    WslList,
-    SyncStatus,
+    StoreList,
+    PlatformListWsl,
+    SyncCheck,
     NetworkFetch,
     TasksCreate,
     TasksUpdate,
     TasksUpdateSteps,
     TasksAddNote,
     LinkedList,
-    LinkedRead,
-    LinkedStatus,
+    LinkedGet,
+    LinkedCheck,
     LinkedAsk,
     LinkedPropose,
     LinkedResolve,
@@ -40,7 +40,17 @@ pub enum Method {
     TasksListLists,
     DocsListFolders,
     DocsSearch,
-    DocsBlocks,
+    DocsListBlocks,
+    AgentsGet,
+    AgentsGetDiff,
+    AgentsGetCopy,
+    AgentsKeep,
+    AgentsSetHere,
+    AgentsAddLead,
+    AgentsCreateRule,
+    AgentsCopyRule,
+    AgentsCreateSkill,
+    AgentsMoveSkill,
     DocsUpdate,
     DocsAppend,
     DocsAddEntry,
@@ -66,17 +76,17 @@ pub const METHODS: &[(&str, Method)] = &[
     ("store.get", Method::StoreGet),
     ("store.set", Method::StoreSet),
     ("store.delete", Method::StoreDelete),
-    ("store.keys", Method::StoreKeys),
-    ("platform.wsl.list", Method::WslList),
-    ("sync.status", Method::SyncStatus),
+    ("store.list", Method::StoreList),
+    ("platform.listWsl", Method::PlatformListWsl),
+    ("sync.check", Method::SyncCheck),
     ("network.fetch", Method::NetworkFetch),
     ("tasks.create", Method::TasksCreate),
     ("tasks.update", Method::TasksUpdate),
     ("tasks.updateSteps", Method::TasksUpdateSteps),
     ("tasks.addNote", Method::TasksAddNote),
     ("linked.list", Method::LinkedList),
-    ("linked.read", Method::LinkedRead),
-    ("linked.status", Method::LinkedStatus),
+    ("linked.get", Method::LinkedGet),
+    ("linked.check", Method::LinkedCheck),
     ("linked.ask", Method::LinkedAsk),
     ("linked.propose", Method::LinkedPropose),
     ("linked.resolve", Method::LinkedResolve),
@@ -92,7 +102,17 @@ pub const METHODS: &[(&str, Method)] = &[
     ("tasks.listLists", Method::TasksListLists),
     ("docs.listFolders", Method::DocsListFolders),
     ("docs.search", Method::DocsSearch),
-    ("docs.blocks", Method::DocsBlocks),
+    ("docs.listBlocks", Method::DocsListBlocks),
+    ("agents.get", Method::AgentsGet),
+    ("agents.getDiff", Method::AgentsGetDiff),
+    ("agents.getCopy", Method::AgentsGetCopy),
+    ("agents.keep", Method::AgentsKeep),
+    ("agents.setHere", Method::AgentsSetHere),
+    ("agents.addLead", Method::AgentsAddLead),
+    ("agents.createRule", Method::AgentsCreateRule),
+    ("agents.copyRule", Method::AgentsCopyRule),
+    ("agents.createSkill", Method::AgentsCreateSkill),
+    ("agents.moveSkill", Method::AgentsMoveSkill),
     ("docs.update", Method::DocsUpdate),
     ("docs.append", Method::DocsAppend),
     ("docs.addEntry", Method::DocsAddEntry),
@@ -120,21 +140,24 @@ pub const WINDOW_METHODS: &[(&str, &str)] = &[
     ("block.propose", "ui.blocks"),
     ("block.hold", "ui.blocks"),
     ("block.update", "blocks.write"),
+    ("sheet.hold", crate::sheets::OWN),
+    ("sheet.resize", crate::sheets::OWN),
 ];
 
 pub const FREE: &[&str] = &["permissions.check", "permissions.ask"];
 
 pub const PLUGIN_METHODS: &[(&str, Option<&str>)] = &[
     ("ping", None),
-    ("look", None),
-    ("settings", Some("settings.own")),
-    ("command", Some("ui.commands")),
-    ("capture", Some("ui.capture")),
+    ("look.changed", None),
+    ("settings.changed", Some("settings.own")),
+    ("command.run", Some("ui.commands")),
+    ("capture.keep", Some("ui.capture")),
     ("events.changed", Some("events.hear")),
     ("permissions.changed", None),
     ("block.changed", Some("ui.blocks")),
     ("block.decided", Some("ui.blocks")),
     ("block.draw", Some("ui.blocks")),
+    ("sheet.changed", Some(crate::sheets::OWN)),
     ("share.send", Some("share.provider")),
     ("share.renew", Some("share.provider")),
     ("share.stop", Some("share.provider")),
@@ -176,6 +199,8 @@ pub const ELSEWHERE: &[&str] = &[
     "share.provider",
     // Judged where the capture hands the words over, before any frame sees them.
     crate::capture::PERMISSION,
+    crate::sheets::OWN,
+    crate::sheets::OTHERS,
     // Opens no call: it only tells the person what the package brings.
     "libraries.bundled",
 ];
@@ -211,24 +236,24 @@ impl Method {
             | Self::DocsGet
             | Self::DocsListFolders
             | Self::DocsSearch
-            | Self::DocsBlocks => READ,
+            | Self::DocsListBlocks => READ,
             // A file is seen only beside a task or a document the network shows.
             Self::LinksGetNetwork
             | Self::LinksGetCard
             | Self::LinksGetFile
             | Self::LinksGetPreview => "links.read",
-            Self::StoreGet | Self::StoreSet | Self::StoreDelete | Self::StoreKeys => {
+            Self::StoreGet | Self::StoreSet | Self::StoreDelete | Self::StoreList => {
                 crate::own::PERMISSION
             }
-            Self::WslList => "platform.wsl",
-            Self::SyncStatus => "sync.status",
+            Self::PlatformListWsl => "platform.wsl",
+            Self::SyncCheck => "sync.status",
             Self::NetworkFetch => crate::share::NETWORK,
             Self::TasksCreate | Self::TasksUpdate | Self::TasksUpdateSteps | Self::TasksAddNote => {
                 "tasks.write"
             }
-            Self::LinkedList | Self::LinkedRead => "linked.read",
+            Self::LinkedList | Self::LinkedGet => "linked.read",
             // The least of them: any linked permission opens it, as `holds_linked` judges.
-            Self::LinkedStatus | Self::LinkedAsk => "linked.status",
+            Self::LinkedCheck | Self::LinkedAsk => "linked.status",
             Self::LinkedPropose => "linked.write",
             Self::LinkedResolve => "linked.resolve",
             Self::ProcessesRun => "processes.run",
@@ -240,7 +265,15 @@ impl Method {
             | Self::AgentsWaiting
             | Self::AgentsReaders
             | Self::AgentsPlan
-            | Self::AgentsMeters => "agents.read",
+            | Self::AgentsMeters
+            | Self::AgentsGet => "agents.read",
+            Self::AgentsGetDiff | Self::AgentsGetCopy | Self::AgentsKeep => "agents.resolve",
+            Self::AgentsSetHere
+            | Self::AgentsAddLead
+            | Self::AgentsCreateRule
+            | Self::AgentsCopyRule
+            | Self::AgentsCreateSkill
+            | Self::AgentsMoveSkill => "agents.write",
             Self::DocsUpdate
             | Self::DocsAddEntry
             | Self::DocsAppend
@@ -254,7 +287,9 @@ impl Method {
 
     pub fn beside(self) -> Option<&'static str> {
         match self {
-            Self::DocsList | Self::DocsGet | Self::DocsSearch | Self::DocsBlocks => Some(PRIVATE),
+            Self::DocsList | Self::DocsGet | Self::DocsSearch | Self::DocsListBlocks => {
+                Some(PRIVATE)
+            }
             // An entry in the sidebar or an option in a menu: each is judged by its own.
             Self::UiSetItems => Some("ui.views"),
             _ => None,

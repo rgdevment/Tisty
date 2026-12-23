@@ -230,7 +230,7 @@ describe("what Tisty asks of the page", () => {
     const dark = { ...LOOK, dark: true };
 
     asked(7, "ping", {});
-    asked(8, "look", dark);
+    asked(8, "look.changed", dark);
     await vi.waitFor(() => expect(heard).toHaveLength(2));
     expect(heard.map((one) => [one.id, one.result])).toEqual([
       [7, null],
@@ -239,7 +239,7 @@ describe("what Tisty asks of the page", () => {
     expect(worn).toHaveBeenCalledExactlyOnceWith(dark);
 
     stop();
-    asked(9, "look", LOOK);
+    asked(9, "look.changed", LOOK);
     await vi.waitFor(() => expect(heard).toHaveLength(3));
     expect(worn).toHaveBeenCalledTimes(1);
   });
@@ -249,7 +249,7 @@ describe("what Tisty asks of the page", () => {
     const worn = vi.fn();
     bridge.onLook(worn);
 
-    asked(1, "look", { dark: true });
+    asked(1, "look.changed", { dark: true });
     asked(2, "other", {});
     asked(3, "block.draw", { source: "flowchart TD", dark: false });
     await vi.waitFor(() => expect(heard).toHaveLength(3));
@@ -362,7 +362,7 @@ describe("the buttons of Tisty's header", () => {
     const hear = vi.fn(async () => ({ back: true }));
     bridge.onCommand(hear);
 
-    asked(1, "command", { command: "export", left: 12 });
+    asked(1, "command.run", { command: "export", left: 12 });
     await vi.waitFor(() => expect(heard).toHaveLength(1));
 
     expect(hear).toHaveBeenCalledExactlyOnceWith({ command: "export", left: 12 });
@@ -372,7 +372,7 @@ describe("the buttons of Tisty's header", () => {
   it("are answered unknown with nobody to hear them", async () => {
     await met();
 
-    asked(1, "command", { command: "save" });
+    asked(1, "command.run", { command: "save" });
     await vi.waitFor(() => expect(heard).toHaveLength(1));
 
     expect(heard[0].error).toEqual(UNKNOWN);
@@ -383,10 +383,10 @@ describe("the buttons of Tisty's header", () => {
     const hear = vi.fn(() => Promise.reject(new Error("no")));
     bridge.onCommand(hear);
 
-    asked(1, "command", {});
-    asked(2, "command", { command: 3 });
-    asked(3, "command", null);
-    asked(4, "command", { command: "save" });
+    asked(1, "command.run", {});
+    asked(2, "command.run", { command: 3 });
+    asked(3, "command.run", null);
+    asked(4, "command.run", { command: "save" });
     await vi.waitFor(() => expect(heard).toHaveLength(4));
 
     const byId = [...heard].sort((one, other) => one.id - other.id);

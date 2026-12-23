@@ -262,6 +262,27 @@ fn agents_leaves_the_files_outside_tisty_the_scripts_and_the_door_to_the_core() 
 }
 
 #[test]
+fn agents_asks_to_read_and_to_resolve_the_agents_files_and_the_second_is_critical() {
+    let wanted = manifest_of("agents");
+    for id in ["agents.read", "agents.resolve"] {
+        let one = wanted
+            .permissions
+            .iter()
+            .find(|one| one.rule.id == id)
+            .unwrap_or_else(|| panic!("{id}"));
+        assert!(one.required, "{id}");
+        assert_eq!(one.reach, manifest::Reach::Everything, "{id}");
+    }
+    let critical: Vec<&str> = wanted
+        .permissions
+        .iter()
+        .filter(|one| one.rule.class == Class::Critical)
+        .map(|one| one.rule.id)
+        .collect();
+    assert!(critical.contains(&"agents.resolve"), "{critical:?}");
+}
+
+#[test]
 fn no_official_asks_to_change_tisty() {
     for id in IDS {
         assert!(

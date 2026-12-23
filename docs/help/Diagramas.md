@@ -13,7 +13,7 @@ Cómo se escribe cada tipo de diagrama está en la guía de Markdown de Tisty: [
 
 **Fuera de un documento**
 
-1. En el **+** de la Biblioteca, o en el menú de una carpeta, elige **Diagrama nuevo**.
+1. En el **+** de la Biblioteca, o en el menú de una carpeta, dentro de **Más para crear**, elige **Diagrama nuevo**.
 2. Escribe un nombre.
 3. Elige el tipo: mapa mental, esquema de base de datos, diagrama libre, diagrama de clases, gráfico de barras, torta, Gantt u otro (texto Mermaid).
 4. Tisty crea un documento normal con un ejemplo corto de ese tipo, o en blanco si es un diagrama libre.
@@ -46,8 +46,8 @@ Desde ahí cada uno es independiente: cambiar uno no cambia el otro.
 1. Pasa el puntero sobre un diagrama.
 2. Presiona **Abrir en la ventana de diagramas**. También puedes hacer doble clic sobre él.
 
-- Su texto Mermaid se cambia en la vista Markdown (`Ctrl`/`⌘` + `E`).
-- Un clic simple sigue abriéndolo en grande, para mirarlo.
+- Un clic simple abre su texto Mermaid justo bajo el dibujo, para cambiarlo ahí. También se cambia en la vista Markdown (`Ctrl`/`⌘` + `E`).
+- En un documento que solo se lee, un clic simple lo abre en grande, para mirarlo.
 - La ventana solo se abre en documentos que puedes escribir.
 - Cada diagrama tiene una sola ventana.
 

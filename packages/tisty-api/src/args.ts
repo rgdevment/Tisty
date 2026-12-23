@@ -1,0 +1,501 @@
+// Written by scripts/plugin-kit.mjs from what crates/tisty-plugin/src/calls declares: do not edit.
+import type {
+  EntryGoes,
+  EventKind,
+  Hues,
+  ItemChange,
+  NoticeOpens,
+  OwnWindow,
+  SaveKind,
+  TaskChange,
+  TaskStatus,
+  Theme,
+  Verb,
+} from "./shapes";
+
+export interface BlockChangedArgs {
+  /** What the block would say, not saved yet. */
+  readonly source: string;
+}
+
+export interface BlockDecidedArgs {
+  /** Whether the person accepted the change and it was written. */
+  readonly accepted: boolean;
+  /** What the fence says from now on. */
+  readonly source: string;
+}
+
+export interface BlockDrawArgs {
+  /** Whether it is drawn for a dark page. */
+  readonly dark: boolean;
+  /** The language its fence is written in. */
+  readonly language: string;
+  /** What the fence says. */
+  readonly source: string;
+  /** The room it has across, in pixels. */
+  readonly width: number;
+}
+
+export type BlockGetArgs = Record<string, never>;
+
+export interface BlockHoldArgs {
+  /** What the window holds and has not saved, or null once nothing is left. */
+  readonly source: string | null;
+}
+
+export interface BlockOpenArgs {
+  /**
+   * How many times the person pressed the block, when Tisty is to do what it does with its own
+   * drawings: one looks at it large, or opens its words in place while the document is written; two
+   * open its window. Without it, the window opens.
+   */
+  readonly clicks?: number;
+}
+
+export interface BlockProposeArgs {
+  /** What the fence would say. */
+  readonly source: string;
+}
+
+export interface BlockResizeArgs {
+  /** How tall the block is, in pixels. */
+  readonly height: number;
+}
+
+export interface BlockSetDrawingArgs {
+  /** How the block looks now, as an SVG with its size, or null for nothing to look at. */
+  readonly svg: string | null;
+}
+
+export interface BlockUpdateArgs {
+  /** What the fence says from now on. */
+  readonly source: string;
+}
+
+export interface CaptureKeepArgs {
+  /** The id of the mode, as the manifest names it. */
+  readonly mode: string;
+  /** What the person wrote. */
+  readonly text: string;
+}
+
+export interface CommandRunArgs {
+  /** The id of the command, as the manifest names it. */
+  readonly command: string;
+  /** The id of the document it was run on. It comes only when the plugin may read it. */
+  readonly doc?: string;
+  /** The id of the folder it was run on. It comes only when the plugin may read it. */
+  readonly folder?: string;
+  /**
+   * How many pixels in from the left edge of the page its button lies. It comes only to the window
+   * of a block, for a button that opens a menu.
+   */
+  readonly left?: number;
+  /** The id of the list it was run on. It comes only when the plugin may read it. */
+  readonly list?: string;
+  /** The id of the task it was run on. It comes only when the plugin may read it. */
+  readonly task?: string;
+  /** The id of the plugin's own view, when it was run on that entry of the sidebar. */
+  readonly view?: string;
+}
+
+export interface DocsAddEntryArgs {
+  /** What the entry says. */
+  readonly text: string;
+  /** The type that takes the entry, such as diary or ideas. */
+  readonly type: string;
+  /**
+   * In a type written by days, whether it is a short note stuck beside the day and not words of the
+   * day.
+   */
+  readonly note?: boolean;
+  /**
+   * How to name the document of a type written by entries, if there is none yet. Such a type always
+   * asks for it.
+   */
+  readonly title?: string;
+}
+
+export interface DocsAppendArgs {
+  /** The id of the document, as docs.list gives it. */
+  readonly id: string;
+  /** What to add at its end, in Markdown. */
+  readonly text: string;
+}
+
+export interface DocsCreateArgs {
+  /** What the document says, in Markdown. Its first heading is its title. */
+  readonly text: string;
+  /** The id of the folder it goes in. Left out, it is loose. */
+  readonly folder?: string;
+}
+
+export interface DocsGetArgs {
+  /** The id of the document, as docs.list gives it. */
+  readonly id: string;
+  /** What next said, to go on from where the last answer was cut. */
+  readonly after?: string;
+}
+
+export interface DocsListArgs {
+  /** What next said, for the page that follows. */
+  readonly after?: string;
+  /** The id of a folder, for the documents in it and in those below it. */
+  readonly folder?: string;
+}
+
+export interface DocsListBlocksArgs {
+  /** One of the plugin's own languages. Left out, all those its manifest declares. */
+  readonly language?: string;
+}
+
+export type DocsListFoldersArgs = Record<string, never>;
+
+export interface DocsMoveEntryArgs {
+  /** The heading of the entry, as the document writes it. */
+  readonly entry: string;
+  /** The id of the document the entry is on, as docs.list gives it. */
+  readonly id: string;
+  /** What it becomes. */
+  readonly kind: EntryGoes;
+  /**
+   * The print docs.get or the last write gave: the entry goes only while it still names what the
+   * document says.
+   */
+  readonly print: string;
+  /**
+   * What the entry says, to tell which one when several have that heading. Not needed when it is
+   * the only one.
+   */
+  readonly text?: string;
+  /**
+   * The id of the document it goes to, which kind doc always asks for, or of the list a task goes
+   * in. The diary takes none.
+   */
+  readonly to?: string;
+}
+
+export interface DocsSearchArgs {
+  /**
+   * The words to find, every one of them, with a "quoted phrase" whole. Blank, it finds nothing.
+   */
+  readonly query: string;
+  /** How many to tell at most. Left out, 20. */
+  readonly limit?: number;
+}
+
+export interface DocsUnflagArgs {
+  /** The heading of the idea, as ideasFlagged gives it. */
+  readonly heading: string;
+  /** The id of the document, as docs.list gives it. */
+  readonly id: string;
+  /** What the idea says, as ideasFlagged gives it. */
+  readonly text: string;
+}
+
+export interface DocsUpdateArgs {
+  /** The id of the document, as docs.list gives it. */
+  readonly id: string;
+  /**
+   * The print docs.get or the last write gave: the text goes in only while it still names what the
+   * document says.
+   */
+  readonly print: string;
+  /** What the whole document is to say, in Markdown. */
+  readonly text: string;
+}
+
+export interface EventsChangedArgs {
+  /** The tasks that changed, of those the plugin may read. Empty for any other kind. */
+  readonly items: readonly TaskChange[];
+  /** What kind of thing changed. */
+  readonly kind: EventKind;
+  /** Whether more changed than is named: read again what you show. */
+  readonly more: boolean;
+}
+
+export interface LinksGetCardArgs {
+  /** The id of a task or a document, as the network gives it. */
+  readonly id: string;
+}
+
+export interface LinksGetFileArgs {
+  /** The id of the file, as the network gives it. */
+  readonly id: string;
+}
+
+export interface LinksGetNetworkArgs {
+  /** The id of the node to start beside. Left out, it is what was touched last. */
+  readonly near?: string;
+}
+
+export interface LinksGetPreviewArgs {
+  /** The id of the file, as the network gives it. */
+  readonly id: string;
+}
+
+export interface LookChangedArgs {
+  /** Whether it is dark. */
+  readonly dark: boolean;
+  /** The colors a folder or a list can wear. */
+  readonly hues: Hues;
+  /** The language Tisty speaks: en, es or fr. */
+  readonly language: string;
+  /** The shadow of what floats, as CSS writes it. */
+  readonly lift: string;
+  /** The colors Tisty wears now. */
+  readonly theme: Theme;
+  /** The color of what is late. */
+  readonly urgent: string;
+  /**
+   * How large the words around the page are, in pixels: those of its document for a block, those of
+   * the window for any other page.
+   */
+  readonly size?: number;
+}
+
+export interface NetworkFetchArgs {
+  /** An https address, on its own port and with no user in it, of a host the person approved. */
+  readonly url: string;
+  /** What to send, up to 500 KB of text. GET and HEAD take none. */
+  readonly body?: string;
+  /**
+   * Up to 32 headers. Cookies, the host, the origin, the user agent and how the body travels are
+   * Tisty's to say, never the plugin's.
+   */
+  readonly headers?: Readonly<Record<string, string>>;
+  /** What the request does. Left out, it is GET. */
+  readonly method?: Verb;
+}
+
+export interface NoticesShowArgs {
+  /** What it says, shown on one line. The heading is the plugin's name, which Tisty writes. */
+  readonly text: string;
+  /** Where it takes the person when it is pressed. Left out, it brings Tisty to the front. */
+  readonly open?: NoticeOpens;
+}
+
+export type PingArgs = Record<string, never>;
+
+export type PlatformListWslArgs = Record<string, never>;
+
+export interface ProcessesRunArgs {
+  /** The name of the script. It ends in .ps1, .sh, .py or .js, and that says what runs it. */
+  readonly name: string;
+  /** The script, whole, up to 64 KB of UTF-8. The person reads all of it before they say yes. */
+  readonly script: string;
+  /** How long it may run, from 1,000 to 600,000 milliseconds. Left out, it is 60,000. */
+  readonly timeoutMs?: number;
+}
+
+export type SettingsChangedArgs = Record<string, never>;
+
+export type SettingsGetArgs = Record<string, never>;
+
+export interface StoreDeleteArgs {
+  /** The name it was kept under. */
+  readonly key: string;
+}
+
+export interface StoreGetArgs {
+  /** The name it was kept under. */
+  readonly key: string;
+}
+
+export type StoreListArgs = Record<string, never>;
+
+export interface StoreSetArgs {
+  /** A name the plugin chooses, with no control characters. It is never a path. */
+  readonly key: string;
+  /** Any JSON, up to 64 KB once written. */
+  readonly value: unknown;
+}
+
+export type SyncCheckArgs = Record<string, never>;
+
+export interface TasksAddNoteArgs {
+  /** The id of the task. */
+  readonly task: string;
+  /** What the note says. */
+  readonly text: string;
+}
+
+export interface TasksCreateArgs {
+  /** What the task says, with no control characters. */
+  readonly title: string;
+  /** The day it is for, as 2026-12-21, or 2026-12-21T09:30 with an hour in this computer's zone. */
+  readonly day?: string;
+  /** The day it is due by, written as day is. */
+  readonly deadline?: string;
+  /** The id of the list it goes in. Left out, the task goes in no list. */
+  readonly list?: string;
+  /** Its first steps, in order. */
+  readonly steps?: readonly string[];
+}
+
+export interface TasksGetArgs {
+  /** The id of the task. */
+  readonly id: string;
+}
+
+export interface TasksListArgs {
+  /** What next said, for the page that follows. */
+  readonly after?: string;
+  /** With status closed, the first day they were done on, that day too. */
+  readonly from?: string;
+  /** The id of a list, for the tasks in it alone. */
+  readonly list?: string;
+  /** Which ones to list. Left out, the open ones. */
+  readonly status?: TaskStatus;
+  /** With status closed, the last day they were done on, that day too. */
+  readonly to?: string;
+}
+
+export type TasksListListsArgs = Record<string, never>;
+
+export interface TasksListNotesArgs {
+  /** The id of the task. */
+  readonly task: string;
+  /** What next said, for the notes before those. */
+  readonly after?: string;
+}
+
+export interface TasksListRecordsArgs {
+  /** The id of the task. */
+  readonly task: string;
+}
+
+export interface TasksSearchArgs {
+  /**
+   * The words to find, every one of them, with a "quoted phrase" whole. Blank, it finds nothing.
+   */
+  readonly query: string;
+  /** How many to tell at most. Left out, 20. */
+  readonly limit?: number;
+}
+
+export interface TasksUpdateArgs {
+  /** The id of the task. */
+  readonly id: string;
+  /**
+   * The day it is for, as 2026-12-21, or 2026-12-21T09:30 with an hour in this computer's zone.
+   * Null takes it off.
+   */
+  readonly day?: string | null;
+  /** The day it is due by, written as day is. Null takes it off. */
+  readonly deadline?: string | null;
+  /** The id of the list to move it to. */
+  readonly list?: string;
+  /** What the task is to say. */
+  readonly title?: string;
+}
+
+export interface TasksUpdateStepsArgs {
+  /** The id of the task. */
+  readonly task: string;
+  /** Steps to add at the end, in order. */
+  readonly add?: readonly string[];
+  /** The ids of the steps to tick. */
+  readonly tick?: readonly string[];
+  /** The ids of the steps to open again. */
+  readonly untick?: readonly string[];
+}
+
+export type UiCopyArgs =
+  | {
+      /** The id of a task the plugin reads, to copy its link. */
+      readonly task: string;
+      readonly doc?: never;
+      readonly text?: never;
+      readonly png?: never;
+    }
+  | {
+      /** The id of a document the plugin reads, to copy its link. */
+      readonly doc: string;
+      readonly task?: never;
+      readonly text?: never;
+      readonly png?: never;
+    }
+  | {
+      /** Words to copy as plain text, never as HTML and without control characters. */
+      readonly text: string;
+      readonly task?: never;
+      readonly doc?: never;
+      readonly png?: never;
+    }
+  | {
+      /** One SVG that says its size, which Tisty paints and copies as a PNG image. */
+      readonly png: string;
+      readonly task?: never;
+      readonly doc?: never;
+      readonly text?: never;
+    };
+
+export type UiOpenArgs =
+  | {
+      /**
+       * The plugin's own window where the person sets it up, and never another plugin's. It opens
+       * once for a click or a key in the frame that asks, within a second, or once for a command
+       * they ran while it runs; otherwise nothing opens.
+       */
+      readonly kind: OwnWindow;
+      readonly task?: never;
+      readonly doc?: never;
+      readonly tag?: never;
+      readonly file?: never;
+      readonly folder?: never;
+    }
+  | {
+      /** The id of the task. */
+      readonly task: string;
+      readonly kind?: never;
+      readonly doc?: never;
+      readonly tag?: never;
+      readonly file?: never;
+      readonly folder?: never;
+    }
+  | {
+      /** The id of the document, as docs.list or the links give it. */
+      readonly doc: string;
+      readonly kind?: never;
+      readonly task?: never;
+      readonly tag?: never;
+      readonly file?: never;
+      readonly folder?: never;
+    }
+  | {
+      /** The name of the tag, without its #. */
+      readonly tag: string;
+      readonly kind?: never;
+      readonly task?: never;
+      readonly doc?: never;
+      readonly file?: never;
+      readonly folder?: never;
+    }
+  | {
+      /** The id the links give the file. */
+      readonly file: string;
+      /** Whether to open the folder that holds the file instead of the file. */
+      readonly folder?: boolean;
+      readonly kind?: never;
+      readonly task?: never;
+      readonly doc?: never;
+      readonly tag?: never;
+    };
+
+export interface UiSaveArgs {
+  /** What kind of file it is, which is also its ending. */
+  readonly kind: SaveKind;
+  /** What the file says. For a png, a jpg or an svg, one SVG that says its size. */
+  readonly text: string;
+  /**
+   * The name the dialog comes up with, without its ending. Without it, the title of the document
+   * the block is in and its order there, or the plugin's own name in a view.
+   */
+  readonly name?: string;
+}
+
+export interface UiSetItemsArgs {
+  /** The entries that change, each named once. All of them change, or none. */
+  readonly items: readonly ItemChange[];
+}

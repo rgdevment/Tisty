@@ -2,8 +2,9 @@ import type { BarPlace, CommandAsked, OpenPlugin, PluginBarItem } from "tisty-ap
 import { pluginSees, type Seen } from "../api/plugins";
 import { fill } from "../locales";
 import type { Choice } from "../ui/Menu";
-import { barOf, commandsOf, openPlugins, runCommand } from "./host";
+import { barOf, commandsOf, offered, openPlugins, runCommand } from "./host";
 import { countSaid, itemOf } from "./items";
+import { holderOf } from "./sheets";
 
 type Context = Omit<CommandAsked, "command">;
 type FailWith = (text: string) => void;
@@ -112,6 +113,17 @@ export const viewChoices = (plugin: string, view: string, failWith: FailWith): C
     { view },
     failWith,
   );
+
+export const sheetChoices = (kind: string, failWith: FailWith): Choice[] => {
+  const plugin = openPlugins().find((one) => one.id === holderOf(kind));
+  if (!plugin) return [];
+  const { commands, sheets = [] } = offered(plugin);
+  const menu = sheets.find((one) => one.kind === kind)?.menu ?? [];
+  return menu.flatMap((id) => {
+    const command = commands.find((one) => one.id === id);
+    return command ? [choice(plugin, id, command.title, { command: id }, failWith)] : [];
+  });
+};
 
 export const commandChoices = (context: Context, failWith: FailWith): Choice[] =>
   commandsOf(openPlugins()).map(({ plugin, command, title }) =>

@@ -9,7 +9,7 @@ It has no accounts and no telemetry, and it keeps being developed and improved.
 
 **Does it need an account or a connection?**
 Neither.
-- On its own, Tisty only asks whether a newer version exists. It sends nothing to ask.
+- On its own, Tisty only asks whether a newer version exists, and says only which version it runs.
 - If you turn on automatic updates, it also downloads it.
 - If you sync with a cloud or share a document, it also reads the few small files [[Privacy]] lists.
 
@@ -171,7 +171,7 @@ Only over the version it read.
 Documents, yes. Tasks have to be typed.
 - *Import a document* takes `.md`, `.markdown`, `.txt`, `.html` or Word `.docx`, one at a time, and turns it into Markdown: Word to Markdown, HTML to Markdown, Obsidian to Markdown.
 - Pasting from Word, Google Docs or a web page converts too.
-- A `.tistyx` from another Tisty unpacks whole.
+- A `.tistyx` from another Tisty unpacks whole, with **Import from Tisty…**, in the Library's **+**.
 
 See [Documents](Documents#importing).
 

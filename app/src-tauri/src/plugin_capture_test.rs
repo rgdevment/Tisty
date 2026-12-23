@@ -56,12 +56,14 @@ fn opened(id: &str, modes: Vec<Capture>) -> Opened {
         id: id.to_owned(),
         print: "abc".to_owned(),
         name: format!("Name of {id}"),
+        provenance: "reviewed",
         contributes: Contributes {
             commands: vec![],
             views: vec![],
             bars: vec![],
             blocks: vec![],
             settings: vec![],
+            sheets: vec![],
             captures: modes,
             create: vec![],
         },
@@ -72,6 +74,7 @@ fn opened(id: &str, modes: Vec<Capture>) -> Opened {
         hears: vec![],
         theme: None,
         uses: vec![],
+        files: BTreeMap::new(),
     }
 }
 

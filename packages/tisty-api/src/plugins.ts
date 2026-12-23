@@ -1,44 +1,9 @@
-import type { Body, DocCard, TaskCard } from "./contract";
-import type { SettingValue } from "./contributes";
-import type { TistyMethods } from "./methods";
+import type { TistyMethods } from "./contract";
 
 // Up to 500 at a time, oldest first. While `next` is not null there are more: send it back as `after` for those that follow.
 export interface Listed<Card> {
   readonly items: readonly Card[];
   readonly next: string | null;
-}
-
-// Tisty's own search, over what the plugin may read and nothing else, under the permission that reads it: tasks.read
-// or docs.read. A task is found by what tasks.get gives (title, description, tags, steps and page), open or done; a document by
-// its title and words, a locked or archived one only with docs.locked. The query is up to 200 characters, and every word
-// of it must be there, a "quoted phrase" whole; `limit` goes from 1 to 50, 20 when left out. One search of each kind
-// at a time and 20 every 10 seconds: past that it is refused "busy".
-export interface Searching {
-  readonly query: string;
-  readonly limit?: number;
-}
-
-// The line that holds the words, or null when the title does.
-export type Hit<Card> = Card & { readonly line: string | null };
-
-export interface Found<Card> {
-  readonly found: readonly Hit<Card>[];
-  // Whether more of what the plugin may read matches; never how many.
-  readonly more: boolean;
-}
-
-export interface BlockFound {
-  readonly doc: DocCard;
-  readonly language: string;
-  readonly section: string | null;
-  readonly nth: number;
-  readonly source: string;
-  readonly cut: boolean;
-}
-
-export interface BlocksFound {
-  readonly found: readonly BlockFound[];
-  readonly more: boolean;
 }
 
 // Who worked on a task, under agents.sessions and tasks.read both. `lead` is the last session that led it, known on this
@@ -67,46 +32,13 @@ export interface ReadMethods {
   "docs.list": TistyMethods["docs.list"];
   "docs.get": TistyMethods["docs.get"];
   "docs.listFolders": TistyMethods["docs.listFolders"];
-  "tasks.search": { args: Searching; value: Found<TaskCard> };
-  "docs.search": { args: Searching; value: Found<DocCard> };
-  "docs.blocks": { args: { language?: string }; value: BlocksFound };
-  "sync.status": { args: Record<string, never>; value: SyncStatus };
+  "tasks.search": TistyMethods["tasks.search"];
+  "docs.search": TistyMethods["docs.search"];
+  "docs.listBlocks": TistyMethods["docs.listBlocks"];
+  "sync.check": TistyMethods["sync.check"];
 }
 
-// How this computer syncs and when it last did; never where, with whom or under which account.
-export interface SyncStatus {
-  readonly mode: "off" | "folder" | "cloud";
-  readonly last: string | null;
-}
-
-// A request Tisty sends for the plugin, under network and only to the hosts approved: https on its own port, public
-// addresses alone, and a redirect followed only to another approved host. A frame's own fetch reaches nothing.
-// The url is up to 4 KB, the body 500 KB of text and only past GET and HEAD, and 32 headers; cookies, the host, the
-// origin, the user agent and how the body travels are Tisty's, so a call that names them is refused as "invalid".
-export interface Fetching {
-  readonly url: string;
-  readonly method?: "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE";
-  readonly headers?: Readonly<Record<string, string>>;
-  readonly body?: string;
-}
-
-// Any status the server gave, errors too; "failed" is no answer, body included, within 8 seconds, and "busy" a third
-// request while two of the plugin's are under way. The body is text, cut past 200,000
-// characters, and of the headers only content-type, etag, last-modified, link, location and retry-after are told.
-export interface Fetched {
-  readonly status: number;
-  readonly headers: Readonly<Record<string, string>>;
-  readonly body: Body;
-}
-
-// The person's choices for this plugin, each with its default where none was made; read only, never written by it.
-// When the person changes one, the frame is told with a "settings" message and reads them again.
-export interface SettingsMethods {
-  "settings.get": {
-    args: Record<string, never>;
-    value: Readonly<Record<string, SettingValue>>;
-  };
-}
+export type SettingsMethods = Pick<TistyMethods, "settings.get">;
 
 // A sync round the window sets out for the plugin, under sync.round, as Tisty's own and both ways, only while one of
 // its commands runs or its view is in front, and only when Tisty itself would sync. It tells how it ended, never what
@@ -120,9 +52,7 @@ export interface RoundMethods {
   };
 }
 
-export interface NetworkMethods {
-  "network.fetch": { args: Fetching; value: Fetched };
-}
+export type NetworkMethods = Pick<TistyMethods, "network.fetch">;
 
 export type WriteMethods = Pick<
   TistyMethods,
@@ -141,11 +71,15 @@ export type LinkMethods = Pick<
 
 export type JournalMethods = Pick<TistyMethods, "tasks.listNotes" | "tasks.listRecords">;
 
-// The plugin's own keys and values, kept by Tisty under store.own: a key is up to 128 characters,
-// a value any JSON up to 64 KB, and the store up to 1 MB and 1000 keys; past that a set is refused as "full".
-export interface StoreMethods {
-  "store.get": { args: { key: string }; value: unknown };
-  "store.set": { args: { key: string; value: unknown }; value: null };
-  "store.delete": { args: { key: string }; value: boolean };
-  "store.keys": { args: Record<string, never>; value: string[] };
+// What a sheet may ask. "sheet.resize", laid out by days: how tall it is. "sheet.hold", drawing the document itself: the
+// whole text as it would write it, said at each change and before its docs.update, or null if there is nothing left. If the
+// page goes before that write lands, Tisty makes it, under the same rules; refused, the words wait for the person.
+export interface SheetMethods {
+  "sheet.resize": { args: { height: number }; value: null };
+  "sheet.hold": { args: { text: string | null }; value: null };
 }
+
+export type StoreMethods = Pick<
+  TistyMethods,
+  "store.get" | "store.set" | "store.delete" | "store.list"
+>;

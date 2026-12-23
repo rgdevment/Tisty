@@ -7,6 +7,7 @@ use tisty_core::api::documents::history::Writer;
 use tisty_core::api::mcp::agent::through_plugin;
 use tisty_core::api::syncing::agents;
 use tisty_markdown::diagrams::{self, Place, Seek, Unwritten};
+use tisty_plugin::backing::Backs;
 use tisty_plugin::bridge::holds;
 use tisty_plugin::fences;
 use tisty_plugin::record::Installed;
@@ -14,6 +15,7 @@ use tisty_plugin::record::Installed;
 use crate::answers::papers::{unwritten, writable};
 use crate::diagramming::brought;
 use crate::plugin_bridge::{Approved, shut_to_plugins};
+use crate::plugin_bundled::backs_at;
 use crate::plugin_open::{Opened, listed, record_now};
 use crate::to_window::ToWindow;
 use crate::viewing::{self, Fenced, Paper, Shown, Views, plugin_unsaved};
@@ -70,11 +72,16 @@ pub struct BlockWritten {
 }
 
 pub(super) fn open_one(session: &Mutex<Session>, id: &str) -> Answer<Opened> {
+    let home = held(session).paths.plugins();
+    open_by(session, id, &backs_at(&home))
+}
+
+fn open_by(session: &Mutex<Session>, id: &str, backs: Backs<'_>) -> Answer<Opened> {
     let (home, drawer) = {
         let now = held(session);
         (now.paths.plugins(), now.config.plugins_mermaid.clone())
     };
-    let mut open = listed(&home)
+    let mut open = listed(&home, backs)
         .into_iter()
         .map(|(_, one)| one)
         .find(|one| one.id == id)
@@ -92,9 +99,9 @@ fn granted_now(
     approved: &Approved,
     fenced: &Fenced,
 ) -> Option<Installed> {
-    approved.record(&fenced.plugin)?;
+    let judged = approved.record(&fenced.plugin)?;
     let home = held(session).paths.plugins();
-    record_now(&home, &fenced.plugin)
+    record_now(&home, &fenced.plugin).filter(|now| now.is_as_judged(&judged))
 }
 
 pub(crate) fn may_write(record: Option<Installed>, alone: bool) -> Answer<()> {

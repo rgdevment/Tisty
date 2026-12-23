@@ -2,18 +2,24 @@ use schemars::generate::SchemaSettings;
 use schemars::{JsonSchema, SchemaGenerator};
 use serde_json::{Map, Value, json};
 
-use super::blocks::{
+use super::asks::{NoticesShow, ProcessesRun};
+use super::block::{
     BlockChanged, BlockDecided, BlockDraw, BlockGet, BlockHold, BlockOpen, BlockPropose,
     BlockResize, BlockSetDrawing, BlockUpdate,
 };
+use super::blocks::DocsListBlocks;
+use super::computer::{NetworkFetch, PlatformListWsl, SyncCheck};
 use super::docs::{
     DocsAddEntry, DocsAppend, DocsCreate, DocsGet, DocsList, DocsListFolders, DocsMoveEntry,
     DocsUnflag, DocsUpdate,
 };
 use super::events::EventsChanged;
-use super::fault::{ChangedData, InvalidData};
+use super::fault::{ChangedData, InvalidData, UnfitData};
+use super::heard::{CaptureKeep, CommandRun, LookChanged, Ping, SettingsChanged};
 use super::items::UiSetItems;
 use super::links::{LinksGetCard, LinksGetFile, LinksGetNetwork, LinksGetPreview};
+use super::own::{SettingsGet, StoreDelete, StoreGet, StoreList, StoreSet};
+use super::search::{DocsSearch, TasksSearch};
 use super::tasks::{
     TasksAddNote, TasksCreate, TasksGet, TasksList, TasksListLists, TasksListNotes,
     TasksListRecords, TasksUpdate, TasksUpdateSteps,
@@ -84,6 +90,7 @@ const DATA: &[(Refused, Schema)] = &[
         Refused::Changed,
         SchemaGenerator::subschema_for::<ChangedData>,
     ),
+    (Refused::Unfit, SchemaGenerator::subschema_for::<UnfitData>),
     (Refused::Barred, SchemaGenerator::subschema_for::<LacksData>),
     (Refused::Absent, SchemaGenerator::subschema_for::<LacksData>),
 ];
@@ -257,13 +264,18 @@ impl Made {
         let beside = Method::named(name)
             .and_then(Method::beside)
             .and_then(rule_of);
-        if beside.is_some() && !C::ALSO.is_empty() {
-            return Err(format!(
-                "{name} asks for all of its permissions and for any of them"
-            ));
+        let mut also = also.collect::<Result<Vec<_>, String>>()?;
+        let mut of = Vec::from_iter(permission(name)?);
+        match beside {
+            Some(beside) => of.push(beside),
+            None => of.append(&mut also),
         }
-        let own = permission(name)?.into_iter().map(Ok);
-        let rules = own.chain(also).collect::<Result<Vec<_>, String>>()?;
+        let said = |rules: Vec<&'static Rule>| rules.into_iter().map(asked_for).collect::<Value>();
+        let needs = if beside.is_some() { "any" } else { "all" };
+        let mut permissions = json!({ "needs": needs, "of": said(of) });
+        if !also.is_empty() {
+            permissions["also"] = said(also);
+        }
         told(name, text.summary)?;
         let type_name = C::schema_name();
         self.asked.subschema_for::<C>();
@@ -319,10 +331,7 @@ impl Made {
                 Who::Plugin => "plugin",
             }],
             "x-tisty-args": { "$ref": format!("#{SCHEMAS}/{args}") },
-            "x-tisty-permissions": {
-                "needs": if beside.is_some() { "any" } else { "all" },
-                "of": rules.into_iter().chain(beside).map(asked_for).collect::<Vec<_>>(),
-            },
+            "x-tisty-permissions": permissions,
             "x-tisty-limits": limits(&text),
             "x-tisty-since": text.since,
             "x-tisty-errors": whens,
@@ -400,11 +409,28 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<DocsCreate>()?;
     made.method::<DocsUnflag>()?;
     made.method::<DocsMoveEntry>()?;
+    made.method::<DocsSearch>()?;
+    made.method::<DocsListBlocks>()?;
     made.method::<EventsChanged>()?;
     made.method::<LinksGetNetwork>()?;
     made.method::<LinksGetCard>()?;
     made.method::<LinksGetFile>()?;
     made.method::<LinksGetPreview>()?;
+    made.method::<CaptureKeep>()?;
+    made.method::<CommandRun>()?;
+    made.method::<LookChanged>()?;
+    made.method::<NetworkFetch>()?;
+    made.method::<NoticesShow>()?;
+    made.method::<Ping>()?;
+    made.method::<PlatformListWsl>()?;
+    made.method::<ProcessesRun>()?;
+    made.method::<SettingsChanged>()?;
+    made.method::<SettingsGet>()?;
+    made.method::<StoreGet>()?;
+    made.method::<StoreSet>()?;
+    made.method::<StoreDelete>()?;
+    made.method::<StoreList>()?;
+    made.method::<SyncCheck>()?;
     made.method::<TasksList>()?;
     made.method::<TasksGet>()?;
     made.method::<TasksListLists>()?;
@@ -414,6 +440,7 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<TasksAddNote>()?;
     made.method::<TasksListNotes>()?;
     made.method::<TasksListRecords>()?;
+    made.method::<TasksSearch>()?;
     made.method::<UiCopy>()?;
     made.method::<UiOpen>()?;
     made.method::<UiSave>()?;

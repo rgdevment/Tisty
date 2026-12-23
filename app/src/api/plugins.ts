@@ -1,15 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
-import type {
-  Answered,
-  BarPlace,
-  Lacks,
-  OpenPlugin,
-  ProcessRan,
-  SaveKind,
-  SettingValue,
-} from "tisty-api";
+import type { Answered, BarPlace, Lacks, OpenPlugin, SaveKind } from "tisty-api";
 import { PLUGINS } from "../featureFlags";
 import type { CaptureEnded, CaptureModes } from "../plugins/captures";
+
+export interface ProcessRan {
+  readonly code: number | null;
+  readonly said: string;
+  readonly timedOut: boolean;
+  readonly tookMs: number;
+}
 
 export type { Body, DocCard, DocRead, StepCard, TaskCard, TaskRead } from "tisty-api";
 
@@ -50,6 +49,7 @@ export const pluginKnock = (id: string, path?: string): Promise<void> =>
 
 export const openFilesSettings = (): Promise<void> => invoke("open_files_settings");
 
+export type SettingValue = boolean | string | number | null;
 export type SettingsHeld = Readonly<Record<string, SettingValue>>;
 
 // The person's choices: only the window writes them, and Rust takes only what the plugin's schema takes.
@@ -73,6 +73,18 @@ export const pluginLinkedApprove = (id: string, patterns: readonly string[]): Pr
 export const pluginLinkedYes = (id: string, ticket: string): Promise<void> =>
   invoke("plugin_linked_yes", { id, ticket });
 
+export const pluginAgentsYes = (id: string, ticket: string): Promise<void> =>
+  invoke("plugin_agents_yes", { id, ticket });
+
+// What was made, and the files that were left as they were.
+export interface AgentsWritten {
+  readonly id: string | null;
+  readonly left: readonly string[];
+}
+
+export const pluginAgentsWrite = (id: string, ticket: string): Promise<AgentsWritten> =>
+  invoke("plugin_agents_write", { id, ticket });
+
 // What the person approved, and where it is on this computer: null when it has no such place now.
 export interface LinkedApproval {
   readonly pattern: string;
@@ -90,11 +102,19 @@ export const pluginLinkedWithdraw = (id: string, pattern: string): Promise<void>
 export const pluginsInForce = (): Promise<OpenPlugin[]> => invoke("plugins_in_force");
 
 // The yes to the script that ticket showed, which runs now; `call` names the run, so the window can stop it.
-export const pluginProcessYes = (
-  id: string,
-  ticket: string,
-  call: string,
-): Promise<Omit<ProcessRan, "answer">> => invoke("plugin_process_yes", { id, ticket, call });
+export const pluginProcessYes = (id: string, ticket: string, call: string): Promise<ProcessRan> =>
+  invoke("plugin_process_yes", { id, ticket, call });
+
+export interface PluginRun {
+  readonly run: string;
+  readonly plugin: string;
+  readonly name: string;
+  readonly script: string;
+}
+
+export const pluginRuns = (): Promise<readonly PluginRun[]> => invoke("plugin_runs");
+
+export const pluginRunStop = (run: string): Promise<void> => invoke("plugin_run_stop", { run });
 
 export const pluginCopy = (
   id: string,

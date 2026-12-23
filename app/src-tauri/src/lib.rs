@@ -15,6 +15,8 @@ mod command;
 mod desktop;
 mod diagramming;
 mod drawn;
+#[cfg(test)]
+mod ending;
 mod engine;
 mod entering;
 mod finding;
@@ -24,6 +26,8 @@ mod handed;
 mod handlers;
 mod hearing;
 mod herald;
+#[cfg(all(test, tisty_flag = "plugins"))]
+mod housed;
 mod identity;
 mod leaving;
 mod light_view;
@@ -85,6 +89,8 @@ mod plugin_save;
 mod plugin_sessions;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_settings;
+#[cfg(tisty_flag = "plugins")]
+mod plugin_sheets;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_tasks;
 mod queued;
@@ -993,6 +999,10 @@ mod going_back;
 #[cfg(test)]
 #[path = "lib_deleting.rs"]
 mod deleting;
+
+#[cfg(test)]
+#[path = "lib_making_links_test.rs"]
+mod making_links;
 
 #[cfg(test)]
 #[path = "lib_test.rs"]

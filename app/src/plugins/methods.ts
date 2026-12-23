@@ -1,4 +1,4 @@
-import type { RefusalData } from "tisty-api";
+import type { OpenPlugin, RefusalData } from "tisty-api";
 import { callToken, pluginCall, pluginCancel } from "../api/plugins";
 import { NUMBERS } from "./api";
 import { BridgeRefusal, type Methods, PAGE_GONE, type Refusal } from "./bridge";
@@ -13,17 +13,16 @@ export const READS = {
   "docs.get": "docs.read",
   "tasks.search": "tasks.read",
   "docs.search": "docs.read",
-  "docs.blocks": "docs.read",
+  "docs.listBlocks": "docs.read",
   "links.getNetwork": "links.read",
   "links.getCard": "links.read",
   "links.getFile": "links.read",
   "links.getPreview": "links.read",
-  "platform.wsl.list": "platform.wsl",
-  "sync.status": "sync.status",
+  "platform.listWsl": "platform.wsl",
+  "sync.check": "sync.status",
   "settings.get": "settings.own",
   "linked.list": "linked.read",
-  "linked.read": "linked.read",
-  "linked.status": "linked.status",
+  "linked.get": "linked.read",
   "tasks.listRecords": "tasks.journal",
   "tasks.listNotes": "tasks.journal",
   "agents.listSessions": "agents.sessions",
@@ -33,13 +32,16 @@ export const READS = {
   "agents.readers": "agents.read",
   "agents.plan": "agents.read",
   "agents.meters": "agents.read",
+  "agents.get": "agents.read",
+  "agents.getDiff": "agents.resolve",
+  "agents.getCopy": "agents.resolve",
 } as const;
 
 const BESIDE: Readonly<Record<string, string>> = {
   "docs.list": "docs.private",
   "docs.get": "docs.private",
   "docs.search": "docs.private",
-  "docs.blocks": "docs.private",
+  "docs.listBlocks": "docs.private",
   "ui.setItems": "ui.views",
 };
 
@@ -48,7 +50,7 @@ export const KEEPS = {
   "store.get": "store.own",
   "store.set": "store.own",
   "store.delete": "store.own",
-  "store.keys": "store.own",
+  "store.list": "store.own",
 } as const;
 
 // Sent by Tisty in Rust, only to the hosts approved: no plugin's frame reaches the network itself.
@@ -63,6 +65,13 @@ export const WRITES = {
   "tasks.updateSteps": "tasks.write",
   "tasks.addNote": "tasks.write",
 } as const;
+
+const LINKED = ["linked.status", "linked.read", "linked.write", "linked.resolve"] as const;
+
+export const linkedOf = ({ granted, off }: Pick<OpenPlugin, "granted" | "off">) =>
+  LINKED.find((one) => granted.includes(one)) ??
+  LINKED.find((one) => off?.includes(one)) ??
+  LINKED[0];
 
 export const DRAFTS = {
   "docs.update": "docs.write",
@@ -82,6 +91,10 @@ const KEPT_BY_HAND: readonly string[] = ["store.set", "store.delete"];
 
 const writes = (name: string): boolean =>
   name in WRITES || name in DRAFTS || KEPT_BY_HAND.includes(name);
+
+// Rust answers calls side by side, so two sent together could end with the older one written last.
+const lineOf = (plugin: string, name: string): string | undefined =>
+  writes(name) || name in KEEPS ? `plugin ${plugin} ${name.split(".")[0]}` : undefined;
 
 const isRefusal = (word: unknown): word is Refusal =>
   typeof word === "string" && Object.prototype.hasOwnProperty.call(NUMBERS, word);
@@ -122,8 +135,18 @@ export function reads(plugin: string): Methods {
     methods[name] = {
       permission,
       beside: BESIDE[name],
+      line: lineOf(plugin, name),
       run: (args, signal) => called(plugin, name, args, signal),
     };
   }
   return methods;
 }
+
+export const CHECK_LINKED = "linked.check";
+
+export const checks = (plugin: Pick<OpenPlugin, "id" | "granted" | "off">): Methods => ({
+  [CHECK_LINKED]: {
+    permission: linkedOf(plugin),
+    run: (args, signal) => called(plugin.id, CHECK_LINKED, args, signal),
+  },
+});

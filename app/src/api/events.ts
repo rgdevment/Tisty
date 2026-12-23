@@ -4,6 +4,7 @@ import type { NoticeOpens } from "tisty-api";
 import type { CaptureHanded } from "../plugins/captures";
 import type { Changes } from "../plugins/events";
 import type { Freeing } from "./attachments";
+import type { PluginRun } from "./plugins";
 import type { SealTold } from "./sync";
 import type { Priority } from "./tasks";
 
@@ -59,6 +60,7 @@ export interface Told {
   pluginDoc: { plugin: string; doc: string };
   pluginItems: null;
   pluginTask: { plugin: string; task: string };
+  pluginRuns: readonly PluginRun[];
   pluginSettings: string;
   pluginsChanged: { plugin: string | null; taken: string | null };
   pluginNotice: { plugin: string; open: NoticeOpens | null };

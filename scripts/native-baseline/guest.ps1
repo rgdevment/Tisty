@@ -9,6 +9,11 @@ $room = 'C:\baseline'
 $store = "$env:USERPROFILE\.tisty"
 $web = "$env:LOCALAPPDATA\dev.rgdevment.tisty"
 $views = Get-Content "$PSScriptRoot\views.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+# A build that calls things by other names brings only the lists that differ.
+if ($env:BASELINE_VIEWS) {
+  $own = Get-Content $env:BASELINE_VIEWS -Raw -Encoding UTF8 | ConvertFrom-Json
+  foreach ($one in $own.PSObject.Properties) { $views | Add-Member -NotePropertyName $one.Name -NotePropertyValue $one.Value -Force }
+}
 $out = if ($env:TVM_OUT) { $env:TVM_OUT } else { $room }
 
 function Stop-Tisty {
@@ -41,8 +46,9 @@ function Clear-FileCache {
   }
 }
 
+# Up to five minutes, as on a busy machine the first launch takes more than one: a slow start is written down as it was.
 function Start-Tisty {
-  $one = [Probe]::Launch("$app\tisty-gui.exe", 3000, 60000)
+  $one = [Probe]::Launch("$app\tisty-gui.exe", 3000, 300000)
   $script:window = [Probe]::Window($one.Process, 900)
   [Probe]::SetForegroundWindow($script:window) | Out-Null
   $one
@@ -73,17 +79,32 @@ function Get-Names {
 }
 
 # A browser only builds its accessible tree once someone asks, so the first answers are short.
-function Find-Name([string]$name, [string]$kind = 'Button') {
-  for ($try = 0; $try -lt 40; $try++) {
+function Find-Name([string]$name, [string]$kind = 'Button', [switch]$Maybe) {
+  $until = (Get-Date).AddSeconds($(if ($Maybe) { 10 } else { 60 }))
+  while ((Get-Date) -lt $until) {
     $one = Get-Names | Where-Object { $_.name -like $name -and $_.kind -eq $kind } | Select-Object -First 1
     if ($one) { return $one }
     Start-Sleep -Milliseconds 250
   }
-  throw "no $kind named '$name' in the window"
+  if ($Maybe) { return }
+  Save-Shot 'not-found'
+  throw "no $kind named '$name' in the window: see not-found.png"
 }
 
 function Press-Name($step) {
-  $one = Find-Name $step.name $step.kind
+  $one = Find-Name $step.name $step.kind -Maybe:([bool]$step.maybe)
+  if (-not $one) { return }
+  if ($step.seen) { return $one }
+  # What the window is still writing pushes the rest down, and the click would fall on another thing.
+  for ($try = 0; $try -lt 10; $try++) {
+    Start-Sleep -Milliseconds 700
+    $again = Find-Name $step.name $step.kind -Maybe:([bool]$step.maybe)
+    # A notice that closed by itself is a notice answered.
+    if (-not $again) { return }
+    $quiet = $again.x -eq $one.x -and $again.y -eq $one.y
+    $one = $again
+    if ($quiet) { break }
+  }
   $at = [Probe]::Place($script:window)
   [Probe]::Press($at.Left + $one.x, $at.Top + $one.y)
   Start-Sleep -Milliseconds 2500

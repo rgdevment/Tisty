@@ -16,19 +16,19 @@ export const ANSWERS = {
   "agents.listSessions": { items: [], next: null, lead: null },
   "docs.list": { items: [], next: null },
   "docs.listFolders": { items: [], next: null },
-  "tasks.search": { found: [], more: false },
-  "docs.search": { found: [], more: false },
-  "docs.blocks": { found: [], more: false },
+  "tasks.search": { items: [], more: false },
+  "docs.search": { items: [], more: false },
+  "docs.listBlocks": { items: [], more: false },
   "links.getNetwork": { nodes: [], edges: [], near: null, leftOut: null, alike: [], groups: [] },
   "links.getCard": null,
   "links.getPreview": null,
-  "store.get": null,
+  "store.get": { value: null },
   "store.set": null,
-  "store.delete": false,
-  "store.keys": [],
+  "store.delete": { deleted: false },
+  "store.list": { items: [], next: null },
   "settings.get": {},
-  "platform.wsl.list": [],
-  "sync.status": { mode: "off", last: null },
+  "platform.listWsl": { items: [], next: null },
+  "sync.check": { mode: "off", lastAt: null },
   "sync.round": { carried: "off" },
   "network.fetch": { status: 200, headers: {}, body: { text: "", cut: false } },
   "tasks.create": TASK,
@@ -45,17 +45,26 @@ export const ANSWERS = {
   "docs.unflag": WRITTEN,
   "docs.moveEntry": { id: TASK.id, removed: true, title: null },
   "permissions.ask": { lacks: null },
-  "linked.list": { files: [], crowded: false },
-  "linked.status": [],
-  "linked.ask": { approved: [] },
-  "linked.propose": { answer: "written" },
-  "linked.resolve": { answer: "done" },
-  "processes.run": { answer: "declined" },
+  "linked.list": { items: [], more: false },
+  "linked.check": { items: [], next: null },
+  "linked.ask": { answer: "done", approved: [] },
+  "linked.propose": { answer: "done", items: [] },
+  "linked.resolve": { answer: "done", items: [] },
+  "processes.run": { answer: "declined", code: null, error: null, timedOut: false, tookMs: null },
   "agents.state": { folder: null, held: 0, consented: false, allOn: false, assistants: [] },
   "agents.rows": [],
   "agents.waiting": { files: null, memories: [] },
   "agents.readers": { readers: [], short: [] },
   "agents.plan": [],
+  "agents.get": null,
+  "agents.getDiff": { items: [] },
+  "agents.keep": { answer: "done" },
+  "agents.setHere": { answer: "done" },
+  "agents.addLead": { answer: "done" },
+  "agents.createRule": { answer: "done", id: "simulated" },
+  "agents.copyRule": { answer: "done", id: "simulated" },
+  "agents.createSkill": { answer: "done", id: "simulated" },
+  "agents.moveSkill": { answer: "done" },
   "agents.meters": { hooks: [], skills: [], countsSkills: false },
   "notices.show": { shown: true },
   "ui.open": null,
@@ -70,11 +79,14 @@ export const ANSWERS = {
   "block.propose": null,
   "block.hold": null,
   "block.update": null,
+  "sheet.hold": null,
+  "sheet.resize": null,
 };
-export const BY_NAME = ["tasks.get", "docs.get", "links.getFile", "linked.read"];
+export const BY_NAME = ["tasks.get", "docs.get", "links.getFile", "linked.get", "agents.getCopy"];
 
 const TOKENS = ["bg", "panel", "rail", "desk", "sheet", "ink", "soft", "faint", "accent", "line", "hair", "hover", "active", "accent-soft"];
 const HUES = ["red", "orange", "amber", "green", "teal", "blue", "indigo", "purple", "pink", "brown", "gray", "coral"];
+const SHEET = { doc: "2026-01-01-sheet.md", title: "Sheet", book: null, today: "2026-01-01", writable: true };
 export const helloIn = (language, page = "view", permissions = []) => ({
   tisty: 1,
   kind: "hello",
@@ -82,8 +94,10 @@ export const helloIn = (language, page = "view", permissions = []) => ({
   page,
   permissions,
   look: lookIn(language),
+  ...(page === "sheet" && { sheet: SHEET }),
 });
-const pageOf = (entry, { views = [], blocks }) => {
+const pageOf = (entry, { views = [], sheets = [], blocks }) => {
+  if (sheets.some((one) => one.entry === entry)) return "sheet";
   if (blocks.some((one) => one.entry === entry)) return "block";
   if (blocks.some((one) => one.window === entry)) return "block-window";
   if (blocks.some((one) => one.picture === entry)) return "block-picture";
@@ -344,7 +358,7 @@ export async function tisty(t, { without = [], answers = {}, language = "en" } =
     ask: (view, method, args = null) => reply(views.get(view), method, args),
     command: async (command) => {
       behind ??= open("index.html");
-      return (await reply(await behind, "command", { command })).ok;
+      return (await reply(await behind, "command.run", { command })).ok;
     },
   };
 }

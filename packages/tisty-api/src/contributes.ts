@@ -1,3 +1,4 @@
+import type { CaptureKeepArgs, CommandRunArgs } from "./args";
 import type { ThemeToken } from "./look";
 // What a plugin adds to the window, as its manifest declares it and Tisty checked it.
 // Where an option goes: the menu of a document, a task, a folder or a list, or that of the plugin's own entry in the
@@ -93,6 +94,19 @@ export interface PluginCapture {
   readonly most?: number;
 }
 
+// The page that shows the documents of a type: one the plugin declares, under ui.sheets, or one it does not, under the
+// risky ui.sheets.others, which a loose package may not hold. Each kind is asked for by a permission of its own. With
+// "own" the page draws the document; with "days", for a type written by days, Tisty draws them and the page sits above
+// them and says its height with `sheet.resize`. Tisty always draws who shows it and a way out to the document as any other,
+// and opens it so when the plugin may not read it, or write it where the type is not its own.
+// `menu` names up to 3 of the plugin's commands for the entry the type has in the sidebar.
+export interface PluginSheet {
+  readonly kind: string;
+  readonly entry: string;
+  readonly layout: "own" | "days";
+  readonly menu?: readonly string[];
+}
+
 export interface PluginStart {
   readonly id: string;
   readonly title: string;
@@ -107,8 +121,6 @@ export interface PluginCreate {
   readonly starts: readonly PluginStart[];
 }
 
-export type SettingValue = boolean | string | number | null;
-
 export interface Contributes {
   readonly commands: readonly PluginCommand[];
   readonly views: readonly PluginView[];
@@ -116,6 +128,7 @@ export interface Contributes {
   readonly blocks: readonly PluginBlock[];
   readonly settings?: readonly PluginSetting[];
   readonly captures?: readonly PluginCapture[];
+  readonly sheets?: readonly PluginSheet[];
   readonly create?: readonly PluginCreate[];
 }
 
@@ -160,6 +173,8 @@ export interface OpenPlugin {
   // The mark of the installed package: with another one, its frames start again.
   readonly print?: string;
   readonly name: string;
+  // Who answers for it: nobody, Tisty's directory, or Tisty after reviewing it.
+  readonly provenance?: "loose" | "listed" | "reviewed" | "reviewedToChangeTisty";
   readonly contributes: Contributes;
   readonly granted: readonly string[];
   // What it asks for that the person left off and can turn on in Settings.
@@ -179,26 +194,5 @@ export interface PluginTheme {
   readonly dark: Readonly<Partial<Record<ThemeToken, string>>>;
 }
 
-// What the window sends a plugin's main page when the person runs one of its commands. The document, task, folder or list
-// it was run on comes only when the plugin may read it, and `view` when it was run on its own entry in the sidebar.
-export interface CommandAsked {
-  readonly command: string;
-  readonly doc?: string;
-  readonly task?: string;
-  readonly folder?: string;
-  readonly list?: string;
-  readonly view?: string;
-  readonly left?: number;
-}
-
-// What Tisty sends a plugin's main page as `capture` when the person keeps words in one of its modes. To answer is to say
-// they are kept, so answer once they are written. An error, a refusal or no answer leaves them in the capture, and the
-// person may send them again: the same words can arrive twice, never be lost. With no commands, that page opens when the
-// person chooses the mode and closes a minute after the last answer, so what is not written by then is lost.
-export interface CaptureAsked {
-  readonly mode: string;
-  readonly text: string;
-}
-
-// `refused` is why they were not kept, on one line of up to 200 characters, shown under the plugin's name.
-export type CaptureAnswer = null | { readonly refused: string };
+export type CommandAsked = CommandRunArgs;
+export type CaptureAsked = CaptureKeepArgs;

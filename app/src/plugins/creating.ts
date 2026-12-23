@@ -2,8 +2,7 @@ import type { PluginCreate } from "tisty-api";
 import type { Viewed } from "../api/app";
 import { pluginBlock, pluginStart } from "../api/plugins";
 import { locale } from "../locales";
-import { MERMAID } from "./handed";
-import { blocksOf, createFor, createsOf, openPlugins, type Shown } from "./host";
+import { blocksOf, createsOf, isTistysDiagram, openPlugins, type Shown } from "./host";
 
 const ASKS = "create:";
 
@@ -14,7 +13,9 @@ export const askedAs = ({ plugin, item }: Creating): CreateAsked =>
   `${ASKS}${plugin.id}/${item.id}`;
 
 export const createAsked = (kind: string): Creating | undefined => {
-  if (kind === "diagram" || kind === "diagramFrom") return createFor(openPlugins(), MERMAID);
+  if (kind === "diagram" || kind === "diagramFrom") {
+    return createsOf(openPlugins()).find(isTistysDiagram);
+  }
   return createsOf(openPlugins()).find((one) => askedAs(one) === kind);
 };
 

@@ -17,6 +17,7 @@ const heard = vi.hoisted(() => ({
 vi.mock("../api/plugins", () => ({
   pluginItems: () => Promise.resolve([]),
   pluginItemsForget: () => Promise.resolve(),
+  pluginRuns: vi.fn(async () => []),
   pluginCall: vi.fn().mockResolvedValue({}),
   pluginsOpen: vi.fn(),
   pluginWorked: vi.fn(async () => undefined),
@@ -61,6 +62,9 @@ const plugin = (id: string, over: Partial<OpenPlugin> = {}): OpenPlugin => ({
   granted: ["ui.capture"],
   ...over,
 });
+
+const unfit = (reason: unknown) =>
+  new BridgeRefusal("failed", { theirs: { message: "unfit", data: { reason } } });
 
 const handed = (id: string, mode = "note", text = "hello", ticket = "t1") => ({
   payload: { ticket, plugin: id, mode, text },
@@ -147,7 +151,7 @@ describe("a plugin that takes what is captured", () => {
 
     await handOver("notebook", "note", "hi", "ticket-13");
 
-    expect(callOf("notebook")).toHaveBeenCalledWith("capture", expect.anything(), OPENING_MS);
+    expect(callOf("notebook")).toHaveBeenCalledWith("capture.keep", expect.anything(), OPENING_MS);
     expect(OPENING_MS).toBeGreaterThan(CALL_TIMEOUT_MS);
   });
 
@@ -208,7 +212,7 @@ describe("a plugin that takes what is captured", () => {
     await handOver("notebook", "note", "hello there", "ticket-1");
 
     expect(callOf("notebook")).toHaveBeenCalledWith(
-      "capture",
+      "capture.keep",
       {
         mode: "note",
         text: "hello there",
@@ -221,7 +225,7 @@ describe("a plugin that takes what is captured", () => {
 
   it("tells the capture it was refused, with the plugin's reason", async () => {
     await hosting([plugin("notebook")]);
-    callOf("notebook").mockResolvedValue({ refused: "The book is full" });
+    callOf("notebook").mockRejectedValue(unfit("The book is full"));
 
     await handOver("notebook", "note", "hi", "ticket-2");
 
@@ -234,7 +238,7 @@ describe("a plugin that takes what is captured", () => {
 
     call.mockRejectedValueOnce(new Error("boom"));
     await handOver("notebook", "note", "hi", "ticket-3");
-    call.mockResolvedValueOnce({ refused: 3 });
+    call.mockRejectedValueOnce(unfit(3));
     await handOver("notebook", "note", "hi", "ticket-4");
 
     expect(said).toHaveBeenCalledWith("ticket-3", { how: "failed" });
@@ -279,7 +283,7 @@ describe("a plugin that takes what is captured", () => {
   it("answers each ticket once, with its own ending", async () => {
     await hosting([plugin("notebook")]);
     const call = callOf("notebook");
-    call.mockResolvedValueOnce(null).mockResolvedValueOnce({ refused: "no" });
+    call.mockResolvedValueOnce(null).mockRejectedValueOnce(unfit("no"));
 
     await handOver("notebook", "note", "one", "a");
     await handOver("notebook", "note", "two", "b");
@@ -292,7 +296,7 @@ describe("a plugin that takes what is captured", () => {
 
   it("is not taken for a plugin that failed when it only refuses the words", async () => {
     await hosting([plugin("notebook")]);
-    callOf("notebook").mockResolvedValue({ refused: "no" });
+    callOf("notebook").mockRejectedValue(unfit("no"));
 
     await handOver("notebook", "note", "hi", "ticket-7");
 

@@ -1,7 +1,8 @@
 use std::cell::Cell;
 
 use super::*;
-use crate::plugin_bridge::lacks::testing::{barring, open};
+use crate::making_links::link;
+use crate::plugin_bridge::lacks::testing::{barring, in_tisty, open};
 use tisty_platform::{Current, Facts};
 use tisty_plugin::targets::Case;
 
@@ -25,6 +26,7 @@ fn bases<T>(home: &Path, run: impl FnOnce(&Bases<'_>) -> T) -> T {
         home: Some(home),
         wsl: &[],
         env: &env,
+        own: &in_tisty,
         case: case(),
     })
 }
@@ -97,23 +99,6 @@ fn one_said(home: &Path, folder: &Path, book: &Book, said: &str) -> Status {
         .into_iter()
         .next()
         .unwrap()
-}
-
-fn link(target: &Path, at: &Path) -> bool {
-    std::fs::create_dir_all(at.parent().unwrap()).unwrap();
-    #[cfg(unix)]
-    return std::os::unix::fs::symlink(target, at).is_ok();
-    #[cfg(windows)]
-    return std::os::windows::fs::symlink_dir(target, at).is_ok() || junction(target, at);
-}
-
-#[cfg(windows)]
-fn junction(target: &Path, at: &Path) -> bool {
-    std::process::Command::new("cmd")
-        .args(["/c", "mklink", "/J"])
-        .args([at, target])
-        .output()
-        .is_ok_and(|ran| ran.status.success())
 }
 
 const A: &str = "{home}/.claude/skills/a.md";
@@ -570,6 +555,29 @@ fn disowning_a_plugin_that_wrote_nothing_is_harmless() {
 }
 
 #[test]
+fn a_kept_copy_says_when_it_was_saved_or_null_when_that_is_unknown() {
+    for (when, told) in [
+        (
+            Some("2026-12-21T10:00:00Z"),
+            serde_json::json!("2026-12-21T10:00:00Z"),
+        ),
+        (None, serde_json::Value::Null),
+    ] {
+        let copy = Backup {
+            n: 1,
+            bytes: 3,
+            pinned: false,
+            when: when.map(str::to_owned),
+        };
+
+        assert_eq!(
+            serde_json::to_value(copy).unwrap(),
+            serde_json::json!({"n": 1, "bytes": 3, "pinned": false, "savedAt": told})
+        );
+    }
+}
+
+#[test]
 fn a_file_in_a_folder_the_system_bars_says_so_and_never_that_it_is_gone() {
     let home = tempfile::tempdir().unwrap();
     let folder = tempfile::tempdir().unwrap();
@@ -590,4 +598,20 @@ fn a_file_in_a_folder_the_system_bars_says_so_and_never_that_it_is_gone() {
     .unwrap();
 
     assert_eq!(told[0].said, Said::Unreadable { why: "barred" });
+}
+
+#[test]
+fn where_a_file_of_tisty_stands_is_not_told_though_a_pattern_reaches_it() {
+    let home = tempfile::tempdir().unwrap();
+    let folder = tempfile::tempdir().unwrap();
+    let approved = vec!["{home}/.tisty/data/**".to_owned()];
+    let at = put(home.path(), ".tisty/data/docs/a.md", b"mine");
+    let book = book_of(&[(&at, led(b"mine", "doc-1"))]);
+    let told = |said| told_with(home.path(), folder.path(), &book, &approved, said);
+
+    assert_eq!(
+        told(Some("{home}/.tisty/data/docs/a.md")),
+        Err(Refused::Unapproved)
+    );
+    assert_eq!(told(None), Ok(Vec::new()));
 }

@@ -9,45 +9,40 @@ use crate::bridge::{FREE, METHODS, PLUGIN_METHODS};
 use crate::calls::{Ask, By, Lacks};
 
 const UNDECLARED: &[&str] = &[
+    "agents.addLead",
+    "agents.copyRule",
+    "agents.createRule",
+    "agents.createSkill",
+    "agents.get",
+    "agents.getCopy",
+    "agents.getDiff",
+    "agents.keep",
     "agents.listSessions",
     "agents.meters",
+    "agents.moveSkill",
     "agents.plan",
     "agents.readers",
     "agents.rows",
+    "agents.setHere",
     "agents.state",
     "agents.waiting",
-    "capture",
-    "command",
-    "docs.blocks",
-    "docs.search",
     "linked.ask",
+    "linked.check",
+    "linked.get",
     "linked.list",
     "linked.propose",
-    "linked.read",
     "linked.resolve",
-    "linked.status",
-    "look",
-    "network.fetch",
-    "notices.show",
     "permissions.ask",
     "permissions.changed",
     "permissions.check",
-    "ping",
-    "platform.wsl.list",
-    "processes.run",
-    "settings",
-    "settings.get",
     "share.renew",
     "share.send",
     "share.status",
     "share.stop",
-    "store.delete",
-    "store.get",
-    "store.keys",
-    "store.set",
+    "sheet.changed",
+    "sheet.hold",
+    "sheet.resize",
     "sync.round",
-    "sync.status",
-    "tasks.search",
     "ui.leave",
 ];
 
@@ -201,7 +196,7 @@ fn the_coverage_check_names_a_method_left_out_and_one_listed_in_vain() {
 }
 
 #[test]
-fn nine_methods_of_the_tasks_area_are_declared() {
+fn ten_methods_of_the_tasks_area_are_declared() {
     let document = document();
     let tasks: BTreeSet<&str> = declared_names(&document)
         .into_iter()
@@ -215,6 +210,7 @@ fn nine_methods_of_the_tasks_area_are_declared() {
         "tasks.listLists",
         "tasks.listNotes",
         "tasks.listRecords",
+        "tasks.search",
         "tasks.update",
         "tasks.updateSteps",
     ]);
@@ -244,6 +240,27 @@ fn reading_the_journal_asks_for_its_own_permission_and_for_reading_tasks() {
 }
 
 #[test]
+fn listing_blocks_asks_for_reading_documents_one_way_or_another_and_for_drawing_blocks_too() {
+    let document = document();
+    let methods = document["methods"].as_array().unwrap();
+    let ids = |of: &Value| -> Vec<String> {
+        let all = of.as_array().unwrap().iter();
+        all.map(|one| one["id"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    for method in methods {
+        let asked = &method["x-tisty-permissions"];
+        if method["name"] == "docs.listBlocks" {
+            assert_eq!(asked["needs"], "any");
+            assert_eq!(ids(&asked["of"]), ["docs.read", "docs.private"]);
+            assert_eq!(ids(&asked["also"]), ["ui.blocks"]);
+        } else {
+            assert_eq!(asked.get("also"), None, "{}", method["name"]);
+        }
+    }
+}
+
+#[test]
 fn the_undeclared_list_is_in_order_and_names_each_method_once() {
     assert!(UNDECLARED.windows(2).all(|pair| pair[0] < pair[1]));
 }
@@ -267,24 +284,24 @@ fn the_permission_and_risk_told_match_the_bridge_and_the_table() {
     let document = document();
     for method in document["methods"].as_array().unwrap() {
         let name = method["name"].as_str().unwrap();
-        let id = match Method::named(name) {
-            Some(known) => known.permission(),
+        let told = &method["x-tisty-permissions"];
+        let asked = match Method::named(name) {
+            Some(known) => Some(known.permission()),
             None => {
                 WINDOW_METHODS
                     .iter()
-                    .map(|(one, id)| (*one, *id))
-                    .chain(
-                        PLUGIN_METHODS
-                            .iter()
-                            .filter_map(|(one, id)| id.map(|id| (*one, id))),
-                    )
+                    .map(|(one, id)| (*one, Some(*id)))
+                    .chain(PLUGIN_METHODS.iter().copied())
                     .find(|(one, _)| *one == name)
                     .unwrap()
                     .1
             }
         };
+        let Some(id) = asked else {
+            assert_eq!(told["of"], json!([]), "{name}");
+            continue;
+        };
         let rule = rule_of(id).unwrap();
-        let told = &method["x-tisty-permissions"];
         let beside = Method::named(name).and_then(Method::beside);
         assert_eq!(told["needs"], if beside.is_some() { "any" } else { "all" });
         if beside.is_some() {
@@ -399,7 +416,7 @@ fn an_invalid_call_names_a_field_and_a_lacking_one_says_what_lacks() {
     let words: BTreeSet<&str> = data.keys().map(String::as_str).collect();
     assert_eq!(
         words,
-        BTreeSet::from(["absent", "barred", "changed", "denied", "invalid"])
+        BTreeSet::from(["absent", "barred", "changed", "denied", "invalid", "unfit"])
     );
     let shape = |word: &str| {
         let reference = data[word]["$ref"].as_str().unwrap();
@@ -485,16 +502,22 @@ fn the_errors_published_are_the_told_ones_with_their_numbers() {
 
 #[test]
 fn every_param_has_a_description_and_the_required_ones_come_first() {
+    let bare = [
+        "block.get",
+        "docs.listFolders",
+        "ping",
+        "platform.listWsl",
+        "settings.changed",
+        "settings.get",
+        "store.list",
+        "sync.check",
+        "tasks.listLists",
+    ];
     let document = document();
     for method in document["methods"].as_array().unwrap() {
         let params = method["params"].as_array().unwrap();
-        let nothing = ["block.get", "docs.listFolders", "tasks.listLists"];
-        assert_eq!(
-            params.is_empty(),
-            nothing.contains(&method["name"].as_str().unwrap()),
-            "{}",
-            method["name"]
-        );
+        let name = method["name"].as_str().unwrap();
+        assert_eq!(params.is_empty(), bare.contains(&name), "{name}");
         let mut optional_seen = false;
         for param in params {
             let said = param["description"].as_str().unwrap();

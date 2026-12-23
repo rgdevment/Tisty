@@ -2250,6 +2250,7 @@
   "syncNeeds": "Nothing was synced, in either direction. Another of your computers uses Tisty {{name}}: update this one to keep syncing. What you write here stays here meanwhile.",
   "syncNewer": "Nothing was synced, in either direction. «{{name}}» writes with a newer Tisty than this one, so this computer writes nothing until you update it. Update it and try once more.",
   "storeNewer": "A newer Tisty updated your data. Update this one so the two agree again — reading half of it would lose work.",
+  "storeBusy": "Tisty is still saving something else. Try again in a moment",
   "writesBehind": "Nothing was written. «{{name}}» writes with a newer Tisty than this one, so this computer writes nothing until you update it.",
   "notKeptBefore": "Nothing was written. Tisty keeps a copy of your tasks and documents before their first change to the new way of writing them, and it could not ({{name}}). Check there is room free and try again.",
   "someLockedAtOdds": "{{name}} is locked here and another machine carries a different text, so nothing was written over it. Unlock it to decide which version stays.",

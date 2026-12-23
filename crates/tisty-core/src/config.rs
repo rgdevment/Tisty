@@ -649,6 +649,13 @@ impl Config {
         Ok(read)
     }
 
+    /// The way of syncing a settings file names, for who only needs to know it: nothing is written, made or logged.
+    pub fn sync_in(file: &Path) -> Option<Sync> {
+        let text = || std::fs::read_to_string(file);
+        let text = store::again(text, store::for_a_moment).ok()?;
+        toml::from_str::<Self>(&text).ok()?.sync
+    }
+
     fn read(file: &Path) -> Result<Option<Self>> {
         match std::fs::read_to_string(file) {
             Ok(text) => {

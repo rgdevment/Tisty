@@ -3,6 +3,8 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::process::Command;
 
+use crate::local_git::in_time::in_time;
+
 // Pushes go to a bare repo in a temp folder: the person's own git hooks and config stay out of it.
 fn git_alone() -> Command {
     let mut git = Command::new("git");
@@ -15,8 +17,8 @@ fn git_alone() -> Command {
 }
 
 fn git_in(at: &Path, args: &[&str]) -> String {
-    let out = git_alone()
-        .args(["-c", "user.name=Ana", "-c", "user.email=ana@example.com"])
+    let mut git = git_alone();
+    git.args(["-c", "user.name=Ana", "-c", "user.email=ana@example.com"])
         .args([
             "-c",
             "commit.gpgsign=false",
@@ -24,9 +26,8 @@ fn git_in(at: &Path, args: &[&str]) -> String {
             "init.defaultBranch=main",
         ])
         .args(args)
-        .current_dir(at)
-        .output()
-        .unwrap();
+        .current_dir(at);
+    let out = in_time(&mut git);
     assert!(out.status.success(), "git {args:?}: {out:?}");
     String::from_utf8_lossy(&out.stdout).trim().to_string()
 }

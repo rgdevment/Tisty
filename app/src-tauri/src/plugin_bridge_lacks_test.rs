@@ -8,7 +8,7 @@ use tisty_plugin::targets::Case;
 use tisty_plugin::trust::Provenance;
 
 use super::testing::{
-    MAC, barring, letting, missing, open, refusal, shut_inside, shut_on_top, untouched,
+    MAC, barring, in_tisty, letting, missing, open, refusal, shut_inside, shut_on_top, untouched,
 };
 use super::*;
 
@@ -47,6 +47,7 @@ fn bases<T>(home: &Path, run: impl FnOnce(&Bases<'_>) -> T) -> T {
         home: Some(home),
         wsl: &[],
         env: &env,
+        own: &in_tisty,
         case: Case::Kept,
     })
 }
@@ -80,7 +81,7 @@ fn what_is_lacking_goes_in_the_data_of_the_refusal() {
             "data": { "lacks": { "by": "system", "permission": "folders", "ask": "now" } },
         })
     );
-    let off = person(&record(&["linked.read"], &[], &[]), Method::LinkedRead).unwrap();
+    let off = person(&record(&["linked.read"], &[], &[]), Method::LinkedGet).unwrap();
     assert_eq!(
         told(off),
         json!({
@@ -89,7 +90,7 @@ fn what_is_lacking_goes_in_the_data_of_the_refusal() {
             "data": { "lacks": { "by": "person", "permission": "linked.read", "ask": "settings" } },
         })
     );
-    let none = nowhere_on(Method::WslList, Os::Macos).unwrap();
+    let none = nowhere_on(Method::PlatformListWsl, Os::Macos).unwrap();
     assert_eq!(
         told(none),
         json!({
@@ -118,7 +119,7 @@ fn a_permission_above_the_ceiling_can_never_be_given() {
     let mut loose = record(&["linked.read"], &["linked.read"], &[]);
     loose.provenance = Provenance::Loose;
     assert_eq!(
-        person(&loose, Method::LinkedRead).map(|one| one.ask),
+        person(&loose, Method::LinkedGet).map(|one| one.ask),
         Some(Ask::Never)
     );
 }
@@ -158,16 +159,16 @@ fn reading_documents_lacks_nothing_with_a_private_type_and_names_it_when_only_th
 
 #[test]
 fn wsl_is_there_on_windows_alone() {
-    assert_eq!(nowhere_on(Method::WslList, Os::Windows), None);
-    assert!(nowhere_on(Method::WslList, Os::Macos).is_some());
-    assert_eq!(nowhere_on(Method::LinkedRead, Os::Macos), None);
+    assert_eq!(nowhere_on(Method::PlatformListWsl, Os::Windows), None);
+    assert!(nowhere_on(Method::PlatformListWsl, Os::Macos).is_some());
+    assert_eq!(nowhere_on(Method::LinkedGet, Os::Macos), None);
 }
 
 #[test]
 fn a_call_cut_off_says_what_was_taken_back() {
     let now = record(&["linked.read"], &[], &[]);
     assert!(matches!(
-        taken_back(Some(&now), Method::LinkedRead),
+        taken_back(Some(&now), Method::LinkedGet),
         Refused::Lacks(Lacks {
             by: By::Person,
             ask: Ask::Settings,
@@ -176,7 +177,7 @@ fn a_call_cut_off_says_what_was_taken_back() {
     ));
     let without_the_file = record(&["linked.read"], &["linked.read"], &[]);
     assert_eq!(
-        taken_back(Some(&without_the_file), Method::LinkedRead),
+        taken_back(Some(&without_the_file), Method::LinkedGet),
         Refused::Unapproved
     );
     let narrowed = record(&["tasks.read"], &["tasks.read"], &[]);
@@ -335,7 +336,7 @@ fn the_standing_of_a_method_looks_first_at_the_system_and_the_person() {
     };
     assert_eq!(told(Method::TasksList), Ok(None));
     assert_eq!(
-        told(Method::LinkedRead).unwrap().map(|one| one.by),
+        told(Method::LinkedGet).unwrap().map(|one| one.by),
         Some(By::Person)
     );
 }
@@ -348,7 +349,7 @@ fn the_standing_of_one_file_is_that_of_its_folder() {
     let one = record(&["linked.read"], &["linked.read"], &[NOTES]);
     let told = |path| {
         bases(home, |bases| {
-            standing(&one, Method::LinkedRead, Some(path), &doors, bases)
+            standing(&one, Method::LinkedGet, Some(path), &doors, bases)
         })
     };
     assert_eq!(
@@ -517,5 +518,21 @@ fn a_place_shut_by_its_own_permissions_does_not_shut_the_folder_it_is_in() {
             (home.join("Documents"), None),
             (home.join("Documents").join("shut"), Some(Ask::Never)),
         ]
+    );
+}
+
+#[test]
+fn a_file_of_tisty_is_not_named_though_a_pattern_reaches_it() {
+    let one = record(
+        &["linked.read"],
+        &["linked.read"],
+        &["{home}/.tisty/data/**"],
+    );
+    let home = std::env::temp_dir();
+    let file = "{home}/.tisty/data/docs/a.md";
+
+    assert_eq!(
+        bases(&home, |bases| named(&one, Some(file), bases)),
+        Err(Refused::Unapproved)
     );
 }

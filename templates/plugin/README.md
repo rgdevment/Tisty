@@ -27,9 +27,9 @@ not need Tisty's code or Rust.
 After a change, build again, remove the plugin in Settings › Plugins and install
 the folder again. Removing it deletes what it saved, not your tasks or documents.
 
-From a folder Tisty takes only minimal and medium permissions. A plugin that asks
-for a risky or a critical one as required installs once Tisty has reviewed it;
-`npm run check` tells you which of yours are.
+From a folder or a `.zip` Tisty takes only minimal and medium permissions. A
+plugin that asks for a risky or a critical one as required installs once Tisty
+has reviewed it; `npm run check` tells you which of yours are.
 
 ## What is where
 
@@ -58,14 +58,19 @@ A plugin that explains itself to assistants adds a `guide.md` and asks for
   `src/tasks.ts` does.
 - Tisty says hello once, as the page loads, and gives the only port it ever gives.
   Import `src/bridge.ts` first, so it is listening by then.
-- A call waits 12 seconds, more than Tisty takes to refuse one that is late, so
-  you get its reason and not a bare timeout. Keep it longer if you change it.
+- What you write to one place, your store, documents or tasks, is written in the
+  order you sent it: each call waits for the one before it. That holds within one
+  window; when two windows of your plugin write the same thing at once, the last
+  to arrive stays.
+- A call waits 35 seconds, more than Tisty takes to refuse one that is late: up
+  to 20 for its turn and 10 to be done. So you get its reason and not a bare
+  timeout. Keep it longer if you change it.
 - Wait for `ready` before you draw: Tisty is there by then, and the page wears its
   colours and its language.
 - Put what a person wrote in the page as text, never as HTML: a task may be called
   anything.
-- Tisty serves your page its own files and nothing inline: no script or style
-  inside the HTML, and nothing from other sites.
+- Tisty serves your page its own files and nothing from other sites. A script
+  inside the HTML does not run: keep it in a file of its own.
 - A block is drawn inside the document's own page. That page is your `parent`, and
   Tisty is `window.top`: `src/bridge.ts` hears only Tisty.
 - A block's page may appear under a mouse at rest, and then nothing in it matches
@@ -165,8 +170,8 @@ for `libraries.bundled`. The zipped package is at most 2 MB.
 
 What happens then is in
 [that folder](https://github.com/rgdevment/Tisty/blob/main/community-plugins/README.md).
-It does not take plugins yet: until it does, yours installs from its folder. A new
-version is the same, with a higher `version` and its own tag.
+It does not take plugins yet: until it does, yours installs from its folder or
+its `.zip`. A new version is the same, with a higher `version` and its own tag.
 
 Tisty builds the plugin from your code, not from what you upload.
 

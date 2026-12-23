@@ -393,6 +393,70 @@ fn one_place(session: &Session, file: &str, at: &str) -> Answer<(PathBuf, Target
     Ok((opened.data, target, piece))
 }
 
+#[cfg(tisty_flag = "plugins")]
+pub(crate) struct Spot {
+    pub(crate) data: PathBuf,
+    pub(crate) ledger: Ledger,
+    pub(crate) target: Target,
+    pub(crate) piece: usize,
+    pub(crate) body: String,
+    pub(crate) print: String,
+    pub(crate) title: String,
+    pub(crate) memory: bool,
+    pub(crate) twins: BTreeSet<String>,
+    pub(crate) taken_into: String,
+}
+
+#[cfg(tisty_flag = "plugins")]
+pub(crate) fn spot(
+    session: &Session,
+    homes: &Homes,
+    machine: &str,
+    file: &str,
+    wanted: impl Fn(&Path) -> bool,
+) -> Answer<Spot> {
+    let opened =
+        opened(session, Some(homes), machine, file)?.ok_or_else(|| Refusal::of("agentNoCard"))?;
+    let (target, piece) = opened
+        .places
+        .into_iter()
+        .find(|(target, _)| wanted(&target.at))
+        .ok_or_else(|| Refusal::of("agentNoPlace"))?;
+    let twins: BTreeSet<String> = crate::wiring::shared_skills::twins_of(&opened.gate, file)
+        .into_iter()
+        .filter(|one| one != file)
+        .collect();
+    let title = titled(&session.state, file);
+    let of_whom = |one: &str| {
+        let whose = opened
+            .gate
+            .card_here(one)
+            .and_then(|card| crate::wiring::agents::assistant(&card.level));
+        let title = titled(&session.state, one);
+        whose.map_or(title.clone(), |whose| format!("{title} ({})", whose.name))
+    };
+    let taken_into = match twins.is_empty() {
+        true => title.clone(),
+        false => std::iter::once(file)
+            .chain(twins.iter().map(String::as_str))
+            .map(of_whom)
+            .collect::<Vec<_>>()
+            .join(", "),
+    };
+    Ok(Spot {
+        target,
+        piece,
+        memory: opened.card.kind == agents::Kind::Memory,
+        twins,
+        taken_into,
+        title,
+        data: opened.data,
+        ledger: opened.ledger,
+        body: opened.body,
+        print: opened.print,
+    })
+}
+
 /// What Tisty kept of each file this document is written to here, found the way restoring finds it.
 pub(crate) fn kept_for(
     session: &Session,
@@ -473,21 +537,24 @@ pub(crate) fn rule_made(session: &mut Session, level: &str) -> Answer<docs::Doc>
     super::papers::made_with(session, Some(global), None, &seed)
 }
 
+pub(crate) fn global_folder(
+    state: &tisty_core::State,
+    root: tisty_core::model::FolderId,
+) -> Option<tisty_core::model::FolderId> {
+    let mut all = state.folders.values();
+    all.find(|one| {
+        one.parent == Some(root)
+            && one.computer.is_none()
+            && one.name == crate::wiring::agents::GLOBAL_FOLDER
+    })
+    .map(|one| one.id)
+}
+
 pub(crate) fn global_made(session: &mut Session) -> Answer<tisty_core::model::FolderId> {
     let root =
         super::agents_sync::root_of(&session.state).ok_or_else(|| Refusal::of("noSuchFolder"))?;
     // Global put away is asked about as it is, never made a second time beside it.
-    let kept = session
-        .state
-        .folders
-        .values()
-        .find(|one| {
-            one.parent == Some(root)
-                && one.computer.is_none()
-                && one.name == crate::wiring::agents::GLOBAL_FOLDER
-        })
-        .map(|one| one.id);
-    let global = match kept {
+    let global = match global_folder(&session.state, root) {
         Some(at) => at,
         None => {
             let mut ops = Vec::new();
@@ -654,15 +721,16 @@ fn held_by(
     gate: &agents::Gate,
     ledger: &Ledger,
     target: &Target,
+    named: &dyn Fn(&str) -> bool,
 ) -> Vec<String> {
     ledger
         .applied_at(&target.at)
-        .filter(|file| gate.held(file))
+        .filter(|file| gate.held(file) && named(file))
         .map(|file| titled(state, file))
         .collect()
 }
 
-fn titled(state: &tisty_core::State, file: &str) -> String {
+pub(crate) fn titled(state: &tisty_core::State, file: &str) -> String {
     state
         .docs
         .values()
@@ -706,6 +774,16 @@ pub(crate) fn card_of(
     machine: &str,
     file: &str,
 ) -> Answer<Option<AgentDoc>> {
+    card_naming(session, homes, machine, file, &|_| true)
+}
+
+pub(crate) fn card_naming(
+    session: &Session,
+    homes: Option<&Homes>,
+    machine: &str,
+    file: &str,
+    may: &dyn Fn(&str) -> bool,
+) -> Answer<Option<AgentDoc>> {
     let Some(opened) = opened(session, homes, machine, file)? else {
         return Ok(None);
     };
@@ -739,6 +817,7 @@ pub(crate) fn card_of(
         rivals: opened
             .rivals
             .iter()
+            .filter(|one| may(one))
             .map(|one| named_doc(session, one))
             .collect(),
         here: match crate::wiring::agents::room_of(&card.level) {
@@ -750,7 +829,7 @@ pub(crate) fn card_of(
             .places
             .iter()
             .map(|(target, piece)| Place {
-                held_by: held_by(&session.state, &opened.gate, ledger, target),
+                held_by: held_by(&session.state, &opened.gate, ledger, target, may),
                 clash: clash(target),
                 theirs: theirs_said(ledger, &card, target),
                 readers: homes.map_or_else(Vec::new, |homes| {
@@ -920,6 +999,12 @@ pub(crate) struct Brought<'a> {
     pub(crate) seen: Option<&'a str>,
 }
 
+pub(crate) fn as_brought(was: &str, body: &str) -> String {
+    agents::rendered(body)
+        .and_then(|bytes| agents::brought(was, &bytes))
+        .unwrap_or_else(|_| body.to_string())
+}
+
 pub(crate) fn kept_in(
     session: &mut Session,
     homes: Option<&Homes>,
@@ -937,9 +1022,7 @@ pub(crate) fn kept_in(
     if seen.is_some_and(|seen| docs::print_of_text(&was) != seen) {
         return Err(Refusal::of("agentDocChanged"));
     }
-    let body = agents::rendered(body)
-        .and_then(|bytes| agents::brought(&was, &bytes))
-        .unwrap_or_else(|_| body.to_string());
+    let body = as_brought(&was, body);
     if docs::unchanged(&was, &body) {
         return Err(Refusal::of("agentBringSame"));
     }

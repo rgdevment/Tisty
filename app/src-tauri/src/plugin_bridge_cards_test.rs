@@ -817,7 +817,7 @@ fn page_in(state: &State, docs: &Path, record: &Installed, task: TaskId, file: &
     Page {
         told: !said["page"].is_null(),
         shown: sight(state, record).shows(file),
-        found: results["found"]
+        found: results["items"]
             .as_array()
             .unwrap()
             .iter()

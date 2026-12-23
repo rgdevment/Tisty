@@ -65,7 +65,7 @@ const isDecided = (said: unknown): said is BlockDecidedArgs =>
 // place, and whether it still answers.
 const answer = async (method: unknown, args: unknown): Promise<unknown> => {
   if (method === "ping") return null;
-  if (method === "look" && isLook(args)) {
+  if (method === "look.changed" && isLook(args)) {
     for (const one of lookers) one(args);
     return null;
   }
@@ -82,7 +82,7 @@ const answer = async (method: unknown, args: unknown): Promise<unknown> => {
     deciding(args);
     return null;
   }
-  if (method === "command" && commanding && isRecord(args) && typeof args.command === "string")
+  if (method === "command.run" && commanding && isRecord(args) && typeof args.command === "string")
     return commanding(args as { command: string; left?: number });
   if (method === "block.draw" && picturing && isPictureAsked(args)) return picturing(args);
   throw new Refused("unknown");

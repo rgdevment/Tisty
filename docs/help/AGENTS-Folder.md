@@ -7,7 +7,7 @@ Changing one rule everywhere meant opening four files. And sooner or later one f
 The **Agents** folder gathers those files in Tisty, as documents, so you can read and arrange them. One document is one file, word for word. And if you want, Tisty writes underneath the file each agent reads.
 
 > [!TIP]
-> **In short:** the **Agents** folder keeps the rules, skills and memory of Claude Code, Codex, GitHub Copilot CLI, Gemini CLI and Cursor as documents.
+> **In short:** the **Agents** folder keeps the rules, skills and memory of Claude Code, Codex, GitHub Copilot CLI, Gemini CLI, Cursor and DeepSeek Harness as documents.
 >
 > There are two words, and each means one thing:
 >
@@ -363,7 +363,7 @@ For example, on Lucas's computer, which has Claude, Codex and Gemini:
 
 When you come back to Tisty's window, Tisty counts the names in your agents' rules and skills folders. It does this at most once a minute, without opening any file.
 
-- If a rule or skill appeared since you last looked again, the **⟳** says how many, such as **⟳ 2 new**.
+- If a rule or skill appeared since you last looked again, the **⟳** says how many files are new, such as **⟳ 2 new**. A skill counts each of its files.
 - Nothing comes in by itself: press it to see them.
 - It only counts on a computer that already gave permission. It does not watch the disk in between.
 
@@ -411,13 +411,15 @@ Agents
 ├── All your computers          the Global folder: skills, rules per agent and hooks
 ├── Codex                       only if you moved or made something here: it is for every computer
 ├── This computer · Home        set apart by a line
-│   ├── Claude
-│   │   ├── [book]     How I work
-│   │   ├── [book]     Code style
-│   │   ├── [piece]    pr                3 files
-│   │   └── [brain]    MEMORY.md
-│   └── Codex
-│       └── [book]     Codex rules
+│   ├── Skills
+│   │   └── [piece]    pr                3 files
+│   └── Rules and memory
+│       ├── Claude
+│       │   ├── [book]     How I work
+│       │   ├── [book]     Code style
+│       │   └── [brain]    MEMORY.md
+│       └── Codex
+│           └── [book]     Codex rules
 └── Work                        another of your computers: faint
     └── Claude
 ```
@@ -963,7 +965,7 @@ There is no column beside it: everything useful is on the card.
 
 **The heading:**
 
-- **The labels**: the kind (**Rule**, **Skill** or **Agent memory**), the level (**Global** or the agent) and the standing, in its colour. A skill shows no level label: its **For whom** row says it.
+- **The labels**: the kind (**Rule**, **Skill**, **Hook** or **Agent memory**), the level (**Global** or the agent) and the standing, in its colour. A skill shows no level label: its **For whom** row says it.
 - **The name**, the same as in the sidebar. On a skill, its `description` sits under it, in a quiet line.
 
 **The file's facts box**, the only place they show:
@@ -975,7 +977,7 @@ There is no column beside it: everything useful is on the card.
 | **Waiting for your yes in Skills** | On a skill for every agent: Kiro, Cline or Antigravity, here but still without your yes | Kiro |
 | **Not on this computer, they get it once installed** | On a skill for every agent: Claude Code, Kiro, Cline or Antigravity when they are not here | Cline |
 | **Read by** | On a rule or memory: which agents on this computer read the file | Claude, Codex |
-| **Written to** | The file's full path, with a button to copy it. A Global skill has one per agent: **Claude file**, **Codex file**. It is always one document per file: nothing is written «together with another» | `~/.claude/CLAUDE.md` |
+| **Written to** | The file's full path, with a button to copy it. A rule for all your agents has one per agent: **Claude file**, **Copilot file**. It is always one document per file: nothing is written «together with another» | `~/.claude/CLAUDE.md` |
 | **Size** | How much the file the agent reads weighs | 12.7 kB |
 | **File copies** | How many this computer keeps, whether the original is there, and **See** to open them in the **History** | 3 on this computer, with the original · See, or None yet |
 | **Format** | Markdown, or the script's kind; how its lines end, and the marks it keeps | Markdown · LF, or PY · CRLF · BOM |
@@ -1026,7 +1028,7 @@ They are held at the bottom while the whole card scrolls with its text.
   - The versions are those of [[Earlier versions|Documents#earlier-versions]].
   - The comparison with what is **Approved** reads from there. If you empty the history, or the approved version passes the limit, the card asks you to read the whole text before approving.
 - **Copy link** copies its [link](Documents#a-documents-link).
-- **Pause sync with Claude** shows when the document is written to a single file. A Global skill has a button per agent: **Pause Claude**, **Pause Codex**…
+- **Pause sync with Claude** shows when the document is written to a single file. A rule for all your agents has a button per agent: **Pause Claude**, **Pause Copilot**… On a skill, each copy's **⋯** does it.
 - **Another computer's documents have no Edit, no Apply, no Delete and no pause**. The card says «It belongs to another of your computers: on this one it is only read.».
   - What you can do is read it, move it, copy it as text and take it out.
   - Words another computer approved for this one wait here each time, as [On several computers](#other-computers-documents) tells.
@@ -1213,7 +1215,7 @@ While Agents syncs, you have three places:
 
 - **In Settings**, the usual place: go to **Settings › Agents › Agents folder**. On the **Agents** card, turn off the **Sync Claude** switch. That switch shows only while the folder syncs.
 - **In the sidebar**: right-click **Agents › This computer · Home › Claude** and choose **Pause sync with Claude**. While paused, the same menu says **Resume sync with Claude**.
-- **On a document's card**, with the buttons at its foot: **Pause sync with Claude**, on a document written to a single file. On a Global skill there is one button per agent: **Pause Claude**, **Pause Codex**…
+- **On a document's card**, with the buttons at its foot: **Pause sync with Claude**, on a document written to a single file. On a rule for all your agents there is one button per agent: **Pause Claude**, **Pause Copilot**… On a skill, use the **⋯** of each copy.
 
 What happens while paused:
 
@@ -1294,7 +1296,7 @@ You can delete a rule or skill of yours from Agents with **Delete** in its menu.
 
 It is one box:
 
-- On top it says what the usual question says: what goes with the document, its languages and its pages, and when it goes for good.
+- On top it says what the usual question says: what goes with the document, its languages and its pages, and that it waits 30 days in the trash.
 - Below it names every agent whose copy can go.
 
 Choose one of the three buttons:
@@ -1306,7 +1308,7 @@ Choose one of the three buttons:
 **An example.** Yisset wrote the Global skill **voice** in Agents. Tisty put it in `~/.claude/skills/voice/SKILL.md` and in `~/.agents/skills/voice/SKILL.md`, which Codex and Copilot read.
 
 1. She no longer wants it, and chooses **Delete**.
-2. The box says «Delete «voice»? The document and what it holds go for good once the undo time is over.» and, in bold, «Take it away from Claude, Codex and Copilot too?».
+2. The box says «Delete «voice»? It goes to the trash, where you can restore it for 30 days.» and, in bold, «Take it away from Claude, Codex and Copilot too?».
 3. She chooses **Take away too**.
 4. Both files go, each with its backup, and none of her agents reads that skill again.
 
@@ -1650,7 +1652,8 @@ What you choose holds for that document on that computer, and stays:
 - **A document you already apply updates itself.** If tomorrow you change the root document at home, the work computer writes it as soon as it arrives, without asking again.
 - **What you write or bring on a computer is applied on that computer with no click.** Only what reaches the root from another waits.
 - **Only what this computer would read waits.** A Codex document asks nothing on a computer with no Codex.
-- **Once applied, the card does not offer to undo it.**
+- **Once a rule is applied, its card does not offer to undo it.** A skill's card does.
+  - On a skill, press **Take it out of this computer**. Its unchanged copies go, each with a backup. The skill stays in Tisty and on your other computers, and you can apply it here again.
   - For an agent on this computer to stop getting it, pause that agent here, or stop syncing Agents on this computer.
   - For no computer to get it, take it out of Agents.
 
@@ -1861,7 +1864,7 @@ And a document in Agents is only written where each agent keeps its rules, skill
 - It comes unticked the first time.
 - Once in Tisty, it is read only. The agent keeps writing it.
 - When it changes, the card says **Changed outside**, and **Bring the change in** brings Tisty up to date.
-- It has no **Edit**, **Overwrite with Tisty** or **Restore**.
+- It has no **Edit**, **Overwrite with Tisty** or **Put back in the file**.
 - On your other computers it is [only read](#memory-belongs-to-the-computer-that-brought-it).
 
 What Tisty keeps of all this, and what travels, is in [Privacy](Privacy#your-agents-in-the-agents-folder).
@@ -1982,7 +1985,7 @@ Codex and Gemini read one rules file each: there the agent proposes the change t
 ### What it cannot propose
 
 - **The `agent:` line does not change**, because it decides which file the document is written to. Nothing is proposed, and Tisty asks the agent to tell you what it would change and why.
-- **Any other tool** that names a document in Agents or the folder `AGENTS` is refused: moving, archiving, marking or summing up a document; making it a page of another, joining it to another language or attaching a file to it; going back to an earlier version; and moving, renaming or archiving the folder itself. The whole list is in [[MCP tools|MCP-Tools#the-agents-folder]]. Tisty's answer tells the agent how to propose instead.
+- **Any other tool** that names an agent's document (one with an `agent:` line) or the folder `AGENTS` is refused: moving, archiving, marking or summing up a document; making it a page of another, joining it to another language or attaching a file to it; going back to an earlier version; and moving, renaming or archiving the folder itself. The whole list is in [[MCP tools|MCP-Tools#the-agents-folder]]. Tisty's answer tells the agent how to propose instead.
 - **Putting another document or making a folder** inside Agents is refused too. For something new, Tisty points it to proposing it with `doc_create` and `agent`; for the rest, to tell you what it would change, for you to do it.
 - **A new document with an `agent:` line** is refused in any folder, so nobody can bring a rule in from outside. Something new comes in only as a proposal, and Tisty builds its `agent:` line from what you choose in **For whom**. **Nor adding or changing an `agent:` line in a document that already exists**, in any folder and with any tool, `doc_edit` included. If `doc_edit` (`mode: "append"`) leaves those lines at the end of a document, they stay words of the text, never its properties, and that document reaches no agent.
 - **The agent's own memory** takes no proposals: the agent itself writes it, in its own file. It can propose you a memory in Tisty's file, `tisty-memory.md`.
@@ -2030,7 +2033,7 @@ Bring it in only if you want to read it in Tisty.
 
 **What is the `@tisty-rules.md` line in my `GEMINI.md`?**
 
-It is the only line Tisty adds to that file. It lets Gemini read your rules, which go in `tisty-rules.md`. The rest of `GEMINI.md` is written by Gemini.
+Tisty adds it so Gemini reads your rules, which go in `tisty-rules.md`. Each rule for all your agents adds its own line, `@shared-<name>.md`, and a memory Tisty writes adds `@tisty-memory.md`. The rest of `GEMINI.md` is written by Gemini.
 
 If you delete it, Tisty does not put it back. Gemini stays [paused](#gemini-paused) until you press **Put the line back**.
 

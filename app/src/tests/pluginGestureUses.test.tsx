@@ -19,13 +19,18 @@ const tauri = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: tauri.invoke }));
 const copied = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock("../api/app", () => ({ copied }));
+vi.mock("../api/events", async (original) => ({
+  ...(await original<typeof import("../api/events")>()),
+  onTold: async () => () => {},
+}));
 
-import { t } from "../locales";
+import { fill, t } from "../locales";
 import { GESTURE_MS } from "../plugins/gesture";
 import { setOpen } from "../plugins/host";
 import { forgetDeclined } from "../plugins/linkedAsking";
 import { forgetNoes } from "../plugins/noes";
 import { setOpener } from "../plugins/opening";
+import PluginRunning from "../plugins/PluginRunning";
 import PluginStage from "../plugins/PluginStage";
 import { asksPermissions, forgetRequests } from "../plugins/permissions";
 import PluginAsking from "../ui/PluginAsking";
@@ -40,7 +45,16 @@ const acme = {
     bars: [],
     blocks: [],
   },
-  granted: ["ui.views", "ui.open", "ui.copy", "linked.read", "linked.write", "processes.run"],
+  granted: [
+    "ui.views",
+    "ui.open",
+    "ui.copy",
+    "linked.read",
+    "linked.write",
+    "agents.resolve",
+    "agents.write",
+    "processes.run",
+  ],
 } as unknown as OpenPlugin;
 
 const TARGET = { pattern: "{home}/a.md", at: "C:/Users/me/a.md", inside: [], approved: false };
@@ -54,6 +68,32 @@ const WRITE = {
   lines: [],
   onlyEndings: false,
   endings: false,
+};
+const CHANGES = { changes: [{ path: "{home}/a.md", do: "write", doc: "d1" }] };
+const KEPT = { id: "d1", at: "~/.claude/CLAUDE.md", keep: "file" };
+const AGENTS = {
+  kind: "agents",
+  ticket: "t",
+  print: "p",
+  does: "applies",
+  title: "Voice",
+  to: null,
+  loses: [],
+  loose: [],
+  untouched: [],
+  everywhere: false,
+  rule: null,
+  files: [{ ...WRITE, assistant: "Claude" }],
+};
+const TOGETHER = {
+  kind: "together",
+  files: ["a", "b"].map((one) => ({
+    ...WRITE,
+    path: `{home}/${one}.md`,
+    at: `C:/Users/me/${one}.md`,
+    ticket: one,
+    print: one,
+  })),
 };
 const SCRIPT = {
   ticket: "t",
@@ -69,11 +109,30 @@ const LOOKED: Record<string, unknown> = {
   "linked.ask": [TARGET],
   "linked.propose": WRITE,
   "linked.resolve": WRITE,
+  "agents.keep": WRITE,
+  "agents.setHere": AGENTS,
+  "agents.addLead": AGENTS,
+  "agents.createRule": AGENTS,
+  "agents.copyRule": AGENTS,
+  "agents.createSkill": AGENTS,
+  "agents.moveSkill": AGENTS,
   "processes.run": SCRIPT,
 };
 
+class Watching {
+  private readonly tell: (all: object[]) => void;
+  constructor(tell: (all: object[]) => void) {
+    this.tell = tell;
+  }
+  observe() {
+    this.tell([{ isIntersecting: true, intersectionRatio: 1 }]);
+  }
+  disconnect() {}
+}
+
 let slow = 0;
 beforeEach(() => {
+  vi.stubGlobal("IntersectionObserver", Watching);
   slow = 0;
   mounts.length = 0;
   copied.mockClear();
@@ -98,6 +157,7 @@ afterEach(() => {
   setOpen(null);
   setOpener(null);
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 function shown() {
@@ -120,8 +180,15 @@ const configured = () => tauri.invoke.mock.calls.filter(([cmd]) => cmd === "plug
 
 const QUESTIONS: readonly (readonly [string, unknown])[] = [
   ["linked.ask", {}],
-  ["linked.propose", { path: "{home}/a.md", doc: "d1" }],
-  ["linked.resolve", { path: "{home}/a.md", how: "take" }],
+  ["linked.propose", CHANGES],
+  ["linked.resolve", { changes: [{ path: "{home}/a.md", keep: "file" }] }],
+  ["agents.keep", KEPT],
+  ["agents.setHere", { id: "d1", here: true }],
+  ["agents.addLead", {}],
+  ["agents.createRule", { to: "claude" }],
+  ["agents.copyRule", { id: "d1", to: "claude" }],
+  ["agents.createSkill", { name: "a", about: "A", to: "claude" }],
+  ["agents.moveSkill", { ids: ["d1"], to: "claude" }],
   ["processes.run", { name: "a.sh", script: "x" }],
   ["permissions.ask", { method: "docs.read" }],
 ];
@@ -181,7 +248,7 @@ describe.each(QUESTIONS)("%s from a view", (method, args) => {
 });
 
 describe("a question that takes long to get ready", () => {
-  it.each(QUESTIONS.slice(0, 4))(
+  it.each(QUESTIONS.slice(0, 11))(
     "%s still comes up for the click that asked for it",
     async (method, args) => {
       slow = GESTURE_MS + 200;
@@ -205,7 +272,7 @@ describe("a person who says no, or takes their time", () => {
   it("leaves no other gesture of that frame once they say no", async () => {
     const { call, press } = shown();
     press();
-    const answered = call("linked.propose");
+    const answered = call("linked.propose", CHANGES);
     await screen.findByRole("dialog");
     press();
     await say("pluginWriteNo");
@@ -219,7 +286,7 @@ describe("a person who says no, or takes their time", () => {
   it("brings one more question after a yes that took longer than a click lasts, and no third", async () => {
     const { call, press } = shown();
     press();
-    const first = call("linked.propose");
+    const first = call("linked.propose", CHANGES);
     await screen.findByRole("dialog");
     await wait(GESTURE_MS + 50);
     await say("pluginWriteYes");
@@ -230,7 +297,7 @@ describe("a person who says no, or takes their time", () => {
     expect(await screen.findByRole("dialog")).toBeTruthy();
     act(() => halt.abort());
     await second;
-    await expect(call("linked.propose")).rejects.toMatchObject({ code: "denied" });
+    await expect(call("linked.propose", CHANGES)).rejects.toMatchObject({ code: "denied" });
   });
 
   it("brings one more question after a script that ran longer than a click lasts, and nothing else", async () => {
@@ -245,7 +312,7 @@ describe("a person who says no, or takes their time", () => {
     const first = call("processes.run");
     await screen.findByRole("dialog");
     await say("pluginRunYes");
-    await expect(first).resolves.toMatchObject({ answer: "ran" });
+    await expect(first).resolves.toMatchObject({ answer: "done" });
     await call("ui.copy", { task: "t1" });
     await call("ui.open", { kind: "settings" });
     expect(copied).not.toHaveBeenCalled();
@@ -291,7 +358,36 @@ describe("a person who says no, or takes their time", () => {
     const first = call("processes.run");
     await screen.findByRole("dialog");
     await say("pluginRunYes");
-    await expect(first).resolves.toMatchObject({ answer: "ran", code: null });
+    await expect(first).resolves.toMatchObject({ answer: "done", code: null });
+
+    await expect(call("processes.run")).rejects.toMatchObject({ code: "denied" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("brings no question after a script the person stopped", async () => {
+    const { call, press } = shown();
+    let cut = () => {};
+    tauri.invoke.mockImplementation(async (cmd: string, args?: { method?: string }) => {
+      if (cmd === "plugin_call") return LOOKED[args?.method ?? ""] ?? {};
+      if (cmd === "plugin_runs")
+        return [{ run: "R1", plugin: "acme", name: "Acme", script: "a.sh" }];
+      if (cmd === "plugin_run_stop") return cut();
+      if (cmd !== "plugin_process_yes") return null;
+      await new Promise<void>((done) => {
+        cut = done;
+      });
+      return { code: null, said: "", timedOut: false, tookMs: 10 };
+    });
+    press();
+    const first = call("processes.run");
+    await screen.findByRole("dialog");
+    await say("pluginRunYes");
+    render(<PluginRunning />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: fill("pluginRunningStopThis", "a.sh", "Acme") }),
+    );
+    expect(tauri.invoke).toHaveBeenCalledWith("plugin_run_stop", { run: "R1" });
+    await expect(first).resolves.toMatchObject({ answer: "done", code: null });
 
     await expect(call("processes.run")).rejects.toMatchObject({ code: "denied" });
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -301,7 +397,7 @@ describe("a person who says no, or takes their time", () => {
     const { call, press } = shown();
     const halt = new AbortController();
     press();
-    const first = call("linked.propose", {}, halt.signal);
+    const first = call("linked.propose", CHANGES, halt.signal);
     await screen.findByRole("dialog");
     press();
     await expect(call("processes.run")).rejects.toMatchObject({ code: "busy" });
@@ -365,7 +461,7 @@ describe("one click that does two things", () => {
     const halt = new AbortController();
     press();
     await call("linked.ask");
-    const answered = call("linked.propose", {}, halt.signal);
+    const answered = call("linked.propose", CHANGES, halt.signal);
     expect(await screen.findByRole("dialog")).toBeTruthy();
     act(() => halt.abort());
     await answered;
@@ -382,7 +478,7 @@ describe("one click that does two things", () => {
     await first;
 
     const halt = new AbortController();
-    const second = call("linked.propose", {}, halt.signal);
+    const second = call("linked.propose", CHANGES, halt.signal);
     expect(await screen.findByRole("dialog")).toBeTruthy();
     act(() => halt.abort());
     await second;
@@ -393,7 +489,7 @@ describe("one click that does two things", () => {
     async (word) => {
       const { call, press } = shown();
       press();
-      const answered = call("linked.propose");
+      const answered = call("linked.propose", CHANGES);
       await screen.findByRole("dialog");
       await wait(SETTLES_MS + 50);
       await userEvent.click(button(word));
@@ -409,19 +505,77 @@ describe("one click that does two things", () => {
   it("goes on after a yes, which is the person's hand too, and never after a no", async () => {
     const { call, press } = shown();
     press();
-    const first = call("linked.propose");
+    const first = call("linked.propose", CHANGES);
     await screen.findByRole("dialog");
     await wait(SETTLES_MS + 50);
     await userEvent.click(button("pluginWriteYes"));
-    await expect(first).resolves.toEqual({ answer: "written" });
+    await expect(first).resolves.toMatchObject({ answer: "done" });
 
-    const second = call("linked.propose");
+    const second = call("linked.propose", CHANGES);
     await screen.findByRole("dialog");
     await wait(SETTLES_MS + 50);
     await userEvent.click(button("pluginWriteNo"));
-    await expect(second).resolves.toEqual({ answer: "declined" });
+    await expect(second).resolves.toMatchObject({ answer: "declined" });
 
     await expect(call("processes.run")).rejects.toMatchObject({ code: "denied" });
     expect(configured()).toEqual([]);
+  });
+});
+
+describe("several files in one question", () => {
+  const two = { changes: ["a", "b"].map((one) => ({ path: `{home}/${one}.md`, do: "remove" })) };
+  const proposing = (looked: unknown) => {
+    LOOKED["linked.propose"] = looked;
+  };
+  afterEach(() => proposing(WRITE));
+
+  it("spends one gesture however many files there are, and its yes brings one more question", async () => {
+    proposing(TOGETHER);
+    const { call, press } = shown();
+    press();
+    const answered = call("linked.propose", two);
+    await screen.findByRole("dialog");
+    await wait(SETTLES_MS + 50);
+    await userEvent.click(
+      screen.getByRole("button", { name: fill("pluginTogetherYes", String(two.changes.length)) }),
+    );
+    await expect(answered).resolves.toMatchObject({ answer: "done" });
+
+    const halt = new AbortController();
+    const second = call("agents.keep", KEPT, halt.signal);
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    act(() => halt.abort());
+    await second;
+    await expect(call("linked.propose", two)).rejects.toMatchObject({ code: "denied" });
+  });
+
+  it("leaves no gesture after a no to all of them", async () => {
+    proposing(TOGETHER);
+    const { call, press } = shown();
+    press();
+    const answered = call("linked.propose", two);
+    await screen.findByRole("dialog");
+    press();
+    await wait(SETTLES_MS + 50);
+    await userEvent.click(screen.getByRole("button", { name: t("pluginWriteNo") }));
+    await expect(answered).resolves.toMatchObject({ answer: "declined" });
+
+    await expect(call("agents.keep", KEPT)).rejects.toMatchObject({ code: "denied" });
+  });
+
+  it("keeps the gesture when every file was already as proposed", async () => {
+    proposing({
+      kind: "together",
+      files: two.changes.map(({ path }) => ({ path, kind: "settled" })),
+    });
+    const { call, press } = shown();
+    press();
+    await expect(call("linked.propose", two)).resolves.toMatchObject({ answer: "done" });
+
+    const halt = new AbortController();
+    const next = call("agents.keep", KEPT, halt.signal);
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    act(() => halt.abort());
+    await next;
   });
 });

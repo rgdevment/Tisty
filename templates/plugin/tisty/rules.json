@@ -92,6 +92,16 @@
       "not_yet": false
     },
     {
+      "id": "ui.sheets",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
+      "id": "ui.sheets.others",
+      "class": "risky",
+      "not_yet": false
+    },
+    {
       "id": "ui.copy",
       "class": "medium",
       "not_yet": false
@@ -182,6 +192,16 @@
       "not_yet": false
     },
     {
+      "id": "agents.resolve",
+      "class": "critical",
+      "not_yet": false
+    },
+    {
+      "id": "agents.write",
+      "class": "critical",
+      "not_yet": false
+    },
+    {
       "id": "agents.sessions",
       "class": "medium",
       "not_yet": false
@@ -213,11 +233,38 @@
     }
   ],
   "methods": {
+    "agents.addLead": [
+      "agents.write"
+    ],
+    "agents.copyRule": [
+      "agents.write"
+    ],
+    "agents.createRule": [
+      "agents.write"
+    ],
+    "agents.createSkill": [
+      "agents.write"
+    ],
+    "agents.get": [
+      "agents.read"
+    ],
+    "agents.getCopy": [
+      "agents.resolve"
+    ],
+    "agents.getDiff": [
+      "agents.resolve"
+    ],
+    "agents.keep": [
+      "agents.resolve"
+    ],
     "agents.listSessions": [
       "agents.sessions"
     ],
     "agents.meters": [
       "agents.read"
+    ],
+    "agents.moveSkill": [
+      "agents.write"
     ],
     "agents.plan": [
       "agents.read"
@@ -227,6 +274,9 @@
     ],
     "agents.rows": [
       "agents.read"
+    ],
+    "agents.setHere": [
+      "agents.write"
     ],
     "agents.state": [
       "agents.read"
@@ -261,9 +311,6 @@
     "docs.append": [
       "docs.write"
     ],
-    "docs.blocks": [
-      "docs.read"
-    ],
     "docs.create": [
       "docs.write"
     ],
@@ -271,6 +318,9 @@
       "docs.read"
     ],
     "docs.list": [
+      "docs.read"
+    ],
+    "docs.listBlocks": [
       "docs.read"
     ],
     "docs.listFolders": [
@@ -294,22 +344,22 @@
       "linked.write",
       "linked.resolve"
     ],
+    "linked.check": [
+      "linked.status",
+      "linked.read",
+      "linked.write",
+      "linked.resolve"
+    ],
+    "linked.get": [
+      "linked.read"
+    ],
     "linked.list": [
       "linked.read"
     ],
     "linked.propose": [
       "linked.write"
     ],
-    "linked.read": [
-      "linked.read"
-    ],
     "linked.resolve": [
-      "linked.resolve"
-    ],
-    "linked.status": [
-      "linked.status",
-      "linked.read",
-      "linked.write",
       "linked.resolve"
     ],
     "links.getCard": [
@@ -332,7 +382,7 @@
     ],
     "permissions.ask": [],
     "permissions.check": [],
-    "platform.wsl.list": [
+    "platform.listWsl": [
       "platform.wsl"
     ],
     "processes.run": [
@@ -341,23 +391,31 @@
     "settings.get": [
       "settings.own"
     ],
+    "sheet.hold": [
+      "ui.sheets",
+      "ui.sheets.others"
+    ],
+    "sheet.resize": [
+      "ui.sheets",
+      "ui.sheets.others"
+    ],
     "store.delete": [
       "store.own"
     ],
     "store.get": [
       "store.own"
     ],
-    "store.keys": [
+    "store.list": [
       "store.own"
     ],
     "store.set": [
       "store.own"
     ],
+    "sync.check": [
+      "sync.status"
+    ],
     "sync.round": [
       "sync.round"
-    ],
-    "sync.status": [
-      "sync.status"
     ],
     "tasks.addNote": [
       "tasks.write"
@@ -452,6 +510,115 @@
     "diary",
     "ideas",
     "diagrams"
+  ],
+  "languages": [
+    "arduino",
+    "atom",
+    "bash",
+    "c",
+    "c#",
+    "c++",
+    "cc",
+    "cjs",
+    "console",
+    "cpp",
+    "cs",
+    "csharp",
+    "css",
+    "cts",
+    "cxx",
+    "diff",
+    "gemspec",
+    "go",
+    "golang",
+    "gql",
+    "graphql",
+    "gyp",
+    "h",
+    "h++",
+    "hh",
+    "hpp",
+    "html",
+    "hxx",
+    "ini",
+    "ino",
+    "ipython",
+    "irb",
+    "java",
+    "javascript",
+    "js",
+    "json",
+    "json5",
+    "jsonc",
+    "jsp",
+    "jsx",
+    "kotlin",
+    "kt",
+    "kts",
+    "less",
+    "lua",
+    "mak",
+    "make",
+    "makefile",
+    "markdown",
+    "md",
+    "mjs",
+    "mk",
+    "mkd",
+    "mkdown",
+    "mm",
+    "mts",
+    "obj-c",
+    "obj-c++",
+    "objc",
+    "objective-c++",
+    "objectivec",
+    "patch",
+    "perl",
+    "php",
+    "php-template",
+    "pl",
+    "plaintext",
+    "plist",
+    "pluto",
+    "pm",
+    "podspec",
+    "py",
+    "pycon",
+    "python",
+    "python-repl",
+    "r",
+    "rb",
+    "rs",
+    "rss",
+    "ruby",
+    "rust",
+    "scss",
+    "sh",
+    "shell",
+    "shellsession",
+    "sql",
+    "svg",
+    "swift",
+    "text",
+    "thor",
+    "toml",
+    "ts",
+    "tsx",
+    "txt",
+    "typescript",
+    "vb",
+    "vbnet",
+    "wasm",
+    "wsf",
+    "xhtml",
+    "xjb",
+    "xml",
+    "xsd",
+    "xsl",
+    "yaml",
+    "yml",
+    "zsh"
   ],
   "limits": {
     "packed_bytes": 2097152,
