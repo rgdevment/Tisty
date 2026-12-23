@@ -531,9 +531,10 @@ describe("what changed between two versions", () => {
       />,
     );
     const editor = await screen.findByDisplayValue(/lo de ahora/);
-    const shut = screen.queryByRole("button", { name: t("beside") });
+    const shut = screen.queryByRole("button", { name: t("asideShow") });
     if (shut) await userEvent.click(shut);
     await act(async () => {});
+    await userEvent.click(screen.getByRole("tab", { name: t("sideFacts") }));
     const row = document.querySelector("details[data-row=earlier]") as HTMLDetailsElement;
     await userEvent.click(row.querySelector("summary") as HTMLElement);
     await userEvent.click(within(row).getByRole("button", { name: t("earlierSee") }));
@@ -551,6 +552,7 @@ describe("the history in the document's column", () => {
   const beside = (onEarlier?: () => void) =>
     render(
       <Beside
+        shape="tabs"
         title="Acta"
         paper="d-1"
         body="# Acta"
@@ -563,7 +565,6 @@ describe("the history in the document's column", () => {
         making={false}
         onCopy={() => {}}
         onTakeOut={() => {}}
-        onShut={() => {}}
         onApart={() => {}}
         onEarlier={onEarlier}
       />,
@@ -574,6 +575,7 @@ describe("the history in the document's column", () => {
     const onEarlier = vi.fn();
     beside(onEarlier);
     await act(async () => {});
+    await userEvent.click(screen.getByRole("tab", { name: t("sideFacts") }));
 
     expect(row().textContent).toContain(t("earlierTitle"));
     expect(row().textContent).toContain(t("earlierHere"));
@@ -607,9 +609,10 @@ describe("going back from the document's window", () => {
     const onKept = vi.fn();
     render(<Docs open="d-1" known={[{ ...doc, ...more }]} onError={vi.fn()} onKept={onKept} />);
     await screen.findByDisplayValue(/lo de ahora/);
-    const shut = screen.queryByRole("button", { name: t("beside") });
+    const shut = screen.queryByRole("button", { name: t("asideShow") });
     if (shut) await userEvent.click(shut);
     await act(async () => {});
+    await userEvent.click(screen.getByRole("tab", { name: t("sideFacts") }));
     const row = document.querySelector("details[data-row=earlier]") as HTMLDetailsElement;
     await userEvent.click(row.querySelector("summary") as HTMLElement);
     await userEvent.click(within(row).getByRole("button", { name: t("earlierSee") }));
@@ -683,9 +686,10 @@ describe("going back from the document's window", () => {
     const onError = vi.fn();
     render(<Docs open="d-1" known={[doc]} onError={onError} onKept={vi.fn()} />);
     const editor = await screen.findByDisplayValue(/lo de ahora/);
-    const shut = screen.queryByRole("button", { name: t("beside") });
+    const shut = screen.queryByRole("button", { name: t("asideShow") });
     if (shut) await userEvent.click(shut);
     await act(async () => {});
+    await userEvent.click(screen.getByRole("tab", { name: t("sideFacts") }));
     const row = document.querySelector("details[data-row=earlier]") as HTMLDetailsElement;
     await userEvent.click(row.querySelector("summary") as HTMLElement);
     await userEvent.click(within(row).getByRole("button", { name: t("earlierSee") }));
