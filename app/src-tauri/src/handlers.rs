@@ -131,6 +131,7 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         plugin_bridge::plugin_agents_hook,
         #[cfg(tisty_flag = "plugins")]
         plugin_bridge::plugin_agents_form,
+        #[cfg(tisty_flag = "plugins")]
         plugin_bridge::plugin_agents_entry,
         #[cfg(tisty_flag = "plugins")]
         plugin_bridge::process::plugin_agents_try,
