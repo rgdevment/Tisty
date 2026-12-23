@@ -32,6 +32,10 @@ fn size(value: &Value) -> usize {
     serde_json::to_vec(value).map_or(usize::MAX, |bytes| bytes.len())
 }
 
+pub fn value_ok(value: &Value) -> bool {
+    size(value) <= LARGEST_VALUE
+}
+
 impl Own {
     // What cannot be read starts empty: a plugin's store is its own to rebuild, never Tisty's to refuse to open.
     pub fn read(bytes: &[u8]) -> Self {
@@ -52,7 +56,7 @@ impl Own {
     }
 
     pub fn set(&mut self, key: &str, value: Value) -> Result<(), Kept> {
-        if !key_ok(key) || size(&value) > LARGEST_VALUE {
+        if !key_ok(key) || !value_ok(&value) {
             return Err(Kept::Invalid);
         }
         let was = self.0.insert(key.to_owned(), value);

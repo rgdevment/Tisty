@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { StrictMode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Filed } from "../core";
 import Docs from "../ui/Docs";
 
@@ -99,6 +99,9 @@ beforeEach(() => {
   store.bodies = { "a3f1-0001": book };
   store.wrote = [];
 });
+
+// The page is loaded the first time one opens, longer than a test waits on a busy machine.
+beforeAll(() => import("../ui/Sheet"), 30000);
 
 describe("the index of a document React mounts once", () => both(false));
 

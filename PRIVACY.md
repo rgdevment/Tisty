@@ -1373,6 +1373,9 @@ the ones that will come, and for Tisty's own.
   that a document it may write take what one of those files says now, or that
   one of the copies go back over the file. The text the document had stays in
   its history. A locked document, or one of Agents, is never changed this way.
+  A plugin may ask for up to fifty files in one dialog: you see what changes in
+  each, leave out the ones you want, and each is checked again before it is
+  written.
 - **How Agents stands.** With `agents.read`, a plugin sees whether Agents is on
   in this computer and which assistants it found, the name and kind of each
   rule, skill, memory and hook in AGENTS that it may also read as a document,
@@ -1395,6 +1398,12 @@ the ones that will come, and for Tisty's own.
   on a Mac it goes on if Tisty crashes. The plugin gets its exit code and what
   it wrote to its error output, which may name your user's folder, and learns
   whether this computer has a program for that kind of script.
+- **What changed in your agents' files.** With `agents.resolve`, a plugin reads
+  what those files, and the copies Tisty keeps of them, say outside Tisty, only
+  for the documents of AGENTS it may read, and never one with a password or key
+  Tisty recognizes. To keep the file's words, Tisty's or a copy, it must ask: a
+  dialog of Tisty's own shows what would change, and nothing does until you say
+  yes. What the document or the file said before is kept.
 - **Your WSL distributions.** With `platform.wsl`, a plugin sees the name and
   identifier of each WSL distribution on this computer and whether it is
   running, read from what Windows keeps. Tisty never opens or starts one for

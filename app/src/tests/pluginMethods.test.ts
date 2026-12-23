@@ -50,7 +50,7 @@ describe("reads", () => {
 
   it("asks for store.own on every store call", () => {
     const methods = reads("kanban-board");
-    for (const name of ["store.get", "store.set", "store.delete", "store.keys"]) {
+    for (const name of ["store.get", "store.set", "store.delete", "store.list"]) {
       expect(methods[name].permission).toBe("store.own");
     }
   });
@@ -86,30 +86,65 @@ describe("reads", () => {
   });
 
   it("asks platform.wsl for the list of WSL distros", () => {
-    expect(READS["platform.wsl.list"]).toBe("platform.wsl");
-    expect(reads("kanban-board")["platform.wsl.list"].permission).toBe("platform.wsl");
+    expect(READS["platform.listWsl"]).toBe("platform.wsl");
+    expect(reads("kanban-board")["platform.listWsl"].permission).toBe("platform.wsl");
   });
 
-  it("asks linked.read for the list and the read of the files outside Tisty", () => {
+  it("asks linked.read for the list and the get of the files outside Tisty", () => {
     expect(READS["linked.list"]).toBe("linked.read");
-    expect(READS["linked.read"]).toBe("linked.read");
+    expect(READS["linked.get"]).toBe("linked.read");
     const methods = reads("kanban-board");
     expect(methods["linked.list"].permission).toBe("linked.read");
-    expect(methods["linked.read"].permission).toBe("linked.read");
+    expect(methods["linked.get"].permission).toBe("linked.read");
   });
 
-  it("asks linked.status for where the files a plugin wrote stand", () => {
-    expect(READS["linked.status"]).toBe("linked.status");
-    expect(reads("kanban-board")["linked.status"].permission).toBe("linked.status");
+  it.each(["linked.read", "linked.status"])("no longer has a method named %s", (name) => {
+    expect(Object.keys(reads("kanban-board"))).not.toContain(name);
   });
 
-  it.each(["state", "rows", "waiting", "readers", "plan", "meters"])(
+  it("leaves linked.check to the frames that ask for files, not to the plain reads", () => {
+    expect(Object.keys(reads("kanban-board"))).not.toContain("linked.check");
+  });
+
+  it.each(["state", "rows", "waiting", "readers", "plan", "meters", "get"])(
     "asks agents.read for agents.%s",
     (name) => {
       expect(READS[`agents.${name}` as keyof typeof READS]).toBe("agents.read");
       expect(reads("kanban-board")[`agents.${name}`].permission).toBe("agents.read");
     },
   );
+
+  it.each(["getDiff", "getCopy"])(
+    "asks agents.resolve for agents.%s, which reads a file outside Tisty",
+    (name) => {
+      expect(READS[`agents.${name}` as keyof typeof READS]).toBe("agents.resolve");
+      expect(reads("kanban-board")[`agents.${name}`].permission).toBe("agents.resolve");
+    },
+  );
+
+  it("leaves agents.keep to the asking of the person, never to a plain read", () => {
+    expect(Object.keys(READS)).not.toContain("agents.keep");
+    expect(Object.keys(reads("kanban-board"))).not.toContain("agents.keep");
+  });
+
+  it.each(["agents.doc", "agents.diff", "agents.copy"])("has no method named %s", (name) => {
+    expect(Object.keys(READS)).not.toContain(name);
+    expect(Object.keys(reads("kanban-board"))).not.toContain(name);
+  });
+
+  it.each([
+    ["agents.get", { id: "doc-1" }, { places: [] }],
+    ["agents.getDiff", { id: "doc-1", at: "~/.claude/CLAUDE.md" }, { items: [] }],
+    [
+      "agents.getCopy",
+      { id: "doc-1", at: "~/.claude/CLAUDE.md", copy: 1 },
+      { body: { text: "kept", cut: false } },
+    ],
+  ])("forwards %s with its args and returns the answer", async (name, args, said) => {
+    call.mockResolvedValue(said);
+    await expect(reads("kanban-board")[name].run(args)).resolves.toEqual(said);
+    expect(call).toHaveBeenCalledWith("kanban-board", name, args, expect.any(String));
+  });
 
   it("forwards an agents call with its args and returns the answer", async () => {
     call.mockResolvedValue([{ folder: "~/.claude/skills", readers: [], change: "+" }]);
@@ -125,7 +160,7 @@ describe("reads", () => {
     async (code) => {
       call.mockRejectedValue(refusedByRust(code));
       const error = await reads("p")
-        ["linked.read"].run({ path: "x" })
+        ["linked.get"].run({ path: "x" })
         .catch((e: unknown) => e);
       expect(error).toBeInstanceOf(BridgeRefusal);
       expect((error as BridgeRefusal).code).toBe(code);
@@ -160,11 +195,11 @@ describe("reads", () => {
     expect(call.mock.calls[0]?.[2]).toBe(args);
   });
 
-  it("passes a store.get value through, and a store.keys list", async () => {
+  it("passes a store.get value through, and a store.list list", async () => {
     call.mockResolvedValueOnce({ cols: 3 }).mockResolvedValueOnce(["board"]);
     const methods = reads("kanban-board");
     await expect(methods["store.get"].run({ key: "board" })).resolves.toEqual({ cols: 3 });
-    await expect(methods["store.keys"].run({})).resolves.toEqual(["board"]);
+    await expect(methods["store.list"].run({})).resolves.toEqual(["board"]);
   });
 
   it("tells a full store apart from a failure of the plugin", async () => {

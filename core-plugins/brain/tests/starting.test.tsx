@@ -28,7 +28,7 @@ beforeEach(() => {
 describe("the view as it starts", () => {
   it("wears a look that comes while it still reads what the person left", async () => {
     let heard: ((look: Look) => void) | undefined;
-    const held: ((value: null) => void)[] = [];
+    const held: ((stored: { value: null }) => void)[] = [];
     bridge.hello.mockResolvedValue({ look: look(false) });
     bridge.onLook.mockImplementation((hear: (look: Look) => void) => {
       heard = hear;
@@ -42,7 +42,7 @@ describe("the view as it starts", () => {
     expect(theme()).toBe("light");
     heard?.(look(true));
     await act(async () => {
-      for (const done of held) done(null);
+      for (const done of held) done({ value: null });
       await started;
     });
 

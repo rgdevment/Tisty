@@ -51,9 +51,9 @@ pub use rooted::{
 };
 pub use shown::{OwnFront, Shown, own_front, own_front_mended, shown};
 pub use standing::{
-    Standing, Target, adopted, bring, for_linux, lacks, lead_in, lead_out, overwrite, reclaimed,
-    removed, removed_as_written, restore, restored, round, shipped_copy, standing, unshipped,
-    vanished, wanted,
+    Standing, Target, adopted, bring, for_linux, lacks, lead_in, lead_out, overwritable, overwrite,
+    reclaimed, removed, removed_as_written, restorable, restore, restored, round, shipped_copy,
+    standing, unshipped, vanished, wanted,
 };
 pub use subs::{computer_folder, room, sub_folders, sub_id};
 pub use trigger::{EXTENSIONS, Event, TIMEOUT_AT_MOST, Tools, Trigger, extension, hook_name};

@@ -79,7 +79,7 @@ describe("PluginHost frames follow the open list", () => {
 
     expect(mounted()).toHaveLength(1);
     await expect(runCommand("with-commands", { command: "run" })).resolves.toBe("done");
-    expect(mounted()[0].call).toHaveBeenCalledWith("command", { command: "run" });
+    expect(mounted()[0].call).toHaveBeenCalledWith("command.run", { command: "run" });
   });
 
   it("mounts the frame it keeps out of sight as the main page", async () => {

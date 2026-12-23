@@ -197,6 +197,14 @@ describe("BlockWindow", () => {
   });
   const methods = () => mounts[0].wiring.methods;
 
+  it("lets the page in the window call linked.check under the linked permission held", async () => {
+    render(<BlockWindow shown={shown(["ui.blocks", "linked.write"])} />);
+    await act(async () => undefined);
+
+    expect(mounts[0].wiring.methods["linked.check"]?.permission).toBe("linked.write");
+    expect(mounts[0].wiring.grants.has("linked.write")).toBe(true);
+  });
+
   it("mounts the plugin at its window page with its grants", () => {
     render(<BlockWindow shown={shown()} />);
     expect(mounts[0].plugin).toEqual({

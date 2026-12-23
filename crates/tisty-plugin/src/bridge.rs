@@ -14,17 +14,17 @@ pub enum Method {
     StoreGet,
     StoreSet,
     StoreDelete,
-    StoreKeys,
-    WslList,
-    SyncStatus,
+    StoreList,
+    PlatformListWsl,
+    SyncCheck,
     NetworkFetch,
     TasksCreate,
     TasksUpdate,
     TasksUpdateSteps,
     TasksAddNote,
     LinkedList,
-    LinkedRead,
-    LinkedStatus,
+    LinkedGet,
+    LinkedCheck,
     LinkedAsk,
     LinkedPropose,
     LinkedResolve,
@@ -41,6 +41,10 @@ pub enum Method {
     DocsListFolders,
     DocsSearch,
     DocsListBlocks,
+    AgentsGet,
+    AgentsGetDiff,
+    AgentsGetCopy,
+    AgentsKeep,
     DocsUpdate,
     DocsAppend,
     DocsAddEntry,
@@ -66,17 +70,17 @@ pub const METHODS: &[(&str, Method)] = &[
     ("store.get", Method::StoreGet),
     ("store.set", Method::StoreSet),
     ("store.delete", Method::StoreDelete),
-    ("store.keys", Method::StoreKeys),
-    ("platform.wsl.list", Method::WslList),
-    ("sync.status", Method::SyncStatus),
+    ("store.list", Method::StoreList),
+    ("platform.listWsl", Method::PlatformListWsl),
+    ("sync.check", Method::SyncCheck),
     ("network.fetch", Method::NetworkFetch),
     ("tasks.create", Method::TasksCreate),
     ("tasks.update", Method::TasksUpdate),
     ("tasks.updateSteps", Method::TasksUpdateSteps),
     ("tasks.addNote", Method::TasksAddNote),
     ("linked.list", Method::LinkedList),
-    ("linked.read", Method::LinkedRead),
-    ("linked.status", Method::LinkedStatus),
+    ("linked.get", Method::LinkedGet),
+    ("linked.check", Method::LinkedCheck),
     ("linked.ask", Method::LinkedAsk),
     ("linked.propose", Method::LinkedPropose),
     ("linked.resolve", Method::LinkedResolve),
@@ -93,6 +97,10 @@ pub const METHODS: &[(&str, Method)] = &[
     ("docs.listFolders", Method::DocsListFolders),
     ("docs.search", Method::DocsSearch),
     ("docs.listBlocks", Method::DocsListBlocks),
+    ("agents.get", Method::AgentsGet),
+    ("agents.getDiff", Method::AgentsGetDiff),
+    ("agents.getCopy", Method::AgentsGetCopy),
+    ("agents.keep", Method::AgentsKeep),
     ("docs.update", Method::DocsUpdate),
     ("docs.append", Method::DocsAppend),
     ("docs.addEntry", Method::DocsAddEntry),
@@ -126,10 +134,10 @@ pub const FREE: &[&str] = &["permissions.check", "permissions.ask"];
 
 pub const PLUGIN_METHODS: &[(&str, Option<&str>)] = &[
     ("ping", None),
-    ("look", None),
-    ("settings", Some("settings.own")),
-    ("command", Some("ui.commands")),
-    ("capture", Some("ui.capture")),
+    ("look.changed", None),
+    ("settings.changed", Some("settings.own")),
+    ("command.run", Some("ui.commands")),
+    ("capture.keep", Some("ui.capture")),
     ("events.changed", Some("events.hear")),
     ("permissions.changed", None),
     ("block.decided", Some("ui.blocks")),
@@ -218,18 +226,18 @@ impl Method {
             | Self::LinksGetCard
             | Self::LinksGetFile
             | Self::LinksGetPreview => "links.read",
-            Self::StoreGet | Self::StoreSet | Self::StoreDelete | Self::StoreKeys => {
+            Self::StoreGet | Self::StoreSet | Self::StoreDelete | Self::StoreList => {
                 crate::own::PERMISSION
             }
-            Self::WslList => "platform.wsl",
-            Self::SyncStatus => "sync.status",
+            Self::PlatformListWsl => "platform.wsl",
+            Self::SyncCheck => "sync.status",
             Self::NetworkFetch => crate::share::NETWORK,
             Self::TasksCreate | Self::TasksUpdate | Self::TasksUpdateSteps | Self::TasksAddNote => {
                 "tasks.write"
             }
-            Self::LinkedList | Self::LinkedRead => "linked.read",
+            Self::LinkedList | Self::LinkedGet => "linked.read",
             // The least of them: any linked permission opens it, as `holds_linked` judges.
-            Self::LinkedStatus | Self::LinkedAsk => "linked.status",
+            Self::LinkedCheck | Self::LinkedAsk => "linked.status",
             Self::LinkedPropose => "linked.write",
             Self::LinkedResolve => "linked.resolve",
             Self::ProcessesRun => "processes.run",
@@ -241,7 +249,9 @@ impl Method {
             | Self::AgentsWaiting
             | Self::AgentsReaders
             | Self::AgentsPlan
-            | Self::AgentsMeters => "agents.read",
+            | Self::AgentsMeters
+            | Self::AgentsGet => "agents.read",
+            Self::AgentsGetDiff | Self::AgentsGetCopy | Self::AgentsKeep => "agents.resolve",
             Self::DocsUpdate
             | Self::DocsAddEntry
             | Self::DocsAppend

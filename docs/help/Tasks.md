@@ -252,7 +252,7 @@ In the task's column, **Show Markdown** shows the text with its marks. **Show ri
 
 The row at the top also sets a reminder:
 
-1. Click **⏰ reminder**.
+1. Click **reminder**.
 2. Choose when.
 3. Click **Remind me then**.
 

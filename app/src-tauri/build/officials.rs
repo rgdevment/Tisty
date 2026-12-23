@@ -24,11 +24,7 @@ pub fn staged(plugins: &Path, into: &Path, on: bool) -> io::Result<Vec<String>> 
         }
     }
     std::fs::create_dir_all(into)?;
-    for file in files(into)? {
-        if !wanted.contains_key(&file) {
-            std::fs::remove_file(file)?;
-        }
-    }
+    sweep(into, &wanted)?;
     for (to, from) in &wanted {
         let bytes = std::fs::read(from)?;
         if std::fs::read(to).ok().as_ref() == Some(&bytes) {
@@ -41,6 +37,24 @@ pub fn staged(plugins: &Path, into: &Path, on: bool) -> io::Result<Vec<String>> 
     }
     ids.sort();
     Ok(ids)
+}
+
+// A link goes itself, never what it leads to; on Windows only `remove_dir` takes one to a folder.
+fn sweep(folder: &Path, wanted: &BTreeMap<PathBuf, PathBuf>) -> io::Result<()> {
+    for entry in std::fs::read_dir(folder)?.collect::<io::Result<Vec<_>>>()? {
+        let (at, kind) = (entry.path(), entry.file_type()?);
+        if kind.is_symlink() {
+            std::fs::remove_file(&at).or_else(|_| std::fs::remove_dir(&at))?;
+        } else if kind.is_dir() {
+            sweep(&at, wanted)?;
+            if std::fs::read_dir(&at)?.next().is_none() {
+                std::fs::remove_dir(&at)?;
+            }
+        } else if !wanted.contains_key(&at) {
+            std::fs::remove_file(&at)?;
+        }
+    }
+    Ok(())
 }
 
 pub fn contents(laid: &Path) -> io::Result<BTreeMap<String, Vec<u8>>> {

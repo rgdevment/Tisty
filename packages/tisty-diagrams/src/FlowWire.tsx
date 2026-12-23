@@ -85,7 +85,7 @@ export function Wire({
               className={
                 data.label
                   ? `whitespace-pre rounded-[9px] border bg-desk px-2 text-center text-[11px] text-accent ${selected ? "border-accent" : "border-transparent"}`
-                  : "block h-3 w-3 rounded-full opacity-0 focus:opacity-100 focus:ring-2 focus:ring-accent"
+                  : "block h-3 w-3 rounded-full opacity-0 focus:opacity-100"
               }
             >
               {linesSaid(data.label)

@@ -58,7 +58,7 @@ describe("a call refused for a permission", () => {
     [["linked.read"], "settings"],
     [undefined, "never"],
   ] as const)("says the person did not give it, and %j can still give it: %s", async (off, ask) => {
-    expect(await heard(wired(reads("p"), [], off), "linked.read")).toEqual(
+    expect(await heard(wired(reads("p"), [], off), "linked.get")).toEqual(
       failed(1, "denied", { lacks: { by: "person", permission: "linked.read", ask } }),
     );
     expect(call).not.toHaveBeenCalled();
@@ -74,7 +74,7 @@ describe("a call refused for a permission", () => {
   it("tells a thing this system does not have from an empty list", async () => {
     const lacks: Lacks = { by: "nowhere", permission: "platform.wsl", ask: "never" };
     call.mockRejectedValue({ code: 15, message: "absent", data: { lacks } });
-    expect(await heard(wired(reads("p"), ["platform.wsl"]), "platform.wsl.list")).toEqual(
+    expect(await heard(wired(reads("p"), ["platform.wsl"]), "platform.listWsl")).toEqual(
       failed(15, "absent", { lacks }),
     );
   });
@@ -115,10 +115,10 @@ describe("permissions.check", () => {
   it("gives back what Rust says of the method and the file", async () => {
     standing.mockResolvedValue(FOLDERS);
     const path = "{home}/Documents/notes/a.md";
-    expect(await asked({ method: "linked.read", path }, ["linked.read"])).toEqual({
+    expect(await asked({ method: "linked.get", path }, ["linked.read"])).toEqual({
       lacks: FOLDERS,
     });
-    expect(standing).toHaveBeenCalledWith("p", "linked.read", path);
+    expect(standing).toHaveBeenCalledWith("p", "linked.get", path);
     expect(call).not.toHaveBeenCalled();
   });
 
@@ -148,7 +148,7 @@ describe("permissions.check", () => {
 
   it("passes on Rust's refusal of a file the person did not approve", async () => {
     standing.mockRejectedValue({ code: 7, message: "unapproved" });
-    await expect(asked({ method: "linked.read", path: "{home}/x" })).rejects.toMatchObject({
+    await expect(asked({ method: "linked.get", path: "{home}/x" })).rejects.toMatchObject({
       code: "unapproved",
     });
   });

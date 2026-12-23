@@ -11,6 +11,7 @@ const mounts: {
   look: HTMLElement;
   stop: ReturnType<typeof vi.fn>;
   asked: BlockPictureAsked[];
+  methods: Record<string, { permission: string }>;
 }[] = [];
 const answers: Record<string, Answer> = {};
 
@@ -18,7 +19,7 @@ vi.mock("../plugins/frame", () => ({
   mountPlugin: (
     into: HTMLElement,
     plugin: { id: string; entry?: string },
-    _wiring: unknown,
+    wiring: { methods: Record<string, { permission: string }> },
     look: HTMLElement,
   ) => {
     if (!answers[plugin.id]) throw new Error("not a plugin id");
@@ -26,7 +27,7 @@ vi.mock("../plugins/frame", () => ({
     into.append(frame);
     const stop = vi.fn();
     const asked: BlockPictureAsked[] = [];
-    mounts.push({ into, plugin, look, stop, asked });
+    mounts.push({ into, plugin, look, stop, asked, methods: wiring.methods });
     const call = (method: string, about: BlockPictureAsked, within: number) => {
       expect(method).toBe("block.picture");
       asked.push(about);
@@ -98,6 +99,15 @@ describe("the blocks a plugin draws for where no page runs", () => {
     expect(found.get(pictureKey({ language: "charts", source: "a" }))?.title).toBe("Title charts");
     expect(mounts[0].stop).toHaveBeenCalled();
     expect(room.isConnected).toBe(false);
+  });
+
+  it("lets the picture page call linked.check under the linked permission held", async () => {
+    answers.charts = async () => ({ svg: svg() });
+    await blockPictures([{ language: "charts", source: "a" }], 600, [
+      plugin("charts", "p.html", ["ui.blocks", "linked.resolve"]),
+    ]);
+
+    expect(mounts[0].methods["linked.check"]?.permission).toBe("linked.resolve");
   });
 
   it("mounts nothing for a plugin with no picture page, without its blocks granted, or with no words", async () => {

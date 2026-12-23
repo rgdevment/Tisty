@@ -15,11 +15,13 @@ use tisty_core::model::{FlaggedIdea, FolderId, Kept};
 use tisty_core::{State, Task};
 use tisty_plugin::api::SERVED;
 use tisty_plugin::bridge::{
-    Kind, Method, Seen, Target, holds, holds_linked, reaches, reaches_root,
+    Kind, LINKED, Method, Seen, Target, holds, holds_linked, reaches, reaches_root,
 };
+use tisty_plugin::calls::computer::{PlatformListWsl, SyncCheck, SyncMode, SyncState};
 pub use tisty_plugin::calls::docs::{Body, DocCard, DocRead, LONGEST_BODY};
 use tisty_plugin::calls::docs::{DocsGet, DocsList, DocsListFolders, IdeaMark, MarkedIdea};
 use tisty_plugin::calls::links::{LinksGetCard, LinksGetNetwork};
+use tisty_plugin::calls::own::SettingsGet;
 use tisty_plugin::calls::tasks::{
     StepCard, TaskCard, TaskRead, TasksGet, TasksList, TasksListLists,
 };
@@ -152,10 +154,14 @@ impl Approved {
     // Whether a call let in with `record` still may go on: its plugin open, and what `method` needs granted as it was.
     pub fn stands(&self, record: &Installed, method: Method) -> bool {
         let of = |one: &Installed| {
-            let its = one.granted.iter().filter(|it| {
-                it.id == method.permission()
-                    || method.beside() == Some(it.id.as_str())
-                    || (method == Method::DocsMoveEntry && it.id == crate::plugin_tasks::PERMISSION)
+            let its = one.granted.iter().filter(|it| match method {
+                Method::LinkedAsk | Method::LinkedCheck => LINKED.contains(&it.id.as_str()),
+                _ => {
+                    it.id == method.permission()
+                        || method.beside() == Some(it.id.as_str())
+                        || (method == Method::DocsMoveEntry
+                            && it.id == crate::plugin_tasks::PERMISSION)
+                }
             });
             its.cloned().collect::<Vec<_>>()
         };
@@ -586,11 +592,12 @@ pub enum Planned {
     Sessions(crate::plugin_sessions::Asked),
     Fetch(net::Asked),
     LinkedList(Vec<String>),
-    LinkedRead(Vec<String>, String),
-    LinkedStatus(String, Vec<String>, Option<String>),
+    LinkedGet(Vec<String>, String),
+    LinkedCheck(String, Vec<String>, Option<String>),
     LinkedAsk(Box<Installed>, Option<Vec<String>>),
     LinkedPropose(proposed::Asked),
     Process(process::Asked),
+    LinkedTogether(Vec<proposed::Asked>),
 }
 
 #[cfg(test)]
@@ -607,7 +614,7 @@ pub fn plan(
 // The one place a call's permission is asked, before any of it is done, so no method answers for its own.
 pub(crate) fn admitted(record: &Installed, method: Method) -> Result<(), Refused> {
     let let_in = match method {
-        Method::LinkedAsk => holds_linked(record),
+        Method::LinkedAsk | Method::LinkedCheck => holds_linked(record),
         _ => std::iter::once(method.permission())
             .chain(method.beside())
             .any(|one| holds(record, one)),
@@ -631,6 +638,17 @@ pub fn plan_until(
         return Err(Refused::Cancelled.into());
     }
     Ok(planned)
+}
+
+fn linked_change(
+    args: &Value,
+    one: fn(&Value) -> Result<proposed::Asked, Refused>,
+) -> Result<Planned, Refused> {
+    let mut all = proposed::changes(args, one)?;
+    match all.len() {
+        1 => Ok(Planned::LinkedPropose(all.remove(0))),
+        _ => Ok(Planned::LinkedTogether(all)),
+    }
 }
 
 fn planned(
@@ -776,40 +794,44 @@ fn planned(
             Ok(Planned::Card(sight, id))
         }
         Method::LinkedList => Ok(Planned::LinkedList(record.linked.clone())),
-        Method::LinkedRead => {
+        Method::LinkedGet => {
             let path = text_arg(args, "path")?.ok_or(Refused::Invalid)?;
-            Ok(Planned::LinkedRead(record.linked.clone(), path.to_owned()))
+            Ok(Planned::LinkedGet(record.linked.clone(), path.to_owned()))
         }
-        Method::LinkedStatus => {
+        Method::LinkedCheck => {
             let path = text_arg(args, "path")?.map(str::to_owned);
-            Ok(Planned::LinkedStatus(
+            Ok(Planned::LinkedCheck(
                 record.id.clone(),
                 record.linked.clone(),
                 path,
             ))
         }
-        Method::LinkedPropose => Ok(Planned::LinkedPropose(proposed::asked(args)?)),
-        Method::LinkedResolve => Ok(Planned::LinkedPropose(proposed::resolving(args)?)),
+        Method::LinkedPropose => Ok(linked_change(args, proposed::asked)?),
+        Method::LinkedResolve => Ok(linked_change(args, proposed::resolving)?),
         Method::ProcessesRun => Ok(Planned::Process(process::asked(args)?)),
         Method::LinkedAsk => Ok(Planned::LinkedAsk(
             Box::new(record.clone()),
             asked::patterns(args)?,
         )),
-        Method::StoreGet | Method::StoreSet | Method::StoreDelete | Method::StoreKeys => {
+        Method::StoreGet | Method::StoreSet | Method::StoreDelete | Method::StoreList => {
             let asked = crate::plugin_own::asked(method, args)?;
             Ok(Planned::Own(record.id.clone(), asked))
         }
         Method::SettingsGet => {
             crate::plugin_settings::asked(record)?;
+            tisty_plugin::calls::read::<SettingsGet>(args)?;
             Ok(Planned::Settings(
                 Box::new(record.clone()),
                 crate::plugin_settings::folders_of(state),
             ))
         }
-        Method::WslList => Ok(Planned::Distros),
+        Method::PlatformListWsl => {
+            tisty_plugin::calls::read::<PlatformListWsl>(args)?;
+            Ok(Planned::Distros)
+        }
         Method::NetworkFetch => Ok(Planned::Fetch(net::asked(record, args)?)),
         // Told from the session's settings and places, which a plan on the state does not hold.
-        Method::SyncStatus
+        Method::SyncCheck
         | Method::LinksGetFile
         | Method::LinksGetPreview
         | Method::NoticesShow => Err(Refused::Unknown.into()),
@@ -818,7 +840,11 @@ fn planned(
         | Method::AgentsWaiting
         | Method::AgentsReaders
         | Method::AgentsPlan
-        | Method::AgentsMeters => Err(Refused::Unknown.into()),
+        | Method::AgentsMeters
+        | Method::AgentsGet
+        | Method::AgentsGetDiff
+        | Method::AgentsGetCopy
+        | Method::AgentsKeep => Err(Refused::Unknown.into()),
         Method::TasksCreate
         | Method::TasksUpdate
         | Method::TasksUpdateSteps
@@ -946,7 +972,7 @@ fn finished(
                 linked::listed(&approved, bases, &doors, stopped)
             })?)
         }
-        Planned::LinkedRead(approved, path) => {
+        Planned::LinkedGet(approved, path) => {
             let doors = Doors::here(&brain.ok_or(Refused::Failed)?.private());
             json(&linked::with_bases_here(|bases| {
                 linked::read(&approved, &path, bases, &doors)
@@ -975,7 +1001,12 @@ fn finished(
             words.ok_or(Refused::Failed)?.record(),
             asked,
         )?),
-        Planned::LinkedStatus(id, approved, path) => {
+        Planned::LinkedTogether(all) => {
+            let words = words.ok_or(Refused::Failed)?;
+            let files = proposed::look_together(words, all, stopped)?;
+            json(&serde_json::json!({ "kind": "together", "files": files }))
+        }
+        Planned::LinkedCheck(id, approved, path) => {
             let paths = brain.ok_or(Refused::Failed)?;
             let folder = led::folder(&paths.private(), &id);
             let here = tisty_core::machine::here().unwrap_or_default();
@@ -987,9 +1018,10 @@ fn finished(
                 want: &want,
                 doors: &Doors::here(&paths.private()),
             };
-            json(&linked::with_bases_here(|bases| {
+            let items = linked::with_bases_here(|bases| {
                 led::status(&folder, &book, &asked, bases, stopped)
-            })?)
+            })?;
+            json(&serde_json::json!({ "items": items, "next": null }))
         }
     }
 }
@@ -1023,28 +1055,21 @@ pub fn answer_in(
 }
 
 // How this computer syncs and when it last did: never where, with whom or under which account.
-#[derive(Debug, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct SyncStatus {
-    mode: &'static str,
-    last: Option<String>,
-}
-
-pub fn sync_status(session: &Session, record: &Installed) -> Result<SyncStatus, Refused> {
-    if !holds(record, Method::SyncStatus.permission()) {
+pub fn sync_state(session: &Session, record: &Installed) -> Result<SyncState, Refused> {
+    if !holds(record, Method::SyncCheck.permission()) {
         return Err(Refused::Denied);
     }
     // Asked without a way to reach the cloud, so no carrier is built and no key is read with the session held.
     let chosen = tisty_carrier::chosen_with(session.config.sync.as_ref(), None).chosen;
     let mode = match chosen {
-        tisty_carrier::Chosen::Folder => "folder",
-        tisty_carrier::Chosen::Cloud => "cloud",
-        tisty_carrier::Chosen::Alone | tisty_carrier::Chosen::Later => "off",
+        tisty_carrier::Chosen::Folder => SyncMode::Folder,
+        tisty_carrier::Chosen::Cloud => SyncMode::Cloud,
+        tisty_carrier::Chosen::Alone | tisty_carrier::Chosen::Later => SyncMode::Off,
     };
-    let last = session.config.synced_at.filter(|_| mode != "off");
-    Ok(SyncStatus {
+    let last = session.config.synced_at.filter(|_| mode != SyncMode::Off);
+    Ok(SyncState {
         mode,
-        last: last.map(|at| at.to_string()),
+        last_at: last.map(|at| at.to_string()),
     })
 }
 
@@ -1070,8 +1095,9 @@ pub fn call_until(
     stopped: &dyn Fn() -> bool,
 ) -> Result<Value, Fault> {
     admitted(record, method)?;
-    if method == Method::SyncStatus {
-        let said = sync_status(&held(session), record)?;
+    if method == Method::SyncCheck {
+        tisty_plugin::calls::read::<SyncCheck>(args)?;
+        let said = sync_state(&held(session), record)?;
         return Ok(json(&said)?);
     }
     if files::answers(method) {
@@ -1130,7 +1156,7 @@ pub async fn plugin_call(
             _ => fault,
         };
         if notices::answers(method) {
-            return notices::call(&app, &record, &args, &stopped).map_err(|why| ended(why.into()));
+            return notices::call(&app, &record, &args, &stopped).map_err(ended);
         }
         if method == Method::UiSetItems {
             return crate::plugin_items::call(&app, &record, &args, &stopped).map_err(ended);
@@ -1244,14 +1270,39 @@ pub async fn plugin_linked_yes(
     id: String,
     ticket: String,
 ) -> crate::Answer<()> {
+    said_yes(app, &approved, &id, move |session, record| {
+        proposed::write(&Words::of(session, record), &ticket)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn plugin_agents_yes(
+    app: tauri::AppHandle,
+    approved: tauri::State<'_, Approved>,
+    id: String,
+    ticket: String,
+) -> crate::Answer<()> {
+    said_yes(app, &approved, &id, move |session, record| {
+        crate::plugin_agents::resolve::said_yes(session, record, &ticket)
+    })
+    .await
+}
+
+async fn said_yes(
+    app: tauri::AppHandle,
+    approved: &Approved,
+    id: &str,
+    write: impl FnOnce(&Mutex<Session>, &Installed) -> Result<bool, Refused> + Send + 'static,
+) -> crate::Answer<()> {
     use tauri::Manager;
     let record = approved
-        .record(&id)
+        .record(id)
         .ok_or_else(|| crate::Refusal::of("gone"))?;
     let window = app.clone();
     let moved = crate::elsewhere(move || {
         let session = app.state::<Mutex<Session>>();
-        proposed::write(&Words::of(&session, &record), &ticket)
+        write(&session, &record)
     })
     .await?
     .map_err(|why| {
@@ -1266,9 +1317,6 @@ pub async fn plugin_linked_yes(
     Ok(())
 }
 
-#[cfg(test)]
-#[path = "plugin_bridge_linking_test.rs"]
-mod linking;
 #[cfg(test)]
 #[path = "plugin_bridge_test.rs"]
 mod tests;

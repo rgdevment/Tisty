@@ -2079,13 +2079,13 @@ fn wsl_list_without_the_grant_is_denied() {
             &state,
             Path::new("."),
             &everything(),
-            Method::WslList,
+            Method::PlatformListWsl,
             json!({})
         ),
         Err(Refused::Denied)
     );
     assert!(matches!(
-        plan(&state, &everything(), Method::WslList, &json!({})),
+        plan(&state, &everything(), Method::PlatformListWsl, &json!({})),
         Err(Refused::Denied)
     ));
 }
@@ -2096,12 +2096,18 @@ fn wsl_list_with_the_grant_plans_the_distros() {
     let mut record = holding(vec![grant("platform.wsl", Reach::Everything)]);
     record.provenance = Provenance::Reviewed;
     assert!(matches!(
-        plan(&state, &record, Method::WslList, &json!({})),
+        plan(&state, &record, Method::PlatformListWsl, &json!({})),
         Ok(Planned::Distros)
     ));
     assert!(
-        ask(&state, Path::new("."), &record, Method::WslList, json!({}))
-            .unwrap()
+        ask(
+            &state,
+            Path::new("."),
+            &record,
+            Method::PlatformListWsl,
+            json!({})
+        )
+        .unwrap()["items"]
             .is_array()
     );
 }
@@ -2111,7 +2117,7 @@ fn wsl_list_granted_above_the_ceiling_is_denied() {
     let state = State::default();
     let record = holding(vec![grant("platform.wsl", Reach::Everything)]);
     assert!(matches!(
-        plan(&state, &record, Method::WslList, &json!({})),
+        plan(&state, &record, Method::PlatformListWsl, &json!({})),
         Err(Refused::Denied)
     ));
 }
@@ -2126,7 +2132,7 @@ fn linked_holder(provenance: Provenance, approved: &[&str]) -> Installed {
 #[test]
 fn linked_methods_without_the_grant_are_denied() {
     let state = State::default();
-    for method in [Method::LinkedList, Method::LinkedRead] {
+    for method in [Method::LinkedList, Method::LinkedGet] {
         assert!(matches!(
             plan(&state, &everything(), method, &json!({"path": "a"})),
             Err(Refused::Denied)
@@ -2139,7 +2145,7 @@ fn linked_methods_granted_above_the_ceiling_are_denied() {
     let state = State::default();
     for provenance in [Provenance::Loose, Provenance::Listed] {
         let record = linked_holder(provenance, &["{home}/a/**"]);
-        for method in [Method::LinkedList, Method::LinkedRead] {
+        for method in [Method::LinkedList, Method::LinkedGet] {
             assert!(matches!(
                 plan(&state, &record, method, &json!({"path": "a"})),
                 Err(Refused::Denied)
@@ -2158,22 +2164,22 @@ fn linked_methods_with_the_grant_and_a_reviewed_plugin_are_planned() {
             Ok(Planned::LinkedList(approved)) if approved == ["{home}/a/**"]
         ));
         assert!(matches!(
-            plan(&state, &record, Method::LinkedRead, &json!({"path": "x.md"})),
-            Ok(Planned::LinkedRead(approved, path)) if approved == ["{home}/a/**"] && path == "x.md"
+            plan(&state, &record, Method::LinkedGet, &json!({"path": "x.md"})),
+            Ok(Planned::LinkedGet(approved, path)) if approved == ["{home}/a/**"] && path == "x.md"
         ));
     }
 }
 
 #[test]
-fn linked_read_without_a_path_is_invalid() {
+fn linked_get_without_a_path_is_invalid() {
     let state = State::default();
     let record = linked_holder(Provenance::Reviewed, &["{home}/a/**"]);
     assert!(matches!(
-        plan(&state, &record, Method::LinkedRead, &json!({})),
+        plan(&state, &record, Method::LinkedGet, &json!({})),
         Err(Refused::Invalid)
     ));
     assert!(matches!(
-        plan(&state, &record, Method::LinkedRead, &json!({"path": 3})),
+        plan(&state, &record, Method::LinkedGet, &json!({"path": 3})),
         Err(Refused::Invalid)
     ));
 }
@@ -2186,7 +2192,7 @@ fn linked_list_with_nothing_approved_brings_no_files() {
     let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
     assert_eq!(
         answer_in(&state, &paths, &record, Method::LinkedList, &json!({})).unwrap(),
-        json!({"files": [], "crowded": false})
+        json!({"items": [], "more": false})
     );
 }
 
@@ -2198,69 +2204,64 @@ fn status_holder(provenance: Provenance, held: &str, approved: &[&str]) -> Insta
 }
 
 #[test]
-fn linked_status_without_the_grant_is_denied() {
+fn linked_check_without_any_grant_is_denied() {
     let state = State::default();
     assert!(matches!(
-        plan(&state, &everything(), Method::LinkedStatus, &json!({})),
+        plan(&state, &everything(), Method::LinkedCheck, &json!({})),
         Err(Refused::Denied)
     ));
 }
 
 #[test]
-fn linked_status_is_held_by_a_loose_or_a_listed_plugin_as_a_medium_permission() {
+fn linked_check_is_opened_by_linked_status_for_a_loose_or_a_listed_plugin() {
     let state = State::default();
     for provenance in [Provenance::Loose, Provenance::Listed] {
         let record = status_holder(provenance, "linked.status", &["{home}/a/**"]);
         assert!(matches!(
-            plan(&state, &record, Method::LinkedStatus, &json!({})),
-            Ok(Planned::LinkedStatus(..))
+            plan(&state, &record, Method::LinkedCheck, &json!({})),
+            Ok(Planned::LinkedCheck(..))
         ));
     }
 }
 
 #[test]
-fn linked_status_with_a_path_that_is_not_a_string_is_invalid() {
+fn linked_check_with_a_path_that_is_not_a_string_is_invalid() {
     let state = State::default();
     let record = status_holder(Provenance::Reviewed, "linked.status", &["{home}/a/**"]);
     for path in [json!(3), json!(true), json!(["x"]), json!({})] {
         assert!(matches!(
-            plan(
-                &state,
-                &record,
-                Method::LinkedStatus,
-                &json!({"path": path})
-            ),
+            plan(&state, &record, Method::LinkedCheck, &json!({"path": path})),
             Err(Refused::Invalid)
         ));
     }
 }
 
 #[test]
-fn linked_status_with_the_grant_is_planned_with_the_record_id_and_approved_patterns() {
+fn linked_check_with_the_grant_is_planned_with_the_record_id_and_approved_patterns() {
     let state = State::default();
     let record = status_holder(Provenance::Reviewed, "linked.status", &["{home}/a/**"]);
     assert!(matches!(
-        plan(&state, &record, Method::LinkedStatus, &json!({})),
-        Ok(Planned::LinkedStatus(id, approved, None))
+        plan(&state, &record, Method::LinkedCheck, &json!({})),
+        Ok(Planned::LinkedCheck(id, approved, None))
             if id == "kanban-board" && approved == ["{home}/a/**"]
     ));
     assert!(matches!(
-        plan(&state, &record, Method::LinkedStatus, &json!({"path": "{home}/a/x.md"})),
-        Ok(Planned::LinkedStatus(id, approved, Some(path)))
+        plan(&state, &record, Method::LinkedCheck, &json!({"path": "{home}/a/x.md"})),
+        Ok(Planned::LinkedCheck(id, approved, Some(path)))
             if id == "kanban-board" && approved == ["{home}/a/**"] && path == "{home}/a/x.md"
     ));
 }
 
 #[test]
-fn holding_only_linked_read_does_not_open_linked_status_and_the_other_way_round() {
+fn linked_read_opens_the_check_and_linked_status_does_not_open_the_reading() {
     let state = State::default();
     let reader = status_holder(Provenance::Reviewed, "linked.read", &["{home}/a/**"]);
     let watcher = status_holder(Provenance::Reviewed, "linked.status", &["{home}/a/**"]);
     assert!(matches!(
-        plan(&state, &reader, Method::LinkedStatus, &json!({})),
-        Err(Refused::Denied)
+        plan(&state, &reader, Method::LinkedCheck, &json!({})),
+        Ok(Planned::LinkedCheck(..))
     ));
-    for method in [Method::LinkedList, Method::LinkedRead] {
+    for method in [Method::LinkedList, Method::LinkedGet] {
         assert!(matches!(
             plan(&state, &watcher, method, &json!({"path": "a"})),
             Err(Refused::Denied)
@@ -2432,12 +2433,11 @@ fn sync_status_tells_how_and_when_and_nothing_of_where_or_whose() {
     let tmp = room();
     let session = opened_session(tmp.path());
     let record = holding(vec![grant("sync.status", Reach::Everything)]);
-    let ask = |record: &Installed| {
-        call_until(&session, record, Method::SyncStatus, &json!({}), &|| false)
-    };
+    let ask =
+        |record: &Installed| call_until(&session, record, Method::SyncCheck, &json!({}), &|| false);
 
     assert_eq!(ask(&everything()), Err(Refused::Denied.into()));
-    assert_eq!(ask(&record), Ok(json!({"mode": "off", "last": null})));
+    assert_eq!(ask(&record), Ok(json!({"mode": "off", "lastAt": null})));
 
     let at: jiff::Timestamp = "2026-12-20T15:00:00Z".parse().unwrap();
     {
@@ -2446,7 +2446,7 @@ fn sync_status_tells_how_and_when_and_nothing_of_where_or_whose() {
     }
     assert_eq!(
         ask(&record),
-        Ok(json!({"mode": "off", "last": null})),
+        Ok(json!({"mode": "off", "lastAt": null})),
         "a place let go of says nothing of when it was used"
     );
     let folder = tmp.path().join("shared-by-mario");
@@ -2456,7 +2456,7 @@ fn sync_status_tells_how_and_when_and_nothing_of_where_or_whose() {
         now.config.sync = Some(tisty_core::config::Sync::Folder(folder));
     }
     let said = ask(&record).unwrap();
-    assert_eq!(said, json!({"mode": "folder", "last": at.to_string()}));
+    assert_eq!(said, json!({"mode": "folder", "lastAt": at.to_string()}));
 
     {
         let mut now = session.lock().unwrap();
@@ -2471,7 +2471,7 @@ fn sync_status_tells_how_and_when_and_nothing_of_where_or_whose() {
     }
     assert_eq!(
         ask(&record),
-        Ok(json!({"mode": "cloud", "last": at.to_string()}))
+        Ok(json!({"mode": "cloud", "lastAt": at.to_string()}))
     );
 }
 
@@ -2676,12 +2676,12 @@ fn a_file_taken_back_ends_the_read_under_way_and_one_approved_meanwhile_does_not
     let mut more = record.clone();
     more.linked.push("~/.two".to_owned());
     approved.renew(more);
-    assert!(approved.stands(&record, Method::LinkedRead));
+    assert!(approved.stands(&record, Method::LinkedGet));
 
     let mut none = record.clone();
     none.linked.clear();
     approved.renew(none);
-    assert!(!approved.stands(&record, Method::LinkedRead));
+    assert!(!approved.stands(&record, Method::LinkedGet));
 }
 
 #[test]
@@ -3042,7 +3042,7 @@ fn each_method_is_denied_without_its_own_permission_whatever_else_was_approved()
         |record: &Installed, method| call_until(&session, record, method, &json!({}), &|| false);
     for (name, method) in tisty_plugin::bridge::METHODS {
         // Any linked permission opens it, which its own test holds.
-        if *method != Method::LinkedAsk {
+        if !matches!(*method, Method::LinkedAsk | Method::LinkedCheck) {
             assert_eq!(
                 ask(&all_but(Some(*method)), *method),
                 Err(Refused::Denied.into()),

@@ -18,7 +18,7 @@ const ASKED: &str = "folders-asked.json";
 pub fn person(record: &Installed, method: Method) -> Option<Lacks> {
     let ways = || std::iter::once(method.permission()).chain(method.beside());
     let held = match method {
-        Method::LinkedAsk => holds_linked(record),
+        Method::LinkedAsk | Method::LinkedCheck => holds_linked(record),
         _ => ways().any(|one| holds(record, one)),
     };
     if held {
@@ -27,7 +27,7 @@ pub fn person(record: &Installed, method: Method) -> Option<Lacks> {
     let offered = |one: &str| record.off().iter().any(|off| off.id == one);
     let askable = ways().find(|one| offered(one));
     let can = match method {
-        Method::LinkedAsk => LINKED.iter().any(|one| offered(one)),
+        Method::LinkedAsk | Method::LinkedCheck => LINKED.iter().any(|one| offered(one)),
         _ => askable.is_some(),
     };
     Some(Lacks {
@@ -45,7 +45,7 @@ pub fn nowhere(method: Method) -> Option<Lacks> {
 }
 
 fn nowhere_on(method: Method, os: Os) -> Option<Lacks> {
-    (method == Method::WslList && os != Os::Windows).then_some(Lacks {
+    (method == Method::PlatformListWsl && os != Os::Windows).then_some(Lacks {
         by: By::Nowhere,
         permission: method.permission(),
         ask: Ask::Never,
