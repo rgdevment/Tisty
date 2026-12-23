@@ -16,7 +16,6 @@ import type { KnownAgents } from "../knownAgents";
 import { led } from "../leading";
 import { fill, perCount, t } from "../locales";
 import { AGENTS_PLUGIN } from "../officialPlugins";
-import { nearCard } from "../plugins/cards";
 import { weighed } from "../previews";
 import { atRandom, type Recalled, useForgotten } from "../useForgotten";
 import AgentDrafts from "./AgentDrafts";
@@ -162,8 +161,6 @@ export default function Folder({
               dateOf(recalled.last),
             )
           }
-          onPointerEnter={() => nearCard(one, folders)}
-          onFocus={() => nearCard(one, folders)}
           onClick={() => onOpen(one)}
           aria-haspopup={onDocMenu ? "menu" : undefined}
           aria-keyshortcuts={onDocMenu ? "Shift+F10" : undefined}

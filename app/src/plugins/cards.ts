@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import type { OpenPlugin } from "tisty-api";
-import { inAgents } from "../agentsSync";
 import { type MountedCard, pluginCard } from "../api/pluginCards";
-import type { Filed, Folded } from "../core";
 import { PLUGINS } from "../featureFlags";
 import { stored } from "../stored";
-import { offered, openPlugins, useHosted } from "./host";
-import { wake } from "./onDemand";
+import { offered, useHosted } from "./host";
 
 const MOST_HEIGHTS = 200;
 
@@ -36,13 +33,6 @@ export function keepHeight(whose: Whose, file: string, height: number) {
 
 const bringing = (plugins: readonly OpenPlugin[]) =>
   plugins.filter((one) => (offered(one).cards ?? []).length > 0);
-
-/** The person reached for a document: a plugin with a card over it opens its page before the click, and the card draws sooner. */
-export function nearCard({ folder }: Pick<Filed, "folder">, folders: readonly Folded[]) {
-  const all = PLUGINS ? bringing(openPlugins()) : [];
-  if (all.length === 0 || !inAgents(folder, folders)) return;
-  for (const { id } of all) wake(id);
-}
 
 interface Here {
   readonly mounted: MountedCard | null;
