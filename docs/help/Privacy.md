@@ -72,6 +72,7 @@ A copy from the Microsoft Store asks Windows and the Store's public catalog inst
 
 - **What each one sees**: this computer's network address and `tisty/<version>`. Nothing else.
 - **Who that is**: the two domains go through Cloudflare and hand the request on to GitHub; raw and the downloads are GitHub's.
+- **The downloads**: updates download from GitHub under a file name of their own, and GitHub shows how many times each file was downloaded, without saying who.
 - **How often**: when Tisty opens and, while it runs, once a day has passed since the last answer. **Check for updates** asks every address and keeps the newest.
 - **Everything is signed**: the manifest and the channel files with both SLH-DSA and Ed25519, the installer with its own key. A file whose signature does not hold is never used, so a wrong address can only fail.
 - **To stop it**: turn off **Check for updates automatically** in *Help and about*. Tisty then asks only when you press **Check for updates**.

@@ -483,7 +483,7 @@ Each language is a document of its own, but Tisty shows them as one, in the lang
 
 **Switching language**
 
-- Use the switch in the title panel. If the panel is shut, it is above the sheet.
+- Use the switch in the document's panel, in **Outline**. If the panel is shut, it is above the sheet.
 - When you switch, you keep your place.
 - From four languages on, the switch becomes one button, above the sheet and in the panel alike. It shows the language you see and how many there are, and lists them all with their code.
 - From nine languages on, a field finds one by its name or its code.
@@ -592,7 +592,7 @@ A `tisty://open` link reaches only a readable text file on this computer.
 
 You can see a document read only beside your work.
 
-1. In the document's panel, click **Open in a window of its own**, the button beside the title.
+1. In the document's panel, click **New window**.
 2. It opens in the same light viewer that opens a file from outside.
 
 In that window:

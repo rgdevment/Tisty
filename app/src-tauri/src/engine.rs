@@ -29,6 +29,19 @@ pub fn cut_off(config: &mut tauri::Config) {
     }
 }
 
+/// The origin every window of the app's own pages has: the development server's, or where the engine serves `tauri`.
+pub fn origin(config: &tauri::Config) -> String {
+    origin_when(tauri::is_dev(), config)
+}
+
+fn origin_when(dev: bool, config: &tauri::Config) -> String {
+    use crate::platform::{Current, PluginFrames};
+    match &config.build.dev_url {
+        Some(url) if dev => url.origin().ascii_serialization(),
+        _ => Current.scheme_origin("tauri"),
+    }
+}
+
 pub fn window<'a, M: tauri::Manager<tauri::Wry>>(
     manager: &'a M,
     label: impl Into<String>,
