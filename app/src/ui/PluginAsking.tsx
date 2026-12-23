@@ -13,7 +13,6 @@ import {
   type WriteAsked,
 } from "../plugins/asking";
 import { canOf } from "../plugins/keeping";
-import AgentsAsking from "./AgentsAsking";
 import {
   type Asking,
   Changes,
@@ -25,6 +24,7 @@ import {
 } from "./AskingParts";
 import Modal, { UnderTitle } from "./Modal";
 import PathSaid from "./PathSaid";
+import PluginAgentsAsking from "./PluginAgentsAsking";
 import PluginFrom from "./PluginFrom";
 import { mild, strong } from "./Rows";
 import { useSeenToEnd } from "./seenToEnd";
@@ -417,7 +417,7 @@ function Asked({ question }: { question: Question }) {
   if (asked.kind === "write") return <Write asked={asked} question={question} />;
   if (asked.kind === "permission") return <Permission asked={asked} question={question} />;
   if (asked.kind === "process") return <Process asked={asked} question={question} />;
-  if (asked.kind === "agents") return <AgentsAsking asked={asked} question={question} />;
+  if (asked.kind === "agents") return <PluginAgentsAsking asked={asked} question={question} />;
   if (asked.kind === "together") return <Together asked={asked} question={question} />;
   return <Targets asked={asked} question={question} />;
 }
