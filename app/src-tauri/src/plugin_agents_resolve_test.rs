@@ -1261,6 +1261,8 @@ fn geminis_memory_is_told_after_the_rule_whose_line_it_holds_is_thrown_away() {
     let mut room = room();
     put(&room.home.join(GEMINI), "- remembered\n");
     room.bring(&[CLAUDE, GEMINI]);
+    let before = "- remembered\n- by Gemini, since\n";
+    put(&room.home.join(GEMINI), before);
     let rule = gemini_rule(&mut room, "Spanish.\n");
     round_here(&mut room.session, &room.homes, HERE).unwrap();
     let now = room.read(GEMINI) + "- likes tea\n";
@@ -1272,7 +1274,7 @@ fn geminis_memory_is_told_after_the_rule_whose_line_it_holds_is_thrown_away() {
 
     let desk = desk("gemini-memory", room, "GEMINI.md", GEMINI);
     assert_eq!(desk.copy(Value::Null), whole(&now));
-    assert_eq!(desk.copy(json!(1)), whole("- remembered\n"));
+    assert_eq!(desk.copy(json!(1)), whole(before));
 }
 
 #[test]
