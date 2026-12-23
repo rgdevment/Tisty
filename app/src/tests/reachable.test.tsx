@@ -126,11 +126,11 @@ describe("the field sheets in the detail", () => {
     show();
 
     await userEvent.click(screen.getByRole("button", { name: /priority/i }));
-    expect(screen.getByRole("button", { name: /^Do/ })).toBeTruthy();
+    expect(screen.getByRole("menuitemradio", { name: /^Do/ })).toBeTruthy();
 
     await userEvent.keyboard("{Escape}");
 
-    expect(screen.queryByRole("button", { name: /^Do/ })).toBeNull();
+    expect(screen.queryByRole("menuitemradio", { name: /^Do/ })).toBeNull();
   });
 
   it("puts the focus on the first choice, not behind the sheet", async () => {
