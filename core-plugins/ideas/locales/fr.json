@@ -7,5 +7,16 @@
       "hint": "Noter une idée en vrac",
       "to": "Idées"
     }
+  },
+  "permissions": {
+    "ui.sheets.others": "Montrer les idées comme des notes sur un mur.",
+    "docs.read": "Ouvrir les idées et nommer les documents où en classer une.",
+    "docs.write": "Garder ce qui change dans Idées et classer une idée dans le document choisi.",
+    "docs.write folder:diary": "Porter une idée à la page du jour du journal.",
+    "tasks.write": "Transformer une idée en tâche.",
+    "tasks.read": "Nommer et ouvrir la tâche où une idée est passée. Seule celle-ci est lue, jamais la liste.",
+    "ui.open": "Ouvrir la tâche ou le document où une idée est passée.",
+    "ui.capture": "Ajouter le mode Idée à la saisie rapide.",
+    "libraries.bundled": "Dessiner le mur avec React."
   }
 }

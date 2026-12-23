@@ -4,7 +4,7 @@ use std::process::{Command, Stdio};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-mod person;
+use crate::person;
 
 const NOBODY: &str = "t_01j00000000000000000000000-0001";
 const NAMES_A_DOCUMENT: [&str; 10] = [

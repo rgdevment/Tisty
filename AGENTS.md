@@ -34,9 +34,9 @@ The same rules as for people. The person you work for answers for what you send.
 ## Checks
 
 ```sh
-npm ci
+pnpm install
 bash scripts/sidecar.sh   # nothing compiles without this binary
-npm run check             # CONTRIBUTING.md lists what it leaves out
+pnpm run check             # CONTRIBUTING.md lists what it leaves out
 ```
 
 ## Refused here
@@ -47,7 +47,7 @@ npm run check             # CONTRIBUTING.md lists what it leaves out
 - A colour, type size or corner outside [the scale](CONTRIBUTING.md#the-look).
 - Generated, never edited by hand: `contracts/dist/`
   (`node contracts/generate.mjs`), the plugin API's contract and template kit
-  (`node scripts/plugin-kit.mjs`), `THIRD-PARTY-*.md` (`npm run notices`).
+  (`node scripts/plugin-kit.mjs`), `THIRD-PARTY-*.md` (`pnpm run notices`).
 
 ## Licence
 

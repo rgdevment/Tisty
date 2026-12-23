@@ -35,5 +35,5 @@ test("the desktop job in CI runs each slice of its count once", () => {
     shards.map(({ index }) => index).sort((a, b) => a - b),
     Array.from({ length: total }, (_, at) => at + 1),
   );
-  assert.ok(workflow.jobs["desktop-shards"].steps.some((step) => /npm run e2e -- --shard \$\{\{ matrix\.shard \}\}/.test(step.run ?? "")));
+  assert.ok(workflow.jobs["desktop-shards"].steps.some((step) => /pnpm run e2e --shard \$\{\{ matrix\.shard \}\}/.test(step.run ?? "")));
 });
