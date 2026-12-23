@@ -1,7 +1,7 @@
 use super::*;
 use crate::housed::Housed;
+use crate::making_links::link;
 use crate::plugin_bridge::lacks::testing::Shut;
-use crate::plugin_bridge::linking::link;
 use serde_json::json;
 use tisty_core::event::DocAdd;
 use tisty_core::{Op, Paths};
