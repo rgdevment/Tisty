@@ -17,7 +17,7 @@ import {
 } from "../spreadDays";
 import SpreadCard, { DayDrops, type Hand, Load, lit } from "./SpreadCard";
 
-const NEXT_SHOWN = 3;
+const NEXT_SHOWN = 2;
 
 interface Props {
   from: string;

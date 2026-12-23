@@ -89,9 +89,9 @@ describe("the week", () => {
   it("names a few of next week's tasks at the foot and leads to it for the rest", () => {
     shown(["Uno", "Dos", "Tres", "Cuatro"].map((title, n) => made(title, title, day(7 + n))));
 
-    expect(screen.getByText("Tres")).toBeTruthy();
-    expect(screen.queryByText("Cuatro")).toBeNull();
-    press(perCount("spreadMore", 1));
+    expect(screen.getByText("Dos")).toBeTruthy();
+    expect(screen.queryByText("Tres")).toBeNull();
+    press(perCount("spreadMore", 2));
 
     expect(spot(day(7))?.textContent).toContain("Uno");
     expect(spot(day(10))?.textContent).toContain("Cuatro");

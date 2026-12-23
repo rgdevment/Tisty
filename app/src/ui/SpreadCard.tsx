@@ -15,7 +15,7 @@ export interface Hand {
 }
 
 const LOOKS: Record<Look, string> = {
-  card: "items-start gap-1.5 rounded-md border border-transparent bg-sheet px-2 py-1.5 text-[13px] leading-snug hover:border-line dark:bg-active @max-[1040px]/week:px-1.5 @max-[1040px]/week:text-[12.5px] @max-[1040px]/week:hyphens-auto",
+  card: "items-start gap-1.5 rounded-md border border-transparent bg-sheet px-2 py-1.5 text-[13px] leading-snug hover:border-line dark:bg-active @max-[1040px]/week:px-1.5 @max-[1040px]/week:text-[12.5px] @max-[1040px]/week:hyphens-auto [hyphenate-limit-chars:10_4_4] [-webkit-hyphenate-limit-after:4] [-webkit-hyphenate-limit-before:4]",
   chip: "h-8 max-w-72 items-center gap-2 rounded-md border border-transparent bg-sheet px-2.5 text-[13px] hover:border-line dark:bg-active",
   line: "items-center gap-2 rounded-md px-2 py-1.5 text-[13px] hover:bg-hover",
   small:
