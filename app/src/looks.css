@@ -14,15 +14,22 @@
 :root[data-theme="dark"] {
   --look-shade: inset 0 0.5px 0 rgb(255 255 255 / 0.08), 0 2px 14px rgb(0 0 0 / 0.3);
 }
+/* Classic wears no tone, so none of the colours below reach it and the tokens show as they are. */
+:root[data-look="classic"] {
+  --look-block: var(--tisty-panel);
+  --look-ground: var(--tisty-rail);
+  --look-field: transparent;
+  --look-shade: 0 0 0 1px var(--tisty-hair);
+}
 
-:root[data-look][data-theme="light"] {
+:root[data-tone][data-theme="light"] {
   --tisty-own-accent: #0057cf;
   --tisty-own-accent-soft: rgb(0 87 207 / 0.08);
   --tisty-urgent: #b4252a;
   --tisty-high: #882600;
   --tisty-high-edge: #bc6b1e;
 }
-:root[data-look][data-theme="dark"] {
+:root[data-tone][data-theme="dark"] {
   --tisty-own-accent: #5da9ff;
   --tisty-own-accent-soft: rgb(93 169 255 / 0.11);
   --tisty-urgent: #ff7f78;
@@ -202,7 +209,7 @@
 }
 
 /* The sides are darker than the sheet the amber was chosen for. */
-:root[data-look][data-theme="light"]:not([data-plugin-theme]) {
+:root[data-tone][data-theme="light"]:not([data-plugin-theme]) {
   --look-amber: #715600;
 }
 
@@ -334,7 +341,9 @@
 [data-list] [data-row] {
   position: relative;
 }
-:root:not([data-look="serene"]) [data-list] [data-row]:not(.bg-active)::after {
+:root:not([data-look="serene"], [data-look="classic"])
+  [data-list]
+  [data-row]:not(.bg-active)::after {
   content: "";
   position: absolute;
   inset: auto 10px 0 40px;
@@ -350,11 +359,14 @@
 [data-look="serene"] [data-list] {
   padding: 5px;
 }
-main .tisty-sheet:not(.border-x, .on-sheets *, .shadow-lift *) {
+:where(:root:not([data-look="classic"]))
+  main
+  .tisty-sheet:not(.border-x, .on-sheets *, .shadow-lift *) {
   box-shadow: var(--look-shade);
 }
 /* What floats over the window lies on the sheet's colour, lighter than the ground in the dark. */
-.bg-bg:is(.shadow-lift, .shadow-lift-tall, .shadow-lift-tall .sticky) {
+:where(:root:not([data-look="classic"]))
+  .bg-bg:is(.shadow-lift, .shadow-lift-tall, .shadow-lift-tall .sticky) {
   background: var(--tisty-sheet);
 }
 /* Opaque, for Tisto waits behind it. */
@@ -363,15 +375,77 @@ main .tisty-sheet:not(.border-x, .on-sheets *, .shadow-lift *) {
 }
 
 /* A page of settings gathers each run of lines on one card. */
-#settings-page :is(div:has(> [data-line]), ul:has(> li > [data-line])):not(:has(> [data-line]) *) {
+:where(:root:not([data-look="classic"]))
+  #settings-page
+  :is(div:has(> [data-line]), ul:has(> li > [data-line])):not(:has(> [data-line]) *) {
   padding-inline: 16px;
   border: 0;
   border-radius: 10px;
   background: var(--tisty-sheet);
   box-shadow: var(--look-shade);
 }
-#settings-page :is(div > [data-line]:last-child, li:last-child > [data-line]) {
+:where(:root:not([data-look="classic"]))
+  #settings-page
+  :is(div > [data-line]:last-child, li:last-child > [data-line]) {
   border-bottom: 0;
+}
+
+/* Classic keeps the window of 1.60: one flat ground, the page as a card on it, and each group in a frame of its own. */
+[data-look="classic"] [data-shell] > aside {
+  box-shadow: none;
+}
+@media screen {
+  [data-look="classic"] [data-shell]:not([data-focused]) > [data-pane] {
+    margin: 8px 8px 8px 0;
+    border: 1px solid var(--tisty-hair);
+    border-radius: 10px;
+    box-shadow: var(--tisty-lift);
+  }
+}
+[data-look="classic"] [data-field]:not(:focus-within) {
+  border-color: var(--tisty-line);
+}
+[data-look="classic"] [data-list] {
+  padding: 8px 10px;
+  border: 1px solid var(--tisty-hair);
+  border-radius: 10px;
+  background: var(--tisty-sheet);
+  box-shadow: var(--tisty-lift);
+}
+[data-look="classic"] [data-group] {
+  background: var(--tisty-bg);
+}
+[data-look="classic"] [data-group]:has(> [data-quadrant]) {
+  gap: 12px;
+  overflow: visible;
+  background: none;
+  box-shadow: none;
+}
+[data-look="classic"] [data-quadrant] {
+  border: 1px solid var(--tisty-hair);
+  border-radius: 10px;
+}
+[data-look="classic"] [data-quadrant]:not(.bg-accent-soft) {
+  background: var(--tisty-panel);
+}
+[data-look="classic"] [data-quadrant] > header {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--tisty-hair);
+}
+[data-look="classic"] [data-quadrant="do"] > header > span:first-child {
+  color: var(--tisty-urgent);
+}
+[data-look="classic"] [data-quadrant="decide"] > header > span:first-child {
+  color: var(--tisty-high);
+}
+[data-look="classic"] [data-quadrant="delegate"] > header > span:first-child {
+  color: var(--tisty-accent);
+}
+[data-look="classic"] [data-quadrant="minor"] > header > span:first-child {
+  color: var(--tisty-faint);
+}
+[data-look="classic"] :is(.side-block, .side-task) {
+  box-shadow: var(--look-shade), var(--tisty-lift);
 }
 
 /* The small drawings Settings offers. */
@@ -417,6 +491,27 @@ main .tisty-sheet:not(.border-x, .on-sheets *, .shadow-lift *) {
 .mini-window[data-mini="symmetry"] > i:nth-child(3) {
   inset: 25px 4px 5px auto;
   border-radius: 0 0 2px 2px;
+}
+.mini-window[data-mini="classic"] {
+  background: var(--tisty-rail);
+}
+.mini-window[data-mini="classic"] > i:nth-child(1) {
+  inset: 3px 3px 3px 17px;
+  width: auto;
+  border-radius: 3px;
+  background: var(--tisty-bg);
+  box-shadow: 0 0 0 1px var(--tisty-line);
+  opacity: 1;
+}
+.mini-window[data-mini="classic"] > i:nth-child(2) {
+  inset: 7px 7px 7px auto;
+  width: 13px;
+}
+.mini-window[data-mini="classic"] > i:nth-child(3) {
+  display: none;
+}
+.mini-window[data-mini="classic"] > i:nth-child(4) {
+  right: 25px;
 }
 .mini-window[data-shade] {
   background: var(--mini-ground);

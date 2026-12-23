@@ -1,5 +1,5 @@
 /* The system's material shows under the sides alone, through a veil of the colour they have without it.
-   A plugin's theme brings colours nobody has measured, so under one the window stays opaque. */
+   A plugin's theme brings colours nobody has measured, so under one the window stays opaque, as it does in Classic. */
 :root[data-material="mica"] {
   --veil: 0.7;
 }
@@ -9,7 +9,7 @@
 }
 
 @media screen and (forced-colors: none) {
-  :root[data-material]:not([data-plugin-theme]) {
+  :root[data-material]:where(:not([data-look="classic"])):not([data-plugin-theme]) {
     /* Until the shell is drawn there are no sides to veil, so the ground stays. */
     & #root:has(> [data-shell]) {
       background: none;

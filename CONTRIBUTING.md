@@ -301,8 +301,9 @@ something falls outside it, so no view feels like another application.
 - **Three veils:** `/10` a faint fill, `/40` a soft border, `/70` dimmed text.
 - **Colour** comes from the tokens in `app/src/index.css` and `app/src/looks.css`.
   A literal hex is only for somebody else's brand.
-- **Three looks and three tones:** Harmony, Serene and Symmetry lay the window
-  out; Cool, Neutral and Warm colour it, in light and in dark. The person picks
+- **Four looks and three tones:** Harmony, Serene, Symmetry and Classic lay the
+  window out; Cool, Neutral and Warm colour the first three, in light and in
+  dark. Classic wears no tone and shows the tokens as they are. The person picks
   them in Settings, `app/src/windowLook.ts` marks them on `:root` as `data-look`
   and `data-tone`, and only `app/src/looks.css` reads the tone.
 - **A look paints four places:** `--look-sides` the side columns, `--look-block`
@@ -316,7 +317,8 @@ something falls outside it, so no view feels like another application.
 - **What a plugin's theme can colour, a tone sets as `--tisty-own-*`:** the
   plugin sets `--tisty-*` and has to win. The names stay; only the values change.
 - **Every grey reads at 4.5** on every ground it can lie on, in the 18
-  combinations, and `app/src/tests/lookContrast.test.ts` measures them.
+  combinations, and `app/src/tests/lookContrast.test.ts` measures them. Classic
+  keeps the greys it had, and the test names each one that falls short.
 - **Type** is the system's: `--font-small` under 12px, `--font-sans` in between,
   `--font-display` for titles. Below 12px, code keeps `font-mono`.
 

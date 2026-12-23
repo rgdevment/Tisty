@@ -25,6 +25,7 @@ const LOOK_NAMES: Record<WindowLook, Word> = {
   harmony: "lookHarmony",
   serene: "lookSerene",
   symmetry: "lookSymmetry",
+  classic: "lookClassic",
 };
 const TONE_NAMES: Record<Tone, Word> = {
   cool: "windowToneCool",
@@ -91,6 +92,7 @@ export const usePluginColours = (): boolean => {
 
 export default function LookOptions() {
   const dress = useDress();
+  const tone = toneOf(dress);
   const ruled = usePluginColours();
   return (
     <>
@@ -107,33 +109,35 @@ export default function LookOptions() {
           }))}
         />
       </Line>
-      <Line
-        row="windowTone"
-        why={t("windowToneWhy")}
-        which="look"
-        quiet
-        hushed
-        note={ruled && <Note kind="sys">{t("windowToneRuled")}</Note>}
-      >
-        <Swatches
-          label={t("windowTone")}
-          name="window-tone"
-          chosen={toneOf(dress)}
-          disabled={ruled}
-          onChoose={chooseTone}
-          swatches={TONES.map((value) => ({
-            value,
-            name: t(TONE_NAMES[value]),
-            drawn: (
-              <span
-                aria-hidden="true"
-                data-swatch={value}
-                className={`block size-[26px] rounded-full ${ringed}`}
-              />
-            ),
-          }))}
-        />
-      </Line>
+      {tone && (
+        <Line
+          row="windowTone"
+          why={t("windowToneWhy")}
+          which="look"
+          quiet
+          hushed
+          note={ruled && <Note kind="sys">{t("windowToneRuled")}</Note>}
+        >
+          <Swatches
+            label={t("windowTone")}
+            name="window-tone"
+            chosen={tone}
+            disabled={ruled}
+            onChoose={chooseTone}
+            swatches={TONES.map((value) => ({
+              value,
+              name: t(TONE_NAMES[value]),
+              drawn: (
+                <span
+                  aria-hidden="true"
+                  data-swatch={value}
+                  className={`block size-[26px] rounded-full ${ringed}`}
+                />
+              ),
+            }))}
+          />
+        </Line>
+      )}
       {OFFERED.rightBar && (
         <Line row="rightBar" why={t("rightBarWhy")} which="look" quiet hushed>
           <select

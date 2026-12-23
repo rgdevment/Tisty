@@ -84,7 +84,12 @@ describe("LookOptions", () => {
     render(<LookOptions />);
 
     expect(radios(t("windowTone")).map((one) => one.disabled)).toEqual([true, true, true]);
-    expect(radios(t("windowLook")).map((one) => one.disabled)).toEqual([false, false, false]);
+    expect(radios(t("windowLook")).map((one) => one.disabled)).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ]);
     expect(screen.getByText(t("windowToneRuled")).closest('[data-note="sys"]')).not.toBeNull();
   });
 
@@ -94,6 +99,33 @@ describe("LookOptions", () => {
 
     expect(radios(t("windowTone")).some((one) => one.disabled)).toBe(false);
     expect(screen.queryByText(t("windowToneRuled"))).toBeNull();
+  });
+
+  it("offers four themes", () => {
+    render(<LookOptions />);
+
+    expect(radios(t("windowLook")).map((one) => one.value)).toEqual([
+      "harmony",
+      "serene",
+      "symmetry",
+      "classic",
+    ]);
+    expect(look(t("lookClassic")).checked).toBe(false);
+  });
+
+  it("hides the tone in Classic and brings the chosen one back after it", () => {
+    const { container } = render(<LookOptions />);
+    fireEvent.click(tone(t("windowToneNeutral")));
+
+    fireEvent.click(look(t("lookClassic")));
+
+    expect(screen.queryByRole("radiogroup", { name: t("windowTone") })).toBeNull();
+    expect(container.querySelectorAll("[data-line]")).toHaveLength(2);
+    expect(kept()).toMatchObject({ look: "classic", tone: "neutral" });
+
+    fireEvent.click(look(t("lookSerene")));
+
+    expect(tone(t("windowToneNeutral")).checked).toBe(true);
   });
 
   it("keeps the shape picked for the right bar", () => {
