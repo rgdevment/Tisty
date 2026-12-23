@@ -44,7 +44,7 @@ test("the official schema refuses a contract that is not one", () => {
 
 test("a method that needs one of two permissions and a third besides says so in its type and on its page", () => {
   const blocks = contract.methods.find((one) => one.name === "docs.listBlocks");
-  const types = typesOf(contract).replaceAll(/\n\s+\* /g, " ");
+  const types = wholeOf(contract).replaceAll(/\n\s+\* /g, " ");
   const said = "Permission `docs.read` (minimal) or `docs.private` (risky), and also `ui.blocks`";
   assert.ok(types.includes(said));
   const page = pageOf(blocks, contract, words);
