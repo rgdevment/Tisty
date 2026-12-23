@@ -187,11 +187,11 @@ const sheetOf = (page: Document) =>
     .getPropertyValue("--tisty-sheet")
     .trim();
 
-// The fence is drawn by the plugin that declares its language; without it the page keeps the code, or the drawing Tisty
-// makes of a diagram.
+// The fence is drawn by the plugin that declares its language, among those the page is lent to; without it the page
+// keeps the code, or the drawing Tisty makes of a diagram.
 export function pluginBlocks(
   page: Document,
-  plugins = openPlugins(),
+  plugins: readonly OpenPlugin[],
   reach: BlockReach = {},
 ): Lending[] {
   const known = languages(plugins);
@@ -389,12 +389,12 @@ export function pluginBlocks(
   });
 }
 
-// The plugins open changed under a page already drawn: a block whose plugin is gone, or is another now, reads as
+// The plugins a page is lent to changed once it was drawn: a block whose plugin is gone, or is another now, reads as
 // before any plugin took it, and one that a plugin draws now is drawn. A block its plugin still draws is left as it stands,
 // unless its frame stopped, as when a plugin that failed is put back.
 export function pluginBlocksAgain(
   page: Document,
-  plugins = openPlugins(),
+  plugins: readonly OpenPlugin[],
   reach: BlockReach = {},
 ): Lending[] {
   const known = languages(plugins);

@@ -42,6 +42,9 @@ pub struct Opened {
     // It may draw the mermaid fences: only the one that does keeps them in `contributes`, the rest are offered to the person.
     #[serde(rename = "drawsMermaid", skip_serializing_if = "std::ops::Not::not")]
     pub draws_mermaid: bool,
+    // Its blocks are drawn in every document, whatever is kept from plugins there: Tisty's own only.
+    #[serde(rename = "lentEverywhere", skip_serializing_if = "std::ops::Not::not")]
+    pub lent_everywhere: bool,
     // The kinds of event the person let it hear: what each events.hear grant names, never what its manifest asks.
     pub hears: Vec<String>,
     // Its colours, already checked: by mode, each token to its #hex. The window applies one plugin's at most.
@@ -159,6 +162,7 @@ pub(crate) fn opened(cache: &Path, record: &Installed, backs: Backs<'_>) -> Opti
     Some(Opened {
         locales,
         draws_mermaid,
+        lent_everywhere: crate::plugin_lending::everywhere(record),
         id: record.id.clone(),
         print: record.print.clone(),
         name: record.name.clone(),

@@ -150,7 +150,7 @@ describe("a diagram of the page and the plugin of diagrams", () => {
     expect(figures().map(({ says }) => says)).toEqual([null, null]);
 
     setOpen([official]);
-    expect(pluginBlocksAgain(page)).toHaveLength(2);
+    expect(pluginBlocksAgain(page, [official])).toHaveLength(2);
     expect(await read(0)).toMatchObject({ source: "gantt" });
   });
 

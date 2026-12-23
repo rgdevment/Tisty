@@ -128,6 +128,11 @@ export const pluginSave = (
   bytes: readonly number[],
 ): Promise<Answered> => invoke("plugin_save", { id, name, kind, bytes });
 
+// By document, the plugins its blocks may go to: Rust judges, and the window lends to nobody else but Tisty's own.
+export const pluginBlocksLent = (
+  files: readonly string[],
+): Promise<Readonly<Record<string, readonly string[]>>> => invoke("plugin_blocks_lent", { files });
+
 export const pluginBlockOrder = (): Promise<number> => invoke("plugin_block_order");
 
 export interface PluginStarted {

@@ -68,6 +68,7 @@ const charts = {
   id: "charts",
   name: "charts",
   granted: ["ui.blocks"],
+  lentEverywhere: true,
   contributes: {
     commands: [],
     views: [],

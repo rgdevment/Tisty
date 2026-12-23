@@ -1,4 +1,5 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
+import type { OpenPlugin } from "tisty-api";
 import type { Widths } from "tisty-editor/edit";
 import {
   type CardAsked,
@@ -19,6 +20,7 @@ import { locale, t, told } from "../locales";
 import type { Held, PiecePlace } from "../pieceWindow";
 import { type BlockReach, blockOpens, pluginBlocks } from "../plugins/blocks";
 import { diagramsWait } from "../plugins/handed";
+import { lentAnywhere } from "../plugins/lending";
 import { pictured } from "../previews";
 import { plainly } from "../refusal";
 import { type Attaching, attachedAs, pressed } from "./attached";
@@ -69,6 +71,8 @@ export type Reaching = {
   // Bytes, as the window's own reader counts them, never converted; `nth` and what it says find it when the page is a save behind.
   readonly onDiagram?: (at: number, nth: number, source: string) => void;
   readonly blocks?: BlockReach;
+  /** The plugins the blocks of this page go to; left out, Tisty's own alone. */
+  readonly lent?: readonly OpenPlugin[];
   // Where on the window's own screen its choices open, under the bar of the figure.
   readonly onDiagramExport?: (nth: number, source: string, at: { x: number; y: number }) => void;
   readonly onMore?: (asked: Extract<Went, { kind: "more" }>) => void;
@@ -339,7 +343,10 @@ export const worn = (page: Document, live: () => boolean, reach?: Reaching): Wor
     drawsLater: diagramsWait(),
     brought: () => {
       held = pictures(page, live, { more: Boolean(reach?.onMore) });
-      lent = [...widgets(page, reach), ...pluginBlocks(page, undefined, reach?.blocks)];
+      lent = [
+        ...widgets(page, reach),
+        ...pluginBlocks(page, reach?.lent ?? lentAnywhere(), reach?.blocks),
+      ];
     },
     sites: reach && { glimpses: GLIMPSES },
   });

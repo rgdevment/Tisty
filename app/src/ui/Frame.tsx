@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
+import type { OpenPlugin } from "tisty-api";
 import { type Design, diagrams, fontWorn, type Sheet, sheeting } from "tisty-editor/read";
 import { platform } from "tisty-platform";
 import { caught } from "../broke";
 import { foldsRestored, foldsWatched } from "../foldsKept";
 import { pluginBlocksAgain } from "../plugins/blocks";
 import { diagramsWait } from "../plugins/handed";
-import { useHosted } from "../plugins/host";
+import { lentAnywhere } from "../plugins/lending";
 import { unnavigated } from "../unnavigated";
 import { fitted, type Reaching, type Worn, wired, worn } from "./dressing";
 import { dressedAsWindow, framed } from "./framed";
@@ -31,6 +32,8 @@ type Props = {
   /** The document's own language, so the speller and the glyphs follow it and not the window's. */
   readonly lang?: string | null;
   readonly reach: () => Reaching;
+  /** The plugins its blocks go to, as `reach` says them: another list, and the page is lent again. */
+  readonly lent?: readonly OpenPlugin[];
   readonly onReady: (frame: HTMLIFrameElement) => void;
   /** Hands over how blocks drawn again in place are dressed, as the page they join was. */
   readonly onDresser?: (dress: (blocks: readonly Element[]) => void) => void;
@@ -199,7 +202,8 @@ export default function Frame(props: Readonly<Props>) {
       const page = held.contentDocument;
       if (!page?.documentElement?.hasAttribute("data-wired")) return;
       steady(() => {
-        dressedUp.lent.push(...pluginBlocksAgain(page, undefined, said.current.reach().blocks));
+        const { lent = lentAnywhere(), blocks } = said.current.reach();
+        dressedUp.lent.push(...pluginBlocksAgain(page, lent, blocks));
       });
       diagramsDrawn(page);
       laid.current();
@@ -223,9 +227,8 @@ export default function Frame(props: Readonly<Props>) {
   // Every drawing is dressed anew before it is painted, even one drawn the same: what it leans on may have changed.
   useLayoutEffect(() => swap.current(html), [html, turn]);
 
-  const { plugins } = useHosted();
-  // The page is lent to the plugins open, so it follows them.
-  useEffect(() => lendAgain.current(), [plugins]);
+  const { lent } = props;
+  useEffect(() => lendAgain.current(), [lent]);
 
   useEffect(() => {
     frame.current?.contentDocument?.documentElement?.classList.toggle("shaping", shaping);

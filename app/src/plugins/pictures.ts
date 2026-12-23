@@ -1,7 +1,7 @@
 import type { BlockDrawArgs, OpenPlugin } from "tisty-api";
 import { lit } from "../ui/lit";
 import { mountPlugin } from "./frame";
-import { blocksOf, grantsOf, openPlugins } from "./host";
+import { blocksOf, grantsOf } from "./host";
 import { checks, reads } from "./methods";
 
 export type BlockSource = Pick<BlockDrawArgs, "language" | "source">;
@@ -234,7 +234,7 @@ const drawnBy = async (
 export const blockPictures = async (
   asked: readonly BlockSource[],
   width: number,
-  plugins = openPlugins(),
+  plugins: readonly OpenPlugin[],
   dark = false,
 ): Promise<ReadonlyMap<string, Picture>> => {
   const known = pages(plugins);
@@ -261,7 +261,7 @@ export type Looks = { readonly light: string; readonly dark: string } | null;
 export const blockLooks = async (
   asked: readonly BlockSource[],
   width: number,
-  plugins = openPlugins(),
+  plugins: readonly OpenPlugin[],
 ): Promise<(block: BlockSource) => Looks | undefined> => {
   const known = pages(plugins);
   const [light, dark] = await Promise.all([

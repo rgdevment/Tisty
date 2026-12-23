@@ -1221,6 +1221,7 @@ export default function Sheet(props: Readonly<Props>) {
           sheet={props.sheet}
           design={props.design}
           lang={props.lang}
+          file={props.lentFile || file}
           body={drawn}
           label={label}
           folds={file}

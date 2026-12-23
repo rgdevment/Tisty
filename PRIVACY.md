@@ -1296,6 +1296,12 @@ the ones that will come, and for Tisty's own.
   languages in those documents, never in an archived one. A task's page is a
   document, so it takes both reads. A command of a plugin learns which task or
   document you have open only when it may read it.
+- **The blocks it draws.** With `ui.blocks`, a plugin draws the blocks of its own
+  languages and is handed the words of each of those, never the document's title
+  nor anything else in it. That holds also where it may not read the document,
+  your diary included. In a kind of document you hid from plugins, the block stays
+  as its code, also when you print, export or share; only Tisty's own plugins
+  still draw theirs there.
 - **What was written on your tasks.** With `tasks.journal`, a plugin sees the
   pull requests, issues, pending items and notes of the tasks it may also read,
   when each was written, and whether by you, by an assistant or by a plugin,
