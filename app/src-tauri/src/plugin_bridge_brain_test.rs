@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use serde_json::json;
-use tisty_core::event::{DeviceId, DocAdd, FolderAdd, Said, TaskAdd};
+use tisty_core::event::{DeviceId, DocAdd, FolderAdd, Held, Said, TaskAdd};
 use tisty_core::{Op, Store};
 use tisty_plugin::bundled::{self, Before, Settled};
 use tisty_plugin::package::Package;
@@ -173,6 +173,9 @@ fn the_brain_as_it_is_installed_draws_the_same_nodes_and_lines_as_the_native_vie
         &format!("---\ndiary: on\n---\n\n# Diary\n\n{cites}"),
         |_| (),
     );
+    library.did(Op::AttachKept {
+        d: Held::of(MAP.into(), "001a2b3c4d".repeat(7)[..64].into(), 4_096),
+    });
     library.did(Op::TaskDone {
         id: done,
         filled: false,
@@ -203,7 +206,6 @@ fn the_brain_as_it_is_installed_draws_the_same_nodes_and_lines_as_the_native_vie
         &page,
         &archived_file,
         &shelved,
-        &words,
         &rule,
     ] {
         assert!(shown.contains(&one.as_str()), "{one} in {shown:?}");
@@ -212,10 +214,16 @@ fn the_brain_as_it_is_installed_draws_the_same_nodes_and_lines_as_the_native_vie
         shown.contains(&"#home") && shown.contains(&MAP),
         "{shown:?}"
     );
-    for one in [&hidden.to_string(), &forgotten, &diary] {
+    for one in [&hidden.to_string(), &words, &forgotten, &diary] {
         assert!(!shown.contains(&one.as_str()), "{one} in {shown:?}");
     }
-    assert!(!own["edges"].as_array().unwrap().is_empty());
+    let at = |id: &str| json!(shown.iter().position(|one| *one == id).unwrap());
+    let (task, cited) = (at(&done), at(&plain));
+    let lines = own["edges"].as_array().unwrap();
+    assert!(
+        lines.iter().any(|line| line[0] == task && line[1] == cited),
+        "a task stands for its own words: {lines:?}"
+    );
     assert_eq!(names(&theirs), shown);
     assert_eq!(theirs, as_told(&own));
 }
