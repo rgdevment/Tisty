@@ -31,7 +31,7 @@ const write = (said: string) => {
   const text = document.querySelector("textarea") as HTMLTextAreaElement;
   text.value = said;
   text.dispatchEvent(new Event("input"));
-  (document.querySelector("form") as HTMLFormElement).requestSubmit();
+  (document.querySelector(".send") as HTMLButtonElement).click();
 };
 
 let grown: () => void;
@@ -43,7 +43,7 @@ const started = async (doc: string | null = "today") => {
     sheet: sheet(doc),
   } as Hello);
   await import("../src/sheet");
-  await vi.waitFor(() => expect(document.querySelector("form")).not.toBeNull());
+  await vi.waitFor(() => expect(document.querySelector(".send")).not.toBeNull());
 };
 
 beforeEach(() => {
@@ -81,7 +81,7 @@ describe("the page above the days", () => {
 
   it("sticks a note as a note", async () => {
     await started();
-    (document.querySelector(".button") as HTMLButtonElement).click();
+    (document.querySelector(".stick") as HTMLButtonElement).click();
     write("Bread");
     await vi.waitFor(() =>
       expect(bridge.addEntry).toHaveBeenCalledWith({ type: "diary", text: "Bread", note: true }),
@@ -107,7 +107,7 @@ describe("the page above the days", () => {
 
   it("tells Tisty how tall it is each time that changes", async () => {
     await started();
-    vi.spyOn(HTMLFormElement.prototype, "getBoundingClientRect").mockReturnValue({
+    vi.spyOn(HTMLDivElement.prototype, "getBoundingClientRect").mockReturnValue({
       height: 61.2,
     } as DOMRect);
     grown();

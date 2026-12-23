@@ -70,34 +70,34 @@ button svg {
   stroke-linejoin: round;
 }
 
-.button {
+.stick {
   border-radius: 6px;
   background: transparent;
   color: var(--tisty-faint);
 }
 
-.button:hover {
+.stick:hover {
   background: var(--tisty-hover);
   color: var(--tisty-ink);
 }
 
-.button[aria-pressed="true"] {
+.stick[aria-pressed="true"] {
   background: var(--tisty-accent-soft);
   color: var(--tisty-accent);
 }
 
-.submit {
+.send {
   border-radius: 50%;
   background: var(--tisty-accent);
   color: #fff;
 }
 
-.submit svg {
+.send svg {
   width: 14px;
   height: 14px;
 }
 
-.submit:disabled {
+.send:disabled {
   opacity: 0.4;
   cursor: default;
 }
