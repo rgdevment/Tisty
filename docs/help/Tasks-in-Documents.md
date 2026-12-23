@@ -103,7 +103,7 @@ How parts work is in [[Tasks|Tasks#steps-and-parts]].
 
 ## A document that goes with its task
 
-A project's document can name its parent task, in a line of its front matter: `with_task: <the task's id>`. Tisty's skills write it when they make the project. You can also name it yourself, in **About the document**, under «Parent task», with **Name a task**.
+A project's document can name its parent task, in a line of its front matter: `with_task: <the task's id>`. Tisty's skills write it when they make the project. You can also name it yourself, in the document's panel, in **Info**, under «Parent task», with **Name a task**.
 
 - While the task is open, the document stays in the library.
 - When the task is closed, the document goes to the archive with it.

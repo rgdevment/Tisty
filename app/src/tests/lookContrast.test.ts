@@ -402,3 +402,78 @@ describe("the small marks of a look", () => {
     expect(dim).toEqual([]);
   });
 });
+
+describe("the sides over the system's material", () => {
+  const sheet = readFileSync(resolve(process.cwd(), "src/material.css"), "utf8");
+  const veilOf = (material: string) => {
+    const said = sheet.match(
+      new RegExp(`data-material="${material}"\\] \\{\\s*--veil: ([\\d.]+);`),
+    );
+    if (!said) throw new Error(`${material} has no veil`);
+    return +said[1];
+  };
+  // What Windows itself paints for Mica where it cannot tint it, measured in a virtual machine.
+  const MICA = { light: [243, 243, 243], dark: [32, 32, 32] } satisfies Record<string, Rgb>;
+  // Apple bounds no material, so vibrancy answers for the darkest and the brightest there can be.
+  const BLACK: Rgb = [0, 0, 0];
+  const WHITE: Rgb = [255, 255, 255];
+
+  const sidesOver = (combo: Combo, back: Rgb, veil: number): Ground[] => {
+    const read = resolver(combo);
+    const veiled = (one: Colour) => over({ ...one, alpha: veil }, back);
+    const grounds = coloursIn(read("--look-ground")).filter((one) => one.alpha === 1);
+    const laid = coloursIn(read("--look-sides")).flatMap((side) =>
+      side.alpha === 1 ? [veiled(side)] : grounds.map((one) => over(side, veiled(one))),
+    );
+    const active = only(read("--tisty-active"));
+    const soft = only(read("--tisty-accent-soft"));
+    return laid.flatMap((rgb, i) => [
+      { label: `sides#${i}`, kind: "sides", rgb },
+      { label: `sides#${i}+active`, kind: "sides", rgb: over(active, rgb) },
+      { label: `sides#${i}+accent-soft`, kind: "sides", rgb: over(soft, rgb) },
+    ]);
+  };
+
+  const worst = (combo: Combo, ink: string, back: Rgb, veil: number) => {
+    const colour = only(resolver(combo)(`--tisty-${ink}`)).rgb;
+    return Math.min(...sidesOver(combo, back, veil).map((one) => ratio(colour, one.rgb)));
+  };
+
+  const INKS = ["soft", "faint", "accent", "urgent"];
+
+  it.each(COMBOS)(
+    "read at 4.5 over Mica in $look/$tone/$theme, near what they do solid",
+    (combo) => {
+      const veil = veilOf("mica");
+      for (const ink of INKS) {
+        const now = worst(combo, ink, MICA[combo.theme], veil);
+        expect(now, ink).toBeGreaterThanOrEqual(AA);
+        expect(now / worst(combo, ink, MICA[combo.theme], 1), ink).toBeGreaterThanOrEqual(0.97);
+      }
+    },
+  );
+
+  it.each(COMBOS)(
+    "read at 4.5 over anything vibrancy lets through in $look/$tone/$theme",
+    (combo) => {
+      const veil = veilOf("vibrancy");
+      for (const ink of INKS)
+        for (const back of [BLACK, WHITE])
+          expect(worst(combo, ink, back, veil), ink).toBeGreaterThanOrEqual(AA);
+    },
+  );
+
+  it("keep the window's ground until the shell with the sides is drawn", () => {
+    const bare = [...sheet.matchAll(/^ *& (#root[^{]*?) \{/gm)].map(([, head]) => head);
+    expect(bare).toEqual(["#root:has(> [data-shell])", "#root:has(> [data-shell])::before"]);
+  });
+
+  it("stay opaque under a plugin's theme and in high contrast", () => {
+    const heads = [...sheet.matchAll(/^ *(:root\[data-material\][^{]*)\{/gm)].map(
+      ([, head]) => head,
+    );
+    expect(heads.length).toBeGreaterThan(0);
+    for (const head of heads) expect(head).toContain(":not([data-plugin-theme])");
+    expect(sheet).toContain("@media screen and (forced-colors: none)");
+  });
+});

@@ -1,4 +1,7 @@
-import type { Method, Methods } from "./bridge";
+import { BridgeRefusal, type Method, type Methods, type Refusal } from "./bridge";
+
+// Asked again after these; any other refusal is an answer, and whoever asked gets it as it came.
+const PASSING: ReadonlySet<Refusal> = new Set<Refusal>(["busy", "failed", "stopped", "timeout"]);
 
 export interface Ahead {
   readonly methods: Methods;
@@ -35,9 +38,36 @@ export function askedAhead(
     try {
       return await early;
     } catch (error) {
-      if (signal?.aborted) throw error;
+      const final =
+        !halt.signal.aborted && error instanceof BridgeRefusal && !PASSING.has(error.code);
+      if (signal?.aborted || final) throw error;
       return method.run(asked, signal, waiting);
     }
   };
   return { methods: { ...methods, [name]: { ...method, run } }, stop };
+}
+
+// Several at once, each let go when nobody asked for it in time: by then what it says may no longer hold.
+export function allAhead(
+  methods: Methods,
+  asks: Readonly<Record<string, unknown>>,
+  freshFor: number,
+): Ahead {
+  const stops: (() => void)[] = [];
+  let all = methods;
+  for (const [name, args] of Object.entries(asks)) {
+    const late = setTimeout(() => one.stop(), freshFor);
+    const one = askedAhead(all, name, args, () => clearTimeout(late));
+    all = one.methods;
+    stops.push(() => {
+      clearTimeout(late);
+      one.stop();
+    });
+  }
+  return {
+    methods: all,
+    stop: () => {
+      for (const stop of stops) stop();
+    },
+  };
 }

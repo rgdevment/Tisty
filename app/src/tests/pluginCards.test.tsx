@@ -22,11 +22,29 @@ const ipc = vi.hoisted(() => ({
   // Rust tells each place from the home folder.
   told: (at: string) => at.replace("/home/me", "~"),
   hold: undefined as Promise<void> | undefined,
+  held: [] as string[],
+  asked: [] as {
+    method: string;
+    args: unknown;
+    call: string;
+    answer: (said: unknown) => void;
+    refuse: (said: unknown) => void;
+  }[],
+  cancelled: [] as string[],
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
-  invoke: async (cmd: string, args?: { at: string; among: string[] }) => {
+  invoke: async (
+    cmd: string,
+    args?: { at: string; among: string[]; method: string; args: unknown; call: string },
+  ) => {
     ipc.calls.push(cmd);
+    if (cmd === "plugin_cancel") ipc.cancelled.push(args?.call ?? "");
+    if (cmd === "plugin_call" && args && ipc.held.includes(args.method))
+      return new Promise((answer, refuse) => {
+        const { method, call } = args;
+        ipc.asked.push({ method, args: args.args, call, answer, refuse });
+      });
     if (cmd === "plugin_copy") {
       if (ipc.refusal) throw ipc.refusal;
       ipc.copied.push(args);
@@ -228,6 +246,9 @@ beforeEach(() => {
   ipc.refusal = null;
   ipc.hold = undefined;
   ipc.card = officials();
+  ipc.held = [];
+  ipc.asked = [];
+  ipc.cancelled = [];
   asks.answer = { answer: "done" };
   asks.order = [];
   setOpen([official()]);
@@ -618,6 +639,154 @@ describe("what a card asks to write", () => {
     await expect(last().methods["agents.keep"].run({})).rejects.toMatchObject({ code: "failed" });
     expect(asks.order).toEqual([]);
     expect(hands.onError).toHaveBeenCalledWith(t("unsavedStays"));
+  });
+});
+
+describe("what Tisty asks ahead for its own card of Agents", () => {
+  const READ = ["agents.get", "docs.get"];
+  const GRANTED = ["ui.cards", "docs.read", "agents.read"];
+  const reader = (granted = GRANTED) => ({ ...official(), granted });
+  const without = (lacked: string) => reader(GRANTED.filter((one) => one !== lacked));
+  const ask = (method: string, id = FILE) => last().methods[method].run({ id });
+  const askedFor = () => ipc.asked.map(({ method, args }) => ({ method, args }));
+  const both = (id = FILE) => READ.map((method) => ({ method, args: { id } }));
+  const tokens = () => ipc.asked.slice(0, 2).map((one) => one.call);
+  const answered = (from: number, word: string, to = from + 2) => {
+    for (const one of ipc.asked.slice(from, to)) one.answer(`${word} ${one.method}`);
+  };
+  const askedAnew = async () => {
+    const got = READ.map((method) => ask(method));
+    expect(askedFor()).toEqual([...both(), ...both()]);
+    answered(0, "old");
+    answered(2, "new");
+    expect(await Promise.all(got)).toEqual(["new agents.get", "new docs.get"]);
+  };
+
+  beforeEach(() => {
+    ipc.held = READ;
+    setOpen([reader()]);
+  });
+
+  it("asks both before the card asks anything, and hands it those answers", async () => {
+    await opened();
+    expect(askedFor()).toEqual(both());
+    answered(0, "early");
+
+    expect(await Promise.all(READ.map((method) => ask(method)))).toEqual([
+      "early agents.get",
+      "early docs.get",
+    ]);
+    expect(ipc.asked).toHaveLength(2);
+    expect(ipc.cancelled).toEqual([]);
+  });
+
+  it.each(READ)(
+    "hands the card the refusal of %s, asked ahead, and the other answer",
+    async (no) => {
+      await opened();
+      const data = { id: FILE };
+      for (const one of ipc.asked)
+        if (one.method === no) one.refuse({ code: -1, message: "denied", data });
+        else one.answer(`early ${one.method}`);
+
+      for (const method of READ)
+        if (method === no)
+          await expect(ask(method)).rejects.toMatchObject({ code: "denied", data });
+        else expect(await ask(method)).toBe(`early ${method}`);
+      expect(ipc.asked).toHaveLength(2);
+    },
+  );
+
+  it("asks nothing ahead for a plugin that is not official", async () => {
+    ipc.card = mounted();
+    setOpen([plugin({ granted: GRANTED })]);
+    await opened();
+
+    expect(ipc.asked).toEqual([]);
+  });
+
+  it.each(["agents.read", "docs.read"])("asks nothing ahead without %s", async (lacked) => {
+    setOpen([without(lacked)]);
+    await opened();
+
+    expect(ipc.asked).toEqual([]);
+  });
+
+  it("never hands the card of another document what was asked for the one before", async () => {
+    const view = await opened();
+    view.rerender(<Shown file="other.md" />);
+    await waitFor(() => expect(made).toHaveLength(2));
+    expect(ipc.cancelled).toEqual(tokens());
+    expect(askedFor()).toEqual([...both(), ...both("other.md")]);
+    answered(2, "other");
+    answered(0, "late");
+
+    expect(await Promise.all(READ.map((method) => ask(method, "other.md")))).toEqual([
+      "other agents.get",
+      "other docs.get",
+    ]);
+    expect(ipc.asked).toHaveLength(4);
+  });
+
+  it("hands nothing asked ahead to a call for another document", async () => {
+    await opened();
+    answered(0, "early");
+
+    const got = ask("agents.get", "other.md");
+    expect(askedFor()[2]).toEqual({ method: "agents.get", args: { id: "other.md" } });
+    answered(2, "other");
+
+    expect(await got).toBe("other agents.get");
+    expect(ipc.cancelled).toEqual([ipc.asked[0].call]);
+  });
+
+  it.each([
+    [
+      "the places of the document change",
+      (view: ReturnType<typeof render>) =>
+        view.rerender(<Shown one={doc({ places: [{ ...outside, at: "/elsewhere" }] })} />),
+    ],
+    [
+      "the document is locked",
+      (view: ReturnType<typeof render>) => view.rerender(<Shown locked />),
+    ],
+    [
+      "the agents change",
+      () => void act(() => void window.dispatchEvent(new Event(AGENTS_CHANGED))),
+    ],
+  ])("asks again when %s before the card asks", async (_, changes) => {
+    const view = await opened();
+    changes(view);
+    await act(async () => undefined);
+    expect(made).toHaveLength(1);
+    expect(ipc.cancelled).toEqual(tokens());
+
+    await askedAnew();
+  });
+
+  it.each(["agents.read", "docs.read"])(
+    "drops what was asked while the plugin still had %s",
+    async (taken) => {
+      await opened();
+      act(() => setOpen([without(taken)]));
+      await waitFor(() => expect(made).toHaveLength(2));
+      expect(ipc.cancelled).toEqual(tokens());
+      expect(ipc.asked).toHaveLength(2);
+
+      await askedAnew();
+    },
+  );
+
+  it("asks again after the card writes and before it takes what was asked ahead", async () => {
+    await opened();
+    await act(async () => {
+      last().acted();
+      await last().methods["agents.runHook"].run({});
+    });
+    expect(asks.order).toEqual(["saved", "tried"]);
+    expect(ipc.cancelled).toEqual(tokens());
+
+    await askedAnew();
   });
 });
 

@@ -2,6 +2,7 @@ use std::collections::BTreeSet;
 use std::process::Child;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+use tisty_core::processes::{Tie, Tied};
 use tisty_platform::Processes;
 
 use crate::platform::{Current, Tether};
@@ -20,8 +21,14 @@ impl Drop for Group {
     }
 }
 
+impl Tie for Group {
+    fn loosed(self: Box<Self>) {
+        held().remove(&self.0);
+    }
+}
+
 impl Tether for Current {
-    fn tethered(&self, child: &Child) -> std::io::Result<Box<dyn Send>> {
+    fn tethered(&self, child: &Child) -> std::io::Result<Tied> {
         held().insert(child.id());
         Ok(Box::new(Group(child.id())))
     }

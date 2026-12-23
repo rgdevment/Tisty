@@ -1022,14 +1022,26 @@ export interface UiSetItemsArgs {
 // Written by scripts/plugin-kit.mjs from what crates/tisty-plugin/src/calls declares: do not edit.
 
 export interface RefusalData {
-  readonly absent: AbsentData;
-  readonly barred: LacksData;
-  readonly busy: LaterData;
-  readonly changed: ChangedData;
-  readonly denied: LacksData;
-  readonly full: FullData;
-  readonly invalid: InvalidData;
-  readonly unfit: UnfitData;
+  readonly absent: AbsentData | SaidData;
+  readonly barred: (LacksData & SaidData) | SaidData;
+  readonly behind: SaidData;
+  readonly busy: LaterData | SaidData;
+  readonly changed: (ChangedData & SaidData) | SaidData;
+  readonly closed: SaidData;
+  readonly denied: (LacksData & SaidData) | SaidData;
+  readonly failed: SaidData;
+  readonly full: FullData | SaidData;
+  readonly invalid: (InvalidData & SaidData) | SaidData;
+  readonly locked: SaidData;
+  readonly malformed: SaidData;
+  readonly missing: SaidData;
+  readonly stopped: SaidData;
+  readonly timeout: SaidData;
+  readonly "too-big": SaidData;
+  readonly unapproved: SaidData;
+  readonly unfit: UnfitData | SaidData;
+  readonly unknown: SaidData;
+  readonly unreadable: SaidData;
 }
 
 export interface TistyMethods {
@@ -3158,6 +3170,15 @@ export type Refusal =
 export interface RoundRun {
   /** How it ended, never what moved. */
   readonly carried: Carried;
+}
+
+/** What comes with every refusal. */
+export interface SaidData {
+  /**
+   * Tisty's own words for it, in the person's language, to be shown as they are. Decide on the
+   * message, never on these: they change with the language and from one version to another.
+   */
+  readonly said: string;
 }
 
 /** The kinds of file a plugin may save: none that a system runs. */

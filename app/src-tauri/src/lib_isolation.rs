@@ -110,6 +110,10 @@ fn served(
             include_bytes!("../tests/isolation/page/empty.wasm"),
             "application/wasm",
         ),
+        "made.html" => (
+            include_bytes!("../tests/isolation/page/made.html"),
+            "text/html",
+        ),
         _ => (b"", ""),
     };
     let building = tauri::http::Response::builder();
@@ -182,10 +186,13 @@ fn a_sandboxed_frame_never_reaches_a_command() {
     let addons = tempfile::tempdir().unwrap();
     let live = packaged(addons.path());
 
+    let context = tauri::generate_context!("tests/isolation/tauri.conf.json");
     let app = tauri::Builder::default()
         .any_thread()
         .plugin(kept_home)
-        .plugin(crate::plugin_frame::sealing())
+        .plugin(crate::plugin_frame::sealing(&crate::engine::origin(
+            context.config(),
+        )))
         .manage(heard.clone())
         .register_uri_scheme_protocol("tisty-plugin", move |_, request| served(&live, &request))
         .invoke_handler(tauri::generate_handler![probe_hit, probe_done])
@@ -196,7 +203,7 @@ fn a_sandboxed_frame_never_reaches_a_command() {
                 .build()?;
             Ok(())
         })
-        .build(tauri::generate_context!("tests/isolation/tauri.conf.json"))
+        .build(context)
         .unwrap();
 
     // Once the loop has ended, Tauri's exit falls back to ending the whole process, other tests with it.
@@ -273,6 +280,10 @@ fn a_sandboxed_frame_never_reaches_a_command() {
             seen["worker"]
         );
     }
+    assert_eq!(
+        report["frames"]["plugin-open"]["madeKeys"], "ok \"kept\"",
+        "a frame a plugin made handed the plugin the port meant for Tisty's window"
+    );
     let network = reached_network.lock().unwrap().clone();
     assert!(
         network.is_empty(),
@@ -389,10 +400,13 @@ fn a_sandboxed_frame_never_reaches_a_command() {
         report["busyEnded"], true,
         "the busy plugin frame never ran, so the window's clock proves nothing"
     );
-    let gap = report["busyGap"].as_u64().unwrap_or(u64::MAX);
+    let spins = report["busySpins"].as_array().cloned().unwrap_or_default();
     assert!(
-        gap < 2000,
-        "a plugin frame that never yields froze the window for {gap} ms, so a call's time limit cannot cut it off"
+        spins.iter().any(|spin| {
+            let held = spin["held"].as_u64().unwrap_or(u64::MAX);
+            held < spin["lasted"].as_u64().unwrap_or(0) / 2
+        }),
+        "a plugin frame that never yields froze the window every time it spun, so a call's time limit cannot cut it off: {spins:?}"
     );
     assert!(
         hits.iter().any(|hit| hit == "main:raw-ipc"),

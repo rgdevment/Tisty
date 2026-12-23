@@ -273,3 +273,18 @@ fn a_new_window_is_born_with_the_theme_the_config_saved() {
     assert_eq!(window_theme(Some(Theme::Light)), Some(tauri::Theme::Light));
     assert_eq!(window_theme(None), None);
 }
+
+#[test]
+fn a_window_has_the_origin_it_is_served_from_and_never_leaves_it() {
+    use crate::platform::{Current, PluginFrames};
+
+    let shipped: tauri::Config = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+    let probed: tauri::Config =
+        serde_json::from_str(include_str!("../tests/isolation/tauri.conf.json")).unwrap();
+    let served = Current.scheme_origin("tauri");
+    assert_eq!(origin_when(true, &shipped), "http://localhost:1420");
+    assert_eq!(origin_when(false, &shipped), served);
+    assert_eq!(origin_when(true, &probed), served);
+    assert!(stays_home(&url::Url::parse(&served).unwrap(), "main", None));
+    assert!(shipped.app.windows.iter().all(|one| !one.use_https_scheme));
+}
