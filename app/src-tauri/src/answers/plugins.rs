@@ -452,7 +452,7 @@ fn card_of(admission: &Admission) -> Card {
     let manifest = admission.manifest();
     let official = admission.is_official();
     let locales = admission.locales();
-    let asked = |one: &Permission| asked(one, locales);
+    let asked = |one: &Permission| asked(one, manifest, locales);
     Card {
         print: admission.print().to_owned(),
         id: manifest.id.clone(),

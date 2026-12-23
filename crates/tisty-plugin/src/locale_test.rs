@@ -540,12 +540,12 @@ fn why_it_asks_is_said_in_each_language_that_says_it() {
     ])
     .unwrap();
 
-    let said = whys(admission.locales(), "ui.views", &Reach::Everything);
+    let said = whys(admission.locales(), "ui.views", &Reach::Everything, true);
     assert_eq!(
         said,
         BTreeMap::from([("es".to_owned(), "Lo necesita.".to_owned())])
     );
-    assert!(whys(admission.locales(), "ui.commands", &Reach::Everything).is_empty());
+    assert!(whys(admission.locales(), "ui.commands", &Reach::Everything, true).is_empty());
 }
 
 #[test]
@@ -556,14 +556,19 @@ fn a_permission_asked_twice_is_told_apart_by_what_narrows_it() {
     )])
     .unwrap();
 
-    let said = |id: &str, reach: Reach| whys(admission.locales(), id, &reach).remove("es");
+    let said = |id: &str, reach: Reach| {
+        whys(
+            admission.locales(),
+            id,
+            &reach,
+            admission.manifest().asks_once(id),
+        )
+        .remove("es")
+    };
     assert_eq!(said("docs.read", Reach::Everything).unwrap(), "Lee.");
     let diary = Reach::Folder("diary".to_owned());
     assert_eq!(said("docs.read", diary).unwrap(), "Lee una.");
-    assert_eq!(
-        said("docs.read", Reach::Root(Root::Agents)).unwrap(),
-        "Lee."
-    );
+    assert_eq!(said("docs.read", Reach::Root(Root::Agents)), None);
     let inbox = Reach::List("Inbox".to_owned());
     assert_eq!(said("tasks.read", inbox).unwrap(), "Lista.");
 }
@@ -628,11 +633,16 @@ fn what_a_language_leaves_unsaid_is_named_and_english_is_never_missing() {
     );
 
     let all = r#"{"permissions":{"ui.views":"Oui.","ui.commands":"Oui."}}"#;
-    let twice = r#"{"permissions":{"ui.views":"Sí.","ui.commands":"Sí.","docs.read folder:diary":"Sí.","docs.write":"Sí."}}"#;
+    let twice = r#"{"permissions":{"ui.views":"Sí.","ui.commands":"Sí.","docs.read":"Sí.","docs.write folder:diary":"Sí.","tasks.read":"Sí."}}"#;
     let some = asking_more(&[("locales/es.json", twice), ("locales/fr.json", all)]).unwrap();
     assert_eq!(
         unsaid(some.manifest(), some.locales())["es"],
-        ["docs.read", "docs.read root:agents", "tasks.read"]
+        [
+            "docs.read folder:diary",
+            "docs.read root:agents",
+            "docs.write folder:agents",
+            "docs.write root:agents"
+        ]
     );
     let one = admitted(&[("locales/es.json", all), ("locales/fr.json", all)]).unwrap();
     assert!(unsaid(one.manifest(), one.locales()).is_empty());

@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 use tisty_plugin::locale::{self, Locales};
-use tisty_plugin::manifest::{Permission, Reach};
+use tisty_plugin::manifest::{Manifest, Permission, Reach};
 use tisty_plugin::permission::{Narrowing, rule_of};
 use tisty_plugin::record::Grant;
 use tisty_plugin::runs::Stated;
@@ -46,18 +46,19 @@ pub fn key_of(id: &str, reach: &Reach) -> String {
     format!("{id} {}", serde_json::to_string(reach).unwrap_or_default())
 }
 
-pub(super) fn asked(permission: &Permission, locales: &Locales) -> Asked {
+pub(super) fn asked(permission: &Permission, manifest: &Manifest, locales: &Locales) -> Asked {
+    let (id, reach) = (permission.rule.id, &permission.reach);
     Asked {
-        key: key_of(permission.rule.id, &permission.reach),
-        id: permission.rule.id.to_owned(),
+        key: key_of(id, reach),
+        id: id.to_owned(),
         required: permission.required,
         class: class_name(permission.rule.class),
         changes_tisty: permission.rule.changes_tisty,
-        reach: permission.reach.clone(),
-        chosen: chosen_as(permission.rule.id, &permission.reach),
+        reach: reach.clone(),
+        chosen: chosen_as(id, reach),
         within: None,
         why: Some(permission.why.clone()),
-        whys: locale::whys(locales, permission.rule.id, &permission.reach),
+        whys: locale::whys(locales, id, reach, manifest.asks_once(id)),
     }
 }
 
@@ -78,9 +79,10 @@ pub(super) fn granted(grant: &Grant) -> Asked {
 }
 
 pub(super) fn offered(grant: &Grant, stated: &Stated, locales: &Locales) -> Asked {
+    let once = stated.asks_once(&grant.id);
     Asked {
         why: stated.why(grant).map(str::to_owned),
-        whys: locale::whys(locales, &grant.id, &grant.reach),
+        whys: locale::whys(locales, &grant.id, &grant.reach, once),
         ..granted(grant)
     }
 }

@@ -106,44 +106,44 @@ fn narrowed(id: &str, reach: &Reach) -> Option<String> {
     Some(format!("{id} {by}"))
 }
 
-fn why<'a>(said: &'a Said, id: &str, reach: &Reach) -> Option<&'a String> {
-    narrowed(id, reach)
+// Asked for twice, its id alone stands only for the one nothing narrows: the others would show a reason not theirs.
+fn why<'a>(said: &'a Said, id: &str, reach: &Reach, once: bool) -> Option<&'a String> {
+    let apart = narrowed(id, reach);
+    let plain = once || apart.is_none();
+    apart
         .and_then(|one| said.permissions.get(&one))
-        .or_else(|| said.permissions.get(id))
+        .or_else(|| said.permissions.get(id).filter(|_| plain))
 }
 
-/// Why it asks for one permission, in each language it says it in.
-pub fn whys(locales: &Locales, id: &str, reach: &Reach) -> BTreeMap<String, String> {
+/// Why it asks for one permission, in each language it says it in; `once` when it asks for that permission only once.
+pub fn whys(locales: &Locales, id: &str, reach: &Reach, once: bool) -> BTreeMap<String, String> {
     locales
         .iter()
-        .filter_map(|(tongue, said)| Some((tongue.clone(), why(said, id, reach)?.clone())))
+        .filter_map(|(tongue, said)| Some((tongue.clone(), why(said, id, reach, once)?.clone())))
         .collect()
 }
 
-/// The permissions whose reason a person reads in the manifest's own words, by the language that lacks it.
-/// English needs none: the manifest stands for it.
+/// The permissions whose reason a language lacks, by language. English lacks none: the manifest stands for it.
 pub fn unsaid(manifest: &Manifest, locales: &Locales) -> BTreeMap<&'static str, Vec<String>> {
+    let lacking = |said: Option<&Said>| -> Vec<String> {
+        manifest
+            .permissions
+            .iter()
+            .filter_map(|one| {
+                let (id, once) = (one.rule.id, manifest.asks_once(one.rule.id));
+                if said.is_some_and(|said| why(said, id, &one.reach, once).is_some()) {
+                    return None;
+                }
+                let apart = narrowed(id, &one.reach).filter(|_| !once);
+                Some(apart.unwrap_or_else(|| id.to_owned()))
+            })
+            .collect()
+    };
     TONGUES
         .iter()
         .filter(|tongue| **tongue != FALLBACK)
-        .map(|tongue| {
-            let said = locales.get(*tongue);
-            let lacking = manifest.permissions.iter().filter(|one| {
-                said.and_then(|said| why(said, one.rule.id, &one.reach))
-                    .is_none()
-            });
-            let twice = |id: &str| {
-                let same = |one: &&crate::manifest::Permission| one.rule.id == id;
-                manifest.permissions.iter().filter(same).count() > 1
-            };
-            let named = lacking.map(|one| {
-                let id = one.rule.id;
-                let apart = twice(id).then(|| narrowed(id, &one.reach)).flatten();
-                apart.unwrap_or_else(|| id.to_owned())
-            });
-            (*tongue, named.collect::<Vec<_>>())
-        })
-        .filter(|(_, lacking)| !lacking.is_empty())
+        .map(|tongue| (*tongue, lacking(locales.get(*tongue))))
+        .filter(|(_, names)| !names.is_empty())
         .collect()
 }
 

@@ -74,3 +74,28 @@ fn a_paused_update_says_why_in_each_language_of_its_new_version() {
     let shown = serde_json::to_value(shown).unwrap();
     assert_eq!(shown["asks"][0]["whys"]["es"], "Lee tus tareas.");
 }
+
+#[test]
+fn one_permission_asked_twice_never_shows_the_reason_of_the_other() {
+    let narrowed = r#"{"id":"tasks.read","why":"It fills one.","required":false,"list":"Inbox"}"#;
+    let folder = in_spanish(&[
+        perm("store.own", true),
+        perm("tasks.read", false),
+        narrowed.to_owned(),
+    ]);
+    let cache = tempfile::tempdir().unwrap();
+    let (looked, judged) = looked_at(folder.path(), true, cache.path());
+
+    let card = said(&looked);
+    assert_eq!(card["optional"][0]["whys"]["es"], "Lee tus tareas.");
+    assert_eq!(card["optional"][1]["why"], "It fills one.");
+    assert!(card["optional"][1].get("whys").is_none());
+
+    let judged = judged.unwrap();
+    let kept = chosen(&judged, "required", false, true, cache.path()).unwrap();
+    let inbox = grant("tasks.read", Reach::List("Inbox".to_owned()));
+    let left_off = offered(&inbox, &kept.stated, judged.admission.locales());
+    let left_off = serde_json::to_value(left_off).unwrap();
+    assert_eq!(left_off["why"], "It fills one.");
+    assert!(left_off.get("whys").is_none());
+}

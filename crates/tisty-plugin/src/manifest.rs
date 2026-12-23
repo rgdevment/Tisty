@@ -53,6 +53,16 @@ pub struct Manifest {
     pub documents: Vec<DocumentType>,
 }
 
+impl Manifest {
+    pub fn asks_once(&self, id: &str) -> bool {
+        self.permissions
+            .iter()
+            .filter(|one| one.rule.id == id)
+            .count()
+            < 2
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Author {
     pub name: String,
