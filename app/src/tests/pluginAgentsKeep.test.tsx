@@ -110,7 +110,7 @@ describe("a plugin keeps a side of an agent's file", () => {
     const dialog = await screen.findByRole("dialog");
     expect(dialog.textContent).toContain(t("pluginWriteCut"));
     expect(dialog.textContent).not.toContain(fill("pluginWriteCount", "2"));
-    await answer("pluginWriteYesChanges");
+    await answer("pluginWriteYes");
     await expect(answered).resolves.toStrictEqual({ answer: "done" });
   });
 
