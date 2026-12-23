@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { NUMBERS } from "../plugins/api";
 import { BridgeRefusal, CALL_TIMEOUT_MS } from "../plugins/bridge";
-import { refused } from "../plugins/methods";
+import { refused, writes } from "../plugins/methods";
 import { askedOf } from "../plugins/opening";
 
 vi.mock("../api/plugins", () => ({
@@ -16,7 +16,7 @@ interface Method {
   name: string;
   examples: { name: string; params: { name: string; value: unknown }[] }[];
   "x-implemented-by": string[];
-  "x-tisty-limits": { timeoutMs: number };
+  "x-tisty-limits": { timeoutMs?: number };
 }
 
 const CONTRACT = JSON.parse(
@@ -53,11 +53,12 @@ describe("the plugin API contract against the window", () => {
     expect(askedOf({ kind: "task", id: ID, colour: "red" })).toBeUndefined();
   });
 
-  it("tells the same wait the bridge keeps for every method Tisty or the window answers", () => {
+  it("tells the wait the bridge keeps for every method Tisty or the window answers, and none for a write", () => {
     const answered = CONTRACT.methods.filter((one) => !one["x-implemented-by"].includes("plugin"));
     expect(answered.length).toBeGreaterThan(0);
     for (const method of answered) {
-      expect(method["x-tisty-limits"].timeoutMs, method.name).toBe(CALL_TIMEOUT_MS);
+      const waits = writes(method.name) ? undefined : CALL_TIMEOUT_MS;
+      expect(method["x-tisty-limits"].timeoutMs, method.name).toBe(waits);
     }
   });
 });

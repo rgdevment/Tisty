@@ -14,7 +14,8 @@ use crate::to_window::ToWindow;
 use crate::{Answer, Refusal};
 
 // Past what the window gives a plugin to start and to answer, so the window's own word on it comes first.
-const WITHIN: Duration = Duration::from_secs(20);
+// The page waits for its own write however long that takes: given up on sooner, the same words would be sent twice.
+const WITHIN: Duration = Duration::from_secs(60);
 const FROM: &str = "quick";
 const TO: &str = "main";
 
