@@ -19,12 +19,16 @@ use super::heard::{CaptureKeep, CommandRun, LookChanged, Ping, SettingsChanged};
 use super::items::UiSetItems;
 use super::links::{LinksGetCard, LinksGetFile, LinksGetNetwork, LinksGetPreview};
 use super::own::{SettingsGet, StoreDelete, StoreGet, StoreList, StoreSet};
+use super::round::SyncRun;
 use super::search::{DocsSearch, TasksSearch};
+use super::share::{
+    AbsentData, FullData, LaterData, ShareCheck, ShareCreate, ShareDelete, ShareRenew,
+};
 use super::tasks::{
     TasksAddNote, TasksCreate, TasksGet, TasksList, TasksListLists, TasksListNotes,
     TasksListRecords, TasksUpdate, TasksUpdateSteps,
 };
-use super::ui::{UiCopy, UiOpen, UiSave};
+use super::ui::{UiCopy, UiLeave, UiOpen, UiSave};
 use super::{Call, LONGEST_WAIT_MS, LacksData, MOST_RUNNING_EACH, Refused, read};
 use crate::api::SERVED;
 use crate::bridge::{FREE, Method, PLUGIN_METHODS, WINDOW_METHODS};
@@ -92,7 +96,12 @@ const DATA: &[(Refused, Schema)] = &[
     ),
     (Refused::Unfit, SchemaGenerator::subschema_for::<UnfitData>),
     (Refused::Barred, SchemaGenerator::subschema_for::<LacksData>),
-    (Refused::Absent, SchemaGenerator::subschema_for::<LacksData>),
+    (
+        Refused::Absent,
+        SchemaGenerator::subschema_for::<AbsentData>,
+    ),
+    (Refused::Busy, SchemaGenerator::subschema_for::<LaterData>),
+    (Refused::Full, SchemaGenerator::subschema_for::<FullData>),
 ];
 
 fn permission(name: &str) -> Result<Option<&'static Rule>, String> {
@@ -426,11 +435,16 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<ProcessesRun>()?;
     made.method::<SettingsChanged>()?;
     made.method::<SettingsGet>()?;
+    made.method::<ShareCheck>()?;
+    made.method::<ShareCreate>()?;
+    made.method::<ShareDelete>()?;
+    made.method::<ShareRenew>()?;
     made.method::<StoreGet>()?;
     made.method::<StoreSet>()?;
     made.method::<StoreDelete>()?;
     made.method::<StoreList>()?;
     made.method::<SyncCheck>()?;
+    made.method::<SyncRun>()?;
     made.method::<TasksList>()?;
     made.method::<TasksGet>()?;
     made.method::<TasksListLists>()?;
@@ -442,6 +456,7 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<TasksListRecords>()?;
     made.method::<TasksSearch>()?;
     made.method::<UiCopy>()?;
+    made.method::<UiLeave>()?;
     made.method::<UiOpen>()?;
     made.method::<UiSave>()?;
     made.method::<UiSetItems>()?;

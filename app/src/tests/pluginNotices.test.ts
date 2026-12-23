@@ -37,7 +37,7 @@ beforeEach(() => {
   call.mockReset();
   call.mockResolvedValue(null);
   setOpener((asked) =>
-    asked.task ? { read: ["tasks.get", asked.task], open: openedTask } : undefined,
+    asked.kind === "task" ? { read: ["tasks.get", asked.id], open: openedTask } : undefined,
   );
 });
 

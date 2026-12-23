@@ -305,7 +305,8 @@ describe("pluginBlocks", () => {
     setOpener(() => ({ read: ["docs.get", "d1"], open: opened }));
     const doc = pageDoc(FENCE("chart") + FENCE("chart"));
     const lent = pluginBlocks(doc, [good]);
-    const open = (at: number) => mounts[at].wiring.methods["ui.open"].run({ doc: "d1" });
+    const open = (at: number) =>
+      mounts[at].wiring.methods["ui.open"].run({ kind: "doc", id: "d1" });
     await open(0);
     expect(opened).toHaveBeenCalledTimes(1);
     lent[1].drop();

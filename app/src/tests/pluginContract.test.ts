@@ -38,23 +38,19 @@ describe("the plugin API contract against the window", () => {
     }
   });
 
-  it("refuses two of the four at once", () => {
-    expect(askedOf({ task: ID, doc: ID })).toBeUndefined();
-    expect(askedOf({ tag: "a", file: "b" })).toBeUndefined();
-  });
-
-  it("refuses a folder without a file", () => {
-    expect(askedOf({ task: ID, folder: true })).toBeUndefined();
-    expect(askedOf({ folder: true })).toBeUndefined();
+  it("refuses the names each kind had before, and a folder where there is no file", () => {
+    expect(askedOf({ task: ID })).toBeUndefined();
+    expect(askedOf({ kind: "task", id: ID, inFolder: true })).toBeUndefined();
   });
 
   it("refuses an id of 201 characters and keeps one of 200", () => {
-    expect(askedOf({ doc: "a".repeat(201) })).toBeUndefined();
-    expect(askedOf({ doc: "a".repeat(200) })).toEqual({ doc: "a".repeat(200) });
+    expect(askedOf({ kind: "doc", id: "a".repeat(201) })).toBeUndefined();
+    const longest = { kind: "doc", id: "a".repeat(200) };
+    expect(askedOf(longest)).toEqual(longest);
   });
 
   it("refuses an unknown field", () => {
-    expect(askedOf({ task: ID, colour: "red" })).toBeUndefined();
+    expect(askedOf({ kind: "task", id: ID, colour: "red" })).toBeUndefined();
   });
 
   it("tells the same wait the bridge keeps for every method Tisty or the window answers", () => {

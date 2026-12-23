@@ -40,17 +40,9 @@ export interface ReadMethods {
 
 export type SettingsMethods = Pick<TistyMethods, "settings.get">;
 
-// A sync round the window sets out for the plugin, under sync.round, as Tisty's own and both ways, only while one of
-// its commands runs or its view is in front, and only when Tisty itself would sync. It tells how it ended, never what
-// moved; "busy" means a round was already under way, "off" that this computer syncs through nothing, and "held" that
-// Tisty does not sync right now (paused, offline, a choice or a limit waiting), so no round set out. A second ask within a minute is refused "busy", past 30 in
-// a day "full", and out of the back with no command running "denied".
-export interface RoundMethods {
-  "sync.round": {
-    args: Record<string, never>;
-    value: { carried: "came" | "sent" | "both" | "same" | "busy" | "off" | "held" };
-  };
-}
+export type RoundMethods = Pick<TistyMethods, "sync.run">;
+
+export type LeaveMethods = Pick<TistyMethods, "ui.leave">;
 
 export type NetworkMethods = Pick<TistyMethods, "network.fetch">;
 

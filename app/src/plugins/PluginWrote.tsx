@@ -1,17 +1,16 @@
 import { useEffect } from "react";
-import type { OpenAsked } from "tisty-api";
 import { fill, perCount, t } from "../locales";
 import { useHosted } from "./host";
 import { canOf } from "./keeping";
 import { dismissLacking, keepsLacking, type Lacking, useLacking } from "./lacking";
-import type { Found } from "./opening";
+import type { Found, Thing } from "./opening";
 import { requests } from "./permissions";
 import { dismissed, useWrote, type Wrote } from "./wrote";
 
 export const LINGERS = 8000;
 
 interface Props {
-  readonly onOpen?: (asked: OpenAsked) => Found | undefined;
+  readonly onOpen?: (asked: Thing) => Found | undefined;
 }
 
 function Said({ what, why }: { what: string; why: "pluginWroteWhy" | "pluginWroteDocWhy" }) {

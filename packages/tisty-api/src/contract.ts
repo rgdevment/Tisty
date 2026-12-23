@@ -36,11 +36,16 @@ import type {
   ProcessesRunArgs,
   SettingsChangedArgs,
   SettingsGetArgs,
+  ShareCheckArgs,
+  ShareCreateArgs,
+  ShareDeleteArgs,
+  ShareRenewArgs,
   StoreDeleteArgs,
   StoreGetArgs,
   StoreListArgs,
   StoreSetArgs,
   SyncCheckArgs,
+  SyncRunArgs,
   TasksAddNoteArgs,
   TasksCreateArgs,
   TasksGetArgs,
@@ -52,11 +57,13 @@ import type {
   TasksUpdateArgs,
   TasksUpdateStepsArgs,
   UiCopyArgs,
+  UiLeaveArgs,
   UiOpenArgs,
   UiSaveArgs,
   UiSetItemsArgs,
 } from "./args";
 import type {
+  AbsentData,
   Answered,
   BlockSaid,
   ChangedData,
@@ -67,8 +74,10 @@ import type {
   EntryMoved,
   Fetched,
   FileFacts,
+  FullData,
   InvalidData,
   LacksData,
+  LaterData,
   LinkCard,
   ListOfDocCard,
   ListOfFolderCard,
@@ -82,6 +91,10 @@ import type {
   NoteWritten,
   Preview,
   ProcessEnded,
+  RoundRun,
+  ShareMade,
+  ShareRenewed,
+  ShareStanding,
   Shown,
   SomeOfBlockFound,
   SomeOfDocFound,
@@ -94,10 +107,12 @@ import type {
 } from "./shapes";
 
 export interface RefusalData {
-  readonly absent: LacksData;
+  readonly absent: AbsentData;
   readonly barred: LacksData;
+  readonly busy: LaterData;
   readonly changed: ChangedData;
   readonly denied: LacksData;
+  readonly full: FullData;
   readonly invalid: InvalidData;
   readonly unfit: UnfitData;
 }
@@ -294,6 +309,12 @@ export interface TistyMethods {
    */
   "sync.check": { args: SyncCheckArgs; value: SyncState };
   /**
+   * Sets out a round of sync, both ways, as one of Tisty's own. Only while a command of the plugin
+   * runs or its view is in front, and only when Tisty itself would sync. One held back or with
+   * nothing to sync through does not count for the day. Permission `sync.round` (risky). Since 1.0.
+   */
+  "sync.run": { args: SyncRunArgs; value: RoundRun };
+  /**
    * Lists the tasks the plugin reaches. Up to 500 at a time, oldest first. One that was dropped, or
    * put out of sight, is never told. A list that is not there, or out of its reach, gives none.
    * Permission `tasks.read` (minimal). Since 1.0.
@@ -355,6 +376,11 @@ export interface TistyMethods {
    * Since 1.0.
    */
   "ui.copy": { args: UiCopyArgs; value: null };
+  /**
+   * Goes back where the person was before the plugin's view. As Escape does in Tisty's own views.
+   * It does nothing out of a view in front. Permission `ui.views` (minimal). Since 1.0.
+   */
+  "ui.leave": { args: UiLeaveArgs; value: null };
   /**
    * Opens a task, a document, a tag, a file or the plugin's own settings in Tisty. It answers the
    * same whether or not there is such a thing, so a plugin learns nothing it could not read.
@@ -432,4 +458,26 @@ export interface PluginMethods {
    * Read them again with settings.get. Permission `settings.own` (minimal). Since 1.0.
    */
   "settings.changed": { args: SettingsChangedArgs; value: null };
+  /**
+   * Asks the plugin whether a share is still there. It changes nothing. Permission `share.provider`
+   * (risky). Since 1.0.
+   */
+  "share.check": { args: ShareCheckArgs; value: ShareStanding };
+  /**
+   * Asks the plugin to share a document the person sends through it. It comes once the person picks
+   * the plugin in the Share dialog and reads what leaves. Sent again, it brings the share it takes
+   * the place of. Permission `share.provider` (risky). Since 1.0.
+   */
+  "share.create": { args: ShareCreateArgs; value: ShareMade };
+  /**
+   * Asks the plugin to stop a share, so its link opens nothing. It is asked even of a plugin that
+   * lost its hosts, as stopping sends nothing out. A share the service no longer holds is stopped
+   * already: answer as done. Permission `share.provider` (risky). Since 1.0.
+   */
+  "share.delete": { args: ShareDeleteArgs; value: null };
+  /**
+   * Asks the plugin to make a share last longer. The document is not sent again. Permission
+   * `share.provider` (risky). Since 1.0.
+   */
+  "share.renew": { args: ShareRenewArgs; value: ShareRenewed };
 }

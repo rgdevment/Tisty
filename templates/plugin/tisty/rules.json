@@ -414,7 +414,7 @@
     "sync.check": [
       "sync.status"
     ],
-    "sync.round": [
+    "sync.run": [
       "sync.round"
     ],
     "tasks.addNote": [

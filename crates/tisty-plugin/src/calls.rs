@@ -25,8 +25,12 @@ pub mod links;
 mod maybe;
 pub mod own;
 mod refused;
+#[cfg(feature = "contract")]
+pub mod round;
 mod saving;
 pub mod search;
+#[cfg(feature = "contract")]
+pub mod share;
 pub mod tasks;
 #[cfg(feature = "contract")]
 pub mod ui;
@@ -44,6 +48,8 @@ pub trait Call: DeserializeOwned {
     type Value: Serialize;
 }
 
+pub const ROUNDS_A_DAY: u32 = 30;
+pub const ROUNDS_APART_MS: u64 = 60_000;
 pub const LONGEST_WAIT_MS: u64 = 10_000;
 pub const MOST_RUNNING_EACH: usize = 4;
 

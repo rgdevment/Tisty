@@ -132,7 +132,7 @@ pub const WINDOW_METHODS: &[(&str, &str)] = &[
     ("ui.copy", "ui.copy"),
     ("ui.save", "ui.save"),
     ("ui.leave", "ui.views"),
-    ("sync.round", "sync.round"),
+    ("sync.run", "sync.round"),
     ("block.get", "ui.blocks"),
     ("block.resize", "ui.blocks"),
     ("block.open", "ui.blocks"),
@@ -158,10 +158,10 @@ pub const PLUGIN_METHODS: &[(&str, Option<&str>)] = &[
     ("block.decided", Some("ui.blocks")),
     ("block.draw", Some("ui.blocks")),
     ("sheet.changed", Some(crate::sheets::OWN)),
-    ("share.send", Some("share.provider")),
+    ("share.create", Some("share.provider")),
     ("share.renew", Some("share.provider")),
-    ("share.stop", Some("share.provider")),
-    ("share.status", Some("share.provider")),
+    ("share.delete", Some("share.provider")),
+    ("share.check", Some("share.provider")),
 ];
 
 // Any of them may ask the person for the files it needs: none does anything before that yes.

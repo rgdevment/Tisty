@@ -557,6 +557,34 @@ export type SettingsChangedArgs = Record<string, never>;
 
 export type SettingsGetArgs = Record<string, never>;
 
+export interface ShareCheckArgs {
+  /** The share, as the plugin named it. */
+  readonly share: string;
+}
+
+export interface ShareCreateArgs {
+  /** The id of the document, as docs.list gives it. */
+  readonly doc: string;
+  /** The document as Markdown, not encrypted by Tisty. */
+  readonly text: string;
+  /** What the document is called. */
+  readonly title: string;
+  /** The share the plugin already holds of this document, which this one takes the place of. */
+  readonly share?: string;
+  /** How many days the person wants it to last. Left out, the plugin decides. */
+  readonly ttlDays?: number;
+}
+
+export interface ShareDeleteArgs {
+  /** The share, as the plugin named it. */
+  readonly share: string;
+}
+
+export interface ShareRenewArgs {
+  /** The share, as the plugin named it. */
+  readonly share: string;
+}
+
 export interface StoreDeleteArgs {
   /** The name it was kept under. */
   readonly key: string;
@@ -577,6 +605,8 @@ export interface StoreSetArgs {
 }
 
 export type SyncCheckArgs = Record<string, never>;
+
+export type SyncRunArgs = Record<string, never>;
 
 export interface TasksAddNoteArgs {
   /** The id of the task. */
@@ -696,57 +726,19 @@ export type UiCopyArgs =
       readonly text?: never;
     };
 
-export type UiOpenArgs =
-  | {
-      /**
-       * The plugin's own window where the person sets it up, and never another plugin's. It opens
-       * once for a click or a key in the frame that asks, within a second, or once for a command
-       * they ran while it runs; otherwise nothing opens.
-       */
-      readonly kind: OwnWindow;
-      readonly task?: never;
-      readonly doc?: never;
-      readonly tag?: never;
-      readonly file?: never;
-      readonly folder?: never;
-    }
-  | {
-      /** The id of the task. */
-      readonly task: string;
-      readonly kind?: never;
-      readonly doc?: never;
-      readonly tag?: never;
-      readonly file?: never;
-      readonly folder?: never;
-    }
-  | {
-      /** The id of the document, as docs.list or the links give it. */
-      readonly doc: string;
-      readonly kind?: never;
-      readonly task?: never;
-      readonly tag?: never;
-      readonly file?: never;
-      readonly folder?: never;
-    }
-  | {
-      /** The name of the tag, without its #. */
-      readonly tag: string;
-      readonly kind?: never;
-      readonly task?: never;
-      readonly doc?: never;
-      readonly file?: never;
-      readonly folder?: never;
-    }
-  | {
-      /** The id the links give the file. */
-      readonly file: string;
-      /** Whether to open the folder that holds the file instead of the file. */
-      readonly folder?: boolean;
-      readonly kind?: never;
-      readonly task?: never;
-      readonly doc?: never;
-      readonly tag?: never;
-    };
+export type UiLeaveArgs = Record<string, never>;
+
+export interface UiOpenArgs {
+  /** What to open. */
+  readonly kind: OpenKind;
+  /**
+   * The id of the task, of the document or of the file, as Tisty gives it, or the name of the tag
+   * without its #. Every kind needs it but settings, which takes none.
+   */
+  readonly id?: string;
+  /** Whether to open the folder that holds the file instead of the file. Only for a file. */
+  readonly inFolder?: boolean;
+}
 
 export interface UiSaveArgs {
   /** What kind of file it is, which is also its ending. */
@@ -768,10 +760,12 @@ export interface UiSetItemsArgs {
 // Written by scripts/plugin-kit.mjs from what crates/tisty-plugin/src/calls declares: do not edit.
 
 export interface RefusalData {
-  readonly absent: LacksData;
+  readonly absent: AbsentData;
   readonly barred: LacksData;
+  readonly busy: LaterData;
   readonly changed: ChangedData;
   readonly denied: LacksData;
+  readonly full: FullData;
   readonly invalid: InvalidData;
   readonly unfit: UnfitData;
 }
@@ -968,6 +962,12 @@ export interface TistyMethods {
    */
   "sync.check": { args: SyncCheckArgs; value: SyncState };
   /**
+   * Sets out a round of sync, both ways, as one of Tisty's own. Only while a command of the plugin
+   * runs or its view is in front, and only when Tisty itself would sync. One held back or with
+   * nothing to sync through does not count for the day. Permission `sync.round` (risky). Since 1.0.
+   */
+  "sync.run": { args: SyncRunArgs; value: RoundRun };
+  /**
    * Lists the tasks the plugin reaches. Up to 500 at a time, oldest first. One that was dropped, or
    * put out of sight, is never told. A list that is not there, or out of its reach, gives none.
    * Permission `tasks.read` (minimal). Since 1.0.
@@ -1029,6 +1029,11 @@ export interface TistyMethods {
    * Since 1.0.
    */
   "ui.copy": { args: UiCopyArgs; value: null };
+  /**
+   * Goes back where the person was before the plugin's view. As Escape does in Tisty's own views.
+   * It does nothing out of a view in front. Permission `ui.views` (minimal). Since 1.0.
+   */
+  "ui.leave": { args: UiLeaveArgs; value: null };
   /**
    * Opens a task, a document, a tag, a file or the plugin's own settings in Tisty. It answers the
    * same whether or not there is such a thing, so a plugin learns nothing it could not read.
@@ -1106,6 +1111,28 @@ export interface PluginMethods {
    * Read them again with settings.get. Permission `settings.own` (minimal). Since 1.0.
    */
   "settings.changed": { args: SettingsChangedArgs; value: null };
+  /**
+   * Asks the plugin whether a share is still there. It changes nothing. Permission `share.provider`
+   * (risky). Since 1.0.
+   */
+  "share.check": { args: ShareCheckArgs; value: ShareStanding };
+  /**
+   * Asks the plugin to share a document the person sends through it. It comes once the person picks
+   * the plugin in the Share dialog and reads what leaves. Sent again, it brings the share it takes
+   * the place of. Permission `share.provider` (risky). Since 1.0.
+   */
+  "share.create": { args: ShareCreateArgs; value: ShareMade };
+  /**
+   * Asks the plugin to stop a share, so its link opens nothing. It is asked even of a plugin that
+   * lost its hosts, as stopping sends nothing out. A share the service no longer holds is stopped
+   * already: answer as done. Permission `share.provider` (risky). Since 1.0.
+   */
+  "share.delete": { args: ShareDeleteArgs; value: null };
+  /**
+   * Asks the plugin to make a share last longer. The document is not sent again. Permission
+   * `share.provider` (risky). Since 1.0.
+   */
+  "share.renew": { args: ShareRenewArgs; value: ShareRenewed };
 }
 
 // What a plugin adds to the window, as its manifest declares it and Tisty checked it.
@@ -1410,7 +1437,7 @@ export type ThemeToken = keyof Theme;
 export type Look = LookChangedArgs;
 
 // The document a sheet shows. Tisty sends it again as `sheet.changed` when any of it changes or the document says something else:
-// read it then with docs.read. `book` is the title of the document it is a page of.
+// read it then with docs.get. `book` is the title of the document it is a page of.
 export interface SheetTold {
   // Null for a day the person closed: Tisty shows it under the page, which only takes today's words.
   readonly doc: string | null;
@@ -1757,17 +1784,9 @@ export interface ReadMethods {
 
 export type SettingsMethods = Pick<TistyMethods, "settings.get">;
 
-// A sync round the window sets out for the plugin, under sync.round, as Tisty's own and both ways, only while one of
-// its commands runs or its view is in front, and only when Tisty itself would sync. It tells how it ended, never what
-// moved; "busy" means a round was already under way, "off" that this computer syncs through nothing, and "held" that
-// Tisty does not sync right now (paused, offline, a choice or a limit waiting), so no round set out. A second ask within a minute is refused "busy", past 30 in
-// a day "full", and out of the back with no command running "denied".
-export interface RoundMethods {
-  "sync.round": {
-    args: Record<string, never>;
-    value: { carried: "came" | "sent" | "both" | "same" | "busy" | "off" | "held" };
-  };
-}
+export type RoundMethods = Pick<TistyMethods, "sync.run">;
+
+export type LeaveMethods = Pick<TistyMethods, "ui.leave">;
 
 export type NetworkMethods = Pick<TistyMethods, "network.fetch">;
 
@@ -1804,6 +1823,16 @@ export type StoreMethods = Pick<
 export type ProcessMethods = Pick<TistyMethods, "processes.run">;
 
 // Written by scripts/plugin-kit.mjs from what crates/tisty-plugin/src/calls declares: do not edit.
+/**
+ * What comes with something that is not here: what Tisty lacks, or when a plugin can share again.
+ */
+export interface AbsentData {
+  /** What Tisty lacks, when it is Tisty that refuses. */
+  readonly lacks?: Lacks;
+  /** The instant to try again, as 2026-12-21T18:08:00Z, when it is the plugin that refuses. */
+  readonly untilAt?: string;
+}
+
 /** What the person said when Tisty asked them. */
 export type Answer = "done" | "declined";
 
@@ -1896,6 +1925,26 @@ export type By =
   /** This system has no such thing. */
   | "nowhere";
 
+/** How a round of sync ended. */
+export type Carried =
+  /** What another computer wrote arrived. */
+  | "came"
+  /** What this one wrote went out. */
+  | "sent"
+  /** Both. */
+  | "both"
+  /** There was nothing to carry. */
+  | "same"
+  /** A round was under way already, so this one did not set out. */
+  | "busy"
+  /** This computer syncs through nothing. */
+  | "off"
+  /**
+   * Tisty does not sync right now: it is paused or offline, a choice or a limit waits, or the round
+   * could not finish.
+   */
+  | "held";
+
 /** What comes with a write on a document that says something else by now. */
 export interface ChangedData {
   /** Names what the document says now. */
@@ -1908,7 +1957,7 @@ export interface Decision {
   readonly line: number;
   /** Whether it is struck out. */
   readonly replaced: boolean;
-  /** What it says, cut past 100 characters. */
+  /** What it says. Past 100 characters it is cut and ends in … */
   readonly said: string;
 }
 
@@ -2150,6 +2199,21 @@ export interface FolderCard {
   readonly parent: string | null;
 }
 
+/** What a plugin tells when a limit keeps it from sharing. */
+export interface FullData {
+  /** Which limit it is. */
+  readonly kind: FullKind;
+  /** The instant to try again, as 2026-12-21T18:08:00Z. */
+  readonly untilAt?: string;
+}
+
+/** Which limit was reached. */
+export type FullKind =
+  /** What the person may share in a while. */
+  | "quota"
+  /** What the service holds. */
+  | "full";
+
 /** Two nodes Tisty guesses go together, though nobody linked them. */
 export interface Guess {
   /** The place of one of them in nodes. */
@@ -2269,6 +2333,12 @@ export interface Lacks {
 export interface LacksData {
   /** What it lacks. */
   readonly lacks: Lacks;
+}
+
+/** What a plugin tells when it cannot share for now. */
+export interface LaterData {
+  /** The instant to try again, as 2026-12-21T18:08:00Z. */
+  readonly untilAt?: string;
 }
 
 /** How much did not fit. */
@@ -2568,7 +2638,22 @@ export interface NoticeOpens {
   readonly kind: NoticeKind;
 }
 
-export type OwnWindow = "settings";
+/** What Tisty opens. */
+export type OpenKind =
+  /** A task. */
+  | "task"
+  /** A document. */
+  | "doc"
+  /** What carries a tag. */
+  | "tag"
+  /** A file, in the program that opens it on this computer. */
+  | "file"
+  /**
+   * The plugin's own window where the person sets it up, and never another plugin's. It opens once
+   * for a click or a key in the frame that asks, within a second, or once for a command they ran
+   * while it runs; otherwise nothing opens.
+   */
+  | "settings";
 
 /** Whose task it is. */
 export type Owner =
@@ -2606,10 +2691,10 @@ export interface ProcessEnded {
    */
   readonly code: number | null;
   /**
-   * What it wrote to its error output, cut at 64 KB, or null when it did not run. Its standard
+   * What it wrote to its error output, up to 64 KB, or null when it did not run. Its standard
    * output is not kept.
    */
-  readonly error: string | null;
+  readonly error: Body | null;
   /** Whether it was cut for running too long. */
   readonly timedOut: boolean;
   /** How long it ran, in milliseconds, or null when it did not. */
@@ -2683,6 +2768,12 @@ export type Refusal =
   /** This system has no such thing. */
   | "absent";
 
+/** What came of a round of sync. */
+export interface RoundRun {
+  /** How it ended, never what moved. */
+  readonly carried: Carried;
+}
+
 /** The kinds of file a plugin may save: none that a system runs. */
 export type SaveKind = "png" | "jpg" | "svg" | "csv" | "txt" | "md";
 
@@ -2696,6 +2787,29 @@ export interface Section {
   readonly lines: Span;
   /** What the heading says. */
   readonly title: string;
+}
+
+/** What the plugin shared. */
+export interface ShareMade {
+  /**
+   * An https address with no port and no user, on a host approved under network. Tisty refuses any
+   * other.
+   */
+  readonly link: string;
+  /** The plugin's own name for the share, which Tisty gives back in the other calls. */
+  readonly share: string;
+}
+
+/** Where a share is now. */
+export interface ShareRenewed {
+  /** An address held to the same as the one of share.create. */
+  readonly link: string;
+}
+
+/** How a share stands. */
+export interface ShareStanding {
+  /** Whether its link still opens the document. */
+  readonly live: boolean;
 }
 
 /** Whether a notice went out. */
@@ -3017,22 +3131,4 @@ export interface WslDistro {
   readonly name: string;
   /** Whether it is running now. Asking never starts it. */
   readonly running: boolean;
-}
-
-// Why a plugin would not share: `until` is when to try again, in milliseconds since 1970.
-export interface NotShared {
-  readonly refused: "tooBig" | "quota" | "slow" | "full" | "off";
-  readonly until?: number;
-}
-
-// What Tisty asks of a plugin with share.provider, once the person picks it in the Share dialog, as the plugin's own
-// methods. The text arrives as it reads: Tisty encrypts none of it. Each is answered within 60 seconds.
-// `share` is the plugin's own name for the share, up to 200 characters; sent again, it comes back to take its place.
-// `link` is https, without a port or a user, on a host approved under network: any other is refused.
-export interface SharingMethods {
-  "share.send": {
-    args: { doc: string; title: string; text: string; ttlDays?: number; share?: string };
-    value: { share: string; link: string } | NotShared;
-  };
-  "share.stop": { args: { share: string }; value: Record<string, never> | NotShared };
 }

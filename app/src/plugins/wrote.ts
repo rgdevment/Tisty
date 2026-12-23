@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from "react";
-import type { OpenAsked } from "tisty-api";
+import type { Thing } from "./opening";
 
 export interface Wrote {
   readonly plugin: string;
   readonly tasks: readonly string[];
   readonly docs: readonly string[];
-  readonly last: OpenAsked;
+  readonly last: Thing;
   readonly at: number;
 }
 
@@ -18,21 +18,21 @@ function changed(next: readonly Wrote[]) {
 }
 
 // A plugin writing several times in a row is one notice that grows, never a stack of them.
-function grown(plugin: string, last: OpenAsked, at: number) {
+function grown(plugin: string, last: Thing, at: number) {
   const had = shown.find((one) => one.plugin === plugin);
-  const joined = (ids: readonly string[] = [], id?: string) =>
-    id === undefined ? ids : [...ids.filter((one) => one !== id), id];
-  const tasks = joined(had?.tasks, last.task);
-  const docs = joined(had?.docs, last.doc);
+  const joined = (kind: Thing["kind"], ids: readonly string[] = []) =>
+    kind === last.kind ? [...ids.filter((one) => one !== last.id), last.id] : ids;
+  const tasks = joined("task", had?.tasks);
+  const docs = joined("doc", had?.docs);
   changed([...shown.filter((one) => one.plugin !== plugin), { plugin, tasks, docs, last, at }]);
 }
 
 export function told(plugin: string, task: string, at = Date.now()) {
-  grown(plugin, { task }, at);
+  grown(plugin, { kind: "task", id: task }, at);
 }
 
 export function toldDoc(plugin: string, doc: string, at = Date.now()) {
-  grown(plugin, { doc }, at);
+  grown(plugin, { kind: "doc", id: doc }, at);
 }
 
 export function dismissed(plugin: string) {

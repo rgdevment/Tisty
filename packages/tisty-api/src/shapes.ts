@@ -1,4 +1,14 @@
 // Written by scripts/plugin-kit.mjs from what crates/tisty-plugin/src/calls declares: do not edit.
+/**
+ * What comes with something that is not here: what Tisty lacks, or when a plugin can share again.
+ */
+export interface AbsentData {
+  /** What Tisty lacks, when it is Tisty that refuses. */
+  readonly lacks?: Lacks;
+  /** The instant to try again, as 2026-12-21T18:08:00Z, when it is the plugin that refuses. */
+  readonly untilAt?: string;
+}
+
 /** What the person said when Tisty asked them. */
 export type Answer = "done" | "declined";
 
@@ -91,6 +101,26 @@ export type By =
   /** This system has no such thing. */
   | "nowhere";
 
+/** How a round of sync ended. */
+export type Carried =
+  /** What another computer wrote arrived. */
+  | "came"
+  /** What this one wrote went out. */
+  | "sent"
+  /** Both. */
+  | "both"
+  /** There was nothing to carry. */
+  | "same"
+  /** A round was under way already, so this one did not set out. */
+  | "busy"
+  /** This computer syncs through nothing. */
+  | "off"
+  /**
+   * Tisty does not sync right now: it is paused or offline, a choice or a limit waits, or the round
+   * could not finish.
+   */
+  | "held";
+
 /** What comes with a write on a document that says something else by now. */
 export interface ChangedData {
   /** Names what the document says now. */
@@ -103,7 +133,7 @@ export interface Decision {
   readonly line: number;
   /** Whether it is struck out. */
   readonly replaced: boolean;
-  /** What it says, cut past 100 characters. */
+  /** What it says. Past 100 characters it is cut and ends in … */
   readonly said: string;
 }
 
@@ -345,6 +375,21 @@ export interface FolderCard {
   readonly parent: string | null;
 }
 
+/** What a plugin tells when a limit keeps it from sharing. */
+export interface FullData {
+  /** Which limit it is. */
+  readonly kind: FullKind;
+  /** The instant to try again, as 2026-12-21T18:08:00Z. */
+  readonly untilAt?: string;
+}
+
+/** Which limit was reached. */
+export type FullKind =
+  /** What the person may share in a while. */
+  | "quota"
+  /** What the service holds. */
+  | "full";
+
 /** Two nodes Tisty guesses go together, though nobody linked them. */
 export interface Guess {
   /** The place of one of them in nodes. */
@@ -464,6 +509,12 @@ export interface Lacks {
 export interface LacksData {
   /** What it lacks. */
   readonly lacks: Lacks;
+}
+
+/** What a plugin tells when it cannot share for now. */
+export interface LaterData {
+  /** The instant to try again, as 2026-12-21T18:08:00Z. */
+  readonly untilAt?: string;
 }
 
 /** How much did not fit. */
@@ -763,7 +814,22 @@ export interface NoticeOpens {
   readonly kind: NoticeKind;
 }
 
-export type OwnWindow = "settings";
+/** What Tisty opens. */
+export type OpenKind =
+  /** A task. */
+  | "task"
+  /** A document. */
+  | "doc"
+  /** What carries a tag. */
+  | "tag"
+  /** A file, in the program that opens it on this computer. */
+  | "file"
+  /**
+   * The plugin's own window where the person sets it up, and never another plugin's. It opens once
+   * for a click or a key in the frame that asks, within a second, or once for a command they ran
+   * while it runs; otherwise nothing opens.
+   */
+  | "settings";
 
 /** Whose task it is. */
 export type Owner =
@@ -801,10 +867,10 @@ export interface ProcessEnded {
    */
   readonly code: number | null;
   /**
-   * What it wrote to its error output, cut at 64 KB, or null when it did not run. Its standard
+   * What it wrote to its error output, up to 64 KB, or null when it did not run. Its standard
    * output is not kept.
    */
-  readonly error: string | null;
+  readonly error: Body | null;
   /** Whether it was cut for running too long. */
   readonly timedOut: boolean;
   /** How long it ran, in milliseconds, or null when it did not. */
@@ -878,6 +944,12 @@ export type Refusal =
   /** This system has no such thing. */
   | "absent";
 
+/** What came of a round of sync. */
+export interface RoundRun {
+  /** How it ended, never what moved. */
+  readonly carried: Carried;
+}
+
 /** The kinds of file a plugin may save: none that a system runs. */
 export type SaveKind = "png" | "jpg" | "svg" | "csv" | "txt" | "md";
 
@@ -891,6 +963,29 @@ export interface Section {
   readonly lines: Span;
   /** What the heading says. */
   readonly title: string;
+}
+
+/** What the plugin shared. */
+export interface ShareMade {
+  /**
+   * An https address with no port and no user, on a host approved under network. Tisty refuses any
+   * other.
+   */
+  readonly link: string;
+  /** The plugin's own name for the share, which Tisty gives back in the other calls. */
+  readonly share: string;
+}
+
+/** Where a share is now. */
+export interface ShareRenewed {
+  /** An address held to the same as the one of share.create. */
+  readonly link: string;
+}
+
+/** How a share stands. */
+export interface ShareStanding {
+  /** Whether its link still opens the document. */
+  readonly live: boolean;
 }
 
 /** Whether a notice went out. */
