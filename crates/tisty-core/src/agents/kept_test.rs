@@ -77,8 +77,12 @@ fn docs(files: &[&str]) -> Origin {
 
 fn shelf(data: &Path) -> Vec<String> {
     let shelves = data.join("agents").join("kept");
-    let one = std::fs::read_dir(shelves).unwrap().next().unwrap().unwrap();
-    let mut names: Vec<String> = std::fs::read_dir(one.path())
+    let one = std::fs::read_dir(shelves)
+        .unwrap()
+        .map(|one| one.unwrap().path())
+        .find(|one| one.join("where.txt").exists())
+        .unwrap();
+    let mut names: Vec<String> = std::fs::read_dir(one)
         .unwrap()
         .map(|one| one.unwrap().file_name().into_string().unwrap())
         .collect();

@@ -80,6 +80,10 @@ impl Target {
             .any(|one| one.card().kind == Kind::Memory)
     }
 
+    fn origin(&self) -> Origin {
+        Some(self.files().map(str::to_string).collect())
+    }
+
     // The documents a file is made of can change while its bytes do not.
     fn stale_in(&self, ledger: &Ledger) -> bool {
         let applied: std::collections::BTreeSet<&str> = ledger.applied_at(&self.at).collect();
@@ -408,12 +412,26 @@ fn written_over(
     at: &Path,
     bytes: &[u8],
     seen: Option<&Seen>,
+    into: &Origin,
     from: impl FnOnce(&[u8]) -> Origin,
 ) -> Result<(), Refused> {
-    if let Some(was) = on_disk(at)?
-        && was != bytes
-    {
-        super::kept::say_from(data, at, &from(&was))?;
+    use super::kept::{either, keep, said_from, say_or_drop};
+    let was = on_disk(at)?;
+    if seen.is_some_and(|seen| *seen != was.as_deref().map(printed)) {
+        return Err(Refused::Changed);
+    }
+    let covered = match was.filter(|was| was != bytes) {
+        Some(was) => {
+            let from = from(&was);
+            say_or_drop(data, at, &from)?;
+            keep(data, at, &was)?;
+            Some(from)
+        }
+        None => said_from(data, at),
+    };
+    // Until the write is done and told, the file may hold the words of either.
+    if let Some(from) = covered {
+        say_or_drop(data, at, &either(&from, into))?;
     }
     crate::linked::write_over(&super::folder(data), at, bytes, seen).map_err(Refused::from)
 }
@@ -463,10 +481,11 @@ fn written(
     seen: Option<&Seen>,
 ) -> Result<(), Refused> {
     let wanted = writable(ledger, target)?;
-    written_over(data, &target.at, &wanted, seen, |was| {
+    let into = target.origin();
+    written_over(data, &target.at, &wanted, seen, &into, |was| {
         super::from_now(data, ledger, target, was)
     })?;
-    super::kept::unsay_from(data, &target.at);
+    super::kept::say_anew(data, &target.at, &into);
     target.settled_in(ledger, &wanted);
     Ok(())
 }
@@ -496,13 +515,14 @@ pub fn round(data: &Path, ledger: &mut Ledger, targets: &[Target]) -> Vec<Standi
                 Err(why) => Standing::Unreadable(why.to_string()),
             },
             (Standing::UpToDate, _) if target.unproven || target.stale_in(ledger) => {
+                super::kept::say_anew(data, &target.at, &target.origin());
                 ledger.applied_to(&target.at, target.files().map(str::to_string));
                 settled = true;
                 Standing::UpToDate
             }
             (Standing::Agreed, _) => {
                 if let Ok(wanted) = wanted(target) {
-                    super::kept::unsay_from(data, &target.at);
+                    super::kept::say_anew(data, &target.at, &target.origin());
                     target.settled_in(ledger, &wanted);
                     settled = true;
                 }
@@ -537,7 +557,8 @@ pub fn adopted(data: &Path, ledger: &mut Ledger, target: &Target, brought: &str)
     if !matches!(on_disk(&target.at), Ok(Some(now)) if now == itself) {
         return false;
     }
-    super::kept::unsay_from(data, &target.at);
+    let itself_alone = Some([brought.to_string()].into());
+    super::kept::say_anew(data, &target.at, &itself_alone);
     ledger.settle(&target.at, &itself);
     ledger.applied_to(&target.at, [brought.to_string()]);
     true
@@ -551,7 +572,7 @@ pub fn removed(data: &Path, ledger: &mut Ledger, target: &Target) -> Result<(), 
     }
     if let Some(was) = on_disk(&target.at)? {
         let from = super::from_now(data, ledger, target, &was);
-        super::kept::say_from(data, &target.at, &from)?;
+        super::kept::say_or_drop(data, &target.at, &from)?;
     }
     crate::linked::remove(&super::folder(data), ledger, &target.root, &target.at, None)?;
     super::kept::say_gone(data, &target.at);
@@ -667,7 +688,7 @@ pub fn unshipped(data: &Path, ledger: &mut Ledger, target: &Target) -> Result<bo
         }
         Some(now) => {
             let from = super::from_now(data, ledger, target, &now);
-            super::kept::say_from(data, &target.at, &from)?;
+            super::kept::say_or_drop(data, &target.at, &from)?;
             super::kept::keep(data, &target.at, &now)?;
             std::fs::remove_file(&target.at)?;
             super::kept::say_gone(data, &target.at);
@@ -748,12 +769,13 @@ pub fn restore(data: &Path, ledger: &Ledger, target: &Target, n: u64) -> Result<
         let now = super::from_now(data, ledger, target, &was);
         super::kept::say_from(data, at, &now)?;
         super::kept::keep(data, at, &was)?;
-        both = both.zip(now).map(|(one, other)| &one | &other);
+        both = super::kept::either(&from, &now);
     }
     // Until the file is known to be back, it may hold the words of either.
     super::kept::say_from(data, at, &both)?;
     crate::linked::write_over(&super::folder(data), at, &bytes, None)?;
-    super::kept::say_from(data, at, &from)
+    super::kept::say_anew(data, at, &from);
+    Ok(())
 }
 
 // The agent owns the rest of this file, so Tisty only ever adds its one line and never takes anything out.
@@ -785,8 +807,8 @@ fn led_over(
     let Some(now) = with_line(&read.unwrap_or_default(), line)? else {
         return Ok(false);
     };
-    let at = &target.at;
-    written_over(data, at, &now, Some(&seen), |was| {
+    let (at, no_words) = (&target.at, Some(Default::default()));
+    written_over(data, at, &now, Some(&seen), &no_words, |was| {
         super::kept::from_own(data, ledger, at, was)
     })?;
     Ok(true)
@@ -886,6 +908,7 @@ fn unled_over(
         &target.at,
         left.as_bytes(),
         Some(&Some(printed(&was))),
+        &Some(Default::default()),
         |was| super::kept::from_own(data, ledger, &target.at, was),
     )?;
     Ok(true)

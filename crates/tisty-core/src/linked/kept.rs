@@ -13,6 +13,7 @@ const WHERE: &str = "where.txt";
 const DIGITS: usize = 10;
 const FROM: &str = "from";
 const NOW: &str = "now.from";
+const LOST: &str = "now.lost";
 
 /// The documents a text came from; `None` when nobody can tell.
 pub type Origin = Option<BTreeSet<String>>;
@@ -38,6 +39,11 @@ pub struct Kept {
 fn shelf(base: &Path, at: &Path) -> PathBuf {
     let named = crate::attach::printed(at.to_string_lossy().as_bytes());
     base.join(SHELVES).join(&named[..24])
+}
+
+// What a file came from is one note whichever way its name is spelled, where the file system folds case.
+fn resting(base: &Path, at: &Path) -> PathBuf {
+    shelf(base, Path::new(&super::path_key(at)))
 }
 
 fn numbered(shelf: &Path) -> Vec<u64> {
@@ -66,26 +72,49 @@ fn noted(at: &Path, print: &str, docs: &Origin) -> Result<(), Fault> {
     Ok(())
 }
 
-/// Says which documents the file as it stands came from, for the copies kept of it from here on to carry.
+/// Says which documents the file as it stands came from, for the copies kept of it from here on to carry; or, when that
+/// cannot be written, that nobody can tell, so an older note never speaks for it.
 pub fn say_from(base: &Path, at: &Path, docs: &Origin) -> Result<(), Fault> {
-    let shelf = shelf(base, at);
-    std::fs::create_dir_all(&shelf)?;
-    let _ = crate::paths::ours_alone(&shelf);
-    noted(&shelf.join(NOW), "", docs)
+    say_anew(base, at, docs).or_else(|why| {
+        let lost = resting(base, at).join(LOST);
+        crate::store::write_atomic(&lost, b"").map_err(|_| why)
+    })
 }
 
-/// What `say_from` left said, or `None` with nothing said. A note that cannot be read says that nobody can tell.
+/// The same where a note must not stop a write: with none left behind, nobody can tell either.
+pub fn say_or_drop(base: &Path, at: &Path, docs: &Origin) -> Result<(), Fault> {
+    say_from(base, at, docs).or_else(|why| dropped(&resting(base, at).join(NOW), why))
+}
+
+/// The same once what is noted already tells too much: when it fails, that stays.
+pub fn say_anew(base: &Path, at: &Path, docs: &Origin) -> Result<(), Fault> {
+    let rest = resting(base, at);
+    std::fs::create_dir_all(&rest)?;
+    let _ = crate::paths::ours_alone(&rest);
+    noted(&rest.join(NOW), "", docs)?;
+    let _ = std::fs::remove_file(rest.join(LOST));
+    Ok(())
+}
+
+fn dropped(note: &Path, why: Fault) -> Result<(), Fault> {
+    use std::io::ErrorKind::{NotADirectory, NotFound};
+    match std::fs::remove_file(note) {
+        Err(e) if !matches!(e.kind(), NotFound | NotADirectory) => Err(why),
+        _ => Ok(()),
+    }
+}
+
+/// What was last said of the file, or `None` with nothing said. A note lost or unreadable says that nobody can tell.
 pub fn said_from(base: &Path, at: &Path) -> Option<Origin> {
-    match std::fs::read(shelf(base, at).join(NOW)) {
+    let rest = resting(base, at);
+    if rest.join(LOST).exists() {
+        return Some(None);
+    }
+    match std::fs::read(rest.join(NOW)) {
         Ok(said) => Some(serde_json::from_slice(&said).map_or(None, |note: Note| note.docs)),
         Err(why) if why.kind() == std::io::ErrorKind::NotFound => None,
         Err(_) => Some(None),
     }
-}
-
-/// Tisty wrote the file whole again, so its book alone says where it came from.
-pub fn unsay_from(base: &Path, at: &Path) {
-    let _ = std::fs::remove_file(shelf(base, at).join(NOW));
 }
 
 /// Which documents a copy that reads `bytes` came from. One kept before copies said so has nobody to tell.
@@ -127,9 +156,15 @@ pub fn keep(base: &Path, at: &Path, bytes: &[u8]) -> Result<u64, Fault> {
     {
         return Ok(last);
     }
-    let n = was.last().map_or(PINNED, |last| last + 1);
+    let mut n = was.last().map_or(PINNED, |last| last + 1);
     if let Some(docs) = &said_from(base, at) {
-        noted(&note_of(&shelf, n), &crate::attach::printed(bytes), docs)?;
+        let print = crate::attach::printed(bytes);
+        let told = |note: &Path| noted(note, &print, docs).or_else(|why| dropped(note, why));
+        // A note left by a try that failed, and held by another program, never speaks for this copy.
+        if told(&note_of(&shelf, n)).is_err() {
+            n += 1;
+            told(&note_of(&shelf, n))?;
+        }
     }
     let into = shelf.join(format!("{n:0DIGITS$}"));
     crate::store::write_atomic(&into, bytes)?;

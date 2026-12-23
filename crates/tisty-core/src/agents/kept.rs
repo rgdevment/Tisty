@@ -60,10 +60,12 @@ fn untold(data: &Path, ledger: &Ledger, at: &Path, bytes: &[u8]) -> bool {
     if ledger.unproven(noted) {
         return true;
     }
-    if as_written(ledger, noted, bytes) || said_from(data, at).is_some() {
+    if as_written(ledger, noted, bytes) {
         return false;
     }
-    let unrecorded = ledger.written(noted).is_none() && ledger.applied_at(noted).next().is_none();
+    let unrecorded = ledger.written(noted).is_none()
+        && ledger.applied_at(noted).next().is_none()
+        && said_from(data, at).is_none();
     let copies = kept(data, at);
     // An earlier Tisty put a copy back, or let go of the file, without a word of where it came from.
     (unrecorded && !copies.is_empty())
@@ -87,7 +89,7 @@ fn recorded<'a>(ledger: &'a Ledger, at: &'a Path) -> &'a Path {
     all.find(|one| super::same_file(one, at)).unwrap_or(at)
 }
 
-fn said_from(data: &Path, at: &Path) -> Option<Origin> {
+pub(super) fn said_from(data: &Path, at: &Path) -> Option<Origin> {
     crate::linked::said_from(&super::folder(data), at)
 }
 
@@ -95,13 +97,24 @@ pub(super) fn say_from(data: &Path, at: &Path, docs: &Origin) -> Result<(), Refu
     crate::linked::say_from(&super::folder(data), at, docs).map_err(Refused::from)
 }
 
-pub(super) fn unsay_from(data: &Path, at: &Path) {
-    crate::linked::unsay_from(&super::folder(data), at);
+pub(super) fn say_or_drop(data: &Path, at: &Path, docs: &Origin) -> Result<(), Refused> {
+    crate::linked::say_or_drop(&super::folder(data), at, docs).map_err(Refused::from)
+}
+
+/// The file holds the words of these documents alone now; a note that cannot say so still says more than there is.
+pub(super) fn say_anew(data: &Path, at: &Path, docs: &Origin) {
+    if said_from(data, at).is_some() {
+        let _ = crate::linked::say_anew(&super::folder(data), at, docs);
+    }
+}
+
+pub(super) fn either(one: &Origin, other: &Origin) -> Origin {
+    Some(one.as_ref()? | other.as_ref()?)
 }
 
 /// Tisty took the file away, so whatever is made there later holds the words of none of its documents.
 pub(super) fn say_gone(data: &Path, at: &Path) {
-    let _ = say_from(data, at, &Some(BTreeSet::new()));
+    let _ = crate::linked::say_anew(&super::folder(data), at, &Some(BTreeSet::new()));
 }
 
 #[cfg(test)]

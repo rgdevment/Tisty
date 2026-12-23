@@ -653,6 +653,15 @@ fn writing_bytes_the_file_already_holds_leaves_no_backup() {
     assert!(backups(room.data.path(), &target.at).is_empty());
 }
 
+// Where what a file came from is noted, apart from its backups where the file system folds case.
+fn resting(room: &Room, target: &Target) -> PathBuf {
+    let key = crate::agents::path_key(&target.at);
+    let named = crate::attach::printed(key.as_bytes());
+    crate::agents::folder(room.data.path())
+        .join("kept")
+        .join(&named[..24])
+}
+
 // Which documents backup `n` says it came from, by what each one says.
 fn from(room: &Room, target: &Target, n: u64) -> Origin {
     let bytes = read_kept(room.data.path(), &target.at, n).unwrap();
@@ -715,7 +724,17 @@ fn nobody_can_tell_where_a_backup_came_from_when_the_ledger_or_an_earlier_tisty_
 
     let folder = crate::agents::folder(room.data.path());
     crate::linked::keep(&folder, &target.at, b"By an earlier one.\n").unwrap();
+    let shelf = crate::attach::printed(target.at.to_string_lossy().as_bytes());
+    let note = folder.join("kept").join(&shelf[..24]);
+    std::fs::remove_file(note.join("0000000002.from")).unwrap();
     assert_eq!(from(&room, &target, 2), None);
+    let put_back = from_now(
+        room.data.path(),
+        &room.ledger,
+        &target,
+        b"By an earlier one.\n",
+    );
+    assert_eq!(put_back, None, "an earlier Tisty puts it back with no word");
     restore(room.data.path(), &room.ledger, &target, 2).unwrap();
     let bytes = std::fs::read(&target.at).unwrap();
     assert_eq!(
@@ -763,6 +782,70 @@ fn a_file_left_with_its_agent_still_tells_who_wrote_it_until_a_document_takes_it
     let brought = next.files().next().unwrap().to_string();
     assert!(adopted(room.data.path(), &mut room.ledger, &next, &brought));
     assert_eq!(now(&room, b"One, by hand.\n"), Some(of(&next)));
+}
+
+#[test]
+fn a_file_written_right_before_the_computer_went_off_tells_who_wrote_it() {
+    let mut room = room();
+    let first = room.target(".codex/AGENTS.md", vec![rule("codex", "a.md", "One.\n")]);
+    let second = room.target(".codex/AGENTS.md", vec![rule("codex", "b.md", "Two.\n")]);
+    let third = room.target(".codex/AGENTS.md", vec![rule("codex", "c.md", "Three.\n")]);
+    room.round(std::slice::from_ref(&first));
+    let kept_before = room.ledger.clone();
+    overwrite(room.data.path(), &mut room.ledger, &second).unwrap();
+    room.ledger = kept_before;
+
+    let now = from_now(room.data.path(), &room.ledger, &third, b"Two.\n").unwrap();
+    assert!(now.is_superset(&of(&second)), "{now:?}");
+    overwrite(room.data.path(), &mut room.ledger, &third).unwrap();
+    let kept = from(&room, &third, 2).unwrap();
+    assert!(kept.is_superset(&of(&second)), "{kept:?}");
+}
+
+#[test]
+fn a_note_that_cannot_be_made_stops_no_write_and_its_backup_tells_nobody() {
+    let mut room = room();
+    let first = room.target(".codex/AGENTS.md", vec![rule("codex", "a.md", "One.\n")]);
+    let second = room.target(".codex/AGENTS.md", vec![rule("codex", "b.md", "Two.\n")]);
+    room.round(std::slice::from_ref(&first));
+    let key = crate::agents::path_key(&first.at);
+    if key == first.at.to_string_lossy() {
+        return;
+    }
+    let rest = resting(&room, &first);
+    std::fs::create_dir_all(rest.parent().unwrap()).unwrap();
+    std::fs::write(rest, "in the way").unwrap();
+
+    overwrite(room.data.path(), &mut room.ledger, &second).unwrap();
+    assert_eq!(read(&second), "Two.\n");
+    let bytes = read_kept(room.data.path(), &second.at, 1).unwrap();
+    assert_eq!(bytes, b"One.\n");
+    assert_eq!(from(&room, &second, 1), None);
+    let loose = Target {
+        pieces: vec![],
+        ..second.clone()
+    };
+    removed(room.data.path(), &mut room.ledger, &loose).unwrap();
+    assert!(!second.at.exists());
+}
+
+#[test]
+fn a_file_left_with_its_agent_tells_who_wrote_it_under_another_spelling_too() {
+    let mut room = room();
+    let upper = room.target(".codex/Voice.md", vec![rule("codex", "a.md", "One.\n")]);
+    let lower = room.target(".codex/voice.md", vec![rule("codex", "b.md", "Two.\n")]);
+    room.round(std::slice::from_ref(&upper));
+    let loose = Target {
+        pieces: vec![],
+        ..upper.clone()
+    };
+    let_go(room.data.path(), &mut room.ledger, &loose).unwrap();
+    let wrote = match crate::agents::same_file(&upper.at, &lower.at) {
+        true => &of(&upper) | &of(&lower),
+        false => of(&lower),
+    };
+    let now = from_now(room.data.path(), &room.ledger, &lower, b"One.\n");
+    assert_eq!(now, Some(wrote));
 }
 
 #[test]
@@ -1181,31 +1264,81 @@ fn geminis_file_changed_between_reading_and_taking_the_line_out_is_left_as_gemin
 }
 
 #[cfg(windows)]
-#[test]
-fn a_locked_file_tried_again_and_again_keeps_one_backup_of_what_it_held() {
+mod held_open {
+    use super::*;
     use std::os::windows::fs::OpenOptionsExt;
-    let mut room = room();
-    let target = room.target(
-        ".codex/AGENTS.md",
-        vec![rule("codex", "AGENTS.md", "New.\n")],
-    );
-    std::fs::create_dir_all(target.at.parent().unwrap()).unwrap();
-    std::fs::write(&target.at, "Written by hand.\n").unwrap();
-    let locked = std::fs::OpenOptions::new()
-        .read(true)
-        .share_mode(1)
-        .open(&target.at)
-        .unwrap();
 
-    for _ in 0..3 {
-        assert!(overwrite(room.data.path(), &mut room.ledger, &target).is_err());
+    // Another program reads it and lets nobody write over it, move it or delete it.
+    fn held(at: &Path) -> std::fs::File {
+        let mut how = std::fs::OpenOptions::new();
+        how.read(true).share_mode(1).open(at).unwrap()
     }
-    assert_eq!(backups(room.data.path(), &target.at).len(), 1);
 
-    drop(locked);
-    overwrite(room.data.path(), &mut room.ledger, &target).unwrap();
-    assert_eq!(read(&target), "New.\n");
-    assert_eq!(backups(room.data.path(), &target.at).len(), 1);
+    fn note_of(room: &Room, target: &Target) -> PathBuf {
+        resting(room, target).join("now.from")
+    }
+
+    #[test]
+    fn a_locked_file_tried_again_and_again_keeps_one_backup_of_what_it_held() {
+        let mut room = room();
+        let target = room.target(
+            ".codex/AGENTS.md",
+            vec![rule("codex", "AGENTS.md", "New.\n")],
+        );
+        std::fs::create_dir_all(target.at.parent().unwrap()).unwrap();
+        std::fs::write(&target.at, "Written by hand.\n").unwrap();
+        let locked = held(&target.at);
+
+        for _ in 0..3 {
+            assert!(overwrite(room.data.path(), &mut room.ledger, &target).is_err());
+        }
+        assert_eq!(backups(room.data.path(), &target.at).len(), 1);
+
+        drop(locked);
+        overwrite(room.data.path(), &mut room.ledger, &target).unwrap();
+        assert_eq!(read(&target), "New.\n");
+        assert_eq!(backups(room.data.path(), &target.at).len(), 1);
+    }
+
+    #[test]
+    fn an_older_note_held_by_another_program_stops_no_write_and_speaks_for_nothing_after() {
+        let mut room = room();
+        let at = ".codex/AGENTS.md";
+        let first = room.target(at, vec![rule("codex", "a.md", "One.\n")]);
+        let second = room.target(at, vec![rule("codex", "b.md", "Two.\n")]);
+        let third = room.target(at, vec![rule("codex", "c.md", "Three.\n")]);
+        room.round(std::slice::from_ref(&first));
+        overwrite(room.data.path(), &mut room.ledger, &second).unwrap();
+        let locked = held(&note_of(&room, &second));
+
+        overwrite(room.data.path(), &mut room.ledger, &third).unwrap();
+        assert_eq!(read(&third), "Three.\n");
+        assert_eq!(from(&room, &third, 2), None);
+        let now = |room: &Room| from_now(room.data.path(), &room.ledger, &third, b"By hand.\n");
+        assert_eq!(now(&room), None);
+
+        drop(locked);
+        assert_eq!(now(&room), None, "the note that stayed is the old one");
+        overwrite(room.data.path(), &mut room.ledger, &first).unwrap();
+        let now = from_now(room.data.path(), &room.ledger, &first, b"By hand.\n");
+        assert_eq!(now, Some(of(&first)));
+    }
+
+    #[test]
+    fn a_backup_put_back_is_no_failure_when_only_its_note_could_not_be_written() {
+        let mut room = room();
+        let at = ".codex/AGENTS.md";
+        let first = room.target(at, vec![rule("codex", "a.md", "One.\n")]);
+        let second = room.target(at, vec![rule("codex", "b.md", "Two.\n")]);
+        room.round(std::slice::from_ref(&first));
+        overwrite(room.data.path(), &mut room.ledger, &second).unwrap();
+        let _locked = held(&note_of(&room, &second));
+
+        restore(room.data.path(), &room.ledger, &second, 1).unwrap();
+        assert_eq!(read(&second), "One.\n");
+        let now = from_now(room.data.path(), &room.ledger, &second, b"One.\n");
+        assert_eq!(now, None);
+    }
 }
 
 const OURS: &str = "tisty:skill/tisty/SKILL.md";
