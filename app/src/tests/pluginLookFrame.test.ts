@@ -38,6 +38,14 @@ describe("mountPlugin look", () => {
     expect(message.look.language).toBe("en");
   });
 
+  it("sends the size of the words in the hello", () => {
+    document.documentElement.style.fontSize = "16px";
+    const { plugin, post } = mounted();
+    plugin.frame.dispatchEvent(new Event("load"));
+    const [message] = post.mock.calls[0] as unknown as [{ look: { size: number } }];
+    expect(message.look.size).toBe(16);
+  });
+
   it("sends the hues, urgent and lift in the hello", () => {
     document.documentElement.style.setProperty("--tisty-hue-blue", "#00f");
     document.documentElement.style.setProperty("--tisty-urgent", "#f00");
@@ -76,7 +84,7 @@ describe("mountPlugin look", () => {
       { dark: boolean },
       number,
     ];
-    expect(method).toBe("look");
+    expect(method).toBe("look.changed");
     expect(look.dark).toBe(true);
     expect(timeout).toBe(2000);
   });

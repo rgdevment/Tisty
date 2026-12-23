@@ -2,21 +2,35 @@ use schemars::generate::SchemaSettings;
 use schemars::{JsonSchema, SchemaGenerator};
 use serde_json::{Map, Value, json};
 
+use super::asks::{NoticesShow, ProcessesRun};
+use super::block::{
+    BlockChanged, BlockDecided, BlockDraw, BlockGet, BlockHold, BlockOpen, BlockPropose,
+    BlockResize, BlockSetDrawing, BlockUpdate,
+};
 use super::blocks::DocsListBlocks;
+use super::cards::{CardChanged, CardCopyPath, CardOpenMenu, CardResize};
+use super::computer::{NetworkFetch, PlatformListWsl, SyncCheck};
 use super::docs::{
     DocsAddEntry, DocsAppend, DocsCreate, DocsGet, DocsList, DocsListFolders, DocsMoveEntry,
     DocsUnflag, DocsUpdate,
 };
 use super::events::EventsChanged;
-use super::fault::{ChangedData, InvalidData};
+use super::fault::{ChangedData, InvalidData, SaidData, UnfitData};
+use super::heard::{CaptureKeep, CommandRun, LookChanged, Ping, SettingsChanged};
 use super::items::UiSetItems;
 use super::links::{LinksGetCard, LinksGetFile, LinksGetNetwork, LinksGetPreview};
+use super::own::{SettingsGet, StoreDelete, StoreGet, StoreList, StoreSet};
+use super::round::SyncRun;
 use super::search::{DocsSearch, TasksSearch};
+use super::share::{
+    AbsentData, FullData, LaterData, ShareCheck, ShareCreate, ShareDelete, ShareRenew,
+};
 use super::tasks::{
     TasksAddNote, TasksCreate, TasksGet, TasksList, TasksListLists, TasksListNotes,
     TasksListRecords, TasksUpdate, TasksUpdateSteps,
 };
-use super::ui::{UiCopy, UiOpen};
+use super::trees::TreeShow;
+use super::ui::{UiCopy, UiLeave, UiOpen, UiSave};
 use super::{Call, LONGEST_WAIT_MS, LacksData, MOST_RUNNING_EACH, Refused, read};
 use crate::api::SERVED;
 use crate::bridge::{FREE, Method, PLUGIN_METHODS, WINDOW_METHODS};
@@ -72,6 +86,13 @@ const ANY_CALL: &[Refused] = &[
 ];
 
 type Schema = fn(&mut SchemaGenerator) -> schemars::Schema;
+const FROM_A_PLUGIN: &[Refused] = &[
+    Refused::Absent,
+    Refused::Busy,
+    Refused::Full,
+    Refused::Unfit,
+];
+
 const DATA: &[(Refused, Schema)] = &[
     (
         Refused::Invalid,
@@ -82,8 +103,14 @@ const DATA: &[(Refused, Schema)] = &[
         Refused::Changed,
         SchemaGenerator::subschema_for::<ChangedData>,
     ),
+    (Refused::Unfit, SchemaGenerator::subschema_for::<UnfitData>),
     (Refused::Barred, SchemaGenerator::subschema_for::<LacksData>),
-    (Refused::Absent, SchemaGenerator::subschema_for::<LacksData>),
+    (
+        Refused::Absent,
+        SchemaGenerator::subschema_for::<AbsentData>,
+    ),
+    (Refused::Busy, SchemaGenerator::subschema_for::<LaterData>),
+    (Refused::Full, SchemaGenerator::subschema_for::<FullData>),
 ];
 
 fn permission(name: &str) -> Result<Option<&'static Rule>, String> {
@@ -123,8 +150,30 @@ fn asked_for(rule: &Rule) -> Value {
     said
 }
 
-fn limits(text: &Text) -> Map<String, Value> {
-    let mut all = Map::from_iter([("timeoutMs".to_owned(), json!(LONGEST_WAIT_MS))]);
+/// Written however long it takes, so no wait is told: a page that gave up on one would ask for it twice.
+fn writes(name: &str) -> bool {
+    matches!(
+        name,
+        "docs.update"
+            | "docs.append"
+            | "docs.addEntry"
+            | "docs.create"
+            | "docs.unflag"
+            | "docs.moveEntry"
+            | "tasks.create"
+            | "tasks.update"
+            | "tasks.updateSteps"
+            | "tasks.addNote"
+            | "store.set"
+            | "store.delete"
+    )
+}
+
+fn limits(name: &str, text: &Text) -> Map<String, Value> {
+    let mut all = Map::new();
+    if !writes(name) {
+        all.insert("timeoutMs".to_owned(), json!(LONGEST_WAIT_MS));
+    }
     if text.who == Who::Tisty {
         all.insert("runningAtOnce".to_owned(), json!(MOST_RUNNING_EACH));
     }
@@ -244,6 +293,19 @@ impl Made {
         self.data.insert(why.word().to_owned(), said);
     }
 
+    fn worded(&mut self) {
+        let said = self.given.subschema_for::<SaidData>().to_value();
+        for why in Refused::ALL {
+            let data = match self.data.remove(why.word()) {
+                // A plugin sends this data too, and never with Tisty's words.
+                Some(own) if FROM_A_PLUGIN.contains(why) => json!({ "anyOf": [own, said] }),
+                Some(own) => json!({ "anyOf": [{ "allOf": [own, said] }, said] }),
+                None => said.clone(),
+            };
+            self.data.insert(why.word().to_owned(), data);
+        }
+    }
+
     fn method<C: Described>(&mut self) -> Result<(), String>
     where
         C::Value: JsonSchema,
@@ -323,7 +385,7 @@ impl Made {
             }],
             "x-tisty-args": { "$ref": format!("#{SCHEMAS}/{args}") },
             "x-tisty-permissions": permissions,
-            "x-tisty-limits": limits(&text),
+            "x-tisty-limits": limits(name, &text),
             "x-tisty-since": text.since,
             "x-tisty-errors": whens,
         }));
@@ -381,6 +443,17 @@ pub fn openrpc() -> Result<Value, String> {
     for (why, schema) in DATA {
         made.data(*why, *schema);
     }
+    made.worded();
+    made.method::<BlockChanged>()?;
+    made.method::<BlockDecided>()?;
+    made.method::<BlockDraw>()?;
+    made.method::<BlockGet>()?;
+    made.method::<BlockHold>()?;
+    made.method::<BlockOpen>()?;
+    made.method::<BlockPropose>()?;
+    made.method::<BlockResize>()?;
+    made.method::<BlockSetDrawing>()?;
+    made.method::<BlockUpdate>()?;
     made.method::<DocsList>()?;
     made.method::<DocsGet>()?;
     made.method::<DocsListFolders>()?;
@@ -397,6 +470,30 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<LinksGetCard>()?;
     made.method::<LinksGetFile>()?;
     made.method::<LinksGetPreview>()?;
+    made.method::<CaptureKeep>()?;
+    made.method::<CardChanged>()?;
+    made.method::<CardCopyPath>()?;
+    made.method::<CardOpenMenu>()?;
+    made.method::<CardResize>()?;
+    made.method::<CommandRun>()?;
+    made.method::<LookChanged>()?;
+    made.method::<NetworkFetch>()?;
+    made.method::<NoticesShow>()?;
+    made.method::<Ping>()?;
+    made.method::<PlatformListWsl>()?;
+    made.method::<ProcessesRun>()?;
+    made.method::<SettingsChanged>()?;
+    made.method::<SettingsGet>()?;
+    made.method::<ShareCheck>()?;
+    made.method::<ShareCreate>()?;
+    made.method::<ShareDelete>()?;
+    made.method::<ShareRenew>()?;
+    made.method::<StoreGet>()?;
+    made.method::<StoreSet>()?;
+    made.method::<StoreDelete>()?;
+    made.method::<StoreList>()?;
+    made.method::<SyncCheck>()?;
+    made.method::<SyncRun>()?;
     made.method::<TasksList>()?;
     made.method::<TasksGet>()?;
     made.method::<TasksListLists>()?;
@@ -407,8 +504,11 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<TasksListNotes>()?;
     made.method::<TasksListRecords>()?;
     made.method::<TasksSearch>()?;
+    made.method::<TreeShow>()?;
     made.method::<UiCopy>()?;
+    made.method::<UiLeave>()?;
     made.method::<UiOpen>()?;
+    made.method::<UiSave>()?;
     made.method::<UiSetItems>()?;
     made.whole()
 }

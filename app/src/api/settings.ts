@@ -10,6 +10,7 @@ export interface Settings {
   urgent?: boolean;
   locale?: string;
   theme?: Theme;
+  translucent?: boolean;
   holds: Holds;
   shares: boolean;
   onlySharedAbove: number;
@@ -53,6 +54,9 @@ export const keepLocale = (locale?: string): Promise<string | null> =>
   invoke("keep_locale", { locale });
 
 export const keepTheme = (theme?: Theme): Promise<Theme | null> => invoke("keep_theme", { theme });
+
+export const keepTranslucent = (on: boolean): Promise<boolean> =>
+  invoke("keep_translucent", { on });
 
 export const keepClosing = (how: "hide" | "quit" | "ask"): Promise<void> =>
   invoke("keep_closing", { how });

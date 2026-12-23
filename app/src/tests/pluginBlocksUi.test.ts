@@ -17,7 +17,7 @@ vi.mock("../plugins/frame", async (original) => {
 });
 
 import { pluginBlocks } from "../plugins/blocks";
-import { setOpen } from "../plugins/host";
+import { openPlugins, setOpen } from "../plugins/host";
 import { lookNow, onLook } from "../plugins/look";
 import { chosenWhole, copiedAs } from "../ui/copying";
 import { matched, patched } from "../ui/pagePatching";
@@ -141,7 +141,7 @@ describe("matched with a drawn plugin block", () => {
     document.body.innerHTML =
       '<article class="page"><figure class="code" data-at="0-20"><pre><code class="language-chart">x</code></pre></figure><p data-at="22-26"><span data-src="22-26">Two.</span></p></article>';
     const sheet = document.querySelector(".page") as Element;
-    pluginBlocks(document);
+    pluginBlocks(document, openPlugins());
     const drawn = sheet.querySelector("figure.plugin-block");
     expect(drawn).not.toBeNull();
     const taken = matched(
@@ -166,7 +166,7 @@ describe("matched with a drawn plugin block", () => {
     document.body.innerHTML =
       '<article class="page"><figure class="code" data-at="0-20"><pre><code class="language-chart">x</code></pre></figure></article>';
     const sheet = document.querySelector(".page") as Element;
-    pluginBlocks(document);
+    pluginBlocks(document, openPlugins());
     const taken = matched(
       sheet,
       near({

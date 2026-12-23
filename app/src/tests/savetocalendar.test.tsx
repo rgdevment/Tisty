@@ -78,7 +78,7 @@ describe("saving a task to the person's calendar", () => {
 
     await userEvent.click(button());
     await userEvent.click(
-      await screen.findByRole("button", { name: "Outlook for work or school" }),
+      await screen.findByRole("menuitem", { name: "Outlook for work or school" }),
     );
 
     await waitFor(() => expect(saves()).toHaveLength(2));
@@ -100,8 +100,8 @@ describe("saving a task to the person's calendar", () => {
 
     await userEvent.click(button());
 
-    expect(await screen.findByRole("button", { name: "Google Calendar" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /apple/i })).toBeNull();
+    expect(await screen.findByRole("menuitem", { name: "Google Calendar" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: /apple/i })).toBeNull();
     expect(offered(true).find((one) => one.choice === "apple")?.away).toBeUndefined();
     expect(offered(false).find((one) => one.choice === "apple")?.away).toBe(true);
   });

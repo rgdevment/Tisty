@@ -1,16 +1,28 @@
 import { useEffect, useRef, useState } from "react";
-import type { LinkGroup, OpenAsked, OpenPlugin } from "tisty-api";
+import type { LinkGroup, OpenPlugin } from "tisty-api";
 import { onFocused, onTold } from "../api/events";
 import { pluginLoaded, pluginLoading, pluginsOpened } from "../api/pluginStart";
 import { pluginCaptured, pluginsOpen } from "../api/plugins";
 import PluginAsking from "../ui/PluginAsking";
+import { PluginSheetAsk } from "../ui/PluginSheets";
+import { importsAgents } from "./agentsImporting";
+import { writesAgents, writesHooks } from "./agentsProposing";
 import { BridgeRefusal, CALL_TIMEOUT_MS } from "./bridge";
-import { CAPTURE_METHOD, type CaptureEnded, type CaptureHanded, endedAs } from "./captures";
+import {
+  CAPTURE_METHOD,
+  type CaptureEnded,
+  type CaptureHanded,
+  endedAs,
+  notKept,
+} from "./captures";
+import { openedWith } from "./carrying";
 import { kindsOf } from "./events";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { type Gesture, handOf, oneGesture } from "./gesture";
-import { answered, failed, faultOf, reopened, worked } from "./health";
+import { reopened } from "./health";
+import { ownPlace } from "./homes";
 import {
+  awaitPlugins,
   COMMAND_METHOD,
   grantsOf,
   offered,
@@ -28,27 +40,30 @@ import { setGroups } from "./linksSeen";
 import { reads } from "./methods";
 import { notices, onPressed, openPressed } from "./noticing";
 import { OPENING_MS, takesCaptures, useOnDemand } from "./onDemand";
-import { type Found, opens, setOpener, withinReach } from "./opening";
+import { type Found, opens, setOpener, type Thing, withinReach } from "./opening";
 import PluginRunning from "./PluginRunning";
 import PluginWrote from "./PluginWrote";
 import { runs } from "./processAsking";
 import { mayShare, setProviders } from "./providing";
 import { rounds } from "./rounds";
+import { seeWays } from "./sheets";
 import { started } from "./starting";
+import { tended } from "./tended";
 import { useThemeChosen, wearTheme } from "./theming";
+import { readTrees } from "./trees";
 import { told, toldDoc } from "./wrote";
 
 interface Props {
   readonly load?: () => Promise<readonly OpenPlugin[]>;
-  readonly onOpen?: (asked: OpenAsked) => Found | undefined;
+  readonly onOpen?: (asked: Thing) => Found | undefined;
   readonly onView?: (plugin: string, view: string) => void;
   readonly groups?: () => readonly LinkGroup[];
 }
 
 // One with views hears through those the person has open, and what is captured opens its page on demand.
 export function inTheBack(plugin: OpenPlugin): boolean {
-  const { commands, views } = offered(plugin);
-  if (commands.length > 0 || mayShare(plugin)) return true;
+  const { commands, views, trees = [] } = offered(plugin);
+  if (commands.length > 0 || trees.length > 0 || mayShare(plugin)) return true;
   return kindsOf(plugin.hears).size > 0 && views.length === 0;
 }
 
@@ -61,21 +76,6 @@ interface Kept {
   readonly made: string;
   readonly gesture: Gesture;
 }
-
-// A call answered in time shows the plugin works; silence or garbage counts against it.
-const tended = (plugin: string, asked: Promise<unknown>): Promise<unknown> =>
-  asked.then(
-    (value) => {
-      worked(plugin);
-      return value;
-    },
-    (error: unknown) => {
-      const fault = faultOf(error);
-      if (fault) void failed(plugin, fault);
-      else if (answered(error)) worked(plugin);
-      throw error;
-    },
-  );
 
 // Cut off without an answer: the plugin may have done what it was asked, so nobody says it did not.
 const unanswered = (error: unknown): boolean =>
@@ -116,6 +116,9 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
   );
 
   const { plugins } = useHosted();
+  useEffect(() => {
+    void seeWays(plugins).catch(() => undefined);
+  }, [plugins]);
   const wanted = useThemeChosen();
   useEffect(() => {
     wearTheme(plugins);
@@ -179,7 +182,9 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
     };
     const heard = onTold("pluginCapture", ({ payload }) => {
       void handed(payload)
-        .catch((error: unknown): CaptureEnded => ({ how: unanswered(error) ? "slow" : "failed" }))
+        .catch((error: unknown) =>
+          unanswered(error) ? ({ how: "slow" } as const) : notKept(error),
+        )
         .then((ended) => pluginCaptured(payload.ticket, ended))
         .catch(() => undefined);
     });
@@ -200,18 +205,26 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
   }, []);
 
   useEffect(() => {
-    const heard = onTold("pluginItems", () => void readItems());
-    return () => void heard.then((off) => off()).catch(() => undefined);
-  }, []);
-
-  // A plugin that left the list takes with it what it changed of its own entries.
-  useEffect(() => void readItems(), [plugins]);
-
-  useEffect(() => {
     const heard = onTold("pluginsChanged", ({ payload: { plugin, taken } }) => {
       if (plugin && taken) takenBack(plugin, taken);
       void reopened().catch(() => undefined);
     });
+    return () => void heard.then((off) => off()).catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    const heard = onTold("pluginItems", () => void readItems());
+    return () => void heard.then((off) => off()).catch(() => undefined);
+  }, []);
+
+  // A plugin that left the list takes with it what it changed of its own entries, and its rows in the sidebar.
+  useEffect(() => {
+    void readItems();
+    void readTrees();
+  }, [plugins]);
+
+  useEffect(() => {
+    const heard = onTold("pluginTrees", () => void readTrees());
     return () => void heard.then((off) => off()).catch(() => undefined);
   }, []);
 
@@ -230,8 +243,9 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
         await noted(pluginLoaded());
       }
     };
+    awaitPlugins();
     setTurns(new Set());
-    void load()
+    void openedWith(load)
       .catch((): readonly OpenPlugin[] => [])
       .then(inTurn)
       .finally(() => {
@@ -266,6 +280,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
         plugin.granted,
         plugin.off ?? [],
         plugin.hears ?? [],
+        ownPlace(plugin.id),
       ]);
       const before = frames.current.get(plugin.id);
       if (before?.made === made && !before.frame.bridge.stopped) continue;
@@ -285,6 +300,9 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
             ...opens(plugin.id, commanded, gesture),
             ...asksTargets(plugin, hand),
             ...proposes(plugin, hand),
+            ...writesAgents(plugin, hand),
+            ...writesHooks(plugin, hand),
+            ...importsAgents(plugin, hand),
             ...runs(plugin, hand),
             ...rounds(plugin.id, commanded),
             ...notices(plugin.id),
@@ -309,6 +327,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
     <>
       <div ref={keep} hidden aria-hidden="true" />
       <PluginWrote onOpen={(asked) => opened.current?.(asked)} />
+      <PluginSheetAsk />
       <PluginRunning />
       <PluginAsking />
     </>

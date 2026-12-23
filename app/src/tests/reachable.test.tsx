@@ -126,11 +126,11 @@ describe("the field sheets in the detail", () => {
     show();
 
     await userEvent.click(screen.getByRole("button", { name: /priority/i }));
-    expect(screen.getByRole("button", { name: /^Do/ })).toBeTruthy();
+    expect(screen.getByRole("menuitemradio", { name: /^Do/ })).toBeTruthy();
 
     await userEvent.keyboard("{Escape}");
 
-    expect(screen.queryByRole("button", { name: /^Do/ })).toBeNull();
+    expect(screen.queryByRole("menuitemradio", { name: /^Do/ })).toBeNull();
   });
 
   it("puts the focus on the first choice, not behind the sheet", async () => {
@@ -199,11 +199,24 @@ describe("the window buttons sit where the system puts them", () => {
     expect(lit[2]).toContain("bg-[#28c840]");
   });
 
-  it("leaves Windows the thin glyphs that belong there", async () => {
+  it("draws the three caption buttons alike on Windows, with no text glyph", async () => {
     await chrome("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
+    const buttons = ["Minimise", "Maximise", "Close"].map((name) =>
+      screen.getByRole("button", { name }),
+    );
+    const drawn = buttons.map((button) => {
+      const marks = button.querySelectorAll("svg");
+      expect(marks.length).toBe(1);
+      expect(button.textContent).toBe("");
+      expect(button.className).not.toContain("#ff5f57");
+      return [
+        marks[0].getAttribute("viewBox"),
+        marks[0].getAttribute("class"),
+        marks[0].querySelector("path")?.getAttribute("stroke-width"),
+      ];
+    });
 
-    expect(screen.getByRole("button", { name: "Close" }).className).not.toContain("#ff5f57");
-    expect(screen.getByRole("button", { name: "Close" }).textContent).toBe("✕");
+    expect(drawn).toEqual(Array(3).fill(["0 0 10 10", "size-2.5", "1"]));
   });
 
   it("goes grey when the window is not the one in front", async () => {

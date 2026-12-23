@@ -1,5 +1,17 @@
 {
   "name": "Visionneuse du cerveau",
   "description": "La vue du cerveau : un graphe de tes tâches et de tes documents, tracé à partir des liens entre eux.",
-  "views": { "brain": "Cerveau" }
+  "views": { "brain": "Brainsty" },
+  "permissions": {
+    "links.read": "Tracer les liens entre les tâches et les documents, et montrer les fichiers liés.",
+    "tasks.read": "Nommer chaque tâche dans le graphe.",
+    "docs.read": "Nommer chaque document dans le graphe.",
+    "docs.locked": "Montrer aussi dans le graphe les documents verrouillés.",
+    "libraries.bundled": "Disposer et dessiner le graphe avec graphology et sigma, sur React.",
+    "ui.views": "Ajouter la vue Cerveau.",
+    "ui.open": "Ouvrir ce qui est choisi dans le graphe.",
+    "ui.copy": "Copier le lien de ce qui est choisi dans le graphe.",
+    "store.own": "Retenir si le graphe tourne, ce qu'il montre et si sa légende est ouverte.",
+    "mcp.guide": "Expliquer aux assistants ce que montre le graphe."
+  }
 }

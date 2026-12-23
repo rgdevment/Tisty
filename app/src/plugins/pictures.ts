@@ -1,10 +1,12 @@
-import type { BlockPictureAsked, BlockSource, OpenPlugin } from "tisty-api";
+import type { BlockDrawArgs, OpenPlugin } from "tisty-api";
 import { lit } from "../ui/lit";
 import { mountPlugin } from "./frame";
-import { blocksOf, grantsOf, openPlugins } from "./host";
-import { reads } from "./methods";
+import { blocksOf, grantsOf } from "./host";
+import { checks, reads } from "./methods";
 
-export const BLOCK_PICTURE = "block.picture";
+export type BlockSource = Pick<BlockDrawArgs, "language" | "source">;
+
+export const BLOCK_DRAW = "block.draw";
 export const PICTURE_WITHIN_MS = 8_000;
 // However many blocks a document holds, a plugin keeps the person waiting no longer than this.
 export const PICTURES_WITHIN_MS = 20_000;
@@ -15,6 +17,7 @@ const LARGEST = 2_000;
 const HIGH = 900;
 const MOST_LETTERS = 2_000;
 const MOST_TIMES_TALLER = 100;
+const MOST_ABOVE = 200;
 
 const COSTLIEST = 200_000;
 
@@ -30,9 +33,10 @@ export interface Picture {
   readonly title: string;
   readonly letters?: number;
   readonly whole?: boolean;
+  readonly above?: number;
 }
 
-type Pictured = {
+export type Pictured = {
   readonly plugin: OpenPlugin;
   readonly page: string;
   readonly title: string;
@@ -88,7 +92,7 @@ const costOf = (root: Element): number => {
 };
 
 // What the plugin answered, only as an image of a known size: its markup never enters a page of Tisty's.
-export const pictured = (said: unknown): string | null => {
+export const pictured = (said: unknown, largest = LARGEST): string | null => {
   const svg = (said as { svg?: unknown } | null)?.svg;
   if (typeof svg !== "string" || svg.length > LONGEST) return null;
   if (DECLARES.test(svg) || HALVED.test(svg)) return null;
@@ -105,7 +109,7 @@ export const pictured = (said: unknown): string | null => {
   const high = pixels(root.getAttribute("height")) || (boxed ? box[3] : 0);
   if (!(wide > 0 && high > 0)) return null;
   if (!boxed) root.setAttribute("viewBox", `0 0 ${wide} ${high}`);
-  const scale = Math.min(1, LARGEST / Math.max(wide, high));
+  const scale = Math.min(1, largest / Math.max(wide, high));
   root.setAttribute("width", String(wide * scale));
   root.setAttribute("height", String(high * scale));
   root.removeAttribute("style");
@@ -117,13 +121,14 @@ const timesTaller = (svg: string): number => {
   return Number(root.getAttribute("height")) / Number(root.getAttribute("width"));
 };
 
-const measuredIn = (said: unknown, svg: string): Pick<Picture, "letters" | "whole"> => {
-  const { letters, whole } = said as { letters?: unknown; whole?: unknown };
-  if (typeof letters !== "number" || !(letters > 0 && letters <= MOST_LETTERS)) return {};
-  return timesTaller(svg) <= MOST_TIMES_TALLER ? { letters, whole: whole === true } : {};
+const measuredIn = (said: unknown, svg: string): Omit<Picture, "svg" | "title"> => {
+  const { letters, whole, above } = said as Record<"letters" | "whole" | "above", unknown>;
+  const room = typeof above === "number" && above > 0 && above <= MOST_ABOVE ? { above } : {};
+  if (typeof letters !== "number" || !(letters > 0 && letters <= MOST_LETTERS)) return room;
+  return timesTaller(svg) <= MOST_TIMES_TALLER ? { letters, whole: whole === true, ...room } : room;
 };
 
-const pages = (plugins: readonly OpenPlugin[]): Map<string, Pictured> =>
+export const pages = (plugins: readonly OpenPlugin[]): Map<string, Pictured> =>
   new Map(
     blocksOf(plugins).flatMap(({ plugin, item }) =>
       item.picture
@@ -132,56 +137,96 @@ const pages = (plugins: readonly OpenPlugin[]): Map<string, Pictured> =>
     ),
   );
 
+// The size of the words on paper and on the web, which a page not drawn on the screen has no other way to know.
+const WORDS = 15;
+
 // In the window but unseen: a frame outside it, or one not displayed, is never told to draw.
 const roomFor = (width: number, dark: boolean): HTMLElement => {
   const room = document.createElement("div");
   room.inert = true;
   room.setAttribute("aria-hidden", "true");
   if (dark) room.dataset.theme = "dark";
-  room.style.cssText = `${dark ? "" : lit()};position:fixed;left:0;top:0;width:${width}px;height:${HIGH}px;opacity:0;pointer-events:none;z-index:-1`;
+  room.style.cssText = `${dark ? "" : lit()};position:fixed;left:0;top:0;width:${width}px;height:${HIGH}px;font-size:${WORDS}px;opacity:0;pointer-events:none;z-index:-1`;
   document.body.append(room);
   return room;
 };
 
+export interface Drawer {
+  // Null for a block its page cannot draw; a page that is silent or stopped throws.
+  draw(about: BlockDrawArgs, withinMs: number): Promise<Picture | null>;
+  stop(): void;
+  readonly stopped: boolean;
+}
+
+export const drawer = (
+  { plugin, page, title }: Pictured,
+  width: number,
+  dark: boolean,
+  look?: HTMLElement,
+  zoom = 1,
+): Drawer => {
+  const room = roomFor(width, dark);
+  room.style.zoom = String(zoom);
+  try {
+    const { frame, bridge } = mountPlugin(
+      room,
+      { id: plugin.id, page: "block-picture", entry: page },
+      {
+        methods: { ...reads(plugin.id), ...checks(plugin) },
+        grants: grantsOf(plugin),
+        off: plugin.off,
+      },
+      look ?? room,
+    );
+    frame.style.cssText = "display:block;width:100%;height:100%;border:0";
+    return {
+      async draw(about, withinMs) {
+        room.style.width = `${about.width}px`;
+        try {
+          const said = await bridge.call(BLOCK_DRAW, about, withinMs);
+          const svg = pictured(said);
+          return svg ? { svg, title, ...measuredIn(said, svg) } : null;
+        } catch (error) {
+          if ((error as { code?: unknown } | null)?.code === "failed") return null;
+          throw error;
+        }
+      },
+      stop() {
+        bridge.stop();
+        room.remove();
+      },
+      get stopped() {
+        return bridge.stopped;
+      },
+    };
+  } catch (error) {
+    room.remove();
+    throw error;
+  }
+};
+
 // A plugin that does not answer in time, or stops, leaves the rest of its blocks as their code.
 const drawnBy = async (
-  { plugin, page, title }: Pictured,
+  by: Pictured,
   asked: readonly BlockSource[],
   width: number,
   dark: boolean,
   found: Map<string, Picture>,
 ) => {
-  const room = roomFor(width, dark);
   const until = Date.now() + PICTURES_WITHIN_MS;
-  let stop = () => {};
+  let one: Drawer | undefined;
   try {
-    const { frame, bridge } = mountPlugin(
-      room,
-      { id: plugin.id, page: "block-picture", entry: page },
-      { methods: reads(plugin.id), grants: grantsOf(plugin), off: plugin.off },
-      room,
-    );
-    stop = () => bridge.stop();
-    frame.style.cssText = "display:block;width:100%;height:100%;border:0";
+    one = drawer(by, width, dark);
     for (const { language, source } of asked) {
       const left = Math.min(PICTURE_WITHIN_MS, until - Date.now());
       if (left <= 0) return;
-      const about: BlockPictureAsked = { language, source, width, dark };
-      try {
-        const said = await bridge.call(BLOCK_PICTURE, about, left);
-        const svg = pictured(said);
-        if (svg)
-          found.set(pictureKey({ language, source }), { svg, title, ...measuredIn(said, svg) });
-      } catch (error) {
-        // A page that says no to one block may still draw the next; one that is silent will not.
-        if ((error as { code?: unknown } | null)?.code !== "failed") return;
-      }
+      const picture = await one.draw({ language, source, width, dark }, left);
+      if (picture) found.set(pictureKey({ language, source }), picture);
     }
   } catch {
     return;
   } finally {
-    stop();
-    room.remove();
+    one?.stop();
   }
 };
 
@@ -189,7 +234,7 @@ const drawnBy = async (
 export const blockPictures = async (
   asked: readonly BlockSource[],
   width: number,
-  plugins = openPlugins(),
+  plugins: readonly OpenPlugin[],
   dark = false,
 ): Promise<ReadonlyMap<string, Picture>> => {
   const known = pages(plugins);
@@ -216,7 +261,7 @@ export type Looks = { readonly light: string; readonly dark: string } | null;
 export const blockLooks = async (
   asked: readonly BlockSource[],
   width: number,
-  plugins = openPlugins(),
+  plugins: readonly OpenPlugin[],
 ): Promise<(block: BlockSource) => Looks | undefined> => {
   const known = pages(plugins);
   const [light, dark] = await Promise.all([

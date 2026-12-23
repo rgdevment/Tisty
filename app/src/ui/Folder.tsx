@@ -270,7 +270,7 @@ export default function Folder({
               <button
                 type="button"
                 onClick={rolled}
-                className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-[3px] text-[12.5px] text-soft hover:bg-hover hover:text-ink"
+                className="ringed-inside flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-[3px] text-[12.5px] text-soft hover:bg-hover hover:text-ink"
               >
                 <Glyph name="dice" className="h-3.5 w-3.5" />
                 {t("atRandom")}
@@ -317,7 +317,7 @@ export default function Folder({
         )}
 
         <div className="flex items-center gap-2">
-          <h1 className="text-[21px] font-semibold">
+          <h1 className="text-[27px] leading-tight font-semibold -tracking-[0.02em]">
             <button
               type="button"
               disabled={!ownMenu}

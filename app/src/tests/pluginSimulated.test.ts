@@ -64,7 +64,7 @@ const mounted = (mount: (into: HTMLElement) => HTMLIFrameElement) => {
   const [hello, target, ports] = post.mock.calls[0] as unknown as [object, string, unknown[]];
   const attributes = Object.fromEntries(
     [...frame.attributes]
-      .filter(({ name }) => !["src", "title"].includes(name))
+      .filter(({ name }) => !["src", "aria-label"].includes(name))
       .map(({ name, value }) => [name, value]),
   );
   return { attributes, hello, target, ports: ports.length };
@@ -99,7 +99,13 @@ describe("the simulated Tisty of the plugin template", () => {
     ["a list in place of its arguments, for a call Tisty does not have", "tasks.burn", []],
     ["null in place of its arguments", "tasks.list", null],
   ])("answers %s as the bridge does", async (_, method, args) => {
-    expect(await simulated(method, args)).toEqual(await real(method, args));
+    const told = (reply: unknown) => {
+      const { error, ...rest } = reply as { error?: { data: { said: unknown } } };
+      return error
+        ? { ...rest, error: { ...error, data: { ...error.data, said: typeof error.data.said } } }
+        : rest;
+    };
+    expect(told(await simulated(method, args))).toEqual(told(await real(method, args)));
   });
 
   it("holds a frame and greets it as the window does", () => {

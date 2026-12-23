@@ -1,0 +1,22 @@
+{
+  "name": "Ideas",
+  "description": "Ideas sueltas en una sola hoja: anótalas, ordénalas y convierte cada una en tarea o llévala a su documento.",
+  "captures": {
+    "idea": {
+      "title": "Idea",
+      "hint": "Anota una idea suelta",
+      "to": "Ideas"
+    }
+  },
+  "permissions": {
+    "ui.sheets.others": "Mostrar tus ideas como notas en un muro.",
+    "docs.read": "Abrir tus ideas y nombrar los documentos a los que puedes anexar una.",
+    "docs.write": "Guardar lo que cambias en Ideas y anexar una idea al documento que elijas.",
+    "docs.write folder:diary": "Llevar una idea a la página de hoy de tu diario.",
+    "tasks.write": "Convertir una idea en tarea.",
+    "tasks.read": "Nombrar y abrir la tarea a la que se movió una idea. Lee solo esa, nunca tu lista.",
+    "ui.open": "Abrir la tarea o el documento al que se movió una idea.",
+    "ui.capture": "Agregar el modo Idea a la captura rápida.",
+    "libraries.bundled": "Dibujar el muro con React."
+  }
+}

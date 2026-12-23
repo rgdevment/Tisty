@@ -2,10 +2,13 @@ import type {
   PluginBarItem,
   PluginBlock,
   PluginCapture,
+  PluginCard,
   PluginCommand,
   PluginCreate,
   PluginSetting,
+  PluginSheet,
   PluginTheme,
+  PluginTree,
   PluginView,
 } from "./contributes";
 
@@ -36,7 +39,7 @@ export interface PluginPermission {
   readonly root?: "agents";
   readonly hosts?: readonly string[];
   readonly on?: "tasks" | "docs" | "links" | "sync";
-  // Only with `docs.private`, and required there: the one type of document it reads, `diary` or a plugin's `id/name`.
+  // The one type of document `docs.private` reads, `diary` or a plugin's `id/name`, or `ui.sheets` shows. Required there.
   readonly type?: string;
 }
 
@@ -71,7 +74,10 @@ export interface PluginManifest {
     readonly blocks?: readonly PluginBlock[];
     readonly settings?: readonly PluginSetting[];
     readonly captures?: readonly PluginCapture[];
+    readonly sheets?: readonly PluginSheet[];
     readonly create?: readonly PluginCreate[];
+    readonly trees?: readonly PluginTree[];
+    readonly cards?: readonly PluginCard[];
   };
   // Libraries Tisty brings, as "name@major". Its frames load each from `@uses/<name@major>/` beside its own files.
   readonly uses?: readonly string[];

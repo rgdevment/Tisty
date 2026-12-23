@@ -8,8 +8,9 @@ use tisty_core::event::{DeviceId, Filed};
 use tisty_core::model::DocId;
 
 use super::agent_docs::{global_made, named};
+use super::agent_rewrite::{approved, put_back};
 use super::agents_homes::Rooms;
-use super::agents_sync::{bodies, here, homes, joined_here, rewritten_by, root_of, round_now};
+use super::agents_sync::{bodies, here, homes, joined_here, rewritten, root_of, round_now};
 use crate::wiring::agents::{self as places, Homes, Readers};
 use crate::wiring::shared_skills;
 use crate::{Answer, Refusal, Session, held};
@@ -159,6 +160,32 @@ fn skeleton(name: &str, about: &str) -> String {
     )
 }
 
+pub(crate) fn seeded(
+    session: &Session,
+    name: &str,
+    about: &str,
+    level: &str,
+    computer: Option<&DeviceId>,
+) -> Answer<String> {
+    if !WHOM.contains(&level) || !name_fits(name) {
+        return Err(Refusal::of("agentSkillName"));
+    }
+    if about.trim().is_empty() {
+        return Err(Refusal::of("agentSkillAbout"));
+    }
+    if taken(session, name, computer) {
+        return Err(Refusal::about("agentSkillTaken", name.to_string()));
+    }
+    let file = skeleton(name, about);
+    agents::doc_of(
+        level,
+        Kind::Skill,
+        &format!("{name}/{SKILL_FILE}"),
+        file.as_bytes(),
+    )
+    .map_err(|e| Refusal::about("cannotWrite", e.to_string()))
+}
+
 pub(crate) fn skill_made(
     session: &mut Session,
     name: &str,
@@ -166,25 +193,8 @@ pub(crate) fn skill_made(
     level: &str,
     here: bool,
 ) -> Answer<docs::Doc> {
-    if !WHOM.contains(&level) || !name_fits(name) {
-        return Err(Refusal::of("agentSkillName"));
-    }
-    if about.trim().is_empty() {
-        return Err(Refusal::of("agentSkillAbout"));
-    }
     let me = session.store.device().clone();
-    let computer = here.then_some(&me);
-    if taken(session, name, computer) {
-        return Err(Refusal::about("agentSkillTaken", name.to_string()));
-    }
-    let file = skeleton(name, about);
-    let seed = agents::doc_of(
-        level,
-        Kind::Skill,
-        &format!("{name}/{SKILL_FILE}"),
-        file.as_bytes(),
-    )
-    .map_err(|e| Refusal::about("cannotWrite", e.to_string()))?;
+    let seed = seeded(session, name, about, level, here.then_some(&me))?;
     let (seed, folder) = match here {
         false => (seed, global_made(session)?),
         true => {
@@ -219,12 +229,21 @@ pub fn agents_skill_new(
     level: String,
     here: bool,
 ) -> Answer<docs::Doc> {
-    let mut session = held(&session);
-    joined_here(&mut session)?;
-    let made = skill_made(&mut session, &name, &about, &level, here)?;
+    skill_started(&mut held(&session), &name, &about, &level, here)
+}
+
+pub(crate) fn skill_started(
+    session: &mut Session,
+    name: &str,
+    about: &str,
+    level: &str,
+    here: bool,
+) -> Answer<docs::Doc> {
+    joined_here(session)?;
+    let made = skill_made(session, name, about, level, here)?;
     if let Ok(homes) = homes() {
         let mut ledger = Ledger::open(session.paths.data(), &super::agents_sync::here());
-        round_now(&session, &homes, &mut ledger);
+        round_now(session, &homes, &mut ledger);
     }
     Ok(made)
 }
@@ -278,13 +297,20 @@ fn clashes(session: &Session, card: &Card, moved: &[(String, String)], to: &str)
         })
 }
 
-pub(crate) fn whom_changed(session: &mut Session, file: &str, to: &str) -> Answer<()> {
+/// A skill read whole, and what each of its documents would say at another level.
+pub(crate) struct Moving {
+    pub(crate) card: Card,
+    pub(crate) docs: Vec<(String, String)>,
+    pub(crate) rewrites: Vec<(String, String)>,
+}
+
+pub(crate) fn moving(session: &Session, file: &str, to: &str) -> Answer<Option<Moving>> {
     if !whom_fits(to) {
         return Err(Refusal::of("agentSkillName"));
     }
     let (card, docs) = skill_docs(session, file).ok_or_else(|| Refusal::of("agentNoCard"))?;
     if same_whom(&card.level, to) {
-        return Ok(());
+        return Ok(None);
     }
     if clashes(session, &card, &docs, to) {
         let skill = agents::skill_of(&card.name).to_string();
@@ -292,22 +318,103 @@ pub(crate) fn whom_changed(session: &mut Session, file: &str, to: &str) -> Answe
     }
     let rewrites = docs
         .iter()
-        .map(|(one, body)| agents::leveled(body, to).map(|now| (one, now)))
+        .map(|(one, body)| agents::leveled(body, to).map(|now| (one.clone(), now)))
         .collect::<Option<Vec<_>>>()
         .ok_or_else(|| Refusal::of("agentSkillName"))?;
-    for (one, now) in rewrites {
-        rewritten_by(session, one, &now, None)?;
-    }
-    let me = session.store.device().clone();
-    let Some(root) = root_of(&session.state).filter(|_| card.computer.as_ref() == Some(&me)) else {
+    Ok(Some(Moving {
+        card,
+        docs,
+        rewrites,
+    }))
+}
+
+pub(crate) fn whom_changed(session: &mut Session, file: &str, to: &str) -> Answer<()> {
+    let Some(one) = moving(session, file, to)? else {
         return Ok(());
     };
-    let mut rooms = Rooms::of(&session.state, root, &me);
+    let was: Vec<Was> = one
+        .docs
+        .iter()
+        .zip(&one.rewrites)
+        .map(|(doc, (_, now))| Was::of(session, doc, now))
+        .collect();
+    whole(session, &was, |session| {
+        for (file, now) in &one.rewrites {
+            rewritten(session, file, now)?;
+        }
+        let ops = rehomed(session, &one, to);
+        if ops.is_empty() {
+            return Ok(());
+        }
+        session
+            .commit_all(ops)
+            .map_err(|e| crate::or_behind(&e, Refusal::about("cannotWrite", e.to_string())))
+    })
+}
+
+pub(crate) struct Was {
+    file: String,
+    body: String,
+    approved: bool,
+    wrote: String,
+}
+
+impl Was {
+    pub(crate) fn of(session: &Session, (file, body): &(String, String), now: &str) -> Self {
+        Self {
+            file: file.clone(),
+            body: body.clone(),
+            approved: approved(session, file, body),
+            wrote: docs::print_of_text(&docs::settled(now)),
+        }
+    }
+
+    fn back(&self, session: &mut Session) -> Answer<()> {
+        let now = docs::read(&session.paths.docs(), &self.file)
+            .map_err(|e| Refusal::about("cannotWrite", e.to_string()))?;
+        // Words that are not the ones this change wrote are someone else's, and stay.
+        if docs::print_of_text(&now) != self.wrote {
+            return Ok(());
+        }
+        put_back(session, &self.file, &self.body, self.approved)
+    }
+}
+
+// A skill split between two levels is taken for two, so a change that stops half way goes back to how it was.
+pub(crate) fn whole(
+    session: &mut Session,
+    was: &[Was],
+    change: impl FnOnce(&mut Session) -> Answer<()>,
+) -> Answer<()> {
+    let done = change(session);
+    if done.is_err() {
+        for one in was {
+            if let Err(why) = one.back(session) {
+                tisty_core::witness::warn(
+                    tisty_core::witness::channel::AGENT,
+                    "a file of a skill could not go back to how it was before a change that failed",
+                    &[("why", tisty_core::witness::Fact::Why(why.code.to_string()))],
+                );
+            }
+        }
+    }
+    done
+}
+
+/// A skill of this computer alone sits in the folder of its level; one for all of them stays where it is.
+pub(crate) fn rehomed(session: &Session, one: &Moving, to: &str) -> Vec<Op> {
+    let me = session.store.device();
+    let own = one.card.computer.as_ref() == Some(me);
+    let Some(root) = root_of(&session.state).filter(|_| own) else {
+        return Vec::new();
+    };
+    let mut rooms = Rooms::of(&session.state, root, me);
     let into = rooms.of_assistant(&session.state, to);
     let mut ops = rooms.ops;
     ops.extend(
-        docs.iter()
-            .filter_map(|(one, _)| id_of(session, one))
+        one.docs
+            .iter()
+            .filter_map(|(file, _)| id_of(session, file))
             .map(|id| Op::DocMove {
                 id,
                 d: Filed {
@@ -317,9 +424,7 @@ pub(crate) fn whom_changed(session: &mut Session, file: &str, to: &str) -> Answe
                 },
             }),
     );
-    session
-        .commit_all(ops)
-        .map_err(|e| crate::or_behind(&e, Refusal::about("cannotWrite", e.to_string())))
+    ops
 }
 
 fn changed_round(session: &Session) {

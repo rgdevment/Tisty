@@ -248,19 +248,36 @@ earlier release does not receive them. Always use the
   name may cover a whole home or an app's whole folder, nor a script, a
   program or any other file that says what runs, wherever it sits, nor
   anything in a folder such as `.git`, `hooks` or `bin`, nor a credential, a
-  private key or a folder like `.ssh`. A script a plugin asks to run behind
+  private key or a folder like `.ssh`. None reaches the folders where Tisty
+  keeps its own data, settings and cache, the window's web storage, nor what
+  Tisty writes in the folder you sync through, judged where they really are on
+  disk, and a package with a name that points only there is refused before it
+  installs. Tisty cannot know the folders you chose by hand for another copy of
+  it, nor a folder you no longer sync through: approve no name that reaches
+  them. A script a plugin asks to run behind
   `processes.run` is the exception to all of this: it runs outside the frame
   with your own permissions, so it reaches what you do. That is why the dialog
   shows it whole and for every run, and takes a yes only once its end was on
   screen; why a notice with a button to stop it stays while it runs, over any
   other dialog; why Tisty refuses one with a line end the dialog would not show
-  as one, or with a secret inside; and why no yes is kept.
+  as one, or with a secret inside; and why no yes is kept. A hook a plugin asks
+  to register behind `agents.hooks` runs outside the frame too, whenever the
+  agent runs it: its script is read to the end in the same way, and the yes is
+  for those words alone, so any other waits for a new one. Trying one runs it
+  once, held as a script of `processes.run` is, but for one inside a WSL
+  distribution, which may go on there until the time of its hook is up.
   On Windows every run is held in a job that ends with Tisty, however it ends; on
   a Mac by its process group, which a child can leave and a crash of Tisty does
   not end. Each read is weighed in Rust against
   what Tisty loaded, never against what the call claims, and only within the
   lists and folders you approved; the diary is never inside a wider reach, the
-  root included, but only its own. No seal and no permission reaches what you
+  root included, but only its own. The copies Tisty keeps of your agents' files
+  remember which documents they came from, and a plugin reads one only if it may
+  read all of those. A copy an earlier version kept remembers none, nor does
+  a file Tisty wrote or has copies of, once it no longer reads as Tisty wrote it
+  and the note of where it came from is missing: only a plugin you let read
+  locked documents opens them, and they may hold words of a kind you hid from
+  plugins, for nobody can tell. No seal and no permission reaches what you
   approve with: the permissions dialog, installing, Settings › Plugins, the
   seal check, About, Privacy, connecting agents and the network you approved.
 - **A plugin answers to a signature, and its key can be taken back.** A plugin

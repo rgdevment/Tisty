@@ -1,16 +1,22 @@
 import { useEffect, useState } from "react";
-import type { OpenPlugin, PluginSetting, SettingValue } from "tisty-api";
+import type { OpenPlugin, PluginSetting } from "tisty-api";
 import type { Places } from "../api/pluginKeeping";
-import { pluginSettingSet, pluginSettings, type SettingsHeld } from "../api/plugins";
+import {
+  pluginSettingSet,
+  pluginSettings,
+  type SettingsHeld,
+  type SettingValue,
+} from "../api/plugins";
 import { t } from "../locales";
 import { offered } from "../plugins/host";
 import { queued } from "../saving";
-import { Knob } from "./Rows";
+import { Group, Knob } from "./Rows";
 
 interface Props {
   readonly plugin: OpenPlugin | null;
   readonly places: Places | null;
   readonly working: boolean;
+  readonly onReady: () => void;
   readonly onSaved: () => void;
   readonly onFailed: (problem: unknown) => void;
 }
@@ -19,22 +25,30 @@ const field =
   "min-w-0 max-w-[60%] rounded-md border border-line bg-bg px-2 py-1 text-[12.5px] text-ink disabled:opacity-50";
 
 /** A plugin's own settings, drawn by Tisty with its own controls: the plugin only reads what the person chose. */
-export default function PluginSettings({ plugin, places, working, onSaved, onFailed }: Props) {
+export default function PluginSettings({
+  plugin,
+  places,
+  working,
+  onReady,
+  onSaved,
+  onFailed,
+}: Props) {
   const settings = (plugin && offered(plugin).settings) || [];
   const id = plugin?.id ?? "";
   const [held, setHeld] = useState<SettingsHeld | null>(null);
   const [busy, setBusy] = useState(false);
   const wanted = settings.length > 0;
   useEffect(() => {
-    if (!wanted) return;
+    if (!wanted) return onReady();
     let here = true;
     pluginSettings(id)
       .then((now) => here && setHeld(now))
-      .catch(() => here && setHeld(null));
+      .catch(() => here && setHeld(null))
+      .finally(() => here && onReady());
     return () => {
       here = false;
     };
-  }, [id, wanted]);
+  }, [id, wanted, onReady]);
 
   if (!wanted || !held) return null;
   const chose = (setting: string, value: SettingValue) => {
@@ -50,7 +64,7 @@ export default function PluginSettings({ plugin, places, working, onSaved, onFai
   const off = working || busy;
   return (
     <>
-      <h4 className="mt-2 text-[11.5px] font-semibold text-soft">{t("pluginSettings")}</h4>
+      <Group as="h4" label={t("pluginSettings")} />
       <ul data-settings={id}>
         {settings.map((one) => (
           <li key={one.id} className="flex items-center gap-3 border-b border-hair py-2">

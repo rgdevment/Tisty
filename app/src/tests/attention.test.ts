@@ -65,6 +65,8 @@ const kept: Settings = {
   historyDays: 90,
 };
 
+const mini = { id: "mac-1", name: "Mac mini", signs: "aa bb" };
+
 const known = (over: Partial<Known> = {}): Known => ({
   state: carrying(),
   foot: null,
@@ -116,7 +118,7 @@ describe("what asks for the person's attention", () => {
         state: carrying({ backedUpAt: daysAgo(47) }),
         build: build({ phrase: "loose", door: "espino 3" }),
         keys: null,
-        checked: { many: 2, at: daysAgo(0), waiting: ["Mac mini"] },
+        checked: { many: 2, prints: ["rebuild", "keys|x|y"], at: daysAgo(0), waiting: [mini] },
         wired: [
           {
             id: "cursor",
@@ -141,7 +143,7 @@ describe("what asks for the person's attention", () => {
         "Confirmarla",
       ],
       [
-        "machine-Mac mini",
+        "machine-mac-1",
         { page: "security", row: "machines" },
         "Mac mini escribe sin que hayas confirmado su clave",
         "Confirmar",
@@ -227,13 +229,16 @@ describe("what asks for the person's attention", () => {
   });
 
   it("names a waiting computer from Security's read alone, before Health was checked", () => {
-    const items = attention(known({ machines: ["Mac mini"] }), NOW);
-    expect(items?.map((one) => one.key)).toEqual(["machine-Mac mini"]);
-    expect(tiles(known({ machines: ["Mac mini"] }), { named: "" }, NOW).security?.dot).toBe("warn");
+    const items = attention(known({ machines: [mini] }), NOW);
+    expect(items?.map((one) => one.key)).toEqual(["machine-mac-1"]);
+    expect(tiles(known({ machines: [mini] }), { named: "" }, NOW).security?.dot).toBe("warn");
   });
 
   it("says one thing to look at in the singular", () => {
-    const items = attention(known({ checked: { many: 1, at: daysAgo(0), waiting: [] } }), NOW);
+    const items = attention(
+      known({ checked: { many: 1, prints: ["rebuild"], at: daysAgo(0), waiting: [] } }),
+      NOW,
+    );
     expect(items?.[0]?.said).toBe("1 cosa por revisar en tu historial");
   });
 
@@ -274,7 +279,7 @@ describe("what asks for the person's attention", () => {
     const items = attention(
       known({
         build: build({ phrase: "loose" }),
-        checked: { many: 1, at: daysAgo(0), waiting: ["Mac mini"] },
+        checked: { many: 1, prints: ["rebuild"], at: daysAgo(0), waiting: [mini] },
       }),
       NOW,
     );
@@ -366,7 +371,7 @@ describe("the status tiles", () => {
         state: carrying({ mode: "folder", chosen: "C:/OneDrive/Tisty", backedUpAt: daysAgo(47) }),
         foot: { kind: "ok" },
         build: build({ phrase: "loose", door: "espino 3" }),
-        checked: { many: 0, at: daysAgo(0), waiting: [] },
+        checked: { many: 0, prints: [], at: daysAgo(0), waiting: [] },
         ready: { version: "1.50.0", route: "download", installs: true },
       }),
       sync,
@@ -393,7 +398,7 @@ describe("the status tiles", () => {
       known({
         state: carrying({ backedUpAt: undefined }),
         build: build({ phrase: "none", looked: null }),
-        checked: { many: 3, at: daysAgo(0), missed: "x", waiting: [] },
+        checked: { many: 3, prints: [], at: daysAgo(0), missed: "x", waiting: [] },
       }),
       sync,
       NOW,
@@ -471,7 +476,7 @@ describe("the status tiles", () => {
       known({
         state: carrying({ mode: "folder", chosen: "C:/OneDrive/Tisty", heard: daysAgo(9) }),
         build: build({ phrase: "elsewhere", door: "espino 3" }),
-        checked: { many: 0, at: daysAgo(0), missed: "x", waiting: [] },
+        checked: { many: 0, prints: [], at: daysAgo(0), missed: "x", waiting: [] },
         wired: [
           {
             id: "cursor",

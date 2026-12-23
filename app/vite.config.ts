@@ -7,6 +7,7 @@ import babel from "@rolldown/plugin-babel";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { defines, OVERRIDE, parseFlags, turnedOn } from "./src/flagsFile";
+import { fromShared, sharedLibraries } from "./scripts/sharedLibraries";
 import { globeShaders } from "./src/ui/brainsty/globeShader";
 
 const host = process.env.TAURI_DEV_HOST;
@@ -90,7 +91,7 @@ const lightViewer: Plugin = {
 export default defineConfig(async ({ command }) => ({
   resolve: { alias: { "@locales": locales } },
   define: defines(flags),
-  plugins: [react(), babel({ presets: [compiler] }), tailwindcss(), lightViewer, globeShaders({ mustSew: command === "build" })],
+  plugins: [react(), babel({ presets: [compiler] }), tailwindcss(), lightViewer, globeShaders({ mustSew: command === "build" }), fromShared(), sharedLibraries()],
   optimizeDeps: { rolldownOptions: { plugins: [globeShaders()] } },
   build: {
     rolldownOptions: {

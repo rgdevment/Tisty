@@ -1,7 +1,20 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { BarPlace, Lacks, OpenPlugin, ProcessRan, SettingValue } from "tisty-api";
+import type { Answered, BarPlace, Body, Lacks, OpenPlugin, SaveKind } from "tisty-api";
 import { PLUGINS } from "../featureFlags";
 import type { CaptureEnded, CaptureModes } from "../plugins/captures";
+import type { NewHook, Whom } from "./linkedFiles";
+
+export interface ProcessRan {
+  readonly code: number | null;
+  readonly error: Body;
+  readonly timedOut: boolean;
+  readonly tookMs: number;
+}
+
+// `needs` is the kind of script nothing there runs.
+export interface HookRan extends ProcessRan {
+  readonly needs: string | null;
+}
 
 export type { Body, DocCard, DocRead, StepCard, TaskCard, TaskRead } from "tisty-api";
 
@@ -42,6 +55,7 @@ export const pluginKnock = (id: string, path?: string): Promise<void> =>
 
 export const openFilesSettings = (): Promise<void> => invoke("open_files_settings");
 
+export type SettingValue = boolean | string | number | null;
 export type SettingsHeld = Readonly<Record<string, SettingValue>>;
 
 // The person's choices: only the window writes them, and Rust takes only what the plugin's schema takes.
@@ -65,6 +79,44 @@ export const pluginLinkedApprove = (id: string, patterns: readonly string[]): Pr
 export const pluginLinkedYes = (id: string, ticket: string): Promise<void> =>
   invoke("plugin_linked_yes", { id, ticket });
 
+export const pluginAgentsYes = (id: string, ticket: string): Promise<void> =>
+  invoke("plugin_agents_yes", { id, ticket });
+
+// What was made, and the files that were left as they were.
+export interface AgentsWritten {
+  readonly id: string | null;
+  readonly left: readonly string[];
+}
+
+export const pluginAgentsWrite = (id: string, ticket: string): Promise<AgentsWritten> =>
+  invoke("plugin_agents_write", { id, ticket });
+
+export const pluginAgentsHook = (id: string, ticket: string): Promise<AgentsWritten> =>
+  invoke("plugin_agents_hook", { id, ticket });
+
+// What the person saved in the form a plugin opened.
+export type FormSaved =
+  | { kind: "skill"; name: string; about: string; level: Whom; here: boolean }
+  | { kind: "hook"; asked: NewHook }
+  | { kind: "found"; key: string };
+
+export interface FormMade {
+  readonly id: string;
+  readonly title: string;
+  // Whether the plugin may read it, and so hear of it.
+  readonly told: boolean;
+}
+
+export const pluginAgentsForm = (id: string, ticket: string, saved: FormSaved): Promise<FormMade> =>
+  invoke("plugin_agents_form", { id, ticket, saved });
+
+export const pluginAgentsEntry = (id: string, ticket: string): Promise<AgentsWritten> =>
+  invoke("plugin_agents_entry", { id, ticket });
+
+// The yes to trying the hook that ticket showed; `call` names the run, so the window can stop it.
+export const pluginAgentsTry = (id: string, ticket: string, call: string): Promise<HookRan> =>
+  invoke("plugin_agents_try", { id, ticket, call });
+
 // What the person approved, and where it is on this computer: null when it has no such place now.
 export interface LinkedApproval {
   readonly pattern: string;
@@ -82,11 +134,8 @@ export const pluginLinkedWithdraw = (id: string, pattern: string): Promise<void>
 export const pluginsInForce = (): Promise<OpenPlugin[]> => invoke("plugins_in_force");
 
 // The yes to the script that ticket showed, which runs now; `call` names the run, so the window can stop it.
-export const pluginProcessYes = (
-  id: string,
-  ticket: string,
-  call: string,
-): Promise<Omit<ProcessRan, "answer">> => invoke("plugin_process_yes", { id, ticket, call });
+export const pluginProcessYes = (id: string, ticket: string, call: string): Promise<ProcessRan> =>
+  invoke("plugin_process_yes", { id, ticket, call });
 
 export interface PluginRun {
   readonly run: string;
@@ -98,6 +147,25 @@ export interface PluginRun {
 export const pluginRuns = (): Promise<readonly PluginRun[]> => invoke("plugin_runs");
 
 export const pluginRunStop = (run: string): Promise<void> => invoke("plugin_run_stop", { run });
+
+export const pluginCopy = (
+  id: string,
+  content: { readonly text: string } | { readonly png: readonly number[] },
+): Promise<null> => invoke("plugin_copy", { id, content });
+
+export const pluginSave = (
+  id: string,
+  name: string,
+  kind: SaveKind,
+  bytes: readonly number[],
+): Promise<Answered> => invoke("plugin_save", { id, name, kind, bytes });
+
+// By document, the plugins its blocks may go to: Rust judges, and the window lends to nobody else but Tisty's own.
+export const pluginBlocksLent = (
+  files: readonly string[],
+): Promise<Readonly<Record<string, readonly string[]>>> => invoke("plugin_blocks_lent", { files });
+
+export const pluginBlockOrder = (): Promise<number> => invoke("plugin_block_order");
 
 export interface PluginStarted {
   readonly source: string;
@@ -174,8 +242,11 @@ export type BlockAsked =
       plugin: string;
       language: string;
     }
-  | { kind: "write"; now: string }
-  | { kind: "accept"; now: string }
-  | { kind: "unsaved"; unsaved: boolean };
+  | { kind: "write"; now: string; over?: string }
+  | { kind: "accept"; now: string; over?: string }
+  | { kind: "unsaved"; unsaved: boolean }
+  | { kind: "answers" }
+  | { kind: "heard"; round: number };
 
-export const pluginBlock = (asked: BlockAsked): Promise<void> => invoke("plugin_block", { asked });
+export const pluginBlock = (asked: BlockAsked): Promise<string | null> =>
+  invoke("plugin_block", { asked });

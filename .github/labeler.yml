@@ -20,7 +20,8 @@ javascript:
           - packages/**
           - scripts/**/*.mjs
           - package.json
-          - package-lock.json
+          - pnpm-lock.yaml
+          - pnpm-workspace.yaml
 
 documentation:
   - changed-files:

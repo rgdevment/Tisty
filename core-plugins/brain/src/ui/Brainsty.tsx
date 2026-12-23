@@ -25,6 +25,7 @@ import Toolbar from "./brainsty/Toolbar";
 import { turnedByHand } from "./brainsty/turning";
 import { walker } from "./brainsty/walking";
 import { letterOf, modKey } from "./macKeys";
+import Said from "./Said";
 import { followTheme } from "./theming";
 
 export type Escaping = RefObject<(() => boolean) | null>;
@@ -127,6 +128,18 @@ export default function Brainsty({ network, groups, onOpen, escaping }: Props) {
     if (!container) return;
     const spots = seeded(network.nodes);
     const shaped = brainShaped(spots);
+    const { edges } = network;
+    // Laid out while the canvas is built; what it tells is heard only once this whole effect is over.
+    const stop = layOut({ ...spots, edges: edgesOf(edges), weights: weightsOf(edges) }, (step) => {
+      const placed = brainShaped(step);
+      drawn.place(placed);
+      overlays.reshape(placed);
+      curves.reshape(placed);
+      if (!step.done) return;
+      living.ready();
+      container.dataset.laidMs = String(Math.round(step.ms));
+      container.dataset.iterations = String(step.iterations);
+    });
     const hueOf: HueOf = (group) => hues.current(group);
     const outsideOf = (group?: string | null) => (group ? outside.current.has(group) : false);
     const palette = paletteNow();
@@ -173,17 +186,6 @@ export default function Brainsty({ network, groups, onOpen, escaping }: Props) {
       find: () => finder.current?.focus(),
     });
     window.addEventListener("keydown", keyed);
-    const { edges } = network;
-    const stop = layOut({ ...spots, edges: edgesOf(edges), weights: weightsOf(edges) }, (step) => {
-      const placed = brainShaped(step);
-      drawn.place(placed);
-      overlays.reshape(placed);
-      curves.reshape(placed);
-      if (!step.done) return;
-      living.ready();
-      container.dataset.laidMs = String(Math.round(step.ms));
-      container.dataset.iterations = String(step.iterations);
-    });
     const recolour = () => {
       const next = paletteNow();
       drawn.retheme(next);
@@ -273,6 +275,7 @@ export default function Brainsty({ network, groups, onOpen, escaping }: Props) {
   const shown = picked === null ? null : network.nodes[picked];
   return (
     <div className="absolute inset-0">
+      {!ready && <Said text={t("brainstyReading")} />}
       <figure
         ref={host}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: the arrows walk the network, so Tab has to reach it

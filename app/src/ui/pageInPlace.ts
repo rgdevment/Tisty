@@ -3,10 +3,11 @@ import { t, type Word } from "../locales";
 import {
   formulaDrawn,
   type InPlace,
-  type PiecePlace,
+  type InPlaceAt,
   pieceInPlace,
   piecePutBack,
 } from "../pieceWindow";
+import { BLOCK_PRESSED, blockChanged, blockOpens, blocksAlike } from "../plugins/blocks";
 import { DOUBLE_MS } from "./dressing";
 import { lineKey, modKey } from "./macKeys";
 import type { Caret } from "./pageCaret";
@@ -18,18 +19,21 @@ import { placeOf } from "./pagePlaces";
 import { endIn, startIn } from "./pageSpots";
 import type { Step } from "./pageStepping";
 import { composingKey, type Writer } from "./pageWriter";
+import { frameBodyHeld } from "./wordsBack";
 
 const SELECTOR: Record<InPlace, string> = {
   formula: "div.math[data-at]",
   diagram: "figure.diagram[data-at]",
   widget: ".page > figure.widget[data-at]",
+  block: "figure.plugin-block.shows[data-at]",
 };
-const HELD = `${SELECTOR.formula}, ${SELECTOR.diagram}`;
-const TYPED = `${HELD}, ${SELECTOR.widget}`;
+const HELD = `${SELECTOR.formula}, ${SELECTOR.diagram}, ${SELECTOR.block}`;
+const TYPED = `${HELD}, ${SELECTOR.widget}, figure.plugin-block[data-at]`;
 const LABEL: Record<InPlace, Word> = {
   formula: "inPlaceFormula",
   diagram: "inPlaceDiagram",
   widget: "inPlaceWidget",
+  block: "inPlaceBlock",
 };
 const DRAWN_MS = 200;
 
@@ -40,7 +44,7 @@ type Open = {
   readonly box: HTMLElement;
   readonly area: HTMLTextAreaElement;
   readonly held: InPlace;
-  readonly place: PiecePlace;
+  readonly place: InPlaceAt;
   was: string;
   ready: Ready | null;
 };
@@ -56,13 +60,27 @@ const heldOf = (block: Element): InPlace =>
     ? "formula"
     : block.matches(SELECTOR.widget)
       ? "widget"
-      : "diagram";
+      : block.matches("figure.plugin-block")
+        ? "block"
+        : "diagram";
 
-const placeIn = (page: Document, block: Element, held: InPlace): PiecePlace | null => {
+const alikeTo = (page: Document, held: InPlace, language: string | undefined): Element[] =>
+  held === "block"
+    ? blocksAlike(page, language)
+    : Array.from(page.querySelectorAll(SELECTOR[held]));
+
+const languageOf = (block: Element, held: InPlace) =>
+  held === "block" ? (block as HTMLElement).dataset.language : undefined;
+
+const placeIn = (page: Document, block: Element, held: InPlace): InPlaceAt | null => {
   const at = placeOf(block)?.[0];
-  const nth = Array.from(page.querySelectorAll(SELECTOR[held])).indexOf(block);
-  return at === undefined || nth < 0 ? null : { at, nth };
+  const language = languageOf(block, held);
+  const nth = alikeTo(page, held, language).indexOf(block);
+  return at === undefined || nth < 0 ? null : { at, nth, language };
 };
+
+const opensWindow = (block: Element) =>
+  Boolean(blockOpens(block) ?? block.querySelector('.diagram-bar [data-asked="diagram"]'));
 
 export type InPlaceEditing = ReturnType<typeof inPlaceOn>;
 
@@ -78,7 +96,7 @@ export const inPlaceOn = (
   let drawing: ReturnType<typeof setTimeout> | undefined;
   let closing: Promise<void> = Promise.resolve();
   // The block a press fell on while another was open, found again by its place if that one's writing draws it anew.
-  let pressedOn: { block: Element; held: InPlace; nth: number } | null = null;
+  let pressedOn: { block: Element; held: InPlace; place: InPlaceAt } | null = null;
   let walking: (() => void) | null = null;
   let live = true;
   let opens: Promise<void> | null = null;
@@ -99,6 +117,7 @@ export const inPlaceOn = (
     const still = () => open === one && one.area.value === now && one.block.isConnected;
     if (one.held === "diagram") void drawnAgain(one.block, now, dark(), still);
     else if (one.held === "formula") void formulaShown(one, now, still);
+    else if (one.held === "block") blockChanged(one.block, now);
     const text = hands.text();
     void piecePutBack(text, one.held, one.place, one.was, now)
       .then((next) => {
@@ -117,7 +136,10 @@ export const inPlaceOn = (
 
   const putBack = async (one: Open): Promise<boolean> => {
     const now = one.area.value;
-    if (asRead(now) === one.was) return true;
+    if (asRead(now) === one.was) {
+      if (one.held === "block") blockChanged(one.block, one.was);
+      return true;
+    }
     for (let tries = 0; tries < 2; tries++) {
       const text = hands.text();
       const ready = one.ready;
@@ -215,25 +237,43 @@ export const inPlaceOn = (
     setTimeout(() => {
       const one = open;
       if (!one?.box.isConnected || !page.hasFocus() || page.activeElement === one.area) return;
+      // A block's frame was pressed, with which button not known yet: writing now would draw it anew and lose the press.
+      const at = page.activeElement;
+      if (at?.localName === "iframe" && at.closest("figure.plugin-block")) return;
       void close(false);
     });
   };
 
-  const nthOf = (held: InPlace, nth: number) => page.querySelectorAll(SELECTOR[held])[nth] ?? null;
+  // The field tells of the keys leaving it once, and they may go on from a block's frame to the rest of the page.
+  const wentOn = (event: FocusEvent) => {
+    if (open && event.target !== open.area) left();
+  };
+
+  // The keys left the open words for the block's own frame, or a menu gave them back elsewhere.
+  const leftOpen = (one: Open | null): one is Open =>
+    one !== null && page.activeElement !== one.area;
+
+  // A press inside a frame takes the focus before anyone is told of it: one that asks for a menu leaves the words open.
+  const pressedInside = (event: Event) => {
+    if (leftOpen(open) && event.target === open.block) void close(false);
+  };
+
+  const nthOf = (held: InPlace, { nth, language }: InPlaceAt) =>
+    alikeTo(page, held, language)[nth] ?? null;
 
   const opening = async (asked: Element) => {
     if (open?.block === asked) return open.area.focus({ preventScroll: true });
     const held = heldOf(asked);
-    const nth = placeIn(page, asked, held)?.nth;
-    if (nth === undefined) return;
+    const was = placeIn(page, asked, held);
+    if (!was) return;
     await (open ? close(false) : closing);
     // Writing the block left open draws the blocks near it anew, the one asked for among them.
-    let block = asked.isConnected ? asked : nthOf(held, nth);
+    let block = asked.isConnected ? asked : nthOf(held, was);
     const place = block && placeIn(page, block, held);
     if (!place) return;
     const source = await pieceInPlace(hands.text(), held, place).catch(() => null);
     if (!live) return;
-    if (!block.isConnected) block = nthOf(held, nth);
+    if (!block.isConnected) block = nthOf(held, was);
     if (source === null || open || !block) return;
     shownOpen(block, held, place, source, source.length);
   };
@@ -241,7 +281,7 @@ export const inPlaceOn = (
   const shownOpen = (
     block: Element,
     held: InPlace,
-    place: PiecePlace,
+    place: InPlaceAt,
     source: string,
     caretAt: number,
   ) => {
@@ -289,10 +329,14 @@ export const inPlaceOn = (
     // Only a press that closes another block's words moves the blocks before its click.
     const block = open ? (target?.closest?.(HELD) ?? null) : null;
     const held = block ? heldOf(block) : null;
-    const nth = block && held ? placeIn(page, block, held)?.nth : undefined;
-    pressedOn = block && held && nth !== undefined ? { block, held, nth } : null;
+    const place = block && held ? placeIn(page, block, held) : null;
+    pressedOn = block && held && place ? { block, held, place } : null;
     if (open && target?.closest && open.block.contains(target) && !target.closest(".diagram-bar"))
       event.preventDefault();
+    if (!leftOpen(open) || !target?.closest) return;
+    if (open.box.contains(target)) return;
+    if (!open.block.contains(target)) return void close(false);
+    open.area.focus({ preventScroll: true });
   };
 
   // Writing the block left open moves the blocks under it, or draws them anew, between the press and the click:
@@ -302,7 +346,7 @@ export const inPlaceOn = (
     pressedOn = null;
     // A click made with keys comes with no press of its own.
     if (!was || !pressing || target.closest(HELD)) return target;
-    return was.block.isConnected ? was.block : (nthOf(was.held, was.nth) ?? target);
+    return was.block.isConnected ? was.block : (nthOf(was.held, was.place) ?? target);
   };
 
   const clicked = (event: MouseEvent) => {
@@ -316,15 +360,19 @@ export const inPlaceOn = (
       void opening(formula);
       return;
     }
-    const figure = target.closest(SELECTOR.diagram);
+    const figure = target.closest(`${SELECTOR.diagram}, ${SELECTOR.block}`);
     if (!figure || target.closest(".diagram-bar")) return;
     clearTimeout(looking);
     event.stopPropagation();
-    if (!figure.querySelector('.diagram-bar [data-asked="diagram"]')) return void opening(figure);
+    if (!opensWindow(figure)) return void opening(figure);
     if (event.detail >= 2) return;
     // A second press opens the window that draws the diagram, so the first waits to see if one comes.
+    const held = heldOf(figure);
+    const place = placeIn(page, figure, held);
     looking = setTimeout(() => {
-      if (figure.isConnected) void opening(figure);
+      // Meanwhile the block left open may have been written, which draws the others anew.
+      const now = figure.isConnected ? figure : place && nthOf(held, place);
+      if (now) void opening(now);
     }, DOUBLE_MS);
   };
 
@@ -458,7 +506,7 @@ export const inPlaceOn = (
     const lost = page.activeElement !== one.area && one.box.isConnected && page.hasFocus();
     if (lost) one.area.focus({ preventScroll: true });
     if (one.box.isConnected && one.block.isConnected) return;
-    const block = one.block.isConnected ? one.block : nthOf(one.held, one.place.nth);
+    const block = one.block.isConnected ? one.block : nthOf(one.held, one.place);
     if (!block) return;
     one.block = block;
     if (block.nextElementSibling === one.box) return;
@@ -466,8 +514,21 @@ export const inPlaceOn = (
     one.area.focus({ preventScroll: true });
   };
 
+  // A menu that took the keys gives them back to the page, whose engine leaves them on its body and not in the field.
+  const cameBack = () => {
+    if (open?.box.isConnected && frameBodyHeld(page.defaultView))
+      open.area.focus({ preventScroll: true });
+  };
+
+  page.addEventListener(BLOCK_PRESSED, pressedInside);
+  page.addEventListener("focusin", wentOn);
+  page.defaultView?.addEventListener("focus", cameBack);
+
   const stop = () => {
     live = false;
+    page.removeEventListener(BLOCK_PRESSED, pressedInside);
+    page.removeEventListener("focusin", wentOn);
+    page.defaultView?.removeEventListener("focus", cameBack);
     walking = null;
     clearTimeout(looking);
     clearTimeout(drawing);

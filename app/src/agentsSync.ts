@@ -56,6 +56,9 @@ export const ASSISTANTS: readonly (readonly [string, string])[] = [
 ];
 export const ASSISTANT_FOLDERS: ReadonlySet<string> = new Set(ASSISTANTS.map(([, name]) => name));
 export const AGENTS_ICON = "robot";
+// What a plugin's dialog brought is on the disk of Tisty already; the sidebar still has to hear of it.
+export const AGENTS_BROUGHT = "tisty:agents-brought";
+export const agentsBrought = () => window.dispatchEvent(new Event(AGENTS_BROUGHT));
 export const AGENTS_MORE = "tisty:agents-more";
 
 export const bringMoreAgents = () => window.dispatchEvent(new Event(AGENTS_MORE));

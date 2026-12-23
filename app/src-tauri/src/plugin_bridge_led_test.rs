@@ -1,8 +1,8 @@
 use std::cell::Cell;
 
 use super::*;
-use crate::plugin_bridge::lacks::testing::{barring, open};
-use crate::plugin_bridge::linking::link;
+use crate::making_links::link;
+use crate::plugin_bridge::lacks::testing::{barring, in_tisty, open};
 use tisty_platform::{Current, Facts};
 use tisty_plugin::targets::Case;
 
@@ -26,6 +26,7 @@ fn bases<T>(home: &Path, run: impl FnOnce(&Bases<'_>) -> T) -> T {
         home: Some(home),
         wsl: &[],
         env: &env,
+        own: &in_tisty,
         case: case(),
     })
 }
@@ -219,7 +220,7 @@ fn a_file_never_written_says_unwritten_with_no_doc_and_no_copies_whether_or_not_
     let book = Book::open(folder.path(), HERE);
     let missing = one_said(home.path(), folder.path(), &book, A);
     let at = put(home.path(), ".claude/skills/a.md", b"mine, not Tisty's");
-    linked::keep(folder.path(), &at, b"a stray copy").unwrap();
+    linked::keep(folder.path(), &at, b"a stray copy", None).unwrap();
 
     let present = one_said(home.path(), folder.path(), &book, A);
 
@@ -378,8 +379,8 @@ fn kept_copies_come_with_their_number_size_and_pin_newest_first() {
     let home = tempfile::tempdir().unwrap();
     let folder = tempfile::tempdir().unwrap();
     let at = put(home.path(), ".claude/skills/a.md", b"now");
-    linked::keep(folder.path(), &at, b"first").unwrap();
-    linked::keep(folder.path(), &at, b"second one").unwrap();
+    linked::keep(folder.path(), &at, b"first", None).unwrap();
+    linked::keep(folder.path(), &at, b"second one", None).unwrap();
     let book = book_of(&[(&at, led(b"now", "doc-1"))]);
 
     let told = one_said(home.path(), folder.path(), &book, A);
@@ -399,7 +400,7 @@ fn the_json_never_holds_the_words_of_the_file_its_size_or_any_print() {
     let written = b"zanzibar as written";
     let edited = b"zanzibar edited elsewhere";
     let at = put(home.path(), ".claude/skills/a.md", edited);
-    linked::keep(folder.path(), &at, written).unwrap();
+    linked::keep(folder.path(), &at, written, None).unwrap();
     let book = book_of(&[(&at, led(written, "doc-1"))]);
 
     let all = told(home.path(), folder.path(), &book, None).unwrap();
@@ -494,7 +495,7 @@ fn a_call_in_another_case_still_finds_the_copies_kept() {
     let home = tempfile::tempdir().unwrap();
     let folder = tempfile::tempdir().unwrap();
     let at = put(home.path(), ".claude/skills/a.md", b"now");
-    linked::keep(folder.path(), &at, b"first").unwrap();
+    linked::keep(folder.path(), &at, b"first", None).unwrap();
     let book = book_of(&[(&at, led(b"now", "doc-a"))]);
 
     let told = one_said(
@@ -531,7 +532,7 @@ fn a_plugin_disowned_loses_its_book_and_leaves_the_copies() {
     let mine = folder(private.path(), "disowned");
     let other = folder(private.path(), "other");
     let at = put(home.path(), ".claude/skills/a.md", b"now");
-    linked::keep(&mine, &at, b"before").unwrap();
+    linked::keep(&mine, &at, b"before", None).unwrap();
     for one in [&mine, &other] {
         book_of(&[(&at, led(b"now", "doc-1"))]).save(one).unwrap();
     }
@@ -551,6 +552,29 @@ fn disowning_a_plugin_that_wrote_nothing_is_harmless() {
     disown(private.path(), "never-wrote");
 
     assert!(!private.path().exists() || !private.path().join("addon-linked").exists());
+}
+
+#[test]
+fn a_kept_copy_says_when_it_was_saved_or_null_when_that_is_unknown() {
+    for (when, told) in [
+        (
+            Some("2026-12-21T10:00:00Z"),
+            serde_json::json!("2026-12-21T10:00:00Z"),
+        ),
+        (None, serde_json::Value::Null),
+    ] {
+        let copy = Backup {
+            n: 1,
+            bytes: 3,
+            pinned: false,
+            when: when.map(str::to_owned),
+        };
+
+        assert_eq!(
+            serde_json::to_value(copy).unwrap(),
+            serde_json::json!({"n": 1, "bytes": 3, "pinned": false, "savedAt": told})
+        );
+    }
 }
 
 #[test]
@@ -574,4 +598,20 @@ fn a_file_in_a_folder_the_system_bars_says_so_and_never_that_it_is_gone() {
     .unwrap();
 
     assert_eq!(told[0].said, Said::Unreadable { why: "barred" });
+}
+
+#[test]
+fn where_a_file_of_tisty_stands_is_not_told_though_a_pattern_reaches_it() {
+    let home = tempfile::tempdir().unwrap();
+    let folder = tempfile::tempdir().unwrap();
+    let approved = vec!["{home}/.tisty/data/**".to_owned()];
+    let at = put(home.path(), ".tisty/data/docs/a.md", b"mine");
+    let book = book_of(&[(&at, led(b"mine", "doc-1"))]);
+    let told = |said| told_with(home.path(), folder.path(), &book, &approved, said);
+
+    assert_eq!(
+        told(Some("{home}/.tisty/data/docs/a.md")),
+        Err(Refused::Unapproved)
+    );
+    assert_eq!(told(None), Ok(Vec::new()));
 }

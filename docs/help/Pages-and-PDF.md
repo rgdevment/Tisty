@@ -75,17 +75,17 @@ If you bring it back, each one returns as it was. The one you had set apart stay
 
 **To see the document on sheets**
 
-1. In the document's panel, turn on **Sheets**.
-2. Choose its paper: **A4**, **Letter** or **Folio** (8.5 × 13 in).
+1. In the document's panel, in **Design**, find **Paper**.
+2. Choose **A4**, **Letter** or **Folio** (8.5 × 13 in). The document is then shown on sheets.
 3. If you want them across, turn on **Landscape**. If not, they stay upright.
 
 A sheet that fills up turns on its own. On screen, as on paper.
 
 - A document that already asked for **Tabloid** keeps it.
-- Sheets are off until you turn them on.
-- When you turn them off, the paper stays chosen, and its PDF comes out on it.
+- A document starts on **No sheets**, and goes back to it when you choose it.
+- Back on **No sheets**, the paper stays chosen, and its PDF comes out on it.
 - What you pick travels with the file in its [properties](https://markdown.tisty.app/properties).
-- In a document that only reads, **Sheets** is not offered. The paper you choose there changes only how you see it and its PDF. The file stays as it was.
+- In a document that only reads, **No sheets** is not offered. The paper you choose there changes only how you see it and its PDF. The file stays as it was.
 
 **To split the sheet yourself**
 
@@ -103,10 +103,9 @@ A recipe you cook from and the minutes of a meeting do not have to look alike.
 A design changes how that document looks, without touching a word of it.
 
 1. Open the document's panel.
-2. Under the paper, find the row of colored lines. Each line is a design.
-3. To read its name, rest the pointer on one, or reach it with `Tab`.
-4. The thickest is the one the document wears.
-5. Press another one to change it.
+2. In **Design**, look for **Color**. Each color is a design, with its name beside it.
+3. The one with a ring is the one the document wears.
+4. Press another to change it.
 
 | Design | How it looks |
 | --- | --- |
@@ -124,13 +123,13 @@ It changes the letters, the title, the headings and the head of every table. Dia
 **An example**
 
 1. Open **Rina's vaccines**.
-2. Press the line of **Forest**.
+2. Press **Forest**.
 3. Turn the window dark. The paper goes dark green and the headings light green.
 4. Press **Default**, the first one. It is as it was.
 
 **To make yours: Your own**
 
-1. In the panel, press its line, the last one.
+1. In the panel, press the last one.
 2. Pick a background.
 3. Pick the color of the headings and the color of the text.
 4. Pick one of nine fonts.
@@ -149,9 +148,9 @@ The fonts come with Tisty, so nothing is fetched.
 - **In several languages**, the design is the same in all of them. Picking one, or joining a language, puts it on the rest. A property of your own called `design` stays as you wrote it.
 - **In a window of its own**, the one that only reads, the sheet wears the design too. There is nothing to pick there.
 - **In the file** it is one line of its [properties](https://markdown.tisty.app/properties): `design: bosque` or `design: own/arena/vino/cafe/lora`.
-  - The first line of the panel, **Default**, leaves none.
+  - The first one in the panel, **Default**, leaves none.
   - A name Tisty does not know stays written, and the document looks as **Default**.
-  - If a document of yours already had a property of your own with one of those four names, like `design: coral`, it now takes effect. To undo it, press the first line of the panel, or name the property something else.
+  - If a document of yours already had a property of your own with one of those four names, like `design: coral`, it now takes effect. To undo it, press the first one in the panel, or name the property something else.
   - A property of your own with any other value stays as it is, until you pick another design in that document.
 
 ## Tisty's own PDF
@@ -166,9 +165,9 @@ Tisty makes its own PDF, and shows it to you before you export it.
 
 - **A4**, **Letter** or **Folio** paper, upright or across.
 - Its own margins.
-- [The document's date](Documents#the-documents-date) under its title, without the edit time, unless **Sheets** is on.
+- [The document's date](Documents#the-documents-date) under its title, without the edit time, unless it is shown on sheets.
 - Its pictures carried inside. Any other attachment is named where it sits.
 - Optionally, **A cover with author, version and dates**: a first page with the title, who wrote it, its version and when it was created and last written. A PDF leaves Tisty for good, so what goes in it is your choice.
 - Optionally, **A quiet “Made with Tisty” at the end**: one small grey line that links to the Tisty site.
 - The page with everything it draws on screen: code colours, callouts, diagrams, widgets, formulas and icons.
-- The type it has with **Sheets** on.
+- The type it has when shown on sheets.

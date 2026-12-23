@@ -3,28 +3,37 @@ import { brainNetwork, type Network, type Neuron, OPENED } from "../brainsty";
 import { ask } from "../bridge";
 import { numbered } from "../format";
 import { fill, t } from "../locales";
+import { painted } from "../painted";
 import { saidPlainly } from "../refusal";
 import Brainsty, { type Escaping } from "./Brainsty";
 import Glyph from "./Glyph";
+import Said from "./Said";
 
 type Read = { network: Network | null } | { failed: string };
 
 // Tisty opens what the person picked, as its own brain view does: a tag shows the tasks that carry it.
 export const openedHere = (one: Neuron) => {
-  if (one.kind === "doc" || one.kind === "page") void ask("ui.open", { doc: one.id });
-  else if (one.kind === "task") void ask("ui.open", { task: one.id });
-  else if (one.kind === "tag") void ask("ui.open", { tag: one.title });
+  if (one.kind === "doc" || one.kind === "page") void ask("ui.open", { kind: "doc", id: one.id });
+  else if (one.kind === "task") void ask("ui.open", { kind: "task", id: one.id });
+  else if (one.kind === "tag") void ask("ui.open", { kind: "tag", id: one.title });
 };
 
 const leftForGood = () => void ask("ui.leave", {});
 
 interface Props {
   readonly near?: string;
+  // What the person left chosen, read beside the network: the drawing waits for both, as it starts from them.
+  readonly choices?: Promise<void>;
   readonly onOpen?: (neuron: Neuron) => void;
   readonly onLeave?: () => void;
 }
 
-export default function BrainstyView({ near, onOpen = openedHere, onLeave = leftForGood }: Props) {
+export default function BrainstyView({
+  near,
+  choices,
+  onOpen = openedHere,
+  onLeave = leftForGood,
+}: Props) {
   const [read, setRead] = useState<Read | null>(null);
   const escaping: Escaping = useRef(null);
   const view = useRef<HTMLElement>(null);
@@ -34,14 +43,18 @@ export default function BrainstyView({ near, onOpen = openedHere, onLeave = left
   useEffect(() => {
     performance.mark(OPENED);
     let live = true;
-    brainNetwork(near).then(
-      (network) => live && setRead({ network }),
-      (e: unknown) => live && setRead({ failed: saidPlainly(e) }),
-    );
+    // Tisty keeps the same title and words over this page until it is asked, so they are on screen first.
+    void painted()
+      .then(() => (live ? brainNetwork(near) : null))
+      .then((network) => Promise.resolve(choices).then(() => network))
+      .then(
+        (network) => live && setRead({ network }),
+        (e: unknown) => live && setRead({ failed: saidPlainly(e) }),
+      );
     return () => {
       live = false;
     };
-  }, [near]);
+  }, [near, choices]);
 
   useEffect(() => {
     // Heard after the rest of the window, so a menu or a dialog open over the view shuts first.
@@ -145,19 +158,6 @@ function Counted({ network }: { readonly network: Network }) {
           {fill("brainstyLeftOut", numbered(out.nodes), numbered(out.edges))}
         </span>
       )}
-    </p>
-  );
-}
-
-function Said({ text, urgent = false }: { readonly text: string; readonly urgent?: boolean }) {
-  return (
-    <p
-      role={urgent ? "alert" : "status"}
-      className={`grid h-full place-items-center px-6 text-center text-[12.5px] ${
-        urgent ? "text-urgent" : "text-faint"
-      }`}
-    >
-      {text}
     </p>
   );
 }

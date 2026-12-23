@@ -81,16 +81,19 @@ pub fn package(cache: &Path, record: &Installed) -> Option<(Manifest, Package)> 
     (manifest.id == record.id).then_some((manifest, package))
 }
 
-/// An installed plugin that may speak here: let in, not stopped, and its package still the one approved.
+/// An installed plugin that may speak here: let in, not stopped, and its package and level still what they say.
 pub fn let_in(
     cache: &Path,
     id: &str,
     served: &[(u64, u64)],
     community: bool,
+    backs: impl Fn(&Installed, &Package) -> bool,
 ) -> Option<(Installed, Manifest, Package)> {
-    let record = admitted(cache, id, served, community)?;
-    let (manifest, package) = package(cache, &record)?;
-    Some((record, manifest, package))
+    let as_said = |record: &Installed, _: &Manifest, package: &Package| backs(record, package);
+    match held(cache, id, served, community, as_said) {
+        Hold::Backed(held) => Some(*held),
+        Hold::Absent | Hold::Shut => None,
+    }
 }
 
 fn admitted(cache: &Path, id: &str, served: &[(u64, u64)], community: bool) -> Option<Installed> {

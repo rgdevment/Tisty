@@ -1333,7 +1333,7 @@ impl Said {
         let again = self.print.is_some() && self.print == kept.print;
         match &kept.kinds {
             Some(was) => was != now && !(again && now.iter().all(|one| was.contains(one))),
-            None => true,
+            None => !now.is_empty(),
         }
     }
 

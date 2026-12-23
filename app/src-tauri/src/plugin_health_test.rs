@@ -398,3 +398,68 @@ fn an_official_stopped_after_its_installer_copy_is_marked_and_leaves_the_bridge(
     assert!(approved.record("brain").is_none());
     assert_eq!(marks(cache.path()).stopped("brain"), Some(Fault::Silent));
 }
+
+#[test]
+fn a_pause_and_a_stop_leave_each_other_be_and_a_removal_takes_both() {
+    let cache = tempfile::tempdir().unwrap();
+    marked(cache.path(), "brain", Fault::Silent).unwrap();
+    marked(cache.path(), "kanban-board", Fault::Flooded).unwrap();
+    assert!(paused(cache.path(), "brain", true).unwrap());
+    assert!(!paused(cache.path(), "brain", true).unwrap());
+
+    assert!(cleared(cache.path(), "brain").unwrap());
+    assert!(marks(cache.path()).is_paused("brain"));
+
+    marked(cache.path(), "brain", Fault::Silent).unwrap();
+    assert!(unmarked(cache.path(), "brain").unwrap());
+    let left = marks(cache.path());
+    assert!(left.stopped("brain").is_none() && !left.is_paused("brain"));
+    assert_eq!(left.stopped("kanban-board"), Some(Fault::Flooded));
+}
+
+#[test]
+fn nothing_is_written_for_an_official_that_never_waited() {
+    let cache = tempfile::tempdir().unwrap();
+    assert!(!paused(cache.path(), "brain", false).unwrap());
+    assert!(!cache.path().join(HEALTH).exists());
+}
+
+#[test]
+fn marks_set_at_the_same_time_are_all_kept() {
+    let cache = tempfile::tempdir().unwrap();
+    std::thread::scope(|room| {
+        for one in 0..8 {
+            let home = cache.path();
+            room.spawn(move || {
+                paused(home, &format!("p{one}"), true).unwrap();
+                marked(home, &format!("s{one}"), Fault::Silent).unwrap();
+            });
+        }
+    });
+    let all = marks(cache.path());
+    for one in 0..8 {
+        assert!(all.is_paused(&format!("p{one}")), "p{one}");
+        assert!(all.stopped(&format!("s{one}")).is_some(), "s{one}");
+    }
+}
+
+#[test]
+fn marks_that_do_not_read_are_written_anew_at_the_next_start() {
+    let cache = tempfile::tempdir().unwrap();
+    std::fs::write(cache.path().join(HEALTH), b"cut sho").unwrap();
+    assert_eq!(Marks::under(cache.path()), None);
+
+    assert!(!paused(cache.path(), "brain", false).unwrap());
+
+    assert_eq!(Marks::under(cache.path()), Some(Marks::default()));
+}
+
+#[test]
+fn marks_that_cannot_be_opened_are_left_as_they_are() {
+    let cache = tempfile::tempdir().unwrap();
+    std::fs::create_dir(cache.path().join(HEALTH)).unwrap();
+
+    assert!(paused(cache.path(), "brain", true).is_err());
+
+    assert!(cache.path().join(HEALTH).is_dir());
+}

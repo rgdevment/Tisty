@@ -1,9 +1,16 @@
-import type { BlockSource } from "tisty-api";
+import type { OpenPlugin } from "tisty-api";
 import { drawing, sourceOf } from "tisty-editor/read";
 import { docDrawn } from "../core";
 import { PLUGINS } from "../featureFlags";
 import { languageOf } from "../plugins/blocks";
-import { blockPictures, type Picture, pictureKey } from "../plugins/pictures";
+import { type LentPages, lentAnywhere } from "../plugins/lending";
+import {
+  type BlockSource,
+  blockPictures,
+  pages as drawersOf,
+  type Picture,
+  pictureKey,
+} from "../plugins/pictures";
 
 /** A block as Word shows it, with its language only when a plugin drew it. */
 export type Drawing = { readonly language?: string; readonly source: string; readonly png: string };
@@ -62,9 +69,11 @@ type Ways = {
   readonly pictures?: (
     asked: readonly BlockSource[],
     width: number,
+    plugins: readonly OpenPlugin[],
   ) => Promise<ReadonlyMap<string, Picture>>;
   /** A plugin's drawing, which already says its size. */
   readonly shot?: Raster;
+  readonly lent?: LentPages;
 };
 
 // The room between the margins of the page `to_word` writes, in pixels.
@@ -84,12 +93,14 @@ export const drawingsForWord = async (
     raster = rastered,
     pictures = PLUGINS ? blockPictures : undefined,
     shot = shotOf,
+    lent = [],
   }: Ways = {},
 ): Promise<Drawing[]> => {
   const out: Drawing[] = [];
   const seen = new Set<string>();
   const fenced: BlockSource[] = [];
-  for (const body of bodies) {
+  const lenders = new Set<OpenPlugin>();
+  for (const [at, body] of bodies.entries()) {
     const html = await drawn(body).catch(() => "");
     const page = new DOMParser().parseFromString(html, "text/html");
     for (const figure of page.querySelectorAll("figure.diagram")) {
@@ -100,10 +111,16 @@ export const drawingsForWord = async (
       const png = svg ? await raster(svg).catch(() => null) : null;
       if (png) out.push({ source, png });
     }
-    if (pictures) fenced.push(...fencedOn(page));
+    if (!pictures) continue;
+    const to = lent[at] ?? lentAnywhere();
+    const drawers = drawersOf(to);
+    fenced.push(...fencedOn(page).filter(({ language }) => drawers.has(language)));
+    for (const one of to) lenders.add(one);
   }
   if (!pictures || !fenced.length) return out;
-  const found = await pictures(fenced, ACROSS).catch(() => new Map<string, Picture>());
+  const found = await pictures(fenced, ACROSS, [...lenders]).catch(
+    () => new Map<string, Picture>(),
+  );
   for (const { language, source } of new Map(
     fenced.map((one) => [pictureKey(one), one]),
   ).values()) {

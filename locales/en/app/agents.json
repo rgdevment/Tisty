@@ -293,6 +293,7 @@
   "agentHookNameBad": "Use lowercase letters, digits, dots, underscores or dashes",
   "agentHookUnread": "This hook's lines could not be read: check its hook- fields",
   "agentHookChangedSince": "This hook changed since it was shown. Look at it again.",
+  "agentHookUntied": "Tisty could not keep hold of what this script starts, so it ended it right away. Try again in a moment.",
   "agentsKindHook": "Hooks",
   "agentHookNoAgent": "No agent on this computer can take this hook, so it was not registered",
   "agentHookNoMachine": "This computer cannot name itself, so it cannot keep a yes of its own",

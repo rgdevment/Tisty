@@ -1,13 +1,15 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NUMBERS } from "../plugins/api";
 
 vi.mock("../api/plugins", () => ({
   pluginCall: vi.fn(),
   pluginCancel: vi.fn(async () => undefined),
   pluginLinkedApprove: vi.fn(async () => undefined),
   pluginLinkedYes: vi.fn(async () => undefined),
+  pluginAgentsYes: vi.fn(async () => undefined),
   callToken: () => "token",
 }));
 
@@ -24,7 +26,10 @@ const call = vi.mocked(pluginCall);
 const yes = vi.mocked(pluginLinkedYes);
 
 const AT = "C:/Users/me/.claude/skills/a.md";
-const ARGS = { path: "{home}/.claude/skills/a.md", doc: "doc-1" };
+const PATH = "{home}/.claude/skills/a.md";
+const ARGS = { changes: [{ path: PATH, do: "write", doc: "doc-1" }] };
+const DELETE = { changes: [{ path: PATH, do: "delete" }] };
+const ended = (answer: "done" | "declined") => ({ answer, items: [{ path: PATH, answer }] });
 
 const looked = (over: Record<string, unknown> = {}) => ({
   kind: "ask",
@@ -83,11 +88,11 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("a plugin proposes a file outside Tisty", () => {
-  it("answers written with no dialog when the file already says so", async () => {
+  it("answers done with no dialog when the file already says so", async () => {
     render(<PluginAsking />);
     call.mockResolvedValue({ kind: "settled" });
 
-    await expect(propose()).resolves.toStrictEqual({ answer: "written" });
+    await expect(propose()).resolves.toStrictEqual(ended("done"));
 
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(call).toHaveBeenCalledExactlyOnceWith("acme", PROPOSE_METHOD, ARGS, "token");
@@ -111,7 +116,7 @@ describe("a plugin proposes a file outside Tisty", () => {
     await userEvent.click(button("pluginWriteYes"));
 
     const reply = await answered;
-    expect(reply).toStrictEqual({ answer: "written" });
+    expect(reply).toStrictEqual(ended("done"));
     expect(JSON.stringify(reply)).not.toMatch(/ticket|print|line|C:/);
     expect(yes).toHaveBeenCalledExactlyOnceWith("acme", "ticket-1");
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -136,7 +141,7 @@ describe("a plugin proposes a file outside Tisty", () => {
 
     await answer("pluginWriteNo");
 
-    await expect(answered).resolves.toStrictEqual({ answer: "declined" });
+    await expect(answered).resolves.toStrictEqual(ended("declined"));
     expect(yes).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -149,7 +154,7 @@ describe("a plugin proposes a file outside Tisty", () => {
     await first;
 
     call.mockResolvedValue(looked({ ticket: "ticket-2" }));
-    await expect(propose()).resolves.toStrictEqual({ answer: "declined" });
+    await expect(propose()).resolves.toStrictEqual(ended("declined"));
 
     expect(call).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -167,7 +172,7 @@ describe("a plugin proposes a file outside Tisty", () => {
     expect(await screen.findByRole("dialog")).toBeTruthy();
     await answer("pluginWriteYes");
 
-    await expect(second).resolves.toStrictEqual({ answer: "written" });
+    await expect(second).resolves.toStrictEqual(ended("done"));
     expect(yes).toHaveBeenCalledExactlyOnceWith("acme", "ticket-2");
   });
 
@@ -177,15 +182,13 @@ describe("a plugin proposes a file outside Tisty", () => {
       call.mockResolvedValue(another(n));
       const answered = propose();
       await answer("pluginWriteNo");
-      await expect(answered).resolves.toStrictEqual({ answer: "declined" });
+      await expect(answered).resolves.toStrictEqual(ended("declined"));
     }
     expect(call).toHaveBeenCalledTimes(NOES_IN_A_ROW);
 
     call.mockResolvedValue(another(99));
-    await expect(propose()).resolves.toStrictEqual({ answer: "declined" });
-    await expect(propose({ path: ARGS.path, remove: true })).resolves.toStrictEqual({
-      answer: "declined",
-    });
+    await expect(propose()).resolves.toStrictEqual(ended("declined"));
+    await expect(propose(DELETE)).resolves.toStrictEqual(ended("declined"));
 
     expect(call).toHaveBeenCalledTimes(NOES_IN_A_ROW);
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -221,13 +224,13 @@ describe("a plugin proposes a file outside Tisty", () => {
     const gone = propose(ARGS, { signal: halt.signal });
     await screen.findByRole("dialog");
     act(() => halt.abort());
-    await expect(gone).resolves.toStrictEqual({ answer: "declined" });
+    await expect(gone).resolves.toStrictEqual(ended("declined"));
     expect(screen.queryByRole("dialog")).toBeNull();
 
     const again = propose();
     expect(await screen.findByRole("dialog")).toBeTruthy();
     await answer("pluginWriteYes");
-    await expect(again).resolves.toStrictEqual({ answer: "written" });
+    await expect(again).resolves.toStrictEqual(ended("done"));
   });
 
   it("is refused while the plugin is out of sight, before Rust is asked", async () => {
@@ -286,9 +289,23 @@ describe("a plugin proposes a file outside Tisty", () => {
 
     expect((await screen.findByRole("alert")).textContent).toBe(t("pluginNoChanged"));
     expect(screen.getByRole("dialog")).toBeTruthy();
-    await userEvent.click(button("pluginWriteNo"));
-    await expect(answered).resolves.toEqual({ answer: "declined" });
+    expect(within(screen.getByRole("dialog")).getAllByRole("button")).toEqual([button("close")]);
+    expect(document.activeElement).toBe(button("close"));
+    await userEvent.click(button("close"));
+    await expect(answered).resolves.toEqual(ended("declined"));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("says that nothing was touched when the yes can no longer be done", async () => {
+    render(<PluginAsking />);
+    call.mockResolvedValue(looked());
+    yes.mockRejectedValueOnce({ code: "notDone" });
+    const answered = propose();
+    await answer("pluginWriteYes");
+
+    expect((await screen.findByRole("alert")).textContent).toBe(t("pluginNoNotDone"));
+    await userEvent.keyboard("{Escape}");
+    await expect(answered).resolves.toEqual(ended("declined"));
   });
 
   it("does not silence the change of a yes that failed, but counts the no after it", async () => {
@@ -298,21 +315,21 @@ describe("a plugin proposes a file outside Tisty", () => {
     const failed = propose().catch((problem: unknown) => problem);
     await answer("pluginWriteYes");
     await screen.findByRole("alert");
-    await userEvent.click(button("pluginWriteNo"));
+    await userEvent.click(button("close"));
     await failed;
 
     const again = propose();
     expect(await screen.findByRole("dialog")).toBeTruthy();
     await answer("pluginWriteNo");
-    await expect(again).resolves.toStrictEqual({ answer: "declined" });
-    await expect(propose()).resolves.toStrictEqual({ answer: "declined" });
+    await expect(again).resolves.toStrictEqual(ended("declined"));
+    await expect(propose()).resolves.toStrictEqual(ended("declined"));
     expect(call).toHaveBeenCalledTimes(3);
 
     call.mockResolvedValue(another(3));
     const third = propose();
     await answer("pluginWriteNo");
     await third;
-    await expect(propose()).resolves.toStrictEqual({ answer: "declined" });
+    await expect(propose()).resolves.toStrictEqual(ended("declined"));
     expect(call).toHaveBeenCalledTimes(4);
   });
 
@@ -326,7 +343,7 @@ describe("a plugin proposes a file outside Tisty", () => {
 
     await userEvent.click(button("pluginWriteYes"));
 
-    await expect(answered).resolves.toStrictEqual({ answer: "written" });
+    await expect(answered).resolves.toStrictEqual(ended("done"));
     expect(yes).toHaveBeenCalledTimes(2);
   });
 
@@ -353,7 +370,7 @@ describe("a plugin proposes a file outside Tisty", () => {
     expect(dialog.textContent).toContain(t("pluginWriteAdopts"));
     expect(dialog.textContent).not.toContain("kept line");
     await answer("pluginWriteYesAdopts");
-    await expect(answered).resolves.toStrictEqual({ answer: "written" });
+    await expect(answered).resolves.toStrictEqual(ended("done"));
   });
 
   it("shows nothing when the command ended while Rust looked", async () => {
@@ -382,7 +399,7 @@ describe("a plugin proposes a file outside Tisty", () => {
     await settle();
     expect((button("pluginWriteYes") as HTMLButtonElement).disabled).toBe(false);
     await userEvent.click(button("pluginWriteYes"));
-    await expect(answered).resolves.toStrictEqual({ answer: "written" });
+    await expect(answered).resolves.toStrictEqual(ended("done"));
   });
 
   it("words a file to be made and a file to be deleted each in its own way", async () => {
@@ -398,14 +415,14 @@ describe("a plugin proposes a file outside Tisty", () => {
     call.mockResolvedValue(
       looked({ does: "removes", title: null, ticket: "ticket-2", print: "print-2" }),
     );
-    const removes = propose({ path: ARGS.path, remove: true });
+    const removes = propose(DELETE);
     expect(
       await screen.findByRole("dialog", { name: fill("pluginWriteRemovesTitle", "Acme") }),
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: t("pluginWriteYes") })).toBeNull();
     await answer("pluginWriteYesRemoves");
 
-    await expect(removes).resolves.toStrictEqual({ answer: "written" });
+    await expect(removes).resolves.toStrictEqual(ended("done"));
     expect(yes).toHaveBeenLastCalledWith("acme", "ticket-2");
   });
 
@@ -434,6 +451,28 @@ describe("a plugin proposes a file outside Tisty", () => {
     await settle();
     await userEvent.click(button("pluginWriteNo"));
     await answered;
+  });
+
+  it.each(["unfit", "too-big", "missing", "denied", "invalid"] as const)(
+    "throws the %s refusal of a change asked alone, with no dialog",
+    async (code) => {
+      render(<PluginAsking />);
+      call.mockRejectedValue({ code: NUMBERS[code], message: code });
+
+      await expect(propose()).rejects.toMatchObject({ code });
+
+      expect(screen.queryByRole("dialog")).toBeNull();
+    },
+  );
+
+  it.each([
+    ["no changes field", { path: PATH, do: "write", doc: "doc-1" }],
+    ["changes that are not a list", { changes: "all" }],
+    ["no arguments", null],
+  ])("answers invalid to %s once there is nothing to ask", async (_case, args) => {
+    call.mockResolvedValue({ kind: "settled" });
+
+    await expect(propose(args)).rejects.toMatchObject({ code: "invalid" });
   });
 
   it("goes by the permission to write, and runs no clock", () => {

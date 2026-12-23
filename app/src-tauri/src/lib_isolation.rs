@@ -43,7 +43,23 @@ fn probe_done(report: Value, app: AppHandle, heard: State<'_, Arc<Heard>>) {
     });
 }
 
-const PACKAGED_FILES: [(&str, &[u8]); 7] = [
+const PACKAGED_FILES: [(&str, &[u8]); 11] = [
+    (
+        "leaves.html",
+        include_bytes!("../tests/isolation/page/leaves.html"),
+    ),
+    (
+        "leaves.js",
+        include_bytes!("../tests/isolation/page/leaves.js"),
+    ),
+    (
+        "arrived.html",
+        include_bytes!("../tests/isolation/page/arrived.html"),
+    ),
+    (
+        "arrived.js",
+        include_bytes!("../tests/isolation/page/arrived.js"),
+    ),
     (
         "frame.html",
         include_bytes!("../tests/isolation/page/frame.html"),
@@ -71,17 +87,22 @@ const PACKAGED_FILES: [(&str, &[u8]); 7] = [
     ),
 ];
 
-// The plugins Tisty itself would serve: the real handler, the real policy, from a package on disk.
+// The plugins Tisty itself would serve: the real handler, the real policy, from a package on disk. `other` is one of its own.
 fn packaged(at: &std::path::Path) -> crate::plugin_frame::Live {
     let live = crate::plugin_frame::Live::default();
-    for id in ["packaged", "busy", "other"] {
+    live.keep(["packaged", "busy", "other"].map(|id| {
         let folder = at.join(id);
         std::fs::create_dir_all(&folder).unwrap();
         for (file, bytes) in PACKAGED_FILES {
             std::fs::write(folder.join(file), bytes).unwrap();
         }
-        assert!(live.open(id, folder));
-    }
+        let served = crate::plugin_frame::Served {
+            folder,
+            together: id == "other",
+            ..Default::default()
+        };
+        (id.to_owned(), served)
+    }));
     live
 }
 
@@ -94,11 +115,7 @@ fn served(
         Some(("strict", file)) => (STRICT, file),
         Some(("open", file)) => (OPEN, file),
         _ => {
-            return crate::plugin_frame::serve(
-                live,
-                &crate::plugin_frame::Shelf::default(),
-                request,
-            );
+            return crate::plugin_frame::serve(live, &crate::plugin_frame::Shelf::EMPTY, request);
         }
     };
     let (body, kind): (&[u8], &str) = match file {
@@ -113,6 +130,10 @@ fn served(
         "empty.wasm" => (
             include_bytes!("../tests/isolation/page/empty.wasm"),
             "application/wasm",
+        ),
+        "made.html" => (
+            include_bytes!("../tests/isolation/page/made.html"),
+            "text/html",
         ),
         _ => (b"", ""),
     };
@@ -161,6 +182,35 @@ fn asked() -> bool {
     std::env::var_os("CI").is_some() || std::env::var_os("TISTY_ISOLATION_PROBE").is_some()
 }
 
+fn no_plugin_reaches_another_nor_leaves_its_page(report: &Value) {
+    let packaged = &report["frames"]["plugin-packaged"];
+    for road in ["otherHomeScript", "otherHomeFetch"] {
+        assert!(
+            packaged[road]
+                .as_str()
+                .is_some_and(|said| said.starts_with("refused")),
+            "a plugin reached another at the address of its own: {packaged}"
+        );
+    }
+    let went = report["went"].as_object().cloned().unwrap_or_default();
+    assert_eq!(went.len(), 12, "not every frame tried to leave: {went:?}");
+    for (road, seen) in &went {
+        assert_eq!(seen["leaving"], true, "{road} never ran: {went:?}");
+        if road.starts_with("control") {
+            assert_eq!(
+                seen["arrived"], true,
+                "{road}: not even the window's own page got there, so the silence of the others proves nothing: {went:?}"
+            );
+            continue;
+        }
+        assert_eq!(
+            (&seen["arrived"], &seen["stayed"]),
+            (&Value::Null, &Value::Bool(true)),
+            "{road}: a plugin's frame left its page: {went:?}"
+        );
+    }
+}
+
 #[test]
 fn a_sandboxed_frame_never_reaches_a_command() {
     if !asked() {
@@ -186,10 +236,13 @@ fn a_sandboxed_frame_never_reaches_a_command() {
     let addons = tempfile::tempdir().unwrap();
     let live = packaged(addons.path());
 
+    let context = tauri::generate_context!("tests/isolation/tauri.conf.json");
     let app = tauri::Builder::default()
         .any_thread()
         .plugin(kept_home)
-        .plugin(crate::plugin_frame::sealing())
+        .plugin(crate::plugin_frame::sealing(&crate::engine::origin(
+            context.config(),
+        )))
         .manage(heard.clone())
         .register_uri_scheme_protocol("tisty-plugin", move |_, request| served(&live, &request))
         .invoke_handler(tauri::generate_handler![probe_hit, probe_done])
@@ -200,7 +253,7 @@ fn a_sandboxed_frame_never_reaches_a_command() {
                 .build()?;
             Ok(())
         })
-        .build(tauri::generate_context!("tests/isolation/tauri.conf.json"))
+        .build(context)
         .unwrap();
 
     // Once the loop has ended, Tauri's exit falls back to ending the whole process, other tests with it.
@@ -229,7 +282,8 @@ fn a_sandboxed_frame_never_reaches_a_command() {
     assert!(
         denied
             .iter()
-            .any(|url| url.contains("tisty-plugin.localhost/packaged/frame.html?as=top")),
+            .any(|url| url
+                .contains("tisty-plugin.packaged.addons.localhost/packaged/frame.html?as=top")),
         "the window never tried to leave for a plugin's page, so staying home proves nothing: {denied:?}"
     );
     eprintln!(
@@ -277,6 +331,10 @@ fn a_sandboxed_frame_never_reaches_a_command() {
             seen["worker"]
         );
     }
+    assert_eq!(
+        report["frames"]["plugin-open"]["madeKeys"], "ok \"kept\"",
+        "a frame a plugin made handed the plugin the port meant for Tisty's window"
+    );
     let network = reached_network.lock().unwrap().clone();
     assert!(
         network.is_empty(),
@@ -385,6 +443,7 @@ fn a_sandboxed_frame_never_reaches_a_command() {
             .is_some_and(|said| said.starts_with("refused")),
         "a plugin read another plugin's file: {packaged}"
     );
+    no_plugin_reaches_another_nor_leaves_its_page(&report);
     assert_eq!(
         strict["otherScript"], "ok \"ran\"",
         "'self' no longer lets one plugin run another's script, so the rule against it can be revisited"
@@ -393,10 +452,13 @@ fn a_sandboxed_frame_never_reaches_a_command() {
         report["busyEnded"], true,
         "the busy plugin frame never ran, so the window's clock proves nothing"
     );
-    let gap = report["busyGap"].as_u64().unwrap_or(u64::MAX);
+    let spins = report["busySpins"].as_array().cloned().unwrap_or_default();
     assert!(
-        gap < 2000,
-        "a plugin frame that never yields froze the window for {gap} ms, so a call's time limit cannot cut it off"
+        spins.iter().any(|spin| {
+            let held = spin["held"].as_u64().unwrap_or(u64::MAX);
+            held < spin["lasted"].as_u64().unwrap_or(0) / 2
+        }),
+        "a plugin frame that never yields froze the window every time it spun, so a call's time limit cannot cut it off: {spins:?}"
     );
     assert!(
         hits.iter().any(|hit| hit == "main:raw-ipc"),

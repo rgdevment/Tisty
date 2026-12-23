@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { t } from "../src/locales";
+import { saidPlainly } from "../src/refusal";
 
 const LOOK = {
   theme: { bg: "#fff", ink: "#111" },
@@ -14,7 +16,7 @@ type Said = {
   method?: string;
   params?: unknown;
   result?: unknown;
-  error?: { code: number; message: string };
+  error?: { code: number; message: string; data?: unknown };
 };
 
 let host: MessagePort;
@@ -62,6 +64,22 @@ describe("the line to Tisty", () => {
     expect((await bridge.hello()).near).toBe("task-1");
   });
 
+  it("says a refusal in the words Tisty gave, and in its own when it gave none", async () => {
+    await met();
+    const asked = ["a", "b"].map((id) => bridge.call("links.getCard", { id }));
+    const caught = Promise.all(asked.map((one) => one.catch((e: unknown) => e)));
+    await vi.waitFor(() => expect(heard).toHaveLength(2));
+    const said = "Your computers do not run the same version of Tisty.";
+    say({ id: heard[0].id, error: { code: 13, message: "behind", data: { said } } });
+    refused(heard[1].id, "failed");
+
+    const [told, untold] = await caught;
+    expect(told).toMatchObject({ message: "behind", said });
+    expect(saidPlainly(told)).toBe(said);
+    for (const one of [untold, new Error("timeout"), null, "failed"])
+      expect(saidPlainly(one)).toBe(t("brainstyFailed"));
+  });
+
   it("gives each call the answer that names it", async () => {
     await met();
     const network = bridge.call("links.getNetwork", { near: "task-1" });
@@ -78,6 +96,43 @@ describe("the line to Tisty", () => {
     await expect(network).resolves.toEqual({ nodes: [], edges: [] });
   });
 
+  it("asks again while Tisty is busy, and hands on the answer it gets then", async () => {
+    await met();
+    const card = bridge.call("links.getCard", { id: "a" });
+    await vi.waitFor(() => expect(heard).toHaveLength(1));
+    refused(heard[0].id, "busy");
+    await vi.waitFor(() => expect(heard).toHaveLength(2));
+
+    expect(heard[1]).toMatchObject({ method: "links.getCard", params: heard[0].params });
+    answered(heard[1].id, null);
+    await expect(card).resolves.toBeNull();
+  });
+
+  it("gives up on a Tisty that stays busy", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      host = greeted(HELLO);
+      host.onmessage = ({ data }) => {
+        const said: Said = JSON.parse(data);
+        heard.push(said);
+        refused(said.id, "busy");
+      };
+      const last = bridge.call("links.getCard", { id: "a" }).catch((why: unknown) => why);
+      let why: unknown;
+      void last.then((said) => {
+        why = said;
+      });
+      while (!why) {
+        await new Promise((done) => setImmediate(done));
+        vi.advanceTimersByTime(200);
+      }
+      expect(why).toEqual(new Error("busy"));
+      expect(heard).toHaveLength(31);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("answers that it lives, and hands on each new look until told to stop", async () => {
     await met();
     const worn = vi.fn();
@@ -85,7 +140,7 @@ describe("the line to Tisty", () => {
     const dark = { ...LOOK, dark: true };
 
     say({ id: 7, method: "ping", params: {} });
-    say({ id: 8, method: "look", params: dark });
+    say({ id: 8, method: "look.changed", params: dark });
     say({ id: 9, method: "other", params: {} });
     await vi.waitFor(() => expect(heard).toHaveLength(3));
     expect(heard).toEqual([
@@ -96,7 +151,7 @@ describe("the line to Tisty", () => {
     expect(worn).toHaveBeenCalledExactlyOnceWith(dark);
 
     stop();
-    say({ id: 10, method: "look", params: LOOK });
+    say({ id: 10, method: "look.changed", params: LOOK });
     await vi.waitFor(() => expect(heard).toHaveLength(4));
     expect(worn).toHaveBeenCalledTimes(1);
   });
@@ -107,7 +162,7 @@ describe("the line to Tisty", () => {
     bridge.onLook(worn);
 
     host.postMessage("{nope");
-    say({ id: 1, method: "look", params: { dark: true } });
+    say({ id: 1, method: "look.changed", params: { dark: true } });
     say({ id: 2, method: "ping", params: {} });
     await vi.waitFor(() => expect(heard).toHaveLength(2));
     expect(heard.map((one) => [one.id, "error" in one])).toEqual([
@@ -119,7 +174,7 @@ describe("the line to Tisty", () => {
 
   it("asks the window for its hands without failing when it refuses", async () => {
     await met();
-    const opened = bridge.ask("ui.open", { doc: "doc-1" });
+    const opened = bridge.ask("ui.open", { kind: "doc", id: "doc-1" });
     await vi.waitFor(() => expect(heard).toHaveLength(1));
     refused(heard[0].id, "denied");
     await expect(opened).resolves.toBeUndefined();

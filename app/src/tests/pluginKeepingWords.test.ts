@@ -104,6 +104,12 @@ describe("the words a plugin permission is told in", () => {
     expect(refusedAs("lookAgain")).toBe("The package changed since you chose it. Choose it again.");
   });
 
+  it("says which of Tisty's own files a plugin may not ask for", () => {
+    expect(refusedAs("ownFolder", "{home}/.tisty/**")).toBe(
+      "It asks for files in Tisty's own folders ({home}/.tisty/**), and no plugin reaches them that way. It does not install.",
+    );
+  });
+
   it("falls back to the general refusal when the code is not a plugin one", () => {
     expect(refusedAs("nothingLikeIt")).toBe(saidPlainly({ code: "nothingLikeIt" }));
     expect(refusedAs("nothingLikeIt")).not.toContain("pluginNo");
@@ -239,11 +245,10 @@ describe("what a way of installing takes", () => {
     warnedRequired: null,
   } as unknown as Card;
 
-  it("takes beside the required only what was marked, or every one", () => {
+  it("takes beside the required only what was marked", () => {
     const [docs] = card.optional;
-    expect(taken(card, "chosen", [])).toEqual([]);
-    expect(taken(card, "chosen", [docs.key])).toEqual([docs]);
-    expect(taken(card, "all", [])).toEqual([docs]);
+    expect(taken(card, [])).toEqual([]);
+    expect(taken(card, [docs.key])).toEqual([docs]);
   });
 });
 

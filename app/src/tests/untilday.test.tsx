@@ -25,7 +25,7 @@ function put(repeat: Repeat) {
 }
 
 describe("a series with a last day", () => {
-  it("says so on the chip, so it is not a promise for ever", () => {
+  it("says so on the field, so it is not a promise for ever", () => {
     expect(cadence(daily("2026-09-30"))).toMatch(/until Sep 30/);
     expect(cadence(daily())).not.toMatch(/until/);
   });
@@ -33,7 +33,7 @@ describe("a series with a last day", () => {
   it("can be taken off again", () => {
     const onPatch = put(daily("2026-09-30"));
 
-    fireEvent.click(screen.getByText(/↻ every day/));
+    fireEvent.click(screen.getByRole("button", { name: /^repeat every day/ }));
     fireEvent.click(screen.getByText("No end"));
 
     expect(onPatch).toHaveBeenCalledWith({ repeat: { ...daily("2026-09-30"), until: null } });
@@ -42,7 +42,7 @@ describe("a series with a last day", () => {
   it("offers no way to take one off when there is none", () => {
     put(daily());
 
-    fireEvent.click(screen.getByText(/↻ every day/));
+    fireEvent.click(screen.getByRole("button", { name: /^repeat every day/ }));
 
     expect(screen.getByText("Ends on…")).toBeTruthy();
     expect(screen.queryByText("No end")).toBeNull();

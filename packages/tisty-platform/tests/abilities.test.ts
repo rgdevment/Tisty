@@ -23,6 +23,8 @@ describe("what each system can do", () => {
       appleCalendar: true,
       hookExt: "sh",
       dropInCss: true,
+      clickAsksFrame: 2,
+      clickFocusesButton: false,
       startupSettings: null,
       schemeOrigin: expect.any(Function),
     });
@@ -36,6 +38,8 @@ describe("what each system can do", () => {
       appleCalendar: false,
       hookExt: "ps1",
       dropInCss: false,
+      clickAsksFrame: 1,
+      clickFocusesButton: true,
       startupSettings: "ms-settings:startupapps",
       schemeOrigin: expect.any(Function),
     });
@@ -55,5 +59,11 @@ describe("what each system can do", () => {
     expect(macos.abilities.schemeOrigin("demo")).toBe("demo://localhost");
     for (const system of [windows, linux])
       expect(system.abilities.schemeOrigin("demo")).toBe("http://demo.localhost");
+  });
+
+  it("names a place of its own on Windows alone", () => {
+    expect(windows.abilities.schemeOrigin("demo", "abc")).toBe("http://demo.abc.addons.localhost");
+    expect(linux.abilities.schemeOrigin("demo", "abc")).toBe("http://demo.localhost");
+    expect(macos.abilities.schemeOrigin("demo", "abc")).toBe("demo://localhost");
   });
 });

@@ -1,0 +1,14 @@
+{
+  "name": "Diario",
+  "description": "Tu diario: escribe lo que pasó hoy, pega notas cortas en el día y guárdalo todo como Markdown.",
+  "captures": {
+    "day": { "title": "Diario", "hint": "¿Qué pasó hoy?", "to": "la página de hoy de tu diario" }
+  },
+  "permissions": {
+    "ui.sheets.others": "Mostrar tu diario con el lugar para escribir hoy.",
+    "docs.private": "Abrir tu diario.",
+    "docs.write": "Agregar lo que escribes a la página de hoy.",
+    "ui.capture": "Agregar el modo Diario a la captura rápida.",
+    "ui.open": "Llevarte a la página de hoy después de escribir en ella."
+  }
+}

@@ -307,7 +307,7 @@ export default function Keeping({
       >
         <RowsContext.Provider value={rows}>
           <HeedContext.Provider value={shownItems}>
-            <div className="mx-auto w-full max-w-[560px] px-6 pb-12">
+            <div className="mx-auto w-full max-w-[656px] px-6 pb-12">
               {finding ? (
                 <Found asked={finding} onLand={land} />
               ) : (
@@ -317,8 +317,10 @@ export default function Keeping({
               {!finding && tab === "summary" && (
                 <Summary
                   items={overview.items}
+                  skipped={overview.skipped}
                   whole={overview.whole}
                   steps={overview.steps}
+                  skippedSteps={overview.skippedSteps}
                   tiles={overview.tiles}
                   onLand={land}
                   extras={offering.extras}
@@ -386,9 +388,11 @@ function Unread({ tab, trouble, retry }: { tab: Tab; trouble?: string; retry: ()
         id={PANEL}
         role="tabpanel"
         aria-label={t(pageOf(tab).label)}
-        className="mx-auto w-full max-w-[560px] px-6"
+        className="mx-auto w-full max-w-[656px] px-6"
       >
-        <h2 className="mb-3.5 text-[21px] font-semibold">{t("keeping")}</h2>
+        <h2 className="mb-3.5 text-[27px] leading-tight font-semibold -tracking-[0.02em]">
+          {t("keeping")}
+        </h2>
         {trouble && (
           <div className="rounded-[10px] border border-hair bg-panel p-4">
             <p role="alert" className="text-[12.5px] leading-relaxed text-urgent">

@@ -33,7 +33,11 @@ pub fn prints_under(plugins: &Folder) -> io::Result<Vec<(String, String)>> {
 }
 
 // What each official did in 1.60.0, before it was a plugin, without asking: named here one by one, so a new optional is asked for.
-const AS_BEFORE: &[(&str, &[&str])] = &[("agents", &["platform.wsl"]), ("brain", &["docs.locked"])];
+const AS_BEFORE: &[(&str, &[&str])] = &[
+    ("agents", &["docs.locked", "platform.wsl"]),
+    ("brain", &["docs.locked"]),
+    ("ideas", &["tasks.read"]),
+];
 
 /// What this computer knows of an official before its copy is laid down.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

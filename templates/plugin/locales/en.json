@@ -1,6 +1,12 @@
 {
   "name": "Open tasks",
   "description": "Lists your open tasks, and adds a task to review them.",
+  "permissions": {
+    "tasks.read": "List your open tasks.",
+    "tasks.write": "Add a task to review your open ones.",
+    "ui.commands": "Add the command that creates the review task.",
+    "ui.views": "Add the view of your open tasks."
+  },
   "commands": { "add-review": "Add a task to review the open ones" },
   "views": { "open": "Open tasks" }
 }

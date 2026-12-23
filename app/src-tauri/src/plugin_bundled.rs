@@ -3,9 +3,11 @@ use std::path::Path;
 use std::sync::Mutex;
 
 use tisty_plugin::archive::LIMITS;
+use tisty_plugin::backing;
 use tisty_plugin::bundled::{self, Before, Prints, Settled};
 use tisty_plugin::health::HEALTH;
-use tisty_plugin::locale;
+use tisty_plugin::locale::{self, Locales};
+use tisty_plugin::manifest::Manifest;
 use tisty_plugin::package::Package;
 use tisty_plugin::record::{Installed, PACKAGES, RECORDS, REMOVED};
 use tisty_plugin::safe::LAUNCHES;
@@ -14,13 +16,23 @@ use tisty_plugin::update::Paused;
 use crate::{Answer, Refusal};
 
 // The officials the installer carries, each under `plugins/<id>/` among its resources.
-pub const OFFICIALS: [&str; 1] = ["brain"];
+pub const OFFICIALS: [&str; 5] = ["agents", "brain", "diagrams", "diary", "ideas"];
 pub const CARRIED: &str = "plugins";
 
 include!(concat!(env!("OUT_DIR"), "/officials.rs"));
 
+pub fn backs_at(home: &Path) -> impl Fn(&Installed, &Package) -> bool + '_ {
+    backing::judging(home, PRINTS)
+}
+
 // Two windows, or one effect run twice, must not lay the same copy down at once.
 static SETTLING: Mutex<()> = Mutex::new(());
+
+pub fn alone() -> std::sync::MutexGuard<'static, ()> {
+    SETTLING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
 
 fn read(folder: &Path, under: &str, into: &mut BTreeMap<String, Vec<u8>>) -> Option<()> {
     for entry in std::fs::read_dir(folder).ok()? {
@@ -131,6 +143,21 @@ fn weighed(
     })
 }
 
+// An installer copy that did not read tells nothing of the pause, so the mark stays as it was.
+fn pause_told(cache: &Path, id: &str, settled: &Settled) {
+    let waits = matches!(settled, Settled::Paused(_));
+    let _ = crate::plugin_health::paused(cache, id, waits);
+}
+
+fn settled_and_told(
+    carried: &Path,
+    cache: &Path,
+    id: &str,
+    prints: Prints<'_>,
+) -> Result<Settled, String> {
+    settle_one(carried, cache, id, prints).inspect(|settled| pause_told(cache, id, settled))
+}
+
 // Err when the copy is not there to read or cannot be put in place; the person's own plugins are never touched.
 pub fn settle_one(
     carried: &Path,
@@ -171,9 +198,7 @@ fn laid_down(
 
 /// The officials kept closed because their new version needs a permission the person never approved.
 pub fn paused(resources: &Path, cache: &Path) -> Vec<Paused> {
-    let _alone = SETTLING
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _alone = alone();
     OFFICIALS
         .into_iter()
         .filter_map(|id| paused_one(&resources.join(CARRIED), cache, id, PRINTS))
@@ -196,9 +221,7 @@ pub fn approved(
     print: &str,
     choose: impl FnOnce(Paused) -> Answer<Installed>,
 ) -> Answer<()> {
-    let _alone = SETTLING
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _alone = alone();
     if !OFFICIALS.contains(&id) {
         return Err(Refusal::of("notAnUpdate"));
     }
@@ -222,7 +245,9 @@ fn approved_one(
         return Err(Refusal::of("notAnUpdate"));
     }
     let record = choose(paused)?;
-    place(cache, &record, &found.contents).map_err(|_| Refusal::of("unwritable"))
+    place(cache, &record, &found.contents).map_err(|_| Refusal::of("unwritable"))?;
+    let _ = crate::plugin_health::paused(cache, id, false);
+    Ok(())
 }
 
 // What a Tisty before this one kept of its plugins in the cache, moved in the order a cut leaves whole:
@@ -232,9 +257,7 @@ const ONCE_IN_THE_CACHE: [&str; 5] = [PACKAGES, REMOVED, HEALTH, LAUNCHES, RECOR
 /// Moves the plugins a Tisty before this one kept in the cache into their own place, once per start and
 /// before any official is settled; what is already there wins, and a move cut short is taken up again.
 pub fn moved_home(cache: &Path, home: &Path) {
-    let _alone = SETTLING
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _alone = alone();
     if ONCE_IN_THE_CACHE
         .iter()
         .all(|one| !cache.join(one).exists())
@@ -302,9 +325,7 @@ fn removed_at(cache: &Path, id: &str) -> std::path::PathBuf {
 // Written before the official is taken away, so a removal cut short never brings it back at the next start.
 // A settling under way finishes first: one that read no mark cannot lay the copy down after the removal.
 pub fn mark_removed(cache: &Path, id: &str) -> std::io::Result<()> {
-    let _alone = SETTLING
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _alone = alone();
     marked(cache, id)
 }
 
@@ -326,23 +347,43 @@ pub fn away(resources: &Path, cache: &Path, tongue: &str) -> Vec<(&'static str, 
     OFFICIALS
         .into_iter()
         .filter(|id| removed_at(cache, id).exists())
-        .filter_map(|id| {
-            let mut contents = BTreeMap::new();
-            read(&resources.join(CARRIED).join(id), "", &mut contents)?;
-            let package = Package::from_contents(contents).ok()?;
-            let manifest = tisty_plugin::manifest::read(package.manifest()).ok()?;
-            let locales = locale::read(&manifest, &package).unwrap_or_default();
-            let named = locale::named(&locales, &manifest.name, tongue).to_owned();
-            Some((id, named))
-        })
+        .filter_map(|id| Some((id, carried_name(resources, id, tongue)?)))
         .collect()
+}
+
+fn carried(resources: &Path, id: &str) -> Option<(Manifest, Locales)> {
+    let mut contents = BTreeMap::new();
+    read(&resources.join(CARRIED).join(id), "", &mut contents)?;
+    let package = Package::from_contents(contents).ok()?;
+    let manifest = tisty_plugin::manifest::read(package.manifest()).ok()?;
+    let locales = locale::read(&manifest, &package).unwrap_or_default();
+    Some((manifest, locales))
+}
+
+/// What the copy the installer carries of an official says in each language.
+pub fn carried_locales(resources: &Path, id: &str) -> Locales {
+    carried(resources, id)
+        .map(|(_, said)| said)
+        .unwrap_or_default()
+}
+
+fn carried_name(resources: &Path, id: &str, tongue: &str) -> Option<String> {
+    let (manifest, locales) = carried(resources, id)?;
+    Some(locale::named(&locales, &manifest.name, tongue).to_owned())
+}
+
+/// What a plugin is called while its package is closed: one of Tisty's own goes by what the installer's copy says.
+pub fn named(resources: &Path, record: &Installed, tongue: &str) -> String {
+    OFFICIALS
+        .contains(&record.id.as_str())
+        .then(|| carried_name(resources, &record.id, tongue))
+        .flatten()
+        .unwrap_or_else(|| record.name.clone())
 }
 
 // The person asked for it back: the mark goes, and the installer's copy is laid down with only what it requires.
 pub fn restored(resources: &Path, cache: &Path, id: &str) -> Result<Settled, String> {
-    let _alone = SETTLING
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _alone = alone();
     if !OFFICIALS.contains(&id) {
         return Err("not an official the installer carries".to_owned());
     }
@@ -350,7 +391,8 @@ pub fn restored(resources: &Path, cache: &Path, id: &str) -> Result<Settled, Str
         return Err("the installer carries no copy to lay down".to_owned());
     }
     unmark_removed(cache, id).map_err(|why| why.to_string())?;
-    let settled = laid_down(&resources.join(CARRIED), cache, id, PRINTS, true);
+    let settled = laid_down(&resources.join(CARRIED), cache, id, PRINTS, true)
+        .inspect(|settled| pause_told(cache, id, settled));
     // A copy that would not lay down leaves it as it was: still away, and offered again.
     if !matches!(
         settled,
@@ -366,12 +408,13 @@ pub fn settle_officials(
     resources: &Path,
     cache: &Path,
 ) -> Vec<(&'static str, Result<Settled, String>)> {
-    let _alone = SETTLING
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _alone = alone();
     OFFICIALS
         .into_iter()
-        .map(|id| (id, settle_one(&resources.join(CARRIED), cache, id, PRINTS)))
+        .map(|id| {
+            let settled = settled_and_told(&resources.join(CARRIED), cache, id, PRINTS);
+            (id, settled)
+        })
         .collect()
 }
 

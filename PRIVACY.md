@@ -1296,6 +1296,12 @@ the ones that will come, and for Tisty's own.
   languages in those documents, never in an archived one. A task's page is a
   document, so it takes both reads. A command of a plugin learns which task or
   document you have open only when it may read it.
+- **The blocks it draws.** With `ui.blocks`, a plugin draws the blocks of its own
+  languages and is handed the words of each of those, never the document's title
+  nor anything else in it. That holds also where it may not read the document,
+  your diary included. In a kind of document you hid from plugins, the block stays
+  as its code, also when you print, export or share; only Tisty's own plugins
+  still draw theirs there.
 - **What was written on your tasks.** With `tasks.journal`, a plugin sees the
   pull requests, issues, pending items and notes of the tasks it may also read,
   when each was written, and whether by you, by an assistant or by a plugin,
@@ -1321,17 +1327,19 @@ the ones that will come, and for Tisty's own.
   if you approved the diary itself. A notice in Tisty's window says which plugin
   did it and opens the document, and the text it replaces stays in the
   document's history. An entry it adds to your diary or your ideas is signed as
-  yours, and one of Tisty's own plugins writes there with no notice. An idea that
-  such a plugin moves out of your ideas, to a document or a task, stays signed as
-  yours, also with no such notice. A locked or archived document is never
-  changed.
+  yours, and one of Tisty's own plugins that shows you that document writes
+  there with no notice. An idea that such a plugin moves out of your ideas, to a
+  document or a task, stays signed as yours, also with no such notice. A locked
+  or archived document is never changed.
 - **Files outside Tisty.** A plugin may name, behind its `linked`
   permissions, the files outside Tisty it would reach: each one by name, or a
   folder well inside one app's own, never your whole home or an app's whole
   folder. No name reaches a file that says what runs, such as
   `settings.json`, `hooks.json`, `mcp.json` or a shell profile, nor a
-  credential, a private key or folders like `.ssh` and `.aws`. A folder such a
-  name reaches may still hold scripts, like an assistant's skills. With
+  credential, a private key or folders like `.ssh` and `.aws`, nor anything in
+  the folders where Tisty keeps its own data, settings and cache, nor what it
+  writes in the folder you sync through. A folder such a name reaches may still
+  hold scripts, like an assistant's skills. With
   `linked.read`, a plugin lists and reads only the names you approved on this
   computer, the first time it needs them and never at install. Tisty asks in a
   dialog of its own that shows where each one is here; the plugin learns only
@@ -1371,6 +1379,9 @@ the ones that will come, and for Tisty's own.
   that a document it may write take what one of those files says now, or that
   one of the copies go back over the file. The text the document had stays in
   its history. A locked document, or one of Agents, is never changed this way.
+  A plugin may ask for up to fifty files in one dialog: you see what changes in
+  each, leave out the ones you want, and each is checked again before it is
+  written.
 - **How Agents stands.** With `agents.read`, a plugin sees whether Agents is on
   in this computer and which assistants it found, the name and kind of each
   rule, skill, memory and hook in AGENTS that it may also read as a document,
@@ -1393,10 +1404,55 @@ the ones that will come, and for Tisty's own.
   on a Mac it goes on if Tisty crashes. The plugin gets its exit code and what
   it wrote to its error output, which may name your user's folder, and learns
   whether this computer has a program for that kind of script.
+- **What changed in your agents' files.** With `agents.resolve`, a plugin reads
+  what those files, and the copies Tisty keeps of them, say outside Tisty, only
+  for the documents of AGENTS it may read, and never one with a password or key
+  Tisty recognizes. To keep the file's words, Tisty's or a copy, it must ask: a
+  dialog of Tisty's own shows what would change, and nothing does until you say
+  yes. What the document or the file said before is kept.
+- **Your agents' rules and skills.** With `agents.write`, a plugin can ask to
+  apply a rule or a skill on this computer or stop applying it, make an empty
+  rule, copy a shared rule into another one, make a skill, move one to another
+  assistant, or put back the line Gemini reads the shared rules through. A rule
+  or a skill that is for all your computers changes on every one that syncs,
+  not only here, and the dialog says so for a skill. Every time, a dialog of
+  Tisty's own shows each file that would change, with its text before and
+  after, and nothing does until you say yes. Only what it showed is written: if
+  anything moved meanwhile, nothing is. It reaches only the documents of AGENTS
+  the plugin may read, never one with words you have not approved, and it
+  learns how it ended, not what a file says. Taking an applied skill out of this
+  computer deletes the copies nobody changed, with a backup, and the dialog
+  names those and the ones that stay. When a plugin asks for a new skill or a new
+  hook without saying all of it, Tisty opens its own form with the rest left to
+  you: what you save there is made, and the plugin hears only of what it may
+  read.
+- **Your agents' hooks.** A hook is a script an agent runs on this computer.
+  With `agents.hooks`, a plugin reads the ones Tisty holds, with their script,
+  and the ones already in your agents' own files: their name, their command and
+  when they run. A command or a script with a secret Tisty recognizes is left
+  out. It can ask to make one, bring one, register it in your agents or take it
+  out of them. Every time, a dialog of Tisty's own shows every file that would
+  change, and the script unless it only leaves: you read it to its end before
+  registering it, and Tisty refuses one with a line end the dialog would not
+  show as one.
+  Nothing runs until you say yes, and only what you saw is registered. Inside a
+  WSL distribution it needs `platform.wsl` too, and asking there starts the
+  distribution if it was stopped, as doing it yourself does. It can also ask to
+  try a hook: the script runs once for real, with a sample of what an agent
+  sends, after you read it whole, every time, with a button to stop it.
+  Inside a WSL distribution it may go on after that, until the time of its hook
+  is up. The plugin learns how it ended and what it wrote as an error, unless Tisty
+  recognizes a secret there. And it can ask to take out of an agent's file the
+  entry a hook was brought from, or to put it back: the dialog shows that entry
+  whole.
+- **Bringing your agents' files.** With `agents.import`, a plugin can open
+  Tisty's own window for bringing rules, skills and memories into Tisty. You
+  pick them there. The plugin names no file and is told of none, only how many
+  came in. It cannot open it until you have turned Agents on yourself.
 - **Your WSL distributions.** With `platform.wsl`, a plugin sees the name and
   identifier of each WSL distribution on this computer and whether it is
   running, read from what Windows keeps. Tisty never opens or starts one for
-  it.
+  it, except to ask you about a hook inside one, with `agents.hooks` too.
 - **The quick capture.** With `ui.capture`, a plugin may add up to five modes
   of its own to the window the global shortcut opens. The window, the shortcut
   and the field stay Tisty's: the plugin sees no key and nothing you type, only
@@ -1404,6 +1460,13 @@ the ones that will come, and for Tisty's own.
   and where they go. Until the plugin answers that it wrote them, Tisty holds
   them on this computer, in the window's own storage and never synced, and
   shows them to you again if it did not.
+- **Showing your documents its way.** With `ui.sheets`, a plugin shows the
+  documents of a type it declares, and with `ui.sheets.others`, those of another
+  type, such as your ideas or your diary. Only a document it may read is handed
+  to it, and Tisty always says who shows it and lets you open it as Markdown.
+  What you wrote there and it had not saved is written when you leave, or kept
+  in the window's own storage on this computer if it cannot be. Which plugin
+  shows each type stays in `private/addon-sheets.json`, never synced.
 - **Sharing through a plugin.** Folio stays the way a document is shared
   unless you choose otherwise. A plugin may offer another way, with its own
   servers, only with both `share.provider` and `network` to those hosts

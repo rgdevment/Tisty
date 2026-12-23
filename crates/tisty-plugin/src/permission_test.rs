@@ -104,6 +104,28 @@ fn taking_what_is_captured_is_risky_takes_no_narrowing_and_is_served_elsewhere()
 }
 
 #[test]
+fn resolving_an_agents_file_is_critical_takes_no_narrowing_and_changes_nothing_in_tisty() {
+    let rule = rule_of("agents.resolve").expect("agents.resolve is in the table");
+
+    assert_eq!(rule.class, Class::Critical);
+    assert_eq!(rule.narrowing, Narrowing::Nothing);
+    assert!(!rule.optional_only);
+    assert!(!rule.changes_tisty);
+    assert!(!crate::trust::Provenance::Loose.allows(rule));
+    assert!(crate::trust::Provenance::Reviewed.allows(rule));
+}
+
+#[test]
+fn saving_a_file_is_medium_takes_no_narrowing_and_is_served_elsewhere() {
+    let rule = rule_of("ui.save").expect("ui.save is in the table");
+
+    assert_eq!(rule.class, Class::Medium);
+    assert_eq!(rule.narrowing, Narrowing::Nothing);
+    assert!(!rule.changes_tisty);
+    assert!(crate::bridge::ELSEWHERE.contains(&"ui.save"));
+}
+
+#[test]
 fn the_journal_is_medium_narrows_to_one_list_and_a_loose_plugin_may_ask_for_it() {
     let rule = rule_of("tasks.journal").expect("tasks.journal is in the table");
 

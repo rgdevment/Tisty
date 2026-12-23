@@ -1,24 +1,43 @@
 import { useState } from "react";
-import type { PausedUpdate, Places } from "../api/pluginKeeping";
+import type { Asked, PausedUpdate, Places } from "../api/pluginKeeping";
 import { fill, t } from "../locales";
-import { kept, placed } from "../plugins/keeping";
+import { kept, mayLeave, placed } from "../plugins/keeping";
 import Modal from "./Modal";
-import PluginAsked from "./PluginAsked";
+import PluginAsked, { PluginMayLeave } from "./PluginAsked";
 import { mild, strong } from "./Rows";
 
 interface Props {
   readonly update: PausedUpdate;
   readonly name: string;
   readonly places: Places | null;
+  readonly has: readonly Asked[];
   readonly onClose: () => void;
   readonly onAllow: (within: Record<string, string>) => void;
 }
 
 /** What the new version of a plugin asks for and the person has not approved: all of it, or it stays closed. */
-export default function PluginPaused({ update, name, places, onClose, onAllow }: Props) {
+export default function PluginPaused({ update, name, places, has, onClose, onAllow }: Props) {
   const [within, setWithin] = useState<Record<string, string>>({});
   return (
-    <Modal title={fill("pluginPausedTitle", name)} onClose={onClose}>
+    <Modal
+      title={fill("pluginPausedTitle", name)}
+      onClose={onClose}
+      foot={
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={onClose} className={mild}>
+            {t("cancel")}
+          </button>
+          <button
+            type="button"
+            onClick={() => onAllow(kept(update.asks, within))}
+            disabled={!placed(update.asks, within)}
+            className={strong}
+          >
+            {t("pluginPausedAllow")}
+          </button>
+        </div>
+      }
+    >
       <p className="text-[12.5px] text-faint">{fill("pluginVersion", update.version)}</p>
       <ul className="mt-2">
         {update.asks.map((one) => (
@@ -31,20 +50,8 @@ export default function PluginPaused({ update, name, places, onClose, onAllow }:
           />
         ))}
       </ul>
+      {mayLeave([...has, ...update.asks]) && <PluginMayLeave />}
       <p className="mt-3 text-[12.5px] text-faint">{t("pluginPausedStays")}</p>
-      <div className="mt-5 flex justify-end gap-2">
-        <button type="button" onClick={onClose} className={mild}>
-          {t("cancel")}
-        </button>
-        <button
-          type="button"
-          onClick={() => onAllow(kept(update.asks, within))}
-          disabled={!placed(update.asks, within)}
-          className={strong}
-        >
-          {t("pluginPausedAllow")}
-        </button>
-      </div>
     </Modal>
   );
 }

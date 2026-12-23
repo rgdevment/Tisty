@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
+import { RULES } from "../../tisty/rules.mjs";
 
 type Heard = (event: object) => void;
 type Bridge = typeof import("../../src/bridge.ts");
@@ -7,6 +8,9 @@ type Bridge = typeof import("../../src/bridge.ts");
 const HELLO = {
   tisty: 1,
   kind: "hello",
+  api: "1.0",
+  page: "view",
+  permissions: ["tasks.read"],
   look: { theme: {}, hues: {}, urgent: "", lift: "", dark: false, language: "en" },
 };
 const top = { name: "Tisty" };
@@ -119,12 +123,83 @@ test("a command hears its params, and one that throws says nothing of why", asyn
     if (asked.command === "break") throw new Error("a secret");
     return asked.command;
   });
-  say({ id: 1, method: "command", params: { command: "run" } });
+  say({ id: 1, method: "command.run", params: { command: "run" } });
   assert.deepEqual(await next(1), { jsonrpc: "2.0", id: 1, result: "run" });
-  say({ id: 2, method: "command", params: { command: "break" } });
+  say({ id: 2, method: "command.run", params: { command: "break" } });
   assert.deepEqual(await next(2), {
     jsonrpc: "2.0",
     id: 2,
+    error: { code: -32603, message: "failed" },
+  });
+  close();
+});
+
+test("what is not kept is told with its reason, and no other refusal goes back", async () => {
+  const { bridge, say, next, close } = await talking();
+  bridge.onCommand((asked) => {
+    if (asked.command === "full") bridge.refuse("unfit", { reason: "It is full" });
+    throw new bridge.Refused("denied");
+  });
+  say({ id: 1, method: "command.run", params: { command: "full" } });
+  assert.deepEqual(await next(1), {
+    jsonrpc: "2.0",
+    id: 1,
+    error: { code: 10, message: "unfit", data: { reason: "It is full" } },
+  });
+  say({ id: 2, method: "command.run", params: { command: "other" } });
+  assert.deepEqual(await next(2), {
+    jsonrpc: "2.0",
+    id: 2,
+    error: { code: -32603, message: "failed" },
+  });
+  close();
+});
+
+test("a page knows which one it is and what the person gave it", async () => {
+  const { bridge, close } = await talking();
+  const { page, permissions } = await bridge.hello;
+  assert.deepEqual([page, permissions], ["view", ["tasks.read"]]);
+  close();
+});
+
+test("what Tisty asks can be refused with a word of its table, its number and its data", async () => {
+  const { bridge, say, next, close } = await talking();
+  const untilAt = "2026-12-21T18:08:00Z";
+  const noes = [
+    { why: "too-big", say: () => bridge.refuse("too-big") },
+    { why: "unfit", say: () => bridge.refuse("unfit") },
+    { why: "busy", data: { untilAt }, say: () => bridge.refuse("busy", { untilAt }) },
+    { why: "absent", data: {}, say: () => bridge.refuse("absent", {}) },
+    {
+      why: "full",
+      data: { kind: "quota", untilAt },
+      say: () => bridge.refuse("full", { kind: "quota", untilAt }),
+    },
+  ];
+  for (const [at, { why, data, say: no }] of noes.entries()) {
+    bridge.onAsked("share.create", no);
+    say({ id: at + 1, method: "share.create", params: {} });
+    assert.deepEqual(await next(at + 1), {
+      jsonrpc: "2.0",
+      id: at + 1,
+      error: { code: RULES.refusals[why], message: why, ...(data ? { data } : {}) },
+    });
+  }
+  close();
+});
+
+test("what Tisty refused the plugin is not told back as the plugin's own no", async () => {
+  const { bridge, say, next, close } = await talking();
+  bridge.onAsked("share.delete", async () => {
+    await bridge.call("tasks.list", {});
+    return null;
+  });
+  say({ id: 7, method: "share.delete", params: { share: "s1" } });
+  assert.equal((await next(1)).method, "tasks.list");
+  say({ id: 1, error: { code: 9, message: "too-big" } });
+  assert.deepEqual(await next(2), {
+    jsonrpc: "2.0",
+    id: 7,
     error: { code: -32603, message: "failed" },
   });
   close();

@@ -7,6 +7,45 @@
   },
   "overrides": [
     {
+      "includes": ["agents/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**",
+                      "!tisty-api",
+                      "!./**",
+                      "!../**",
+                      "!react",
+                      "!react/**",
+                      "!react-dom",
+                      "!react-dom/**"
+                    ],
+                    "message": "Agents takes only tisty-api, its own files and the packages its package.json names."
+                  },
+                  {
+                    "group": [
+                      "**/app",
+                      "**/app/**",
+                      "**/crates/**",
+                      "**/packages/**",
+                      "**/node_modules/**"
+                    ],
+                    "message": "A plugin reaches into Tisty only through tisty-api."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["brain/src/**"],
       "linter": {
         "rules": {
@@ -31,6 +70,87 @@
                       "!sigma/**"
                     ],
                     "message": "Cerebro takes only tisty-api, its own files and the packages its package.json names."
+                  },
+                  {
+                    "group": [
+                      "**/app",
+                      "**/app/**",
+                      "**/crates/**",
+                      "**/packages/**",
+                      "**/node_modules/**"
+                    ],
+                    "message": "A plugin reaches into Tisty only through tisty-api."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["diagrams/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**",
+                      "!tisty-api",
+                      "!./**",
+                      "!../**",
+                      "!@xyflow/react",
+                      "!@xyflow/react/**",
+                      "!@xyflow/system",
+                      "!react",
+                      "!react/**",
+                      "!react-dom",
+                      "!react-dom/**"
+                    ],
+                    "message": "Diagramas takes only tisty-api, its own files and the packages its package.json names."
+                  },
+                  {
+                    "group": [
+                      "**/app",
+                      "**/app/**",
+                      "**/crates/**",
+                      "**/packages/**",
+                      "**/node_modules/**"
+                    ],
+                    "message": "A plugin reaches into Tisty only through tisty-api."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["ideas/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**",
+                      "!tisty-api",
+                      "!./**",
+                      "!../**",
+                      "!react",
+                      "!react/**",
+                      "!react-dom",
+                      "!react-dom/**"
+                    ],
+                    "message": "Ideas takes only tisty-api, its own files and the packages its package.json names."
                   },
                   {
                     "group": [

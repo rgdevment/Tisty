@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Citing } from "../citing";
@@ -46,9 +46,10 @@ const TRIPS: Citing = {
 };
 const ERRAND: Citing = { id: "01K", kind: "task", title: "Llamar", card: false, state: "done" };
 
-const shown = (onCited = vi.fn()) =>
+const shown = (onCited = vi.fn()) => {
   render(
     <Beside
+      shape="tabs"
       title="Veterinario"
       paper="dev_a-0001"
       body="# Veterinario"
@@ -61,11 +62,12 @@ const shown = (onCited = vi.fn()) =>
       making={false}
       onCopy={() => {}}
       onTakeOut={() => {}}
-      onShut={() => {}}
       onApart={() => {}}
       onCited={onCited}
     />,
   );
+  fireEvent.click(screen.getByRole("tab", { name: t("sideFacts") }));
+};
 
 const row = () => document.querySelector("details[data-row=cited]") as HTMLDetailsElement | null;
 

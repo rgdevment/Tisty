@@ -1,5 +1,6 @@
-import type { Lacks } from "tisty-api";
+import type { Lacks, Refusal } from "tisty-api";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { t } from "../locales";
 import {
   type Bridge,
   BridgeRefusal,
@@ -9,6 +10,7 @@ import {
   openBridge,
   type Wiring,
 } from "../plugins/bridge";
+import { wordsOf } from "../plugins/saying";
 
 const nap = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const open: { close(): void }[] = [];
@@ -24,12 +26,12 @@ type Message = {
 
 const rpc = (message: object) => JSON.stringify({ jsonrpc: "2.0", ...message });
 const result = (id: number, value: unknown) => ({ jsonrpc: "2.0", id, result: value });
-const error = (id: number | null, code: number, message: string, data?: unknown) => ({
+const error = (id: number | null, code: number, message: Refusal, data?: { lacks?: Lacks }) => ({
   jsonrpc: "2.0",
   id,
-  error: data === undefined ? { code, message } : { code, message, data },
+  error: { code, message, data: { ...data, said: wordsOf(message, data?.lacks) } },
 });
-const notGiven = (permission: string) => ({
+const notGiven = (permission: string): { lacks: Lacks } => ({
   lacks: { by: "person", permission, ask: "never" },
 });
 const textOfLength = (length: number) => {
@@ -324,6 +326,17 @@ describe("the bridge answering the plugin", () => {
     expect(bridge.stopped).toBe(false);
   });
 
+  it("lets a method whose size Tisty bounds answer past the cap, up to its own", async () => {
+    const answers = (length: number) => ({
+      permission: "read",
+      longestAnswer: 2_000_000,
+      run: async () => "x".repeat(length),
+    });
+    const { call } = connect({ large: answers(1_500_000), larger: answers(2_000_001) });
+    expect((await call(1, "large")).result).toHaveLength(1_500_000);
+    expect(await call(2, "larger")).toMatchObject({ error: { message: "too-big" } });
+  });
+
   it("answers failed to a run that throws and leaks none of its text", async () => {
     const { call, seen } = connect({
       boom: {
@@ -373,7 +386,11 @@ describe("the bridge answering the plugin", () => {
     expect(await call(1, "m")).toEqual({
       jsonrpc: "2.0",
       id: 1,
-      error: { code: -32602, message: "invalid", data: { field: "id" } },
+      error: {
+        code: -32602,
+        message: "invalid",
+        data: { field: "id", said: t("pluginSaidInvalid") },
+      },
     });
   });
 
@@ -713,7 +730,7 @@ describe("a method that waits on the person", () => {
   it("holds the clock of what Tisty awaits from the plugin, which may wait for that answer", async () => {
     const asked = waits();
     const { bridge, say, seen } = connect(asked.methods, { timeoutMs: 40 });
-    const command = bridge.call("command", null);
+    const command = bridge.call("command.run", null);
     const ended = vi.fn();
     command.then(ended, ended);
     say({ id: 1, method: "ask" });
@@ -729,7 +746,7 @@ describe("a method that waits on the person", () => {
   it("counts again once the person answered, so a silent plugin is still found out", async () => {
     const asked = waits();
     const { bridge, say } = connect(asked.methods, { timeoutMs: 30 });
-    const command = bridge.call("command", null);
+    const command = bridge.call("command.run", null);
     command.catch(() => undefined);
     say({ id: 1, method: "ask" });
     await nap(80);
@@ -742,7 +759,7 @@ describe("a method that waits on the person", () => {
       ask: { permission: "read", patient: true, run: () => new Promise(() => {}) },
     };
     const { bridge, say } = connect(methods, { timeoutMs: 30 });
-    const command = bridge.call("command", null);
+    const command = bridge.call("command.run", null);
     say({ id: 1, method: "ask" });
     await expect(command).rejects.toMatchObject({ code: "timeout" });
   });

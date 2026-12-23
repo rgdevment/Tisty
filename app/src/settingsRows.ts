@@ -1,8 +1,11 @@
+import { materialHere } from "./backing";
 import { PICK_UP_AND_RELAY, PLUGINS } from "./featureFlags";
 import { t } from "./locales";
 import { AGENTS_PLUGIN } from "./officialPlugins";
+import { anySheetWay } from "./plugins/sheets";
 import { GROUPS, pageOf, shown } from "./settingsPages";
 import type { Chosen, Tab } from "./views";
+import { dressNow, letsThrough, OFFERED, toneOf } from "./windowLook";
 
 type Word = Parameters<typeof t>[0];
 
@@ -32,6 +35,10 @@ const CREDIT_WORDS: Word[] = ["creditAsNamed", "creditAsAgent", "creditAsMark", 
 export const ROWS = {
   tongue: row("window", "tongue", "tongueWhy"),
   look: row("window", "look", "lookWhy"),
+  windowLook: row("window", "windowLook", "windowLookWhy", ["windowLookWords"]),
+  windowTone: row("window", "windowTone", "windowToneWhy", ["windowLookWords"]),
+  rightBar: row("window", "rightBar", "rightBarWhy", ["windowLookWords"]),
+  translucent: row("window", "translucent", "translucentWhy", ["translucentWords"]),
   textSize: row("window", "textSize", "textSizeWhy", ["textSizeWords"]),
   beaver: row("window", "beaverPeeks", "beaverPeeksWhy"),
   focusCount: row("window", "focusCount", "focusCountWhy", ["focusMode"]),
@@ -105,7 +112,13 @@ export const ROWS = {
   support: row("about", "supportTitle", "supportWhy"),
   tools: row("about", "otherTools"),
   pluginsCommunity: row("plugins", "pluginsCommunity", "pluginsCommunityWhy"),
-  pluginsInstalled: row("plugins", "pluginsInstalled", "pluginsInstallWhy", ["pluginsInstall"]),
+  pluginsAdd: row("plugins", "pluginsAdd", "pluginsInstallWhy", [
+    "pluginsExplore",
+    "pluginsInstall",
+    "pluginsInstallZip",
+  ]),
+  pluginsInstalled: row("plugins", "pluginsInstalled"),
+  pluginSheets: row("plugins", "pluginSheets", "pluginSheetsWhy"),
   docTypes: row("plugins", "docTypes", "docTypesWhy"),
 } satisfies Record<string, Row>;
 
@@ -116,10 +129,14 @@ export const ROW_IDS = Object.keys(ROWS) as RowId[];
 // The AGENTS folder's shelf asks its keeper, which only the Agents plugin mounts.
 export const shelfOffered = (shelf: Shelf): boolean => shelf !== "folder" || AGENTS_PLUGIN;
 
-/// Whether this build draws the row, so search never sends the person to one that is not there.
+/// Whether the row is drawn here and now, so search never sends the person to one that is not there.
 export const offered = (id: RowId): boolean => {
   if (id === "relay" && !PICK_UP_AND_RELAY) return false;
   if (id === "diaryReach" && !PLUGINS) return false;
+  if (id === "translucent" && !(materialHere() && letsThrough(dressNow().look))) return false;
+  if (id === "windowTone" && !toneOf(dressNow())) return false;
+  if (id === "pluginSheets" && !anySheetWay()) return false;
+  if (id === "rightBar" && !OFFERED.rightBar) return false;
   if (!shown(ROWS[id].page)) return false;
   const shelf = ROWS[id].shelf;
   return shelf === undefined || shelfOffered(shelf);

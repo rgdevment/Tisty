@@ -6,6 +6,7 @@ use tisty_core::Op;
 use tisty_core::event::{DeviceId, DocAdd, Event, FolderAdd, ListAdd, TaskAdd};
 use tisty_core::model::TaskId;
 use tisty_platform::{Current, Folders};
+use tisty_plugin::calls::{Ask, Lacks};
 use tisty_plugin::manifest::Reach;
 use tisty_plugin::record::Grant;
 use tisty_plugin::trust::Provenance;
@@ -740,6 +741,25 @@ fn a_permission_turned_off_is_denied_on_the_very_next_call() {
 }
 
 #[test]
+fn a_record_of_another_level_or_package_closes_the_plugin_until_it_is_judged_again() {
+    let judged = named("kanban-board", Provenance::Listed);
+    let raised = named("kanban-board", Provenance::Reviewed);
+    let mut swapped = judged.clone();
+    swapped.print = "another".to_owned();
+
+    for other in [raised, swapped] {
+        let approved = Approved::default();
+        assert!(approved.open(judged.clone()));
+        approved.renew(other.clone());
+        assert!(approved.record("kanban-board").is_none());
+
+        assert!(approved.open(judged.clone()));
+        approved.catch_up(|_| Some(other.clone()));
+        assert!(approved.record("kanban-board").is_none());
+    }
+}
+
+#[test]
 fn renewing_does_not_open_a_plugin_that_is_not_open() {
     let approved = Approved::default();
     approved.renew(everything());
@@ -909,6 +929,223 @@ fn a_locked_document_and_a_locked_task_page_are_shown_only_with_docs_locked() {
     assert!(without.shows(&owner.to_string()));
     assert!(with.shows(&seen_file(&state, secret)));
     assert!(with.shows(&seen_file(&state, page)));
+}
+
+// One document of each kind a plugin may be kept from, and one of none.
+fn one_of_each(state: &mut State, docs: &Path) -> Vec<(&'static str, Ulid)> {
+    let plain = doc(state, docs, "plain", None);
+    let locked = doc(state, docs, "locked", None);
+    apply(state, Op::DocLock { id: locked });
+    let archived = doc(state, docs, "archived", None);
+    apply(state, Op::DocArchive { id: archived });
+    let shelf = folder(state, None);
+    let shelved = doc(state, docs, "shelved", Some(shelf));
+    apply(state, Op::FolderArchive { id: shelf });
+
+    let mother = task(state, "Moving", None);
+    let closed = Ulid::generate();
+    let file = format!("dev_a-{}", state.docs.len() + 1);
+    std::fs::write(docs.join(format!("{file}.md")), "closed").unwrap();
+    let d = DocAdd {
+        file,
+        order: "a0".into(),
+        said: Some(tisty_core::event::Said {
+            with_task: Some(Some(mother)),
+            ..Default::default()
+        }),
+        ..DocAdd::default()
+    };
+    apply(state, Op::DocAdd { id: closed, d });
+    state.apply(&Event::new(
+        DeviceId("dev_a".into()),
+        jiff::Timestamp::from_millisecond(2).unwrap(),
+        Op::TaskDone {
+            id: mother,
+            filled: false,
+        },
+    ));
+
+    let words = task(state, "Packing", None);
+    let page = doc_with(state, docs, "page", None, None, Some(words));
+    let diary = diary_book(state, docs, None);
+    let ideas = ideas_sheet(state, docs);
+    told_after_the_cut(state, "ideas", json!({ "plugins": "hidden" }));
+    vec![
+        ("plain", plain),
+        ("locked", locked),
+        ("archived", archived),
+        ("shelved", shelved),
+        ("closed", closed),
+        ("page", page),
+        ("diary", diary),
+        ("ideas", ideas),
+    ]
+}
+
+#[test]
+fn sight_shows_the_same_whether_or_not_it_asks_what_is_put_away() {
+    let tmp = room();
+    let mut state = State::default();
+    let each = one_of_each(&mut state, tmp.path());
+    let asking_always = |record: &Installed, kept: &Kept| match state.of_a_task(kept) {
+        Some(task) => cards::page_reached(&state, record, kept, task),
+        None => doc_judged(&state, record, kept, "docs.read", put_away(&state, kept)),
+    };
+
+    for (record, expected) in [
+        (everything(), vec!["plain", "page"]),
+        (
+            unlocked(),
+            vec!["plain", "locked", "archived", "shelved", "closed", "page"],
+        ),
+        (diary_only(), vec!["diary"]),
+        (links_only(), vec![]),
+    ] {
+        let seen = sight(&state, &record);
+        let shown: Vec<&str> = each
+            .iter()
+            .filter(|(_, id)| seen.shows(&seen_file(&state, *id)))
+            .map(|(name, _)| *name)
+            .collect();
+        let before: Vec<&str> = each
+            .iter()
+            .filter(|(_, id)| asking_always(&record, &state.docs[id]))
+            .map(|(name, _)| *name)
+            .collect();
+        assert_eq!(shown, expected);
+        assert_eq!(shown, before);
+    }
+}
+
+#[test]
+fn sight_asks_what_is_put_away_unless_docs_locked_is_granted_now() {
+    let tmp = room();
+    let mut state = State::default();
+    let each = one_of_each(&mut state, tmp.path());
+    let asked = |record: &Installed| {
+        let times = std::cell::Cell::new(0);
+        sight_telling(&state, record, &|kept| {
+            times.set(times.get() + 1);
+            put_away(&state, kept)
+        });
+        times.get()
+    };
+
+    assert_eq!(asked(&unlocked()), 0);
+    assert_eq!(asked(&everything()), each.len() - 1);
+
+    let only_declared = Installed {
+        declared: unlocked().declared,
+        ..everything()
+    };
+    let approved = Approved::default();
+    approved.keep([unlocked()]);
+    let running = || approved.record("kanban-board").unwrap();
+    assert_eq!(asked(&running()), 0);
+    assert!(sight(&state, &running()).shows(&seen_file(&state, each[4].1)));
+
+    approved.renew(only_declared);
+
+    assert_eq!(asked(&running()), each.len() - 1);
+    assert!(!sight(&state, &running()).shows(&seen_file(&state, each[4].1)));
+}
+
+fn kept_from_the_brain(state: &mut State, kind: &str) {
+    let kept = json!({ "indices": ["alike", "review", "forgotten"] });
+    state.apply(&Event::new(
+        DeviceId("dev_a".into()),
+        policy::POLICY_FROM,
+        Op::DocPolicy(policy::Declared {
+            kind: kind.to_owned(),
+            d: policy::Word::from(kept),
+        }),
+    ));
+}
+
+fn drawn_for(state: &State, docs: &Path) -> Sight {
+    let record = holding(vec![
+        grant("links.read", Reach::Everything),
+        grant("tasks.read", Reach::Everything),
+        grant("docs.read", Reach::Everything),
+    ]);
+    sight(state, &record).in_the_brain(docs, state)
+}
+
+fn as_the_native_view(state: &State, docs: &Path) {
+    let seen = drawn_for(state, docs);
+    let out = brainsty::kept_out(docs, state);
+    for kept in state.docs.values() {
+        assert_eq!(
+            seen.shows(&kept.file),
+            !out.contains(&kept.file),
+            "{}",
+            std::fs::read_to_string(docs.join(format!("{}.md", kept.file))).unwrap()
+        );
+    }
+}
+
+#[test]
+fn the_documents_the_person_keeps_from_the_brain_are_the_ones_its_native_view_leaves_out() {
+    let tmp = room();
+    let mut state = State::default();
+    let agents = top_folder(&mut state, "AGENTS", Some("robot"), None);
+    let owner = task(&mut state, "Moving", None);
+    let common = doc(&mut state, tmp.path(), "common", None);
+    let words = doc_with(&mut state, tmp.path(), "words", None, None, Some(owner));
+    let hung = doc_with(&mut state, tmp.path(), "hung", None, Some(words), None);
+    let shelved = doc(&mut state, tmp.path(), "shelved", Some(agents));
+    let rule = "---\nagent: rule\n---\n\nbe kind\n";
+    let owned = doc(&mut state, tmp.path(), rule, Some(agents));
+    let all = [common, words, hung, shelved, owned];
+    let shown = |state: &State| {
+        let seen = drawn_for(state, tmp.path());
+        all.map(|id| seen.shows(&seen_file(state, id)))
+    };
+    assert_eq!(shown(&state), [true; 5]);
+
+    kept_from_the_brain(&mut state, policy::DOC);
+
+    assert_eq!(shown(&state), [false, true, true, false, true]);
+    as_the_native_view(&state, tmp.path());
+}
+
+#[test]
+fn a_type_kept_from_the_brain_takes_its_documents_and_none_whose_types_were_never_read() {
+    let tmp = room();
+    let mut state = State::default();
+    let agents = top_folder(&mut state, "AGENTS", Some("robot"), None);
+    let loose = marked_doc(&mut state, tmp.path(), Some(&["kanban-board/board"]));
+    let in_agents = marked_doc(&mut state, tmp.path(), Some(&["kanban-board/board"]));
+    state.docs.get_mut(&in_agents).unwrap().folder = Some(agents);
+    let plain = marked_doc(&mut state, tmp.path(), Some(&[]));
+    let unread = marked_doc(&mut state, tmp.path(), None);
+    let all = [loose, in_agents, plain, unread];
+    let shown = |state: &State| {
+        let seen = drawn_for(state, tmp.path());
+        all.map(|id| seen.shows(&seen_file(state, id)))
+    };
+    assert_eq!(shown(&state), [true; 4]);
+
+    kept_from_the_brain(&mut state, "kanban-board/board");
+
+    assert_eq!(shown(&state), [false, false, true, true]);
+    as_the_native_view(&state, tmp.path());
+}
+
+#[test]
+fn the_diary_follows_its_own_permission_even_while_something_is_kept_from_the_brain() {
+    let tmp = room();
+    let mut state = State::default();
+    let common = doc(&mut state, tmp.path(), "common", None);
+    let book = diary_book(&mut state, tmp.path(), None);
+    kept_from_the_brain(&mut state, policy::DOC);
+
+    let without = drawn_for(&state, tmp.path());
+    let with = sight(&state, &diary_only()).in_the_brain(tmp.path(), &state);
+
+    assert!(!without.shows(&seen_file(&state, book)));
+    assert!(with.shows(&seen_file(&state, book)));
+    assert!(!with.shows(&seen_file(&state, common)));
 }
 
 #[test]
@@ -1419,6 +1656,57 @@ fn the_agents_root_reach_reads_what_is_in_the_agents_folder_and_denies_the_rest(
     }
     for left_out in outside {
         assert_eq!(read(left_out), Err(Refused::Denied));
+    }
+}
+
+fn agents_and_locked() -> Installed {
+    holding(vec![
+        grant("docs.read", Reach::Root(Root::Agents)),
+        grant("docs.locked", Reach::Everything),
+    ])
+}
+
+#[test]
+fn docs_locked_opens_what_is_locked_in_the_agents_folder_and_nothing_locked_out_of_it() {
+    let tmp = room();
+    let mut state = State::default();
+    let agents = top_folder(&mut state, "AGENTS", Some("robot"), None);
+    let plain = top_folder(&mut state, "Notes", None, None);
+    let shelf = top_folder(&mut state, "Shelf", None, None);
+    let rule = doc(&mut state, tmp.path(), "rule", Some(agents));
+    let noted = doc(&mut state, tmp.path(), "noted", Some(plain));
+    let page = doc_with(&mut state, tmp.path(), "page", None, Some(noted), None);
+    let loose = doc(&mut state, tmp.path(), "loose", None);
+    let old = doc(&mut state, tmp.path(), "old", Some(plain));
+    let shelved = doc(&mut state, tmp.path(), "shelved", Some(shelf));
+    for id in [rule, noted, loose] {
+        apply(&mut state, Op::DocLock { id });
+    }
+    apply(&mut state, Op::DocArchive { id: old });
+    apply(&mut state, Op::FolderArchive { id: shelf });
+    let read = |record: &Installed, id: Ulid| {
+        let args = json!({"id": seen_file(&state, id)});
+        ask(&state, tmp.path(), record, Method::DocsGet, args)
+    };
+    let listed = |record: &Installed, args: Value| {
+        ids(&ask(&state, tmp.path(), record, Method::DocsList, args).unwrap())
+    };
+
+    assert_eq!(read(&agents_only(), rule), Err(Refused::Denied));
+    assert!(listed(&agents_only(), json!({})).is_empty());
+
+    assert!(read(&agents_and_locked(), rule).is_ok());
+    assert_eq!(
+        listed(&agents_and_locked(), json!({})),
+        [seen_file(&state, rule)]
+    );
+    for out in [noted, page, loose, old, shelved] {
+        assert_eq!(read(&agents_and_locked(), out), Err(Refused::Denied));
+        assert!(read(&unlocked(), out).is_ok());
+    }
+    for at in [plain, shelf] {
+        let there = json!({"folder": at.to_string()});
+        assert!(listed(&agents_and_locked(), there).is_empty());
     }
 }
 
@@ -2060,13 +2348,13 @@ fn wsl_list_without_the_grant_is_denied() {
             &state,
             Path::new("."),
             &everything(),
-            Method::WslList,
+            Method::PlatformListWsl,
             json!({})
         ),
         Err(Refused::Denied)
     );
     assert!(matches!(
-        plan(&state, &everything(), Method::WslList, &json!({})),
+        plan(&state, &everything(), Method::PlatformListWsl, &json!({})),
         Err(Refused::Denied)
     ));
 }
@@ -2077,12 +2365,18 @@ fn wsl_list_with_the_grant_plans_the_distros() {
     let mut record = holding(vec![grant("platform.wsl", Reach::Everything)]);
     record.provenance = Provenance::Reviewed;
     assert!(matches!(
-        plan(&state, &record, Method::WslList, &json!({})),
+        plan(&state, &record, Method::PlatformListWsl, &json!({})),
         Ok(Planned::Distros)
     ));
     assert!(
-        ask(&state, Path::new("."), &record, Method::WslList, json!({}))
-            .unwrap()
+        ask(
+            &state,
+            Path::new("."),
+            &record,
+            Method::PlatformListWsl,
+            json!({})
+        )
+        .unwrap()["items"]
             .is_array()
     );
 }
@@ -2092,7 +2386,7 @@ fn wsl_list_granted_above_the_ceiling_is_denied() {
     let state = State::default();
     let record = holding(vec![grant("platform.wsl", Reach::Everything)]);
     assert!(matches!(
-        plan(&state, &record, Method::WslList, &json!({})),
+        plan(&state, &record, Method::PlatformListWsl, &json!({})),
         Err(Refused::Denied)
     ));
 }
@@ -2107,7 +2401,7 @@ fn linked_holder(provenance: Provenance, approved: &[&str]) -> Installed {
 #[test]
 fn linked_methods_without_the_grant_are_denied() {
     let state = State::default();
-    for method in [Method::LinkedList, Method::LinkedRead] {
+    for method in [Method::LinkedList, Method::LinkedGet] {
         assert!(matches!(
             plan(&state, &everything(), method, &json!({"path": "a"})),
             Err(Refused::Denied)
@@ -2120,7 +2414,7 @@ fn linked_methods_granted_above_the_ceiling_are_denied() {
     let state = State::default();
     for provenance in [Provenance::Loose, Provenance::Listed] {
         let record = linked_holder(provenance, &["{home}/a/**"]);
-        for method in [Method::LinkedList, Method::LinkedRead] {
+        for method in [Method::LinkedList, Method::LinkedGet] {
             assert!(matches!(
                 plan(&state, &record, method, &json!({"path": "a"})),
                 Err(Refused::Denied)
@@ -2139,22 +2433,22 @@ fn linked_methods_with_the_grant_and_a_reviewed_plugin_are_planned() {
             Ok(Planned::LinkedList(approved)) if approved == ["{home}/a/**"]
         ));
         assert!(matches!(
-            plan(&state, &record, Method::LinkedRead, &json!({"path": "x.md"})),
-            Ok(Planned::LinkedRead(approved, path)) if approved == ["{home}/a/**"] && path == "x.md"
+            plan(&state, &record, Method::LinkedGet, &json!({"path": "x.md"})),
+            Ok(Planned::LinkedGet(approved, path)) if approved == ["{home}/a/**"] && path == "x.md"
         ));
     }
 }
 
 #[test]
-fn linked_read_without_a_path_is_invalid() {
+fn linked_get_without_a_path_is_invalid() {
     let state = State::default();
     let record = linked_holder(Provenance::Reviewed, &["{home}/a/**"]);
     assert!(matches!(
-        plan(&state, &record, Method::LinkedRead, &json!({})),
+        plan(&state, &record, Method::LinkedGet, &json!({})),
         Err(Refused::Invalid)
     ));
     assert!(matches!(
-        plan(&state, &record, Method::LinkedRead, &json!({"path": 3})),
+        plan(&state, &record, Method::LinkedGet, &json!({"path": 3})),
         Err(Refused::Invalid)
     ));
 }
@@ -2167,7 +2461,7 @@ fn linked_list_with_nothing_approved_brings_no_files() {
     let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
     assert_eq!(
         answer_in(&state, &paths, &record, Method::LinkedList, &json!({})).unwrap(),
-        json!({"files": [], "crowded": false})
+        json!({"items": [], "more": false})
     );
 }
 
@@ -2179,69 +2473,64 @@ fn status_holder(provenance: Provenance, held: &str, approved: &[&str]) -> Insta
 }
 
 #[test]
-fn linked_status_without_the_grant_is_denied() {
+fn linked_check_without_any_grant_is_denied() {
     let state = State::default();
     assert!(matches!(
-        plan(&state, &everything(), Method::LinkedStatus, &json!({})),
+        plan(&state, &everything(), Method::LinkedCheck, &json!({})),
         Err(Refused::Denied)
     ));
 }
 
 #[test]
-fn linked_status_is_held_by_a_loose_or_a_listed_plugin_as_a_medium_permission() {
+fn linked_check_is_opened_by_linked_status_for_a_loose_or_a_listed_plugin() {
     let state = State::default();
     for provenance in [Provenance::Loose, Provenance::Listed] {
         let record = status_holder(provenance, "linked.status", &["{home}/a/**"]);
         assert!(matches!(
-            plan(&state, &record, Method::LinkedStatus, &json!({})),
-            Ok(Planned::LinkedStatus(..))
+            plan(&state, &record, Method::LinkedCheck, &json!({})),
+            Ok(Planned::LinkedCheck(..))
         ));
     }
 }
 
 #[test]
-fn linked_status_with_a_path_that_is_not_a_string_is_invalid() {
+fn linked_check_with_a_path_that_is_not_a_string_is_invalid() {
     let state = State::default();
     let record = status_holder(Provenance::Reviewed, "linked.status", &["{home}/a/**"]);
     for path in [json!(3), json!(true), json!(["x"]), json!({})] {
         assert!(matches!(
-            plan(
-                &state,
-                &record,
-                Method::LinkedStatus,
-                &json!({"path": path})
-            ),
+            plan(&state, &record, Method::LinkedCheck, &json!({"path": path})),
             Err(Refused::Invalid)
         ));
     }
 }
 
 #[test]
-fn linked_status_with_the_grant_is_planned_with_the_record_id_and_approved_patterns() {
+fn linked_check_with_the_grant_is_planned_with_the_record_id_and_approved_patterns() {
     let state = State::default();
     let record = status_holder(Provenance::Reviewed, "linked.status", &["{home}/a/**"]);
     assert!(matches!(
-        plan(&state, &record, Method::LinkedStatus, &json!({})),
-        Ok(Planned::LinkedStatus(id, approved, None))
+        plan(&state, &record, Method::LinkedCheck, &json!({})),
+        Ok(Planned::LinkedCheck(id, approved, None))
             if id == "kanban-board" && approved == ["{home}/a/**"]
     ));
     assert!(matches!(
-        plan(&state, &record, Method::LinkedStatus, &json!({"path": "{home}/a/x.md"})),
-        Ok(Planned::LinkedStatus(id, approved, Some(path)))
+        plan(&state, &record, Method::LinkedCheck, &json!({"path": "{home}/a/x.md"})),
+        Ok(Planned::LinkedCheck(id, approved, Some(path)))
             if id == "kanban-board" && approved == ["{home}/a/**"] && path == "{home}/a/x.md"
     ));
 }
 
 #[test]
-fn holding_only_linked_read_does_not_open_linked_status_and_the_other_way_round() {
+fn linked_read_opens_the_check_and_linked_status_does_not_open_the_reading() {
     let state = State::default();
     let reader = status_holder(Provenance::Reviewed, "linked.read", &["{home}/a/**"]);
     let watcher = status_holder(Provenance::Reviewed, "linked.status", &["{home}/a/**"]);
     assert!(matches!(
-        plan(&state, &reader, Method::LinkedStatus, &json!({})),
-        Err(Refused::Denied)
+        plan(&state, &reader, Method::LinkedCheck, &json!({})),
+        Ok(Planned::LinkedCheck(..))
     ));
-    for method in [Method::LinkedList, Method::LinkedRead] {
+    for method in [Method::LinkedList, Method::LinkedGet] {
         assert!(matches!(
             plan(&state, &watcher, method, &json!({"path": "a"})),
             Err(Refused::Denied)
@@ -2413,12 +2702,11 @@ fn sync_status_tells_how_and_when_and_nothing_of_where_or_whose() {
     let tmp = room();
     let session = opened_session(tmp.path());
     let record = holding(vec![grant("sync.status", Reach::Everything)]);
-    let ask = |record: &Installed| {
-        call_until(&session, record, Method::SyncStatus, &json!({}), &|| false)
-    };
+    let ask =
+        |record: &Installed| call_until(&session, record, Method::SyncCheck, &json!({}), &|| false);
 
     assert_eq!(ask(&everything()), Err(Refused::Denied.into()));
-    assert_eq!(ask(&record), Ok(json!({"mode": "off", "last": null})));
+    assert_eq!(ask(&record), Ok(json!({"mode": "off", "lastAt": null})));
 
     let at: jiff::Timestamp = "2026-12-20T15:00:00Z".parse().unwrap();
     {
@@ -2427,7 +2715,7 @@ fn sync_status_tells_how_and_when_and_nothing_of_where_or_whose() {
     }
     assert_eq!(
         ask(&record),
-        Ok(json!({"mode": "off", "last": null})),
+        Ok(json!({"mode": "off", "lastAt": null})),
         "a place let go of says nothing of when it was used"
     );
     let folder = tmp.path().join("shared-by-mario");
@@ -2437,7 +2725,7 @@ fn sync_status_tells_how_and_when_and_nothing_of_where_or_whose() {
         now.config.sync = Some(tisty_core::config::Sync::Folder(folder));
     }
     let said = ask(&record).unwrap();
-    assert_eq!(said, json!({"mode": "folder", "last": at.to_string()}));
+    assert_eq!(said, json!({"mode": "folder", "lastAt": at.to_string()}));
 
     {
         let mut now = session.lock().unwrap();
@@ -2452,7 +2740,7 @@ fn sync_status_tells_how_and_when_and_nothing_of_where_or_whose() {
     }
     assert_eq!(
         ask(&record),
-        Ok(json!({"mode": "cloud", "last": at.to_string()}))
+        Ok(json!({"mode": "cloud", "lastAt": at.to_string()}))
     );
 }
 
@@ -2657,12 +2945,12 @@ fn a_file_taken_back_ends_the_read_under_way_and_one_approved_meanwhile_does_not
     let mut more = record.clone();
     more.linked.push("~/.two".to_owned());
     approved.renew(more);
-    assert!(approved.stands(&record, Method::LinkedRead));
+    assert!(approved.stands(&record, Method::LinkedGet));
 
     let mut none = record.clone();
     none.linked.clear();
     approved.renew(none);
-    assert!(!approved.stands(&record, Method::LinkedRead));
+    assert!(!approved.stands(&record, Method::LinkedGet));
 }
 
 #[test]
@@ -3023,7 +3311,7 @@ fn each_method_is_denied_without_its_own_permission_whatever_else_was_approved()
         |record: &Installed, method| call_until(&session, record, method, &json!({}), &|| false);
     for (name, method) in tisty_plugin::bridge::METHODS {
         // Any linked permission opens it, which its own test holds.
-        if *method != Method::LinkedAsk {
+        if !matches!(*method, Method::LinkedAsk | Method::LinkedCheck) {
             assert_eq!(
                 ask(&all_but(Some(*method)), *method),
                 Err(Refused::Denied.into()),
@@ -3317,7 +3605,7 @@ fn no_read_of_the_tasks_area_takes_an_argument_it_does_not_know() {
         );
         args["colour"] = json!("red");
         assert_eq!(
-            plan_until(&state, &record, method, &args, &|| false).err(),
+            plan_until(&state, Path::new(""), &record, method, &args, &|| false).err(),
             Some(Fault::invalid("colour")),
             "{method:?}"
         );
@@ -3394,9 +3682,54 @@ fn a_range_without_the_closed_status_names_from_or_to() {
         (json!({"status": "open", "to": day}), "to"),
     ] {
         assert_eq!(
-            plan_until(&state, &everything(), Method::TasksList, &args, &|| false).err(),
+            plan_until(
+                &state,
+                Path::new(""),
+                &everything(),
+                Method::TasksList,
+                &args,
+                &|| false
+            )
+            .err(),
             Some(Fault::invalid(field)),
             "{args}"
         );
     }
+}
+
+#[test]
+fn only_a_yes_that_failed_may_be_given_again() {
+    assert_eq!(undone(Refused::Failed), "notWritten");
+    for moved in [Refused::Changed, Refused::Missing] {
+        assert_eq!(undone(moved), "changed");
+    }
+    for spent in [
+        Refused::Denied,
+        Refused::Unapproved,
+        Refused::Unfit,
+        Refused::TooBig,
+        Refused::Lacks(Lacks::system(Ask::Settings)),
+    ] {
+        assert_eq!(undone(spent), "notDone", "{spent:?}");
+    }
+}
+
+#[test]
+fn a_document_in_reach_whose_words_are_not_here_says_so_and_one_out_of_reach_never_does() {
+    let tmp = room();
+    let mut state = State::default();
+    let here = doc(&mut state, tmp.path(), "# Notes\n", None);
+    let shut = doc(&mut state, tmp.path(), "# Shut\n", None);
+    apply(&mut state, Op::DocLock { id: shut });
+    for one in [here, shut] {
+        let file = &state.docs.get(&one).unwrap().file;
+        std::fs::remove_file(tmp.path().join(format!("{file}.md"))).unwrap();
+    }
+    let read = |id: Ulid| {
+        let args = json!({ "id": state.docs.get(&id).unwrap().file });
+        ask(&state, tmp.path(), &everything(), Method::DocsGet, args).unwrap_err()
+    };
+
+    assert_eq!(read(here).code(), "missing");
+    assert_eq!(read(shut), Refused::Denied);
 }

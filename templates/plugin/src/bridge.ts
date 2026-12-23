@@ -2,6 +2,7 @@ import type {
   CommandAsked,
   Hello,
   Look,
+  PluginMethods,
   ReadMethods,
   Refusal,
   RefusalData,
@@ -11,6 +12,8 @@ import type {
 export type Methods = ReadMethods & WriteMethods;
 
 const LATEST_ANSWER_MS = 35_000;
+// Tisty writes these however long it takes: given up on here, they would be sent twice.
+const WRITES = /^(?:docs|tasks|store)\.(?!get|list|search)/;
 
 export class Refused extends Error {
   readonly why: Refusal;
@@ -26,6 +29,27 @@ export class Refused extends Error {
 type Waiting = { done: (value: unknown) => void; refuse: (why: Refused) => void };
 type Heard = (args: unknown) => unknown;
 
+const MAY_SAY = { busy: 2, full: 6, "too-big": 9, unfit: 10, absent: 15 } as const;
+type MaySay = keyof typeof MAY_SAY;
+
+class No extends Error {
+  readonly why: MaySay;
+  readonly data: unknown;
+
+  constructor(why: MaySay, data: unknown) {
+    super(why);
+    this.why = why;
+    this.data = data;
+  }
+}
+
+export function refuse<W extends MaySay>(
+  why: W,
+  data?: W extends keyof RefusalData ? RefusalData[W] : never,
+): never {
+  throw new No(why, data);
+}
+
 const waiting = new Map<number, Waiting>();
 const answers = new Map<string, Heard>([["ping", () => null]]);
 let asked = 0;
@@ -36,14 +60,22 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const send = (port: MessagePort, message: object) =>
   port.postMessage(JSON.stringify({ jsonrpc: "2.0", ...message }));
 
+function toldFor(method: string, error: unknown) {
+  if (error instanceof No) {
+    const said = { code: MAY_SAY[error.why], message: error.why };
+    return error.data === undefined ? said : { ...said, data: error.data };
+  }
+  console.warn(`${method} was not done`, error);
+  return { code: -32603, message: "failed" };
+}
+
 async function answer(port: MessagePort, id: number, method: string, params: unknown) {
   const heard = answers.get(method);
   if (!heard) return send(port, { id, error: { code: -32601, message: "unknown" } });
   try {
     send(port, { id, result: (await heard(params)) ?? null });
   } catch (error) {
-    console.warn(`${method} was not done`, error);
-    send(port, { id, error: { code: -32603, message: "failed" } });
+    send(port, { id, error: toldFor(method, error) });
   }
 }
 
@@ -64,7 +96,7 @@ function wear(look: Look) {
   document.documentElement.lang = look.language;
 }
 
-const opened = new Promise<MessagePort>((done) => {
+const opened = new Promise<{ port: MessagePort; hello: Hello }>((done) => {
   window.addEventListener("message", (event: MessageEvent) => {
     const hello = event.data as Hello | undefined;
     const port = event.ports[0];
@@ -78,30 +110,42 @@ const opened = new Promise<MessagePort>((done) => {
       else settle(said);
     };
     wear(hello.look);
-    done(port);
+    done({ port, hello });
   });
 });
 
-answers.set("look", (look) => wear(look as Look));
+answers.set("look.changed", (look) => wear(look as Look));
 
+export const hello = opened.then((one) => one.hello);
 export const ready = opened.then(() => undefined);
 
+export function onAsked<M extends keyof PluginMethods>(
+  method: M,
+  run: (
+    args: PluginMethods[M]["args"],
+  ) => PluginMethods[M]["value"] | Promise<PluginMethods[M]["value"]>,
+) {
+  answers.set(method, (args) => run(args as PluginMethods[M]["args"]));
+}
+
 export function onCommand(run: (asked: CommandAsked) => unknown) {
-  answers.set("command", (args) => run(args as CommandAsked));
+  answers.set("command.run", (args) => run(args as CommandAsked));
 }
 
 export async function call<M extends keyof Methods>(
   method: M,
   args: Methods[M]["args"],
 ): Promise<Methods[M]["value"]> {
-  const port = await opened;
+  const { port } = await opened;
   asked += 1;
   const id = asked;
   return new Promise((done, refuse) => {
-    const late = setTimeout(() => {
-      waiting.delete(id);
-      refuse(new Refused("timeout"));
-    }, LATEST_ANSWER_MS);
+    const late = WRITES.test(method)
+      ? undefined
+      : setTimeout(() => {
+          waiting.delete(id);
+          refuse(new Refused("timeout"));
+        }, LATEST_ANSWER_MS);
     waiting.set(id, {
       done: (value) => {
         clearTimeout(late);

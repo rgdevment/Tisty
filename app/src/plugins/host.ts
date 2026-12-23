@@ -6,14 +6,16 @@ import type {
   OpenPlugin,
   PluginBarItem,
   PluginBlock,
+  PluginChoice,
   PluginCreate,
   PluginLocale,
+  PluginTreeWords,
   PluginView,
 } from "tisty-api";
 import { chainOf, onTongue } from "../locales";
 import type { Grants } from "./bridge";
 
-export const COMMAND_METHOD = "command";
+export const COMMAND_METHOD = "command.run";
 
 const NOTHING: Contributes = { commands: [], views: [], bars: [], blocks: [], settings: [] };
 
@@ -27,16 +29,24 @@ export function offered(plugin: OpenPlugin): Contributes {
     blocks,
     settings = [],
     captures = [],
+    sheets = [],
     create = [],
+    trees = [],
+    cards = [],
   } = plugin.contributes ?? NOTHING;
   return {
     commands: has("ui.commands") ? commands : [],
     views: has("ui.views") ? views : [],
-    bars: has("ui.bars") && has("ui.commands") ? bars : [],
+    bars: has("ui.bars")
+      ? bars.filter((one) => has(one.where === "block" ? "ui.blocks" : "ui.commands"))
+      : [],
     blocks: has("ui.blocks") ? blocks : [],
     settings: has("settings.own") ? settings : [],
     captures: has("ui.capture") ? captures : [],
+    sheets: has("ui.sheets") || has("ui.sheets.others") ? sheets : [],
     create: has("ui.blocks") ? create : [],
+    trees: has("ui.trees") ? trees : [],
+    cards: has("ui.cards") ? cards : [],
   };
 }
 
@@ -55,6 +65,8 @@ export function spokenAs(plugin: OpenPlugin, chain: readonly string[] = chainOf(
     blocks,
     settings = [],
     create = [],
+    trees = [],
+    cards = [],
   } = plugin.contributes ?? NOTHING;
   const setting = (id: string) => said.map((one) => one.settings?.[id]);
   return {
@@ -88,6 +100,24 @@ export function spokenAs(plugin: OpenPlugin, chain: readonly string[] = chainOf(
           title: word((l) => l.create?.[one.id]?.starts?.[start.id], start.title),
         })),
       })),
+      trees: trees.map((one) => {
+        const inTongue = <T extends PluginChoice>(
+          kind: keyof PluginTreeWords,
+          all?: readonly T[],
+        ) =>
+          all?.map((it) => ({
+            ...it,
+            title: word((l) => l.trees?.[one.id]?.[kind]?.[it.id], it.title),
+          }));
+        return {
+          ...one,
+          sections: inTongue("sections", one.sections),
+          states: inTongue("states", one.states),
+          notes: inTongue("notes", one.notes),
+          actions: inTongue("actions", one.actions),
+        };
+      }),
+      cards: cards.map((one) => ({ ...one, title: word((l) => l.cards?.[one.id], one.title) })),
       settings: settings.map((one) => {
         const words = setting(one.id);
         const first = (pick: (w: NonNullable<(typeof words)[number]>) => string | undefined) =>
@@ -140,11 +170,13 @@ export const blocksOf = (plugins: readonly OpenPlugin[]): Shown<PluginBlock>[] =
 export const createsOf = (plugins: readonly OpenPlugin[]): Shown<PluginCreate>[] =>
   plugins.flatMap((plugin) => offered(plugin).create?.map((item) => ({ plugin, item })) ?? []);
 
-export const createFor = (
-  plugins: readonly OpenPlugin[],
-  language: string,
-): Shown<PluginCreate> | undefined =>
-  createsOf(plugins).find(({ item }) => item.language === language);
+export const MERMAID = "mermaid";
+// The id of Tisty's own, which no other plugin can carry.
+export const DIAGRAMS_PLUGIN = "diagrams";
+
+/** What stands in for Tisty's own «New diagram»: only its own plugin does, and any other is offered beside it. */
+export const isTistysDiagram = ({ plugin, item }: Shown<{ readonly language: string }>) =>
+  plugin.id === DIAGRAMS_PLUGIN && item.language === MERMAID;
 
 export const BRAIN_PLUGIN = "brain";
 
@@ -158,10 +190,6 @@ export const viewsOf = (
   plugins
     .filter((plugin) => ready || plugin.id !== BRAIN_PLUGIN)
     .flatMap((plugin) => offered(plugin).views.map((item) => ({ plugin, item })));
-
-// The brain plugin's view takes Brainsty's own entry, so it gets none of its own.
-export const listedViewsOf = (plugins: readonly OpenPlugin[]): Shown<PluginView>[] =>
-  viewsOf(plugins).filter((one) => one.plugin.id !== BRAIN_PLUGIN);
 
 export const brainViewOf = (
   plugins: readonly OpenPlugin[],
@@ -190,6 +218,7 @@ export interface Hosted {
 
 let hosted: Hosted = { plugins: [], loaded: false };
 let opened: readonly OpenPlugin[] | null = null;
+let coming = false;
 let runner: Runner | null = null;
 const listeners = new Set<() => void>();
 
@@ -198,8 +227,16 @@ const told = () => {
   for (const one of listeners) one();
 };
 
+/** Whether this window has still to hear which plugins are open. One with no host of theirs never waits. */
+export const pluginsComing = (): boolean => coming;
+
+export const awaitPlugins = () => {
+  coming = true;
+};
+
 export function setOpen(plugins: readonly OpenPlugin[] | null) {
   opened = plugins;
+  coming = false;
   told();
 }
 

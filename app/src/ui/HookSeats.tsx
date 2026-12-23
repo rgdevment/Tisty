@@ -308,9 +308,13 @@ function VerifyPanel({
   const [trouble, setTrouble] = useState<string | null>(null);
   const run = () => {
     setAsking(false);
+    setTrouble(null);
     onTry()
       .then(setTried)
-      .catch((problem) => setTrouble(saidPlainly(problem)));
+      .catch((problem) => {
+        setTried(null);
+        setTrouble(saidPlainly(problem));
+      });
   };
   const registered = seat.state === "registered";
   const [dropping, setDropping] = useState(false);

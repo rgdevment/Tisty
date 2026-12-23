@@ -1,8 +1,9 @@
-import type { RefusalData } from "tisty-api";
+import type { OpenPlugin } from "tisty-api";
 import { callToken, pluginCall, pluginCancel } from "../api/plugins";
 import { NUMBERS } from "./api";
 import { BridgeRefusal, type Methods, PAGE_GONE, type Refusal } from "./bridge";
 import { seen } from "./linksSeen";
+import type { Reason } from "./saying";
 
 export const READS = {
   "tasks.list": "tasks.read",
@@ -18,22 +19,32 @@ export const READS = {
   "links.getCard": "links.read",
   "links.getFile": "links.read",
   "links.getPreview": "links.read",
-  "platform.wsl.list": "platform.wsl",
-  "sync.status": "sync.status",
+  "platform.listWsl": "platform.wsl",
+  "sync.check": "sync.status",
   "settings.get": "settings.own",
   "linked.list": "linked.read",
-  "linked.read": "linked.read",
-  "linked.status": "linked.status",
+  "linked.get": "linked.read",
   "tasks.listRecords": "tasks.journal",
   "tasks.listNotes": "tasks.journal",
   "agents.listSessions": "agents.sessions",
-  "agents.state": "agents.read",
-  "agents.rows": "agents.read",
-  "agents.waiting": "agents.read",
-  "agents.readers": "agents.read",
-  "agents.plan": "agents.read",
-  "agents.meters": "agents.read",
+  "agents.check": "agents.read",
+  "agents.list": "agents.read",
+  "agents.listWaiting": "agents.read",
+  "agents.listReaders": "agents.read",
+  "agents.planSkill": "agents.read",
+  "agents.getMeters": "agents.read",
+  "agents.get": "agents.read",
+  "agents.getDiff": "agents.resolve",
+  "agents.getCopy": "agents.resolve",
+  "agents.listHooks": "agents.hooks",
+  "agents.getHook": "agents.hooks",
 } as const;
+
+const LONGEST_BOUNDED_IN_RUST = 32_000_000;
+const LONGEST_ANSWER: Readonly<Record<string, number>> = {
+  "links.getNetwork": LONGEST_BOUNDED_IN_RUST,
+  "links.getPreview": LONGEST_BOUNDED_IN_RUST,
+};
 
 const BESIDE: Readonly<Record<string, string>> = {
   "docs.list": "docs.private",
@@ -48,7 +59,7 @@ export const KEEPS = {
   "store.get": "store.own",
   "store.set": "store.own",
   "store.delete": "store.own",
-  "store.keys": "store.own",
+  "store.list": "store.own",
 } as const;
 
 // Sent by Tisty in Rust, only to the hosts approved: no plugin's frame reaches the network itself.
@@ -64,6 +75,13 @@ export const WRITES = {
   "tasks.addNote": "tasks.write",
 } as const;
 
+const LINKED = ["linked.status", "linked.read", "linked.write", "linked.resolve"] as const;
+
+export const linkedOf = ({ granted, off }: Pick<OpenPlugin, "granted" | "off">) =>
+  LINKED.find((one) => granted.includes(one)) ??
+  LINKED.find((one) => off?.includes(one)) ??
+  LINKED[0];
+
 export const DRAFTS = {
   "docs.update": "docs.write",
   "docs.append": "docs.write",
@@ -76,11 +94,12 @@ export const DRAFTS = {
 // What a plugin shows of its own entries, held by Tisty in Rust and drawn by the window.
 export const SHOWS = {
   "ui.setItems": "ui.bars",
+  "tree.show": "ui.trees",
 } as const;
 
 const KEPT_BY_HAND: readonly string[] = ["store.set", "store.delete"];
 
-const writes = (name: string): boolean =>
+export const writes = (name: string): boolean =>
   name in WRITES || name in DRAFTS || KEPT_BY_HAND.includes(name);
 
 // Rust answers calls side by side, so two sent together could end with the older one written last.
@@ -90,7 +109,7 @@ const lineOf = (plugin: string, name: string): string | undefined =>
 const isRefusal = (word: unknown): word is Refusal =>
   typeof word === "string" && Object.prototype.hasOwnProperty.call(NUMBERS, word);
 
-type Said = { code: number; message: unknown; data?: RefusalData[keyof RefusalData] };
+type Said = { code: number; message: unknown; data?: object; reason?: Reason };
 
 const isSaid = (error: unknown): error is Said =>
   typeof error === "object" && typeof (error as Said | null)?.code === "number";
@@ -98,7 +117,7 @@ const isSaid = (error: unknown): error is Said =>
 export function refusalOf(error: unknown): BridgeRefusal {
   if (isRefusal(error)) return new BridgeRefusal(error);
   if (!isSaid(error) || !isRefusal(error.message)) return new BridgeRefusal("failed");
-  return new BridgeRefusal(error.message, { data: error.data });
+  return new BridgeRefusal(error.message, { data: error.data, reason: error.reason });
 }
 
 export function refused(error: unknown): never {
@@ -127,8 +146,19 @@ export function reads(plugin: string): Methods {
       permission,
       beside: BESIDE[name],
       line: lineOf(plugin, name),
+      ...(writes(name) && { lasting: true as const }),
+      longestAnswer: LONGEST_ANSWER[name],
       run: (args, signal) => called(plugin, name, args, signal),
     };
   }
   return methods;
 }
+
+export const CHECK_LINKED = "linked.check";
+
+export const checks = (plugin: Pick<OpenPlugin, "id" | "granted" | "off">): Methods => ({
+  [CHECK_LINKED]: {
+    permission: linkedOf(plugin),
+    run: (args, signal) => called(plugin.id, CHECK_LINKED, args, signal),
+  },
+});

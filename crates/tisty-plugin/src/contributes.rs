@@ -6,12 +6,17 @@ use crate::Refusal;
 use crate::bars::{self, SaidBar};
 pub use crate::bars::{Bar, BarItem, When};
 use crate::capture::{self, Capture, SaidCapture};
+use crate::cards::{self, Card, SaidCard};
 use crate::create::{self, Create, SaidCreate};
+use crate::documents::DocumentType;
 use crate::fences;
-use crate::manifest::{Permission, hidden_or_reordering};
+use crate::languages;
+use crate::manifest::{Permission, Reach, Root, hidden_or_reordering};
 use crate::settings::{self, SaidSetting, Setting};
+use crate::sheets::{self, SaidSheet, Sheet};
+use crate::trees::{self, SaidTree, Tree};
 
-// The page that answers a plugin's commands and bar items, and takes what is captured in its modes: it runs behind the window, never shown.
+// The page that answers a plugin's commands and bar items, says its rows in the sidebar, and takes what is captured in its modes: it runs behind the window, never shown.
 pub const MAIN_ENTRY: &str = "index.html";
 
 const MOST_COMMANDS: usize = 30;
@@ -93,7 +98,13 @@ pub struct Contributes {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub captures: Vec<Capture>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sheets: Vec<Sheet>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub create: Vec<Create>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub trees: Vec<Tree>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cards: Vec<Card>,
 }
 
 impl Contributes {
@@ -104,13 +115,19 @@ impl Contributes {
             && self.blocks.is_empty()
             && self.settings.is_empty()
             && self.captures.is_empty()
+            && self.sheets.is_empty()
             && self.create.is_empty()
+            && self.trees.is_empty()
+            && self.cards.is_empty()
     }
 
     pub fn entries(&self) -> BTreeSet<&str> {
-        let main = (!self.commands.is_empty() || !self.captures.is_empty()).then_some(MAIN_ENTRY);
+        let runs = !self.commands.is_empty() || !self.captures.is_empty() || !self.trees.is_empty();
+        let main = runs.then_some(MAIN_ENTRY);
         main.into_iter()
             .chain(self.views.iter().map(|one| one.entry.as_str()))
+            .chain(self.sheets.iter().map(|one| one.entry.as_str()))
+            .chain(self.cards.iter().map(|one| one.entry.as_str()))
             .chain(self.blocks.iter().map(|one| one.entry.as_str()))
             .chain(self.blocks.iter().filter_map(|one| one.window.as_deref()))
             .chain(self.blocks.iter().filter_map(|one| one.picture.as_deref()))
@@ -134,7 +151,13 @@ pub(crate) struct SaidContributes {
     #[serde(default)]
     captures: Vec<SaidCapture>,
     #[serde(default)]
+    sheets: Vec<SaidSheet>,
+    #[serde(default)]
     create: Vec<SaidCreate>,
+    #[serde(default)]
+    trees: Vec<SaidTree>,
+    #[serde(default)]
+    cards: Vec<SaidCard>,
 }
 
 #[derive(Deserialize)]
@@ -171,6 +194,7 @@ pub(crate) fn read(
     said: SaidContributes,
     plugin: &str,
     permissions: &[Permission],
+    documents: &[DocumentType],
 ) -> Result<Contributes, Refusal> {
     let asked = |permission: &'static str, kind: &'static str, present: bool| {
         if present && !permissions.iter().any(|one| one.rule.id == permission) {
@@ -184,6 +208,8 @@ pub(crate) fn read(
     asked("ui.blocks", "blocks", !said.blocks.is_empty())?;
     asked(settings::PERMISSION, "settings", !said.settings.is_empty())?;
     asked(capture::PERMISSION, "captures", !said.captures.is_empty())?;
+    asked(trees::PERMISSION, "trees", !said.trees.is_empty())?;
+    asked(cards::PERMISSION, "cards", !said.cards.is_empty())?;
     let settings = settings::read(said.settings)?;
     let captures = capture::read(said.captures)?;
 
@@ -242,7 +268,14 @@ pub(crate) fn read(
             },
         ))
     })?;
+    let sheets = sheets::read(said.sheets, plugin, documents, permissions, &commands)?;
+    let windowless = blocks.iter().all(|one| one.window.is_none());
+    if let Some(bar) = bars.iter().find(|one| one.at == Bar::Block && windowless) {
+        return Err(bad("bars", &bar.id, "no block of the plugin has a window"));
+    }
     let create = create::read(said.create, &blocks)?;
+    let trees = trees::read(said.trees, &commands)?;
+    let cards = cards::read(said.cards, permissions)?;
     Ok(Contributes {
         commands,
         views,
@@ -250,8 +283,33 @@ pub(crate) fn read(
         blocks,
         settings,
         captures,
+        sheets,
         create,
+        trees,
+        cards,
     })
+}
+
+/// A folder of Tisty's own a contribution stands in: one it knows, and that the plugin asks to read.
+pub(crate) fn root_read(
+    said: &str,
+    permissions: &[Permission],
+    kind: &'static str,
+    key: &str,
+) -> Result<Root, Refusal> {
+    let root = Root::named(said)
+        .ok_or_else(|| bad(kind, key, "its root is not a folder Tisty itself knows"))?;
+    let read = permissions.iter().any(|one| {
+        one.rule.id == "docs.read" && [Reach::Everything, Reach::Root(root)].contains(&one.reach)
+    });
+    match read {
+        true => Ok(root),
+        false => Err(bad(
+            kind,
+            key,
+            "it stands in a folder the plugin does not ask to read",
+        )),
+    }
 }
 
 pub(crate) fn keyed<S, T>(
@@ -267,7 +325,7 @@ pub(crate) fn keyed<S, T>(
     let mut read = Vec::with_capacity(said.len());
     for each in said {
         let (key, value) = one(each)?;
-        if !matches!(kind, "blocks" | "documents") && !key_well_formed(&key) {
+        if !matches!(kind, "blocks" | "documents" | "sheets") && !key_well_formed(&key) {
             return Err(bad(
                 kind,
                 &key,
@@ -312,7 +370,7 @@ pub(crate) fn title(said: String, kind: &'static str, key: &str) -> Result<Strin
     }
 }
 
-fn entry(said: String, kind: &'static str, key: &str) -> Result<String, Refusal> {
+pub(crate) fn entry(said: String, kind: &'static str, key: &str) -> Result<String, Refusal> {
     let fine = said.len() <= LONGEST_ENTRY
         && said.ends_with(".html")
         && said.split('/').all(|segment| {
@@ -366,7 +424,7 @@ fn starter(said: String, language: &str) -> Result<String, Refusal> {
 // Named after the plugin, a block never takes over a language Tisty or another plugin draws; the one Tisty
 // hands over is judged by who reviewed the plugin, which a manifest does not say.
 fn language_well_formed(language: &str, plugin: &str) -> bool {
-    if fences::never_handed(language) {
+    if fences::never_handed(language) || languages::coloured(language) {
         return false;
     }
     if language == fences::MERMAID {

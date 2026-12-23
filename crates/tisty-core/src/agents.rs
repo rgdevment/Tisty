@@ -30,7 +30,7 @@ pub use draft::{
     trigger_of, whoms,
 };
 pub use found::{Found, Place, Skip, brought_in, found};
-pub use gate::{Admitted, Asked, Gate, Seen, gate, gate_holding, unclaimed};
+pub use gate::{Admitted, Asked, Gate, Seen, gate, gate_holding, gate_saying, unclaimed};
 pub use homes::{
     KNOWN, Told, assistant_folders, assistant_root, guarded_folders, home_here,
     inside_an_assistant, told_here,
@@ -40,7 +40,7 @@ pub use hook_yes::{
     scripts_of, yes_for_linux, yes_of,
 };
 pub use joined::joined;
-pub use kept::{KEPT_AT_MOST, Kept, kept, read_kept};
+pub use kept::{KEPT_AT_MOST, Kept, Origin, from_now, kept, kept_from, read_kept};
 pub use ledger::{Brought, BroughtFrom, HookYes, Ledger, Reach};
 pub use proposal::{
     HOOK_LINES_AT_MOST, PROPOSAL_AT_MOST, PROPOSAL_LINES_AT_MOST, Unfit, proposable,
@@ -51,9 +51,9 @@ pub use rooted::{
 };
 pub use shown::{OwnFront, Shown, own_front, own_front_mended, shown};
 pub use standing::{
-    Standing, Target, adopted, bring, for_linux, lacks, lead_in, lead_out, overwrite, reclaimed,
-    removed, removed_as_written, restore, restored, round, shipped_copy, standing, unshipped,
-    vanished, wanted,
+    Standing, Target, adopted, bring, for_linux, lacks, lead_in, lead_out, let_go, overwritable,
+    overwrite, reclaimed, removed, removed_as_written, restorable, restore, restored, round, seen,
+    shipped_copy, standing, unshipped, vanished, wanted, with_line,
 };
 pub use subs::{computer_folder, room, sub_folders, sub_id};
 pub use trigger::{EXTENSIONS, Event, TIMEOUT_AT_MOST, Tools, Trigger, extension, hook_name};

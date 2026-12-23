@@ -20,9 +20,11 @@ use tisty_plugin::calls::docs::{
 use tisty_plugin::calls::{Fault, read};
 use tisty_plugin::manifest::Root;
 use tisty_plugin::record::Installed;
+use tisty_plugin::sheets::may_show;
 
 use crate::answers::laying::held_alone;
 use crate::answers::papers::{book_of, made_with, named_anew, writable};
+use crate::plugin_bridge::why::{because, told};
 use crate::plugin_bridge::{
     Refused, admitted, caught_up, class_kept, doc_judged, doc_named, doc_writable, folders_up,
     json, linked_to, own_kinds,
@@ -254,7 +256,7 @@ impl Asked<'_> {
             named_anew(now, &alone, book, &file, &title);
             Ok(whole)
         });
-        let whole = made.map_err(|why| fault_of(&root, &file, why))?;
+        let whole = made.map_err(|why: Refused| fault_of(&root, &file, why.into()))?;
         written(&file, &was, &whole, true)
     }
 
@@ -440,7 +442,7 @@ impl Asked<'_> {
         }
         let root = now.paths.docs();
         let (at, roll) = (jiff::ZonedDateTime::now().datetime(), brainstorm::roll());
-        let make = |now: &mut Session| -> Result<(String, String), Refused> {
+        let make = |now: &mut Session| -> Result<(String, String), Fault> {
             match dated {
                 true => {
                     let day = at.date();
@@ -518,7 +520,9 @@ impl Asked<'_> {
     }
 
     fn persons(&self, class: &str) -> bool {
-        self.record.is_official() && kinds::declared(class).is_some_and(|one| one.write.persons)
+        self.record.is_official()
+            && may_show(self.record, class)
+            && kinds::declared(class).is_some_and(|one| one.write.persons)
     }
 }
 
@@ -555,10 +559,13 @@ fn one_entry(body: &str, heading: &str, text: Option<&str>) -> Result<Idea, Faul
     }
 }
 
-fn fault_of(root: &Path, file: &str, why: Refused) -> Fault {
-    match (why, docs::read(root, file)) {
-        (Refused::Changed, Ok(now)) => Fault::changed(docs::print_of_text(&now)),
-        _ => why.into(),
+fn fault_of(root: &Path, file: &str, fault: Fault) -> Fault {
+    match (fault.why, docs::read(root, file)) {
+        (Refused::Changed, Ok(now)) => Fault {
+            reason: fault.reason,
+            ..Fault::changed(docs::print_of_text(&now))
+        },
+        _ => fault,
     }
 }
 
@@ -586,7 +593,7 @@ fn plain(said: &str) -> bool {
         .any(|c| c.is_control() && !matches!(c, '\n' | '\r' | '\t'))
 }
 
-fn class_reached(state: &State, record: &Installed, class: &str) -> bool {
+pub(crate) fn class_reached(state: &State, record: &Installed, class: &str) -> bool {
     let of_class =
         |kept: &&Kept| kept.page_of.is_none() && policy::class_unread(state, kept) == class;
     let mut there = state.papers().filter(of_class).peekable();
@@ -612,17 +619,18 @@ fn class_reached(state: &State, record: &Installed, class: &str) -> bool {
     reaches(record, PERMISSION, target)
 }
 
-fn refused(why: Refusal) -> Refused {
-    match why.code {
+fn refused(why: Refusal) -> Fault {
+    let near = match why.code {
         "documentLocked" | "documentAway" | "folderAwayHolds" => Refused::Locked,
         "diaryBehind" => Refused::Behind,
         "documentMoved" => Refused::Changed,
         "documentTooLong" => Refused::TooBig,
         "documentBeingWritten" | "documentHeldOpen" | "storeBusy" => Refused::Busy,
         "untitled" | "ideaTooLong" => Refused::Invalid,
-        "noSuchDoc" | "inTrash" | "noSuchFolder" => Refused::Denied,
-        _ => Refused::Failed,
-    }
+        "noSuchDoc" | "inTrash" | "noSuchFolder" => return Refused::Denied.into(),
+        _ => return told(why),
+    };
+    because(near, why)
 }
 
 #[cfg(test)]

@@ -10,9 +10,9 @@ import { useFilled, useFocused } from "./focusing";
 import { destinations } from "./folders";
 import { cameFrom } from "./guide/help";
 import { fill, t } from "./locales";
-import { AGENTS_PLUGIN, BRAINSTY_PLUGIN } from "./officialPlugins";
+import { AGENTS_PLUGIN } from "./officialPlugins";
 import { finderOf } from "./plugins/finding";
-import { drawsTheBrain, useHosted } from "./plugins/host";
+import { useNativeBrain } from "./plugins/nativeBrain";
 import PluginHost from "./plugins/PluginHost";
 import { saidPlainly } from "./refusal";
 import { useTongue } from "./speaking";
@@ -20,6 +20,7 @@ import AgentsDropping from "./ui/AgentsDropping";
 import AgentsKeeper from "./ui/AgentsKeeper";
 import { WEEK } from "./ui/Ahead";
 import Calendars from "./ui/Calendars";
+import CornerStack from "./ui/CornerStack";
 import DropUndo from "./ui/DropUndo";
 import { FocusSaid } from "./ui/Focusing";
 import FolderDropping from "./ui/FolderDropping";
@@ -36,6 +37,7 @@ import type { LibraryActs } from "./ui/SideLibrary";
 import Spine from "./ui/Spine";
 import Stage from "./ui/Stage";
 import Trash from "./ui/Trash";
+import { useOffered } from "./ui/useOffered";
 import WindowChrome from "./ui/WindowChrome";
 import { TextSizeKeys } from "./ui/wholeKeys";
 import { useWindow } from "./windowing";
@@ -54,8 +56,8 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
   const { data, error } = held;
   const shown = data ? deskOf(held, data) : null;
   const acting = useDeskActsHeld(held, shown);
-  // Brainsty's entry stays while either the built-in view or the brain plugin draws it.
-  const brainPlugged = drawsTheBrain(useHosted().plugins);
+  const nativeBrain = useNativeBrain();
+  const offered = useOffered(shown?.ready ?? null);
   if (!data || !shown) {
     return (
       <div className="grid h-full font-sans" style={{ gridTemplateColumns: "1fr" }}>
@@ -69,7 +71,6 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
   const {
     papers,
     chosen,
-    ready,
     here,
     menu,
     hands,
@@ -92,6 +93,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
     lane,
     aside,
     beside,
+    stripShown,
     query,
     setQuery,
     choose,
@@ -162,21 +164,14 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
         ],
       }),
   };
-  const openNetwork = () => {
-    if (chosen.named === "brainsty") return;
-    choose({
-      named: "brainsty",
-      near: desk.selected ?? (chosen.named === "docs" ? chosen.doc : undefined),
-      besideTask: desk.selected,
-    });
-    desk.setCameFrom(chosen);
-  };
 
   return (
     <DeskProvider value={desk}>
       <DeskActsProvider value={acting}>
         <div
-          className={`grid h-full bg-rail font-sans transition-[grid-template-columns] duration-200 ease-out [grid-template-columns:var(--tisty-side-live,var(--tisty-side))_minmax(0,1fr)] [--tisty-side:304px] motion-reduce:transition-none min-[1440px]:[--tisty-side:316px] [html[data-resizing]_&]:transition-none ${focused ? "[&>aside]:hidden" : ""}`}
+          data-shell=""
+          data-focused={focused ? "" : undefined}
+          className={`grid h-full font-sans transition-[grid-template-columns] duration-200 ease-out [grid-template-columns:calc(var(--tisty-side-live,var(--tisty-side))_+_var(--look-gap))_minmax(0,1fr)] [--tisty-side:304px] motion-reduce:transition-none min-[1440px]:[--tisty-side:316px] [html[data-resizing]_&]:transition-none ${focused ? "[&>aside]:hidden" : ""}`}
           style={
             side === null
               ? columns
@@ -186,17 +181,19 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
           {!filled && <WindowChrome />}
           <FocusSaid />
 
-          <Layers parcels={desk.parcels.shown} />
-          <News />
-          {AGENTS_PLUGIN && <AgentsKeeper />}
-          {AGENTS_PLUGIN && <AgentsDropping />}
-          {PLUGINS && (
-            <PluginHost
-              onOpen={findAsked}
-              onView={(plugin, view) => choose({ named: "plugin", plugin, view })}
-              groups={() => brainGroups(papers.folders, data.every ?? data.lists)}
-            />
-          )}
+          <CornerStack>
+            <Layers parcels={desk.parcels.shown} />
+            <News />
+            {AGENTS_PLUGIN && <AgentsKeeper />}
+            {AGENTS_PLUGIN && <AgentsDropping />}
+            {PLUGINS && (
+              <PluginHost
+                onOpen={findAsked}
+                onView={(plugin, view) => choose({ named: "plugin", plugin, view })}
+                groups={() => brainGroups(papers.folders, data.every ?? data.lists)}
+              />
+            )}
+          </CornerStack>
           <FolderDropping folders={papers.folders} />
           <DropUndo />
           <Trash onChanged={papersChanged} onTrouble={setError} />
@@ -218,7 +215,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
             papers={papers}
             counts={data.counts}
             chosen={chosen}
-            waiting={ready ? ready.version || t("updateWaiting") : undefined}
+            waiting={offered ? offered.version || t("updateWaiting") : undefined}
             tried={desk.offering?.why === "knocked"}
             here={here}
             acting={menu?.on ?? null}
@@ -239,7 +236,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
             onPage={(doc, pageOf) => hangIt(doc, pageOf)}
             onDiary={toDiary}
             onIdeas={toIdeas}
-            onBrainsty={BRAINSTY_PLUGIN || brainPlugged ? openNetwork : undefined}
+            onBrainsty={nativeBrain ? desk.toBrain : undefined}
             onDiaryMenu={diaryMenu}
             onIdeasMenu={ideasMenu}
             onAgentsMenu={agentsMenu}
@@ -269,9 +266,8 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
           />
 
           <div
-            className={`@container flex min-w-0 flex-col overflow-hidden ${
-              focused ? "" : "my-2 mr-2 rounded-[10px] border border-hair shadow-lift"
-            } ${papered ? "bg-desk" : "bg-bg"}`}
+            data-pane=""
+            className={`@container flex min-w-0 flex-col overflow-hidden ${papered ? "bg-desk" : "bg-bg"}`}
           >
             <div className="relative flex min-h-0 w-full min-w-0 flex-1 overflow-hidden">
               <div
@@ -283,8 +279,8 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
               <Margins />
             </div>
 
-            {aside && (
-              <div className={beside ? "hidden @max-[1536px]:block" : "hidden @max-[884px]:block"}>
+            {aside && !beside && (
+              <div className={stripShown}>
                 <Spine
                   coming={data.ahead ?? []}
                   routines={data.routines ?? []}

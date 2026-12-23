@@ -1,0 +1,282 @@
+/* The panels beside what is open, as the window wears them: the sheet's own rows laid on floating blocks. */
+.side-frame {
+  --side-ground: var(--look-block);
+}
+.side-frame,
+.side-tabs {
+  --side-on: var(--tisty-sheet);
+}
+[data-theme="dark"] :is(.side-frame, .side-tabs) {
+  --side-on: color-mix(in srgb, var(--tisty-ink) 24%, var(--tisty-sheet));
+}
+.side-block,
+.side-flyout {
+  background: var(--side-ground);
+}
+.side-flyout {
+  background: var(--tisty-sheet);
+}
+.side-tabs {
+  background: color-mix(in srgb, var(--tisty-ink) 6%, transparent);
+}
+.side-frame[data-over] {
+  --side-ground: var(--tisty-sheet);
+}
+.side-frame[data-over] .side-tabs {
+  background: color-mix(in srgb, var(--tisty-ink) 6%, var(--tisty-sheet));
+}
+.side-frame[data-over] :is(.side-block, .side-tabs) {
+  box-shadow: var(--tisty-lift);
+}
+.side-tabs > :is([aria-selected="true"], [aria-pressed="true"]) {
+  background: var(--side-on);
+  color: var(--tisty-ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+}
+
+.side-task {
+  box-shadow: var(--look-shade);
+}
+/* The page inside paints its own ground from this colour, so changing it here lays both on one block. */
+:root:not([data-look="serene"]) .side-task {
+  --tisty-sheet: var(--look-block);
+}
+:root {
+  --side-lifted: var(--tisty-sheet);
+}
+.side-task .bg-bg:is(.shadow-lift, .shadow-lift-tall, .shadow-lift-tall .sticky) {
+  background: var(--side-lifted);
+}
+/* The block is a shade under the sheet, where the usual amber falls short. */
+.side-frame,
+.side-task {
+  --tisty-hue-amber: var(--look-amber);
+}
+.side-task > footer {
+  background: none;
+  backdrop-filter: none;
+}
+
+/* Harmony lays its blocks flat, Serene lifts them, and Symmetry makes one piece of them. */
+[data-look="serene"] .side-block,
+[data-look="symmetry"] [data-side-shape="rail"] .side-block,
+[data-look="symmetry"] .side-frame:not([data-side-shape="rail"]) > .side-pile {
+  box-shadow: var(--look-shade);
+}
+[data-look="symmetry"] .side-frame:not([data-side-shape="rail"]) > .side-pile {
+  gap: 0;
+  border-radius: 10px;
+  background: var(--side-ground);
+}
+[data-look="symmetry"] .side-pile > .side-tabs {
+  margin: 12px 12px 0;
+}
+[data-look="symmetry"] .side-pile > .side-whole {
+  gap: 0;
+}
+[data-look="symmetry"] .side-frame:not([data-side-shape="rail"]) .side-block {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+[data-look="symmetry"] :is(.side-whole > * + *, .side-pile > .side-foot) {
+  border-top: 1px solid var(--tisty-hair);
+}
+
+.side-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.side-fold > summary {
+  display: flex;
+  justify-content: space-between;
+}
+.side-fold > summary::after {
+  content: "›";
+  color: var(--tisty-soft);
+  font-weight: 400;
+}
+.side-fold[open] > summary::after {
+  transform: rotate(90deg);
+}
+
+.side-frame .side {
+  gap: 0;
+  overflow: visible;
+}
+.side-frame .side-card {
+  flex: none;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+}
+.side-frame .side-title-line:not(:has(.side-apart)),
+.side-frame .side-title-row:not(:has(.side-apart, .side-under, .side-tongues, .side-tongue-pick)),
+.side-frame .side-index > h3 {
+  display: none;
+}
+.side-frame .side-top > .side-title-row {
+  padding: 12px 16px 0;
+  border: 0;
+}
+.side-frame .side-index {
+  overflow: visible;
+  padding: 8px;
+}
+.side-frame .side-label {
+  color: var(--tisty-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.side-frame .side-row,
+.side-frame .side-row-head {
+  min-height: 32px;
+  padding: 5px 16px;
+}
+.side-frame details.side-row {
+  min-height: 0;
+  padding: 0;
+}
+.side-frame .side-more {
+  padding: 6px 0;
+}
+.side-frame .side-more > * + * {
+  border-top: 0;
+}
+.side-frame .side-row-label {
+  color: var(--tisty-soft);
+  font-weight: 400;
+}
+.side-frame .side-gist {
+  color: var(--tisty-ink);
+  font-weight: 500;
+  text-align: right;
+}
+.side-frame .side-gist.is-warn {
+  color: var(--tisty-hue-amber);
+}
+.side-frame .side-gist.is-bad {
+  color: var(--tisty-hue-red);
+}
+.side-frame .side-row-body {
+  padding: 4px 16px 12px;
+}
+.side-frame .side-act {
+  min-height: 30px;
+  font-size: 12.5px;
+}
+.side-frame .side-act.is-main {
+  color: var(--tisty-bg);
+}
+.side-frame .side-go[aria-current] {
+  background: var(--tisty-active);
+  color: var(--tisty-ink);
+  font-weight: 600;
+}
+
+.side-frame .side-label.is-sub {
+  padding-inline: 8px;
+}
+
+/* Each choice of the paper is named over its row, with the name it already gives a reader. */
+.side-frame .side-paper {
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 16px 14px;
+}
+.side-frame .side-leaves[role="group"],
+.side-frame .side-design[role="group"] {
+  position: relative;
+  flex: 1 0 100%;
+  border: 0;
+  background: var(--tisty-hover);
+}
+.side-frame .side-paper > [role="group"] {
+  margin-top: 24px;
+}
+.side-frame .side-paper > [role="group"]::before {
+  content: attr(aria-label);
+  position: absolute;
+  top: -22px;
+  left: 0;
+  color: var(--tisty-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+/* The window offers the paper and going without sheets in one row of its own. */
+.side-frame .side-paper > .side-leaves:not(.side-measures, [data-sheet-choice]) {
+  display: none;
+}
+.side-frame .side-paper:has(> [data-sheet-choice]) {
+  padding-bottom: 0;
+}
+.side-frame .side-leaf[aria-pressed="true"] {
+  background: var(--side-on);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+}
+.side-frame .side-tool {
+  padding: 4px 10px;
+  font-size: 0;
+}
+.side-frame .side-tool::after {
+  content: attr(aria-label);
+  font-size: 12.5px;
+}
+.side-frame .side-paper > .side-design[role="group"] {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(3, max-content);
+  justify-content: space-between;
+  gap: 8px 6px;
+  background: none;
+}
+.side-frame .side-design .side-look {
+  grid-template-columns: 14px max-content;
+  gap: 7px;
+  height: 22px;
+  padding-inline: 3px;
+  color: var(--tisty-soft);
+  font-size: 12.5px;
+  text-align: left;
+}
+.side-frame .side-design .side-look::before {
+  width: 14px;
+  height: 14px;
+  opacity: 1;
+}
+.side-frame .side-design .side-look::after {
+  content: attr(aria-label);
+  position: static;
+  translate: none;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-overflow: ellipsis;
+}
+.side-frame .side-design .side-look[aria-pressed="true"] {
+  color: var(--tisty-ink);
+  font-weight: 600;
+}
+.side-frame .side-design .side-look[aria-pressed="true"]::before {
+  height: 14px;
+  outline: 2px solid var(--tisty-accent);
+  outline-offset: 1.5px;
+}
+.side-frame .side-own .side-design {
+  grid-auto-flow: column;
+  grid-template-columns: none;
+}
+.side-frame .side-own .side-look {
+  grid-template-columns: minmax(0, 1fr);
+}
+.side-frame .side-own .side-look::before {
+  width: auto;
+  height: 10px;
+}
+.side-frame .side-own .side-look::after {
+  content: none;
+}

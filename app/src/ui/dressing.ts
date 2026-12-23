@@ -1,4 +1,5 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
+import type { OpenPlugin } from "tisty-api";
 import type { Widths } from "tisty-editor/edit";
 import {
   type CardAsked,
@@ -17,7 +18,9 @@ import type { DayAt } from "../diary";
 import { askAgain, serve, showing } from "../inUse";
 import { locale, t, told } from "../locales";
 import type { Held, PiecePlace } from "../pieceWindow";
-import { type BlockOpener, pluginBlocks } from "../plugins/blocks";
+import { type BlockReach, blockOpens, pluginBlocks } from "../plugins/blocks";
+import { diagramsWait } from "../plugins/handed";
+import { lentAnywhere } from "../plugins/lending";
 import { pictured } from "../previews";
 import { plainly } from "../refusal";
 import { type Attaching, attachedAs, pressed } from "./attached";
@@ -67,8 +70,9 @@ export type Reaching = {
   readonly onLanguage?: (at: [number, number], near: Anchor) => void;
   // Bytes, as the window's own reader counts them, never converted; `nth` and what it says find it when the page is a save behind.
   readonly onDiagram?: (at: number, nth: number, source: string) => void;
-  // A plugin's block asks for its own window; the page says where its fence sits.
-  readonly onBlock?: BlockOpener;
+  readonly blocks?: BlockReach;
+  /** The plugins the blocks of this page go to; left out, Tisty's own alone. */
+  readonly lent?: readonly OpenPlugin[];
   // Where on the window's own screen its choices open, under the bar of the figure.
   readonly onDiagramExport?: (nth: number, source: string, at: { x: number; y: number }) => void;
   readonly onMore?: (asked: Extract<Went, { kind: "more" }>) => void;
@@ -336,9 +340,13 @@ export const worn = (page: Document, live: () => boolean, reach?: Reaching): Wor
     locale: locale(),
     live,
     writable,
+    drawsLater: diagramsWait(),
     brought: () => {
       held = pictures(page, live, { more: Boolean(reach?.onMore) });
-      lent = [...widgets(page, reach), ...pluginBlocks(page, undefined, reach?.onBlock)];
+      lent = [
+        ...widgets(page, reach),
+        ...pluginBlocks(page, reach?.lent ?? lentAnywhere(), reach?.blocks),
+      ];
     },
     sites: reach && { glimpses: GLIMPSES },
   });
@@ -584,6 +592,17 @@ export const DOUBLE_MS = 300;
 const WRITTEN_KEYS = new Set(["b", "i", "u", "k", "z", "y"]);
 const WRITTEN_ON = '.page[contenteditable="true"], .diary-box';
 
+const DRAWINGS = "figure.diagram, figure.plugin-block";
+
+const opensOf = (target: Element, reach: Reaching): (() => void) | undefined => {
+  const drawn = target.closest<HTMLElement>(DRAWINGS);
+  if (!drawn) return undefined;
+  if (drawn.matches("figure.plugin-block")) return blockOpens(drawn);
+  const at = placeOf(drawn);
+  if (!reach.onDiagram) return undefined;
+  return () => at && answered(drawn.ownerDocument, { kind: "diagram", at }, reach);
+};
+
 export const wired = (page: Document, reach: () => Reaching) => {
   const refused = (event: Event) => event.preventDefault();
   let looking: ReturnType<typeof setTimeout> | undefined;
@@ -633,12 +652,12 @@ export const wired = (page: Document, reach: () => Reaching) => {
         : (went(target, selecting) ??
           (!shaping && below(page, target, event) ? { kind: "end" } : null));
     // The second press of a double one on a diagram is the window's, not a press away from the block being written.
-    const second = event.detail >= 2 && target.closest("figure.diagram") && reach().onDiagram;
+    const second = event.detail >= 2 && opensOf(target, reach());
     if (!asked && !second && !target.closest(".editing")) reach().onAway?.();
-    const diagram = asked?.kind === "picture" && target.closest<HTMLElement>("figure.diagram");
-    const opening = diagram ? placeOf(diagram) : null;
+    const diagram = asked?.kind === "picture" && target.closest<HTMLElement>(DRAWINGS);
+    const opening = diagram && placeOf(diagram) ? opensOf(diagram, reach()) : undefined;
     // A diagram that opens in its window on a double press waits a moment before it is looked at.
-    if (opening && diagram && reach().onDiagram) {
+    if (opening && diagram) {
       if (event.detail < 2)
         looking = setTimeout(() => {
           if (diagram.isConnected) answered(page, asked, reach());
@@ -650,12 +669,14 @@ export const wired = (page: Document, reach: () => Reaching) => {
   // Its own event, since a double press on a label selects a word and the click then reads as a selection.
   page.addEventListener("dblclick", (event) => {
     const target = event.target as Element | null;
-    const figure = target?.closest?.<HTMLElement>("figure.diagram.drawn[data-at]");
-    const at = placeOf(figure);
-    if (!at || !reach().onDiagram || target?.closest(".diagram-bar")) return;
+    const figure = target?.closest?.<HTMLElement>(
+      ":is(figure.diagram, figure.plugin-block).drawn[data-at]",
+    );
+    const opens = figure && placeOf(figure) ? opensOf(figure, reach()) : undefined;
+    if (!opens || target?.closest(".diagram-bar")) return;
     clearTimeout(looking);
     page.getSelection()?.removeAllRanges();
-    answered(page, { kind: "diagram", at }, reach());
+    opens();
   });
   dragging(page, (box, from, to) => {
     const at = placeOf(box);

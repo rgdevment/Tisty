@@ -97,7 +97,7 @@ function Find({
   onLeave: () => void;
 }) {
   return (
-    <label className="mb-3 flex items-center gap-1.5 rounded-[10px] border border-hair bg-bg px-2.5 py-[5px] text-faint focus-within:border-line">
+    <label className="ringed mb-3 flex items-center gap-1.5 rounded-[10px] border border-hair bg-sheet px-2.5 py-[5px] text-faint focus-within:border-line">
       <Glyph name="search" className="h-[13px] w-[13px] shrink-0" />
       <input
         type="search"

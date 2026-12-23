@@ -3,6 +3,8 @@ use tisty_core::State;
 use tisty_core::model::{Folder, List};
 use tisty_plugin::manifest;
 use tisty_plugin::package::sha256;
+use tisty_plugin::permission::rule_of;
+use tisty_plugin::runs::Stated;
 
 #[path = "plugins_unserved_test.rs"]
 mod unserved;
@@ -201,6 +203,39 @@ fn a_card_lists_the_outside_files_the_manifest_names_in_its_order() {
         card["linked"],
         serde_json::json!(["{home}/.claude/skills/**", "{home}/.claude/CLAUDE.md"])
     );
+}
+
+#[test]
+fn a_package_that_names_tistys_own_folders_is_refused_naming_them() {
+    use tisty_platform::{Current, Folders};
+    let home = Current.home().unwrap();
+    let data = Current.defaults().unwrap().data;
+    let Ok(under) = data.strip_prefix(&home) else {
+        return;
+    };
+    let names: Vec<_> = under
+        .components()
+        .map(|one| one.as_os_str().to_string_lossy())
+        .collect();
+    let own = format!("{{home}}/{}/docs/**", names.join("/"));
+    let folder = tempfile::tempdir().unwrap();
+    let text = manifest_text(ID, &perm("linked.read", false));
+    let linked = format!(r#""linked":["{{home}}/.claude/skills/**","{own}"],"contributes""#);
+    std::fs::write(
+        folder.path().join("manifest.json"),
+        text.replace(r#""contributes""#, &linked),
+    )
+    .unwrap();
+    std::fs::write(folder.path().join("app.js"), b"x").unwrap();
+    let cache = tempfile::tempdir().unwrap();
+
+    let (looked, judged) = looked_at(folder.path(), true, cache.path());
+
+    let told = said(&looked);
+    assert_eq!(told["kind"], "refused");
+    assert_eq!(told["code"], "ownFolder");
+    assert_eq!(told["about"], own);
+    assert!(judged.is_none());
 }
 
 #[test]
@@ -727,11 +762,11 @@ fn a_record_with_an_api_this_tisty_no_longer_serves_is_disabled() {
     let kept = record(ID, "2.0.0", Provenance::Loose);
 
     assert_eq!(
-        standing(&kept, true, false),
+        standing(&kept, true, false, true),
         ("disabled", Some("apiOther"), Some("2.0.0".to_owned()))
     );
     assert_eq!(
-        standing(&kept, false, false),
+        standing(&kept, false, false, true),
         ("disabled", Some("apiOther"), Some("2.0.0".to_owned()))
     );
 }
@@ -741,7 +776,7 @@ fn a_record_with_an_api_newer_than_this_tisty_knows_is_disabled() {
     let kept = record(ID, "1.9.0", Provenance::Loose);
 
     assert_eq!(
-        standing(&kept, true, false),
+        standing(&kept, true, false, true),
         ("disabled", Some("apiAhead"), Some("1.9.0".to_owned()))
     );
 }
@@ -751,7 +786,7 @@ fn a_record_with_an_unreadable_api_is_disabled_as_malformed() {
     let kept = record(ID, "latest", Provenance::Loose);
 
     assert_eq!(
-        standing(&kept, true, false),
+        standing(&kept, true, false, true),
         ("disabled", Some("malformed"), None)
     );
 }
@@ -761,17 +796,78 @@ fn a_community_record_is_off_while_community_is_off() {
     let kept = record(ID, "1.0.0", Provenance::Loose);
 
     assert_eq!(
-        standing(&kept, false, false),
+        standing(&kept, false, false, true),
         ("off", Some("communityOff"), None)
     );
-    assert_eq!(standing(&kept, true, false), ("ready", None, None));
+    assert_eq!(standing(&kept, true, false, true), ("ready", None, None));
 }
 
 #[test]
 fn an_official_record_stays_ready_with_community_off() {
     let kept = record("agents", "1.0.0", Provenance::ReviewedToChangeTisty);
 
-    assert_eq!(standing(&kept, false, false), ("ready", None, None));
+    assert_eq!(standing(&kept, false, false, true), ("ready", None, None));
+}
+
+#[test]
+fn a_plugin_nothing_backs_waits_and_says_why_whatever_else_is_on() {
+    for provenance in [Provenance::Loose, Provenance::Reviewed] {
+        let kept = record(ID, "1.0.0", provenance);
+        for (community, safe) in [(true, false), (false, false), (true, true)] {
+            assert_eq!(
+                standing(&kept, community, safe, false),
+                ("disabled", Some("unbacked"), None)
+            );
+        }
+    }
+    let old = record(ID, "2.0.0", Provenance::Loose);
+    assert_eq!(standing(&old, true, false, false).1, Some("apiOther"));
+}
+
+#[test]
+fn a_doubted_plugin_is_read_again_unless_its_new_version_waits_for_an_answer() {
+    let (cache, file) = linked_cache();
+    let record: Installed = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    let mut stale = record.clone();
+    stale.print = "the one before".to_owned();
+    let judged = |one: &Installed, backed: bool, waits: bool| {
+        judged_now(cache.path(), one.clone(), &|_, _| backed, |_| waits)
+    };
+
+    assert_eq!(
+        judged(&record, true, false).unwrap(),
+        (record.clone(), true)
+    );
+    assert_eq!(judged(&stale, true, false).unwrap(), (record.clone(), true));
+    assert_eq!(judged(&stale, false, true).unwrap(), (stale.clone(), true));
+    assert_eq!(
+        judged(&record, false, false).unwrap(),
+        (record.clone(), false)
+    );
+
+    std::fs::remove_file(&file).unwrap();
+    assert_eq!(judged(&stale, true, false).unwrap_err().code, "gone");
+}
+
+#[test]
+fn an_official_nothing_backs_is_not_told_as_tistys_own() {
+    let kept = record("agents", "1.0.0", Provenance::ReviewedToChangeTisty);
+    let cache = tempfile::tempdir().unwrap();
+    let told = |backed: bool| {
+        let row = row_of(
+            cache.path(),
+            &kept,
+            true,
+            &tisty_plugin::safe::Launches::default(),
+            &tisty_plugin::health::Marks::default(),
+            backed,
+            &Locales::new(),
+        );
+        (row.official, row.standing, row.why)
+    };
+
+    assert_eq!(told(true), (true, "ready", None));
+    assert_eq!(told(false), (false, "disabled", Some("unbacked")));
 }
 
 #[test]
@@ -779,7 +875,7 @@ fn a_reserved_id_that_is_not_reviewed_is_not_official() {
     let kept = record("agents", "1.0.0", Provenance::Loose);
 
     assert_eq!(
-        standing(&kept, false, false),
+        standing(&kept, false, false, true),
         ("off", Some("communityOff"), None)
     );
 }
@@ -816,6 +912,14 @@ fn refusals_with_a_name_carry_it_as_what_they_are_about() {
     assert_eq!(
         code(&Refused::ReservedId("agents".to_owned())),
         ("reserved", Some("agents".to_owned()))
+    );
+    assert_eq!(
+        code(&Refused::TistysName("Diario".to_owned())),
+        ("reserved", Some("Diario".to_owned()))
+    );
+    assert_eq!(
+        code(&Refused::LanguageId("python".to_owned())),
+        ("languageId", Some("python".to_owned()))
     );
     assert_eq!(
         code(&Refused::ReviewedFence("mermaid")),
@@ -1002,6 +1106,11 @@ fn a_held_package_missing_a_judged_file_asks_to_look_again() {
 
     assert_eq!(why.kind(), std::io::ErrorKind::InvalidData);
     assert!(!cache.path().join(PACKAGES).join(ID).exists());
+}
+
+pub(crate) fn installed_and_removed(paths: &tisty_core::Paths, record: &Installed) {
+    laid(paths, &record.id);
+    removed(paths, record).unwrap();
 }
 
 fn laid(paths: &tisty_core::Paths, id: &str) -> Installed {
@@ -1283,14 +1392,14 @@ fn a_community_plugin_waits_after_a_safe_start_and_an_official_does_not() {
     let ours = record("brain", "1.0.0", Provenance::ReviewedToChangeTisty);
 
     assert_eq!(
-        standing(&theirs, true, true),
+        standing(&theirs, true, true, true),
         ("safe", Some("safeStart"), None)
     );
     assert_eq!(
-        standing(&theirs, false, true),
+        standing(&theirs, false, true, true),
         ("off", Some("communityOff"), None)
     );
-    assert_eq!(standing(&ours, true, true), ("ready", None, None));
+    assert_eq!(standing(&ours, true, true, true), ("ready", None, None));
 }
 
 fn zip_of(folder: &Path) -> (tempfile::TempDir, PathBuf) {
@@ -1763,7 +1872,7 @@ fn a_paused_update_is_shown_with_its_id_version_print_and_the_keys_of_what_it_as
         ],
     );
 
-    let shown = paused_update(&paused);
+    let shown = paused_update(&paused, &Locales::new());
 
     assert_eq!(shown.id, ID);
     assert_eq!(shown.version, "1.1.0");
@@ -1977,11 +2086,11 @@ fn a_row_for_another_system_is_disabled_with_why_and_about() {
     let (_, shown) = other_system_json();
 
     assert_eq!(
-        standing(&kept, true, false),
+        standing(&kept, true, false, true),
         ("disabled", Some("systemOther"), Some(shown.to_owned()))
     );
     assert_eq!(
-        standing(&kept, false, false),
+        standing(&kept, false, false, true),
         ("disabled", Some("systemOther"), Some(shown.to_owned()))
     );
 }
@@ -2010,7 +2119,7 @@ fn what_a_row_has_off_carries_the_why_and_what_it_was_granted_does_not() {
 
     assert_eq!(off.len(), 1);
     assert_eq!(
-        serde_json::to_value(offered(off[0], &kept.stated)).unwrap()["why"],
+        serde_json::to_value(offered(off[0], &kept.stated, &Locales::new())).unwrap()["why"],
         "To add cards."
     );
     assert!(serde_json::to_value(granted(&one)).unwrap()["why"].is_null());
@@ -2038,10 +2147,34 @@ fn the_asks_of_a_paused_update_carry_the_why_of_the_new_version() {
         asks: vec![new],
     };
 
-    let said = serde_json::to_value(paused_update(&paused)).unwrap();
+    let said = serde_json::to_value(paused_update(&paused, &Locales::new())).unwrap();
 
     assert_eq!(said["asks"][0]["why"], "To add cards, now.");
 }
 
+#[test]
+fn a_plugin_whose_library_tisty_no_longer_brings_says_which_one() {
+    let cache = tempfile::tempdir().unwrap();
+    let folder = cache.path().join(PACKAGES).join(ID);
+    std::fs::create_dir_all(&folder).unwrap();
+    let kept = record(ID, "1.0.0", Provenance::Loose);
+    let using = |named: &str| {
+        let text = manifest_text(ID, "").replace(
+            r#""contributes":{}"#,
+            &format!(r#""uses":["{named}"],"contributes":{{}}"#),
+        );
+        std::fs::write(folder.join("manifest.json"), text).unwrap();
+        unshared(cache.path(), &kept)
+    };
+
+    assert_eq!(using("mermaid@11"), Some("mermaid@11".to_owned()));
+    assert_eq!(using("mermaid@12"), None);
+    std::fs::remove_file(folder.join("manifest.json")).unwrap();
+    assert_eq!(unshared(cache.path(), &kept), None);
+}
+
 #[path = "plugins_mermaid_test.rs"]
 mod mermaid;
+
+#[path = "plugins_asked_test.rs"]
+mod asked_words;

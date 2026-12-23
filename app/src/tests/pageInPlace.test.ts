@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "tisty-diagrams/read";
 import { t } from "../locales";
+import { BLOCK_PRESSED } from "../plugins/blocks";
 import { DOUBLE_MS, mathBars, type Reaching, wired } from "../ui/dressing";
 import { type PageWriting, writtenOn } from "../ui/pageWriting";
 
@@ -19,13 +20,21 @@ const core = vi.hoisted(() => ({
   calls: [] as Call[],
   refuse: false,
   held: null as Promise<void> | null,
+  opens: new Map<Element, () => void>(),
+  changed: [] as [Element, string][],
 }));
 
-const FENCE = /```(math|mermaid)\n([\s\S]*?)```\n/g;
+const FENCE = /```(math|mermaid|chart)\n([\s\S]*?)```\n/g;
 
-const fences = (text: string, held: string) =>
+const fences = (text: string, held: string, language?: string) =>
   Array.from(text.matchAll(FENCE))
-    .filter((one) => (held === "formula" ? one[1] === "math" : one[1] === "mermaid"))
+    .filter((one) =>
+      language
+        ? one[1] === language
+        : held === "formula"
+          ? one[1] === "math"
+          : one[1] === "mermaid",
+    )
     .map((one) => ({ at: one.index ?? 0, end: (one.index ?? 0) + one[0].length, body: one[2] }));
 
 const asRead = (now: string) => (now ? `${now.replace(/\r/g, "").split("\n").join("\n")}\n` : "");
@@ -34,14 +43,18 @@ const asRead = (now: string) => (now ? `${now.replace(/\r/g, "").split("\n").joi
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string, args: Record<string, unknown> = {}) => {
     core.calls.push({ cmd, args });
-    const found = fences(String(args.text ?? ""), String(args.held));
+    const found = fences(
+      String(args.text ?? ""),
+      String(args.held),
+      args.language as string | undefined,
+    );
     const one = found.find((it) => it.at === args.at) ?? found[Number(args.nth)];
     if (cmd === "piece_in_place")
       return (core.held ?? Promise.resolve()).then(() => (one ? one.body : null));
     if (cmd === "piece_put_back") {
       if (core.refuse || !one || one.body !== args.was) return Promise.resolve(null);
       const text = String(args.text);
-      const tongue = args.held === "formula" ? "math" : "mermaid";
+      const tongue = args.language ?? (args.held === "formula" ? "math" : "mermaid");
       const head = text.slice(0, one.at);
       const tail = text.slice(one.end);
       const put = `${head}\`\`\`${tongue}\n${asRead(String(args.now))}\`\`\`\n${tail}`;
@@ -51,6 +64,12 @@ vi.mock("@tauri-apps/api/core", () => ({
     return Promise.resolve(null);
   },
   convertFileSrc: (path: string) => `http://asset.localhost/${path}`,
+}));
+
+vi.mock("../plugins/blocks", async (original) => ({
+  ...(await original<typeof import("../plugins/blocks")>()),
+  blockOpens: (one: Element) => core.opens.get(one),
+  blockChanged: (one: Element, now: string) => core.changed.push([one, now]),
 }));
 
 const FORMULA = "# T\n\n```math\nx^2\n```\n\nFin\n";
@@ -143,6 +162,8 @@ beforeEach(() => {
   core.calls.length = 0;
   core.refuse = false;
   core.held = null;
+  core.opens.clear();
+  core.changed.length = 0;
 });
 
 afterEach(() => {
@@ -886,5 +907,457 @@ describe("a formula pressed while another one is open", () => {
     await flush();
 
     expect(area()?.value).not.toBe("y");
+  });
+});
+
+describe("writing the code of a plugin's block in its place on the page", () => {
+  const CHART = "# T\n\n```chart\na b\n```\n\nFin\n";
+  const TWO =
+    "# T\n\n```chart\none\n```\n\n```mermaid\nflowchart LR\n  A --> B\n```\n\n```chart\ntwo\n```\n\nFin\n";
+
+  const block = (span: string, more = "shows drawn", language = "chart") =>
+    `<figure class="plugin-block ${more}" data-at="${span}" data-language="${language}"><iframe></iframe></figure>`;
+  const spans = (body: string) =>
+    Array.from(body.matchAll(FENCE), (one) => `${one.index}-${(one.index ?? 0) + one[0].length}`);
+  const sheetWith = (body: string, more = "shows drawn") => {
+    const fin = body.indexOf("Fin");
+    const fences = Array.from(body.matchAll(FENCE), (one, nth) =>
+      one[1] === "mermaid"
+        ? `<figure class="diagram drawn" data-at="${spans(body)[nth]}"><div class="diagram-sheet"><svg viewBox="0 0 10 10"><text>A</text></svg></div></figure>`
+        : block(spans(body)[nth], more, one[1]),
+    );
+    return `<h1 data-at="0-3"><span data-src="2-3">T</span></h1>${fences.join("")}<p data-at="${fin}-${fin + 3}"><span data-src="${fin}-${fin + 3}">Fin</span></p>`;
+  };
+  const blocks = () => Array.from(document.querySelectorAll("figure.plugin-block"));
+  const shown = (body: string, more = "shows drawn") =>
+    open(body, "diagram", sheetWith(body, more));
+
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: false });
+  });
+  afterEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+
+  it("opens the fence in a textarea after the block, found by its language", async () => {
+    shown(CHART);
+
+    press(blocks()[0]);
+    await flush();
+
+    expect(area()?.value).toBe("a b");
+    expect(area()?.getAttribute("aria-label")).toBe(t("inPlaceBlock"));
+    expect(blocks()[0].nextElementSibling?.classList.contains("in-place")).toBe(true);
+    expect(calls("piece_in_place")).toHaveLength(1);
+    expect(calls("piece_in_place")[0].args).toMatchObject({
+      held: "diagram",
+      language: "chart",
+      at: 5,
+      nth: 0,
+    });
+  });
+
+  it("counts it among the blocks of its language alone, not among the diagrams between them", async () => {
+    shown(TWO);
+
+    press(blocks()[1]);
+    await flush();
+
+    expect(area()?.value).toBe("two");
+    expect(calls("piece_in_place")[0].args).toMatchObject({ language: "chart", nth: 1 });
+  });
+
+  it("counts a native diagram among the diagrams alone, with no language", async () => {
+    shown(TWO);
+
+    press(document.querySelector("figure.diagram svg"));
+    await vi.advanceTimersByTimeAsync(DOUBLE_MS + 10);
+
+    expect(area()?.value).toBe("flowchart LR\n  A --> B");
+    expect(calls("piece_in_place")[0].args).toMatchObject({ held: "diagram", nth: 0 });
+    expect(calls("piece_in_place")[0].args.language).toBeUndefined();
+  });
+
+  it("opens nothing from a block that has not told what it shows", async () => {
+    shown(CHART, "");
+
+    press(blocks()[0]);
+    press(blocks()[0].querySelector("iframe"));
+    await vi.advanceTimersByTimeAsync(DOUBLE_MS * 2);
+
+    expect(area()).toBeNull();
+    expect(calls("piece_in_place")).toEqual([]);
+  });
+
+  it("opens a block that shows but draws nothing, its words read as code", async () => {
+    shown(CHART, "shows");
+
+    press(blocks()[0]);
+    await vi.advanceTimersByTimeAsync(DOUBLE_MS * 2);
+
+    expect(area()?.value).toBe("a b");
+  });
+
+  it("waits for a second press when its plugin has a window, and then opens the fence", async () => {
+    shown(CHART);
+    core.opens.set(blocks()[0], () => {});
+
+    press(blocks()[0]);
+    await vi.advanceTimersByTimeAsync(DOUBLE_MS - 20);
+    expect(area()).toBeNull();
+    await vi.advanceTimersByTimeAsync(40);
+
+    expect(area()?.value).toBe("a b");
+  });
+
+  it("does not open on a double press, which is the window's", async () => {
+    shown(CHART);
+    core.opens.set(blocks()[0], () => {});
+
+    press(blocks()[0], 1);
+    press(blocks()[0], 2);
+    press(blocks()[0], 2, "dblclick");
+    await vi.advanceTimersByTimeAsync(DOUBLE_MS * 2);
+
+    expect(area()).toBeNull();
+    expect(calls("piece_in_place")).toEqual([]);
+  });
+
+  it("opens at once where its plugin has no window", async () => {
+    shown(CHART);
+
+    press(blocks()[0]);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(area()?.value).toBe("a b");
+  });
+
+  const insideTheFrame = async () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    shown(CHART);
+    press(blocks()[0]);
+    await flush();
+    typeInto("c");
+    const frame = blocks()[0].querySelector("iframe") as HTMLIFrameElement;
+    frame.tabIndex = 0;
+    frame.focus();
+    await flush();
+    return frame;
+  };
+  const down = (on: Element | null, button: number) =>
+    on?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, button }));
+
+  it("keeps the words open, and the keys in them, when a menu is asked for over the block's own frame", async () => {
+    const frame = await insideTheFrame();
+    down(frame, 2);
+    await flush();
+
+    expect(area()?.value).toBe("a bc");
+    expect(document.activeElement).toBe(area());
+    expect(said).toEqual([]);
+  });
+
+  it("closes and writes them once something in the block's own frame is pressed", async () => {
+    const frame = await insideTheFrame();
+    expect(area()).not.toBeNull();
+    frame.parentElement?.dispatchEvent(new Event(BLOCK_PRESSED, { bubbles: true }));
+    await flush();
+
+    expect(area()).toBeNull();
+    expect(said).toEqual([CHART.replace("a b", "a bc")]);
+  });
+
+  it("closes and writes them when the page is pressed after the block's own frame", async () => {
+    await insideTheFrame();
+    down(document.querySelector("h1"), 0);
+    await flush();
+
+    expect(area()).toBeNull();
+    expect(said).toEqual([CHART.replace("a b", "a bc")]);
+  });
+
+  it("gives the keys back to the open words when the page takes them back with none of its parts holding them", async () => {
+    const frame = await insideTheFrame();
+    down(frame, 2);
+    area()?.blur();
+    expect(document.activeElement).toBe(document.body);
+    window.dispatchEvent(new Event("focus"));
+    expect(document.activeElement).toBe(area());
+    expect(said).toEqual([]);
+
+    frame.focus();
+    window.dispatchEvent(new Event("focus"));
+    expect(document.activeElement).toBe(frame);
+  });
+
+  it("closes and writes them when the page is pressed once a menu over the block kept them and is gone", async () => {
+    const frame = await insideTheFrame();
+    down(frame, 2);
+    await writing?.fieldHanded();
+    const focused = vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    document.querySelector<HTMLElement>(".page")?.focus();
+    await flush();
+    expect(area()?.value).toBe("a bc");
+
+    focused.mockReturnValue(true);
+    down(document.querySelector("h1"), 0);
+    await flush();
+
+    expect(area()).toBeNull();
+    expect(said).toEqual([CHART.replace("a b", "a bc")]);
+  });
+
+  it("tells the block each time the words are written, as they are typed, and keeps nothing yet", async () => {
+    shown(CHART);
+    press(blocks()[0]);
+    await flush();
+
+    typeInto("c");
+    await vi.advanceTimersByTimeAsync(250);
+    typeInto("d");
+    await vi.advanceTimersByTimeAsync(250);
+
+    expect(core.changed).toEqual([
+      [blocks()[0], "a bc"],
+      [blocks()[0], "a bcd"],
+    ]);
+    expect(said).toEqual([]);
+  });
+
+  it("tells the block only the words that rested, drawing once for those typed together", async () => {
+    shown(CHART);
+    press(blocks()[0]);
+    await flush();
+
+    typeInto("c");
+    typeInto("d");
+    await vi.advanceTimersByTimeAsync(250);
+
+    expect(core.changed.map(([, words]) => words)).toEqual(["a bcd"]);
+  });
+
+  it("tells no block anything while a formula is written", async () => {
+    open(FORMULA);
+    press(formula()?.querySelector("math"));
+    await flush();
+    typeInto("+1");
+    await vi.advanceTimersByTimeAsync(250);
+
+    expect(core.changed).toEqual([]);
+  });
+
+  it("tells the block its original words again when it is closed as it was, and writes nothing", async () => {
+    shown(CHART);
+    press(blocks()[0]);
+    await flush();
+    typeInto("c");
+    const one = area() as HTMLTextAreaElement;
+    one.value = "a b";
+    one.dispatchEvent(new Event("input", { bubbles: true }));
+    key(area(), "Escape");
+    await flush();
+
+    expect(core.changed.slice(-1)[0]).toEqual([blocks()[0], "a b\n"]);
+    expect(said).toEqual([]);
+    expect(calls("piece_put_back")).toEqual([]);
+  });
+
+  it("tells a formula's closing nothing when it is closed as it was", async () => {
+    open(FORMULA);
+    press(formula()?.querySelector("math"));
+    await flush();
+    key(area(), "Escape");
+    await flush();
+
+    expect(core.changed).toEqual([]);
+  });
+
+  it("writes it back with its language on Escape, in the page's own words, and undoes in one step", async () => {
+    shown(CHART);
+    press(blocks()[0]);
+    await flush();
+    typeInto("c");
+
+    key(area(), "Escape");
+    await flush();
+
+    expect(said).toEqual([CHART.replace("a b", "a bc")]);
+    expect(calls("piece_put_back").slice(-1)[0]?.args).toMatchObject({
+      held: "diagram",
+      language: "chart",
+      was: "a b\n",
+      now: "a bc",
+    });
+    expect(blocks()[0].classList.contains("chosen-block")).toBe(true);
+    asked("historyUndo");
+    expect(text).toBe(CHART);
+  });
+
+  it("writes the second of its language, not the first, nor a diagram's", async () => {
+    shown(TWO);
+    press(blocks()[1]);
+    await flush();
+    typeInto("!");
+
+    key(area(), "Escape");
+    await flush();
+
+    expect(said).toEqual([TWO.replace("two", "two!")]);
+    expect(calls("piece_put_back").slice(-1)[0]?.args).toMatchObject({ language: "chart", nth: 1 });
+  });
+
+  it("writes nothing when the words come back as they were", async () => {
+    shown(CHART);
+    press(blocks()[0]);
+    await flush();
+    typeInto("c");
+    const field = area();
+    if (field) field.value = "a b";
+    field?.dispatchEvent(new Event("input", { bubbles: true }));
+
+    key(area(), "Escape");
+    await flush();
+
+    expect(said).toEqual([]);
+    expect(calls("piece_put_back")).toEqual([]);
+  });
+
+  it("keeps the textarea open and marked invalid when the core would not write the words", async () => {
+    shown(CHART);
+    press(blocks()[0]);
+    await flush();
+    typeInto("c");
+    core.refuse = true;
+
+    key(area(), "Escape");
+    await flush();
+
+    expect(area()?.getAttribute("aria-invalid")).toBe("true");
+    expect(said).toEqual([]);
+  });
+
+  it("opens with Enter when it is the chosen block, and again after Escape", async () => {
+    shown(CHART);
+    press(blocks()[0]);
+    await flush();
+    key(area(), "Escape");
+    await flush();
+
+    key(sheet(), "Enter");
+    await flush();
+
+    expect(area()?.value).toBe("a b");
+  });
+
+  it("goes to the block pressed meanwhile, found again by its language when it is drawn anew", async () => {
+    shown(TWO);
+    press(blocks()[0]);
+    await flush();
+    expect(area()?.value).toBe("one");
+
+    const old = blocks()[1];
+    press(old, 1, "mousedown");
+    const fresh = old.cloneNode(true) as Element;
+    old.replaceWith(fresh);
+    press(sheet());
+    await flush();
+
+    expect(old.isConnected).toBe(false);
+    expect(area()?.value).toBe("two");
+    expect(fresh.nextElementSibling?.classList.contains("in-place")).toBe(true);
+  });
+
+  it("opens the block pressed once, drawn anew as the one left open was written while a second press could come", async () => {
+    shown(TWO);
+    press(blocks()[0]);
+    await flush();
+    typeInto(" more");
+    const old = blocks()[1];
+    core.opens.set(old, () => {});
+
+    press(old);
+    await vi.advanceTimersByTimeAsync(DOUBLE_MS - 20);
+    const fresh = old.cloneNode(true) as Element;
+    old.replaceWith(fresh);
+    expect(area()?.value).toBe("one more");
+    await vi.advanceTimersByTimeAsync(40);
+
+    expect(area()?.value).toBe("two");
+    expect(fresh.nextElementSibling?.classList.contains("in-place")).toBe(true);
+    expect(text).toContain("one more");
+  });
+
+  it("opens nothing on the page that came after the one pressed", async () => {
+    shown(TWO);
+    core.opens.set(blocks()[1], () => {});
+    press(blocks()[1]);
+    shown(TWO);
+    await vi.advanceTimersByTimeAsync(DOUBLE_MS * 2);
+
+    expect(area()).toBeNull();
+  });
+
+  it("writes nothing while another block's own frame is pressed, whose press the page drawn anew would lose", async () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    shown(TWO);
+    press(blocks()[0]);
+    await flush();
+    typeInto(" more");
+    const other = blocks()[1];
+    core.opens.set(other, () => {});
+    const frame = other.querySelector("iframe") as HTMLIFrameElement;
+    frame.tabIndex = 0;
+    frame.focus();
+    await flush();
+    other.dispatchEvent(new Event(BLOCK_PRESSED, { bubbles: true }));
+    await flush();
+    expect(area()?.value).toBe("one more");
+    expect(text).toBe(TWO);
+
+    press(other);
+    await vi.advanceTimersByTimeAsync(DOUBLE_MS + 20);
+
+    expect(text).toContain("one more");
+    expect(area()?.value).toBe("two");
+  });
+
+  it("writes the words once the keys go on from another block's frame to something else on the page", async () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    shown(TWO);
+    press(blocks()[1]);
+    await flush();
+    typeInto(" more");
+    const frame = blocks()[0].querySelector("iframe") as HTMLIFrameElement;
+    frame.tabIndex = 0;
+    frame.focus();
+    await flush();
+    expect(area()?.value).toBe("two more");
+
+    const link = document.createElement("a");
+    link.href = "#there";
+    document.querySelector("p")?.append(link);
+    link.focus();
+    await flush();
+
+    expect(area()).toBeNull();
+    expect(text).toContain("two more");
+    expect(document.activeElement).toBe(link);
+  });
+
+  it("goes on as before for a formula, a diagram and a widget", async () => {
+    open(FORMULA);
+    press(formula()?.querySelector("math"));
+    await flush();
+    expect(calls("piece_in_place")[0].args.language).toBeUndefined();
+    expect(area()?.getAttribute("aria-label")).toBe(t("inPlaceFormula"));
+    key(area(), "Escape");
+    await flush();
+
+    open(DIAGRAM, "diagram");
+    press(figure()?.querySelector("svg"));
+    await vi.advanceTimersByTimeAsync(DOUBLE_MS + 10);
+    expect(area()?.getAttribute("aria-label")).toBe(t("inPlaceDiagram"));
+    expect(calls("piece_in_place").slice(-1)[0]?.args.language).toBeUndefined();
+    expect(core.changed).toEqual([]);
   });
 });

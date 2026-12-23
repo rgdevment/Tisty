@@ -290,6 +290,9 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
             _mark(scope, "markdown")
         if path.endswith("/Cargo.toml"):
             _mark(scope, "deps_rust", "notices")
+        # The window is what builds the shared libraries and holds them to their tables.
+        if path.startswith("crates/tisty-plugin/src/libraries/"):
+            _mark(scope, "window", "engines")
         if path.startswith("crates/tisty-markdown/"):
             _mark(
                 scope,
@@ -337,7 +340,7 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         _mark(scope, "rust", "rust_fmt")
         return True
 
-    # The phone's window is linted, built and tested by the window job, as `npm test` runs it.
+    # The phone's window is linted, built and tested by the window job, as `pnpm test` runs it.
     if path.startswith("app/mobile/"):
         _mark(scope, "window")
         return True
@@ -358,11 +361,11 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         )
         return True
 
-    if path in ("package.json", "package-lock.json", "app/package.json") or (
+    if path in ("package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "app/package.json") or (
         path.startswith("packages/") and path.endswith("/package.json")
     ):
         _mark(scope, "deps_npm", "notices", "window", "engines", "guide_static")
-        if path in ("package.json", "package-lock.json"):
+        if path in ("package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"):
             _mark(scope, "markdown")
         return True
 
@@ -405,6 +408,8 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
 
     if path in (
         "app/scripts/windows-apart.mjs",
+        "app/scripts/libraries.mjs",
+        "app/scripts/sharedLibraries.ts",
         "app/scripts/light-viewer.mjs",
         "app/scripts/layers-apart.mjs",
         "app/scripts/layers-apart.test.mjs",

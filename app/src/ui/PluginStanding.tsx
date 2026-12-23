@@ -7,11 +7,28 @@ interface Props {
   readonly paused: PausedUpdate | null;
 }
 
+interface ToldProps {
+  readonly state: string;
+  readonly tone: string;
+  readonly why: string;
+}
+
+function Told({ state, tone, why }: ToldProps) {
+  return (
+    <span role="status" className="mt-1 block text-[11.5px] leading-relaxed text-soft">
+      <span className={`font-semibold ${tone}`}>{state}</span> · {why}
+    </span>
+  );
+}
+
+export const standsWell = (row: Row, paused: PausedUpdate | null): boolean =>
+  row.standing === "ready" && !row.failed && !stoppedNow(row, paused) && !paused;
+
 export default function PluginStanding({ row, paused }: Props) {
   const stopped = stoppedNow(row, paused);
   return (
     <>
-      {row.standing === "ready" && !row.failed && !stopped && !paused && (
+      {standsWell(row, paused) && (
         <span className="block text-[11.5px] text-faint">{t("pluginStandingReady")}</span>
       )}
       {row.standing === "off" && (
@@ -21,38 +38,33 @@ export default function PluginStanding({ row, paused }: Props) {
         <span className="block text-[11.5px] text-hue-amber">{t("pluginStandingSafe")}</span>
       )}
       {row.standing === "disabled" && row.why && !paused && (
-        <span role="status" className="mt-1 block text-[11.5px] text-hue-amber">
-          <span className="font-semibold">{t("pluginPaused")}</span> ·{" "}
-          {refusedAs(row.why, row.about)}
-        </span>
+        <Told state={t("pluginPaused")} tone="text-hue-amber" why={refusedAs(row.why, row.about)} />
       )}
       {row.standing === "short" && !paused && (
-        <span role="status" className="mt-1 block text-[11.5px] text-hue-amber">
-          <span className="font-semibold">{t("pluginPaused")}</span> ·{" "}
-          {fill(
+        <Told
+          state={t("pluginPaused")}
+          tone="text-hue-amber"
+          why={fill(
             "pluginShortWhy",
             row.off
               .filter((one) => one.required)
               .map((one) => canOf(one.id))
               .join(" · "),
           )}
-        </span>
+        />
       )}
       {row.failed && (
-        <span role="status" className="mt-1 block text-[11.5px] text-urgent">
-          <span className="font-semibold">{t("pluginFailed")}</span> · {t("pluginFailedWhy")}
-        </span>
+        <Told state={t("pluginFailed")} tone="text-urgent" why={t("pluginFailedWhy")} />
       )}
       {paused && (
-        <span role="status" className="mt-1 block text-[11.5px] text-hue-amber">
-          <span className="font-semibold">{t("pluginPaused")}</span> ·{" "}
-          {fill("pluginPausedWhy", paused.version)}
-        </span>
+        <Told
+          state={t("pluginPaused")}
+          tone="text-hue-amber"
+          why={fill("pluginPausedWhy", paused.version)}
+        />
       )}
       {stopped && (
-        <span role="status" className="mt-1 block text-[11.5px] text-urgent">
-          <span className="font-semibold">{t("pluginStopped")}</span> · {t("pluginStoppedWhy")}
-        </span>
+        <Told state={t("pluginStopped")} tone="text-urgent" why={t("pluginStoppedWhy")} />
       )}
     </>
   );

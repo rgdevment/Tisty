@@ -1,30 +1,44 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Asked, Places, Row } from "../api/pluginKeeping";
-import { fill, t } from "../locales";
-import { canOf, mustPick, warningFor } from "../plugins/keeping";
+import { t } from "../locales";
+import { allowing, canOf, mayLeave, mustPick, warningFor } from "../plugins/keeping";
 import Modal from "./Modal";
-import PluginAsked, { PluginWarned } from "./PluginAsked";
-import { Knob, mild, strong } from "./Rows";
+import PluginAsked, { PluginMayLeave, PluginWarned } from "./PluginAsked";
+import { Group, Knob, mild, strong } from "./Rows";
+
+export interface Pointed {
+  readonly permission: string;
+}
 
 interface Props {
   readonly row: Row;
   readonly places: Places | null;
   readonly working: boolean;
+  readonly pointed: Pointed | null;
   readonly onTurn: (asked: Asked, on: boolean) => void;
 }
 
-export default function PluginPermissions({ row, places, working, onTurn }: Props) {
+export default function PluginPermissions({ row, places, working, pointed, onTurn }: Props) {
+  const box = useRef<HTMLDivElement>(null);
+  const marked = pointed && row.off.find((one) => one.id === pointed.permission)?.key;
+  useEffect(() => {
+    if (!pointed || !marked) return;
+    const at = box.current?.querySelector<HTMLElement>("[data-pointed]");
+    at?.scrollIntoView({ block: "center" });
+    at?.querySelector<HTMLElement>("[role=switch]")?.focus({ preventScroll: true });
+  }, [pointed, marked]);
   return (
-    <>
+    <div ref={box}>
       <TurnedOff
         title={t("pluginAsksRequired")}
         all={row.off.filter((one) => one.required)}
         working={working}
+        marked={marked}
         onTurn={onTurn}
       />
       {row.granted.length > 0 && (
         <>
-          <h4 className="mt-2 text-[11.5px] font-semibold text-soft">{t("pluginGranted")}</h4>
+          <Group as="h4" label={t("pluginGranted")} />
           <ul>
             {row.granted.map((asked) => (
               <PluginAsked key={asked.key} asked={asked} places={places}>
@@ -44,9 +58,10 @@ export default function PluginPermissions({ row, places, working, onTurn }: Prop
         title={t("pluginOffered")}
         all={row.off.filter((one) => !one.required)}
         working={working}
+        marked={marked}
         onTurn={onTurn}
       />
-    </>
+    </div>
   );
 }
 
@@ -54,17 +69,18 @@ interface TurnedOffProps {
   title: string;
   all: Asked[];
   working: boolean;
+  marked?: string | null;
   onTurn: (asked: Asked, on: boolean) => void;
 }
 
-function TurnedOff({ title, all, working, onTurn }: TurnedOffProps) {
+function TurnedOff({ title, all, working, marked, onTurn }: TurnedOffProps) {
   if (all.length === 0) return null;
   return (
     <>
-      <h4 className="mt-2 text-[11.5px] font-semibold text-soft">{title}</h4>
+      <Group as="h4" label={title} />
       <ul>
         {all.map((asked) => (
-          <PluginAsked key={asked.key} asked={asked}>
+          <PluginAsked key={asked.key} asked={asked} pointed={asked.key === marked}>
             <Needed asked={asked} />
             <Knob
               on={false}
@@ -98,11 +114,11 @@ export function Allowing({ row, asked, places, onClose, onAllow }: AllowingProps
   const [picked, setPicked] = useState<string>();
   const ready = (!warning || read) && (!mustPick(asked) || Boolean(picked));
   return (
-    <Modal title={fill("pluginAllowTitle", canOf(asked.id))} onClose={onClose}>
-      <p className="text-[12.5px] text-faint">{row.name}</p>
+    <Modal title={allowing(row.name, asked.id)} onClose={onClose}>
       <ul>
-        <PluginAsked asked={asked} places={places} picked={picked} onPick={setPicked} />
+        <PluginAsked asked={asked} places={places} picked={picked} onPick={setPicked} titled />
       </ul>
+      {mayLeave([...row.granted, asked]) && <PluginMayLeave />}
       {warning && <PluginWarned warning={warning} read={read} onRead={setRead} />}
       <div className="mt-5 flex justify-end gap-2">
         <button type="button" onClick={onClose} className={mild}>

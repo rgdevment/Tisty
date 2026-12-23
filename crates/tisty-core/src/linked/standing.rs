@@ -88,7 +88,7 @@ pub fn write_over(
     if let Some(was) = was
         && was != bytes
     {
-        super::keep(base, at, &was)?;
+        super::keep(base, at, &was, None)?;
     }
     if let Some(parent) = at.parent() {
         std::fs::create_dir_all(parent)?;
@@ -168,7 +168,7 @@ pub fn remove(
     }
     let gone = match on_disk(at)? {
         Some(was) => {
-            super::keep(base, at, &was)?;
+            super::keep(base, at, &was, None)?;
             if let Some(seen) = seen
                 && !reads_as(at, seen)?
             {

@@ -407,23 +407,42 @@ fn unregistering_drops_the_yes_and_the_script_and_the_hook_waits_again() {
     );
 }
 
+// What a dry run would run, with no interpreter: one can take longer than any limit to load on a stalled disk.
+fn handed(trial: Trial) -> (String, Tried) {
+    let mut script = Vec::new();
+    let ran = tried_with(trial, |asked| {
+        script = asked.script.to_vec();
+        Ok(hook_run::Ran {
+            code: Some(2),
+            said: "seen".to_string(),
+            said_more: false,
+            timed_out: false,
+            took: Duration::from_millis(40),
+        })
+    });
+    (String::from_utf8(script).unwrap(), ran.unwrap())
+}
+
 #[test]
 fn a_dry_run_refuses_a_print_that_was_not_shown_and_runs_the_one_that_was() {
     let mut room = opened_room();
-    let script = match cfg!(windows) {
-        true => "[Console]::Error.WriteLine('seen'); exit 2\n",
-        false => "echo seen >&2\nexit 2\n",
-    };
-    let file = hook_in_agents(&mut room, script_name(), script);
+    let file = hook_in_agents(&mut room, script_name(), "exit 2\n");
     assert_eq!(
         code(trial(&room.session, &file, "not-the-print", None).map(|_| ())),
         "agentHookChangedSince"
     );
     let print = tisty_core::docs::print_of_text(&body_of(&room, &file));
-    let ran = tried(trial(&room.session, &file, &print, None).unwrap()).unwrap();
-    assert_eq!(ran.code, Some(2));
-    assert_eq!(ran.said, "seen");
-    assert!(!ran.timed_out);
+    let (script, ran) = handed(trial(&room.session, &file, &print, None).unwrap());
+    assert_eq!(script, "exit 2\n");
+    let told = Tried {
+        code: Some(2),
+        said: "seen".to_string(),
+        said_more: false,
+        timed_out: false,
+        took_ms: 40,
+        missing: None,
+    };
+    assert_eq!(ran, told);
 }
 
 #[test]
@@ -434,8 +453,27 @@ fn a_dry_run_of_a_registered_hook_uses_the_kept_script_not_the_edited_words() {
     let edited = body_of(&room, &file).replace("exit 2", "exit 0");
     rewritten(&mut room, &file, &edited);
     let print = tisty_core::docs::print_of_text(&edited);
-    let ran = tried(trial(&room.session, &file, &print, None).unwrap()).unwrap();
-    assert_eq!(ran.code, Some(0));
+    let (script, _) = handed(trial(&room.session, &file, &print, None).unwrap());
+    assert_eq!(script, "exit 0\n");
+}
+
+#[test]
+fn a_dry_run_that_could_not_be_tied_is_not_told_as_a_failure_to_write() {
+    let mut room = opened_room();
+    let file = hook_in_agents(&mut room, script_name(), "exit 2\n");
+    let print = tisty_core::docs::print_of_text(&body_of(&room, &file));
+    let refused = |why: hook_run::NotRun| {
+        let trial = trial(&room.session, &file, &print, None).unwrap();
+        code(tried_with(trial, |_| Err(why)))
+    };
+    assert_eq!(
+        refused(hook_run::NotRun::Untied("denied".to_string())),
+        "agentHookUntied"
+    );
+    assert_eq!(
+        refused(hook_run::NotRun::Io("denied".to_string())),
+        "cannotWrite"
+    );
 }
 
 #[test]

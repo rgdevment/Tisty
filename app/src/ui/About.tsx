@@ -513,7 +513,7 @@ export default function About({
                   key={tool.name}
                   type="button"
                   onClick={() => openLink(tool.at).catch(onError)}
-                  className="mb-2 flex w-full items-start gap-3 rounded-[10px] border border-hair px-3.5 py-3 text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
+                  className="mb-2 flex w-full items-start gap-3 rounded-[10px] border border-hair px-3.5 py-3 text-left hover:bg-hover"
                 >
                   <img
                     src={tool.icon}
@@ -666,7 +666,7 @@ function Gives({
     <button
       type="button"
       onClick={onPick}
-      className={`flex items-center gap-2.5 rounded-[10px] border border-hair bg-panel px-3 py-2.5 text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent ${
+      className={`flex items-center gap-2.5 rounded-[10px] border border-hair bg-panel px-3 py-2.5 text-left hover:bg-hover ${
         wide ? "col-span-2" : ""
       }`}
     >

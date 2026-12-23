@@ -1,13 +1,16 @@
-import type { Hello, PageKind } from "tisty-api";
+import type { CardTold, Hello, PageKind, SheetTold } from "tisty-api";
 import { platform } from "tisty-platform";
 import { API_VERSION } from "./api";
 import { BRIDGE_VERSION, type Bridge, openBridge, type Wiring } from "./bridge";
 import { kindsOf } from "./events";
 import { failed, held, watched } from "./health";
 import { theHall } from "./hearing";
+import { holdsClicks } from "./heldClick";
+import { ownPlace } from "./homes";
 import { hearsKeys } from "./keyed";
 import { follows, onChange, tellsLacking } from "./lacking";
 import { LOOK_METHOD, LOOK_TIMEOUT_MS, lookNow, onLook } from "./look";
+import { writes } from "./methods";
 import { asksPermissions } from "./permissions";
 import {
   onSettings,
@@ -15,8 +18,10 @@ import {
   SETTINGS_PERMISSION,
   SETTINGS_TIMEOUT_MS,
 } from "./settingsTold";
+import { fullOf, writing } from "./writing";
 
-export const PLUGIN_ORIGIN = platform.abilities.schemeOrigin("tisty-plugin");
+const originAt = (place?: string) => platform.abilities.schemeOrigin("tisty-plugin", place);
+export const PLUGIN_ORIGIN = originAt();
 
 const ID = /^[a-z](?:[a-z0-9]|-(?!-))*[a-z0-9]$/;
 export const CHANGED_METHOD = "permissions.changed";
@@ -35,7 +40,7 @@ export function pluginAddress(id: string, entry = "index.html") {
   if (id.length < 3 || id.length > 40 || !ID.test(id)) throw new Error(`not a plugin id: ${id}`);
   if (!entry.split("/").every((one) => SEGMENT.test(one)))
     throw new Error(`not a path in a plugin: ${entry}`);
-  return `${PLUGIN_ORIGIN}/${id}/${entry}`;
+  return `${originAt(ownPlace(id))}/${id}/${entry}`;
 }
 
 let frames = 0;
@@ -48,6 +53,8 @@ export function mountPlugin(
     entry?: string;
     hears?: readonly string[];
     near?: string;
+    sheet?: SheetTold;
+    card?: CardTold;
   },
   wiring: Wiring,
   lookFrom: HTMLElement = document.documentElement,
@@ -57,7 +64,7 @@ export function mountPlugin(
   frame.setAttribute("sandbox", "allow-scripts");
   frame.setAttribute("allow", "");
   frame.referrerPolicy = "no-referrer";
-  frame.title = plugin.id;
+  frame.setAttribute("aria-label", plugin.id);
 
   const channel = new MessageChannel();
   let mounted: PluginFrame | undefined;
@@ -68,9 +75,15 @@ export function mountPlugin(
   let unsettled = () => {};
   let unkeyed = () => {};
   let unfollowed = () => {};
+  let unheld = () => {};
   const bridge = openBridge(channel.port1, {
     ...wiring,
     methods: { ...wiring.methods, ...asksPermissions(plugin.id, wiring) },
+    full: () => fullOf(plugin.id),
+    onLined: (work, method, args) => {
+      if (writes(method)) writing(plugin.id, method, args, work);
+      wiring.onLined?.(work, method, args);
+    },
     onLacking: (method, args, lacks, acting) => {
       const said = (args as { path?: unknown } | null)?.path;
       const path = typeof said === "string" ? said : undefined;
@@ -86,6 +99,7 @@ export function mountPlugin(
       unsettled();
       unkeyed();
       unfollowed();
+      unheld();
       frame.remove();
       if (fault) void failed(plugin.id, fault);
       wiring.onStopped?.(fault);
@@ -93,6 +107,7 @@ export function mountPlugin(
   });
   letGo = held(plugin.id, () => bridge.stop());
   unpinged = watched(plugin.id, bridge);
+  unheld = holdsClicks(frame, bridge, platform.abilities);
   const hears = kindsOf(plugin.hears);
   if (hears.size) {
     frames += 1;
@@ -129,11 +144,13 @@ export function mountPlugin(
       permissions: [...wiring.grants.keys()],
       look: lookNow(lookFrom),
       ...(plugin.near === undefined ? {} : { near: plugin.near }),
+      ...(plugin.sheet === undefined ? {} : { sheet: plugin.sheet }),
+      ...(plugin.card === undefined ? {} : { card: plugin.card }),
     };
     frame.contentWindow?.postMessage(hello, "*", [channel.port2]); // NOSONAR
   });
 
-  unkeyed = hearsKeys(frame, plugin.page, wiring.onActed);
+  unkeyed = hearsKeys(frame, plugin.page, wiring);
   frame.src = address;
   into.append(frame);
   mounted = {

@@ -13,6 +13,7 @@ fn a_ran_script_blocks_only_on_two_within_its_time() {
     let ran = |code, timed_out| Ran {
         code: Some(code),
         said: String::new(),
+        said_more: false,
         timed_out,
         took: Duration::ZERO,
     };
@@ -190,6 +191,38 @@ fn a_name_with_no_known_extension_is_not_run() {
         linux: None,
     };
     assert_eq!(run(asked), Err(NotRun::NoInterpreter("none")));
+}
+
+#[test]
+fn a_script_that_started_and_cannot_be_tied_is_told_as_untied() {
+    for (name, script) in shells("Start-Sleep -Seconds 30", "sleep 30") {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut asked = linux_asked(name, None, scratch.path());
+        asked.script = script.as_bytes();
+        let held = Held {
+            stopped: &|| false,
+            tied: &|_| Err(std::io::Error::other("untied")),
+            lets_go: false,
+        };
+        assert_eq!(
+            run_held(asked, held),
+            Err(NotRun::Untied("untied".to_string())),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn a_script_whose_copy_cannot_be_written_is_told_as_an_io_failure() {
+    for (name, script) in shells("exit 0", "exit 0") {
+        let folder = tempfile::tempdir().unwrap();
+        let scratch = folder.path().join("taken");
+        std::fs::write(&scratch, b"").unwrap();
+        let mut asked = linux_asked(name, None, &scratch);
+        asked.script = script.as_bytes();
+        let ran = run(asked);
+        assert!(matches!(ran, Err(NotRun::Io(_))), "{name} {ran:?}");
+    }
 }
 
 #[test]
@@ -377,6 +410,7 @@ fn left_after(code: Option<i32>, said: &str, took: Duration) -> Ran {
     Ran {
         code,
         said: said.into(),
+        said_more: false,
         timed_out: false,
         took,
     }
@@ -473,4 +507,20 @@ fn what_a_failure_said_loses_the_hook_name() {
         "cannot run <hook> here"
     );
     assert_eq!(unnamed("nothing to hide", ""), "nothing to hide");
+}
+
+#[test]
+fn powershell_reads_the_very_text_it_was_given() {
+    let mark = "\u{feff}".as_bytes();
+    assert!(marked("ps1", "'é'".as_bytes()).starts_with(mark));
+    assert_eq!(marked("ps1", b"exit 0"), b"exit 0");
+    assert_eq!(marked("sh", "echo é".as_bytes()), "echo é".as_bytes());
+    let already = "\u{feff}'é'".as_bytes();
+    assert_eq!(marked("ps1", already), already);
+    if interpreter("ps1").is_err() {
+        return;
+    }
+    let script = "$a = '\u{2013}\u{e9}'; exit $a.Length";
+    let ran = run_named("guard.ps1", script, b"", Duration::from_secs(60));
+    assert_eq!(ran.code, Some(2));
 }

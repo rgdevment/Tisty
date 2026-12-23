@@ -59,9 +59,11 @@ export interface Told {
   pluginCapture: CaptureHanded;
   pluginDoc: { plugin: string; doc: string };
   pluginItems: null;
+  pluginTrees: null;
   pluginTask: { plugin: string; task: string };
   pluginRuns: readonly PluginRun[];
   pluginSettings: string;
+  pluginPermission: string | null;
   pluginsChanged: { plugin: string | null; taken: string | null };
   pluginNotice: { plugin: string; open: NoticeOpens | null };
   calendar: null;
@@ -70,6 +72,7 @@ export interface Told {
   chime: unknown;
   closing: null;
   diagramLeaving: null;
+  blockLeaving: number;
   door: { door: string; again: boolean };
   ending: number;
   freeing: Freeing;
@@ -80,6 +83,7 @@ export interface Told {
   whole: null;
   jotted: null;
   linkquestion: null;
+  material: boolean;
   moving: Along;
   parting: null;
   rung: null;

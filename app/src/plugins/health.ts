@@ -1,5 +1,7 @@
 import { pluginFailed, pluginsOpen, pluginWorked } from "../api/plugins";
 import type { Bridge, Fault } from "./bridge";
+import { openedWith } from "./carrying";
+import { movesOut, partsOnSilence } from "./homes";
 import { openPlugins, setOpen } from "./host";
 
 // The watch asks each frame that talks to Tisty whether it is still there; any answer will do.
@@ -24,6 +26,7 @@ export function held(id: string, stop: () => void): () => void {
 
 function stopAll(id: string) {
   for (const stop of [...(frames.get(id) ?? [])]) stop();
+  movesOut(id);
 }
 
 // A plugin that must not run any more: its frames stop and the window lets go of what it brought.
@@ -35,13 +38,16 @@ export function letGo(id: string): void {
 // What the person just changed holds at once, without a restart: the open list is asked for anew,
 // and a plugin no longer in it stops wherever it still has a frame.
 export async function reopened(): Promise<void> {
-  const open = await pluginsOpen();
-  for (const id of [...frames.keys()]) if (!open.some((one) => one.id === id)) stopAll(id);
+  const open = await openedWith(pluginsOpen);
+  // One with no frame here may have hung in another window, so it moves out too.
+  const were = new Set([...frames.keys(), ...openPlugins().map((one) => one.id)]);
+  for (const id of were) if (!open.some((one) => one.id === id)) stopAll(id);
   setOpen(open);
 }
 
 // A failure is told to Rust and never dropped; what Rust answers decides what the window does with the plugin.
 export function failed(id: string, fault: Fault): Promise<void> {
+  if (fault === "silent" && partsOnSilence(id)) return Promise.resolve();
   return pluginFailed(id, fault).then(
     async (said) => {
       if (said === "stopped") {

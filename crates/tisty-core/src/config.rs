@@ -261,6 +261,10 @@ impl Config {
         self.asks_open_task != Some(false)
     }
 
+    pub fn translucent(&self) -> bool {
+        self.translucent != Some(false)
+    }
+
     pub fn turn_hooks(&self) -> bool {
         self.turn_hooks != Some(false)
     }
@@ -421,6 +425,9 @@ pub struct Config {
     pub on_close: Option<Closing>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub theme: Option<Theme>,
+    /// Only `Some(false)` is ever written: the window lets the desktop through until the person says no.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub translucent: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub backed_up_at: Option<jiff::Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -584,6 +591,7 @@ impl Config {
             opened_by: None,
             on_close: None,
             theme: None,
+            translucent: None,
             backed_up_at: None,
             restored_at: None,
             shared_was: None,
@@ -647,6 +655,13 @@ impl Config {
             );
         }
         Ok(read)
+    }
+
+    /// The way of syncing a settings file names, for who only needs to know it: nothing is written, made or logged.
+    pub fn sync_in(file: &Path) -> Option<Sync> {
+        let text = || std::fs::read_to_string(file);
+        let text = store::again(text, store::for_a_moment).ok()?;
+        toml::from_str::<Self>(&text).ok()?.sync
     }
 
     fn read(file: &Path) -> Result<Option<Self>> {

@@ -2,11 +2,16 @@ pub mod agent_docs;
 pub mod agent_drafts;
 pub mod agent_history;
 pub mod agent_proposals;
+pub(crate) mod agent_rewrite;
 pub mod agent_rows;
 pub mod agent_rule_copy;
 pub mod agent_skills;
 pub mod agents;
+#[cfg(tisty_flag = "plugins")]
+pub mod agents_draft;
 pub mod agents_drop;
+#[cfg(tisty_flag = "plugins")]
+pub mod agents_foreseen;
 pub mod agents_gate;
 pub(crate) mod agents_homes;
 pub mod agents_moving;
@@ -51,6 +56,8 @@ pub mod git_reading;
 pub mod guiding;
 pub mod helping;
 pub mod hook_signals;
+#[cfg(tisty_flag = "plugins")]
+pub mod hooks_foreseen;
 pub mod hooks_found;
 pub mod hooks_original;
 pub mod joining;

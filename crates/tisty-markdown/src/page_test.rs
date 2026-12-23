@@ -18,7 +18,6 @@ fn alone(
         title,
         named: true,
         told: crate::inline::Told::default(),
-        coded: crate::diagrams::handed_over(),
     };
     let mut out = String::new();
     draw(block, text, &drawing, &mut out);
@@ -134,21 +133,10 @@ fn a_block_beside_an_edit_whose_place_holds_is_drawn_as_before() {
 
 const FENCED: &str = "```mermaid\ngraph TD; A-->B\n```\n\n```mmd\ngraph TD; A-->B\n```\n";
 
-#[test]
-fn a_diagram_fence_left_as_code_reads_as_any_other_fence() {
-    let page = super::html_as(&read(FENCED), false, true);
-
-    assert!(!page.contains("figure class=\"diagram\""), "{page}");
-    assert_eq!(page.matches("<figure class=\"code\"").count(), 2, "{page}");
-    assert!(page.contains("<code class=\"language-mermaid\">"), "{page}");
-    assert!(page.contains("<code class=\"language-mmd\">"), "{page}");
-    assert!(page.contains("graph TD; A--&gt;B"), "{page}");
-}
-
 #[cfg(feature = "mermaid")]
 #[test]
-fn a_diagram_fence_not_left_as_code_is_a_diagram_as_before() {
-    let page = super::html_as(&read(FENCED), false, false);
+fn a_diagram_is_never_left_as_code_whoever_draws_it() {
+    let page = super::html_as(&read(FENCED), false);
 
     assert_eq!(
         page.matches("<figure class=\"diagram\"").count(),
@@ -156,14 +144,4 @@ fn a_diagram_fence_not_left_as_code_is_a_diagram_as_before() {
         "{page}"
     );
     assert!(!page.contains("figure class=\"code\""), "{page}");
-}
-
-#[test]
-fn leaving_diagrams_as_code_does_not_touch_other_fences() {
-    let text = "```rust\nfn a() {}\n```\n";
-
-    assert_eq!(
-        super::html_as(&read(text), true, true),
-        super::html_as(&read(text), true, false)
-    );
 }

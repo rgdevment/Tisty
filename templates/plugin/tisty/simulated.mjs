@@ -8,6 +8,18 @@ import { RULES } from "./rules.mjs";
 export const ANSWER_MS = 5_000;
 const SEAL = join(import.meta.dirname, "seal.js");
 
+// Tisty takes no larger tree of the sidebar than this, whatever its rows say.
+export function treeFits(rows) {
+  const { tree_rows: most, tree_levels: levels, tree_bytes: bytes } = RULES.limits;
+  let left = most;
+  const counted = (some, level) => {
+    if (!Array.isArray(some) || some.length === 0) return true;
+    left -= some.length;
+    return level <= levels && left >= 0 && some.every((one) => counted(one?.rows, level + 1));
+  };
+  return counted(rows, 1) && Buffer.byteLength(JSON.stringify(rows ?? null)) <= bytes;
+}
+
 const TASK = { id: "01K00000000000000000000000" };
 const WRITTEN = { ...TASK, print: "0".repeat(64) };
 export const ANSWERS = {
@@ -22,14 +34,14 @@ export const ANSWERS = {
   "links.getNetwork": { nodes: [], edges: [], near: null, leftOut: null, alike: [], groups: [] },
   "links.getCard": null,
   "links.getPreview": null,
-  "store.get": null,
+  "store.get": { value: null },
   "store.set": null,
-  "store.delete": false,
-  "store.keys": [],
+  "store.delete": { deleted: false },
+  "store.list": { items: [], next: null },
   "settings.get": {},
-  "platform.wsl.list": [],
-  "sync.status": { mode: "off", last: null },
-  "sync.round": { carried: "off" },
+  "platform.listWsl": { items: [], next: null },
+  "sync.check": { mode: "off", lastAt: null },
+  "sync.run": { carried: "off" },
   "network.fetch": { status: 200, headers: {}, body: { text: "", cut: false } },
   "tasks.create": TASK,
   "tasks.update": TASK,
@@ -45,34 +57,66 @@ export const ANSWERS = {
   "docs.unflag": WRITTEN,
   "docs.moveEntry": { id: TASK.id, removed: true, title: null },
   "permissions.ask": { lacks: null },
-  "linked.list": { files: [], crowded: false },
-  "linked.status": [],
-  "linked.ask": { approved: [] },
-  "linked.propose": { answer: "written" },
-  "linked.resolve": { answer: "done" },
-  "processes.run": { answer: "declined" },
-  "agents.state": { folder: null, held: 0, consented: false, allOn: false, assistants: [] },
-  "agents.rows": [],
-  "agents.waiting": { files: null, memories: [] },
-  "agents.readers": { readers: [], short: [] },
-  "agents.plan": [],
-  "agents.meters": { hooks: [], skills: [], countsSkills: false },
+  "linked.list": { items: [], more: false },
+  "linked.check": { items: [], next: null },
+  "linked.ask": { answer: "done", approved: [] },
+  "linked.propose": { answer: "done", items: [] },
+  "linked.resolve": { answer: "done", items: [] },
+  "processes.run": { answer: "declined", code: null, error: null, timedOut: false, tookMs: null },
+  "agents.check": { folder: null, held: 0, consented: false, allOn: false, assistants: [], home: null },
+  "agents.list": { items: [], next: null },
+  "agents.listWaiting": { files: null, memories: [] },
+  "agents.listReaders": { readers: [], short: [] },
+  "agents.planSkill": { items: [], next: null },
+  "agents.get": null,
+  "agents.getDiff": { items: [], more: false },
+  "agents.keep": { answer: "done" },
+  "agents.setHere": { answer: "done" },
+  "agents.addLead": { answer: "done" },
+  "agents.createRule": { answer: "done", id: "simulated" },
+  "agents.copyRule": { answer: "done", id: "simulated" },
+  "agents.createSkill": { answer: "done", id: "simulated" },
+  "agents.moveSkill": { answer: "done" },
+  "agents.listHooks": { items: [], next: null },
+  "agents.createHook": { answer: "done", id: "simulated" },
+  "agents.setHook": { answer: "done" },
+  "agents.runHook": {
+    answer: "done",
+    code: 0,
+    error: { text: "", cut: false },
+    timedOut: false,
+    tookMs: 1,
+    needs: null,
+  },
+  "agents.setHookEntry": { answer: "done" },
+  "agents.openImport": { answer: "declined", brought: 0 },
+  "agents.getMeters": { hooks: [], skills: [], countsSkills: false },
   "notices.show": { shown: true },
   "ui.open": null,
   "ui.copy": null,
+  "ui.save": { answer: "done" },
   "ui.leave": null,
   "ui.setItems": null,
-  "block.read": (_, { language }) => ({ language, source: "" }),
-  "block.size": null,
+  "tree.show": (asked) => (treeFits(asked?.rows) ? null : refuses("too-big")()),
+  "block.get": (_, { language }) => ({ language, source: "" }),
+  "block.resize": null,
   "block.open": null,
+  "block.setDrawing": null,
   "block.propose": null,
   "block.hold": null,
-  "block.write": null,
+  "block.update": null,
+  "sheet.hold": null,
+  "sheet.resize": null,
+  "card.resize": null,
+  "card.openMenu": null,
+  "card.copyPath": null,
 };
-export const BY_NAME = ["tasks.get", "docs.get", "links.getFile", "linked.read"];
+export const BY_NAME = ["tasks.get", "docs.get", "links.getFile", "linked.get", "agents.getCopy", "agents.getHook"];
 
 const TOKENS = ["bg", "panel", "rail", "desk", "sheet", "ink", "soft", "faint", "accent", "line", "hair", "hover", "active", "accent-soft"];
 const HUES = ["red", "orange", "amber", "green", "teal", "blue", "indigo", "purple", "pink", "brown", "gray", "coral"];
+const SHEET = { doc: "2026-01-01-sheet.md", title: "Sheet", book: null, today: "2026-01-01", writable: true };
+const CARD = { doc: "2026-01-01-card.md", locked: false, editing: false, rowsAbove: false };
 export const helloIn = (language, page = "view", permissions = []) => ({
   tisty: 1,
   kind: "hello",
@@ -80,8 +124,12 @@ export const helloIn = (language, page = "view", permissions = []) => ({
   page,
   permissions,
   look: lookIn(language),
+  ...(page === "sheet" && { sheet: SHEET }),
+  ...(page === "card" && { card: CARD }),
 });
-const pageOf = (entry, { views = [], blocks }) => {
+const pageOf = (entry, { views = [], sheets = [], cards = [], blocks }) => {
+  if (cards.some((one) => one.entry === entry)) return "card";
+  if (sheets.some((one) => one.entry === entry)) return "sheet";
   if (blocks.some((one) => one.entry === entry)) return "block";
   if (blocks.some((one) => one.window === entry)) return "block-window";
   if (blocks.some((one) => one.picture === entry)) return "block-picture";
@@ -94,6 +142,7 @@ const lookIn = (language) => ({
   lift: "none",
   dark: false,
   language,
+  size: 16,
 });
 
 class Refused extends Error {}
@@ -126,7 +175,7 @@ export function held({ address, hello, inDocument }) {
   port1.onmessage = ({ data }) => {
     const said = heard(data);
     if (said?.jsonrpc !== "2.0") return console.error("sent a message that is not JSON-RPC 2.0, which Tisty refuses");
-    if (said.method === undefined) return answers.get(said.id)?.({ ok: "result" in said, value: said.result ?? null });
+    if (said.method === undefined) return answers.get(said.id)?.({ ok: "result" in said, value: said.result ?? null, error: said.error ?? null });
     const call = { id: said.id, method: String(said.method), args: said.params };
     if (!hungry) return asked.push(call);
     hungry(call);
@@ -215,8 +264,12 @@ export const answering = ({ told, granted, answers = {}, broken = [] }) => async
   }
 };
 
+const saidOf = (error) => `What Tisty says of ${error}, in the language of the person.`;
+
 export const wired = ({ ok, value, error, data }) =>
-  ok ? { result: value } : { error: { code: RULES.refusals[error], message: error, ...(data && { data }) } };
+  ok
+    ? { result: value }
+    : { error: { code: RULES.refusals[error], message: error, data: { ...data, said: saidOf(error) } } };
 
 const within = (ms, doing) => {
   let late;
@@ -329,7 +382,7 @@ export async function tisty(t, { without = [], answers = {}, language = "en" } =
   const reply = async (one, method, args) => {
     const said = await one.ask(method, args);
     if (!said) throw new Error(`the plugin did not answer ${method} in ${ANSWER_MS / 1000} s`);
-    return { ok: said.ok, value: said.ok ? said.value : null };
+    return { ok: said.ok, value: said.ok ? said.value : null, refused: said.ok ? null : { message: said.error?.message ?? "failed", data: said.error?.data ?? null } };
   };
   return {
     calls: mine.calls,
@@ -341,7 +394,7 @@ export async function tisty(t, { without = [], answers = {}, language = "en" } =
     ask: (view, method, args = null) => reply(views.get(view), method, args),
     command: async (command) => {
       behind ??= open("index.html");
-      return (await reply(await behind, "command", { command })).ok;
+      return (await reply(await behind, "command.run", { command })).ok;
     },
   };
 }

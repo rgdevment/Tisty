@@ -1,5 +1,4 @@
-import type { Body, TistyMethods } from "./contract";
-import type { SettingValue } from "./contributes";
+import type { TistyMethods } from "./contract";
 
 // Up to 500 at a time, oldest first. While `next` is not null there are more: send it back as `after` for those that follow.
 export interface Listed<Card> {
@@ -36,59 +35,16 @@ export interface ReadMethods {
   "tasks.search": TistyMethods["tasks.search"];
   "docs.search": TistyMethods["docs.search"];
   "docs.listBlocks": TistyMethods["docs.listBlocks"];
-  "sync.status": { args: Record<string, never>; value: SyncStatus };
+  "sync.check": TistyMethods["sync.check"];
 }
 
-// How this computer syncs and when it last did; never where, with whom or under which account.
-export interface SyncStatus {
-  readonly mode: "off" | "folder" | "cloud";
-  readonly last: string | null;
-}
+export type SettingsMethods = Pick<TistyMethods, "settings.get">;
 
-// A request Tisty sends for the plugin, under network and only to the hosts approved: https on its own port, public
-// addresses alone, and a redirect followed only to another approved host. A frame's own fetch reaches nothing.
-// The url is up to 4 KB, the body 500 KB of text and only past GET and HEAD, and 32 headers; cookies, the host, the
-// origin, the user agent and how the body travels are Tisty's, so a call that names them is refused as "invalid".
-export interface Fetching {
-  readonly url: string;
-  readonly method?: "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE";
-  readonly headers?: Readonly<Record<string, string>>;
-  readonly body?: string;
-}
+export type RoundMethods = Pick<TistyMethods, "sync.run">;
 
-// Any status the server gave, errors too; "failed" is no answer, body included, within 8 seconds, and "busy" a third
-// request while two of the plugin's are under way. The body is text, cut past 200,000
-// characters, and of the headers only content-type, etag, last-modified, link, location and retry-after are told.
-export interface Fetched {
-  readonly status: number;
-  readonly headers: Readonly<Record<string, string>>;
-  readonly body: Body;
-}
+export type LeaveMethods = Pick<TistyMethods, "ui.leave">;
 
-// The person's choices for this plugin, each with its default where none was made; read only, never written by it.
-// When the person changes one, the frame is told with a "settings" message and reads them again.
-export interface SettingsMethods {
-  "settings.get": {
-    args: Record<string, never>;
-    value: Readonly<Record<string, SettingValue>>;
-  };
-}
-
-// A sync round the window sets out for the plugin, under sync.round, as Tisty's own and both ways, only while one of
-// its commands runs or its view is in front, and only when Tisty itself would sync. It tells how it ended, never what
-// moved; "busy" means a round was already under way, "off" that this computer syncs through nothing, and "held" that
-// Tisty does not sync right now (paused, offline, a choice or a limit waiting), so no round set out. A second ask within a minute is refused "busy", past 30 in
-// a day "full", and out of the back with no command running "denied".
-export interface RoundMethods {
-  "sync.round": {
-    args: Record<string, never>;
-    value: { carried: "came" | "sent" | "both" | "same" | "busy" | "off" | "held" };
-  };
-}
-
-export interface NetworkMethods {
-  "network.fetch": { args: Fetching; value: Fetched };
-}
+export type NetworkMethods = Pick<TistyMethods, "network.fetch">;
 
 export type WriteMethods = Pick<
   TistyMethods,
@@ -107,52 +63,17 @@ export type LinkMethods = Pick<
 
 export type JournalMethods = Pick<TistyMethods, "tasks.listNotes" | "tasks.listRecords">;
 
-export interface BlockSource {
-  readonly language: string;
-  readonly source: string;
+// What a sheet may ask. "sheet.resize", laid out by days: how tall it is. "sheet.hold", drawing the document itself: the
+// whole text as it would write it, said at each change and before its docs.update, or null if there is nothing left. If the
+// page goes before that write lands, Tisty makes it, under the same rules; refused, the words wait for the person.
+export interface SheetMethods {
+  "sheet.resize": { args: { height: number }; value: null };
+  "sheet.hold": { args: { text: string | null }; value: null };
 }
 
-// What a block's page may ask for its own fence; `block.open` is there only when the block declares a window,
-// and opens it once for each click or key in the block, within a second of it, and is "denied" otherwise.
-export interface BlockMethods {
-  "block.read": { args: Record<string, never>; value: BlockSource };
-  "block.size": { args: { height: number }; value: null };
-  "block.open": { args: Record<string, never>; value: null };
-}
+export type CardMethods = Pick<TistyMethods, "card.resize" | "card.openMenu" | "card.copyPath">;
 
-// What the window of a block may ask: to write the fence on its own needs blocks.write; a proposal only says
-// it was heard, and the person's decision comes later as a `block.decided` call. One change at a time, "busy" past it.
-export interface BlockWindowMethods {
-  "block.read": { args: Record<string, never>; value: BlockSource };
-  "block.write": { args: { source: string }; value: null };
-  "block.propose": { args: { source: string }; value: null };
-  "block.hold": { args: { source: string | null }; value: null };
-}
-
-// Tisty calls the block's window with it: `source` is what the fence says from then on.
-export interface BlockDecided {
-  readonly accepted: boolean;
-  readonly source: string;
-}
-
-export interface BlockPictureAsked extends BlockSource {
-  readonly width: number;
-  readonly dark: boolean;
-}
-
-// What that page answers: one SVG that says its size in a viewBox or in pixels, with nothing it needs from outside.
-// Told late, or said another way, the block leaves as its code. The root's own `style` is dropped.
-export interface BlockPicture {
-  readonly svg: string;
-  readonly letters?: number;
-  readonly whole?: boolean;
-}
-
-// The plugin's own keys and values, kept by Tisty under store.own: a key is up to 128 characters,
-// a value any JSON up to 64 KB, and the store up to 1 MB and 1000 keys; past that a set is refused as "full".
-export interface StoreMethods {
-  "store.get": { args: { key: string }; value: unknown };
-  "store.set": { args: { key: string; value: unknown }; value: null };
-  "store.delete": { args: { key: string }; value: boolean };
-  "store.keys": { args: Record<string, never>; value: string[] };
-}
+export type StoreMethods = Pick<
+  TistyMethods,
+  "store.get" | "store.set" | "store.delete" | "store.list"
+>;

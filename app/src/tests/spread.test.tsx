@@ -2,8 +2,9 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Task } from "../core";
-import { t } from "../locales";
-import Spread from "../ui/Spread";
+import { perCount, t } from "../locales";
+import { wholeDay } from "../spreadDays";
+import Spread, { spreadView } from "../ui/Spread";
 
 beforeAll(() => {
   if (!Element.prototype.setPointerCapture) {
@@ -24,6 +25,10 @@ const weekDay = (n: number): string => {
   );
   return iso(new Date(first.getFullYear(), first.getMonth(), first.getDate() + n));
 };
+
+beforeEach(() => {
+  spreadView.put({ view: "week" });
+});
 
 const made = (id: string, title: string, on?: string, clock = ""): Task =>
   ({
@@ -76,7 +81,7 @@ const dragged = (from: HTMLElement, onto: Element | null) => {
 const dayAt = (n: number) => document.querySelector(`[data-day="${weekDay(n)}"]`);
 const days = () => document.querySelectorAll("[data-day]");
 
-describe("the river of days", () => {
+describe("the week of days", () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(new Date(2026, 8, 7, 9, 0, 0));
@@ -86,23 +91,29 @@ describe("the river of days", () => {
     vi.useRealTimers();
   });
 
-  it("starts on the monday of the week you are living and runs on for months", () => {
+  it("opens on the week you are living, monday first, seven days of it", () => {
     render(<Spread tasks={[]} counts={{}} onPlace={vi.fn()} onOpen={vi.fn()} />);
 
-    expect(days()).toHaveLength(120);
+    expect(days()).toHaveLength(7);
     expect(days()[0].getAttribute("data-day")).toBe(weekDay(0));
-    expect(dayAt(119)).toBeTruthy();
+    expect(dayAt(6)).toBeTruthy();
+    expect(screen.getByRole("button", { name: t("spreadWeek") }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(screen.getByRole("heading", { name: t("spreadNext") })).toBeTruthy();
   });
 
-  it("names the month once, where it turns", () => {
-    render(<Spread tasks={[]} counts={{}} onPlace={vi.fn()} onOpen={vi.fn()} />);
+  it("rings each task in its priority's colour, and in amber when it has a deadline", () => {
+    const urgent = { ...made("01A", "Kermés", weekDay(1)), priority: "do" } as Task;
+    const plain = made("01B", "Feria", weekDay(1));
+    const owed = { ...owing("01C", "Informe", weekDay(1)), priority: "do" } as Task;
+    render(<Spread tasks={[urgent, plain, owed]} counts={{}} onPlace={vi.fn()} onOpen={vi.fn()} />);
+    const ringed = (title: RegExp) =>
+      screen.getByRole("button", { name: title }).querySelector("[aria-hidden]")?.className;
 
-    const said = [...document.querySelectorAll("p")]
-      .map((one) => one.textContent ?? "")
-      .filter((one) => /\d{4}$/.test(one));
-
-    expect(said.length).toBeGreaterThanOrEqual(4);
-    expect(new Set(said).size).toBe(said.length);
+    expect(ringed(/Kermés/)).toContain("border-urgent");
+    expect(ringed(/Feria/)).toContain("border-faint");
+    expect(ringed(/Informe/)).toContain("border-hue-amber");
   });
 
   it("puts each task under the day it carries", () => {
@@ -129,7 +140,7 @@ describe("the river of days", () => {
       />,
     );
 
-    expect(dayAt(4)?.textContent).toContain("Entregar el informe");
+    expect(dayAt(4)?.textContent?.replace(/\u00ad/g, "")).toContain("Entregar el informe");
     expect(dayAt(4)?.textContent).not.toContain(t("spreadFree"));
     expect(document.querySelector("[data-tray]")?.textContent).not.toContain("Entregar el informe");
   });
@@ -288,8 +299,8 @@ describe("the river of days", () => {
     expect(opened).not.toHaveBeenCalled();
   });
 
-  it("reaches a day that already went by, so slipped work can be dealt again", () => {
-    const gone = iso(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  const slipped = () => {
+    const gone = weekDay(-6);
     render(
       <Spread
         tasks={[made("01A", "Se me pasó", gone)]}
@@ -298,9 +309,35 @@ describe("the river of days", () => {
         onOpen={vi.fn()}
       />,
     );
+    return () => document.querySelector(`[data-day="${gone}"]`)?.textContent ?? "";
+  };
+  const earlier = () => screen.getByRole("button", { name: perCount("spreadEarlier", 1) });
 
-    expect(document.querySelector(`[data-day="${gone}"]`)).toBeTruthy();
-    expect(document.querySelector(`[data-day="${gone}"]`)?.textContent).toContain("Se me pasó");
+  it("reaches a day that already went by with the week before, so slipped work can be dealt again", () => {
+    const there = slipped();
+
+    fireEvent.click(screen.getByRole("button", { name: t("spreadWeekBack") }));
+
+    expect(there()).toContain("Se me pasó");
+  });
+
+  it("reaches it from the foot of the week, which counts what was left behind", () => {
+    const there = slipped();
+
+    fireEvent.click(earlier());
+
+    expect(there()).toContain("Se me pasó");
+  });
+
+  it("unfolds what was left behind in the agenda", () => {
+    slipped();
+    fireEvent.click(screen.getByRole("button", { name: t("spreadAgenda") }));
+    expect(screen.queryByText("Se me pasó")).toBeNull();
+
+    fireEvent.click(earlier());
+
+    expect(screen.getByText("Se me pasó")).toBeTruthy();
+    expect(earlier().getAttribute("aria-expanded")).toBe("true");
   });
 
   it("takes the day away when a dated task is dropped back on the tray", () => {
@@ -438,7 +475,7 @@ describe("the river of days", () => {
   });
 });
 
-describe("the month, for looking and no more", () => {
+describe("the month", () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(new Date(2026, 8, 7, 9, 0, 0));
@@ -450,12 +487,12 @@ describe("the month, for looking and no more", () => {
 
   const open = () => fireEvent.click(screen.getByRole("button", { name: t("spreadMoon") }));
 
-  it("lays out six weeks of cells and hides the river while it shows", () => {
+  it("lays out the five weeks the month needs and hides the river while it shows", () => {
     render(<Spread tasks={[]} counts={{}} onPlace={vi.fn()} onOpen={vi.fn()} />);
 
     open();
 
-    expect(days()).toHaveLength(42);
+    expect(days()).toHaveLength(35);
     expect(screen.queryByText(t("spreadFree"))).toBeNull();
   });
 
@@ -490,17 +527,18 @@ describe("the month, for looking and no more", () => {
     expect(cell?.textContent).not.toContain("Cuatro");
   });
 
-  it("takes no task anywhere: pressing a day sends you back to it in the river", () => {
+  it("sends you to the week of a day you press, moving nothing", () => {
     const placed = vi.fn();
     render(
       <Spread tasks={[made("01A", "Sin fecha")]} counts={{}} onPlace={placed} onOpen={vi.fn()} />,
     );
 
     open();
-    fireEvent.click(document.querySelector(`[data-day="${weekDay(5)}"]`) as HTMLElement);
+    fireEvent.click(screen.getByRole("button", { name: wholeDay(weekDay(15)) }));
 
     expect(placed).not.toHaveBeenCalled();
-    expect(days()).toHaveLength(120);
+    expect(days()).toHaveLength(7);
+    expect(days()[0].getAttribute("data-day")).toBe(weekDay(14));
   });
 
   it("walks a month back and a month on", () => {
@@ -508,7 +546,8 @@ describe("the month, for looking and no more", () => {
     open();
 
     const now = new Date();
-    const said = () => screen.getByRole("heading", { level: 2 }).textContent ?? "";
+    const said = () =>
+      screen.getByRole("heading", { level: 2 }).nextElementSibling?.textContent ?? "";
     const was = said();
 
     fireEvent.click(screen.getByRole("button", { name: t("spreadOn") }));

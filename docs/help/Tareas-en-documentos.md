@@ -103,7 +103,7 @@ Cómo funcionan las partes está en [[Tareas|Tareas#pasos-y-partes]].
 
 ## Un documento que se va con su tarea
 
-El documento de un proyecto puede nombrar su tarea madre, en una línea de su front matter: `with_task: <el id de la tarea>`. Las skills de Tisty la escriben cuando arman el proyecto. También puedes nombrarla tú, en **Sobre el documento**, bajo «Tarea madre», con **Nombrar una tarea**.
+El documento de un proyecto puede nombrar su tarea madre, en una línea de su front matter: `with_task: <el id de la tarea>`. Las skills de Tisty la escriben cuando arman el proyecto. También puedes nombrarla tú, en el panel del documento, en **Datos**, bajo «Tarea madre», con **Nombrar una tarea**.
 
 - Mientras la tarea está abierta, el documento sigue en la biblioteca.
 - Cuando la tarea se cierra, el documento se va al archivo con ella.

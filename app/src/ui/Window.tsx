@@ -1,14 +1,6 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { platform } from "tisty-platform";
-import {
-  keepClosing,
-  keepLocale,
-  keepTheme,
-  type Settings,
-  type Theme,
-  type Waking,
-  wakeFor,
-} from "../core";
+import { keepClosing, keepLocale, keepTheme, type Settings, type Waking, wakeFor } from "../core";
 import { PLUGINS } from "../featureFlags";
 import { adopt, fill, spokenTongues, t } from "../locales";
 import ThemePicker from "../plugins/ThemePicker";
@@ -17,9 +9,11 @@ import { SHOWN_SIZE, sizeText, TEXT_SIZES, useTextSize } from "../textSize";
 import { QUIET, switched, tell as tellBeaver } from "./Beaver";
 import type { Run, Which, Word } from "./Card";
 import FocusOptions from "./FocusOptions";
+import LookOptions, { ShadeChoice } from "./LookOptions";
 import { shortcut } from "./macKeys";
 import { Note, NoteButton } from "./RowNotes";
 import { Band, Knob, Line, off } from "./Rows";
+import Translucent from "./Translucent";
 import { held, type Working } from "./working";
 
 const STARTUP_APPS = platform.abilities.startupSettings;
@@ -86,26 +80,22 @@ export default function Window({
 
         {kept && (
           <Line row="look" why={t("lookWhy")} which="look">
-            <select
-              aria-label={t("look")}
-              value={kept.theme ?? ""}
+            <ShadeChoice
+              theme={kept.theme}
               disabled={held(busy, "look")}
-              onChange={(e) => {
-                const wanted = (e.target.value || undefined) as Theme | undefined;
+              onChoose={(wanted) =>
                 run("look", keepTheme(wanted), (now) => {
                   amend((was) => ({ ...was, theme: now ?? undefined }));
                   tell({ card: "look", text: t("settingsKept") });
                   onChanged();
-                });
-              }}
-              className={`rounded-[10px] border border-line bg-bg px-2 py-1 text-[12.5px] ${off}`}
-            >
-              <option value="">{t("lookTheirs")}</option>
-              <option value="light">{t("lookLight")}</option>
-              <option value="dark">{t("lookDark")}</option>
-            </select>
+                })
+              }
+            />
           </Line>
         )}
+
+        <LookOptions />
+        <Translucent busy={busy} run={run} tell={tell} />
 
         {PLUGINS && <ThemePicker tell={tell} />}
 

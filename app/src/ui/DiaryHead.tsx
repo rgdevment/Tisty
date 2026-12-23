@@ -20,7 +20,9 @@ export default function DiaryHead({ over, big, open, asks = false, onTurn }: Pro
     <header className="flex items-end justify-between gap-4">
       <div className="min-w-0">
         {over && <p className="text-[11.5px] text-faint">{over}</p>}
-        <h1 className="truncate text-[21px] font-semibold text-ink">{big}</h1>
+        <h1 className="truncate text-[27px] leading-tight font-semibold -tracking-[0.02em] text-ink">
+          {big}
+        </h1>
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {open !== null && (

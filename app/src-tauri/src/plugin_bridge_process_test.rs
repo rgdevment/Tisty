@@ -82,8 +82,8 @@ fn go(
     scratch: &Path,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Ran, Refused> {
-    let args = json!({"name": name, "script": body, "seconds": seconds});
-    let looked = look(who, asked(&args)?)?;
+    let args = json!({"name": name, "script": body, "timeoutMs": seconds * 1_000});
+    let looked = look(who, asked(&args).map_err(|fault| fault.why)?)?;
     run(who, &looked.ticket, scratch, stopped)
 }
 
@@ -107,31 +107,47 @@ fn a_script_with_a_name_comes_with_seconds_that_default_to_sixty() {
             seconds: 60,
         })
     );
-    assert_eq!(
-        asked(&json!({"name": "a.sh", "script": "x", "seconds": null})),
-        asked(&script("a.sh", "x"))
-    );
-    for seconds in [1, 600] {
-        let args = json!({"name": "a.py", "script": "x", "seconds": seconds});
+    for (within, seconds) in [(1_000, 1), (1_001, 2), (600_000, 600)] {
+        let args = json!({"name": "a.py", "script": "x", "timeoutMs": within});
         assert_eq!(asked(&args).unwrap().seconds, seconds);
     }
 }
 
 #[test]
-fn a_call_missing_something_or_with_the_wrong_types_is_invalid() {
-    for args in [
-        json!({}),
-        json!({"name": "a.sh"}),
-        json!({"script": "x"}),
-        json!({"name": 3, "script": "x"}),
-        json!({"name": "a.sh", "script": 3}),
-        json!({"name": ["a.sh"], "script": "x"}),
-        json!({"name": "a.sh", "script": "x", "seconds": "5"}),
-        json!({"name": "a.sh", "script": "x", "seconds": 1.5}),
-        json!({"name": "a.sh", "script": "x", "seconds": -1}),
-        json!({"name": "a.sh", "script": "x", "seconds": true}),
+fn a_call_missing_something_or_with_the_wrong_types_names_it() {
+    for (args, field) in [
+        (json!({}), "name"),
+        (json!({"name": "a.sh"}), "script"),
+        (json!({"script": "x"}), "name"),
+        (json!({"name": 3, "script": "x"}), "name"),
+        (json!({"name": "a.sh", "script": 3}), "script"),
+        (json!({"name": ["a.sh"], "script": "x"}), "name"),
+        (
+            json!({"name": "a.sh", "script": "x", "seconds": 5}),
+            "seconds",
+        ),
+        (
+            json!({"name": "a.sh", "script": "x", "timeoutMs": null}),
+            "timeoutMs",
+        ),
+        (
+            json!({"name": "a.sh", "script": "x", "timeoutMs": "5"}),
+            "timeoutMs",
+        ),
+        (
+            json!({"name": "a.sh", "script": "x", "timeoutMs": 1000.5}),
+            "timeoutMs",
+        ),
+        (
+            json!({"name": "a.sh", "script": "x", "timeoutMs": -1}),
+            "timeoutMs",
+        ),
+        (
+            json!({"name": "a.sh", "script": "x", "timeoutMs": true}),
+            "timeoutMs",
+        ),
     ] {
-        assert_eq!(asked(&args), Err(Refused::Invalid), "{args}");
+        assert_eq!(asked(&args), Err(Fault::invalid(field)), "{args}");
     }
 }
 
@@ -141,7 +157,11 @@ fn a_name_is_a_plain_lowercase_file_with_an_ending_that_can_be_run() {
         "", "a/b.sh", "a\\b.sh", "../a.sh", "..\\a.sh", "..", "C:a.sh", "A.sh", "a.SH", "a", "a.",
         ".sh", "-a.sh", "a.exe", "a.txt", "a b.sh",
     ] {
-        assert_eq!(asked(&script(name, "x")), Err(Refused::Invalid), "{name:?}");
+        assert_eq!(
+            asked(&script(name, "x")),
+            Err(Fault::invalid("name")),
+            "{name:?}"
+        );
     }
     for name in ["a.sh", "a.ps1", "a.py", "a.js", "a-b_1.v2.sh"] {
         assert!(asked(&script(name, "x")).is_ok(), "{name}");
@@ -153,17 +173,17 @@ fn a_blank_script_is_invalid() {
     for body in ["", "   ", "\n\t \r\n"] {
         assert_eq!(
             asked(&script("a.sh", body)),
-            Err(Refused::Invalid),
+            Err(Fault::invalid("script")),
             "{body:?}"
         );
     }
 }
 
 #[test]
-fn seconds_outside_one_to_six_hundred_are_invalid() {
-    for seconds in [0, 601, 100_000] {
-        let args = json!({"name": "a.sh", "script": "x", "seconds": seconds});
-        assert_eq!(asked(&args), Err(Refused::Invalid), "{seconds}");
+fn a_time_outside_one_second_to_ten_minutes_is_invalid() {
+    for within in [0, 999, 600_001] {
+        let args = json!({"name": "a.sh", "script": "x", "timeoutMs": within});
+        assert_eq!(asked(&args), Err(Fault::invalid("timeoutMs")), "{within}");
     }
 }
 
@@ -173,13 +193,17 @@ fn a_script_over_the_most_a_person_can_read_is_too_big() {
     assert!(asked(&script("a.sh", &most)).is_ok());
 
     let over = "x".repeat(SCRIPT_AT_MOST + 1);
-    assert_eq!(asked(&script("a.sh", &over)), Err(Refused::TooBig));
+    assert_eq!(asked(&script("a.sh", &over)), Err(Refused::TooBig.into()));
 }
 
 #[test]
 fn a_device_name_of_windows_is_invalid_but_one_that_only_starts_like_it_is_fine() {
     for name in ["nul.py", "com1.sh", "con.js"] {
-        assert_eq!(asked(&script(name, "x")), Err(Refused::Invalid), "{name}");
+        assert_eq!(
+            asked(&script(name, "x")),
+            Err(Fault::invalid("name")),
+            "{name}"
+        );
     }
     assert!(asked(&script("console.py", "x")).is_ok());
 }
@@ -198,7 +222,7 @@ fn a_line_end_the_dialog_does_not_show_is_unfit_and_the_usual_ones_are_not() {
     ] {
         assert_eq!(
             asked(&script("a.sh", body)),
-            Err(Refused::Unfit),
+            Err(Refused::Unfit.into()),
             "{body:?}"
         );
     }
@@ -206,7 +230,7 @@ fn a_line_end_the_dialog_does_not_show_is_unfit_and_the_usual_ones_are_not() {
         assert!(asked(&script("a.sh", body)).is_ok(), "{body:?}");
     }
     let windows = "a\r\nb\r\n";
-    assert_eq!(asked(&script("a.sh", windows)), Err(Refused::Unfit));
+    assert_eq!(asked(&script("a.sh", windows)), Err(Refused::Unfit.into()));
     for name in ["a.ps1", "a.py", "a.js"] {
         assert!(asked(&script(name, windows)).is_ok(), "{name}");
     }
@@ -229,7 +253,7 @@ fn without_the_permission_to_run_it_is_denied() {
 
 #[test]
 fn a_script_with_a_secret_is_unfit_before_it_is_ever_shown() {
-    assert_eq!(asked(&script("a.sh", SECRET)), Err(Refused::Unfit));
+    assert_eq!(asked(&script("a.sh", SECRET)), Err(Refused::Unfit.into()));
 }
 
 #[test]
@@ -237,7 +261,7 @@ fn the_look_gives_the_name_the_program_the_lines_and_the_seconds() {
     let Some(end) = ending() else { return };
     let who = plugin("p-run-look");
     let name = format!("a.{end}");
-    let args = json!({"name": name, "script": "one\ntwo\nthree\n", "seconds": 7});
+    let args = json!({"name": name, "script": "one\ntwo\nthree\n", "timeoutMs": 7_000});
 
     let looked = look(&who, asked(&args).unwrap()).unwrap();
 
@@ -275,7 +299,7 @@ fn what_runs_is_the_true_text_and_not_the_one_spelled_for_the_person() {
 
     let ran = quick(&who, "t.sh", "echo 'a\u{200b}b' >&2\n", scratch.path()).unwrap();
 
-    assert_eq!(ran.said, "a\u{200b}b");
+    assert_eq!(ran.error.text, "a\u{200b}b");
 }
 
 #[test]
@@ -331,13 +355,16 @@ fn what_the_window_is_told_has_exactly_these_fields() {
     );
     let ran = Ran {
         code: Some(0),
-        said: String::new(),
+        error: Body {
+            text: String::new(),
+            cut: false,
+        },
         timed_out: false,
         took_ms: 1,
     };
     assert_eq!(
         serde_json::to_value(ran).unwrap(),
-        json!({"code": 0, "said": "", "timedOut": false, "tookMs": 1})
+        json!({"code": 0, "error": {"text": "", "cut": false}, "timedOut": false, "tookMs": 1})
     );
 }
 
@@ -420,7 +447,7 @@ fn the_exit_code_and_what_went_to_stderr_come_back() {
         let ran = quick(&who, name, body, scratch.path()).unwrap();
 
         assert_eq!(ran.code, Some(3), "{name}");
-        assert_eq!(ran.said, "oops", "{name}");
+        assert_eq!(ran.error.text, "oops", "{name}");
         assert!(!ran.timed_out, "{name}");
     }
 }
@@ -436,7 +463,7 @@ fn it_starts_in_an_empty_folder_holding_only_itself_and_leaves_nothing_behind() 
 
         let ran = quick(&who, name, body, scratch.path()).unwrap();
 
-        assert_eq!(ran.said, name);
+        assert_eq!(ran.error.text, name);
         assert_eq!(left_in(scratch.path()), 0, "{name}");
     }
 }
@@ -452,7 +479,7 @@ fn it_gets_no_input_so_reading_ends_at_once() {
 
         let ran = quick(&who, name, body, scratch.path()).unwrap();
 
-        assert_eq!(ran.said, "eof[]", "{name}");
+        assert_eq!(ran.error.text, "eof[]", "{name}");
         assert_eq!(ran.code, Some(0), "{name}");
     }
 }
@@ -469,7 +496,7 @@ fn it_is_told_which_plugin_runs_it() {
 
         let ran = quick(&who, name, body, scratch.path()).unwrap();
 
-        assert_eq!(ran.said, id);
+        assert_eq!(ran.error.text, id);
     }
 }
 
@@ -572,7 +599,7 @@ fn what_a_dash_or_an_accent_says_is_what_runs() {
     let windows = "$m = \"done — ; exit 9 #\"\nif ($m.Length -ne 17) { exit 8 }\nexit 3\n";
     for (name, body) in shells(posix, windows) {
         let ran = quick(&who, name, body, scratch.path()).unwrap();
-        assert_eq!(ran.code, Some(3), "{name}: {}", ran.said);
+        assert_eq!(ran.code, Some(3), "{name}: {}", ran.error.text);
     }
 }
 
@@ -650,26 +677,41 @@ fn one_stopped_before_its_turn_never_starts() {
     assert_eq!(left_in(scratch.path()), 0);
 }
 
+// Starts a child that writes `begun` at once and `mark` some seconds later, unless it was ended before.
+fn starting_one(begun: &Path, mark: &Path, seconds: u64) -> (String, String) {
+    let (begun, mark) = (begun.display(), mark.display());
+    let posix =
+        format!("(echo x > '{begun}'; sleep {seconds}; echo x > '{mark}') >/dev/null 2>&1 &\n");
+    // Only on Windows is it called `powershell` and does it take a window style.
+    let windows = format!(
+        "$inner = \"Set-Content -Path '{begun}' -Value x; Start-Sleep {seconds}; Set-Content -Path '{mark}' -Value x\"
+$way = @{{}}
+if (-not ($IsMacOS -or $IsLinux)) {{ $way.WindowStyle = 'Hidden' }}
+Start-Process (Get-Process -Id $PID).Path @way -ArgumentList '-NoProfile', '-Command', $inner\n"
+    );
+    (posix, windows)
+}
+
 // What a script leaves running goes with it, whether it ended by itself or was stopped.
 #[test]
 fn what_a_script_started_ends_with_it() {
     let who = plugin("pr-tree");
     let scratch = tempfile::tempdir().unwrap();
-    let mark = scratch.path().join("alive");
-    let posix = format!(
-        "(sleep 3; echo x > '{}') >/dev/null 2>&1 &\nexit 0\n",
-        mark.display()
-    );
+    let begun = scratch.path().with_extension("begun");
+    let mark = scratch.path().with_extension("alive");
+    let (posix, windows) = starting_one(&begun, &mark, 3);
+    let at = begun.display();
+    let posix = format!("{posix}while [ ! -e '{at}' ]; do sleep 0.1; done\nexit 0\n");
     let windows = format!(
-        "$inner = \"Start-Sleep 3; Set-Content -Path '{}' -Value x\"\nStart-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', $inner\nexit 0\n",
-        mark.display()
+        "{windows}while (-not (Test-Path -LiteralPath '{at}')) {{ Start-Sleep -Milliseconds 50 }}\nexit 0\n"
     );
     for (name, body) in shells(&posix, &windows) {
         let ran = quick(&who, name, body, scratch.path()).unwrap();
-        assert_eq!(ran.code, Some(0), "{name}: {}", ran.said);
+        assert_eq!(ran.code, Some(0), "{name}: {}", ran.error.text);
         assert_eq!(left_in(scratch.path()), 0, "{name}");
         std::thread::sleep(Duration::from_secs(6));
         assert!(!mark.exists(), "{name}: what it started outlived it");
+        std::fs::remove_file(&begun).unwrap();
     }
 }
 
@@ -680,7 +722,7 @@ fn told_of(
     runs: &Runs,
     stopped: &dyn Fn() -> bool,
 ) -> (Result<Ran, Refused>, Vec<Vec<Going>>) {
-    let args = json!({"name": name, "script": body, "seconds": seconds});
+    let args = json!({"name": name, "script": body, "timeoutMs": seconds * 1_000});
     let ticket = look(who, asked(&args).unwrap()).unwrap().ticket;
     let lists = Mutex::new(Vec::new());
     let tell = |going: Vec<Going>| lists.lock().unwrap().push(going);
@@ -756,16 +798,9 @@ fn the_person_stopping_a_run_ends_it_with_what_it_started() {
     let scratch = tempfile::tempdir().unwrap();
     let begun = scratch.path().with_extension("begun");
     let mark = scratch.path().with_extension("alive");
-    let posix = format!(
-        "(echo x > '{}'; sleep 5; echo x > '{}') >/dev/null 2>&1 &\nsleep 30\n",
-        begun.display(),
-        mark.display()
-    );
-    let windows = format!(
-        "$inner = \"Set-Content -Path '{}' -Value x; Start-Sleep 5; Set-Content -Path '{}' -Value x\"\nStart-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', $inner\nStart-Sleep 30\n",
-        begun.display(),
-        mark.display()
-    );
+    let (posix, windows) = starting_one(&begun, &mark, 5);
+    let posix = format!("{posix}sleep 30\n");
+    let windows = format!("{windows}Start-Sleep 30\n");
     for (name, body) in shells(&posix, &windows) {
         let _ = std::fs::remove_file(&begun);
         let runs = Runs::default();
@@ -792,4 +827,32 @@ fn the_person_stopping_a_run_ends_it_with_what_it_started() {
         assert!(!mark.exists(), "{name}: what it started outlived it");
         std::fs::remove_file(&begun).unwrap();
     }
+}
+
+#[test]
+fn only_python_named_another_encoding_reads_as_other_words() {
+    let read = |script: &str| read_as_other_words("a.py", script);
+    for bad in [
+        "# coding: utf-7\n",
+        "#!/usr/bin/env python3\n# -*- coding: latin-1 -*-\n",
+        "# vim: set fileencoding=cp1252 :\n",
+        "# recoding coding=utf-7\n",
+        "# coding: utf-8-sig\n",
+        "# coding:\u{a0}utf-8 coding=utf-7\n",
+        "# coding:\u{3000}utf-8 coding: cp1252\n",
+        "# coding: , coding=cp1252\n",
+    ] {
+        assert!(read(bad), "{bad}");
+    }
+    for good in [
+        "# -*- coding: utf-8 -*-\nprint()\n",
+        "# coding=UTF_8\n",
+        "# about coding in general\n",
+        "# coding:\tutf-8 coding=utf-7\n",
+        "# coding: \n",
+        "import os\nx = 1\n# coding: utf-7\n",
+    ] {
+        assert!(!read(good), "{good}");
+    }
+    assert!(!read_as_other_words("a.sh", "# coding: utf-7\n"));
 }

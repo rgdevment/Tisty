@@ -40,6 +40,17 @@ pub use tisty_core::store::MARKER;
 pub const STORE: &str = "store";
 pub const HELD: &str = "attachments";
 const PAPERS: &str = "docs";
+const FOLDERS: [&str; 3] = [STORE, HELD, PAPERS];
+
+/// All a round, or leaving the place, writes at the top of the folder it syncs through; the rest there is not Tisty's.
+pub const LAID_OUT: [&str; 6] = [
+    FOLDERS[0],
+    FOLDERS[1],
+    FOLDERS[2],
+    NAMED,
+    tisty_core::moved::NAMED,
+    tisty_core::left_behind::NOTICE,
+];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Trouble {
@@ -871,7 +882,7 @@ pub fn stitch(
         return Err(Trouble::NotThere(dest.display().to_string()));
     }
     refuses(dest)?;
-    for folder in [STORE, HELD, PAPERS] {
+    for folder in FOLDERS {
         straight(&dest.join(folder), dest)?;
     }
     let store = data.join(STORE);

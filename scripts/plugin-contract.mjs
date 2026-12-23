@@ -24,13 +24,16 @@ const comment = (text, pad = "") => {
 
 const PLAIN = { string: "string", integer: "number", number: "number", boolean: "boolean", null: "null" };
 
+const ANYTHING = new Set(["description", "title", "default"]);
+
 export function typeOf(schema, at) {
+  if (schema === true || Object.keys(schema).every((one) => ANYTHING.has(one))) return "unknown";
   if (schema.$ref) return refName(schema.$ref);
-  if (schema.allOf?.length === 1) return typeOf(schema.allOf[0], at);
+  if (schema.allOf) return schema.allOf.map((one) => typeOf(one, at)).join(" & ");
   if (schema.enum) return schema.enum.map((one) => JSON.stringify(one)).join(" | ");
   if (schema.const !== undefined) return JSON.stringify(schema.const);
   const union = schema.anyOf ?? schema.oneOf;
-  if (union) return union.map((one) => typeOf(one, at)).join(" | ");
+  if (union) return union.map((one) => (one.allOf?.length > 1 ? `(${typeOf(one, at)})` : typeOf(one, at))).join(" | ");
   const kinds = [schema.type].flat();
   return kinds
     .map((kind) => {
@@ -40,6 +43,8 @@ export function typeOf(schema, at) {
         if (minItems > 0 && minItems === maxItems) return `readonly [${Array(minItems).fill(inner).join(", ")}]`;
         return `readonly ${/ /.test(inner) ? `(${inner})` : inner}[]`;
       }
+      if (kind === "object" && !schema.properties && schema.additionalProperties)
+        return `Readonly<Record<string, ${typeOf(schema.additionalProperties, at)}>>`;
       if (!PLAIN[kind]) throw new Error(`${at} has a type this does not write: ${JSON.stringify(schema)}`);
       return PLAIN[kind];
     })
@@ -55,12 +60,14 @@ function named(schema) {
     .sort((a, b) => Number(b.needed) - Number(a.needed));
 }
 
+const key = (name) => (/^[A-Za-z_$][\w$]*$/.test(name) ? name : JSON.stringify(name));
+
 function fields(schema, at, pad, absent = []) {
   const said = named(schema).map(
     ({ name, one, needed }) =>
-      `${comment(one.description, pad)}${pad}readonly ${name}${needed ? "" : "?"}: ${typeOf(one, `${at}.${name}`)};\n`,
+      `${comment(one.description, pad)}${pad}readonly ${key(name)}${needed ? "" : "?"}: ${typeOf(one, `${at}.${name}`)};\n`,
   );
-  return [...said, ...absent.map((name) => `${pad}readonly ${name}?: never;\n`)].join("");
+  return [...said, ...absent.map((name) => `${pad}readonly ${key(name)}?: never;\n`)].join("");
 }
 
 function declared(name, schema) {
@@ -93,21 +100,60 @@ const permissionsOf = (method) => {
 
 const byPlugin = (method) => method["x-implemented-by"].includes("plugin");
 
+const wordsIn = (code) => new Set(code.replace(/\/\*[\s\S]*?\*\/|"[^"\n]*"/g, "").match(/\w+/g));
+
+function taken(code, from) {
+  const used = wordsIn(code);
+  return Object.entries(from)
+    .map(([file, names]) => {
+      const all = names.filter((name) => used.has(name));
+      if (all.length === 0) return "";
+      const flat = `import type { ${all.join(", ")} } from "./${file}";\n`;
+      return flat.length <= LONGEST_LINE + 1 ? flat : `import type {\n${all.map((name) => `  ${name},\n`).join("")}} from "./${file}";\n`;
+    })
+    .join("");
+}
+
+/** The types of the contract, in the files the package keeps them in: what is sent, what both share, and the calls. */
 export function typesOf(contract) {
-  const types = Object.entries(contract.components.schemas)
-    .sort(([a], [b]) => (a < b ? -1 : 1))
-    .map(([name, schema]) => declared(name, schema));
-  const mapOf = (name, all) => (all.length > 0 ? `\nexport interface ${name} {\n${all.map(entryOf).join("")}}\n` : "");
+  const all = Object.entries(contract.components.schemas).sort(([a], [b]) => (a < b ? -1 : 1));
+  const isArgs = ([name]) => name.endsWith("Args");
+  const sent = all.filter(isArgs);
+  const shared = all.filter((one) => !isArgs(one));
+  const code = (some) => some.map(([name, schema]) => declared(name, schema)).join("\n");
+  const named = (some) => some.map(([name]) => name);
+  const file = (body, from) => {
+    const imports = taken(body, from);
+    return `${HEAD}\n${imports}${imports && "\n"}${body}`;
+  };
+  return {
+    "args.ts": file(code(sent), { shapes: named(shared) }),
+    "shapes.ts": file(code(shared), { args: named(sent) }),
+    "contract.ts": file(callsOf(contract), { args: named(sent), shapes: named(shared) }),
+  };
+}
+
+function callsOf(contract) {
+  const types = [];
+  const mapOf = (name, all) => {
+    if (all.length > 0) types.push(`export interface ${name} {\n${all.map(entryOf).join("")}}\n`);
+  };
   const entryOf = (one) => {
     const said = `${one.summary} ${one.description} ${permissionsOf(one)} Since ${one["x-tisty-since"]}.`;
     const value = typeOf(one.result.schema, one.name);
-    return `${comment(said, "  ")}  "${one.name}": { args: ${refName(one["x-tisty-args"].$ref)}; value: ${value} };\n`;
+    const args = refName(one["x-tisty-args"].$ref);
+    const flat = `  ${key(one.name)}: { args: ${args}; value: ${value} };`;
+    const whole = `  ${key(one.name)}: {\n    args: ${args};\n    value: ${value};\n  };`;
+    return `${comment(said, "  ")}${flat.length <= LONGEST_LINE ? flat : whole}\n`;
   };
   const data = Object.entries(contract["x-tisty-error-data"]).map(([word, schema]) => `  readonly ${/^\w+$/.test(word) ? word : JSON.stringify(word)}: ${typeOf(schema, word)};\n`);
   if (data.length > 0) types.push(`export interface RefusalData {\n${data.join("")}}\n`);
-  const asked = contract.methods.filter((one) => !byPlugin(one));
-  const heard = contract.methods.filter(byPlugin);
-  return `${HEAD}\n${types.join("\n")}${mapOf("TistyMethods", asked)}${mapOf("PluginMethods", heard)}`;
+  mapOf(
+    "TistyMethods",
+    contract.methods.filter((one) => !byPlugin(one)),
+  );
+  mapOf("PluginMethods", contract.methods.filter(byPlugin));
+  return types.join("\n");
 }
 
 const cell = (text) => String(text).replaceAll("|", "\\|");
@@ -158,6 +204,10 @@ export function indexOf(contract) {
   return `${parts.join("\n\n")}\n`;
 }
 
+const TIMED = "It can run out of time: past `timeoutMs`, Tisty refuses it with `timeout`.";
+const UNTIMED =
+  "It never runs out of time: Tisty answers once it is written, or refused, however long that takes. Wait for the answer, since sent again it may be written twice.";
+
 export function pageOf(method, contract, words) {
   const capital = (said) => said[0].toUpperCase() + said.slice(1);
   const { of, also = [] } = method["x-tisty-permissions"];
@@ -181,7 +231,9 @@ export function pageOf(method, contract, words) {
       one.description,
     ]),
   );
+  const lasts = method["x-tisty-limits"].timeoutMs === undefined;
   const answer = answered(method.result.schema, contract);
+  const nothing = method.result.schema.type === "null";
   const one = method.examples[0];
   const call = Object.fromEntries(one.params.map(({ name, value }) => [name, value]));
   const parts = [
@@ -193,21 +245,20 @@ export function pageOf(method, contract, words) {
     ...(shapes.length > 1 ? ["One of these shapes, never two at once."] : []),
     table(["Name", "Type", "Required", "Limit", "What it is"], asked),
     "## Answer",
-    ...(answer.length > 0 ? [table(["Name", "Type", "What it is"], answer)] : ["Nothing: it answers `null`."]),
+    ...(answer.length > 0 ? [table(["Name", "Type", "What it is"], answer)] : [nothing ? "Nothing: it answers `null`." : `One \`${typeOf(method.result.schema, method.name)}\`.`]),
     "## Errors",
     table(
       ["Error", "Code", "When"],
-      Object.entries({ ...contract["x-tisty-errors"], ...method["x-tisty-errors"] }).map(([word, when]) => [
-        `\`${word}\``,
-        contract.components.errors[word].code,
-        when,
-      ]),
+      Object.entries({ ...contract["x-tisty-errors"], ...method["x-tisty-errors"] })
+        .filter(([word]) => !lasts || word !== "timeout")
+        .map(([word, when]) => [`\`${word}\``, contract.components.errors[word].code, when]),
     ),
     "## Limits",
+    ...(byPlugin(method) ? [] : [lasts ? UNTIMED : TIMED]),
     table(["Limit", "Most"], limits),
     "## Example",
-    byPlugin(method) ? `Tisty calls the plugin with:\n\n${"```"}json\n${JSON.stringify(call, null, 2)}\n${"```"}` : `${"```"}ts\n${answer.length > 0 ? `const ${method.result.name} = ` : ""}await call("${method.name}", ${JSON.stringify(call, null, 2)});\n${"```"}`,
-    ...(answer.length > 0 ? ["It answers:", `${"```"}json\n${JSON.stringify(one.result.value, null, 2)}\n${"```"}`] : []),
+    byPlugin(method) ? `Tisty calls the plugin with:\n\n${"```"}json\n${JSON.stringify(call, null, 2)}\n${"```"}` : `${"```"}ts\n${nothing ? "" : `const ${method.result.name} = `}await call("${method.name}", ${JSON.stringify(call, null, 2)});\n${"```"}`,
+    ...(!nothing ? ["It answers:", `${"```"}json\n${JSON.stringify(one.result.value, null, 2)}\n${"```"}`] : []),
   ];
   return `${parts.join("\n\n")}\n`;
 }

@@ -1,0 +1,73 @@
+import { BridgeRefusal, type Method, type Methods, type Refusal } from "./bridge";
+
+// Asked again after these; any other refusal is an answer, and whoever asked gets it as it came.
+const PASSING: ReadonlySet<Refusal> = new Set<Refusal>(["busy", "failed", "stopped", "timeout"]);
+
+export interface Ahead {
+  readonly methods: Methods;
+  stop(): void;
+}
+
+// Asked while the frame still loads and handed to the first call that asks for the same; any other call goes its own way.
+export function askedAhead(
+  methods: Methods,
+  name: string,
+  args: unknown,
+  onAsked: () => void = () => {},
+): Ahead {
+  const method: Method | undefined = methods[name];
+  if (!method) return { methods, stop: () => {} };
+  const wanted = JSON.stringify(args);
+  const halt = new AbortController();
+  let ahead: Promise<unknown> | undefined = method.run(args, halt.signal);
+  ahead.catch(() => undefined);
+  const stop = () => {
+    ahead = undefined;
+    halt.abort();
+  };
+  const run: Method["run"] = async (asked, signal, waiting) => {
+    onAsked();
+    const early = ahead;
+    ahead = undefined;
+    if (!early) return method.run(asked, signal, waiting);
+    if (signal?.aborted || JSON.stringify(asked) !== wanted) {
+      halt.abort();
+      return method.run(asked, signal, waiting);
+    }
+    signal?.addEventListener("abort", () => halt.abort(), { once: true });
+    try {
+      return await early;
+    } catch (error) {
+      const final =
+        !halt.signal.aborted && error instanceof BridgeRefusal && !PASSING.has(error.code);
+      if (signal?.aborted || final) throw error;
+      return method.run(asked, signal, waiting);
+    }
+  };
+  return { methods: { ...methods, [name]: { ...method, run } }, stop };
+}
+
+// Several at once, each let go when nobody asked for it in time: by then what it says may no longer hold.
+export function allAhead(
+  methods: Methods,
+  asks: Readonly<Record<string, unknown>>,
+  freshFor: number,
+): Ahead {
+  const stops: (() => void)[] = [];
+  let all = methods;
+  for (const [name, args] of Object.entries(asks)) {
+    const late = setTimeout(() => one.stop(), freshFor);
+    const one = askedAhead(all, name, args, () => clearTimeout(late));
+    all = one.methods;
+    stops.push(() => {
+      clearTimeout(late);
+      one.stop();
+    });
+  }
+  return {
+    methods: all,
+    stop: () => {
+      for (const stop of stops) stop();
+    },
+  };
+}

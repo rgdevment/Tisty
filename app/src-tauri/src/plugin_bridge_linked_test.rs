@@ -1,6 +1,6 @@
 use super::*;
-use crate::plugin_bridge::lacks::testing::{Shut, barring, letting, open, untouched};
-use crate::plugin_bridge::linking::link;
+use crate::making_links::link;
+use crate::plugin_bridge::lacks::testing::{Shut, barring, in_tisty, letting, open, untouched};
 
 const SKILLS: &str = "{home}/.claude/skills/**";
 
@@ -14,6 +14,7 @@ fn bases<T>(home: &Path, run: impl FnOnce(&Bases<'_>) -> T) -> T {
         home: Some(home),
         wsl: &[],
         env: &env,
+        own: &in_tisty,
         case: Case::Kept,
     })
 }
@@ -32,7 +33,7 @@ fn list(home: &Path) -> LinkedList {
 }
 
 fn paths(list: &LinkedList) -> Vec<&str> {
-    list.files.iter().map(|one| one.path.as_str()).collect()
+    list.items.iter().map(|one| one.path.as_str()).collect()
 }
 
 fn read_one(home: &Path, said: &str) -> Result<LinkedText, Refused> {
@@ -54,9 +55,9 @@ fn the_list_finds_approved_files_sorted_with_their_size() {
             "{home}/.claude/skills/b/SKILL.md"
         ]
     );
-    assert_eq!(found.files[0].size, 3);
-    assert_eq!(found.files[1].size, 5);
-    assert!(!found.crowded);
+    assert_eq!(found.items[0].bytes, 3);
+    assert_eq!(found.items[1].bytes, 5);
+    assert!(!found.more);
 }
 
 #[test]
@@ -85,8 +86,8 @@ fn the_list_is_empty_when_the_folder_does_not_exist() {
 
     let found = list(home.path());
 
-    assert!(found.files.is_empty());
-    assert!(!found.crowded);
+    assert!(found.items.is_empty());
+    assert!(!found.more);
 }
 
 #[test]
@@ -96,13 +97,14 @@ fn the_list_is_empty_without_a_home() {
         home: None,
         wsl: &[],
         env: &env,
+        own: &in_tisty,
         case: Case::Kept,
     };
 
     assert!(
         listed(&approved(), &none, &open(), &|| false)
             .unwrap()
-            .files
+            .items
             .is_empty()
     );
 }
@@ -116,7 +118,7 @@ fn the_list_stops_when_told_to() {
         listed(&approved(), bases, &open(), &|| true).unwrap()
     });
 
-    assert!(found.files.is_empty());
+    assert!(found.items.is_empty());
 }
 
 #[test]
@@ -154,11 +156,11 @@ fn the_list_never_starts_from_a_linked_folder() {
         return;
     }
 
-    assert!(list(home.path()).files.is_empty());
+    assert!(list(home.path()).items.is_empty());
 }
 
 #[test]
-fn the_list_stops_at_two_thousand_files_and_says_it_is_crowded() {
+fn the_list_stops_at_two_thousand_files_and_says_there_are_more() {
     let home = tempfile::tempdir().unwrap();
     let dir = home.path().join(".claude/skills");
     std::fs::create_dir_all(&dir).unwrap();
@@ -168,12 +170,12 @@ fn the_list_stops_at_two_thousand_files_and_says_it_is_crowded() {
 
     let found = list(home.path());
 
-    assert_eq!(found.files.len(), MOST_FILES);
-    assert!(found.crowded);
+    assert_eq!(found.items.len(), MOST_FILES);
+    assert!(found.more);
 }
 
 #[test]
-fn the_list_with_exactly_two_thousand_files_is_not_crowded() {
+fn the_list_with_exactly_two_thousand_files_says_there_are_no_more() {
     let home = tempfile::tempdir().unwrap();
     let dir = home.path().join(".claude/skills");
     std::fs::create_dir_all(&dir).unwrap();
@@ -183,8 +185,8 @@ fn the_list_with_exactly_two_thousand_files_is_not_crowded() {
 
     let found = list(home.path());
 
-    assert_eq!(found.files.len(), MOST_FILES);
-    assert!(!found.crowded);
+    assert_eq!(found.items.len(), MOST_FILES);
+    assert!(!found.more);
 }
 
 #[test]
@@ -205,7 +207,7 @@ fn the_list_counts_only_the_files_the_patterns_allow() {
     });
 
     assert_eq!(paths(&found), ["{home}/.claude/projects/p1/memory/m.md"]);
-    assert!(!found.crowded);
+    assert!(!found.more);
 }
 
 #[test]
@@ -226,6 +228,7 @@ fn the_list_lists_a_file_reached_by_two_overlapping_patterns_once() {
             home: Some(home.path()),
             wsl: &[],
             env: &env,
+            own: &in_tisty,
             case: Case::Kept,
         },
         &open(),
@@ -233,8 +236,8 @@ fn the_list_lists_a_file_reached_by_two_overlapping_patterns_once() {
     )
     .unwrap();
 
-    assert_eq!(found.files.len(), 2);
-    assert!(!found.crowded);
+    assert_eq!(found.items.len(), 2);
+    assert!(!found.more);
 }
 
 #[test]
@@ -274,7 +277,29 @@ fn a_file_is_read_with_the_path_it_is_spelled_by() {
     let text = read_one(home.path(), "{home}/.claude/skills/a.md").unwrap();
 
     assert_eq!(text.path, "{home}/.claude/skills/a.md");
-    assert_eq!(text.text, "hola ñ");
+    assert_eq!(text.body.text, "hola ñ");
+    assert!(!text.body.cut);
+}
+
+#[test]
+fn the_list_and_a_read_are_told_under_the_names_of_the_api() {
+    let home = tempfile::tempdir().unwrap();
+    put(home.path(), ".claude/skills/a.md", b"123");
+
+    assert_eq!(
+        serde_json::to_value(list(home.path())).unwrap(),
+        serde_json::json!({
+            "items": [{"path": "{home}/.claude/skills/a.md", "bytes": 3}],
+            "more": false
+        })
+    );
+    assert_eq!(
+        serde_json::to_value(read_one(home.path(), "{home}/.claude/skills/a.md").unwrap()).unwrap(),
+        serde_json::json!({
+            "path": "{home}/.claude/skills/a.md",
+            "body": {"text": "123", "cut": false}
+        })
+    );
 }
 
 #[test]
@@ -425,6 +450,7 @@ fn moved<T>(home: &Path, folder: &Path, run: impl FnOnce(&[String], &Bases<'_>) 
             home: Some(home),
             wsl: &[],
             env: &env,
+            own: &in_tisty,
             case: Case::Kept,
         },
     )
@@ -467,7 +493,7 @@ fn a_moved_app_folder_that_is_itself_a_link_gives_nothing() {
         assert!(
             listed(approved, bases, &open(), &|| false)
                 .unwrap()
-                .files
+                .items
                 .is_empty()
         );
         assert_eq!(
@@ -521,6 +547,7 @@ fn a_list_short_of_a_barred_place_says_which() {
         home: Some(home.path()),
         wsl: &[],
         env: &env,
+        own: &in_tisty,
         case: Case::Kept,
     };
 
@@ -632,5 +659,67 @@ fn what_is_behind_a_link_is_not_looked_into_to_tell_whether_it_is_open() {
     let found = bases(home.path(), |bases| {
         listed(&approved(), bases, &doors, &|| false)
     });
-    assert!(found.unwrap().files.is_empty());
+    assert!(found.unwrap().items.is_empty());
+}
+
+#[test]
+fn a_file_of_tisty_is_neither_listed_nor_read_though_a_pattern_reaches_it() {
+    let home = tempfile::tempdir().unwrap();
+    put(home.path(), "apps/kept/.tisty/data/docs/a.md", b"mine");
+    put(home.path(), "apps/kept/notes/b.md", b"theirs");
+    let approved = vec!["{home}/apps/kept/**".to_owned()];
+
+    let (found, read) = bases(home.path(), |bases| {
+        (
+            listed(&approved, bases, &open(), &|| false).unwrap(),
+            read(
+                &approved,
+                "{home}/apps/kept/.tisty/data/docs/a.md",
+                bases,
+                &open(),
+            ),
+        )
+    });
+
+    assert_eq!(paths(&found), ["{home}/apps/kept/notes/b.md"]);
+    assert_eq!(read, Err(Refused::Unapproved));
+}
+
+#[test]
+fn no_pattern_reaches_the_tisty_of_this_computer() {
+    let home = Current.home().unwrap();
+    let own = Current.defaults().unwrap();
+    let kept = [
+        (own.data, "docs/a.md"),
+        (own.config, "private/plugins/addon-records/acme.json"),
+        (own.cache, "a.md"),
+    ];
+    with_bases_here(|bases| {
+        for (folder, file) in kept {
+            let Ok(under) = folder.strip_prefix(&home) else {
+                continue;
+            };
+            let names: Vec<_> = under
+                .components()
+                .map(|one| one.as_os_str().to_string_lossy())
+                .collect();
+            let pattern = format!("{{home}}/{}/**", names.join("/"));
+            assert!(targets::parse(&pattern).is_some(), "{pattern}");
+
+            let at = folder.join(file);
+            assert!(!targets::allows(&[pattern], &at, bases), "{at:?}");
+        }
+    });
+}
+
+// The day a distribution gets a base, its `/mnt/<drive>` reaches this computer's Tisty by a name `own` does not know.
+#[test]
+fn a_name_in_a_distribution_reaches_nothing_yet() {
+    let said = "{wsl}/mnt/c/**";
+    assert!(targets::parse(said).is_some());
+
+    with_bases_here(|bases| {
+        assert!(targets::starts(&[said.to_owned()], bases).is_empty());
+        assert!(targets::unspelled("{wsl}/mnt/c/a.md", bases).is_none());
+    });
 }

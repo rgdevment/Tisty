@@ -1,7 +1,8 @@
 import { charsAt } from "tisty-editor/read";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   answered,
+  DOUBLE_MS,
   datedSteps,
   fitted,
   pictures,
@@ -23,6 +24,7 @@ const calls = vi.hoisted(() => ({
   dropped: 0,
   here: true,
   refused: false,
+  opens: new Map<Element, () => void>(),
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -61,6 +63,12 @@ vi.mock("../ui/widgeting", () => ({
   },
 }));
 
+vi.mock("../plugins/blocks", async (original) => ({
+  ...(await original<typeof import("../plugins/blocks")>()),
+  blockOpens: (one: Element) => calls.opens.get(one),
+  blockShot: (one: Element) => (one as HTMLElement).dataset.shot ?? null,
+}));
+
 vi.mock("../glyphs", () => ({
   markup: (name: string) => (name === "star" ? '<path d="M1 1"/>' : null),
 }));
@@ -91,6 +99,7 @@ beforeEach(() => {
   calls.dropped = 0;
   calls.here = true;
   calls.refused = false;
+  calls.opens.clear();
   document.documentElement.removeAttribute("data-theme");
 });
 
@@ -1047,5 +1056,188 @@ describe("a task's page written in place", () => {
     press(one.querySelector(".hint"), 0);
     const from = body.indexOf("<!--");
     expect(hints).toEqual([[from, body.indexOf("-->") + 3]]);
+  });
+});
+
+describe("a plugin's block pressed on the page", () => {
+  const drawnBlock = (more = "drawn shows") =>
+    `<figure class="plugin-block ${more}" data-at="0-30" data-language="chart" data-shot="data:image/svg+xml,a"><iframe></iframe></figure>`;
+  const gesture = (on: Element | null | undefined, detail: number, kind = "click") =>
+    on?.dispatchEvent(new MouseEvent(kind, { bubbles: true, cancelable: true, button: 0, detail }));
+  const looked = () => {
+    const shots: { src: string; nth: number }[] = [];
+    const reach: Reaching = {
+      body: "",
+      onDoc: () => {},
+      onPicture: (all, nth) => shots.push({ src: all[nth]?.src ?? "", nth }),
+    };
+    return { shots, reach };
+  };
+  const opened = (on: Element | null) => {
+    const open = vi.fn();
+    if (on) calls.opens.set(on, open);
+    return open;
+  };
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("is looked at large after a moment when it has a window, to leave room for a second press", () => {
+    const own = page(drawnBlock());
+    const open = opened(own.querySelector("figure"));
+    const { shots, reach } = looked();
+    wired(own, () => reach);
+
+    gesture(own.querySelector("figure"), 1);
+    expect(shots).toEqual([]);
+    vi.advanceTimersByTime(DOUBLE_MS - 1);
+    expect(shots).toEqual([]);
+    vi.advanceTimersByTime(1);
+
+    expect(shots).toEqual([{ src: "data:image/svg+xml,a", nth: 0 }]);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("opens its window on a double click, and is not looked at", () => {
+    const own = page(drawnBlock());
+    const open = opened(own.querySelector("figure"));
+    const { shots, reach } = looked();
+    wired(own, () => reach);
+    const figure = own.querySelector("figure");
+
+    gesture(figure, 1);
+    gesture(figure, 2);
+    gesture(figure, 2, "dblclick");
+    vi.advanceTimersByTime(DOUBLE_MS * 3);
+
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(shots).toEqual([]);
+  });
+
+  it("opens its window when only the double click arrives", () => {
+    const own = page(drawnBlock());
+    const open = opened(own.querySelector("figure"));
+    wired(own, () => looked().reach);
+
+    gesture(own.querySelector("figure"), 2, "dblclick");
+
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it("is looked at at once when it has no window to open", () => {
+    const own = page(drawnBlock());
+    const { shots, reach } = looked();
+    wired(own, () => reach);
+
+    gesture(own.querySelector("figure"), 1);
+
+    expect(shots).toEqual([{ src: "data:image/svg+xml,a", nth: 0 }]);
+  });
+
+  it("opens nothing on a double click when it has no window, and is looked at as often as pressed", () => {
+    const own = page(drawnBlock());
+    const { shots, reach } = looked();
+    wired(own, () => reach);
+    const figure = own.querySelector("figure");
+
+    gesture(figure, 1);
+    gesture(figure, 2);
+    gesture(figure, 2, "dblclick");
+    vi.advanceTimersByTime(DOUBLE_MS * 2);
+
+    expect(shots).toHaveLength(2);
+  });
+
+  it("is neither looked at nor opened while it shows nothing drawn", () => {
+    const own = page(drawnBlock("shows"));
+    const open = opened(own.querySelector("figure"));
+    const { shots, reach } = looked();
+    wired(own, () => reach);
+    const figure = own.querySelector("figure");
+
+    gesture(figure, 1);
+    gesture(figure, 2);
+    gesture(figure, 2, "dblclick");
+    vi.advanceTimersByTime(DOUBLE_MS * 2);
+
+    expect(shots).toEqual([]);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("is looked at after the pictures before it, in the order of the page", () => {
+    const own = page(
+      `<p data-at="0-5"><img src="asset://a.jpg" alt="a"></p>${drawnBlock().replace("0-30", "6-30")}`,
+    );
+    const { shots, reach } = looked();
+    wired(own, () => reach);
+
+    gesture(own.querySelector("figure"), 1);
+
+    expect(shots.map((one) => one.nth)).toEqual([1]);
+  });
+
+  it("ignores a double click on its bar, as for a diagram's, and one with no place on the page", () => {
+    const own = page(
+      `${drawnBlock()}<figure class="plugin-block drawn" data-language="chart"><div class="diagram-bar"><button>x</button></div></figure>`,
+    );
+    const [first, second] = Array.from(own.querySelectorAll("figure"));
+    const open = opened(first);
+    const other = opened(second);
+    wired(own, () => looked().reach);
+
+    gesture(own.querySelector(".diagram-bar button"), 2, "dblclick");
+
+    expect(open).not.toHaveBeenCalled();
+    expect(other).not.toHaveBeenCalled();
+  });
+
+  it("clears the selection a double click made before it opens, as for a diagram", () => {
+    const own = page(`${drawnBlock()}<p data-at="31-40">words</p>`);
+    opened(own.querySelector("figure"));
+    wired(own, () => looked().reach);
+    const range = own.createRange();
+    range.selectNodeContents(own.querySelector("p") as Element);
+    own.getSelection()?.addRange(range);
+
+    gesture(own.querySelector("figure"), 2, "dblclick");
+
+    expect(own.getSelection()?.rangeCount ?? 0).toBe(0);
+  });
+
+  it("goes on opening a native diagram's window on a double press and looking at it on one", () => {
+    const own = page(
+      '<figure class="diagram drawn" data-at="0-30"><pre><code class="language-mermaid">graph TD</code></pre></figure>',
+    );
+    const diagrams: [number, number, string][] = [];
+    const { shots, reach } = looked();
+    wired(own, () => ({
+      ...reach,
+      onDiagram: (at, nth, source) => diagrams.push([at, nth, source]),
+    }));
+    const figure = own.querySelector("figure");
+
+    gesture(figure, 1);
+    vi.advanceTimersByTime(DOUBLE_MS);
+    expect(shots).toHaveLength(1);
+
+    gesture(figure, 1);
+    gesture(figure, 2);
+    gesture(figure, 2, "dblclick");
+    vi.advanceTimersByTime(DOUBLE_MS);
+
+    expect(diagrams).toEqual([[0, 0, "graph TD"]]);
+    expect(shots).toHaveLength(1);
+  });
+
+  it("looks at a native diagram at once where the page cannot open its window", () => {
+    const own = page(
+      '<figure class="diagram drawn" data-at="0-30"><div class="diagram-sheet"><svg/></div></figure>',
+    );
+    const { shots, reach } = looked();
+    wired(own, () => reach);
+
+    gesture(own.querySelector("figure"), 1);
+
+    expect(shots).toHaveLength(1);
   });
 });

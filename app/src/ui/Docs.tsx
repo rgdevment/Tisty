@@ -50,14 +50,17 @@ import {
 } from "../front";
 import { setAside } from "../keptAside";
 import { caretFor, caretLeft } from "../lastDoc";
-import { ASIDE_ROOM, DOC_FROM } from "../layout";
+import { asideRoom, docFrom } from "../layout";
 import { fill, perCount, t } from "../locales";
 import { widens } from "../measureMenu";
 import { ownSince } from "../ownWrites";
 import { filed, type Moved, namesIn, pagesOf, under } from "../paging";
 import { placeOf } from "../places";
 import { type Creating, openedIn } from "../plugins/creating";
+import PluginSheet, { SheetBorder } from "../plugins/PluginSheet";
 import { type AsksBars, withBars } from "../plugins/pluginChoices";
+import { useSheetHere } from "../plugins/sheets";
+import { writesIn } from "../plugins/writing";
 import { crowd } from "../previews";
 import { saidPlainly } from "../refusal";
 import { busy, cut, holds, stalledOn, turned, unansweredWords } from "../saving";
@@ -66,6 +69,7 @@ import { useStored } from "../stored";
 import { sure } from "../sure";
 import { chooseTongue, datedAll, dressAll, tonguesOf, twinOf } from "../tongues";
 import { type Clash, opening, type Read, remembered } from "../weaving";
+import { useDress } from "../windowLook";
 import AgentCard, { AgentButtons, AgentTrail } from "./AgentCard";
 import { changedIn, MARK_FADES } from "./anchoring";
 import Beside, { trailed } from "./Beside";
@@ -76,6 +80,7 @@ import { diaryLoaded, type LoadedDiary } from "./diaryLoaded";
 import { type DocReach, useDocReach } from "./editorReach";
 import { Focused, useFocusMode } from "./Focusing";
 import KeptAside from "./KeptAside";
+import LastWords from "./LastWords";
 import { PageMore, type Viewing } from "./liveSheet";
 import Notes from "./Notes";
 import { lendFoot, type Notices, useFootSaid, useOwnedNotices } from "./noticeFoot";
@@ -84,6 +89,7 @@ import { QuietBar } from "./QuietBar";
 import { Reader, useStill } from "./ReaderMode";
 import Ribbon, { Onward } from "./Ribbon";
 import { ClashBar, SaveLine, StuckBar } from "./SaveBars";
+import SideTurn from "./SideTurn";
 import { type LoadedSheet, sheetLoaded } from "./sheetLoaded";
 import { pageFor } from "./sheets";
 import { sizedPapers } from "./sizedPapers";
@@ -98,6 +104,7 @@ import { useCardsShown } from "./useCardsShown";
 import { useDocFacts } from "./useDocFacts";
 import { useEarlier } from "./useEarlier";
 import { type Held, useKeeping } from "./useKeeping";
+import { useLastWords } from "./useLastWords";
 import { useLeaving } from "./useLeaving";
 import { useLinkable } from "./useLinkable";
 import { usePdfOut } from "./usePdfOut";
@@ -136,6 +143,11 @@ interface Props {
   fresh?: number;
   visit?: object;
 }
+
+const lastWordsOf = ({ file, id }: Filed): Promise<unknown> | undefined => {
+  const all = [busy(file), writesIn([file, id])].filter((one) => one !== undefined);
+  return all.length ? Promise.all(all) : undefined;
+};
 
 const NO_TAGS: readonly string[] = [];
 const LANDING_MS = 3000;
@@ -247,6 +259,8 @@ export default function Docs({
   const turn = useRef(0);
   const [room, setRoom] = useState(() => window.innerWidth);
   const [shown, setShown] = useState<boolean | null>(null);
+  const side = useDress().rightBar;
+  const aside = asideRoom(side);
   const wide = room >= WIDE_WINDOW;
   const breadth = useBreadth();
   const spare = room - sideWidth(breadth, wide) - GUTTER;
@@ -411,7 +425,7 @@ export default function Docs({
     flush();
     const mine = ++turn.current;
     const wrote_at = typed.current;
-    (busy(wanted.file) ?? Promise.resolve())
+    (lastWordsOf(wanted) ?? Promise.resolve())
       .catch(() => {})
       .then(() => Promise.all([opening(wanted.file), sheetLoaded()]))
       .then(([{ body: text, print, left, base }, ready]) => {
@@ -505,13 +519,20 @@ export default function Docs({
   };
 
   const own = filed(known, open?.file);
-  const inDiary = Boolean(own?.diary);
   const called = own?.title ?? open?.title ?? "";
   // What the archive holds is read-only, whether the document says so or the folder above it does.
   const shelved = Boolean(own?.away);
   const bolted = Boolean(own?.locked) || shelved;
+  const sheetHere = useSheetHere(
+    open?.file,
+    JSON.stringify([fresh, called, bolted, own?.diary, own?.pageOf, own?.folder]),
+  );
+  const stays = own?.diary && sheetHere.before?.layout === "days" ? sheetHere.before : null;
+  const shows = sheetHere.plain ? null : (sheetHere.mounted ?? stays);
+  const ownSheet = shows?.layout === "own";
+  const inDiary = Boolean(own?.diary) && !sheetHere.plain && !ownSheet;
   const agent = useAgentDoc(open?.file ?? null, body);
-  const { reader, still } = useStill(open?.file, bolted, inDiary, agent);
+  const { reader, still } = useStill(open?.file, bolted, inDiary || ownSheet, agent);
   const facts = useDocFacts(open?.file, saved);
   // An agent's file is kept byte for byte, so the paper it is shown on stays on this computer.
   const laidHere = still || agent.held || agent.doc !== null;
@@ -566,7 +587,11 @@ export default function Docs({
   const slashAsks = useSlashAsks({
     bolted: still,
     leafy,
-    lodged: { agents: inAgents, diary: inDiary, agentFile: agent.doc !== null || agent.held },
+    lodged: {
+      agents: inAgents,
+      diary: Boolean(own?.diary),
+      agentFile: agent.doc !== null || agent.held,
+    },
     file: open?.file,
     tags,
     linkable,
@@ -658,8 +683,10 @@ export default function Docs({
 
   const noted = Boolean(open) && notedIn(body);
   const brainstorm = noted && brainstormIn(body);
-  const onNotes = noted && (brainstorm || inEditor !== open?.file);
-  const focused = useFocusMode(Boolean(open) && !onNotes && !inDiary);
+  const onNotes = noted && !sheetHere.plain && !ownSheet && (brainstorm || inEditor !== open?.file);
+  const staged = onNotes || inDiary || ownSheet;
+  const unsure = sheetHere.waiting && !stays && (inDiary || brainstorm);
+  const focused = useFocusMode(Boolean(open) && !staged);
   const laid = useMemo(() => laidIn(body), [body]);
   const design = above ? (aboveWears ?? "tisty") : laid.design;
   const leaf =
@@ -668,16 +695,15 @@ export default function Docs({
   const sheets = Boolean(open) && laid.sheets;
   const landscape = Boolean(open) && laid.landscape;
   const across = acrossOf(leaf, landscape);
-  const least = sheets ? Math.max(DOC_FROM, across + 48) : DOC_FROM;
-  const fits = spareChosen >= least + ASIDE_ROOM;
+  const least = sheets ? Math.max(docFrom(side), across + 48) : docFrom(side);
+  const fits = spareChosen >= least + aside;
   useEffect(() => {
     if (fits && shown === true) setShown(null);
   }, [fits, shown]);
 
-  const beside =
-    Boolean(open) && !onNotes && !inDiary && !agentShown && !focused && (shown ?? fits);
-  const forced = Math.max(least, Math.min(least + ASIDE_ROOM, room - RAIL - GUTTER));
-  const need = !open ? 0 : beside ? (fits ? least + ASIDE_ROOM : forced) : least;
+  const beside = Boolean(open) && !staged && !agentShown && !focused && (shown ?? fits);
+  const forced = Math.max(least, Math.min(least + aside, room - RAIL - GUTTER));
+  const need = !open ? 0 : beside ? (fits ? least + aside : forced) : least;
   useLayoutEffect(() => onRoom?.(need), [need, onRoom]);
   const [markdownOf, setMarkdownOf] = useState<string | null>(null);
   useEffect(() => {
@@ -768,7 +794,7 @@ export default function Docs({
     ...{ open, known, told, body, drawn, leaf, landscape, design, dateline, called, onError },
   });
 
-  useLeaving({ book: pdf.bodies, called: called || t("untitledDoc"), design, dateline, onError });
+  useLeaving({ book: pdf.leaves, called: called || t("untitledDoc"), design, dateline, onError });
 
   // How a document is laid out is the same in all its languages, so a change goes to each.
   const dressAlike = (now: string, design?: Design) =>
@@ -798,16 +824,17 @@ export default function Docs({
     reshape((now) => withLandscape(now, turned));
   };
 
+  // Picking a paper lays the document on it, except where nothing may be written and it only changes how it is seen.
   const resize = (paper: Paper) => {
     if (!open) return;
-    if (sheets) keptBeside();
+    if (sheets || !laidHere) keptBeside();
     const { [open.file]: _, ...others } = sized;
     const now = laidHere ? { ...others, [open.file]: paper } : others;
     sizedPapers.put(now);
-    reshape((latest) => withPaper(latest, paper));
+    reshape((latest) => withPaper(withSheets(latest, true), paper));
   };
   const narrowest = sheets ? across + 48 : READABLE;
-  const reserve = beside && spare - ASIDE_ROOM >= narrowest ? ASIDE_ROOM : 0;
+  const reserve = beside && spare - aside >= narrowest ? aside : 0;
   const place = open
     ? trailed(folders, open.folder ?? null)
         .map((one) => one.name)
@@ -834,10 +861,10 @@ export default function Docs({
   };
   const measure = useMeasure(open?.id);
   const widensHere =
-    !onNotes && !inDiary && !agentShown && !!own && widens(placeOf(own, { docs: known, folders }));
+    !staged && !agentShown && !!own && widens(placeOf(own, { docs: known, folders }));
   const docReachNow = useRef<() => DocReach | null>(() => null);
   docReachNow.current = () =>
-    open && !onNotes && !inDiary && !agentShown
+    open && !staged && !agentShown
       ? {
           id: open.id,
           history: past.show,
@@ -848,29 +875,138 @@ export default function Docs({
         }
       : null;
   useDocReach(docReachNow);
+  const listed = useRef(known);
+  listed.current = known;
+  const waitsFor = useCallback((file: string) => {
+    const wanted = listed.current.find((one) => one.file === file);
+    return wanted && lastWordsOf(wanted);
+  }, []);
+  const [waited, waitOn] = useLastWords(asked === open?.file ? undefined : asked, waitsFor);
+  const goBack = () => {
+    turn.current += 1;
+    // Opened again rather than shown as it stood: its own last words may be on their way too.
+    setOpen(null);
+    if (open) onDoc?.(open.file);
+    else onFolder?.(known.find((one) => one.file === asked)?.folder ?? null);
+  };
+  const turnSheet = (plain: boolean) => {
+    flush();
+    const kept = (open && busy(open.file)) ?? Promise.resolve();
+    void kept.catch(() => undefined).then(() => sheetHere.turn(plain));
+  };
+  const sheetFailed = (name: string) => {
+    sheetHere.turn(true);
+    onError(fill("pluginNoAnswer", name));
+  };
   const keptHere = keptNow && open && !clashed && heldOpen !== open.file && !stalledOn(open.file);
   return (
     <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-desk">
       <div data-tauri-drag-region className="h-9 shrink-0" />
-      {open && !beside && !onNotes && !inDiary && !agentShown && !focused && (
-        <button
-          type="button"
-          onClick={() => setShown(true)}
-          title={t("beside")}
-          aria-label={t("beside")}
-          className="absolute top-11 right-3 z-10 grid h-6 w-6 place-items-center rounded-md text-[13px] text-faint hover:bg-hover hover:text-ink"
-        >
-          <span aria-hidden="true">◨</span>
-        </button>
+      {open && !staged && !agentShown && !focused && (
+        // Narrower than this the page's own bar lies across the top, so the button stands under it.
+        <SideTurn
+          does={beside ? "hide" : "show"}
+          onTurn={() => setShown(!beside)}
+          className="flex @max-[820px]:absolute @max-[820px]:top-11 @max-[820px]:right-3"
+        />
+      )}
+      {beside && open && (
+        // Read before the page, which keeps Tab for its own writing and would never let it through.
+        <Beside
+          shape={side}
+          over={reserve === 0}
+          title={shownTitle}
+          paper={open.file}
+          doc={known.find((one) => one.file === open.file)?.id}
+          onError={onError}
+          onKeep={flush}
+          onEarlier={past.show}
+          withTask={known.find((one) => one.file === open.file)?.withTask}
+          namesTask={!laidHere && known.find((one) => one.file === open.file)?.namesTask}
+          onTask={seeTask}
+          onMother={(task) => reshape((now) => withField(now, "with_task", task))}
+          onBack={
+            // Held by an agent's folder, a closed task's document is not gone and has nothing to give back.
+            (() => {
+              const here = known.find((one) => one.file === open.file);
+              return here?.goneWithTask || here?.withTask?.waits
+                ? () => {
+                    const file = open.file;
+                    docBackToLibrary(file)
+                      .then(() => reread(file))
+                      .then(() => onKept({ id: file, title: shownTitle }))
+                      .catch(onError);
+                  }
+                : undefined;
+            })()
+          }
+          onAgree={() => {
+            docWithTaskAgreed(open.file)
+              .then(() => onKept({ id: open.file, title: shownTitle }))
+              .catch(onError);
+          }}
+          body={body}
+          bodies={pdf.bodies}
+          tags={known.find((one) => one.file === open.file)?.tags ?? NO_TAGS}
+          kept={saved}
+          heads={heads}
+          pages={above ? sisters : pages}
+          up={above}
+          onPage={(one) => onDoc?.(one.file)}
+          onCited={toCited}
+          leaf={leaf}
+          onLeaf={resize}
+          sheets={sheets}
+          landscape={landscape}
+          onSheets={laidHere ? undefined : turnSheets}
+          onLandscape={laidHere ? undefined : turnLandscape}
+          design={design}
+          onDesign={dressIn}
+          measure={measure}
+          onMeasure={widensHere ? (one) => measureFor(open.id, one) : undefined}
+          making={pdf.making}
+          trail={trailed(folders, known.find((one) => one.file === open.file)?.folder ?? null)}
+          tongues={tongues}
+          onTongue={toTongue}
+          onFolder={onFolder}
+          onCopy={() => {
+            asPlain(open.file)
+              .then(() => onShown?.(open.file))
+              .catch((e) => onError(saidPlainly(e)));
+          }}
+          onTakeOut={() => {
+            pick({ directory: true })
+              .then((at) => (typeof at === "string" ? docExport(open.file, at) : null))
+              .then((took) => {
+                if (took === null) return;
+                if (took.missed > 0) {
+                  onError(perCount("takenShorter", took.missed));
+                } else if (took.left > 0) {
+                  onError(perCount("takenLesser", took.left));
+                }
+              })
+              .catch((e) => onError(saidPlainly(e)));
+          }}
+          onApart={() =>
+            void viewDoc({
+              id: open.id,
+              file: open.file,
+              title: called || t("untitledDoc"),
+              place,
+            }).catch((e) => onError(saidPlainly(e)))
+          }
+        />
       )}
       <div
         className="flex min-h-0 flex-1 flex-col motion-safe:transition-[padding] motion-safe:duration-150"
         style={{ paddingRight: reserve }}
       >
-        {open ? (
+        {waited ? (
+          <LastWords style={wall} asks={waited === "asks"} onWait={waitOn} onBack={goBack} />
+        ) : open ? (
           <div
             data-measure={measure}
-            style={onNotes || inDiary ? NOTES_ROOM : sheetRoom}
+            style={staged ? NOTES_ROOM : sheetRoom}
             className="relative mx-auto flex min-h-0 w-full flex-1 flex-col"
           >
             <div
@@ -878,7 +1014,14 @@ export default function Docs({
               data-keeps-writing=""
               className="absolute top-2 left-full z-10 ml-3"
             />
-            {noted && !onNotes && (
+            {sheetHere.mounted && (
+              <SheetBorder
+                plugin={sheetHere.mounted.plugin}
+                plain={sheetHere.plain}
+                onTurn={turnSheet}
+              />
+            )}
+            {noted && !staged && !brainstorm && (
               <div className="flex justify-end pb-1">
                 <button
                   type="button"
@@ -889,7 +1032,15 @@ export default function Docs({
                 </button>
               </div>
             )}
-            {onNotes ? (
+            {unsure ? null : shows && ownSheet ? (
+              <PluginSheet
+                key={open.file}
+                file={open.file}
+                mounted={shows}
+                body={body}
+                onFailed={sheetFailed}
+              />
+            ) : onNotes ? (
               <div className="scroller min-h-0 flex-1 overflow-y-auto">
                 <Notes
                   title={called || t("untitledDoc")}
@@ -914,6 +1065,16 @@ export default function Docs({
                   book={above?.title}
                   fresh={fresh}
                   writable={!bolted}
+                  above={
+                    shows && (
+                      <PluginSheet
+                        file={open.file}
+                        mounted={shows}
+                        body={body}
+                        onFailed={sheetFailed}
+                      />
+                    )
+                  }
                   onDoc={(file) => onDoc?.(file)}
                   onTask={seeTask}
                   onBefore={() => {
@@ -1223,91 +1384,6 @@ export default function Docs({
       )}
 
       {past.view}
-      {beside && open && (
-        <Beside
-          title={shownTitle}
-          paper={open.file}
-          doc={known.find((one) => one.file === open.file)?.id}
-          onError={onError}
-          onKeep={flush}
-          onEarlier={past.show}
-          withTask={known.find((one) => one.file === open.file)?.withTask}
-          namesTask={!laidHere && known.find((one) => one.file === open.file)?.namesTask}
-          onTask={seeTask}
-          onMother={(task) => reshape((now) => withField(now, "with_task", task))}
-          onBack={
-            // Held by an agent's folder, a closed task's document is not gone and has nothing to give back.
-            (() => {
-              const here = known.find((one) => one.file === open.file);
-              return here?.goneWithTask || here?.withTask?.waits
-                ? () => {
-                    const file = open.file;
-                    docBackToLibrary(file)
-                      .then(() => reread(file))
-                      .then(() => onKept({ id: file, title: shownTitle }))
-                      .catch(onError);
-                  }
-                : undefined;
-            })()
-          }
-          onAgree={() => {
-            docWithTaskAgreed(open.file)
-              .then(() => onKept({ id: open.file, title: shownTitle }))
-              .catch(onError);
-          }}
-          body={body}
-          bodies={pdf.bodies}
-          tags={known.find((one) => one.file === open.file)?.tags ?? NO_TAGS}
-          kept={saved}
-          heads={heads}
-          pages={above ? sisters : pages}
-          up={above}
-          onPage={(one) => onDoc?.(one.file)}
-          onCited={toCited}
-          leaf={leaf}
-          onLeaf={resize}
-          sheets={sheets}
-          landscape={landscape}
-          onSheets={laidHere ? undefined : turnSheets}
-          onLandscape={laidHere ? undefined : turnLandscape}
-          design={design}
-          onDesign={dressIn}
-          measure={measure}
-          onMeasure={widensHere ? (one) => measureFor(open.id, one) : undefined}
-          making={pdf.making}
-          trail={trailed(folders, known.find((one) => one.file === open.file)?.folder ?? null)}
-          tongues={tongues}
-          onTongue={toTongue}
-          onFolder={onFolder}
-          onCopy={() => {
-            asPlain(open.file)
-              .then(() => onShown?.(open.file))
-              .catch((e) => onError(saidPlainly(e)));
-          }}
-          onTakeOut={() => {
-            pick({ directory: true })
-              .then((at) => (typeof at === "string" ? docExport(open.file, at) : null))
-              .then((took) => {
-                if (took === null) return;
-                if (took.missed > 0) {
-                  onError(perCount("takenShorter", took.missed));
-                } else if (took.left > 0) {
-                  onError(perCount("takenLesser", took.left));
-                }
-              })
-              .catch((e) => onError(saidPlainly(e)));
-          }}
-          onShut={() => setShown(false)}
-          onApart={() =>
-            void viewDoc({
-              id: open.id,
-              file: open.file,
-              title: called || t("untitledDoc"),
-              place,
-            }).catch((e) => onError(saidPlainly(e)))
-          }
-        />
-      )}
     </main>
   );
 }

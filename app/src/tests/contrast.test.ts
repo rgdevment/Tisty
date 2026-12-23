@@ -132,6 +132,13 @@ describe("the palette holds up where it is actually painted", () => {
     }
   });
 
+  it.each(["faint", "accent"])("shows %s as a shape on every plain ground", (name) => {
+    for (const block of [LIGHT, DARK]) {
+      const grounds = ["bg", "panel", "rail", "desk", "sheet"].map((n) => declared(block, n).rgb);
+      expect(worst(declared(block, name).rgb, grounds)).toBeGreaterThanOrEqual(BIG);
+    }
+  });
+
   it.each(["ink", "soft", "faint", "accent", "urgent", "high", "bg", "panel", "rail"])(
     "wires --color-%s to the token it was measured on",
     (name) => {

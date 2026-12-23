@@ -19,7 +19,7 @@ not need Tisty's code or Rust.
 ## See it in Tisty
 
 1. Open Settings › Plugins, turn on "Allow community plugins" and choose
-   "Install from a folder…".
+   "Install it from its folder".
 2. Pick your `package/` folder. Tisty shows each permission with the `why` you
    wrote. Approve them.
 3. Your view is in the sidebar, and your command in the palette.
@@ -34,12 +34,14 @@ has reviewed it; `npm run check` tells you which of yours are.
 ## What is where
 
 - `manifest.json`: what the plugin is, what it adds and the permissions it
-  asks for. A person reads each `why` before giving it.
+  asks for. A person reads each `why` before giving it, in their language when
+  `locales/` says it.
 - `src/index.ts`: the page that runs behind the window, never shown, and hears the
   commands.
 - `src/view.ts`: the view. Each `src/*.html` is a page.
 - `src/bridge.ts`: how a page talks to Tisty. You should not need to change it.
-- `locales/`: the name and titles Tisty shows. English is what it falls back to.
+- `locales/`: the name, the titles and the reasons of your permissions, as Tisty
+  shows them. English is what it falls back to, and then the manifest.
 - `tests/`: the three kinds of test every plugin has.
 - `tisty/`: the types, the check and the simulated Tisty your tests open the plugin
   in. They come from Tisty: do not edit them.
@@ -52,6 +54,8 @@ A plugin that explains itself to assistants adds a `guide.md` and asks for
 
 - `call("tasks.list", {})` asks Tisty for something. Any call may be refused, with
   the reason in `why`: the person may not have given its permission.
+- A refusal brings Tisty's own words in `data.said`, in the person's language. Show
+  them as they are, and decide on `why`: the words change.
 - `Methods`, in `src/bridge.ts`, says which calls your code may write. Add the
   other groups of `tisty-api` as you ask for their permissions.
 - Tisty gives a list some at a time: `next` says where to go on, as
@@ -65,17 +69,40 @@ A plugin that explains itself to assistants adds a `guide.md` and asks for
 - A call waits 35 seconds, more than Tisty takes to refuse one that is late: up
   to 20 for its turn and 10 to be done. So you get its reason and not a bare
   timeout. Keep it longer if you change it.
+- What you write to your store, documents or tasks has no such limit: Tisty writes
+  it however long it takes, so wait for its answer. Sent again, it is written twice.
+  With 32 of your writes still in line, the next one is refused as `busy`.
+- `hello` tells which page this is and the permissions the person gave, so you can
+  hide what cannot work before you show it.
+- `onAsked("share.create", …)` answers what Tisty asks of you: the methods are in
+  `PluginMethods`, in `tisty/api.d.ts`. To say no, call `refuse` with `busy`,
+  `full`, `too-big`, `unfit` or `absent`, and its data. Whatever is thrown there
+  is told as `failed`, and never why.
 - Wait for `ready` before you draw: Tisty is there by then, and the page wears its
   colours and its language.
 - Put what a person wrote in the page as text, never as HTML: a task may be called
   anything.
 - Tisty serves your page its own files and nothing from other sites. A script
   inside the HTML does not run: keep it in a file of its own.
+- A `<form>` does nothing: Tisty's isolation stops it before its `submit` event.
+  Use a `type="button"`, its click and the Enter key. The check warns of a form.
 - A block is drawn inside the document's own page. That page is your `parent`, and
   Tisty is `window.top`: `src/bridge.ts` hears only Tisty.
+- A block's page may appear under a mouse at rest, and then nothing in it matches
+  `:hover` until the mouse moves. Tisty sets `data-pointed` on `<html>` meanwhile:
+  write `:root[data-pointed]` beside the `:hover` that shows your buttons.
 
 What your pages say is in `src/words.ts`; what Tisty says of your plugin, in
-`locales/`.
+`locales/`: one file for each language Tisty speaks, `en`, `es` and `fr`. Each
+permission has its reason under `permissions`, by its id:
+
+```json
+"permissions": { "tasks.read": "Mostrar tus tareas abiertas." }
+```
+
+If you ask for one permission twice, add what narrows it, as the manifest writes
+it: `"events.hear on:tasks"`. `npm run check` tells you which reasons a
+language lacks.
 
 ## Test it
 
@@ -96,7 +123,7 @@ Tisty.
 const mine = await tisty(t, { without: ["tasks.write"], answers: { "tasks.list": { items: TASKS, next: null } } });
 const view = await mine.open("view.html"); // a frame of Playwright's
 await mine.command("add-review"); // whether the plugin did it
-await mine.ask(view, "event", { kind: "tasks" }); // any other call Tisty makes to a page
+await mine.ask(view, "events.changed", { kind: "docs", items: [], more: true }); // any other call Tisty makes to a page, and what it refused
 mine.calls; // what it asked Tisty, and what was refused
 ```
 

@@ -7,7 +7,7 @@ import {
   pluginKnock,
   pluginStanding,
 } from "../api/plugins";
-import { askPerson, isAsked, oneAtATime, type PermissionAsked } from "./asking";
+import { type AskedBy, askPerson, isAsked, oneAtATime, type PermissionAsked } from "./asking";
 import { BridgeRefusal, type Methods, ungranted, type Waiting, type Wiring } from "./bridge";
 import { openPlugins } from "./host";
 import { answeredLacking, dropsLacking, follows, lookAgain, silenced } from "./lacking";
@@ -54,7 +54,7 @@ async function standing(
 }
 
 function act(plugin: string, lacks: Lacks, path?: string): Promise<void> {
-  if (lacks.by === "person") return pluginConfigure(plugin);
+  if (lacks.by === "person") return pluginConfigure(plugin, lacks.permission);
   return lacks.ask === "now" ? pluginKnock(plugin, path) : openFilesSettings();
 }
 
@@ -90,10 +90,11 @@ export async function requests(
   const all = asked.get(plugin) ?? new Set<string>();
   if (allowed && (all.has(key) || all.size >= MOST_QUESTIONS)) return undefined;
   if (allowed && !allowed()) throw new BridgeRefusal("denied");
-  const name = openPlugins().find((one) => one.id === plugin)?.name ?? plugin;
-  const wanted: PermissionAsked = {
+  const from = openPlugins().find((one) => one.id === plugin);
+  const wanted: AskedBy & PermissionAsked = {
     kind: "permission",
-    plugin: name,
+    plugin: from?.name ?? plugin,
+    from: from ?? { id: plugin },
     lacks,
     folders: folders.map((one) => one.folder),
   };

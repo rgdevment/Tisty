@@ -41,7 +41,8 @@ export default function Field({
         e.preventDefault();
         onSubmit?.();
       }}
-      className="flex w-full items-center gap-2.5 rounded-[10px] border border-line bg-bg px-3 py-2.5 focus-within:border-accent focus-within:ring-[3px] focus-within:ring-accent-soft"
+      data-field=""
+      className="ringed flex w-full items-center gap-2.5 rounded-[10px] border border-transparent px-3 py-2.5 focus-within:border-accent"
     >
       <span className="w-4 shrink-0 text-center text-[13px] text-faint">{icon}</span>
       <div className="relative min-w-0 flex-1">

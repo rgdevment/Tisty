@@ -110,18 +110,18 @@ fn the_methods_are_told_with_the_permissions_that_open_them() {
 
     assert_eq!(said.methods["tasks.list"], ["tasks.read"]);
     assert_eq!(said.methods["ui.leave"], ["ui.views"]);
-    assert_eq!(said.methods["block.write"], ["blocks.write"]);
+    assert_eq!(said.methods["block.update"], ["blocks.write"]);
     assert!(said.methods["permissions.check"].is_empty());
     let all = METHODS.len() + WINDOW_METHODS.len() + FREE.len();
     assert_eq!(said.methods.len(), all);
 }
 
 #[test]
-fn any_linked_permission_opens_status_and_ask_with_the_least_first() {
+fn any_linked_permission_opens_check_and_ask_with_the_least_first() {
     let dir = good("open-tasks", &[COMMANDS, VIEWS], all_systems());
     let said = told(dir.path(), From::Community).unwrap();
 
-    for name in ["linked.status", "linked.ask"] {
+    for name in ["linked.check", "linked.ask"] {
         assert_eq!(said.methods[name], LINKED, "{name}");
     }
     assert_eq!(said.methods["linked.list"], ["linked.read"]);
@@ -378,4 +378,17 @@ fn the_rules_serve_each_file_as_a_package_is_told_to_be() {
             "{name}"
         );
     }
+}
+
+#[test]
+fn the_reasons_a_language_lacks_are_told_and_nothing_is_refused_for_it() {
+    let dir = good("open-tasks", &[TASKS, COMMANDS, VIEWS], all_systems());
+    let spanish = r#"{"permissions":{"tasks.read":"Lee.","ui.commands":"Agrega."}}"#;
+    std::fs::create_dir_all(dir.path().join("locales")).unwrap();
+    std::fs::write(dir.path().join("locales/es.json"), spanish).unwrap();
+
+    let said = told(dir.path(), From::Community).unwrap();
+
+    assert_eq!(said.unsaid["es"], ["ui.views"]);
+    assert_eq!(said.unsaid["fr"], ["tasks.read", "ui.commands", "ui.views"]);
 }

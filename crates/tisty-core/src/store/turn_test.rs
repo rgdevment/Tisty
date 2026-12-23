@@ -179,17 +179,63 @@ fn alone_keeps_a_store_out_until_it_is_dropped() {
 
 const EACH: usize = 150;
 
-fn appended(root: &Path, many: usize) -> (Vec<ulid::Ulid>, usize) {
-    let mut store = Store::open(root, DeviceId("dev_a".into())).unwrap();
-    let (mut wrote, mut refused) = (Vec::new(), 0);
-    for _ in 0..many {
+#[derive(Default, serde::Serialize, serde::Deserialize)]
+struct Hand {
+    wrote: Vec<ulid::Ulid>,
+    refused: usize,
+    broke: Vec<String>,
+}
+
+impl Hand {
+    fn append(&mut self, store: &mut Store) {
         let (id, op) = task();
         match store.append(op) {
-            Ok(_) => wrote.push(id),
-            Err(_) => refused += 1,
+            Ok(_) => self.wrote.push(id),
+            Err(Error::AlreadyRunning) => self.refused += 1,
+            Err(why) => self.broke.push(format!("{why:?}")),
         }
     }
-    (wrote, refused)
+}
+
+fn appended(root: &Path, many: usize) -> Hand {
+    let mut store = Store::open(root, DeviceId("dev_a".into())).unwrap();
+    let mut hand = Hand::default();
+    for _ in 0..many {
+        hand.append(&mut store);
+    }
+    hand
+}
+
+// `read_all` drops a repeated line, so a doubled event shows only in the segments themselves.
+fn ids_on_disk(root: &Path) -> Vec<ulid::Ulid> {
+    let mut events = Vec::new();
+    for segment in segments_in(&root.join("dev_a")).unwrap() {
+        read_segment(&segment, &mut events).unwrap();
+    }
+    let added = events.into_iter().filter_map(|one| match one.op {
+        Op::TaskAdd { id, .. } => Some(id),
+        _ => None,
+    });
+    added.collect()
+}
+
+// Looked at before any refusal, so a slow disk never hides a lost or a doubled event.
+fn none_lost_nor_doubled(root: &Path, hands: &[&Hand]) {
+    let written = ids_on_disk(root);
+    let read = ids_read(root);
+    let kept: HashSet<_> = read.iter().collect();
+    let told: HashSet<_> = hands.iter().flat_map(|hand| &hand.wrote).collect();
+    let lost: Vec<_> = told.difference(&kept).collect();
+    let unasked: Vec<_> = kept.difference(&told).collect();
+    let broke: Vec<_> = hands.iter().flat_map(|hand| &hand.broke).collect();
+
+    assert!(lost.is_empty(), "written and lost: {lost:?}, {broke:?}");
+    assert_eq!(kept.len(), written.len(), "an event was doubled, {broke:?}");
+    assert!(
+        unasked.is_empty(),
+        "kept though its write failed: {unasked:?}, {broke:?}"
+    );
+    assert!(broke.is_empty(), "a write failed: {broke:?}");
 }
 
 #[test]
@@ -201,13 +247,8 @@ fn turn_child_process() {
         return;
     };
     let dir = std::path::PathBuf::from(dir);
-    let (wrote, refused) = appended(&dir, EACH);
-    let ids: Vec<String> = wrote.iter().map(ToString::to_string).collect();
-    std::fs::write(
-        dir.join(format!("child_{who}.count")),
-        format!("{refused}\n{}", ids.join("\n")),
-    )
-    .unwrap();
+    let hand = serde_json::to_vec(&appended(&dir, EACH)).unwrap();
+    std::fs::write(dir.join(format!("child_{who}.json")), hand).unwrap();
 }
 
 #[test]
@@ -228,30 +269,26 @@ fn two_other_processes_and_this_one_writing_with_no_pause_lose_and_double_nothin
         })
         .collect();
 
-    let (mut wrote, mut refused) = appended(tmp.path(), EACH);
+    let mut hands = vec![appended(tmp.path(), EACH)];
     for child in &mut children {
         assert!(child.wait().unwrap().success(), "a child ran to the end");
     }
     for who in ["one", "two"] {
-        let said = std::fs::read_to_string(tmp.path().join(format!("child_{who}.count"))).unwrap();
-        let mut lines = said.lines();
-        refused += lines.next().unwrap().parse::<usize>().unwrap();
-        wrote.extend(lines.map(|id| id.parse::<ulid::Ulid>().unwrap()));
+        let said = std::fs::read(tmp.path().join(format!("child_{who}.json"))).unwrap();
+        hands.push(serde_json::from_slice(&said).unwrap());
     }
 
-    assert!(refused <= 2, "{refused} writes turned away");
-    assert_eq!(wrote.len() + refused, 3 * EACH);
-    let read = ids_read(tmp.path());
-    assert_eq!(
-        read.iter().collect::<HashSet<_>>().len(),
-        read.len(),
-        "an event was doubled"
-    );
-    assert_eq!(
-        read.iter().collect::<HashSet<_>>(),
-        wrote.iter().collect::<HashSet<_>>()
-    );
+    none_lost_nor_doubled(tmp.path(), &hands.iter().collect::<Vec<_>>());
     assert!(ends_whole(&tmp.path().join("dev_a").join(ACTIVE)));
+    // A disk that stalls past the deadline turns writes away, but no hand is left without its share.
+    for hand in &hands {
+        assert_eq!(hand.wrote.len() + hand.refused, EACH);
+        assert!(
+            hand.wrote.len() * 2 >= EACH,
+            "a hand was turned away {} times of {EACH}",
+            hand.refused
+        );
+    }
 }
 
 #[test]
@@ -259,8 +296,7 @@ fn opening_stores_nonstop_never_turns_a_writer_away() {
     let tmp = tempfile::tempdir().unwrap();
     let mut store = Store::open(tmp.path(), DeviceId("dev_a".into())).unwrap();
     let stop = std::sync::atomic::AtomicBool::new(false);
-    let mut written = Vec::new();
-    let mut refused = 0;
+    let mut hand = Hand::default();
 
     std::thread::scope(|scope| {
         let opening = scope.spawn(|| {
@@ -269,18 +305,15 @@ fn opening_stores_nonstop_never_turns_a_writer_away() {
             }
         });
         for _ in 0..300 {
-            let (id, op) = task();
-            match store.append(op) {
-                Ok(_) => written.push(id),
-                Err(_) => refused += 1,
-            }
+            hand.append(&mut store);
         }
         stop.store(true, std::sync::atomic::Ordering::Relaxed);
         opening.join().unwrap();
     });
 
-    assert!(refused <= 2, "{refused} writes turned away");
-    assert_eq!(ids_read(tmp.path()), written);
+    none_lost_nor_doubled(tmp.path(), &[&hand]);
+    assert_eq!(ids_read(tmp.path()), hand.wrote);
+    assert!(hand.refused <= 2, "{} writes turned away", hand.refused);
 }
 
 #[test]

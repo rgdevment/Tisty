@@ -29,6 +29,8 @@ pub(crate) enum ToWindow {
     #[cfg(tisty_flag = "plugins")]
     BlockWritten(crate::viewing::plugin_window::BlockWritten),
     #[cfg(tisty_flag = "plugins")]
+    BlockLeaving(u64),
+    #[cfg(tisty_flag = "plugins")]
     PluginCapture(crate::plugin_capture::Handed),
     #[cfg(tisty_flag = "plugins")]
     PluginDoc(crate::plugin_docs::Told),
@@ -37,9 +39,13 @@ pub(crate) enum ToWindow {
     #[cfg(tisty_flag = "plugins")]
     PluginTask(crate::plugin_tasks::Told),
     #[cfg(tisty_flag = "plugins")]
+    PluginTrees,
+    #[cfg(tisty_flag = "plugins")]
     PluginRuns(Vec<crate::plugin_bridge::process::going::Going>),
     #[cfg(tisty_flag = "plugins")]
     PluginSettings(String),
+    #[cfg(tisty_flag = "plugins")]
+    PluginPermission(Option<String>),
     #[cfg(tisty_flag = "plugins")]
     PluginsChanged(crate::viewing::plugin_setup::Changed),
     #[cfg(tisty_flag = "plugins")]
@@ -70,6 +76,7 @@ pub(crate) enum ToWindow {
     Whole,
     Jotted,
     LinkQuestion,
+    Material(bool),
     Moving(Along),
     Parting,
     Rung,
@@ -100,6 +107,8 @@ impl ToWindow {
             #[cfg(tisty_flag = "plugins")]
             Self::BlockWritten(_) => "blockWritten",
             #[cfg(tisty_flag = "plugins")]
+            Self::BlockLeaving(_) => "blockLeaving",
+            #[cfg(tisty_flag = "plugins")]
             Self::PluginCapture(_) => "pluginCapture",
             #[cfg(tisty_flag = "plugins")]
             Self::PluginDoc(_) => "pluginDoc",
@@ -108,9 +117,13 @@ impl ToWindow {
             #[cfg(tisty_flag = "plugins")]
             Self::PluginTask(_) => "pluginTask",
             #[cfg(tisty_flag = "plugins")]
+            Self::PluginTrees => "pluginTrees",
+            #[cfg(tisty_flag = "plugins")]
             Self::PluginRuns(_) => "pluginRuns",
             #[cfg(tisty_flag = "plugins")]
             Self::PluginSettings(_) => "pluginSettings",
+            #[cfg(tisty_flag = "plugins")]
+            Self::PluginPermission(_) => "pluginPermission",
             #[cfg(tisty_flag = "plugins")]
             Self::PluginsChanged(_) => "pluginsChanged",
             #[cfg(tisty_flag = "plugins")]
@@ -131,6 +144,7 @@ impl ToWindow {
             Self::Whole => "whole",
             Self::Jotted => "jotted",
             Self::LinkQuestion => "linkquestion",
+            Self::Material(_) => "material",
             Self::Moving(_) => "moving",
             Self::Parting => "parting",
             Self::Rung => "rung",

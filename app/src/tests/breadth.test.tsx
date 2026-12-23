@@ -12,11 +12,12 @@ import {
   sideWidth,
   unwiden,
   useBreadth,
+  useLeavesRoom,
   useRoomFor,
   WIDEST,
 } from "../breadth";
 import { toldAside } from "../coming";
-import { ASIDE_ROOM, DOC_ASIDE_FROM, DOC_FROM, layoutOf } from "../layout";
+import { asideRoom, DOC_ASIDE_FROM, DOC_FROM, layoutOf, SPREAD_ROOM } from "../layout";
 import { t } from "../locales";
 import Sidebar from "../ui/Sidebar";
 import type { Chosen } from "../views";
@@ -56,6 +57,32 @@ function Roomed({ need }: { need: number }) {
   useRoomFor(need);
   return <output>{sideWidth(useBreadth(), false)}</output>;
 }
+
+function Left({ need }: { need: number }) {
+  useRoomFor(need);
+  return <output>{String(useLeavesRoom(need))}</output>;
+}
+
+describe("what the window can leave past the sidebar", () => {
+  const wide = window.innerWidth;
+  const sized = (to: number) => {
+    window.innerWidth = to;
+    window.dispatchEvent(new Event("resize"));
+  };
+  afterEach(() => {
+    act(() => unwiden());
+    sized(wide);
+  });
+
+  it("counts the sidebar as folding, unless the person holds it open", () => {
+    sized(1440);
+    render(<Left need={SPREAD_ROOM} />);
+    expect(width()).toBe("true");
+
+    act(() => fold(false));
+    expect(width()).toBe("false");
+  });
+});
 
 describe("the sidebar can be folded and widened", () => {
   beforeAll(() => {
@@ -253,7 +280,7 @@ describe("what each view needs on its right", () => {
 
   it("asks room for the day beside the tasks, more with a task open, and for a document's column", () => {
     expect(room({ named: "tasks" })).toBe(884);
-    expect(room({ named: "tasks" }, true)).toBe(1536);
+    expect(room({ named: "tasks" }, true)).toBe(964);
     expect(room({ named: "docs", doc: "a.md" })).toBe(DOC_ASIDE_FROM);
     expect(room({ named: "docs" })).toBe(0);
     const asked = layoutOf({
@@ -266,6 +293,29 @@ describe("what each view needs on its right", () => {
     });
     expect(asked.room).toBe(928);
     expect(room({ named: "spread" })).toBe(0);
+  });
+});
+
+describe("an open task beside the spread", () => {
+  const spread = (cramped: boolean, open = true) =>
+    layoutOf({
+      chosen: { named: "spread" },
+      open,
+      mode: "columns",
+      tight: false,
+      calm: true,
+      cramped,
+    });
+
+  it("asks the window for room for the days and the detail together", () => {
+    expect(spread(true).room).toBe(SPREAD_ROOM);
+    expect(spread(true, false).room).toBe(0);
+  });
+
+  it("stands beside only where both fit whole, and takes the whole page where they do not", () => {
+    expect(spread(false)).toMatchObject({ beside: true, sheet: false, whole: false });
+    expect(spread(true)).toMatchObject({ beside: false, sheet: true, whole: true });
+    expect(spread(true, false)).toMatchObject({ sheet: false, whole: false });
   });
 });
 
@@ -309,9 +359,9 @@ describe("what a document asks of the window", () => {
     }).room;
 
   it("adds up the text and the panel", () => {
-    expect(DOC_ASIDE_FROM).toBe(DOC_FROM + ASIDE_ROOM);
+    expect(DOC_ASIDE_FROM).toBe(DOC_FROM + asideRoom("tabs"));
     expect(DOC_FROM).toBe(928);
-    expect(DOC_ASIDE_FROM).toBe(1272);
+    expect(DOC_ASIDE_FROM).toBe(1252);
   });
 
   it("returns the room the document reported, and the panel's room by default", () => {

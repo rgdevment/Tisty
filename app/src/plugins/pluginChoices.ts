@@ -2,8 +2,9 @@ import type { BarPlace, CommandAsked, OpenPlugin, PluginBarItem } from "tisty-ap
 import { pluginSees, type Seen } from "../api/plugins";
 import { fill } from "../locales";
 import type { Choice } from "../ui/Menu";
-import { barOf, commandsOf, openPlugins, runCommand } from "./host";
+import { barOf, commandsOf, offered, openPlugins, runCommand } from "./host";
 import { countSaid, itemOf } from "./items";
+import { holderOf } from "./sheets";
 
 type Context = Omit<CommandAsked, "command">;
 type FailWith = (text: string) => void;
@@ -47,7 +48,7 @@ export const barChoices = (
     .filter(({ plugin, item }) => holds(item, plugin.id, seen))
     .flatMap(({ plugin, item }): Choice[] => {
       const now = itemOf(plugin.id, "bar", item.id);
-      if (now?.hidden) return [];
+      if (now?.hidden || !item.command) return [];
       const reason = now?.disabled ? item.reason : undefined;
       const asked = { ...context, command: item.command };
       const plain = choice(plugin, item.id, item.title, asked, failWith);
@@ -84,7 +85,7 @@ export const dropWaiting = () => {
 
 /** Opens a menu with what plugins add to it at its end; with nothing to add, at once. */
 export const withBars = (
-  where: Exclude<BarPlace, "view">,
+  where: Exclude<BarPlace, "view" | "block">,
   id: string,
   context: Context,
   failWith: FailWith,
@@ -112,6 +113,17 @@ export const viewChoices = (plugin: string, view: string, failWith: FailWith): C
     { view },
     failWith,
   );
+
+export const sheetChoices = (kind: string, failWith: FailWith): Choice[] => {
+  const plugin = openPlugins().find((one) => one.id === holderOf(kind));
+  if (!plugin) return [];
+  const { commands, sheets = [] } = offered(plugin);
+  const menu = sheets.find((one) => one.kind === kind)?.menu ?? [];
+  return menu.flatMap((id) => {
+    const command = commands.find((one) => one.id === id);
+    return command ? [choice(plugin, id, command.title, { command: id }, failWith)] : [];
+  });
+};
 
 export const commandChoices = (context: Context, failWith: FailWith): Choice[] =>
   commandsOf(openPlugins()).map(({ plugin, command, title }) =>

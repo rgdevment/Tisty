@@ -59,7 +59,21 @@ fn stderr_is_capped_at_the_most_it_keeps() {
     };
     let ran = run(started(command, b"", Duration::from_secs(30))).unwrap();
     assert_eq!(ran.said.len(), SAID_AT_MOST);
+    assert!(ran.said_more);
     assert!(ran.said.bytes().all(|one| one == b'a'));
+}
+
+#[test]
+fn stderr_that_fits_to_the_last_byte_is_not_told_as_cut() {
+    let Some(command) = shell(
+        "head -c 65536 /dev/zero | tr '\\0' 'a' >&2",
+        "[Console]::Error.Write('a' * 65536)",
+    ) else {
+        return;
+    };
+    let ran = run(started(command, b"", Duration::from_secs(30))).unwrap();
+    assert_eq!(ran.said.len(), SAID_AT_MOST);
+    assert!(!ran.said_more);
 }
 
 #[test]
@@ -95,7 +109,14 @@ fn the_deadline_counts_from_when_it_was_asked() {
 #[test]
 fn a_missing_program_is_an_error() {
     let command = Command::new("tisty-no-such-program-anywhere");
-    assert!(run(started(command, b"", Duration::from_secs(5))).is_err());
+    assert!(matches!(
+        run(started(command, b"", Duration::from_secs(5))),
+        Err(NotRan::Unstarted(why)) if why.kind() == std::io::ErrorKind::NotFound
+    ));
+}
+
+impl Tie for () {
+    fn loosed(self: Box<Self>) {}
 }
 
 #[test]
@@ -109,6 +130,7 @@ fn a_stop_ends_a_long_child_soon_with_no_timeout_and_no_code() {
     let held = Held {
         stopped: &stopped,
         tied: &|_| Ok(Box::new(())),
+        lets_go: false,
     };
     let ran = run_held(started(command, b"", Duration::from_secs(60)), held).unwrap();
 
@@ -136,15 +158,22 @@ fn a_child_that_cannot_be_tied_does_not_run() {
     let held = Held {
         stopped: &|| false,
         tied: &|_| Err(std::io::Error::other("untied")),
+        lets_go: false,
     };
 
-    assert!(run_held(started(command, b"", Duration::from_secs(60)), held).is_err());
+    assert!(matches!(
+        run_held(started(command, b"", Duration::from_secs(60)), held),
+        Err(NotRan::Untied(why)) if why.to_string() == "untied"
+    ));
     assert!(before.elapsed() < Duration::from_secs(10));
 }
 
 #[test]
 fn what_ties_a_child_is_let_go_before_the_answer() {
     struct Let(std::sync::Arc<std::sync::atomic::AtomicBool>);
+    impl Tie for Let {
+        fn loosed(self: Box<Self>) {}
+    }
     impl Drop for Let {
         fn drop(&mut self) {
             self.0.store(true, std::sync::atomic::Ordering::SeqCst);
@@ -157,12 +186,46 @@ fn what_ties_a_child_is_let_go_before_the_answer() {
     let held = Held {
         stopped: &|| false,
         tied: &|_| Ok(Box::new(Let(std::sync::Arc::clone(&gone)))),
+        lets_go: false,
     };
 
     let ran = run_held(started(command, b"", Duration::from_secs(30)), held).unwrap();
 
     assert_eq!(ran.code, Some(0));
     assert!(gone.load(std::sync::atomic::Ordering::SeqCst));
+}
+
+#[test]
+fn only_a_child_that_ends_by_itself_and_may_leave_things_running_is_loosed() {
+    struct Told(std::sync::mpsc::Sender<&'static str>);
+    impl Tie for Told {
+        fn loosed(self: Box<Self>) {
+            let _ = self.0.send("loosed");
+        }
+    }
+    impl Drop for Told {
+        fn drop(&mut self) {
+            let _ = self.0.send("ended");
+        }
+    }
+    let first_told = |lets_go: bool, timeout: Duration| {
+        let command = shell("sleep 1", "Start-Sleep -Seconds 1")?;
+        let (tell, told) = std::sync::mpsc::channel();
+        let held = Held {
+            stopped: &|| false,
+            tied: &|_| Ok(Box::new(Told(tell.clone()))),
+            lets_go,
+        };
+        run_held(started(command, b"", timeout), held).unwrap();
+        told.recv_timeout(Duration::from_secs(5)).ok()
+    };
+    let Some(loosed) = first_told(true, Duration::from_secs(60)) else {
+        return;
+    };
+
+    assert_eq!(loosed, "loosed");
+    assert_eq!(first_told(false, Duration::from_secs(60)), Some("ended"));
+    assert_eq!(first_told(true, Duration::ZERO), Some("ended"));
 }
 
 #[test]
@@ -177,4 +240,5 @@ fn a_child_that_says_more_than_is_kept_still_ends_on_its_own() {
 
     assert_eq!(ran.code, Some(5));
     assert_eq!(ran.said.len(), SAID_AT_MOST);
+    assert!(ran.said_more);
 }

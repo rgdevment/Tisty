@@ -8,6 +8,7 @@ use crate::api;
 use crate::bars;
 use crate::contributes::{self, Contributes, SaidContributes, key_well_formed};
 use crate::documents::{self, DocumentType, SaidDocument};
+use crate::languages;
 use crate::libraries::{self, Bundled, Library, SHARED, SaidBundled};
 use crate::license;
 use crate::permission::{Class, EVENTS, Narrowing, Rule, rule_of};
@@ -18,7 +19,7 @@ use crate::theme::{self, SaidTheme, Theme};
 const LONGEST_ID: usize = 40;
 const LONGEST_NAME: usize = 60;
 const LONGEST_DESCRIPTION: usize = 300;
-const LONGEST_WHY: usize = 200;
+pub(crate) const LONGEST_WHY: usize = 200;
 const LONGEST_RANGE: usize = 60;
 const LONGEST_ADDRESS: usize = 300;
 const LONGEST_PLACE: usize = 200;
@@ -52,6 +53,16 @@ pub struct Manifest {
     pub documents: Vec<DocumentType>,
 }
 
+impl Manifest {
+    pub fn asks_once(&self, id: &str) -> bool {
+        self.permissions
+            .iter()
+            .filter(|one| one.rule.id == id)
+            .count()
+            < 2
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Author {
     pub name: String,
@@ -74,7 +85,7 @@ pub enum Root {
 }
 
 impl Root {
-    fn named(said: &str) -> Option<Self> {
+    pub(crate) fn named(said: &str) -> Option<Self> {
         (said == "agents").then_some(Self::Agents)
     }
 }
@@ -159,6 +170,9 @@ pub(crate) fn read_with(bytes: &[u8], shared: &[Library]) -> Result<Manifest, Re
     if !id_well_formed(&id) {
         return Err(Refusal::BadId(id));
     }
+    if languages::coloured(&id) {
+        return Err(Refusal::LanguageId(id));
+    }
     let name = required(said.name, "name")?;
     if !text_well_formed(&name, LONGEST_NAME) {
         return Err(Refusal::BadName(name));
@@ -194,8 +208,8 @@ pub(crate) fn read_with(bytes: &[u8], shared: &[Library]) -> Result<Manifest, Re
     let uses = libraries::uses(said.uses, shared)?;
     let bundles = libraries::bundles(said.bundles, &permissions, shared)?;
     let theme = said.theme.map(theme::read).transpose()?;
-    let contributes = contributes::read(contributes, &id, &permissions)?;
     let documents = documents::read(said.documents, &id)?;
+    let contributes = contributes::read(contributes, &id, &permissions, &documents)?;
     if let Some(bar) = bars::typeless(&contributes.bars, &documents) {
         return Err(contributes::bad(
             "bars",
@@ -425,7 +439,7 @@ pub fn id_well_formed(id: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
-fn type_well_formed(kind: &str) -> bool {
+pub(crate) fn type_well_formed(kind: &str) -> bool {
     match kind.split_once('/') {
         Some((plugin, name)) => id_well_formed(plugin) && key_well_formed(name),
         None => key_well_formed(kind),

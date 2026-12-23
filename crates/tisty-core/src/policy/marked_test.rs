@@ -435,6 +435,48 @@ fn a_body_read_without_the_flag_says_nothing_of_marks() {
 }
 
 #[test]
+fn a_body_with_no_marks_is_news_only_once_a_type_was_chosen_for() {
+    let mut desk = a_desk();
+    let id = desk.add("# Nada\n", None, None);
+    let none = Said {
+        kinds: marks(&[]),
+        ..Said::of("# Nada\n")
+    };
+    let some = Said {
+        kinds: marks(&[INVOICE]),
+        ..Said::of("# Nada\n")
+    };
+    let unread = Said {
+        kinds: None,
+        ..Said::of("# Nada\n")
+    };
+    assert!(!none.news_for(&desk.state.docs[&id]));
+    assert!(some.news_for(&desk.state.docs[&id]));
+    assert!(!settles(&desk.state, &desk.state.docs[&id], &none));
+
+    decide(&mut desk.state, 0, INVOICE, json!({ "agents": "closed" }));
+    assert!(settles(&desk.state, &desk.state.docs[&id], &none));
+    assert!(!settles(&desk.state, &desk.state.docs[&id], &unread));
+
+    let was = desk.state.docs[&id].wrote;
+    desk.state.apply(&ev(
+        AFTER + 5,
+        "dev_here",
+        Op::DocSaid {
+            id,
+            d: none.clone(),
+        },
+    ));
+    let kept = &desk.state.docs[&id];
+    assert_eq!(kept.kinds, marks(&[]));
+    assert_eq!(
+        kept.wrote, was,
+        "its marks were read, not its words written"
+    );
+    assert!(!settles(&desk.state, kept, &none));
+}
+
+#[test]
 fn the_same_body_read_back_by_the_person_keeps_a_chosen_mark_and_brings_no_news() {
     let mut state = with_an_assistant();
     let room = tempfile::tempdir().unwrap();

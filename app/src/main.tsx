@@ -2,15 +2,21 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { finishingAnswered } from "./api/app";
+import { backed } from "./backing";
 import { rejected, thrown } from "./broke";
 import { drawsHeicHere } from "./core";
 import { locale } from "./locales";
+import { pointed } from "./pointed";
 import { drawsHeic } from "./previews";
 import Standing, { fell } from "./Standing";
 import { unnavigated } from "./unnavigated";
+import { followLook, translucencyMatched } from "./windowLook";
 import "tisty-editor/tokens.css";
 import "tisty-editor/side.css";
+import "./sideFrame.css";
 import "./index.css";
+import "./looks.css";
+import "./material.css";
 
 document.addEventListener("contextmenu", (e) => {
   const writes = (e.target as HTMLElement).closest("input, textarea, [contenteditable]");
@@ -26,14 +32,18 @@ document.documentElement.lang = locale();
   paint();
   dark.addEventListener("change", paint);
 }
+followLook();
 
+pointed();
 window.addEventListener("keydown", unnavigated);
 window.addEventListener("error", thrown);
 window.addEventListener("unhandledrejection", rejected);
 
 const label = getCurrentWindow().label;
 const quick = label === "quick";
+if (label === "main") void translucencyMatched();
 if (quick) document.documentElement.classList.add("quick");
+if (label === "main") void backed();
 
 const drawn = () =>
   drawsHeicHere()

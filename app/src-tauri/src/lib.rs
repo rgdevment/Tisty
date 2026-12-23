@@ -32,6 +32,7 @@ mod identity;
 mod leaving;
 mod light_view;
 mod linking;
+mod material;
 mod moving;
 mod native;
 mod news;
@@ -50,6 +51,8 @@ mod plugin_bundled;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_capture;
 #[cfg(tisty_flag = "plugins")]
+mod plugin_cards;
+#[cfg(tisty_flag = "plugins")]
 mod plugin_create;
 // Only the bridge reads it, and the bridge is built with the plugins flag alone.
 #[cfg(not(tisty_flag = "plugins"))]
@@ -57,6 +60,8 @@ use tisty_plugin as _;
 #[cfg(test)]
 #[path = "../build/officials.rs"]
 mod officials;
+#[cfg(tisty_flag = "plugins")]
+mod plugin_copy;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_docs;
 #[cfg(tisty_flag = "plugins")]
@@ -73,6 +78,8 @@ mod plugin_keys;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_launch;
 #[cfg(tisty_flag = "plugins")]
+mod plugin_lending;
+#[cfg(tisty_flag = "plugins")]
 mod plugin_open;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_own;
@@ -82,11 +89,17 @@ mod plugin_rounds;
 #[path = "plugin_samples_test.rs"]
 mod plugin_samples;
 #[cfg(tisty_flag = "plugins")]
+mod plugin_save;
+#[cfg(tisty_flag = "plugins")]
 mod plugin_sessions;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_settings;
 #[cfg(tisty_flag = "plugins")]
+mod plugin_sheets;
+#[cfg(tisty_flag = "plugins")]
 mod plugin_tasks;
+#[cfg(tisty_flag = "plugins")]
+mod plugin_trees;
 mod queued;
 mod quick_keys;
 mod reaching;
@@ -870,6 +883,7 @@ pub(crate) fn opened(
             Current.undock_unless_seen(app, "main");
         }
         Current.window_made(&window);
+        material::begun(&window);
     }
     Ok(())
 }
@@ -938,7 +952,9 @@ fn context() -> tauri::Context<tauri::Wry> {
 }
 
 pub fn run() {
-    plugin_frame::hearing(plugin_frame::served(plugged::plugged()))
+    let context = context();
+    let window = engine::origin(context.config());
+    plugin_frame::hearing(plugin_frame::served(plugged::plugged(), &window))
         .setup(settled)
         .on_window_event(window_event)
         .manage(OneAtATime::default())
@@ -948,6 +964,7 @@ pub fn run() {
         .manage(answers::cards::Glimpses::default())
         .manage(answers::clouding::Consenting::default())
         .manage(viewing::Views::default())
+        .manage(material::Backing::default())
         .manage(finishing::Finishers::default())
         .manage(Packing::default())
         .manage(Erasing::default())
@@ -962,7 +979,7 @@ pub fn run() {
         .manage(handed::Knocking::default())
         .manage(starting::Starting::default())
         .invoke_handler(starting::waiting(queued::in_line(handlers::commands())))
-        .build(context())
+        .build(context)
         .expect("error while running tauri application")
         .run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit) {
@@ -993,6 +1010,10 @@ mod going_back;
 #[cfg(test)]
 #[path = "lib_deleting.rs"]
 mod deleting;
+
+#[cfg(test)]
+#[path = "lib_making_links_test.rs"]
+mod making_links;
 
 #[cfg(test)]
 #[path = "lib_test.rs"]

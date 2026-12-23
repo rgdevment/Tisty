@@ -257,7 +257,13 @@ fn within(folder: Ulid) -> Installed {
 }
 
 fn official(id: &str, writes: Reach) -> Installed {
-    plugin(id, Provenance::ReviewedToChangeTisty, writes, &[])
+    let mut who = plugin(id, Provenance::ReviewedToChangeTisty, writes, &[]);
+    for kind in ["diary", "ideas"] {
+        let shows = grant("ui.sheets.others", Reach::Type(kind.to_owned()));
+        who.declared.push(shows.clone());
+        who.granted.push(shows);
+    }
+    who
 }
 
 fn diary_only() -> Installed {
@@ -1208,9 +1214,14 @@ fn a_locked_diary_book_is_told_locked() {
     };
     room.lock(book);
 
-    let refused = room.diary(&who, "second");
+    let args = json!({"type": "diary", "text": "second"});
+    let fault = room.fault(&who, Method::DocsAddEntry, args);
 
-    assert_eq!(refused.unwrap_err(), Refused::Locked);
+    assert_eq!(fault.why, Refused::Locked);
+    assert!(
+        fault.reason.is_some(),
+        "an official shows Tisty's own words for it"
+    );
     assert!(!room.text_of(&said).contains("second"));
 }
 
@@ -1339,25 +1350,9 @@ fn an_official_writing_in_a_type_tisty_declares_is_not_told_whichever_it_is() {
     let diary = diary_only();
     let ideas_for = |id: &str| official(id, Reach::Everything);
     let cases: [(Installed, &str, bool); 7] = [
-        (
-            Installed {
-                id: "diary".into(),
-                provenance: Provenance::ReviewedToChangeTisty,
-                ..diary.clone()
-            },
-            "diary",
-            false,
-        ),
+        (official("diary", Reach::Diary), "diary", false),
         (ideas_for("ideas"), "ideas", false),
-        (
-            Installed {
-                id: "ideas".into(),
-                provenance: Provenance::ReviewedToChangeTisty,
-                ..diary.clone()
-            },
-            "diary",
-            false,
-        ),
+        (official("ideas", Reach::Diary), "diary", false),
         (ideas_for("diary"), "ideas", false),
         (ideas_for("diary"), "plain", true),
         (diary, "diary", true),
@@ -1482,6 +1477,26 @@ fn what_an_official_writes_on_the_sheet_of_ideas_is_the_persons_own_and_kept_as_
     assert_eq!(noted_via(&room), None);
     let now = crate::held(&room.session);
     assert_eq!(now.state.docs[&doc.id].edited_by.as_deref(), Some("Ana"));
+}
+
+#[test]
+fn an_official_that_does_not_show_ideas_writes_there_as_itself_and_is_told() {
+    let room = room();
+    room.sign_as("Ana");
+    let doc = ideas_sheet(&room, &official("ideas", Reach::Everything));
+    let blind = plugin(
+        "brain",
+        Provenance::ReviewedToChangeTisty,
+        Reach::Everything,
+        &[],
+    );
+    let body = room.body(&doc);
+    let was = brainstorm::ideas_on(&body)[0].text.clone();
+
+    let told = room.rewrite(&blind, &doc, &body.replace(&was, "Another"));
+
+    assert!(told.unwrap().told);
+    assert_eq!(noted_via(&room), Some("plugin:brain".to_owned()));
 }
 
 #[test]

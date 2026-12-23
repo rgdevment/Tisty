@@ -98,10 +98,14 @@ export interface Abilities {
   readonly hookExt: "ps1" | "sh";
   /** Whether a dropped file's place arrives already in CSS pixels. */
   readonly dropInCss: boolean;
+  /** How many times, at least, a click on a button asks a plugin's frame whether it took its last keys before going ahead of them. */
+  readonly clickAsksFrame: 1 | 2;
+  /** Whether a click gives the focus to the button it is on, or leaves it on nothing. */
+  readonly clickFocusesButton: boolean;
   /** Where the system lists the apps that open with it, if the window can take the person there. */
   readonly startupSettings: string | null;
-  /** Where the window's engine serves a scheme of Tisty's own. */
-  readonly schemeOrigin: (scheme: string) => string;
+  /** Where the window's engine serves a scheme of Tisty's own; at a place nothing else shares, when named one and the engine has them. */
+  readonly schemeOrigin: (scheme: string, place?: string) => string;
 }
 
 /** What the window does differently on each system; one folder per system fulfils it. */

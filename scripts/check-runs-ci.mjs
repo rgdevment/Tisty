@@ -4,7 +4,7 @@ import { load } from "js-yaml";
 import { steps } from "./check-steps.mjs";
 
 const MIRRORED_JOBS = ["window"];
-const ONLY_IN_CI = new Set(["npm ci"]);
+const ONLY_IN_CI = new Set(["pnpm install --frozen-lockfile"]);
 
 const where = (cwd, run) => `${cwd ?? "."}: ${run}`;
 

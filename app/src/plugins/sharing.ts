@@ -1,30 +1,41 @@
-import type { Bridge } from "./bridge";
+import type { FullData, PluginMethods } from "tisty-api";
+import { type Bridge, BridgeRefusal, type Theirs } from "./bridge";
 
 export const SHARE_METHODS = {
-  send: "share.send",
+  create: "share.create",
   renew: "share.renew",
-  stop: "share.stop",
-  status: "share.status",
+  delete: "share.delete",
+  check: "share.check",
 } as const;
 
-// What a plugin sends goes through its own servers, which take longer than a call that stays here.
+type ShareMethod = (typeof SHARE_METHODS)[keyof typeof SHARE_METHODS];
+type Asked<M extends ShareMethod> = PluginMethods[M]["args"];
+
 export const SHARE_WITHIN_MS = 60_000;
 
 const LONGEST_SHARE = 200;
 const LONGEST_LINK = 2048;
 
-export type ShareRefused = "denied" | "tooBig" | "quota" | "slow" | "full" | "off" | "garbled";
+type SaidByPlugin = "too-big" | "busy" | "full" | "absent";
+export type ShareRefused = "denied" | "garbled" | "quota" | SaidByPlugin;
 
-const SAID_BY_PLUGIN: readonly ShareRefused[] = ["tooBig", "quota", "slow", "full", "off"];
+const SAID_BY_PLUGIN: readonly string[] = [
+  "too-big",
+  "busy",
+  "full",
+  "absent",
+] satisfies SaidByPlugin[];
+const QUOTA: FullData["kind"] = "quota";
+const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
 
 export class ShareRefusal extends Error {
   readonly code: ShareRefused;
-  readonly until?: number;
+  readonly untilAt?: string;
 
-  constructor(code: ShareRefused, until?: number) {
+  constructor(code: ShareRefused, untilAt?: string) {
     super(code);
     this.code = code;
-    this.until = until;
+    if (untilAt !== undefined) this.untilAt = untilAt;
   }
 }
 
@@ -38,51 +49,49 @@ export interface Provider {
   bridge: Bridge;
 }
 
-export interface Parcel {
-  doc: string;
-  title: string;
-  text: string;
-  ttlDays?: number;
-  // What the plugin already holds of this document, when it is sent again.
-  share?: string;
-}
+export type Parcel = Asked<"share.create">;
 
-export interface Sent {
-  share: string;
-  link: string;
-}
-
-const asked = (provider: Provider, method: string, args: unknown) =>
-  provider.bridge.call(method, args, SHARE_WITHIN_MS);
+export type Sent = PluginMethods["share.create"]["value"];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function instant(said: unknown): string | undefined {
+  return typeof said === "string" && INSTANT.test(said) && !Number.isNaN(Date.parse(said))
+    ? said
+    : undefined;
+}
+
+function refusedBy({ message, data }: Theirs): ShareRefusal {
+  if (!SAID_BY_PLUGIN.includes(message)) return new ShareRefusal("garbled");
+  const said: Partial<Record<keyof FullData, unknown>> = isRecord(data) ? data : {};
+  const code = message === "full" && said.kind === QUOTA ? "quota" : (message as SaidByPlugin);
+  return new ShareRefusal(code, instant(said.untilAt));
+}
+
+async function asked<M extends ShareMethod>(
+  provider: Provider,
+  method: M,
+  args: Asked<M>,
+): Promise<unknown> {
+  try {
+    return await provider.bridge.call(method, args, SHARE_WITHIN_MS);
+  } catch (error) {
+    if (error instanceof BridgeRefusal && error.theirs) throw refusedBy(error.theirs);
+    throw error;
+  }
 }
 
 function admitted(provider: Provider, pass: SharePass) {
   if (provider.id !== pass.id || pass.hosts.length === 0) throw new ShareRefusal("denied");
 }
 
-function refusedBy(said: Record<string, unknown>): ShareRefusal | undefined {
-  const code = said.refused;
-  if (code === undefined) return undefined;
-  if (typeof code !== "string" || !SAID_BY_PLUGIN.includes(code as ShareRefused))
-    return new ShareRefusal("garbled");
-  const until = said.until;
-  return new ShareRefusal(
-    code as ShareRefused,
-    typeof until === "number" && Number.isSafeInteger(until) && until > 0 ? until : undefined,
-  );
-}
-
 function answered(said: unknown): Record<string, unknown> {
   if (!isRecord(said)) throw new ShareRefusal("garbled");
-  const refusal = refusedBy(said);
-  if (refusal) throw refusal;
   return said;
 }
 
-// The link must reach a host the person approved: a plugin cannot hand out an address elsewhere.
 function linkWithin(link: unknown, hosts: readonly string[]): string {
   if (typeof link !== "string" || link.length > LONGEST_LINK) throw new ShareRefusal("garbled");
   let address: URL;
@@ -103,13 +112,13 @@ function shareId(share: unknown): string {
   return share;
 }
 
-export async function sendThrough(
+export async function shareThrough(
   provider: Provider,
   pass: SharePass,
   parcel: Parcel,
 ): Promise<Sent> {
   admitted(provider, pass);
-  const said = answered(await asked(provider, SHARE_METHODS.send, parcel));
+  const said = answered(await asked(provider, SHARE_METHODS.create, parcel));
   return { share: shareId(said.share), link: linkWithin(said.link, pass.hosts) };
 }
 
@@ -123,9 +132,9 @@ export async function renewThrough(
   return linkWithin(said.link, pass.hosts);
 }
 
-// Stopping sends nothing out, so a plugin that lost its pass can still be told to stop.
-export async function stopThrough(provider: Provider, share: string): Promise<void> {
-  answered(await asked(provider, SHARE_METHODS.stop, { share }));
+export async function deleteThrough(provider: Provider, share: string): Promise<void> {
+  const said = await asked(provider, SHARE_METHODS.delete, { share });
+  if (said !== null) throw new ShareRefusal("garbled");
 }
 
 export async function liveThrough(
@@ -134,7 +143,7 @@ export async function liveThrough(
   share: string,
 ): Promise<boolean> {
   admitted(provider, pass);
-  const said = answered(await asked(provider, SHARE_METHODS.status, { share }));
+  const said = answered(await asked(provider, SHARE_METHODS.check, { share }));
   if (typeof said.live !== "boolean") throw new ShareRefusal("garbled");
   return said.live;
 }

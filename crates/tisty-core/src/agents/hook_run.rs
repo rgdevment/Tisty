@@ -3,7 +3,7 @@ use std::process::Command;
 use std::time::{Duration, Instant};
 
 use crate::platform;
-use crate::processes::{self, Started};
+use crate::processes::{self, Held, NotRan, Started};
 
 pub use crate::platform::on_path;
 pub use crate::processes::{AFTER_END, Ran};
@@ -41,6 +41,7 @@ pub fn unnamed(said: &str, name: &str) -> String {
 pub enum NotRun {
     NoInterpreter(&'static str),
     Io(String),
+    Untied(String),
 }
 
 pub struct Asked<'a> {
@@ -65,14 +66,25 @@ impl Ran {
     }
 }
 
+const BYTE_MARK: &[u8] = "\u{feff}".as_bytes();
+
 pub fn run(asked: Asked) -> Result<Ran, NotRun> {
+    ran(asked, None)
+}
+
+/// The same run, which its holder may stop and which never outlives it.
+pub fn run_held(asked: Asked, held: Held<'_>) -> Result<Ran, NotRun> {
+    ran(asked, Some(held))
+}
+
+fn ran(asked: Asked, held: Option<Held<'_>>) -> Result<Ran, NotRun> {
     let asked_at = Instant::now();
     let ext = super::extension(asked.name).ok_or(NotRun::NoInterpreter("none"))?;
     let file = format!("{}-{}", ulid::Ulid::generate(), asked.name);
     let (command, bytes) = match &asked.linux {
         None => (
             here_command(ext, &asked.scratch.join(&file), &asked)?,
-            asked.script.to_vec(),
+            marked(ext, asked.script),
         ),
         Some(linux) => (
             linux_command(ext, linux, &file, &asked)?,
@@ -82,12 +94,21 @@ pub fn run(asked: Asked) -> Result<Ran, NotRun> {
     std::fs::create_dir_all(asked.scratch).map_err(|e| NotRun::Io(e.to_string()))?;
     let copy = asked.scratch.join(&file);
     std::fs::write(&copy, bytes).map_err(|e| NotRun::Io(e.to_string()))?;
-    let ran = started(command, &asked, asked_at);
+    let ran = started(command, &asked, asked_at, held);
     let _ = std::fs::remove_file(&copy);
     let ran = ran?;
     match &asked.linux {
         Some(_) => in_linux(ran, ext, asked.timeout),
         None => Ok(ran),
+    }
+}
+
+// Windows PowerShell reads a script with no mark in the system's own code page, where a dash or an accent can close a
+// string: with it, it reads the very text the person was shown.
+fn marked(ext: &str, script: &[u8]) -> Vec<u8> {
+    match ext == "ps1" && !script.is_ascii() && !script.starts_with(BYTE_MARK) {
+        true => [BYTE_MARK, script].concat(),
+        false => script.to_vec(),
     }
 }
 
@@ -131,7 +152,7 @@ fn in_linux(mut ran: Ran, ext: &str, timeout: Duration) -> Result<Ran, NotRun> {
     Ok(ran)
 }
 
-fn linux_interpreter(ext: &str) -> Option<(&'static str, &'static [&'static str])> {
+pub fn linux_interpreter(ext: &str) -> Option<(&'static str, &'static [&'static str])> {
     match ext {
         "sh" => Some(("bash", &[])),
         "py" => Some(("python3", &[])),
@@ -142,14 +163,26 @@ fn linux_interpreter(ext: &str) -> Option<(&'static str, &'static [&'static str]
 }
 
 // The time counts from when the run was asked: finding the interpreter and copying the script spend it too.
-fn started(command: Command, asked: &Asked, asked_at: Instant) -> Result<Ran, NotRun> {
-    processes::run(Started {
+fn started(
+    command: Command,
+    asked: &Asked,
+    asked_at: Instant,
+    held: Option<Held<'_>>,
+) -> Result<Ran, NotRun> {
+    let started = Started {
         command,
         heard: asked.heard.clone(),
         timeout: asked.timeout,
         asked_at,
+    };
+    match held {
+        Some(held) => processes::run_held(started, held),
+        None => processes::run(started),
+    }
+    .map_err(|why| match why {
+        NotRan::Unstarted(e) => NotRun::Io(e.to_string()),
+        NotRan::Untied(e) => NotRun::Untied(e.to_string()),
     })
-    .map_err(|e| NotRun::Io(e.to_string()))
 }
 
 pub fn interpreter(ext: &str) -> Result<(PathBuf, Vec<String>), NotRun> {

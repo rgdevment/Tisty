@@ -83,6 +83,49 @@
       }
     },
     "schemas": {
+      "AbsentData": {
+        "description": "What comes with something that is not here: what Tisty lacks, or when a plugin can share again.",
+        "properties": {
+          "lacks": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Lacks"
+              }
+            ],
+            "description": "What Tisty lacks, when it is Tisty that refuses."
+          },
+          "untilAt": {
+            "description": "The instant to try again, as 2026-12-21T18:08:00Z, when it is the plugin that refuses.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Answer": {
+        "description": "What the person said when Tisty asked them.",
+        "enum": [
+          "done",
+          "declined"
+        ],
+        "type": "string"
+      },
+      "Answered": {
+        "description": "How a question to the person ended.",
+        "properties": {
+          "answer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Answer"
+              }
+            ],
+            "description": "Done when they said yes and it was done; declined when they said no, which is no error."
+          }
+        },
+        "required": [
+          "answer"
+        ],
+        "type": "object"
+      },
       "Ask": {
         "description": "Whether it can still be given.",
         "oneOf": [
@@ -153,6 +196,67 @@
           }
         ]
       },
+      "BlockChangedArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "description": "What the block would say, not saved yet.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "type": "object"
+      },
+      "BlockDecidedArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted": {
+            "description": "Whether the person accepted the change and it was written.",
+            "type": "boolean"
+          },
+          "source": {
+            "description": "What the fence says from now on.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accepted",
+          "source"
+        ],
+        "type": "object"
+      },
+      "BlockDrawArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "dark": {
+            "description": "Whether it is drawn for a dark page.",
+            "type": "boolean"
+          },
+          "language": {
+            "description": "The language its fence is written in.",
+            "type": "string"
+          },
+          "source": {
+            "description": "What the fence says.",
+            "type": "string"
+          },
+          "width": {
+            "description": "The room it has across, in pixels.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "language",
+          "source",
+          "width",
+          "dark"
+        ],
+        "type": "object"
+      },
       "BlockFound": {
         "description": "One block of the plugin's own in a document it reads.",
         "properties": {
@@ -200,6 +304,130 @@
         ],
         "type": "object"
       },
+      "BlockGetArgs": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "BlockHoldArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "description": "What the window holds and has not saved, or null once nothing is left.",
+            "maxLength": 200000,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "type": "object"
+      },
+      "BlockOpenArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "clicks": {
+            "description": "How many times the person pressed the block, when Tisty is to do what it does with its own drawings: one looks at it large, or opens its words in place while the document is written; two open its window. Without it, the window opens.",
+            "format": "uint8",
+            "maximum": 2,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "BlockProposeArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "description": "What the fence would say.",
+            "maxLength": 200000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "type": "object"
+      },
+      "BlockResizeArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "height": {
+            "description": "How tall the block is, in pixels.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "height"
+        ],
+        "type": "object"
+      },
+      "BlockSaid": {
+        "description": "A block, as its document says it.",
+        "properties": {
+          "asks": {
+            "description": "Only in the block's own window: whether the plugin writes nothing here by itself, as in a page of an agent's document. Then block.update is refused, and block.propose shows the change to the person.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "language": {
+            "description": "The language its fence is written in.",
+            "type": "string"
+          },
+          "opens": {
+            "description": "Only on a page of a document: whether the block has a window of its own that can be opened from here.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "source": {
+            "description": "What the fence says.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "language",
+          "source"
+        ],
+        "type": "object"
+      },
+      "BlockSetDrawingArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "svg": {
+            "description": "How the block looks now, as an SVG with its size, or null for nothing to look at.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "svg"
+        ],
+        "type": "object"
+      },
+      "BlockUpdateArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "description": "What the fence says from now on.",
+            "maxLength": 200000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "type": "object"
+      },
       "Body": {
         "description": "Words that may be cut.",
         "properties": {
@@ -239,6 +467,148 @@
           }
         ]
       },
+      "CaptureKeepArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "description": "The id of the mode, as the manifest names it.",
+            "type": "string"
+          },
+          "text": {
+            "description": "What the person wrote.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "text"
+        ],
+        "type": "object"
+      },
+      "CardChangedArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "doc": {
+            "description": "The id of the document the card is over.",
+            "type": "string"
+          },
+          "editing": {
+            "description": "Whether the person is writing in it now.",
+            "type": "boolean"
+          },
+          "locked": {
+            "description": "Whether the document is locked or archived, so nothing the card asks to write will be.",
+            "type": "boolean"
+          },
+          "rowsAbove": {
+            "description": "Whether Tisty drew rows of its own right above the card, in a box left open below. The card closes that box: its first box goes with no gap above, nor round corners at its top. It is only true for a plugin of Tisty's own.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "doc",
+          "locked",
+          "editing",
+          "rowsAbove"
+        ],
+        "type": "object"
+      },
+      "CardCopyPathArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "description": "The place of the document whose path is copied, as agents.get tells it in at.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "at"
+        ],
+        "type": "object"
+      },
+      "CardOpenMenuArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "description": "The place of the document the menu is of, as agents.get tells it in at.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "x": {
+            "description": "How far from the left of the page it opens, in pixels, such as where the button pressed is.",
+            "format": "double",
+            "type": "number"
+          },
+          "y": {
+            "description": "How far from the top of the page it opens, in pixels.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "at",
+          "x",
+          "y"
+        ],
+        "type": "object"
+      },
+      "CardResizeArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "height": {
+            "description": "How tall what the card says is, in pixels. With 0 it takes no room, as when it has nothing to say.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "height"
+        ],
+        "type": "object"
+      },
+      "Carried": {
+        "description": "How a round of sync ended.",
+        "oneOf": [
+          {
+            "const": "came",
+            "description": "What another computer wrote arrived.",
+            "type": "string"
+          },
+          {
+            "const": "sent",
+            "description": "What this one wrote went out.",
+            "type": "string"
+          },
+          {
+            "const": "both",
+            "description": "Both.",
+            "type": "string"
+          },
+          {
+            "const": "same",
+            "description": "There was nothing to carry.",
+            "type": "string"
+          },
+          {
+            "const": "busy",
+            "description": "A round was under way already, so this one did not set out.",
+            "type": "string"
+          },
+          {
+            "const": "off",
+            "description": "This computer syncs through nothing.",
+            "type": "string"
+          },
+          {
+            "const": "held",
+            "description": "Tisty does not sync right now: it is paused or offline, a choice or a limit waits, or the round could not finish.",
+            "type": "string"
+          }
+        ]
+      },
       "ChangedData": {
         "description": "What comes with a write on a document that says something else by now.",
         "properties": {
@@ -249,6 +619,48 @@
         },
         "required": [
           "print"
+        ],
+        "type": "object"
+      },
+      "CommandRunArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "choice": {
+            "description": "The value of the option the person took in the + of a section of tree.show.",
+            "type": "string"
+          },
+          "command": {
+            "description": "The id of the command, as the manifest names it.",
+            "type": "string"
+          },
+          "doc": {
+            "description": "The id of the document it was run on. It comes only when the plugin may read it.",
+            "type": "string"
+          },
+          "folder": {
+            "description": "The id of the folder it was run on. It comes only when the plugin may read it.",
+            "type": "string"
+          },
+          "left": {
+            "description": "How many pixels in from the left edge of the page its button lies. It comes only to the window of a block, for a button that opens a menu.",
+            "format": "double",
+            "type": "number"
+          },
+          "list": {
+            "description": "The id of the list it was run on. It comes only when the plugin may read it.",
+            "type": "string"
+          },
+          "task": {
+            "description": "The id of the task it was run on. It comes only when the plugin may read it.",
+            "type": "string"
+          },
+          "view": {
+            "description": "The id of the plugin's own view, when it was run on that entry of the sidebar.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "command"
         ],
         "type": "object"
       },
@@ -266,7 +678,7 @@
             "type": "boolean"
           },
           "said": {
-            "description": "What it says, cut past 100 characters.",
+            "description": "What it says. Past 100 characters it is cut and ends in …",
             "type": "string"
           }
         },
@@ -274,6 +686,19 @@
           "line",
           "said",
           "replaced"
+        ],
+        "type": "object"
+      },
+      "Deleted": {
+        "description": "Whether a name was let go.",
+        "properties": {
+          "deleted": {
+            "description": "False when there was nothing under that name.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "deleted"
         ],
         "type": "object"
       },
@@ -838,6 +1263,43 @@
         ],
         "type": "object"
       },
+      "Drawing": {
+        "description": "A block as a drawing, for where no page runs.",
+        "properties": {
+          "above": {
+            "description": "The room its block leaves above it in the document, in pixels, so the picture stands where the block draws it. Paper and the web leave none.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "letters": {
+            "description": "How wide it is in the letters of the page around it, as CSS counts an em, so its words match the page's on paper and on the web. One that says it may run over several sheets.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "svg": {
+            "description": "One SVG that says its size in a viewBox or in pixels, with nothing it needs from outside. The root's own style is dropped.",
+            "maxLength": 900000,
+            "type": "string"
+          },
+          "whole": {
+            "description": "Whether it is read at once, as a chart is: a web page then fits it to a narrower room, and scrolls across any other.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "svg"
+        ],
+        "type": "object"
+      },
       "Due": {
         "description": "How the days of an open task stand today.",
         "oneOf": [
@@ -975,6 +1437,39 @@
         ],
         "type": "object"
       },
+      "Fetched": {
+        "description": "What a server answered.",
+        "properties": {
+          "body": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Body"
+              }
+            ],
+            "description": "What it said, as text."
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Of its headers, only content-type, etag, last-modified, link, location and retry-after.",
+            "type": "object"
+          },
+          "status": {
+            "description": "The status it gave. One that says something went wrong there is an answer too, not an error.",
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "headers",
+          "body"
+        ],
+        "type": "object"
+      },
       "FileFacts": {
         "description": "What Tisty knows of a file.",
         "properties": {
@@ -1039,6 +1534,42 @@
           "color"
         ],
         "type": "object"
+      },
+      "FullData": {
+        "description": "What a plugin tells when a limit keeps it from sharing.",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FullKind"
+              }
+            ],
+            "description": "Which limit it is."
+          },
+          "untilAt": {
+            "description": "The instant to try again, as 2026-12-21T18:08:00Z.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      "FullKind": {
+        "description": "Which limit was reached.",
+        "oneOf": [
+          {
+            "const": "quota",
+            "description": "What the person may share in a while.",
+            "type": "string"
+          },
+          {
+            "const": "full",
+            "description": "What the service holds.",
+            "type": "string"
+          }
+        ]
       },
       "Guess": {
         "description": "Two nodes Tisty guesses go together, though nobody linked them.",
@@ -1158,6 +1689,64 @@
           }
         ]
       },
+      "Hues": {
+        "additionalProperties": false,
+        "description": "The colors a folder or a list can wear, each as CSS writes it.",
+        "properties": {
+          "amber": {
+            "type": "string"
+          },
+          "blue": {
+            "type": "string"
+          },
+          "brown": {
+            "type": "string"
+          },
+          "coral": {
+            "description": "The one Agents keep for their own.",
+            "type": "string"
+          },
+          "gray": {
+            "type": "string"
+          },
+          "green": {
+            "type": "string"
+          },
+          "indigo": {
+            "type": "string"
+          },
+          "orange": {
+            "type": "string"
+          },
+          "pink": {
+            "type": "string"
+          },
+          "purple": {
+            "type": "string"
+          },
+          "red": {
+            "type": "string"
+          },
+          "teal": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "red",
+          "orange",
+          "amber",
+          "green",
+          "teal",
+          "blue",
+          "indigo",
+          "purple",
+          "pink",
+          "brown",
+          "gray",
+          "coral"
+        ],
+        "type": "object"
+      },
       "IdeaMark": {
         "description": "Why an assistant left a mark, waiting for the person.",
         "properties": {
@@ -1184,7 +1773,7 @@
             "type": "string"
           },
           "via": {
-            "description": "The assistant that left it, or null.",
+            "description": "The name of the assistant that left it, as the person reads it, or null.",
             "type": [
               "string",
               "null"
@@ -1218,7 +1807,7 @@
         "description": "What changes of one of the plugin's own entries. What is left out stays as it was.",
         "properties": {
           "active": {
-            "description": "Whether the option is marked as on. Only for a bar.",
+            "description": "Whether the option is marked as on. Only for a bar. Words with no command show only while they are.",
             "type": "boolean"
           },
           "count": {
@@ -1251,7 +1840,7 @@
                 "$ref": "#/components/schemas/ItemKind"
               }
             ],
-            "description": "view for its entry in the sidebar, bar for its option in a menu."
+            "description": "view for its entry in the sidebar, bar for its option in a menu or its button in a block's window."
           }
         },
         "required": [
@@ -1314,6 +1903,16 @@
         "required": [
           "lacks"
         ],
+        "type": "object"
+      },
+      "LaterData": {
+        "description": "What a plugin tells when it cannot share for now.",
+        "properties": {
+          "untilAt": {
+            "description": "The instant to try again, as 2026-12-21T18:08:00Z.",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "LeftOut": {
@@ -1846,6 +2445,32 @@
         ],
         "type": "object"
       },
+      "ListOfKey": {
+        "description": "One page of a list that can be read to its end.",
+        "properties": {
+          "items": {
+            "description": "What this page holds.",
+            "items": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "next": {
+            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next"
+        ],
+        "type": "object"
+      },
       "ListOfListCard": {
         "description": "One page of a list that can be read to its end.",
         "properties": {
@@ -1939,6 +2564,73 @@
         "required": [
           "items",
           "next"
+        ],
+        "type": "object"
+      },
+      "ListOfWslDistro": {
+        "description": "One page of a list that can be read to its end.",
+        "properties": {
+          "items": {
+            "description": "What this page holds.",
+            "items": {
+              "$ref": "#/components/schemas/WslDistro"
+            },
+            "type": "array"
+          },
+          "next": {
+            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next"
+        ],
+        "type": "object"
+      },
+      "LookChangedArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "dark": {
+            "description": "Whether it is dark.",
+            "type": "boolean"
+          },
+          "hues": {
+            "$ref": "#/components/schemas/Hues",
+            "description": "The colors a folder or a list can wear."
+          },
+          "language": {
+            "description": "The language Tisty speaks: en, es or fr.",
+            "type": "string"
+          },
+          "lift": {
+            "description": "The shadow of what floats, as CSS writes it.",
+            "type": "string"
+          },
+          "size": {
+            "description": "How large the words around the page are, in pixels: those of its document for a block, those of the window for any other page.",
+            "format": "double",
+            "type": "number"
+          },
+          "theme": {
+            "$ref": "#/components/schemas/Theme",
+            "description": "The colors Tisty wears now."
+          },
+          "urgent": {
+            "description": "The color of what is late.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "theme",
+          "hues",
+          "urgent",
+          "lift",
+          "dark",
+          "language"
         ],
         "type": "object"
       },
@@ -2077,6 +2769,36 @@
         ],
         "type": "object"
       },
+      "NetworkFetchArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "description": "What to send, up to 500 KB of text. GET and HEAD take none.",
+            "type": "string"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Up to 32 headers. Cookies, the host, the origin, the user agent and how the body travels are Tisty's to say, never the plugin's.",
+            "type": "object"
+          },
+          "method": {
+            "$ref": "#/components/schemas/Verb",
+            "description": "What the request does. Left out, it is GET."
+          },
+          "url": {
+            "description": "An https address, on its own port and with no user in it, of a host the person approved.",
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object"
+      },
       "Neuron": {
         "description": "A node of the links.",
         "properties": {
@@ -2210,11 +2932,99 @@
         ],
         "type": "object"
       },
-      "OwnWindow": {
-        "enum": [
-          "settings"
+      "NoticeKind": {
+        "description": "What a notice opens when it is pressed.",
+        "oneOf": [
+          {
+            "const": "task",
+            "description": "A task. It needs ui.open.",
+            "type": "string"
+          },
+          {
+            "const": "doc",
+            "description": "A document. It needs ui.open.",
+            "type": "string"
+          },
+          {
+            "const": "view",
+            "description": "One of the plugin's own views. It needs ui.views.",
+            "type": "string"
+          }
+        ]
+      },
+      "NoticeOpens": {
+        "additionalProperties": false,
+        "description": "Where a notice takes the person.",
+        "properties": {
+          "id": {
+            "description": "Its id, or that of the view in the manifest.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NoticeKind"
+              }
+            ],
+            "description": "What it opens."
+          }
+        },
+        "required": [
+          "kind",
+          "id"
         ],
-        "type": "string"
+        "type": "object"
+      },
+      "NoticesShowArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "open": {
+            "$ref": "#/components/schemas/NoticeOpens",
+            "description": "Where it takes the person when it is pressed. Left out, it brings Tisty to the front."
+          },
+          "text": {
+            "description": "What it says, shown on one line. The heading is the plugin's name, which Tisty writes.",
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "OpenKind": {
+        "description": "What Tisty opens.",
+        "oneOf": [
+          {
+            "const": "task",
+            "description": "A task.",
+            "type": "string"
+          },
+          {
+            "const": "doc",
+            "description": "A document.",
+            "type": "string"
+          },
+          {
+            "const": "tag",
+            "description": "What carries a tag.",
+            "type": "string"
+          },
+          {
+            "const": "file",
+            "description": "A file, in the program that opens it on this computer.",
+            "type": "string"
+          },
+          {
+            "const": "settings",
+            "description": "The plugin's own window where the person sets it up, and never another plugin's. It opens once for a click or a key in the frame that asks, within a second, or once for a command they ran while it runs; otherwise nothing opens.",
+            "type": "string"
+          }
+        ]
       },
       "Owner": {
         "description": "Whose task it is.",
@@ -2230,6 +3040,14 @@
             "type": "string"
           }
         ]
+      },
+      "PingArgs": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "PlatformListWslArgs": {
+        "additionalProperties": false,
+        "type": "object"
       },
       "Preview": {
         "description": "A small picture of a file.",
@@ -2268,6 +3086,84 @@
             "type": "string"
           }
         ]
+      },
+      "ProcessEnded": {
+        "description": "How a script ended.",
+        "properties": {
+          "answer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Answer"
+              }
+            ],
+            "description": "Done when they said yes and it ran, however it ended; declined when they said no, which is no error."
+          },
+          "code": {
+            "description": "The code it ended with, or null when it was cut, by its time or by the person, or did not run.",
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Body"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What it wrote to its error output, up to 64 KB, or null when it did not run. Its standard output is not kept."
+          },
+          "timedOut": {
+            "description": "Whether it was cut for running too long.",
+            "type": "boolean"
+          },
+          "tookMs": {
+            "description": "How long it ran, in milliseconds, or null when it did not.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "answer",
+          "code",
+          "error",
+          "timedOut",
+          "tookMs"
+        ],
+        "type": "object"
+      },
+      "ProcessesRunArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "The name of the script. It ends in .ps1, .sh, .py or .js, and that says what runs it.",
+            "type": "string"
+          },
+          "script": {
+            "description": "The script, whole, up to 64 KB of UTF-8. The person reads all of it before they say yes.",
+            "type": "string"
+          },
+          "timeoutMs": {
+            "description": "How long it may run, from 1,000 to 600,000 milliseconds. Left out, it is 60,000.",
+            "format": "uint64",
+            "maximum": 600000,
+            "minimum": 1000,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "script"
+        ],
+        "type": "object"
       },
       "RecordKind": {
         "description": "What a record keeps.",
@@ -2409,6 +3305,48 @@
           }
         ]
       },
+      "RoundRun": {
+        "description": "What came of a round of sync.",
+        "properties": {
+          "carried": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Carried"
+              }
+            ],
+            "description": "How it ended, never what moved."
+          }
+        },
+        "required": [
+          "carried"
+        ],
+        "type": "object"
+      },
+      "SaidData": {
+        "description": "What comes with every refusal.",
+        "properties": {
+          "said": {
+            "description": "Tisty's own words for it, in the person's language, to be shown as they are. Decide on the message, never on these: they change with the language and from one version to another.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "said"
+        ],
+        "type": "object"
+      },
+      "SaveKind": {
+        "description": "The kinds of file a plugin may save: none that a system runs.",
+        "enum": [
+          "png",
+          "jpg",
+          "svg",
+          "csv",
+          "txt",
+          "md"
+        ],
+        "type": "string"
+      },
       "Section": {
         "description": "A heading and what is under it.",
         "properties": {
@@ -2444,6 +3382,159 @@
           "level",
           "lines",
           "bytes"
+        ],
+        "type": "object"
+      },
+      "SettingsChangedArgs": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "SettingsGetArgs": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "ShareCheckArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "share": {
+            "description": "The share, as the plugin named it.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "share"
+        ],
+        "type": "object"
+      },
+      "ShareCreateArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "doc": {
+            "description": "The id of the document, as docs.list gives it.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "share": {
+            "description": "The share the plugin already holds of this document, which this one takes the place of.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "text": {
+            "description": "The document as Markdown, not encrypted by Tisty.",
+            "maxLength": 950000,
+            "type": "string"
+          },
+          "title": {
+            "description": "What the document is called.",
+            "maxLength": 500,
+            "type": "string"
+          },
+          "ttlDays": {
+            "description": "How many days the person wants it to last. Left out, the plugin decides.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "doc",
+          "title",
+          "text"
+        ],
+        "type": "object"
+      },
+      "ShareDeleteArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "share": {
+            "description": "The share, as the plugin named it.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "share"
+        ],
+        "type": "object"
+      },
+      "ShareMade": {
+        "description": "What the plugin shared.",
+        "properties": {
+          "link": {
+            "description": "An https address with no port and no user, on a host approved under network. Tisty refuses any other.",
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "share": {
+            "description": "The plugin's own name for the share, which Tisty gives back in the other calls.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "share",
+          "link"
+        ],
+        "type": "object"
+      },
+      "ShareRenewArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "share": {
+            "description": "The share, as the plugin named it.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "share"
+        ],
+        "type": "object"
+      },
+      "ShareRenewed": {
+        "description": "Where a share is now.",
+        "properties": {
+          "link": {
+            "description": "An address held to the same as the one of share.create.",
+            "maxLength": 2048,
+            "type": "string"
+          }
+        },
+        "required": [
+          "link"
+        ],
+        "type": "object"
+      },
+      "ShareStanding": {
+        "description": "How a share stands.",
+        "properties": {
+          "live": {
+            "description": "Whether its link still opens the document.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "live"
+        ],
+        "type": "object"
+      },
+      "Shown": {
+        "description": "Whether a notice went out.",
+        "properties": {
+          "shown": {
+            "description": "False when the person is in focus mode: say it in the plugin's own page.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "shown"
         ],
         "type": "object"
       },
@@ -2581,6 +3672,124 @@
           "done",
           "total",
           "saidDone"
+        ],
+        "type": "object"
+      },
+      "StoreDeleteArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "description": "The name it was kept under.",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
+      "StoreGetArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "description": "The name it was kept under.",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
+      "StoreListArgs": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "StoreSetArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "description": "A name the plugin chooses, with no control characters. It is never a path.",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "value": {
+            "description": "Any JSON, up to 64 KB once written."
+          }
+        },
+        "required": [
+          "key",
+          "value"
+        ],
+        "type": "object"
+      },
+      "Stored": {
+        "description": "What the plugin kept under a name.",
+        "properties": {
+          "value": {
+            "description": "What was kept, or null when there is nothing."
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "type": "object"
+      },
+      "SyncCheckArgs": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "SyncMode": {
+        "description": "How this computer syncs.",
+        "oneOf": [
+          {
+            "const": "off",
+            "description": "Through nothing.",
+            "type": "string"
+          },
+          {
+            "const": "folder",
+            "description": "Through a folder the person chose.",
+            "type": "string"
+          },
+          {
+            "const": "cloud",
+            "description": "Through the cloud.",
+            "type": "string"
+          }
+        ]
+      },
+      "SyncRunArgs": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "SyncState": {
+        "description": "How this computer syncs, and when it last did.",
+        "properties": {
+          "lastAt": {
+            "description": "When it last did, or null when it never has or does not sync.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SyncMode"
+              }
+            ],
+            "description": "How it syncs."
+          }
+        },
+        "required": [
+          "mode",
+          "lastAt"
         ],
         "type": "object"
       },
@@ -3357,6 +4566,95 @@
         ],
         "type": "object"
       },
+      "Theme": {
+        "additionalProperties": false,
+        "description": "The colors Tisty wears now, each as CSS writes it.",
+        "properties": {
+          "accent": {
+            "description": "What can be pressed, and what is chosen.",
+            "type": "string"
+          },
+          "accent-soft": {
+            "description": "Behind what is chosen.",
+            "type": "string"
+          },
+          "active": {
+            "description": "Behind what is pressed.",
+            "type": "string"
+          },
+          "bg": {
+            "description": "Behind everything.",
+            "type": "string"
+          },
+          "desk": {
+            "description": "Behind the sheet of a document.",
+            "type": "string"
+          },
+          "faint": {
+            "description": "Words that are barely there.",
+            "type": "string"
+          },
+          "hair": {
+            "description": "The thinnest line.",
+            "type": "string"
+          },
+          "hover": {
+            "description": "Behind what the pointer is over.",
+            "type": "string"
+          },
+          "ink": {
+            "description": "The words.",
+            "type": "string"
+          },
+          "line": {
+            "description": "A line between two things.",
+            "type": "string"
+          },
+          "panel": {
+            "description": "A panel that floats over the page.",
+            "type": "string"
+          },
+          "rail": {
+            "description": "The bar at the side.",
+            "type": "string"
+          },
+          "sheet": {
+            "description": "The sheet of a document.",
+            "type": "string"
+          },
+          "soft": {
+            "description": "Words that matter less.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bg",
+          "panel",
+          "rail",
+          "desk",
+          "sheet",
+          "ink",
+          "soft",
+          "faint",
+          "accent",
+          "line",
+          "hair",
+          "hover",
+          "active",
+          "accent-soft"
+        ],
+        "type": "object"
+      },
+      "TistyRow": {
+        "description": "What Tisty draws by itself in Agents: skill-readers, whether an agent may read another's skills; skills-short, the skills some agents do not reach; skills-unused, the line that narrows its section to the skills nobody used; and tisty-own, the section of Tisty's own skills and hooks.",
+        "enum": [
+          "skill-readers",
+          "skills-short",
+          "skills-unused",
+          "tisty-own"
+        ],
+        "type": "string"
+      },
       "Tongue": {
         "description": "The same document in another language.",
         "properties": {
@@ -3375,13 +4673,219 @@
         ],
         "type": "object"
       },
+      "TreeAdd": {
+        "additionalProperties": false,
+        "description": "The + of a section, which runs one of the plugin's commands.",
+        "properties": {
+          "action": {
+            "description": "The id of an action of the tree in the manifest.",
+            "type": "string"
+          },
+          "choices": {
+            "description": "What the menu of the + offers, each value once. With one, the + takes it with no menu.",
+            "items": {
+              "$ref": "#/components/schemas/TreeChoice"
+            },
+            "maxItems": 30,
+            "type": "array"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      "TreeChoice": {
+        "additionalProperties": false,
+        "description": "One of the options the + of a section offers.",
+        "properties": {
+          "name": {
+            "description": "What the person reads.",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "value": {
+            "description": "What the command gets as choice.",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "type": "object"
+      },
+      "TreeNote": {
+        "additionalProperties": false,
+        "description": "The few words at the right of a document.",
+        "properties": {
+          "id": {
+            "description": "The id of a note of the tree in the manifest.",
+            "type": "string"
+          },
+          "name": {
+            "description": "What goes where the note says {name}: there when it says it, and only then.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "TreeRow": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "add": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/TreeAdd"
+                  }
+                ],
+                "description": "The + beside it."
+              },
+              "rows": {
+                "description": "What it holds.",
+                "items": {
+                  "$ref": "#/components/schemas/TreeRow"
+                },
+                "type": "array"
+              },
+              "section": {
+                "description": "The id of a section of the tree in the manifest, once in each place.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "section",
+              "rows"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "folder": {
+                "description": "The id of a folder under the root, once in the whole tree.",
+                "type": "string"
+              },
+              "rows": {
+                "description": "What it holds. Whatever else is in it goes after, drawn as Tisty would.",
+                "items": {
+                  "$ref": "#/components/schemas/TreeRow"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "folder",
+              "rows"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "description": "The name of an agent or a skill, on one line. Over the files of one skill it folds, as a skill does.",
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              "rows": {
+                "description": "What goes under it.",
+                "items": {
+                  "$ref": "#/components/schemas/TreeRow"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "name",
+              "rows"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "doc": {
+                "description": "The id of a document under the root, once in the whole tree. Its name, its menu and what opens it are Tisty's.",
+                "type": "string"
+              },
+              "note": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/TreeNote"
+                  }
+                ],
+                "description": "The few words at its right."
+              },
+              "state": {
+                "description": "The id of a state of the tree in the manifest. Once the document changes, Tisty shows it as not confirmed until the tree is said again.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "doc"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "tisty": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/TistyRow"
+                  }
+                ],
+                "description": "Which one, once in each place."
+              }
+            },
+            "required": [
+              "tisty"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "A row of the sidebar, drawn by Tisty: a section, a folder, a name over some documents, a document, or one Tisty draws by itself."
+      },
+      "TreeShowArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "rows": {
+            "description": "The whole tree, every time: what the last call said and this one does not is gone.",
+            "items": {
+              "$ref": "#/components/schemas/TreeRow"
+            },
+            "type": "array"
+          },
+          "tree": {
+            "description": "The id of the tree in the manifest.",
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "tree",
+          "rows"
+        ],
+        "type": "object"
+      },
       "UiCopyArgs": {
         "anyOf": [
           {
             "additionalProperties": false,
             "properties": {
               "task": {
-                "description": "The id of the task.",
+                "description": "The id of a task the plugin reads, to copy its link.",
                 "maxLength": 200,
                 "minLength": 1,
                 "type": "string"
@@ -3396,7 +4900,7 @@
             "additionalProperties": false,
             "properties": {
               "doc": {
-                "description": "The id of the document, as docs.list or the links give it.",
+                "description": "The id of a document the plugin reads, to copy its link.",
                 "maxLength": 200,
                 "minLength": 1,
                 "type": "string"
@@ -3404,91 +4908,91 @@
             },
             "required": [
               "doc"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "description": "Words to copy as plain text, never as HTML and without control characters.",
+                "maxLength": 900000,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "png": {
+                "description": "One SVG that says its size, which Tisty paints and copies as a PNG image.",
+                "maxLength": 900000,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "png"
             ],
             "type": "object"
           }
         ]
       },
+      "UiLeaveArgs": {
+        "additionalProperties": false,
+        "type": "object"
+      },
       "UiOpenArgs": {
-        "anyOf": [
-          {
-            "additionalProperties": false,
-            "properties": {
-              "kind": {
-                "$ref": "#/components/schemas/OwnWindow",
-                "description": "The plugin's own window where the person sets it up, and never another plugin's. It opens once for a click or a key in the frame that asks, within a second, or once for a command they ran while it runs; otherwise nothing opens."
-              }
-            },
-            "required": [
-              "kind"
-            ],
-            "type": "object"
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "The id of the task, of the document or of the file, as Tisty gives it, or the name of the tag without its #. Every kind needs it but settings, which takes none.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
           },
-          {
-            "additionalProperties": false,
-            "properties": {
-              "task": {
-                "description": "The id of the task.",
-                "maxLength": 200,
-                "minLength": 1,
-                "type": "string"
-              }
-            },
-            "required": [
-              "task"
-            ],
-            "type": "object"
+          "inFolder": {
+            "description": "Whether to open the folder that holds the file instead of the file. Only for a file.",
+            "type": "boolean"
           },
-          {
-            "additionalProperties": false,
-            "properties": {
-              "doc": {
-                "description": "The id of the document, as docs.list or the links give it.",
-                "maxLength": 200,
-                "minLength": 1,
-                "type": "string"
-              }
-            },
-            "required": [
-              "doc"
-            ],
-            "type": "object"
-          },
-          {
-            "additionalProperties": false,
-            "properties": {
-              "tag": {
-                "description": "The name of the tag, without its #.",
-                "maxLength": 200,
-                "minLength": 1,
-                "type": "string"
-              }
-            },
-            "required": [
-              "tag"
-            ],
-            "type": "object"
-          },
-          {
-            "additionalProperties": false,
-            "properties": {
-              "file": {
-                "description": "The id the links give the file.",
-                "maxLength": 200,
-                "minLength": 1,
-                "type": "string"
-              },
-              "folder": {
-                "description": "Whether to open the folder that holds the file instead of the file.",
-                "type": "boolean"
-              }
-            },
-            "required": [
-              "file"
-            ],
-            "type": "object"
+          "kind": {
+            "$ref": "#/components/schemas/OpenKind",
+            "description": "What to open."
           }
-        ]
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      "UiSaveArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/SaveKind",
+            "description": "What kind of file it is, which is also its ending."
+          },
+          "name": {
+            "description": "The name the dialog comes up with, without its ending. Without it, the title of the document the block is in and its order there, or the plugin's own name in a view.",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "text": {
+            "description": "What the file says. For a png, a jpg or an svg, one SVG that says its size.",
+            "maxLength": 900000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ],
+        "type": "object"
       },
       "UiSetItemsArgs": {
         "additionalProperties": false,
@@ -3504,6 +5008,19 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "UnfitData": {
+        "description": "What a plugin says with words it did not keep.",
+        "properties": {
+          "reason": {
+            "description": "Why, on one line of up to 200 characters. Only a plugin sends it, in answer to capture.keep.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
         ],
         "type": "object"
       },
@@ -3527,6 +5044,41 @@
           "shows"
         ],
         "type": "object"
+      },
+      "Verb": {
+        "description": "What a request does.",
+        "enum": [
+          "GET",
+          "HEAD",
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE"
+        ],
+        "type": "string"
+      },
+      "WslDistro": {
+        "description": "A Linux the person has on Windows.",
+        "properties": {
+          "id": {
+            "description": "Its id, which stays when it is renamed.",
+            "type": "string"
+          },
+          "name": {
+            "description": "What it is called.",
+            "type": "string"
+          },
+          "running": {
+            "description": "Whether it is running now. Asking never starts it.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "running"
+        ],
+        "type": "object"
       }
     }
   },
@@ -3539,6 +5091,813 @@
     "version": "1.0.0"
   },
   "methods": [
+    {
+      "description": "It comes while the words are written in place, and once more with the saved ones when they are left as they were.",
+      "errors": [],
+      "examples": [
+        {
+          "name": "A step being written",
+          "params": [
+            {
+              "name": "source",
+              "value": "flowchart LR\n  A --> B\n"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "block.changed",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "What the block would say, not saved yet.",
+          "name": "source",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Tells the block's page what the person is writing in it, so it draws along.",
+      "tags": [
+        {
+          "name": "block"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/BlockChangedArgs"
+      },
+      "x-tisty-errors": {},
+      "x-tisty-limits": {
+        "timeoutMs": 5000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.blocks",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "",
+      "errors": [],
+      "examples": [
+        {
+          "name": "Accepted",
+          "params": [
+            {
+              "name": "accepted",
+              "value": true
+            },
+            {
+              "name": "source",
+              "value": "flowchart LR\n  A --> B\n"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "block.decided",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Whether the person accepted the change and it was written.",
+          "name": "accepted",
+          "required": true,
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
+          "description": "What the fence says from now on.",
+          "name": "source",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Tells the block's window what the person decided on its proposal.",
+      "tags": [
+        {
+          "name": "block"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/BlockDecidedArgs"
+      },
+      "x-tisty-errors": {},
+      "x-tisty-limits": {
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.blocks",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Answered late or in another way, the block leaves as its code. A page that says it cannot draw one is still asked for the next. In the document the picture stands for the block, whose own page opens as the person reaches it and may close once they leave it unused.",
+      "errors": [],
+      "examples": [
+        {
+          "name": "A small flow, on paper",
+          "params": [
+            {
+              "name": "dark",
+              "value": false
+            },
+            {
+              "name": "language",
+              "value": "mermaid"
+            },
+            {
+              "name": "source",
+              "value": "flowchart LR\n  A --> B\n"
+            },
+            {
+              "name": "width",
+              "value": 576
+            }
+          ],
+          "result": {
+            "name": "drawing",
+            "value": {
+              "above": 32.0,
+              "letters": 21.5,
+              "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 80\"/>"
+            }
+          }
+        }
+      ],
+      "name": "block.draw",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Whether it is drawn for a dark page.",
+          "name": "dark",
+          "required": true,
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
+          "description": "The language its fence is written in.",
+          "name": "language",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "What the fence says.",
+          "name": "source",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "The room it has across, in pixels.",
+          "name": "width",
+          "required": true,
+          "schema": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        }
+      ],
+      "result": {
+        "name": "drawing",
+        "schema": {
+          "$ref": "#/components/schemas/Drawing"
+        }
+      },
+      "summary": "Asks the block's picture page for one block as an SVG, for paper, Word, the web, Folio and the document itself.",
+      "tags": [
+        {
+          "name": "block"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/BlockDrawArgs"
+      },
+      "x-tisty-errors": {},
+      "x-tisty-limits": {
+        "aboveMost": 200,
+        "lettersMost": 2000,
+        "svgCharacters": 900000,
+        "timeoutMs": 8000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.blocks",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "In its window it says the words the window last knew: those it opened with, those written from it, or those block.update was refused over as changed. A change made in the document meanwhile is learnt from that refusal. The next block.update goes over the words it gives.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        }
+      ],
+      "examples": [
+        {
+          "name": "On a page being written",
+          "params": [],
+          "result": {
+            "name": "block",
+            "value": {
+              "language": "mermaid",
+              "opens": true,
+              "source": "flowchart LR\n  A --> B\n"
+            }
+          }
+        }
+      ],
+      "name": "block.get",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "block",
+        "schema": {
+          "$ref": "#/components/schemas/BlockSaid"
+        }
+      },
+      "summary": "Gives the block this page draws, or this window works on.",
+      "tags": [
+        {
+          "name": "block"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/BlockGetArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission."
+      },
+      "x-tisty-limits": {
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.blocks",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Tisty asks before the window closes and before it quits. A page that stops holds nothing any more.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "Nothing left",
+          "params": [
+            {
+              "name": "source",
+              "value": null
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "block.hold",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "What the window holds and has not saved, or null once nothing is left.",
+          "name": "source",
+          "required": true,
+          "schema": {
+            "maxLength": 200000,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Says the block's window holds words not saved, so Tisty asks before it closes.",
+      "tags": [
+        {
+          "name": "block"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/BlockHoldArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission.",
+        "invalid": "It is neither a text that fits nor null."
+      },
+      "x-tisty-limits": {
+        "sourceCharacters": 200000,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.blocks",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Once for a click or a key in the block's own frame, within a second. Do not send it for a press on a control of the block's own.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/stopped"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        }
+      ],
+      "examples": [
+        {
+          "name": "Its window",
+          "params": [],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        },
+        {
+          "name": "What a double press opens",
+          "params": [
+            {
+              "name": "clicks",
+              "value": 2
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "block.open",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "How many times the person pressed the block, when Tisty is to do what it does with its own drawings: one looks at it large, or opens its words in place while the document is written; two open its window. Without it, the window opens.",
+          "name": "clicks",
+          "required": false,
+          "schema": {
+            "format": "uint8",
+            "maximum": 2,
+            "minimum": 1,
+            "type": "integer"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Opens the block: its window, or what a press on it opens.",
+      "tags": [
+        {
+          "name": "block"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/BlockOpenArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission, or no click or key in its frame is left to spend.",
+        "invalid": "The clicks are neither one nor two.",
+        "missing": "It was asked with no clicks, and there is no window to open from here.",
+        "stopped": "The block is no longer on the page."
+      },
+      "x-tisty-limits": {
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.blocks",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "The answer only says it was heard. What the person decided comes later, as block.decided.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        }
+      ],
+      "examples": [
+        {
+          "name": "Another step",
+          "params": [
+            {
+              "name": "source",
+              "value": "flowchart LR\n  A --> B --> C\n"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "block.propose",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "What the fence would say.",
+          "name": "source",
+          "required": true,
+          "schema": {
+            "maxLength": 200000,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Shows the person a change to the block, which Tisty writes once they accept.",
+      "tags": [
+        {
+          "name": "block"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/BlockProposeArgs"
+      },
+      "x-tisty-errors": {
+        "busy": "Another change waits for the person, or is being written.",
+        "denied": "The plugin lacks the permission.",
+        "invalid": "It is not a text that fits."
+      },
+      "x-tisty-limits": {
+        "sourceCharacters": 200000,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.blocks",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Past the limits it stays at them, and a block that keeps growing by itself is held where it got to.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A drawing of 320 pixels",
+          "params": [
+            {
+              "name": "height",
+              "value": 320
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "block.resize",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "How tall the block is, in pixels.",
+          "name": "height",
+          "required": true,
+          "schema": {
+            "format": "double",
+            "type": "number"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Makes the block as tall as what it draws.",
+      "tags": [
+        {
+          "name": "block"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/BlockResizeArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission.",
+        "invalid": "The height is not a number."
+      },
+      "x-tisty-limits": {
+        "heightLeast": 40,
+        "heightMost": 12000,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.blocks",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Tisty keeps the last one, and only as an image. From then on a press on the block while the document is written opens its words in place.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A drawing",
+          "params": [
+            {
+              "name": "svg",
+              "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 80\"/>"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        },
+        {
+          "name": "Nothing to look at",
+          "params": [
+            {
+              "name": "svg",
+              "value": null
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "block.setDrawing",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "How the block looks now, as an SVG with its size, or null for nothing to look at.",
+          "name": "svg",
+          "required": true,
+          "schema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Lends Tisty the drawing, so the person can look at it large among the page's pictures.",
+      "tags": [
+        {
+          "name": "block"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/BlockSetDrawingArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission.",
+        "invalid": "It is not one SVG that says its size, or it is too heavy to draw. The last one is let go."
+      },
+      "x-tisty-limits": {
+        "svgCharacters": 900000,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.blocks",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Those are the ones block.get gave last, or the last ones written from this window. To write over what changed meanwhile, ask block.get first.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        },
+        {
+          "$ref": "#/components/errors/changed"
+        },
+        {
+          "$ref": "#/components/errors/failed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "Another step",
+          "params": [
+            {
+              "name": "source",
+              "value": "flowchart LR\n  A --> B --> C\n"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "block.update",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "What the fence says from now on.",
+          "name": "source",
+          "required": true,
+          "schema": {
+            "maxLength": 200000,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Writes the block in its document, over the words the plugin last knew it by.",
+      "tags": [
+        {
+          "name": "block"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/BlockUpdateArgs"
+      },
+      "x-tisty-errors": {
+        "busy": "Another change waits for the person, or is being written.",
+        "changed": "The block says something else now, and nothing was written.",
+        "denied": "The plugin lacks the permission, or this block takes only a proposal.",
+        "failed": "Tisty could not write it, as when its document was locked or let go. The person reads why in the window.",
+        "invalid": "It is not a text that fits."
+      },
+      "x-tisty-limits": {
+        "sourceCharacters": 200000,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "blocks.write",
+            "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
     {
       "description": "Up to 500 at a time, oldest first, without their words. A locked or archived one comes only with docs.locked. A folder that is not there, or out of its reach, gives none.",
       "errors": [
@@ -3659,6 +6018,12 @@
         },
         {
           "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/too-big"
         }
       ],
       "examples": [
@@ -3741,7 +6106,9 @@
       },
       "x-tisty-errors": {
         "denied": "The plugin lacks the permission, there is no such document, or it is out of its reach.",
-        "invalid": "The id is missing, empty or too long, or after is not what next said."
+        "invalid": "The id is missing, empty or too long, or after is not what next said.",
+        "missing": "The words of the document are not on this computer, or have not come down yet.",
+        "too-big": "The document is larger than Tisty opens."
       },
       "x-tisty-limits": {
         "bodyCharacters": 200000,
@@ -3856,6 +6223,9 @@
         },
         {
           "$ref": "#/components/errors/busy"
+        },
+        {
+          "$ref": "#/components/errors/behind"
         }
       ],
       "examples": [
@@ -3934,6 +6304,7 @@
         "$ref": "#/components/schemas/DocsUpdateArgs"
       },
       "x-tisty-errors": {
+        "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
         "busy": "The document is being written by someone else right now.",
         "changed": "The document says something else than print names. What it says now is in data.print.",
         "denied": "The plugin lacks the permission, or the document is out of its reach or not there.",
@@ -3944,8 +6315,7 @@
       },
       "x-tisty-limits": {
         "documentBytes": 512000,
-        "runningAtOnce": 4,
-        "timeoutMs": 10000
+        "runningAtOnce": 4
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -3979,6 +6349,9 @@
         },
         {
           "$ref": "#/components/errors/busy"
+        },
+        {
+          "$ref": "#/components/errors/behind"
         }
       ],
       "examples": [
@@ -4045,6 +6418,7 @@
         "$ref": "#/components/schemas/DocsAppendArgs"
       },
       "x-tisty-errors": {
+        "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
         "busy": "The document is being written by someone else right now.",
         "denied": "The plugin lacks the permission, or the document is out of its reach or not there.",
         "invalid": "The text is empty or has control characters.",
@@ -4054,8 +6428,7 @@
       },
       "x-tisty-limits": {
         "documentBytes": 512000,
-        "runningAtOnce": 4,
-        "timeoutMs": 10000
+        "runningAtOnce": 4
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -4185,8 +6558,7 @@
         "unfit": "The type takes no entries, or its document also lives outside Tisty or cannot grow more."
       },
       "x-tisty-limits": {
-        "runningAtOnce": 4,
-        "timeoutMs": 10000
+        "runningAtOnce": 4
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -4217,6 +6589,9 @@
         },
         {
           "$ref": "#/components/errors/unfit"
+        },
+        {
+          "$ref": "#/components/errors/behind"
         }
       ],
       "examples": [
@@ -4278,6 +6653,7 @@
         "$ref": "#/components/schemas/DocsCreateArgs"
       },
       "x-tisty-errors": {
+        "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
         "denied": "The plugin lacks the permission, or the folder is out of its reach or not there.",
         "invalid": "The text is empty or has control characters, or the folder is not an id.",
         "locked": "The folder is locked or archived.",
@@ -4286,8 +6662,7 @@
       },
       "x-tisty-limits": {
         "documentBytes": 512000,
-        "runningAtOnce": 4,
-        "timeoutMs": 10000
+        "runningAtOnce": 4
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -4315,6 +6690,9 @@
         },
         {
           "$ref": "#/components/errors/locked"
+        },
+        {
+          "$ref": "#/components/errors/behind"
         }
       ],
       "examples": [
@@ -4392,14 +6770,14 @@
         "$ref": "#/components/schemas/DocsUnflagArgs"
       },
       "x-tisty-errors": {
+        "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
         "denied": "The plugin lacks the permission, or the document is out of its reach or not there.",
         "invalid": "The heading or the text is missing.",
         "locked": "The document, or what holds it, is locked or archived.",
         "missing": "There is no such mark on it."
       },
       "x-tisty-limits": {
-        "runningAtOnce": 4,
-        "timeoutMs": 10000
+        "runningAtOnce": 4
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -4569,8 +6947,7 @@
         "unfit": "The document is not written by entries, several entries have that heading and text is none of theirs, the entry is empty, or where it goes is a diary, a sheet of ideas or another that does not take the change."
       },
       "x-tisty-limits": {
-        "runningAtOnce": 4,
-        "timeoutMs": 10000
+        "runningAtOnce": 4
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -5375,6 +7752,2220 @@
       "x-tisty-since": "1.0"
     },
     {
+      "description": "To answer is to say the words are kept, so answer once they are written. With an error or no answer they stay in the capture and the person may send them again: the same words can come twice, and are never lost. A plugin with no commands has its page opened when the person chooses the mode and closed a minute after its last answer: what is not written by then is lost.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/unfit"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A few words",
+          "params": [
+            {
+              "name": "mode",
+              "value": "stop"
+            },
+            {
+              "name": "text",
+              "value": "The 210 no longer passes by the school."
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "capture.keep",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of the mode, as the manifest names it.",
+          "name": "mode",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "What the person wrote.",
+          "name": "text",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Hands the plugin what the person wrote in one of its modes of the quick capture.",
+      "tags": [
+        {
+          "name": "capture"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/CaptureKeepArgs"
+      },
+      "x-tisty-errors": {
+        "unfit": "The words were not kept. Why goes in data.reason, on one line of up to 200 characters, and the person reads it under the plugin's name."
+      },
+      "x-tisty-limits": {
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.capture",
+            "risk": "risky"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It comes when any of these changes, and with the same ones when the words or the files of the document did. The first ones come in the hello of the page, as card. Another document is another page.",
+      "errors": [],
+      "examples": [
+        {
+          "name": "The person began to write in it",
+          "params": [
+            {
+              "name": "doc",
+              "value": "2026-10-04-rules.md"
+            },
+            {
+              "name": "editing",
+              "value": true
+            },
+            {
+              "name": "locked",
+              "value": false
+            },
+            {
+              "name": "rowsAbove",
+              "value": false
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "card.changed",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of the document the card is over.",
+          "name": "doc",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "Whether the person is writing in it now.",
+          "name": "editing",
+          "required": true,
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
+          "description": "Whether the document is locked or archived, so nothing the card asks to write will be.",
+          "name": "locked",
+          "required": true,
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
+          "description": "Whether Tisty drew rows of its own right above the card, in a box left open below. The card closes that box: its first box goes with no gap above, nor round corners at its top. It is only true for a plugin of Tisty's own.",
+          "name": "rowsAbove",
+          "required": true,
+          "schema": {
+            "type": "boolean"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Tells a card to look at its document again.",
+      "tags": [
+        {
+          "name": "card"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/CardChangedArgs"
+      },
+      "x-tisty-errors": {},
+      "x-tisty-limits": {
+        "timeoutMs": 2000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.cards",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Once for a click or a key in the card, within a second, and never out of the card. Tisty puts the person's own folder where the plugin sees ~, and the plugin never receives the whole path.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/failed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "The button beside a path was pressed",
+          "params": [
+            {
+              "name": "at",
+              "value": "~/.claude/CLAUDE.md"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "card.copyPath",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The place of the document whose path is copied, as agents.get tells it in at.",
+          "name": "at",
+          "required": true,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Copies the whole path of one place of the document, for the person to open it.",
+      "tags": [
+        {
+          "name": "card"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/CardCopyPathArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks one of the two permissions, this page is not a card, or no click or key of the person is behind the call.",
+        "failed": "The clipboard did not take it.",
+        "invalid": "at is not a text.",
+        "missing": "The document has no such place."
+      },
+      "x-tisty-limits": {
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.cards",
+            "risk": "minimal"
+          },
+          {
+            "id": "ui.copy",
+            "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It opens once for a click or a key in the card, within a second, and never out of the card. Tisty draws it, names the place and does what the person chooses. It answers the same whatever they choose, or if there is nothing to choose there.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "The button of a folder was pressed",
+          "params": [
+            {
+              "name": "at",
+              "value": "~/.claude/skills/review/SKILL.md"
+            },
+            {
+              "name": "x",
+              "value": 640
+            },
+            {
+              "name": "y",
+              "value": 58
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "card.openMenu",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The place of the document the menu is of, as agents.get tells it in at.",
+          "name": "at",
+          "required": true,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "How far from the left of the page it opens, in pixels, such as where the button pressed is.",
+          "name": "x",
+          "required": true,
+          "schema": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        {
+          "description": "How far from the top of the page it opens, in pixels.",
+          "name": "y",
+          "required": true,
+          "schema": {
+            "format": "double",
+            "type": "number"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Opens Tisty's own menu of one place of the document, to pause or resume it.",
+      "tags": [
+        {
+          "name": "card"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/CardOpenMenuArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin may not show a card, or no click or key of the person is behind the call.",
+        "invalid": "x or y is not a number.",
+        "missing": "The document has no such place."
+      },
+      "x-tisty-limits": {
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.cards",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Say it once the card is drawn and after each card.changed. A page with no height is one the browser slows down, so measure it there and then, not when it is told of a new size. Tisty keeps the height for each document and opens it so the next time.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "Three lines",
+          "params": [
+            {
+              "name": "height",
+              "value": 96
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        },
+        {
+          "name": "Nothing to say of this one",
+          "params": [
+            {
+              "name": "height",
+              "value": 0
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "card.resize",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "How tall what the card says is, in pixels. With 0 it takes no room, as when it has nothing to say.",
+          "name": "height",
+          "required": true,
+          "schema": {
+            "format": "double",
+            "type": "number"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Says how tall the plugin's card over a document is.",
+      "tags": [
+        {
+          "name": "card"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/CardResizeArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin may not show a card, or this page is not one.",
+        "invalid": "The height is not a number."
+      },
+      "x-tisty-limits": {
+        "tallest": 2400,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.cards",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Answer when it is done. Until then the plugin may open and ask what a click of the person lets it.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/failed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "On the task that was open",
+          "params": [
+            {
+              "name": "command",
+              "value": "send"
+            },
+            {
+              "name": "task",
+              "value": "01JH2Z8Q4W3N7RV5KX0M9TCDEF"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "command.run",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of the command, as the manifest names it.",
+          "name": "command",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "The value of the option the person took in the + of a section of tree.show.",
+          "name": "choice",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "The id of the document it was run on. It comes only when the plugin may read it.",
+          "name": "doc",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "The id of the folder it was run on. It comes only when the plugin may read it.",
+          "name": "folder",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "How many pixels in from the left edge of the page its button lies. It comes only to the window of a block, for a button that opens a menu.",
+          "name": "left",
+          "required": false,
+          "schema": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        {
+          "description": "The id of the list it was run on. It comes only when the plugin may read it.",
+          "name": "list",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "The id of the task it was run on. It comes only when the plugin may read it.",
+          "name": "task",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "The id of the plugin's own view, when it was run on that entry of the sidebar.",
+          "name": "view",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Runs one of the plugin's commands, which the person chose.",
+      "tags": [
+        {
+          "name": "command"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/CommandRunArgs"
+      },
+      "x-tisty-errors": {
+        "failed": "It could not be done."
+      },
+      "x-tisty-limits": {
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.commands",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "The first ones come in the hello a page starts with, in the same shape.",
+      "errors": [],
+      "examples": [
+        {
+          "name": "The person went dark",
+          "params": [
+            {
+              "name": "dark",
+              "value": true
+            },
+            {
+              "name": "hues",
+              "value": {
+                "amber": "#d9a514",
+                "blue": "#439bff",
+                "brown": "#a47b5b",
+                "coral": "#ef7a63",
+                "gray": "#8a8a93",
+                "green": "#3fa45b",
+                "indigo": "#6f7cf0",
+                "orange": "#e8833a",
+                "pink": "#e0669f",
+                "purple": "#a06be0",
+                "red": "#e5544b",
+                "teal": "#2f9e98"
+              }
+            },
+            {
+              "name": "language",
+              "value": "en"
+            },
+            {
+              "name": "lift",
+              "value": "0 8px 24px #00000066"
+            },
+            {
+              "name": "theme",
+              "value": {
+                "accent": "#439bff",
+                "accent-soft": "#439bff1c",
+                "active": "#33333a",
+                "bg": "#1b1b1d",
+                "desk": "#161618",
+                "faint": "#77777f",
+                "hair": "#2b2b30",
+                "hover": "#2a2a2f",
+                "ink": "#e8e8ea",
+                "line": "#34343a",
+                "panel": "#242427",
+                "rail": "#1f1f22",
+                "sheet": "#1f1f22",
+                "soft": "#a9a9b0"
+              }
+            },
+            {
+              "name": "urgent",
+              "value": "#e5544b"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "look.changed",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Whether it is dark.",
+          "name": "dark",
+          "required": true,
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
+          "description": "The colors a folder or a list can wear.",
+          "name": "hues",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/Hues"
+          }
+        },
+        {
+          "description": "The language Tisty speaks: en, es or fr.",
+          "name": "language",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "The shadow of what floats, as CSS writes it.",
+          "name": "lift",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "The colors Tisty wears now.",
+          "name": "theme",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/Theme"
+          }
+        },
+        {
+          "description": "The color of what is late.",
+          "name": "urgent",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "How large the words around the page are, in pixels: those of its document for a block, those of the window for any other page.",
+          "name": "size",
+          "required": false,
+          "schema": {
+            "format": "double",
+            "type": "number"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Tells the plugin that Tisty changed its colors or its language.",
+      "tags": [
+        {
+          "name": "look"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/LookChangedArgs"
+      },
+      "x-tisty-errors": {},
+      "x-tisty-limits": {
+        "timeoutMs": 2000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": []
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Tisty sends it, since a frame reaches nothing by itself. A redirect is followed only to another approved host.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        },
+        {
+          "$ref": "#/components/errors/failed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A page that is there",
+          "params": [
+            {
+              "name": "headers",
+              "value": {
+                "accept": "application/json"
+              }
+            },
+            {
+              "name": "url",
+              "value": "https://api.example.com/stops"
+            }
+          ],
+          "result": {
+            "name": "answer",
+            "value": {
+              "body": {
+                "cut": false,
+                "text": "[]"
+              },
+              "headers": {
+                "content-type": "application/json"
+              },
+              "status": 200
+            }
+          }
+        }
+      ],
+      "name": "network.fetch",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "An https address, on its own port and with no user in it, of a host the person approved.",
+          "name": "url",
+          "required": true,
+          "schema": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "What to send, up to 500 KB of text. GET and HEAD take none.",
+          "name": "body",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "Up to 32 headers. Cookies, the host, the origin, the user agent and how the body travels are Tisty's to say, never the plugin's.",
+          "name": "headers",
+          "required": false,
+          "schema": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        {
+          "description": "What the request does. Left out, it is GET.",
+          "name": "method",
+          "required": false,
+          "schema": {
+            "$ref": "#/components/schemas/Verb"
+          }
+        }
+      ],
+      "result": {
+        "name": "answer",
+        "schema": {
+          "$ref": "#/components/schemas/Fetched"
+        }
+      },
+      "summary": "Sends a request to a host the person approved.",
+      "tags": [
+        {
+          "name": "network"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/NetworkFetchArgs"
+      },
+      "x-tisty-errors": {
+        "busy": "Two requests of the plugin are under way, or four of every plugin together.",
+        "denied": "The plugin lacks the permission, or the host is not one the person approved.",
+        "failed": "The server gave no whole answer in time.",
+        "invalid": "The address is not one, a header is Tisty's to say, a limit is passed, or GET or HEAD has a body."
+      },
+      "x-tisty-limits": {
+        "answerMs": 8000,
+        "headers": 32,
+        "requests": 2,
+        "runningAtOnce": 4,
+        "sentBytes": 500000,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "network",
+            "reach": "hosts",
+            "risk": "risky"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "None goes out while the person writes in focus mode. A newer one of the plugin takes the place of the last.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        },
+        {
+          "$ref": "#/components/errors/full"
+        }
+      ],
+      "examples": [
+        {
+          "name": "One that opens a view",
+          "params": [
+            {
+              "name": "open",
+              "value": {
+                "id": "stops",
+                "kind": "view"
+              }
+            },
+            {
+              "name": "text",
+              "value": "Your bus leaves in 10 minutes"
+            }
+          ],
+          "result": {
+            "name": "shown",
+            "value": {
+              "shown": true
+            }
+          }
+        }
+      ],
+      "name": "notices.show",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "What it says, shown on one line. The heading is the plugin's name, which Tisty writes.",
+          "name": "text",
+          "required": true,
+          "schema": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "Where it takes the person when it is pressed. Left out, it brings Tisty to the front.",
+          "name": "open",
+          "required": false,
+          "schema": {
+            "$ref": "#/components/schemas/NoticeOpens"
+          }
+        }
+      ],
+      "result": {
+        "name": "shown",
+        "schema": {
+          "$ref": "#/components/schemas/Shown"
+        }
+      },
+      "summary": "Shows a notice of the system under the plugin's own name.",
+      "tags": [
+        {
+          "name": "notices"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/NoticesShowArgs"
+      },
+      "x-tisty-errors": {
+        "busy": "The plugin showed another less than 30 seconds ago.",
+        "denied": "The plugin lacks the permission, or the one that opens what it names; or notices are off in Tisty or in the system, which data.lacks tells.",
+        "full": "The plugin showed 30 today.",
+        "invalid": "The text is missing or too long, or what it opens is not one of the three."
+      },
+      "x-tisty-limits": {
+        "apartMs": 30000,
+        "perDay": 30,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "notices.show",
+            "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Any answer will do. A page that gives none stops, and Tisty tells the person.",
+      "errors": [],
+      "examples": [
+        {
+          "name": "Are you there",
+          "params": [],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "ping",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Asks the plugin whether it still answers.",
+      "tags": [
+        {
+          "name": "ping"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/PingArgs"
+      },
+      "x-tisty-errors": {},
+      "x-tisty-limits": {
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": []
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It reads what is registered and what runs, and starts none. They come all at once.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/absent"
+        }
+      ],
+      "examples": [
+        {
+          "name": "One that is asleep",
+          "params": [],
+          "result": {
+            "name": "distros",
+            "value": {
+              "items": [
+                {
+                  "id": "{6f1c2c0e-5a55-4b7e-9d37-0d3f4b9b8a10}",
+                  "name": "Ubuntu-24.04",
+                  "running": false
+                }
+              ],
+              "next": null
+            }
+          }
+        }
+      ],
+      "name": "platform.listWsl",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "distros",
+        "schema": {
+          "$ref": "#/components/schemas/ListOfWslDistro"
+        }
+      },
+      "summary": "Lists every Linux the person has on Windows.",
+      "tags": [
+        {
+          "name": "platform"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/PlatformListWslArgs"
+      },
+      "x-tisty-errors": {
+        "absent": "This computer is not on Windows.",
+        "denied": "The plugin lacks the permission."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "platform.wsl",
+            "risk": "critical"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "They read it whole every time, and a yes is never remembered. It reads no input and runs in an empty folder of its own. When it ends, or the plugin or Tisty does, Tisty ends what it started too, but for what steps out on purpose.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/too-big"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
+        }
+      ],
+      "examples": [
+        {
+          "name": "One that went well",
+          "params": [
+            {
+              "name": "name",
+              "value": "build.sh"
+            },
+            {
+              "name": "script",
+              "value": "npm run build\n"
+            },
+            {
+              "name": "timeoutMs",
+              "value": 120000
+            }
+          ],
+          "result": {
+            "name": "ended",
+            "value": {
+              "answer": "done",
+              "code": 0,
+              "error": {
+                "cut": false,
+                "text": ""
+              },
+              "timedOut": false,
+              "tookMs": 8412
+            }
+          }
+        },
+        {
+          "name": "The person said no",
+          "params": [
+            {
+              "name": "name",
+              "value": "build.sh"
+            },
+            {
+              "name": "script",
+              "value": "npm run build\n"
+            }
+          ],
+          "result": {
+            "name": "ended",
+            "value": {
+              "answer": "declined",
+              "code": null,
+              "error": null,
+              "timedOut": false,
+              "tookMs": null
+            }
+          }
+        }
+      ],
+      "name": "processes.run",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The name of the script. It ends in .ps1, .sh, .py or .js, and that says what runs it.",
+          "name": "name",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "The script, whole, up to 64 KB of UTF-8. The person reads all of it before they say yes.",
+          "name": "script",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "How long it may run, from 1,000 to 600,000 milliseconds. Left out, it is 60,000.",
+          "name": "timeoutMs",
+          "required": false,
+          "schema": {
+            "format": "uint64",
+            "maximum": 600000,
+            "minimum": 1000,
+            "type": "integer"
+          }
+        }
+      ],
+      "result": {
+        "name": "ended",
+        "schema": {
+          "$ref": "#/components/schemas/ProcessEnded"
+        }
+      },
+      "summary": "Asks the person to run a script once on this computer.",
+      "tags": [
+        {
+          "name": "processes"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/ProcessesRunArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission, or asked without a click of the person or a command they ran.",
+        "invalid": "The name is not one a script can have, the script is empty, or the time is out of its limits.",
+        "missing": "This computer has nothing that runs that kind of script. It is told before anyone is asked.",
+        "too-big": "The script passes 64 KB.",
+        "unfit": "The script holds a password or a key Tisty knows, or ends a line in a way the person would not see."
+      },
+      "x-tisty-limits": {
+        "runMs": 600000,
+        "scriptBytes": 65536,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "processes.run",
+            "risk": "critical"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "In whichever window they did. Read them again with settings.get.",
+      "errors": [],
+      "examples": [
+        {
+          "name": "One of them changed",
+          "params": [],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "settings.changed",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Tells the plugin that the person changed one of its settings.",
+      "tags": [
+        {
+          "name": "settings"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/SettingsChangedArgs"
+      },
+      "x-tisty-errors": {},
+      "x-tisty-limits": {
+        "timeoutMs": 2000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "settings.own",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Every setting its manifest names, each with its default where nothing was chosen. Only the person writes them. When one changes, Tisty calls the plugin with settings.changed.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A plugin with two settings",
+          "params": [],
+          "result": {
+            "name": "settings",
+            "value": {
+              "columns": 3,
+              "weekend": false
+            }
+          }
+        }
+      ],
+      "name": "settings.get",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "settings",
+        "schema": {
+          "additionalProperties": {
+            "type": [
+              "boolean",
+              "string",
+              "number",
+              "null"
+            ]
+          },
+          "type": "object"
+        }
+      },
+      "summary": "Reads what the person chose for this plugin.",
+      "tags": [
+        {
+          "name": "settings"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/SettingsGetArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "settings.own",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It changes nothing.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/busy"
+        },
+        {
+          "$ref": "#/components/errors/absent"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A share that ended",
+          "params": [
+            {
+              "name": "share",
+              "value": "b7Qx2"
+            }
+          ],
+          "result": {
+            "name": "standing",
+            "value": {
+              "live": false
+            }
+          }
+        }
+      ],
+      "name": "share.check",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The share, as the plugin named it.",
+          "name": "share",
+          "required": true,
+          "schema": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "standing",
+        "schema": {
+          "$ref": "#/components/schemas/ShareStanding"
+        }
+      },
+      "summary": "Asks the plugin whether a share is still there.",
+      "tags": [
+        {
+          "name": "share"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/ShareCheckArgs"
+      },
+      "x-tisty-errors": {
+        "absent": "The service is not there now. data.untilAt may say when to try again.",
+        "busy": "The service asks to slow down. data.untilAt may say when to try again."
+      },
+      "x-tisty-limits": {
+        "timeoutMs": 60000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "share.provider",
+            "risk": "risky"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It comes once the person picks the plugin in the Share dialog and reads what leaves. Sent again, it brings the share it takes the place of.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/too-big"
+        },
+        {
+          "$ref": "#/components/errors/full"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        },
+        {
+          "$ref": "#/components/errors/absent"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A document for a week",
+          "params": [
+            {
+              "name": "doc",
+              "value": "4nnctnme-0341"
+            },
+            {
+              "name": "text",
+              "value": "# Trip to Valdivia\n"
+            },
+            {
+              "name": "title",
+              "value": "Trip to Valdivia"
+            },
+            {
+              "name": "ttlDays",
+              "value": 7
+            }
+          ],
+          "result": {
+            "name": "shared",
+            "value": {
+              "link": "https://share.example.com/b7Qx2",
+              "share": "b7Qx2"
+            }
+          }
+        },
+        {
+          "name": "The same document, sent again",
+          "params": [
+            {
+              "name": "doc",
+              "value": "4nnctnme-0341"
+            },
+            {
+              "name": "share",
+              "value": "b7Qx2"
+            },
+            {
+              "name": "text",
+              "value": "# Trip to Valdivia\n\nBy train.\n"
+            },
+            {
+              "name": "title",
+              "value": "Trip to Valdivia"
+            }
+          ],
+          "result": {
+            "name": "shared",
+            "value": {
+              "link": "https://share.example.com/b7Qx2",
+              "share": "b7Qx2"
+            }
+          }
+        }
+      ],
+      "name": "share.create",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of the document, as docs.list gives it.",
+          "name": "doc",
+          "required": true,
+          "schema": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "The document as Markdown, not encrypted by Tisty.",
+          "name": "text",
+          "required": true,
+          "schema": {
+            "maxLength": 950000,
+            "type": "string"
+          }
+        },
+        {
+          "description": "What the document is called.",
+          "name": "title",
+          "required": true,
+          "schema": {
+            "maxLength": 500,
+            "type": "string"
+          }
+        },
+        {
+          "description": "The share the plugin already holds of this document, which this one takes the place of.",
+          "name": "share",
+          "required": false,
+          "schema": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "How many days the person wants it to last. Left out, the plugin decides.",
+          "name": "ttlDays",
+          "required": false,
+          "schema": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        }
+      ],
+      "result": {
+        "name": "shared",
+        "schema": {
+          "$ref": "#/components/schemas/ShareMade"
+        }
+      },
+      "summary": "Asks the plugin to share a document the person sends through it.",
+      "tags": [
+        {
+          "name": "share"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/ShareCreateArgs"
+      },
+      "x-tisty-errors": {
+        "absent": "The service is not there now. data.untilAt may say when to try again.",
+        "busy": "The service asks to slow down. data.untilAt may say when to try again.",
+        "full": "A limit was reached. data.kind says which, and data.untilAt may say when to try again.",
+        "too-big": "The document is larger than the service takes."
+      },
+      "x-tisty-limits": {
+        "timeoutMs": 60000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "share.provider",
+            "risk": "risky"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It is asked even of a plugin that lost its hosts, as stopping sends nothing out. A share the service no longer holds is stopped already: answer as done.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/busy"
+        },
+        {
+          "$ref": "#/components/errors/absent"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A share the person stops",
+          "params": [
+            {
+              "name": "share",
+              "value": "b7Qx2"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "share.delete",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The share, as the plugin named it.",
+          "name": "share",
+          "required": true,
+          "schema": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Asks the plugin to stop a share, so its link opens nothing.",
+      "tags": [
+        {
+          "name": "share"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/ShareDeleteArgs"
+      },
+      "x-tisty-errors": {
+        "absent": "The service is not there now. data.untilAt may say when to try again.",
+        "busy": "The service asks to slow down. data.untilAt may say when to try again."
+      },
+      "x-tisty-limits": {
+        "timeoutMs": 60000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "share.provider",
+            "risk": "risky"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "The document is not sent again.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/full"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        },
+        {
+          "$ref": "#/components/errors/absent"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A share that was about to end",
+          "params": [
+            {
+              "name": "share",
+              "value": "b7Qx2"
+            }
+          ],
+          "result": {
+            "name": "renewed",
+            "value": {
+              "link": "https://share.example.com/b7Qx2"
+            }
+          }
+        }
+      ],
+      "name": "share.renew",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The share, as the plugin named it.",
+          "name": "share",
+          "required": true,
+          "schema": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "renewed",
+        "schema": {
+          "$ref": "#/components/schemas/ShareRenewed"
+        }
+      },
+      "summary": "Asks the plugin to make a share last longer.",
+      "tags": [
+        {
+          "name": "share"
+        }
+      ],
+      "x-implemented-by": [
+        "plugin"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/ShareRenewArgs"
+      },
+      "x-tisty-errors": {
+        "absent": "The service is not there now. data.untilAt may say when to try again.",
+        "busy": "The service asks to slow down. data.untilAt may say when to try again.",
+        "full": "A limit was reached. data.kind says which, and data.untilAt may say when to try again."
+      },
+      "x-tisty-limits": {
+        "timeoutMs": 60000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "share.provider",
+            "risk": "risky"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "What a plugin keeps is its own, stays on this computer and leaves with the plugin.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "Something that was kept",
+          "params": [
+            {
+              "name": "key",
+              "value": "zoom"
+            }
+          ],
+          "result": {
+            "name": "stored",
+            "value": {
+              "value": 1.5
+            }
+          }
+        },
+        {
+          "name": "Nothing there",
+          "params": [
+            {
+              "name": "key",
+              "value": "theme"
+            }
+          ],
+          "result": {
+            "name": "stored",
+            "value": {
+              "value": null
+            }
+          }
+        }
+      ],
+      "name": "store.get",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The name it was kept under.",
+          "name": "key",
+          "required": true,
+          "schema": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "stored",
+        "schema": {
+          "$ref": "#/components/schemas/Stored"
+        }
+      },
+      "summary": "Reads what the plugin kept under a name.",
+      "tags": [
+        {
+          "name": "store"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/StoreGetArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission.",
+        "invalid": "The key is missing or is not a name."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "store.own",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It is never synced to the person's other computers, so a plugin has to work with nothing kept.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/full"
+        }
+      ],
+      "examples": [
+        {
+          "name": "How near the view is",
+          "params": [
+            {
+              "name": "key",
+              "value": "zoom"
+            },
+            {
+              "name": "value",
+              "value": 1.5
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "store.set",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "A name the plugin chooses, with no control characters. It is never a path.",
+          "name": "key",
+          "required": true,
+          "schema": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "Any JSON, up to 64 KB once written.",
+          "name": "value",
+          "required": true,
+          "schema": {}
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Keeps something under a name, in place of what was there.",
+      "tags": [
+        {
+          "name": "store"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/StoreSetArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission.",
+        "full": "It would hold too many names or too much.",
+        "invalid": "The key is missing or is not a name, or the value is missing or too large."
+      },
+      "x-tisty-limits": {
+        "keys": 1000,
+        "runningAtOnce": 4,
+        "storeBytes": 1048576,
+        "valueBytes": 65536
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "store.own",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Every other name stays as it is.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A name that was there",
+          "params": [
+            {
+              "name": "key",
+              "value": "zoom"
+            }
+          ],
+          "result": {
+            "name": "deleted",
+            "value": {
+              "deleted": true
+            }
+          }
+        }
+      ],
+      "name": "store.delete",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The name it was kept under.",
+          "name": "key",
+          "required": true,
+          "schema": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "deleted",
+        "schema": {
+          "$ref": "#/components/schemas/Deleted"
+        }
+      },
+      "summary": "Lets go of what the plugin kept under a name.",
+      "tags": [
+        {
+          "name": "store"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/StoreDeleteArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission.",
+        "invalid": "The key is missing or is not a name."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "store.own",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "In alphabetical order. They come all at once.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        }
+      ],
+      "examples": [
+        {
+          "name": "Two names",
+          "params": [],
+          "result": {
+            "name": "keys",
+            "value": {
+              "items": [
+                "theme",
+                "zoom"
+              ],
+              "next": null
+            }
+          }
+        }
+      ],
+      "name": "store.list",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "keys",
+        "schema": {
+          "$ref": "#/components/schemas/ListOfKey"
+        }
+      },
+      "summary": "Lists the names the plugin kept something under.",
+      "tags": [
+        {
+          "name": "store"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/StoreListArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "store.own",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It never tells where, with whom or under which account.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        }
+      ],
+      "examples": [
+        {
+          "name": "Through a folder",
+          "params": [],
+          "result": {
+            "name": "state",
+            "value": {
+              "lastAt": "2026-12-21T09:30:00Z",
+              "mode": "folder"
+            }
+          }
+        }
+      ],
+      "name": "sync.check",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "state",
+        "schema": {
+          "$ref": "#/components/schemas/SyncState"
+        }
+      },
+      "summary": "Tells how this computer syncs and when it last did.",
+      "tags": [
+        {
+          "name": "sync"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/SyncCheckArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "sync.status",
+            "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Only while a command of the plugin runs or its view is in front, and only when Tisty itself would sync. One held back or with nothing to sync through does not count for the day.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        },
+        {
+          "$ref": "#/components/errors/full"
+        }
+      ],
+      "examples": [
+        {
+          "name": "Something came from the phone",
+          "params": [],
+          "result": {
+            "name": "round",
+            "value": {
+              "carried": "came"
+            }
+          }
+        },
+        {
+          "name": "The person paused the sync",
+          "params": [],
+          "result": {
+            "name": "round",
+            "value": {
+              "carried": "held"
+            }
+          }
+        }
+      ],
+      "name": "sync.run",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "round",
+        "schema": {
+          "$ref": "#/components/schemas/RoundRun"
+        }
+      },
+      "summary": "Sets out a round of sync, both ways, as one of Tisty's own.",
+      "tags": [
+        {
+          "name": "sync"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/SyncRunArgs"
+      },
+      "x-tisty-errors": {
+        "busy": "It asked less than a minute ago.",
+        "denied": "The plugin lacks the permission, or asked with no command running and no view in front.",
+        "full": "It asked for all the rounds of the day.",
+        "invalid": "It takes no arguments."
+      },
+      "x-tisty-limits": {
+        "apartMs": 60000,
+        "callsADay": 30,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "sync.round",
+            "risk": "risky"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
       "description": "Up to 500 at a time, oldest first. One that was dropped, or put out of sight, is never told. A list that is not there, or out of its reach, gives none.",
       "errors": [
         {
@@ -5710,6 +10301,9 @@
         },
         {
           "$ref": "#/components/errors/closed"
+        },
+        {
+          "$ref": "#/components/errors/behind"
         }
       ],
       "examples": [
@@ -5814,13 +10408,13 @@
         "$ref": "#/components/schemas/TasksCreateArgs"
       },
       "x-tisty-errors": {
+        "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
         "closed": "The person turned assistants off in Settings, Agents.",
         "denied": "The plugin lacks the permission, or the list is out of its reach.",
         "invalid": "The title is missing, a limit is passed, there is no such list, or no list is named by a plugin kept to one."
       },
       "x-tisty-limits": {
-        "runningAtOnce": 4,
-        "timeoutMs": 10000
+        "runningAtOnce": 4
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -5845,6 +10439,9 @@
         },
         {
           "$ref": "#/components/errors/closed"
+        },
+        {
+          "$ref": "#/components/errors/behind"
         }
       ],
       "examples": [
@@ -5947,13 +10544,13 @@
         "$ref": "#/components/schemas/TasksUpdateArgs"
       },
       "x-tisty-errors": {
+        "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
         "closed": "The person turned assistants off in Settings, Agents.",
         "denied": "The plugin lacks the permission, the task is closed, out of its reach or not there, or it is the person's, where a plugin only leaves notes.",
         "invalid": "Nothing is asked to change, a limit is passed, or there is no such list."
       },
       "x-tisty-limits": {
-        "runningAtOnce": 4,
-        "timeoutMs": 10000
+        "runningAtOnce": 4
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -5978,6 +10575,9 @@
         },
         {
           "$ref": "#/components/errors/closed"
+        },
+        {
+          "$ref": "#/components/errors/behind"
         }
       ],
       "examples": [
@@ -6081,13 +10681,13 @@
         "$ref": "#/components/schemas/TasksUpdateStepsArgs"
       },
       "x-tisty-errors": {
+        "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
         "closed": "The person turned assistants off in Settings, Agents.",
         "denied": "The plugin lacks the permission, the task is closed, out of its reach or not there, or it is the person's, where a plugin only leaves notes.",
         "invalid": "Nothing is asked, a limit is passed, or a step is not in the task."
       },
       "x-tisty-limits": {
-        "runningAtOnce": 4,
-        "timeoutMs": 10000
+        "runningAtOnce": 4
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -6112,6 +10712,9 @@
         },
         {
           "$ref": "#/components/errors/closed"
+        },
+        {
+          "$ref": "#/components/errors/behind"
         }
       ],
       "examples": [
@@ -6177,13 +10780,13 @@
         "$ref": "#/components/schemas/TasksAddNoteArgs"
       },
       "x-tisty-errors": {
+        "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
         "closed": "The person turned assistants off in Settings, Agents.",
         "denied": "The plugin lacks the permission, or the task is closed, out of its reach or not there.",
         "invalid": "The text is missing or passes its limit."
       },
       "x-tisty-limits": {
-        "runningAtOnce": 4,
-        "timeoutMs": 10000
+        "runningAtOnce": 4
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -6518,13 +11121,187 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It copies once for each click or key in the frame that asks, within a second of it, and otherwise nothing. It answers the same whether or not it copied, so a plugin learns nothing it could not read.",
+      "description": "Tisty draws them. The words come from the manifest: only the names of agents and skills are free. A row that names what the plugin may not read, or what is not under the root, is left out without a word, and a document of the folder that no row names goes at the end, so none is hidden. Tisty keeps the last tree on this computer and shows it when it opens, until the plugin is turned off, removed or updated. One plugin draws a folder at a time: Tisty's own first, and otherwise the first by its id.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/too-big"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A section with a skill only Claude reads",
+          "params": [
+            {
+              "name": "rows",
+              "value": [
+                {
+                  "add": {
+                    "action": "new-skill"
+                  },
+                  "rows": [
+                    {
+                      "doc": "2026-01-01-review.md",
+                      "note": {
+                        "id": "only",
+                        "name": "Claude"
+                      },
+                      "state": "synced"
+                    }
+                  ],
+                  "section": "skills"
+                }
+              ]
+            },
+            {
+              "name": "tree",
+              "value": "agents"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        },
+        {
+          "name": "A rule under the name of its agent, and a + that asks for whom",
+          "params": [
+            {
+              "name": "rows",
+              "value": [
+                {
+                  "add": {
+                    "action": "new-rule",
+                    "choices": [
+                      {
+                        "name": "All agents",
+                        "value": "global"
+                      },
+                      {
+                        "name": "Claude",
+                        "value": "claude"
+                      }
+                    ]
+                  },
+                  "rows": [
+                    {
+                      "name": "Claude",
+                      "rows": [
+                        {
+                          "doc": "2026-01-02-tests.md"
+                        }
+                      ]
+                    }
+                  ],
+                  "section": "rules"
+                }
+              ]
+            },
+            {
+              "name": "tree",
+              "value": "agents"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "tree.show",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The whole tree, every time: what the last call said and this one does not is gone.",
+          "name": "rows",
+          "required": true,
+          "schema": {
+            "items": {
+              "$ref": "#/components/schemas/TreeRow"
+            },
+            "type": "array"
+          }
+        },
+        {
+          "description": "The id of the tree in the manifest.",
+          "name": "tree",
+          "required": true,
+          "schema": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Says which rows a folder of Tisty's own shows in the sidebar.",
+      "tags": [
+        {
+          "name": "tree"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/TreeShowArgs"
+      },
+      "x-tisty-errors": {
+        "busy": "It was called too many times in a second.",
+        "denied": "The plugin lacks the permission.",
+        "invalid": "A row names what the manifest does not declare, a document or a folder comes twice, or a name does not fit on one line.",
+        "missing": "The manifest declares no such tree.",
+        "too-big": "It has too many rows or levels, or weighs too much."
+      },
+      "x-tisty-limits": {
+        "bytes": 65536,
+        "callsInASecond": 4,
+        "levels": 5,
+        "rows": 500,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.trees",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Once for a click or a key in the frame that asks, within a second. A link is answered the same whether or not it was copied, so a plugin learns nothing it could not read.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
         },
         {
           "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/too-big"
+        },
+        {
+          "$ref": "#/components/errors/failed"
         }
       ],
       "examples": [
@@ -6540,13 +11317,39 @@
             "name": "nothing",
             "value": null
           }
+        },
+        {
+          "name": "A text",
+          "params": [
+            {
+              "name": "text",
+              "value": "create table customer (id int primary key);"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        },
+        {
+          "name": "A drawing as an image",
+          "params": [
+            {
+              "name": "png",
+              "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 80\"/>"
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
         }
       ],
       "name": "ui.copy",
       "paramStructure": "by-name",
       "params": [
         {
-          "description": "The id of the task.",
+          "description": "The id of a task the plugin reads, to copy its link.",
           "name": "task",
           "required": false,
           "schema": {
@@ -6556,11 +11359,31 @@
           }
         },
         {
-          "description": "The id of the document, as docs.list or the links give it.",
+          "description": "The id of a document the plugin reads, to copy its link.",
           "name": "doc",
           "required": false,
           "schema": {
             "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "Words to copy as plain text, never as HTML and without control characters.",
+          "name": "text",
+          "required": false,
+          "schema": {
+            "maxLength": 900000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "One SVG that says its size, which Tisty paints and copies as a PNG image.",
+          "name": "png",
+          "required": false,
+          "schema": {
+            "maxLength": 900000,
             "minLength": 1,
             "type": "string"
           }
@@ -6572,7 +11395,7 @@
           "type": "null"
         }
       },
-      "summary": "Copies the link of a task or a document.",
+      "summary": "Copies the link of a task or a document, a text or an image for the person to paste.",
       "tags": [
         {
           "name": "ui"
@@ -6585,10 +11408,13 @@
         "$ref": "#/components/schemas/UiCopyArgs"
       },
       "x-tisty-errors": {
-        "denied": "The plugin lacks the permission.",
-        "invalid": "Neither of the two is named, or both are."
+        "denied": "The plugin lacks the permission or, for a text or an image, no click or key in its frame is left to spend.",
+        "failed": "The clipboard did not take it.",
+        "invalid": "None of the four is named, or more than one is, or the image is not one SVG that says its size.",
+        "too-big": "The text, or the image painted from it, does not fit."
       },
       "x-tisty-limits": {
+        "textCharacters": 900000,
         "timeoutMs": 10000
       },
       "x-tisty-permissions": {
@@ -6597,6 +11423,61 @@
           {
             "id": "ui.copy",
             "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "As Escape does in Tisty's own views. It does nothing out of a view in front.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        }
+      ],
+      "examples": [
+        {
+          "name": "The person closed the board",
+          "params": [],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "ui.leave",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Goes back where the person was before the plugin's view.",
+      "tags": [
+        {
+          "name": "ui"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/UiLeaveArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission."
+      },
+      "x-tisty-limits": {
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.views",
+            "risk": "minimal"
           }
         ]
       },
@@ -6617,8 +11498,12 @@
           "name": "A task",
           "params": [
             {
-              "name": "task",
+              "name": "id",
               "value": "01JH2Z8Q4W3N7RV5KX0M9TCDEF"
+            },
+            {
+              "name": "kind",
+              "value": "task"
             }
           ],
           "result": {
@@ -6643,12 +11528,16 @@
           "name": "The folder a file is in",
           "params": [
             {
-              "name": "file",
+              "name": "id",
               "value": "files/ticket.pdf"
             },
             {
-              "name": "folder",
+              "name": "inFolder",
               "value": true
+            },
+            {
+              "name": "kind",
+              "value": "file"
             }
           ],
           "result": {
@@ -6661,26 +11550,16 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "description": "The plugin's own window where the person sets it up, and never another plugin's. It opens once for a click or a key in the frame that asks, within a second, or once for a command they ran while it runs; otherwise nothing opens.",
+          "description": "What to open.",
           "name": "kind",
-          "required": false,
+          "required": true,
           "schema": {
-            "$ref": "#/components/schemas/OwnWindow"
+            "$ref": "#/components/schemas/OpenKind"
           }
         },
         {
-          "description": "The id of the task.",
-          "name": "task",
-          "required": false,
-          "schema": {
-            "maxLength": 200,
-            "minLength": 1,
-            "type": "string"
-          }
-        },
-        {
-          "description": "The id of the document, as docs.list or the links give it.",
-          "name": "doc",
+          "description": "The id of the task, of the document or of the file, as Tisty gives it, or the name of the tag without its #. Every kind needs it but settings, which takes none.",
+          "name": "id",
           "required": false,
           "schema": {
             "maxLength": 200,
@@ -6689,28 +11568,8 @@
           }
         },
         {
-          "description": "The name of the tag, without its #.",
-          "name": "tag",
-          "required": false,
-          "schema": {
-            "maxLength": 200,
-            "minLength": 1,
-            "type": "string"
-          }
-        },
-        {
-          "description": "The id the links give the file.",
-          "name": "file",
-          "required": false,
-          "schema": {
-            "maxLength": 200,
-            "minLength": 1,
-            "type": "string"
-          }
-        },
-        {
-          "description": "Whether to open the folder that holds the file instead of the file.",
-          "name": "folder",
+          "description": "Whether to open the folder that holds the file instead of the file. Only for a file.",
+          "name": "inFolder",
           "required": false,
           "schema": {
             "type": "boolean"
@@ -6737,7 +11596,7 @@
       },
       "x-tisty-errors": {
         "denied": "The plugin lacks the permission.",
-        "invalid": "None of the five is named, or more than one is."
+        "invalid": "The kind is not one of these, the id is missing or comes with settings, or inFolder comes with what is not a file."
       },
       "x-tisty-limits": {
         "timeoutMs": 10000
@@ -6754,7 +11613,140 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Only what its manifest declares, and never its words: titles and reasons come from the manifest. It lasts while the plugin is on, so a plugin says it again when it starts.",
+      "description": "Once for a click or a key in the frame that asks, within a second. Tisty paints a png or a jpg from the SVG, at twice its size where that fits and a jpg on white; an svg is saved without what it could run or fetch. The plugin is never told where it was saved.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/too-big"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        },
+        {
+          "$ref": "#/components/errors/failed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A drawing as an image, named after its document",
+          "params": [
+            {
+              "name": "kind",
+              "value": "png"
+            },
+            {
+              "name": "text",
+              "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 80\"/>"
+            }
+          ],
+          "result": {
+            "name": "answer",
+            "value": {
+              "answer": "done"
+            }
+          }
+        },
+        {
+          "name": "A table the person chose not to save",
+          "params": [
+            {
+              "name": "kind",
+              "value": "csv"
+            },
+            {
+              "name": "name",
+              "value": "Hours"
+            },
+            {
+              "name": "text",
+              "value": "day,hours\nMonday,6\n"
+            }
+          ],
+          "result": {
+            "name": "answer",
+            "value": {
+              "answer": "declined"
+            }
+          }
+        }
+      ],
+      "name": "ui.save",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "What kind of file it is, which is also its ending.",
+          "name": "kind",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/SaveKind"
+          }
+        },
+        {
+          "description": "What the file says. For a png, a jpg or an svg, one SVG that says its size.",
+          "name": "text",
+          "required": true,
+          "schema": {
+            "maxLength": 900000,
+            "type": "string"
+          }
+        },
+        {
+          "description": "The name the dialog comes up with, without its ending. Without it, the title of the document the block is in and its order there, or the plugin's own name in a view.",
+          "name": "name",
+          "required": false,
+          "schema": {
+            "maxLength": 200,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "answer",
+        "schema": {
+          "$ref": "#/components/schemas/Answered"
+        }
+      },
+      "summary": "Saves a file the plugin made where the person says, in Tisty's own dialog.",
+      "tags": [
+        {
+          "name": "ui"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/UiSaveArgs"
+      },
+      "x-tisty-errors": {
+        "busy": "Another file waits for the person to say where.",
+        "denied": "The plugin lacks the permission, or no click or key in its frame is left to spend.",
+        "failed": "It could not be written there.",
+        "invalid": "The kind is not one of these, the name is too long, or the text is not one SVG that says its size where the kind asks for it.",
+        "too-big": "The text, or the image painted from it, does not fit."
+      },
+      "x-tisty-limits": {
+        "textCharacters": 900000,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.save",
+            "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Only what its manifest declares, and never its words: titles and reasons come from the manifest. It lasts while the plugin is on, so a plugin says it again when it starts. What is in a block's window changes from the page of that window and only there: each window has its own.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -6845,8 +11837,8 @@
       },
       "x-tisty-errors": {
         "busy": "It was called too many times in a while.",
-        "denied": "The plugin lacks ui.views for a view, or ui.bars or ui.commands for a bar.",
-        "invalid": "An entry is named twice, a count is too high, a view is disabled or marked, or a bar with no reason in the manifest is disabled.",
+        "denied": "The plugin lacks ui.views for a view, ui.bars or ui.commands for a bar, or ui.bars or ui.blocks for one in a block's window.",
+        "invalid": "An entry is named twice, a count is too high, a view is disabled or marked, a bar with no reason in the manifest is disabled, words with no command change in anything but active, or what is in a block's window changes from another page.",
         "missing": "The manifest declares no such entry."
       },
       "x-tisty-limits": {
@@ -6874,19 +11866,148 @@
   "openrpc": "1.3.2",
   "x-tisty-error-data": {
     "absent": {
-      "$ref": "#/components/schemas/LacksData"
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/AbsentData"
+        },
+        {
+          "$ref": "#/components/schemas/SaidData"
+        }
+      ]
     },
     "barred": {
-      "$ref": "#/components/schemas/LacksData"
+      "anyOf": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/LacksData"
+            },
+            {
+              "$ref": "#/components/schemas/SaidData"
+            }
+          ]
+        },
+        {
+          "$ref": "#/components/schemas/SaidData"
+        }
+      ]
+    },
+    "behind": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "busy": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/LaterData"
+        },
+        {
+          "$ref": "#/components/schemas/SaidData"
+        }
+      ]
     },
     "changed": {
-      "$ref": "#/components/schemas/ChangedData"
+      "anyOf": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ChangedData"
+            },
+            {
+              "$ref": "#/components/schemas/SaidData"
+            }
+          ]
+        },
+        {
+          "$ref": "#/components/schemas/SaidData"
+        }
+      ]
+    },
+    "closed": {
+      "$ref": "#/components/schemas/SaidData"
     },
     "denied": {
-      "$ref": "#/components/schemas/LacksData"
+      "anyOf": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/LacksData"
+            },
+            {
+              "$ref": "#/components/schemas/SaidData"
+            }
+          ]
+        },
+        {
+          "$ref": "#/components/schemas/SaidData"
+        }
+      ]
+    },
+    "failed": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "full": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/FullData"
+        },
+        {
+          "$ref": "#/components/schemas/SaidData"
+        }
+      ]
     },
     "invalid": {
-      "$ref": "#/components/schemas/InvalidData"
+      "anyOf": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/InvalidData"
+            },
+            {
+              "$ref": "#/components/schemas/SaidData"
+            }
+          ]
+        },
+        {
+          "$ref": "#/components/schemas/SaidData"
+        }
+      ]
+    },
+    "locked": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "malformed": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "missing": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "stopped": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "timeout": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "too-big": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "unapproved": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "unfit": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/UnfitData"
+        },
+        {
+          "$ref": "#/components/schemas/SaidData"
+        }
+      ]
+    },
+    "unknown": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "unreadable": {
+      "$ref": "#/components/schemas/SaidData"
     }
   },
   "x-tisty-errors": {

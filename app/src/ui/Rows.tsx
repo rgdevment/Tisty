@@ -20,9 +20,9 @@ export const risky = `rounded-[10px] border border-urgent/40 px-2.5 py-1 text-[1
 
 export function Band({ label, tag }: { label: string; tag?: React.ReactNode }) {
   return (
-    <div className="mt-5 mb-1.5 flex items-center gap-2 text-[11.5px] font-semibold tracking-[0.06em] text-faint uppercase">
+    <div className="mt-6 mb-2 ml-1 flex items-center gap-2 text-[13px] font-semibold">
       {label}
-      {tag && <span className="tracking-normal normal-case">{tag}</span>}
+      {tag && <span className="font-normal text-faint">{tag}</span>}
     </div>
   );
 }
@@ -66,7 +66,7 @@ export function Ask({ said, end }: { said: string; end?: boolean }) {
           if (e.currentTarget.matches(":focus-visible")) setOpen(true);
         }}
         onBlur={() => setOpen(false)}
-        className="flex h-[15px] w-[15px] items-center justify-center rounded-md text-[11.5px] leading-none text-faint hover:bg-line hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        className="flex h-[15px] w-[15px] items-center justify-center rounded-md text-[11.5px] leading-none text-faint hover:bg-line hover:text-ink"
       >
         ?
       </button>
@@ -160,25 +160,25 @@ export function Knob({
       aria-label={label}
       disabled={disabled}
       onClick={onPress}
-      className={`relative h-5 w-[34px] shrink-0 rounded-full transition-colors motion-reduce:transition-none disabled:opacity-50 ${
-        on ? "bg-accent" : "bg-hair"
+      className={`relative h-5 w-[34px] shrink-0 rounded-full border transition-colors motion-reduce:transition-none disabled:opacity-50 ${
+        on ? "border-accent bg-accent" : "border-faint bg-transparent"
       }`}
     >
       <span
-        className={`absolute top-0.5 block size-4 rounded-full bg-bg shadow-sm transition-[left] motion-reduce:transition-none ${
-          on ? "left-[16px]" : "left-0.5"
+        className={`absolute top-px block size-4 rounded-full transition-[left] motion-reduce:transition-none forced-colors:bg-[ButtonText] ${
+          on ? "left-[15px] bg-bg" : "left-px bg-faint"
         }`}
       />
     </button>
   );
 }
 
-export function Group({ label }: { label: string }) {
+export function Group({ label, as: As = "div" }: { label: string; as?: "div" | "h4" }) {
   return (
-    <div className="mt-5 mb-2 flex items-center gap-2.5 text-[11.5px] font-semibold tracking-[0.05em] text-faint uppercase">
+    <As className="mt-5 mb-2 flex items-center gap-2.5 text-[11.5px] font-semibold tracking-[0.05em] text-faint uppercase">
       <span>{label}</span>
       <span className="h-px flex-1 bg-hair" />
-    </div>
+    </As>
   );
 }
 

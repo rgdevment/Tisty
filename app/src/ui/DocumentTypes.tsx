@@ -12,11 +12,12 @@ import { fixedDay } from "../format";
 import { fill, inTongue, t, type Word } from "../locales";
 import { saidPlainly } from "../refusal";
 import type { Word as Heard, Run } from "./Card";
-import Card from "./Card";
 import Modal from "./Modal";
+import PluginSheets from "./PluginSheets";
 import Plugins from "./Plugins";
 import { Note } from "./RowNotes";
 import { mild, strong } from "./Rows";
+import SettingsBand from "./SettingsBand";
 import { held as isHeld, type Working } from "./working";
 
 type Single = "agents" | "share" | "plugins";
@@ -63,23 +64,24 @@ const barred = (told: Told): string | null => {
   return null;
 };
 
-const answered = <A extends Single>(axis: A, rules: Rules): string => {
-  const word = ANSWERS[axis].find(([value]) => value === rules[axis])?.[1];
-  return word ? t(word) : "";
+const SUMMED: { [axis in Single]: Record<Rules[axis], Word> } = {
+  agents: {
+    closed: "docTypeSumAgentsClosed",
+    ask: "docTypeSumAgentsAsk",
+    open: "docTypeSumAgentsOpen",
+  },
+  share: { never: "docTypeSumShareNever", yes: "docTypeSumShareYes" },
+  plugins: {
+    hidden: "docTypeSumPluginsHidden",
+    own: "docTypeSumPluginsOwn",
+    visible: "docTypeSumPluginsVisible",
+  },
 };
 
-const summed = (rules: Rules): [Word, string][] => [
-  [ASKED.agents, answered("agents", rules)],
-  [ASKED.share, answered("share", rules)],
-  [ASKED.plugins, answered("plugins", rules)],
-  [
-    "docTypeIndices",
-    INDICES.filter((one) => rules.indices.includes(one))
-      .map((one) => t(COUNTED[one]))
-      .join(", ") || t("docTypeIndicesNone"),
-  ],
-  ["docTypeNotes", t(rules.notes ? "docTypeNotesYes" : "docTypeNotesNo")],
-];
+const summed = ({ agents, share, plugins }: Rules): string =>
+  [SUMMED.agents[agents], SUMMED.share[share], SUMMED.plugins[plugins]]
+    .map((one) => t(one))
+    .join(" · ");
 
 // A plugin's own title for the type, in the spoken language first; the kind always under it, so no title passes for another type.
 export const titleOf = (row: TypeRow): string | null => inTongue(row.titles) ?? row.title;
@@ -124,6 +126,7 @@ export function PluginsPage({ tell, fail, busy, quietly }: PageProps) {
         }}
         fail={fail}
       />
+      <PluginSheets fail={fail} />
       <DocumentTypes busy={busy} quietly={quietly} fail={fail} turn={turn} />
     </>
   );
@@ -140,37 +143,31 @@ export default function DocumentTypes({ busy, quietly, fail, turn }: Props) {
   const why = told && told.types.length > 0 ? barred(told) : null;
   const held = isHeld(busy, "docTypes");
   return (
-    <Card row="docTypes" which="docTypes">
-      <p className="text-[12.5px] leading-snug text-soft">{t("docTypesWhy")}</p>
+    <SettingsBand row="docTypes" which="docTypes">
+      <p className="mb-2 text-[12.5px] leading-snug text-faint">{t("docTypesWhy")}</p>
       {why && (
-        <div className="mt-2">
+        <div className="mb-3">
           <Note kind="dep">{why}</Note>
         </div>
       )}
       {told && told.types.length === 0 && (
-        <p className="mt-3 text-[13px] text-faint">{t("docTypesNone")}</p>
+        <p className="py-1 text-[13px] text-faint">{t("docTypesNone")}</p>
       )}
-      <ul>
+      <ul className="border-t border-hair empty:hidden">
         {told?.types.map((row) => (
           <li
             key={row.kind}
             data-kind={row.kind}
-            className="mt-2 flex items-start gap-3 rounded-[10px] border border-hair px-3 py-2"
+            className="flex items-center gap-4 border-b border-hair py-2.5"
           >
             <span className="min-w-0 flex-1 text-[12.5px] leading-snug">
               <Named row={row} />
               <span className={row.plugin ? "block text-faint" : "block text-hue-amber"}>
                 {row.plugin ? fill("docTypeOf", row.plugin) : t("docTypeAway")}
               </span>
-              {row.decided ? (
-                summed(row.rules).map(([asked, said]) => (
-                  <span key={asked} className="block">
-                    <span className="text-faint">{t(asked)}:</span> {said}
-                  </span>
-                ))
-              ) : (
-                <span className="block text-soft">{t("docTypeCommon")}</span>
-              )}
+              <span className="block text-soft">
+                {row.decided ? summed(row.rules) : t("docTypeCommon")}
+              </span>
             </span>
             <button
               type="button"
@@ -194,7 +191,7 @@ export default function DocumentTypes({ busy, quietly, fail, turn }: Props) {
           }}
         />
       )}
-    </Card>
+    </SettingsBand>
   );
 }
 

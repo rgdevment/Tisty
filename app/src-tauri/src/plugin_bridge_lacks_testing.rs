@@ -15,6 +15,12 @@ fn doors(guard: Option<Guard>, book: &Path, look: fn(&Path) -> std::io::Result<(
     }
 }
 
+pub const TISTY: &str = ".tisty";
+
+pub fn in_tisty(at: &Path) -> bool {
+    at.components().any(|one| one.as_os_str() == TISTY)
+}
+
 pub fn open() -> Doors {
     doors(None, Path::new("nowhere"), |at| {
         std::fs::read_dir(at).map(|_| ())

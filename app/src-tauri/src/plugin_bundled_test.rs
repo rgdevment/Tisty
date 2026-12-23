@@ -3,18 +3,24 @@ use std::path::PathBuf;
 use tisty_plugin::record::Grant;
 
 use super::*;
-use crate::plugin_open::listed;
+use crate::plugin_open::Opened;
+
+fn listed(cache: &Path) -> Vec<(Installed, Opened)> {
+    crate::plugin_open::listed(cache, &backs_at(cache))
+}
 
 fn carried() -> PathBuf {
     let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let room = tempfile::tempdir().unwrap().keep();
-    let into = room.join("brain");
-    let mut contents = BTreeMap::new();
-    read(&repo.join("core-plugins/brain/package"), "", &mut contents).unwrap();
-    for (name, bytes) in &contents {
-        let file = into.join(name);
-        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
-        std::fs::write(file, bytes).unwrap();
+    for id in OFFICIALS {
+        let mut contents = BTreeMap::new();
+        let built = repo.join("core-plugins").join(id).join("package");
+        read(&built, "", &mut contents).unwrap();
+        for (name, bytes) in &contents {
+            let file = room.join(id).join(name);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, bytes).unwrap();
+        }
     }
     room
 }
@@ -302,8 +308,7 @@ fn a_cache_copy_with_a_file_gone_or_one_too_many_gets_the_carried_one_and_keeps_
 fn two_starts_at_once_leave_one_whole_copy() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
     let resources = tempfile::tempdir().unwrap().keep();
-    std::fs::create_dir_all(resources.join(CARRIED)).unwrap();
-    std::fs::rename(carried.join("brain"), resources.join(CARRIED).join("brain")).unwrap();
+    std::fs::rename(carried, resources.join(CARRIED)).unwrap();
     let both: Vec<_> = (0..2)
         .map(|_| {
             let (resources, cache) = (resources.clone(), cache.path().to_path_buf());
@@ -319,7 +324,7 @@ fn two_starts_at_once_leave_one_whole_copy() {
         );
     }
 
-    assert_eq!(listed(cache.path()).len(), 1);
+    assert_eq!(listed(cache.path()).len(), OFFICIALS.len());
 }
 
 const GRANTS: &[u8] = b"{\"id\":\"brain\",\"granted\":[{\"id\":\"docs.read\"}]}";
@@ -482,8 +487,7 @@ fn a_cache_that_does_not_exist_creates_no_home_folder() {
 
 fn resources_with(carried: PathBuf) -> PathBuf {
     let resources = tempfile::tempdir().unwrap().keep();
-    std::fs::create_dir_all(resources.join(CARRIED)).unwrap();
-    std::fs::rename(carried.join("brain"), resources.join(CARRIED).join("brain")).unwrap();
+    std::fs::rename(carried, resources.join(CARRIED)).unwrap();
     resources
 }
 
@@ -574,6 +578,32 @@ fn a_removed_official_that_is_carried_is_listed_away_named_in_the_persons_langua
 }
 
 #[test]
+fn an_official_goes_by_the_name_tisty_gave_it_whatever_its_record_says() {
+    let resources = resources_with(carried());
+    let cache = tempfile::tempdir().unwrap();
+    settle_one(&resources.join(CARRIED), cache.path(), "brain", PRINTS).unwrap();
+    let mut record = record_in(cache.path(), "brain").unwrap();
+    record.name = "Another".to_owned();
+
+    assert_eq!(named(&resources, &record, "es"), "Visor del cerebro");
+    assert_ne!(named(&resources, &record, "en"), "Another");
+    assert_eq!(named(cache.path(), &record, "es"), "Another");
+
+    record.id = "kanban-board".to_owned();
+    assert_eq!(named(&resources, &record, "es"), "Another");
+}
+
+#[test]
+fn the_copy_the_installer_carries_says_an_official_in_each_language() {
+    let resources = resources_with(carried());
+
+    let said = carried_locales(&resources, "brain");
+
+    assert_eq!(said["es"].name.as_deref(), Some("Visor del cerebro"));
+    assert!(carried_locales(&resources, "kanban-board").is_empty());
+}
+
+#[test]
 fn nothing_is_listed_away_when_no_official_was_removed() {
     let cache = tempfile::tempdir().unwrap();
     let resources = resources_with(carried());
@@ -632,7 +662,7 @@ fn the_carried_copy_opens_with_its_words_in_each_language_in_the_shape_the_windo
     let said = serde_json::to_value(&opened[0].1).unwrap();
 
     assert_eq!(said["locales"]["es"]["name"], "Visor del cerebro");
-    assert_eq!(said["locales"]["es"]["views"]["brain"], "Cerebro");
+    assert_eq!(said["locales"]["es"]["views"]["brain"], "Brainsty");
     assert_eq!(said["locales"]["en"]["name"], said["name"]);
     assert!(said["locales"]["fr"]["commands"].is_null());
 }
@@ -731,6 +761,50 @@ fn approving_the_print_that_was_shown_lays_the_new_version_down() {
     assert_eq!(listed(cache.path()).len(), 1);
 }
 
+fn waits(cache: &Path) -> bool {
+    crate::plugin_health::marks(cache).is_paused("brain")
+}
+
+#[test]
+fn a_paused_official_is_marked_for_the_agents_until_the_person_allows_it() {
+    let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
+    kept_back(&carried, cache.path());
+    assert!(!waits(cache.path()));
+
+    settled_and_told(&carried, cache.path(), "brain", PRINTS).unwrap();
+    assert!(waits(cache.path()));
+
+    let shown = paused_one(&carried, cache.path(), "brain", PRINTS).unwrap();
+    let print = &shown.record.print;
+    let refuse = |_| Err(Refusal::of("scopeMissing"));
+    approved_one(&carried, cache.path(), "brain", PRINTS, print, refuse).unwrap_err();
+    assert!(waits(cache.path()));
+
+    approved_one(&carried, cache.path(), "brain", PRINTS, print, taken_whole).unwrap();
+    assert!(!waits(cache.path()));
+}
+
+#[test]
+fn an_official_that_no_longer_waits_loses_its_mark_at_the_next_start() {
+    let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
+    settle_one(&carried, cache.path(), "brain", PRINTS).unwrap();
+    crate::plugin_health::paused(cache.path(), "brain", true).unwrap();
+
+    settled_and_told(&carried, cache.path(), "brain", PRINTS).unwrap();
+
+    assert!(!waits(cache.path()));
+}
+
+#[test]
+fn an_installer_copy_that_does_not_read_leaves_the_mark_as_it_was() {
+    let (nothing, cache) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    crate::plugin_health::paused(cache.path(), "brain", true).unwrap();
+
+    settled_and_told(nothing.path(), cache.path(), "brain", PRINTS).unwrap_err();
+
+    assert!(waits(cache.path()));
+}
+
 #[test]
 fn approving_another_print_than_the_one_shown_changes_nothing() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
@@ -788,9 +862,30 @@ fn a_choice_that_is_refused_leaves_the_paused_official_as_it_was() {
 }
 
 #[test]
-fn the_diagrams_plugin_goes_in_the_installer_together_with_the_page_leaving_its_fences_as_code() {
-    assert_eq!(
-        OFFICIALS.contains(&"diagrams"),
-        tisty_markdown::diagrams::HANDED_TO_PLUGINS
-    );
+fn the_page_leaves_its_fences_as_code_only_with_the_diagrams_plugin_in_the_installer() {
+    let carried = OFFICIALS.contains(&"diagrams");
+    assert!(carried || !tisty_markdown::diagrams::handed_over());
+}
+
+#[test]
+fn an_official_whose_package_and_record_were_both_changed_is_not_opened() {
+    let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
+    settle_one(&carried, cache.path(), "brain", PRINTS).unwrap();
+    assert_eq!(listed(cache.path()).len(), 1);
+
+    let home = cache.path().join(PACKAGES).join("brain");
+    std::fs::write(home.join("view.js"), b"other").unwrap();
+    let mut contents = BTreeMap::new();
+    read(&home, "", &mut contents).unwrap();
+    let mut record = record_in(cache.path(), "brain").unwrap();
+    record.print = Package::from_contents(contents).unwrap().print();
+    record.version = "9.9.9".to_owned();
+    std::fs::write(
+        cache.path().join(RECORDS).join("brain.json"),
+        serde_json::to_vec(&record).unwrap(),
+    )
+    .unwrap();
+
+    assert!(tisty_plugin::approved::package(cache.path(), &record).is_some());
+    assert!(listed(cache.path()).is_empty());
 }

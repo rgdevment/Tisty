@@ -1,7 +1,7 @@
 use super::*;
 use crate::housed::Housed;
-use crate::plugin_bridge::lacks::testing::Shut;
-use crate::plugin_bridge::linking::link;
+use crate::making_links::link;
+use crate::plugin_bridge::lacks::testing::{Shut, in_tisty};
 use serde_json::json;
 use tisty_core::event::DocAdd;
 use tisty_core::{Op, Paths};
@@ -122,6 +122,7 @@ impl Room {
             home: Some(self.home.path()),
             wsl: &[],
             env,
+            own: &in_tisty,
             case: match Current::NAMES_FOLD_CASE {
                 true => Case::Folded,
                 false => Case::Kept,
@@ -162,11 +163,11 @@ impl Room {
 }
 
 pub(super) fn writes(doc: &Doc, path: &str) -> Value {
-    json!({"path": path, "doc": doc.file})
+    json!({"path": path, "do": "write", "doc": doc.file})
 }
 
 pub(super) fn removes(path: &str) -> Value {
-    json!({"path": path, "remove": true})
+    json!({"path": path, "do": "delete"})
 }
 
 pub(super) fn ticket(looked: Result<Looked, Refused>) -> String {
@@ -190,10 +191,9 @@ pub(super) fn asking(looked: Result<Looked, Refused>) -> (Vec<Line>, &'static st
 }
 
 #[test]
-fn a_proposal_names_a_path_and_either_a_document_or_remove() {
-    let doc = json!({"path": A, "doc": "d1"});
-    let gone = json!({"path": A, "remove": true});
-    let no_remove = json!({"path": A, "doc": "d1", "remove": false});
+fn a_proposal_names_a_path_and_says_to_write_a_document_or_to_delete() {
+    let doc = json!({"path": A, "do": "write", "doc": "d1"});
+    let gone = json!({"path": A, "do": "delete"});
 
     assert_eq!(
         asked(&doc),
@@ -202,23 +202,32 @@ fn a_proposal_names_a_path_and_either_a_document_or_remove() {
             wish: Wish::Write { doc: "d1".into() }
         })
     );
-    assert_eq!(asked(&no_remove), asked(&doc));
     assert_eq!(asked(&gone).unwrap().wish, Wish::Remove);
 }
 
 #[test]
-fn a_proposal_with_neither_both_or_the_wrong_types_is_invalid() {
+fn a_proposal_with_a_missing_an_extra_or_a_mistyped_field_is_invalid() {
     for args in [
         json!({}),
-        json!({"doc": "d1"}),
+        json!(null),
+        json!("a.md"),
+        json!({"do": "write", "doc": "d1"}),
+        json!({"do": "delete"}),
         json!({"path": A}),
-        json!({"path": A, "remove": false}),
-        json!({"path": A, "doc": "d1", "remove": true}),
-        json!({"path": 3, "doc": "d1"}),
-        json!({"path": A, "doc": 3}),
-        json!({"path": A, "doc": ["d1"]}),
-        json!({"path": A, "remove": "yes"}),
-        json!({"path": A, "remove": 1}),
+        json!({"path": A, "doc": "d1"}),
+        json!({"path": A, "do": "write"}),
+        json!({"path": A, "do": "write", "doc": null}),
+        json!({"path": A, "do": "delete", "doc": "d1"}),
+        json!({"path": A, "do": "remove"}),
+        json!({"path": A, "do": 3}),
+        json!({"path": 3, "do": "write", "doc": "d1"}),
+        json!({"path": A, "do": "write", "doc": 3}),
+        json!({"path": A, "do": "write", "doc": ["d1"]}),
+        json!({"path": A, "remove": true}),
+        json!({"path": A, "do": "delete", "remove": true}),
+        json!({"path": A, "do": "delete", "copy": 1}),
+        json!({"path": A, "do": "write", "doc": "d1", "keep": "file"}),
+        json!({"path": A, "do": "write", "doc": "d1", "extra": null}),
     ] {
         assert_eq!(asked(&args), Err(Refused::Invalid), "{args}");
     }
@@ -243,6 +252,28 @@ fn a_permission_the_trust_of_the_plugin_does_not_allow_is_denied() {
     who.provenance = Provenance::Loose;
 
     assert_eq!(room.look(&who, &writes(&doc, A)), Err(Refused::Denied));
+}
+
+#[test]
+fn a_plugin_never_writes_its_own_record_nor_anything_of_tisty_however_wide_its_approval() {
+    let room = room();
+    let doc = room.doc("# Voice\n\nhello");
+    let mut who = plugin("p-climbing");
+    who.linked = vec!["{home}/.tisty/config/**".to_owned()];
+    let record = "private/plugins/addon-records/p-climbing.json";
+    let at = record
+        .split('/')
+        .fold(room.home.path().join(".tisty/config"), |at, one| {
+            at.join(one)
+        });
+    std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+    std::fs::write(&at, b"{}").unwrap();
+    let path = format!("{{home}}/.tisty/config/{record}");
+
+    for asked in [writes(&doc, &path), removes(&path)] {
+        assert_eq!(room.look(&who, &asked), Err(Refused::Unapproved));
+    }
+    assert_eq!(std::fs::read(&at).unwrap(), b"{}");
 }
 
 #[test]
@@ -294,6 +325,31 @@ fn a_link_on_the_way_is_unfit_and_nothing_is_written() {
 }
 
 #[test]
+fn a_link_to_a_place_of_tisty_not_there_yet_is_unfit_on_the_way_and_as_the_file() {
+    let room = room();
+    let doc = room.doc("# Voice\n\nhello");
+    let who = plugin("p-door-to-nowhere");
+    let missing = room.home.path().join(".tisty").join("later");
+    std::fs::create_dir_all(&missing).unwrap();
+    if !link(&missing, &room.at("door")) || !link(&missing, &room.at("door.md")) {
+        return;
+    }
+    std::fs::remove_dir(&missing).unwrap();
+
+    for path in [
+        "{home}/.claude/skills/door/a.md",
+        "{home}/.claude/skills/door.md",
+    ] {
+        assert_eq!(
+            room.look(&who, &writes(&doc, path)),
+            Err(Refused::Unfit),
+            "{path}"
+        );
+    }
+    assert!(!missing.exists());
+}
+
+#[test]
 fn a_link_put_on_the_way_after_the_look_is_unfit_at_the_write() {
     let room = room();
     let doc = room.doc("# Voice\n\nhello");
@@ -325,13 +381,13 @@ fn a_document_that_does_not_exist_is_denied() {
     let room = room();
     let who = plugin("p-no-such-doc");
 
-    let args = json!({"path": A, "doc": Ulid::generate().to_string()});
+    let args = json!({"path": A, "do": "write", "doc": Ulid::generate().to_string()});
 
     assert_eq!(room.look(&who, &args), Err(Refused::Denied));
-    let args = json!({"path": A, "doc": "not-a-doc"});
+    let args = json!({"path": A, "do": "write", "doc": "not-a-doc"});
     assert_eq!(room.look(&who, &args), Err(Refused::Denied));
     let kept = room.doc("# Voice\n\nhello");
-    let args = json!({"path": A, "doc": kept.id});
+    let args = json!({"path": A, "do": "write", "doc": kept.id});
     assert_eq!(room.look(&who, &args), Err(Refused::Denied));
 }
 
@@ -753,6 +809,7 @@ fn an_approval_withdrawn_between_the_look_and_the_write_is_unapproved_and_writes
     withdrawn.linked.clear();
 
     assert_eq!(room.write(&withdrawn, &waiting), Err(Refused::Unapproved));
+    assert_eq!(room.write(&who, &waiting), Err(Refused::Missing));
 
     assert!(!room.at("a.md").exists());
 }
@@ -767,6 +824,7 @@ fn a_permission_withdrawn_between_the_look_and_the_write_is_denied() {
     revoked.granted.retain(|one| one.id != "linked.write");
 
     assert_eq!(room.write(&revoked, &waiting), Err(Refused::Denied));
+    assert_eq!(room.write(&who, &waiting), Err(Refused::Missing));
 
     assert!(!room.at("a.md").exists());
 }
@@ -933,6 +991,7 @@ fn what_the_window_is_told_has_exactly_these_fields() {
         keys,
         [
             "at",
+            "cut",
             "does",
             "endings",
             "kind",
@@ -1071,6 +1130,20 @@ fn disowning_a_plugin_drops_its_waiting_ticket_and_its_book_and_leaves_the_copie
     assert_eq!(room.write(&who, &waiting), Err(Refused::Missing));
     assert_eq!(std::fs::read(&at).unwrap(), b"# Voice\n\none\n");
     assert_eq!(room.book(&who).doc(&at), None);
+}
+
+#[test]
+fn a_yes_that_comes_after_its_plugin_is_removed_writes_nothing() {
+    let room = room();
+    let doc = room.doc("# Voice\n\none");
+    let who = plugin("p-removed");
+    let waiting = ticket(room.look(&who, &writes(&doc, A)));
+    let paths = crate::held(&room.session).paths.clone();
+
+    crate::answers::plugins::tests::installed_and_removed(&paths, &who);
+
+    assert_eq!(room.write(&who, &waiting), Err(Refused::Missing));
+    assert!(!room.at("a.md").exists());
 }
 
 #[test]

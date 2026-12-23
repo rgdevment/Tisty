@@ -13,7 +13,7 @@ use tisty_plugin::package::Package;
 use tisty_plugin::record::{Installed, PACKAGES, RECORDS};
 use tisty_plugin::trust::Provenance;
 
-mod person;
+use crate::person;
 
 const KIND: &str = "kanban-board/minutes";
 const PLUGIN: &str = "kanban-board";

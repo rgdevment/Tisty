@@ -38,8 +38,9 @@ import { fill, perCount, t, type Word } from "./locales";
 import { measureChoice, widens } from "./measureMenu";
 import { AGENTS_PLUGIN } from "./officialPlugins";
 import { folderPlace, type Place, placeOf, type Rule, rulesOf } from "./places";
-import { askedAs, type Creating, MERMAID } from "./plugins/creating";
-import { createsOf, openPlugins } from "./plugins/host";
+import { askedAs, type Creating } from "./plugins/creating";
+import { tistyDrawsMermaid } from "./plugins/handed";
+import { createsOf, isTistysDiagram, openPlugins } from "./plugins/host";
 import { plainly } from "./refusal";
 import { tongueChoices } from "./tongueMenus";
 import { openTrash } from "./trashing";
@@ -93,24 +94,25 @@ const placeWhy = (place: Place, rule: Rule): string | null => {
 
 const creates = (h: Hands, folder?: string): Choice[] => {
   const all = createsOf(openPlugins());
-  const own = all.some(({ item }) => item.language === MERMAID)
-    ? []
-    : [
-        {
-          key: "newDiagram",
-          icon: "+",
-          label: t("newDiagram"),
-          onPick: () => h.newDiagram(folder),
-        },
-      ];
+  const own =
+    !tistyDrawsMermaid() || all.some(isTistysDiagram)
+      ? []
+      : [
+          {
+            key: "newDiagram",
+            icon: "+",
+            label: t("newDiagram"),
+            onPick: () => h.newDiagram(folder),
+          },
+        ];
   return [
     ...own,
     ...all.map((one) => ({
       key: askedAs(one),
       icon: "+",
       label: one.item.title,
-      hint: one.item.language === MERMAID ? undefined : one.plugin.name,
-      mark: one.item.language === MERMAID ? undefined : one.plugin.name,
+      hint: isTistysDiagram(one) ? undefined : one.plugin.name,
+      mark: isTistysDiagram(one) ? undefined : one.plugin.name,
       onPick: () => h.newFrom(one, folder),
     })),
   ];

@@ -5,17 +5,21 @@ use tisty_core::State;
 use tisty_core::api::documents::docs;
 use tisty_core::api::documents::history::Writer;
 use tisty_core::api::mcp::agent::through_plugin;
+use tisty_core::api::syncing::agents;
 use tisty_markdown::diagrams::{self, Place, Seek, Unwritten};
+use tisty_plugin::backing::Backs;
 use tisty_plugin::bridge::holds;
 use tisty_plugin::fences;
 use tisty_plugin::record::Installed;
 
 use crate::answers::papers::{unwritten, writable};
 use crate::diagramming::brought;
-use crate::plugin_bridge::{Approved, kept_from_plugins};
+use crate::plugin_bridge::Approved;
+use crate::plugin_bundled::backs_at;
+use crate::plugin_lending::opens_window;
 use crate::plugin_open::{Opened, listed, record_now};
 use crate::to_window::ToWindow;
-use crate::viewing::{self, Fenced, Paper, Shown, Views};
+use crate::viewing::{self, Fenced, Paper, Shown, Views, plugin_unsaved};
 use crate::{Answer, Refusal, Session, held};
 
 pub const WRITE: &str = "blocks.write";
@@ -35,13 +39,19 @@ pub enum BlockAsked {
     },
     Write {
         now: String,
+        over: Option<String>,
     },
     Accept {
         now: String,
+        over: Option<String>,
     },
     Unsaved {
         unsaved: bool,
     },
+    Heard {
+        round: u64,
+    },
+    Answers,
 }
 
 #[derive(Debug, serde::Serialize)]
@@ -52,6 +62,7 @@ pub struct BlockShown {
     pub language: String,
     pub window: String,
     pub plugin: Opened,
+    pub asks: bool,
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -61,12 +72,17 @@ pub struct BlockWritten {
     pub title: String,
 }
 
-fn open_one(session: &Mutex<Session>, id: &str) -> Answer<Opened> {
+pub(super) fn open_one(session: &Mutex<Session>, id: &str) -> Answer<Opened> {
+    let home = held(session).paths.plugins();
+    open_by(session, id, &backs_at(&home))
+}
+
+fn open_by(session: &Mutex<Session>, id: &str, backs: Backs<'_>) -> Answer<Opened> {
     let (home, drawer) = {
         let now = held(session);
         (now.paths.plugins(), now.config.plugins_mermaid.clone())
     };
-    let mut open = listed(&home)
+    let mut open = listed(&home, backs)
         .into_iter()
         .map(|(_, one)| one)
         .find(|one| one.id == id)
@@ -84,36 +100,71 @@ fn granted_now(
     approved: &Approved,
     fenced: &Fenced,
 ) -> Option<Installed> {
-    approved.record(&fenced.plugin)?;
+    let judged = approved.record(&fenced.plugin)?;
     let home = held(session).paths.plugins();
-    record_now(&home, &fenced.plugin)
+    record_now(&home, &fenced.plugin).filter(|now| now.is_as_judged(&judged))
 }
 
-pub(crate) fn may_write(record: Option<Installed>, alone: bool) -> Answer<()> {
+fn granted(session: &Mutex<Session>, approved: &Approved, fenced: &Fenced) -> Answer<Installed> {
+    granted_now(session, approved, fenced).ok_or_else(|| Refusal::of("notAllowed"))
+}
+
+pub(crate) fn may_write(record: Option<Installed>, alone: bool) -> Answer<Installed> {
     record
         .filter(|one| holds(one, BLOCKS) && (!alone || holds(one, WRITE)))
-        .map(|_| ())
         .ok_or_else(|| Refusal::of("blockDenied"))
 }
 
-// The diary and an agent's own files hold only what the person and Tisty's own doors write in them, whatever a plugin
-// was granted, and what the person's policy keeps from plugins is not theirs to write either.
-pub(crate) fn open_to_plugins(
+struct Hand {
+    accepted: bool,
+    official: bool,
+}
+
+impl Hand {
+    fn of(record: Option<&Installed>, accepted: bool) -> Self {
+        Self {
+            accepted,
+            official: record.is_some_and(Installed::is_official),
+        }
+    }
+
+    fn told(&self, via: &str, title: &str) -> Option<BlockWritten> {
+        (!self.official).then(|| BlockWritten {
+            via: via.to_owned(),
+            title: title.to_owned(),
+        })
+    }
+}
+
+pub(crate) fn asks_first(
     root: &std::path::Path,
     state: &State,
     file: &str,
-    plugin: &str,
-) -> Answer<()> {
+    plugin: &Installed,
+) -> Answer<bool> {
     writable(state, file)?;
     let kept = state
         .docs
         .values()
         .find(|one| one.file == file)
         .ok_or_else(|| Refusal::of("noSuchDoc"))?;
-    if kept_from_plugins(root, state, plugin, kept) {
+    if !opens_window(state, plugin, kept) {
         return Err(Refusal::of("blockKept"));
     }
-    Ok(())
+    Ok(agents::owns(root, state, kept))
+}
+
+pub(crate) fn may_change(
+    root: &std::path::Path,
+    state: &State,
+    file: &str,
+    plugin: &Installed,
+    accepted: bool,
+) -> Answer<()> {
+    match asks_first(root, state, file, plugin)? && !accepted {
+        true => Err(Refusal::of("blockKept")),
+        false => Ok(()),
+    }
 }
 
 pub(crate) fn window_of(plugin: &Opened, language: &str) -> Answer<String> {
@@ -130,14 +181,26 @@ pub(crate) fn window_of(plugin: &Opened, language: &str) -> Answer<String> {
 }
 
 pub fn showing(app: &AppHandle, fenced: Fenced) -> Answer<BlockShown> {
-    let plugin = open_one(&app.state::<Mutex<Session>>(), &fenced.plugin)?;
+    let session = app.state::<Mutex<Session>>();
+    let plugin = open_one(&session, &fenced.plugin)?;
     let window = window_of(&plugin, &fenced.language)?;
+    let record = granted(&session, &app.state::<Approved>(), &fenced)?;
+    let asks = {
+        let session = held(&session);
+        asks_first(
+            &session.paths.docs(),
+            &session.state,
+            &fenced.paper.file,
+            &record,
+        )?
+    };
     Ok(BlockShown {
         paper: fenced.paper,
         source: fenced.was,
         language: fenced.language,
         window,
         plugin,
+        asks,
     })
 }
 
@@ -156,7 +219,7 @@ pub fn plugin_block(
     views: tauri::State<'_, Views>,
     approved: tauri::State<'_, Approved>,
     asked: BlockAsked,
-) -> Answer<()> {
+) -> Answer<Option<String>> {
     match asked {
         BlockAsked::Open {
             paper,
@@ -177,34 +240,83 @@ pub fn plugin_block(
                 language,
                 plugin,
             };
-            open(&app, &session, &views, fenced)
+            let record = granted(&session, &approved, &fenced)?;
+            open(&app, &session, &views, &record, fenced).map(|()| None)
         }
-        BlockAsked::Write { now } => {
+        BlockAsked::Write { now, over } => {
             let fenced = fenced_in(&views, &window)?;
-            may_write(granted_now(&session, &approved, &fenced), true)?;
-            write(&app, &window, &session, &views, fenced, &now)
+            let record = may_write(granted_now(&session, &approved, &fenced), true)?;
+            let hand = Hand::of(Some(&record), false);
+            write(
+                &app, &window, &session, &views, &record, fenced, &now, over, &hand,
+            )
         }
-        BlockAsked::Accept { now } => {
+        BlockAsked::Accept { now, over } => {
             let fenced = fenced_in(&views, &window)?;
-            may_write(granted_now(&session, &approved, &fenced), false)?;
-            write(&app, &window, &session, &views, fenced, &now)
+            let record = may_write(granted_now(&session, &approved, &fenced), false)?;
+            let hand = Hand::of(Some(&record), true);
+            write(
+                &app, &window, &session, &views, &record, fenced, &now, over, &hand,
+            )
         }
         BlockAsked::Unsaved { unsaved } => {
             fenced_in(&views, &window)?;
             viewing::mark_unsaved(&views, window.label(), unsaved);
-            Ok(())
+            Ok(None)
+        }
+        BlockAsked::Answers => {
+            fenced_in(&views, &window)?;
+            plugin_unsaved::answers(&views, window.label());
+            Ok(None)
+        }
+        BlockAsked::Heard { round } => {
+            fenced_in(&views, &window)?;
+            plugin_unsaved::heard(&app, window.label(), round, true);
+            Ok(None)
         }
     }
 }
 
-fn open(app: &AppHandle, session: &Mutex<Session>, views: &Views, asked: Fenced) -> Answer<()> {
+#[tauri::command(async)]
+pub fn plugin_block_order(
+    app: AppHandle,
+    window: tauri::WebviewWindow,
+    session: tauri::State<'_, Mutex<Session>>,
+    views: tauri::State<'_, Views>,
+) -> Answer<usize> {
+    let fenced = fenced_in(&views, &window)?;
+    let plugin = open_one(&session, &fenced.plugin)?;
+    let body = viewing::doc_body(&app, &fenced.paper.file)?;
+    Ok(order_in(&body, &plugin, &fenced))
+}
+
+fn order_in(body: &str, plugin: &Opened, fenced: &Fenced) -> usize {
+    let seek = Seek::Fence(&fenced.language);
+    let place = diagrams::still_sought(body, seek, fenced.place, &fenced.was)
+        .map_or(fenced.place, |(place, _)| place);
+    plugin
+        .contributes
+        .blocks
+        .iter()
+        .flat_map(|one| diagrams::sought_in(body, Seek::Fence(&one.language)))
+        .filter(|one| one.at.start < place.at)
+        .count()
+}
+
+fn open(
+    app: &AppHandle,
+    session: &Mutex<Session>,
+    views: &Views,
+    record: &Installed,
+    asked: Fenced,
+) -> Answer<()> {
     {
         let session = held(session);
-        open_to_plugins(
+        asks_first(
             &session.paths.docs(),
             &session.state,
             &asked.paper.file,
-            &asked.plugin,
+            record,
         )?;
     }
     let body = viewing::doc_body(app, &asked.paper.file)?;
@@ -232,58 +344,111 @@ fn open(app: &AppHandle, session: &Mutex<Session>, views: &Views, asked: Fenced)
     Ok(())
 }
 
+fn known_as(was: &str, said: String) -> String {
+    match diagrams::as_read(&said) == diagrams::as_read(was) {
+        true => was.to_owned(),
+        false => said,
+    }
+}
+
+fn rewritten(
+    text: &str,
+    seek: Seek,
+    place: Place,
+    was: &str,
+    now: &str,
+) -> Result<(String, Place), Unwritten> {
+    match diagrams::redrawn_sought(text, seek, place, was, now) {
+        Err(Unwritten::Moved) => {
+            diagrams::redrawn_sought(text, seek, place, &diagrams::as_read(was), now)
+        }
+        done => done,
+    }
+}
+
+fn changed_at(text: &str, seek: Seek, place: Place, was: &str) -> Option<(Place, String)> {
+    let known = diagrams::as_read(was);
+    let lies_elsewhere = diagrams::sought_in(text, seek)
+        .iter()
+        .any(|one| diagrams::as_read(&one.source) == known);
+    match lies_elsewhere {
+        true => None,
+        false => diagrams::at_place_sought(text, seek, place),
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 fn write(
     app: &AppHandle,
     window: &tauri::WebviewWindow,
     session: &Mutex<Session>,
     views: &Views,
+    record: &Installed,
     fenced: Fenced,
     now: &str,
-) -> Answer<()> {
-    // The same words again leave no step in the history and tell nobody.
-    if diagrams::as_read(now) == fenced.was {
-        return Ok(());
-    }
+    over: Option<String>,
+    hand: &Hand,
+) -> Answer<Option<String>> {
+    let was = over.map_or_else(|| fenced.was.clone(), |said| known_as(&fenced.was, said));
     let file = fenced.paper.file.clone();
     let via = through_plugin(&fenced.plugin);
     let seek = Seek::Fence(&fenced.language);
     let (stirred, told) = {
         let (mut session, alone) = crate::answers::papers::held_alone(session)?;
-        open_to_plugins(&session.paths.docs(), &session.state, &file, &fenced.plugin)?;
+        may_change(
+            &session.paths.docs(),
+            &session.state,
+            &file,
+            record,
+            hand.accepted,
+        )?;
         let mut written = Err(Unwritten::Moved);
         let mut before = String::new();
         let by = Writer::now(session.paths.data(), Some(via.clone()));
-        let body = docs::amend(&alone, &by, &file, |was| {
-            before = was.to_string();
-            written = diagrams::redrawn_sought(was, seek, fenced.place, &fenced.was, now);
-            written.as_ref().ok().map(|(body, _)| body.clone())
+        let body = docs::amend(&alone, &by, &file, |text| {
+            before = text.to_string();
+            written = rewritten(text, seek, fenced.place, &was, now);
+            written
+                .as_ref()
+                .ok()
+                .map(|(body, _)| body.clone())
+                .filter(|body| body != text)
         })
         .map_err(unwritten)?;
         drop(alone);
-        let (body, place) = match (body, written) {
-            (Some(body), Ok((_, place))) => (body, place),
-            (_, Err(Unwritten::Unread)) => {
+        let place = match written {
+            Ok((_, place)) => place,
+            Err(Unwritten::Unread) => {
                 return Err(Refusal::about("pieceUnread", fenced.paper.title));
             }
-            _ => return Err(Refusal::about("pieceMoved", fenced.paper.title)),
+            Err(Unwritten::Moved) => {
+                let Some((place, says)) = changed_at(&before, seek, fenced.place, &was) else {
+                    return Err(Refusal::about("pieceMoved", fenced.paper.title));
+                };
+                let kept = Fenced { place, ..fenced };
+                viewing::reshow(views, window.label(), Shown::Block(kept));
+                return Ok(Some(says));
+            }
         };
-        session.corpus.forget(&file);
-        session.retell_by_plugin(&file, &body, via.clone());
-        let told = BlockWritten {
-            via,
-            title: fenced.paper.title.clone(),
-        };
+        let told = hand.told(&via, &fenced.paper.title);
         let kept = Fenced {
             place,
             was: diagrams::as_read(now),
             ..fenced
         };
         viewing::reshow(views, window.label(), Shown::Block(kept));
+        let Some(body) = body else {
+            return Ok(None);
+        };
+        session.corpus.forget(&file);
+        session.retell_by_plugin(&file, &body, via);
         (viewing::Stirred::of(&file, &before, &body), told)
     };
     let _ = ToWindow::Stirred(Some(stirred)).to(app, "main");
-    let _ = ToWindow::BlockWritten(told).to(app, "main");
-    Ok(())
+    if let Some(told) = told {
+        let _ = ToWindow::BlockWritten(told).to(app, "main");
+    }
+    Ok(None)
 }
 
 #[cfg(test)]

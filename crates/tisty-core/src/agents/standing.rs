@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use super::{Admitted, Kind, Ledger, Refused, rendered};
+use super::{Admitted, Kind, Ledger, Origin, Refused, rendered};
 use crate::linked::Stand;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -74,10 +74,14 @@ impl Target {
         !self.pieces.is_empty() && self.files().all(super::builtin)
     }
 
-    fn agents_own(&self) -> bool {
+    pub(super) fn agents_own(&self) -> bool {
         self.pieces
             .iter()
             .any(|one| one.card().kind == Kind::Memory)
+    }
+
+    pub(super) fn origin(&self) -> Origin {
+        Some(self.files().map(str::to_string).collect())
     }
 
     // The documents a file is made of can change while its bytes do not.
@@ -402,15 +406,42 @@ fn writable(ledger: &Ledger, target: &Target) -> Result<Vec<u8>, Refused> {
     Ok(wanted)
 }
 
-// AGENTS keeps its backups under its own folder of Tisty's data.
-fn written_over(data: &Path, at: &Path, bytes: &[u8], seen: Option<&Seen>) -> Result<(), Refused> {
+// AGENTS keeps its backups under its own folder of Tisty's data, each with the documents it came from.
+fn written_over(
+    data: &Path,
+    at: &Path,
+    bytes: &[u8],
+    seen: Option<&Seen>,
+    into: &Origin,
+    from: impl FnOnce(&[u8]) -> Origin,
+) -> Result<(), Refused> {
+    use super::kept::{either, keep, said_from, say_or_drop};
+    let was = on_disk(at)?;
+    if seen.is_some_and(|seen| *seen != was.as_deref().map(printed)) {
+        return Err(Refused::Changed);
+    }
+    let from = match was.filter(|was| was != bytes) {
+        Some(was) => {
+            let from = from(&was);
+            keep(data, at, &was, &from)?;
+            from
+        }
+        None => said_from(data, at).unwrap_or_else(|| Some(Default::default())),
+    };
+    // Until the write is done and told, the file may hold the words of either.
+    say_or_drop(data, at, &either(&from, into))?;
     crate::linked::write_over(&super::folder(data), at, bytes, seen).map_err(Refused::from)
 }
 
-pub fn overwrite(data: &Path, ledger: &mut Ledger, target: &Target) -> Result<(), Refused> {
-    if target.shipped() {
-        return Err(Refused::Foreign);
+pub fn overwritable(ledger: &Ledger, target: &Target) -> Result<Vec<u8>, Refused> {
+    match target.shipped() {
+        true => Err(Refused::Foreign),
+        false => writable(ledger, target),
     }
+}
+
+pub fn overwrite(data: &Path, ledger: &mut Ledger, target: &Target) -> Result<(), Refused> {
+    overwritable(ledger, target)?;
     written(data, ledger, target, None)?;
     kept_ledger(data, ledger);
     Ok(())
@@ -447,7 +478,11 @@ fn written(
     seen: Option<&Seen>,
 ) -> Result<(), Refused> {
     let wanted = writable(ledger, target)?;
-    written_over(data, &target.at, &wanted, seen)?;
+    let into = target.origin();
+    written_over(data, &target.at, &wanted, seen, &into, |was| {
+        super::from_now(data, ledger, target, was)
+    })?;
+    super::kept::say_anew(data, &target.at, &into);
     target.settled_in(ledger, &wanted);
     Ok(())
 }
@@ -477,12 +512,18 @@ pub fn round(data: &Path, ledger: &mut Ledger, targets: &[Target]) -> Vec<Standi
                 Err(why) => Standing::Unreadable(why.to_string()),
             },
             (Standing::UpToDate, _) if target.unproven || target.stale_in(ledger) => {
+                super::kept::say_anew(data, &target.at, &target.origin());
                 ledger.applied_to(&target.at, target.files().map(str::to_string));
                 settled = true;
                 Standing::UpToDate
             }
+            (Standing::UpToDate, _) => {
+                super::kept::say_unsaid(data, target);
+                Standing::UpToDate
+            }
             (Standing::Agreed, _) => {
                 if let Ok(wanted) = wanted(target) {
+                    super::kept::say_anew(data, &target.at, &target.origin());
                     target.settled_in(ledger, &wanted);
                     settled = true;
                 }
@@ -498,7 +539,7 @@ pub fn round(data: &Path, ledger: &mut Ledger, targets: &[Target]) -> Vec<Standi
 }
 
 // A file just brought in stands for itself, so what joins it later is written over it with a backup, not asked about.
-pub fn adopted(ledger: &mut Ledger, target: &Target, brought: &str) -> bool {
+pub fn adopted(data: &Path, ledger: &mut Ledger, target: &Target, brought: &str) -> bool {
     // Bringing alone touches nothing, the ledger included: only a file Tisty writes is ever recorded as written.
     if target.distro
         || !ledger.consented()
@@ -517,6 +558,8 @@ pub fn adopted(ledger: &mut Ledger, target: &Target, brought: &str) -> bool {
     if !matches!(on_disk(&target.at), Ok(Some(now)) if now == itself) {
         return false;
     }
+    let itself_alone = Some([brought.to_string()].into());
+    super::kept::say_anew(data, &target.at, &itself_alone);
     ledger.settle(&target.at, &itself);
     ledger.applied_to(&target.at, [brought.to_string()]);
     true
@@ -528,9 +571,26 @@ pub fn removed(data: &Path, ledger: &mut Ledger, target: &Target) -> Result<(), 
     if !target.pieces.is_empty() || target.held {
         return Err(Refused::Held);
     }
+    if let Some(was) = on_disk(&target.at)? {
+        let from = super::from_now(data, ledger, target, &was);
+        super::kept::keep(data, &target.at, &was, &from)?;
+    }
     crate::linked::remove(&super::folder(data), ledger, &target.root, &target.at, None)?;
+    super::kept::say_gone(data, &target.at);
     kept_ledger(data, ledger);
     Ok(())
+}
+
+/// The person leaves the file with its agent: Tisty forgets it wrote it, and where its words came from stays noted.
+pub fn let_go(data: &Path, ledger: &mut Ledger, target: &Target) -> Result<(), Refused> {
+    let from = match on_disk(&target.at) {
+        Ok(Some(now)) => super::from_now(data, ledger, target, &now),
+        Ok(None) => Some(Default::default()),
+        Err(_) => None,
+    };
+    super::kept::say_from(data, &target.at, &from)?;
+    ledger.forget(&target.at);
+    ledger.keep(data)
 }
 
 /// A skill folder whose every file is one this release ships, with the very bytes and nothing in the ledger for any,
@@ -628,8 +688,10 @@ pub fn unshipped(data: &Path, ledger: &mut Ledger, target: &Target) -> Result<bo
             return Ok(false);
         }
         Some(now) => {
-            super::kept::keep(data, &target.at, &now)?;
+            let from = super::from_now(data, ledger, target, &now);
+            super::kept::keep(data, &target.at, &now, &from)?;
             std::fs::remove_file(&target.at)?;
+            super::kept::say_gone(data, &target.at);
             emptied_up(target);
             true
         }
@@ -671,7 +733,12 @@ pub fn bring(ledger: &Ledger, target: &Target, piece: usize) -> Result<String, R
     super::brought(one.body(), &now)
 }
 
-pub fn restore(data: &Path, ledger: &Ledger, target: &Target, n: u64) -> Result<(), Refused> {
+pub fn restorable(
+    data: &Path,
+    ledger: &Ledger,
+    target: &Target,
+    n: u64,
+) -> Result<Vec<u8>, Refused> {
     if !ledger.consented() {
         return Err(Refused::NoConsent);
     }
@@ -688,7 +755,26 @@ pub fn restore(data: &Path, ledger: &Ledger, target: &Target, n: u64) -> Result<
     if blank(&bytes) {
         return Err(Refused::Empty);
     }
-    written_over(data, &target.at, &bytes, None)
+    Ok(bytes)
+}
+
+pub fn restore(data: &Path, ledger: &Ledger, target: &Target, n: u64) -> Result<(), Refused> {
+    let at = &target.at;
+    let bytes = restorable(data, ledger, target, n)?;
+    let from = super::kept_from(data, at, n, &bytes);
+    let mut both = from.clone();
+    if let Some(was) = on_disk(at)?
+        && was != bytes
+    {
+        let now = super::from_now(data, ledger, target, &was);
+        super::kept::keep(data, at, &was, &now)?;
+        both = super::kept::either(&from, &now);
+    }
+    // Until the file is known to be back, it may hold the words of either.
+    super::kept::say_or_drop(data, at, &both)?;
+    crate::linked::write_over(&super::folder(data), at, &bytes, None)?;
+    super::kept::say_anew(data, at, &from);
+    Ok(())
 }
 
 // The agent owns the rest of this file, so Tisty only ever adds its one line and never takes anything out.
@@ -705,31 +791,48 @@ pub fn lead_in(data: &Path, ledger: &Ledger, target: &Target, line: &str) -> Res
     if linked(target) {
         return Err(Refused::Linked);
     }
-    led_over(data, target, line, on_disk(&target.at)?)
+    led_over(data, ledger, target, line, on_disk(&target.at)?)
 }
 
 // The agent may write its memory between the read and the write, so the write checks it still reads the same.
 fn led_over(
     data: &Path,
+    ledger: &Ledger,
     target: &Target,
     line: &str,
     read: Option<Vec<u8>>,
 ) -> Result<bool, Refused> {
     let seen = read.as_deref().map(printed);
-    let was = read.unwrap_or_default();
-    let text = std::str::from_utf8(&was).map_err(|_| Refused::NotText)?;
-    if holds_line(text, line) {
+    let Some(now) = with_line(&read.unwrap_or_default(), line)? else {
         return Ok(false);
+    };
+    let (at, no_words) = (&target.at, Some(Default::default()));
+    written_over(data, at, &now, Some(&seen), &no_words, |was| {
+        super::kept::from_own(data, ledger, at, was)
+    })?;
+    Ok(true)
+}
+
+pub fn with_line(was: &[u8], line: &str) -> Result<Option<Vec<u8>>, Refused> {
+    let text = std::str::from_utf8(was).map_err(|_| Refused::NotText)?;
+    if holds_line(text, line) {
+        return Ok(None);
     }
-    let newline = separator(&was);
-    let mut now = was.clone();
+    let newline = separator(was);
+    let mut now = was.to_vec();
     if !now.is_empty() && !now.ends_with(b"\n") {
         now.extend_from_slice(newline);
     }
     now.extend_from_slice(line.as_bytes());
     now.extend_from_slice(newline);
-    written_over(data, &target.at, &now, Some(&seen))?;
-    Ok(true)
+    Ok(Some(now))
+}
+
+pub fn seen(target: &Target) -> Result<Option<Vec<u8>>, Refused> {
+    match linked(target) {
+        true => Err(Refused::Linked),
+        false => on_disk(&target.at),
+    }
 }
 
 fn fence(line: &str) -> bool {
@@ -776,10 +879,16 @@ pub fn lead_out(
     let Some(was) = on_disk(&target.at)? else {
         return Ok(false);
     };
-    unled_over(data, target, line, was)
+    unled_over(data, ledger, target, line, was)
 }
 
-fn unled_over(data: &Path, target: &Target, line: &str, was: Vec<u8>) -> Result<bool, Refused> {
+fn unled_over(
+    data: &Path,
+    ledger: &Ledger,
+    target: &Target,
+    line: &str,
+    was: Vec<u8>,
+) -> Result<bool, Refused> {
     let text = std::str::from_utf8(&was).map_err(|_| Refused::NotText)?;
     let mut fenced = false;
     let left: String = text
@@ -798,6 +907,8 @@ fn unled_over(data: &Path, target: &Target, line: &str, was: Vec<u8>) -> Result<
         &target.at,
         left.as_bytes(),
         Some(&Some(printed(&was))),
+        &Some(Default::default()),
+        |was| super::kept::from_own(data, ledger, &target.at, was),
     )?;
     Ok(true)
 }

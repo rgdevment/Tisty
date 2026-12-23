@@ -1,13 +1,14 @@
 {
   "name": "tisty-plugin-brain",
   "private": true,
-  "version": "0.4.6",
+  "version": "0.4.11",
   "description": "Tisty's official brain view, built as a plugin package.",
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "check": "tsc -p .",
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "test": "vitest run"
   },
   "dependencies": {
     "graphology": "0.26.0",
@@ -22,9 +23,11 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "graphology-types": "0.24.8",
+    "jsdom": "31.0.1",
     "tailwindcss": "4.3.5",
     "tisty-api": "file:../../packages/tisty-api",
     "typescript": "7.0.2",
-    "vite": "8.4.1"
+    "vite": "8.4.1",
+    "vitest": "4.1.12"
   }
 }

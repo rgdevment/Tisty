@@ -413,7 +413,7 @@ pub struct Decision {
     pub line: usize,
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "What it says, cut past 100 characters.")
+        schemars(description = "What it says. Past 100 characters it is cut and ends in …")
     )]
     pub said: String,
     #[cfg_attr(

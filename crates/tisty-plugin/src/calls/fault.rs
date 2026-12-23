@@ -5,10 +5,19 @@ use serde_json::Value;
 use super::asked::Wrong;
 use super::{LacksData, Refused};
 
+/// What Tisty itself would tell the person. The window makes the words of it, and the plugin only gets those.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Reason {
+    pub code: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Fault {
     pub why: Refused,
     pub data: Option<Value>,
+    pub reason: Option<Reason>,
 }
 
 impl Fault {
@@ -16,6 +25,25 @@ impl Fault {
         Self {
             why,
             data: Some(data),
+            reason: None,
+        }
+    }
+
+    pub fn because(why: Refused, reason: Reason) -> Self {
+        Self {
+            reason: Some(reason),
+            ..Self::from(why)
+        }
+    }
+
+    pub fn invalid(field: &str) -> Self {
+        Self::from(Wrong::at(field))
+    }
+
+    pub fn changed(print: String) -> Self {
+        Self {
+            data: serde_json::to_value(ChangedData { print }).ok(),
+            ..Self::from(Refused::Changed)
         }
     }
 }
@@ -52,17 +80,31 @@ pub struct ChangedData {
     pub print: String,
 }
 
-impl Fault {
-    pub fn invalid(field: &str) -> Self {
-        Self::from(Wrong::at(field))
-    }
+#[derive(Debug, Serialize)]
+#[cfg_attr(
+    feature = "contract",
+    derive(schemars::JsonSchema),
+    schemars(description = "What a plugin says with words it did not keep.")
+)]
+pub struct UnfitData {
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "Why, on one line of up to 200 characters. Only a plugin sends it, in answer to capture.keep."
+        )
+    )]
+    pub reason: String,
+}
 
-    pub fn changed(print: String) -> Self {
-        Self {
-            why: Refused::Changed,
-            data: serde_json::to_value(ChangedData { print }).ok(),
-        }
-    }
+#[cfg(feature = "contract")]
+#[derive(schemars::JsonSchema)]
+#[schemars(description = "What comes with every refusal.")]
+#[allow(dead_code)]
+pub struct SaidData {
+    #[schemars(
+        description = "Tisty's own words for it, in the person's language, to be shown as they are. Decide on the message, never on these: they change with the language and from one version to another."
+    )]
+    pub said: String,
 }
 
 impl From<Refused> for Fault {
@@ -71,8 +113,13 @@ impl From<Refused> for Fault {
             Refused::Lacks(lacks) => Self {
                 why: lacks.why(),
                 data: serde_json::to_value(LacksData { lacks }).ok(),
+                reason: None,
             },
-            why => Self { why, data: None },
+            why => Self {
+                why,
+                data: None,
+                reason: None,
+            },
         }
     }
 }
@@ -84,6 +131,7 @@ impl From<Wrong> for Fault {
             data: wrong
                 .field
                 .and_then(|field| serde_json::to_value(InvalidData { field }).ok()),
+            reason: None,
         }
     }
 }
@@ -97,11 +145,15 @@ impl PartialEq<Refused> for Fault {
 
 impl Serialize for Fault {
     fn serialize<S: Serializer>(&self, to: S) -> Result<S::Ok, S::Error> {
-        let mut said = to.serialize_struct("Fault", 2 + usize::from(self.data.is_some()))?;
+        let more = usize::from(self.data.is_some()) + usize::from(self.reason.is_some());
+        let mut said = to.serialize_struct("Fault", 2 + more)?;
         said.serialize_field("code", &self.why.number())?;
         said.serialize_field("message", self.why.word())?;
         if let Some(data) = &self.data {
             said.serialize_field("data", data)?;
+        }
+        if let Some(reason) = &self.reason {
+            said.serialize_field("reason", reason)?;
         }
         said.end()
     }

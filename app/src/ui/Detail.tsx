@@ -431,7 +431,6 @@ export default function Detail({
         held={opened}
         onKeyDown={leave}
         onExpand={onExpand}
-        onClose={onClose}
         footer={settled(undefined, true)}
       >
         {shown}

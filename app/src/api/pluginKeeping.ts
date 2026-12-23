@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { OpenPlugin } from "tisty-api";
+import type { OpenPlugin, PluginLocale } from "tisty-api";
 
 export type Class = "minimal" | "medium" | "risky" | "critical";
 
@@ -26,6 +26,8 @@ export interface Asked {
   within: string | null;
   /** Why it asks, in its author's own words; none on what the person already gave it. */
   why: string | null;
+  /** The same by language, where its package says it. */
+  whys?: Record<string, string>;
 }
 
 export interface Warning {
@@ -49,6 +51,8 @@ export interface Card {
   warnedRequired: Warning | null;
   linked: string[];
   documents: DocumentType[];
+  /** What its package says of it by language, its name and description among it. */
+  locales?: Record<string, PluginLocale>;
 }
 
 /** A type of document the plugin declares, and what it holds agents to in documents with its mark. */
@@ -101,8 +105,6 @@ export interface Places {
   folders: Place[];
 }
 
-export type Way = "all" | "chosen";
-
 export interface Marked {
   taken: string[];
   accepted: string[];
@@ -134,7 +136,8 @@ export interface Kept {
 
 export const pluginKept = (id: string): Promise<Kept> => invoke("plugin_kept", { id });
 
-export const pluginConfigure = (id: string): Promise<void> => invoke("plugin_configure", { id });
+export const pluginConfigure = (id: string, permission?: string): Promise<void> =>
+  invoke("plugin_configure", { id, permission });
 
 export const pluginsPaused = (): Promise<PausedUpdate[]> => invoke("plugins_paused");
 
@@ -155,8 +158,8 @@ export const pluginGrant = (
 ): Promise<void> =>
   invoke("plugin_grant", { id, permission, on, warningRead, within: within ?? null });
 
-/** Which of the plugins that may draw the mermaid fences does. */
-export const pluginDrawsMermaid = (id: string): Promise<void> =>
+/** Which of the plugins that may draw the mermaid fences does; none leaves them to Tisty. */
+export const pluginDrawsMermaid = (id: string | null): Promise<void> =>
   invoke("plugin_draws_mermaid", { id });
 
 /** Turns the community plugins on or off; turned off, it answers with the ones that were open and stopped. */

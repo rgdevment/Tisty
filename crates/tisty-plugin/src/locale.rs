@@ -3,8 +3,9 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::Refusal;
+use crate::bars::{self, BarItem};
 use crate::guide::TONGUES;
-use crate::manifest::{Manifest, hidden_or_reordering};
+use crate::manifest::{LONGEST_WHY, Manifest, Reach, Root, hidden_or_reordering};
 use crate::package::Package;
 
 // What Tisty itself shows of a plugin, in each language it speaks. The plugin's own words stay in its code.
@@ -24,6 +25,9 @@ pub struct Said {
     pub name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    // Why it asks for each permission, by its id, or by its id and what narrows it: `events.hear on:tasks`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub permissions: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub commands: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -45,6 +49,10 @@ pub struct Said {
     pub captures: BTreeMap<String, SaidCapture>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub create: BTreeMap<String, SaidCreate>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub trees: BTreeMap<String, SaidTree>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub cards: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -71,6 +79,19 @@ pub struct SaidCreate {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct SaidTree {
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub sections: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub states: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub notes: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub actions: BTreeMap<String, String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SaidSetting {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
@@ -87,6 +108,61 @@ pub fn named<'a>(locales: &'a Locales, name: &'a str, tongue: &str) -> &'a str {
         .into_iter()
         .find_map(|one| locales.get(one)?.name.as_deref())
         .unwrap_or(name)
+}
+
+// A permission asked for twice is told apart by what narrows it, written as its manifest does.
+fn narrowed(id: &str, reach: &Reach) -> Option<String> {
+    let by = match reach {
+        Reach::Everything | Reach::Hosts(_) => return None,
+        Reach::Diary => "folder:diary".to_owned(),
+        Reach::Root(Root::Agents) => "root:agents".to_owned(),
+        Reach::List(list) => format!("list:{list}"),
+        Reach::Folder(folder) => format!("folder:{folder}"),
+        Reach::Type(kind) => format!("type:{kind}"),
+        Reach::Event(event) => format!("on:{event}"),
+    };
+    Some(format!("{id} {by}"))
+}
+
+// Asked for twice, its id alone stands only for the one nothing narrows: the others would show a reason not theirs.
+fn why<'a>(said: &'a Said, id: &str, reach: &Reach, once: bool) -> Option<&'a String> {
+    let apart = narrowed(id, reach);
+    let plain = once || apart.is_none();
+    apart
+        .and_then(|one| said.permissions.get(&one))
+        .or_else(|| said.permissions.get(id).filter(|_| plain))
+}
+
+/// Why it asks for one permission, in each language it says it in; `once` when it asks for that permission only once.
+pub fn whys(locales: &Locales, id: &str, reach: &Reach, once: bool) -> BTreeMap<String, String> {
+    locales
+        .iter()
+        .filter_map(|(tongue, said)| Some((tongue.clone(), why(said, id, reach, once)?.clone())))
+        .collect()
+}
+
+/// The permissions whose reason a language lacks, by language. English lacks none: the manifest stands for it.
+pub fn unsaid(manifest: &Manifest, locales: &Locales) -> BTreeMap<&'static str, Vec<String>> {
+    let lacking = |said: Option<&Said>| -> Vec<String> {
+        manifest
+            .permissions
+            .iter()
+            .filter_map(|one| {
+                let (id, once) = (one.rule.id, manifest.asks_once(one.rule.id));
+                if said.is_some_and(|said| why(said, id, &one.reach, once).is_some()) {
+                    return None;
+                }
+                let apart = narrowed(id, &one.reach).filter(|_| !once);
+                Some(apart.unwrap_or_else(|| id.to_owned()))
+            })
+            .collect()
+    };
+    TONGUES
+        .iter()
+        .filter(|tongue| **tongue != FALLBACK)
+        .map(|tongue| (*tongue, lacking(locales.get(*tongue))))
+        .filter(|(_, names)| !names.is_empty())
+        .collect()
 }
 
 pub fn file_of(tongue: &str) -> String {
@@ -123,6 +199,34 @@ fn titled<'a>(
         if !fits(title, LONGEST_TITLE) {
             return Err(bad(
                 "a title is empty, too long or carries control characters",
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn reasoned(
+    file: &str,
+    said: &BTreeMap<String, String>,
+    manifest: &Manifest,
+) -> Result<(), Refusal> {
+    let bad = |why| Refusal::BadLocale {
+        file: file.to_owned(),
+        why,
+    };
+    for (key, why) in said {
+        let asked = manifest.permissions.iter().any(|one| {
+            let id = one.rule.id;
+            key == id || narrowed(id, &one.reach).as_ref() == Some(key)
+        });
+        if !asked {
+            return Err(bad(
+                "it says why of a permission the manifest does not ask for",
+            ));
+        }
+        if !fits(why, LONGEST_WHY) {
+            return Err(bad(
+                "why it asks for a permission is empty, too long or carries control characters",
             ));
         }
     }
@@ -232,6 +336,55 @@ fn created(
     Ok(())
 }
 
+fn branched(
+    file: &str,
+    said: &BTreeMap<String, SaidTree>,
+    declared: &[crate::trees::Tree],
+) -> Result<(), Refusal> {
+    let bad = |why| Refusal::BadLocale {
+        file: file.to_owned(),
+        why,
+    };
+    for (id, words) in said {
+        let tree = declared
+            .iter()
+            .find(|one| &one.id == id)
+            .ok_or(bad("it words a tree the manifest does not add"))?;
+        titled(
+            file,
+            &words.sections,
+            tree.sections.iter().map(|one| one.id.as_str()),
+        )?;
+        titled(
+            file,
+            &words.states,
+            tree.states.iter().map(|one| one.id.as_str()),
+        )?;
+        titled(
+            file,
+            &words.notes,
+            tree.notes.iter().map(|one| one.id.as_str()),
+        )?;
+        titled(
+            file,
+            &words.actions,
+            tree.actions.iter().map(|one| one.id.as_str()),
+        )?;
+        let named = |id: &String| tree.notes.iter().find(|one| one.id == *id);
+        let as_declared = words.notes.iter().all(|(id, said)| {
+            named(id).is_some_and(|one| {
+                crate::trees::takes_a_name(said) == crate::trees::takes_a_name(&one.title)
+            })
+        });
+        if !as_declared {
+            return Err(bad(
+                "a note does not leave {name} where the manifest does, or only there",
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn one(file: &str, bytes: &[u8], manifest: &Manifest) -> Result<Said, Refusal> {
     let bad = |why| Refusal::BadLocale {
         file: file.to_owned(),
@@ -259,6 +412,7 @@ fn one(file: &str, bytes: &[u8], manifest: &Manifest) -> Result<Said, Refusal> {
             "the description is empty, too long or carries control characters",
         ));
     }
+    reasoned(file, &said.permissions, manifest)?;
     let adds = &manifest.contributes;
     titled(
         file,
@@ -275,6 +429,15 @@ fn one(file: &str, bytes: &[u8], manifest: &Manifest) -> Result<Said, Refusal> {
         &said.bars,
         adds.bars.iter().map(|one| one.id.as_str()),
     )?;
+    let marked = |one: &BarItem| {
+        let said = said.bars.get(&one.id);
+        said.is_none_or(|title| bars::marked(title, one.at))
+    };
+    if !adds.bars.iter().all(marked) {
+        return Err(bad(
+            "a title in bars has braces that are not {document} in a block's window",
+        ));
+    }
     let with_reason = adds.bars.iter().filter(|one| one.reason.is_some());
     titled(file, &said.reasons, with_reason.map(|one| one.id.as_str()))?;
     titled(
@@ -285,6 +448,12 @@ fn one(file: &str, bytes: &[u8], manifest: &Manifest) -> Result<Said, Refusal> {
     worded(file, &said.settings, &adds.settings)?;
     captured(file, &said.captures, &adds.captures)?;
     created(file, &said.create, &adds.create)?;
+    branched(file, &said.trees, &adds.trees)?;
+    titled(
+        file,
+        &said.cards,
+        adds.cards.iter().map(|one| one.id.as_str()),
+    )?;
     titled(
         file,
         &said.documents,
