@@ -153,11 +153,11 @@ impl Described for TasksCreate {
         refusals: &[
             (
                 Refused::Denied,
-                "The plugin lacks the permission, or the list is out of its reach.",
+                "The plugin lacks the permission, or the list is out of its reach or not there.",
             ),
             (
                 Refused::Invalid,
-                "The title is missing, a limit is passed, there is no such list, or no list is named by a plugin kept to one.",
+                "The title is missing, a limit is passed, or no list is named by a plugin kept to one.",
             ),
             (
                 Refused::Closed,
@@ -190,11 +190,11 @@ impl Described for TasksUpdate {
         refusals: &[
             (
                 Refused::Denied,
-                "The plugin lacks the permission, the task is closed, out of its reach or not there, or it is the person's, where a plugin only leaves notes.",
+                "The plugin lacks the permission, the task is closed, it or the list is out of its reach or not there, or it is the person's, where a plugin only leaves notes.",
             ),
             (
                 Refused::Invalid,
-                "Nothing is asked to change, a limit is passed, or there is no such list.",
+                "Nothing is asked to change, or a limit is passed.",
             ),
             (
                 Refused::Closed,
