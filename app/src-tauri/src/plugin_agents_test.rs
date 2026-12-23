@@ -722,6 +722,47 @@ fn card_of_file(lent: &Lent, file: &str) -> Value {
 }
 
 #[test]
+fn rules_are_listed_as_the_person_ordered_them() {
+    let mut room = room();
+    room.bring(&[]);
+    let made: Vec<String> = ["a", "b", "c"]
+        .iter()
+        .map(|one| {
+            let name = format!("rules/{one}.md");
+            doc_here(&mut room, "claude", Kind::Rule, &name, "# Rule\n")
+        })
+        .collect();
+    for (file, order) in made.iter().zip(["c", "a", "b"]) {
+        ordered(&mut room.session, file, order);
+    }
+    let lent = lend(room);
+    let said = lent
+        .ask(&in_agents(), Method::AgentsList, json!({}))
+        .unwrap();
+    let ids: Vec<&str> = said["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(ids, [&*made[1], &*made[2], &*made[0]]);
+}
+
+pub(crate) fn ordered(session: &mut Session, file: &str, order: &str) {
+    let mut all = session.state.docs.values();
+    let id = all.find(|one| one.file == file).unwrap().id;
+    session
+        .commit(Op::DocMove {
+            id,
+            d: tisty_core::event::Filed {
+                order: Some(order.to_owned()),
+                ..Default::default()
+            },
+        })
+        .unwrap();
+}
+
+#[test]
 fn a_card_says_what_the_window_says_but_no_place_holds_lines_or_the_print_of_its_file() {
     let (lent, file) = changed_outside();
     let native = native_card(&lent, &file);

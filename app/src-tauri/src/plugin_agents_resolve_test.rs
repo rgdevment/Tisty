@@ -387,7 +387,7 @@ fn each_side_asks_a_question_that_says_what_it_does_and_with_which_lines() {
 }
 
 #[test]
-fn a_file_too_long_to_show_is_compared_in_part_and_written_over_but_never_taken_whole() {
+fn a_file_too_long_to_compare_is_told_in_part_and_written_over_and_a_copy_that_long_stays_away() {
     let desk = outside("keep-long");
     let long = format!("# Claude\n{}", "Tests last.\n".repeat(2_005));
     put(&desk.on_disk, &long);
@@ -395,10 +395,6 @@ fn a_file_too_long_to_show_is_compared_in_part_and_written_over_but_never_taken_
     let told = desk.diff().unwrap();
     assert_eq!(told["more"], true);
     assert!(has(&told["items"], "file", "Tests last."));
-    assert_eq!(
-        desk.ask(Method::AgentsKeep, desk.args("file")),
-        Err(Refused::Unfit)
-    );
 
     let changes = desk.question("tisty");
     assert_eq!(changes["cut"], true);
@@ -408,6 +404,56 @@ fn a_file_too_long_to_show_is_compared_in_part_and_written_over_but_never_taken_
     let restores = json!({ "id": desk.file, "at": desk.at, "keep": "copy", "copy": 1 });
     assert_eq!(desk.ask(Method::AgentsKeep, restores), Err(Refused::Unfit));
     assert_eq!(desk.file_now(), MINE);
+}
+
+#[test]
+fn a_file_too_long_to_compare_comes_into_a_document_of_its_own_place_once_all_of_it_is_shown() {
+    let desk = outside("keep-long-alone");
+    let long = format!(
+        "# Claude\n{}The\u{200b} end.\n",
+        "Tests last.\n".repeat(2_005)
+    );
+    put(&desk.on_disk, &long);
+
+    let takes = desk.question("file");
+
+    assert_eq!(takes["does"], "takes");
+    assert_eq!(takes["cut"], true);
+    assert_eq!(takes["lines"], json!([]));
+    let whole = takes["whole"].as_str().unwrap();
+    assert_eq!(
+        whole.trim_end(),
+        long.replace('\u{200b}', "⟨U+200B⟩").trim_end()
+    );
+    assert_eq!(desk.yes(takes["ticket"].as_str().unwrap()), Ok(true));
+    assert!(desk.doc_now().contains("The\u{200b} end."));
+}
+
+#[test]
+fn a_file_too_long_to_compare_never_comes_into_a_document_that_reaches_others() {
+    let mut room = room();
+    room.bring(&[]);
+    let file = doc_here(&mut room, "global", Kind::Skill, "x/SKILL.md", "Body.\n");
+    round_here(&mut room.session, &room.homes, HERE).unwrap();
+    let on = ".claude/skills/x/SKILL.md";
+    assert!(room.home.join(on).exists());
+    put(&room.home.join(on), "Changed.\n");
+    let desk = Desk {
+        file,
+        at: from_home(&room.homes, &room.at(on)),
+        on_disk: PathBuf::from(room.at(on)),
+        record: plugin("keep-long-shared"),
+        lent: lend(room),
+    };
+    assert_eq!(desk.question("file")["does"], "takes");
+
+    put(&desk.on_disk, &"Changed.\n".repeat(2_005));
+
+    assert_eq!(
+        desk.ask(Method::AgentsKeep, desk.args("file")),
+        Err(Refused::Unfit)
+    );
+    assert_eq!(desk.question("tisty")["cut"], true);
 }
 
 #[test]

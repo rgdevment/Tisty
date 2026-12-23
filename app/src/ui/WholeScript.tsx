@@ -1,15 +1,23 @@
 import type { RefObject } from "react";
-import { t } from "../locales";
+import { t, type Word } from "../locales";
 
 // The yes waits for its last line: `end` is the mark that says it was reached, and `why` names who tells so.
 export default function WholeScript({
   text,
   end,
   why,
-}: Readonly<{ text: string; end?: RefObject<HTMLParagraphElement | null>; why?: string }>) {
+  label = "pluginRunScript",
+  last = "pluginRunEnd",
+}: Readonly<{
+  text: string;
+  end?: RefObject<HTMLParagraphElement | null>;
+  why?: string;
+  label?: Word;
+  last?: Word;
+}>) {
   return (
     <section
-      aria-label={t("pluginRunScript")}
+      aria-label={t(label)}
       aria-describedby={why}
       // biome-ignore lint/a11y/noNoninteractiveTabindex: the keys scroll the script, so Tab has to reach it
       tabIndex={0}
@@ -25,7 +33,7 @@ export default function WholeScript({
           tabIndex={0}
           className="mt-2 text-[11.5px] text-faint"
         >
-          {t("pluginRunEnd")}
+          {t(last)}
         </p>
       )}
     </section>

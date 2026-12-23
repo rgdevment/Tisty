@@ -114,6 +114,39 @@ describe("a plugin keeps a side of an agent's file", () => {
     await expect(answered).resolves.toStrictEqual({ answer: "done" });
   });
 
+  it("shows all of a file too long to compare and waits for its end", async () => {
+    const watched: ((all: unknown[]) => void)[] = [];
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(tell: (all: unknown[]) => void) {
+          watched.push(tell);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    render(<PluginAsking />);
+    call.mockResolvedValue(looked({ lines: [], cut: true, whole: "first line\nlast line" }));
+    const answered = keep();
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain(t("pluginWriteWhole"));
+    expect(screen.getByRole("region", { name: t("agentChoiceWhole") }).textContent).toContain(
+      "last line",
+    );
+    expect(dialog.textContent).not.toContain(t("pluginWriteCut"));
+    await settle();
+    expect((button("pluginWriteYesTakes") as HTMLButtonElement).disabled).toBe(true);
+    expect(dialog.textContent).toContain(t("pluginWriteWholeUnseen"));
+    act(() => {
+      for (const tell of watched) tell([{ isIntersecting: true, intersectionRatio: 1 }]);
+    });
+    await userEvent.click(button("pluginWriteYesTakes"));
+    await expect(answered).resolves.toStrictEqual({ answer: "done" });
+    vi.unstubAllGlobals();
+  });
+
   it("words the file taking the document's text and a copy put back as the dialog of each", async () => {
     render(<PluginAsking />);
     call.mockResolvedValue(looked({ does: "changes" }));

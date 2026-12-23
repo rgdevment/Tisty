@@ -13,7 +13,7 @@ use super::{from_home, named};
 use crate::answers::agent_docs::{self, Brought, Spot, as_brought};
 use crate::answers::agents_sync::{self, Line, compared, too_long};
 use crate::answers::papers::writable;
-use crate::plugin_bridge::proposed::{Looked, asked_for, asked_in_part, refused};
+use crate::plugin_bridge::proposed::{Looked, asked_for, asked_in_part, asked_whole, refused};
 use crate::plugin_bridge::{Refused, admitted, doc_reached, json as said};
 use crate::wiring::agents::Homes;
 use crate::{Refusal, Session, held};
@@ -196,14 +196,11 @@ fn look(
     let ticket = ulid::Ulid::generate().to_string();
     let (does, at, sides) = (change.does(), &spot.target.at, (Some(&*was), Some(&*will)));
     // The person sees all that comes in from outside Tisty. What a file loses, its backup keeps.
-    let whole = match change.asked.side {
-        Side::File => true,
-        Side::Copy(_) => too_long(&will),
-        Side::Tisty => false,
-    };
-    let looked = match whole {
-        true => asked_for(&ticket, does, at, title, sides)?,
-        false => asked_in_part(&ticket, does, at, title, sides),
+    let looked = match change.asked.side {
+        Side::File if spot.alone => asked_whole(&ticket, does, at, title, sides),
+        Side::File => asked_for(&ticket, does, at, title, sides)?,
+        Side::Copy(_) if too_long(&will) => asked_for(&ticket, does, at, title, sides)?,
+        _ => asked_in_part(&ticket, does, at, title, sides),
     };
     WAITING
         .lock()

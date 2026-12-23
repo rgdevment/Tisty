@@ -8,7 +8,7 @@ use tisty_plugin::trust::Provenance;
 use super::*;
 use crate::answers::agents_sync::tests::put;
 use crate::answers::hooks_original::tests::{SCRIPT, Set, body, rewritten, set, written};
-use crate::plugin_agents::tests::{Lent, grant, hide_from_plugins, holding, lend};
+use crate::plugin_agents::tests::{Lent, grant, hide_from_plugins, holding, lend, ordered};
 
 const GUARD: &str = "guard.sh";
 const CLAUDE: &str = "claude-code";
@@ -347,6 +347,23 @@ fn a_plugin_that_may_not_read_the_documents_is_told_of_no_hook() {
     let mut blind = plugin("hooks-blind");
     blind.granted.retain(|one| one.id != "docs.read");
     told_nothing_of(&lab, &blind);
+}
+
+#[test]
+fn the_hooks_tisty_holds_are_listed_as_the_person_ordered_them() {
+    let lab = lab("hooks-order");
+    let asked = lab.asks(Method::AgentsCreateHook, new_hook()).unwrap();
+    let made = lab.yes(&asked).unwrap().id.unwrap();
+    for (first, then) in [(&lab.file, &made), (&made, &lab.file)] {
+        for (file, order) in [(first, "a"), (then, "b")] {
+            ordered(&mut held(&lab.lent.session), file, order);
+        }
+        let listed = lab
+            .asks(Method::AgentsListHooks, json!({ "kind": "tisty" }))
+            .unwrap();
+        assert_eq!(listed["items"][0]["id"], json!(first));
+        assert_eq!(listed["items"][1]["id"], json!(then));
+    }
 }
 
 #[test]

@@ -14,6 +14,7 @@ use super::form::Blank;
 use super::named;
 use super::write::{Written, made_in};
 use crate::answers::agent_docs::global_folder;
+use crate::answers::agent_rows;
 use crate::answers::agents_sync::{self, bodies, gated};
 use crate::answers::hooks_foreseen::{self as foreseeing, Coming, writes};
 use crate::answers::hooks_found::{self, Bringing, FoundHook};
@@ -22,6 +23,7 @@ use crate::answers::user_hooks::{self, Came, DistroHook, NewHook};
 use crate::plugin_bridge::process::ends_a_line_unseen;
 use crate::plugin_bridge::proposed::plain_to_see;
 use crate::plugin_bridge::{Refused, admitted, doc_reached, json as said};
+use crate::plugin_journal::hand_named;
 use crate::wiring::hooks::Kind as Agent;
 use crate::wiring::places::Place;
 use crate::wiring::user_hooks::AgentHook;
@@ -375,8 +377,11 @@ fn known_agent(id: &str) -> bool {
 fn listed(session: &Session, record: &Installed) -> Items<Listed> {
     let ledger = Ledger::open(session.paths.data(), &agents_sync::here());
     let gate = gated(session, &ledger);
-    let items = bodies(session)
+    let (_, order) = agent_rows::listed(session);
+    let mut bodies: BTreeMap<String, String> = bodies(session).into_iter().collect();
+    let items = order
         .into_iter()
+        .filter_map(|file| bodies.remove(&file).map(|body| (file, body)))
         .filter(|(file, _)| reached(session, record, file))
         .filter_map(|(file, body)| {
             let card = Card::of(&body).filter(|card| card.kind == Kind::Hook)?;
@@ -473,7 +478,10 @@ fn whole(
         kept: now.kept,
         needs: look.missing.filter(|_| distro.is_none()),
         version: hook_runs::version_of(&look.print),
-        came: look.came,
+        came: look.came.map(|came| Came {
+            via: came.via.as_deref().map(hand_named),
+            ..came
+        }),
         places: now
             .rows
             .iter()

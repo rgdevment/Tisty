@@ -107,6 +107,9 @@ pub enum Looked {
         endings: bool,
         /// A side is longer than the lines shown of it.
         cut: bool,
+        /// All that would come in, where the comparison could not show it.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        whole: Option<String>,
     },
 }
 
@@ -337,7 +340,31 @@ pub fn asked_in_part(
             .is_some_and(|(was, will)| was != will),
         lines: compared(&plain_to_see(was), &plain_to_see(will)),
         cut: too_long(was) || too_long(will),
+        whole: None,
     }
+}
+
+/// The same question over words too long to compare: they are shown one after another, all of them.
+pub fn asked_whole(
+    ticket: &str,
+    does: &'static str,
+    at: &Path,
+    title: Option<String>,
+    sides: (Option<&[u8]>, Option<&[u8]>),
+) -> Looked {
+    let will = sides.1.unwrap_or_default();
+    let mut looked = asked_in_part(ticket, does, at, title, sides);
+    if let Looked::Ask {
+        cut: true,
+        lines,
+        whole,
+        ..
+    } = &mut looked
+    {
+        lines.clear();
+        *whole = Some(String::from_utf8_lossy(&plain_to_see(will)).into_owned());
+    }
+    looked
 }
 
 fn printed(does: &str, at: &str, was: Option<&[u8]>, will: Option<&[u8]>) -> String {

@@ -92,7 +92,7 @@ export interface HookLook extends Trigger {
   readonly version: string | null;
   // The kind of script nothing on this computer runs, as "py".
   readonly needs: string | null;
-  // Its words came from an agent's proposal the person approved.
+  // Its words came from an agent's proposal the person approved; `via` names the assistant, or a plugin by its id.
   readonly came: { readonly via: string | null; readonly at: string } | null;
   readonly places: readonly HookPlace[];
   // Empty without "platform.wsl".

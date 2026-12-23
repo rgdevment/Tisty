@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 use super::hooks::kebab;
 use crate::answers::{agent_docs, agent_rows, agent_skills, agents_readers, user_hooks};
 use crate::plugin_bridge::{Refused, json as said};
+use crate::plugin_journal::hand_named;
 
 // The window's own answers keep their names: here each takes the ones the API gives the same thing everywhere.
 fn renamed(one: &mut Value, names: &[(&str, &str)]) {
@@ -123,6 +124,9 @@ pub fn card(
     for waiting in ["proposal", "agreeing"] {
         without(&mut card[waiting], &["lines", "signals"]);
     }
+    for signed in ["proposal", "wrote"] {
+        signed_by_name(&mut card[signed]);
+    }
     if card["proposal"].is_object() {
         let unfit = match card["proposal"]["unfit"].as_str() {
             None => Value::Null,
@@ -132,6 +136,15 @@ pub fn card(
         card["proposal"]["unfit"] = unfit;
     }
     Ok(card)
+}
+
+// As every other call names who wrote something: an assistant by its name, a plugin by its id.
+fn signed_by_name(one: &mut Value) {
+    if let Some(via) = one.get_mut("via")
+        && let Some(named) = via.as_str().map(hand_named)
+    {
+        *via = Value::String(named);
+    }
 }
 
 #[cfg(test)]

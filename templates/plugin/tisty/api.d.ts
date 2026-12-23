@@ -85,6 +85,7 @@ export interface Agreeing {
 
 export interface Wrote {
   readonly hand: Hand;
+  /** The assistant by its name, or a plugin by its id. */
   readonly via: string | null;
   readonly at: string | null;
 }
@@ -226,7 +227,7 @@ export interface HookLook extends Trigger {
   readonly version: string | null;
   // The kind of script nothing on this computer runs, as "py".
   readonly needs: string | null;
-  // Its words came from an agent's proposal the person approved.
+  // Its words came from an agent's proposal the person approved; `via` names the assistant, or a plugin by its id.
   readonly came: { readonly via: string | null; readonly at: string } | null;
   readonly places: readonly HookPlace[];
   // Empty without "platform.wsl".
@@ -346,7 +347,7 @@ export interface AgentsMethods {
     args: Record<string, never>;
     value: AgentsState & { readonly home: string | null };
   };
-  // `only` holds ids.
+  // In the order the person gave them in the sidebar. `only` holds ids.
   "agents.list": {
     args: { only?: readonly string[] };
     value: { readonly items: readonly AgentRow[]; readonly next: null };
@@ -396,8 +397,9 @@ export interface AgentsResolveMethods {
     value: { readonly body: Body };
   };
   // Tisty shows the person what would change, and only their yes does it: the document takes what the file says, the
-  // file takes what the document says, or a kept copy goes back over the file. A file of more than 2,000 lines is "unfit"
-  // to come into the document, and so is a copy that long to go back: the person could not see all of it.
+  // file takes what the document says, or a kept copy goes back over the file. A file of more than 2,000 lines comes in
+  // only for a document written to one place and one assistant, and the person reads all of it first; for any other it is
+  // "unfit", and so is a copy that long to go back.
   // Only within a second of a click or a key in the view that asks, or while one of its commands runs, and "denied"
   // otherwise. Each click or key brings one question, and a yes makes room for one more.
   "agents.keep": {

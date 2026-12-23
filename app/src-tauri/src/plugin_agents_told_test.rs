@@ -108,3 +108,19 @@ fn a_card_with_no_warning_or_score_stays_as_it_is() {
     metered(&mut meter);
     assert_eq!(meter, json!({ "warning": null, "score": null }));
 }
+
+#[test]
+fn who_wrote_something_is_told_by_name_and_a_plugin_by_its_id() {
+    for (via, named) in [
+        (json!("claude-code"), json!("Claude Code")),
+        (json!("plugin:acme"), json!("acme")),
+        (Value::Null, Value::Null),
+    ] {
+        let mut wrote = json!({ "via": via });
+        signed_by_name(&mut wrote);
+        assert_eq!(wrote["via"], named);
+    }
+    let mut none = Value::Null;
+    signed_by_name(&mut none);
+    assert_eq!(none, Value::Null);
+}

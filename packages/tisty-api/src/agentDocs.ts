@@ -82,6 +82,7 @@ export interface Agreeing {
 
 export interface Wrote {
   readonly hand: Hand;
+  /** The assistant by its name, or a plugin by its id. */
   readonly via: string | null;
   readonly at: string | null;
 }

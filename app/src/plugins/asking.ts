@@ -42,6 +42,8 @@ export interface WriteAsked {
   readonly endings: boolean;
   // Longer than the lines shown of it.
   readonly cut?: boolean;
+  // All that comes in, when it is too long to compare and the person has to read it.
+  readonly whole?: string;
 }
 
 // A script to run once on this computer, whole.

@@ -54,7 +54,11 @@ const WRITE_YES = {
 } as const;
 
 function Write({ asked, question }: Asking<WriteAsked>) {
+  const end = useRef<HTMLParagraphElement>(null);
+  const why = useId();
+  const seen = useSeenToEnd(end, asked);
   const { ready, busy, trouble, no, yes } = useAnswer(question);
+  const { whole } = asked;
   const takes = asked.does === "takes";
   return (
     <Modal title={fill(WRITE_TITLE[asked.does], asked.plugin)} wide="page" uncalled onClose={no}>
@@ -66,13 +70,36 @@ function Write({ asked, question }: Asking<WriteAsked>) {
           {fill(takes ? "pluginWriteInto" : "pluginWriteFrom", asked.title || t("untitledDoc"))}
         </p>
       )}
-      <Changes asked={asked} tall />
+      {whole === undefined ? (
+        <Changes asked={asked} tall />
+      ) : (
+        <>
+          <p className="mt-3 text-[12.5px] text-soft">{t("pluginWriteWhole")}</p>
+          <WholeScript
+            text={whole}
+            end={end}
+            why={why}
+            label="agentChoiceWhole"
+            last="pluginWriteWholeEnd"
+          />
+          <p id={why} role="status" className="mt-2 text-[11.5px] text-faint">
+            {t(seen ? "pluginWriteWholeSeen" : "pluginWriteWholeUnseen")}
+          </p>
+          <p className="mt-2 text-[11.5px] text-faint">{t("pluginWriteKeptDoc")}</p>
+        </>
+      )}
       <Trouble said={trouble} />
       <div className="mt-5 flex justify-end gap-2">
         <button type="button" className={mild} disabled={busy} onClick={no}>
           {t("pluginWriteNo")}
         </button>
-        <button type="button" className={strong} disabled={!ready} onClick={() => yes([])}>
+        <button
+          type="button"
+          className={strong}
+          disabled={!ready || (whole !== undefined && !seen)}
+          aria-describedby={whole === undefined ? undefined : why}
+          onClick={() => yes([])}
+        >
           {t(WRITE_YES[asked.does])}
         </button>
       </div>
