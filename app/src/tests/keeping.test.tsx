@@ -245,6 +245,8 @@ beforeEach(() => {
   signing.mine = 0;
   ipc.answer = (cmd) => {
     switch (cmd) {
+      case "keep_theme":
+        return Promise.resolve(ipc.calls[ipc.calls.length - 1]?.args.theme ?? null);
       case "keepers":
         return Promise.resolve(holders.offers.map((one) => ({ ...one })));
       case "keeper_of": {
@@ -1908,14 +1910,14 @@ describe("the maintenance panel", () => {
       />,
     );
     await ready();
-    const look = await screen.findByLabelText<HTMLSelectElement>(/^look$/i);
-    expect(look.value).toBe("");
+    const look = within(await screen.findByRole("radiogroup", { name: /^look$/i }));
+    expect(look.getByRole<HTMLInputElement>("radio", { name: "Computer" }).checked).toBe(true);
 
-    await userEvent.selectOptions(look, "dark");
+    await userEvent.click(look.getByRole("radio", { name: "Dark" }));
     await waitFor(() => expect(sent("keep_theme").length).toBe(1));
     expect(sent("keep_theme")[0].args.theme).toBe("dark");
 
-    await userEvent.selectOptions(look, "");
+    await userEvent.click(look.getByRole("radio", { name: "Computer" }));
     await waitFor(() => expect(sent("keep_theme").length).toBe(2));
     expect(sent("keep_theme")[1].args.theme).toBeUndefined();
   });
