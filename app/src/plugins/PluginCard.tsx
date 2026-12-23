@@ -12,6 +12,7 @@ import { type Bridge, BridgeRefusal, type Method } from "./bridge";
 import { heightOf, keepHeight } from "./cards";
 import { mountPlugin } from "./frame";
 import { type Hand, handWhile, oneGesture } from "./gesture";
+import { ownPlace } from "./homes";
 import { grantsOf, offered, useHosted } from "./host";
 import { proposes } from "./linkedProposing";
 import { DRAFTS, reads } from "./methods";
@@ -84,7 +85,15 @@ export default function PluginCard(props: Props) {
   const bridge = useRef<Bridge | null>(null);
   const ahead = useRef<Ahead | null>(null);
   const runsAs =
-    owner && JSON.stringify([owner.id, owner.print, owner.granted, owner.off, owner.hears]);
+    owner &&
+    JSON.stringify([
+      owner.id,
+      owner.print,
+      owner.granted,
+      owner.off,
+      owner.hears,
+      ownPlace(owner.id),
+    ]);
   const title = card?.title;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: another document is another page, though a ref tells it

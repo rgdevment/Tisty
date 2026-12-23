@@ -32,6 +32,7 @@ fn plugin(granted: &[&str], window: Option<&str>) -> Opened {
         draws_mermaid: false,
         lent_everywhere: false,
         sleeps: false,
+        together: false,
         off: Vec::new(),
         hears: Vec::new(),
         theme: None,

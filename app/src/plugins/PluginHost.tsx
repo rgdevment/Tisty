@@ -19,6 +19,7 @@ import { openedWith } from "./carrying";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { type Gesture, handOf, oneGesture } from "./gesture";
 import { reopened } from "./health";
+import { ownPlace } from "./homes";
 import {
   awaitPlugins,
   COMMAND_METHOD,
@@ -72,8 +73,9 @@ const noted = (work: Promise<void>): Promise<void> => work.catch(() => undefined
 
 interface Kept {
   readonly frame: PluginFrame;
-  // What its frame was made with: the same, and the frame stays.
+  // What its frame was made with, and where it loaded: the same, and the frame stays.
   readonly made: string;
+  readonly place: string | undefined;
   readonly gesture: Gesture;
 }
 
@@ -304,8 +306,10 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
     for (const plugin of wantedNow.values()) {
       if (turns && !turns.has(plugin.id)) continue;
       const made = madeOf(plugin);
+      const place = ownPlace(plugin.id);
       const before = frames.current.get(plugin.id);
-      if (before?.made === made && !before.frame.bridge.stopped) continue;
+      const same = before?.made === made && before.place === place;
+      if (same && !before.frame.bridge.stopped) continue;
       before?.frame.stop();
       if (!keep.current) return;
       const commanded = () => (running.current.get(plugin.id) ?? 0) > 0;
@@ -337,7 +341,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
           hand,
         },
       );
-      frames.current.set(plugin.id, { frame, made, gesture });
+      frames.current.set(plugin.id, { frame, made, place, gesture });
     }
     for (const [id, waiting] of [...placing.current]) {
       const gone = !plugins.some((one) => one.id === id && onDemand(one));

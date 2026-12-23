@@ -6,6 +6,7 @@ import { kindsOf } from "./events";
 import { failed, held, watched } from "./health";
 import { theHall } from "./hearing";
 import { holdsClicks } from "./heldClick";
+import { ownPlace } from "./homes";
 import { hearsKeys } from "./keyed";
 import { follows, onChange, tellsLacking } from "./lacking";
 import { LOOK_METHOD, LOOK_TIMEOUT_MS, lookNow, onLook } from "./look";
@@ -19,7 +20,8 @@ import {
 } from "./settingsTold";
 import { fullOf, writing } from "./writing";
 
-export const PLUGIN_ORIGIN = platform.abilities.schemeOrigin("tisty-plugin");
+const originAt = (place?: string) => platform.abilities.schemeOrigin("tisty-plugin", place);
+export const PLUGIN_ORIGIN = originAt();
 
 const ID = /^[a-z](?:[a-z0-9]|-(?!-))*[a-z0-9]$/;
 export const CHANGED_METHOD = "permissions.changed";
@@ -38,7 +40,7 @@ export function pluginAddress(id: string, entry = "index.html") {
   if (id.length < 3 || id.length > 40 || !ID.test(id)) throw new Error(`not a plugin id: ${id}`);
   if (!entry.split("/").every((one) => SEGMENT.test(one)))
     throw new Error(`not a path in a plugin: ${entry}`);
-  return `${PLUGIN_ORIGIN}/${id}/${entry}`;
+  return `${originAt(ownPlace(id))}/${id}/${entry}`;
 }
 
 let frames = 0;

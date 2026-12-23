@@ -838,7 +838,7 @@ fn round_after(
     let mut adopted = false;
     for (file, at) in brought {
         if let Some(one) = placed.iter().find(|one| one.target.at == *at) {
-            adopted |= agents::adopted(ledger, &one.target, file);
+            adopted |= agents::adopted(data, ledger, &one.target, file);
         }
     }
     if adopted {
@@ -1196,7 +1196,7 @@ fn adopted_as_they_stand(session: &Session, homes: &Homes, ledger: &mut Ledger) 
             .iter()
             .find(|piece| places::own(piece.card(), &one.target.assistant));
         if let Some(piece) = own {
-            agents::adopted(ledger, &one.target, piece.file());
+            agents::adopted(session.paths.data(), ledger, &one.target, piece.file());
         }
     }
 }
@@ -1225,8 +1225,7 @@ pub fn loosened(
             unlead(data, &mut ledger, &target);
         }
         false => {
-            ledger.forget(&target.at);
-            ledger.keep(data).map_err(refused)?;
+            agents::let_go(data, &mut ledger, &target).map_err(refused)?;
         }
     }
     Ok(round_now(session, homes, &mut ledger))

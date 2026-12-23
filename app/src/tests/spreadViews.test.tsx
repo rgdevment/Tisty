@@ -424,3 +424,30 @@ describe("dealing from the keyboard", () => {
     expect(onPlace).toHaveBeenCalledWith("01A", to);
   });
 });
+
+describe("the week left when a task covers the days", () => {
+  it("is where the spread comes back to", () => {
+    const onLeft = vi.fn();
+    const spread = (left: string | null) => (
+      <Spread
+        tasks={[]}
+        counts={{}}
+        left={left}
+        onLeft={onLeft}
+        onPlace={vi.fn()}
+        onOpen={vi.fn()}
+      />
+    );
+    const first = render(spread(null));
+
+    press(t("spreadWeekOn"));
+    expect(onLeft).toHaveBeenLastCalledWith(day(7));
+    first.unmount();
+    render(spread(day(7)));
+
+    expect(spot(day(7))).not.toBeNull();
+    expect(spot(day(0))).toBeNull();
+    press(t("spreadNow"));
+    expect(onLeft).toHaveBeenLastCalledWith(null);
+  });
+});
