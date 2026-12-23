@@ -7,6 +7,7 @@ import {
   KEYS_SAID,
   MENU,
   MOVED,
+  pointsAt,
   SHORTCUTS,
   STEPPED,
   told,
@@ -101,6 +102,7 @@ const framed = (origin = "null", protocol = "http:") => {
     MessageChannel: function made() {
       return { port1, port2: "port2" };
     },
+    document: win.document,
     addEventListener: win.addEventListener.bind(win),
     trusts: (event: Event) => pressedOnes.has(event),
     performance: { now: () => woken.at },
@@ -140,6 +142,7 @@ describe("the keys in a plugin's frame", () => {
       ["pointerup", true],
       ["click", true],
       ["contextmenu", true],
+      ["pointermove", true],
       ["scroll", true],
       ["contextmenu", undefined],
     ]);
@@ -375,6 +378,22 @@ describe("the keys in a plugin's frame", () => {
     body.addEventListener("contextmenu", (event) => met.push(event.defaultPrevented));
     expect(pointed(win, body, "contextmenu").defaultPrevented).toBe(true);
     expect(met).toEqual([false]);
+  });
+
+  it("says the mouse rests on it until the mouse moves there, or leaves", () => {
+    const { win, body, tell, said } = one;
+    const says = () => win.document.documentElement.hasAttribute("data-pointed");
+    tell("over");
+    expect(says()).toBe(true);
+    body.dispatchEvent(new win.MouseEvent("pointermove", { bubbles: true }));
+    expect(says()).toBe(true);
+    pointed(win, body, "pointermove");
+    expect(says()).toBe(false);
+
+    tell("over");
+    tell("away");
+    expect(says()).toBe(false);
+    expect(said).toEqual([]);
   });
 
   it("tells over a block where the menu was asked, before the plugin can hear of it", () => {
@@ -668,7 +687,13 @@ describe("the window that hears a plugin's frame", () => {
     port.onmessage?.({ data: MOVED });
     expect(onMoved).toHaveBeenCalledOnce();
     expect(onActed).toHaveBeenCalledTimes(2);
+
+    pointsAt(frame, true);
+    pointsAt(frame, false);
+    expect(port.postMessage.mock.calls.slice(-2)).toEqual([["over"], ["away"]]);
     drop();
+    pointsAt(frame, true);
+    expect(port.postMessage).toHaveBeenLastCalledWith("away");
   });
 
   const names = (port: { postMessage: ReturnType<typeof vi.fn> }) =>

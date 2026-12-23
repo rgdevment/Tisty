@@ -1,6 +1,7 @@
 import { zoomOf } from "tisty-editor/read";
 import { shownIn } from "./blockPicture";
 import { galleryOf } from "./gallery";
+import { pointsAt } from "./keyed";
 import type { Picture, Pictured } from "./pictures";
 
 /** The block's own frame, opened inside it. */
@@ -117,6 +118,7 @@ export const pictureBlock = ({
   let height: number | undefined;
   let told = false;
   let over = false;
+  let mouse = false;
   let edited = false;
   let pressed = false;
   let silent = false;
@@ -185,6 +187,7 @@ export const pictureBlock = ({
     frame.style.cssText = `${FRONT}height:${Math.ceil(stood) === height ? stood : height}px`;
     frame.inert = false;
     shown.host.style.display = "none";
+    if (over && mouse) pointsAt(frame, true);
     if (reached) frame.focus({ preventScroll: true });
   };
 
@@ -288,8 +291,9 @@ export const pictureBlock = ({
   };
   drawn.addEventListener("pointerenter", (event) => {
     over = true;
+    mouse = event.pointerType === "mouse";
     moving = false;
-    if (event.pointerType === "mouse") dwells(STAYS_MS);
+    if (mouse) dwells(STAYS_MS);
   });
   drawn.addEventListener("pointermove", (event) => {
     if (moving || event.pointerType !== "mouse") return;
@@ -314,6 +318,7 @@ export const pictureBlock = ({
   drawn.addEventListener("pointerleave", () => {
     over = false;
     clearTimeout(dwelling);
+    if (live && forth) pointsAt(live.frame, false);
   });
   shown.host.addEventListener("focus", wake);
 
