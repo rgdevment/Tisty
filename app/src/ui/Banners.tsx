@@ -89,7 +89,10 @@ export function Loss({ said, onClose }: { said: string; onClose: () => void }) {
   return (
     <div
       className="pointer-events-none fixed top-1 z-[60] flex justify-center"
-      style={{ left: "calc(var(--tisty-side-live, var(--tisty-side, 0px)) + 8px)", right: 132 }}
+      style={{
+        left: "calc(var(--tisty-side-live, var(--tisty-side, 0px)) + var(--look-gap, 0px) + 8px)",
+        right: 132,
+      }}
     >
       <div
         role="alert"

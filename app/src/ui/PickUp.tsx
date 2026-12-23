@@ -182,7 +182,7 @@ export default function PickUp() {
 
   return (
     <main className="scroller min-w-0 flex-1 px-7 pt-5 pb-8">
-      <h1 className="text-[21px] font-semibold">{t("pickup")}</h1>
+      <h1 className="text-[27px] leading-tight font-semibold -tracking-[0.02em]">{t("pickup")}</h1>
       <p className="mt-1 text-[12.5px] text-faint">{t("pickupLead")}</p>
 
       <section className="mt-3 flex flex-col gap-2 rounded-[10px] border border-line bg-sheet px-3.5 py-3 text-[12.5px] text-soft">
