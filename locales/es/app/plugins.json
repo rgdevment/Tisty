@@ -129,6 +129,7 @@
   "pluginNoSeal": "Su firma no se sostiene, así que no se instala.",
   "pluginNoSealExpired": "La llave que lo firmó venció, o la fecha de este equipo está mal. Revisa la fecha y luego actualiza Tisty.",
   "pluginNoSealRevoked": "La llave que lo firmó fue retirada, así que no se instala. Actualiza el directorio e inténtalo de nuevo.",
+  "pluginNoUnbacked": "Tisty no pudo comprobar que siga siendo el que aprobaste: su paquete o su registro cambió, o se retiró la llave que lo firmó. Quítalo y vuelve a instalarlo.",
   "pluginNoOverCeiling": "Necesita un permiso que su procedencia no permite: {{name}}. No se instala.",
   "pluginNoNotYet": "Necesita algo que Tisty todavía no hace: {{name}}. No se instala.",
   "pluginNoTooMuch": "El paquete es demasiado grande para un complemento o tiene un enlace a otro lugar.",

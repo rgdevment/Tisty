@@ -82,6 +82,11 @@ impl Installed {
         is_official(&self.id, self.provenance)
     }
 
+    pub fn is_as_judged(&self, judged: &Self) -> bool {
+        (&self.id, &self.name, &self.print, self.provenance)
+            == (&judged.id, &judged.name, &judged.print, judged.provenance)
+    }
+
     pub fn standing(&self, served: &[(u64, u64)]) -> Standing {
         let Ok(api) = Version::parse(&self.api) else {
             return Standing::Disabled(Refusal::ApiUnreadable(self.api.clone()));

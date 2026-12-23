@@ -740,6 +740,25 @@ fn a_permission_turned_off_is_denied_on_the_very_next_call() {
 }
 
 #[test]
+fn a_record_of_another_level_or_package_closes_the_plugin_until_it_is_judged_again() {
+    let judged = named("kanban-board", Provenance::Listed);
+    let raised = named("kanban-board", Provenance::Reviewed);
+    let mut swapped = judged.clone();
+    swapped.print = "another".to_owned();
+
+    for other in [raised, swapped] {
+        let approved = Approved::default();
+        assert!(approved.open(judged.clone()));
+        approved.renew(other.clone());
+        assert!(approved.record("kanban-board").is_none());
+
+        assert!(approved.open(judged.clone()));
+        approved.catch_up(|_| Some(other.clone()));
+        assert!(approved.record("kanban-board").is_none());
+    }
+}
+
+#[test]
 fn renewing_does_not_open_a_plugin_that_is_not_open() {
     let approved = Approved::default();
     approved.renew(everything());
