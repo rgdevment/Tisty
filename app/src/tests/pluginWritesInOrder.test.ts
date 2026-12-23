@@ -221,7 +221,9 @@ describe("what a plugin writes, one call right after another", () => {
     };
     const lasting = Object.keys(reads("p")).filter((name) => reads("p")[name].lasting);
 
-    expect(listed("../templates/plugin/src/bridge.ts").sort()).toEqual(lasting.sort());
+    const template = readFileSync("../templates/plugin/src/bridge.ts", "utf8");
+    const writes = new RegExp(/const WRITES = \/(.*)\/;/.exec(template)?.[1] ?? "never^");
+    expect(Object.keys(reads("p")).filter((name) => writes.test(name))).toEqual(lasting);
     for (const own of ["diary", "ideas"]) {
       const asks = listed(`../core-plugins/${own}/src/bridge.ts`);
       expect(asks).not.toEqual([]);

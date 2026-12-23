@@ -13,20 +13,7 @@ export type Methods = ReadMethods & WriteMethods;
 
 const LATEST_ANSWER_MS = 35_000;
 // Tisty writes these however long it takes: given up on here, they would be sent twice.
-const WRITES: readonly string[] = [
-  "docs.update",
-  "docs.append",
-  "docs.addEntry",
-  "docs.create",
-  "docs.unflag",
-  "docs.moveEntry",
-  "tasks.create",
-  "tasks.update",
-  "tasks.updateSteps",
-  "tasks.addNote",
-  "store.set",
-  "store.delete",
-];
+const WRITES = /^(?:docs|tasks|store)\.(?!get|list|search)/;
 
 export class Refused extends Error {
   readonly why: Refusal;
@@ -153,7 +140,7 @@ export async function call<M extends keyof Methods>(
   asked += 1;
   const id = asked;
   return new Promise((done, refuse) => {
-    const late = WRITES.includes(method)
+    const late = WRITES.test(method)
       ? undefined
       : setTimeout(() => {
           waiting.delete(id);
