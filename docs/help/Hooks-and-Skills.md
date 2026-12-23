@@ -109,7 +109,7 @@ The agent gets a summary of about 2,000 characters. It arrives even if the agent
 
 When it starts, it is not told how git stands, nor what another computer left: **Relay between your computers**, which did that, is off in this version.
 
-**When a turn edited files and wrote nothing in Tisty**
+**When a turn edited a project's files and wrote nothing in Tisty**
 
 1. Tisty hands the turn back once.
 2. If that was work on a task, it asks the agent to tick the finished steps there or leave the state, in a single call.
@@ -120,7 +120,7 @@ If the agent did not say the task is done, Tisty hands the turn back once, so th
 It never does this on a task of yours.
 
 **After a `git push`, a `gh pr create` or a `gh pr merge`**
-If the agent wrote on a task in that session, or the pull request is already recorded on one, it says which one happened and asks to record the pull request on its task, or the branch while it has no pull request.
+If the agent wrote on a task or read one in that session, or the pull request is already recorded on one, it says which one happened and asks to record the pull request on its task, or the branch while it has no pull request.
 
 - In Claude Code, Devin Desktop and OpenCode it asks at once.
 - In the other agents, it asks when the turn ends, in one message for all of them.
@@ -146,6 +146,7 @@ What they look at and what they keep is in [[Privacy]].
 
 Sometimes an agent with Tisty at hand leaves the work for another one in a `.md`, where nobody will look for it.
 This hook asks it **first**, only once. If it insists, the hook lets it through.
+When the turn ends, Tisty lists the files that stayed outside, once each, so the agent brings them in.
 
 Depending on what the agent is about to leave, Tisty tells it where it goes:
 
@@ -158,7 +159,8 @@ Depending on what the agent is about to leave, Tisty tells it where it goes:
 **What it looks at.** Only new text files:
 
 - those ending in `.md`, `.markdown`, `.txt`, `.rst`, `.adoc` or `.org`;
-- those named `HANDOFF`, `NOTES`, `TODO`, `PLAN`, `PROMPT` or `BRIEF`, with no extension.
+- those named `HANDOFF`, `NOTES`, `TODO`, `PLAN`, `PROMPT` or `BRIEF`, with no extension;
+- those ending in `.html`, `.htm` or `.csv`, when their name says `handoff`, `brief` or `prompt`.
 
 Editing one that is already there does not ask.
 In a command, it looks only at where the command itself says it writes, such as `echo … > note.md`, `cat > note.md`, `tee` or `Set-Content`, also inside `powershell -Command "…"` and in a one-line Python such as `python3.12 -Ic`, and at which file it hands `git` or `gh` as a message or body (`-F`, `--body-file`, `$(cat …)`).
@@ -170,12 +172,12 @@ In a command, it looks only at where the command itself says it writes, such as 
 - a notes vault (`.obsidian`, `.logseq`), a temporary or settings folder, or `node_modules`;
 - a pull request's body or title, by its name (`pr-*`, `*-body.md`, `*.pr.md` or `*-title.txt`), or because the same command that writes it hands it to `git` or `gh`;
 - a `README`, a `LICENSE`, an `AGENTS.md` or a `requirements.txt`;
-- reminders, the turn's list of steps or subagents.
+- reminders, the turn's list of steps or launching a subagent.
 
 The notes sessions leave for each other (`side-session-notes`) do ask, even inside a settings folder: another session reads them later, and that belongs in Tisty.
 Those four names come from one computer's pull request bodies. With other habits, it costs one question per folder.
 
-**How often.** Once per session and folder, and in three folders a session at most.
+**How often.** Once per session and folder, and in three folders a session at most. In Gemini CLI, Cursor, Antigravity CLI and Devin Desktop, once per file, and for eight files a session at most.
 If the agent later hands `git` or `gh` a file it was asked about, that folder's question comes back and the file leaves the end of the turn's list.
 
 **Which agents.** Every agent with Tisty's hooks, with these details:
@@ -340,7 +342,7 @@ If someone else leaves a `hook-` line missing, repeated or unreadable, the hook 
 
 A hook of yours runs only once you register it.
 
-1. Open the hook's page. **Register** and **Verify** are in the «This computer» row. Once it runs as it should, only **Verify** stays.
+1. Open the hook's page. **Register** and **Verify** are in the «This computer» row. Once it runs as it should, **Verify** and **Take it out of the agents** stay.
 2. **Register** shows you the whole script and the files it will touch: «Register guard.ps1 on this computer».
 3. Press **Yes, register**. Then:
    - Tisty keeps the script on this computer, in its data folder;
@@ -350,9 +352,9 @@ A hook of yours runs only once you register it.
 In the sidebar, a dot beside each hook tells you how it stands:
 
 - **Green**: it is registered wherever it runs.
-- **Yellow**: it still needs registering here or in a WSL distro on this computer.
+- **Yellow**: it still needs registering here or in a WSL distro on this computer, or it changed and the new version needs your yes.
 - **Yellow ring**: it runs, but the meter has a warning: it nears its deadline or some calls went through unchecked. See [How it has run](#how-it-has-run).
-- **Red**: something failed. For example, it changed since you registered it.
+- **Red**: something failed. For example, its line is no longer in an agent's file.
 - **Grey**: it does not run here. For example, it is another computer's or the agents' door is closed.
 
 Worth knowing:
@@ -395,14 +397,14 @@ Depending on how it ends:
   - Sometimes Tisty cannot tell whether the agent is already carrying on for a hook, because the agent says neither that nor which session it is. Then it lets the turn end.
 - **Its time runs out**: Tisty stops it, lets the call through and says so:
   - always, in a line on stderr;
-  - once per session for each hook, in a short note where the agent can read one: before a tool, in Claude Code; after a tool, in Claude Code and Devin; at the start of a session, in every agent.
+  - every time, in a short note where the agent can read one: before a tool, in Claude Code; after a tool, in Claude Code and Devin; at the start of a session, in every agent.
 - **Anything else**, such as an error or a missing interpreter: it lets the call through.
 
 **When it does not run as written**
-Tisty also notes it in this computer's log, once per session and reason.
+Tisty also notes it in this computer's log, each time.
 
-- That is when it is not registered, it changed, its interpreter is missing, it could not start or its time ran out.
-- It notes the hook's name, the agent, the distro if there is one and the reason. Never the script or what it wrote.
+- That is when it is not registered, you did not choose that agent, it changed, its interpreter is missing, it could not start, it ended with an error or its time ran out.
+- It notes a short code in place of the hook's name, the agent, the tool, how long it took, the distro if there is one and the reason. Never the script or what it wrote.
 - It also notes when it cannot take a hook you deleted out of its agents.
 
 **On Windows**, each kind runs with:
@@ -448,13 +450,13 @@ On the hook's page, each WSL distro on this computer has a row of its own, such 
 
 **Try it once**
 
-1. Press **Try it once**. It runs the script for real, with a sample of what the agent would send.
+1. Press **Try it once**, then **Run it**. It runs the script for real, with a sample of what the agent would send.
 2. It runs on this computer or, from a distro's row, inside that distro.
 3. Then it tells you how it ended and what it wrote, for example:
    - «It ended with 2: it stops the call», before a tool;
    - «It ended with 2: it hands the turn back once», when a turn ends.
 
-If you have not registered it yet, it first shows you the script and asks **Run it**.
+If you have not registered it yet, it also shows you the script before you say yes.
 
 An agent may see another PATH than Tisty. So what runs in the try may not run in the agent.
 
@@ -666,7 +668,7 @@ They live inside the app, not in your store:
 
 - The card shows only the folders of the agents you have on this computer.
 - The shared folder's row names every agent that reads it, such as «Codex · Copilot · OpenCode». Turning them on or off there does it for all of them.
-- This is only for Tisty's eight skills. Your own skills in the [[Agents|AGENTS-Folder]] folder are written for Claude Code, Codex, GitHub Copilot, Gemini CLI, Cursor and DeepSeek Harness, as that page tells.
+- This is only for Tisty's eight skills. Your own skills in the [[Agents|AGENTS-Folder]] folder are written for Claude Code, Codex, GitHub Copilot, Gemini CLI, Cursor and DeepSeek Harness, and other agents can read them too, as that page tells.
 
 **Inside WSL.**
 Each distro listed in **Connected** has its own **Tisty's skills** row, with a yes of its own.

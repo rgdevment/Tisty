@@ -7,12 +7,12 @@ The window is the way in, for your tasks and your documents alike.
 Only what your agent uses:
 
 - **`tisty mcp`**: the door it comes through.
-- **`tisty hook`**: which the hooks Tisty adds to it call when a session starts, before and after some tools and when a turn ends (see [[Agents and MCP|Agents-and-MCP]]).
+- **`tisty hook`**: which the hooks Tisty adds to it call when a session starts, in some agents when you send a message, before and after some tools and when a turn ends (see [[Agents and MCP|Agents-and-MCP]]).
   - It reads what the agent sends and answers in that agent's own shape.
   - It always ends without an error, so it never stops a turn.
 - **`tisty run-hook`**: the one line through which an agent runs a hook you made and registered in Agents.
   - Like `tisty hook`, it never fails the turn.
-  - Only your script ending with 2 before a tool stops it.
+  - Only your script ending with 2 before a tool stops it. Ending with 2 when a turn ends, it hands the turn back to the agent once.
 - **`tisty hooks <plugin>`**: prints the hooks a plugin carries, for whoever builds the plugins.
 - **`tisty --version`** and **`tisty --help`** answer too.
 

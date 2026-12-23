@@ -122,9 +122,8 @@ jobs:
           TISTY_FLAGS: relay,phone,plugins
         run: cargo nextest run -p tisty-gui
       # The Dev Drive maps TEMP to a folder of this job alone: a test that left a store in it dropped its folder with a file still open.
-      # Not after the flagged tests yet: 177 of them still end with their store open.
       - name: No test left a store in the temp folder
-        if: matrix.part != 'clippy' && matrix.part != 'flags'
+        if: matrix.part != 'clippy'
         shell: bash
         run: node scripts/leftover-stores.mjs "$TEMP"
       - name: The core and the window still build without the official plugins
@@ -607,7 +606,7 @@ jobs:
         run: node app/scripts/engines-tick.mjs
       - name: The budgets' own tests
         if: success() || failure()
-        run: node --test app/scripts/engines/gauged.test.mjs scripts/native-baseline/report.test.mjs scripts/native-baseline/only-in-a-vm.test.mjs
+        run: node --test app/scripts/engines/gauged.test.mjs scripts/native-baseline/report.test.mjs scripts/native-baseline/compare.test.mjs scripts/native-baseline/only-in-a-vm.test.mjs
 
   # engines.mjs asks WebKit for Mac keys (Option and Cmd with Backspace, Control+A/E), which only WebKit on macOS honours.
   # A macOS runner can keep a pull request waiting for hours, so the owner's own leave macOS to main, where the release requires it.

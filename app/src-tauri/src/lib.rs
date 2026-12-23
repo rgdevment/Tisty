@@ -15,6 +15,8 @@ mod command;
 mod desktop;
 mod diagramming;
 mod drawn;
+#[cfg(test)]
+mod ending;
 mod engine;
 mod entering;
 mod finding;
@@ -24,6 +26,8 @@ mod handed;
 mod handlers;
 mod hearing;
 mod herald;
+#[cfg(all(test, tisty_flag = "plugins"))]
+mod housed;
 mod identity;
 mod leaving;
 mod light_view;

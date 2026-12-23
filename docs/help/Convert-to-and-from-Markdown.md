@@ -113,7 +113,7 @@ Under the title goes [the document's date](Documents#the-documents-date), unless
 ## Markdown to HTML
 
 In the document's menu, choose **Export**, then **Export as HTML…**.
-It makes one web page that travels alone: the document and its pages in order, with the look of the page and its pictures inside.
+It makes one web page that travels alone: the document and its pages in order, with the look of the page and its pictures inside. Its widgets go as their code.
 Under the title goes the document's date, unless **Sheets** is on.
 
 ## Markdown to PDF

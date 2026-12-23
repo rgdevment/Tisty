@@ -40,7 +40,7 @@ pub enum Method {
     TasksListLists,
     DocsListFolders,
     DocsSearch,
-    DocsBlocks,
+    DocsListBlocks,
     DocsUpdate,
     DocsAppend,
     DocsAddEntry,
@@ -91,7 +91,7 @@ pub const METHODS: &[(&str, Method)] = &[
     ("tasks.listLists", Method::TasksListLists),
     ("docs.listFolders", Method::DocsListFolders),
     ("docs.search", Method::DocsSearch),
-    ("docs.blocks", Method::DocsBlocks),
+    ("docs.listBlocks", Method::DocsListBlocks),
     ("docs.update", Method::DocsUpdate),
     ("docs.append", Method::DocsAppend),
     ("docs.addEntry", Method::DocsAddEntry),
@@ -211,7 +211,7 @@ impl Method {
             | Self::DocsGet
             | Self::DocsListFolders
             | Self::DocsSearch
-            | Self::DocsBlocks => READ,
+            | Self::DocsListBlocks => READ,
             // A file is seen only beside a task or a document the network shows.
             Self::LinksGetNetwork
             | Self::LinksGetCard
@@ -254,7 +254,7 @@ impl Method {
     pub fn beside(self) -> Option<&'static str> {
         let reads = matches!(
             self,
-            Self::DocsList | Self::DocsGet | Self::DocsSearch | Self::DocsBlocks
+            Self::DocsList | Self::DocsGet | Self::DocsSearch | Self::DocsListBlocks
         );
         reads.then_some(PRIVATE)
     }

@@ -69,7 +69,8 @@ Finishing, dropping and deleting are always yours.
 - Write in [Agents](AGENTS-Folder#a-proposal-from-your-agent).
   - A change to a rule or a skill stays as a proposal, apart, until you approve it on the card. Something new waits the same way, under **New proposals**.
   - Once approved, it reaches your agents' files only on each computer where Agents syncs and you applied it. On another computer, approving it changes the words but does not apply it there.
-  - Any other tool that names those documents or the folder `AGENTS` is refused. It does not move, archive or mark them. It does not propose on the agent's own memory. It does not put a document or make a folder there. It does not move, rename or archive Agents.
+  - Any other tool that names a document there with an `agent:` line, or the folder `AGENTS`, is refused. It does not move, archive or mark them. It does not propose on the agent's own memory. It does not put a document or make a folder there. It does not move, rename or archive Agents.
+  - A document there without an `agent:` line is a common one, and an agent can edit it as any other.
   - Nor does it add or change an `agent:` line in any document in any folder, `doc_edit` included, or write a new document with that line.
 - Empty a document's history, or read or go back to a version another of your computers keeps.
 - Take an idea out of Ideas any other way, mark the whole sheet, put it away or move it into a folder.

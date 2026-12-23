@@ -4,7 +4,8 @@ The plugins others make for Tisty, one folder for each. There is no code here:
 a folder says which plugin it is and which commit of its author's repository to
 build.
 
-> It is not open yet. Until it is, a plugin installs from its folder.
+> It is not open yet. Until it is, a plugin installs from its folder or its
+> `.zip`.
 
 ## Propose yours, or a new version
 
