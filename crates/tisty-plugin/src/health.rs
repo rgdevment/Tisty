@@ -1,4 +1,6 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::io::ErrorKind;
+use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
@@ -6,7 +8,7 @@ use crate::RESERVED_IDS;
 
 // Three in a row stop a plugin: one slow answer is a bad moment, three are a plugin that stopped working.
 pub const FAILURES_BEFORE_STOP: u8 = 3;
-// Beside the records: what stopped and why, until the person turns it on again.
+// Beside the records: what stopped and why, and which officials wait for the person's answer to a new version.
 pub const HEALTH: &str = "addon-health.json";
 
 // What a plugin fails at is what it stops doing; anything Tisty refuses it is not its failure.
@@ -94,11 +96,22 @@ impl Ward {
 pub struct Marks {
     #[serde(default)]
     stopped: BTreeMap<String, Fault>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    paused: BTreeSet<String>,
 }
 
 impl Marks {
     pub fn read(bytes: &[u8]) -> Self {
         serde_json::from_slice(bytes).unwrap_or_default()
+    }
+
+    /// The marks of that home; None when they are there and do not read, which is not the same as having none.
+    pub fn under(home: &Path) -> Option<Self> {
+        match std::fs::read(home.join(HEALTH)) {
+            Ok(bytes) => serde_json::from_slice(&bytes).ok(),
+            Err(why) if why.kind() == ErrorKind::NotFound => Some(Self::default()),
+            Err(_) => None,
+        }
     }
 
     pub fn written(&self) -> Vec<u8> {
@@ -115,6 +128,19 @@ impl Marks {
 
     pub fn again(&mut self, id: &str) -> bool {
         self.stopped.remove(id).is_some()
+    }
+
+    pub fn is_paused(&self, id: &str) -> bool {
+        self.paused.contains(id)
+    }
+
+    /// Whether that changed anything.
+    pub fn pause(&mut self, id: &str, waits: bool) -> bool {
+        if waits {
+            self.paused.insert(id.to_owned())
+        } else {
+            self.paused.remove(id)
+        }
     }
 }
 

@@ -739,7 +739,7 @@ const Row = memo(function Row({
       onKeyDown={(event) => acts.key(event, task, at)}
       onContextMenu={(event) => acts.menu(event, task)}
       onClick={() => acts.select(task)}
-      className={`group grid cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+      className={`group grid cursor-pointer ${
         can.folding
           ? "grid-cols-[20px_minmax(0,1fr)_auto_16px]"
           : "grid-cols-[20px_minmax(0,1fr)_auto]"
@@ -880,7 +880,7 @@ const DenseRow = memo(function DenseRow({
       onKeyDown={(event) => acts.key(event, task, at)}
       onContextMenu={(event) => acts.menu(event, task)}
       onClick={() => acts.select(task)}
-      className={`group grid cursor-pointer grid-cols-[14px_minmax(0,1fr)_auto_auto] items-baseline gap-2.5 rounded-md px-2.5 py-1 outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent ${
+      className={`group grid cursor-pointer grid-cols-[14px_minmax(0,1fr)_auto_auto] items-baseline gap-2.5 rounded-md px-2.5 py-1 hover:bg-hover ${
         selected ? "bg-active" : ""
       }`}
     >
@@ -1051,7 +1051,7 @@ function Nothing({ said, onTry }: { said: string; onTry?: (example: string) => v
           type="button"
           title={t("writeItAbove")}
           onClick={() => onTry(example)}
-          className="group rounded-md text-left whitespace-normal outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="group rounded-md text-left whitespace-normal"
         >
           <span aria-hidden="true">«</span>
           <span className="text-accent underline decoration-dotted underline-offset-[3px] group-hover:decoration-solid">

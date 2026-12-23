@@ -1,8 +1,8 @@
 use std::cell::Cell;
 
 use super::*;
+use crate::making_links::link;
 use crate::plugin_bridge::lacks::testing::{barring, in_tisty, open};
-use crate::plugin_bridge::linking::link;
 use tisty_platform::{Current, Facts};
 use tisty_plugin::targets::Case;
 
