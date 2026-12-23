@@ -1286,15 +1286,21 @@ fn a_copy_an_earlier_tisty_put_back_is_told_only_to_who_reads_locked_ones() {
     assert_eq!(desk.unlocking().copy(Value::Null), whole(THEIRS));
 }
 
+fn note_lost(desk: &Desk) {
+    let key = agents::path_key(&desk.on_disk);
+    let shelf = agents::folder(&desk.data())
+        .join("kept")
+        .join(&files::printed(key.as_bytes())[..24]);
+    let _ = std::fs::remove_file(shelf.join("now.from"));
+    assert!(!shelf.join("now.from").exists());
+}
+
 #[test]
 fn a_file_whose_note_is_gone_is_told_as_written_and_once_changed_only_to_who_reads_locked_ones() {
     let desk = in_sync("note-gone");
     let folder = agents::folder(&desk.data());
     files::keep(&folder, &desk.on_disk, THEIRS.as_bytes(), None).unwrap();
-    let key = agents::path_key(&desk.on_disk);
-    let shelf = files::printed(key.as_bytes());
-    let note = folder.join("kept").join(&shelf[..24]).join("now.from");
-    std::fs::remove_file(note).unwrap();
+    note_lost(&desk);
     assert_eq!(desk.copy(Value::Null), whole(MINE));
 
     put(&desk.on_disk, "By hand.\n");
@@ -1318,14 +1324,16 @@ fn unrecorded(id: &str) -> Desk {
 #[test]
 fn a_file_with_no_record_and_no_copies_is_told_as_ever() {
     let desk = unrecorded("record-lost-bare");
+    note_lost(&desk);
     assert_eq!(desk.copy(Value::Null), whole(THEIRS));
     assert!(has(&desk.diff().unwrap()["items"], "file", "Tests last."));
     assert_eq!(desk.question("file")["does"], "takes");
 }
 
 #[test]
-fn a_file_with_copies_and_no_record_is_told_only_to_who_reads_locked_ones() {
+fn a_file_with_copies_and_neither_record_nor_note_is_told_only_to_who_reads_locked_ones() {
     let desk = unrecorded("record-lost");
+    note_lost(&desk);
     let folder = agents::folder(&desk.data());
     files::keep(&folder, &desk.on_disk, MINE.as_bytes(), None).unwrap();
     let takes = |desk: &Desk| desk.ask(Method::AgentsKeep, desk.args("file"));

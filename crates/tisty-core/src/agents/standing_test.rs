@@ -811,6 +811,12 @@ fn note_barred(room: &Room, target: &Target) -> bool {
     true
 }
 
+fn note_lost(room: &Room, target: &Target) {
+    let note = resting(room, target).join("now.from");
+    let _ = std::fs::remove_file(&note);
+    assert!(!note.exists());
+}
+
 fn told(room: &Room, target: &Target, said: &[u8]) -> Origin {
     from_now(room.data.path(), &room.ledger, target, said)
 }
@@ -849,7 +855,7 @@ fn a_file_whose_note_is_gone_tells_who_wrote_it_only_while_it_reads_as_written()
     overwrite(room.data.path(), &mut room.ledger, &second).unwrap();
     assert_eq!(told(&room, &second, b"By hand.\n"), Some(of(&second)));
 
-    std::fs::remove_file(resting(&room, &second).join("now.from")).unwrap();
+    note_lost(&room, &second);
     assert_eq!(told(&room, &second, b"Two.\n"), Some(of(&second)));
     assert_eq!(told(&room, &second, b"By hand.\n"), None);
 }
@@ -903,7 +909,7 @@ fn a_file_an_earlier_tisty_wrote_tells_nobody_once_changed_until_a_round_finds_i
     let mut room = room();
     let target = room.target(".codex/AGENTS.md", vec![rule("codex", "a.md", "One.\n")]);
     room.round(std::slice::from_ref(&target));
-    std::fs::remove_file(resting(&room, &target).join("now.from")).unwrap();
+    note_lost(&room, &target);
     let folder = crate::agents::folder(room.data.path());
     crate::linked::keep(&folder, &target.at, b"Before.\n", None).unwrap();
     assert_eq!(told(&room, &target, b"By hand.\n"), None);
