@@ -13,6 +13,7 @@ use crate::libraries::{self, Bundled, Library, SHARED, SaidBundled};
 use crate::license;
 use crate::permission::{Class, EVENTS, Narrowing, Rule, rule_of};
 use crate::runs::Platform;
+use crate::share;
 use crate::targets;
 use crate::theme::{self, SaidTheme, Theme};
 
@@ -47,6 +48,8 @@ pub struct Manifest {
     /// The production libraries it carries in its own package.
     pub bundles: Vec<Bundled>,
     pub linked: Vec<String>,
+    /// Tisty may close its page out of sight while nobody uses it.
+    pub sleeps: bool,
     pub theme: Option<Theme>,
     pub contributes: Contributes,
     /// The types of document it declares, which give it no reach over them.
@@ -123,6 +126,8 @@ struct Said {
     bundles: Vec<SaidBundled>,
     #[serde(default)]
     linked: Option<Vec<String>>,
+    #[serde(default)]
+    sleeps: bool,
     #[serde(default)]
     theme: Option<SaidTheme>,
     contributes: Option<SaidContributes>,
@@ -205,6 +210,7 @@ pub(crate) fn read_with(bytes: &[u8], shared: &[Library]) -> Result<Manifest, Re
         permissions.push(permission);
     }
     let linked = linked(&permissions, said.linked.as_deref())?;
+    let sleeps = sleeps(&permissions, said.sleeps)?;
     let uses = libraries::uses(said.uses, shared)?;
     let bundles = libraries::bundles(said.bundles, &permissions, shared)?;
     let theme = said.theme.map(theme::read).transpose()?;
@@ -232,6 +238,7 @@ pub(crate) fn read_with(bytes: &[u8], shared: &[Library]) -> Result<Manifest, Re
         uses,
         bundles,
         linked,
+        sleeps,
         theme,
         contributes,
         documents,
@@ -309,6 +316,18 @@ fn linked(permissions: &[Permission], said: Option<&[String]>) -> Result<Vec<Str
         }),
         (Some(_), Some(said)) => targets::read(said),
     }
+}
+
+// What is shared goes through its page whenever Tisty asks, so that page never closes.
+fn sleeps(permissions: &[Permission], said: bool) -> Result<bool, Refusal> {
+    let shares = permissions.iter().any(|one| one.rule.id == share::PROVIDER);
+    if said && shares {
+        return Err(Refusal::Unfitting {
+            id: share::PROVIDER.to_owned(),
+            field: "sleeps",
+        });
+    }
+    Ok(said)
 }
 
 fn permission(said: SaidPermission) -> Result<Permission, Refusal> {

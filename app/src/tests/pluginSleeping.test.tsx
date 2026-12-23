@@ -40,7 +40,7 @@ vi.mock("../plugins/frame", async (original) => {
 
 import { pluginItemsForget } from "../api/plugins";
 import { runCommand, setOpen } from "../plugins/host";
-import { IDLE_MS, OPENING_MS, sleeps, wake, wakeCommands } from "../plugins/onDemand";
+import { IDLE_MS, OPENING_MS, opensFirst, sleeps, wake, wakeCommands } from "../plugins/onDemand";
 import PluginHost from "../plugins/PluginHost";
 import { withBars } from "../plugins/pluginChoices";
 
@@ -50,6 +50,7 @@ const plugin = (id: string, over: Partial<OpenPlugin> = {}): OpenPlugin => ({
   contributes: { commands: [{ id: "run", title: "Run" }], views: [], bars: [], blocks: [] },
   granted: ["ui.commands"],
   provenance: "reviewedToChangeTisty",
+  sleeps: true,
   ...over,
 });
 
@@ -72,7 +73,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("the page of one of Tisty's own plugins sleeps", () => {
+describe("the page of a plugin that says it sleeps", () => {
   it("opens nothing when Tisty starts", async () => {
     await hosting([plugin("ours")]);
 
@@ -195,7 +196,7 @@ describe("the page of one of Tisty's own plugins sleeps", () => {
   });
 
   it("wakes nobody that is not open or does not sleep", async () => {
-    await hosting([plugin("theirs", { provenance: "reviewed" })]);
+    await hosting([plugin("theirs", { sleeps: false })]);
     const before = made.length;
 
     act(() => wake("theirs"));
@@ -210,17 +211,26 @@ describe("the page of one of Tisty's own plugins sleeps", () => {
 
 describe("who sleeps", () => {
   it.each([
-    ["one of Tisty's own with commands", {}, true],
-    ["a reviewed one", { provenance: "reviewed" }, false],
-    ["one whose origin is not said", { provenance: undefined }, false],
-    [
-      "one that shares what the person sends",
-      { granted: ["ui.commands", "share.provider"] },
-      false,
-    ],
-    ["one that hears what happens in Tisty", { hears: ["docs"] }, false],
+    ["one that says so and has commands", {}, true],
+    ["a reviewed one that says so", { provenance: "reviewed" }, true],
+    ["a loose one that says so", { provenance: "loose" }, true],
+    ["one that says so whose origin is not said", { provenance: undefined }, true],
+    ["one of Tisty's own that does not say so", { sleeps: undefined }, false],
+    ["one of Tisty's own that says it does not", { sleeps: false }, false],
     ["one with nothing to run out of sight", { granted: [] }, false],
+    ["one that hears what happens in Tisty and says so", { hears: ["docs"] }, true],
   ] as const)("%s", (_who, over, yes) => {
     expect(sleeps(plugin("one", over as Partial<OpenPlugin>))).toBe(yes);
+  });
+});
+
+describe("who opens with Tisty although it sleeps", () => {
+  it.each([
+    ["one that sleeps and hears a kind", { hears: ["docs"] }, true],
+    ["one that sleeps and hears nothing", {}, false],
+    ["one that sleeps and hears only a word that is no kind", { hears: ["weather"] }, false],
+    ["one that hears a kind and does not sleep", { sleeps: false, hears: ["docs"] }, false],
+  ] as const)("%s", (_who, over, yes) => {
+    expect(opensFirst(plugin("one", over as Partial<OpenPlugin>))).toBe(yes);
   });
 });

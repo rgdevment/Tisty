@@ -113,6 +113,31 @@ fn listed_returns_the_plugin_with_its_contributes_and_granted_ids() {
 }
 
 #[test]
+fn the_window_is_told_which_page_may_sleep_and_nothing_of_the_rest() {
+    let tmp = tempfile::tempdir().unwrap();
+    install(tmp.path(), "awake-board");
+    let said = String::from_utf8(manifest_for("sleepy-board")).unwrap();
+    let mut files = files_of("sleepy-board");
+    files.insert(
+        "manifest.json".to_owned(),
+        said.replacen('{', r#"{"sleeps":true,"#, 1).into_bytes(),
+    );
+    write_package(tmp.path(), "sleepy-board", &files);
+    write_record(
+        tmp.path(),
+        "sleepy-board",
+        &record_for("sleepy-board", &files),
+    );
+
+    let told: Vec<_> = listed(tmp.path())
+        .iter()
+        .map(|(_, one)| serde_json::to_value(one).unwrap().get("sleeps").cloned())
+        .collect();
+
+    assert_eq!(told, [None, Some(serde_json::Value::Bool(true))]);
+}
+
+#[test]
 fn a_changed_file_leaves_the_plugin_out() {
     let tmp = tempfile::tempdir().unwrap();
     install(tmp.path(), "kanban-board");

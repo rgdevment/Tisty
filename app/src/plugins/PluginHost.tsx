@@ -116,7 +116,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
 
   const frames = useRef(new Map<string, Kept>());
   const running = useRef(new Map<string, number>());
-  const [summoned, hold] = useOnDemand();
+  const { wanted: summoned, hold } = useOnDemand();
   const placing = useRef(new Map<string, (() => void)[]>());
   const asleep = useRef(new Map<string, string>());
   // While Tisty opens, the plugins whose turn came; null once it opened, when any may run.

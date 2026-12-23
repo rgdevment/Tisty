@@ -20,12 +20,11 @@ export function inTheBack(plugin: OpenPlugin): boolean {
   return kindsOf(plugin.hears).size > 0 && views.length === 0;
 }
 
-// Only Tisty's own: another may count on what its page remembers or on a timer, and was never told it closes.
-export const sleeps = (plugin: OpenPlugin): boolean =>
-  plugin.provenance === "reviewedToChangeTisty" &&
-  inTheBack(plugin) &&
-  !mayShare(plugin) &&
-  kindsOf(plugin.hears).size === 0;
+export const sleeps = (plugin: OpenPlugin): boolean => plugin.sleeps === true && inTheBack(plugin);
+
+/** One that sleeps but hears what happens in Tisty opens with it all the same: nobody told it what it missed. */
+export const opensFirst = (plugin: OpenPlugin): boolean =>
+  sleeps(plugin) && kindsOf(plugin.hears).size > 0;
 
 let waker: ((plugin: string) => void) | null = null;
 
@@ -40,11 +39,23 @@ export const wakeCommands = (): void => {
   for (const id of new Set(commandsOf(openPlugins()).map(({ plugin }) => plugin.id))) wake(id);
 };
 
+/** When the page of a plugin was last at work, as `performance.now()` says it: now, while something of it is pending. */
+export type UsedAt = (plugin: string) => number;
+
+export interface OnDemand {
+  readonly wanted: ReadonlySet<string>;
+  readonly hold: (plugin: string) => () => void;
+  // Asked as a page is about to close: `wanted` may be of before someone reached for it again.
+  readonly stays: (plugin: string) => boolean;
+}
+
 // A page costs a process, so it stays only a while after its last words.
-export function useOnDemand(): [ReadonlySet<string>, (plugin: string) => () => void] {
+export function useOnDemand(usedAt: UsedAt = () => Number.NEGATIVE_INFINITY): OnDemand {
   const [wanted, setWanted] = useState<ReadonlySet<string>>(() => new Set());
   const held = useRef(new Map<string, number>());
   const leaving = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const used = useRef(usedAt);
+  used.current = usedAt;
 
   useEffect(() => {
     const timers = leaving.current;
@@ -53,18 +64,35 @@ export function useOnDemand(): [ReadonlySet<string>, (plugin: string) => () => v
     };
   }, []);
 
-  const hold = useCallback((plugin: string) => {
-    clearTimeout(leaving.current.get(plugin));
-    held.current.set(plugin, (held.current.get(plugin) ?? 0) + 1);
-    setWanted((was) => (was.has(plugin) ? was : new Set(was).add(plugin)));
-    return () => {
-      const left = (held.current.get(plugin) ?? 1) - 1;
-      held.current.set(plugin, left);
-      if (left > 0) return;
-      const leave = () => setWanted((was) => new Set([...was].filter((one) => one !== plugin)));
-      leaving.current.set(plugin, setTimeout(leave, IDLE_MS));
+  const leaves = useCallback((plugin: string, after: number) => {
+    const leave = () => {
+      const left = used.current(plugin) + IDLE_MS - performance.now();
+      if (left > 0) return leaves(plugin, left);
+      leaving.current.delete(plugin);
+      setWanted((was) => new Set([...was].filter((one) => one !== plugin)));
     };
+    leaving.current.set(plugin, setTimeout(leave, after));
   }, []);
 
-  return [wanted, hold];
+  const hold = useCallback(
+    (plugin: string) => {
+      clearTimeout(leaving.current.get(plugin));
+      leaving.current.delete(plugin);
+      held.current.set(plugin, (held.current.get(plugin) ?? 0) + 1);
+      setWanted((was) => (was.has(plugin) ? was : new Set(was).add(plugin)));
+      return () => {
+        const left = (held.current.get(plugin) ?? 1) - 1;
+        held.current.set(plugin, left);
+        if (left === 0) leaves(plugin, IDLE_MS);
+      };
+    },
+    [leaves],
+  );
+
+  const stays = useCallback(
+    (plugin: string) => (held.current.get(plugin) ?? 0) > 0 || leaving.current.has(plugin),
+    [],
+  );
+
+  return { wanted, hold, stays };
 }
