@@ -112,6 +112,19 @@ fn a_chosen_file_comes_in_as_its_document() {
 }
 
 #[test]
+fn a_file_whose_name_hides_something_stays_on_disk_and_never_becomes_a_document() {
+    let home = tempfile::tempdir().unwrap();
+    let mut ledger = Ledger::fresh("machine-a");
+    ledger.consent(true);
+    put(&home.path().join(".claude/CLAUDE.md"), "Be brief.\n");
+    let mut one = found(&claude(home.path()))[0].clone();
+    one.name = "CLAUDE\u{202e}dm.md".into();
+
+    assert_eq!(brought_in(&ledger, &one), Err(Refused::Name));
+    assert!(one.at.exists());
+}
+
+#[test]
 fn a_file_that_reads_like_it_holds_a_token_is_skipped_with_a_warning() {
     let home = tempfile::tempdir().unwrap();
     put(
