@@ -237,9 +237,9 @@ export const inPlaceOn = (
     setTimeout(() => {
       const one = open;
       if (!one?.box.isConnected || !page.hasFocus() || page.activeElement === one.area) return;
-      // Its own frame was pressed, with which button not known yet.
+      // A block's frame was pressed, with which button not known yet: writing now would draw it anew and lose the press.
       const at = page.activeElement;
-      if (at?.localName === "iframe" && one.block.contains(at)) return;
+      if (at?.localName === "iframe" && at.closest("figure.plugin-block")) return;
       void close(false);
     });
   };
@@ -362,8 +362,12 @@ export const inPlaceOn = (
     if (!opensWindow(figure)) return void opening(figure);
     if (event.detail >= 2) return;
     // A second press opens the window that draws the diagram, so the first waits to see if one comes.
+    const held = heldOf(figure);
+    const place = placeIn(page, figure, held);
     looking = setTimeout(() => {
-      if (figure.isConnected) void opening(figure);
+      // Meanwhile the block left open may have been written, which draws the others anew.
+      const now = figure.isConnected ? figure : place && nthOf(held, place);
+      if (now) void opening(now);
     }, DOUBLE_MS);
   };
 
