@@ -555,6 +555,29 @@ fn disowning_a_plugin_that_wrote_nothing_is_harmless() {
 }
 
 #[test]
+fn a_kept_copy_says_when_it_was_saved_or_null_when_that_is_unknown() {
+    for (when, told) in [
+        (
+            Some("2026-12-21T10:00:00Z"),
+            serde_json::json!("2026-12-21T10:00:00Z"),
+        ),
+        (None, serde_json::Value::Null),
+    ] {
+        let copy = Backup {
+            n: 1,
+            bytes: 3,
+            pinned: false,
+            when: when.map(str::to_owned),
+        };
+
+        assert_eq!(
+            serde_json::to_value(copy).unwrap(),
+            serde_json::json!({"n": 1, "bytes": 3, "pinned": false, "savedAt": told})
+        );
+    }
+}
+
+#[test]
 fn a_file_in_a_folder_the_system_bars_says_so_and_never_that_it_is_gone() {
     let home = tempfile::tempdir().unwrap();
     let folder = tempfile::tempdir().unwrap();

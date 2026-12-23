@@ -1985,3 +1985,6 @@ mod envelope_tests;
 
 #[path = "standing_fence_test.rs"]
 mod fence_tests;
+
+#[path = "standing_resolve_test.rs"]
+mod resolve_tests;

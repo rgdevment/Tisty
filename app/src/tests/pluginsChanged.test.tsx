@@ -77,6 +77,6 @@ describe("what a plugin's own window changed, heard where its frames run", () =>
       plugin("acme"),
       handOf(() => true),
     )[ASK_METHOD];
-    await expect(asked.run({})).resolves.toEqual({ approved: [] });
+    await expect(asked.run({})).resolves.toEqual({ answer: "declined", approved: [] });
   });
 });

@@ -4,15 +4,15 @@ use serde_json::json;
 use tisty_core::Op;
 
 fn takes(path: &str) -> Value {
-    json!({"path": path, "do": "take"})
+    json!({"path": path, "keep": "file"})
 }
 
 fn restores(path: &str, n: u64) -> Value {
-    json!({"path": path, "do": "restore", "n": n})
+    json!({"path": path, "keep": "copy", "copy": n})
 }
 
 fn loose(path: &str) -> Value {
-    json!({"path": path, "do": "loose"})
+    json!({"path": path, "keep": "neither"})
 }
 
 fn resolver(id: &str) -> Installed {
@@ -70,17 +70,25 @@ fn a_resolution_names_a_path_and_what_to_do() {
 fn a_resolution_with_anything_else_is_invalid() {
     for args in [
         json!({}),
+        json!(null),
         json!({"path": A}),
-        json!({"do": "take"}),
-        json!({"path": A, "do": "write"}),
-        json!({"path": A, "do": 3}),
-        json!({"path": 3, "do": "take"}),
-        json!({"path": A, "do": "take", "n": 1}),
-        json!({"path": A, "do": "loose", "n": 1}),
-        json!({"path": A, "do": "restore"}),
-        json!({"path": A, "do": "restore", "n": "1"}),
-        json!({"path": A, "do": "restore", "n": -1}),
-        json!({"path": A, "do": "restore", "n": 1.5}),
+        json!({"keep": "file"}),
+        json!({"path": A, "keep": "write"}),
+        json!({"path": A, "keep": "take"}),
+        json!({"path": A, "keep": 3}),
+        json!({"path": 3, "keep": "file"}),
+        json!({"path": A, "do": "take"}),
+        json!({"path": A, "keep": "file", "copy": 1}),
+        json!({"path": A, "keep": "neither", "copy": 1}),
+        json!({"path": A, "keep": "copy"}),
+        json!({"path": A, "keep": "copy", "copy": null}),
+        json!({"path": A, "keep": "copy", "copy": "1"}),
+        json!({"path": A, "keep": "copy", "copy": -1}),
+        json!({"path": A, "keep": "copy", "copy": 1.5}),
+        json!({"path": A, "keep": "copy", "n": 1}),
+        json!({"path": A, "keep": "copy", "copy": 1, "n": 1}),
+        json!({"path": A, "keep": "file", "doc": "d1"}),
+        json!({"path": A, "keep": "neither", "do": "delete"}),
     ] {
         assert_eq!(resolving(&args), Err(Refused::Invalid), "{args}");
     }

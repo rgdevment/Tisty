@@ -27,6 +27,11 @@
       "required": true,
       "why": "Show how your rules, skills and hooks stand on this computer and how much they are used."
     },
+    {
+      "id": "agents.resolve",
+      "required": true,
+      "why": "Compare your documents with your assistants' files and let you choose which side stays."
+    },
     { "id": "platform.wsl", "required": false, "why": "Reach the assistants you use inside WSL." },
     {
       "id": "mcp.guide",

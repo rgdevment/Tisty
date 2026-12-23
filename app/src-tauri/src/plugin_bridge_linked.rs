@@ -8,9 +8,9 @@ use tisty_core::api::mcp::agent::secret_in;
 use tisty_platform::{Current, Facts, Folders};
 use tisty_plugin::targets::{self, Bases, Case};
 
-use super::Refused;
 use super::lacks::{Doors, Lacks};
 use super::own_folders::OwnFolders;
+use super::{Body, Refused};
 
 const DEEPEST: usize = 8;
 const MOST_FILES: usize = 2_000;
@@ -18,19 +18,19 @@ const MOST_FILES: usize = 2_000;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct LinkedFile {
     pub path: String,
-    pub size: u64,
+    pub bytes: u64,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, PartialEq, Eq, Serialize)]
 pub struct LinkedText {
     pub path: String,
-    pub text: String,
+    pub body: Body,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct LinkedList {
-    pub files: Vec<LinkedFile>,
-    pub crowded: bool,
+    pub items: Vec<LinkedFile>,
+    pub more: bool,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub barred: Vec<String>,
 }
@@ -110,16 +110,16 @@ pub fn listed(
     }
     let mut files: Vec<LinkedFile> = seen
         .into_iter()
-        .filter_map(|(at, size)| {
+        .filter_map(|(at, bytes)| {
             let path = targets::spelled(approved, &at, bases)?;
-            Some(LinkedFile { path, size })
+            Some(LinkedFile { path, bytes })
         })
         .collect();
     files.sort_by(|one, other| one.path.cmp(&other.path));
     files.dedup_by(|one, other| one.path == other.path);
     Ok(LinkedList {
-        files,
-        crowded,
+        items: files,
+        more: crowded,
         barred,
     })
 }
@@ -213,7 +213,10 @@ pub fn read(
     }
     let text = String::from_utf8(bytes).map_err(|_| Refused::Invalid)?;
     let path = targets::spelled(approved, &at, bases).ok_or(Refused::Unapproved)?;
-    Ok(LinkedText { path, text })
+    Ok(LinkedText {
+        path,
+        body: Body { text, cut: false },
+    })
 }
 
 // Read through one handle; the path must then still be that plain file, so a link swapped in meanwhile is refused.

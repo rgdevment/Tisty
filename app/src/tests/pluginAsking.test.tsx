@@ -20,8 +20,12 @@ vi.mock("../api/events", () => ({
 
 import { pluginCall, pluginLinkedApprove } from "../api/plugins";
 import { fill, t } from "../locales";
+import { NUMBERS } from "../plugins/api";
+import { granted, openBridge } from "../plugins/bridge";
 import { handOf } from "../plugins/gesture";
 import { ASK_METHOD, asksTargets, forgetDeclined, takenBack } from "../plugins/linkedAsking";
+import { proposes } from "../plugins/linkedProposing";
+import { CHECK_LINKED, reads } from "../plugins/methods";
 import PluginAsking from "../ui/PluginAsking";
 import { SETTLES_MS } from "../ui/settled";
 
@@ -49,6 +53,34 @@ const ask = (
     signal?: AbortSignal;
   },
 ) => asksTargets(plugin(granted), handOf(allowed))[ASK_METHOD].run(args, signal);
+
+async function checked(held: string[], method: string = CHECK_LINKED) {
+  const channel = new MessageChannel();
+  const grants = held.map((permission) => ({ permission }));
+  openBridge(channel.port1, {
+    methods: {
+      ...reads("acme"),
+      ...asksTargets(
+        plugin(held),
+        handOf(() => false),
+      ),
+      ...proposes(
+        plugin(held),
+        handOf(() => false),
+      ),
+    },
+    grants: granted(grants, grants),
+    onStopped: () => undefined,
+  });
+  const reply = new Promise((done) => {
+    channel.port2.onmessage = (event) => done(JSON.parse(event.data));
+  });
+  channel.port2.postMessage(JSON.stringify({ jsonrpc: "2.0", id: 1, method }));
+  const said = await reply;
+  channel.port1.close();
+  channel.port2.close();
+  return said;
+}
 
 const yesButton = (marked: number) =>
   screen.getByRole("button", {
@@ -84,7 +116,7 @@ describe("a plugin asks for files outside Tisty", () => {
     await settle();
     expect(yesButton(0).disabled).toBe(true);
     await userEvent.click(noButton());
-    await expect(answered).resolves.toEqual({ approved: [] });
+    await expect(answered).resolves.toStrictEqual({ answer: "declined", approved: [] });
     expect(approve).not.toHaveBeenCalled();
   });
 
@@ -110,7 +142,7 @@ describe("a plugin asks for files outside Tisty", () => {
     await userEvent.click(screen.getByRole("checkbox", { name: at(RULES) }));
     await userEvent.click(yesButton(1));
 
-    await expect(answered).resolves.toEqual({ approved: [RULES] });
+    await expect(answered).resolves.toStrictEqual({ answer: "done", approved: [RULES] });
     expect(approve).toHaveBeenCalledExactlyOnceWith("acme", [RULES]);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -127,7 +159,10 @@ describe("a plugin asks for files outside Tisty", () => {
     expect(yesButton(0).disabled).toBe(true);
     await userEvent.click(all);
     await userEvent.click(yesButton(2));
-    await expect(answered).resolves.toEqual({ approved: [RULES, SKILLS].sort() });
+    await expect(answered).resolves.toStrictEqual({
+      answer: "done",
+      approved: [RULES, SKILLS].sort(),
+    });
   });
 
   it("takes no answer, yes or no, before the person could see the question", async () => {
@@ -146,7 +181,7 @@ describe("a plugin asks for files outside Tisty", () => {
     await settle();
     expect(yesButton(1).disabled).toBe(false);
     await userEvent.keyboard("{Escape}");
-    await expect(answered).resolves.toEqual({ approved: [] });
+    await expect(answered).resolves.toStrictEqual({ answer: "declined", approved: [] });
   });
 
   it("is answered by no key meant for what was there before, however late it comes", async () => {
@@ -162,7 +197,7 @@ describe("a plugin asks for files outside Tisty", () => {
     await userEvent.tab({ shift: true });
     expect(document.activeElement).toBe(noButton());
     await userEvent.keyboard("{Enter}");
-    await expect(answered).resolves.toEqual({ approved: [] });
+    await expect(answered).resolves.toEqual({ answer: "declined", approved: [] });
   });
 
   it("starts the wait over with a press made too soon, and while the window is away", async () => {
@@ -201,13 +236,13 @@ describe("a plugin asks for files outside Tisty", () => {
     await settle();
     await userEvent.click(screen.getByRole("checkbox", { name: at(UPPER) }));
     await userEvent.click(yesButton(1));
-    await expect(answered).resolves.toEqual({ approved: [UPPER, LOWER] });
+    await expect(answered).resolves.toStrictEqual({ answer: "done", approved: [UPPER, LOWER] });
   });
 
   it("does not ask for what is already approved", async () => {
     render(<PluginAsking />);
     call.mockResolvedValue([told(RULES, true)]);
-    await expect(ask()).resolves.toEqual({ approved: [RULES] });
+    await expect(ask()).resolves.toStrictEqual({ answer: "done", approved: [RULES] });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -221,7 +256,10 @@ describe("a plugin asks for files outside Tisty", () => {
     await first;
 
     call.mockResolvedValue([told(SKILLS)]);
-    await expect(ask({ patterns: [SKILLS] })).resolves.toEqual({ approved: [] });
+    await expect(ask({ patterns: [SKILLS] })).resolves.toStrictEqual({
+      answer: "declined",
+      approved: [],
+    });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -236,7 +274,7 @@ describe("a plugin asks for files outside Tisty", () => {
     await first;
 
     call.mockResolvedValue([told(RULES, true), told(SKILLS)]);
-    await expect(ask()).resolves.toEqual({ approved: [RULES] });
+    await expect(ask()).resolves.toStrictEqual({ answer: "done", approved: [RULES] });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -265,7 +303,7 @@ describe("a plugin asks for files outside Tisty", () => {
     const answered = ask({}, { signal: halt.signal });
     await screen.findByRole("dialog");
     act(() => halt.abort());
-    await expect(answered).resolves.toEqual({ approved: [] });
+    await expect(answered).resolves.toStrictEqual({ answer: "declined", approved: [] });
     expect(screen.queryByRole("dialog")).toBeNull();
 
     const again = ask();
@@ -286,9 +324,9 @@ describe("a plugin asks for files outside Tisty", () => {
     await userEvent.click(yesButton(1));
     expect((await screen.findByRole("alert")).textContent).toBe(t("pluginNoUnwritable"));
     await userEvent.click(noButton());
-    await expect(answered).resolves.toEqual({ approved: [] });
+    await expect(answered).resolves.toStrictEqual({ answer: "declined", approved: [] });
 
-    await expect(ask()).resolves.toEqual({ approved: [] });
+    await expect(ask()).resolves.toStrictEqual({ answer: "declined", approved: [] });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -303,7 +341,10 @@ describe("a plugin asks for files outside Tisty", () => {
     const box = screen.getByRole("checkbox", { name: at(ONE) }) as HTMLInputElement;
     expect([box.checked, box.disabled]).toEqual([true, true]);
     await userEvent.click(yesButton(2));
-    await expect(answered).resolves.toEqual({ approved: [ONE, SKILLS].sort() });
+    await expect(answered).resolves.toStrictEqual({
+      answer: "done",
+      approved: [ONE, SKILLS].sort(),
+    });
     expect(approve).toHaveBeenCalledExactlyOnceWith("acme", [SKILLS]);
   });
 
@@ -313,8 +354,8 @@ describe("a plugin asks for files outside Tisty", () => {
     const answered = ask();
     await screen.findByRole("dialog");
     act(() => heard.get(word)?.());
-    await expect(answered).resolves.toEqual({ approved: [] });
-    await expect(ask()).resolves.toEqual({ approved: [] });
+    await expect(answered).resolves.toStrictEqual({ answer: "declined", approved: [] });
+    await expect(ask()).resolves.toStrictEqual({ answer: "declined", approved: [] });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -322,7 +363,7 @@ describe("a plugin asks for files outside Tisty", () => {
     render(<PluginAsking />);
     takenBack("acme", RULES);
     call.mockResolvedValue([told(RULES)]);
-    await expect(ask()).resolves.toEqual({ approved: [] });
+    await expect(ask()).resolves.toStrictEqual({ answer: "declined", approved: [] });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -407,6 +448,54 @@ describe("a plugin asks for files outside Tisty", () => {
     await userEvent.keyboard("{Escape}");
     await answered;
   });
+
+  it("says declined after a no, and keeps the names it already had", async () => {
+    render(<PluginAsking />);
+    call.mockResolvedValue([told(RULES, true), told(SKILLS)]);
+    const first = ask();
+    await screen.findByRole("dialog");
+    await settle();
+    await userEvent.click(noButton());
+    await expect(first).resolves.toStrictEqual({ answer: "declined", approved: [RULES] });
+
+    await expect(ask()).resolves.toStrictEqual({ answer: "declined", approved: [RULES] });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it.each(["linked.status", "linked.read", "linked.write", "linked.resolve"])(
+    "answers linked.check to a plugin that holds %s alone",
+    async (permission) => {
+      const status = { items: [], next: null };
+      call.mockResolvedValue(status);
+      const method = asksTargets(
+        plugin([permission]),
+        handOf(() => false),
+      )[CHECK_LINKED];
+      expect(method.permission).toBe(permission);
+      expect(method.patient).toBeUndefined();
+
+      await expect(checked([permission])).resolves.toMatchObject({ id: 1, result: status });
+      expect(call).toHaveBeenCalledExactlyOnceWith("acme", CHECK_LINKED, {}, "token");
+    },
+  );
+
+  it("denies linked.check to a plugin that holds no linked permission", async () => {
+    await expect(checked([])).resolves.toMatchObject({
+      error: { code: NUMBERS.denied, message: "denied" },
+    });
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it.each(["linked.read", "linked.status"])(
+    "does not know a method named %s, though the permission keeps that name",
+    async (method) => {
+      const every = ["linked.status", "linked.read", "linked.write", "linked.resolve"];
+      await expect(checked(every, method)).resolves.toMatchObject({
+        error: { code: NUMBERS.unknown, message: "unknown" },
+      });
+      expect(call).not.toHaveBeenCalled();
+    },
+  );
 
   it("asks under a permission the plugin holds, and runs no clock", () => {
     const asked = (granted: string[]) =>

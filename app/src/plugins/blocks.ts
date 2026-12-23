@@ -5,7 +5,7 @@ import { BridgeRefusal, type Method } from "./bridge";
 import { mountPlugin } from "./frame";
 import { handWhile, oneGesture } from "./gesture";
 import { blocksOf, grantsOf, openPlugins, type Shown } from "./host";
-import { reads } from "./methods";
+import { checks, reads } from "./methods";
 import { opens } from "./opening";
 
 export const BLOCK_READ = "block.read";
@@ -115,6 +115,7 @@ export function pluginBlocks(
     const hand = handWhile(() => here, gesture);
     const methods: Record<string, Method> = {
       ...reads(plugin.id),
+      ...checks(plugin),
       ...opens(plugin.id, () => here, hand),
       [BLOCK_READ]: { permission: BLOCKS, run: async () => ({ language, source }) },
       [BLOCK_SIZE]: { permission: BLOCKS, run: sized(() => mounted.frame) },
