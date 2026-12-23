@@ -99,7 +99,7 @@ export const extrasIds = (all: Extras): string[] => [
   ...(all.skills.length > 0 ? [SKILLS_DECLINED] : []),
 ];
 
-const printed = (one: Wired, state: State): string => {
+export const printed = (one: Wired, state: State): string => {
   const parts = partsIn(one, state);
   return [state, one.id, parts.connection ?? "", ...parts.hooks].join("|");
 };
@@ -112,8 +112,14 @@ const hushed = (said: string[]) => {
   if (said.length !== hushedHere.current().said.length) hushedHere.put({ said });
 };
 
+export const hushSaid = (said: readonly string[]) =>
+  hushed([...new Set([...hushedHere.current().said, ...said])]);
+
+export const unhush = (said: readonly string[]) =>
+  hushed(hushedHere.current().said.filter((one) => !said.includes(one)));
+
 export const hush = (all: readonly Wired[], state: State) =>
-  hushed([...new Set([...hushedHere.current().said, ...all.map((one) => printed(one, state))])]);
+  hushSaid(all.map((one) => printed(one, state)));
 
 const readable = (one: Wired): boolean => present(one) && !one.unread && !one.hooks?.unread;
 

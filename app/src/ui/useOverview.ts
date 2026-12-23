@@ -1,10 +1,19 @@
 import { useEffect } from "react";
 import { hushedHere } from "../agentsAmiss";
 import type { TistySkills } from "../agentsSync";
-import { attention, firstSteps, type Item, type Known, tiles, whole } from "../attention";
+import {
+  attention,
+  firstSteps,
+  type Item,
+  type Known,
+  tiles,
+  type Waiting,
+  whole,
+} from "../attention";
 import type { About, Carrying, CloudStatus, Ready, Reviewed, Settings, Wired } from "../core";
 import { cloudNamed } from "../locales";
 import type { SettingsDesk } from "../settingsDesk";
+import { forgetMended, parted, partedSteps, skippedHere } from "../skipped";
 import { useStored } from "../stored";
 import { useMinute } from "../today";
 import { leaf } from "./Mode";
@@ -34,6 +43,7 @@ const unsaid = <T>(one: string | null): T | null => (one === null ? null : (JSON
 
 export function useOverview(read: Read) {
   useStored(hushedHere);
+  const skips = useStored(skippedHere);
   const minute = useMinute();
   const { state, status, audit, seen, desk } = read;
   const { foot } = useFoot(state, status);
@@ -44,7 +54,7 @@ export function useOverview(read: Read) {
     checked: own ?? desk?.lastChecked ?? null,
     machines: audit ? waitingIn(audit) : null,
   };
-  const items = attention(known, minute);
+  const { items, skipped } = parted(attention(known, minute), skips, minute);
   const named = !state
     ? ""
     : state.mode === "cloud"
@@ -58,6 +68,20 @@ export function useOverview(read: Read) {
     const now = unsaid<Known["checked"]>(ownSaid);
     if (now) keepChecked?.(now);
   }, [ownSaid, keepChecked]);
+
+  const phrase = read.build?.standing?.phrase;
+  const machinesSaid = said(known.machines ?? null);
+  const { skills } = read;
+  useEffect(
+    () =>
+      forgetMended({
+        phrase,
+        checked: unsaid<Known["checked"]>(ownSaid),
+        machines: unsaid<Waiting[]>(machinesSaid),
+        skills,
+      }),
+    [phrase, ownSaid, machinesSaid, skills],
+  );
 
   const itemsSaid = said(items);
   const publish = desk?.setAttention;
@@ -73,8 +97,9 @@ export function useOverview(read: Read) {
 
   return {
     items,
+    skipped,
     whole: whole(known),
-    steps: firstSteps(known),
+    ...partedSteps(firstSteps(known), skips),
     tiles: tiles(known, { named, line }, minute),
   };
 }

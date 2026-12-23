@@ -37,6 +37,7 @@ import type { LibraryActs } from "./ui/SideLibrary";
 import Spine from "./ui/Spine";
 import Stage from "./ui/Stage";
 import Trash from "./ui/Trash";
+import { useOffered } from "./ui/useOffered";
 import WindowChrome from "./ui/WindowChrome";
 import { TextSizeKeys } from "./ui/wholeKeys";
 import { useWindow } from "./windowing";
@@ -56,6 +57,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
   const shown = data ? deskOf(held, data) : null;
   const acting = useDeskActsHeld(held, shown);
   const nativeBrain = useNativeBrain();
+  const offered = useOffered(shown?.ready ?? null);
   if (!data || !shown) {
     return (
       <div className="grid h-full font-sans" style={{ gridTemplateColumns: "1fr" }}>
@@ -69,7 +71,6 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
   const {
     papers,
     chosen,
-    ready,
     here,
     menu,
     hands,
@@ -214,7 +215,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
             papers={papers}
             counts={data.counts}
             chosen={chosen}
-            waiting={ready ? ready.version || t("updateWaiting") : undefined}
+            waiting={offered ? offered.version || t("updateWaiting") : undefined}
             tried={desk.offering?.why === "knocked"}
             here={here}
             acting={menu?.on ?? null}

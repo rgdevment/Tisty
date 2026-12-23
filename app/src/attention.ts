@@ -1,4 +1,4 @@
-import { inState, skillsBehind } from "./agentsAmiss";
+import { inState, printed, skillsBehind } from "./agentsAmiss";
 import { pendingSaid } from "./agentsSaid";
 import type { TistySkills } from "./agentsSync";
 import type { About, Carrying, CloudStatus, Ready, Settings, Wired } from "./core";
@@ -6,6 +6,7 @@ import { type Footing, synced } from "./footing";
 import { daysFrom, stamped } from "./format";
 import { fill, perCount, t } from "./locales";
 import type { Spot } from "./settingsRows";
+import { type Exit, machineKey } from "./skipped";
 import type { Tab } from "./views";
 
 export interface Item {
@@ -14,13 +15,24 @@ export interface Item {
   said: string;
   act: string;
   why?: string;
+  /** How it can be put away. What asks for the person or data is at risk has none. */
+  exits?: Exit[];
+  /** What it is about, told apart from how it is worded: it comes back once this says anything new. */
+  prints?: string[];
+}
+
+export interface Waiting {
+  id: string;
+  name: string;
+  signs: string | null;
 }
 
 export interface Checked {
   many: number;
+  prints: string[];
   at: string;
   missed?: string;
-  waiting: string[];
+  waiting: Waiting[];
 }
 
 export interface Known {
@@ -36,11 +48,11 @@ export interface Known {
   skills?: TistySkills | null;
   door?: boolean;
   waiting?: boolean;
-  machines?: string[] | null;
+  machines?: Waiting[] | null;
   status?: CloudStatus | null;
 }
 
-const waitingOf = (known: Known): string[] => known.machines ?? known.checked?.waiting ?? [];
+const waitingOf = (known: Known): Waiting[] => known.machines ?? known.checked?.waiting ?? [];
 
 export const QUIET_DAYS = 3;
 export const BACKUP_DAYS = 30;
@@ -74,16 +86,28 @@ function syncItems(state: Carrying, foot: Footing | null, now: Date): Item[] {
         said: t("attSyncQuiet"),
         act: t("attSee"),
         why: t("attSyncQuietWhy"),
+        exits: ["week"],
+        prints: [state.heard ?? ""],
       },
     ];
   return [];
 }
 
-function updateItem(ready: Ready | null): Item[] {
+export function updateItem(ready: Ready | null): Item[] {
   if (!ready) return [];
   const said = ready.version ? fill("updateThere", ready.version) : t("updateOffered");
   const act = t(ready.installs ? "updateInstall" : "attSee");
-  return [{ key: "update", spot: { page: "about", row: "update" }, said, act }];
+  return [
+    {
+      key: "update",
+      spot: { page: "about", row: "update" },
+      said,
+      act,
+      // The Store may not name the version, and skipping one without a name would skip every later one.
+      exits: [ready.version ? "version" : "month"],
+      prints: [ready.version],
+    },
+  ];
 }
 
 // Null while a read the page makes on opening is still out; a read that failed only leaves its items out.
@@ -98,14 +122,17 @@ export function attention(known: Known, now = new Date()): Item[] | null {
       said: t("attPhrase"),
       act: t("attPhraseAct"),
       why: t("attPhraseWhy"),
+      exits: ["month"],
     });
-  for (const name of waitingOf(known))
+  for (const one of waitingOf(known))
     items.push({
-      key: `machine-${name}`,
+      key: machineKey(one),
       spot: { page: "security", row: "machines" },
-      said: fill("attMachine", name),
+      said: fill("attMachine", one.name),
       act: t("attMachineAct"),
       why: t("attMachineWhy"),
+      exits: ["machine"],
+      prints: [one.signs ?? ""],
     });
   if (state.backedUpAt && stale(state, now))
     items.push({
@@ -113,6 +140,8 @@ export function attention(known: Known, now = new Date()): Item[] | null {
       spot: { page: "copies", row: "backup" },
       said: fill("attBackupOld", stamped(state.backedUpAt, now)),
       act: t("attBackupAct"),
+      exits: ["month", "never"],
+      prints: [state.backedUpAt],
     });
   if (checked && checked.many > 0)
     items.push({
@@ -120,6 +149,8 @@ export function attention(known: Known, now = new Date()): Item[] | null {
       spot: { page: "health", row: "review" },
       said: perCount("attHealthMany", checked.many),
       act: t("attHealthAct"),
+      exits: ["skip"],
+      prints: checked.prints,
     });
   if (known.keys === null && kept && kept.quickKeys !== "off")
     items.push({
@@ -128,6 +159,7 @@ export function attention(known: Known, now = new Date()): Item[] | null {
       said: t("attKeys"),
       act: t("attKeysAct"),
       why: t("attKeysWhy"),
+      exits: ["never"],
     });
   return [...items, ...agentItems(known)];
 }
@@ -136,17 +168,37 @@ const MENDING: Spot = { page: "agents", shelf: "wired" };
 
 function agentItems({ wired, skills, build, door }: Known): Item[] {
   if (!(door ?? Boolean(build?.standing?.door))) return [];
-  const item = (key: string, said: string): Item => ({
+  const item = (key: string, said: string, prints: string[]): Item => ({
     key,
     spot: MENDING,
     said,
     act: t("attAstrayAct"),
+    exits: ["skip"],
+    prints,
   });
   // Another install still works, so only the Agents page offers to bring its entries here.
   const lost = inState(wired, "lost");
   return [
-    ...(lost.length > 0 ? [item("agents-lost", pendingSaid(lost, "lost"))] : []),
-    ...(skillsBehind(skills) ? [item("agents-skills", t("attSkillsBehind"))] : []),
+    ...(lost.length > 0
+      ? [
+          item(
+            "agents-lost",
+            pendingSaid(lost, "lost"),
+            lost.map((one) => printed(one, "lost")),
+          ),
+        ]
+      : []),
+    ...(skills && skillsBehind(skills)
+      ? [
+          item(
+            "agents-skills",
+            t("attSkillsBehind"),
+            skills.landing
+              .filter((one) => one.standing === "write")
+              .map((one) => `${skills.version}|${one.at}`),
+          ),
+        ]
+      : []),
   ];
 }
 
