@@ -51,6 +51,7 @@ export function composer(first: Words, keep: (written: Written) => Promise<unkno
   let words = first;
   let note = false;
   let keeping = false;
+  let laid = { whole: "", flat: "" };
 
   text.rows = 1;
   trouble.setAttribute("role", "alert");
@@ -70,7 +71,10 @@ export function composer(first: Words, keep: (written: Written) => Promise<unkno
 
   const turn = (to: boolean) => {
     note = to;
-    if (note) text.value = text.value.replace(/\s*\n\s*/g, " ").slice(0, NOTE_AT_MOST);
+    if (note) {
+      laid = { whole: text.value, flat: text.value.replace(/\s*\n\s*/g, " ") };
+      text.value = laid.flat;
+    } else if (text.value === laid.flat) text.value = laid.whole;
     drawAll();
     text.focus();
   };
@@ -84,7 +88,7 @@ export function composer(first: Words, keep: (written: Written) => Promise<unkno
     drawAll();
     try {
       await keep({ text: said, note });
-      text.value = text.value.startsWith(sent) ? text.value.slice(sent.length).trimStart() : "";
+      if (text.value.startsWith(sent)) text.value = text.value.slice(sent.length).trimStart();
       note = false;
     } catch (problem) {
       trouble.textContent = whyNot(words, problem);
