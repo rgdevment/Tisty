@@ -36,7 +36,15 @@ import { proposes } from "./linkedProposing";
 import { setGroups } from "./linksSeen";
 import { reads } from "./methods";
 import { notices, onPressed, openPressed } from "./noticing";
-import { inTheBack, OPENING_MS, setWaker, sleeps, takesCaptures, useOnDemand } from "./onDemand";
+import {
+  inTheBack,
+  madeOf,
+  OPENING_MS,
+  opensFirst,
+  sleeps,
+  takesCaptures,
+  useOnDemand,
+} from "./onDemand";
 import { type Found, opens, setOpener, type Thing, withinReach } from "./opening";
 import PluginRunning from "./PluginRunning";
 import PluginWrote from "./PluginWrote";
@@ -48,6 +56,7 @@ import { started } from "./starting";
 import { tended } from "./tended";
 import { useThemeChosen, wearTheme } from "./theming";
 import { readTrees } from "./trees";
+import { useSleepers } from "./useSleepers";
 import { told, toldDoc } from "./wrote";
 
 interface Props {
@@ -117,7 +126,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
 
   const frames = useRef(new Map<string, Kept>());
   const running = useRef(new Map<string, number>());
-  const { wanted: summoned, hold } = useOnDemand();
+  const { wanted: summoned, hold, stays } = useOnDemand();
   const placing = useRef(new Map<string, (() => void)[]>());
   const asleep = useRef(new Map<string, string>());
   // While Tisty opens, the plugins whose turn came; null once it opened, when any may run.
@@ -132,12 +141,9 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
     return frames.current.get(plugin);
   }, []);
 
-  useEffect(() => {
-    setWaker((id) => {
-      if (openPlugins().some((one) => one.id === id && sleeps(one))) hold(id)();
-    });
-    return () => setWaker(null);
-  }, [hold]);
+  const page = useCallback((plugin: string) => frames.current.get(plugin)?.frame.bridge, []);
+  const opening = useCallback(async (id: string) => (await placed(id))?.frame.bridge, [placed]);
+  useSleepers(plugins, turns === null, { hold, opened: opening, now: page });
 
   useEffect(() => {
     const kept = frames.current;
@@ -245,9 +251,13 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
     const inTurn = async (open: readonly OpenPlugin[]) => {
       if (!live) return;
       setOpen(open);
-      for (const { id } of open.filter((one) => inTheBack(one) && !sleeps(one))) {
+      for (const one of open.filter(
+        (each) => inTheBack(each) && (!sleeps(each) || opensFirst(each)),
+      )) {
+        const { id } = one;
         await noted(pluginLoading(id));
         if (!live) return;
+        if (sleeps(one)) hold(id)();
         setTurns((was) => new Set(was).add(id));
         await started(() => frames.current.get(id)?.frame);
         if (!live) return;
@@ -270,14 +280,15 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
       // A window taken away before it opened is not a start that failed.
       void noted(pluginsOpened());
     };
-  }, [load]);
+  }, [load, hold]);
 
   // The frames follow the open list: one that left it stops, one that came back, was granted anew or was
   // updated starts, and one that only changed its words stays as it is.
   useEffect(() => {
     const onDemand = (one: OpenPlugin) => sleeps(one) || takesCaptures(one);
     const here = (one: OpenPlugin) =>
-      (inTheBack(one) && !sleeps(one)) || (summoned.has(one.id) && onDemand(one));
+      (inTheBack(one) && !sleeps(one)) ||
+      ((summoned.has(one.id) || stays(one.id)) && onDemand(one));
     const wantedNow = new Map(plugins.filter(here).map((one) => [one.id, one]));
     for (const [id, { frame, made }] of [...frames.current]) {
       if (wantedNow.has(id)) continue;
@@ -287,12 +298,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
     }
     for (const plugin of wantedNow.values()) {
       if (turns && !turns.has(plugin.id)) continue;
-      const made = JSON.stringify([
-        plugin.print,
-        plugin.granted,
-        plugin.off ?? [],
-        plugin.hears ?? [],
-      ]);
+      const made = madeOf(plugin);
       const before = frames.current.get(plugin.id);
       if (before?.made === made && !before.frame.bridge.stopped) continue;
       before?.frame.stop();
@@ -305,7 +311,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
       const gesture = oneGesture(Number.POSITIVE_INFINITY);
       const frame = mountPlugin(
         keep.current,
-        { id: plugin.id, page: "main", hears: plugin.hears },
+        { id: plugin.id, page: "main", hears: sleeps(plugin) ? undefined : plugin.hears },
         {
           // Out of sight, a plugin moves the window, asks the person or sets out a round only while one of its commands runs.
           methods: {
@@ -334,7 +340,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
       placing.current.delete(id);
       for (const done of waiting) done();
     }
-  }, [plugins, turns, summoned]);
+  }, [plugins, turns, summoned, stays]);
 
   return (
     <>

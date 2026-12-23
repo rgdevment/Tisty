@@ -224,12 +224,26 @@ describe("who sleeps", () => {
   });
 });
 
+const rows = {
+  commands: [{ id: "run", title: "Run" }],
+  views: [],
+  bars: [],
+  blocks: [],
+  trees: [{ id: "t" }],
+};
+
 describe("who opens with Tisty although it sleeps", () => {
   it.each([
     ["one that sleeps and hears a kind", { hears: ["docs"] }, true],
     ["one that sleeps and hears nothing", {}, false],
     ["one that sleeps and hears only a word that is no kind", { hears: ["weather"] }, false],
     ["one that hears a kind and does not sleep", { sleeps: false, hears: ["docs"] }, false],
+    [
+      "one with rows in the sidebar it was let show",
+      { contributes: rows, granted: ["ui.trees"] },
+      true,
+    ],
+    ["one with rows in the sidebar it was not let show", { contributes: rows }, false],
   ] as const)("%s", (_who, over, yes) => {
     expect(opensFirst(plugin("one", over as Partial<OpenPlugin>))).toBe(yes);
   });

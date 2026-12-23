@@ -26,6 +26,16 @@ export const sleeps = (plugin: OpenPlugin): boolean => plugin.sleeps === true &&
 export const opensFirst = (plugin: OpenPlugin): boolean =>
   sleeps(plugin) && (kindsOf(plugin.hears).size > 0 || (offered(plugin).trees ?? []).length > 0);
 
+/** What the page of a plugin is made with: with anything else, it is another page. */
+export const madeOf = (plugin: OpenPlugin): string =>
+  JSON.stringify([
+    plugin.print,
+    plugin.granted,
+    plugin.off ?? [],
+    plugin.hears ?? [],
+    plugin.sleeps ?? false,
+  ]);
+
 let waker: ((plugin: string) => void) | null = null;
 
 export function setWaker(next: ((plugin: string) => void) | null) {
