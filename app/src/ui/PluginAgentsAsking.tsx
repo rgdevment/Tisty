@@ -135,7 +135,7 @@ function Named({ why, all, paths }: { why: string; all: readonly string[]; paths
   );
 }
 
-export default function AgentsAsking({ asked, question }: Asking<AgentsAsked>) {
+export default function PluginAgentsAsking({ asked, question }: Asking<AgentsAsked>) {
   const { ready, busy, trouble, left, no, yes } = useAnswer(question);
   const [changes] = useState(() => alike(asked.files));
   const [opened] = useState(() => openAtOnce(changes.map(([one]) => one)));

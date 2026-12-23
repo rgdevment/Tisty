@@ -110,7 +110,7 @@ function Files({ asked }: Readonly<{ asked: HookAsked }>) {
   );
 }
 
-export default function HookAsking({ asked, question }: Asking<HookAsked>) {
+export default function PluginHookAsking({ asked, question }: Asking<HookAsked>) {
   const { ready, busy, trouble, left, no, yes } = useAnswer(question);
   const end = useRef<HTMLParagraphElement>(null);
   const why = useId();

@@ -15,7 +15,6 @@ import {
   type WriteAsked,
 } from "../plugins/asking";
 import { canOf } from "../plugins/keeping";
-import AgentsAsking from "./AgentsAsking";
 import AgentsFirst from "./AgentsFirst";
 import {
   type Asking,
@@ -30,10 +29,11 @@ import {
 } from "./AskingParts";
 import EntryAsking from "./EntryAsking";
 import FormAsking from "./FormAsking";
-import HookAsking from "./HookAsking";
 import Modal, { UnderTitle } from "./Modal";
 import PathSaid from "./PathSaid";
+import PluginAgentsAsking from "./PluginAgentsAsking";
 import PluginFrom from "./PluginFrom";
+import PluginHookAsking from "./PluginHookAsking";
 import { mild, strong } from "./Rows";
 import { useSeenToEnd } from "./seenToEnd";
 import WholeScript from "./WholeScript";
@@ -455,8 +455,8 @@ function Asked({ question }: { question: Question }) {
   if (asked.kind === "write") return <Write asked={asked} question={question} />;
   if (asked.kind === "permission") return <Permission asked={asked} question={question} />;
   if (asked.kind === "process") return <Process asked={asked} question={question} />;
-  if (asked.kind === "agents") return <AgentsAsking asked={asked} question={question} />;
-  if (asked.kind === "hook") return <HookAsking asked={asked} question={question} />;
+  if (asked.kind === "agents") return <PluginAgentsAsking asked={asked} question={question} />;
+  if (asked.kind === "hook") return <PluginHookAsking asked={asked} question={question} />;
   if (asked.kind === "form") return <FormAsking asked={asked} question={question} />;
   if (asked.kind === "entry") return <EntryAsking asked={asked} question={question} />;
   if (asked.kind === "import") return <Import asked={asked} question={question} />;

@@ -93,7 +93,7 @@ export const ANSWERS = {
   "sheet.hold": null,
   "sheet.resize": null,
 };
-export const BY_NAME = ["tasks.get", "docs.get", "links.getFile", "linked.get", "agents.getCopy"];
+export const BY_NAME = ["tasks.get", "docs.get", "links.getFile", "linked.get", "agents.getCopy", "agents.getHook"];
 
 const TOKENS = ["bg", "panel", "rail", "desk", "sheet", "ink", "soft", "faint", "accent", "line", "hair", "hover", "active", "accent-soft"];
 const HUES = ["red", "orange", "amber", "green", "teal", "blue", "indigo", "purple", "pink", "brown", "gray", "coral"];
