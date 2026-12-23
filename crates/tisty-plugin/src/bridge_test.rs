@@ -80,7 +80,7 @@ fn a_method_asks_for_the_permission_of_what_it_reads() {
     assert_eq!(Method::DocsSearch.permission(), "docs.read");
     assert_eq!(Method::TasksListLists.permission(), "tasks.read");
     assert_eq!(Method::DocsListFolders.permission(), "docs.read");
-    assert_eq!(Method::DocsBlocks.permission(), "docs.read");
+    assert_eq!(Method::DocsListBlocks.permission(), "docs.read");
     assert_eq!(Method::LinksGetNetwork.permission(), "links.read");
     assert_eq!(Method::LinksGetCard.permission(), "links.read");
     assert_eq!(Method::NoticesShow.permission(), "notices.show");
@@ -629,7 +629,7 @@ fn only_reading_documents_and_ones_own_entries_open_with_one_of_two() {
             Method::DocsList,
             Method::DocsGet,
             Method::DocsSearch,
-            Method::DocsBlocks,
+            Method::DocsListBlocks,
             Method::UiSetItems
         ]
     );
@@ -677,7 +677,7 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::DocsSearch,
         Method::TasksListLists,
         Method::DocsListFolders,
-        Method::DocsBlocks,
+        Method::DocsListBlocks,
         Method::DocsUpdate,
         Method::DocsAddEntry,
         Method::DocsAppend,

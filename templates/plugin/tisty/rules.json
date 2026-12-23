@@ -253,9 +253,6 @@
     "docs.append": [
       "docs.write"
     ],
-    "docs.blocks": [
-      "docs.read"
-    ],
     "docs.create": [
       "docs.write"
     ],
@@ -263,6 +260,9 @@
       "docs.read"
     ],
     "docs.list": [
+      "docs.read"
+    ],
+    "docs.listBlocks": [
       "docs.read"
     ],
     "docs.listFolders": [

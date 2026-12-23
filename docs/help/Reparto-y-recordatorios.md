@@ -17,6 +17,7 @@ Presiona un día y llegas a él en el río.
 
 Tisty no ve el calendario que llevas en otra parte.
 Por eso, un cuadro vacío es solo un cuadro sin nada escrito. Nunca es una promesa de que el día está libre.
+Las tareas que se repiten no se dibujan aquí, ni en el río ni en el mes: un día que solo tiene una de ellas sale como libre. Míralas en **Se repiten**.
 
 ## Tareas que se repiten
 

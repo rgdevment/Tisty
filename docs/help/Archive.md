@@ -79,7 +79,7 @@ Why a task keeps all that, and when something belongs in a document instead, is 
 > A task with parts, and a routine, stay too.
 > Erasing takes it off this computer, and off your other machines at the next sync. There is no undo.
 
-Erasing and hiding are one task at a time, from its detail or its row.
+Both are one task at a time. You erase it from its detail, under **⋯**. You hide it from its detail or its row: **Hidden**, above the Archive, shows what you hid, and **Show it again** brings it back.
 
 **Attachments stay**
 
@@ -108,6 +108,7 @@ Neither changes anything on its own.
 
 - They are under **Attachments nothing uses**.
 - They go to the bin, with thirty days to change your mind.
+- One kept only in the shared folder is deleted from it and does not wait here: Tisty tells you before. Your cloud may keep it in its own bin.
 - Since 1.33, each one says beside it how it came: added in the window, brought by an agent, with an imported document, in a parcel or as part of the guide.
 - It also says on which computer and when, so you know what you are letting go of.
 - The same goes for the copies of a file saved twice.

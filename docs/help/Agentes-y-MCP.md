@@ -77,12 +77,12 @@ Los agentes que conoce son Claude Code, Claude Desktop, Codex, GitHub Copilot CL
 
 **Lo que puede decir cada fila**
 
-- **Conectado**: abre este Tisty.
-  - **Quitar** te pregunta antes: «Quitar Tisty de Claude Code», con los archivos que va a escribir bajo **Escribe en:**.
+- **Conectado**: abre este Tisty. Su fila muestra las partes que tiene encendidas, como «Escucha · Hooks · Skills».
+  - Para desconectarlo, abre su fila y apaga la **Escucha**. Te pregunta antes: «Quitar Tisty de Claude Code», con los archivos que va a escribir bajo **Escribe en:**.
   - Con **Sí, quitar** saca su entrada y los hooks que Tisty puso.
-- **Sin conectar**: **Conectar** escribe Tisty en su configuración, con la forma que ese agente lee.
+- **Sin conectar**: **Conectar con Tisty** escribe Tisty en su configuración, con la forma que ese agente lee.
   - Si el agente corre hooks, te muestra antes los archivos y los incluye.
-  - Una casilla te deja dejarlos fuera.
+  - Con **Elegir por partes** puedes dejarlos fuera.
 - **Apunta a otro Tisty**: apunta a una copia que ya no está, como al pasar de la Microsoft Store a winget.
   - La fila dice cuál: «Apunta a `C:\…\tisty.exe`, que ya no existe».
   - **Corregir** te muestra qué va a escribir. Con **Sí, corregir**, lo apunta aquí.
@@ -92,7 +92,7 @@ Los agentes que conoce son Claude Code, Claude Desktop, Codex, GitHub Copilot CL
 - **Puede que esté**: solo quedó su carpeta. Quizás se desinstaló.
 - **Escrito a tu manera**: ya tiene una entrada de Tisty que Tisty no puede comprobar, como `npx`, un script tuyo o una ruta con una variable.
   - Dice: «Su entrada de Tisty dice npx. Tisty la deja como la escribiste.».
-  - Si la quieres cambiar, **Quitar** la saca, con la misma pregunta.
+  - Si la quieres cambiar, **Desconectar** la saca, con la misma pregunta.
 - **No se pudo leer**: Tisty no pudo leer su archivo, así que no lo toca.
 - **A mano**: agentes cuyo archivo Tisty no escribe.
   - Goose y Continue guardan su configuración en YAML. OpenClaw y Crush, en archivos con una forma propia.
@@ -197,7 +197,7 @@ Sus hooks y las skills de Tisty van incluidos, con un solo sí.
 Los casos, uno por uno, en [[Hooks y skills|Hooks-y-skills]].
 
 **Conectarlo tú**
-El botón **A mano**, en cada fila, te muestra cómo conectar ese agente tú: su propio comando cuando lo tiene, y las líneas exactas para su archivo.
+El botón **A mano**, en la fila de cada agente sin conectar a este Tisty, te muestra cómo conectar ese agente tú: su propio comando cuando lo tiene, y las líneas exactas para su archivo.
 
 - En las filas que solo van a mano, las escritas a tu manera y las que no se pudieron leer, ese botón dice **Cómo conectarlo**.
 - El buscador bajo la lista hace lo mismo con un agente que Tisty conoce pero no encontró.

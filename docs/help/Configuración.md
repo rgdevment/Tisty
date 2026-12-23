@@ -14,7 +14,7 @@ Sirve igual si trabajas con tu agente o solo: nada de lo que hay aquí exige con
 
 ## Abrir la Configuración
 
-Tienes tres caminos.
+Tienes tres caminos, y uno más en un Mac.
 
 **Desde la barra lateral**
 
@@ -30,6 +30,10 @@ Tienes tres caminos.
 
 - El pie de la barra lateral, cuando la sincronización pide algo, te lleva a la página que lo resuelve.
 - Cuando un agente deja de encontrar Tisty, el aviso al pie de la barra lateral tiene **Ver y corregir**, que abre **Agentes**.
+
+**En un Mac**
+
+- Presiona `⌘` + `,`, o elige **Tisty › Configuración…** en la barra de menús.
 
 **Lo que ves al entrar**
 
@@ -419,7 +423,7 @@ No es un respaldo: importar un archivo dos veces deja una segunda copia.
 
 **Zona delicada**
 
-- **Restaurar** (**Restaurar desde un archivo…**): sustituye todo lo de este equipo por lo que trae el archivo. No aparece si sincronizas con Google Drive u OneDrive.
+- **Restaurar** (**Restaurar desde un archivo…**): sustituye todo lo de este equipo por lo que trae el archivo. No aparece si sincronizas directo con Google Drive, OneDrive o WebDAV.
 - **Salir de Tisty** (**Salir…**): te guía para respaldar, desconectar la nube y dejar este equipo limpio, con tus tareas y documentos en su carpeta.
 
 Más en [Respaldos](Sincronizar-y-respaldar#respaldos).
@@ -440,13 +444,13 @@ Cuántas tareas, listas y eventos tiene tu historial, y cuánto pesan el histori
 
 **Adjuntos**
 
-- **Dónde se quedan los adjuntos grandes**: dónde van los de más de 25 MB.
+- **Dónde se quedan los adjuntos grandes**: dónde van los de más de 25 MB. No aparece con una nube directa.
 - Sin carpeta compartida, el selector queda gris. La nota **Falta algo** dice «Todavía no hay carpeta compartida, así que todo se queda en este equipo.», con **Ir a Sincronización**.
 
 **Liberar espacio**
 
-- Tres grupos: **Adjuntos que no abres hace tiempo**, **Adjuntos que nada usa** y **El mismo archivo guardado dos veces**. Para ver qué hay en cada uno, toca **Ver cuáles**.
-- Con una nube directa, también ves **Uso de hoy en la nube**.
+- **Adjuntos que nada usa**, con su lista ahí mismo, y **El mismo archivo guardado dos veces**, que ves con **Ver cuáles**.
+- Directo con Google Drive u OneDrive, también **Adjuntos que no abres hace tiempo** y **Uso de hoy en la nube**.
 - Si no hay nada que soltar, dice «Nada que liberar por ahora».
 
 Más en [Adjuntos grandes](Sincronizar-y-respaldar#adjuntos-grandes) y [Privacidad](Privacidad).
@@ -584,6 +588,8 @@ Arriba ves la versión, la licencia y qué es Tisty.
 - **Buscar actualizaciones**: mira si hay una versión nueva. Cuando la hay, aparece **Actualizar**.
 - **Recibir versiones candidatas**: para probar las versiones antes de que estén terminadas.
 - **Instalar actualizaciones automáticamente**: «Se descargan en segundo plano y se instalan al salir o al abrir Tisty, nunca mientras trabajas.». No está en la copia de la Store.
+- **Buscar actualizaciones automáticamente**: Tisty pregunta por su cuenta si hay una versión nueva. Viene encendido; si lo apagas, solo pregunta cuando presionas **Buscar actualizaciones**.
+- **Fuente propia de actualizaciones**: avanzado. Una dirección https que Tisty consulta antes que las suyas. Lo que sirva tiene que llevar la firma del proyecto. No está en la copia de la Store.
 
 **Ayuda**
 
@@ -622,7 +628,7 @@ Lo que no se deshace, o que cambia mucho de una vez, vive en un recuadro rojo al
 |---|---|
 | **Sincronización** | Con una carpeta, **Desactivar la sincronización**. Con una nube directa, **Desconectar este equipo**; **Salir sin Google Drive** si tu nube ya no deja entrar a Tisty; y, con Google Drive u OneDrive, **Quitar el acceso de Tisty en todos tus equipos** |
 | **Seguridad** | **Borrar la copia sin cifrar**, mientras quede esa copia, y **Descifrar mi nube**, con la nube cifrada |
-| **Copias** | **Restaurar**, salvo que sincronices con Google Drive u OneDrive, y **Salir de Tisty** |
+| **Copias** | **Restaurar**, salvo que sincronices directo con Google Drive, OneDrive o WebDAV, y **Salir de Tisty** |
 
 - Sus botones van en rojo.
 - Cada fila dice en una línea lo que hace el suyo.
@@ -654,14 +660,15 @@ Ningún botón rojo hace nada al primer clic.
 | **Restaurar desde un archivo…**, después de elegir el zip | **Restaurar desde un archivo**: «Restaurar vuelve a ese momento, y todo lo posterior se pierde.» Sustituye todo lo que hay en este equipo, y este equipo deja de compartir su carpeta: al volver a elegirla te preguntará qué lado manda. | **Restaurar** | Sí |
 | **Salir…** | El diálogo guiado de siempre, paso a paso: el respaldo, la nube, lo que Tisty dejó en este equipo y lo que queda en tus manos. | **Cerrar Tisty** | No |
 
-**Cuatro botones fuera de la zona que preguntan igual**
+**Cinco botones fuera de la zona que preguntan igual**
 
 Cada uno pregunta en su propia fila:
 
 - **Quitar**, en un equipo de **Seguridad › Tus equipos**: **¿Quitar este equipo?** Por ejemplo, «Portátil de Jaime deja de poder escribir en la carpeta compartida.»; lo que ya escribió se queda ahí y todos los equipos lo siguen viendo; si vuelve, entra como equipo nuevo, respaldado y vaciado antes; y cuándo escribió por última vez. Botón **Quitar el equipo**, con casilla.
 - **Quitarle la voz**, en **Agentes › Puerta**: lo ves en [Agentes](#agentes). Sin casilla.
 - **Mover 5 a la papelera · 41 MB**, en **Almacenamiento › Adjuntos que nada usa**: **¿Mover a la papelera 5 adjuntos que nada usa?**, con «Los de este equipo quedan ahí por 30 días.» y el aviso de que los que están solo en la carpeta compartida se borran de ella y tu nube los guarda en su propia papelera. Sin casilla.
-- **Borrar para siempre**, en **Salud › Por revisar**: **¿Borrar «Recetas» para siempre?**, con «Aquí no queda copia.» para un documento suelto, o «El documento y lo que tiene se van para siempre, en todos tus equipos.» para uno que falta. Con casilla.
+- **Borrar para siempre**, en **Salud › Por revisar**: **¿Borrar «Recetas» para siempre?**, con «Aquí no queda copia.». Con casilla.
+- **Borrar en todos los equipos**, en un documento que falta aquí, en ese mismo lugar: **¿Borrar «Recetas»?**, con «El documento va a la papelera de todos tus equipos.». Queda ahí 30 días y puedes restaurarlo. Botón **Mover a la papelera**, sin casilla.
 
 **Lo que solo pide una pregunta simple**
 
@@ -848,4 +855,4 @@ Las actualizaciones las trae la Store. Si todavía no dice qué número trae, **
 
 **Un agente**
 
-Ningún agente puede tocar la Configuración. Lo dice **Qué puede y qué no**: «Tocar la sincronización, los ajustes ni las máquinas» está entre lo que no podrá hacer nunca.
+Ningún agente puede tocar la Configuración. Lo dice **Qué puede y qué no**: «Tocar la sincronización, los ajustes o tus equipos» está entre lo que no podrá hacer nunca.

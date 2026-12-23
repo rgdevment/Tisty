@@ -40,7 +40,7 @@ pub enum Method {
     TasksListLists,
     DocsListFolders,
     DocsSearch,
-    DocsBlocks,
+    DocsListBlocks,
     DocsUpdate,
     DocsAppend,
     DocsAddEntry,
@@ -92,7 +92,7 @@ pub const METHODS: &[(&str, Method)] = &[
     ("tasks.listLists", Method::TasksListLists),
     ("docs.listFolders", Method::DocsListFolders),
     ("docs.search", Method::DocsSearch),
-    ("docs.blocks", Method::DocsBlocks),
+    ("docs.listBlocks", Method::DocsListBlocks),
     ("docs.update", Method::DocsUpdate),
     ("docs.append", Method::DocsAppend),
     ("docs.addEntry", Method::DocsAddEntry),
@@ -207,7 +207,7 @@ impl Method {
             | Self::DocsGet
             | Self::DocsListFolders
             | Self::DocsSearch
-            | Self::DocsBlocks => READ,
+            | Self::DocsListBlocks => READ,
             // A file is seen only beside a task or a document the network shows.
             Self::LinksGetNetwork
             | Self::LinksGetCard
@@ -250,7 +250,9 @@ impl Method {
 
     pub fn beside(self) -> Option<&'static str> {
         match self {
-            Self::DocsList | Self::DocsGet | Self::DocsSearch | Self::DocsBlocks => Some(PRIVATE),
+            Self::DocsList | Self::DocsGet | Self::DocsSearch | Self::DocsListBlocks => {
+                Some(PRIVATE)
+            }
             // An entry in the sidebar or an option in a menu: each is judged by its own.
             Self::UiSetItems => Some("ui.views"),
             _ => None,

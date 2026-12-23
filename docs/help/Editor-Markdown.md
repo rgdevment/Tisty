@@ -68,7 +68,7 @@ La primera línea sigue siendo el título.
 También la de una nota adhesiva.
 Una nota adhesiva se escribe por dentro y se arrastra desde su papel, su cinta o su chinche.
 
-**Un clic sobre una imagen o un diagrama lo abre en grande**
+**Un clic sobre una imagen la abre en grande, y sobre un diagrama también si el documento solo se lee**
 
 Ahí puedes acercarlo, moverlo y pasar al siguiente.
 
@@ -199,7 +199,7 @@ Un espacio al final de las palabras también queda fuera.
 **El botón derecho en la página**
 
 - Sobre una palabra mal escrita, ofrece las palabras del corrector del sistema, con **Agregar «…» al diccionario**.
-- También ofrece **Pegar** y **Pegar sin formato**.
+- También ofrece **Deshacer**, **Rehacer**, **Pegar** y **Pegar sin formato**.
 - Sobre palabras elegidas, además: **Cortar**, **Copiar** y los mismos formatos.
 - Sin nada elegido: **Insertar** y las acciones del bloque donde está.
 
@@ -382,7 +382,7 @@ Queda escrito en el Markdown de Tisty. Un color pasa al rotulador más cercano d
 **El ancho de la página**
 
 La página sigue el ancho de la ventana, hasta el ancho del documento.
-Ese ancho lo fijas con **Ancho del texto**, en su menú **⋯**: **Estrecho**, **Normal**, **Ancho** o **Completo**.
+Ese ancho lo fijas con **Ancho del texto**, en el panel del documento o en su menú del árbol: **Estrecho**, **Normal**, **Ancho** o **Completo**.
 Un documento en que nunca lo fijaste se abre en **Estrecho**, unas 70 letras por línea.
 Una sección plegable que dejaste abierta sigue abierta cuando vuelves, en este equipo.
 El aspecto de papel queda para Hojas y la impresión.
@@ -406,7 +406,7 @@ Una tabla se escribe en la misma página.
 
 - Enter en la última fila sale de la tabla a una línea nueva debajo.
 - En una tabla dentro de una lista o de una cita, Enter solo cierra la celda.
-- Su título se escribe igual.
+- Un título vacío se escribe igual. En uno con palabras, un clic ordena por él; **Renombrar**, en su menú `⋯`, lo cambia.
 - Una tabla creada desde el menú `/` se abre así de inmediato, en su primer título.
 
 La celda muestra sus palabras sin marcas.
@@ -416,8 +416,7 @@ Al elegir palabras en ella, aparece encima una barra. Pone o quita negrita, curs
 
 Desde ahí puedes:
 
-- moverla;
-- duplicar o quitar una fila;
+- mover, duplicar o quitar una fila;
 - insertar una columna a cada lado, o quitarla;
 - ordenar o filtrar por ella, y totalizarla;
 - cambiarle el nombre;
@@ -433,9 +432,9 @@ Una columna puede resumirse al pie:
 - en las de fechas: mínimo y máximo;
 - en cualquiera: conteo.
 
-**Arrastra una fila o una columna**
+**Arrastra una fila**
 
-- Arrástrala por su asa para ponerla en otro lugar.
+- Arrástrala por su asa para ponerla en otro lugar. Una columna se mueve en la vista Markdown.
 - **Nueva fila**, bajo la tabla, agrega una al final.
 
 **Una celda con tipo se escribe como su tipo pide**
