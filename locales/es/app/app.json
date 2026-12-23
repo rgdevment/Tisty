@@ -3564,6 +3564,7 @@
   "unvouchedWorking": "Verificando…",
   "goneWithTask": "Este se fue al archivo con su tarea. Reabre la tarea para traerlo de vuelta",
   "motherTask": "Tarea madre",
+  "motherNoneShort": "Ninguna",
   "motherNone": "Aún sin tarea. Nombra una y este documento se archiva cuando la tarea se cierre",
   "motherOpen": "Abierta. Este documento se archiva cuando la tarea se cierre",
   "motherWaits": "Se cerró antes de que este documento la nombrara, así que el documento se queda hasta el próximo cierre",

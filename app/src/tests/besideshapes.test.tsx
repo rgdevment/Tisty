@@ -162,9 +162,10 @@ describe.each<RightBar>(["tabs", "whole", "rail"])("the document's panel as %s",
     await show(shape);
     const design = await open(shape, "design");
 
-    await userEvent.click(design.getByRole("button", { name: t("sheetsShown") }));
-    expect(hands.sheets).toHaveBeenCalled();
-    await userEvent.click(design.getByRole("button", { name: t("leafLetter") }));
+    const papers = within(document.querySelector("[data-sheet-choice]") as HTMLElement);
+    await userEvent.click(papers.getByRole("button", { name: t("sheetsNone") }));
+    expect(hands.sheets).toHaveBeenCalledWith(false);
+    await userEvent.click(papers.getByRole("button", { name: t("leafLetter") }));
     expect(hands.leaf).toHaveBeenCalledWith("letter");
     await userEvent.click(design.getByRole("button", { name: t("sheetsAcross") }));
     expect(hands.landscape).toHaveBeenCalledWith(true);
@@ -211,8 +212,7 @@ describe.each<RightBar>(["tabs", "whole", "rail"])("the document's panel as %s",
     await userEvent.click(screen.getByRole("menuitem", { name: new RegExp(t("copyPlain")) }));
     expect(hands.copy).toHaveBeenCalled();
 
-    if (shape === "rail") await open(shape, "index");
-    await press(t(shape === "rail" ? "viewDocApart" : "sideApart"));
+    await press(t("sideApart"));
     expect(hands.apart).toHaveBeenCalledTimes(1);
   });
 });

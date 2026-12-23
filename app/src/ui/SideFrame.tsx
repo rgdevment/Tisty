@@ -239,7 +239,7 @@ function Railed({ label, groups, acts, named }: Drawn) {
   const face = (one: SideGroup | SideAct) => (
     <>
       <Glyph name={one.glyph} className="size-[17px]" />
-      <span className="max-w-full truncate">{one.label}</span>
+      <span className="max-w-full text-balance text-center leading-tight">{one.label}</span>
     </>
   );
 

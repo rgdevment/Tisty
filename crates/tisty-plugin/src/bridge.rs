@@ -30,12 +30,12 @@ pub enum Method {
     LinkedResolve,
     ProcessesRun,
     SettingsGet,
-    AgentsState,
-    AgentsRows,
-    AgentsWaiting,
-    AgentsReaders,
-    AgentsPlan,
-    AgentsMeters,
+    AgentsCheck,
+    AgentsList,
+    AgentsListWaiting,
+    AgentsListReaders,
+    AgentsPlanSkill,
+    AgentsGetMeters,
     TasksSearch,
     TasksListLists,
     DocsListFolders,
@@ -51,6 +51,13 @@ pub enum Method {
     AgentsCopyRule,
     AgentsCreateSkill,
     AgentsMoveSkill,
+    AgentsListHooks,
+    AgentsGetHook,
+    AgentsCreateHook,
+    AgentsSetHook,
+    AgentsRunHook,
+    AgentsSetHookEntry,
+    AgentsOpenImport,
     DocsUpdate,
     DocsAppend,
     DocsAddEntry,
@@ -62,6 +69,7 @@ pub enum Method {
     AgentsListSessions,
     NoticesShow,
     UiSetItems,
+    TreeShow,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -92,12 +100,12 @@ pub const METHODS: &[(&str, Method)] = &[
     ("linked.resolve", Method::LinkedResolve),
     ("processes.run", Method::ProcessesRun),
     ("settings.get", Method::SettingsGet),
-    ("agents.state", Method::AgentsState),
-    ("agents.rows", Method::AgentsRows),
-    ("agents.waiting", Method::AgentsWaiting),
-    ("agents.readers", Method::AgentsReaders),
-    ("agents.plan", Method::AgentsPlan),
-    ("agents.meters", Method::AgentsMeters),
+    ("agents.check", Method::AgentsCheck),
+    ("agents.list", Method::AgentsList),
+    ("agents.listWaiting", Method::AgentsListWaiting),
+    ("agents.listReaders", Method::AgentsListReaders),
+    ("agents.planSkill", Method::AgentsPlanSkill),
+    ("agents.getMeters", Method::AgentsGetMeters),
     ("tasks.search", Method::TasksSearch),
     ("tasks.listLists", Method::TasksListLists),
     ("docs.listFolders", Method::DocsListFolders),
@@ -113,6 +121,13 @@ pub const METHODS: &[(&str, Method)] = &[
     ("agents.copyRule", Method::AgentsCopyRule),
     ("agents.createSkill", Method::AgentsCreateSkill),
     ("agents.moveSkill", Method::AgentsMoveSkill),
+    ("agents.listHooks", Method::AgentsListHooks),
+    ("agents.getHook", Method::AgentsGetHook),
+    ("agents.createHook", Method::AgentsCreateHook),
+    ("agents.setHook", Method::AgentsSetHook),
+    ("agents.runHook", Method::AgentsRunHook),
+    ("agents.setHookEntry", Method::AgentsSetHookEntry),
+    ("agents.openImport", Method::AgentsOpenImport),
     ("docs.update", Method::DocsUpdate),
     ("docs.append", Method::DocsAppend),
     ("docs.addEntry", Method::DocsAddEntry),
@@ -124,6 +139,10 @@ pub const METHODS: &[(&str, Method)] = &[
     ("agents.listSessions", Method::AgentsListSessions),
     ("notices.show", Method::NoticesShow),
     ("ui.setItems", Method::UiSetItems),
+    (
+        <crate::calls::trees::TreeShow as crate::calls::Call>::NAME,
+        Method::TreeShow,
+    ),
 ];
 
 // What a frame may call that the window answers by itself, each with the permission that opens it.
@@ -142,6 +161,9 @@ pub const WINDOW_METHODS: &[(&str, &str)] = &[
     ("block.update", "blocks.write"),
     ("sheet.hold", crate::sheets::OWN),
     ("sheet.resize", crate::sheets::OWN),
+    ("card.resize", "ui.cards"),
+    ("card.openMenu", "ui.cards"),
+    ("card.copyPath", "ui.cards"),
 ];
 
 pub const FREE: &[&str] = &["permissions.check", "permissions.ask"];
@@ -158,6 +180,7 @@ pub const PLUGIN_METHODS: &[(&str, Option<&str>)] = &[
     ("block.decided", Some("ui.blocks")),
     ("block.draw", Some("ui.blocks")),
     ("sheet.changed", Some(crate::sheets::OWN)),
+    ("card.changed", Some(crate::cards::PERMISSION)),
     ("share.create", Some("share.provider")),
     ("share.renew", Some("share.provider")),
     ("share.delete", Some("share.provider")),
@@ -185,6 +208,7 @@ pub const IN_WINDOW: &[&str] = &[
     "ui.blocks",
     "ui.open",
     "ui.copy",
+    crate::cards::PERMISSION,
     "sync.round",
 ];
 
@@ -260,12 +284,12 @@ impl Method {
             Self::SettingsGet => crate::settings::PERMISSION,
             Self::TasksListRecords | Self::TasksListNotes => "tasks.journal",
             Self::AgentsListSessions => "agents.sessions",
-            Self::AgentsState
-            | Self::AgentsRows
-            | Self::AgentsWaiting
-            | Self::AgentsReaders
-            | Self::AgentsPlan
-            | Self::AgentsMeters
+            Self::AgentsCheck
+            | Self::AgentsList
+            | Self::AgentsListWaiting
+            | Self::AgentsListReaders
+            | Self::AgentsPlanSkill
+            | Self::AgentsGetMeters
             | Self::AgentsGet => "agents.read",
             Self::AgentsGetDiff | Self::AgentsGetCopy | Self::AgentsKeep => "agents.resolve",
             Self::AgentsSetHere
@@ -274,6 +298,13 @@ impl Method {
             | Self::AgentsCopyRule
             | Self::AgentsCreateSkill
             | Self::AgentsMoveSkill => "agents.write",
+            Self::AgentsListHooks
+            | Self::AgentsGetHook
+            | Self::AgentsCreateHook
+            | Self::AgentsSetHook
+            | Self::AgentsRunHook
+            | Self::AgentsSetHookEntry => "agents.hooks",
+            Self::AgentsOpenImport => "agents.import",
             Self::DocsUpdate
             | Self::DocsAddEntry
             | Self::DocsAppend
@@ -282,6 +313,7 @@ impl Method {
             | Self::DocsMoveEntry => "docs.write",
             Self::NoticesShow => "notices.show",
             Self::UiSetItems => "ui.bars",
+            Self::TreeShow => crate::trees::PERMISSION,
         }
     }
 

@@ -4,7 +4,7 @@ use std::process::{Command, Stdio};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-mod person;
+use crate::person;
 
 fn said(answer: &Value) -> String {
     answer["result"]["content"][0]["text"]

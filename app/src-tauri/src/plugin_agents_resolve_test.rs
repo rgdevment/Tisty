@@ -9,7 +9,7 @@ use crate::answers::laying;
 use crate::plugin_agents::tests::hide_from_plugins;
 use crate::plugin_agents::tests::{Lent, grant, holding, lend};
 use tisty_core::Op;
-use tisty_core::agents::Kind;
+use tisty_core::agents::{Kind, Ledger};
 use tisty_plugin::manifest::{Reach, Root};
 use tisty_plugin::trust::Provenance;
 
@@ -68,6 +68,17 @@ fn in_sync(id: &str) -> Desk {
     let mut room = room();
     room.bring(&[CLAUDE]);
     desk(id, room, "CLAUDE.md", CLAUDE)
+}
+
+// An earlier Tisty noted that it wrote the file, but not from which documents.
+fn unproven(id: &str, on_disk: &str) -> Desk {
+    let desk = both(id);
+    let mut ledger = Ledger::open(&desk.data(), HERE);
+    ledger.settle(&desk.on_disk, THEIRS.as_bytes());
+    ledger.keep(&desk.data()).unwrap();
+    assert!(ledger.unproven(&desk.on_disk));
+    put(&desk.on_disk, on_disk);
+    desk
 }
 
 fn fake_key() -> String {
@@ -134,6 +145,14 @@ impl Desk {
         held(&self.lent.session).paths.data().to_path_buf()
     }
 
+    // What the ledger holds as last written there, and whether from this document alone.
+    fn noted(&self) -> (Option<String>, bool) {
+        let ledger = Ledger::open(&self.data(), HERE);
+        let from: Vec<&str> = ledger.applied_at(&self.on_disk).collect();
+        let written = ledger.written(&self.on_disk).map(str::to_owned);
+        (written, from == [self.file.as_str()])
+    }
+
     fn backups(&self) -> usize {
         agents::kept(&self.data(), &self.on_disk).len()
     }
@@ -156,7 +175,7 @@ impl Desk {
 #[test]
 fn a_synced_file_has_no_difference_to_tell() {
     let desk = in_sync("diff-synced");
-    assert_eq!(desk.diff(), Ok(json!({ "items": [] })));
+    assert_eq!(desk.diff(), Ok(json!({ "items": [], "more": false })));
 }
 
 #[test]
@@ -169,7 +188,7 @@ fn a_file_changed_alone_is_told_against_what_tisty_would_write() {
             { "side": "same", "text": "# Claude" },
             { "side": "tisty", "text": "Tests first." },
             { "side": "file", "text": "Tests last." },
-        ] })
+        ], "more": false })
     );
 }
 
@@ -186,7 +205,7 @@ fn a_file_and_a_document_that_both_changed_are_told_the_same_way() {
 fn a_file_taken_away_has_nothing_to_tell_and_nothing_to_copy() {
     let desk = outside("diff-gone");
     std::fs::remove_file(&desk.on_disk).unwrap();
-    assert_eq!(desk.diff(), Ok(json!({ "items": [] })));
+    assert_eq!(desk.diff(), Ok(json!({ "items": [], "more": false })));
     assert_eq!(desk.copy(Value::Null), Err(Refused::Missing));
 }
 
@@ -387,6 +406,111 @@ fn each_side_asks_a_question_that_says_what_it_does_and_with_which_lines() {
 }
 
 #[test]
+fn a_file_too_long_to_compare_is_told_in_part_written_over_and_put_back_once_shown_whole() {
+    let desk = outside("keep-long");
+    let long = format!("# Claude\n{}", "Tests last.\n".repeat(2_005));
+    put(&desk.on_disk, &long);
+
+    let told = desk.diff().unwrap();
+    assert_eq!(told["more"], true);
+    assert!(has(&told["items"], "file", "Tests last."));
+
+    let changes = desk.question("tisty");
+    assert_eq!(changes["cut"], true);
+    assert_eq!(desk.yes(changes["ticket"].as_str().unwrap()), Ok(false));
+    assert_eq!(desk.file_now(), MINE);
+
+    let restores = json!({ "id": desk.file, "at": desk.at, "keep": "copy", "copy": 1 });
+    let asked = desk.ask(Method::AgentsKeep, restores).unwrap();
+    assert_eq!(asked["does"], "restores");
+    assert_eq!(asked["whole"], json!(long));
+    assert_eq!(desk.yes(asked["ticket"].as_str().unwrap()), Ok(false));
+    assert_eq!(desk.file_now(), long);
+}
+
+#[test]
+fn a_file_too_long_to_compare_comes_into_a_document_of_its_own_place_once_all_of_it_is_shown() {
+    let desk = outside("keep-long-alone");
+    let long = format!(
+        "# Claude\n{}The\u{200b} end.\n",
+        "Tests last.\n".repeat(2_005)
+    );
+    put(&desk.on_disk, &long);
+
+    let takes = desk.question("file");
+
+    assert_eq!(takes["does"], "takes");
+    assert_eq!(takes["cut"], true);
+    assert_eq!(takes["lines"], json!([]));
+    let whole = takes["whole"].as_str().unwrap();
+    assert_eq!(
+        whole.trim_end(),
+        long.replace('\u{200b}', "⟨U+200B⟩").trim_end()
+    );
+    assert_eq!(desk.yes(takes["ticket"].as_str().unwrap()), Ok(true));
+    assert!(desk.doc_now().contains("The\u{200b} end."));
+}
+
+#[test]
+fn a_file_too_long_to_compare_never_comes_into_a_document_that_reaches_others() {
+    let mut room = room();
+    room.bring(&[]);
+    let file = doc_here(&mut room, "global", Kind::Skill, "x/SKILL.md", "Body.\n");
+    round_here(&mut room.session, &room.homes, HERE).unwrap();
+    let on = ".claude/skills/x/SKILL.md";
+    assert!(room.home.join(on).exists());
+    put(&room.home.join(on), "Changed.\n");
+    let desk = Desk {
+        file,
+        at: from_home(&room.homes, &room.at(on)),
+        on_disk: PathBuf::from(room.at(on)),
+        record: plugin("keep-long-shared"),
+        lent: lend(room),
+    };
+    assert_eq!(desk.question("file")["does"], "takes");
+
+    put(&desk.on_disk, &"Changed.\n".repeat(2_005));
+
+    assert_eq!(
+        desk.ask(Method::AgentsKeep, desk.args("file")),
+        Err(Refused::Unfit)
+    );
+    assert_eq!(desk.question("tisty")["cut"], true);
+}
+
+#[test]
+fn a_kept_copy_shown_whole_goes_back_over_a_file_too_long_to_show() {
+    let desk = outside("keep-long-copy");
+    desk.yes(&desk.ticket("tisty")).unwrap();
+    put(&desk.on_disk, &"Tests never.\n".repeat(2_005));
+
+    let restores = json!({ "id": desk.file, "at": desk.at, "keep": "copy", "copy": 1 });
+    let asked = desk.ask(Method::AgentsKeep, restores).unwrap();
+
+    assert_eq!(asked["cut"], true);
+    assert!(asked.get("whole").is_none(), "{asked}");
+    assert!(has(&asked["lines"], "file", "Tests last."), "{asked}");
+    assert_eq!(desk.yes(asked["ticket"].as_str().unwrap()), Ok(false));
+    assert_eq!(desk.file_now(), THEIRS);
+}
+
+#[test]
+fn two_changes_that_differ_only_past_what_is_shown_are_two_questions() {
+    let desk = outside("keep-long-print");
+    let long = |last: &str| format!("# Claude\n{}{last}\n", "Tests last.\n".repeat(2_005));
+    put(&desk.on_disk, &long("One."));
+    let one = desk.question("tisty");
+    put(&desk.on_disk, &long("Two."));
+    let two = desk.question("tisty");
+    assert_eq!(one["lines"], two["lines"]);
+    assert_ne!(one["print"], two["print"]);
+    assert_eq!(
+        desk.yes(one["ticket"].as_str().unwrap()),
+        Err(Refused::Missing)
+    );
+}
+
+#[test]
 fn a_kept_copy_asks_what_restoring_it_does_and_names_no_document() {
     let desk = outside("keep-restores");
     desk.yes(&desk.ticket("tisty")).unwrap();
@@ -423,6 +547,46 @@ fn the_same_words_on_both_sides_answer_settled_with_no_question() {
         Ok(json!({ "kind": "settled" }))
     );
     assert_eq!(desk.file_now(), THEIRS);
+}
+
+#[test]
+fn a_file_an_earlier_tisty_wrote_takes_the_words_of_the_document_after_the_yes() {
+    let desk = unproven("keep-unproven", THEIRS);
+    assert_eq!(
+        desk.ask(Method::AgentsKeep, desk.args("file")),
+        Err(Refused::Unfit)
+    );
+    let asked = desk.question("tisty");
+    assert_eq!(asked["does"], "changes");
+    assert!(has(&asked["lines"], "tisty", "Tests last."), "{asked}");
+    assert!(has(&asked["lines"], "file", "Tests first."), "{asked}");
+    assert_eq!(desk.file_now(), THEIRS);
+
+    assert_eq!(desk.yes(asked["ticket"].as_str().unwrap()), Ok(false));
+
+    assert_eq!(desk.file_now(), MINE);
+    assert_eq!(desk.backups(), 1);
+    assert_eq!(desk.noted(), (Some(files::printed(MINE.as_bytes())), true));
+}
+
+#[test]
+fn a_file_an_earlier_tisty_wrote_that_reads_as_the_document_is_noted_only_after_the_yes() {
+    let desk = unproven("keep-unproven-same", MINE);
+    let asked = desk.question("tisty");
+    assert_eq!(asked["does"], "keeps");
+    assert_eq!(
+        desk.noted(),
+        (Some(files::printed(THEIRS.as_bytes())), false)
+    );
+
+    assert_eq!(desk.yes(asked["ticket"].as_str().unwrap()), Ok(false));
+
+    assert_eq!(desk.file_now(), MINE);
+    assert_eq!(desk.noted(), (Some(files::printed(MINE.as_bytes())), true));
+    assert_eq!(
+        desk.ask(Method::AgentsKeep, desk.args("tisty")),
+        Err(Refused::Unfit)
+    );
 }
 
 #[test]
@@ -545,7 +709,7 @@ fn the_yes_to_taking_the_file_changes_the_document_and_keeps_its_old_words() {
         .filter_map(|one| tisty_core::history::read(&data, &desk.file, &one.print))
         .collect();
     assert!(kept.contains(&before), "{kept:?}");
-    assert_eq!(desk.diff(), Ok(json!({ "items": [] })));
+    assert_eq!(desk.diff(), Ok(json!({ "items": [], "more": false })));
 }
 
 #[test]
@@ -908,6 +1072,81 @@ fn a_file_last_written_from_a_document_out_of_reach_is_denied_to_all_three() {
         );
     }
     assert!(!waiting("written-hidden"));
+}
+
+// An earlier Tisty made the file of two documents, and the person threw one away since.
+fn mixed_with_one_gone(id: &str, hide: bool) -> Desk {
+    let mut room = room();
+    room.bring(&[CLAUDE]);
+    let left = file_brought_from(&room, "CLAUDE.md");
+    let gone = doc_here(&mut room, "claude", Kind::Rule, "gone.md", "Tests last.\n");
+    let on_disk = PathBuf::from(room.at(CLAUDE));
+    put(&on_disk, THEIRS);
+    let data = room.session.paths.data().to_path_buf();
+    let mut ledger = Ledger::open(&data, HERE);
+    ledger.settle(&on_disk, THEIRS.as_bytes());
+    ledger.applied_to(&on_disk, [left, gone.clone()]);
+    ledger.keep(&data).unwrap();
+    if hide {
+        hide_from_plugins(&mut room, &gone);
+    }
+    let docs = &room.session.state.docs;
+    let doc = docs.values().find(|one| one.file == gone).unwrap().id;
+    let thrown = Op::DocTrash {
+        id: doc,
+        with: None,
+    };
+    room.session.commit(thrown).unwrap();
+    assert!(room.session.state.trash.contains_key(&doc));
+    desk(id, room, "CLAUDE.md", CLAUDE)
+}
+
+#[test]
+fn a_file_made_with_a_document_thrown_away_is_written_over_and_its_words_told_to_nobody() {
+    let desk = mixed_with_one_gone("mixed-gone", false);
+    assert_eq!(desk.diff(), Err(Refused::Denied));
+    assert_eq!(desk.copy(Value::Null), Err(Refused::Denied));
+    let takes = desk.ask(Method::AgentsKeep, desk.args("file"));
+    assert_eq!(takes, Err(Refused::Denied));
+
+    let asked = desk.question("tisty");
+    assert_eq!(asked["does"], "changes");
+    assert_eq!(desk.yes(asked["ticket"].as_str().unwrap()), Ok(false));
+
+    assert_eq!(desk.file_now(), MINE);
+    assert_eq!(desk.backups(), 1);
+    assert_eq!(desk.noted(), (Some(files::printed(MINE.as_bytes())), true));
+}
+
+#[test]
+fn a_file_made_with_a_document_gone_for_good_is_written_over_only_for_who_reads_locked_ones() {
+    let mut desk = mixed_with_one_gone("mixed-purged", false);
+    {
+        let mut session = held(&desk.lent.session);
+        let row = session.state.trash.values().next().unwrap();
+        let purge = Op::DocPurge {
+            id: row.kept.id,
+            thrown: row.at,
+        };
+        session.commit(purge).unwrap();
+        assert!(session.state.trash.is_empty());
+    }
+    let keep = desk.ask(Method::AgentsKeep, desk.args("tisty"));
+    assert_eq!(keep, Err(Refused::Denied));
+
+    let locked = grant("docs.locked", Reach::Everything);
+    desk.record.granted.push(locked);
+    assert_eq!(desk.question("tisty")["does"], "changes");
+}
+
+#[test]
+fn a_file_made_with_a_document_the_plugin_could_not_read_stays_denied_once_that_is_thrown_away() {
+    let desk = mixed_with_one_gone("mixed-gone-hidden", true);
+    for keep in ["file", "tisty"] {
+        let said = desk.ask(Method::AgentsKeep, desk.args(keep));
+        assert_eq!(said, Err(Refused::Denied), "{keep}");
+    }
+    assert!(!waiting("mixed-gone-hidden"));
 }
 
 #[test]

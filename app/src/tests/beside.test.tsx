@@ -33,11 +33,13 @@ const store = vi.hoisted(() => ({
   sent: [] as string[],
   stamped: [] as boolean[],
   body: null as string | null,
+  written: [] as string[],
 }));
 
 vi.mock("@tauri-apps/api/core", async () => ({
-  invoke: (await import("./opened")).opening((cmd: string) => {
+  invoke: (await import("./opened")).opening((cmd: string, args?: { body?: string }) => {
     store.sent.push(cmd);
+    if (cmd === "doc_write") store.written.push(String(args?.body));
     switch (cmd) {
       case "doc_read":
         return Promise.resolve(store.body ?? "# Compras\n\nleche");
@@ -139,6 +141,15 @@ const showBare = () => render(<Docs known={known} onKept={vi.fn()} onError={vi.f
 
 const column = () => screen.queryByRole("complementary", { name: "About this document" });
 
+const pick = async (paper: string) => {
+  const choice = await waitFor(() => {
+    const found = document.querySelector<HTMLElement>("[data-sheet-choice]");
+    expect(found).not.toBeNull();
+    return found as HTMLElement;
+  });
+  await userEvent.click(within(choice).getByRole("button", { name: paper }));
+};
+
 describe("the column beside a document", () => {
   beforeEach(() => {
     store.ran = [];
@@ -149,6 +160,7 @@ describe("the column beside a document", () => {
     store.edited = undefined;
     store.sent = [];
     store.body = null;
+    store.written = [];
     widen(1700);
   });
 
@@ -315,9 +327,9 @@ describe("the column beside a document", () => {
   it("stays up when sheets are switched on from it, folding the sidebar for their room", async () => {
     show();
     const column = await screen.findByRole("complementary", { name: "About this document" });
-    // The panels are drawn into the column just after it mounts, so the switch is waited for.
+    // The panels are drawn into the column just after it mounts, so the paper is waited for.
     await userEvent.click(within(column).getByRole("tab", { name: t("designIs") }));
-    await userEvent.click(await within(column).findByRole("button", { name: t("sheetsShown") }));
+    await pick(t("leafA4"));
 
     await waitFor(() => expect(store.sent).toContain("doc_write"));
     expect(await screen.findByRole("complementary", { name: "About this document" })).toBeTruthy();
@@ -329,12 +341,36 @@ describe("the column beside a document", () => {
     show();
     await userEvent.click(await screen.findByRole("button", { name: t("asideShow") }));
     const column = await screen.findByRole("complementary", { name: "About this document" });
-    // The panels are drawn into the column just after it mounts, so the switch is waited for.
+    // The panels are drawn into the column just after it mounts, so the paper is waited for.
     await userEvent.click(within(column).getByRole("tab", { name: t("designIs") }));
-    await userEvent.click(await within(column).findByRole("button", { name: t("sheetsShown") }));
+    await pick(t("leafA4"));
 
     await waitFor(() => expect(store.sent).toContain("doc_write"));
     expect(await screen.findByRole("complementary", { name: "About this document" })).toBeTruthy();
+  });
+
+  it("is read after its button and before the page, which keeps Tab to itself", async () => {
+    show();
+    const aside = await screen.findByRole("complementary", { name: "About this document" });
+    const turn = document.querySelector("[data-side-turn]") as Element;
+    const page = await screen.findByLabelText("editor");
+
+    expect(turn.compareDocumentPosition(aside)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(aside.compareDocumentPosition(page)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("turns the sheets on when a paper is picked on a document without them", async () => {
+    show();
+    const aside = await screen.findByRole("complementary", { name: "About this document" });
+    await userEvent.click(within(aside).getByRole("tab", { name: t("designIs") }));
+
+    await pick(t("leafLetter"));
+
+    await waitFor(() => expect(store.written).not.toEqual([]));
+    const [front, text] = store.written[store.written.length - 1].split("\n---\n");
+    expect(front.split("\n").sort()).toEqual(["---", "paper: letter", "sheets: on"]);
+    expect(text).toContain("# Compras\n\nleche");
+    act(() => unwiden());
   });
 
   it("turns its one button into the way to hide the column while it is up", async () => {
@@ -879,7 +915,7 @@ describe("the panel gives way before the sidebar does", () => {
     const aside = await panel();
 
     await userEvent.click(within(aside).getByRole("tab", { name: t("designIs") }));
-    await userEvent.click(await within(aside).findByRole("button", { name: t("sheetsShown") }));
+    await pick(t("leafA4"));
 
     await waitFor(() => expect(store.sent).toContain("doc_write"));
     expect(await panel()).toBeTruthy();

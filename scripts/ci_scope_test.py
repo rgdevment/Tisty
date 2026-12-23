@@ -328,7 +328,7 @@ class ClassifyTest(unittest.TestCase):
         self.assertFalse(scope["rust_fmt"])
 
     def test_npm_lockfile_runs_engines_native_notices_and_installer_on_pr(self) -> None:
-        scope, unclassified = ci_scope.classify(["package-lock.json"], "pull_request")
+        scope, unclassified = ci_scope.classify(["pnpm-lock.yaml", "pnpm-workspace.yaml"], "pull_request")
         self.assertEqual(unclassified, [])
         self.assertTrue(scope["deps_npm"])
         self.assertTrue(scope["notices"])

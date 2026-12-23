@@ -6,7 +6,9 @@ import ComparedLines from "./ComparedLines";
 import Modal from "./Modal";
 import PathSaid from "./PathSaid";
 import { mild, strong } from "./Rows";
+import { useSeenToEnd } from "./seenToEnd";
 import { useSettled } from "./settled";
+import WholeScript from "./WholeScript";
 
 export interface Asking<T> {
   readonly asked: T;
@@ -49,7 +51,15 @@ export function Trouble({ said }: { said?: string }) {
   ) : null;
 }
 
-export function Answers({ answer, yes }: { answer: ReturnType<typeof useAnswer>; yes: string }) {
+interface Answering {
+  readonly answer: ReturnType<typeof useAnswer>;
+  readonly yes: string;
+  // What keeps the yes waiting: the ids of what is still to be read whole, and whether it is.
+  readonly reads?: string;
+  readonly unread?: boolean;
+}
+
+export function Answers({ answer, yes, reads, unread }: Answering) {
   const { ready, busy, spent, no, yes: said } = answer;
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -67,7 +77,13 @@ export function Answers({ answer, yes }: { answer: ReturnType<typeof useAnswer>;
         {t(spent ? "close" : "pluginWriteNo")}
       </button>
       {!spent && (
-        <button type="button" className={strong} disabled={!ready} onClick={() => said([])}>
+        <button
+          type="button"
+          className={strong}
+          disabled={!ready || unread}
+          aria-describedby={reads}
+          onClick={() => said([])}
+        >
           {yes}
         </button>
       )}
@@ -79,6 +95,10 @@ export type Change = Omit<WriteAsked, "kind" | "plugin">;
 
 export const movedIn = (asked: Change) => asked.lines.filter((line) => line.side !== "same").length;
 
+// Questions about a file that already says what the document says: no line of it moves.
+export const SAYS_SAME: Partial<Record<Change["does"], "pluginWriteAdopts" | "pluginWriteKeeps">> =
+  { adopts: "pluginWriteAdopts", keeps: "pluginWriteKeeps" };
+
 // `brief` leaves out what the row it sits in already says.
 export function Changes({
   asked,
@@ -89,13 +109,13 @@ export function Changes({
   tall?: boolean;
   brief?: boolean;
 }) {
-  if (asked.does === "adopts")
-    return <p className="mt-3 text-[12.5px] text-soft">{t("pluginWriteAdopts")}</p>;
+  const same = SAYS_SAME[asked.does];
+  if (same) return <p className="mt-3 text-[12.5px] text-soft">{t(same)}</p>;
   if (asked.onlyEndings)
     return <p className="mt-3 text-[12.5px] text-soft">{t("pluginWriteEndings")}</p>;
   return (
     <>
-      {!brief && (
+      {!brief && !asked.cut && (
         <p className="mt-3 text-[12.5px] text-soft">
           {fill("pluginWriteCount", String(movedIn(asked)))}
           {asked.endings && asked.does !== "takes" && ` ${t("pluginWriteEndingsToo")}`}
@@ -111,7 +131,48 @@ export function Changes({
       {brief && asked.endings && asked.does !== "takes" && (
         <p className="mt-2 text-[11.5px] text-faint">{t("pluginWriteEndingsToo")}</p>
       )}
+      {asked.cut && <p className="mt-2 text-[11.5px] text-hue-amber">{t("pluginWriteCut")}</p>}
       {!(brief && asked.does === "makes") && (
+        <p className="mt-2 text-[11.5px] text-faint">
+          {t(asked.does === "takes" ? "pluginWriteKeptDoc" : "pluginWriteKept")}
+        </p>
+      )}
+    </>
+  );
+}
+
+// All that comes in, for what is too long to compare: `onSeen` tells its last line was reached, and `why` names who says so.
+export function WholeChange({
+  asked,
+  why,
+  onSeen,
+  flat,
+}: {
+  asked: Change;
+  why: string;
+  onSeen: (asked: Change) => void;
+  flat?: boolean;
+}) {
+  const end = useRef<HTMLParagraphElement>(null);
+  const seen = useSeenToEnd(end, asked);
+  useEffect(() => {
+    if (seen) onSeen(asked);
+  }, [seen, asked, onSeen]);
+  return (
+    <>
+      <p className="mt-3 text-[12.5px] text-soft">{t("pluginWriteWhole")}</p>
+      <WholeScript
+        flat={flat}
+        text={asked.whole ?? ""}
+        end={end}
+        why={why}
+        label="agentChoiceWhole"
+        last="pluginWriteWholeEnd"
+      />
+      <p id={why} role="status" className="mt-2 text-[11.5px] text-faint">
+        {t(seen ? "pluginWriteWholeSeen" : "pluginWriteWholeUnseen")}
+      </p>
+      {asked.does !== "makes" && (
         <p className="mt-2 text-[11.5px] text-faint">
           {t(asked.does === "takes" ? "pluginWriteKeptDoc" : "pluginWriteKept")}
         </p>

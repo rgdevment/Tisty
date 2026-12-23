@@ -71,6 +71,8 @@ export interface SheetMethods {
   "sheet.hold": { args: { text: string | null }; value: null };
 }
 
+export type CardMethods = Pick<TistyMethods, "card.resize" | "card.openMenu" | "card.copyPath">;
+
 export type StoreMethods = Pick<
   TistyMethods,
   "store.get" | "store.set" | "store.delete" | "store.list"

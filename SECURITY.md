@@ -260,7 +260,12 @@ earlier release does not receive them. Always use the
   shows it whole and for every run, and takes a yes only once its end was on
   screen; why a notice with a button to stop it stays while it runs, over any
   other dialog; why Tisty refuses one with a line end the dialog would not show
-  as one, or with a secret inside; and why no yes is kept.
+  as one, or with a secret inside; and why no yes is kept. A hook a plugin asks
+  to register behind `agents.hooks` runs outside the frame too, whenever the
+  agent runs it: its script is read to the end in the same way, and the yes is
+  for those words alone, so any other waits for a new one. Trying one runs it
+  once, held as a script of `processes.run` is, but for one inside a WSL
+  distribution, which may go on there until the time of its hook is up.
   On Windows every run is held in a job that ends with Tisty, however it ends; on
   a Mac by its process group, which a child can leave and a crash of Tisty does
   not end. Each read is weighed in Rust against

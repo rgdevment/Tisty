@@ -107,40 +107,67 @@ export default function Fields({ task, lists, known, onPatch, onError }: Props) 
       name: t("fieldRepeat"),
       value: task.repeat ? cadence(task.repeat) : undefined,
       sheet: (
-        <Sheet
-          menu
-          label={t("fieldRepeat")}
-          onClose={close}
-          onLeave={() => {
-            if (!until) close();
-          }}
-        >
-          {CADENCES.map(({ every, unit }) => (
-            <Row
-              key={`${every}${unit}`}
-              on={cycle?.each.every === every && cycle.each.unit === unit}
-              onPick={() =>
-                apply({
-                  repeat: {
-                    from: task.repeat?.from ?? (task.date ? "due" : "done"),
-                    each: { every, unit },
-                  },
-                })
-              }
+        <>
+          <Sheet
+            menu
+            label={t("fieldRepeat")}
+            onClose={close}
+            onLeave={() => {
+              if (!until) close();
+            }}
+          >
+            {CADENCES.map(({ every, unit }) => (
+              <Row
+                key={`${every}${unit}`}
+                on={cycle?.each.every === every && cycle.each.unit === unit}
+                onPick={() =>
+                  apply({
+                    repeat: {
+                      from: task.repeat?.from ?? (task.date ? "due" : "done"),
+                      each: { every, unit },
+                    },
+                  })
+                }
+              >
+                {cadence({ from: "due", each: { every, unit } })}
+              </Row>
+            ))}
+            {cycle && (
+              <>
+                <Row onPick={() => setUntil(true)}>{t("endsOn")}</Row>
+                {cycle.until && (
+                  <Row onPick={() => apply({ repeat: { ...cycle, until: null } })}>
+                    {t("noEnd")}
+                  </Row>
+                )}
+                <Row onPick={() => apply({ noRepeat: true })}>{t("endRepeat")}</Row>
+              </>
+            )}
+          </Sheet>
+          {until && task.repeat && (
+            <Sheet
+              roomy
+              label={t("endsOn")}
+              onClose={() => setUntil(false)}
+              onLeave={(to) => {
+                setUntil(false);
+                if (!to.closest("[role=menu]")) close();
+              }}
             >
-              {cadence({ from: "due", each: { every, unit } })}
-            </Row>
-          ))}
-          {cycle && (
-            <>
-              <Row onPick={() => setUntil(true)}>{t("endsOn")}</Row>
-              {cycle.until && (
-                <Row onPick={() => apply({ repeat: { ...cycle, until: null } })}>{t("noEnd")}</Row>
-              )}
-              <Row onPick={() => apply({ noRepeat: true })}>{t("endRepeat")}</Row>
-            </>
+              <When
+                never
+                confirm={t("endsOn")}
+                value={task.repeat.until ?? undefined}
+                onPick={(at) => {
+                  setUntil(false);
+                  if (task.repeat) apply({ repeat: { ...task.repeat, until: at.slice(0, 10) } });
+                }}
+                onClear={() => setUntil(false)}
+                onClose={() => setUntil(false)}
+              />
+            </Sheet>
           )}
-        </Sheet>
+        </>
       ),
     },
   ];
@@ -180,9 +207,9 @@ export default function Fields({ task, lists, known, onPatch, onError }: Props) 
   const stood = useRef<string | null>(null);
   // A field given or losing its value changes places, and its button is made anew without the focus it had.
   useLayoutEffect(() => {
-    if (!stood.current || !nowhere()) return;
+    if (open || until || !stood.current || !nowhere()) return;
     box.current?.querySelector<HTMLElement>(`[data-slot="${stood.current}"]`)?.focus();
-  }, [toldSaid]);
+  }, [toldSaid, open, until]);
 
   const held = (one: Asked) => (
     <Held key={one.slot} {...one} open={open === one.slot} onOpen={setOpen} />
@@ -194,35 +221,12 @@ export default function Fields({ task, lists, known, onPatch, onError }: Props) 
       ref={box}
       className="mb-3 text-[12.5px]"
       onFocus={(event) => {
-        stood.current = event.target.getAttribute("data-slot");
+        stood.current = event.target.closest("[data-asked]")?.getAttribute("data-asked") ?? null;
       }}
       onBlur={() => {
         stood.current = null;
       }}
     >
-      {until && task.repeat && (
-        <Sheet
-          roomy
-          label={t("endsOn")}
-          onClose={() => setUntil(false)}
-          onLeave={(to) => {
-            setUntil(false);
-            if (!to.closest("[role=menu]")) close();
-          }}
-        >
-          <When
-            never
-            confirm={t("endsOn")}
-            value={task.repeat.until ?? undefined}
-            onPick={(at) => {
-              setUntil(false);
-              if (task.repeat) apply({ repeat: { ...task.repeat, until: at.slice(0, 10) } });
-            }}
-            onClear={() => setUntil(false)}
-            onClose={() => setUntil(false)}
-          />
-        </Sheet>
-      )}
       <div className="mb-1.5 grid grid-cols-[92px_minmax(0,1fr)] items-baseline gap-y-0.5">
         {told.map(held)}
         {task.tags?.length ? (
@@ -328,7 +332,7 @@ function Held({
 }: Asked & { open: boolean; onOpen: (slot: Slot | null) => void }) {
   const named = useId();
   const button = (
-    <span className="relative inline-flex min-w-0">
+    <span data-asked={slot} className="relative inline-flex min-w-0">
       <button
         type="button"
         data-slot={slot}

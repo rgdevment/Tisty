@@ -1,5 +1,3 @@
-import type { Signal } from "./meters";
-
 export type AgentKind = "rule" | "skill" | "memory" | "hook";
 
 export type Said =
@@ -11,7 +9,7 @@ export type Said =
   | { state: "outside"; mine: boolean; gone: boolean }
   | { state: "both" }
   | { state: "off" }
-  | { state: "noConsent" }
+  | { state: "no-consent" }
   | { state: "empty" }
   | { state: "linked" }
   | { state: "broken"; why: string }
@@ -30,7 +28,7 @@ export interface Place {
   readonly at: string;
   readonly said: Said;
   readonly shared: number;
-  readonly changed: string | null;
+  readonly changedAt: string | null;
   readonly bytes: number | null;
   readonly kept: readonly Backup[];
   readonly heldBy: readonly string[];
@@ -38,9 +36,6 @@ export interface Place {
   readonly theirs: Theirs | null;
   readonly readers: readonly string[];
   readonly folder: string;
-  readonly lines?: readonly Line[];
-  readonly cut?: boolean;
-  readonly filePrint?: string | null;
 }
 
 export interface Theirs {
@@ -51,18 +46,18 @@ export interface Theirs {
 export type Here =
   | "applied"
   | "waiting"
-  | "approvedWaiting"
+  | "approved-waiting"
   | "declined"
-  | "notAgreed"
-  | "placedByAgent"
-  | "otherMemory"
-  | "otherComputer"
+  | "not-agreed"
+  | "placed-by-agent"
+  | "other-memory"
+  | "other-computer"
   | "apart"
   | "contested"
   | "aside"
   | "away"
-  | "hookWaiting"
-  | "hookRegistered"
+  | "hook-waiting"
+  | "hook-registered"
   | "newer";
 
 export interface Proposal {
@@ -70,12 +65,10 @@ export interface Proposal {
   readonly via: string | null;
   readonly at: string;
   readonly stale: boolean;
-  readonly unfit: "agentProposalRetargeted" | "agentProposalUnfit" | null;
-  readonly lines: readonly Line[];
-  /** On a hook, what the lines are compared against; null on any other document. */
+  /** Made when the document was for another agent, or no longer fits what it says. */
+  readonly unfit: "retargeted" | "unfit" | null;
+  /** On a hook, what it would change: the script registered here or the approved text; null on any other document. */
   readonly against: "registered" | "approved" | null;
-  /** On a hook, the script signals the proposal adds over what it is compared against; never a clean bill. */
-  readonly signals: readonly Signal[];
   /** On a hook whose trigger the proposal changes: its front lines before and after. */
   readonly retimed?: readonly [string, string] | null;
 }
@@ -85,11 +78,11 @@ export type Hand = "here" | "elsewhere" | "agent" | "earlier" | "outside";
 export interface Agreeing {
   readonly hand: Hand;
   readonly approved: "never" | "kept" | "elsewhere";
-  readonly lines: readonly Line[];
 }
 
 export interface Wrote {
   readonly hand: Hand;
+  /** The assistant by its name, or a plugin by its id. */
   readonly via: string | null;
   readonly at: string | null;
 }

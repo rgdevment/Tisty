@@ -159,7 +159,7 @@ export default function Matrix({
       className={`flex min-h-0 flex-1 flex-col gap-3 px-5 pb-5 ${held ? "cursor-grabbing" : ""}`}
     >
       <div data-tauri-drag-region className="h-9 shrink-0" />
-      <header className="-mt-3 flex items-baseline gap-3">
+      <header className="-mt-1 flex items-baseline gap-3 pl-[34px]">
         <h2 className="text-[27px] leading-tight font-semibold -tracking-[0.02em]">
           {t("quadrants")}
         </h2>
@@ -167,7 +167,7 @@ export default function Matrix({
           <button
             type="button"
             onClick={() => swing(true)}
-            className="rounded-full border border-line px-2.5 py-0.5 text-[11.5px] text-faint hover:text-soft"
+            className="rounded-md px-2 py-0.5 text-[12.5px] text-soft hover:bg-hover hover:text-ink"
           >
             {t("showUnplaced")} · {waiting}
           </button>

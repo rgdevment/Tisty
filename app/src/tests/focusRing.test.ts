@@ -61,6 +61,17 @@ describe("whether the focus came from the pointer", () => {
     return [...document.querySelectorAll("input")];
   };
 
+  it("is quiet for the field the window opens on, until a key moves it", async () => {
+    const [one, two] = fields();
+
+    one.focus();
+    expect(root.hasAttribute("data-pointed")).toBe(true);
+
+    await userEvent.tab();
+    expect(document.activeElement).toBe(two);
+    expect(root.hasAttribute("data-pointed")).toBe(false);
+  });
+
   it("says so after a press, and takes it back after a key", async () => {
     const [one, two] = fields();
 

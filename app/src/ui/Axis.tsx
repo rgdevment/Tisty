@@ -45,9 +45,7 @@ export default function Axis({ axis, onChange }: Props) {
         }`}
       >
         {t(PILL[axis])}
-        <span aria-hidden="true" className="opacity-70">
-          ▾
-        </span>
+        <span aria-hidden="true">▾</span>
       </button>
 
       {open && (

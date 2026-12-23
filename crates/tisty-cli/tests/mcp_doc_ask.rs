@@ -6,7 +6,7 @@ use tempfile::TempDir;
 use tisty_core::policy::asks::{Asking, Reach, Step};
 use tisty_core::{Op, policy};
 
-mod person;
+use crate::person;
 
 struct Served {
     home: TempDir,

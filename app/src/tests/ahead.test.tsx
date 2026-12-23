@@ -175,7 +175,9 @@ describe("the week ahead", () => {
       />,
     );
 
-    expect(screen.getByText(String(dayAway(1))).className).toContain("hue-amber");
+    const number = screen.getByText(String(dayAway(1)));
+    expect(number.className).toContain("font-semibold");
+    expect(number.className).not.toContain("hue-amber");
   });
 
   it("leaves a lighter day alone", () => {
@@ -188,7 +190,7 @@ describe("the week ahead", () => {
       />,
     );
 
-    expect(screen.getByText(String(dayAway(1))).className).not.toContain("hue-amber");
+    expect(screen.getByText(String(dayAway(1))).className).not.toContain("font-semibold");
   });
 
   it("shows what falls due, not only what is meant to be worked on", () => {

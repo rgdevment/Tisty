@@ -3564,6 +3564,7 @@
   "unvouchedWorking": "Vérification…",
   "goneWithTask": "Celui-ci est parti aux archives avec sa tâche. Rouvre la tâche pour le ramener",
   "motherTask": "Tâche parente",
+  "motherNoneShort": "Aucune",
   "motherNone": "Pas encore de tâche. Nommes-en une et ce document part aux archives quand la tâche est fermée",
   "motherOpen": "Ouverte. Ce document part aux archives quand la tâche est fermée",
   "motherWaits": "Fermée avant que ce document la nomme, donc le document reste jusqu'à ce que la tâche soit refermée",

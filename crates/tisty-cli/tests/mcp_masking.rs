@@ -4,7 +4,7 @@ use std::process::{Command, Stdio};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-mod person;
+use crate::person;
 
 const SECRET: &str = "secret zebra";
 const MASK: &str = "a task out of sight";

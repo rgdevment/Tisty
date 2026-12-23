@@ -545,7 +545,7 @@ export default function TaskList({
 
       <div className={`shrink-0 px-5 pb-2 ${width}`}>{children}</div>
       {note && <p className={`shrink-0 px-7 pb-1.5 text-[11.5px] text-faint ${width}`}>{note}</p>}
-      {above && <div className={`shrink-0 px-5 pb-1 ${width}`}>{above}</div>}
+      {above && <div className={`shrink-0 px-5 pt-1.5 pb-1 ${width}`}>{above}</div>}
 
       <div
         ref={listed}

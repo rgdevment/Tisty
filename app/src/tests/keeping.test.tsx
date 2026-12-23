@@ -1900,6 +1900,14 @@ describe("the maintenance panel", () => {
   });
 
   it("holds a look of its own, and lets it go back to the computer's", async () => {
+    const otherwise = ipc.answer;
+    let theme: unknown;
+    ipc.answer = (cmd, args) => {
+      if (cmd === "keep_theme") theme = args.theme;
+      const answered = otherwise(cmd, args);
+      if (cmd !== "settings") return answered;
+      return answered.then((now) => ({ ...(now as object), theme }));
+    };
     render(
       <Keeping
         start="window"
@@ -1916,6 +1924,9 @@ describe("the maintenance panel", () => {
     await userEvent.click(look.getByRole("radio", { name: "Dark" }));
     await waitFor(() => expect(sent("keep_theme").length).toBe(1));
     expect(sent("keep_theme")[0].args.theme).toBe("dark");
+    await waitFor(() =>
+      expect(look.getByRole<HTMLInputElement>("radio", { name: "Dark" }).checked).toBe(true),
+    );
 
     await userEvent.click(look.getByRole("radio", { name: "Computer" }));
     await waitFor(() => expect(sent("keep_theme").length).toBe(2));

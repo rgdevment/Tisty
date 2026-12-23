@@ -5,7 +5,8 @@ import { pluginLoaded, pluginLoading, pluginsOpened } from "../api/pluginStart";
 import { pluginCaptured, pluginsOpen } from "../api/plugins";
 import PluginAsking from "../ui/PluginAsking";
 import { PluginSheetAsk } from "../ui/PluginSheets";
-import { writesAgents } from "./agentsProposing";
+import { importsAgents } from "./agentsImporting";
+import { writesAgents, writesHooks } from "./agentsProposing";
 import { BridgeRefusal, CALL_TIMEOUT_MS } from "./bridge";
 import {
   CAPTURE_METHOD,
@@ -14,6 +15,7 @@ import {
   endedAs,
   notKept,
 } from "./captures";
+import { openedWith } from "./carrying";
 import { kindsOf } from "./events";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { type Gesture, handOf, oneGesture } from "./gesture";
@@ -47,6 +49,7 @@ import { seeWays } from "./sheets";
 import { started } from "./starting";
 import { tended } from "./tended";
 import { useThemeChosen, wearTheme } from "./theming";
+import { readTrees } from "./trees";
 import { told, toldDoc } from "./wrote";
 
 interface Props {
@@ -58,8 +61,8 @@ interface Props {
 
 // One with views hears through those the person has open, and what is captured opens its page on demand.
 export function inTheBack(plugin: OpenPlugin): boolean {
-  const { commands, views } = offered(plugin);
-  if (commands.length > 0 || mayShare(plugin)) return true;
+  const { commands, views, trees = [] } = offered(plugin);
+  if (commands.length > 0 || trees.length > 0 || mayShare(plugin)) return true;
   return kindsOf(plugin.hears).size > 0 && views.length === 0;
 }
 
@@ -213,8 +216,16 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
     return () => void heard.then((off) => off()).catch(() => undefined);
   }, []);
 
-  // A plugin that left the list takes with it what it changed of its own entries.
-  useEffect(() => void readItems(), [plugins]);
+  // A plugin that left the list takes with it what it changed of its own entries, and its rows in the sidebar.
+  useEffect(() => {
+    void readItems();
+    void readTrees();
+  }, [plugins]);
+
+  useEffect(() => {
+    const heard = onTold("pluginTrees", () => void readTrees());
+    return () => void heard.then((off) => off()).catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -233,7 +244,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
     };
     awaitPlugins();
     setTurns(new Set());
-    void load()
+    void openedWith(load)
       .catch((): readonly OpenPlugin[] => [])
       .then(inTurn)
       .finally(() => {
@@ -288,6 +299,8 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
             ...asksTargets(plugin, hand),
             ...proposes(plugin, hand),
             ...writesAgents(plugin, hand),
+            ...writesHooks(plugin, hand),
+            ...importsAgents(plugin, hand),
             ...runs(plugin, hand),
             ...rounds(plugin.id, commanded),
             ...notices(plugin.id),

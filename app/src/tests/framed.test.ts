@@ -47,6 +47,32 @@ describe("a page in the window", () => {
   });
 });
 
+describe("a page inside the panel of a task", () => {
+  const sheetIn = (holder: HTMLElement) => {
+    const frame = document.createElement("iframe");
+    holder.append(frame);
+    document.body.append(holder);
+    const drawn = frame.contentDocument as Document;
+    dressedAsWindow(drawn, "fiordo");
+    holder.remove();
+    return drawn.documentElement.style.getPropertyValue("--tisty-sheet");
+  };
+
+  const holder = (name: string) => {
+    const box = document.createElement("div");
+    box.className = name;
+    box.style.setProperty("--tisty-sheet", "#123456");
+    return box;
+  };
+
+  it("lies on the panel's sheet, and one outside keeps the window's", () => {
+    document.documentElement.dataset.theme = "light";
+
+    expect(sheetIn(holder("side-task"))).toBe("#123456");
+    expect(sheetIn(holder("elsewhere"))).toBe("#f4f7fa");
+  });
+});
+
 describe("the mark an agent's words leave", () => {
   it("fades when the editor lets it go", () => {
     expect(MARK_FADES).toBe(MARKED_FOR);

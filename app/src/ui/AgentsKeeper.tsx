@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  AGENTS_BROUGHT,
   AGENTS_CHANGED,
   AGENTS_FIRST,
   AGENTS_MORE,
@@ -66,6 +67,11 @@ export default function AgentsKeeper() {
     window.addEventListener(AGENTS_SYNC, sync);
     return () => window.removeEventListener(AGENTS_SYNC, sync);
   }, [sync]);
+
+  useEffect(() => {
+    window.addEventListener(AGENTS_BROUGHT, changed);
+    return () => window.removeEventListener(AGENTS_BROUGHT, changed);
+  }, [changed]);
 
   useEffect(() => {
     const first = () => setAsking("first");

@@ -888,6 +888,93 @@ export default function Docs({
           className="flex @max-[820px]:absolute @max-[820px]:top-11 @max-[820px]:right-3"
         />
       )}
+      {beside && open && (
+        // Read before the page, which keeps Tab for its own writing and would never let it through.
+        <Beside
+          shape={side}
+          over={reserve === 0}
+          title={shownTitle}
+          paper={open.file}
+          doc={known.find((one) => one.file === open.file)?.id}
+          onError={onError}
+          onKeep={flush}
+          onEarlier={past.show}
+          withTask={known.find((one) => one.file === open.file)?.withTask}
+          namesTask={!laidHere && known.find((one) => one.file === open.file)?.namesTask}
+          onTask={seeTask}
+          onMother={(task) => reshape((now) => withField(now, "with_task", task))}
+          onBack={
+            // Held by an agent's folder, a closed task's document is not gone and has nothing to give back.
+            (() => {
+              const here = known.find((one) => one.file === open.file);
+              return here?.goneWithTask || here?.withTask?.waits
+                ? () => {
+                    const file = open.file;
+                    docBackToLibrary(file)
+                      .then(() => reread(file))
+                      .then(() => onKept({ id: file, title: shownTitle }))
+                      .catch(onError);
+                  }
+                : undefined;
+            })()
+          }
+          onAgree={() => {
+            docWithTaskAgreed(open.file)
+              .then(() => onKept({ id: open.file, title: shownTitle }))
+              .catch(onError);
+          }}
+          body={body}
+          bodies={pdf.bodies}
+          tags={known.find((one) => one.file === open.file)?.tags ?? NO_TAGS}
+          kept={saved}
+          heads={heads}
+          pages={above ? sisters : pages}
+          up={above}
+          onPage={(one) => onDoc?.(one.file)}
+          onCited={toCited}
+          leaf={leaf}
+          onLeaf={resize}
+          sheets={sheets}
+          landscape={landscape}
+          onSheets={laidHere ? undefined : turnSheets}
+          onLandscape={laidHere ? undefined : turnLandscape}
+          design={design}
+          onDesign={dressIn}
+          measure={measure}
+          onMeasure={widensHere ? (one) => measureFor(open.id, one) : undefined}
+          making={pdf.making}
+          trail={trailed(folders, known.find((one) => one.file === open.file)?.folder ?? null)}
+          tongues={tongues}
+          onTongue={toTongue}
+          onFolder={onFolder}
+          onCopy={() => {
+            asPlain(open.file)
+              .then(() => onShown?.(open.file))
+              .catch((e) => onError(saidPlainly(e)));
+          }}
+          onTakeOut={() => {
+            pick({ directory: true })
+              .then((at) => (typeof at === "string" ? docExport(open.file, at) : null))
+              .then((took) => {
+                if (took === null) return;
+                if (took.missed > 0) {
+                  onError(perCount("takenShorter", took.missed));
+                } else if (took.left > 0) {
+                  onError(perCount("takenLesser", took.left));
+                }
+              })
+              .catch((e) => onError(saidPlainly(e)));
+          }}
+          onApart={() =>
+            void viewDoc({
+              id: open.id,
+              file: open.file,
+              title: called || t("untitledDoc"),
+              place,
+            }).catch((e) => onError(saidPlainly(e)))
+          }
+        />
+      )}
       <div
         className="flex min-h-0 flex-1 flex-col motion-safe:transition-[padding] motion-safe:duration-150"
         style={{ paddingRight: reserve }}
@@ -1273,92 +1360,6 @@ export default function Docs({
       )}
 
       {past.view}
-      {beside && open && (
-        <Beside
-          shape={side}
-          over={reserve === 0}
-          title={shownTitle}
-          paper={open.file}
-          doc={known.find((one) => one.file === open.file)?.id}
-          onError={onError}
-          onKeep={flush}
-          onEarlier={past.show}
-          withTask={known.find((one) => one.file === open.file)?.withTask}
-          namesTask={!laidHere && known.find((one) => one.file === open.file)?.namesTask}
-          onTask={seeTask}
-          onMother={(task) => reshape((now) => withField(now, "with_task", task))}
-          onBack={
-            // Held by an agent's folder, a closed task's document is not gone and has nothing to give back.
-            (() => {
-              const here = known.find((one) => one.file === open.file);
-              return here?.goneWithTask || here?.withTask?.waits
-                ? () => {
-                    const file = open.file;
-                    docBackToLibrary(file)
-                      .then(() => reread(file))
-                      .then(() => onKept({ id: file, title: shownTitle }))
-                      .catch(onError);
-                  }
-                : undefined;
-            })()
-          }
-          onAgree={() => {
-            docWithTaskAgreed(open.file)
-              .then(() => onKept({ id: open.file, title: shownTitle }))
-              .catch(onError);
-          }}
-          body={body}
-          bodies={pdf.bodies}
-          tags={known.find((one) => one.file === open.file)?.tags ?? NO_TAGS}
-          kept={saved}
-          heads={heads}
-          pages={above ? sisters : pages}
-          up={above}
-          onPage={(one) => onDoc?.(one.file)}
-          onCited={toCited}
-          leaf={leaf}
-          onLeaf={resize}
-          sheets={sheets}
-          landscape={landscape}
-          onSheets={laidHere ? undefined : turnSheets}
-          onLandscape={laidHere ? undefined : turnLandscape}
-          design={design}
-          onDesign={dressIn}
-          measure={measure}
-          onMeasure={widensHere ? (one) => measureFor(open.id, one) : undefined}
-          making={pdf.making}
-          trail={trailed(folders, known.find((one) => one.file === open.file)?.folder ?? null)}
-          tongues={tongues}
-          onTongue={toTongue}
-          onFolder={onFolder}
-          onCopy={() => {
-            asPlain(open.file)
-              .then(() => onShown?.(open.file))
-              .catch((e) => onError(saidPlainly(e)));
-          }}
-          onTakeOut={() => {
-            pick({ directory: true })
-              .then((at) => (typeof at === "string" ? docExport(open.file, at) : null))
-              .then((took) => {
-                if (took === null) return;
-                if (took.missed > 0) {
-                  onError(perCount("takenShorter", took.missed));
-                } else if (took.left > 0) {
-                  onError(perCount("takenLesser", took.left));
-                }
-              })
-              .catch((e) => onError(saidPlainly(e)));
-          }}
-          onApart={() =>
-            void viewDoc({
-              id: open.id,
-              file: open.file,
-              title: called || t("untitledDoc"),
-              place,
-            }).catch((e) => onError(saidPlainly(e)))
-          }
-        />
-      )}
     </main>
   );
 }

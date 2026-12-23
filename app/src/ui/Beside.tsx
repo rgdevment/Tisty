@@ -154,7 +154,8 @@ const motherPanel = (
       kind: "held",
       key: "mother",
       label: t("motherTask"),
-      gist: t("motherNone"),
+      gist: t("motherNoneShort"),
+      said: [t("motherNone")],
       acts: naming,
     };
   }

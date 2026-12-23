@@ -1,9 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import type { Head, Panel } from "tisty-editor/read";
 import SidePanels from "./SidePanels";
-import { headStoodUnder } from "./Tongues";
+import { headStoodUnder, pageOnShow } from "./Tongues";
 
 const JUMP_MS = 1000;
+const EDGE = 8;
+
+// The panel is left alone while the pointer or the keyboard is in it, and where it was rolled past the index.
+const broughtInSight = (row: Element) => {
+  const box = row.closest(".scroller");
+  const at = row.getBoundingClientRect();
+  if (!box || at.height === 0 || box.matches(":hover") || box.querySelector(":focus-visible"))
+    return;
+  const seen = box.getBoundingClientRect();
+  const index = row.parentElement?.getBoundingClientRect() ?? at;
+  if (index.bottom <= seen.top || index.top >= seen.bottom) return;
+  if (at.top < seen.top + EDGE) box.scrollTop -= seen.top + EDGE - at.top;
+  else if (at.bottom > seen.bottom - EDGE) box.scrollTop += at.bottom + EDGE - seen.bottom;
+};
 
 const standing = (): number | null => {
   const at = headStoodUnder();
@@ -29,10 +43,21 @@ export default function StandingIndex({
     const moved = () => {
       waiting ||= requestAnimationFrame(look);
     };
-    moved();
+    // A page as tall as its frame moves inside it, out of this document's hearing, and each load brings another.
+    let page: Document | null = null;
+    const follow = () => {
+      page?.removeEventListener("scroll", moved);
+      page = pageOnShow();
+      page?.addEventListener("scroll", moved, { passive: true });
+      moved();
+    };
+    follow();
+    document.addEventListener("load", follow, { capture: true });
     document.addEventListener("scroll", moved, { capture: true, passive: true });
     return () => {
       cancelAnimationFrame(waiting);
+      page?.removeEventListener("scroll", moved);
+      document.removeEventListener("load", follow, { capture: true });
       document.removeEventListener("scroll", moved, { capture: true });
     };
   }, [heads]);
@@ -43,6 +68,11 @@ export default function StandingIndex({
       else one.removeAttribute("aria-current");
     });
   }, [here, panels]);
+
+  useEffect(() => {
+    const row = here === null ? undefined : held.current?.querySelectorAll(HEADINGS)[here];
+    if (row) broughtInSight(row);
+  }, [here]);
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: it only hears which heading its buttons go to

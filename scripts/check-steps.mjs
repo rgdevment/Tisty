@@ -2,8 +2,8 @@ export const steps = ({ quick, bash }) => [
   ["the Rust is formatted", "cargo", ["fmt", "--all", "--check"]],
   ["clippy has nothing to say", "cargo", ["clippy", "--workspace", "--all-targets", "--", "-D", "warnings"]],
   ["advisories and licences", "cargo", ["deny", "check"]],
-  ["the window is linted", "npm", ["run", "lint"], "app"],
-  ["the window builds", "npm", ["run", "build"], "app"],
+  ["the window is linted", "pnpm", ["run", "lint"], "app"],
+  ["the window builds", "pnpm", ["run", "build"], "app"],
   ["each window reaches only its own code", "node", ["scripts/windows-apart.mjs"], "app"],
   ["the count of calls to the core does what its tests say", "node", ["--test", "scripts/layers-apart.test.mjs"], "app"],
   ["only app/src/api/ calls the core", "node", ["scripts/layers-apart.mjs"], "app"],
@@ -16,7 +16,7 @@ export const steps = ({ quick, bash }) => [
   ["the Agents parity harness does what its tests say", "node", ["--test", "scripts/agents-parity.test.mjs"], "app"],
   ["the Agents parity list names every agents suite in the window", "node", ["scripts/agents-parity.mjs", "--check"], "app"],
   ["the light viewer stays light, with no React, and the app has no Solid", "node", ["scripts/light-viewer.mjs"], "app"],
-  ["the plugin template is linted", "npx", ["biome", "check", "."], "templates"],
+  ["the plugin template is linted", "pnpm", ["exec", "biome", "check", "."], "templates"],
   ["the writers of the plugin contract do what their tests say", "node", ["--test", "scripts/plugin-contract.test.mjs", "scripts/contract-apart.test.mjs"]],
   ["no program of Tisty carries what writes the contract", "node", ["scripts/contract-apart.mjs"]],
   ["what the plugin template carries of Tisty is up to date", "node", ["scripts/plugin-kit.mjs", "--check"]],
@@ -24,7 +24,7 @@ export const steps = ({ quick, bash }) => [
   ["the list of plugin keys goes into the feed as its tests say", "node", ["--test", "scripts/feed-plugin-keys.test.mjs"]],
   ["the plugin template passes the check its author runs", "node", ["scripts/check-plugin.mjs", "templates/plugin"]],
   ["the plugin template checks in a folder of its own, with no Tisty around it", "node", ["scripts/plugin-away.mjs"]],
-  ["the documents are linted", "npm", ["run", "lint:md"]],
+  ["the documents are linted", "pnpm", ["run", "lint:md"]],
   ["the house rules hold", bash, ["scripts/rules.sh"]],
   ["the notices match the lockfiles", "node", ["scripts/third-party.mjs"]],
   ["the notices did not move", "git", ["diff", "--exit-code", "--", "THIRD-PARTY-LICENSES.md", "THIRD-PARTY-BUNDLED.md"]],
@@ -32,7 +32,7 @@ export const steps = ({ quick, bash }) => [
     ? []
     : [
         ["the Rust tests pass", "cargo", ["nextest", "run", "--workspace", "--no-tests=pass"]],
-        ["the window tests pass", "npm", ["test"], "app"],
-        ["the light viewer's tests pass", "npm", ["test", "-w", "tisty-light-viewer"], "app"],
+        ["the window tests pass", "pnpm", ["test"], "app"],
+        ["the light viewer's tests pass", "pnpm", ["--filter", "tisty-light-viewer", "test"], "app"],
       ]),
 ];

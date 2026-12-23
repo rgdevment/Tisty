@@ -229,12 +229,21 @@ pub fn agents_skill_new(
     level: String,
     here: bool,
 ) -> Answer<docs::Doc> {
-    let mut session = held(&session);
-    joined_here(&mut session)?;
-    let made = skill_made(&mut session, &name, &about, &level, here)?;
+    skill_started(&mut held(&session), &name, &about, &level, here)
+}
+
+pub(crate) fn skill_started(
+    session: &mut Session,
+    name: &str,
+    about: &str,
+    level: &str,
+    here: bool,
+) -> Answer<docs::Doc> {
+    joined_here(session)?;
+    let made = skill_made(session, name, about, level, here)?;
     if let Ok(homes) = homes() {
         let mut ledger = Ledger::open(session.paths.data(), &super::agents_sync::here());
-        round_now(&session, &homes, &mut ledger);
+        round_now(session, &homes, &mut ledger);
     }
     Ok(made)
 }

@@ -80,32 +80,32 @@ fi
 
 if [ -x node_modules/.bin/biome ]; then
   window=" src"
-  touched_any '^app/biome\.json$|(^|/)package(-lock)?\.json$' || window=$(quoted_staged_files app/src app)
+  touched_any '^app/biome\.json$|(^|/)(package(-lock)?\.json|pnpm-(lock|workspace)\.yaml)$' || window=$(quoted_staged_files app/src app)
   # Windows refuses a command line past 32 KB.
   [ "${#window}" -le 20000 ] || window=" src"
   [ -z "$window" ] || quietly \
     "cd \"$staged/app\" && \"$PWD/node_modules/.bin/biome\" check --no-errors-on-unmatched --files-ignore-unknown=true$window" \
     "biome would change files, or is not installed; it is the first thing CI runs"
 else
-  echo "!  biome is not installed (npm ci at the root), so it did not look at the window"
+  echo "!  biome is not installed (pnpm install at the root), so it did not look at the window"
 fi
 
 if [ -d node_modules/typescript-api ]; then
-  if touched_any '^(app|packages/[^/]+)/(src/.*\.tsx?|tsconfig\.json)$|^scripts/promises\.mjs$|(^|/)package(-lock)?\.json$'; then
+  if touched_any '^(app|packages/[^/]+)/(src/.*\.tsx?|tsconfig\.json)$|^scripts/promises\.mjs$|(^|/)(package(-lock)?\.json|pnpm-(lock|workspace)\.yaml)$'; then
     quietly "cd \"$staged\" && node \"$PWD/scripts/promises.mjs\" ." \
       "a promise is left floating, which Sonar refuses: await it, end it with .catch, or void it"
   fi
 else
-  echo "!  the workspace is not installed (npm ci at the root), so no one looked for floating promises"
+  echo "!  the workspace is not installed (pnpm install at the root), so no one looked for floating promises"
 fi
 
 # The rules job refuses a lockfile the notices do not follow; written here, the fix is one `git add` away.
-if touched_any '(^|/)(Cargo\.lock|package-lock\.json)$'; then
+if touched_any '(^|/)(Cargo\.lock|pnpm-(lock|workspace)\.yaml)$'; then
   if [ -x node_modules/.bin/biome ]; then
     quietly "node scripts/third-party.mjs > /dev/null && git diff --quiet -- THIRD-PARTY-BUNDLED.md THIRD-PARTY-LICENSES.md" \
-      "the notices were behind the lockfiles; npm run notices just wrote them, so stage them"
+      "the notices were behind the lockfiles; pnpm run notices just wrote them, so stage them"
   else
-    echo "!  the workspace is not installed (npm ci at the root), so the notices were not checked against the lockfiles"
+    echo "!  the workspace is not installed (pnpm install at the root), so the notices were not checked against the lockfiles"
   fi
 fi
 

@@ -39,7 +39,19 @@
 :root:not([data-look="serene"]) .side-task {
   --tisty-sheet: var(--look-block);
 }
+:root {
+  --side-lifted: var(--tisty-sheet);
+}
+.side-task .bg-bg:is(.shadow-lift, .shadow-lift-tall, .shadow-lift-tall .sticky) {
+  background: var(--side-lifted);
+}
+/* The block is a shade under the sheet, where the usual amber falls short. */
+.side-frame,
+.side-task {
+  --tisty-hue-amber: var(--look-amber);
+}
 .side-task > footer {
+  background: none;
   backdrop-filter: none;
 }
 

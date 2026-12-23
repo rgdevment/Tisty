@@ -126,6 +126,7 @@ describe("the parent task of a document, in its column", () => {
     await shown({ namesTask: true, onMother });
 
     expect(screen.getByText(t("motherNone"))).toBeTruthy();
+    expect(screen.getByText(t("motherNoneShort"))).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: t("motherName") }));
     await waitFor(() => expect(store.sent.some((one) => one.cmd === "mothers_offered")).toBe(true));
     expect(store.sent.find((one) => one.cmd === "mothers_offered")?.args).toEqual({

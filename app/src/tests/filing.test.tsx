@@ -13,7 +13,7 @@ function put(lists: List[]) {
     order: "a0",
   } as Task;
   render(<Fields task={one} lists={lists} known={[]} onPatch={onPatch} />);
-  fireEvent.click(screen.getByText(/@ list/i));
+  fireEvent.click(screen.getByRole("button", { name: "list" }));
   return onPatch;
 }
 

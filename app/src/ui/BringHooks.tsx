@@ -4,6 +4,7 @@ import { fill, t, type Word } from "../locales";
 import { saidPlainly } from "../refusal";
 import { type FoundHook, type FoundUnfit, hookBring, hooksFound } from "../userHooks";
 import Modal from "./Modal";
+import OpenedBy from "./OpenedBy";
 
 const UNFIT_WORD: Record<FoundUnfit, Word> = {
   moment: "agentHookFoundMoment",
@@ -32,6 +33,8 @@ const unfitSaid = (one: FoundHook, unfit: FoundUnfit): string => {
 };
 
 interface Props {
+  by?: string;
+  bring?: (key: string) => Promise<{ id: string; title: string }>;
   onMade: (doc: { id: string; title: string }) => void;
   onClose: () => void;
 }
@@ -86,7 +89,12 @@ function FoundRow({ one, onBring }: Readonly<{ one: FoundHook; onBring: () => vo
 }
 
 /// The hooks already in the agents' own files: read only, each brought on its own click and left waiting.
-export default function BringHooks({ onMade, onClose }: Readonly<Props>) {
+export default function BringHooks({
+  by,
+  bring: brought = hookBring,
+  onMade,
+  onClose,
+}: Readonly<Props>) {
   const [found, setFound] = useState<FoundHook[] | null>(null);
   const [trouble, setTrouble] = useState<string | null>(null);
   useEffect(() => {
@@ -95,11 +103,12 @@ export default function BringHooks({ onMade, onClose }: Readonly<Props>) {
       .catch((problem) => setTrouble(saidPlainly(problem)));
   }, []);
   const bring = (key: string) =>
-    hookBring(key)
+    brought(key)
       .then(onMade)
       .catch((problem) => setTrouble(saidPlainly(problem)));
   return (
-    <Modal title={t("agentHookBring")} wide onClose={onClose}>
+    <Modal title={t("agentHookBring")} wide uncalled={by !== undefined} onClose={onClose}>
+      {by !== undefined && <OpenedBy name={by} />}
       <p className="text-[13px] leading-relaxed text-soft">{t("agentHookBringSaid")}</p>
       {found && found.length === 0 && (
         <p className="mt-3 text-[13px] text-soft">{t("agentHookBringNone")}</p>

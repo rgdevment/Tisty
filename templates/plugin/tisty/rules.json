@@ -102,6 +102,11 @@
       "not_yet": false
     },
     {
+      "id": "ui.trees",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
       "id": "ui.copy",
       "class": "medium",
       "not_yet": false
@@ -109,6 +114,11 @@
     {
       "id": "ui.save",
       "class": "medium",
+      "not_yet": false
+    },
+    {
+      "id": "ui.cards",
+      "class": "minimal",
       "not_yet": false
     },
     {
@@ -202,6 +212,16 @@
       "not_yet": false
     },
     {
+      "id": "agents.hooks",
+      "class": "critical",
+      "not_yet": false
+    },
+    {
+      "id": "agents.import",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
       "id": "agents.sessions",
       "class": "medium",
       "not_yet": false
@@ -236,8 +256,14 @@
     "agents.addLead": [
       "agents.write"
     ],
+    "agents.check": [
+      "agents.read"
+    ],
     "agents.copyRule": [
       "agents.write"
+    ],
+    "agents.createHook": [
+      "agents.hooks"
     ],
     "agents.createRule": [
       "agents.write"
@@ -254,35 +280,50 @@
     "agents.getDiff": [
       "agents.resolve"
     ],
+    "agents.getHook": [
+      "agents.hooks"
+    ],
+    "agents.getMeters": [
+      "agents.read"
+    ],
     "agents.keep": [
       "agents.resolve"
+    ],
+    "agents.list": [
+      "agents.read"
+    ],
+    "agents.listHooks": [
+      "agents.hooks"
+    ],
+    "agents.listReaders": [
+      "agents.read"
     ],
     "agents.listSessions": [
       "agents.sessions"
     ],
-    "agents.meters": [
+    "agents.listWaiting": [
       "agents.read"
     ],
     "agents.moveSkill": [
       "agents.write"
     ],
-    "agents.plan": [
+    "agents.openImport": [
+      "agents.import"
+    ],
+    "agents.planSkill": [
       "agents.read"
     ],
-    "agents.readers": [
-      "agents.read"
-    ],
-    "agents.rows": [
-      "agents.read"
+    "agents.runHook": [
+      "agents.hooks"
     ],
     "agents.setHere": [
       "agents.write"
     ],
-    "agents.state": [
-      "agents.read"
+    "agents.setHook": [
+      "agents.hooks"
     ],
-    "agents.waiting": [
-      "agents.read"
+    "agents.setHookEntry": [
+      "agents.hooks"
     ],
     "block.get": [
       "ui.blocks"
@@ -304,6 +345,15 @@
     ],
     "block.update": [
       "blocks.write"
+    ],
+    "card.copyPath": [
+      "ui.cards"
+    ],
+    "card.openMenu": [
+      "ui.cards"
+    ],
+    "card.resize": [
+      "ui.cards"
     ],
     "docs.addEntry": [
       "docs.write"
@@ -446,6 +496,9 @@
     ],
     "tasks.updateSteps": [
       "tasks.write"
+    ],
+    "tree.show": [
+      "ui.trees"
     ],
     "ui.copy": [
       "ui.copy"
@@ -627,7 +680,11 @@
     "files": 2000,
     "creates": 3,
     "starts": 12,
-    "start_bytes": 16384
+    "start_bytes": 16384,
+    "tree_rows": 500,
+    "tree_levels": 5,
+    "tree_bytes": 65536,
+    "tree_calls_a_second": 4
   },
   "headers": {
     "Access-Control-Allow-Origin": "*",
