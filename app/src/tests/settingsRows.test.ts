@@ -2,11 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const material = vi.hoisted(() => ({ here: false }));
 vi.mock("../backing", () => ({ materialHere: () => material.here }));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: () => Promise.resolve(null) }));
 
 import { PICK_UP_AND_RELAY, PLUGINS } from "../featureFlags";
 import { adopt, t } from "../locales";
 import { found, landedOn, offered, ROW_IDS, ROWS, settingAt, shelfOffered } from "../settingsRows";
-import { OFFERED } from "../windowLook";
+import { chooseLook, OFFERED } from "../windowLook";
 
 beforeEach(() => {
   material.here = false;
@@ -57,6 +58,20 @@ describe("searching a setting", () => {
     material.here = true;
 
     expect(idsFor(t("translucent"))).toContain("translucent");
+  });
+
+  it("finds neither the tone nor transparency while Classic is chosen", async () => {
+    material.here = true;
+    const both = ["windowTone", "translucent"] as const;
+    const hits = () => both.filter((id) => found(t(ROWS[id].title)).some((hit) => hit.id === id));
+    expect(hits()).toEqual(both);
+
+    await chooseLook("classic");
+    expect(hits()).toEqual([]);
+    expect(both.map(offered)).toEqual([false, false]);
+
+    await chooseLook("harmony");
+    expect(hits()).toEqual(both);
   });
 
   it("finds nothing in an empty box", () => {

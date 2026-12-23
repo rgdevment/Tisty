@@ -18,7 +18,7 @@ import { chooseTheme } from "../plugins/theming";
 import type { Run } from "../ui/Card";
 import Translucent from "../ui/Translucent";
 import { IDLE, type Working } from "../ui/working";
-import { chooseTranslucent, dressNow } from "../windowLook";
+import { chooseLook, chooseTranslucent, dressNow } from "../windowLook";
 
 const THEME: PluginTheme = { light: { bg: "#fbf7f0" }, dark: { bg: "#1d1a16" } };
 
@@ -51,8 +51,10 @@ beforeEach(async () => {
   tell.mockReset();
 });
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  core.invoke.mockImplementation(echo);
+  await chooseLook("harmony");
   chooseTheme(null);
   setOpen(null);
   localStorage.clear();
@@ -64,6 +66,19 @@ describe("Translucent", () => {
     const { container } = shown();
 
     expect(container.innerHTML).toBe("");
+  });
+
+  it("draws nothing in Classic, and comes back with the choice made before", async () => {
+    await chooseTranslucent(false);
+    await chooseLook("classic");
+    const { container } = shown();
+    expect(container.innerHTML).toBe("");
+    cleanup();
+
+    await chooseLook("harmony");
+    shown();
+
+    expect(checked()).toBe("false");
   });
 
   it("shows what is chosen, keeps the change and says it was kept", async () => {

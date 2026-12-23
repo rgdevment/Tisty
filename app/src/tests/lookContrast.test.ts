@@ -18,7 +18,7 @@ vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({}) }));
 
 type Rgb = [number, number, number];
 type Colour = { rgb: Rgb; alpha: number };
-type Combo = { look: string; tone: string; theme: "light" | "dark" };
+type Combo = { look: string; tone?: string; theme: "light" | "dark" };
 type Rule = { selector: string; specificity: number; declared: [string, string][] };
 
 const AA = 4.5;
@@ -53,7 +53,7 @@ const matches = (selector: string, combo: Combo): boolean =>
   [
     ...selector.replace(/:not\([^)]*\)\)?/g, "").matchAll(/\[data-([\w-]+)(?:="([\w-]+)")?\]/g),
   ].every(([, name, value]) => {
-    const worn = (combo as Record<string, string>)[name];
+    const worn = (combo as Record<string, string | undefined>)[name];
     return worn !== undefined && (value === undefined || worn === value);
   });
 
@@ -67,20 +67,17 @@ const winners = (rules: Rule[], combo: Combo): Map<string, { value: string; sele
   return out;
 };
 
-const rules = rulesOf(
-  owned(
-    [
-      above("packages/tisty-sheet/src/tokens.css"),
-      resolve(process.cwd(), "src/index.css"),
-      resolve(process.cwd(), "src/looks.css"),
-    ]
-      .map((file) => readFileSync(file, "utf8"))
-      .join("\n"),
-  ),
-);
+const TOKEN_FILES = [
+  above("packages/tisty-sheet/src/tokens.css"),
+  resolve(process.cwd(), "src/index.css"),
+];
+const rulesIn = (files: string[]) =>
+  rulesOf(owned(files.map((file) => readFileSync(file, "utf8")).join("\n")));
+const rules = rulesIn([...TOKEN_FILES, resolve(process.cwd(), "src/looks.css")]);
+const bare = rulesIn(TOKEN_FILES);
 
-const resolver = (combo: Combo) => {
-  const declared = winners(rules, combo);
+const resolver = (combo: Combo, from = rules) => {
+  const declared = winners(from, combo);
   const read = (name: string): string => {
     const found = declared.get(name);
     if (!found) throw new Error(`${name} is not declared for ${Object.values(combo).join("/")}`);
@@ -149,17 +146,20 @@ const groundsOf = (combo: Combo): Ground[] => {
   ]);
 };
 
-const COMBOS: Combo[] = LOOKS.flatMap((look) =>
-  TONES.flatMap((tone) => (["light", "dark"] as const).map((theme) => ({ look, tone, theme }))),
+const THEMES = ["light", "dark"] as const;
+const TONED: Combo[] = LOOKS.filter((look) => look !== "classic").flatMap((look) =>
+  TONES.flatMap((tone) => THEMES.map((theme) => ({ look, tone, theme }))),
 );
+const CLASSIC: Combo[] = THEMES.map((theme) => ({ look: "classic", theme }));
+const COMBOS: Combo[] = [...TONED, ...CLASSIC];
 
-const named = (combo: Combo) => `${combo.look}/${combo.tone}/${combo.theme}`;
+const named = (combo: Combo) => [combo.look, combo.tone, combo.theme].filter(Boolean).join("/");
 
 const hexOf = (rgb: Rgb) =>
   `#${rgb.map((c) => Math.round(c).toString(16).padStart(2, "0")).join("")}`;
 
 const short = (ink: string, on: (ground: Ground) => boolean): string[] =>
-  COMBOS.flatMap((combo) => {
+  TONED.flatMap((combo) => {
     const read = resolver(combo);
     const colour = only(read(`--tisty-${ink}`)).rgb;
     return groundsOf(combo)
@@ -172,8 +172,9 @@ const short = (ink: string, on: (ground: Ground) => boolean): string[] =>
   });
 
 describe("every look, tone and theme holds up where it is painted", () => {
-  it("covers the eighteen combinations with real grounds", () => {
-    expect(COMBOS).toHaveLength(18);
+  it("covers the twenty combinations with real grounds", () => {
+    expect(TONED).toHaveLength(18);
+    expect(COMBOS).toHaveLength(20);
     for (const combo of COMBOS) {
       const grounds = groundsOf(combo);
       expect(grounds.length).toBeGreaterThanOrEqual(24);
@@ -189,7 +190,7 @@ describe("every look, tone and theme holds up where it is painted", () => {
   });
 
   it("draws the amber of the sides at AA, on them and on their blocks", () => {
-    const dim = COMBOS.flatMap((combo) => {
+    const dim = TONED.flatMap((combo) => {
       const amber = only(resolver(combo)("--look-amber")).rgb;
       return groundsOf(combo)
         .filter(
@@ -199,6 +200,54 @@ describe("every look, tone and theme holds up where it is painted", () => {
         .map((one) => `${named(combo)} on ${one.label} = ${ratio(amber, one.rgb).toFixed(3)}`);
     });
     expect(dim).toEqual([]);
+  });
+
+  // 1.60's own greys, left as they were: every place Classic falls short of AA, and by how much.
+  const CLASSIC_MISSES = [
+    "light faint on desk+active 4.25",
+    "light faint on desk+accent-soft 4.33",
+    "light accent on desk+active 4.19",
+    "light accent on desk+accent-soft 4.27",
+    "light urgent on desk+active 4.21",
+    "light urgent on desk+accent-soft 4.30",
+    "light amber on desk 4.36",
+    "light amber on desk+active 3.82",
+    "light amber on desk+accent-soft 3.90",
+    "light amber on bg+active 4.44",
+    "light amber on panel+active 4.29",
+    "light amber on panel+accent-soft 4.37",
+    "light amber on sheet+active 4.44",
+    "light amber on rail+active 4.11",
+    "light amber on rail+accent-soft 4.19",
+    "dark faint on sheet+active 4.40",
+    "dark accent on sheet+active 4.32",
+    "dark urgent on sheet+active 4.34",
+  ];
+
+  it("misses AA in Classic only where 1.60 already did", () => {
+    const misses = CLASSIC.flatMap((combo) => {
+      const read = resolver(combo);
+      const inks = ["soft", "faint", "accent", "urgent", "high", "amber"];
+      return inks.flatMap((ink) => {
+        const colour = only(read(ink === "amber" ? "--look-amber" : `--tisty-${ink}`)).rgb;
+        return groundsOf(combo)
+          .filter((one) => !/^(ground|sides|block)/.test(one.label))
+          .filter((one) => ratio(colour, one.rgb) < AA)
+          .map(
+            (one) => `${combo.theme} ${ink} on ${one.label} ${ratio(colour, one.rgb).toFixed(2)}`,
+          );
+      });
+    });
+    expect(misses).toEqual(CLASSIC_MISSES);
+  });
+
+  it("paints Classic's ground, sides and blocks with grounds measured above", () => {
+    for (const combo of CLASSIC) {
+      const grounds = groundsOf(combo);
+      const plain = grounds.filter((one) => !/^(ground|sides|block)/.test(one.label));
+      const measured = new Set(plain.map((one) => hexOf(one.rgb)));
+      for (const one of grounds) expect(measured, one.label).toContain(hexOf(one.rgb));
+    }
   });
 
   it.each(COMBOS)("tells the edge of Plan from Do's in $look/$tone/$theme", (combo) => {
@@ -246,6 +295,42 @@ describe("every look, tone and theme holds up where it is painted", () => {
   });
 });
 
+describe("Classic, which wears the tokens as they are", () => {
+  const own = rulesOf(looksCss);
+  const names = [
+    ...new Set(
+      own.flatMap((rule) =>
+        rule.declared
+          .map(([name]) => name)
+          .filter((name) => /^--tisty-(own-|urgent$|high)/.test(name))
+          .map((name) => name.replace("-own-", "-")),
+      ),
+    ),
+  ];
+
+  it.each(CLASSIC)("resolves every colour a tone sets as the tokens do, in $theme", (combo) => {
+    const worn = resolver(combo);
+    const tokens = resolver(combo, bare);
+    expect(names).toHaveLength(17);
+    for (const name of names) expect(worn(name), name).toBe(tokens(name));
+    expect(worn("--look-amber")).toBe(tokens("--tisty-hue-amber"));
+  });
+
+  it.each(CLASSIC)("is reached by no rule of a tone, in $theme", (combo) => {
+    const toned = own.filter((rule) => rule.selector.includes("data-tone"));
+    expect(toned.length).toBeGreaterThan(0);
+    expect(toned.filter((rule) => matches(rule.selector, combo))).toEqual([]);
+  });
+
+  it("frames the page on screen only, so print has no frame", () => {
+    const pane = '[data-look="classic"] [data-shell]:not([data-focused]) > [data-pane]';
+    const css = looksCss.replace(/\r\n/g, "\n");
+    const onScreen = /@media screen \{\n([\s\S]*?)\n\}\n/.exec(css)?.[1] ?? "";
+    expect(onScreen).toContain(pane);
+    expect(css.replace(onScreen, "")).not.toContain(pane);
+  });
+});
+
 describe("how looks.css declares its colours", () => {
   const own = rulesOf(looksCss);
   const palette = [
@@ -256,7 +341,7 @@ describe("how looks.css declares its colours", () => {
     ),
   ];
 
-  it.each(COMBOS)("gives $look/$tone/$theme a whole palette of its own", (combo) => {
+  it.each(TONED)("gives $look/$tone/$theme a whole palette of its own", (combo) => {
     const declared = winners(own, combo);
     expect(palette).toHaveLength(14);
     for (const name of palette) {
@@ -441,7 +526,7 @@ describe("the sides over the system's material", () => {
 
   const INKS = ["soft", "faint", "accent", "urgent"];
 
-  it.each(COMBOS)(
+  it.each(TONED)(
     "read at 4.5 over Mica in $look/$tone/$theme, near what they do solid",
     (combo) => {
       const veil = veilOf("mica");
@@ -453,7 +538,7 @@ describe("the sides over the system's material", () => {
     },
   );
 
-  it.each(COMBOS)(
+  it.each(TONED)(
     "read at 4.5 over anything vibrancy lets through in $look/$tone/$theme",
     (combo) => {
       const veil = veilOf("vibrancy");
@@ -466,6 +551,24 @@ describe("the sides over the system's material", () => {
   it("keep the window's ground until the shell with the sides is drawn", () => {
     const bare = [...sheet.matchAll(/^ *& (#root[^{]*?) \{/gm)].map(([, head]) => head);
     expect(bare).toEqual(["#root:has(> [data-shell])", "#root:has(> [data-shell])::before"]);
+  });
+
+  it("never show under Classic", () => {
+    const heads = [...sheet.matchAll(/^ *(:root\[data-material\][^{]*)\{/gm)].map(([, head]) =>
+      head.trim(),
+    );
+    const root = document.documentElement;
+    const dressed = (look: string, material: string) => {
+      root.dataset.look = look;
+      root.dataset.material = material;
+      return heads.filter((head) => root.matches(head));
+    };
+    for (const material of ["mica", "vibrancy"]) {
+      expect(dressed("classic", material)).toEqual([]);
+      expect(dressed("harmony", material)).not.toEqual([]);
+    }
+    delete root.dataset.look;
+    delete root.dataset.material;
   });
 
   it("stay opaque under a plugin's theme and in high contrast", () => {
