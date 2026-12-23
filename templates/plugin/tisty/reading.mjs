@@ -71,6 +71,7 @@ export function read(built) {
   if (names.length > limits.files) refused.push(`the package has ${names.length} files, over the ${limits.files} it may`);
   for (const [name, one] of bytes) if (one.length > limits.file_bytes) refused.push(`${name} is over ${limits.file_bytes} bytes`);
   if (RULES.reserved.includes(said.id)) refused.push(`the id "${said.id}" belongs to a plugin of Tisty`);
+  if (RULES.languages.includes(said.id)) refused.push(`the id "${said.id}" is a code language Tisty colours`);
 
   const asks = new Set(said.permissions.map((one) => one.id));
   const known = new Map(RULES.permissions.map((one) => [one.id, one]));
@@ -79,10 +80,15 @@ export function read(built) {
   const entries = new Set([
     ...(contributes.commands.length > 0 || added(contributes, "captures").length > 0 || asks.has("share.provider") || (asks.has("events.hear") && contributes.views.length === 0) ? [MAIN] : []),
     ...contributes.views.map((one) => one.entry),
+    ...added(contributes, "sheets").map((one) => one.entry),
     ...contributes.blocks.flatMap((one) => [one.entry, one.window, one.picture].filter(Boolean)),
   ]);
   for (const [id, kind] of Object.entries(ADDS)) {
     if (added(contributes, kind).length > 0 && !asks.has(id)) refused.push(`manifest.json contributes ${kind} and does not ask for ${id}`);
+  }
+  for (const { kind } of added(contributes, "sheets")) {
+    const id = kind.startsWith(`${said.id}/`) ? "ui.sheets" : "ui.sheets.others";
+    if (!said.permissions.some((one) => one.id === id && one.type === kind)) refused.push(`manifest.json shows ${kind} and does not ask for ${id} with that type`);
   }
   if ((said.bundles ?? []).length > 0 !== asks.has("libraries.bundled")) {
     refused.push("bundles and libraries.bundled go together: manifest.json has one without the other");

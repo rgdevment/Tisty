@@ -94,7 +94,7 @@ export const holdsPluginBlock = (one: Element, plugins = openPlugins()): boolean
 };
 
 // A frame says how tall it wants to be; one that keeps climbing stops where it got to.
-const sized = (framed: () => HTMLIFrameElement) => {
+export const sized = (framed: () => HTMLIFrameElement) => {
   const climbs: number[] = [];
   return async (args: unknown) => {
     const frame = framed();
