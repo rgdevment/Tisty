@@ -3,6 +3,8 @@ use std::collections::BTreeSet;
 use serde::{Deserialize, Serialize};
 
 use crate::Refusal;
+use crate::bars::{self, SaidBar};
+pub use crate::bars::{Bar, BarItem, When};
 use crate::capture::{self, Capture, SaidCapture};
 use crate::create::{self, Create, SaidCreate};
 use crate::documents::DocumentType;
@@ -15,8 +17,7 @@ use crate::sheets::{self, SaidSheet, Sheet};
 pub const MAIN_ENTRY: &str = "index.html";
 
 const MOST_COMMANDS: usize = 30;
-const MOST_VIEWS: usize = 5;
-const MOST_BARS: usize = 20;
+pub const MOST_VIEWS: usize = 5;
 const MOST_BLOCKS: usize = 10;
 const LONGEST_KEY: usize = 40;
 const LONGEST_TITLE: usize = 60;
@@ -24,16 +25,31 @@ const LONGEST_ENTRY: usize = 200;
 const LONGEST_STARTER: usize = 2_000;
 
 pub const ICONS: &[&str] = &[
-    "puzzle", "grid", "list", "chart", "calendar", "star", "bolt", "book", "layout", "code",
-    "table", "kanban", "flag", "tag", "clock", "map", "bell", "pencil", "leaf",
+    "puzzle",
+    "grid",
+    "list",
+    "chart",
+    "calendar",
+    "star",
+    "bolt",
+    "book",
+    "layout",
+    "code",
+    "table",
+    "kanban",
+    "flag",
+    "tag",
+    "clock",
+    "map",
+    "bell",
+    "pencil",
+    "leaf",
+    "network",
+    "robot",
+    "idea",
+    "book-heart",
+    "graph",
 ];
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Bar {
-    Doc,
-    Tasks,
-}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Command {
@@ -47,15 +63,6 @@ pub struct View {
     pub title: String,
     pub icon: String,
     pub entry: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct BarItem {
-    pub id: String,
-    pub title: String,
-    #[serde(rename = "where")]
-    pub at: Bar,
-    pub command: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -156,16 +163,6 @@ struct SaidView {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct SaidBar {
-    id: String,
-    title: String,
-    #[serde(rename = "where")]
-    at: Bar,
-    command: String,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
 struct SaidBlock {
     language: String,
     title: String,
@@ -219,25 +216,7 @@ pub(crate) fn read(
             },
         ))
     })?;
-    let bars = keyed(said.bars, "bars", MOST_BARS, |one| {
-        if !commands.iter().any(|command| command.id == one.command) {
-            return Err(bad(
-                "bars",
-                &one.id,
-                "it runs a command the plugin does not declare",
-            ));
-        }
-        let title = title(one.title, "bars", &one.id)?;
-        Ok((
-            one.id.clone(),
-            BarItem {
-                id: one.id,
-                title,
-                at: one.at,
-                command: one.command,
-            },
-        ))
-    })?;
+    let bars = bars::read(said.bars, &commands, plugin)?;
     let blocks = keyed(said.blocks, "blocks", MOST_BLOCKS, |one| {
         if !language_well_formed(&one.language, plugin) {
             return Err(bad(

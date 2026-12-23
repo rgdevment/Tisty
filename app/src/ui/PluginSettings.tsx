@@ -4,6 +4,7 @@ import type { Places } from "../api/pluginKeeping";
 import { pluginSettingSet, pluginSettings, type SettingsHeld } from "../api/plugins";
 import { t } from "../locales";
 import { offered } from "../plugins/host";
+import { queued } from "../saving";
 import { Knob } from "./Rows";
 
 interface Props {
@@ -38,7 +39,7 @@ export default function PluginSettings({ plugin, places, working, onSaved, onFai
   if (!wanted || !held) return null;
   const chose = (setting: string, value: SettingValue) => {
     setBusy(true);
-    pluginSettingSet(id, setting, value)
+    queued(`plugin:${id}`, () => pluginSettingSet(id, setting, value))
       .then((now) => {
         setHeld(now);
         onSaved();

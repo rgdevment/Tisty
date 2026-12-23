@@ -20,6 +20,7 @@ export const macos: Platform = {
     appleCalendar: true,
     hookExt: "sh",
     dropInCss: true,
+    clickWaitsForFrame: false,
     startupSettings: null,
     // WebKit serves it as the scheme itself.
     schemeOrigin: (scheme) => `${scheme}://localhost`,

@@ -128,8 +128,8 @@ pub fn plugin_configure(
         None => viewing::open(
             &app,
             Shown::Plugin {
+                name: crate::answers::plugins::name_of(&app, &session, &record),
                 id: record.id,
-                name: record.name,
             },
         ),
     }

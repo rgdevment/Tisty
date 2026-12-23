@@ -68,7 +68,7 @@ The first line stays the title.
 A sticky note's too.
 A sticky note is written inside and dragged by its paper, its tape or its pin.
 
-**A click on a picture or a diagram opens it large**
+**A click on a picture opens it large, and so does one on a diagram in a document that only reads**
 
 There you can zoom in, move it around and go to the next one.
 
@@ -199,7 +199,7 @@ A space at the end of the words stays outside it too.
 **Right-click on the page**
 
 - On a misspelt word, it offers the system speller's words, with **Add “…” to the dictionary**.
-- It also offers **Paste** and **Paste as plain text**.
+- It also offers **Undo**, **Redo**, **Paste** and **Paste as plain text**.
 - On selected words, also: **Cut**, **Copy** and the same formats.
 - With nothing selected: **Insert** and the actions of the block it is on.
 
@@ -382,7 +382,7 @@ It is written in Tisty Markdown. A colour becomes the nearest pen of the palette
 **The page's width**
 
 The page follows the window's width, up to the document's own width.
-You set that width with **Text width**, in its **⋯** menu: **Narrow**, **Normal**, **Wide** or **Full**.
+You set that width with **Text width**, in the document's panel or in its menu in the tree: **Narrow**, **Normal**, **Wide** or **Full**.
 A document you never set opens at **Narrow**, about 70 letters a line.
 A collapsible section you left open stays open when you come back, on this computer.
 The paper look is for Sheets and print.
@@ -406,7 +406,7 @@ A table is written on the page itself.
 
 - Enter on the last row leaves the table for a new line under it.
 - In a table inside a list or a quote, Enter only closes the cell.
-- Its title is written the same way.
+- An empty title is written the same way. On one with words, a click sorts by it; **Rename**, in its `⋯` menu, changes it.
 - A table made from the `/` menu opens this way at once, on its first title.
 
 The cell shows its words without marks.
@@ -416,8 +416,7 @@ Choose words in it and a bar comes up above the cell. It puts bold, italic, unde
 
 From there you can:
 
-- move it;
-- duplicate or remove a row;
+- move, duplicate or remove a row;
 - insert a column on either side, or remove it;
 - sort or filter by it, and total it;
 - rename it;
@@ -433,9 +432,9 @@ A column can sum itself up at the foot:
 - for dates: minimum and maximum;
 - for any: count.
 
-**Drag a row or a column**
+**Drag a row**
 
-- Drag it by its handle to put it somewhere else.
+- Drag it by its handle to put it somewhere else. A column is moved in the Markdown view.
 - **New row**, under the table, adds one at the end.
 
 **A typed cell is written as its type asks**

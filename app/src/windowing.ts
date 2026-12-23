@@ -22,6 +22,7 @@ import { useMarking } from "./marking";
 import { useOnly, useOnlyAlive, useWholesAlive } from "./only";
 import { useOpened } from "./opened";
 import type { Creating } from "./plugins/creating";
+import { dropWaiting } from "./plugins/pluginChoices";
 import { saidPlainly } from "./refusal";
 import { useCalledTasks, useWakeOffer } from "./reminding";
 import { asksShape, type ShapeChoice } from "./reshaping";
@@ -84,7 +85,11 @@ export function useWindow() {
   const setAfoot = afoot.set;
   const afootNow = useFleetingOf(afoot, (now) => now !== null);
   const [backing, setBacking] = useState<Filed | null>(null);
-  const [menu, setMenu] = useState<MenuOpen | null>(null);
+  const [menu, putMenu] = useState<MenuOpen | null>(null);
+  const setMenu = useCallback((next: MenuOpen | null) => {
+    if (next) dropWaiting();
+    putMenu(next);
+  }, []);
   const [here, setHere] = useState<string | null | undefined>(undefined);
   const carries = useRef<ReturnType<typeof carrying>>(null);
   const paging = useRef<((page: Filed) => boolean) | null>(null);

@@ -3,6 +3,7 @@ use crate::answers::carried_cloud::{
     a_session, carried_cloud, cloud_that, forgotten, holding_our_store, restored,
 };
 use crate::answers::choosing::{Standing, choosing};
+use crate::ending::Ending;
 use tisty_core::config::Sync;
 
 fn folder(at: &str) -> Option<Sync> {
@@ -624,9 +625,18 @@ fn kept_docs(session: &Mutex<Session>, many: usize) -> Vec<String> {
 fn rewritten_by_an_agent(session: &Mutex<Session>, files: &[String], edition: usize) {
     let docs = held(session).paths.docs();
     for (n, file) in files.iter().enumerate() {
-        tisty_core::docs::write(&docs, file, &long_body(n, edition)).unwrap();
+        let body = long_body(n, edition);
+        let wrote = (0..TRIES).any(|_| match tisty_core::docs::write(&docs, file, &body) {
+            Ok(_) => true,
+            Err(tisty_core::Error::AlreadyRunning) => false,
+            Err(e) => panic!("an agent could not write: {e:?}"),
+        });
+        assert!(wrote, "{file} was busy {TRIES} times in a row");
     }
 }
+
+// An agent refused because the documents are busy is told to try the same call again.
+const TRIES: usize = 15;
 
 fn round_before(session: &Mutex<Session>, files: &[String]) -> (usize, std::time::Duration) {
     let mut session = held(session);
@@ -686,10 +696,30 @@ fn worst_wait_while<T>(
             }
             worst
         });
+        let ending = Ending(&over);
         let done = round();
-        over.store(true, std::sync::atomic::Ordering::Relaxed);
+        drop(ending);
         (done, waiter.join().unwrap())
     })
+}
+
+#[test]
+fn a_round_that_panics_lets_go_of_what_runs_beside_it() {
+    let home = tempfile::tempdir().unwrap();
+    let session = a_session(home.path());
+    let file = kept_docs(&session, 1).remove(0);
+    let broken = || -> () { panic!("the round broke") };
+
+    let ended = [
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            worst_wait_while(&session, &file, broken);
+        })),
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            window_saving_while(&session, &file, broken);
+        })),
+    ];
+
+    assert!(ended.iter().all(Result::is_err));
 }
 
 #[test]
@@ -738,7 +768,10 @@ fn a_round_over_many_documents_lets_the_commands_of_the_window_through() {
                     };
                     drop(session);
                     if refused {
-                        while tisty_core::docs::hold(&docs).is_none() {}
+                        while tisty_core::docs::hold(&docs).is_none()
+                            && !over.load(std::sync::atomic::Ordering::Relaxed)
+                        {
+                        }
                     }
                     breath();
                 }
@@ -780,6 +813,7 @@ fn a_round_over_many_documents_lets_the_commands_of_the_window_through() {
             }
             worst
         });
+        let ending = Ending(&over);
         for edition in 1..=2 {
             rewritten_by_an_agent(&session, &files, edition);
             let docs = held(&session).paths.docs();
@@ -787,7 +821,7 @@ fn a_round_over_many_documents_lets_the_commands_of_the_window_through() {
             let mut session = held(&session);
             retold(&mut session, read);
         }
-        over.store(true, std::sync::atomic::Ordering::Relaxed);
+        drop(ending);
         let (writer, saved) = writer.join().expect("a command panicked");
         let others = [locker.join(), maker.join()].map(|one| one.expect("a command panicked"));
         ([writer, others[0], others[1]], saved)
@@ -1130,8 +1164,9 @@ fn window_saving_while<T>(
             }
             (worst, last)
         });
+        let ending = Ending(&over);
         let done = round();
-        over.store(true, std::sync::atomic::Ordering::Relaxed);
+        drop(ending);
         let (worst, last) = window.join().expect("the window panicked");
         (done, worst, last)
     })

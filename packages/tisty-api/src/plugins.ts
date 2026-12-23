@@ -1,43 +1,10 @@
-import type { Body, DocCard, TaskCard, TistyMethods } from "./contract";
+import type { Body, TistyMethods } from "./contract";
 import type { SettingValue } from "./contributes";
 
 // Up to 500 at a time, oldest first. While `next` is not null there are more: send it back as `after` for those that follow.
 export interface Listed<Card> {
   readonly items: readonly Card[];
   readonly next: string | null;
-}
-
-// Tisty's own search, over what the plugin may read and nothing else, under the permission that reads it: tasks.read
-// or docs.read. A task is found by what tasks.get gives (title, description, tags, steps and page), open or done; a document by
-// its title and words, a locked or archived one only with docs.locked. The query is up to 200 characters, and every word
-// of it must be there, a "quoted phrase" whole; `limit` goes from 1 to 50, 20 when left out. One search of each kind
-// at a time and 20 every 10 seconds: past that it is refused "busy".
-export interface Searching {
-  readonly query: string;
-  readonly limit?: number;
-}
-
-// The line that holds the words, or null when the title does.
-export type Hit<Card> = Card & { readonly line: string | null };
-
-export interface Found<Card> {
-  readonly found: readonly Hit<Card>[];
-  // Whether more of what the plugin may read matches; never how many.
-  readonly more: boolean;
-}
-
-export interface BlockFound {
-  readonly doc: DocCard;
-  readonly language: string;
-  readonly section: string | null;
-  readonly nth: number;
-  readonly source: string;
-  readonly cut: boolean;
-}
-
-export interface BlocksFound {
-  readonly found: readonly BlockFound[];
-  readonly more: boolean;
 }
 
 // Who worked on a task, under agents.sessions and tasks.read both. `lead` is the last session that led it, known on this
@@ -66,9 +33,9 @@ export interface ReadMethods {
   "docs.list": TistyMethods["docs.list"];
   "docs.get": TistyMethods["docs.get"];
   "docs.listFolders": TistyMethods["docs.listFolders"];
-  "tasks.search": { args: Searching; value: Found<TaskCard> };
-  "docs.search": { args: Searching; value: Found<DocCard> };
-  "docs.blocks": { args: { language?: string }; value: BlocksFound };
+  "tasks.search": TistyMethods["tasks.search"];
+  "docs.search": TistyMethods["docs.search"];
+  "docs.listBlocks": TistyMethods["docs.listBlocks"];
   "sync.status": { args: Record<string, never>; value: SyncStatus };
 }
 

@@ -20,6 +20,7 @@ import {
   setRunner,
   useHosted,
 } from "./host";
+import { forgetItems, readItems } from "./items";
 import { answersKeys } from "./keyed";
 import { lookAgain } from "./lacking";
 import { asksTargets, takenBack } from "./linkedAsking";
@@ -204,6 +205,14 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
   }, []);
 
   useEffect(() => {
+    const heard = onTold("pluginItems", () => void readItems());
+    return () => void heard.then((off) => off()).catch(() => undefined);
+  }, []);
+
+  // A plugin that left the list takes with it what it changed of its own entries.
+  useEffect(() => void readItems(), [plugins]);
+
+  useEffect(() => {
     const heard = onTold("pluginsChanged", ({ payload: { plugin, taken } }) => {
       if (plugin && taken) takenBack(plugin, taken);
       void reopened().catch(() => undefined);
@@ -268,6 +277,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
       before?.frame.stop();
       if (!keep.current) return;
       const commanded = () => (running.current.get(plugin.id) ?? 0) > 0;
+      void forgetItems(plugin.id);
       const hand = handOf(commanded);
       const gesture = oneGesture(Number.POSITIVE_INFINITY);
       const frame = mountPlugin(
