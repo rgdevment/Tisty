@@ -17,6 +17,7 @@ interface Method {
   examples: { name: string; params: { name: string; value: unknown }[] }[];
   "x-implemented-by": string[];
   "x-tisty-limits": { timeoutMs?: number };
+  "x-tisty-asks-the-person"?: boolean;
 }
 
 const CONTRACT = JSON.parse(
@@ -55,9 +56,12 @@ describe("the plugin API contract against the window", () => {
 
   it("tells the wait the bridge keeps for every method Tisty or the window answers, and none for a write", () => {
     const answered = CONTRACT.methods.filter((one) => !one["x-implemented-by"].includes("plugin"));
-    expect(answered.length).toBeGreaterThan(0);
+    const asking = answered.filter((one) => one["x-tisty-asks-the-person"] === true);
+    expect(asking.length).toBeGreaterThan(0);
+    expect(answered.length).toBeGreaterThan(asking.length);
     for (const method of answered) {
-      const waits = writes(method.name) ? undefined : CALL_TIMEOUT_MS;
+      const waits =
+        method["x-tisty-asks-the-person"] || writes(method.name) ? undefined : CALL_TIMEOUT_MS;
       expect(method["x-tisty-limits"].timeoutMs, method.name).toBe(waits);
     }
   });

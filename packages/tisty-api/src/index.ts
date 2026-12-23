@@ -3,6 +3,7 @@ export type * from "./agentDocs";
 export type * from "./agentHooks";
 export type * from "./agents";
 export type * from "./args";
+export type * from "./cards";
 export type * from "./contract";
 export type * from "./contributes";
 export type * from "./linkedBridge";

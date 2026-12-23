@@ -1077,7 +1077,7 @@ fn finished(
             let items = linked::with_bases_here(|bases| {
                 led::status(&folder, &book, &asked, bases, stopped)
             })?;
-            json(&serde_json::json!({ "items": items, "next": null }))
+            json(&Listed::whole(items))
         }
     };
     Ok(said?)

@@ -1,21 +1,16 @@
-import type { CardChangedArgs, LookChangedArgs, UiCopyArgs, UiOpenArgs } from "./args";
+import type {
+  CardChangedArgs,
+  LookChangedArgs,
+  SheetChangedArgs,
+  UiCopyArgs,
+  UiOpenArgs,
+} from "./args";
 import type { Theme } from "./shapes";
 
 export type ThemeToken = keyof Theme;
 export type Look = LookChangedArgs;
 
-// The document a sheet shows. Tisty sends it again as `sheet.changed` when any of it changes or the document says something else:
-// read it then with docs.get. `book` is the title of the document it is a page of.
-export interface SheetTold {
-  // Null for a day the person closed: Tisty shows it under the page, which only takes today's words.
-  readonly doc: string | null;
-  readonly title: string | null;
-  readonly book: string | null;
-  readonly today: string;
-  // With "days", whether today takes an entry, whatever page is on the screen.
-  readonly writable: boolean;
-}
-// The document a card is over. It comes again as `card.changed`.
+export type SheetTold = SheetChangedArgs;
 export type CardTold = CardChangedArgs;
 
 export type PageKind =

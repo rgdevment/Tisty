@@ -18,13 +18,18 @@ use super::events::EventsChanged;
 use super::fault::{ChangedData, InvalidData, SaidData, UnfitData};
 use super::heard::{CaptureKeep, CommandRun, LookChanged, Ping, SettingsChanged};
 use super::items::UiSetItems;
+use super::linked::{
+    LinkedAsk, LinkedCheck, LinkedGet, LinkedListArgs, LinkedPropose, LinkedResolve,
+};
 use super::links::{LinksGetCard, LinksGetFile, LinksGetNetwork, LinksGetPreview};
 use super::own::{SettingsGet, StoreDelete, StoreGet, StoreList, StoreSet};
+use super::permissions::{PermissionsAsk, PermissionsChanged, PermissionsCheck};
 use super::round::SyncRun;
 use super::search::{DocsSearch, TasksSearch};
 use super::share::{
     AbsentData, FullData, LaterData, ShareCheck, ShareCreate, ShareDelete, ShareRenew,
 };
+use super::sheets::{SheetChanged, SheetHold, SheetResize};
 use super::tasks::{
     TasksAddNote, TasksCreate, TasksGet, TasksList, TasksListLists, TasksListNotes,
     TasksListRecords, TasksUpdate, TasksUpdateSteps,
@@ -71,7 +76,9 @@ where
     Self::Value: JsonSchema,
 {
     const TEXT: Text;
+    const OR: &'static [&'static str] = &[];
     const ALSO: &'static [&'static str] = &[];
+    const ASKS_THE_PERSON: bool = false;
 
     fn examples() -> Vec<Example<Self::Value>>;
 }
@@ -169,9 +176,9 @@ fn writes(name: &str) -> bool {
     )
 }
 
-fn limits(name: &str, text: &Text) -> Map<String, Value> {
+fn limits(asks: bool, name: &str, text: &Text) -> Map<String, Value> {
     let mut all = Map::new();
-    if !writes(name) {
+    if !asks && !writes(name) {
         all.insert("timeoutMs".to_owned(), json!(LONGEST_WAIT_MS));
     }
     if text.who == Who::Tisty {
@@ -311,20 +318,27 @@ impl Made {
         C::Value: JsonSchema,
     {
         let (name, text) = (C::NAME, C::TEXT);
-        let also = C::ALSO.iter().map(|id| {
-            rule_of(id).ok_or_else(|| format!("{name} asks for {id}, which is not a permission"))
-        });
-        let beside = Method::named(name)
-            .and_then(Method::beside)
-            .and_then(rule_of);
-        let mut also = also.collect::<Result<Vec<_>, String>>()?;
+        let rules = |ids: &[&str]| {
+            let each = ids.iter().map(|id| {
+                rule_of(id)
+                    .ok_or_else(|| format!("{name} asks for {id}, which is not a permission"))
+            });
+            each.collect::<Result<Vec<_>, String>>()
+        };
+        let mut others = rules(C::OR)?;
+        others.extend(
+            Method::named(name)
+                .and_then(Method::beside)
+                .and_then(rule_of),
+        );
+        let mut also = rules(C::ALSO)?;
         let mut of = Vec::from_iter(permission(name)?);
-        match beside {
-            Some(beside) => of.push(beside),
-            None => of.append(&mut also),
+        let needs = if others.is_empty() { "all" } else { "any" };
+        match others.is_empty() {
+            true => of.append(&mut also),
+            false => of.append(&mut others),
         }
         let said = |rules: Vec<&'static Rule>| rules.into_iter().map(asked_for).collect::<Value>();
-        let needs = if beside.is_some() { "any" } else { "all" };
         let mut permissions = json!({ "needs": needs, "of": said(of) });
         if !also.is_empty() {
             permissions["also"] = said(also);
@@ -368,7 +382,7 @@ impl Made {
             return Err(format!("{name} has no example"));
         }
 
-        self.methods.push(json!({
+        let mut method = json!({
             "name": name,
             "summary": text.summary,
             "description": text.description,
@@ -385,10 +399,14 @@ impl Made {
             }],
             "x-tisty-args": { "$ref": format!("#{SCHEMAS}/{args}") },
             "x-tisty-permissions": permissions,
-            "x-tisty-limits": limits(name, &text),
+            "x-tisty-limits": limits(C::ASKS_THE_PERSON, name, &text),
             "x-tisty-since": text.since,
             "x-tisty-errors": whens,
-        }));
+        });
+        if C::ASKS_THE_PERSON {
+            method["x-tisty-asks-the-person"] = json!(true);
+        }
+        self.methods.push(method);
         Ok(())
     }
 
@@ -466,6 +484,12 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<DocsSearch>()?;
     made.method::<DocsListBlocks>()?;
     made.method::<EventsChanged>()?;
+    made.method::<LinkedAsk>()?;
+    made.method::<LinkedCheck>()?;
+    made.method::<LinkedGet>()?;
+    made.method::<LinkedListArgs>()?;
+    made.method::<LinkedPropose>()?;
+    made.method::<LinkedResolve>()?;
     made.method::<LinksGetNetwork>()?;
     made.method::<LinksGetCard>()?;
     made.method::<LinksGetFile>()?;
@@ -479,6 +503,9 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<LookChanged>()?;
     made.method::<NetworkFetch>()?;
     made.method::<NoticesShow>()?;
+    made.method::<PermissionsAsk>()?;
+    made.method::<PermissionsChanged>()?;
+    made.method::<PermissionsCheck>()?;
     made.method::<Ping>()?;
     made.method::<PlatformListWsl>()?;
     made.method::<ProcessesRun>()?;
@@ -488,6 +515,9 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<ShareCreate>()?;
     made.method::<ShareDelete>()?;
     made.method::<ShareRenew>()?;
+    made.method::<SheetChanged>()?;
+    made.method::<SheetHold>()?;
+    made.method::<SheetResize>()?;
     made.method::<StoreGet>()?;
     made.method::<StoreSet>()?;
     made.method::<StoreDelete>()?;

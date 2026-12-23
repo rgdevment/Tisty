@@ -85,7 +85,7 @@ function declared(name, schema) {
   const every = [...new Set(shapes.flatMap((one) => Object.keys(one.properties ?? {})))];
   const each = shapes.map((one) => {
     const absent = every.filter((field) => !(field in (one.properties ?? {})));
-    return `  | {\n${fields(one, name, "      ", absent)}    }`;
+    return `${comment(one.description, "  ")}  | {\n${fields(one, name, "      ", absent)}    }`;
   });
   return `${text}export type ${name} =\n${each.join("\n")};\n`;
 }
@@ -114,12 +114,35 @@ function taken(code, from) {
     .join("");
 }
 
-/** The types of the contract, in the files the package keeps them in: what is sent, what both share, and the calls. */
+const WORKSPACE = ["docs", "links", "tasks"];
+
+const namesIn = (value) => {
+  if (value === null || typeof value !== "object") return [];
+  return Object.entries(value).flatMap(([at, one]) =>
+    at === "$ref" && one.startsWith("#/components/schemas/") ? [refName(one)] : namesIn(one),
+  );
+};
+
+/** The shapes only the calls on tasks, documents and links use. */
+function ofWorkspace({ methods, components: { schemas } }) {
+  const reached = { inside: new Set(), outside: new Set() };
+  const walk = (value, seen) => {
+    for (const name of namesIn(value).filter((one) => !seen.has(one))) walk(schemas[name], seen.add(name));
+  };
+  for (const { name, result, "x-tisty-args": args } of methods)
+    walk([result, args], WORKSPACE.includes(name.split(".")[0]) ? reached.inside : reached.outside);
+  return new Set([...reached.inside].filter((name) => !reached.outside.has(name)));
+}
+
+/** The types of the contract, in the files the package keeps them in: what is sent, what is told of the workspace, what
+ * the rest share, and the calls. */
 export function typesOf(contract) {
   const all = Object.entries(contract.components.schemas).sort(([a], [b]) => (a < b ? -1 : 1));
   const isArgs = ([name]) => name.endsWith("Args");
   const sent = all.filter(isArgs);
-  const shared = all.filter((one) => !isArgs(one));
+  const own = ofWorkspace(contract);
+  const cards = all.filter((one) => !isArgs(one) && own.has(one[0]));
+  const shared = all.filter((one) => !isArgs(one) && !own.has(one[0]));
   const code = (some) => some.map(([name, schema]) => declared(name, schema)).join("\n");
   const named = (some) => some.map(([name]) => name);
   const file = (body, from) => {
@@ -127,9 +150,10 @@ export function typesOf(contract) {
     return `${HEAD}\n${imports}${imports && "\n"}${body}`;
   };
   return {
-    "args.ts": file(code(sent), { shapes: named(shared) }),
-    "shapes.ts": file(code(shared), { args: named(sent) }),
-    "contract.ts": file(callsOf(contract), { args: named(sent), shapes: named(shared) }),
+    "args.ts": file(code(sent), { cards: named(cards), shapes: named(shared) }),
+    "cards.ts": file(code(cards), { args: named(sent), shapes: named(shared) }),
+    "shapes.ts": file(code(shared), { args: named(sent), cards: named(cards) }),
+    "contract.ts": file(callsOf(contract), { args: named(sent), cards: named(cards), shapes: named(shared) }),
   };
 }
 
@@ -204,6 +228,8 @@ export function indexOf(contract) {
   return `${parts.join("\n\n")}\n`;
 }
 
+const ON_THE_PERSON =
+  "It never runs out of time: Tisty answers once the person has, however long they take. Wait for the answer, since nobody would hear their yes.";
 const TIMED = "It can run out of time: past `timeoutMs`, Tisty refuses it with `timeout`.";
 const UNTIMED =
   "It never runs out of time: Tisty answers once it is written, or refused, however long that takes. Wait for the answer, since sent again it may be written twice.";
@@ -231,6 +257,7 @@ export function pageOf(method, contract, words) {
       one.description,
     ]),
   );
+  const asks = method["x-tisty-asks-the-person"] === true;
   const lasts = method["x-tisty-limits"].timeoutMs === undefined;
   const answer = answered(method.result.schema, contract);
   const nothing = method.result.schema.type === "null";
@@ -254,7 +281,7 @@ export function pageOf(method, contract, words) {
         .map(([word, when]) => [`\`${word}\``, contract.components.errors[word].code, when]),
     ),
     "## Limits",
-    ...(byPlugin(method) ? [] : [lasts ? UNTIMED : TIMED]),
+    ...(byPlugin(method) ? [] : [asks ? wrapped(ON_THE_PERSON, LONGEST_PROSE).join("\n") : lasts ? UNTIMED : TIMED]),
     table(["Limit", "Most"], limits),
     "## Example",
     byPlugin(method) ? `Tisty calls the plugin with:\n\n${"```"}json\n${JSON.stringify(call, null, 2)}\n${"```"}` : `${"```"}ts\n${nothing ? "" : `const ${method.result.name} = `}await call("${method.name}", ${JSON.stringify(call, null, 2)});\n${"```"}`,

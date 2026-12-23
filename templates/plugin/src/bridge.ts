@@ -12,6 +12,31 @@ import type {
 export type Methods = ReadMethods & WriteMethods;
 
 const LATEST_ANSWER_MS = 35_000;
+// The person takes the time they need: given up on here, nobody would hear their yes.
+// By area, since `npm run check` takes a whole name in quotes for a call of the plugin.
+const ASKS_BY_AREA: Readonly<Record<string, readonly string[]>> = {
+  agents: [
+    "addLead",
+    "copyRule",
+    "createHook",
+    "createRule",
+    "createSkill",
+    "keep",
+    "moveSkill",
+    "openImport",
+    "runHook",
+    "setHere",
+    "setHook",
+    "setHookEntry",
+  ],
+  linked: ["ask", "propose", "resolve"],
+  permissions: ["ask"],
+  processes: ["run"],
+  ui: ["save"],
+};
+export const ASKS_THE_PERSON: ReadonlySet<string> = new Set(
+  Object.entries(ASKS_BY_AREA).flatMap(([area, names]) => names.map((name) => `${area}.${name}`)),
+);
 // Tisty writes these however long it takes: given up on here, they would be sent twice.
 const WRITES = /^(?:docs|tasks|store)\.(?!get|list|search)/;
 
@@ -140,12 +165,13 @@ export async function call<M extends keyof Methods>(
   asked += 1;
   const id = asked;
   return new Promise((done, refuse) => {
-    const late = WRITES.test(method)
-      ? undefined
-      : setTimeout(() => {
-          waiting.delete(id);
-          refuse(new Refused("timeout"));
-        }, LATEST_ANSWER_MS);
+    const late =
+      ASKS_THE_PERSON.has(method) || WRITES.test(method)
+        ? undefined
+        : setTimeout(() => {
+            waiting.delete(id);
+            refuse(new Refused("timeout"));
+          }, LATEST_ANSWER_MS);
     waiting.set(id, {
       done: (value) => {
         clearTimeout(late);

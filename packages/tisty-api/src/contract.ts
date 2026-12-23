@@ -28,6 +28,12 @@ import type {
   DocsUnflagArgs,
   DocsUpdateArgs,
   EventsChangedArgs,
+  LinkedAskArgs,
+  LinkedCheckArgs,
+  LinkedGetArgs,
+  LinkedListArgs,
+  LinkedProposeArgs,
+  LinkedResolveArgs,
   LinksGetCardArgs,
   LinksGetFileArgs,
   LinksGetNetworkArgs,
@@ -35,6 +41,9 @@ import type {
   LookChangedArgs,
   NetworkFetchArgs,
   NoticesShowArgs,
+  PermissionsAskArgs,
+  PermissionsChangedArgs,
+  PermissionsCheckArgs,
   PingArgs,
   PlatformListWslArgs,
   ProcessesRunArgs,
@@ -44,6 +53,9 @@ import type {
   ShareCreateArgs,
   ShareDeleteArgs,
   ShareRenewArgs,
+  SheetChangedArgs,
+  SheetHoldArgs,
+  SheetResizeArgs,
   StoreDeleteArgs,
   StoreGetArgs,
   StoreListArgs,
@@ -68,33 +80,46 @@ import type {
   UiSetItemsArgs,
 } from "./args";
 import type {
+  DocRead,
+  DocWritten,
+  EntryMoved,
+  FileFacts,
+  LinkCard,
+  ListOfDocCard,
+  ListOfFolderCard,
+  ListOfListCard,
+  ListOfTaskCard,
+  ListOfTaskNote,
+  ListOfTaskRecord,
+  Network,
+  NoteWritten,
+  Preview,
+  SomeOfBlockFound,
+  SomeOfDocFound,
+  SomeOfTaskFound,
+  TaskRead,
+  TaskWritten,
+} from "./cards";
+import type {
   AbsentData,
   Answered,
   BlockSaid,
   ChangedData,
   Deleted,
-  DocRead,
-  DocWritten,
   Drawing,
-  EntryMoved,
   Fetched,
-  FileFacts,
   FullData,
   InvalidData,
+  Lacking,
   LacksData,
   LaterData,
-  LinkCard,
-  ListOfDocCard,
-  ListOfFolderCard,
+  LinkedApproved,
+  LinkedChanged,
+  LinkedList,
+  LinkedText,
   ListOfKey,
-  ListOfListCard,
-  ListOfTaskCard,
-  ListOfTaskNote,
-  ListOfTaskRecord,
+  ListOfLinkedStatus,
   ListOfWslDistro,
-  Network,
-  NoteWritten,
-  Preview,
   ProcessEnded,
   RoundRun,
   SaidData,
@@ -102,13 +127,8 @@ import type {
   ShareRenewed,
   ShareStanding,
   Shown,
-  SomeOfBlockFound,
-  SomeOfDocFound,
-  SomeOfTaskFound,
   Stored,
   SyncState,
-  TaskRead,
-  TaskWritten,
   UnfitData,
 } from "./shapes";
 
@@ -246,6 +266,51 @@ export interface TistyMethods {
    */
   "docs.listBlocks": { args: DocsListBlocksArgs; value: SomeOfBlockFound };
   /**
+   * Asks the person for files outside Tisty the manifest names, and waits for their answer. Once
+   * for a click or a key in the view that asks, within a second, or while one of its commands runs;
+   * a yes makes room for one more. It answers at once when there is nothing left to ask. A no
+   * stands until Tisty opens again, and so does a name the person left out or took back. The plugin
+   * learns which names it may use, never where they are. Permission `linked.status` (medium) or
+   * `linked.read` (critical) or `linked.write` (critical) or `linked.resolve` (critical). Since
+   * 1.0.
+   */
+  "linked.ask": { args: LinkedAskArgs; value: LinkedApproved };
+  /**
+   * Tells how the files the plugin wrote outside Tisty stand. It never says a word, a size or a
+   * print of what the file holds now. A file the person no longer approves is left out. They come
+   * all at once, so next is always null. Permission `linked.status` (medium) or `linked.read`
+   * (critical) or `linked.write` (critical) or `linked.resolve` (critical). Since 1.0.
+   */
+  "linked.check": { args: LinkedCheckArgs; value: ListOfLinkedStatus };
+  /**
+   * Reads a file outside Tisty the person approved. It is judged on the file as it stands then, not
+   * on an earlier list. Permission `linked.read` (critical). Since 1.0.
+   */
+  "linked.get": { args: LinkedGetArgs; value: LinkedText };
+  /**
+   * Lists the files outside Tisty the person approved for the plugin on this computer. It follows
+   * no link. A name the system keeps from Tisty comes in barred, and with nothing left to list the
+   * call is refused instead. Permission `linked.read` (critical). Since 1.0.
+   */
+  "linked.list": { args: LinkedListArgs; value: LinkedList };
+  /**
+   * Asks the person to write documents into files outside Tisty, or to take away files the plugin
+   * wrote. Tisty works out the bytes and shows what changes; the plugin learns only how each file
+   * ended. All go in one question, where the person may leave out any of them, and one that cannot
+   * be written stops no other. One alone that cannot be asked for is refused as a call, and ends as
+   * done or declined. It is asked for as linked.ask is. A change the person said no to is not asked
+   * for again, and after three noes in a row nothing is until Tisty opens again: both are answered
+   * as declined. Permission `linked.write` (critical). Since 1.0.
+   */
+  "linked.propose": { args: LinkedProposeArgs; value: LinkedChanged };
+  /**
+   * Asks the person to settle files the plugin wrote that moved outside Tisty. They are asked for,
+   * and end, as those of linked.propose. To write the document over the file again, propose it.
+   * Leaving a file as it is, with neither, asks nothing. Permission `linked.resolve` (critical).
+   * Since 1.0.
+   */
+  "linked.resolve": { args: LinkedResolveArgs; value: LinkedChanged };
+  /**
    * Reads the links between the tasks and the documents the plugin reaches. With the tags and the
    * files beside them. It is null while Tisty has not read the links yet. Permission `links.read`
    * (minimal). Since 1.0.
@@ -301,6 +366,20 @@ export interface TistyMethods {
    */
   "notices.show": { args: NoticesShowArgs; value: Shown };
   /**
+   * Has Tisty ask the person for what a method lacks, and answers with what it lacks after that. In
+   * a dialog of Tisty's own. Once for a click or a key in the view that asks, within a second, or
+   * while one of its commands runs; a yes makes room for one more. Each thing is asked for once
+   * until Tisty opens again. Past the limit, or when what lacks can never be given or is the
+   * notices the person turned off, it asks nothing and answers what lacks. No permission. Since
+   * 1.0.
+   */
+  "permissions.ask": { args: PermissionsAskArgs; value: Lacking };
+  /**
+   * Tells what a method would lack if it were called now. With it an option can be left out, or
+   * explained before it is offered. It brings up no question. No permission. Since 1.0.
+   */
+  "permissions.check": { args: PermissionsCheckArgs; value: Lacking };
+  /**
    * Lists every Linux the person has on Windows. It reads what is registered and what runs, and
    * starts none. They come all at once. Permission `platform.wsl` (critical). Since 1.0.
    */
@@ -321,6 +400,21 @@ export interface TistyMethods {
     args: SettingsGetArgs;
     value: Readonly<Record<string, boolean | string | number | null>>;
   };
+  /**
+   * Says what the sheet holds and has not saved, so Tisty can save it if the page goes. Only a
+   * sheet that draws the document itself has it. Say it at each change, before its docs.update, and
+   * null once nothing is left. If the page goes before that write lands, Tisty makes it, under the
+   * same rules; refused, the words wait for the person. Permission `ui.sheets` (medium) or
+   * `ui.sheets.others` (risky). Since 1.0.
+   */
+  "sheet.hold": { args: SheetHoldArgs; value: null };
+  /**
+   * Makes the sheet as tall as what it draws. Only a sheet laid out by days has it. Past the limits
+   * it stays at them, and one that keeps growing by itself is held where it got to. Tisty opens it
+   * at that height the next time. Permission `ui.sheets` (medium) or `ui.sheets.others` (risky).
+   * Since 1.0.
+   */
+  "sheet.resize": { args: SheetResizeArgs; value: null };
   /**
    * Reads what the plugin kept under a name. What a plugin keeps is its own, stays on this computer
    * and leaves with the plugin. Permission `store.own` (minimal). Since 1.0.
@@ -508,6 +602,11 @@ export interface PluginMethods {
    */
   "look.changed": { args: LookChangedArgs; value: null };
   /**
+   * Tells the plugin that what the system lets through may have changed. Look again with
+   * permissions.check at what it was told it lacked. No permission. Since 1.0.
+   */
+  "permissions.changed": { args: PermissionsChangedArgs; value: null };
+  /**
    * Asks the plugin whether it still answers. Any answer will do. A page that gives none stops, and
    * Tisty tells the person. No permission. Since 1.0.
    */
@@ -539,4 +638,11 @@ export interface PluginMethods {
    * `share.provider` (risky). Since 1.0.
    */
   "share.renew": { args: ShareRenewArgs; value: ShareRenewed };
+  /**
+   * Tells a sheet to look at its document again. It comes when any of these changes, and with the
+   * same ones when the document says something else: read it then with docs.get. The first ones
+   * come in the hello of the page, as sheet. Permission `ui.sheets` (medium) or `ui.sheets.others`
+   * (risky). Since 1.0.
+   */
+  "sheet.changed": { args: SheetChangedArgs; value: null };
 }

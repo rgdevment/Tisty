@@ -2,6 +2,7 @@ use super::tests::{A, B, Doc, Room, asking, grant, plugin, removes, room, ticket
 use super::*;
 use serde_json::json;
 use tisty_core::Op;
+use tisty_plugin::calls::linked::LinkedSaid as Said;
 
 fn takes(path: &str) -> Value {
     json!({"path": path, "keep": "file"})
@@ -36,7 +37,7 @@ fn body_of(room: &Room, doc: &Doc) -> String {
     tisty_core::docs::read(&docs, &doc.file).unwrap()
 }
 
-fn standing(room: &Room, who: &Installed, path: &str) -> led::Said {
+fn standing(room: &Room, who: &Installed, path: &str) -> Said {
     let words = Words::of(&room.session, who);
     let env = |_: &str| None;
     let bases = room.bases(&env);
@@ -172,7 +173,7 @@ fn taking_a_file_puts_its_text_in_the_document_and_leaves_the_file() {
 
     assert_eq!(body_of(&room, &doc), "# Voice\n\nfile words\n");
     assert_eq!(std::fs::read(&at).unwrap(), b"# Voice\n\nfile words\n");
-    assert_eq!(standing(&room, &who, A), led::Said::Synced);
+    assert_eq!(standing(&room, &who, A), Said::Synced);
     assert_eq!(room.book(&who).doc(&at), Some(doc.file.as_str()));
 }
 
@@ -208,7 +209,7 @@ fn a_take_reads_the_file_without_its_bom_and_with_plain_line_endings() {
 
     assert_eq!(body_of(&room, &doc), "# Voice\n\nfile words\n");
     assert_eq!(std::fs::read(&at).unwrap(), said.as_bytes());
-    assert_eq!(standing(&room, &who, A), led::Said::Synced);
+    assert_eq!(standing(&room, &who, A), Said::Synced);
     assert_eq!(room.resolve(&who, &takes(A)), Ok(Looked::Settled));
     let session = &room.session;
     let body = "# Voice\n\nother words".to_owned();
@@ -219,7 +220,7 @@ fn a_take_reads_the_file_without_its_bom_and_with_plain_line_endings() {
     let over =
         crate::answers::laying::saved(session, doc.file.clone(), body, Some(true), None, None);
     assert!(over.is_ok());
-    assert_eq!(standing(&room, &who, A), led::Said::Pending);
+    assert_eq!(standing(&room, &who, A), Said::Pending);
 }
 
 #[test]
