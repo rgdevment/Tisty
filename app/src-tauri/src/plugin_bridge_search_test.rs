@@ -5,7 +5,7 @@ use serde_json::json;
 use tisty_core::Op;
 use tisty_core::event::{DeviceId, DocAdd, Event, FolderAdd, ListAdd, Said, TaskAdd};
 use tisty_core::model::{Dropped, LogEntry, Record, RecordKind, RecordStage, Tag, TaskId};
-use tisty_plugin::manifest::Reach;
+use tisty_plugin::manifest::{Reach, Root};
 use tisty_plugin::record::Grant;
 use tisty_plugin::trust::Provenance;
 use ulid::Ulid;
@@ -498,6 +498,49 @@ fn a_locked_or_archived_doc_is_found_only_with_docs_locked() {
         with,
         [plain, locked, archived].map(|one| file_of(&state, one))
     );
+}
+
+#[test]
+fn docs_locked_finds_what_is_locked_in_the_agents_folder_and_nothing_locked_out_of_it() {
+    let tmp = room();
+    let mut state = State::default();
+    let agents = fresh(&state);
+    let d = FolderAdd {
+        name: "AGENTS".into(),
+        order: "a0".into(),
+        parent: None,
+        icon: Some("robot".into()),
+        color: None,
+        computer: None,
+    };
+    apply(&mut state, Op::FolderAdd { id: agents, d });
+    let plain = folder(&mut state);
+    let line = "# Notes\n\nthe zephyr line\n";
+    let rule = doc_in(&mut state, tmp.path(), line, agents);
+    let noted = doc_in(&mut state, tmp.path(), line, plain);
+    let loose = doc(&mut state, tmp.path(), line);
+    let old = doc_in(&mut state, tmp.path(), line, plain);
+    for id in [rule, noted, loose] {
+        apply(&mut state, Op::DocLock { id });
+    }
+    apply(&mut state, Op::DocArchive { id: old });
+    let read = grant("docs.read", Reach::Root(Root::Agents));
+    let locked = grant("docs.locked", Reach::Everything);
+    let found = |who: &str, granted: Vec<Grant>| {
+        let record = holding(who, granted);
+        ids_of(&state, &record, Method::DocsSearch, "zephyr", tmp.path())
+    };
+
+    assert!(found("agents-shut", vec![read.clone()]).is_empty());
+    assert_eq!(
+        found("agents-locked", vec![read, locked.clone()]),
+        [file_of(&state, rule)]
+    );
+    let all = found(
+        "all-locked",
+        vec![grant("docs.read", Reach::Everything), locked],
+    );
+    assert_eq!(all.len(), 4);
 }
 
 #[test]
