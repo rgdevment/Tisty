@@ -29,6 +29,36 @@ const CLOSING = 22;
 const STARTS = /^starts\/[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
 const TONGUES = ["es", "en", "fr"];
 
+const TOLD_APART = ["list", "folder", "root", "on", "type"];
+
+// Which reasons have no words in a language Tisty speaks: English is the manifest's own.
+function unsaid(permissions, locales) {
+  const lacking = TONGUES.filter((one) => one !== "en").map((tongue) => {
+    const said = locales[tongue]?.permissions ?? {};
+    const names = permissions.flatMap((one) => {
+      const by = TOLD_APART.find((field) => one[field] !== undefined);
+      const apart = by ? `${one.id} ${by}:${one[by]}` : one.id;
+      const once = permissions.filter(({ id }) => id === one.id).length < 2;
+      if (Object.hasOwn(said, apart) || (once && Object.hasOwn(said, one.id))) return [];
+      return [once ? one.id : apart];
+    });
+    return [tongue, names];
+  });
+  return Object.fromEntries(lacking.filter(([, names]) => names.length > 0));
+}
+
+function localesIn(bytes, refused) {
+  const found = TONGUES.filter((one) => bytes.has(`locales/${one}.json`)).map((tongue) => {
+    try {
+      const said = JSON.parse(bytes.get(`locales/${tongue}.json`).toString("utf8"));
+      if (said !== null && typeof said === "object") return [tongue, said];
+    } catch {}
+    refused.push(`locales/${tongue}.json is not the JSON Tisty reads`);
+    return [tongue, {}];
+  });
+  return Object.fromEntries(found);
+}
+
 function unstartable(contributes, bytes, limits) {
   const wrong = [];
   const creates = added(contributes, "create");
@@ -93,6 +123,7 @@ export function read(built) {
   if ((said.bundles ?? []).length > 0 !== asks.has("libraries.bundled")) {
     refused.push("bundles and libraries.bundled go together: manifest.json has one without the other");
   }
+  const locales = localesIn(bytes, refused);
   refused.push(...unstartable(contributes, bytes, limits));
   for (const entry of entries) if (!bytes.has(entry)) refused.push(`the package has no ${entry}, which Tisty opens`);
   if (refused.length > 0) return { refused };
@@ -107,6 +138,7 @@ export function read(built) {
       weight,
       most: limits.packed_bytes,
       permissions: said.permissions.map(({ id, required }) => ({ id, required, class: known.get(id).class, not_yet: known.get(id).not_yet })),
+      unsaid: unsaid(said.permissions, locales),
       contributes,
       entries: [...entries].sort(),
       headers: Object.fromEntries(names.filter((name) => name.split("/").every((one) => SERVED.test(one))).map((name) => [name, headers(name)])),
