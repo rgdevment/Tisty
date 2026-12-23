@@ -5,6 +5,7 @@ import { HUES } from "tisty-editor/read";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Folded, Papers } from "../core";
 import { folderChoices, type Hands, hereChoices } from "../docMenus";
+import { PLUGINS } from "../featureFlags";
 import { t } from "../locales";
 import { draftedBy, placeOf } from "../making";
 import { AGENTS_PLUGIN } from "../officialPlugins";
@@ -189,22 +190,25 @@ const more = (h: Hands, one: Folded) =>
   folderChoices(one, h).find((choice) => choice.key === "more")?.into?.choices ?? [];
 
 describe("the New menus with a plugin that makes something", () => {
-  it("list what the plugin makes beside Tisty's new diagram, in the folder asked about", () => {
-    setOpen([plugin()]);
-    const h = hands();
+  it.skipIf(PLUGINS)(
+    "list what the plugin makes beside Tisty's new diagram, in the folder asked about",
+    () => {
+      setOpen([plugin()]);
+      const h = hands();
 
-    for (const list of [hereChoices(h, "f1"), more(h, folder)]) {
-      expect(keys(list)).toEqual(expect.arrayContaining(["newDiagram", "create:charts/pie"]));
-      const one = list.find((choice) => choice.key === "create:charts/pie");
-      expect(one?.label).toBe("New chart");
-      one?.onPick?.();
-    }
+      for (const list of [hereChoices(h, "f1"), more(h, folder)]) {
+        expect(keys(list)).toEqual(expect.arrayContaining(["newDiagram", "create:charts/pie"]));
+        const one = list.find((choice) => choice.key === "create:charts/pie");
+        expect(one?.label).toBe("New chart");
+        one?.onPick?.();
+      }
 
-    expect(h.newFrom.mock.calls.map(([create, into]) => [create.item.id, into])).toEqual([
-      ["pie", "f1"],
-      ["pie", "f1"],
-    ]);
-  });
+      expect(h.newFrom.mock.calls.map(([create, into]) => [create.item.id, into])).toEqual([
+        ["pie", "f1"],
+        ["pie", "f1"],
+      ]);
+    },
+  );
 
   it("mark a plugin's entry with its name, and leave the one of Tisty's own diagrams unmarked", () => {
     setOpen([plugin(), drawer("diagrams")]);
@@ -215,21 +219,24 @@ describe("the New menus with a plugin that makes something", () => {
     expect(marked("create:diagrams/flow")).toBeUndefined();
   });
 
-  it("keep Tisty's new diagram beside the one another plugin makes, which goes by its name", () => {
-    setOpen([drawer()]);
-    const h = hands();
+  it.skipIf(PLUGINS)(
+    "keep Tisty's new diagram beside the one another plugin makes, which goes by its name",
+    () => {
+      setOpen([drawer()]);
+      const h = hands();
 
-    for (const list of [hereChoices(h, "f1"), more(h, folder)]) {
-      expect(keys(list)).toContain("newDiagram");
-      expect(list.find((choice) => choice.key === "create:mermaid/flow")?.mark).toBe("Mermaid");
-      list.find((choice) => choice.key === "newDiagram")?.onPick?.();
-    }
-    expect(h.newDiagram.mock.calls).toEqual([["f1"], ["f1"]]);
-    expect(createAsked("diagram")).toBeUndefined();
-    expect(createAsked("diagramFrom")).toBeUndefined();
-  });
+      for (const list of [hereChoices(h, "f1"), more(h, folder)]) {
+        expect(keys(list)).toContain("newDiagram");
+        expect(list.find((choice) => choice.key === "create:mermaid/flow")?.mark).toBe("Mermaid");
+        list.find((choice) => choice.key === "newDiagram")?.onPick?.();
+      }
+      expect(h.newDiagram.mock.calls).toEqual([["f1"], ["f1"]]);
+      expect(createAsked("diagram")).toBeUndefined();
+      expect(createAsked("diagramFrom")).toBeUndefined();
+    },
+  );
 
-  it("keep Tisty's new diagram alone without a plugin", () => {
+  it.skipIf(PLUGINS)("keep Tisty's new diagram alone without a plugin", () => {
     const h = hands();
 
     expect(keys(hereChoices(h, "f1")).filter((key) => key.startsWith("create:"))).toEqual([]);

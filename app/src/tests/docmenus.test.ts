@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentsState } from "../agentsSync";
 import type { Filed, Folded, Papers } from "../core";
 import { docChoices, folderChoices, type Hands, hereChoices, stageFor } from "../docMenus";
+import { PLUGINS } from "../featureFlags";
 import { AGENTS, hide, isHidden, showAll } from "../hiding";
 import { fill, t } from "../locales";
 import { AGENTS_PLUGIN } from "../officialPlugins";
@@ -165,7 +166,7 @@ beforeEach(() => {
 });
 
 describe("the menu of the documents themselves", () => {
-  it("makes a document or brings one in where the person stands", () => {
+  it.skipIf(PLUGINS)("makes a document or brings one in where the person stands", () => {
     const h = hands();
     const choices = hereChoices(h, "f1");
 
@@ -213,7 +214,7 @@ describe("the menu of the documents themselves", () => {
 });
 
 describe("the menu of a folder", () => {
-  it("does each thing to that folder", async () => {
+  it.skipIf(PLUGINS)("does each thing to that folder", async () => {
     const h = hands();
     const choices = folderChoices(folder, h);
 

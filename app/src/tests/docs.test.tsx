@@ -5,6 +5,7 @@ import type { Asking } from "tisty-editor/edit";
 import { MARKED_FOR } from "tisty-editor/edit";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Filed } from "../core";
+import { PLUGINS } from "../featureFlags";
 import { focused, focusTo } from "../focusing";
 import { asideWords, letAsideGo, setAside } from "../keptAside";
 import { t } from "../locales";
@@ -1603,46 +1604,54 @@ describe("a diagram made from the / menu", () => {
     store.delays = [];
   });
 
-  it("writes the example, saves it and opens the diagram window on that block", async () => {
-    render(<Docs open="a3f1-0001" known={known} onKept={() => {}} onError={() => {}} />);
-    await waitFor(() => expect(store.asking?.kinds).toContain("diagram"));
-    const editor = screen.getByLabelText("editor") as HTMLTextAreaElement;
-    const put = (text: string) => {
-      fireEvent.change(editor, { target: { value: `${editor.value}\n\n${text}` } });
-      return true;
-    };
+  it.skipIf(PLUGINS)(
+    "writes the example, saves it and opens the diagram window on that block",
+    async () => {
+      render(<Docs open="a3f1-0001" known={known} onKept={() => {}} onError={() => {}} />);
+      await waitFor(() => expect(store.asking?.kinds).toContain("diagram"));
+      const editor = screen.getByLabelText("editor") as HTMLTextAreaElement;
+      const put = (text: string) => {
+        fireEvent.change(editor, { target: { value: `${editor.value}\n\n${text}` } });
+        return true;
+      };
 
-    act(() => store.asking?.ask("diagram", { x: 0, y: 0 }, put, false, "Notas "));
-    await userEvent.click(await screen.findByRole("menuitem", { name: say("diagramFlow") }));
+      act(() => store.asking?.ask("diagram", { x: 0, y: 0 }, put, false, "Notas "));
+      await userEvent.click(await screen.findByRole("menuitem", { name: say("diagramFlow") }));
 
-    const source = say("diagramStartFlow");
-    await waitFor(() => expect(store.viewed).toHaveLength(1));
-    expect(store.bodies["a3f1-0001"]).toBe(`# Compras\n\nleche\n\n\`\`\`mermaid\n${source}\`\`\``);
-    expect(store.viewed[0]).toMatchObject({
-      paper: { file: "a3f1-0001", title: "Compras" },
-      at: 18,
-      nth: 0,
-      source,
-    });
-  });
+      const source = say("diagramStartFlow");
+      await waitFor(() => expect(store.viewed).toHaveLength(1));
+      expect(store.bodies["a3f1-0001"]).toBe(
+        `# Compras\n\nleche\n\n\`\`\`mermaid\n${source}\`\`\``,
+      );
+      expect(store.viewed[0]).toMatchObject({
+        paper: { file: "a3f1-0001", title: "Compras" },
+        at: 18,
+        nth: 0,
+        source,
+      });
+    },
+  );
 
-  it("asks for a title before a diagram becomes a document's first thing", async () => {
-    const errors: string[] = [];
-    render(
-      <Docs
-        open="a3f1-0001"
-        known={known}
-        onKept={() => {}}
-        onError={(said) => errors.push(String(said))}
-      />,
-    );
-    await waitFor(() => expect(store.asking?.kinds).toContain("diagram"));
+  it.skipIf(PLUGINS)(
+    "asks for a title before a diagram becomes a document's first thing",
+    async () => {
+      const errors: string[] = [];
+      render(
+        <Docs
+          open="a3f1-0001"
+          known={known}
+          onKept={() => {}}
+          onError={(said) => errors.push(String(said))}
+        />,
+      );
+      await waitFor(() => expect(store.asking?.kinds).toContain("diagram"));
 
-    act(() => store.asking?.ask("diagram", { x: 0, y: 0 }, () => true, true, ""));
+      act(() => store.asking?.ask("diagram", { x: 0, y: 0 }, () => true, true, ""));
 
-    expect(errors).toEqual([t("diagramNeedsTitle")]);
-    expect(screen.queryByRole("menuitem")).toBeNull();
-  });
+      expect(errors).toEqual([t("diagramNeedsTitle")]);
+      expect(screen.queryByRole("menuitem")).toBeNull();
+    },
+  );
 
   it("opens a new task's field where it was asked, naming the document and the words above", async () => {
     const errors: string[] = [];
@@ -1671,7 +1680,7 @@ describe("a diagram made from the / menu", () => {
     expect(store.captured[0]?.born).toEqual({ doc: "a3f1-0001", before: "# Compras\n\nleche " });
   });
 
-  it("opens nothing when the block it was meant for is gone", async () => {
+  it.skipIf(PLUGINS)("opens nothing when the block it was meant for is gone", async () => {
     render(<Docs open="a3f1-0001" known={known} onKept={() => {}} onError={() => {}} />);
     await waitFor(() => expect(store.asking?.kinds).toContain("diagram"));
 
