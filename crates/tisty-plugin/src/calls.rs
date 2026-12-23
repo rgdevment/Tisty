@@ -2,6 +2,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
+pub mod agents;
 mod answers;
 mod asked;
 pub mod asks;

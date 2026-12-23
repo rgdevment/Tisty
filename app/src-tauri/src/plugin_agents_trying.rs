@@ -6,11 +6,12 @@ use tisty_core::api::syncing::agents::{self, hook_run};
 use tisty_core::api::syncing::linked as files;
 use tisty_core::processes::Held;
 use tisty_plugin::bridge::Method;
+use tisty_plugin::calls::agents::AgentsRunHook;
 use tisty_plugin::calls::docs::Body;
+use tisty_plugin::calls::{Fault, read};
 use tisty_plugin::record::Installed;
 
-use super::hooks::{distro, enters, misread, only, reached, refused, seen};
-use super::named;
+use super::hooks::{distro, enters, misread, reached, refused, seen};
 use super::tickets::Tickets;
 use crate::answers::user_hooks::{self, Trial, Tried};
 use crate::platform::{Current, Tether};
@@ -64,18 +65,17 @@ pub fn answered(
     session: &Mutex<Session>,
     record: &Installed,
     args: &Value,
-) -> Result<Value, Refused> {
-    only(args, &["id", "distro"])?;
-    let file = named(args, "id")?.ok_or(Refused::Invalid)?;
-    let distro = distro(record, args)?;
+) -> Result<Value, Fault> {
+    let asked: AgentsRunHook = read(args)?;
+    let distro = distro(record, asked.distro)?;
     let mut session = held(session);
     session.reload().map_err(|_| Refused::Failed)?;
-    let asked = worked_out(&session, record, file, distro)?;
-    said(&Question {
+    let asked = worked_out(&session, record, asked.id.as_str(), distro)?;
+    Ok(said(&Question {
         print: printed(&asked),
         shown: asked.shown.clone(),
         ticket: WAITING.put(&record.id, asked),
-    })
+    })?)
 }
 
 fn worked_out(

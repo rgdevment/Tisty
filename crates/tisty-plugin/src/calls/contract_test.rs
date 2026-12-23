@@ -8,33 +8,6 @@ use super::*;
 use crate::bridge::{FREE, METHODS, PLUGIN_METHODS};
 use crate::calls::{Ask, By, Lacks};
 
-const UNDECLARED: &[&str] = &[
-    "agents.addLead",
-    "agents.check",
-    "agents.copyRule",
-    "agents.createHook",
-    "agents.createRule",
-    "agents.createSkill",
-    "agents.get",
-    "agents.getCopy",
-    "agents.getDiff",
-    "agents.getHook",
-    "agents.getMeters",
-    "agents.keep",
-    "agents.list",
-    "agents.listHooks",
-    "agents.listReaders",
-    "agents.listSessions",
-    "agents.listWaiting",
-    "agents.moveSkill",
-    "agents.openImport",
-    "agents.planSkill",
-    "agents.runHook",
-    "agents.setHere",
-    "agents.setHook",
-    "agents.setHookEntry",
-];
-
 fn document() -> Value {
     openrpc().unwrap()
 }
@@ -142,19 +115,9 @@ fn declared_names(document: &Value) -> BTreeSet<&str> {
         .collect()
 }
 
-fn uncovered<'a>(
-    served: &BTreeSet<&'a str>,
-    declared: &BTreeSet<&str>,
-    listed: &BTreeSet<&'a str>,
-) -> (Vec<&'a str>, Vec<&'a str>) {
-    let missing: BTreeSet<&str> = served
-        .iter()
-        .copied()
-        .filter(|name| !declared.contains(name))
-        .collect();
-    let unlisted = missing.difference(listed).copied().collect();
-    let stale = listed.difference(&missing).copied().collect();
-    (unlisted, stale)
+fn undeclared<'a>(served: &BTreeSet<&'a str>, declared: &BTreeSet<&str>) -> Vec<&'a str> {
+    let left = served.iter().copied();
+    left.filter(|name| !declared.contains(name)).collect()
 }
 
 fn served() -> BTreeSet<&'static str> {
@@ -168,34 +131,20 @@ fn served() -> BTreeSet<&'static str> {
 }
 
 #[test]
-fn every_method_of_the_bridge_is_declared_or_listed_as_undeclared() {
+fn every_method_of_the_bridge_is_declared() {
     let document = document();
     let declared = declared_names(&document);
     let served = served();
-    let listed: BTreeSet<&str> = UNDECLARED.iter().copied().collect();
-    let (unlisted, stale) = uncovered(&served, &declared, &listed);
-    assert!(
-        unlisted.is_empty() && stale.is_empty(),
-        "{} of {} methods declared.\nNot declared and not listed (declare it, or add it to UNDECLARED): {unlisted:?}\nListed but declared already or not a method (take it off UNDECLARED): {stale:?}",
-        served
-            .iter()
-            .filter(|name| declared.contains(*name))
-            .count(),
-        served.len(),
-    );
+    assert_eq!(undeclared(&served, &declared), Vec::<&str>::new());
 }
 
 #[test]
-fn the_coverage_check_names_a_method_left_out_and_one_listed_in_vain() {
+fn the_coverage_check_names_a_method_left_out() {
     let document = document();
     let mut declared = declared_names(&document);
     let served = served();
-    let mut listed: BTreeSet<&str> = UNDECLARED.iter().copied().collect();
     declared.remove("tasks.addNote");
-    listed.insert("tasks.create");
-    let (unlisted, stale) = uncovered(&served, &declared, &listed);
-    assert_eq!(unlisted, ["tasks.addNote"]);
-    assert_eq!(stale, ["tasks.create"]);
+    assert_eq!(undeclared(&served, &declared), ["tasks.addNote"]);
 }
 
 #[test]
@@ -221,7 +170,7 @@ fn ten_methods_of_the_tasks_area_are_declared() {
 }
 
 #[test]
-fn only_the_journal_and_the_path_of_a_card_ask_for_two_permissions_at_once() {
+fn only_the_journal_the_sessions_and_the_path_of_a_card_ask_for_two_permissions_at_once() {
     let document = document();
     for method in document["methods"].as_array().unwrap() {
         let name = method["name"].as_str().unwrap();
@@ -235,6 +184,10 @@ fn only_the_journal_and_the_path_of_a_card_ask_for_two_permissions_at_once() {
         match name {
             "tasks.listNotes" | "tasks.listRecords" => {
                 assert_eq!(ids, ["tasks.journal", "tasks.read"], "{name}");
+                assert_eq!(asked["needs"], "all", "{name}");
+            }
+            "agents.listSessions" => {
+                assert_eq!(ids, ["agents.sessions", "tasks.read"], "{name}");
                 assert_eq!(asked["needs"], "all", "{name}");
             }
             "card.copyPath" => {
@@ -265,11 +218,6 @@ fn listing_blocks_asks_for_reading_documents_one_way_or_another_and_for_drawing_
             assert_eq!(asked.get("also"), None, "{}", method["name"]);
         }
     }
-}
-
-#[test]
-fn the_undeclared_list_is_in_order_and_names_each_method_once() {
-    assert!(UNDECLARED.windows(2).all(|pair| pair[0] < pair[1]));
 }
 
 #[test]
@@ -684,6 +632,18 @@ fn what_asks_the_person_tells_no_wait_and_says_so() {
     assert_eq!(
         asks,
         [
+            "agents.addLead",
+            "agents.copyRule",
+            "agents.createHook",
+            "agents.createRule",
+            "agents.createSkill",
+            "agents.keep",
+            "agents.moveSkill",
+            "agents.openImport",
+            "agents.runHook",
+            "agents.setHere",
+            "agents.setHook",
+            "agents.setHookEntry",
             "linked.ask",
             "linked.propose",
             "linked.resolve",

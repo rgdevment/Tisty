@@ -64,7 +64,8 @@ impl Lab {
     }
 
     fn asks_as(&self, by: &Installed, method: Method, args: Value) -> Result<Value, Refused> {
-        answered(&self.lent.session, by, &self.place, method, &args)
+        let said = answered(&self.lent.session, by, &self.place, method, &args);
+        said.map_err(|fault| fault.why)
     }
 
     pub(crate) fn turns(&self, on: bool) -> Result<Value, Refused> {
@@ -392,6 +393,7 @@ fn the_hooks_tisty_holds_are_listed_with_their_moment_and_state() {
         listed,
         json!({
             "items": [{
+                "kind": "tisty",
                 "id": lab.file,
                 "name": GUARD,
                 "event": "before-tool",

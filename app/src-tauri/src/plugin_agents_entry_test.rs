@@ -18,7 +18,8 @@ fn args(lab: &Lab, does: &str) -> Value {
 }
 
 fn asks(lab: &Lab, does: &str) -> Result<Value, Refused> {
-    answered(&lab.lent.session, &lab.record, &lab.place, &args(lab, does))
+    let said = answered(&lab.lent.session, &lab.record, &lab.place, &args(lab, does));
+    said.map_err(|fault| fault.why)
 }
 
 fn yes(lab: &Lab, asked: &Value) -> Result<Written, Refused> {
@@ -115,7 +116,10 @@ fn an_entry_of_a_hook_not_registered_is_unfit() {
 fn what_names_no_entry_is_refused() {
     let lab = ready("entry-invalid");
     let good = args(&lab, "take");
-    let ask = |args: Value| answered(&lab.lent.session, &lab.record, &lab.place, &args);
+    let ask = |args: Value| {
+        let said = answered(&lab.lent.session, &lab.record, &lab.place, &args);
+        said.map_err(|fault| fault.why)
+    };
     for (key, value) in [
         ("do", json!("drop")),
         ("do", Value::Null),
@@ -133,7 +137,7 @@ fn what_names_no_entry_is_refused() {
     blind.granted.retain(|one| one.id != "docs.read");
     assert_eq!(
         answered(&lab.lent.session, &blind, &lab.place, &good),
-        Err(Refused::Denied)
+        Err(Refused::Denied.into())
     );
 }
 

@@ -1,9 +1,10 @@
 use serde_json::{Value, json};
 use tisty_core::api::mcp::hook_meter::measured;
 use tisty_core::hook_runs::{Outcome, Run};
+use tisty_plugin::calls::agents::rows::{SkillChange, SkillReaderSaid};
 
 use super::*;
-use crate::answers::user_hooks::HookMeter;
+use crate::answers::user_hooks;
 
 fn keys(value: &Value, into: &mut Vec<String>) {
     match value {
@@ -24,14 +25,11 @@ fn a_folder_of_a_plan_is_added_kept_or_left() {
         change,
     };
     let told = plan(&[row("+"), row("="), row("-")]).unwrap();
-    let changes: Vec<&Value> = told["items"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|one| &one["change"])
-        .collect();
-    assert_eq!(changes, ["add", "keep", "leave"]);
-    assert_eq!(told["next"], Value::Null);
+    let changes: Vec<SkillChange> = told.iter().map(|one| one.change).collect();
+    assert_eq!(
+        changes,
+        [SkillChange::Add, SkillChange::Keep, SkillChange::Leave]
+    );
 }
 
 #[test]
@@ -44,8 +42,8 @@ fn a_reader_the_person_put_off_is_not_now() {
         clashes: Vec::new(),
     };
     let told = readers(&[reader("notNow"), reader("unasked")]).unwrap();
-    assert_eq!(told[0]["said"], "not-now");
-    assert_eq!(told[1]["said"], "unasked");
+    assert_eq!(told[0].said, SkillReaderSaid::NotNow);
+    assert_eq!(told[1].said, SkillReaderSaid::Unasked);
 }
 
 #[test]
@@ -65,12 +63,12 @@ fn a_meter_names_its_document_its_instants_and_every_deadline_as_the_rest_of_the
     let native = serde_json::to_value(&meter).unwrap();
     assert!(native["warning"].is_object(), "{native}");
 
-    let told = hook_meters(&[HookMeter {
+    let told = hook_meters(&[user_hooks::HookMeter {
         file: Some("a".to_owned()),
         meter,
     }])
-    .unwrap()
-    .remove(0);
+    .unwrap();
+    let told = serde_json::to_value(&told[0]).unwrap();
 
     assert_eq!(told["doc"], "a");
     assert_eq!(told["firstAt"], native["first"]);
