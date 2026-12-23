@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { type Start, startOf } from "../../../packages/tisty-diagrams/src/starting";
+import { type Start, startOf } from "../src/studio/starting";
 
 const HERE = join(import.meta.dirname, "..");
 const PACKAGE = join(HERE, "package");
