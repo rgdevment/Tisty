@@ -1105,6 +1105,7 @@ pub(crate) fn removed(paths: &tisty_core::Paths, record: &Installed) -> std::io:
     let cache = &paths.plugins();
     crate::plugin_own::forget(&paths.private(), &record.id)?;
     crate::plugin_settings::forget(&paths.private(), &record.id)?;
+    crate::plugin_trees::forget(&paths.private(), &record.id);
     crate::plugin_bridge::proposed::disown(&paths.private(), &record.id);
     crate::plugin_agents::resolve::disown(&record.id);
     crate::plugin_agents::write::disown(&record.id);

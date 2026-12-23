@@ -6,8 +6,10 @@ import type {
   OpenPlugin,
   PluginBarItem,
   PluginBlock,
+  PluginChoice,
   PluginCreate,
   PluginLocale,
+  PluginTreeWords,
   PluginView,
 } from "tisty-api";
 import { chainOf, onTongue } from "../locales";
@@ -29,6 +31,7 @@ export function offered(plugin: OpenPlugin): Contributes {
     captures = [],
     sheets = [],
     create = [],
+    trees = [],
   } = plugin.contributes ?? NOTHING;
   return {
     commands: has("ui.commands") ? commands : [],
@@ -41,6 +44,7 @@ export function offered(plugin: OpenPlugin): Contributes {
     captures: has("ui.capture") ? captures : [],
     sheets: has("ui.sheets") || has("ui.sheets.others") ? sheets : [],
     create: has("ui.blocks") ? create : [],
+    trees: has("ui.trees") ? trees : [],
   };
 }
 
@@ -59,6 +63,7 @@ export function spokenAs(plugin: OpenPlugin, chain: readonly string[] = chainOf(
     blocks,
     settings = [],
     create = [],
+    trees = [],
   } = plugin.contributes ?? NOTHING;
   const setting = (id: string) => said.map((one) => one.settings?.[id]);
   return {
@@ -92,6 +97,23 @@ export function spokenAs(plugin: OpenPlugin, chain: readonly string[] = chainOf(
           title: word((l) => l.create?.[one.id]?.starts?.[start.id], start.title),
         })),
       })),
+      trees: trees.map((one) => {
+        const inTongue = <T extends PluginChoice>(
+          kind: keyof PluginTreeWords,
+          all?: readonly T[],
+        ) =>
+          all?.map((it) => ({
+            ...it,
+            title: word((l) => l.trees?.[one.id]?.[kind]?.[it.id], it.title),
+          }));
+        return {
+          ...one,
+          sections: inTongue("sections", one.sections),
+          states: inTongue("states", one.states),
+          notes: inTongue("notes", one.notes),
+          actions: inTongue("actions", one.actions),
+        };
+      }),
       settings: settings.map((one) => {
         const words = setting(one.id);
         const first = (pick: (w: NonNullable<(typeof words)[number]>) => string | undefined) =>

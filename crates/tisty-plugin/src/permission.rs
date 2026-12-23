@@ -95,6 +95,8 @@ pub const TABLE: &[Rule] = &[
     rule("ui.open", Class::Minimal, Narrowing::Nothing),
     rule(crate::sheets::OWN, Class::Medium, Narrowing::RequiredType),
     rule(crate::sheets::OTHERS, Class::Risky, Narrowing::RequiredType),
+    // The rows of a folder of Tisty's own: drawn by Tisty, with words the manifest declares.
+    rule(crate::trees::PERMISSION, Class::Minimal, Narrowing::Nothing),
     rule("ui.copy", Class::Medium, Narrowing::Nothing),
     rule("ui.save", Class::Medium, Narrowing::Nothing),
     // Handed the words the person confirmed in its own mode of the quick capture; the keys and the field stay Tisty's.
