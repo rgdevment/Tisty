@@ -79,7 +79,9 @@ export default function Lists({
       <div data-tauri-drag-region className="h-9 shrink-0" />
       <div className="@container w-full px-6 pb-8">
         <div className="flex items-baseline justify-between">
-          <h2 className="text-[21px] font-semibold">{t("lists")}</h2>
+          <h2 className="text-[27px] leading-tight font-semibold -tracking-[0.02em]">
+            {t("lists")}
+          </h2>
           <button
             type="button"
             onClick={() => setMaking((open) => !open)}

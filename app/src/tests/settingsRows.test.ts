@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { PICK_UP_AND_RELAY, PLUGINS } from "../featureFlags";
 import { adopt, t } from "../locales";
 import { found, landedOn, offered, ROW_IDS, ROWS, settingAt, shelfOffered } from "../settingsRows";
+import { OFFERED } from "../windowLook";
 
 beforeEach(() => adopt("es"));
 
@@ -86,9 +87,11 @@ describe("the rows", () => {
           ? PICK_UP_AND_RELAY
           : id === "pluginSheets"
             ? false
-            : page === "plugins" || id === "diaryReach"
-              ? PLUGINS
-              : shelf === undefined || shelfOffered(shelf);
+            : id === "rightBar" || id === "translucent"
+              ? OFFERED[id]
+              : page === "plugins" || id === "diaryReach"
+                ? PLUGINS
+                : shelf === undefined || shelfOffered(shelf);
       expect(offered(id)).toBe(expected);
     }
   });
