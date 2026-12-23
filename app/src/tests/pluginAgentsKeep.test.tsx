@@ -251,6 +251,23 @@ describe("a plugin keeps a side of an agent's file", () => {
     expect(linkedYes).not.toHaveBeenCalled();
   });
 
+  it("asks before Tisty keeps up a file that already says the same, with no lines to read", async () => {
+    render(<PluginAsking />);
+    call.mockResolvedValue(looked({ does: "keeps", lines: [{ side: "same", text: "kept line" }] }));
+    const answered = keep({ ...ARGS, keep: "tisty" });
+
+    const dialog = await screen.findByRole("dialog", {
+      name: fill("pluginWriteKeepsTitle", "Acme"),
+    });
+    expect(dialog.textContent).toContain(t("pluginWriteKeeps"));
+    expect(dialog.textContent).not.toContain("kept line");
+    expect(agentsYes).not.toHaveBeenCalled();
+    await answer("pluginWriteYesKeeps");
+
+    await expect(answered).resolves.toStrictEqual({ answer: "done" });
+    expect(agentsYes).toHaveBeenCalledTimes(1);
+  });
+
   it("refuses outside a command, before it asks Rust anything", async () => {
     await expect(keep(ARGS, () => false)).rejects.toMatchObject({ code: "denied" });
 

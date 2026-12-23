@@ -43,9 +43,10 @@ struct Change {
 }
 
 impl Change {
-    const fn does(&self) -> &'static str {
+    fn does(&self) -> &'static str {
         match self.asked.side {
             Side::File => "takes",
+            Side::Tisty if self.was == self.will => "keeps",
             Side::Tisty => "changes",
             Side::Copy(_) => "restores",
         }
@@ -180,7 +181,8 @@ fn look(
     asked: Asked,
 ) -> Result<Looked, Refused> {
     let (spot, change) = worked_out(session, record, homes, here, asked)?;
-    if change.was == change.will {
+    // A file that already reads as the document is written by Tisty from the yes on, so the person is asked all the same.
+    if change.was == change.will && change.asked.side != Side::Tisty {
         return Ok(Looked::Settled);
     }
     let title = match change.asked.side {
@@ -226,7 +228,10 @@ fn worked_out(
         return Err(Refused::Unfit);
     }
     let standing = agents::standing(&spot.ledger, &spot.target);
-    let touched = matches!(standing, Standing::Outside { .. } | Standing::Both { .. });
+    let touched = matches!(
+        standing,
+        Standing::Outside { .. } | Standing::Both { .. } | Standing::Unproven
+    );
     let brings = match &standing {
         Standing::Outside { now, piece } => now.is_some() && *piece == Some(spot.piece),
         Standing::Both { .. } => spot.target.pieces.len() == 1,

@@ -95,6 +95,10 @@ export type Change = Omit<WriteAsked, "kind" | "plugin">;
 
 export const movedIn = (asked: Change) => asked.lines.filter((line) => line.side !== "same").length;
 
+// Questions about a file that already says what the document says: no line of it moves.
+export const SAYS_SAME: Partial<Record<Change["does"], "pluginWriteAdopts" | "pluginWriteKeeps">> =
+  { adopts: "pluginWriteAdopts", keeps: "pluginWriteKeeps" };
+
 // `brief` leaves out what the row it sits in already says.
 export function Changes({
   asked,
@@ -105,8 +109,8 @@ export function Changes({
   tall?: boolean;
   brief?: boolean;
 }) {
-  if (asked.does === "adopts")
-    return <p className="mt-3 text-[12.5px] text-soft">{t("pluginWriteAdopts")}</p>;
+  const same = SAYS_SAME[asked.does];
+  if (same) return <p className="mt-3 text-[12.5px] text-soft">{t(same)}</p>;
   if (asked.onlyEndings)
     return <p className="mt-3 text-[12.5px] text-soft">{t("pluginWriteEndings")}</p>;
   return (

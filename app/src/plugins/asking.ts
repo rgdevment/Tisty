@@ -33,7 +33,7 @@ export interface TargetsAsked {
 export interface WriteAsked {
   readonly kind: "write";
   readonly plugin: string;
-  readonly does: "makes" | "changes" | "removes" | "takes" | "restores" | "adopts";
+  readonly does: "makes" | "changes" | "removes" | "takes" | "restores" | "adopts" | "keeps";
   readonly at: string;
   readonly title: string | null;
   readonly lines: readonly Line[];
@@ -63,7 +63,10 @@ export interface ProcessAsked {
 export interface TogetherAsked {
   readonly kind: "together";
   readonly plugin: string;
-  readonly files: readonly ({ readonly ticket: string } & Omit<WriteAsked, "kind" | "plugin">)[];
+  readonly files: readonly ({
+    readonly ticket: string;
+    readonly does: Exclude<WriteAsked["does"], "keeps">;
+  } & Omit<WriteAsked, "kind" | "plugin" | "does">)[];
 }
 
 // A change to the rules and skills of agents: every file it writes, and whose words leave one.

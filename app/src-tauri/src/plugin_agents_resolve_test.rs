@@ -9,7 +9,7 @@ use crate::answers::laying;
 use crate::plugin_agents::tests::hide_from_plugins;
 use crate::plugin_agents::tests::{Lent, grant, holding, lend};
 use tisty_core::Op;
-use tisty_core::agents::Kind;
+use tisty_core::agents::{Kind, Ledger};
 use tisty_plugin::manifest::{Reach, Root};
 use tisty_plugin::trust::Provenance;
 
@@ -68,6 +68,17 @@ fn in_sync(id: &str) -> Desk {
     let mut room = room();
     room.bring(&[CLAUDE]);
     desk(id, room, "CLAUDE.md", CLAUDE)
+}
+
+// An earlier Tisty noted that it wrote the file, but not from which documents.
+fn unproven(id: &str, on_disk: &str) -> Desk {
+    let desk = both(id);
+    let mut ledger = Ledger::open(&desk.data(), HERE);
+    ledger.settle(&desk.on_disk, THEIRS.as_bytes());
+    ledger.keep(&desk.data()).unwrap();
+    assert!(ledger.unproven(&desk.on_disk));
+    put(&desk.on_disk, on_disk);
+    desk
 }
 
 fn fake_key() -> String {
@@ -132,6 +143,14 @@ impl Desk {
 
     fn data(&self) -> PathBuf {
         held(&self.lent.session).paths.data().to_path_buf()
+    }
+
+    // What the ledger holds as last written there, and whether from this document alone.
+    fn noted(&self) -> (Option<String>, bool) {
+        let ledger = Ledger::open(&self.data(), HERE);
+        let from: Vec<&str> = ledger.applied_at(&self.on_disk).collect();
+        let written = ledger.written(&self.on_disk).map(str::to_owned);
+        (written, from == [self.file.as_str()])
     }
 
     fn backups(&self) -> usize {
@@ -528,6 +547,46 @@ fn the_same_words_on_both_sides_answer_settled_with_no_question() {
         Ok(json!({ "kind": "settled" }))
     );
     assert_eq!(desk.file_now(), THEIRS);
+}
+
+#[test]
+fn a_file_an_earlier_tisty_wrote_takes_the_words_of_the_document_after_the_yes() {
+    let desk = unproven("keep-unproven", THEIRS);
+    assert_eq!(
+        desk.ask(Method::AgentsKeep, desk.args("file")),
+        Err(Refused::Unfit)
+    );
+    let asked = desk.question("tisty");
+    assert_eq!(asked["does"], "changes");
+    assert!(has(&asked["lines"], "tisty", "Tests last."), "{asked}");
+    assert!(has(&asked["lines"], "file", "Tests first."), "{asked}");
+    assert_eq!(desk.file_now(), THEIRS);
+
+    assert_eq!(desk.yes(asked["ticket"].as_str().unwrap()), Ok(false));
+
+    assert_eq!(desk.file_now(), MINE);
+    assert_eq!(desk.backups(), 1);
+    assert_eq!(desk.noted(), (Some(files::printed(MINE.as_bytes())), true));
+}
+
+#[test]
+fn a_file_an_earlier_tisty_wrote_that_reads_as_the_document_is_noted_only_after_the_yes() {
+    let desk = unproven("keep-unproven-same", MINE);
+    let asked = desk.question("tisty");
+    assert_eq!(asked["does"], "keeps");
+    assert_eq!(
+        desk.noted(),
+        (Some(files::printed(THEIRS.as_bytes())), false)
+    );
+
+    assert_eq!(desk.yes(asked["ticket"].as_str().unwrap()), Ok(false));
+
+    assert_eq!(desk.file_now(), MINE);
+    assert_eq!(desk.noted(), (Some(files::printed(MINE.as_bytes())), true));
+    assert_eq!(
+        desk.ask(Method::AgentsKeep, desk.args("tisty")),
+        Err(Refused::Unfit)
+    );
 }
 
 #[test]

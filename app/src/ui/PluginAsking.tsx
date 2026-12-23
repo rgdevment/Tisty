@@ -24,6 +24,7 @@ import {
   LeftUndone,
   movedIn,
   openAtOnce,
+  SAYS_SAME,
   Trouble,
   useAnswer,
   WholeChange,
@@ -46,6 +47,7 @@ const WRITE_TITLE = {
   takes: "pluginWriteTakesTitle",
   restores: "pluginWriteRestoresTitle",
   adopts: "pluginWriteAdoptsTitle",
+  keeps: "pluginWriteKeepsTitle",
 } as const;
 
 const WRITE_YES = {
@@ -55,6 +57,7 @@ const WRITE_YES = {
   takes: "pluginWriteYesTakes",
   restores: "pluginWriteYesRestores",
   adopts: "pluginWriteYesAdopts",
+  keeps: "pluginWriteYesKeeps",
 } as const;
 
 function Write({ asked, question }: Asking<WriteAsked>) {
@@ -66,7 +69,7 @@ function Write({ asked, question }: Asking<WriteAsked>) {
   return (
     <Modal
       title={fill(WRITE_TITLE[asked.does], asked.plugin)}
-      wide={asked.does === "adopts" || asked.onlyEndings ? true : "page"}
+      wide={SAYS_SAME[asked.does] || asked.onlyEndings ? true : "page"}
       uncalled
       onClose={answer.no}
     >
