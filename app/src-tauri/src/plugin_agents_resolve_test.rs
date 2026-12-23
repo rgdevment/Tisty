@@ -721,6 +721,19 @@ fn a_plugin_taken_away_leaves_no_question_waiting() {
 }
 
 #[test]
+fn a_yes_that_comes_after_its_plugin_is_removed_writes_nothing() {
+    let desk = outside("yes-removed");
+    let ticket = desk.ticket("tisty");
+    let paths = held(&desk.lent.session).paths.clone();
+
+    crate::answers::plugins::tests::installed_and_removed(&paths, &desk.record);
+
+    assert_eq!(desk.yes(&ticket), Err(Refused::Missing));
+    assert_eq!(desk.file_now(), THEIRS);
+    assert_eq!(desk.backups(), 0);
+}
+
+#[test]
 fn disowning_one_plugin_leaves_the_question_of_another() {
     let one = outside("ticket-one");
     let two = outside("ticket-two");
@@ -805,7 +818,7 @@ fn waiting(plugin: &str) -> bool {
         .contains_key(plugin)
 }
 
-fn link_folder(from: &std::path::Path, to: &std::path::Path) {
+pub(in crate::plugin_agents) fn link_folder(from: &std::path::Path, to: &std::path::Path) {
     #[cfg(windows)]
     {
         let made = std::process::Command::new("cmd")

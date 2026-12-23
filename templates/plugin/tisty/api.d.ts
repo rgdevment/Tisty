@@ -237,13 +237,115 @@ export interface AgentsResolveMethods {
   };
   // Tisty shows the person what would change, and only their yes does it: the document takes what the file says, the
   // file takes what the document says, or a kept copy goes back over the file.
+  // Only within a second of a click or a key in the view that asks, or while one of its commands runs, and "denied"
+  // otherwise. Each click or key brings one question, and a yes makes room for one more.
   "agents.keep": {
     args: { id: string; at: string; keep: "file" | "tisty" | "copy"; copy?: number };
     value: { readonly answer: "done" | "declined" };
   };
 }
 
+// Under "agents.write". Each shows the person every document and file that would change, and only their yes does it,
+// for what was shown alone. "docs.read" has to reach every document it touches. A document with words the person has
+// not approved is "unfit", a locked one "locked", and with Agents or that assistant off here the call is "closed".
+// Only within a second of a click or a key in the view that asks, or while one of its commands runs, and "denied"
+// otherwise. Each click or key brings one question, and a yes makes room for one more.
+export interface AgentsWriteMethods {
+  // Whether a rule or a skill applies on this computer. With `here` false its file is left as it is, not deleted.
+  "agents.setHere": {
+    args: { id: string; here: boolean };
+    value: { readonly answer: "done" | "declined" };
+  };
+  // Puts back the line Gemini reads the shared rules through, and writes the files that waited for it.
+  "agents.addLead": {
+    args: Record<string, never>;
+    value: { readonly answer: "done" | "declined" };
+  };
+  // An empty rule: `to` is an assistant's id, or "global" for all of them. `id` is null unless it was made.
+  "agents.createRule": {
+    args: { to: string };
+    value: { readonly answer: "done" | "declined"; readonly id: string | null };
+  };
+  // Adds the words of a shared rule at the end of that assistant's own rule. `id` is the rule they went into.
+  "agents.copyRule": {
+    args: { id: string; to: string };
+    value: { readonly answer: "done" | "declined"; readonly id: string | null };
+  };
+  // A skill for all the person's computers, with its name and one line of up to 1,000 characters for what it does.
+  // "unfit" for a name taken in Agents or on this disk, and for "tisty" and the names Tisty ships.
+  "agents.createSkill": {
+    args: { name: string; about: string; to: Whom };
+    value: { readonly answer: "done" | "declined"; readonly id: string | null };
+  };
+  // Changes whom a skill is for, all its files at once or none of them. `ids` holds one document of it: one skill for
+  // each call. The copies in the folders it leaves stay there, and so does a file already in its new place with other
+  // words: the person is told of both.
+  "agents.moveSkill": {
+    args: { ids: readonly [string]; to: Whom };
+    value: { readonly answer: "done" | "declined" };
+  };
+}
+
 // Written by scripts/plugin-kit.mjs from what crates/tisty-plugin/src/calls declares: do not edit.
+
+export interface BlockChangedArgs {
+  /** What the block would say, not saved yet. */
+  readonly source: string;
+}
+
+export interface BlockDecidedArgs {
+  /** Whether the person accepted the change and it was written. */
+  readonly accepted: boolean;
+  /** What the fence says from now on. */
+  readonly source: string;
+}
+
+export interface BlockDrawArgs {
+  /** Whether it is drawn for a dark page. */
+  readonly dark: boolean;
+  /** The language its fence is written in. */
+  readonly language: string;
+  /** What the fence says. */
+  readonly source: string;
+  /** The room it has across, in pixels. */
+  readonly width: number;
+}
+
+export type BlockGetArgs = Record<string, never>;
+
+export interface BlockHoldArgs {
+  /** What the window holds and has not saved, or null once nothing is left. */
+  readonly source: string | null;
+}
+
+export interface BlockOpenArgs {
+  /**
+   * How many times the person pressed the block, when Tisty is to do what it does with its own
+   * drawings: one looks at it large, or opens its words in place while the document is written; two
+   * open its window. Without it, the window opens.
+   */
+  readonly clicks?: number;
+}
+
+export interface BlockProposeArgs {
+  /** What the fence would say. */
+  readonly source: string;
+}
+
+export interface BlockResizeArgs {
+  /** How tall the block is, in pixels. */
+  readonly height: number;
+}
+
+export interface BlockSetDrawingArgs {
+  /** How the block looks now, as an SVG with its size, or null for nothing to look at. */
+  readonly svg: string | null;
+}
+
+export interface BlockUpdateArgs {
+  /** What the fence says from now on. */
+  readonly source: string;
+}
 
 export interface CaptureKeepArgs {
   /** The id of the mode, as the manifest names it. */
@@ -455,6 +557,34 @@ export type SettingsChangedArgs = Record<string, never>;
 
 export type SettingsGetArgs = Record<string, never>;
 
+export interface ShareCheckArgs {
+  /** The share, as the plugin named it. */
+  readonly share: string;
+}
+
+export interface ShareCreateArgs {
+  /** The id of the document, as docs.list gives it. */
+  readonly doc: string;
+  /** The document as Markdown, not encrypted by Tisty. */
+  readonly text: string;
+  /** What the document is called. */
+  readonly title: string;
+  /** The share the plugin already holds of this document, which this one takes the place of. */
+  readonly share?: string;
+  /** How many days the person wants it to last. Left out, the plugin decides. */
+  readonly ttlDays?: number;
+}
+
+export interface ShareDeleteArgs {
+  /** The share, as the plugin named it. */
+  readonly share: string;
+}
+
+export interface ShareRenewArgs {
+  /** The share, as the plugin named it. */
+  readonly share: string;
+}
+
 export interface StoreDeleteArgs {
   /** The name it was kept under. */
   readonly key: string;
@@ -475,6 +605,8 @@ export interface StoreSetArgs {
 }
 
 export type SyncCheckArgs = Record<string, never>;
+
+export type SyncRunArgs = Record<string, never>;
 
 export interface TasksAddNoteArgs {
   /** The id of the task. */
@@ -566,67 +698,59 @@ export interface TasksUpdateStepsArgs {
 
 export type UiCopyArgs =
   | {
-      /** The id of the task. */
+      /** The id of a task the plugin reads, to copy its link. */
       readonly task: string;
       readonly doc?: never;
+      readonly text?: never;
+      readonly png?: never;
     }
   | {
-      /** The id of the document, as docs.list or the links give it. */
+      /** The id of a document the plugin reads, to copy its link. */
       readonly doc: string;
       readonly task?: never;
+      readonly text?: never;
+      readonly png?: never;
+    }
+  | {
+      /** Words to copy as plain text, never as HTML and without control characters. */
+      readonly text: string;
+      readonly task?: never;
+      readonly doc?: never;
+      readonly png?: never;
+    }
+  | {
+      /** One SVG that says its size, which Tisty paints and copies as a PNG image. */
+      readonly png: string;
+      readonly task?: never;
+      readonly doc?: never;
+      readonly text?: never;
     };
 
-export type UiOpenArgs =
-  | {
-      /**
-       * The plugin's own window where the person sets it up, and never another plugin's. It opens
-       * once for a click or a key in the frame that asks, within a second, or once for a command
-       * they ran while it runs; otherwise nothing opens.
-       */
-      readonly kind: OwnWindow;
-      readonly task?: never;
-      readonly doc?: never;
-      readonly tag?: never;
-      readonly file?: never;
-      readonly folder?: never;
-    }
-  | {
-      /** The id of the task. */
-      readonly task: string;
-      readonly kind?: never;
-      readonly doc?: never;
-      readonly tag?: never;
-      readonly file?: never;
-      readonly folder?: never;
-    }
-  | {
-      /** The id of the document, as docs.list or the links give it. */
-      readonly doc: string;
-      readonly kind?: never;
-      readonly task?: never;
-      readonly tag?: never;
-      readonly file?: never;
-      readonly folder?: never;
-    }
-  | {
-      /** The name of the tag, without its #. */
-      readonly tag: string;
-      readonly kind?: never;
-      readonly task?: never;
-      readonly doc?: never;
-      readonly file?: never;
-      readonly folder?: never;
-    }
-  | {
-      /** The id the links give the file. */
-      readonly file: string;
-      /** Whether to open the folder that holds the file instead of the file. */
-      readonly folder?: boolean;
-      readonly kind?: never;
-      readonly task?: never;
-      readonly doc?: never;
-      readonly tag?: never;
-    };
+export type UiLeaveArgs = Record<string, never>;
+
+export interface UiOpenArgs {
+  /** What to open. */
+  readonly kind: OpenKind;
+  /**
+   * The id of the task, of the document or of the file, as Tisty gives it, or the name of the tag
+   * without its #. Every kind needs it but settings, which takes none.
+   */
+  readonly id?: string;
+  /** Whether to open the folder that holds the file instead of the file. Only for a file. */
+  readonly inFolder?: boolean;
+}
+
+export interface UiSaveArgs {
+  /** What kind of file it is, which is also its ending. */
+  readonly kind: SaveKind;
+  /** What the file says. For a png, a jpg or an svg, one SVG that says its size. */
+  readonly text: string;
+  /**
+   * The name the dialog comes up with, without its ending. Without it, the title of the document
+   * the block is in and its order there, or the plugin's own name in a view.
+   */
+  readonly name?: string;
+}
 
 export interface UiSetItemsArgs {
   /** The entries that change, each named once. All of them change, or none. */
@@ -636,15 +760,60 @@ export interface UiSetItemsArgs {
 // Written by scripts/plugin-kit.mjs from what crates/tisty-plugin/src/calls declares: do not edit.
 
 export interface RefusalData {
-  readonly absent: LacksData;
+  readonly absent: AbsentData;
   readonly barred: LacksData;
+  readonly busy: LaterData;
   readonly changed: ChangedData;
   readonly denied: LacksData;
+  readonly full: FullData;
   readonly invalid: InvalidData;
   readonly unfit: UnfitData;
 }
 
 export interface TistyMethods {
+  /**
+   * Gives the block this page draws, or this window works on. In its window it says the words the
+   * window last knew: those it opened with, those written from it, or those block.update was
+   * refused over as changed. A change made in the document meanwhile is learnt from that refusal.
+   * The next block.update goes over the words it gives. Permission `ui.blocks` (minimal). Since
+   * 1.0.
+   */
+  "block.get": { args: BlockGetArgs; value: BlockSaid };
+  /**
+   * Says the block's window holds words not saved, so Tisty asks before it closes. Tisty asks
+   * before the window closes and before it quits. A page that stops holds nothing any more.
+   * Permission `ui.blocks` (minimal). Since 1.0.
+   */
+  "block.hold": { args: BlockHoldArgs; value: null };
+  /**
+   * Opens the block: its window, or what a press on it opens. Once for a click or a key in the
+   * block's own frame, within a second. Do not send it for a press on a control of the block's own.
+   * Permission `ui.blocks` (minimal). Since 1.0.
+   */
+  "block.open": { args: BlockOpenArgs; value: null };
+  /**
+   * Shows the person a change to the block, which Tisty writes once they accept. The answer only
+   * says it was heard. What the person decided comes later, as block.decided. Permission
+   * `ui.blocks` (minimal). Since 1.0.
+   */
+  "block.propose": { args: BlockProposeArgs; value: null };
+  /**
+   * Makes the block as tall as what it draws. Past the limits it stays at them, and a block that
+   * keeps growing by itself is held where it got to. Permission `ui.blocks` (minimal). Since 1.0.
+   */
+  "block.resize": { args: BlockResizeArgs; value: null };
+  /**
+   * Lends Tisty the drawing, so the person can look at it large among the page's pictures. Tisty
+   * keeps the last one, and only as an image. From then on a press on the block while the document
+   * is written opens its words in place. Permission `ui.blocks` (minimal). Since 1.0.
+   */
+  "block.setDrawing": { args: BlockSetDrawingArgs; value: null };
+  /**
+   * Writes the block in its document, over the words the plugin last knew it by. Those are the ones
+   * block.get gave last, or the last ones written from this window. To write over what changed
+   * meanwhile, ask block.get first. Permission `blocks.write` (medium). Since 1.0.
+   */
+  "block.update": { args: BlockUpdateArgs; value: null };
   /**
    * Lists the documents the plugin reaches. Up to 500 at a time, oldest first, without their words.
    * A locked or archived one comes only with docs.locked. A folder that is not there, or out of its
@@ -793,6 +962,12 @@ export interface TistyMethods {
    */
   "sync.check": { args: SyncCheckArgs; value: SyncState };
   /**
+   * Sets out a round of sync, both ways, as one of Tisty's own. Only while a command of the plugin
+   * runs or its view is in front, and only when Tisty itself would sync. One held back or with
+   * nothing to sync through does not count for the day. Permission `sync.round` (risky). Since 1.0.
+   */
+  "sync.run": { args: SyncRunArgs; value: RoundRun };
+  /**
    * Lists the tasks the plugin reaches. Up to 500 at a time, oldest first. One that was dropped, or
    * put out of sight, is never told. A list that is not there, or out of its reach, gives none.
    * Permission `tasks.read` (minimal). Since 1.0.
@@ -848,17 +1023,30 @@ export interface TistyMethods {
    */
   "tasks.search": { args: TasksSearchArgs; value: SomeOfTaskFound };
   /**
-   * Copies the link of a task or a document. It copies once for each click or key in the frame that
-   * asks, within a second of it, and otherwise nothing. It answers the same whether or not it
-   * copied, so a plugin learns nothing it could not read. Permission `ui.copy` (medium). Since 1.0.
+   * Copies the link of a task or a document, a text or an image for the person to paste. Once for a
+   * click or a key in the frame that asks, within a second. A link is answered the same whether or
+   * not it was copied, so a plugin learns nothing it could not read. Permission `ui.copy` (medium).
+   * Since 1.0.
    */
   "ui.copy": { args: UiCopyArgs; value: null };
+  /**
+   * Goes back where the person was before the plugin's view. As Escape does in Tisty's own views.
+   * It does nothing out of a view in front. Permission `ui.views` (minimal). Since 1.0.
+   */
+  "ui.leave": { args: UiLeaveArgs; value: null };
   /**
    * Opens a task, a document, a tag, a file or the plugin's own settings in Tisty. It answers the
    * same whether or not there is such a thing, so a plugin learns nothing it could not read.
    * Permission `ui.open` (minimal). Since 1.0.
    */
   "ui.open": { args: UiOpenArgs; value: null };
+  /**
+   * Saves a file the plugin made where the person says, in Tisty's own dialog. Once for a click or
+   * a key in the frame that asks, within a second. Tisty paints a png or a jpg from the SVG, at
+   * twice its size where that fits and a jpg on white; an svg is saved without what it could run or
+   * fetch. The plugin is never told where it was saved. Permission `ui.save` (medium). Since 1.0.
+   */
+  "ui.save": { args: UiSaveArgs; value: Answered };
   /**
    * Shows, hides, disables, marks or counts the plugin's own entries. Only what its manifest
    * declares, and never its words: titles and reasons come from the manifest. It lasts while the
@@ -869,6 +1057,23 @@ export interface TistyMethods {
 }
 
 export interface PluginMethods {
+  /**
+   * Tells the block's page what the person is writing in it, so it draws along. It comes while the
+   * words are written in place, and once more with the saved ones when they are left as they were.
+   * Permission `ui.blocks` (minimal). Since 1.0.
+   */
+  "block.changed": { args: BlockChangedArgs; value: null };
+  /**
+   * Tells the block's window what the person decided on its proposal.  Permission `ui.blocks`
+   * (minimal). Since 1.0.
+   */
+  "block.decided": { args: BlockDecidedArgs; value: null };
+  /**
+   * Asks the block's picture page for one block as an SVG, for paper, Word, the web and Folio.
+   * Answered late or in another way, the block leaves as its code. A page that says it cannot draw
+   * one is still asked for the next. Permission `ui.blocks` (minimal). Since 1.0.
+   */
+  "block.draw": { args: BlockDrawArgs; value: Drawing };
   /**
    * Tells the plugin that something changed, here or on another computer. It says how things ended,
    * not each step, and only while a page of the plugin is open: read once when it opens. While the
@@ -906,6 +1111,28 @@ export interface PluginMethods {
    * Read them again with settings.get. Permission `settings.own` (minimal). Since 1.0.
    */
   "settings.changed": { args: SettingsChangedArgs; value: null };
+  /**
+   * Asks the plugin whether a share is still there. It changes nothing. Permission `share.provider`
+   * (risky). Since 1.0.
+   */
+  "share.check": { args: ShareCheckArgs; value: ShareStanding };
+  /**
+   * Asks the plugin to share a document the person sends through it. It comes once the person picks
+   * the plugin in the Share dialog and reads what leaves. Sent again, it brings the share it takes
+   * the place of. Permission `share.provider` (risky). Since 1.0.
+   */
+  "share.create": { args: ShareCreateArgs; value: ShareMade };
+  /**
+   * Asks the plugin to stop a share, so its link opens nothing. It is asked even of a plugin that
+   * lost its hosts, as stopping sends nothing out. A share the service no longer holds is stopped
+   * already: answer as done. Permission `share.provider` (risky). Since 1.0.
+   */
+  "share.delete": { args: ShareDeleteArgs; value: null };
+  /**
+   * Asks the plugin to make a share last longer. The document is not sent again. Permission
+   * `share.provider` (risky). Since 1.0.
+   */
+  "share.renew": { args: ShareRenewArgs; value: ShareRenewed };
 }
 
 // What a plugin adds to the window, as its manifest declares it and Tisty checked it.
@@ -953,7 +1180,6 @@ export interface PluginBlock {
   readonly entry: string;
   // A page of its own where the block is worked on at length and written back to its fence.
   readonly window?: string;
-  // A page never shown, asked with `block.picture` for the block as an SVG where no page runs: on paper and in Word.
   readonly picture?: string;
   readonly starter?: string;
 }
@@ -1213,7 +1439,7 @@ export type ThemeToken = keyof Theme;
 export type Look = LookChangedArgs;
 
 // The document a sheet shows. Tisty sends it again as `sheet.changed` when any of it changes or the document says something else:
-// read it then with docs.read. `book` is the title of the document it is a page of.
+// read it then with docs.get. `book` is the title of the document it is a page of.
 export interface SheetTold {
   // Null for a day the person closed: Tisty shows it under the page, which only takes today's words.
   readonly doc: string | null;
@@ -1240,7 +1466,6 @@ export interface Hello {
 
 export type OpenAsked = UiOpenArgs;
 
-// The tisty:// link of a task or a document the plugin reads, copied for the person.
 export type CopyAsked = UiCopyArgs;
 
 // The licences a plugin and each library it bundles may be under, as SPDX writes them.
@@ -1561,17 +1786,9 @@ export interface ReadMethods {
 
 export type SettingsMethods = Pick<TistyMethods, "settings.get">;
 
-// A sync round the window sets out for the plugin, under sync.round, as Tisty's own and both ways, only while one of
-// its commands runs or its view is in front, and only when Tisty itself would sync. It tells how it ended, never what
-// moved; "busy" means a round was already under way, "off" that this computer syncs through nothing, and "held" that
-// Tisty does not sync right now (paused, offline, a choice or a limit waiting), so no round set out. A second ask within a minute is refused "busy", past 30 in
-// a day "full", and out of the back with no command running "denied".
-export interface RoundMethods {
-  "sync.round": {
-    args: Record<string, never>;
-    value: { carried: "came" | "sent" | "both" | "same" | "busy" | "off" | "held" };
-  };
-}
+export type RoundMethods = Pick<TistyMethods, "sync.run">;
+
+export type LeaveMethods = Pick<TistyMethods, "ui.leave">;
 
 export type NetworkMethods = Pick<TistyMethods, "network.fetch">;
 
@@ -1592,53 +1809,12 @@ export type LinkMethods = Pick<
 
 export type JournalMethods = Pick<TistyMethods, "tasks.listNotes" | "tasks.listRecords">;
 
-export interface BlockSource {
-  readonly language: string;
-  readonly source: string;
-}
-
-// What a block's page may ask for its own fence; `block.open` is there only when the block declares a window,
-// and opens it once for each click or key in the block, within a second of it, and is "denied" otherwise.
-export interface BlockMethods {
-  "block.read": { args: Record<string, never>; value: BlockSource };
-  "block.size": { args: { height: number }; value: null };
-  "block.open": { args: Record<string, never>; value: null };
-}
-
 // What a sheet may ask. "sheet.resize", laid out by days: how tall it is. "sheet.hold", drawing the document itself: the
 // whole text as it would write it, said at each change and before its docs.update, or null if there is nothing left. If the
 // page goes before that write lands, Tisty makes it, under the same rules; refused, the words wait for the person.
 export interface SheetMethods {
   "sheet.resize": { args: { height: number }; value: null };
   "sheet.hold": { args: { text: string | null }; value: null };
-}
-
-// What the window of a block may ask: to write the fence on its own needs blocks.write; a proposal only says
-// it was heard, and the person's decision comes later as a `block.decided` call. One change at a time, "busy" past it.
-export interface BlockWindowMethods {
-  "block.read": { args: Record<string, never>; value: BlockSource };
-  "block.write": { args: { source: string }; value: null };
-  "block.propose": { args: { source: string }; value: null };
-  "block.hold": { args: { source: string | null }; value: null };
-}
-
-// Tisty calls the block's window with it: `source` is what the fence says from then on.
-export interface BlockDecided {
-  readonly accepted: boolean;
-  readonly source: string;
-}
-
-export interface BlockPictureAsked extends BlockSource {
-  readonly width: number;
-  readonly dark: boolean;
-}
-
-// What that page answers: one SVG that says its size in a viewBox or in pixels, with nothing it needs from outside.
-// Told late, or said another way, the block leaves as its code. The root's own `style` is dropped.
-export interface BlockPicture {
-  readonly svg: string;
-  readonly letters?: number;
-  readonly whole?: boolean;
 }
 
 export type StoreMethods = Pick<
@@ -1649,8 +1825,24 @@ export type StoreMethods = Pick<
 export type ProcessMethods = Pick<TistyMethods, "processes.run">;
 
 // Written by scripts/plugin-kit.mjs from what crates/tisty-plugin/src/calls declares: do not edit.
+/**
+ * What comes with something that is not here: what Tisty lacks, or when a plugin can share again.
+ */
+export interface AbsentData {
+  /** What Tisty lacks, when it is Tisty that refuses. */
+  readonly lacks?: Lacks;
+  /** The instant to try again, as 2026-12-21T18:08:00Z, when it is the plugin that refuses. */
+  readonly untilAt?: string;
+}
+
 /** What the person said when Tisty asked them. */
 export type Answer = "done" | "declined";
+
+/** How a question to the person ended. */
+export interface Answered {
+  /** Done when they said yes and it was done; declined when they said no, which is no error. */
+  readonly answer: Answer;
+}
 
 /** Whether it can still be given. */
 export type Ask =
@@ -1699,6 +1891,25 @@ export interface BlockFound {
   readonly source: string;
 }
 
+/** A block, as its document says it. */
+export interface BlockSaid {
+  /** The language its fence is written in. */
+  readonly language: string;
+  /** What the fence says. */
+  readonly source: string;
+  /**
+   * Only in the block's own window: whether the plugin writes nothing here by itself, as in a page
+   * of an agent's document. Then block.update is refused, and block.propose shows the change to the
+   * person.
+   */
+  readonly asks?: boolean | null;
+  /**
+   * Only on a page of a document: whether the block has a window of its own that can be opened from
+   * here.
+   */
+  readonly opens?: boolean | null;
+}
+
 /** Words that may be cut. */
 export interface Body {
   /** Whether there was more than fits. */
@@ -1716,6 +1927,26 @@ export type By =
   /** This system has no such thing. */
   | "nowhere";
 
+/** How a round of sync ended. */
+export type Carried =
+  /** What another computer wrote arrived. */
+  | "came"
+  /** What this one wrote went out. */
+  | "sent"
+  /** Both. */
+  | "both"
+  /** There was nothing to carry. */
+  | "same"
+  /** A round was under way already, so this one did not set out. */
+  | "busy"
+  /** This computer syncs through nothing. */
+  | "off"
+  /**
+   * Tisty does not sync right now: it is paused or offline, a choice or a limit waits, or the round
+   * could not finish.
+   */
+  | "held";
+
 /** What comes with a write on a document that says something else by now. */
 export interface ChangedData {
   /** Names what the document says now. */
@@ -1728,7 +1959,7 @@ export interface Decision {
   readonly line: number;
   /** Whether it is struck out. */
   readonly replaced: boolean;
-  /** What it says, cut past 100 characters. */
+  /** What it says. Past 100 characters it is cut and ends in … */
   readonly said: string;
 }
 
@@ -1864,6 +2095,25 @@ export interface DocWritten {
   readonly print: string;
 }
 
+/** A block as a drawing, for where no page runs. */
+export interface Drawing {
+  /**
+   * One SVG that says its size in a viewBox or in pixels, with nothing it needs from outside. The
+   * root's own style is dropped.
+   */
+  readonly svg: string;
+  /**
+   * How wide it is in the letters of the page around it, as CSS counts an em, so its words match
+   * the page's on paper and on the web. One that says it may run over several sheets.
+   */
+  readonly letters?: number | null;
+  /**
+   * Whether it is read at once, as a chart is: a web page then fits it to a narrower room, and
+   * scrolls across any other.
+   */
+  readonly whole?: boolean | null;
+}
+
 /** How the days of an open task stand today. */
 export type Due =
   /** It has none. */
@@ -1950,6 +2200,21 @@ export interface FolderCard {
   /** The id of the folder it is in, or null: it is in none, or in one out of reach. */
   readonly parent: string | null;
 }
+
+/** What a plugin tells when a limit keeps it from sharing. */
+export interface FullData {
+  /** Which limit it is. */
+  readonly kind: FullKind;
+  /** The instant to try again, as 2026-12-21T18:08:00Z. */
+  readonly untilAt?: string;
+}
+
+/** Which limit was reached. */
+export type FullKind =
+  /** What the person may share in a while. */
+  | "quota"
+  /** What the service holds. */
+  | "full";
 
 /** Two nodes Tisty guesses go together, though nobody linked them. */
 export interface Guess {
@@ -2070,6 +2335,12 @@ export interface Lacks {
 export interface LacksData {
   /** What it lacks. */
   readonly lacks: Lacks;
+}
+
+/** What a plugin tells when it cannot share for now. */
+export interface LaterData {
+  /** The instant to try again, as 2026-12-21T18:08:00Z. */
+  readonly untilAt?: string;
 }
 
 /** How much did not fit. */
@@ -2369,7 +2640,22 @@ export interface NoticeOpens {
   readonly kind: NoticeKind;
 }
 
-export type OwnWindow = "settings";
+/** What Tisty opens. */
+export type OpenKind =
+  /** A task. */
+  | "task"
+  /** A document. */
+  | "doc"
+  /** What carries a tag. */
+  | "tag"
+  /** A file, in the program that opens it on this computer. */
+  | "file"
+  /**
+   * The plugin's own window where the person sets it up, and never another plugin's. It opens once
+   * for a click or a key in the frame that asks, within a second, or once for a command they ran
+   * while it runs; otherwise nothing opens.
+   */
+  | "settings";
 
 /** Whose task it is. */
 export type Owner =
@@ -2407,10 +2693,10 @@ export interface ProcessEnded {
    */
   readonly code: number | null;
   /**
-   * What it wrote to its error output, cut at 64 KB, or null when it did not run. Its standard
+   * What it wrote to its error output, up to 64 KB, or null when it did not run. Its standard
    * output is not kept.
    */
-  readonly error: string | null;
+  readonly error: Body | null;
   /** Whether it was cut for running too long. */
   readonly timedOut: boolean;
   /** How long it ran, in milliseconds, or null when it did not. */
@@ -2484,6 +2770,15 @@ export type Refusal =
   /** This system has no such thing. */
   | "absent";
 
+/** What came of a round of sync. */
+export interface RoundRun {
+  /** How it ended, never what moved. */
+  readonly carried: Carried;
+}
+
+/** The kinds of file a plugin may save: none that a system runs. */
+export type SaveKind = "png" | "jpg" | "svg" | "csv" | "txt" | "md";
+
 /** A heading and what is under it. */
 export interface Section {
   /** Its first byte, and the one past its last. */
@@ -2494,6 +2789,29 @@ export interface Section {
   readonly lines: Span;
   /** What the heading says. */
   readonly title: string;
+}
+
+/** What the plugin shared. */
+export interface ShareMade {
+  /**
+   * An https address with no port and no user, on a host approved under network. Tisty refuses any
+   * other.
+   */
+  readonly link: string;
+  /** The plugin's own name for the share, which Tisty gives back in the other calls. */
+  readonly share: string;
+}
+
+/** Where a share is now. */
+export interface ShareRenewed {
+  /** An address held to the same as the one of share.create. */
+  readonly link: string;
+}
+
+/** How a share stands. */
+export interface ShareStanding {
+  /** Whether its link still opens the document. */
+  readonly live: boolean;
 }
 
 /** Whether a notice went out. */
@@ -2815,22 +3133,4 @@ export interface WslDistro {
   readonly name: string;
   /** Whether it is running now. Asking never starts it. */
   readonly running: boolean;
-}
-
-// Why a plugin would not share: `until` is when to try again, in milliseconds since 1970.
-export interface NotShared {
-  readonly refused: "tooBig" | "quota" | "slow" | "full" | "off";
-  readonly until?: number;
-}
-
-// What Tisty asks of a plugin with share.provider, once the person picks it in the Share dialog, as the plugin's own
-// methods. The text arrives as it reads: Tisty encrypts none of it. Each is answered within 60 seconds.
-// `share` is the plugin's own name for the share, up to 200 characters; sent again, it comes back to take its place.
-// `link` is https, without a port or a user, on a host approved under network: any other is refused.
-export interface SharingMethods {
-  "share.send": {
-    args: { doc: string; title: string; text: string; ttlDays?: number; share?: string };
-    value: { share: string; link: string } | NotShared;
-  };
-  "share.stop": { args: { share: string }; value: Record<string, never> | NotShared };
 }

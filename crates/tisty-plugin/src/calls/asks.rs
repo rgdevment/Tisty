@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 
+use super::docs::Body;
 use super::{Answer, Call, Maybe, Text};
 
 pub const LONGEST_NOTICE: usize = 120;
@@ -143,10 +144,10 @@ pub struct ProcessEnded {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "What it wrote to its error output, cut at 64 KB, or null when it did not run. Its standard output is not kept."
+            description = "What it wrote to its error output, up to 64 KB, or null when it did not run. Its standard output is not kept."
         )
     )]
-    pub error: Option<String>,
+    pub error: Option<Body>,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "Whether it was cut for running too long.")

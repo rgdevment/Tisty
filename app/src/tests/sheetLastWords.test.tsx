@@ -42,6 +42,7 @@ vi.mock("../plugins/frame", async (original) => {
 
 import { asideWords, letAsideGo } from "../keptAside";
 import { setOpen } from "../plugins/host";
+import { setOpener } from "../plugins/opening";
 import PluginSheet from "../plugins/PluginSheet";
 import { queued, settled } from "../saving";
 
@@ -58,7 +59,7 @@ const owner: OpenPlugin = {
   name: "Ideas",
   hears: [],
   contributes: { commands: [], views: [], bars: [], blocks: [], sheets: [] },
-  granted: ["ui.sheets.others", "docs.read", "docs.write"],
+  granted: ["ui.sheets.others", "docs.read", "docs.write", "ui.open"],
 } as unknown as OpenPlugin;
 
 const mounted = {
@@ -265,6 +266,33 @@ describe("the last words of a page the person leaves at once", () => {
     const next = await act(() => queued(FILE, async () => disk.text));
 
     expect(next).toBe("one, two, three, four");
+  });
+
+  it("leave with the entry moved, which the page could open though it cannot read it", async () => {
+    const opens = vi.fn();
+    setOpener(({ id }) => ({ read: ["tasks.get", id], open: () => opens(id) }));
+    const { view, its } = await opened();
+    ipc.call.mockImplementation(async (_id: string, name: string) => {
+      if (name !== "docs.moveEntry") throw "denied";
+      await new Promise((done) => setTimeout(done, 20));
+      says(`${disk.text}, less an entry`);
+      return { id: "made", removed: true, title: "Buy milk" };
+    });
+    const move = () => its.call("docs.moveEntry", { id: DOC, kind: "task" });
+
+    await act(async () => void (await its.call("ui.open", { kind: "task", id: "made" })));
+    expect(opens).not.toHaveBeenCalled();
+    await act(async () => void (await move()));
+    await act(async () => void (await its.call("ui.open", { kind: "task", id: "made" })));
+    expect(opens).toHaveBeenCalledWith("made");
+
+    void move();
+    void move();
+    await act(() => new Promise<void>((done) => setTimeout(done, 5)));
+    view.unmount();
+    const next = await act(() => queued(FILE, async () => disk.text));
+    expect(next).toBe("one, less an entry, less an entry, less an entry");
+    setOpener(null);
   });
 
   it("does not take back an entry already sent", async () => {

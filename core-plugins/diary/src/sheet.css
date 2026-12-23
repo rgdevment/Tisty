@@ -1,0 +1,114 @@
+html,
+body {
+  margin: 0;
+  background: transparent;
+  overflow: hidden;
+}
+
+body {
+  color: var(--tisty-ink);
+  font:
+    13px / 1.5 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI Variable Text",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--tisty-line);
+  border-radius: 10px;
+  background: var(--tisty-bg);
+}
+
+.row:focus-within {
+  border-color: var(--tisty-accent);
+}
+
+textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 240px;
+  padding: 4px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  resize: none;
+  field-sizing: content;
+}
+
+textarea::placeholder {
+  color: var(--tisty-faint);
+}
+
+button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+
+button svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.stick {
+  border-radius: 6px;
+  background: transparent;
+  color: var(--tisty-faint);
+}
+
+.stick:hover {
+  background: var(--tisty-hover);
+  color: var(--tisty-ink);
+}
+
+.stick[aria-pressed="true"] {
+  background: var(--tisty-accent-soft);
+  color: var(--tisty-accent);
+}
+
+.send {
+  border-radius: 50%;
+  background: var(--tisty-accent);
+  color: #fff;
+}
+
+.send svg {
+  width: 14px;
+  height: 14px;
+}
+
+.send:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--tisty-accent);
+  outline-offset: 1px;
+}
+
+p {
+  margin: 6px 12px 0;
+  color: var(--tisty-urgent);
+  font-size: 11.5px;
+}

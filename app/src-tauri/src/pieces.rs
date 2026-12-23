@@ -1,7 +1,7 @@
 use std::sync::Mutex;
 
 use tauri::{AppHandle, Manager};
-use tisty_markdown::diagrams::{self, Held, Place, Unwritten};
+use tisty_markdown::diagrams::{self, Held, Place, Seek, Unwritten};
 
 use crate::answers::papers::{unwritten, writable};
 use crate::diagramming::brought;
@@ -139,8 +139,19 @@ pub fn piece_save(
 
 // The page writes a formula or a diagram in its place, so its words are read from the page's own words, never the file.
 #[tauri::command(async)]
-pub fn piece_in_place(text: String, held: Held, at: usize, nth: usize) -> Option<String> {
-    diagrams::at_place_in(&text, held, Place { at, nth }).map(|(_, source)| source)
+pub fn piece_in_place(
+    text: String,
+    held: Held,
+    at: usize,
+    nth: usize,
+    language: Option<String>,
+) -> Option<String> {
+    diagrams::at_place_sought(&text, sought(held, language.as_deref()), Place { at, nth })
+        .map(|(_, source)| source)
+}
+
+fn sought(held: Held, language: Option<&str>) -> Seek<'_> {
+    language.map_or(Seek::Held(held), Seek::Fence)
 }
 
 #[tauri::command(async)]
@@ -151,8 +162,10 @@ pub fn piece_put_back(
     nth: usize,
     was: String,
     now: String,
+    language: Option<String>,
 ) -> Option<String> {
-    diagrams::redrawn_in(&text, held, Place { at, nth }, &was, &now)
+    let seek = sought(held, language.as_deref());
+    diagrams::redrawn_sought(&text, seek, Place { at, nth }, &was, &now)
         .ok()
         .map(|(body, _)| body)
 }
@@ -161,3 +174,7 @@ pub fn piece_put_back(
 pub fn formula_drawn(source: String) -> Option<String> {
     tisty_markdown::math::mathml(&source, true)
 }
+
+#[cfg(test)]
+#[path = "pieces_test.rs"]
+mod tests;

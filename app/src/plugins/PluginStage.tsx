@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { writesAgents } from "./agentsProposing";
 import { mountPlugin } from "./frame";
 import { handWhile, oneGesture } from "./gesture";
 import { grantsOf, useHosted, viewOf } from "./host";
@@ -9,6 +10,7 @@ import { notices } from "./noticing";
 import { copies, leaves, opens } from "./opening";
 import { runs } from "./processAsking";
 import { rounds } from "./rounds";
+import { saves } from "./saving";
 
 interface Props {
   readonly plugin?: string;
@@ -56,12 +58,19 @@ export default function PluginStage({
           ...reads(owner.id),
           ...opens(owner.id, () => here, hand),
           ...copies(owner.id, () => here, hand),
+          ...saves(
+            owner.id,
+            () => here,
+            hand,
+            () => owner.name,
+          ),
           ...leaves(
             () => (leaving.current ?? gone.current)(),
             () => here,
           ),
           ...asksTargets(owner, hand),
           ...proposes(owner, hand),
+          ...writesAgents(owner, hand),
           ...runs(owner, hand),
           ...rounds(owner.id, () => here),
           ...notices(owner.id),

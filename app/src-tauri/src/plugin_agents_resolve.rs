@@ -360,4 +360,4 @@ pub fn disown(plugin: &str) {
 
 #[cfg(test)]
 #[path = "plugin_agents_resolve_test.rs"]
-mod tests;
+pub(super) mod tests;

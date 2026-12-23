@@ -52,6 +52,15 @@ pub struct Opened {
     pub files: BTreeMap<String, String>,
 }
 
+impl Opened {
+    pub fn named_in(&self, tongue: &str) -> &str {
+        [tongue, locale::FALLBACK]
+            .into_iter()
+            .find_map(|one| self.locales.get(one)?.name.as_deref())
+            .unwrap_or(&self.name)
+    }
+}
+
 #[derive(Debug, Serialize, PartialEq)]
 pub struct Painted {
     pub light: BTreeMap<&'static str, String>,

@@ -1,5 +1,15 @@
 // Written by scripts/plugin-kit.mjs from what crates/tisty-plugin/src/calls declares: do not edit.
 import type {
+  BlockChangedArgs,
+  BlockDecidedArgs,
+  BlockDrawArgs,
+  BlockGetArgs,
+  BlockHoldArgs,
+  BlockOpenArgs,
+  BlockProposeArgs,
+  BlockResizeArgs,
+  BlockSetDrawingArgs,
+  BlockUpdateArgs,
   CaptureKeepArgs,
   CommandRunArgs,
   DocsAddEntryArgs,
@@ -26,11 +36,16 @@ import type {
   ProcessesRunArgs,
   SettingsChangedArgs,
   SettingsGetArgs,
+  ShareCheckArgs,
+  ShareCreateArgs,
+  ShareDeleteArgs,
+  ShareRenewArgs,
   StoreDeleteArgs,
   StoreGetArgs,
   StoreListArgs,
   StoreSetArgs,
   SyncCheckArgs,
+  SyncRunArgs,
   TasksAddNoteArgs,
   TasksCreateArgs,
   TasksGetArgs,
@@ -42,19 +57,27 @@ import type {
   TasksUpdateArgs,
   TasksUpdateStepsArgs,
   UiCopyArgs,
+  UiLeaveArgs,
   UiOpenArgs,
+  UiSaveArgs,
   UiSetItemsArgs,
 } from "./args";
 import type {
+  AbsentData,
+  Answered,
+  BlockSaid,
   ChangedData,
   Deleted,
   DocRead,
   DocWritten,
+  Drawing,
   EntryMoved,
   Fetched,
   FileFacts,
+  FullData,
   InvalidData,
   LacksData,
+  LaterData,
   LinkCard,
   ListOfDocCard,
   ListOfFolderCard,
@@ -68,6 +91,10 @@ import type {
   NoteWritten,
   Preview,
   ProcessEnded,
+  RoundRun,
+  ShareMade,
+  ShareRenewed,
+  ShareStanding,
   Shown,
   SomeOfBlockFound,
   SomeOfDocFound,
@@ -80,15 +107,60 @@ import type {
 } from "./shapes";
 
 export interface RefusalData {
-  readonly absent: LacksData;
+  readonly absent: AbsentData;
   readonly barred: LacksData;
+  readonly busy: LaterData;
   readonly changed: ChangedData;
   readonly denied: LacksData;
+  readonly full: FullData;
   readonly invalid: InvalidData;
   readonly unfit: UnfitData;
 }
 
 export interface TistyMethods {
+  /**
+   * Gives the block this page draws, or this window works on. In its window it says the words the
+   * window last knew: those it opened with, those written from it, or those block.update was
+   * refused over as changed. A change made in the document meanwhile is learnt from that refusal.
+   * The next block.update goes over the words it gives. Permission `ui.blocks` (minimal). Since
+   * 1.0.
+   */
+  "block.get": { args: BlockGetArgs; value: BlockSaid };
+  /**
+   * Says the block's window holds words not saved, so Tisty asks before it closes. Tisty asks
+   * before the window closes and before it quits. A page that stops holds nothing any more.
+   * Permission `ui.blocks` (minimal). Since 1.0.
+   */
+  "block.hold": { args: BlockHoldArgs; value: null };
+  /**
+   * Opens the block: its window, or what a press on it opens. Once for a click or a key in the
+   * block's own frame, within a second. Do not send it for a press on a control of the block's own.
+   * Permission `ui.blocks` (minimal). Since 1.0.
+   */
+  "block.open": { args: BlockOpenArgs; value: null };
+  /**
+   * Shows the person a change to the block, which Tisty writes once they accept. The answer only
+   * says it was heard. What the person decided comes later, as block.decided. Permission
+   * `ui.blocks` (minimal). Since 1.0.
+   */
+  "block.propose": { args: BlockProposeArgs; value: null };
+  /**
+   * Makes the block as tall as what it draws. Past the limits it stays at them, and a block that
+   * keeps growing by itself is held where it got to. Permission `ui.blocks` (minimal). Since 1.0.
+   */
+  "block.resize": { args: BlockResizeArgs; value: null };
+  /**
+   * Lends Tisty the drawing, so the person can look at it large among the page's pictures. Tisty
+   * keeps the last one, and only as an image. From then on a press on the block while the document
+   * is written opens its words in place. Permission `ui.blocks` (minimal). Since 1.0.
+   */
+  "block.setDrawing": { args: BlockSetDrawingArgs; value: null };
+  /**
+   * Writes the block in its document, over the words the plugin last knew it by. Those are the ones
+   * block.get gave last, or the last ones written from this window. To write over what changed
+   * meanwhile, ask block.get first. Permission `blocks.write` (medium). Since 1.0.
+   */
+  "block.update": { args: BlockUpdateArgs; value: null };
   /**
    * Lists the documents the plugin reaches. Up to 500 at a time, oldest first, without their words.
    * A locked or archived one comes only with docs.locked. A folder that is not there, or out of its
@@ -237,6 +309,12 @@ export interface TistyMethods {
    */
   "sync.check": { args: SyncCheckArgs; value: SyncState };
   /**
+   * Sets out a round of sync, both ways, as one of Tisty's own. Only while a command of the plugin
+   * runs or its view is in front, and only when Tisty itself would sync. One held back or with
+   * nothing to sync through does not count for the day. Permission `sync.round` (risky). Since 1.0.
+   */
+  "sync.run": { args: SyncRunArgs; value: RoundRun };
+  /**
    * Lists the tasks the plugin reaches. Up to 500 at a time, oldest first. One that was dropped, or
    * put out of sight, is never told. A list that is not there, or out of its reach, gives none.
    * Permission `tasks.read` (minimal). Since 1.0.
@@ -292,17 +370,30 @@ export interface TistyMethods {
    */
   "tasks.search": { args: TasksSearchArgs; value: SomeOfTaskFound };
   /**
-   * Copies the link of a task or a document. It copies once for each click or key in the frame that
-   * asks, within a second of it, and otherwise nothing. It answers the same whether or not it
-   * copied, so a plugin learns nothing it could not read. Permission `ui.copy` (medium). Since 1.0.
+   * Copies the link of a task or a document, a text or an image for the person to paste. Once for a
+   * click or a key in the frame that asks, within a second. A link is answered the same whether or
+   * not it was copied, so a plugin learns nothing it could not read. Permission `ui.copy` (medium).
+   * Since 1.0.
    */
   "ui.copy": { args: UiCopyArgs; value: null };
+  /**
+   * Goes back where the person was before the plugin's view. As Escape does in Tisty's own views.
+   * It does nothing out of a view in front. Permission `ui.views` (minimal). Since 1.0.
+   */
+  "ui.leave": { args: UiLeaveArgs; value: null };
   /**
    * Opens a task, a document, a tag, a file or the plugin's own settings in Tisty. It answers the
    * same whether or not there is such a thing, so a plugin learns nothing it could not read.
    * Permission `ui.open` (minimal). Since 1.0.
    */
   "ui.open": { args: UiOpenArgs; value: null };
+  /**
+   * Saves a file the plugin made where the person says, in Tisty's own dialog. Once for a click or
+   * a key in the frame that asks, within a second. Tisty paints a png or a jpg from the SVG, at
+   * twice its size where that fits and a jpg on white; an svg is saved without what it could run or
+   * fetch. The plugin is never told where it was saved. Permission `ui.save` (medium). Since 1.0.
+   */
+  "ui.save": { args: UiSaveArgs; value: Answered };
   /**
    * Shows, hides, disables, marks or counts the plugin's own entries. Only what its manifest
    * declares, and never its words: titles and reasons come from the manifest. It lasts while the
@@ -313,6 +404,23 @@ export interface TistyMethods {
 }
 
 export interface PluginMethods {
+  /**
+   * Tells the block's page what the person is writing in it, so it draws along. It comes while the
+   * words are written in place, and once more with the saved ones when they are left as they were.
+   * Permission `ui.blocks` (minimal). Since 1.0.
+   */
+  "block.changed": { args: BlockChangedArgs; value: null };
+  /**
+   * Tells the block's window what the person decided on its proposal.  Permission `ui.blocks`
+   * (minimal). Since 1.0.
+   */
+  "block.decided": { args: BlockDecidedArgs; value: null };
+  /**
+   * Asks the block's picture page for one block as an SVG, for paper, Word, the web and Folio.
+   * Answered late or in another way, the block leaves as its code. A page that says it cannot draw
+   * one is still asked for the next. Permission `ui.blocks` (minimal). Since 1.0.
+   */
+  "block.draw": { args: BlockDrawArgs; value: Drawing };
   /**
    * Tells the plugin that something changed, here or on another computer. It says how things ended,
    * not each step, and only while a page of the plugin is open: read once when it opens. While the
@@ -350,4 +458,26 @@ export interface PluginMethods {
    * Read them again with settings.get. Permission `settings.own` (minimal). Since 1.0.
    */
   "settings.changed": { args: SettingsChangedArgs; value: null };
+  /**
+   * Asks the plugin whether a share is still there. It changes nothing. Permission `share.provider`
+   * (risky). Since 1.0.
+   */
+  "share.check": { args: ShareCheckArgs; value: ShareStanding };
+  /**
+   * Asks the plugin to share a document the person sends through it. It comes once the person picks
+   * the plugin in the Share dialog and reads what leaves. Sent again, it brings the share it takes
+   * the place of. Permission `share.provider` (risky). Since 1.0.
+   */
+  "share.create": { args: ShareCreateArgs; value: ShareMade };
+  /**
+   * Asks the plugin to stop a share, so its link opens nothing. It is asked even of a plugin that
+   * lost its hosts, as stopping sends nothing out. A share the service no longer holds is stopped
+   * already: answer as done. Permission `share.provider` (risky). Since 1.0.
+   */
+  "share.delete": { args: ShareDeleteArgs; value: null };
+  /**
+   * Asks the plugin to make a share last longer. The document is not sent again. Permission
+   * `share.provider` (risky). Since 1.0.
+   */
+  "share.renew": { args: ShareRenewArgs; value: ShareRenewed };
 }

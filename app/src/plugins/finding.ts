@@ -1,34 +1,29 @@
-import type { OpenAsked } from "tisty-api";
 import { opened, shownInFolder } from "../api/attachments";
 import { docAddress } from "../api/documents";
 import { taskAddress, taskOf } from "../api/tasks";
 import { type Desk, seeing } from "../desk";
 import { saidPlainly } from "../refusal";
-import type { Found } from "./opening";
+import type { Found, Thing } from "./opening";
 
 type Hands = Pick<Desk, "papers" | "openDoc" | "setChosen" | "opening" | "setError" | "choose">;
 
 export const finderOf =
   (desk: Hands) =>
-  (asked: OpenAsked): Found | undefined => {
-    if (asked.tag !== undefined) {
-      const tag = asked.tag;
+  ({ kind, id, inFolder }: Thing): Found | undefined => {
+    if (kind === "tag")
       return {
-        read: ["links.getCard", `#${tag}`],
-        open: () => desk.choose({ named: "tags", tags: [tag] }),
+        read: ["links.getCard", `#${id}`],
+        open: () => desk.choose({ named: "tags", tags: [id] }),
+      };
+    if (kind === "file") {
+      const open = inFolder ? shownInFolder : opened;
+      return {
+        read: ["links.getFile", id],
+        open: () => open(id).catch((e: unknown) => desk.setError(saidPlainly(e))),
       };
     }
-    if (asked.file !== undefined) {
-      const file = asked.file;
-      const open = asked.folder ? shownInFolder : opened;
-      return {
-        read: ["links.getFile", file],
-        open: () => open(file).catch((e: unknown) => desk.setError(saidPlainly(e))),
-      };
-    }
-    const id = asked.task;
-    if (id === undefined) {
-      const doc = desk.papers.docs.find((one) => one.file === asked.doc);
+    if (kind === "doc") {
+      const doc = desk.papers.docs.find((one) => one.file === id);
       return (
         doc && {
           read: ["docs.get", doc.file],

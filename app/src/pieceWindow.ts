@@ -5,6 +5,7 @@ export {
   formulaDrawn,
   type Held,
   type InPlace,
+  type InPlaceAt,
   type PiecePlace,
   pieceInPlace,
   piecePutBack,

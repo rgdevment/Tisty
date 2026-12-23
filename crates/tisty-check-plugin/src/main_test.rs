@@ -110,7 +110,7 @@ fn the_methods_are_told_with_the_permissions_that_open_them() {
 
     assert_eq!(said.methods["tasks.list"], ["tasks.read"]);
     assert_eq!(said.methods["ui.leave"], ["ui.views"]);
-    assert_eq!(said.methods["block.write"], ["blocks.write"]);
+    assert_eq!(said.methods["block.update"], ["blocks.write"]);
     assert!(said.methods["permissions.check"].is_empty());
     let all = METHODS.len() + WINDOW_METHODS.len() + FREE.len();
     assert_eq!(said.methods.len(), all);

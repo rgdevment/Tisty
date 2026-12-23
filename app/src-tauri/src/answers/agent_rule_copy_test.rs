@@ -112,6 +112,20 @@ fn the_first_rule_for_all_is_rule_md_and_the_next_ones_are_numbered() {
 }
 
 #[test]
+fn a_rule_for_all_that_cannot_be_applied_here_is_still_made_and_told_as_made() {
+    let mut room = rooted();
+    let ledger = agents::folder(room.session.paths.data()).join("ledger.json");
+    std::fs::remove_file(&ledger).unwrap();
+    std::fs::create_dir_all(ledger.join("in-the-way")).unwrap();
+
+    let made = global_rule_made(&mut room.session, HERE).unwrap();
+
+    assert_eq!(names_of(&room), ["rule.md"]);
+    assert!(Card::of(&text_of(&room, &made.id)).is_some());
+    assert!(!Ledger::open(room.session.paths.data(), HERE).rule_taken(&made.id));
+}
+
+#[test]
 fn a_rule_for_all_that_is_made_is_applied_here_and_a_round_writes_its_text_in_claude() {
     let mut room = rooted();
     let made = global_rule_made(&mut room.session, HERE).unwrap();

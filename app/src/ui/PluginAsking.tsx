@@ -3,7 +3,6 @@ import { createPortal } from "react-dom";
 import { onTold } from "../api/events";
 import { fill, t } from "../locales";
 import {
-  LeftOut,
   type PermissionAsked,
   type ProcessAsked,
   type Question,
@@ -13,52 +12,23 @@ import {
   useQuestion,
   type WriteAsked,
 } from "../plugins/asking";
-import { canOf, troubleOf } from "../plugins/keeping";
-import ComparedLines from "./ComparedLines";
+import { canOf } from "../plugins/keeping";
+import {
+  Answers,
+  type Asking,
+  Changes,
+  LeftUndone,
+  movedIn,
+  openAtOnce,
+  Trouble,
+  useAnswer,
+} from "./AskingParts";
 import Modal, { UnderTitle } from "./Modal";
 import PathSaid from "./PathSaid";
+import PluginAgentsAsking from "./PluginAgentsAsking";
 import PluginFrom from "./PluginFrom";
 import { mild, strong } from "./Rows";
 import { useSeenToEnd } from "./seenToEnd";
-import { useSettled } from "./settled";
-
-interface Asking<T> {
-  readonly asked: T;
-  readonly question: Question;
-}
-
-const codeOf = (problem: unknown) => (problem as { code?: unknown } | undefined)?.code;
-
-// The person's answer to any question: none counts before they could see it, and a yes that fails says why.
-function useAnswer(question: Question) {
-  const settled = useSettled();
-  const [busy, setBusy] = useState(false);
-  const [trouble, setTrouble] = useState<string>();
-  const [left, setLeft] = useState<readonly string[]>();
-  const [spent, setSpent] = useState(false);
-  const yes = (marked: readonly string[]) => {
-    setBusy(true);
-    setTrouble(undefined);
-    question
-      .yes(marked)
-      .catch((problem) => {
-        if (problem instanceof LeftOut) return setLeft(problem.tickets);
-        setTrouble(troubleOf(problem));
-        setSpent(question.asked.kind === "write" && codeOf(problem) !== "notWritten");
-      })
-      .finally(() => setBusy(false));
-  };
-  const no = () => settled && question.no();
-  return { ready: settled && !busy, busy, trouble, left, spent, no, yes };
-}
-
-function Trouble({ said }: { said?: string }) {
-  return said ? (
-    <p role="alert" className="mt-3 text-[12.5px] text-urgent">
-      {said}
-    </p>
-  ) : null;
-}
 
 const WRITE_TITLE = {
   makes: "pluginWriteMakesTitle",
@@ -78,56 +48,15 @@ const WRITE_YES = {
   adopts: "pluginWriteYesAdopts",
 } as const;
 
-type Change = Omit<WriteAsked, "kind" | "plugin">;
-
-const movedIn = (asked: Change) => asked.lines.filter((line) => line.side !== "same").length;
-
-// `brief` leaves out what the row it sits in already says.
-function Changes({ asked, tall, brief }: { asked: Change; tall?: boolean; brief?: boolean }) {
-  if (asked.does === "adopts")
-    return <p className="mt-3 text-[12.5px] text-soft">{t("pluginWriteAdopts")}</p>;
-  if (asked.onlyEndings)
-    return <p className="mt-3 text-[12.5px] text-soft">{t("pluginWriteEndings")}</p>;
-  return (
-    <>
-      {!brief && (
-        <p className="mt-3 text-[12.5px] text-soft">
-          {fill("pluginWriteCount", String(movedIn(asked)))}
-          {asked.endings && asked.does !== "takes" && ` ${t("pluginWriteEndingsToo")}`}
-        </p>
-      )}
-      <ComparedLines
-        lines={asked.lines}
-        gone={t("pluginWriteNow")}
-        came={t("pluginWriteAfter")}
-        tall={tall}
-        jumps
-      />
-      {brief && asked.endings && asked.does !== "takes" && (
-        <p className="mt-2 text-[11.5px] text-faint">{t("pluginWriteEndingsToo")}</p>
-      )}
-      {!(brief && asked.does === "makes") && (
-        <p className="mt-2 text-[11.5px] text-faint">
-          {t(asked.does === "takes" ? "pluginWriteKeptDoc" : "pluginWriteKept")}
-        </p>
-      )}
-    </>
-  );
-}
-
 function Write({ asked, question }: Asking<WriteAsked>) {
-  const first = useRef<HTMLButtonElement>(null);
-  const { ready, busy, trouble, spent, no, yes } = useAnswer(question);
+  const answer = useAnswer(question);
   const takes = asked.does === "takes";
-  useEffect(() => {
-    if (spent && !busy) first.current?.focus({ preventScroll: true });
-  }, [spent, busy]);
   return (
     <Modal
       title={fill(WRITE_TITLE[asked.does], asked.plugin)}
       wide={asked.does === "adopts" || asked.onlyEndings ? true : "page"}
       uncalled
-      onClose={no}
+      onClose={answer.no}
     >
       <p className="text-[12.5px] text-ink">
         <PathSaid at={asked.at} />
@@ -138,23 +67,8 @@ function Write({ asked, question }: Asking<WriteAsked>) {
         </p>
       )}
       <Changes asked={asked} tall />
-      <Trouble said={trouble} />
-      <div className="mt-5 flex justify-end gap-2">
-        <button
-          ref={first}
-          type="button"
-          className={spent ? strong : mild}
-          disabled={busy}
-          onClick={no}
-        >
-          {t(spent ? "close" : "pluginWriteNo")}
-        </button>
-        {!spent && (
-          <button type="button" className={strong} disabled={!ready} onClick={() => yes([])}>
-            {t(WRITE_YES[asked.does])}
-          </button>
-        )}
-      </div>
+      <Trouble said={answer.trouble} />
+      <Answers answer={answer} yes={t(WRITE_YES[asked.does])} />
     </Modal>
   );
 }
@@ -231,16 +145,9 @@ const WRITE_DOES = {
   adopts: "pluginTogetherAdopts",
 } as const;
 
-const LINES_AT_ONCE = 1_500;
-
 function shownAtOnce(files: TogetherAsked["files"]): ReadonlySet<string> {
-  let lines = 0;
-  const shown = files.filter((one) => {
-    if (lines + one.lines.length > LINES_AT_ONCE) return false;
-    lines += one.lines.length;
-    return true;
-  });
-  return new Set(shown.map((one) => one.ticket));
+  const open = openAtOnce(files);
+  return new Set(files.filter((_, n) => open.has(n)).map((one) => one.ticket));
 }
 
 type OfSeveral = TogetherAsked["files"][number];
@@ -292,7 +199,6 @@ function OneOfSeveral({
 }
 
 function Together({ asked, question }: Asking<TogetherAsked>) {
-  const first = useRef<HTMLButtonElement>(null);
   const { ready, busy, left, no, yes } = useAnswer(question);
   const [out, setOut] = useState<ReadonlySet<string>>(() => new Set());
   const [opened] = useState(() => shownAtOnce(asked.files));
@@ -303,28 +209,10 @@ function Together({ asked, question }: Asking<TogetherAsked>) {
       if (!next.delete(ticket)) next.add(ticket);
       return next;
     });
-  if (left)
-    return (
-      <Modal key="left" title={t("pluginTogetherLeft")} wide first={first} onClose={no}>
-        <p role="alert" className="text-[12.5px] text-soft">
-          {t("pluginTogetherLeftWhy")}
-        </p>
-        <ul className="mt-3 max-h-64 overflow-auto rounded-[10px] border border-hair px-3 py-1">
-          {asked.files
-            .filter((one) => left.includes(one.ticket))
-            .map((one) => (
-              <li key={one.ticket} className="py-1 text-[12.5px] text-ink">
-                <PathSaid at={one.at} />
-              </li>
-            ))}
-        </ul>
-        <div className="mt-5 flex justify-end">
-          <button ref={first} type="button" className={strong} onClick={no}>
-            {t("pluginTogetherClose")}
-          </button>
-        </div>
-      </Modal>
-    );
+  if (left) {
+    const places = asked.files.filter((one) => left.includes(one.ticket)).map((one) => one.at);
+    return <LeftUndone places={places} why={t("pluginTogetherLeftWhy")} onClose={no} />;
+  }
   return (
     <Modal
       title={
@@ -528,6 +416,7 @@ function Asked({ question }: { question: Question }) {
   if (asked.kind === "write") return <Write asked={asked} question={question} />;
   if (asked.kind === "permission") return <Permission asked={asked} question={question} />;
   if (asked.kind === "process") return <Process asked={asked} question={question} />;
+  if (asked.kind === "agents") return <PluginAgentsAsking asked={asked} question={question} />;
   if (asked.kind === "together") return <Together asked={asked} question={question} />;
   return <Targets asked={asked} question={question} />;
 }

@@ -9,7 +9,7 @@ import { handWhile, oneGesture } from "./gesture";
 import { PING_METHOD } from "./health";
 import { grantsOf, useHosted } from "./host";
 import { reads } from "./methods";
-import { copies, opens } from "./opening";
+import { copies, opens, wentBy } from "./opening";
 import { holdOn } from "./sheetHold";
 import { keepsFocus, outOfSight } from "./sheetLeaving";
 
@@ -111,11 +111,13 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
     let here = true;
     const gesture = oneGesture();
     const hand = handWhile(() => here, gesture);
-    const methods: Record<string, Method> = {
-      ...reads(owner.id),
-      ...opens(owner.id, () => here, hand),
-      ...copies(owner.id, () => here, hand),
-    };
+    const methods: Record<string, Method> = { ...reads(owner.id) };
+    const went = wentBy(methods);
+    Object.assign(
+      methods,
+      opens(owner.id, () => here, hand, went),
+      copies(owner.id, () => here, hand),
+    );
     const permission = sheetPermission(owner.id, kind);
     const hold =
       page === null
@@ -146,7 +148,9 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
       },
     );
     const { frame } = mount;
-    frame.title = owner.name;
+    // Its name is for a screen reader: as a title it would float over the whole sheet.
+    frame.removeAttribute("title");
+    frame.setAttribute("aria-label", owner.name);
     frame.className = layout === "own" ? "h-full w-full border-0" : "block w-full border-0";
     if (layout === "days") frame.style.height = lastTall.get(tall) ?? "";
     bridge.current = mount.bridge;

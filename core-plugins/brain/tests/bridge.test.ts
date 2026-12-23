@@ -119,7 +119,7 @@ describe("the line to Tisty", () => {
 
   it("asks the window for its hands without failing when it refuses", async () => {
     await met();
-    const opened = bridge.ask("ui.open", { doc: "doc-1" });
+    const opened = bridge.ask("ui.open", { kind: "doc", id: "doc-1" });
     await vi.waitFor(() => expect(heard).toHaveLength(1));
     refused(heard[0].id, "denied");
     await expect(opened).resolves.toBeUndefined();

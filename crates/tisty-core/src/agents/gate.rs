@@ -190,6 +190,11 @@ pub struct Asked<'a> {
 }
 
 pub fn gate(asked: &Asked) -> Gate {
+    gate_saying(asked, &BTreeMap::new())
+}
+
+/// The gate over a state these words were already told to, though no document on the disk says them yet.
+pub fn gate_saying(asked: &Asked, words: &BTreeMap<String, String>) -> Gate {
     let mut gate = Gate {
         readers: asked.ledger.readers(),
         ..Gate::default()
@@ -202,7 +207,7 @@ pub fn gate(asked: &Asked) -> Gate {
         if kept.task_of.is_some() || !kept.folder.is_some_and(|at| tree.contains(&at)) {
             continue;
         }
-        let (seen, admitted, card) = weighed(asked, kept);
+        let (seen, admitted, card) = weighed(asked, words, kept);
         let elsewhere = super::computer_of(asked.state, kept.folder)
             .is_some_and(|computer| computer != *asked.me);
         if elsewhere {
@@ -262,11 +267,19 @@ fn folded(skill: &str) -> String {
     skill.to_lowercase()
 }
 
-fn weighed(asked: &Asked, kept: &Kept) -> (Seen, Option<Admitted>, Option<Card>) {
+fn weighed(
+    asked: &Asked,
+    words: &BTreeMap<String, String>,
+    kept: &Kept,
+) -> (Seen, Option<Admitted>, Option<Card>) {
     if asked.state.held_away(kept) {
         return (Seen::Away, None, None);
     }
-    let Ok(body) = crate::docs::read(asked.docs, &kept.file) else {
+    let said = match words.get(&kept.file) {
+        Some(body) => Ok(body.clone()),
+        None => crate::docs::read(asked.docs, &kept.file),
+    };
+    let Ok(body) = said else {
         return (Seen::Unread, None, None);
     };
     let card = Card::of(&body);

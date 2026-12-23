@@ -1,0 +1,1 @@
+import{a as e,c as t,l as n,n as r,o as i,r as a}from"./words.js";t(`capture.keep`,async({text:t})=>{let{look:o}=await n(),s=a(o.language);try{return await i({type:`ideas`,text:t,title:s.ideas}),null}catch(t){throw new e(r(s,t))}});

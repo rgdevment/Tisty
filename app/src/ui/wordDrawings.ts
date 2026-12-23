@@ -1,9 +1,8 @@
-import type { BlockSource } from "tisty-api";
 import { drawing, sourceOf } from "tisty-editor/read";
 import { docDrawn } from "../core";
 import { PLUGINS } from "../featureFlags";
 import { languageOf } from "../plugins/blocks";
-import { blockPictures, type Picture, pictureKey } from "../plugins/pictures";
+import { type BlockSource, blockPictures, type Picture, pictureKey } from "../plugins/pictures";
 
 /** A block as Word shows it, with its language only when a plugin drew it. */
 export type Drawing = { readonly language?: string; readonly source: string; readonly png: string };

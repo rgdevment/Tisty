@@ -45,6 +45,8 @@ export function useWordsBackHere(inline: boolean | undefined, reach: Reach) {
       const open = reach.open.current?.view;
       if (open) return open.focus();
       const hands = reach.pageWriter.current?.hands;
+      // The words of a block open in place kept the keys inside the page, so they go on there.
+      if (shown && hands?.fieldOpen()) return shown.focus();
       const stood = hands?.caretAt() ?? null;
       if (shown && stood === null && frameBodyHeld(shown)) {
         shown.focus();

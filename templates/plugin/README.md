@@ -67,6 +67,12 @@ A plugin that explains itself to assistants adds a `guide.md` and asks for
 - A call waits 35 seconds, more than Tisty takes to refuse one that is late: up
   to 20 for its turn and 10 to be done. So you get its reason and not a bare
   timeout. Keep it longer if you change it.
+- `hello` tells which page this is and the permissions the person gave, so you can
+  hide what cannot work before you show it.
+- `onAsked("share.create", …)` answers what Tisty asks of you: the methods are in
+  `PluginMethods`, in `tisty/api.d.ts`. To say no, call `refuse` with `busy`,
+  `full`, `too-big`, `unfit` or `absent`, and its data. Whatever is thrown there
+  is told as `failed`, and never why.
 - Wait for `ready` before you draw: Tisty is there by then, and the page wears its
   colours and its language.
 - Put what a person wrote in the page as text, never as HTML: a task may be called
@@ -107,7 +113,7 @@ Tisty.
 const mine = await tisty(t, { without: ["tasks.write"], answers: { "tasks.list": { items: TASKS, next: null } } });
 const view = await mine.open("view.html"); // a frame of Playwright's
 await mine.command("add-review"); // whether the plugin did it
-await mine.ask(view, "event", { kind: "tasks" }); // any other call Tisty makes to a page
+await mine.ask(view, "events.changed", { kind: "docs", items: [], more: true }); // any other call Tisty makes to a page, and what it refused
 mine.calls; // what it asked Tisty, and what was refused
 ```
 

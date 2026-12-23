@@ -36,8 +36,9 @@ pub(crate) fn goes_alone(
     places::cursor_twin(homes, at).is_some() && global_skill(gate, files) && intact(ledger, at)
 }
 
-struct Written {
-    at: PathBuf,
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Written {
+    pub at: PathBuf,
     shipped: bool,
 }
 
@@ -50,14 +51,42 @@ pub(crate) fn retired(
     placing: &BTreeSet<String>,
     told: &[Told],
 ) {
-    let Some(root) = homes.root("cursor") else {
-        return;
-    };
     let settled: BTreeSet<String> = told
         .iter()
         .filter(|one| SETTLED.contains(&one.standing))
         .map(|one| agents::path_key(Path::new(&one.at)))
         .collect();
+    let going = leaving(homes, gate, ledger, placing, &settled);
+    taken_away(data, homes, ledger, going);
+}
+
+pub(crate) fn taken_away(data: &Path, homes: &Homes, ledger: &mut Ledger, going: Vec<Written>) {
+    let Some(root) = homes.root("cursor") else {
+        return;
+    };
+    for one in going {
+        let target = Gate::default().target(ledger, root.clone(), one.at, "cursor");
+        let gone = match one.shipped {
+            true => agents::unshipped(data, ledger, &target),
+            false => agents::removed_as_written(data, ledger, &target),
+        };
+        if let Err(why) = gone {
+            tisty_core::witness::warn(
+                tisty_core::witness::channel::AGENT,
+                "an old copy of a skill in Cursor's own folder could not be taken away",
+                &[("why", tisty_core::witness::Fact::Why(why.to_string()))],
+            );
+        }
+    }
+}
+
+pub(crate) fn leaving(
+    homes: &Homes,
+    gate: &Gate,
+    ledger: &Ledger,
+    placing: &BTreeSet<String>,
+    settled: &BTreeSet<String>,
+) -> Vec<Written> {
     let mut skills: BTreeMap<PathBuf, Vec<Written>> = BTreeMap::new();
     let mut kept: BTreeSet<PathBuf> = BTreeSet::new();
     for (at, files) in ledger.written_files() {
@@ -77,25 +106,11 @@ pub(crate) fn retired(
             shipped,
         });
     }
-    for (_, copies) in skills
+    skills
         .into_iter()
         .filter(|(folder, _)| !kept.contains(folder))
-    {
-        for one in copies {
-            let target = Gate::default().target(ledger, root.clone(), one.at, "cursor");
-            let gone = match one.shipped {
-                true => agents::unshipped(data, ledger, &target),
-                false => agents::removed_as_written(data, ledger, &target),
-            };
-            if let Err(why) = gone {
-                tisty_core::witness::warn(
-                    tisty_core::witness::channel::AGENT,
-                    "an old copy of a skill in Cursor's own folder could not be taken away",
-                    &[("why", tisty_core::witness::Fact::Why(why.to_string()))],
-                );
-            }
-        }
-    }
+        .flat_map(|(_, copies)| copies)
+        .collect()
 }
 
 #[cfg(test)]
