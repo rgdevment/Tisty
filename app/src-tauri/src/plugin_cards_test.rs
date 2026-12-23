@@ -63,6 +63,7 @@ fn bringing(id: &str, provenance: Provenance, granted: Vec<Grant>) -> (Installed
         files: BTreeMap::new(),
         draws_mermaid: false,
         lent_everywhere: false,
+        sleeps: false,
         granted: vec![],
         off: vec![],
         locales: BTreeMap::new(),
