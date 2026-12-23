@@ -12,6 +12,7 @@ afterEach(() => {
   root.removeAttribute("data-theme");
   root.removeAttribute("style");
   document.head.replaceChildren();
+  document.body.replaceChildren();
   adopt("en");
 });
 
@@ -64,6 +65,33 @@ describe("lookNow", () => {
     const look = lookNow();
     expect(look.urgent).toBe("#f00");
     expect(look.lift).toBe("0 1px 2px #000");
+  });
+
+  const sheet = () => {
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    return (frame.contentDocument as Document).documentElement;
+  };
+
+  it("fills in from the window the colours a sheet does not name, and keeps those it does", () => {
+    root.dataset.theme = "dark";
+    root.style.setProperty("--tisty-bg", "#111");
+    root.style.setProperty("--tisty-ink", "#eee");
+    const page = sheet();
+    page.classList.add("dark");
+    page.style.setProperty("--tisty-ink", "#ddd");
+    const { theme, dark } = lookNow(page);
+    expect(dark).toBe(true);
+    expect(theme.bg).toBe("#111");
+    expect(theme.ink).toBe("#ddd");
+  });
+
+  it("takes nothing from a dark window for a sheet that is light", () => {
+    root.dataset.theme = "dark";
+    root.style.setProperty("--tisty-bg", "#111");
+    const { theme, dark } = lookNow(sheet());
+    expect(dark).toBe(false);
+    expect(theme.bg).toBe("");
   });
 
   it("leaves urgent and lift empty when unset", () => {
