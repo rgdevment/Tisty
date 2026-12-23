@@ -464,7 +464,7 @@ SELECT name, date FROM vaccines WHERE pet = 'Rina' ORDER BY date DESC;
 Inside a sentence, code goes between backticks:
 
 ```markdown
-Run `npm run guide` and open `target/guide`.
+Run `pnpm run guide` and open `target/guide`.
 ```
 
 - The name goes in `title="…"`; a `"` inside it is written `\"`. Other readers ignore it.

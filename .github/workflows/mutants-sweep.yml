@@ -315,20 +315,21 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
 
-      - run: npm ci
+      - run: pnpm install --frozen-lockfile
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: packages/${{ matrix.package }}/reports/stryker-incremental.json
-          key: stryker-v2-pkg-${{ matrix.package }}-${{ hashFiles('package-lock.json', format('packages/{0}/stryker.config.json', matrix.package)) }}-${{ github.run_id }}
+          key: stryker-v2-pkg-${{ matrix.package }}-${{ hashFiles('pnpm-lock.yaml', format('packages/{0}/stryker.config.json', matrix.package)) }}-${{ github.run_id }}
           restore-keys: |
-            stryker-v2-pkg-${{ matrix.package }}-${{ hashFiles('package-lock.json', format('packages/{0}/stryker.config.json', matrix.package)) }}-
+            stryker-v2-pkg-${{ matrix.package }}-${{ hashFiles('pnpm-lock.yaml', format('packages/{0}/stryker.config.json', matrix.package)) }}-
 
       - name: Every mutant the package carries
         working-directory: packages/${{ matrix.package }}
@@ -337,7 +338,7 @@ jobs:
         run: |
           extra=""
           if [ "$FORCE_FRESH" = "true" ]; then extra="--force"; fi
-          npx stryker run --concurrency 2 --incremental --incrementalFile reports/stryker-incremental.json $extra \
+          pnpm exec stryker run --concurrency 2 --incremental --incrementalFile reports/stryker-incremental.json $extra \
             --reporters progress-append-only,clear-text,json
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -370,21 +371,22 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
 
-      - run: npm ci
+      - run: pnpm install --frozen-lockfile
         working-directory: .
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: app/reports/stryker-incremental.json
-          key: stryker-v2-window-${{ matrix.shard }}-${{ hashFiles('package-lock.json', 'app/stryker.config.json', 'app/vite.mutants.config.ts') }}-${{ github.run_id }}
+          key: stryker-v2-window-${{ matrix.shard }}-${{ hashFiles('pnpm-lock.yaml', 'app/stryker.config.json', 'app/vite.mutants.config.ts') }}-${{ github.run_id }}
           restore-keys: |
-            stryker-v2-window-${{ matrix.shard }}-${{ hashFiles('package-lock.json', 'app/stryker.config.json', 'app/vite.mutants.config.ts') }}-
+            stryker-v2-window-${{ matrix.shard }}-${{ hashFiles('pnpm-lock.yaml', 'app/stryker.config.json', 'app/vite.mutants.config.ts') }}-
 
       - name: Its share of the window, dealt out so the shards weigh the same
         env:
@@ -411,7 +413,7 @@ jobs:
           extra=""
           if [ "$FORCE_FRESH" = "true" ]; then extra="--force"; fi
           sweep() {
-            npx stryker run --mutate "$list" --concurrency 2 --incremental $extra \
+            pnpm exec stryker run --mutate "$list" --concurrency 2 --incremental $extra \
               --reporters progress-append-only,clear-text,json
           }
           # A first test run that fails by chance would cost the whole score, so an early failure gets one more try.
