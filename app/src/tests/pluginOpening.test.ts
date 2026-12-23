@@ -229,8 +229,10 @@ describe("copies", () => {
   });
 
   it("does not copy what cannot be read, and answers null", async () => {
-    call.mockRejectedValue(new Error("denied"));
-    await expect(run(() => true, { task: "t1" })).resolves.toBeNull();
+    for (const message of ["denied", "missing"]) {
+      call.mockRejectedValue({ code: 8, message });
+      await expect(run(() => true, { task: "t1" })).resolves.toBeNull();
+    }
     expect(copy).not.toHaveBeenCalled();
   });
 
@@ -344,6 +346,19 @@ describe("opens", () => {
     await expect(run(() => true, { kind: "task", id: "t1" })).resolves.toBeNull();
     expect(opened).not.toHaveBeenCalled();
   });
+
+  it.each([
+    { message: "missing", opens: 1 },
+    { message: "too-big", opens: 1 },
+    { message: "denied", opens: 0 },
+  ])(
+    "lets the window tell the person of a doc in reach with no words here: $message",
+    async ({ message, opens: times }) => {
+      call.mockRejectedValue({ code: 8, message });
+      await expect(run(() => true, { doc: "d1" })).resolves.toBeNull();
+      expect(opened).toHaveBeenCalledTimes(times);
+    },
+  );
 
   it("does not even read when not allowed beforehand", async () => {
     await expect(run(() => false, { kind: "task", id: "t1" })).resolves.toBeNull();

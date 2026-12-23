@@ -2,6 +2,7 @@ import type { Lacks, Refusal, RefusalData } from "tisty-api";
 import { queued } from "../saving";
 import { NUMBERS } from "./api";
 import type { Hand } from "./gesture";
+import { type Reason, wordsOf } from "./saying";
 
 export const BRIDGE_VERSION = 1;
 // Why a call is let go when its page is, against one that took too long.
@@ -24,19 +25,25 @@ export interface Theirs {
   readonly data?: unknown;
 }
 
+// What Tisty knows of a refusal. The words the plugin gets with it are made as it leaves, and the reason never leaves.
+export interface Told {
+  readonly data?: object | undefined;
+  readonly theirs?: Theirs | undefined;
+  readonly reason?: Reason | undefined;
+}
+
 export class BridgeRefusal extends Error {
   readonly code: Refusal;
-  readonly data?: RefusalData[keyof RefusalData];
+  readonly data?: object;
   readonly theirs?: Theirs;
+  readonly reason?: Reason;
 
-  constructor(
-    code: Refusal,
-    told: { data?: RefusalData[keyof RefusalData] | undefined; theirs?: Theirs | undefined } = {},
-  ) {
+  constructor(code: Refusal, told: Told = {}) {
     super(code);
     this.code = code;
     if (told.data !== undefined) this.data = told.data;
     if (told.theirs !== undefined) this.theirs = told.theirs;
+    if (told.reason !== undefined) this.reason = told.reason;
   }
 }
 
@@ -97,7 +104,7 @@ export interface Bridge {
 interface RpcError {
   readonly code: number;
   readonly message: Refusal;
-  readonly data?: unknown;
+  readonly data: RefusalData[keyof RefusalData];
 }
 
 interface Reply {
@@ -105,13 +112,19 @@ interface Reply {
   readonly lacks?: Lacks | undefined;
 }
 
-const refusal = (message: Refusal, data?: unknown): RpcError =>
-  data === undefined
-    ? { code: NUMBERS[message], message }
-    : { code: NUMBERS[message], message, data };
+const lacksOf = (data: unknown): Lacks | undefined =>
+  isRecord(data) && isRecord(data.lacks) ? (data.lacks as unknown as Lacks) : undefined;
+
+const refusal = (message: Refusal, data?: object, reason?: Reason): RpcError => ({
+  code: NUMBERS[message],
+  message,
+  data: { ...data, said: wordsOf(message, lacksOf(data), reason) },
+});
 
 const refusedAs = (error: unknown): RpcError =>
-  error instanceof BridgeRefusal ? refusal(error.code, error.data) : refusal("failed");
+  error instanceof BridgeRefusal
+    ? refusal(error.code, error.data, error.reason)
+    : refusal("failed");
 
 function narrowed(declared?: readonly string[], approved?: readonly string[]) {
   if (!declared) return approved;
@@ -142,9 +155,6 @@ function written(message: Record<string, unknown>, longest = LARGEST_MESSAGE): s
   if (text.length > longest) throw new BridgeRefusal("too-big");
   return text;
 }
-
-const lacksOf = (data: unknown): Lacks | undefined =>
-  isRecord(data) && isRecord(data.lacks) ? (data.lacks as unknown as Lacks) : undefined;
 
 const refusing = (id: number, error: RpcError): Reply => ({
   text: written({ id, error }),
@@ -266,7 +276,7 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
       send(text);
       if (lacks) wiring.onLacking?.(name, params, lacks, acting || atIt());
     };
-    const no = (why: Refusal, data?: unknown) => reply(refusing(id, refusal(why, data)));
+    const no = (why: Refusal, data?: object) => reply(refusing(id, refusal(why, data)));
     if (running >= mostPending) return no("busy");
     const method =
       name.length <= LONGEST_METHOD && Object.prototype.hasOwnProperty.call(wiring.methods, name)

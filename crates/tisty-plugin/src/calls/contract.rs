@@ -14,7 +14,7 @@ use super::docs::{
     DocsUnflag, DocsUpdate,
 };
 use super::events::EventsChanged;
-use super::fault::{ChangedData, InvalidData, UnfitData};
+use super::fault::{ChangedData, InvalidData, SaidData, UnfitData};
 use super::heard::{CaptureKeep, CommandRun, LookChanged, Ping, SettingsChanged};
 use super::items::UiSetItems;
 use super::links::{LinksGetCard, LinksGetFile, LinksGetNetwork, LinksGetPreview};
@@ -84,6 +84,13 @@ const ANY_CALL: &[Refused] = &[
 ];
 
 type Schema = fn(&mut SchemaGenerator) -> schemars::Schema;
+const FROM_A_PLUGIN: &[Refused] = &[
+    Refused::Absent,
+    Refused::Busy,
+    Refused::Full,
+    Refused::Unfit,
+];
+
 const DATA: &[(Refused, Schema)] = &[
     (
         Refused::Invalid,
@@ -262,6 +269,19 @@ impl Made {
         self.data.insert(why.word().to_owned(), said);
     }
 
+    fn worded(&mut self) {
+        let said = self.given.subschema_for::<SaidData>().to_value();
+        for why in Refused::ALL {
+            let data = match self.data.remove(why.word()) {
+                // A plugin sends this data too, and never with Tisty's words.
+                Some(own) if FROM_A_PLUGIN.contains(why) => json!({ "anyOf": [own, said] }),
+                Some(own) => json!({ "anyOf": [{ "allOf": [own, said] }, said] }),
+                None => said.clone(),
+            };
+            self.data.insert(why.word().to_owned(), data);
+        }
+    }
+
     fn method<C: Described>(&mut self) -> Result<(), String>
     where
         C::Value: JsonSchema,
@@ -399,6 +419,7 @@ pub fn openrpc() -> Result<Value, String> {
     for (why, schema) in DATA {
         made.data(*why, *schema);
     }
+    made.worded();
     made.method::<BlockChanged>()?;
     made.method::<BlockDecided>()?;
     made.method::<BlockDraw>()?;

@@ -54,6 +54,8 @@ A plugin that explains itself to assistants adds a `guide.md` and asks for
 
 - `call("tasks.list", {})` asks Tisty for something. Any call may be refused, with
   the reason in `why`: the person may not have given its permission.
+- A refusal brings Tisty's own words in `data.said`, in the person's language. Show
+  them as they are, and decide on `why`: the words change.
 - `Methods`, in `src/bridge.ts`, says which calls your code may write. Add the
   other groups of `tisty-api` as you ask for their permissions.
 - Tisty gives a list some at a time: `next` says where to go on, as

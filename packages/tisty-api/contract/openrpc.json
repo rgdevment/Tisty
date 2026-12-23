@@ -3234,6 +3234,19 @@
         ],
         "type": "object"
       },
+      "SaidData": {
+        "description": "What comes with every refusal.",
+        "properties": {
+          "said": {
+            "description": "Tisty's own words for it, in the person's language, to be shown as they are. Decide on the message, never on these: they change with the language and from one version to another.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "said"
+        ],
+        "type": "object"
+      },
       "SaveKind": {
         "description": "The kinds of file a plugin may save: none that a system runs.",
         "enum": [
@@ -5701,6 +5714,12 @@
         },
         {
           "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/too-big"
         }
       ],
       "examples": [
@@ -5783,7 +5802,9 @@
       },
       "x-tisty-errors": {
         "denied": "The plugin lacks the permission, there is no such document, or it is out of its reach.",
-        "invalid": "The id is missing, empty or too long, or after is not what next said."
+        "invalid": "The id is missing, empty or too long, or after is not what next said.",
+        "missing": "The words of the document are not on this computer, or have not come down yet.",
+        "too-big": "The document is larger than Tisty opens."
       },
       "x-tisty-limits": {
         "bodyCharacters": 200000,
@@ -5898,6 +5919,9 @@
         },
         {
           "$ref": "#/components/errors/busy"
+        },
+        {
+          "$ref": "#/components/errors/behind"
         }
       ],
       "examples": [
@@ -5976,6 +6000,7 @@
         "$ref": "#/components/schemas/DocsUpdateArgs"
       },
       "x-tisty-errors": {
+        "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
         "busy": "The document is being written by someone else right now.",
         "changed": "The document says something else than print names. What it says now is in data.print.",
         "denied": "The plugin lacks the permission, or the document is out of its reach or not there.",
@@ -6021,6 +6046,9 @@
         },
         {
           "$ref": "#/components/errors/busy"
+        },
+        {
+          "$ref": "#/components/errors/behind"
         }
       ],
       "examples": [
@@ -6087,6 +6115,7 @@
         "$ref": "#/components/schemas/DocsAppendArgs"
       },
       "x-tisty-errors": {
+        "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
         "busy": "The document is being written by someone else right now.",
         "denied": "The plugin lacks the permission, or the document is out of its reach or not there.",
         "invalid": "The text is empty or has control characters.",
@@ -6259,6 +6288,9 @@
         },
         {
           "$ref": "#/components/errors/unfit"
+        },
+        {
+          "$ref": "#/components/errors/behind"
         }
       ],
       "examples": [
@@ -6320,6 +6352,7 @@
         "$ref": "#/components/schemas/DocsCreateArgs"
       },
       "x-tisty-errors": {
+        "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
         "denied": "The plugin lacks the permission, or the folder is out of its reach or not there.",
         "invalid": "The text is empty or has control characters, or the folder is not an id.",
         "locked": "The folder is locked or archived.",
@@ -6357,6 +6390,9 @@
         },
         {
           "$ref": "#/components/errors/locked"
+        },
+        {
+          "$ref": "#/components/errors/behind"
         }
       ],
       "examples": [
@@ -6434,6 +6470,7 @@
         "$ref": "#/components/schemas/DocsUnflagArgs"
       },
       "x-tisty-errors": {
+        "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
         "denied": "The plugin lacks the permission, or the document is out of its reach or not there.",
         "invalid": "The heading or the text is missing.",
         "locked": "The document, or what holds it, is locked or archived.",
@@ -9581,6 +9618,9 @@
         },
         {
           "$ref": "#/components/errors/closed"
+        },
+        {
+          "$ref": "#/components/errors/behind"
         }
       ],
       "examples": [
@@ -9685,6 +9725,7 @@
         "$ref": "#/components/schemas/TasksCreateArgs"
       },
       "x-tisty-errors": {
+        "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
         "closed": "The person turned assistants off in Settings, Agents.",
         "denied": "The plugin lacks the permission, or the list is out of its reach.",
         "invalid": "The title is missing, a limit is passed, there is no such list, or no list is named by a plugin kept to one."
@@ -9716,6 +9757,9 @@
         },
         {
           "$ref": "#/components/errors/closed"
+        },
+        {
+          "$ref": "#/components/errors/behind"
         }
       ],
       "examples": [
@@ -9818,6 +9862,7 @@
         "$ref": "#/components/schemas/TasksUpdateArgs"
       },
       "x-tisty-errors": {
+        "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
         "closed": "The person turned assistants off in Settings, Agents.",
         "denied": "The plugin lacks the permission, the task is closed, out of its reach or not there, or it is the person's, where a plugin only leaves notes.",
         "invalid": "Nothing is asked to change, a limit is passed, or there is no such list."
@@ -9849,6 +9894,9 @@
         },
         {
           "$ref": "#/components/errors/closed"
+        },
+        {
+          "$ref": "#/components/errors/behind"
         }
       ],
       "examples": [
@@ -9952,6 +10000,7 @@
         "$ref": "#/components/schemas/TasksUpdateStepsArgs"
       },
       "x-tisty-errors": {
+        "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
         "closed": "The person turned assistants off in Settings, Agents.",
         "denied": "The plugin lacks the permission, the task is closed, out of its reach or not there, or it is the person's, where a plugin only leaves notes.",
         "invalid": "Nothing is asked, a limit is passed, or a step is not in the task."
@@ -9983,6 +10032,9 @@
         },
         {
           "$ref": "#/components/errors/closed"
+        },
+        {
+          "$ref": "#/components/errors/behind"
         }
       ],
       "examples": [
@@ -10048,6 +10100,7 @@
         "$ref": "#/components/schemas/TasksAddNoteArgs"
       },
       "x-tisty-errors": {
+        "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
         "closed": "The person turned assistants off in Settings, Agents.",
         "denied": "The plugin lacks the permission, or the task is closed, out of its reach or not there.",
         "invalid": "The text is missing or passes its limit."
@@ -10966,28 +11019,148 @@
   "openrpc": "1.3.2",
   "x-tisty-error-data": {
     "absent": {
-      "$ref": "#/components/schemas/AbsentData"
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/AbsentData"
+        },
+        {
+          "$ref": "#/components/schemas/SaidData"
+        }
+      ]
     },
     "barred": {
-      "$ref": "#/components/schemas/LacksData"
+      "anyOf": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/LacksData"
+            },
+            {
+              "$ref": "#/components/schemas/SaidData"
+            }
+          ]
+        },
+        {
+          "$ref": "#/components/schemas/SaidData"
+        }
+      ]
+    },
+    "behind": {
+      "$ref": "#/components/schemas/SaidData"
     },
     "busy": {
-      "$ref": "#/components/schemas/LaterData"
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/LaterData"
+        },
+        {
+          "$ref": "#/components/schemas/SaidData"
+        }
+      ]
     },
     "changed": {
-      "$ref": "#/components/schemas/ChangedData"
+      "anyOf": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ChangedData"
+            },
+            {
+              "$ref": "#/components/schemas/SaidData"
+            }
+          ]
+        },
+        {
+          "$ref": "#/components/schemas/SaidData"
+        }
+      ]
+    },
+    "closed": {
+      "$ref": "#/components/schemas/SaidData"
     },
     "denied": {
-      "$ref": "#/components/schemas/LacksData"
+      "anyOf": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/LacksData"
+            },
+            {
+              "$ref": "#/components/schemas/SaidData"
+            }
+          ]
+        },
+        {
+          "$ref": "#/components/schemas/SaidData"
+        }
+      ]
+    },
+    "failed": {
+      "$ref": "#/components/schemas/SaidData"
     },
     "full": {
-      "$ref": "#/components/schemas/FullData"
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/FullData"
+        },
+        {
+          "$ref": "#/components/schemas/SaidData"
+        }
+      ]
     },
     "invalid": {
-      "$ref": "#/components/schemas/InvalidData"
+      "anyOf": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/InvalidData"
+            },
+            {
+              "$ref": "#/components/schemas/SaidData"
+            }
+          ]
+        },
+        {
+          "$ref": "#/components/schemas/SaidData"
+        }
+      ]
+    },
+    "locked": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "malformed": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "missing": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "stopped": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "timeout": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "too-big": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "unapproved": {
+      "$ref": "#/components/schemas/SaidData"
     },
     "unfit": {
-      "$ref": "#/components/schemas/UnfitData"
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/UnfitData"
+        },
+        {
+          "$ref": "#/components/schemas/SaidData"
+        }
+      ]
+    },
+    "unknown": {
+      "$ref": "#/components/schemas/SaidData"
+    },
+    "unreadable": {
+      "$ref": "#/components/schemas/SaidData"
     }
   },
   "x-tisty-errors": {
