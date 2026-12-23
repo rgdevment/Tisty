@@ -27,11 +27,12 @@ export default function HookTry({
             {triedSaid(tried, event, distro)}
             {tried.tookMs !== null && ` · ${fill("agentHookTriedTook", String(tried.tookMs))}`}
           </p>
-          {tried.error && (
+          {tried.error?.text && (
             <pre className="scroller mt-1.5 mb-0 max-h-64 overflow-auto rounded-[10px] border border-hair bg-sheet px-3 py-2 font-mono text-[11.5px] whitespace-pre-wrap text-ink [overflow-wrap:anywhere]">
-              {tried.error}
+              {tried.error.text}
             </pre>
           )}
+          {tried.error?.cut && <p className="mt-1 text-soft">{t("agentHookTriedCut")}</p>}
           <p className="mt-1 text-soft">{t("agentHookTriedPath")}</p>
         </div>
       )}

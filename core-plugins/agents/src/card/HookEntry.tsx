@@ -1,5 +1,5 @@
 import type { HookEntry } from "tisty-api";
-import { assistantNamed } from "../assistants";
+import { hookAgentNamed } from "../assistants";
 import { originalSaid } from "../hookWords";
 import { fill, t } from "../locales";
 import { type EntryTurn, setHookEntry } from "../tisty";
@@ -14,7 +14,7 @@ export default function Entry({
 }: Readonly<{ id: string; one: HookEntry; acts: boolean; hands: Hands }>) {
   const said = originalSaid(one);
   if (!said) return null;
-  const named = assistantNamed(one.agent);
+  const named = hookAgentNamed(one.agent);
   const turn = (what: EntryTurn) => void hands.ask(() => setHookEntry(id, one.agent, one.at, what));
   const button = (label: string, what: EntryTurn) => (
     <Action label={label} disabled={hands.busy} onClick={() => turn(what)} />

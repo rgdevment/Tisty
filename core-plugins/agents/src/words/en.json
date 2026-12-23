@@ -96,6 +96,7 @@
   "hookMeterOlderVersion": "An earlier one ({{name}})",
   "hookMeterRunsOlder": "Its latest call ran an earlier version than the one you see: register it to run this one.",
   "hookMeterOnlyYou": "Tisty only measures: you change the script and its deadline.",
+  "agentHookTriedCut": "It wrote more than is shown here.",
   "agentHookTriedPath": "An agent may see another PATH than Tisty: a script that runs here may not run there.",
   "hookScoreLabel": "Rating",
   "hookScoreOf": "{{name}} of 5",
