@@ -22,17 +22,22 @@ const opened = async (title) => {
 };
 
 // The block stands in a frame of the plugin's own, inside the frame of the page.
-const inBlock = (work) =>
-  inSheet(run.browser, async () => {
-    const frame = await run.browser.$("iframe.plugin-block-frame");
-    await frame.waitForExist({ timeout: SLOW });
-    await run.browser.switchFrame(frame);
+const BLOCK = "iframe.plugin-block-frame";
+const inBlock = async (work) => {
+  // While a document opens, the only frame can be one kept out of sight, so the page is entered again until it is the one with the block.
+  await run.browser.waitUntil(() => inSheet(run.browser, async () => (await run.browser.$(BLOCK)).isExisting()).catch(() => false), {
+    timeout: SLOW,
+    timeoutMsg: "the document never drew the plugin's block",
+  });
+  return inSheet(run.browser, async () => {
+    await run.browser.switchFrame(await run.browser.$(BLOCK));
     await run.browser.waitUntil(() => run.browser.execute(() => document.documentElement.dataset.ready === "yes"), {
       timeout: SLOW,
       timeoutMsg: "the plugin's block never got its port",
     });
     return work();
   });
+};
 
 const typedInBlock = async (text) => {
   await inBlock(async () => {
@@ -75,7 +80,7 @@ const fieldAt = async () => {
       return [all[0].left, all[0].top, all[0].width, all[0].height];
     }, css);
   const [sheetX, sheetY] = await corner("iframe");
-  const [blockX, blockY] = await inSheet(run.browser, () => corner("iframe.plugin-block-frame"));
+  const [blockX, blockY] = await inSheet(run.browser, () => corner(BLOCK));
   const [x, y, wide, tall] = await inBlock(() => corner("#words"));
   return run.browser.execute(
     (left, top) => [screenX + left, screenY + top].map((one) => Math.round(one * devicePixelRatio)),
