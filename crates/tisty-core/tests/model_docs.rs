@@ -5,7 +5,7 @@
 //! A document filed under a folder that is not there is read as unfiled, so that is how it is
 //! compared; the store does not refuse the move.
 
-mod rig;
+use crate::rig;
 
 use std::collections::BTreeMap;
 
