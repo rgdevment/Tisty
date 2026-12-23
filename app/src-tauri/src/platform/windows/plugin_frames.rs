@@ -3,7 +3,7 @@
 use std::cell::OnceCell;
 
 use webview2_com::Microsoft::Web::WebView2::Win32::{
-    ICoreWebView2_4, ICoreWebView2Frame2, ICoreWebView2FrameCreatedEventArgs,
+    ICoreWebView2_4, ICoreWebView2Frame, ICoreWebView2Frame2,
 };
 use webview2_com::{FrameCreatedEventHandler, FrameNavigationStartingEventHandler, take_pwstr};
 use windows::core::{Interface, PWSTR};
@@ -46,7 +46,12 @@ fn holds(
         let Some(args) = args else {
             return Ok(());
         };
-        held(&args, &served).inspect_err(|_| lost())
+        let frame = unsafe { args.Frame() }.inspect_err(|_| lost())?;
+        match held(&frame, &served) {
+            // One that closed before it was told of has no page to leave.
+            Err(_) if is_gone(&frame) => Ok(()),
+            said => said.inspect_err(|_| lost()),
+        }
     }));
     unsafe {
         let core: ICoreWebView2_4 = webview.controller().CoreWebView2()?.cast()?;
@@ -54,8 +59,13 @@ fn holds(
     }
 }
 
-fn held(args: &ICoreWebView2FrameCreatedEventArgs, served: &str) -> windows::core::Result<()> {
-    let frame: ICoreWebView2Frame2 = unsafe { args.Frame()?.cast()? };
+fn is_gone(frame: &ICoreWebView2Frame) -> bool {
+    let mut gone = Default::default();
+    unsafe { frame.IsDestroyed(&mut gone) }.is_ok() && gone.as_bool()
+}
+
+fn held(frame: &ICoreWebView2Frame, served: &str) -> windows::core::Result<()> {
+    let frame: ICoreWebView2Frame2 = frame.cast()?;
     let opened = OnceCell::new();
     let served = served.to_owned();
     let leaving = FrameNavigationStartingEventHandler::create(Box::new(move |_, args| {
