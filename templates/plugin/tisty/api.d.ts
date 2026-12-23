@@ -558,6 +558,32 @@ export interface CaptureKeepArgs {
   readonly text: string;
 }
 
+export interface CardChangedArgs {
+  /** The id of the document the card is over. */
+  readonly doc: string;
+  /** Whether the person is writing in it now. */
+  readonly editing: boolean;
+  /** Whether the document is locked or archived, so nothing the card asks to write will be. */
+  readonly locked: boolean;
+}
+
+export interface CardOpenMenuArgs {
+  /** The place of the document the menu is of, as agents.get tells it in at. */
+  readonly at: string;
+  /** How far from the left of the page it opens, in pixels, such as where the button pressed is. */
+  readonly x: number;
+  /** How far from the top of the page it opens, in pixels. */
+  readonly y: number;
+}
+
+export interface CardResizeArgs {
+  /**
+   * How tall what the card says is, in pixels. With 0 it takes no room, as when it has nothing to
+   * say.
+   */
+  readonly height: number;
+}
+
 export interface CommandRunArgs {
   /** The id of the command, as the manifest names it. */
   readonly command: string;
@@ -1126,6 +1152,20 @@ export interface TistyMethods {
    */
   "links.getPreview": { args: LinksGetPreviewArgs; value: Preview | null };
   /**
+   * Opens Tisty's own menu of one place of the document, to pause or resume it. It opens once for a
+   * click or a key in the card, within a second, and never out of the card. Tisty draws it, names
+   * the place and does what the person chooses. It answers the same whatever they choose, or if
+   * there is nothing to choose there. Permission `ui.cards` (minimal). Since 1.0.
+   */
+  "card.openMenu": { args: CardOpenMenuArgs; value: null };
+  /**
+   * Says how tall the plugin's card over a document is. Say it once the card is drawn and after
+   * each card.changed. A page with no height is one the browser slows down, so measure it there and
+   * then, not when it is told of a new size. Tisty keeps the height for each document and opens it
+   * so the next time. Permission `ui.cards` (minimal). Since 1.0.
+   */
+  "card.resize": { args: CardResizeArgs; value: null };
+  /**
    * Sends a request to a host the person approved. Tisty sends it, since a frame reaches nothing by
    * itself. A redirect is followed only to another approved host. Permission `network` (risky).
    * Since 1.0.
@@ -1327,6 +1367,13 @@ export interface PluginMethods {
    */
   "capture.keep": { args: CaptureKeepArgs; value: null };
   /**
+   * Tells a card to look at its document again. It comes when any of these changes, and with the
+   * same ones when the words or the files of the document did. The first ones come in the hello of
+   * the page, as card. Another document is another page. Permission `ui.cards` (minimal). Since
+   * 1.0.
+   */
+  "card.changed": { args: CardChangedArgs; value: null };
+  /**
    * Runs one of the plugin's commands, which the person chose. Answer when it is done. Until then
    * the plugin may open and ask what a click of the person lets it. Permission `ui.commands`
    * (minimal). Since 1.0.
@@ -1516,6 +1563,16 @@ export interface PluginTreeAction extends PluginChoice {
   readonly command: string;
 }
 
+// A card over the text of each document in a folder Tisty itself knows, under ui.cards, for a plugin that reads that folder.
+// Tisty always draws above it what the document is, whose, how it stands and all the person approves, and under the text its
+// own buttons. The card of one of Tisty's own plugins takes the place of the rest; any other comes after it, under its name.
+export interface PluginCard {
+  readonly id: string;
+  readonly title: string;
+  readonly root: "agents";
+  readonly entry: string;
+}
+
 export interface Contributes {
   readonly commands: readonly PluginCommand[];
   readonly views: readonly PluginView[];
@@ -1526,6 +1583,7 @@ export interface Contributes {
   readonly sheets?: readonly PluginSheet[];
   readonly create?: readonly PluginCreate[];
   readonly trees?: readonly PluginTree[];
+  readonly cards?: readonly PluginCard[];
 }
 
 export interface PluginSettingWords {
@@ -1570,6 +1628,7 @@ export interface PluginLocale {
   readonly captures?: Readonly<Record<string, PluginCaptureWords>>;
   readonly create?: Readonly<Record<string, PluginCreateWords>>;
   readonly trees?: Readonly<Record<string, PluginTreeWords>>;
+  readonly cards?: Readonly<Record<string, string>>;
   // Keyed by the kind of a type of document the manifest declares. Settings shows it over the kind, never instead of it.
   readonly documents?: Readonly<Record<string, string>>;
 }
@@ -1727,7 +1786,10 @@ export interface SheetTold {
   // With "days", whether today takes an entry, whatever page is on the screen.
   readonly writable: boolean;
 }
-export type PageKind = "main" | "view" | "block" | "block-window" | "block-picture" | "sheet";
+// The document a card is over. It comes again as `card.changed`.
+export type CardTold = CardChangedArgs;
+
+export type PageKind = "main" | "view" | "block" | "block-window" | "block-picture" | "sheet" | "card";
 
 export interface Hello {
   readonly tisty: number;
@@ -1740,6 +1802,8 @@ export interface Hello {
   readonly near?: string;
   // Only in a page declared as a sheet.
   readonly sheet?: SheetTold;
+  // Only in a page declared as a card.
+  readonly card?: CardTold;
 }
 
 export type OpenAsked = UiOpenArgs;
@@ -1811,6 +1875,7 @@ export interface PluginManifest {
     readonly sheets?: readonly PluginSheet[];
     readonly create?: readonly PluginCreate[];
     readonly trees?: readonly PluginTree[];
+    readonly cards?: readonly PluginCard[];
   };
   // Libraries Tisty brings, as "name@major". Its frames load each from `@uses/<name@major>/` beside its own files.
   readonly uses?: readonly string[];
@@ -2095,6 +2160,8 @@ export interface SheetMethods {
   "sheet.resize": { args: { height: number }; value: null };
   "sheet.hold": { args: { text: string | null }; value: null };
 }
+
+export type CardMethods = Pick<TistyMethods, "card.resize" | "card.openMenu">;
 
 export type StoreMethods = Pick<
   TistyMethods,

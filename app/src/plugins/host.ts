@@ -32,6 +32,7 @@ export function offered(plugin: OpenPlugin): Contributes {
     sheets = [],
     create = [],
     trees = [],
+    cards = [],
   } = plugin.contributes ?? NOTHING;
   return {
     commands: has("ui.commands") ? commands : [],
@@ -45,6 +46,7 @@ export function offered(plugin: OpenPlugin): Contributes {
     sheets: has("ui.sheets") || has("ui.sheets.others") ? sheets : [],
     create: has("ui.blocks") ? create : [],
     trees: has("ui.trees") ? trees : [],
+    cards: has("ui.cards") ? cards : [],
   };
 }
 
@@ -64,6 +66,7 @@ export function spokenAs(plugin: OpenPlugin, chain: readonly string[] = chainOf(
     settings = [],
     create = [],
     trees = [],
+    cards = [],
   } = plugin.contributes ?? NOTHING;
   const setting = (id: string) => said.map((one) => one.settings?.[id]);
   return {
@@ -114,6 +117,7 @@ export function spokenAs(plugin: OpenPlugin, chain: readonly string[] = chainOf(
           actions: inTongue("actions", one.actions),
         };
       }),
+      cards: cards.map((one) => ({ ...one, title: word((l) => l.cards?.[one.id], one.title) })),
       settings: settings.map((one) => {
         const words = setting(one.id);
         const first = (pick: (w: NonNullable<(typeof words)[number]>) => string | undefined) =>

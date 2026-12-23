@@ -67,6 +67,7 @@ fn opened(id: &str, modes: Vec<Capture>) -> Opened {
             captures: modes,
             create: vec![],
             trees: vec![],
+            cards: vec![],
         },
         draws_mermaid: false,
         lent_everywhere: false,

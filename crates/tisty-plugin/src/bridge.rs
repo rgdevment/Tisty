@@ -161,6 +161,8 @@ pub const WINDOW_METHODS: &[(&str, &str)] = &[
     ("block.update", "blocks.write"),
     ("sheet.hold", crate::sheets::OWN),
     ("sheet.resize", crate::sheets::OWN),
+    ("card.resize", "ui.cards"),
+    ("card.openMenu", "ui.cards"),
 ];
 
 pub const FREE: &[&str] = &["permissions.check", "permissions.ask"];
@@ -177,6 +179,7 @@ pub const PLUGIN_METHODS: &[(&str, Option<&str>)] = &[
     ("block.decided", Some("ui.blocks")),
     ("block.draw", Some("ui.blocks")),
     ("sheet.changed", Some(crate::sheets::OWN)),
+    ("card.changed", Some(crate::cards::PERMISSION)),
     ("share.create", Some("share.provider")),
     ("share.renew", Some("share.provider")),
     ("share.delete", Some("share.provider")),
@@ -204,6 +207,7 @@ pub const IN_WINDOW: &[&str] = &[
     "ui.blocks",
     "ui.open",
     "ui.copy",
+    crate::cards::PERMISSION,
     "sync.round",
 ];
 

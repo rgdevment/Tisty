@@ -56,6 +56,7 @@ describe("offered", () => {
       sheets: [],
       create: [],
       trees: [],
+      cards: [],
     });
   });
 
@@ -70,6 +71,7 @@ describe("offered", () => {
       sheets: [],
       create: [],
       trees: [],
+      cards: [],
     });
   });
 
@@ -128,6 +130,7 @@ describe("offered", () => {
       sheets: [],
       create: [],
       trees: [],
+      cards: [],
     });
   });
 
