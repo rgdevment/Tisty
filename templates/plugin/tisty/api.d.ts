@@ -2035,9 +2035,10 @@ export interface TistyMethods {
   "docs.append": { args: DocsAppendArgs; value: DocWritten };
   /**
    * Adds an entry to a type, the way that type is written. Under today for a type written by days,
-   * or one more for a type written by entries. The type says whose word an entry is: the person's
-   * own, through an official plugin, or the plugin's. An idea or a note holds up to 140 characters.
-   * Permission `docs.write` (medium). Since 1.0.
+   * or one more for a type written by entries. Through an official plugin an entry is the person's
+   * own word; through any other it is the plugin's, and in the diary its words go under the minute
+   * and the plugin's name. An idea or a note holds up to 140 characters. Permission `docs.write`
+   * (medium). Since 1.0.
    */
   "docs.addEntry": { args: DocsAddEntryArgs; value: DocWritten };
   /**
@@ -2054,8 +2055,9 @@ export interface TistyMethods {
    * Moves an entry from a document written by entries, such as the ideas, to a task, another
    * document or the diary. It is written there first and taken off here next, so it may be in both
    * places, never in none: removed says which. A task also needs tasks.write. Through an official
-   * plugin it stays the person's own word, and in the diary it always is. Another plugin may take
-   * it only to a document that already has ideas. Permission `docs.write` (medium). Since 1.0.
+   * plugin it stays the person's own word; through any other it is told as the plugin's. Another
+   * plugin may take it only to a document that already has ideas. Permission `docs.write` (medium).
+   * Since 1.0.
    */
   "docs.moveEntry": { args: DocsMoveEntryArgs; value: EntryMoved };
   /**
@@ -2333,7 +2335,8 @@ export interface TistyMethods {
   "ui.leave": { args: UiLeaveArgs; value: null };
   /**
    * Opens a task, a document, a tag, a file or the plugin's own settings in Tisty. It answers the
-   * same whether or not there is such a thing, so a plugin learns nothing it could not read.
+   * same whether or not there is such a thing, so a plugin learns nothing it could not read. A file
+   * and the plugin's own settings open only right after the person presses something in the page.
    * Permission `ui.open` (minimal). Since 1.0.
    */
   "ui.open": { args: UiOpenArgs; value: null };
@@ -2376,9 +2379,10 @@ export interface PluginMethods {
   "block.draw": { args: BlockDrawArgs; value: Drawing };
   /**
    * Tells the plugin that something changed, here or on another computer. It says how things ended,
-   * not each step, and only while a page of the plugin is open: read once when it opens. While the
-   * page has not answered one, the next ones of its kind are told together. Permission
-   * `events.hear` (minimal). Since 1.0.
+   * not each step, and only while a page of the plugin is open: read once when it opens. Of a kind
+   * it may not read it hears nothing, and of documents and folders only when one it may read
+   * changed. While the page has not answered one, the next ones of its kind are told together.
+   * Permission `events.hear` (minimal). Since 1.0.
    */
   "events.changed": { args: EventsChangedArgs; value: null };
   /**

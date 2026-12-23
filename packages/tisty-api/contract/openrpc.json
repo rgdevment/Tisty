@@ -7170,7 +7170,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Under today for a type written by days, or one more for a type written by entries. The type says whose word an entry is: the person's own, through an official plugin, or the plugin's. An idea or a note holds up to 140 characters.",
+      "description": "Under today for a type written by days, or one more for a type written by entries. Through an official plugin an entry is the person's own word; through any other it is the plugin's, and in the diary its words go under the minute and the plugin's name. An idea or a note holds up to 140 characters.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -7519,7 +7519,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write. Through an official plugin it stays the person's own word, and in the diary it always is. Another plugin may take it only to a document that already has ideas.",
+      "description": "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write. Through an official plugin it stays the person's own word; through any other it is told as the plugin's. Another plugin may take it only to a document that already has ideas.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -7934,7 +7934,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It says how things ended, not each step, and only while a page of the plugin is open: read once when it opens. While the page has not answered one, the next ones of its kind are told together.",
+      "description": "It says how things ended, not each step, and only while a page of the plugin is open: read once when it opens. Of a kind it may not read it hears nothing, and of documents and folders only when one it may read changed. While the page has not answered one, the next ones of its kind are told together.",
       "errors": [],
       "examples": [
         {
@@ -12286,8 +12286,8 @@
       "x-tisty-errors": {
         "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
         "closed": "The person turned assistants off in Settings, Agents.",
-        "denied": "The plugin lacks the permission, or the list is out of its reach.",
-        "invalid": "The title is missing, a limit is passed, there is no such list, or no list is named by a plugin kept to one."
+        "denied": "The plugin lacks the permission, or the list is out of its reach or not there.",
+        "invalid": "The title is missing, a limit is passed, or no list is named by a plugin kept to one."
       },
       "x-tisty-limits": {
         "runningAtOnce": 4
@@ -12422,8 +12422,8 @@
       "x-tisty-errors": {
         "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
         "closed": "The person turned assistants off in Settings, Agents.",
-        "denied": "The plugin lacks the permission, the task is closed, out of its reach or not there, or it is the person's, where a plugin only leaves notes.",
-        "invalid": "Nothing is asked to change, a limit is passed, or there is no such list."
+        "denied": "The plugin lacks the permission, the task is closed, it or the list is out of its reach or not there, or it is the person's, where a plugin only leaves notes.",
+        "invalid": "Nothing is asked to change, or a limit is passed."
       },
       "x-tisty-limits": {
         "runningAtOnce": 4
@@ -13360,7 +13360,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It answers the same whether or not there is such a thing, so a plugin learns nothing it could not read.",
+      "description": "It answers the same whether or not there is such a thing, so a plugin learns nothing it could not read. A file and the plugin's own settings open only right after the person presses something in the page.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
