@@ -19,6 +19,7 @@ export const BLOCK_OPEN = "block.open";
 export const BLOCK_SET_DRAWING = "block.setDrawing";
 export const BLOCK_CHANGED = "block.changed";
 export const BLOCK_DRAWN = "tisty:block-drawn";
+export const BLOCK_PRESSED = "tisty:block-pressed";
 const BLOCKS = "ui.blocks";
 const SHORTEST = 40;
 const TALLEST = 12_000;
@@ -268,6 +269,7 @@ export function pluginBlocks(
             if (walking) told?.walked();
             else acts += 1;
             gesture.made();
+            drawn.dispatchEvent(new Event(BLOCK_PRESSED, { bubbles: true }));
           },
           onMoved: () => {
             moved = true;

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "tisty-diagrams/read";
 import { t } from "../locales";
+import { BLOCK_PRESSED } from "../plugins/blocks";
 import { DOUBLE_MS, mathBars, type Reaching, wired } from "../ui/dressing";
 import { type PageWriting, writtenOn } from "../ui/pageWriting";
 
@@ -1000,6 +1001,50 @@ describe("writing the code of a plugin's block in its place on the page", () => 
     await vi.advanceTimersByTimeAsync(0);
 
     expect(area()?.value).toBe("a b");
+  });
+
+  const insideTheFrame = async () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    shown(CHART);
+    press(blocks()[0]);
+    await flush();
+    typeInto("c");
+    const frame = blocks()[0].querySelector("iframe") as HTMLIFrameElement;
+    frame.tabIndex = 0;
+    frame.focus();
+    await flush();
+    return frame;
+  };
+  const down = (on: Element | null, button: number) =>
+    on?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, button }));
+
+  it("keeps the words open, and the keys in them, when a menu is asked for over the block's own frame", async () => {
+    const frame = await insideTheFrame();
+    down(frame, 2);
+    await flush();
+
+    expect(area()?.value).toBe("a bc");
+    expect(document.activeElement).toBe(area());
+    expect(said).toEqual([]);
+  });
+
+  it("closes and writes them once something in the block's own frame is pressed", async () => {
+    const frame = await insideTheFrame();
+    expect(area()).not.toBeNull();
+    frame.parentElement?.dispatchEvent(new Event(BLOCK_PRESSED, { bubbles: true }));
+    await flush();
+
+    expect(area()).toBeNull();
+    expect(said).toEqual([CHART.replace("a b", "a bc")]);
+  });
+
+  it("closes and writes them when the page is pressed after the block's own frame", async () => {
+    await insideTheFrame();
+    down(document.querySelector("h1"), 0);
+    await flush();
+
+    expect(area()).toBeNull();
+    expect(said).toEqual([CHART.replace("a b", "a bc")]);
   });
 
   it("tells the block each time the words are written, as they are typed, and keeps nothing yet", async () => {
