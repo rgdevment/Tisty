@@ -146,10 +146,12 @@ export function WholeChange({
   asked,
   why,
   onSeen,
+  flat,
 }: {
   asked: Change;
   why: string;
   onSeen: (asked: Change) => void;
+  flat?: boolean;
 }) {
   const end = useRef<HTMLParagraphElement>(null);
   const seen = useSeenToEnd(end, asked);
@@ -160,6 +162,7 @@ export function WholeChange({
     <>
       <p className="mt-3 text-[12.5px] text-soft">{t("pluginWriteWhole")}</p>
       <WholeScript
+        flat={flat}
         text={asked.whole ?? ""}
         end={end}
         why={why}

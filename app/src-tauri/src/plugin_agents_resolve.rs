@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use tisty_core::api::mcp::agent::secret_in;
 use tisty_core::api::syncing::agents::{self, Standing};
 use tisty_core::api::syncing::linked as files;
-use tisty_plugin::bridge::Method;
+use tisty_plugin::bridge::{Method, unlocks};
 use tisty_plugin::record::Installed;
 
 use super::{from_home, named};
@@ -75,7 +75,7 @@ pub fn answered(
         };
         return said(&look(&session, record, homes, here, asked)?);
     }
-    let spot = spot(&session, record, homes, here, file, at)?;
+    let spot = spot(&session, record, homes, here, (file, at), Tells::File)?;
     match method {
         Method::AgentsGetDiff => {
             let (items, more) = differs(&spot)?;
@@ -105,13 +105,20 @@ fn side(args: &Value) -> Result<Side, Refused> {
     }
 }
 
+/// What the plugin may come to read: the words of the file, or only whether the person said yes.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Tells {
+    File,
+    Nothing,
+}
+
 fn spot(
     session: &Session,
     record: &Installed,
     homes: &Homes,
     here: &str,
-    file: &str,
-    at: &str,
+    (file, at): (&str, &str),
+    tells: Tells,
 ) -> Result<Spot, Refused> {
     let reached = |file: &str| reached(session, record, file);
     if !reached(file) {
@@ -121,9 +128,11 @@ fn spot(
         from_home(homes, &one.to_string_lossy()) == at
     })
     .map_err(stuck)?;
-    let written = spot.ledger.applied_at(&spot.target.at);
-    let all = spot.target.files().chain(written).all(reached);
-    match all {
+    let past =
+        |file: &str| reached(file) || (tells == Tells::Nothing && gone(session, record, file));
+    let whole =
+        spot.target.files().all(reached) && spot.ledger.applied_at(&spot.target.at).all(past);
+    match whole {
         true => Ok(spot),
         false => Err(Refused::Denied),
     }
@@ -132,6 +141,16 @@ fn spot(
 fn reached(session: &Session, record: &Installed, file: &str) -> bool {
     let mut all = session.state.docs.values();
     all.any(|kept| kept.file == file && doc_reached(&session.state, record, kept))
+}
+
+// A document no longer there that the plugin could read before, or, once out of the trash too, that nobody can tell.
+fn gone(session: &Session, record: &Installed, file: &str) -> bool {
+    let state = &session.state;
+    let mut trash = state.trash.values().map(|one| &one.kept);
+    match trash.find(|kept| kept.file == file) {
+        Some(kept) => !kept.locked && doc_reached(state, record, kept),
+        None => unlocks(record) && !state.docs.values().any(|kept| kept.file == file),
+    }
 }
 
 fn stuck(why: Refusal) -> Refused {
@@ -223,7 +242,12 @@ fn worked_out(
     here: &str,
     asked: Asked,
 ) -> Result<(Spot, Change), Refused> {
-    let spot = spot(session, record, homes, here, &asked.file, &asked.at)?;
+    let tells = match asked.side {
+        Side::File => Tells::File,
+        Side::Tisty | Side::Copy(_) => Tells::Nothing,
+    };
+    let place = (asked.file.as_str(), asked.at.as_str());
+    let spot = spot(session, record, homes, here, place, tells)?;
     if writable(&session.state, &asked.file).is_err() {
         return Err(Refused::Unfit);
     }
