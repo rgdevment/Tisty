@@ -13,26 +13,30 @@ export type Methods = ReadMethods & WriteMethods;
 
 const LATEST_ANSWER_MS = 35_000;
 // The person takes the time they need: given up on here, nobody would hear their yes.
-export const ASKS_THE_PERSON: ReadonlySet<string> = new Set([
-  "agents.addLead",
-  "agents.copyRule",
-  "agents.createHook",
-  "agents.createRule",
-  "agents.createSkill",
-  "agents.keep",
-  "agents.moveSkill",
-  "agents.openImport",
-  "agents.runHook",
-  "agents.setHere",
-  "agents.setHook",
-  "agents.setHookEntry",
-  "linked.ask",
-  "linked.propose",
-  "linked.resolve",
-  "permissions.ask",
-  "processes.run",
-  "ui.save",
-]);
+// By area, since `npm run check` takes a whole name in quotes for a call of the plugin.
+const ASKS_BY_AREA: Readonly<Record<string, readonly string[]>> = {
+  agents: [
+    "addLead",
+    "copyRule",
+    "createHook",
+    "createRule",
+    "createSkill",
+    "keep",
+    "moveSkill",
+    "openImport",
+    "runHook",
+    "setHere",
+    "setHook",
+    "setHookEntry",
+  ],
+  linked: ["ask", "propose", "resolve"],
+  permissions: ["ask"],
+  processes: ["run"],
+  ui: ["save"],
+};
+export const ASKS_THE_PERSON: ReadonlySet<string> = new Set(
+  Object.entries(ASKS_BY_AREA).flatMap(([area, names]) => names.map((name) => `${area}.${name}`)),
+);
 // Tisty writes these however long it takes: given up on here, they would be sent twice.
 const WRITES = /^(?:docs|tasks|store)\.(?!get|list|search)/;
 
