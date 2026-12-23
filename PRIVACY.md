@@ -1431,7 +1431,13 @@ the ones that will come, and for Tisty's own.
   show as one.
   Nothing runs until you say yes, and only what you saw is registered. Inside a
   WSL distribution it needs `platform.wsl` too, and asking there starts the
-  distribution if it was stopped, as doing it yourself does.
+  distribution if it was stopped, as doing it yourself does. It can also ask to
+  try a hook: the script runs once for real, with a sample of what an agent
+  sends, after you read it whole, every time, with a button to stop it. The
+  plugin learns how it ended and what it wrote as an error, unless Tisty
+  recognizes a secret there. And it can ask to take out of an agent's file the
+  entry a hook was brought from, or to put it back: the dialog shows that entry
+  whole.
 - **Bringing your agents' files.** With `agents.import`, a plugin can open
   Tisty's own window for bringing rules, skills and memories into Tisty. You
   pick them there. The plugin names no file and is told of none, only how many

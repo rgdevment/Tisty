@@ -855,6 +855,8 @@ fn planned(
         | Method::AgentsGetHook
         | Method::AgentsCreateHook
         | Method::AgentsSetHook
+        | Method::AgentsRunHook
+        | Method::AgentsSetHookEntry
         | Method::AgentsOpenImport => Err(Refused::Unknown.into()),
         Method::TasksCreate
         | Method::TasksUpdate
@@ -1346,6 +1348,19 @@ pub async fn plugin_agents_form(
     .await??;
     let _ = crate::to_window::ToWindow::Stirred(None).everywhere(&window);
     Ok(made)
+}
+
+#[tauri::command]
+pub async fn plugin_agents_entry(
+    app: tauri::AppHandle,
+    approved: tauri::State<'_, Approved>,
+    id: String,
+    ticket: String,
+) -> crate::Answer<crate::plugin_agents::write::Written> {
+    said_yes(app, &approved, &id, move |session, record| {
+        crate::plugin_agents::entry::said_yes(session, record, &ticket).map(|done| (true, done))
+    })
+    .await
 }
 
 async fn said_yes<T: Send + 'static>(

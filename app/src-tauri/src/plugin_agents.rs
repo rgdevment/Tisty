@@ -16,6 +16,8 @@ use crate::plugin_bridge::{Refused, doc_reached, json, text_arg};
 use crate::wiring::agents::{Homes, shown_home};
 use crate::{Session, held};
 
+#[path = "plugin_agents_entry.rs"]
+pub mod entry;
 #[path = "plugin_agents_form.rs"]
 pub mod form;
 #[path = "plugin_agents_hooks.rs"]
@@ -26,6 +28,8 @@ pub mod resolve;
 mod tickets;
 #[path = "plugin_agents_told.rs"]
 mod told;
+#[path = "plugin_agents_trying.rs"]
+pub mod trying;
 #[path = "plugin_agents_write.rs"]
 pub mod write;
 

@@ -108,6 +108,27 @@ const HOOK = {
   files: [],
   idle: [],
 };
+const ENTRY = {
+  kind: "entry",
+  ticket: "t",
+  print: "p",
+  does: "takes",
+  name: "Claude Code",
+  at: "/home/me/a.json",
+  raw: "{}",
+  script: "/home/me/a.sh",
+  codex: false,
+};
+const TRY = {
+  ticket: "t",
+  print: "p",
+  name: "a.sh",
+  with: "sh",
+  script: "x",
+  lines: 1,
+  seconds: 5,
+  distro: null,
+};
 const TOGETHER = {
   kind: "together",
   files: ["a", "b"].map((one) => ({
@@ -141,6 +162,8 @@ const LOOKED: Record<string, unknown> = {
   "agents.moveSkill": AGENTS,
   "agents.createHook": HOOK,
   "agents.setHook": HOOK,
+  "agents.setHookEntry": ENTRY,
+  "agents.runHook": TRY,
   "processes.run": SCRIPT,
 };
 
@@ -217,6 +240,8 @@ const QUESTIONS: readonly (readonly [string, unknown])[] = [
   ["agents.createHook", { kind: "found", key: "k" }],
   ["agents.setHook", { id: "d1", on: true }],
   ["agents.openImport", {}],
+  ["agents.setHookEntry", { id: "d1", agent: "claude-code", at: "~/a.json", do: "take" }],
+  ["agents.runHook", { id: "d1" }],
   ["processes.run", { name: "a.sh", script: "x" }],
   ["permissions.ask", { method: "docs.read" }],
 ];

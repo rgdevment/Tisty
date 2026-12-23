@@ -692,6 +692,8 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::AgentsGetHook,
         Method::AgentsCreateHook,
         Method::AgentsSetHook,
+        Method::AgentsRunHook,
+        Method::AgentsSetHookEntry,
         Method::AgentsOpenImport,
         Method::DocsUpdate,
         Method::DocsAddEntry,

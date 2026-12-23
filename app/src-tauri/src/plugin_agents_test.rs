@@ -28,7 +28,7 @@ const SIX: [Method; 6] = [
     Method::AgentsGetMeters,
 ];
 
-pub(super) struct Lent {
+pub(crate) struct Lent {
     pub(super) session: Mutex<Session>,
     pub(super) homes: Homes,
     pub(super) home: std::path::PathBuf,

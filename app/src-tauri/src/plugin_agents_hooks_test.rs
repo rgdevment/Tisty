@@ -10,19 +10,19 @@ use crate::answers::agents_sync::tests::put;
 use crate::answers::hooks_original::tests::{SCRIPT, Set, body, rewritten, set, written};
 use crate::plugin_agents::tests::{Lent, grant, hide_from_plugins, holding, lend, ordered};
 
-const GUARD: &str = "guard.sh";
-const CLAUDE: &str = "claude-code";
+pub(crate) const GUARD: &str = "guard.sh";
+pub(crate) const CLAUDE: &str = "claude-code";
 const NONE: [&str; 0] = [];
 
-struct Lab {
-    lent: Lent,
-    place: Place,
-    settings: PathBuf,
-    file: String,
-    record: Installed,
+pub(crate) struct Lab {
+    pub(crate) lent: Lent,
+    pub(crate) place: Place,
+    pub(crate) settings: PathBuf,
+    pub(crate) file: String,
+    pub(crate) record: Installed,
 }
 
-fn plugin(id: &str) -> Installed {
+pub(crate) fn plugin(id: &str) -> Installed {
     let mut record = holding(vec![
         grant("agents.hooks", Reach::Everything),
         grant("docs.read", Reach::Root(Root::Agents)),
@@ -32,7 +32,7 @@ fn plugin(id: &str) -> Installed {
     record
 }
 
-fn lab_of(id: &str, mut set: Set) -> Lab {
+pub(crate) fn lab_of(id: &str, mut set: Set) -> Lab {
     let bin = set.place.home.join("bin");
     put(&bin.join("claude"), "");
     set.place.bins.push(bin);
@@ -46,7 +46,7 @@ fn lab_of(id: &str, mut set: Set) -> Lab {
 }
 
 /// A hook brought from Claude's own file, still waiting for the person's yes.
-fn lab(id: &str) -> Lab {
+pub(crate) fn lab(id: &str) -> Lab {
     let mut set = set();
     written(&mut set, &body(GUARD, &[CLAUDE], SCRIPT));
     lab_of(id, set)
@@ -66,26 +66,26 @@ impl Lab {
         answered(&self.lent.session, by, &self.place, method, &args)
     }
 
-    fn turns(&self, on: bool) -> Result<Value, Refused> {
+    pub(crate) fn turns(&self, on: bool) -> Result<Value, Refused> {
         self.asks(Method::AgentsSetHook, json!({ "id": self.file, "on": on }))
     }
 
-    fn yes(&self, asked: &Value) -> Result<Written, Refused> {
+    pub(crate) fn yes(&self, asked: &Value) -> Result<Written, Refused> {
         let ticket = asked["ticket"].as_str().unwrap();
         write(&self.lent.session, &self.record, &self.place, ticket)
     }
 
-    fn registered(&self) {
+    pub(crate) fn registered(&self) {
         let asked = self.turns(true).unwrap();
         self.yes(&asked).unwrap();
     }
 
-    fn look(&self) -> Value {
+    pub(crate) fn look(&self) -> Value {
         self.asks(Method::AgentsGetHook, json!({ "id": self.file }))
             .unwrap()
     }
 
-    fn agents_file(&self) -> String {
+    pub(crate) fn agents_file(&self) -> String {
         std::fs::read_to_string(&self.settings).unwrap()
     }
 
@@ -102,7 +102,7 @@ impl Lab {
             .clone()
     }
 
-    fn edited(&self, script: &str) {
+    pub(crate) fn edited(&self, script: &str) {
         let mut session = held(&self.lent.session);
         let words = body(GUARD, &[CLAUDE], script);
         crate::answers::agents_sync::rewritten(&mut session, &self.file, &words).unwrap();

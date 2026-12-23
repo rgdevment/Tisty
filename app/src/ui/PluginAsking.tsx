@@ -26,6 +26,7 @@ import {
   Trouble,
   useAnswer,
 } from "./AskingParts";
+import EntryAsking from "./EntryAsking";
 import FormAsking from "./FormAsking";
 import HookAsking from "./HookAsking";
 import Modal, { UnderTitle } from "./Modal";
@@ -113,7 +114,23 @@ function Process({ asked, question }: Asking<ProcessAsked>) {
   const seen = useSeenToEnd(end, asked);
   const { ready, busy, trouble, no, yes } = useAnswer(question);
   return (
-    <Modal title={fill("pluginRunTitle", asked.plugin)} wide="page" uncalled onClose={no}>
+    <Modal
+      title={
+        asked.hook
+          ? fill("pluginHookTriesTitle", asked.plugin, asked.name)
+          : fill("pluginRunTitle", asked.plugin)
+      }
+      wide="page"
+      uncalled
+      onClose={no}
+    >
+      {asked.hook && (
+        <p className="mb-2 text-[12.5px] text-ink">
+          {asked.hook.distro
+            ? fill("agentHookTrySaidWsl", asked.hook.distro)
+            : t("agentHookTrySaid")}
+        </p>
+      )}
       <p className="text-[12.5px] text-soft">{t("pluginRunPowers")}</p>
       <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[12.5px]">
         <dt className="text-faint">{t("pluginRunName")}</dt>
@@ -448,6 +465,7 @@ function Asked({ question }: { question: Question }) {
   if (asked.kind === "agents") return <AgentsAsking asked={asked} question={question} />;
   if (asked.kind === "hook") return <HookAsking asked={asked} question={question} />;
   if (asked.kind === "form") return <FormAsking asked={asked} question={question} />;
+  if (asked.kind === "entry") return <EntryAsking asked={asked} question={question} />;
   if (asked.kind === "import") return <Import asked={asked} question={question} />;
   if (asked.kind === "together") return <Together asked={asked} question={question} />;
   return <Targets asked={asked} question={question} />;

@@ -56,6 +56,8 @@ export interface ProcessAsked {
   readonly script: string;
   readonly lines: number;
   readonly seconds: number;
+  // Set for a hook the person tries: it is a script of theirs, run here or in a WSL distribution.
+  readonly hook?: { readonly distro: string | null };
 }
 
 export interface TogetherAsked {
@@ -135,6 +137,19 @@ export type FormAsked = {
   | { readonly makes: "hook"; readonly told: NewHook }
 );
 
+// An agent's own entry of a hook Tisty runs now: taken out of its file, put back, or left out for good.
+export interface EntryAsked {
+  readonly kind: "entry";
+  readonly plugin: string;
+  readonly does: "takes" | "returns" | "forgets";
+  // The agent, as the person knows it.
+  readonly name: string;
+  readonly at: string;
+  readonly raw: string;
+  readonly script: string;
+  readonly codex: boolean;
+}
+
 // Tisty's own dialog to bring what the agents have; `brought` hears how many came in.
 export interface ImportAsked {
   readonly kind: "import";
@@ -170,6 +185,7 @@ export type Asked = AskedBy &
     | AgentsAsked
     | HookAsked
     | FormAsked
+    | EntryAsked
     | ImportAsked
   );
 

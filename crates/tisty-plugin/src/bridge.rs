@@ -55,6 +55,8 @@ pub enum Method {
     AgentsGetHook,
     AgentsCreateHook,
     AgentsSetHook,
+    AgentsRunHook,
+    AgentsSetHookEntry,
     AgentsOpenImport,
     DocsUpdate,
     DocsAppend,
@@ -122,6 +124,8 @@ pub const METHODS: &[(&str, Method)] = &[
     ("agents.getHook", Method::AgentsGetHook),
     ("agents.createHook", Method::AgentsCreateHook),
     ("agents.setHook", Method::AgentsSetHook),
+    ("agents.runHook", Method::AgentsRunHook),
+    ("agents.setHookEntry", Method::AgentsSetHookEntry),
     ("agents.openImport", Method::AgentsOpenImport),
     ("docs.update", Method::DocsUpdate),
     ("docs.append", Method::DocsAppend),
@@ -283,7 +287,9 @@ impl Method {
             Self::AgentsListHooks
             | Self::AgentsGetHook
             | Self::AgentsCreateHook
-            | Self::AgentsSetHook => "agents.hooks",
+            | Self::AgentsSetHook
+            | Self::AgentsRunHook
+            | Self::AgentsSetHookEntry => "agents.hooks",
             Self::AgentsOpenImport => "agents.import",
             Self::DocsUpdate
             | Self::DocsAddEntry

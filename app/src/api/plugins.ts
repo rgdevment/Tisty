@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { BarPlace, Lacks, OpenPlugin } from "tisty-api";
 import { PLUGINS } from "../featureFlags";
 import type { CaptureEnded, CaptureModes } from "../plugins/captures";
-import type { NewHook, Whom } from "./linkedFiles";
+import type { NewHook, Tried, Whom } from "./linkedFiles";
 
 export interface ProcessRan {
   readonly code: number | null;
@@ -104,6 +104,13 @@ export interface FormMade {
 
 export const pluginAgentsForm = (id: string, ticket: string, saved: FormSaved): Promise<FormMade> =>
   invoke("plugin_agents_form", { id, ticket, saved });
+
+export const pluginAgentsEntry = (id: string, ticket: string): Promise<AgentsWritten> =>
+  invoke("plugin_agents_entry", { id, ticket });
+
+// The yes to trying the hook that ticket showed; `call` names the run, so the window can stop it.
+export const pluginAgentsTry = (id: string, ticket: string, call: string): Promise<Tried> =>
+  invoke("plugin_agents_try", { id, ticket, call });
 
 // What the person approved, and where it is on this computer: null when it has no such place now.
 export interface LinkedApproval {

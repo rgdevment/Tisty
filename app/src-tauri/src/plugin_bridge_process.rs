@@ -19,6 +19,7 @@ use tisty_plugin::record::Installed;
 
 use super::proposed::plain_to_see;
 use super::{Approved, Calls, Fault, Refused, admitted};
+use crate::answers::user_hooks::Tried;
 use crate::platform::{Current, Tether};
 use crate::plugin_capture::only;
 use crate::to_window::ToWindow;
@@ -264,21 +265,64 @@ pub async fn plugin_process_yes(
     ticket: String,
     call: String,
 ) -> Result<Ran, Fault> {
-    use tauri::Manager;
     let record = approved.record(&id).ok_or(Refused::Denied)?;
     let place = calls.begin(&id, &call)?;
+    held_run(app, record, place, Method::ProcessesRun, move |run| {
+        let scratch = held(run.session).paths.plugin_runs();
+        self::run(run.record, &ticket, &scratch, run.shown, run.stopped)
+    })
+    .await
+}
+
+/// The person said yes to trying the hook that ticket showed them: it runs as a script of the plugin does.
+#[tauri::command]
+pub async fn plugin_agents_try(
+    app: tauri::AppHandle,
+    approved: tauri::State<'_, Approved>,
+    calls: tauri::State<'_, Calls>,
+    id: String,
+    ticket: String,
+    call: String,
+) -> Result<Tried, Fault> {
+    let record = approved.record(&id).ok_or(Refused::Denied)?;
+    let place = calls.begin(&id, &call)?;
+    held_run(app, record, place, Method::AgentsRunHook, move |run| {
+        crate::plugin_agents::trying::run(run.session, run.record, &ticket, run.shown, run.stopped)
+    })
+    .await
+}
+
+struct Run<'a> {
+    session: &'a Mutex<Session>,
+    record: &'a Installed,
+    shown: Shown<'a>,
+    stopped: &'a dyn Fn() -> bool,
+}
+
+async fn held_run<T: Send + 'static>(
+    app: tauri::AppHandle,
+    record: Installed,
+    place: super::Ticket,
+    method: Method,
+    run: impl FnOnce(Run<'_>) -> Result<T, Refused> + Send + 'static,
+) -> Result<T, Fault> {
+    use tauri::Manager;
     tauri::async_runtime::spawn_blocking(move || {
-        let scratch = held(&app.state::<Mutex<Session>>()).paths.plugin_runs();
         let open = app.state::<Approved>();
         // Whatever ends the call ends what it runs: the window stopping it, the plugin gone or its permission taken back.
-        let stopped = || place.stopped() || !open.stands(&record, Method::ProcessesRun);
+        let stopped = || place.stopped() || !open.stands(&record, method);
         let shown = Shown {
             runs: &app.state::<Runs>(),
             tell: &|going| {
                 let _ = ToWindow::PluginRuns(going).to(&app, TOLD_IN);
             },
         };
-        Ok(run(&record, &ticket, &scratch, shown, &stopped)?)
+        Ok(run(Run {
+            session: &app.state::<Mutex<Session>>(),
+            record: &record,
+            shown,
+            stopped: &stopped,
+        })?)
     })
     .await
     .map_err(|_| Refused::Failed)?

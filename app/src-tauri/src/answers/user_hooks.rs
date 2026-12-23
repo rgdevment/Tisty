@@ -520,7 +520,7 @@ pub(super) fn running<'a>(
     Some((hook, yes.agents.as_slice()))
 }
 
-struct Trial {
+pub(crate) struct Trial {
     name: String,
     script: Vec<u8>,
     scratch: std::path::PathBuf,
@@ -532,7 +532,12 @@ struct Trial {
 }
 
 // A dry run executes for real, so it takes this computer's yes, or the print of the script just shown.
-fn trial(session: &Session, file: &str, print: &str, distro: Option<&str>) -> Answer<Trial> {
+pub(crate) fn trial(
+    session: &Session,
+    file: &str,
+    print: &str,
+    distro: Option<&str>,
+) -> Answer<Trial> {
     let open = opened(session, file)?;
     if !matches!(open.seen, Seen::HookWaiting | Seen::HookRegistered) {
         return Err(Refusal::of("agentHookChangedSince"));
@@ -563,12 +568,25 @@ fn trial(session: &Session, file: &str, print: &str, distro: Option<&str>) -> An
 }
 
 fn tried(trial: Trial) -> Answer<Tried> {
+    tried_with(trial, hook_run::run)
+}
+
+/// The same dry run, which the window may stop.
+#[cfg(tisty_flag = "plugins")]
+pub(crate) fn tried_held(trial: Trial, held: tisty_core::processes::Held<'_>) -> Answer<Tried> {
+    tried_with(trial, |asked| hook_run::run_held(asked, held))
+}
+
+fn tried_with(
+    trial: Trial,
+    run: impl FnOnce(hook_run::Asked) -> Result<hook_run::Ran, hook_run::NotRun>,
+) -> Answer<Tried> {
     let folder = trial.reach.as_ref().map(Reach::folder);
     let scratch = match &trial.reach {
         Some(reach) => reach.scratch(),
         None => trial.scratch.clone(),
     };
-    let ran = hook_run::run(hook_run::Asked {
+    let ran = run(hook_run::Asked {
         name: &trial.name,
         script: &trial.script,
         scratch: &scratch,

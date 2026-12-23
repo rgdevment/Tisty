@@ -3,6 +3,7 @@ import {
   type AgentsWritten,
   type FormMade,
   type FormSaved,
+  pluginAgentsEntry,
   pluginAgentsForm,
   pluginAgentsHook,
   pluginAgentsWrite,
@@ -11,6 +12,7 @@ import {
   type AgentsAsked,
   type Asked,
   askPerson,
+  type EntryAsked,
   type FormAsked,
   type HookAsked,
   LeftOut,
@@ -31,8 +33,12 @@ export const AGENTS_WRITES = [
 ] as const;
 
 export const AGENTS_HOOKS = ["agents.createHook", "agents.setHook"] as const;
+export const AGENTS_ENTRIES = ["agents.setHookEntry"] as const;
 
-type Method = (typeof AGENTS_WRITES)[number] | (typeof AGENTS_HOOKS)[number];
+type Method =
+  | (typeof AGENTS_WRITES)[number]
+  | (typeof AGENTS_HOOKS)[number]
+  | (typeof AGENTS_ENTRIES)[number];
 type Yes = (id: string, ticket: string) => Promise<AgentsWritten>;
 type Shown<T> = T extends { readonly plugin: string } ? Omit<T, "plugin"> : never;
 
@@ -46,7 +52,9 @@ const MAKES: readonly Method[] = [
 type Looked =
   | { readonly kind: "settled" }
   | ({ readonly kind: "form"; readonly ticket: string } & Pick<FormAsked, "makes" | "told">)
-  | ({ readonly ticket: string; readonly print: string } & Shown<AgentsAsked | HookAsked>);
+  | ({ readonly ticket: string; readonly print: string } & Shown<
+      AgentsAsked | HookAsked | EntryAsked
+    >);
 
 interface Ended {
   readonly answer: "done" | "declined";
@@ -141,7 +149,11 @@ export const writesAgents = (plugin: OpenPlugin, hand: Hand): Methods =>
     pluginAgentsWrite(id, ticket),
   );
 
-export const writesHooks = (plugin: OpenPlugin, hand: Hand): Methods =>
-  proposed(plugin, hand, AGENTS_HOOKS, "agents.hooks", (id, ticket) =>
+export const writesHooks = (plugin: OpenPlugin, hand: Hand): Methods => ({
+  ...proposed(plugin, hand, AGENTS_HOOKS, "agents.hooks", (id, ticket) =>
     pluginAgentsHook(id, ticket),
-  );
+  ),
+  ...proposed(plugin, hand, AGENTS_ENTRIES, "agents.hooks", (id, ticket) =>
+    pluginAgentsEntry(id, ticket),
+  ),
+});

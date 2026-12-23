@@ -237,11 +237,38 @@ export interface HookLook extends Trigger {
     readonly kept: boolean;
   }[];
   // The entries it was brought from.
-  readonly originals: readonly {
-    readonly agent: string;
-    readonly at: string;
-    readonly state: string;
-  }[];
+  readonly originals: readonly HookEntry[];
+}
+
+// An agent's own entry a hook was brought from. "offer" is the only one that can be taken out; "taken" and "put-back"
+// are out, the second with nothing of Tisty's running in its place. "waiting" until the hook is registered, and any
+// other says why Tisty leaves it alone.
+export interface HookEntry {
+  readonly agent: string;
+  readonly at: string;
+  readonly state:
+    | "waiting"
+    | "offer"
+    | "taken"
+    | "put-back"
+    | "changed"
+    | "twice"
+    | "other-moment"
+    | "script-changed"
+    | "speaks"
+    | "beside"
+    | "link";
+}
+
+// How a try ended. `error` is what the script wrote as an error, empty when Tisty knows a secret in it. `needs` is the
+// kind of script nothing in that distribution runs, as "py", and then it did not run.
+export interface HookTried {
+  readonly answer: "done" | "declined";
+  readonly code: number | null;
+  readonly error: string | null;
+  readonly timedOut: boolean;
+  readonly tookMs: number | null;
+  readonly needs: string | null;
 }
 
 export type NewHook = { readonly kind: "new" } & Partial<Trigger & { readonly everyone: boolean }>;
@@ -249,7 +276,7 @@ export type NewHook = { readonly kind: "new" } & Partial<Trigger & { readonly ev
 // Under "agents.hooks". A hook is a script an agent runs on this computer, so none is made or registered without the
 // person's yes, to the script and the files Tisty shows them. "docs.read" has to reach its document. How often each one
 // ran is in "agents.getMeters".
-// The last two only within a second of a click or a key in the view that asks, or while one of its commands runs, and
+// Every one but the two that read, only within a second of a click or a key in the view that asks, or while one of its commands runs, and
 // "denied" otherwise. Each click or key brings one question, and a yes makes room for one more.
 export interface AgentsHooksMethods {
   "agents.listHooks":
@@ -275,6 +302,17 @@ export interface AgentsHooksMethods {
   // brought from go back. With `distro` it does so there, and Windows starts the distribution if it was stopped.
   "agents.setHook": {
     args: { id: string; on: boolean; distro?: string };
+    value: { readonly answer: "done" | "declined" };
+  };
+  // Runs it once for real, with a sample of what an agent would send, and registers nothing. The person reads the script
+  // to its end every time, a notice with a button stops it while it runs, and it ends with the call. "missing" when
+  // nothing here runs its kind of script. With `distro` it runs there, and Windows starts it if it was stopped; what it
+  // runs there may last until the time of its hook is up even if stopped.
+  "agents.runHook": { args: { id: string; distro?: string }; value: HookTried };
+  // Takes out an entry the hook was brought from, once Tisty runs it, or puts it back. "forget" leaves out for good one
+  // in "put-back". `agent` and `at` are as "agents.getHook" tells them. "unfit" for a state that does not allow it.
+  "agents.setHookEntry": {
+    args: { id: string; agent: string; at: string; do: "take" | "return" | "forget" };
     value: { readonly answer: "done" | "declined" };
   };
 }

@@ -220,7 +220,7 @@ fn back(place: &Place, from: &mut BroughtFrom) -> Result<(), wiring::Stuck> {
     Ok(())
 }
 
-fn put_back(
+pub(crate) fn put_back(
     session: &Session,
     place: &Place,
     file: &str,

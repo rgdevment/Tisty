@@ -1,6 +1,5 @@
-use std::collections::BTreeMap;
 use std::path::Path;
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 
 use serde::Serialize;
 use serde_json::Value;
@@ -12,6 +11,7 @@ use tisty_plugin::record::Installed;
 
 use super::form::Blank;
 use super::named;
+use super::tickets::Tickets;
 use super::write::{Written, made_in};
 use crate::answers::agent_docs::global_folder;
 use crate::answers::agent_rows;
@@ -173,7 +173,7 @@ struct Original {
     state: String,
 }
 
-static WAITING: Mutex<BTreeMap<String, (String, Change)>> = Mutex::new(BTreeMap::new());
+static WAITING: Tickets<Change> = Tickets::new();
 
 impl Wish {
     const fn method(&self) -> Method {
@@ -191,6 +191,8 @@ pub const fn answers(method: Method) -> bool {
             | Method::AgentsGetHook
             | Method::AgentsCreateHook
             | Method::AgentsSetHook
+            | Method::AgentsRunHook
+            | Method::AgentsSetHookEntry
     )
 }
 
@@ -200,8 +202,14 @@ pub fn call(
     method: Method,
     args: &Value,
 ) -> Result<Value, Refused> {
-    let place = wiring::hooks_place(None).map_err(|_| Refused::Failed)?;
-    answered(session, record, &place, method, args)
+    match method {
+        Method::AgentsRunHook => super::trying::answered(session, record, args),
+        Method::AgentsSetHookEntry => super::entry::call(session, record, args),
+        _ => {
+            let place = wiring::hooks_place(None).map_err(|_| Refused::Failed)?;
+            answered(session, record, &place, method, args)
+        }
+    }
 }
 
 fn answered(
@@ -249,19 +257,16 @@ fn answered(
             let Some(change) = worked_out(&session, record, place, wish)? else {
                 return said(&serde_json::json!({ "kind": "settled" }));
             };
-            let ticket = ulid::Ulid::generate().to_string();
-            let question = Question {
-                ticket: ticket.clone(),
+            said(&Question {
                 print: printed(&change),
                 shown: change.shown.clone(),
-            };
-            waiting().insert(record.id.clone(), (ticket, change));
-            said(&question)
+                ticket: WAITING.put(&record.id, change),
+            })
         }
     }
 }
 
-fn only(args: &Value, known: &[&str]) -> Result<(), Refused> {
+pub(super) fn only(args: &Value, known: &[&str]) -> Result<(), Refused> {
     let all = args.as_object().ok_or(Refused::Invalid)?;
     match all.keys().all(|key| known.contains(&key.as_str())) {
         true => Ok(()),
@@ -269,7 +274,7 @@ fn only(args: &Value, known: &[&str]) -> Result<(), Refused> {
     }
 }
 
-fn distro(record: &Installed, args: &Value) -> Result<Option<String>, Refused> {
+pub(super) fn distro(record: &Installed, args: &Value) -> Result<Option<String>, Refused> {
     let Some(name) = named(args, "distro")? else {
         return Ok(None);
     };
@@ -533,12 +538,12 @@ pub(super) fn kebab(word: &str) -> String {
     out
 }
 
-fn reached(session: &Session, record: &Installed, file: &str) -> bool {
+pub(super) fn reached(session: &Session, record: &Installed, file: &str) -> bool {
     let mut all = session.state.docs.values();
     all.any(|kept| kept.file == file && doc_reached(&session.state, record, kept))
 }
 
-fn refused(why: Refusal) -> Refused {
+pub(super) fn refused(why: Refusal) -> Refused {
     match why.code {
         "noSuchDoc" | "agentHookUnread" | "agentHookFoundGone" | "wslUnread" | "wslHome" => {
             Refused::Missing
@@ -736,11 +741,11 @@ fn turned(wish: Wish, on: bool, distro: Option<String>, coming: Coming) -> Chang
 }
 
 // What hides or reorders itself is spelled out, so the script reads as it runs.
-fn seen(text: &str) -> String {
+pub(super) fn seen(text: &str) -> String {
     String::from_utf8_lossy(&plain_to_see(text.as_bytes())).into_owned()
 }
 
-fn called(id: &str) -> String {
+pub(super) fn called(id: &str) -> String {
     wiring::hook_agent_named(id).unwrap_or_else(|| {
         places::assistant(id).map_or_else(|| id.to_owned(), |one| one.name.to_owned())
     })
@@ -768,11 +773,7 @@ fn write(
     ticket: &str,
 ) -> Result<Written, Refused> {
     let mut session = held(session);
-    let shown = waiting()
-        .get(&record.id)
-        .filter(|(one, _)| one == ticket)
-        .map(|(_, change)| change.clone())
-        .ok_or(Refused::Missing)?;
+    let shown = WAITING.of(&record.id, ticket)?;
     if let Err(why) = admitted(record, shown.wish.method()) {
         disown(&record.id);
         return Err(why);
@@ -780,7 +781,7 @@ fn write(
     session.reload().map_err(|_| Refused::Failed)?;
     let done = done(&mut session, record, place, &shown);
     if done != Err(Refused::Failed) {
-        waiting().remove(&record.id);
+        WAITING.drop(&record.id);
     }
     done
 }
@@ -829,15 +830,13 @@ fn done(
     })
 }
 
-fn waiting() -> std::sync::MutexGuard<'static, BTreeMap<String, (String, Change)>> {
-    WAITING.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
 pub fn disown(plugin: &str) {
     super::form::disown(plugin);
-    waiting().remove(plugin);
+    WAITING.drop(plugin);
+    super::entry::disown(plugin);
+    super::trying::disown(plugin);
 }
 
 #[cfg(test)]
 #[path = "plugin_agents_hooks_test.rs"]
-mod tests;
+pub(crate) mod tests;
