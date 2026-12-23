@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { OpenPlugin } from "tisty-api";
-import { CALL_TIMEOUT_MS } from "./bridge";
+import { type Bridge, CALL_TIMEOUT_MS } from "./bridge";
 import { kindsOf } from "./events";
 import { commandsOf, offered, openPlugins } from "./host";
 import { mayShare } from "./providing";
 import { STARTS_WITHIN_MS } from "./starting";
+import { writesOf } from "./writing";
 
 export const IDLE_MS = 60_000;
 // Short of what Rust waits, or its answer would come to nobody.
@@ -52,15 +53,23 @@ export const wakeCommands = (): void => {
 /** When the page of a plugin was last at work, as `performance.now()` says it: now, while something of it is pending. */
 export type UsedAt = (plugin: string) => number;
 
+const NEVER = Number.NEGATIVE_INFINITY;
+
+/** A write in line counts as work of the page, whichever page of the plugin sent it. */
+export const usedAtOf = (plugin: string, bridge: Bridge | undefined): number => {
+  if (!bridge || bridge.stopped) return NEVER;
+  return writesOf(plugin) ? performance.now() : bridge.usedAt;
+};
+
 export interface OnDemand {
   readonly wanted: ReadonlySet<string>;
   readonly hold: (plugin: string) => () => void;
-  // Asked as a page is about to close: `wanted` may be of before someone reached for it again.
+  // Asked as a page is about to close: `wanted` may be of before someone reached for it, or it called, and then it is held.
   readonly stays: (plugin: string) => boolean;
 }
 
 // A page costs a process, so it stays only a while after its last words.
-export function useOnDemand(usedAt: UsedAt = () => Number.NEGATIVE_INFINITY): OnDemand {
+export function useOnDemand(usedAt: UsedAt = () => NEVER): OnDemand {
   const [wanted, setWanted] = useState<ReadonlySet<string>>(() => new Set());
   const held = useRef(new Map<string, number>());
   const leaving = useRef(new Map<string, ReturnType<typeof setTimeout>>());
@@ -100,8 +109,13 @@ export function useOnDemand(usedAt: UsedAt = () => Number.NEGATIVE_INFINITY): On
   );
 
   const stays = useCallback(
-    (plugin: string) => (held.current.get(plugin) ?? 0) > 0 || leaving.current.has(plugin),
-    [],
+    (plugin: string) => {
+      if ((held.current.get(plugin) ?? 0) > 0 || leaving.current.has(plugin)) return true;
+      const inUse = used.current(plugin) + IDLE_MS > performance.now();
+      if (inUse) hold(plugin)();
+      return inUse;
+    },
+    [hold],
   );
 
   return { wanted, hold, stays };

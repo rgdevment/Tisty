@@ -45,6 +45,7 @@ const open = (heard: boolean): Bridge => ({
   stop: () => {},
   stopped: false,
   heard,
+  usedAt: Number.NEGATIVE_INFINITY,
 });
 
 const brain = async () => {

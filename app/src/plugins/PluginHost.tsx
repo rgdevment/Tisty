@@ -43,6 +43,7 @@ import {
   opensFirst,
   sleeps,
   takesCaptures,
+  usedAtOf,
   useOnDemand,
 } from "./onDemand";
 import { type Found, opens, setOpener, type Thing, withinReach } from "./opening";
@@ -126,7 +127,11 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
 
   const frames = useRef(new Map<string, Kept>());
   const running = useRef(new Map<string, number>());
-  const { wanted: summoned, hold, stays } = useOnDemand();
+  const {
+    wanted: summoned,
+    hold,
+    stays,
+  } = useOnDemand((id) => usedAtOf(id, frames.current.get(id)?.frame.bridge));
   const placing = useRef(new Map<string, (() => void)[]>());
   const asleep = useRef(new Map<string, string>());
   // While Tisty opens, the plugins whose turn came; null once it opened, when any may run.

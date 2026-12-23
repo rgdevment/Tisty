@@ -96,6 +96,8 @@ export interface Bridge {
   readonly stopped: boolean;
   // Whether the plugin ever sent a message: only one that talks to Tisty is expected to answer it.
   readonly heard: boolean;
+  // When a call of the page was last under way, as `performance.now()` says it: now, while one is.
+  readonly usedAt: number;
 }
 
 interface RpcError {
@@ -219,6 +221,7 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
   let asked = 0;
   let stopped = false;
   let heard = false;
+  let lastUsed = performance.now();
 
   const send = (text: string) => {
     if (!stopped) port.postMessage(text);
@@ -267,6 +270,7 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     unanswered.add(id);
     const reply = ({ text, lacks }: Reply) => {
       unanswered.delete(id);
+      lastUsed = performance.now();
       send(text);
       if (lacks) wiring.onLacking?.(name, params, lacks, acting || atIt());
     };
@@ -310,6 +314,7 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     if (method.lasting) void onPerson(work).catch(() => undefined);
     const release = () => {
       running -= 1;
+      lastUsed = performance.now();
       halting.delete(halt);
     };
     work.then(release, release);
@@ -360,6 +365,9 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     },
     get heard() {
       return heard;
+    },
+    get usedAt() {
+      return unanswered.size > 0 || running > 0 ? performance.now() : lastUsed;
     },
     call(method, args, withinMs = timeoutMs) {
       if (stopped) return Promise.reject(new BridgeRefusal("stopped"));
