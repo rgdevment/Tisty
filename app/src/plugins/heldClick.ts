@@ -32,21 +32,21 @@ const hasTheKeys = (frame: HTMLIFrameElement): boolean => {
   return !around || hasTheKeys(around);
 };
 
-const caughtUp = async (bridge: Bridge, heldUp: boolean): Promise<void> => {
+const caughtUp = async (bridge: Bridge, atLeast: number): Promise<void> => {
   const until = performance.now() + HELD_AT_MOST_MS;
-  for (let first = true; ; first = false) {
+  for (let asks = 1; ; asks += 1) {
     const asked = performance.now();
     const answer = bridge.call(PING_METHOD, {}, HELD_AT_MOST_MS).catch(() => undefined);
     await Promise.race([answer, nap(until - asked)]);
     const now = performance.now();
-    const prompt = now - asked <= PROMPT_MS && !(first && heldUp);
-    if (prompt || now + AGAIN_MS >= until) return;
+    const enough = asks >= atLeast && now - asked <= PROMPT_MS;
+    if (enough || now + AGAIN_MS >= until) return;
     await nap(AGAIN_MS);
   }
 };
 
 // A click outside may take the focus before the frame gets to its last keys, which then land nowhere.
-export function holdsClicks(frame: HTMLIFrameElement, bridge: Bridge): () => void {
+export function holdsClicks(frame: HTMLIFrameElement, bridge: Bridge, atLeast: 1 | 2): () => void {
   let held: { control: HTMLElement; readonly clicks: Click[] } | undefined;
 
   const pressed = (event: MouseEvent) => {
@@ -60,7 +60,8 @@ export function holdsClicks(frame: HTMLIFrameElement, bridge: Bridge): () => voi
     event.preventDefault();
     const mine = { control, clicks: [] as Click[] };
     held = mine;
-    void caughtUp(bridge, performance.now() - event.timeStamp > PROMPT_MS).then(() => {
+    const heldUp = performance.now() - event.timeStamp > PROMPT_MS;
+    void caughtUp(bridge, heldUp ? 2 : atLeast).then(() => {
       held = undefined;
       if (hasTheKeys(frame)) {
         mine.control.focus({ preventScroll: true, focusVisible: false } as FocusOptions);

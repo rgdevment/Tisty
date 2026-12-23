@@ -21,7 +21,7 @@ export const linux: Platform = {
     appleCalendar: false,
     hookExt: "sh",
     dropInCss: false,
-    clickWaitsForFrame: true,
+    clickAsksFrame: 1,
     startupSettings: "ms-settings:startupapps",
     schemeOrigin: (scheme) => `http://${scheme}.localhost`,
   },

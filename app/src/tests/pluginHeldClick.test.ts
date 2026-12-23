@@ -32,7 +32,7 @@ beforeEach(() => {
         answers.push(done);
       }),
   );
-  letGo = holdsClicks(frame, bridge as unknown as Bridge);
+  letGo = holdsClicks(frame, bridge as unknown as Bridge, 1);
   frame.focus();
 });
 afterEach(() => {
@@ -98,6 +98,25 @@ describe("a click outside a plugin's frame that has the keys", () => {
     await passes();
 
     expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks twice where the system wants it, though the frame answers at once both times", async () => {
+    letGo();
+    letGo = holdsClicks(frame, bridge as unknown as Bridge, 2);
+    mouse("mousedown", button);
+    mouse("click", button);
+    answers[0]();
+    await passes(79);
+    expect(heard).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(frame);
+    await passes(1);
+    expect(answers).toHaveLength(2);
+
+    answers[1]();
+    await passes();
+
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(bridge.call).toHaveBeenCalledTimes(2);
   });
 
   it("never waits for good on a frame that does not answer", async () => {
@@ -176,7 +195,7 @@ describe("a click outside a plugin's frame that has the keys", () => {
       event.stopPropagation();
     };
     window.addEventListener("click", swallow, true);
-    letGo = holdsClicks(frame, bridge as unknown as Bridge);
+    letGo = holdsClicks(frame, bridge as unknown as Bridge, 1);
     mouse("mousedown", button);
     mouse("click", button);
     window.removeEventListener("click", swallow, true);
