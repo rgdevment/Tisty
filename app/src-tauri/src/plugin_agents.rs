@@ -279,4 +279,4 @@ fn named<'a>(args: &'a Value, key: &str) -> Result<Option<&'a str>, Refused> {
 
 #[cfg(test)]
 #[path = "plugin_agents_test.rs"]
-mod tests;
+pub(crate) mod tests;

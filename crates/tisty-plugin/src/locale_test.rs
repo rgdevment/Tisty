@@ -518,3 +518,45 @@ fn a_reason_is_worded_only_for_an_option_that_gives_one() {
     assert!(worded("plain").is_err());
     assert!(worded("other").is_err());
 }
+
+const ROWS: &str = r#"{"id":"kanban-board","name":"Board","version":"1.0.0","api":"1.0.0",
+"description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],
+"permissions":[{"id":"ui.trees","why":"It needs it.","required":true}],
+"contributes":{"trees":[{"id":"agents","root":"agents","sections":[{"id":"rules","title":"Rules"}],
+"states":[{"id":"synced","title":"Up to date","tone":"ok"}],"notes":[{"id":"only","title":"Only {name}"}]}]}}"#;
+
+fn worded_rows(said: &str) -> Result<Admission, Refusal> {
+    let mut all = contents(&[("locales/es.json", said)]);
+    all.insert("manifest.json".to_owned(), ROWS.as_bytes().to_vec());
+    admit(&Package::from_contents(all).unwrap(), Provenance::Loose)
+}
+
+#[test]
+fn the_words_of_the_rows_in_the_sidebar_are_read_in_each_language() {
+    let admission = worded_rows(
+        r#"{"trees":{"agents":{"sections":{"rules":"Reglas"},"states":{"synced":"Al día"},"notes":{"only":"Solo {name}"}}}}"#,
+    )
+    .unwrap();
+    let words = &admission.locales()["es"].trees["agents"];
+    assert_eq!(words.sections["rules"], "Reglas");
+    assert_eq!(words.states["synced"], "Al día");
+    assert_eq!(words.notes["only"], "Solo {name}");
+}
+
+#[test]
+fn words_for_a_row_the_manifest_does_not_add_or_a_note_that_loses_its_name_are_refused() {
+    for said in [
+        r#"{"trees":{"other":{}}}"#,
+        r#"{"trees":{"agents":{"sections":{"hooks":"Hooks"}}}}"#,
+        r#"{"trees":{"agents":{"actions":{"new":"Nuevo"}}}}"#,
+        r#"{"trees":{"agents":{"notes":{"only":"Solo"}}}}"#,
+        r#"{"trees":{"agents":{"notes":{"only":"Solo {nombre}"}}}}"#,
+        r#"{"trees":{"agents":{"states":{"synced":"a\nb"}}}}"#,
+    ] {
+        let got = worded_rows(said);
+        assert!(
+            matches!(got, Err(Refusal::BadLocale { .. })),
+            "{said}: {got:?}"
+        );
+    }
+}

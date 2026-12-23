@@ -574,6 +574,33 @@ test("a call that takes long holds back no other, a broken one is invalid, and a
   assert.deepEqual(mine.scripts, []);
 });
 
+const ROWS = `window.addEventListener("message", (event) => {
+  const port = event.ports[0];
+  if (!port) return;
+  port.onmessage = ({ data }) => {
+    const { id, method, result, error } = JSON.parse(data);
+    if (!method) document.body.append(\`\${id}:\${error ? error.message : JSON.stringify(result)} \`);
+  };
+  const show = (id, rows) => port.postMessage(JSON.stringify({ jsonrpc: "2.0", id, method: "tree.show", params: { tree: "agents", rows } }));
+  const deep = (levels) => (levels === 1 ? [{ doc: "d" }] : [{ folder: "f" + levels, rows: deep(levels - 1) }]);
+  const many = (most) => Array.from({ length: most }, (_, at) => ({ doc: "d" + at }));
+  show(1, [{ section: "rules", rows: [{ name: "Claude", rows: [{ doc: "d1", state: "synced" }] }] }]);
+  show(2, many(500));
+  show(3, many(501));
+  show(4, deep(5));
+  show(5, deep(6));
+  show(6, [{ doc: "d".repeat(70000) }]);
+});`;
+
+test("a plugin that puts rows in the sidebar is told when they are more than Tisty takes", async () => {
+  const { built, told } = packed("page-rows", { "index.html": page(), "view.js": ROWS }, { trees: [{ id: "agents", root: "agents" }] });
+  const world = { ...told, entries: ["index.html"], permissions: [{ id: "ui.trees" }], methods: { "tree.show": RULES.methods["tree.show"] } };
+  const mine = await simulated({ built, told: world });
+  const { frame } = await mine.open("index.html");
+  await frame.getByText("1:null 2:null 3:too-big 4:null 5:too-big 6:too-big").waitFor({ timeout: 5000 });
+  await mine.close();
+});
+
 test("a source map is read to the place each piece came from", () => {
   assert.deepEqual(tied("AAAA,IACE;;AADF,A"), [
     { builtLine: 0, builtColumn: 0, source: 0, line: 0, column: 0 },

@@ -8,6 +8,18 @@ import { RULES } from "./rules.mjs";
 export const ANSWER_MS = 5_000;
 const SEAL = join(import.meta.dirname, "seal.js");
 
+// Tisty takes no larger tree of the sidebar than this, whatever its rows say.
+export function treeFits(rows) {
+  const { tree_rows: most, tree_levels: levels, tree_bytes: bytes } = RULES.limits;
+  let left = most;
+  const counted = (some, level) => {
+    if (!Array.isArray(some) || some.length === 0) return true;
+    left -= some.length;
+    return level <= levels && left >= 0 && some.every((one) => counted(one?.rows, level + 1));
+  };
+  return counted(rows, 1) && Buffer.byteLength(JSON.stringify(rows ?? null)) <= bytes;
+}
+
 const TASK = { id: "01K00000000000000000000000" };
 const WRITTEN = { ...TASK, print: "0".repeat(64) };
 export const ANSWERS = {
@@ -71,6 +83,7 @@ export const ANSWERS = {
   "ui.copy": null,
   "ui.leave": null,
   "ui.setItems": null,
+  "tree.show": (asked) => (treeFits(asked?.rows) ? null : refuses("too-big")()),
   "block.read": (_, { language }) => ({ language, source: "" }),
   "block.size": null,
   "block.open": null,

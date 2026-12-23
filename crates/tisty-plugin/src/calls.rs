@@ -25,6 +25,7 @@ pub mod own;
 mod refused;
 pub mod search;
 pub mod tasks;
+pub mod trees;
 #[cfg(feature = "contract")]
 pub mod ui;
 

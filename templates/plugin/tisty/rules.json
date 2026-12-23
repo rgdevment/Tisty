@@ -102,6 +102,11 @@
       "not_yet": false
     },
     {
+      "id": "ui.trees",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
       "id": "ui.copy",
       "class": "medium",
       "not_yet": false
@@ -439,6 +444,9 @@
     "tasks.updateSteps": [
       "tasks.write"
     ],
+    "tree.show": [
+      "ui.trees"
+    ],
     "ui.copy": [
       "ui.copy"
     ],
@@ -616,7 +624,11 @@
     "files": 2000,
     "creates": 3,
     "starts": 12,
-    "start_bytes": 16384
+    "start_bytes": 16384,
+    "tree_rows": 500,
+    "tree_levels": 5,
+    "tree_bytes": 65536,
+    "tree_calls_a_second": 4
   },
   "headers": {
     "Access-Control-Allow-Origin": "*",
