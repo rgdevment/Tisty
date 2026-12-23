@@ -43,7 +43,7 @@ vi.mock("../plugins/frame", async (original) => {
 import { asideWords, letAsideGo } from "../keptAside";
 import { setOpen } from "../plugins/host";
 import PluginSheet from "../plugins/PluginSheet";
-import { settled } from "../saving";
+import { queued, settled } from "../saving";
 
 const FILE = "ideas.md";
 const DOC = "doc-1";
@@ -124,6 +124,11 @@ beforeEach(() => {
     const asked = args as { print?: string; text: string };
     if (name === "docs.get")
       return { id: DOC, print: disk.print, body: { text: disk.text, cut: false } };
+    if (name === "docs.append") {
+      await new Promise((done) => setTimeout(done, 20));
+      says(disk.text + asked.text);
+      return { id: DOC, print: disk.print };
+    }
     if (asked.print !== disk.print) throw "changed";
     says(asked.text);
     return { id: DOC, print: disk.print };
@@ -248,6 +253,18 @@ describe("the last words of a page the person leaves at once", () => {
       for (const done of unanswered) done(null);
       await passed(0);
     });
+  });
+
+  it("are all there for whoever opens the document next, though some still wait their turn", async () => {
+    const { view, its } = await opened();
+    for (const text of [", two", ", three", ", four"])
+      void its.call("docs.append", { id: DOC, text });
+    await act(() => new Promise<void>((done) => setTimeout(done, 5)));
+
+    view.unmount();
+    const next = await act(() => queued(FILE, async () => disk.text));
+
+    expect(next).toBe("one, two, three, four");
   });
 
   it("does not take back an entry already sent", async () => {
