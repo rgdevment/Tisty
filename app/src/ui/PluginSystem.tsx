@@ -3,7 +3,7 @@ import type { Kept } from "../api/pluginKeeping";
 import { type FolderKept, openFilesSettings, pluginFoldersKept } from "../api/plugins";
 import { t } from "../locales";
 import PathSaid from "./PathSaid";
-import { mild } from "./Rows";
+import { Group, mild } from "./Rows";
 
 interface Props {
   readonly id: string;
@@ -37,7 +37,7 @@ export default function PluginSystem({ id, from, onFailed }: Props) {
   const changed = kept.some((one) => one.ask === null || one.ask === "settings");
   return (
     <div data-system={id}>
-      <h4 className="mt-2 text-[11.5px] font-semibold text-soft">{t("pluginSystem")}</h4>
+      <Group as="h4" label={t("pluginSystem")} />
       <p className="text-[11.5px] leading-snug text-faint">{t("pluginSystemWhy")}</p>
       <ul>
         {kept.map(({ folder, ask }) => (

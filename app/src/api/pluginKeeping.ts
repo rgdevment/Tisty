@@ -105,8 +105,6 @@ export interface Places {
   folders: Place[];
 }
 
-export type Way = "all" | "chosen";
-
 export interface Marked {
   taken: string[];
   accepted: string[];
@@ -138,7 +136,8 @@ export interface Kept {
 
 export const pluginKept = (id: string): Promise<Kept> => invoke("plugin_kept", { id });
 
-export const pluginConfigure = (id: string): Promise<void> => invoke("plugin_configure", { id });
+export const pluginConfigure = (id: string, permission?: string): Promise<void> =>
+  invoke("plugin_configure", { id, permission });
 
 export const pluginsPaused = (): Promise<PausedUpdate[]> => invoke("plugins_paused");
 

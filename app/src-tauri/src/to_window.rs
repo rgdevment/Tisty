@@ -41,6 +41,8 @@ pub(crate) enum ToWindow {
     #[cfg(tisty_flag = "plugins")]
     PluginSettings(String),
     #[cfg(tisty_flag = "plugins")]
+    PluginPermission(Option<String>),
+    #[cfg(tisty_flag = "plugins")]
     PluginsChanged(crate::viewing::plugin_setup::Changed),
     #[cfg(tisty_flag = "plugins")]
     PluginNotice(crate::plugin_bridge::NoticePressed),
@@ -111,6 +113,8 @@ impl ToWindow {
             Self::PluginRuns(_) => "pluginRuns",
             #[cfg(tisty_flag = "plugins")]
             Self::PluginSettings(_) => "pluginSettings",
+            #[cfg(tisty_flag = "plugins")]
+            Self::PluginPermission(_) => "pluginPermission",
             #[cfg(tisty_flag = "plugins")]
             Self::PluginsChanged(_) => "pluginsChanged",
             #[cfg(tisty_flag = "plugins")]

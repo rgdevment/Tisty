@@ -1289,6 +1289,14 @@ pub async fn plugin_agents_yes(
     .await
 }
 
+fn undone(why: Refused) -> &'static str {
+    match why {
+        Refused::Failed => "notWritten",
+        Refused::Changed | Refused::Missing => "changed",
+        _ => "notDone",
+    }
+}
+
 async fn said_yes(
     app: tauri::AppHandle,
     approved: &Approved,
@@ -1305,12 +1313,7 @@ async fn said_yes(
         write(&session, &record)
     })
     .await?
-    .map_err(|why| {
-        crate::Refusal::of(match why {
-            Refused::Changed | Refused::Missing => "changed",
-            _ => "notWritten",
-        })
-    })?;
+    .map_err(|why| crate::Refusal::of(undone(why)))?;
     if moved {
         let _ = crate::to_window::ToWindow::Stirred(None).everywhere(&window);
     }

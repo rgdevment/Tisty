@@ -656,6 +656,7 @@ fn a_document_locked_after_the_question_refuses_the_yes() {
     desk.lock();
 
     assert_eq!(desk.yes(&ticket), Err(Refused::Unfit));
+    assert!(!waiting("late-lock"));
 
     assert!(!desk.doc_now().contains("Tests last."));
 }
