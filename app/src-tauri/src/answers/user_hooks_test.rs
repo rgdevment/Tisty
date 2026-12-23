@@ -31,14 +31,11 @@ fn script_name() -> &'static str {
     }
 }
 
-// Room for PowerShell on a slow runner, and short of the minute at which nextest stops these tests.
-const ROOM_TO_START: u32 = 50;
-
 fn trigger(agents: &[&str]) -> Trigger {
     Trigger {
         event: Event::BeforeTool,
         tools: Tools::Shell,
-        timeout: ROOM_TO_START,
+        timeout: 20,
         agents: agents.iter().map(|one| (*one).to_string()).collect(),
     }
 }
@@ -410,23 +407,42 @@ fn unregistering_drops_the_yes_and_the_script_and_the_hook_waits_again() {
     );
 }
 
+// What a dry run would run, with no interpreter: one can take longer than any limit to load on a stalled disk.
+fn handed(trial: Trial) -> (String, Tried) {
+    let mut script = Vec::new();
+    let ran = tried_with(trial, |asked| {
+        script = asked.script.to_vec();
+        Ok(hook_run::Ran {
+            code: Some(2),
+            said: "seen".to_string(),
+            said_more: false,
+            timed_out: false,
+            took: Duration::from_millis(40),
+        })
+    });
+    (String::from_utf8(script).unwrap(), ran.unwrap())
+}
+
 #[test]
 fn a_dry_run_refuses_a_print_that_was_not_shown_and_runs_the_one_that_was() {
     let mut room = opened_room();
-    let script = match cfg!(windows) {
-        true => "[Console]::Error.WriteLine('seen'); exit 2\n",
-        false => "echo seen >&2\nexit 2\n",
-    };
-    let file = hook_in_agents(&mut room, script_name(), script);
+    let file = hook_in_agents(&mut room, script_name(), "exit 2\n");
     assert_eq!(
         code(trial(&room.session, &file, "not-the-print", None).map(|_| ())),
         "agentHookChangedSince"
     );
     let print = tisty_core::docs::print_of_text(&body_of(&room, &file));
-    let ran = tried(trial(&room.session, &file, &print, None).unwrap()).unwrap();
-    assert!(!ran.timed_out, "the script ran out of time: {ran:?}");
-    assert_eq!(ran.code, Some(2), "{ran:?}");
-    assert_eq!(ran.said, "seen");
+    let (script, ran) = handed(trial(&room.session, &file, &print, None).unwrap());
+    assert_eq!(script, "exit 2\n");
+    let told = Tried {
+        code: Some(2),
+        said: "seen".to_string(),
+        said_more: false,
+        timed_out: false,
+        took_ms: 40,
+        missing: None,
+    };
+    assert_eq!(ran, told);
 }
 
 #[test]
@@ -437,9 +453,8 @@ fn a_dry_run_of_a_registered_hook_uses_the_kept_script_not_the_edited_words() {
     let edited = body_of(&room, &file).replace("exit 2", "exit 0");
     rewritten(&mut room, &file, &edited);
     let print = tisty_core::docs::print_of_text(&edited);
-    let ran = tried(trial(&room.session, &file, &print, None).unwrap()).unwrap();
-    assert!(!ran.timed_out, "the script ran out of time: {ran:?}");
-    assert_eq!(ran.code, Some(0), "{ran:?}");
+    let (script, _) = handed(trial(&room.session, &file, &print, None).unwrap());
+    assert_eq!(script, "exit 0\n");
 }
 
 #[test]

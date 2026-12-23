@@ -60,6 +60,7 @@ import { type Creating, openedIn } from "../plugins/creating";
 import PluginSheet, { SheetBorder } from "../plugins/PluginSheet";
 import { type AsksBars, withBars } from "../plugins/pluginChoices";
 import { useSheetHere } from "../plugins/sheets";
+import { writesIn } from "../plugins/writing";
 import { crowd } from "../previews";
 import { saidPlainly } from "../refusal";
 import { busy, cut, holds, stalledOn, turned, unansweredWords } from "../saving";
@@ -79,6 +80,7 @@ import { diaryLoaded, type LoadedDiary } from "./diaryLoaded";
 import { type DocReach, useDocReach } from "./editorReach";
 import { Focused, useFocusMode } from "./Focusing";
 import KeptAside from "./KeptAside";
+import LastWords from "./LastWords";
 import { PageMore, type Viewing } from "./liveSheet";
 import Notes from "./Notes";
 import { lendFoot, type Notices, useFootSaid, useOwnedNotices } from "./noticeFoot";
@@ -102,6 +104,7 @@ import { useCardsShown } from "./useCardsShown";
 import { useDocFacts } from "./useDocFacts";
 import { useEarlier } from "./useEarlier";
 import { type Held, useKeeping } from "./useKeeping";
+import { useLastWords } from "./useLastWords";
 import { useLeaving } from "./useLeaving";
 import { useLinkable } from "./useLinkable";
 import { usePdfOut } from "./usePdfOut";
@@ -140,6 +143,11 @@ interface Props {
   fresh?: number;
   visit?: object;
 }
+
+const lastWordsOf = ({ file, id }: Filed): Promise<unknown> | undefined => {
+  const all = [busy(file), writesIn([file, id])].filter((one) => one !== undefined);
+  return all.length ? Promise.all(all) : undefined;
+};
 
 const NO_TAGS: readonly string[] = [];
 const LANDING_MS = 3000;
@@ -417,7 +425,7 @@ export default function Docs({
     flush();
     const mine = ++turn.current;
     const wrote_at = typed.current;
-    (busy(wanted.file) ?? Promise.resolve())
+    (lastWordsOf(wanted) ?? Promise.resolve())
       .catch(() => {})
       .then(() => Promise.all([opening(wanted.file), sheetLoaded()]))
       .then(([{ body: text, print, left, base }, ready]) => {
@@ -867,6 +875,20 @@ export default function Docs({
         }
       : null;
   useDocReach(docReachNow);
+  const listed = useRef(known);
+  listed.current = known;
+  const waitsFor = useCallback((file: string) => {
+    const wanted = listed.current.find((one) => one.file === file);
+    return wanted && lastWordsOf(wanted);
+  }, []);
+  const [waited, waitOn] = useLastWords(asked === open?.file ? undefined : asked, waitsFor);
+  const goBack = () => {
+    turn.current += 1;
+    // Opened again rather than shown as it stood: its own last words may be on their way too.
+    setOpen(null);
+    if (open) onDoc?.(open.file);
+    else onFolder?.(known.find((one) => one.file === asked)?.folder ?? null);
+  };
   const turnSheet = (plain: boolean) => {
     flush();
     const kept = (open && busy(open.file)) ?? Promise.resolve();
@@ -979,7 +1001,9 @@ export default function Docs({
         className="flex min-h-0 flex-1 flex-col motion-safe:transition-[padding] motion-safe:duration-150"
         style={{ paddingRight: reserve }}
       >
-        {open ? (
+        {waited ? (
+          <LastWords style={wall} asks={waited === "asks"} onWait={waitOn} onBack={goBack} />
+        ) : open ? (
           <div
             data-measure={measure}
             style={staged ? NOTES_ROOM : sheetRoom}
