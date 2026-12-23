@@ -1,7 +1,7 @@
 use serde_json::json;
 
 use super::*;
-use crate::answers::hooks_original::tests::{SCRIPT, body, set, written};
+use crate::answers::hooks_original::tests::{SCRIPT, body, set, twofold, written};
 use crate::plugin_agents::hooks::tests::{CLAUDE, GUARD, Lab, lab, lab_of, plugin};
 
 const OWN: &str = ".claude/hooks/guard.sh";
@@ -156,4 +156,38 @@ fn a_ticket_dies_with_its_permission_and_with_the_plugin() {
         Err(Refused::Denied)
     );
     assert!(lab.agents_file().contains(OWN));
+}
+
+#[test]
+fn two_entries_of_one_file_go_and_come_back_one_by_one() {
+    let mut set = twofold();
+    written(&mut set, &body(GUARD, &[CLAUDE], SCRIPT));
+    let lab = lab_of("entry-twofold", set);
+    lab.registered();
+    let before = lab.agents_file();
+    let own = |lab: &Lab| lab.agents_file().matches(OWN).count();
+    let states = |lab: &Lab| {
+        let all = lab.look()["originals"].as_array().unwrap().clone();
+        all.iter()
+            .map(|one| one["state"].clone())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!((own(&lab), states(&lab)), (2, vec![json!("offer"); 2]));
+
+    for left in [1, 0] {
+        let asked = asks(&lab, "take").unwrap();
+        yes(&lab, &asked).unwrap();
+        assert_eq!(own(&lab), left);
+    }
+    assert_eq!(states(&lab), vec![json!("taken"); 2]);
+    assert_eq!(asks(&lab, "take").unwrap(), json!({ "kind": "settled" }));
+
+    for back in [1, 2] {
+        let asked = asks(&lab, "return").unwrap();
+        yes(&lab, &asked).unwrap();
+        assert_eq!(own(&lab), back);
+    }
+    assert_eq!(states(&lab), vec![json!("offer"); 2]);
+    let bare = |text: &str| text.matches("\"Bash|PowerShell\"").count();
+    assert_eq!((bare(&before), bare(&lab.agents_file())), (1, 1));
 }

@@ -65,6 +65,8 @@ impl Ran {
     }
 }
 
+const BYTE_MARK: &[u8] = "\u{feff}".as_bytes();
+
 pub fn run(asked: Asked) -> Result<Ran, NotRun> {
     ran(asked, None)
 }
@@ -81,7 +83,7 @@ fn ran(asked: Asked, held: Option<Held<'_>>) -> Result<Ran, NotRun> {
     let (command, bytes) = match &asked.linux {
         None => (
             here_command(ext, &asked.scratch.join(&file), &asked)?,
-            asked.script.to_vec(),
+            marked(ext, asked.script),
         ),
         Some(linux) => (
             linux_command(ext, linux, &file, &asked)?,
@@ -97,6 +99,15 @@ fn ran(asked: Asked, held: Option<Held<'_>>) -> Result<Ran, NotRun> {
     match &asked.linux {
         Some(_) => in_linux(ran, ext, asked.timeout),
         None => Ok(ran),
+    }
+}
+
+// Windows PowerShell reads a script with no mark in the system's own code page, where a dash or an accent can close a
+// string: with it, it reads the very text the person was shown.
+fn marked(ext: &str, script: &[u8]) -> Vec<u8> {
+    match ext == "ps1" && !script.is_ascii() && !script.starts_with(BYTE_MARK) {
+        true => [BYTE_MARK, script].concat(),
+        false => script.to_vec(),
     }
 }
 

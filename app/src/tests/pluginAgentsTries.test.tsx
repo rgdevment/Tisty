@@ -130,6 +130,7 @@ describe("a plugin asks to try a hook", () => {
     tries.mockResolvedValue({ ...RAN, code: null, said: "", missing: "py" });
     const { promise } = await up({ ...TRY, distro: "Ubuntu" }, tryIt);
     expect(screen.getByText(fill("agentHookTrySaidWsl", "Ubuntu"))).toBeTruthy();
+    expect(screen.getByText(fill("pluginHookTriesOn", "Ubuntu"))).toBeTruthy();
     act(() => reach?.());
     await userEvent.click(button("pluginRunYes"));
     await expect(promise).resolves.toMatchObject({ answer: "done", code: null, needs: "py" });

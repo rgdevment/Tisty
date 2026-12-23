@@ -306,6 +306,7 @@
   "pluginAgentsLeftChanged": "Cambiaron desde que Tisty los escribió, así que se quedan:",
   "pluginFormBy": "Lo abrió {{name}}. Nada se crea hasta que lo guardas, y puedes cambiarlo todo.",
   "pluginHookTriesTitle": "{{name}} quiere probar el hook «{{other}}» una vez",
+  "pluginHookTriesOn": "Si lo detienes, puede seguir dentro de {{name}} hasta que se acabe su tiempo.",
   "pluginEntryTakesTitle": "{{name}} quiere quitar la entrada de {{other}}",
   "pluginEntryReturnsTitle": "{{name}} quiere volver a poner la entrada de {{other}}",
   "pluginEntryForgetsTitle": "{{name}} quiere dejar a {{other}} sin este script",

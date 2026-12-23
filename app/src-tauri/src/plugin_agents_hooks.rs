@@ -20,7 +20,7 @@ use crate::answers::hooks_foreseen::{self as foreseeing, Coming, writes};
 use crate::answers::hooks_found::{self, Bringing, FoundHook};
 use crate::answers::hooks_original;
 use crate::answers::user_hooks::{self, Came, DistroHook, NewHook};
-use crate::plugin_bridge::process::ends_a_line_unseen;
+use crate::plugin_bridge::process::{ends_a_line_unseen, read_as_other_words};
 use crate::plugin_bridge::proposed::plain_to_see;
 use crate::plugin_bridge::{Refused, admitted, doc_reached, json as said};
 use crate::plugin_journal::hand_named;
@@ -278,11 +278,21 @@ pub(super) fn distro(record: &Installed, args: &Value) -> Result<Option<String>,
     let Some(name) = named(args, "distro")? else {
         return Ok(None);
     };
-    if !holds(record, WSL) {
+    if !enters(record, Some(name)) {
         return Err(Refused::Denied);
     }
     let known = wiring::distros().iter().any(|one| one == name);
     known.then(|| Some(name.to_owned())).ok_or(Refused::Missing)
+}
+
+/// Asked again at the yes, which comes later: the permission may be gone by then.
+pub(super) fn enters(record: &Installed, distro: Option<&str>) -> bool {
+    distro.is_none() || holds(record, WSL)
+}
+
+/// Whether what runs would not be what the dialog shows.
+pub(super) fn misread(name: &str, script: &str) -> bool {
+    ends_a_line_unseen(script) || read_as_other_words(name, script)
 }
 
 fn wished(record: &Installed, method: Method, args: &Value) -> Result<Wish, Refused> {
@@ -564,7 +574,7 @@ fn worked_out(
         Wish::New(asked) => made(session, record, wish, &asked).map(Some),
         Wish::Bring(key) => brought(session, record, place, wish, &key).map(Some),
         Wish::On { file, distro } | Wish::Off { file, distro } => {
-            if !reached(session, record, &file) {
+            if !reached(session, record, &file) || !enters(record, distro.as_deref()) {
                 return Err(Refused::Denied);
             }
             let there = distro.is_none().then_some(place);
@@ -574,7 +584,7 @@ fn worked_out(
                 false => foreseeing::unregistering(session, &file, distro.as_deref(), there),
             }
             .map_err(refused)?;
-            if on && ends_a_line_unseen(&coming.look.script) {
+            if on && misread(&coming.look.name, &coming.look.script) {
                 return Err(Refused::Unfit);
             }
             Ok((!coming.settled).then(|| turned(wish, on, distro, coming)))

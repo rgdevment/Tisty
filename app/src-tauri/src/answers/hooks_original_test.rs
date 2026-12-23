@@ -130,6 +130,7 @@ fn an_unregistered_hook_only_waits_and_nothing_can_be_taken_out() {
         &set.place,
         &set.file,
         "claude-code",
+        None,
         &one.print,
     );
     assert_eq!(
@@ -150,6 +151,7 @@ fn an_unregistered_hook_only_waits_and_nothing_can_be_taken_out() {
             &set.place,
             &set.file,
             "codex",
+            None,
             &one.print
         )
         .is_err()
@@ -367,6 +369,7 @@ fn a_registered_hook_offers_its_entry_and_taking_it_out_and_putting_it_back_roun
         &set.place,
         &set.file,
         "claude-code",
+        None,
         "nope",
     );
     assert_eq!(
@@ -380,6 +383,7 @@ fn a_registered_hook_offers_its_entry_and_taking_it_out_and_putting_it_back_roun
         &set.place,
         &set.file,
         "claude-code",
+        None,
         &one.print,
     )
     .unwrap();
@@ -405,6 +409,7 @@ fn a_registered_hook_offers_its_entry_and_taking_it_out_and_putting_it_back_roun
             &set.place,
             &set.file,
             "claude-code",
+            None,
             &one.print
         )
         .is_err()
@@ -586,6 +591,7 @@ fn take(set: &Set) {
         &set.place,
         &set.file,
         "claude-code",
+        None,
         &one.print,
     )
     .unwrap();
@@ -750,4 +756,22 @@ fn approving_a_hook_that_leaves_an_agent_is_refused_while_its_entry_cannot_go_ba
             .contains("\"guard.sh\"")
     );
     assert!(any_out(&ledger(&set), &set.file));
+}
+
+// The same script under two spellings of one matcher, which Tisty reads as one hook.
+pub(crate) fn twofold() -> Set {
+    let set = set();
+    let more = "\"PreToolUse\": [\n      { \"matcher\": \"Bash|PowerShell\", \"hooks\": [{ \"type\": \"command\", \"command\": \"bash ~/.claude/hooks/guard.sh\", \"timeout\": 20 }] },";
+    let text = SETTINGS.replace("\"PreToolUse\": [", more);
+    std::fs::write(&set.settings, &text).unwrap();
+    let mut second = from_of(&set.settings, "");
+    second.matcher = Some("Bash|PowerShell".into());
+    let raw = found_hooks::located(Kind::Claude, &text, &entry_of(&second))
+        .remove(0)
+        .raw;
+    second.print = found_hooks::print_said(&raw);
+    let mut ledger = ledger(&set);
+    ledger.brought_mut(&set.file).unwrap().from.push(second);
+    ledger.keep(set.room.session.paths.data()).unwrap();
+    set
 }

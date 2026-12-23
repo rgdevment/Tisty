@@ -112,24 +112,24 @@ fn worked_out(
         return Err(Refused::Denied);
     }
     let all = hooks_original::originals_of(session, place, &wish.file).map_err(refused)?;
-    let found = all
+    let its: Vec<&Original> = all
         .iter()
-        .find(|one| one.agent == wish.agent && place.shown(Path::new(&one.at)) == wish.at)
-        .ok_or(Refused::Missing)?
-        .clone();
-    let out = matches!(found.state, "taken" | "putBack");
+        .filter(|one| one.agent == wish.agent && place.shown(Path::new(&one.at)) == wish.at)
+        .collect();
+    // A file may run the script from several entries: the one that can still be changed so is the one meant.
+    let fits = |one: &&&Original| match wish.does {
+        Does::Takes => one.state == "offer",
+        Does::Returns | Does::Forgets => is_out(one),
+    };
+    let left = |one: &&&Original| wish.does == Does::Takes && !is_out(one);
+    let found = its.iter().find(fits).or_else(|| its.iter().find(left));
+    let found = (*found.or(its.first()).ok_or(Refused::Missing)?).clone();
+    let out = is_out(&found);
     match (wish.does, found.state) {
         (Does::Takes, _) if out => return Ok(None),
         (Does::Returns | Does::Forgets, _) if !out => return Ok(None),
         (Does::Takes, "offer") | (Does::Returns, _) | (Does::Forgets, "putBack") => {}
         _ => return Err(Refused::Unfit),
-    }
-    // The first of two that read the same is the one that would be taken out.
-    let same = |one: &&Original| {
-        one.agent == found.agent && one.state == found.state && one.print == found.print
-    };
-    if wish.does == Does::Takes && all.iter().find(same) != Some(&found) {
-        return Err(Refused::Unfit);
     }
     Ok(Some(Change {
         shown: Shown {
@@ -143,6 +143,10 @@ fn worked_out(
         found,
         wish,
     }))
+}
+
+fn is_out(one: &Original) -> bool {
+    matches!(one.state, "taken" | "putBack")
 }
 
 fn printed(change: &Change) -> String {
@@ -191,7 +195,10 @@ fn done(
     }
     let (file, one) = (&shown.wish.file, &shown.found);
     match shown.wish.does {
-        Does::Takes => hooks_original::taken_out(session, place, file, &one.agent, &one.print),
+        Does::Takes => {
+            let at = Some(one.at.as_str());
+            hooks_original::taken_out(session, place, file, &one.agent, at, &one.print)
+        }
         Does::Returns => hooks_original::put_back(session, place, file, &one.agent, &one.at, true),
         Does::Forgets => hooks_original::put_back(session, place, file, &one.agent, &one.at, false),
     }

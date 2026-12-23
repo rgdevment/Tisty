@@ -269,7 +269,8 @@ fn taking_it_out_puts_back_what_tisty_had_taken_and_says_so_first() {
             .unwrap()
             .remove(0);
         assert_eq!(one.state, "offer");
-        hooks_original::taken_out(&session, &lab.place, &lab.file, CLAUDE, &one.print).unwrap();
+        hooks_original::taken_out(&session, &lab.place, &lab.file, CLAUDE, None, &one.print)
+            .unwrap();
         one.raw
     };
     assert!(!lab.agents_file().contains(".claude/hooks/guard.sh"));
@@ -693,4 +694,21 @@ fn its_version_is_the_one_a_meter_names_and_follows_its_words() {
     assert!(first.is_string());
     lab.edited("exit 1\n");
     assert_ne!(lab.look()["version"], first);
+}
+
+#[test]
+fn a_distribution_is_closed_to_the_yes_once_its_permission_is_gone() {
+    let lab = lab("hooks-wsl-gone");
+    let wish = |on| {
+        let (file, distro) = (lab.file.clone(), Some("Ubuntu".to_owned()));
+        match on {
+            true => Wish::On { file, distro },
+            false => Wish::Off { file, distro },
+        }
+    };
+    for on in [true, false] {
+        let session = held(&lab.lent.session);
+        let refused = worked_out(&session, &lab.record, &lab.place, wish(on));
+        assert_eq!(refused.err(), Some(Refused::Denied));
+    }
 }

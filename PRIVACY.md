@@ -1433,8 +1433,9 @@ the ones that will come, and for Tisty's own.
   WSL distribution it needs `platform.wsl` too, and asking there starts the
   distribution if it was stopped, as doing it yourself does. It can also ask to
   try a hook: the script runs once for real, with a sample of what an agent
-  sends, after you read it whole, every time, with a button to stop it. The
-  plugin learns how it ended and what it wrote as an error, unless Tisty
+  sends, after you read it whole, every time, with a button to stop it.
+  Inside a WSL distribution it may go on after that, until the time of its hook
+  is up. The plugin learns how it ended and what it wrote as an error, unless Tisty
   recognizes a secret there. And it can ask to take out of an agent's file the
   entry a hook was brought from, or to put it back: the dialog shows that entry
   whole.

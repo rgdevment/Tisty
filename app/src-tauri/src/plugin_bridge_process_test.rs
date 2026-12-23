@@ -825,3 +825,26 @@ fn the_person_stopping_a_run_ends_it_with_what_it_started() {
         std::fs::remove_file(&begun).unwrap();
     }
 }
+
+#[test]
+fn only_python_named_another_encoding_reads_as_other_words() {
+    let read = |script: &str| read_as_other_words("a.py", script);
+    for bad in [
+        "# coding: utf-7\n",
+        "#!/usr/bin/env python3\n# -*- coding: latin-1 -*-\n",
+        "# vim: set fileencoding=cp1252 :\n",
+        "# recoding coding=utf-7\n",
+        "# coding: utf-8-sig\n",
+    ] {
+        assert!(read(bad), "{bad}");
+    }
+    for good in [
+        "# -*- coding: utf-8 -*-\nprint()\n",
+        "# coding=UTF_8\n",
+        "# about coding in general\n",
+        "import os\nx = 1\n# coding: utf-7\n",
+    ] {
+        assert!(!read(good), "{good}");
+    }
+    assert!(!read_as_other_words("a.sh", "# coding: utf-7\n"));
+}

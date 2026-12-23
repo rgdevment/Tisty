@@ -131,6 +131,11 @@ function Process({ asked, question }: Asking<ProcessAsked>) {
             : t("agentHookTrySaid")}
         </p>
       )}
+      {asked.hook?.distro && (
+        <p className="mb-2 text-[12.5px] text-ink">
+          {fill("pluginHookTriesOn", asked.hook.distro)}
+        </p>
+      )}
       <p className="text-[12.5px] text-soft">{t("pluginRunPowers")}</p>
       <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[12.5px]">
         <dt className="text-faint">{t("pluginRunName")}</dt>

@@ -141,8 +141,8 @@ export type NewHook = { readonly kind: "new" } & Partial<Trigger & { readonly ev
 // Under "agents.hooks". A hook is a script an agent runs on this computer, so none is made or registered without the
 // person's yes, to the script and the files Tisty shows them. "docs.read" has to reach its document. How often each one
 // ran is in "agents.getMeters".
-// Every one but the two that read, only within a second of a click or a key in the view that asks, or while one of its commands runs, and
-// "denied" otherwise. Each click or key brings one question, and a yes makes room for one more.
+// Every one but the two that read, only within a second of a click or a key in the view that asks, or while one of its
+// commands runs, and "denied" otherwise. Each click or key brings one question, and a yes makes room for one more.
 export interface AgentsHooksMethods {
   "agents.listHooks":
     | {

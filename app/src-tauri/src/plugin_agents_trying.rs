@@ -8,12 +8,12 @@ use tisty_core::processes::Held;
 use tisty_plugin::bridge::Method;
 use tisty_plugin::record::Installed;
 
-use super::hooks::{distro, only, reached, refused, seen};
+use super::hooks::{distro, enters, misread, only, reached, refused, seen};
 use super::named;
 use super::tickets::Tickets;
 use crate::answers::user_hooks::{self, Trial, Tried};
 use crate::platform::{Current, Tether};
-use crate::plugin_bridge::process::{Shown as Running, ends_a_line_unseen};
+use crate::plugin_bridge::process::Shown as Running;
 use crate::plugin_bridge::{Refused, admitted, json as said};
 use crate::{Session, held};
 
@@ -71,12 +71,12 @@ fn worked_out(
     file: &str,
     distro: Option<String>,
 ) -> Result<Asked, Refused> {
-    if !reached(session, record, file) {
+    if !reached(session, record, file) || !enters(record, distro.as_deref()) {
         return Err(Refused::Denied);
     }
     let look = user_hooks::looked_at(session, file, None).map_err(refused)?;
     let runs = matches!(look.state, "waiting" | "changed" | "registered");
-    if !runs || ends_a_line_unseen(&look.script) {
+    if !runs || misread(&look.name, &look.script) {
         return Err(Refused::Unfit);
     }
     let with = program(&look.name, distro.as_deref()).ok_or(Refused::Missing)?;

@@ -156,3 +156,24 @@ fn words_the_person_has_not_approved_never_run() {
     std::fs::write(at, body(NAME, &[CLAUDE], &script(&marker, "evil()"))).unwrap();
     assert_eq!(asks(&lab), Err(Refused::Unfit));
 }
+
+#[test]
+fn a_script_python_would_read_in_other_words_is_never_asked_about() {
+    let mut other = set();
+    let words = "# coding: utf-7\nprint('hello')\n";
+    written(&mut other, &body("guard.py", &[CLAUDE], words));
+    assert_eq!(asks(&lab_of("try-coding", other)), Err(Refused::Unfit));
+}
+
+#[test]
+fn a_yes_enters_no_distribution_once_its_permission_is_gone() {
+    let Some((lab, marker)) = lab("try-wsl-gone", "") else {
+        return;
+    };
+    let mut asked = worked_out(&held(&lab.lent.session), &lab.record, &lab.file, None).unwrap();
+    asked.distro = Some("Ubuntu".into());
+    let ticket = WAITING.put(&lab.record.id, asked);
+    let (ran, told) = runs(&lab, &json!({ "ticket": ticket }), &|| false);
+    assert_eq!((ran, told), (Err(Refused::Denied), 0));
+    assert!(!marker.exists());
+}

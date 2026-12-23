@@ -114,6 +114,23 @@ pub(crate) fn ends_a_line_unseen(script: &str) -> bool {
         || script.contains(['\u{b}', '\u{c}', '\u{85}', '\u{2028}', '\u{2029}'])
 }
 
+/// Whether Python would read it in another encoding than the one it is shown in, where a comment can hold code.
+pub(crate) fn read_as_other_words(name: &str, script: &str) -> bool {
+    let python = tisty_core::api::syncing::agents::extension(name) == Some("py");
+    let other = |line: &str| {
+        let named = line.split_once('#').and_then(|(_, said)| {
+            let mut after = said.match_indices("coding").map(|(at, _)| &said[at + 6..]);
+            after.find_map(|rest| rest.strip_prefix([':', '=']))
+        });
+        named.is_some_and(|name| {
+            let name = name.trim_start().to_ascii_lowercase().replace('_', "-");
+            let end = name.find(|c: char| !c.is_ascii_alphanumeric() && c != '-' && c != '.');
+            !matches!(&name[..end.unwrap_or(name.len())], "utf-8" | "utf8")
+        })
+    };
+    python && script.lines().take(2).any(other)
+}
+
 /// What the window shows the person before it runs. Nothing is remembered: each run is asked for.
 pub fn look(record: &Installed, asked: Asked) -> Result<Looked, Refused> {
     let (with, _) = interpreter(&asked.name)?;
