@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   added,
+  amongOf,
   bornHeading,
   dropped,
   introOf,
@@ -58,6 +59,22 @@ describe("the sheet as notes", () => {
       TWO,
       { ...ONE, text: "Tea" },
     ]);
+  });
+
+  it("tells apart two that say the same, and takes neither's place once one is gone", () => {
+    const twins = added(ONE)(BODY);
+    expect(amongOf(notesOf(twins))).toEqual([
+      { at: 0, of: 2 },
+      { at: 0, of: 1 },
+      { at: 1, of: 2 },
+    ]);
+    const second = { at: 1, of: 2 };
+    const texts = (body: string) => notesOf(body).map(({ text }) => text);
+    expect(texts(rewritten(ONE, "Tea", second)(twins))).toEqual(["Bread", TWO.text, "Tea"]);
+    expect(texts(dropped(ONE, second)(twins))).toEqual(["Bread", TWO.text]);
+
+    expect(texts(rewritten(ONE, "Tea", second)(BODY))).toEqual(["Bread", TWO.text, "Tea"]);
+    expect(dropped(ONE, second)(BODY)).toBe(BODY);
   });
 
   it("writes nothing twice when it is already there, nor an idea with no words", () => {
