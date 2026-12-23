@@ -18,4 +18,4 @@ export const whyNot = (why: unknown): string =>
 
 // What asks to read is only drawn with its permission, so a file denied then is one Tisty knows a secret in.
 export const whyUnread = (why: unknown): string =>
-  why instanceof Refused && why.message === "denied" ? (why.said ?? t("whySecret")) : whyNot(why);
+  why instanceof Refused && why.message === "denied" ? t("whySecret") : whyNot(why);
