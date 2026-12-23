@@ -127,7 +127,7 @@ export default function SideEdge({ width, folded }: { width: number; folded: boo
           flipFold();
         }
       }}
-      style={{ left: "calc(var(--tisty-side-live, var(--tisty-side)) - 1px)" }}
+      style={{ left: "calc(var(--tisty-side-live, var(--tisty-side)) + var(--look-gap) - 1px)" }}
       className="fixed inset-y-0 z-30 m-0 h-auto w-[9px] cursor-col-resize touch-none border-0 bg-transparent bg-clip-content pr-2 transition-colors duration-150 hover:bg-accent/40 active:bg-accent"
     />
   );

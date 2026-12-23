@@ -79,6 +79,21 @@ describe("the page above the days", () => {
     expect(bridge.open).not.toHaveBeenCalled();
   });
 
+  it("adds one entry though Tisty is late to answer, however often it is sent meanwhile", async () => {
+    let answers = (_: { id: string }) => {};
+    bridge.addEntry.mockReturnValue(new Promise((done) => (answers = done)));
+    await started();
+    write("It rained");
+    (document.querySelector(".send") as HTMLButtonElement).click();
+    const text = document.querySelector("textarea") as HTMLTextAreaElement;
+    text.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true }));
+    answers({ id: "today" });
+
+    await vi.waitFor(() => expect(text.value).toBe(""));
+    (document.querySelector(".send") as HTMLButtonElement).click();
+    expect(bridge.addEntry).toHaveBeenCalledTimes(1);
+  });
+
   it("sticks a note as a note", async () => {
     await started();
     (document.querySelector(".stick") as HTMLButtonElement).click();

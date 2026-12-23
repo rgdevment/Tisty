@@ -245,6 +245,8 @@ beforeEach(() => {
   signing.mine = 0;
   ipc.answer = (cmd) => {
     switch (cmd) {
+      case "keep_theme":
+        return Promise.resolve(ipc.calls[ipc.calls.length - 1]?.args.theme ?? null);
       case "keepers":
         return Promise.resolve(holders.offers.map((one) => ({ ...one })));
       case "keeper_of": {
@@ -1898,6 +1900,14 @@ describe("the maintenance panel", () => {
   });
 
   it("holds a look of its own, and lets it go back to the computer's", async () => {
+    const otherwise = ipc.answer;
+    let theme: unknown;
+    ipc.answer = (cmd, args) => {
+      if (cmd === "keep_theme") theme = args.theme;
+      const answered = otherwise(cmd, args);
+      if (cmd !== "settings") return answered;
+      return answered.then((now) => ({ ...(now as object), theme }));
+    };
     render(
       <Keeping
         start="window"
@@ -1908,14 +1918,17 @@ describe("the maintenance panel", () => {
       />,
     );
     await ready();
-    const look = await screen.findByLabelText<HTMLSelectElement>(/^look$/i);
-    expect(look.value).toBe("");
+    const look = within(await screen.findByRole("radiogroup", { name: /^look$/i }));
+    expect(look.getByRole<HTMLInputElement>("radio", { name: "Computer" }).checked).toBe(true);
 
-    await userEvent.selectOptions(look, "dark");
+    await userEvent.click(look.getByRole("radio", { name: "Dark" }));
     await waitFor(() => expect(sent("keep_theme").length).toBe(1));
     expect(sent("keep_theme")[0].args.theme).toBe("dark");
+    await waitFor(() =>
+      expect(look.getByRole<HTMLInputElement>("radio", { name: "Dark" }).checked).toBe(true),
+    );
 
-    await userEvent.selectOptions(look, "");
+    await userEvent.click(look.getByRole("radio", { name: "Computer" }));
     await waitFor(() => expect(sent("keep_theme").length).toBe(2));
     expect(sent("keep_theme")[1].args.theme).toBeUndefined();
   });

@@ -243,6 +243,7 @@ fn a_table_valued_field_does_not_swallow_what_follows_it() {
         opened_by: Some("0.1.0".into()),
         on_close: Some(Closing::Hide),
         theme: Some(Theme::Dark),
+        translucent: Some(false),
         backed_up_at: None,
         restored_at: None,
         shared_was: None,
@@ -367,6 +368,17 @@ fn the_look_follows_the_computer_until_one_is_chosen() {
     assert!(written.contains("theme = \"light\""), "{written}");
 }
 
+#[test]
+fn the_window_lets_the_desktop_through_until_somebody_says_no() {
+    let before: Config = toml::from_str(r#"device_id = "dev_a""#).unwrap();
+    assert!(before.translucent());
+    let written = toml::to_string_pretty(&before).unwrap();
+    assert!(!written.contains("translucent"), "{written}");
+
+    let solid: Config = toml::from_str("device_id = \"dev_a\"\ntranslucent = false").unwrap();
+    assert!(!solid.translucent());
+}
+
 fn bare() -> Config {
     Config {
         device_id: DeviceId(new_device_id()),
@@ -398,6 +410,7 @@ fn bare() -> Config {
         opened_by: None,
         on_close: None,
         theme: None,
+        translucent: None,
         backed_up_at: None,
         restored_at: None,
         shared_was: None,

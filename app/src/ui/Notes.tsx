@@ -188,7 +188,9 @@ export default function Notes({
   return (
     <section aria-label={title} className="w-full px-8 pt-6 pb-16">
       <div className="flex items-center gap-2">
-        <h1 className="min-w-0 flex-1 truncate text-[21px] font-semibold">{title}</h1>
+        <h1 className="min-w-0 flex-1 truncate text-[27px] leading-tight font-semibold -tracking-[0.02em]">
+          {title}
+        </h1>
         {!reading && !raw && (
           <button
             type="button"
