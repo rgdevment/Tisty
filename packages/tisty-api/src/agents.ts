@@ -104,7 +104,9 @@ export interface AgentsResolveMethods {
     args: { id: string; at: string };
     value: { readonly items: readonly Line[]; readonly more: boolean };
   };
-  // The whole text of the file, or of one of the copies kept of it.
+  // The whole text of the file, or of one of the copies kept of it. Each remembers the documents its words came from,
+  // and "docs.read" has to reach them all. When nobody can tell them, as for a copy an earlier Tisty kept, or one was
+  // deleted for good, it takes "docs.locked". Such a copy may hold words of a kind plugins are not shown.
   "agents.getCopy": {
     args: { id: string; at: string; copy?: number };
     value: { readonly body: Body };

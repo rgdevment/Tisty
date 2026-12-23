@@ -182,9 +182,9 @@ fn a_write_over_a_file_as_seen_goes_through() {
 fn the_first_backup_is_pinned_and_survives_the_cap() {
     let p = Place::new();
     let at = p.file();
-    keep(p.base(), &at, b"original").unwrap();
+    keep(p.base(), &at, b"original", None).unwrap();
     for i in 0..(KEPT_AT_MOST + 5) {
-        keep(p.base(), &at, format!("copy {i}").as_bytes()).unwrap();
+        keep(p.base(), &at, format!("copy {i}").as_bytes(), None).unwrap();
     }
     let all = kept(p.base(), &at);
     assert_eq!(all.len(), KEPT_AT_MOST + 1);
@@ -204,8 +204,8 @@ fn the_first_backup_is_pinned_and_survives_the_cap() {
 fn the_same_bytes_twice_add_no_backup() {
     let p = Place::new();
     let at = p.file();
-    let one = keep(p.base(), &at, b"same").unwrap();
-    let two = keep(p.base(), &at, b"same").unwrap();
+    let one = keep(p.base(), &at, b"same", None).unwrap();
+    let two = keep(p.base(), &at, b"same", None).unwrap();
     assert_eq!(one, two);
     assert_eq!(kept(p.base(), &at).len(), 1);
 }
