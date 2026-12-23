@@ -431,7 +431,7 @@ fn warned(one: &FoundHook) -> Vec<&'static str> {
 
 // What an agent's own file says: nothing of it with a secret, and the person's folder as `~`.
 fn told(place: &Place, words: &str) -> Option<String> {
-    if tisty_core::agent::secret_in(words.as_bytes()).is_some() {
+    if tisty_core::api::mcp::agent::secret_in(words.as_bytes()).is_some() {
         return None;
     }
     let home = place.home.display().to_string();
@@ -456,7 +456,7 @@ fn whole(
     let now = foreseeing::standing(session, file, distro, there.as_ref().or(Some(place)))
         .map_err(refused)?;
     let look = now.look;
-    let quiet = tisty_core::agent::secret_in(look.script.as_bytes()).is_none();
+    let quiet = tisty_core::api::mcp::agent::secret_in(look.script.as_bytes()).is_none();
     let originals = match distro {
         None => hooks_original::originals_of(session, place, file).map_err(refused)?,
         Some(_) => Vec::new(),

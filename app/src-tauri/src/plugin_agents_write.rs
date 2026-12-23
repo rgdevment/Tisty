@@ -801,7 +801,7 @@ pub(super) fn seeded(
     if !one_line || !agent_skills::name_fits(name) {
         return Err(Refused::Invalid);
     }
-    if own(name) || tisty_core::agent::secret_in(about.as_bytes()).is_some() {
+    if own(name) || tisty_core::api::mcp::agent::secret_in(about.as_bytes()).is_some() {
         return Err(Refused::Unfit);
     }
     let me = session.store.device();
