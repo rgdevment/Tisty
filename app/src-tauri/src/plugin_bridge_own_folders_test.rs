@@ -146,6 +146,7 @@ fn the_storage_of_the_window_is_tistys_under_the_name_the_app_is_built_with() {
 
     let own = OwnFolders::default();
     for at in Current.window_homes(APP) {
+        assert!(own.hold(&at), "{at:?}");
         assert!(own.hold(&at.join("EBWebView").join("a")), "{at:?}");
     }
 }

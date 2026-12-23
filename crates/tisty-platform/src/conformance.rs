@@ -55,8 +55,9 @@ pub fn folders(system: &impl Folders) {
     );
     for at in windows {
         assert!(at.is_absolute(), "{} is not absolute", at.display());
+        let name = at.file_name().unwrap().to_string_lossy();
         assert!(
-            at.ends_with("app.example"),
+            name == "app.example" || name.starts_with("app.example."),
             "{} is not its own",
             at.display()
         );

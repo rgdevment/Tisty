@@ -129,6 +129,14 @@ fn policy_words(session: &Session) -> usize {
         .count()
 }
 
+fn read(session: &Session, now: Timestamp) -> DocumentTypes {
+    read_by(session, now, &|_, _| true)
+}
+
+fn set(session: &mut Session, kind: &str, decided: &Proposal, now: Timestamp) -> Answer<()> {
+    set_by(session, kind, decided, now, &|_, _| true)
+}
+
 fn row(session: &Session) -> TypeRow {
     read(session, cut_passed())
         .types
@@ -150,6 +158,17 @@ fn what_a_plugin_proposes_is_shown_and_rules_nothing_until_the_person_decides() 
     assert_eq!(shown.rules.agents, Some(Agents::Open));
     assert_eq!(shown.rules.share, Some(Share::Yes));
     assert_eq!(policy_words(&session), 0);
+}
+
+#[test]
+fn a_plugin_nothing_backs_declares_no_type_of_document() {
+    let (_tmp, mut session) = past_the_cut();
+    installs(&session, json!({ "agents": "closed", "share": "never" }));
+
+    assert_eq!(row(&session).plugin.as_deref(), Some("Kanban"));
+    assert!(super::read(&session, cut_passed()).types.is_empty());
+    let refused = super::set(&mut session, KIND, &decision(Agents::Closed), cut_passed());
+    assert_eq!(refused.unwrap_err().code, "typeGone");
 }
 
 #[test]
