@@ -16,7 +16,11 @@ import { quickly } from "../ui/quickly";
 import { findAsked } from "../ui/wholeKeys";
 import { inTheRepo } from "./repo";
 
-const SCRIPT = readFileSync(inTheRepo("app/src-tauri/src/plugin_keys.js"), "utf8");
+const WINDOW = "http://tauri.localhost";
+const SCRIPT = readFileSync(inTheRepo("app/src-tauri/src/plugin_keys.js"), "utf8").replace(
+  "{{window}}",
+  WINDOW,
+);
 
 type Win = Window & typeof globalThis;
 
@@ -150,8 +154,8 @@ describe("the keys in a plugin's frame", () => {
     expect(one.said).toEqual([]);
   });
 
-  it("sends its own port to the window, before anything else can speak", () => {
-    expect(one.parent.postMessage).toHaveBeenCalledExactlyOnceWith(KEYS_SAID, "*", ["port2"]);
+  it("sends its own port to the window and to no other page, before anything else can speak", () => {
+    expect(one.parent.postMessage).toHaveBeenCalledExactlyOnceWith(KEYS_SAID, WINDOW, ["port2"]);
   });
 
   it("takes its turn to speak even when the rest of it cannot run, so the plugin never does", () => {
@@ -160,12 +164,12 @@ describe("the keys in a plugin's frame", () => {
     const addEventListener = vi.fn();
     const broken = { ...self, parent, addEventListener, KeyboardEvent: function none() {} };
     expect(() => runs(broken)).toThrow();
-    expect(parent.postMessage).toHaveBeenCalledExactlyOnceWith(KEYS_SAID, "*", ["port2"]);
+    expect(parent.postMessage).toHaveBeenCalledExactlyOnceWith(KEYS_SAID, WINDOW, ["port2"]);
     expect(addEventListener).not.toHaveBeenCalled();
   });
 
   it("stays out of the app's own pages and of a frame that has no address", () => {
-    expect(framed("http://tauri.localhost").parent.postMessage).not.toHaveBeenCalled();
+    expect(framed(WINDOW).parent.postMessage).not.toHaveBeenCalled();
     expect(framed("null", "about:").parent.postMessage).not.toHaveBeenCalled();
   });
 
