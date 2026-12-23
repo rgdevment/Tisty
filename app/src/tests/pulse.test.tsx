@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { List } from "../core";
+import { t, type Word } from "../locales";
 import Pulse from "../ui/Pulse";
 
 const lists: List[] = [
@@ -18,11 +19,11 @@ const picked = () => ({
 const show = (counts: Record<string, number>, hands = picked()) => {
   render(
     <Pulse
+      shape="tabs"
       counts={counts}
       lists={lists}
       ahead={[]}
       routines={[]}
-      apart=""
       papers={3}
       onList={hands.list}
       onQuadrants={hands.quadrants}
@@ -31,6 +32,8 @@ const show = (counts: Record<string, number>, hands = picked()) => {
   );
   return hands;
 };
+
+const tab = (name: Word) => userEvent.click(screen.getByRole("tab", { name: t(name) }));
 
 describe("the day beside the list", () => {
   it("leaves the day's four counts to the sidebar, which already shows them", () => {
@@ -44,6 +47,7 @@ describe("the day beside the list", () => {
   it("takes each quadrant from the tally, and opens Priorities from any of them", async () => {
     const hands = show({ do: 4, decide: 1, delegate: 0, minor: 2, quadrants: 7 });
 
+    await tab("quadrants");
     await userEvent.click(screen.getByRole("button", { name: "Do4" }));
 
     expect(hands.quadrants).toHaveBeenCalled();
@@ -56,8 +60,9 @@ describe("the day beside the list", () => {
     expect(screen.queryByText("Unclassified")).toBeNull();
   });
 
-  it("names only the lists holding something, busiest first", () => {
+  it("names only the lists holding something, busiest first", async () => {
     const hands = show({ "01A": 1, "01B": 6 });
+    await tab("lists");
 
     const named = screen
       .getAllByRole("button", { name: /Casa|Trabajo/ })
@@ -73,8 +78,9 @@ describe("the day beside the list", () => {
     expect(screen.queryAllByRole("button", { name: /^#/ })).toHaveLength(0);
   });
 
-  it("gathers what is left over as figures, not as a second way in", () => {
+  it("gathers what is left over as figures, not as a second way in", async () => {
     show({ all: 12, inbox: 3, undated: 4, routines: 2, archive: 30 });
+    await tab("lists");
 
     expect(screen.getByText("With no date").parentElement?.textContent).toBe("With no date4");
     expect(screen.getByText("Archived").parentElement?.textContent).toBe("Archived30");
