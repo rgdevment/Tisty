@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const bridge = vi.hoisted(() => ({ hello: vi.fn(), hear: vi.fn(), addEntry: vi.fn() }));
 vi.mock("../src/bridge", () => bridge);
 
-import { countSaid, latestOf, markedBy, stamped, whyOf } from "../src/marks";
+import { countSaid, latestOf, markedBy, stamped, type Why, whyOf } from "../src/marks";
 import { filled, whyNot, wordsIn } from "../src/words";
 
 const words = wordsIn("en");
@@ -63,7 +63,8 @@ describe("an idea an assistant marked", () => {
   it("says why, and names what it points to", () => {
     const notes = [{ heading: "there", text: "Bread" }];
     const docs = [{ id: "d1", title: "Trips" }] as never;
-    const why = (over: Partial<MarkedIdea["mark"]>) => whyOf(mark(over), notes, docs, words);
+    const said = ({ before, to, after }: Why) => `${before}${to?.name ?? ""}${after}`;
+    const why = (over: Partial<MarkedIdea["mark"]>) => said(whyOf(mark(over), notes, docs, words));
     expect(why({ reason: "wrong" })).toBe("Wrong");
     expect(why({ reason: "duplicate_of", instead: "sheet#there" })).toBe("A copy of «Bread»");
     expect(why({ reason: "moved", instead: "d1" })).toBe("Moved to «Trips»");

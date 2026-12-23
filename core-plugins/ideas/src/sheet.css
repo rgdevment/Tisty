@@ -489,6 +489,14 @@ input:focus-visible {
   font-weight: 600;
 }
 
+.mark .why button {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+}
+
 .mark .said {
   margin-top: 2px;
   color: var(--tisty-soft);

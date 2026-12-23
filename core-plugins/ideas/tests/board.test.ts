@@ -45,8 +45,25 @@ describe("the sheet as notes", () => {
     );
   });
 
-  it("changes nothing for an idea that is no longer there", () => {
+  it("removes nothing for an idea that is no longer there", () => {
     expect(dropped({ heading: "gone", text: "gone" })(BODY)).toBe(BODY);
+  });
+
+  it("keeps what was written on an idea someone else changed or removed, beside theirs", () => {
+    const theirs = rewritten(ONE, "Rye bread")(BODY);
+    const mine = [rewritten(ONE, "Bread an"), rewritten({ ...ONE, text: "Bread an" }, "Bread and")];
+    const both = mine.reduce((body, change) => change(body), theirs);
+    expect(notesOf(both).map(({ text }) => text)).toEqual(["Rye bread", TWO.text, "Bread and"]);
+    expect(notesOf(rewritten(ONE, "Tea")(dropped(ONE)(BODY)))).toEqual([
+      TWO,
+      { ...ONE, text: "Tea" },
+    ]);
+  });
+
+  it("writes nothing twice when it is already there, nor an idea with no words", () => {
+    const there = rewritten(ONE, "Rye bread")(BODY);
+    expect(rewritten(ONE, "Rye bread")(there)).toBe(there);
+    expect(rewritten(ONE, "")(there)).toBe(there);
   });
 
   it("keeps the line endings the sheet came with", () => {

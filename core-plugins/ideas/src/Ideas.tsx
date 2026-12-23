@@ -12,11 +12,11 @@ import {
   rewritten,
   shifted,
 } from "./board";
-import { call, open } from "./bridge";
+import { call, open, Refused } from "./bridge";
 import Dialog from "./Dialog";
 import FileIdea from "./FileIdea";
 import { type Keeper, keeper, type Sheet, type To } from "./keeping";
-import { countSaid, latestOf, markedBy, markOf, stamped, whyOf } from "./marks";
+import { countSaid, latestOf, markedBy, markOf, stamped, type Why, whyOf } from "./marks";
 import Sticky from "./Sticky";
 import { useLift } from "./useLift";
 import { useSent } from "./useSent";
@@ -32,6 +32,28 @@ async function everyDoc(): Promise<readonly DocCard[]> {
     after = said.next;
   } while (after);
   return found;
+}
+
+// A mark another computer lifted first is as good as lifted here.
+const unlessGone = (why: unknown) => {
+  if (!(why instanceof Refused) || why.message !== "missing") throw why;
+};
+
+function Reason({ why: { before, to, after } }: { readonly why: Why }) {
+  const doc = to?.doc;
+  return (
+    <p className="why">
+      ◆ {before}
+      {doc ? (
+        <button type="button" onClick={() => void open({ doc })}>
+          {to.name}
+        </button>
+      ) : (
+        to?.name
+      )}
+      {after}
+    </p>
+  );
 }
 
 interface Props {
@@ -58,8 +80,14 @@ export default function Ideas({ sheet, turn, words, language }: Props) {
   said.current = words;
 
   useEffect(() => {
-    const mine = keeper(id, setKept, (why) =>
-      setTrouble(whyNot(said.current, why, said.current.unkept)),
+    let read = false;
+    const shown = (sheet: Sheet) => {
+      if (!read) setTrouble(null);
+      read = true;
+      setKept(sheet);
+    };
+    const mine = keeper(id, shown, (why) =>
+      setTrouble(whyNot(said.current, why, read ? said.current.unkept : said.current.lost)),
     );
     keep.current = mine;
     const leaving = () => void mine.flush();
@@ -113,7 +141,8 @@ export default function Ideas({ sheet, turn, words, language }: Props) {
   useSlides(wall, newest.map(({ note, nth }) => `${note.heading}#${nth}`).join("|"));
 
   const unmark = async (gone: readonly Note[]) => {
-    for (const { heading, text } of gone) await call("docs.unflag", { id, heading, text });
+    for (const { heading, text } of gone)
+      await call("docs.unflag", { id, heading, text }).catch(unlessGone);
     await keep.current?.look();
   };
   const dropMarked = async (gone: readonly Note[]) => {
@@ -142,7 +171,12 @@ export default function Ideas({ sheet, turn, words, language }: Props) {
   };
   const run = (work: Promise<unknown>) => void work.catch(failed);
 
-  if (!kept) return null;
+  const alert = trouble && (
+    <p role="alert" className="trouble">
+      {trouble}
+    </p>
+  );
+  if (!kept) return alert && <main>{alert}</main>;
   const intro = introOf(body);
   return (
     <main>
@@ -154,7 +188,7 @@ export default function Ideas({ sheet, turn, words, language }: Props) {
             className="link"
             onClick={() => {
               const heading = bornHeading(body, new Date());
-              setFresh(heading);
+              setFresh(`${heading}#${notes.filter((one) => one.heading === heading).length}`);
               change(added({ heading, text: "" }));
             }}
           >
@@ -170,11 +204,7 @@ export default function Ideas({ sheet, turn, words, language }: Props) {
           </button>
         </p>
       )}
-      {trouble && (
-        <p role="alert" className="trouble">
-          {trouble}
-        </p>
-      )}
+      {alert}
       {marked.length > 0 && (
         <div className="bar">
           <span className="who">
@@ -205,23 +235,24 @@ export default function Ideas({ sheet, turn, words, language }: Props) {
         <ul ref={wall} className="wall">
           {newest.map(({ note, nth }, shown) => {
             const mark = markOf(marks, note);
+            const key = `${note.heading}#${nth}`;
             return (
               <Sticky
-                key={`${note.heading}#${nth}`}
+                key={key}
                 note={note}
                 nth={nth}
                 shown={shown}
                 words={words}
                 language={language}
                 reading={reading}
-                focused={fresh === note.heading}
+                focused={fresh === key}
                 lift={lifted?.from === shown ? lifted : null}
                 target={lifted !== null && lifted.from !== shown && lifted.over === shown}
                 by={mark && markedBy(mark.mark, words)}
                 strip={
                   mark && (
                     <div className="mark">
-                      <p className="why">◆ {whyOf(mark, notes, docs, words)}</p>
+                      <Reason why={whyOf(mark, notes, docs, words)} />
                       {mark.mark.said && <p className="said">{mark.mark.said}</p>}
                       {!reading && (
                         <span>
@@ -245,7 +276,7 @@ export default function Ideas({ sheet, turn, words, language }: Props) {
                 onText={(text) => change(rewritten(note, text))}
                 onLeft={(text) => {
                   setFresh(null);
-                  if (!text && fresh === note.heading) change(dropped(note));
+                  if (!text && fresh === key) change(dropped(note));
                   else if (text !== note.text) change(rewritten(note, text));
                 }}
                 onDrop={() => change(dropped(note))}

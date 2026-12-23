@@ -182,6 +182,32 @@ describe("the wall of ideas", () => {
     expect(words()).toEqual(["Milk", "Bread"]);
   });
 
+  it("gives a new one the cursor though its heading is the one of an older idea", async () => {
+    vi.setSystemTime(new Date(2026, 11, 20, 9, 30));
+    vi.spyOn(Math, "random").mockReturnValue(6 / 12);
+    await started();
+    await press(button("New idea"));
+    expect(words()).toEqual(["", "Milk", "Bread"]);
+    expect(document.activeElement).toBe(document.querySelector("textarea"));
+    vi.restoreAllMocks();
+  });
+
+  it("says why when the sheet could not be read, and shows it once it can", async () => {
+    refuse["docs.get"] = "busy";
+    await started();
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain("Something else");
+    refuse["docs.get"] = "odd";
+    await act(async () => heard("sheet.changed")(told()));
+    await rest();
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain("could not be done");
+
+    refuse = {};
+    await act(async () => heard("sheet.changed")(told()));
+    await rest();
+    expect(words()).toEqual(["Milk", "Bread"]);
+    expect(document.querySelector('[role="alert"]')).toBeNull();
+  });
+
   it("draws a note's icons once it is reached, by the pointer or by the keyboard", async () => {
     await started();
     const drawn = (said: string) => note(said).querySelectorAll(".tools .glyph").length;
@@ -432,6 +458,31 @@ describe("ideas an assistant marked", () => {
     await press(button("Remove the mark", note("Milk")));
     expect(asked("docs.unflag")[0]?.args).toMatchObject({ id: "sheet", text: "Milk" });
     expect(document.querySelector(".bar")).toBeNull();
+  });
+
+  it("open the document they name", async () => {
+    docs = [doc("sheet"), doc("Shopping")];
+    const pointing = { ...marked("2026-12-21 09:30 · coral", "Milk").mark, instead: "Shopping" };
+    marks = [
+      {
+        heading: "2026-12-21 09:30 · coral",
+        text: "Milk",
+        mark: { ...pointing, reason: "duplicate_of" },
+      },
+    ];
+    await started();
+    expect(note("Milk").textContent).toContain("A copy of «Shopping»");
+    await press(button("Shopping", note("Milk")));
+    expect(bridge.open).toHaveBeenCalledWith({ doc: "Shopping" });
+  });
+
+  it("lose the rest when one was already gone", async () => {
+    marks = [...marks, marked("2026-12-20 09:30 · teal", "Bread")];
+    await started();
+    refuse["docs.unflag"] = "missing";
+    await press(button("Unmark all 2"));
+    expect(asked("docs.unflag")).toHaveLength(2);
+    expect(document.querySelector('[role="alert"]')).toBeNull();
   });
 
   it("go one by one without a question, and all at once after one", async () => {

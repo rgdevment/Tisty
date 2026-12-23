@@ -49,14 +49,31 @@ export function stamped(iso: string, language: string, now = new Date()): string
   return `${day} ${time}`;
 }
 
-function pointed(instead: string, notes: readonly Note[], docs: readonly DocCard[], words: Words) {
+interface Pointed {
+  readonly name: string;
+  // The document to open, when it names one that is there.
+  readonly doc?: string;
+}
+
+function pointed(
+  instead: string,
+  notes: readonly Note[],
+  docs: readonly DocCard[],
+  words: Words,
+): Pointed {
   const cut = instead.indexOf("#");
   if (cut < 0) {
     const doc = docs.find((one) => one.id === instead);
-    return doc ? doc.title || words.untitled : words.gone;
+    return doc ? { name: doc.title || words.untitled, doc: doc.id } : { name: words.gone };
   }
   const heading = instead.slice(cut + 1).trim();
-  return notes.find((one) => one.heading === heading)?.text ?? words.gone;
+  return { name: notes.find((one) => one.heading === heading)?.text ?? words.gone };
+}
+
+export interface Why {
+  readonly before: string;
+  readonly to?: Pointed;
+  readonly after: string;
 }
 
 export function whyOf(
@@ -64,10 +81,13 @@ export function whyOf(
   notes: readonly Note[],
   docs: readonly DocCard[],
   words: Words,
-): string {
+): Why {
   const reason = mark.reason ?? "";
   const points = POINTING[reason];
-  if (points) return filled(words[points], pointed(mark.instead ?? "", notes, docs, words));
+  if (points) {
+    const [before, after = ""] = words[points].split("{{n}}");
+    return { before, to: pointed(mark.instead ?? "", notes, docs, words), after };
+  }
   const plain = PLAIN[reason];
-  return plain ? words[plain] : markedBy(mark, words);
+  return { before: plain ? words[plain] : markedBy(mark, words), after: "" };
 }

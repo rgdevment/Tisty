@@ -99,15 +99,23 @@ const onNote =
 
 export const dropped = (note: Note): Change => onNote(note, () => []);
 
-export const rewritten = (note: Note, text: string): Change =>
-  onNote(note, () => [blockOf({ heading: note.heading, text })]);
-
 export const added =
   (note: Note): Change =>
   (body) => {
     const sheet = cut(body);
     return sewn({ ...sheet, blocks: [...sheet.blocks, blockOf(note)] });
   };
+
+// Someone else may have changed or removed the idea meanwhile: what the person wrote is kept beside theirs.
+export const rewritten = (note: Note, text: string): Change => {
+  const will = { heading: note.heading, text };
+  const inPlace = onNote(note, () => [blockOf(will)]);
+  return (body) => {
+    const there = notesOf(body);
+    const lost = !there.some((one) => same(one, note) || same(one, will));
+    return lost && text ? added(will)(body) : inPlace(body);
+  };
+};
 
 // One that came meanwhile, and so is in no order, goes last: the newest is shown first.
 export const ordered =
