@@ -56,8 +56,8 @@ interface Props {
   whole?: boolean;
   keeps?: boolean;
   find?: string;
-  /** A line under the choices on how the keys walk them. */
-  foot?: string;
+  /** A line under the choices, as on how the keys walk them. */
+  foot?: ReactNode;
   /** Shortcuts in one row over the list, the choices most often wanted; they step aside while something is sought. */
   row?: Choice[];
   /** What is said when nothing answers what was sought. */

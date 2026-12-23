@@ -107,12 +107,15 @@ export const ANSWERS = {
   "block.update": null,
   "sheet.hold": null,
   "sheet.resize": null,
+  "card.resize": null,
+  "card.openMenu": null,
 };
 export const BY_NAME = ["tasks.get", "docs.get", "links.getFile", "linked.get", "agents.getCopy", "agents.getHook"];
 
 const TOKENS = ["bg", "panel", "rail", "desk", "sheet", "ink", "soft", "faint", "accent", "line", "hair", "hover", "active", "accent-soft"];
 const HUES = ["red", "orange", "amber", "green", "teal", "blue", "indigo", "purple", "pink", "brown", "gray", "coral"];
 const SHEET = { doc: "2026-01-01-sheet.md", title: "Sheet", book: null, today: "2026-01-01", writable: true };
+const CARD = { doc: "2026-01-01-card.md", locked: false, editing: false };
 export const helloIn = (language, page = "view", permissions = []) => ({
   tisty: 1,
   kind: "hello",
@@ -121,8 +124,10 @@ export const helloIn = (language, page = "view", permissions = []) => ({
   permissions,
   look: lookIn(language),
   ...(page === "sheet" && { sheet: SHEET }),
+  ...(page === "card" && { card: CARD }),
 });
-const pageOf = (entry, { views = [], sheets = [], blocks }) => {
+const pageOf = (entry, { views = [], sheets = [], cards = [], blocks }) => {
+  if (cards.some((one) => one.entry === entry)) return "card";
   if (sheets.some((one) => one.entry === entry)) return "sheet";
   if (blocks.some((one) => one.entry === entry)) return "block";
   if (blocks.some((one) => one.window === entry)) return "block-window";

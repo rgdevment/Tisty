@@ -99,6 +99,7 @@ pub const TABLE: &[Rule] = &[
     rule(crate::trees::PERMISSION, Class::Minimal, Narrowing::Nothing),
     rule("ui.copy", Class::Medium, Narrowing::Nothing),
     rule("ui.save", Class::Medium, Narrowing::Nothing),
+    rule(crate::cards::PERMISSION, Class::Minimal, Narrowing::Nothing),
     // Handed the words the person confirmed in its own mode of the quick capture; the keys and the field stay Tisty's.
     rule("ui.capture", Class::Risky, Narrowing::Nothing),
     Rule {

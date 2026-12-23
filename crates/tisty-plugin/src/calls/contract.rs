@@ -8,6 +8,7 @@ use super::block::{
     BlockResize, BlockSetDrawing, BlockUpdate,
 };
 use super::blocks::DocsListBlocks;
+use super::cards::{CardChanged, CardOpenMenu, CardResize};
 use super::computer::{NetworkFetch, PlatformListWsl, SyncCheck};
 use super::docs::{
     DocsAddEntry, DocsAppend, DocsCreate, DocsGet, DocsList, DocsListFolders, DocsMoveEntry,
@@ -427,6 +428,9 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<LinksGetFile>()?;
     made.method::<LinksGetPreview>()?;
     made.method::<CaptureKeep>()?;
+    made.method::<CardChanged>()?;
+    made.method::<CardOpenMenu>()?;
+    made.method::<CardResize>()?;
     made.method::<CommandRun>()?;
     made.method::<LookChanged>()?;
     made.method::<NetworkFetch>()?;

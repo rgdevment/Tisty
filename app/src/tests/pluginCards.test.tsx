@@ -1,0 +1,581 @@
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import type { OpenPlugin } from "tisty-api";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AgentDoc, Place } from "../agentDocs";
+import type { MountedCard } from "../api/pluginCards";
+
+interface Made {
+  plugin: { id: string; page: string; entry?: string; card?: unknown };
+  methods: Record<string, { permission: string; run: (args: unknown) => Promise<unknown> }>;
+  frame: HTMLIFrameElement;
+  call: ReturnType<typeof vi.fn>;
+  stop: ReturnType<typeof vi.fn>;
+  stopped: (fault: boolean) => void;
+  acted: () => void;
+}
+const made = vi.hoisted(() => [] as Made[]);
+const ipc = vi.hoisted(() => ({
+  calls: [] as string[],
+  card: null as unknown,
+  // Rust tells each place from the home folder.
+  told: (at: string) => at.replace("/home/me", "~"),
+  hold: undefined as Promise<void> | undefined,
+}));
+
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: async (cmd: string, args?: { at: string; among: string[] }) => {
+    ipc.calls.push(cmd);
+    if (cmd === "plugin_card_place")
+      return args?.among.find((one) => ipc.told(one) === args.at) ?? null;
+    if (cmd !== "plugin_card") return null;
+    await ipc.hold;
+    return ipc.card;
+  },
+}));
+vi.mock("../featureFlags", () => ({
+  PICK_UP_AND_RELAY: false,
+  PHONE_JOINING: false,
+  PLUGINS: true,
+}));
+const desk = vi.hoisted(() => ({ papersChanged: vi.fn() }));
+vi.mock("../desk", () => ({ useDesk: () => desk, useDeskActs: () => desk }));
+const asks = vi.hoisted(() => ({ answer: { answer: "done" } as unknown, order: [] as string[] }));
+vi.mock("../plugins/linkedProposing", () => ({
+  proposes: (_: unknown, hand: { claimToAsk(): Promise<unknown> }) => ({
+    "agents.keep": {
+      permission: "agents.resolve",
+      run: async () => {
+        if (!(await hand.claimToAsk())) throw new Error("denied");
+        asks.order.push("asked");
+        return asks.answer;
+      },
+    },
+  }),
+}));
+vi.mock("../plugins/processAsking", () => ({
+  TRY_METHOD: "agents.runHook",
+  runs: (_: unknown, hand: { claimToAsk(): Promise<unknown> }) => ({
+    "agents.runHook": {
+      permission: "agents.hooks",
+      run: async () => {
+        if (!(await hand.claimToAsk())) throw new Error("denied");
+        asks.order.push("tried");
+        return { answer: "done" };
+      },
+    },
+    "processes.run": { permission: "processes.run", run: async () => null },
+  }),
+}));
+vi.mock("../plugins/frame", async (original) => ({
+  ...(await original<typeof import("../plugins/frame")>()),
+  mountPlugin: vi.fn(
+    (
+      into: HTMLElement,
+      plugin: Made["plugin"],
+      wiring: {
+        methods: Made["methods"];
+        onStopped: (fault: boolean) => void;
+        onActed: () => void;
+      },
+    ) => {
+      const frame = document.createElement("iframe");
+      into.append(frame);
+      const call = vi.fn().mockResolvedValue(null);
+      const stop = vi.fn(() => frame.remove());
+      made.push({
+        plugin,
+        methods: wiring.methods,
+        frame,
+        call,
+        stop,
+        acted: wiring.onActed,
+        stopped: (fault) => {
+          frame.remove();
+          wiring.onStopped(fault);
+        },
+      });
+      return { frame, bridge: { call, stop, stopped: false }, stop };
+    },
+  ),
+}));
+
+import { AGENTS_CHANGED } from "../agentsSync";
+import { adopt, fill, t } from "../locales";
+import { heightOf, keepHeight } from "../plugins/cards";
+import { setOpen } from "../plugins/host";
+import AgentCard, { AgentButtons } from "../ui/AgentCard";
+import { whenRow } from "../ui/agentFile";
+import * as keys from "../ui/menuKeys";
+import { useAgentShelf } from "../ui/useAgentCard";
+
+const FILE = "claude-rule.md";
+const AT = "/home/me/.claude/CLAUDE.md";
+
+const plugin = (over: Partial<OpenPlugin> = {}): OpenPlugin => ({
+  id: "board",
+  name: "Board",
+  provenance: "listed",
+  contributes: {
+    commands: [],
+    views: [],
+    bars: [],
+    blocks: [],
+    cards: [{ id: "file", title: "Files", root: "agents", entry: "card.html" }],
+  },
+  locales: { es: { cards: { file: "Archivos" } } },
+  granted: ["ui.cards", "docs.read"],
+  ...over,
+});
+const official = () =>
+  plugin({ id: "agents", name: "Agents", provenance: "reviewedToChangeTisty" });
+
+const mounted = (over: Partial<MountedCard> = {}): MountedCard => ({
+  plugin: "board",
+  card: "file",
+  entry: "card.html",
+  official: false,
+  ...over,
+});
+const officials = () => mounted({ plugin: "agents", official: true });
+
+const outside: Place = {
+  assistant: "claude",
+  named: "Claude",
+  at: AT,
+  said: { state: "outside", mine: true, gone: false },
+  shared: 1,
+  changed: null,
+  bytes: 120,
+  kept: [],
+  heldBy: [],
+  clash: false,
+  theirs: null,
+  readers: [],
+  folder: "",
+};
+
+const doc = (more: Partial<AgentDoc> = {}): AgentDoc => ({
+  kind: "rule",
+  level: "claude",
+  named: "Claude",
+  name: "CLAUDE.md",
+  label: "Hours",
+  code: false,
+  folderOff: false,
+  here: "applied",
+  print: "p1",
+  proposal: null,
+  called: { title: "Hours", of: { is: "mine" } },
+  rivals: [],
+  places: [outside],
+  own: { about: null, fields: [], raw: null },
+  missed: [],
+  unasked: [],
+  absent: [],
+  copyTo: [],
+  clipboard: false,
+  ...more,
+});
+
+const hands = {
+  onEdit: vi.fn(),
+  onSettle: vi.fn(async () => void asks.order.push("saved")),
+  onTaken: vi.fn(async () => undefined),
+  onError: vi.fn(),
+};
+
+function Shown({ file = FILE, one = doc(), locked = false, editing = false }) {
+  const shelf = useAgentShelf(file);
+  const card = { doc: one, file, id: "01R", editing, locked, ...hands };
+  return (
+    <>
+      <AgentCard
+        card={card}
+        shelf={shelf}
+        body={"---\nagent: claude/rule/CLAUDE.md\n---\n"}
+        onRewrite={vi.fn()}
+      />
+      <AgentButtons card={card} shelf={shelf} />
+    </>
+  );
+}
+
+const last = () => made[made.length - 1];
+const resize = (height: unknown) =>
+  act(async () => void (await last().methods["card.resize"].run({ height })));
+const facts = () => screen.queryByLabelText(t("agentFileTitle"));
+const told = (more = {}) => ({ doc: FILE, locked: false, editing: false, ...more });
+
+beforeEach(() => {
+  adopt("en");
+  localStorage.clear();
+  made.length = 0;
+  ipc.calls = [];
+  ipc.hold = undefined;
+  ipc.card = officials();
+  asks.answer = { answer: "done" };
+  asks.order = [];
+  setOpen([official()]);
+});
+afterEach(() => {
+  cleanup();
+  setOpen(null);
+  vi.clearAllMocks();
+});
+
+const opened = async (more: Parameters<typeof Shown>[0] = {}) => {
+  const view = render(<Shown {...more} />);
+  await waitFor(() => expect(made).toHaveLength(1));
+  return view;
+};
+
+describe("the card of a plugin over an agents document", () => {
+  it("asks nothing and draws the whole native card while no open plugin brings one", async () => {
+    setOpen([plugin({ granted: ["docs.read"] })]);
+    render(<Shown />);
+    await act(async () => undefined);
+
+    expect(ipc.calls).not.toContain("plugin_card");
+    expect(facts()).not.toBeNull();
+    expect(screen.getByText(t("agentOutsideSaid"))).toBeTruthy();
+  });
+
+  it("gives an official the rest of the card, and keeps what the document is and how it stands", async () => {
+    await opened();
+
+    expect(last().plugin).toMatchObject({ page: "card", entry: "card.html", card: told() });
+    expect(facts()).toBeNull();
+    expect(screen.queryByText(t("agentOutsideSaid"))).toBeNull();
+    expect(screen.getByText(t("agentRule"))).toBeTruthy();
+    expect(screen.getByText("Claude")).toBeTruthy();
+    expect(screen.getByText(t("agentOutside"))).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Hours" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: t("agentEdit") })).toBeTruthy();
+    expect(document.querySelector("[data-card-by]")).toBeNull();
+  });
+
+  it("keeps in Tisty's hands what waits for the person, whatever the plugin draws", async () => {
+    const proposal = {
+      print: "p2",
+      lines: [],
+      signals: [],
+      by: null,
+      at: null,
+      against: null,
+    } as unknown as AgentDoc["proposal"];
+    const { container } = await opened({ one: doc({ here: "waiting", proposal }) });
+
+    expect(screen.getByText(t("agentHereWaiting"))).toBeTruthy();
+    const approve = screen.getByRole("button", { name: t("agentApproveChange") });
+    const card = container.querySelector("[data-card]") as HTMLElement;
+    expect(card.compareDocumentPosition(approve)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("still says when a hook runs, and changes it, since no call of a plugin does", async () => {
+    await opened({ one: doc({ kind: "hook", name: "hours.sh" }) });
+    const said = whenRow("");
+    expect(facts()).toBeNull();
+    expect(screen.getByText(said.label).nextSibling?.textContent).toContain(said.value);
+
+    act(() => screen.getByRole("button", { name: t("agentHookRunsChange") }).click());
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+  });
+
+  it("draws any other plugin after the whole native card, and says whose it is", async () => {
+    ipc.card = mounted();
+    setOpen([plugin()]);
+    await opened();
+    await resize(60);
+
+    expect(facts()).not.toBeNull();
+    expect(screen.getByText(t("agentOutsideSaid"))).toBeTruthy();
+    expect(screen.getByText(fill("pluginSheetBy", "Board"))).toBeTruthy();
+  });
+
+  it("never flashes the native facts while it is not known whether an official draws them", async () => {
+    let known = () => {};
+    ipc.hold = new Promise((done) => {
+      known = done;
+    });
+    ipc.card = null;
+    render(<Shown />);
+    expect(facts()).toBeNull();
+
+    await act(async () => known());
+    expect(facts()).not.toBeNull();
+  });
+
+  it.each([
+    ["fails", true],
+    ["is stopped with no fault told", false],
+  ])("puts the whole native card back when the page of the plugin %s", async (_, fault) => {
+    await opened();
+    act(() => last().stopped(fault));
+
+    expect(facts()).not.toBeNull();
+    expect(document.querySelector("[data-card]")).toBeNull();
+  });
+
+  it("tries the card again when the plugin is opened anew", async () => {
+    await opened();
+    act(() => last().stopped(false));
+    act(() => setOpen([official()]));
+
+    await waitFor(() => expect(made).toHaveLength(2));
+    expect(facts()).toBeNull();
+  });
+
+  it("takes no room and no focus until it says how tall it is, and again with nothing to say", async () => {
+    await opened();
+    const room = document.querySelector("[data-card]") as HTMLElement;
+    expect(last().frame.style.height).toBe("0px");
+    expect([room.hasAttribute("data-empty"), last().frame.tabIndex]).toEqual([true, -1]);
+
+    await resize(24);
+    expect(last().frame.style.height).toBe("24px");
+    expect([room.hasAttribute("data-empty"), last().frame.tabIndex]).toEqual([false, 0]);
+
+    await resize(0);
+    expect([room.hasAttribute("data-empty"), last().frame.tabIndex]).toEqual([true, -1]);
+    await expect(last().methods["card.resize"].run({ height: "tall" })).rejects.toThrow();
+  });
+
+  it("opens each document as tall as its card last was", async () => {
+    const view = await opened();
+    await resize(180);
+    view.rerender(<Shown file="other.md" />);
+    await waitFor(() => expect(made).toHaveLength(2));
+    expect(made[0].stop).toHaveBeenCalled();
+    expect(last().frame.style.height).toBe("0px");
+    expect(last().plugin.card).toEqual(told({ doc: "other.md" }));
+
+    view.rerender(<Shown />);
+    await waitFor(() => expect(made).toHaveLength(3));
+    expect(last().frame.style.height).toBe("180px");
+  });
+
+  it("tells the same page when the person locks or edits it, or its files change", async () => {
+    const view = await opened();
+    view.rerender(<Shown editing />);
+    expect(last().call).toHaveBeenLastCalledWith("card.changed", told({ editing: true }), 2000);
+
+    view.rerender(<Shown editing one={doc({ print: "p9" })} />);
+    expect(last().call).toHaveBeenCalledTimes(2);
+
+    view.rerender(<Shown locked />);
+    await act(async () => undefined);
+    expect(last().call).toHaveBeenLastCalledWith("card.changed", told({ locked: true }), 2000);
+
+    last().call.mockClear();
+    act(() => void window.dispatchEvent(new Event(AGENTS_CHANGED)));
+    expect(last().call).toHaveBeenCalledWith("card.changed", told({ locked: true }), 2000);
+    expect(made).toHaveLength(1);
+  });
+
+  it("is named by its title in the language Tisty speaks", async () => {
+    await opened();
+    expect(last().frame.title).toBe("Files");
+    act(() => adopt("es"));
+    expect(last().frame.title).toBe("Archivos");
+  });
+});
+
+describe("the menu of a folder a card asks Tisty to open", () => {
+  const folder = "/home/me/.claude/skills/review";
+  const place: Place = {
+    ...outside,
+    at: `${folder}/SKILL.md`,
+    folder,
+    said: { state: "synced", writable: true } as unknown as Place["said"],
+  };
+  const skill = (more: Partial<Place> = {}) =>
+    doc({ kind: "skill", name: "review", places: [{ ...place, ...more }] });
+  const at = "~/.claude/skills/review/SKILL.md";
+  const ask = (args: object) => last().methods["card.openMenu"].run({ at, x: 0, y: 0, ...args });
+  const menu = () => screen.queryByRole("menu");
+  const pressed = (args: object = {}) =>
+    act(async () => {
+      last().acted();
+      expect(await ask(args)).toBeNull();
+    });
+
+  it("is Tisty's own, says which folder it is of, and pauses it", async () => {
+    await opened({ one: skill() });
+    expect(last().methods["card.openMenu"].permission).toBe("ui.cards");
+    await pressed();
+
+    expect(menu()?.textContent).toContain(folder);
+    act(() => screen.getByRole("menuitem").click());
+    expect(menu()).toBeNull();
+    await waitFor(() => expect(ipc.calls).toContain("agents_turn"));
+  });
+
+  it("resumes the folder when it is paused", async () => {
+    await opened({ one: skill({ said: { state: "off" } }) });
+    await pressed();
+
+    expect(screen.getByRole("menuitem").textContent).toContain(fill("agentResume", "Claude"));
+  });
+
+  it("opens only for a click or a key of the person, once for each", async () => {
+    await opened({ one: skill() });
+    await expect(ask({})).rejects.toMatchObject({ code: "denied" });
+    expect(menu()).toBeNull();
+
+    await pressed();
+    await act(async () => void (await expect(ask({})).rejects.toMatchObject({ code: "denied" })));
+  });
+
+  it("answers that a place of no part of the document is missing, and leaves the click unspent", async () => {
+    await opened({ one: skill() });
+    last().acted();
+    await expect(ask({ at: "~/.codex/hooks.json" })).rejects.toMatchObject({ code: "missing" });
+    expect(menu()).toBeNull();
+
+    await act(async () => void (await ask({})));
+    expect(menu()).not.toBeNull();
+  });
+
+  const whole = { top: 60, tall: 200 };
+  it.each([
+    ["past its right and its foot", whole, { x: 9_000, y: 9_000 }, { x: 700, top: 260 }],
+    ["before its left and its top", whole, { x: -50, y: -9 }, { x: 100, top: 60 }],
+    [
+      "in the part scrolled off above",
+      { top: -900, tall: 2_000 },
+      { x: 10, y: 0 },
+      { x: 110, top: 0 },
+    ],
+    [
+      "in the part below the window",
+      { top: 60, tall: 2_000 },
+      { x: 10, y: 1_900 },
+      { x: 110, top: window.innerHeight },
+    ],
+  ])("keeps a point %s within what is seen of the card", async (_, card, asked, kept) => {
+    await opened({ one: skill() });
+    last().frame.getBoundingClientRect = () => new DOMRect(100, card.top, 600, card.tall);
+    const placed = vi.spyOn(keys, "placement");
+    await pressed(asked);
+
+    expect(placed.mock.calls[0][0]).toEqual({ ...kept, y: kept.top + 4, right: kept.x });
+    placed.mockRestore();
+  });
+
+  it("answers the same and opens nothing where there is nothing to pause", async () => {
+    await opened({ one: skill({ said: { state: "noConsent" } }) });
+    await pressed();
+    expect(menu()).toBeNull();
+  });
+
+  it.each([{ at: 3 }, { x: "1" }, { y: Number.NaN }])("refuses %o", async (wrong) => {
+    await opened({ one: skill() });
+    last().acted();
+    await expect(ask(wrong)).rejects.toMatchObject({ code: "invalid" });
+  });
+
+  it("leaves the buttons under the words as they are without a plugin", async () => {
+    await opened({ one: skill() });
+    const under = screen.getByRole("navigation", { name: t("agentCardActions") });
+    expect(under.textContent).not.toContain(fill("agentPause", "Claude"));
+  });
+});
+
+describe("what a card asks to write", () => {
+  const keep = () =>
+    act(async () => {
+      last().acted();
+      await last().methods["agents.keep"].run({});
+    });
+
+  it("waits for the words not saved yet, then ends the writing and reads the document again", async () => {
+    await opened({ editing: true });
+    await keep();
+
+    expect(asks.order).toEqual(["saved", "asked"]);
+    expect(hands.onEdit).toHaveBeenCalledWith(false);
+    await waitFor(() => expect(hands.onTaken).toHaveBeenCalled());
+    await waitFor(() => expect(desk.papersChanged).toHaveBeenCalled());
+  });
+
+  it("tries a hook with the words saved, and leaves the person writing", async () => {
+    await opened({ editing: true });
+    await act(async () => {
+      last().acted();
+      await last().methods["agents.runHook"].run({});
+    });
+
+    expect(asks.order).toEqual(["saved", "tried"]);
+    expect(hands.onEdit).not.toHaveBeenCalled();
+    expect(desk.papersChanged).not.toHaveBeenCalled();
+  });
+
+  it("takes the hooks of the agents, and no script of its own", async () => {
+    await opened();
+
+    for (const name of ["agents.createHook", "agents.setHook", "agents.setHookEntry"])
+      expect(last().methods[name].permission).toBe("agents.hooks");
+    expect(last().methods["processes.run"]).toBeUndefined();
+  });
+
+  it("leaves the person writing when they say no", async () => {
+    asks.answer = { answer: "declined" };
+    await opened({ editing: true });
+    await keep();
+
+    expect(hands.onEdit).not.toHaveBeenCalled();
+    expect(hands.onTaken).not.toHaveBeenCalled();
+  });
+
+  it("asks nothing when the words could not be saved, and the person is told", async () => {
+    hands.onSettle.mockRejectedValueOnce({ code: "unsavedStays" });
+    await opened();
+    last().acted();
+
+    await expect(last().methods["agents.keep"].run({})).rejects.toMatchObject({ code: "failed" });
+    expect(asks.order).toEqual([]);
+    expect(hands.onError).toHaveBeenCalledWith(t("unsavedStays"));
+  });
+});
+
+describe("the click behind what a card asks", () => {
+  it("counts from the call, however long the words take to be kept", async () => {
+    let settled = () => {};
+    hands.onSettle.mockImplementationOnce(
+      () =>
+        new Promise<undefined>((done) => {
+          settled = () => done(undefined);
+        }),
+    );
+    await opened();
+    const clock = vi.spyOn(performance, "now");
+    clock.mockReturnValue(1_000);
+    last().acted();
+    const asked = last().methods["agents.keep"].run({});
+    await waitFor(() => expect(hands.onSettle).toHaveBeenCalled());
+    clock.mockReturnValue(9_000);
+    settled();
+
+    await act(async () => void (await asked));
+    expect(asks.order).toEqual(["asked"]);
+    clock.mockRestore();
+  });
+
+  it("is needed before the words are touched at all", async () => {
+    await opened();
+
+    await expect(last().methods["agents.keep"].run({})).rejects.toThrow("denied");
+    expect(hands.onSettle).not.toHaveBeenCalled();
+  });
+});
+
+describe("the heights kept", () => {
+  it("keeps the last two hundred and lets the oldest go", () => {
+    for (let at = 0; at <= 200; at += 1) keepHeight(mounted(), `${at}.md`, at + 1);
+
+    expect(heightOf(mounted(), "0.md")).toBe(0);
+    expect(heightOf(mounted(), "1.md")).toBe(2);
+    expect(heightOf(mounted(), "200.md")).toBe(201);
+    expect(Object.keys(JSON.parse(localStorage.getItem("tisty.cards") ?? "{}"))).toHaveLength(200);
+  });
+});
