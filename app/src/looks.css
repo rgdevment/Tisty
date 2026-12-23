@@ -6,6 +6,10 @@
   --look-field: var(--tisty-hover);
   --look-shade: 0 0 0 0.5px rgb(0 0 0 / 0.09), 0 2px 12px rgb(0 0 0 / 0.055);
   --look-amber: var(--tisty-hue-amber);
+  --look-gap: 0px;
+}
+:root[data-look="serene"] {
+  --look-gap: 8px;
 }
 :root[data-theme="dark"] {
   --look-shade: inset 0 0.5px 0 rgb(255 255 255 / 0.08), 0 2px 14px rgb(0 0 0 / 0.3);
@@ -311,17 +315,14 @@
   box-shadow: inset -1px 0 0 var(--tisty-hair);
 }
 [data-look="serene"] [data-shell] > aside {
-  margin: 8px 0 8px 8px;
+  margin: var(--look-gap) 0 var(--look-gap) var(--look-gap);
   border-radius: 10px;
   box-shadow: var(--look-shade);
 }
-/* The Mac's window buttons sit on the sides, so they move with them and keep their place on the narrow one. */
+/* The Mac's window buttons sit on the sides, so they move with them. */
 [data-look="serene"] [data-shell] > [data-lights] {
-  top: 8px;
-  left: 8px;
-}
-[data-look="serene"] [data-shell]:has(> aside[data-folded]) > [data-lights] {
-  left: 3px;
+  top: var(--look-gap);
+  left: var(--look-gap);
 }
 /* Serene's ground is one wash behind the whole window, so what fills the middle lets it through. */
 [data-look="serene"]:not([data-plugin-theme]) [data-pane],

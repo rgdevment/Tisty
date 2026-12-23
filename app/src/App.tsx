@@ -168,7 +168,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
       <DeskActsProvider value={acting}>
         <div
           data-shell=""
-          className={`grid h-full font-sans transition-[grid-template-columns] duration-200 ease-out [grid-template-columns:var(--tisty-side-live,var(--tisty-side))_minmax(0,1fr)] [--tisty-side:304px] motion-reduce:transition-none min-[1440px]:[--tisty-side:316px] [html[data-resizing]_&]:transition-none ${focused ? "[&>aside]:hidden" : ""}`}
+          className={`grid h-full font-sans transition-[grid-template-columns] duration-200 ease-out [grid-template-columns:calc(var(--tisty-side-live,var(--tisty-side))_+_var(--look-gap))_minmax(0,1fr)] [--tisty-side:304px] motion-reduce:transition-none min-[1440px]:[--tisty-side:316px] [html[data-resizing]_&]:transition-none ${focused ? "[&>aside]:hidden" : ""}`}
           style={
             side === null
               ? columns

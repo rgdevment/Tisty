@@ -129,7 +129,7 @@ export default function Sidebar({
   useFindKey(!keeping, find);
 
   return (
-    <aside data-folded={folded ? "" : undefined} className="relative flex flex-col overflow-hidden">
+    <aside className="relative flex flex-col overflow-hidden">
       <div
         data-tauri-drag-region
         className={`flex h-9 shrink-0 items-center ${folded ? "" : "justify-end px-2.5"}`}
