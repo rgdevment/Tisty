@@ -56,27 +56,27 @@ export interface SkillReader {
 // of them. A place on the disk is told from `~`, the person's own folder.
 export interface AgentsMethods {
   // `home` is this computer's own folder in there, null until something of its own is made.
-  "agents.state": {
+  "agents.check": {
     args: Record<string, never>;
     value: AgentsState & { readonly home: string | null };
   };
   // `only` names files.
-  "agents.rows": { args: { only?: readonly string[] }; value: AgentRow[] };
+  "agents.list": { args: { only?: readonly string[] }; value: AgentRow[] };
   // What could still come into the folder: `files` is null until the person says yes to Agents on this computer, and
   // `memories` names the folders whose memories have not been brought.
-  "agents.waiting": {
+  "agents.listWaiting": {
     args: Record<string, never>;
     value: { readonly files: readonly string[] | null; readonly memories: readonly string[] };
   };
-  "agents.readers": {
+  "agents.listReaders": {
     args: Record<string, never>;
     value: { readonly readers: readonly SkillReader[]; readonly short: readonly Short[] };
   };
   // Where a skill of that name would be written for `to`, against where it is for `from`. It writes nothing.
-  "agents.plan": { args: { name: string; from?: Whom; to: Whom }; value: PlanRow[] };
+  "agents.planSkill": { args: { name: string; from?: Whom; to: Whom }; value: PlanRow[] };
   // How often each hook and skill ran in the last month. `countsSkills` is false when the person turned that count off.
   // A hook's `seats` name WSL distributions, so they come empty without "platform.wsl".
-  "agents.meters": {
+  "agents.getMeters": {
     args: Record<string, never>;
     value: {
       readonly hooks: readonly Meter[];

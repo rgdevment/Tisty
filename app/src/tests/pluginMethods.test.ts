@@ -151,10 +151,10 @@ describe("reads", () => {
   it("forwards an agents call with its args and returns the answer", async () => {
     call.mockResolvedValue([{ folder: "~/.claude/skills", readers: [], change: "+" }]);
     const args = { name: "pdf", to: "global" };
-    await expect(reads("kanban-board")["agents.plan"].run(args)).resolves.toEqual([
+    await expect(reads("kanban-board")["agents.planSkill"].run(args)).resolves.toEqual([
       { folder: "~/.claude/skills", readers: [], change: "+" },
     ]);
-    expect(call).toHaveBeenCalledWith("kanban-board", "agents.plan", args, expect.any(String));
+    expect(call).toHaveBeenCalledWith("kanban-board", "agents.planSkill", args, expect.any(String));
   });
 
   it.each<Refusal>(["unapproved", "missing", "too-big"])(

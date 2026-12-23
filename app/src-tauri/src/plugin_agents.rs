@@ -35,12 +35,12 @@ pub const fn answers(method: Method) -> bool {
         || hooks::answers(method)
         || matches!(
             method,
-            Method::AgentsState
-                | Method::AgentsRows
-                | Method::AgentsWaiting
-                | Method::AgentsReaders
-                | Method::AgentsPlan
-                | Method::AgentsMeters
+            Method::AgentsCheck
+                | Method::AgentsList
+                | Method::AgentsListWaiting
+                | Method::AgentsListReaders
+                | Method::AgentsPlanSkill
+                | Method::AgentsGetMeters
                 | Method::AgentsGet
                 | Method::AgentsGetDiff
                 | Method::AgentsGetCopy
@@ -122,15 +122,15 @@ fn answered(
     args: &Value,
 ) -> Result<Value, Refused> {
     match method {
-        Method::AgentsState => {
+        Method::AgentsCheck => {
             let session = held(session);
             json(&Stands {
                 stance: agents_sync::stance(&session, homes, here),
                 home: own_folder(&session),
             })
         }
-        Method::AgentsRows => json(&rows(session, record, only(args)?)),
-        Method::AgentsWaiting => {
+        Method::AgentsList => json(&rows(session, record, only(args)?)),
+        Method::AgentsListWaiting => {
             let session = held(session);
             json(&Waiting {
                 files: agents_takeable::takeable(&session, homes, here)
@@ -141,7 +141,7 @@ fn answered(
                     .collect(),
             })
         }
-        Method::AgentsReaders => {
+        Method::AgentsListReaders => {
             let named = Named::of(&rows(session, record, None));
             let session = held(session);
             let mut readers = agents_readers::readers_said(&session, homes, here);
@@ -153,13 +153,13 @@ fn answered(
             short.retain(|one| named.files.contains(&one.file));
             json(&Readers { readers, short })
         }
-        Method::AgentsPlan => {
+        Method::AgentsPlanSkill => {
             let name = named(args, "name")?.ok_or(Refused::Invalid)?;
             let to = named(args, "to")?.ok_or(Refused::Invalid)?;
             let from = named(args, "from")?;
             json(&agent_skills::planned(session, homes, name, from, to))
         }
-        Method::AgentsMeters => {
+        Method::AgentsGetMeters => {
             let named = Named::of(&rows(session, record, None));
             let mut skills = skill_meter::skill_meters(session, homes, here);
             skills.retain(|one| named.skills.contains(&one.skill));

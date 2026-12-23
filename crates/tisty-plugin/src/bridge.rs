@@ -30,12 +30,12 @@ pub enum Method {
     LinkedResolve,
     ProcessesRun,
     SettingsGet,
-    AgentsState,
-    AgentsRows,
-    AgentsWaiting,
-    AgentsReaders,
-    AgentsPlan,
-    AgentsMeters,
+    AgentsCheck,
+    AgentsList,
+    AgentsListWaiting,
+    AgentsListReaders,
+    AgentsPlanSkill,
+    AgentsGetMeters,
     TasksSearch,
     TasksListLists,
     DocsListFolders,
@@ -97,12 +97,12 @@ pub const METHODS: &[(&str, Method)] = &[
     ("linked.resolve", Method::LinkedResolve),
     ("processes.run", Method::ProcessesRun),
     ("settings.get", Method::SettingsGet),
-    ("agents.state", Method::AgentsState),
-    ("agents.rows", Method::AgentsRows),
-    ("agents.waiting", Method::AgentsWaiting),
-    ("agents.readers", Method::AgentsReaders),
-    ("agents.plan", Method::AgentsPlan),
-    ("agents.meters", Method::AgentsMeters),
+    ("agents.check", Method::AgentsCheck),
+    ("agents.list", Method::AgentsList),
+    ("agents.listWaiting", Method::AgentsListWaiting),
+    ("agents.listReaders", Method::AgentsListReaders),
+    ("agents.planSkill", Method::AgentsPlanSkill),
+    ("agents.getMeters", Method::AgentsGetMeters),
     ("tasks.search", Method::TasksSearch),
     ("tasks.listLists", Method::TasksListLists),
     ("docs.listFolders", Method::DocsListFolders),
@@ -266,12 +266,12 @@ impl Method {
             Self::SettingsGet => crate::settings::PERMISSION,
             Self::TasksListRecords | Self::TasksListNotes => "tasks.journal",
             Self::AgentsListSessions => "agents.sessions",
-            Self::AgentsState
-            | Self::AgentsRows
-            | Self::AgentsWaiting
-            | Self::AgentsReaders
-            | Self::AgentsPlan
-            | Self::AgentsMeters
+            Self::AgentsCheck
+            | Self::AgentsList
+            | Self::AgentsListWaiting
+            | Self::AgentsListReaders
+            | Self::AgentsPlanSkill
+            | Self::AgentsGetMeters
             | Self::AgentsGet => "agents.read",
             Self::AgentsGetDiff | Self::AgentsGetCopy | Self::AgentsKeep => "agents.resolve",
             Self::AgentsSetHere

@@ -241,6 +241,9 @@
     "agents.addLead": [
       "agents.write"
     ],
+    "agents.check": [
+      "agents.read"
+    ],
     "agents.copyRule": [
       "agents.write"
     ],
@@ -265,16 +268,25 @@
     "agents.getHook": [
       "agents.hooks"
     ],
+    "agents.getMeters": [
+      "agents.read"
+    ],
     "agents.keep": [
       "agents.resolve"
+    ],
+    "agents.list": [
+      "agents.read"
     ],
     "agents.listHooks": [
       "agents.hooks"
     ],
+    "agents.listReaders": [
+      "agents.read"
+    ],
     "agents.listSessions": [
       "agents.sessions"
     ],
-    "agents.meters": [
+    "agents.listWaiting": [
       "agents.read"
     ],
     "agents.moveSkill": [
@@ -283,13 +295,7 @@
     "agents.openImport": [
       "agents.import"
     ],
-    "agents.plan": [
-      "agents.read"
-    ],
-    "agents.readers": [
-      "agents.read"
-    ],
-    "agents.rows": [
+    "agents.planSkill": [
       "agents.read"
     ],
     "agents.setHere": [
@@ -297,12 +303,6 @@
     ],
     "agents.setHook": [
       "agents.hooks"
-    ],
-    "agents.state": [
-      "agents.read"
-    ],
-    "agents.waiting": [
-      "agents.read"
     ],
     "block.hold": [
       "ui.blocks"

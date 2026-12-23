@@ -835,12 +835,12 @@ fn planned(
         | Method::LinksGetFile
         | Method::LinksGetPreview
         | Method::NoticesShow => Err(Refused::Unknown.into()),
-        Method::AgentsState
-        | Method::AgentsRows
-        | Method::AgentsWaiting
-        | Method::AgentsReaders
-        | Method::AgentsPlan
-        | Method::AgentsMeters
+        Method::AgentsCheck
+        | Method::AgentsList
+        | Method::AgentsListWaiting
+        | Method::AgentsListReaders
+        | Method::AgentsPlanSkill
+        | Method::AgentsGetMeters
         | Method::AgentsGet
         | Method::AgentsGetDiff
         | Method::AgentsGetCopy
