@@ -9,7 +9,14 @@ const CONTRAST: &str = r"Control Panel\Accessibility\HighContrast";
 // HCF_HIGHCONTRASTON, which Windows keeps written as decimal text.
 const CONTRAST_ON: u32 = 1;
 
+// Mica came with the first Windows 11.
+const MICA_SINCE: u32 = 22_000;
+
 impl Material for Current {
+    fn offers(&self) -> bool {
+        super::notices::build().is_some_and(mica_on)
+    }
+
     fn welcome(&self) -> bool {
         let person = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER);
         let clear = person
@@ -52,6 +59,10 @@ fn followed<R: Runtime>(app: &AppHandle<R>, key: &str) {
             crate::material::settle(app);
         }
     }
+}
+
+fn mica_on(build: u32) -> bool {
+    build >= MICA_SINCE
 }
 
 fn welcomed(clear: Option<u32>, contrast: Option<&str>) -> bool {

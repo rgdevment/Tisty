@@ -1,9 +1,14 @@
 import { platform } from "tisty-platform";
 import { onToldHere } from "./api/events";
-import { materialCovered, materialLaid } from "./api/material";
+import { materialCovered, materialLaid, materialOffered } from "./api/material";
 
 // Each system lets a different amount through, so the sheet veils each on its own.
 const MATERIAL = platform.chrome.buttons === "lights" ? "vibrancy" : "mica";
+
+let offered = false;
+
+/** Whether this system has a material to lay, known from the start of the page. */
+export const materialHere = (): boolean => offered;
 
 const drawn = () =>
   new Promise<void>((then) => requestAnimationFrame(() => requestAnimationFrame(() => then())));
@@ -23,6 +28,8 @@ export async function backed(): Promise<void> {
       .catch(() => {});
   };
   try {
+    offered = await materialOffered();
+    if (!offered) return;
     await onToldHere("material", ({ payload }) => {
       told = true;
       paint(payload);

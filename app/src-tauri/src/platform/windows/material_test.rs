@@ -13,3 +13,10 @@ fn a_contrast_theme_leaves_no_material() {
     assert!(!welcomed(None, Some(" 1 ")));
     assert!(welcomed(Some(1), Some("not a number")));
 }
+
+#[test]
+fn windows_10_is_offered_no_material() {
+    assert!(!mica_on(19_045));
+    assert!(mica_on(22_000));
+    assert!(mica_on(26_300));
+}

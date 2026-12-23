@@ -41,7 +41,7 @@ const label = getCurrentWindow().label;
 const quick = label === "quick";
 if (label === "main") void translucencyMatched();
 if (quick) document.documentElement.classList.add("quick");
-if (label === "main" || label.startsWith("view-")) void backed();
+if (label === "main") void backed();
 
 const drawn = () =>
   drawsHeicHere()

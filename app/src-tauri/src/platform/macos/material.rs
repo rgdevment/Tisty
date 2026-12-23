@@ -8,10 +8,17 @@ use window_vibrancy::{NSVisualEffectMaterial, NSVisualEffectState};
 
 use crate::platform::{Current, Material};
 
+// Off until somebody has seen it on a real window: the veil in material.css is still a whole one.
+const SEEN: bool = false;
+
 // The corner `#root` is cut to in index.css.
 const CORNER: f64 = 10.0;
 
 impl Material for Current {
+    fn offers(&self) -> bool {
+        SEEN
+    }
+
     fn welcome(&self) -> bool {
         let workspace = NSWorkspace::sharedWorkspace();
         !workspace.accessibilityDisplayShouldReduceTransparency()

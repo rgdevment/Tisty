@@ -958,7 +958,7 @@ pub fn run() {
         .manage(answers::cards::Glimpses::default())
         .manage(answers::clouding::Consenting::default())
         .manage(viewing::Views::default())
-        .manage(material::Laid::default())
+        .manage(material::Backing::default())
         .manage(finishing::Finishers::default())
         .manage(Packing::default())
         .manage(Erasing::default())

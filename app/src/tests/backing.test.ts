@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { backed } from "../backing";
 
 type Hearing = (said: { payload: boolean }) => void;
 
@@ -17,6 +16,9 @@ let frames: FrameRequestCallback[] = [];
 let heard: Hearing = () => {};
 let answer: () => Promise<boolean>;
 let atCover: boolean[] = [];
+let offering: () => Promise<boolean>;
+let backed: () => Promise<void>;
+let materialHere: () => boolean;
 
 const settle = async () => {
   for (let turn = 0; turn < 10; turn++) await Promise.resolve();
@@ -29,7 +31,10 @@ const frame = async () => {
 
 const tell = (payload: boolean) => heard({ payload });
 
-beforeEach(() => {
+beforeEach(async () => {
+  vi.resetModules();
+  ({ backed, materialHere } = await import("../backing"));
+  offering = () => Promise.resolve(true);
   frames = [];
   atCover = [];
   heard = () => {};
@@ -40,6 +45,7 @@ beforeEach(() => {
     return Promise.resolve(() => {});
   });
   tauri.invoke.mockReset().mockImplementation((command: string) => {
+    if (command === "material_offered") return offering();
     if (command === "material_laid") return answer();
     if (command === "material_covered") atCover.push(isBacked());
     return Promise.resolve();
@@ -64,6 +70,35 @@ describe("the page over the system's material", () => {
     say(true);
     await asking;
     expect(isBacked()).toBe(true);
+  });
+
+  it("neither listens nor asks where no material is offered", async () => {
+    offering = () => Promise.resolve(false);
+
+    await backed();
+
+    expect(tauri.listen).not.toHaveBeenCalled();
+    expect(tauri.invoke.mock.calls).toEqual([["material_offered"]]);
+    expect(materialHere()).toBe(false);
+    expect(isBacked()).toBe(false);
+  });
+
+  it("knows the material is here only once the core offers it", async () => {
+    expect(materialHere()).toBe(false);
+
+    await backed();
+
+    expect(materialHere()).toBe(true);
+  });
+
+  it("stays opaque when the offer cannot be asked", async () => {
+    offering = () => Promise.reject(new Error("mute"));
+
+    await expect(backed()).resolves.toBeUndefined();
+
+    expect(tauri.listen).not.toHaveBeenCalled();
+    expect(materialHere()).toBe(false);
+    expect(isBacked()).toBe(false);
   });
 
   it("stays opaque when the core answers that nothing is laid", async () => {

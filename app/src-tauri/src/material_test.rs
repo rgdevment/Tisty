@@ -1,20 +1,12 @@
 use super::*;
 
 #[test]
-fn a_window_hears_only_what_changed() {
-    let laid = Laid::default();
-    laid.held().insert("main".into(), false);
-    assert!(!laid.turns("main", false));
-    assert!(laid.turns("main", true));
-    assert!(laid.has("main"));
-    assert!(!laid.turns("main", true));
-    assert!(laid.turns("main", false));
-    assert!(!laid.has("main"));
-}
-
-#[test]
-fn a_window_that_left_is_neither_told_nor_kept() {
-    let laid = Laid::default();
-    assert!(!laid.turns("view-1", true));
-    assert!(!laid.has("view-1"));
+fn the_material_needs_both_the_person_and_the_system() {
+    let backing = Backing::default();
+    assert!(!backing.wanted(true), "nothing is chosen until it is read");
+    backing.chosen.store(true, Ordering::Release);
+    assert!(backing.wanted(true));
+    assert!(!backing.wanted(false));
+    backing.chosen.store(false, Ordering::Release);
+    assert!(!backing.wanted(true));
 }

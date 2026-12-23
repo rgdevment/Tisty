@@ -294,6 +294,7 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         answers::settings::keep_closing,
         answers::settings::keep_theme,
         answers::settings::keep_translucent,
+        material::material_offered,
         material::material_laid,
         material::material_covered,
         answers::tasks::erase,
