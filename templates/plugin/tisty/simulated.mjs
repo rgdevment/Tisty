@@ -68,11 +68,14 @@ export const ANSWERS = {
   "block.propose": null,
   "block.hold": null,
   "block.write": null,
+  "sheet.hold": null,
+  "sheet.resize": null,
 };
 export const BY_NAME = ["tasks.get", "docs.get", "links.getFile", "linked.read"];
 
 const TOKENS = ["bg", "panel", "rail", "desk", "sheet", "ink", "soft", "faint", "accent", "line", "hair", "hover", "active", "accent-soft"];
 const HUES = ["red", "orange", "amber", "green", "teal", "blue", "indigo", "purple", "pink", "brown", "gray", "coral"];
+const SHEET = { doc: "2026-01-01-sheet.md", title: "Sheet", book: null, today: "2026-01-01", writable: true };
 export const helloIn = (language, page = "view", permissions = []) => ({
   tisty: 1,
   kind: "hello",
@@ -80,8 +83,10 @@ export const helloIn = (language, page = "view", permissions = []) => ({
   page,
   permissions,
   look: lookIn(language),
+  ...(page === "sheet" && { sheet: SHEET }),
 });
-const pageOf = (entry, { views = [], blocks }) => {
+const pageOf = (entry, { views = [], sheets = [], blocks }) => {
+  if (sheets.some((one) => one.entry === entry)) return "sheet";
   if (blocks.some((one) => one.entry === entry)) return "block";
   if (blocks.some((one) => one.window === entry)) return "block-window";
   if (blocks.some((one) => one.picture === entry)) return "block-picture";

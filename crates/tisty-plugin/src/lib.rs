@@ -36,6 +36,7 @@ mod samples;
 pub mod sealed;
 pub mod settings;
 pub mod share;
+pub mod sheets;
 pub mod targets;
 pub mod theme;
 pub mod trust;
