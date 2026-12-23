@@ -1074,6 +1074,60 @@ fn a_file_last_written_from_a_document_out_of_reach_is_denied_to_all_three() {
     assert!(!waiting("written-hidden"));
 }
 
+// An earlier Tisty made the file of two documents, and the person threw one away since.
+fn mixed_with_one_gone(id: &str, hide: bool) -> Desk {
+    let mut room = room();
+    room.bring(&[CLAUDE]);
+    let left = file_brought_from(&room, "CLAUDE.md");
+    let gone = doc_here(&mut room, "claude", Kind::Rule, "gone.md", "Tests last.\n");
+    let on_disk = PathBuf::from(room.at(CLAUDE));
+    put(&on_disk, THEIRS);
+    let data = room.session.paths.data().to_path_buf();
+    let mut ledger = Ledger::open(&data, HERE);
+    ledger.settle(&on_disk, THEIRS.as_bytes());
+    ledger.applied_to(&on_disk, [left, gone.clone()]);
+    ledger.keep(&data).unwrap();
+    if hide {
+        hide_from_plugins(&mut room, &gone);
+    }
+    let docs = &room.session.state.docs;
+    let doc = docs.values().find(|one| one.file == gone).unwrap().id;
+    let thrown = Op::DocTrash {
+        id: doc,
+        with: None,
+    };
+    room.session.commit(thrown).unwrap();
+    assert!(room.session.state.trash.contains_key(&doc));
+    desk(id, room, "CLAUDE.md", CLAUDE)
+}
+
+#[test]
+fn a_file_made_with_a_document_thrown_away_is_written_over_and_its_words_told_to_nobody() {
+    let desk = mixed_with_one_gone("mixed-gone", false);
+    assert_eq!(desk.diff(), Err(Refused::Denied));
+    assert_eq!(desk.copy(Value::Null), Err(Refused::Denied));
+    let takes = desk.ask(Method::AgentsKeep, desk.args("file"));
+    assert_eq!(takes, Err(Refused::Denied));
+
+    let asked = desk.question("tisty");
+    assert_eq!(asked["does"], "changes");
+    assert_eq!(desk.yes(asked["ticket"].as_str().unwrap()), Ok(false));
+
+    assert_eq!(desk.file_now(), MINE);
+    assert_eq!(desk.backups(), 1);
+    assert_eq!(desk.noted(), (Some(files::printed(MINE.as_bytes())), true));
+}
+
+#[test]
+fn a_file_made_with_a_document_the_plugin_could_not_read_stays_denied_once_that_is_thrown_away() {
+    let desk = mixed_with_one_gone("mixed-gone-hidden", true);
+    for keep in ["file", "tisty"] {
+        let said = desk.ask(Method::AgentsKeep, desk.args(keep));
+        assert_eq!(said, Err(Refused::Denied), "{keep}");
+    }
+    assert!(!waiting("mixed-gone-hidden"));
+}
+
 #[test]
 fn a_place_that_is_a_link_out_of_the_folder_gives_none_of_its_text() {
     let mut room = room();
