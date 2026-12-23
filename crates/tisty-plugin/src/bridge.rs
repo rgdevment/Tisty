@@ -32,8 +32,8 @@ pub enum Method {
     SettingsGet,
     AgentsCheck,
     AgentsList,
-    AgentsListWaiting,
-    AgentsListReaders,
+    AgentsGetWaiting,
+    AgentsGetReaders,
     AgentsPlanSkill,
     AgentsGetMeters,
     TasksSearch,
@@ -102,8 +102,8 @@ pub const METHODS: &[(&str, Method)] = &[
     ("settings.get", Method::SettingsGet),
     ("agents.check", Method::AgentsCheck),
     ("agents.list", Method::AgentsList),
-    ("agents.listWaiting", Method::AgentsListWaiting),
-    ("agents.listReaders", Method::AgentsListReaders),
+    ("agents.getWaiting", Method::AgentsGetWaiting),
+    ("agents.getReaders", Method::AgentsGetReaders),
     ("agents.planSkill", Method::AgentsPlanSkill),
     ("agents.getMeters", Method::AgentsGetMeters),
     ("tasks.search", Method::TasksSearch),
@@ -151,7 +151,7 @@ pub const WINDOW_METHODS: &[(&str, &str)] = &[
     ("ui.copy", "ui.copy"),
     ("ui.save", "ui.save"),
     ("ui.leave", "ui.views"),
-    ("sync.run", "sync.round"),
+    ("sync.run", "sync.run"),
     ("block.get", "ui.blocks"),
     ("block.resize", "ui.blocks"),
     ("block.open", "ui.blocks"),
@@ -209,7 +209,7 @@ pub const IN_WINDOW: &[&str] = &[
     "ui.open",
     "ui.copy",
     crate::cards::PERMISSION,
-    "sync.round",
+    "sync.run",
 ];
 
 // Served outside the bridge too: the window tells a plugin the saves it may hear and asks it to share what the person
@@ -270,7 +270,7 @@ impl Method {
                 crate::own::PERMISSION
             }
             Self::PlatformListWsl => "platform.wsl",
-            Self::SyncCheck => "sync.status",
+            Self::SyncCheck => "sync.read",
             Self::NetworkFetch => crate::share::NETWORK,
             Self::TasksCreate | Self::TasksUpdate | Self::TasksUpdateSteps | Self::TasksAddNote => {
                 "tasks.write"
@@ -286,8 +286,8 @@ impl Method {
             Self::AgentsListSessions => "agents.sessions",
             Self::AgentsCheck
             | Self::AgentsList
-            | Self::AgentsListWaiting
-            | Self::AgentsListReaders
+            | Self::AgentsGetWaiting
+            | Self::AgentsGetReaders
             | Self::AgentsPlanSkill
             | Self::AgentsGetMeters
             | Self::AgentsGet => "agents.read",

@@ -1,7 +1,7 @@
 {
   "id": "diary",
   "name": "Diary",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "api": "1.0.0",
   "description": "Your diary: write what happened today, stick short notes on the day, and keep it all as Markdown.",
   "author": { "name": "Mario Hidalgo", "url": "https://github.com/rgdevment" },
@@ -11,12 +11,12 @@
   "platforms": ["windows", "macos"],
   "permissions": [
     {
-      "id": "ui.sheets.others",
+      "id": "ui.sheets-others",
       "required": true,
-      "type": "diary",
+      "kind": "diary",
       "why": "Show your diary with the place to write today."
     },
-    { "id": "docs.private", "required": true, "type": "diary", "why": "Open your diary." },
+    { "id": "docs.private", "required": true, "kind": "diary", "why": "Open your diary." },
     {
       "id": "docs.write",
       "required": true,

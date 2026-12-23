@@ -30,12 +30,12 @@ const choice = (
 
 const holds = (item: PluginBarItem, plugin: string, seen: Seen): boolean => {
   if (!(plugin in seen.by)) return false;
-  const { types, locked = seen.locked, archived = seen.archived } = item.when ?? {};
-  const type = seen.by[plugin];
+  const { kinds, locked = seen.locked, archived = seen.archived } = item.when ?? {};
+  const kind = seen.by[plugin];
   return (
     locked === seen.locked &&
     archived === seen.archived &&
-    (!types || (type !== null && types.includes(type)))
+    (!kinds || (kind !== null && kinds.includes(kind)))
   );
 };
 

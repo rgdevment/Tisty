@@ -155,7 +155,7 @@ struct SaidPermission {
     hosts: Option<Vec<String>>,
     #[serde(default)]
     event: Option<String>,
-    #[serde(default, rename = "type")]
+    #[serde(default)]
     kind: Option<String>,
 }
 
@@ -344,7 +344,7 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
         ("folder", said.folder.is_some()),
         ("hosts", said.hosts.is_some()),
         ("event", said.event.is_some()),
-        ("type", said.kind.is_some()),
+        ("kind", said.kind.is_some()),
     ];
     let takes = match rule.narrowing {
         Narrowing::Nothing => None,
@@ -352,7 +352,7 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
         Narrowing::OptionalFolder => Some("folder"),
         Narrowing::RequiredHosts => Some("hosts"),
         Narrowing::RequiredEvent => Some("event"),
-        Narrowing::RequiredType => Some("type"),
+        Narrowing::RequiredType => Some("kind"),
     };
     if let Some((field, _)) = given
         .iter()
@@ -408,7 +408,7 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
             .as_deref()
             .filter(|kind| type_well_formed(kind))
             .map(|kind| Reach::Type(kind.to_owned()))
-            .ok_or_else(|| unfitting("type")),
+            .ok_or_else(|| unfitting("kind")),
     }
 }
 

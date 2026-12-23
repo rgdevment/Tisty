@@ -6,7 +6,7 @@ import { BridgeRefusal, type Methods } from "./bridge";
 import { refused } from "./methods";
 
 export const ROUND_METHOD = "sync.run";
-const PERMISSION = "sync.round";
+const PERMISSION = "sync.run";
 
 // How a round a plugin asked for ended: what moved, never which documents or tasks. "off": this computer syncs
 // through nothing. "held": Tisty does not sync right now, for the person paused it, it is offline, a choice or a

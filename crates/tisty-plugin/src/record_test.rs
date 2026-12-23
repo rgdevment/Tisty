@@ -21,7 +21,11 @@ fn record(id: &str, api: &str, provenance: Provenance) -> Installed {
         sealed_by: None,
         declared: vec![
             grant("docs.read", false, Reach::Folder("A".to_owned())),
-            grant("network", false, Reach::Hosts(vec!["a.com".to_owned()])),
+            grant(
+                "network.fetch",
+                false,
+                Reach::Hosts(vec!["a.com".to_owned()]),
+            ),
         ],
         granted: vec![grant("docs.read", false, Reach::Folder("A".to_owned()))],
         guides: BTreeMap::new(),
@@ -103,12 +107,12 @@ fn a_grant_matches_by_id_and_reach_not_by_required() {
     assert!(one.has_granted(&grant("docs.read", true, Reach::Folder("A".to_owned()))));
     assert!(!one.has_granted(&grant("docs.read", false, Reach::Everything)));
     assert!(one.has_declared(&grant(
-        "network",
+        "network.fetch",
         true,
         Reach::Hosts(vec!["a.com".to_owned()])
     )));
     assert!(!one.has_granted(&grant(
-        "network",
+        "network.fetch",
         false,
         Reach::Hosts(vec!["a.com".to_owned()])
     )));
@@ -347,11 +351,11 @@ fn one_waiting_to_be_served_is_neither_on_nor_to_be_turned_on() {
 #[test]
 fn a_grant_given_before_it_was_served_goes_and_is_asked_for_the_day_it_is() {
     let mut one = record("kanban-board", "1.0.0", Provenance::Reviewed);
-    let early = grant("sync.round", false, Reach::Everything);
+    let early = grant("sync.run", false, Reach::Everything);
     one.declared.push(early.clone());
     one.granted.push(early.clone());
 
-    let on_the_day_it_waited = |grant: &Grant| grant.id != "sync.round";
+    let on_the_day_it_waited = |grant: &Grant| grant.id != "sync.run";
     assert!(one.let_go(on_the_day_it_waited));
 
     assert!(!one.has_granted(&early));

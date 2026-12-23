@@ -131,15 +131,15 @@ function Folder({
   return (
     <div className="border-b border-hair py-2 last:border-b-0">
       <dt className="flex items-center gap-1.5">
-        <code className="min-w-0 flex-1 truncate font-mono text-[11.5px]" title={place.at}>
-          {place.folder || place.at}
+        <code className="min-w-0 flex-1 truncate font-mono text-[11.5px]" title={place.path}>
+          {place.folder || place.path}
         </code>
         <Pill tone={state.tone} glyph={state.glyph}>
           {t(state.word)}
         </Pill>
-        {rights.copy && <CopyPath at={place.at} hands={hands} />}
+        {rights.copy && <CopyPath at={place.path} hands={hands} />}
         {!doc.folderOff && place.state.kind !== "no-consent" && (
-          <CopyMore at={place.at} hands={hands} />
+          <CopyMore at={place.path} hands={hands} />
         )}
       </dt>
       <dd className="m-0">
@@ -174,10 +174,10 @@ function FileRows({
         <dt className="shrink-0 text-soft">{named("agentFileAt", "agentFileAtFor")}</dt>
         <dd className="m-0 min-w-0 text-right text-ink">
           <span className="flex items-center justify-end gap-1.5">
-            <code className="min-w-0 truncate font-mono text-[11.5px]" title={place.at}>
-              {place.at}
+            <code className="min-w-0 truncate font-mono text-[11.5px]" title={place.path}>
+              {place.path}
             </code>
-            {rights.copy && <CopyPath at={place.at} hands={hands} />}
+            {rights.copy && <CopyPath at={place.path} hands={hands} />}
           </span>
           {note && <span className="block text-[11.5px] text-faint">{note}</span>}
         </dd>
@@ -238,7 +238,7 @@ function SkillRows({ id, read, rights, hands }: Props) {
       {listed("agentUnasked", doc.unasked)}
       {listed("agentAbsent", doc.absent)}
       {doc.places.map((one) => (
-        <Folder key={one.at} id={id} doc={doc} place={one} rights={rights} hands={hands} />
+        <Folder key={one.path} id={id} doc={doc} place={one} rights={rights} hands={hands} />
       ))}
     </>
   );
@@ -295,7 +295,7 @@ export default function Facts(props: Props) {
           )}
           {doc.places.map((one) => (
             <FileRows
-              key={one.at}
+              key={one.path}
               id={props.id}
               doc={doc}
               place={one}

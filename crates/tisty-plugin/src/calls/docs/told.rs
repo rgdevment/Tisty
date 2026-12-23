@@ -271,7 +271,7 @@ impl Described for DocsAddEntry {
     fn examples() -> Vec<Example<<Self as Call>::Value>> {
         vec![Example {
             name: "An idea",
-            args: json!({ "type": "ideas", "title": "Ideas", "text": "A map of every bus stop." }),
+            args: json!({ "kind": "ideas", "title": "Ideas", "text": "A map of every bus stop." }),
             value: written(),
         }]
     }

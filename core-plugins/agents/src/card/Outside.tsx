@@ -110,14 +110,14 @@ export default function Outside({
   const fold = useFold<true>();
   const open = fold.open !== null;
   const [whole, setWhole] = useState<string | null>(null);
-  const { state, at } = place;
+  const { state, path } = place;
   const gone = state.kind === "outside" && state.gone;
   const { see } = rights;
   useEffect(() => {
     if (!see) return;
     let live = true;
     setWhole(null);
-    diffOf(id, at)
+    diffOf(id, path)
       .then((found) => {
         if (!live) return;
         setLines(found.items);
@@ -133,7 +133,7 @@ export default function Outside({
     return () => {
       live = false;
     };
-  }, [id, at, see, gone, turn, place.changedAt, doc.print]);
+  }, [id, path, see, gone, turn, place.changedAt, doc.print]);
   const both = state.kind === "both";
   const differ = (lines ?? []).filter((one) => one.side !== "same").length;
   const brings = rights.choose ? bringWord(place) : null;
@@ -141,7 +141,7 @@ export default function Outside({
   const word = unseenWhole ? null : brings;
   const showWhole = (on: boolean) => {
     if (!on) return setWhole(null);
-    fileOf(id, at)
+    fileOf(id, path)
       .then((body) => setWhole(body.text))
       .catch(hands.unread);
   };
@@ -152,7 +152,7 @@ export default function Outside({
         state.kind === "both" || state.kind === "unproven" ? TITLE[state.kind] : "agentOutsideSaid",
       )}
     >
-      <p className="mt-0.5">{fill("agentOutsideWhere", at)}</p>
+      <p className="mt-0.5">{fill("agentOutsideWhere", path)}</p>
       {both && (
         <ul className="mt-0.5">
           {doc.wrote && <li>{tistySide(doc.wrote)}</li>}
@@ -169,7 +169,7 @@ export default function Outside({
             glyph="download"
             label={t(word)}
             disabled={hands.busy}
-            onClick={() => void hands.ask(() => keep(id, at, "file"))}
+            onClick={() => void hands.ask(() => keep(id, path, "file"))}
           />
         )}
         {rights.choose && doc.kind !== "memory" && (
@@ -177,7 +177,7 @@ export default function Outside({
             glyph="upload"
             label={t("agentOverwrite")}
             disabled={hands.busy}
-            onClick={() => void hands.ask(() => keep(id, at, "tisty"))}
+            onClick={() => void hands.ask(() => keep(id, path, "tisty"))}
           />
         )}
         {see && !gone && (

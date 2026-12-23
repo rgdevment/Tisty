@@ -133,7 +133,12 @@ fn only_the_open_plugins_approved_to_share_and_to_reach_a_host_are_offered_by_id
         within: None,
     };
     let shares = || grant("share.provider", Reach::Everything);
-    let reaches = || grant("network", Reach::Hosts(vec!["a.example.com".to_owned()]));
+    let reaches = || {
+        grant(
+            "network.fetch",
+            Reach::Hosts(vec!["a.example.com".to_owned()]),
+        )
+    };
     let record = |id: &str, granted: Vec<Grant>| Installed {
         id: id.to_owned(),
         name: "Sender".to_owned(),

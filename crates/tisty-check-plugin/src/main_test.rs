@@ -130,13 +130,14 @@ fn any_linked_permission_opens_check_and_ask_with_the_least_first() {
 
 #[test]
 fn a_risky_required_permission_is_told_and_not_refused() {
-    let network = r#"{"id":"network","required":true,"why":"Fetch.","hosts":["api.example.com"]}"#;
+    let network =
+        r#"{"id":"network.fetch","required":true,"why":"Fetch.","hosts":["api.example.com"]}"#;
     let dir = good("open-tasks", &[network, COMMANDS, VIEWS], all_systems());
     let said = told(dir.path(), From::Community).unwrap();
     let asked = said
         .permissions
         .iter()
-        .find(|one| one.id == "network")
+        .find(|one| one.id == "network.fetch")
         .unwrap();
 
     assert!(asked.required);

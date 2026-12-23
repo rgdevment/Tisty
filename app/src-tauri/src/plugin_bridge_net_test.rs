@@ -11,7 +11,7 @@ use super::*;
 
 fn holding(hosts: &[&str]) -> Installed {
     let granted = vec![Grant {
-        id: "network".to_owned(),
+        id: "network.fetch".to_owned(),
         required: false,
         reach: Reach::Hosts(hosts.iter().map(|one| (*one).to_owned()).collect()),
         within: None,

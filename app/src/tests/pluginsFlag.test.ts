@@ -25,7 +25,7 @@ const scribe: OpenPlugin = {
     blocks: [],
     sheets: [{ kind: "diary", entry: "sheet.html", layout: "days", menu: [] }],
   },
-  granted: ["ui.sheets.others"],
+  granted: ["ui.sheets-others"],
 };
 
 vi.mock("../api/pluginSheets", () => ({

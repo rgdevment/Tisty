@@ -2720,7 +2720,7 @@ mod cancelling;
 fn sync_status_tells_how_and_when_and_nothing_of_where_or_whose() {
     let tmp = room();
     let session = opened_session(tmp.path());
-    let record = holding(vec![grant("sync.status", Reach::Everything)]);
+    let record = holding(vec![grant("sync.read", Reach::Everything)]);
     let ask =
         |record: &Installed| call_until(&session, record, Method::SyncCheck, &json!({}), &|| false);
 
@@ -2766,7 +2766,7 @@ fn sync_status_tells_how_and_when_and_nothing_of_where_or_whose() {
 #[test]
 fn a_permission_turned_off_holds_for_the_next_call_and_a_closed_plugin_is_not_opened_by_it() {
     let hosts = Reach::Hosts(vec!["api.example.com".to_owned()]);
-    let mut record = holding(vec![grant("network", hosts)]);
+    let mut record = holding(vec![grant("network.fetch", hosts)]);
     record.provenance = Provenance::Reviewed;
     let approved = Approved::default();
     assert!(approved.open(record.clone()));
@@ -2902,7 +2902,7 @@ fn a_word_on_plugins_dated_before_the_cut_changes_no_reach() {
 #[test]
 fn a_call_under_way_stands_only_while_what_let_it_in_is_as_it_was() {
     let hosts = |one: &str| Reach::Hosts(vec![one.to_owned()]);
-    let mut record = holding(vec![grant("network", hosts("api.example.com"))]);
+    let mut record = holding(vec![grant("network.fetch", hosts("api.example.com"))]);
     record.provenance = Provenance::Reviewed;
     let approved = Approved::default();
     assert!(approved.open(record.clone()));
@@ -2918,7 +2918,7 @@ fn a_call_under_way_stands_only_while_what_let_it_in_is_as_it_was() {
     );
 
     let mut elsewhere = record.clone();
-    elsewhere.granted = vec![grant("network", hosts("other.example.com"))];
+    elsewhere.granted = vec![grant("network.fetch", hosts("other.example.com"))];
     approved.renew(elsewhere);
     assert!(
         !stands(),

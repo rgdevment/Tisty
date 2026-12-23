@@ -9,7 +9,7 @@
     }
   },
   "permissions": {
-    "ui.sheets.others": "Mostrar tus ideas como notas en un muro.",
+    "ui.sheets-others": "Mostrar tus ideas como notas en un muro.",
     "docs.read": "Abrir tus ideas y nombrar los documentos a los que puedes anexar una.",
     "docs.write": "Guardar lo que cambias en Ideas y anexar una idea al documento que elijas.",
     "docs.write folder:diary": "Llevar una idea a la página de hoy de tu diario.",

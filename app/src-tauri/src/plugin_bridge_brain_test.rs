@@ -139,7 +139,7 @@ fn as_told(own: &Value) -> Value {
         .collect();
     json!({
         "nodes": nodes, "edges": own["edges"], "near": own["near"],
-        "leftOut": own["left_out"], "alike": alike, "groups": [],
+        "leftOut": own["left_out"], "guessed": alike, "groups": [],
     })
 }
 

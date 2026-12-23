@@ -214,7 +214,7 @@ describe("a plugin that takes what is captured", () => {
     expect(callOf("notebook")).toHaveBeenCalledWith(
       "capture.keep",
       {
-        mode: "note",
+        capture: "note",
         text: "hello there",
       },
       CALL_TIMEOUT_MS,

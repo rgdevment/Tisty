@@ -101,7 +101,6 @@ pub struct DocsAppend {
 #[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct DocsAddEntry {
-    #[serde(rename = "type")]
     #[cfg_attr(
         feature = "contract",
         schemars(description = "The type that takes the entry, such as diary or ideas.")
@@ -158,7 +157,7 @@ pub struct DocsUnflag {
         feature = "contract",
         schemars(description = "The id of the document, as docs.list gives it.")
     )]
-    pub id: Text<LONGEST_DOC_ID>,
+    pub doc: Text<LONGEST_DOC_ID>,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "The heading of the idea, as ideasFlagged gives it.")
@@ -179,7 +178,7 @@ pub struct DocsMoveEntry {
         feature = "contract",
         schemars(description = "The id of the document the entry is on, as docs.list gives it.")
     )]
-    pub id: Text<LONGEST_DOC_ID>,
+    pub doc: Text<LONGEST_DOC_ID>,
     #[cfg_attr(
         feature = "contract",
         schemars(

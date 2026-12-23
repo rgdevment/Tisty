@@ -108,17 +108,17 @@ impl Sight<'_> {
     fn within(&self, rows: Vec<TreeRow>) -> Vec<TreeRow> {
         rows.into_iter()
             .filter_map(|row| match row {
-                TreeRow::Doc { ref doc, .. } => self.doc(doc).is_some().then_some(row),
-                TreeRow::Folder { folder, rows } => self.folder(&folder).then(|| TreeRow::Folder {
-                    folder,
+                TreeRow::Doc { ref id, .. } => self.doc(id).is_some().then_some(row),
+                TreeRow::Folder { id, rows } => self.folder(&id).then(|| TreeRow::Folder {
+                    id,
                     rows: self.within(rows),
                 }),
-                TreeRow::Section { section, add, rows } => Some(TreeRow::Section {
-                    section,
+                TreeRow::Section { id, add, rows } => Some(TreeRow::Section {
+                    id,
                     add,
                     rows: self.within(rows),
                 }),
-                TreeRow::Name { name, rows } => Some(TreeRow::Name {
+                TreeRow::Group { name, rows } => Some(TreeRow::Group {
                     name,
                     rows: self.within(rows),
                 }),
@@ -139,10 +139,8 @@ fn stated(rows: &[TreeRow]) -> Vec<&str> {
     rows.iter()
         .flat_map(|row| match row {
             TreeRow::Doc {
-                doc,
-                state: Some(_),
-                ..
-            } => vec![doc.as_str()],
+                id, state: Some(_), ..
+            } => vec![id.as_str()],
             row => stated(row.rows()),
         })
         .collect()

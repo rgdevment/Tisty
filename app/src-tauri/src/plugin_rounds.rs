@@ -7,7 +7,7 @@ use tisty_plugin::calls::{ROUNDS_A_DAY, ROUNDS_APART_MS};
 
 use crate::plugin_bridge::Approved;
 
-pub const PERMISSION: &str = "sync.round";
+pub const PERMISSION: &str = "sync.run";
 const EVERY: Duration = Duration::from_millis(ROUNDS_APART_MS);
 const DAY: u64 = 24 * 60 * 60;
 

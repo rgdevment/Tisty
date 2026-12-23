@@ -23,8 +23,8 @@ use tisty_plugin::trust::Provenance;
 const SIX: [Method; 6] = [
     Method::AgentsCheck,
     Method::AgentsList,
-    Method::AgentsListWaiting,
-    Method::AgentsListReaders,
+    Method::AgentsGetWaiting,
+    Method::AgentsGetReaders,
     Method::AgentsPlanSkill,
     Method::AgentsGetMeters,
 ];
@@ -220,12 +220,12 @@ fn state_is_what_the_window_is_told_before_and_after_the_yes() {
 #[test]
 fn waiting_files_are_null_before_the_yes_and_a_list_from_home_after_it() {
     let lent = lend(room());
-    let said = lent.said(Method::AgentsListWaiting, json!({}));
+    let said = lent.said(Method::AgentsGetWaiting, json!({}));
     assert_eq!(said["files"], Value::Null);
     assert_eq!(said["memories"], json!([]));
 
     let lent = lend(room_with_yes());
-    let said = lent.said(Method::AgentsListWaiting, json!({}));
+    let said = lent.said(Method::AgentsGetWaiting, json!({}));
     let files = said["files"].as_array().expect("a list after the yes");
     assert!(!files.is_empty());
     for one in files {
@@ -248,7 +248,7 @@ pub(super) fn room_with_yes() -> Room {
 #[test]
 fn waiting_memories_name_the_same_folders_as_the_window() {
     let lent = lend(gemini_only_room());
-    let said = lent.said(Method::AgentsListWaiting, json!({}));
+    let said = lent.said(Method::AgentsGetWaiting, json!({}));
     let native: Vec<String> =
         agents_takeable::memory_waiting(&held(&lent.session), &lent.homes, HERE)
             .iter()
@@ -263,7 +263,7 @@ fn readers_are_the_ones_the_window_lists_with_their_folder_told_from_home() {
     let (room, _) = kiro_room();
     let lent = lend(room);
     let said = lent
-        .ask(&in_agents(), Method::AgentsListReaders, json!({}))
+        .ask(&in_agents(), Method::AgentsGetReaders, json!({}))
         .unwrap();
     let (readers, short) = {
         let session = held(&lent.session);
@@ -292,7 +292,7 @@ fn readers_are_the_ones_the_window_lists_with_their_folder_told_from_home() {
 fn readers_say_nothing_before_the_yes() {
     let lent = lend(room());
     assert_eq!(
-        lent.said(Method::AgentsListReaders, json!({})),
+        lent.said(Method::AgentsGetReaders, json!({})),
         json!({ "readers": [], "short": [] })
     );
 }
@@ -343,8 +343,8 @@ fn no_answer_holds_the_path_of_the_home_and_every_path_begins_with_a_tilde() {
     let tmp = lent.home.parent().unwrap().to_string_lossy().into_owned();
     let answers = [
         lent.said(Method::AgentsCheck, json!({})),
-        lent.said(Method::AgentsListWaiting, json!({})),
-        lent.said(Method::AgentsListReaders, json!({})),
+        lent.said(Method::AgentsGetWaiting, json!({})),
+        lent.said(Method::AgentsGetReaders, json!({})),
         lent.said(
             Method::AgentsPlanSkill,
             json!({ "name": "x", "to": "global" }),
@@ -526,7 +526,7 @@ fn elsewhere() -> Installed {
 
 fn names_in(lent: &Lent, record: &Installed, key: &str, leaf: &str) -> Vec<String> {
     let said = lent
-        .ask(record, Method::AgentsListReaders, json!({}))
+        .ask(record, Method::AgentsGetReaders, json!({}))
         .unwrap();
     let mut found = Vec::new();
     for one in said[key].as_array().unwrap() {
@@ -806,7 +806,7 @@ fn every_place_of_a_card_is_told_from_the_tilde_and_none_holds_the_path_of_the_h
     let home = lent.home.to_string_lossy().into_owned();
     let tmp = lent.home.parent().unwrap().to_string_lossy().into_owned();
     for place in said["places"].as_array().unwrap() {
-        let at = place["at"].as_str().unwrap();
+        let at = place["path"].as_str().unwrap();
         assert!(at.starts_with('~'), "{at}");
     }
     let mut found = Vec::new();
@@ -1161,8 +1161,8 @@ fn an_argument_no_method_takes_is_named() {
     for method in [
         Method::AgentsCheck,
         Method::AgentsList,
-        Method::AgentsListWaiting,
-        Method::AgentsListReaders,
+        Method::AgentsGetWaiting,
+        Method::AgentsGetReaders,
         Method::AgentsPlanSkill,
         Method::AgentsGetMeters,
         Method::AgentsGet,

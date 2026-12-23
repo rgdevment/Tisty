@@ -107,7 +107,7 @@ describe("reads", () => {
     expect(Object.keys(reads("kanban-board"))).not.toContain("linked.check");
   });
 
-  it.each(["check", "list", "listWaiting", "listReaders", "planSkill", "getMeters", "get"])(
+  it.each(["check", "list", "getWaiting", "getReaders", "planSkill", "getMeters", "get"])(
     "asks agents.read for agents.%s",
     (name) => {
       expect(READS[`agents.${name}` as keyof typeof READS]).toBe("agents.read");

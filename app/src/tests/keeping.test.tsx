@@ -4030,7 +4030,7 @@ describe("the settings search index", () => {
         blocks: [],
         sheets: [{ kind: "diary", entry: "sheet.html", layout: "days", menu: [] }],
       },
-      granted: ["ui.sheets.others"],
+      granted: ["ui.sheets-others"],
     };
     const prior = ipc.answer;
     ipc.answer = (cmd, args) =>

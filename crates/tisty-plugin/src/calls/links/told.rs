@@ -50,7 +50,7 @@ impl Described for LinksGetNetwork {
                 edges: vec![[0, 1, 0]],
                 near: Some(0),
                 left_out: None,
-                alike: vec![Guess {
+                guessed: vec![Guess {
                     from: 0,
                     to: 1,
                     score: 0.62,

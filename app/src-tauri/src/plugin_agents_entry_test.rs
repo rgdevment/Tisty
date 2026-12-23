@@ -14,7 +14,7 @@ fn ready(id: &str) -> Lab {
 
 fn args(lab: &Lab, does: &str) -> Value {
     let one = &lab.look()["originals"][0];
-    json!({ "id": lab.file, "agent": one["agent"], "at": one["at"], "do": does })
+    json!({ "id": lab.file, "agent": one["agent"], "path": one["path"], "do": does })
 }
 
 fn asks(lab: &Lab, does: &str) -> Result<Value, Refused> {
@@ -131,7 +131,7 @@ fn what_names_no_entry_is_refused() {
         assert_eq!(ask(bad), Err(Refused::Invalid), "{key}");
     }
     let mut away = good.clone();
-    away["at"] = json!("~/.claude/other.json");
+    away["path"] = json!("~/.claude/other.json");
     assert_eq!(ask(away), Err(Refused::Missing));
     let mut blind = plugin("entry-invalid");
     blind.granted.retain(|one| one.id != "docs.read");

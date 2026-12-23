@@ -94,7 +94,7 @@ const guessing = networkOf({
     { id: "plans.md", kind: "doc", title: "Plans", state: "open" },
     { id: "01B", kind: "task", title: "buy milk", state: "open" },
   ],
-  alike: [
+  guessed: [
     { from: 1, to: 4, score: 0.6, shared: ["buy", "groceries"] },
     { from: 3, to: 1, score: 0.9, shared: ["plans", "bread"] },
     { from: 3, to: 4, score: 0.5, shared: ["bread"] },

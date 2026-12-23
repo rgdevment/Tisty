@@ -79,19 +79,19 @@ export interface AgentsGetArgs {
 }
 
 export interface AgentsGetCopyArgs {
-  /** The file, as agents.get tells it, from ~. */
-  readonly at: string;
   /** The id of the document, as agents.list or agents.listHooks gives it. */
   readonly id: string;
+  /** The file, as agents.get tells it, from ~. */
+  readonly path: string;
   /** The number of a copy kept of it, as agents.get tells it. Left out, the file as it is now. */
   readonly copy?: number;
 }
 
 export interface AgentsGetDiffArgs {
-  /** The file, as agents.get tells it, from ~. */
-  readonly at: string;
   /** The id of the document, as agents.list or agents.listHooks gives it. */
   readonly id: string;
+  /** The file, as agents.get tells it, from ~. */
+  readonly path: string;
 }
 
 export interface AgentsGetHookArgs {
@@ -106,13 +106,17 @@ export interface AgentsGetHookArgs {
 
 export type AgentsGetMetersArgs = Record<string, never>;
 
+export type AgentsGetReadersArgs = Record<string, never>;
+
+export type AgentsGetWaitingArgs = Record<string, never>;
+
 export interface AgentsKeepArgs {
-  /** The file, as agents.get tells it, from ~. */
-  readonly at: string;
   /** The id of the document, as agents.list or agents.listHooks gives it. */
   readonly id: string;
   /** Which side stays. */
   readonly keep: AgentKeep;
+  /** The file, as agents.get tells it, from ~. */
+  readonly path: string;
   /**
    * The number of the copy, as agents.get tells it. Only to put one back, and then it is needed.
    */
@@ -129,18 +133,14 @@ export interface AgentsListHooksArgs {
   readonly kind: HookKind;
 }
 
-export type AgentsListReadersArgs = Record<string, never>;
-
 export interface AgentsListSessionsArgs {
   /** The id of the task. */
   readonly task: string;
 }
 
-export type AgentsListWaitingArgs = Record<string, never>;
-
 export interface AgentsMoveSkillArgs {
   /** The id of one document of the skill. One skill for each call. */
-  readonly ids: readonly [string];
+  readonly id: string;
   /** Whom it is for from now on. */
   readonly to: AgentWhom;
 }
@@ -188,12 +188,12 @@ export interface AgentsSetHookArgs {
 export interface AgentsSetHookEntryArgs {
   /** The id of the assistant, as agents.getHook tells it. */
   readonly agent: string;
-  /** The file, as agents.getHook tells it. */
-  readonly at: string;
   /** What to do with the entry. */
   readonly do: HookEntryDo;
   /** The id of the document of the hook. */
   readonly id: string;
+  /** The file, as agents.getHook tells it. */
+  readonly path: string;
 }
 
 export interface BlockChangedArgs {
@@ -257,7 +257,7 @@ export interface BlockUpdateArgs {
 
 export interface CaptureKeepArgs {
   /** The id of the mode, as the manifest names it. */
-  readonly mode: string;
+  readonly capture: string;
   /** What the person wrote. */
   readonly text: string;
 }
@@ -279,12 +279,12 @@ export interface CardChangedArgs {
 
 export interface CardCopyPathArgs {
   /** The place of the document whose path is copied, as agents.get tells it in at. */
-  readonly at: string;
+  readonly path: string;
 }
 
 export interface CardOpenMenuArgs {
   /** The place of the document the menu is of, as agents.get tells it in at. */
-  readonly at: string;
+  readonly path: string;
   /** How far from the left of the page it opens, in pixels, such as where the button pressed is. */
   readonly x: number;
   /** How far from the top of the page it opens, in pixels. */
@@ -322,10 +322,10 @@ export interface CommandRunArgs {
 }
 
 export interface DocsAddEntryArgs {
+  /** The type that takes the entry, such as diary or ideas. */
+  readonly kind: string;
   /** What the entry says. */
   readonly text: string;
-  /** The type that takes the entry, such as diary or ideas. */
-  readonly type: string;
   /**
    * In a type written by days, whether it is a short note stuck beside the day and not words of the
    * day.
@@ -374,10 +374,10 @@ export interface DocsListBlocksArgs {
 export type DocsListFoldersArgs = Record<string, never>;
 
 export interface DocsMoveEntryArgs {
+  /** The id of the document the entry is on, as docs.list gives it. */
+  readonly doc: string;
   /** The heading of the entry, as the document writes it. */
   readonly heading: string;
-  /** The id of the document the entry is on, as docs.list gives it. */
-  readonly id: string;
   /** What it becomes. */
   readonly kind: EntryGoes;
   /**
@@ -407,10 +407,10 @@ export interface DocsSearchArgs {
 }
 
 export interface DocsUnflagArgs {
+  /** The id of the document, as docs.list gives it. */
+  readonly doc: string;
   /** The heading of the idea, as ideasFlagged gives it. */
   readonly heading: string;
-  /** The id of the document, as docs.list gives it. */
-  readonly id: string;
   /** What the idea says, as ideasFlagged gives it. */
   readonly text: string;
 }

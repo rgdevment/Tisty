@@ -87,7 +87,7 @@ const owner = (over: Partial<OpenPlugin> = {}): OpenPlugin => ({
     blocks: [],
     sheets: [{ kind: "diary", entry: "diary.html", layout: "days" }],
   },
-  granted: ["ui.sheets.others"],
+  granted: ["ui.sheets-others"],
   ...over,
 });
 
@@ -409,7 +409,7 @@ describe("PluginSheet", () => {
     const days = render(
       <PluginSheet file="monday.md" mounted={mounted()} body="x" onFailed={() => {}} />,
     );
-    expect(last().methods["sheet.resize"].permission).toBe("ui.sheets.others");
+    expect(last().methods["sheet.resize"].permission).toBe("ui.sheets-others");
     expect(last().frame.className).toContain("block");
     days.unmount();
 
@@ -526,13 +526,13 @@ describe("PluginSheet", () => {
     expect(made).toHaveLength(2);
 
     act(() =>
-      setOpen([owner({ print: "other-print", granted: ["ui.sheets.others", "docs.read"] })]),
+      setOpen([owner({ print: "other-print", granted: ["ui.sheets-others", "docs.read"] })]),
     );
     expect(made).toHaveLength(3);
 
     act(() =>
       setOpen([
-        owner({ print: "other-print", granted: ["ui.sheets.others", "docs.read"], hears: [] }),
+        owner({ print: "other-print", granted: ["ui.sheets-others", "docs.read"], hears: [] }),
       ]),
     );
     expect(made).toHaveLength(4);

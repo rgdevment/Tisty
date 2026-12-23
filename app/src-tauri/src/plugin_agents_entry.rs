@@ -82,7 +82,7 @@ fn answered(
     let wish = Wish {
         file: asked.id.into_string(),
         agent: asked.agent.into_string(),
-        at: asked.at.into_string(),
+        at: asked.path.into_string(),
         does: match asked.r#do {
             HookEntryDo::Take => Does::Takes,
             HookEntryDo::Return => Does::Returns,

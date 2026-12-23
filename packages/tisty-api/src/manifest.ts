@@ -40,7 +40,7 @@ export interface PluginPermission {
   readonly hosts?: readonly string[];
   readonly event?: "tasks" | "docs" | "links" | "sync";
   // The one type of document `docs.private` reads, `diary` or a plugin's `id/name`, or `ui.sheets` shows. Required there.
-  readonly type?: string;
+  readonly kind?: string;
 }
 
 // A production library the package carries: each one in its lockfile, never a devDependency.

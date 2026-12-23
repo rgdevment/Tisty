@@ -31,9 +31,9 @@ const EITHER: &[(&str, &[&str])] = &[
         "linked.check",
         &["linked.read", "linked.write", "linked.resolve"],
     ),
-    ("sheet.changed", &["ui.sheets.others"]),
-    ("sheet.hold", &["ui.sheets.others"]),
-    ("sheet.resize", &["ui.sheets.others"]),
+    ("sheet.changed", &["ui.sheets-others"]),
+    ("sheet.hold", &["ui.sheets-others"]),
+    ("sheet.resize", &["ui.sheets-others"]),
 ];
 
 const FAKE_TEXT: Text = Text {
@@ -515,8 +515,8 @@ fn every_param_has_a_description_and_the_required_ones_come_first() {
         "agents.addLead",
         "agents.check",
         "agents.getMeters",
-        "agents.listReaders",
-        "agents.listWaiting",
+        "agents.getReaders",
+        "agents.getWaiting",
         "agents.openImport",
         "block.get",
         "docs.listFolders",

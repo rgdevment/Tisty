@@ -118,7 +118,7 @@ fn narrowed(id: &str, reach: &Reach) -> Option<String> {
         Reach::Root(Root::Agents) => "root:agents".to_owned(),
         Reach::List(list) => format!("list:{list}"),
         Reach::Folder(folder) => format!("folder:{folder}"),
-        Reach::Type(kind) => format!("type:{kind}"),
+        Reach::Type(kind) => format!("kind:{kind}"),
         Reach::Event(event) => format!("event:{event}"),
     };
     Some(format!("{id} {by}"))

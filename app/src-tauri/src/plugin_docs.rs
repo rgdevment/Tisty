@@ -266,7 +266,7 @@ impl Asked<'_> {
             (EntryGoes::Doc, None) | (EntryGoes::Diary, Some(_)) => {
                 return Err(Fault::invalid("to"));
             }
-            (EntryGoes::Doc, Some(to)) if to == asked.id.as_str() => {
+            (EntryGoes::Doc, Some(to)) if to == asked.doc.as_str() => {
                 return Err(Refused::Unfit.into());
             }
             _ => {}
@@ -276,7 +276,7 @@ impl Asked<'_> {
         }
         let (mut now, alone) = held_alone(self.session).map_err(refused)?;
         let mut entry = None;
-        let leaving = self.judged(&now, asked.id.as_str(), Ideas::AsTheyAre, |was| {
+        let leaving = self.judged(&now, asked.doc.as_str(), Ideas::AsTheyAre, |was| {
             let print = docs::print_of_text(was);
             if print != asked.print {
                 return Err(Fault::changed(print));
@@ -374,7 +374,7 @@ impl Asked<'_> {
     }
 
     fn unflagged(&self, asked: DocsUnflag) -> Result<Written, Fault> {
-        let id = asked.id.as_str();
+        let id = asked.doc.as_str();
         let idea = Idea {
             heading: asked.heading,
             text: asked.text,
@@ -406,7 +406,7 @@ impl Asked<'_> {
 
     fn added(&self, asked: &DocsAddEntry) -> Result<Written, Fault> {
         let declared =
-            kinds::declared(asked.kind.as_str()).ok_or_else(|| Fault::invalid("type"))?;
+            kinds::declared(asked.kind.as_str()).ok_or_else(|| Fault::invalid("kind"))?;
         let class = declared.kind.as_str();
         let dated = match declared.write.mode {
             Mode::AppendDated => true,

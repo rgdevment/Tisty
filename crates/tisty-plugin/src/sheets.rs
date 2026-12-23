@@ -7,7 +7,7 @@ use crate::manifest::{Permission, Reach, type_well_formed};
 use crate::record::Installed;
 
 pub const OWN: &str = "ui.sheets";
-pub const OTHERS: &str = "ui.sheets.others";
+pub const OTHERS: &str = "ui.sheets-others";
 
 const KIND: &str = "sheets";
 const MOST: usize = 5;
@@ -66,7 +66,7 @@ fn asked_for_nothing(
             && said.iter().any(|sheet| sheet.kind == *kind);
         (!fits).then(|| Refusal::Unfitting {
             id: one.rule.id.to_owned(),
-            field: "type",
+            field: "kind",
         })
     })
 }

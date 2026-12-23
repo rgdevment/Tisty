@@ -141,7 +141,7 @@ describe("offered", () => {
       offered({ ...plugin(granted), contributes: { ...contributes, sheets } }).sheets;
 
     expect(withSheets(["ui.sheets"])).toEqual(sheets);
-    expect(withSheets(["ui.sheets.others"])).toEqual(sheets);
+    expect(withSheets(["ui.sheets-others"])).toEqual(sheets);
     expect(withSheets(["ui.commands"])).toEqual([]);
   });
 

@@ -58,12 +58,12 @@ fn its_icon_is_one_tisty_draws() {
 #[test]
 fn its_conditions_are_read_as_declared() {
     let said =
-        r#""where":"doc","when":{"types":["doc","kanban/card"],"locked":false,"archived":true}"#;
+        r#""where":"doc","when":{"kinds":["doc","kanban/card"],"locked":false,"archived":true}"#;
     let read = read_with(said, CARD).unwrap();
     assert_eq!(
         read.when,
         Some(When {
-            types: vec!["doc".to_owned(), "kanban/card".to_owned()],
+            kinds: vec!["doc".to_owned(), "kanban/card".to_owned()],
             locked: Some(false),
             archived: Some(true),
         })
@@ -94,7 +94,7 @@ fn a_condition_goes_only_where_the_place_has_it() {
         ("task", r#"{"archived":true}"#),
         ("view", r#"{"archived":false}"#),
         ("folder", r#"{"locked":true}"#),
-        ("list", r#"{"types":["doc"]}"#),
+        ("list", r#"{"kinds":["doc"]}"#),
     ] {
         let said = read_bar(&format!(r#""where":"{at}","when":{when}"#));
         assert_eq!(
@@ -114,12 +114,12 @@ fn a_condition_takes_only_the_value_it_means() {
     for when in [
         r#"{"locked":"yes"}"#,
         r#"{"archived":null}"#,
-        r#"{"types":[]}"#,
-        r#"{"types":"doc"}"#,
-        r#"{"types":["doc",3]}"#,
-        r#"{"types":["other/card"]}"#,
-        r#"{"types":["kanban/Bad Name"]}"#,
-        r#"{"types":["agents"]}"#,
+        r#"{"kinds":[]}"#,
+        r#"{"kinds":"doc"}"#,
+        r#"{"kinds":["doc",3]}"#,
+        r#"{"kinds":["other/card"]}"#,
+        r#"{"kinds":["kanban/Bad Name"]}"#,
+        r#"{"kinds":["agents"]}"#,
     ] {
         let said = read_bar(&format!(r#""where":"doc","when":{when}"#));
         assert!(why(said).starts_with("its `when` takes"), "{when}");
@@ -128,7 +128,7 @@ fn a_condition_takes_only_the_value_it_means() {
 
 #[test]
 fn a_type_of_the_plugin_is_waited_for_only_when_it_is_declared() {
-    let said = r#""where":"doc","when":{"types":["kanban/card"]}"#;
+    let said = r#""where":"doc","when":{"kinds":["kanban/card"]}"#;
     assert_eq!(
         why(read_bar(said)),
         "its `when` names a type the plugin does not declare"
@@ -289,7 +289,7 @@ fn only_a_title_of_a_block_window_names_the_document() {
 #[test]
 fn an_option_of_a_block_window_waits_for_no_condition() {
     for when in [
-        r#"{"types":["doc"]}"#,
+        r#"{"kinds":["doc"]}"#,
         r#"{"locked":true}"#,
         r#"{"archived":false}"#,
     ] {

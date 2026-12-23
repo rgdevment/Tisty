@@ -245,8 +245,6 @@ export type AgentOf =
 export interface AgentPlace {
   /** The id of the assistant. */
   readonly agent: string;
-  /** The file, from ~. */
-  readonly at: string;
   /** How many bytes it holds, or null when there is none. */
   readonly bytes: number | null;
   /** When the file last changed, or null when that is not known. */
@@ -261,6 +259,8 @@ export interface AgentPlace {
   readonly heldBy: readonly string[];
   /** Its name. */
   readonly name: string;
+  /** The file, from ~. */
+  readonly path: string;
   /** The names of the assistants that read it. */
   readonly readers: readonly string[];
   /** How many documents make up the file. */
@@ -554,7 +554,7 @@ export interface HookEntry {
   /** The id of the assistant. */
   readonly agent: string;
   /** The file, from ~. */
-  readonly at: string;
+  readonly path: string;
   /** How it stands. */
   readonly state: HookEntryState;
 }
@@ -766,10 +766,10 @@ export interface HookMeter {
 export interface HookPlace {
   /** The id of the assistant. */
   readonly agent: string;
-  /** The file, from ~. */
-  readonly at: string;
   /** Its name. */
   readonly name: string;
+  /** The file, from ~. */
+  readonly path: string;
   /** The command Tisty looked for when the assistant is not installed, or null otherwise. */
   readonly sought: string | null;
   /** How it stands. */

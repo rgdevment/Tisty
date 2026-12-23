@@ -114,11 +114,11 @@ describe("the options of a plugin in a menu", () => {
     setOpen([
       plugin("alpha", {
         bars: [
-          bar("cards", { when: { types: ["alpha/card", "ideas"] } }),
+          bar("cards", { when: { kinds: ["alpha/card", "ideas"] } }),
           bar("open", { when: { locked: false } }),
           bar("shut", { when: { locked: true } }),
           bar("kept", { when: { archived: true } }),
-          bar("both", { when: { types: ["doc"], archived: false } }),
+          bar("both", { when: { kinds: ["doc"], archived: false } }),
           bar("always"),
         ],
       }),

@@ -187,7 +187,7 @@ impl Room {
     }
 
     fn jot(&self, who: &Installed, title: &str, text: &str) -> Result<Written, Refused> {
-        let args = json!({"type": "ideas", "title": title, "text": text});
+        let args = json!({"kind": "ideas", "title": title, "text": text});
         self.run(who, Method::DocsAddEntry, args)
     }
 
@@ -195,7 +195,7 @@ impl Room {
         self.run(
             who,
             Method::DocsAddEntry,
-            json!({"type": "diary", "text": text}),
+            json!({"kind": "diary", "text": text}),
         )
     }
 
@@ -259,7 +259,7 @@ fn within(folder: Ulid) -> Installed {
 fn official(id: &str, writes: Reach) -> Installed {
     let mut who = plugin(id, Provenance::ReviewedToChangeTisty, writes, &[]);
     for kind in ["diary", "ideas"] {
-        let shows = grant("ui.sheets.others", Reach::Type(kind.to_owned()));
+        let shows = grant("ui.sheets-others", Reach::Type(kind.to_owned()));
         who.declared.push(shows.clone());
         who.granted.push(shows);
     }
@@ -658,16 +658,16 @@ fn a_call_taken_back_writes_nothing() {
             json!({"id": doc.file, "print": print, "text": "x"}),
         ),
         (Method::DocsAppend, json!({"id": doc.file, "text": "x"})),
-        (Method::DocsAddEntry, json!({"type": "diary", "text": "x"})),
+        (Method::DocsAddEntry, json!({"kind": "diary", "text": "x"})),
         (
             Method::DocsAddEntry,
-            json!({"type": "ideas", "title": "Ideas", "text": "x"}),
+            json!({"kind": "ideas", "title": "Ideas", "text": "x"}),
         ),
         (Method::DocsCreate, json!({"text": "x"})),
     ];
 
     for (method, args) in calls {
-        let who = if args["type"] == "diary" {
+        let who = if args["kind"] == "diary" {
             diary_only()
         } else {
             who.clone()
@@ -799,7 +799,7 @@ fn a_note_is_stuck_on_today_and_one_past_the_most_is_invalid() {
     let room = room();
     let who = official("diary", Reach::Diary);
     let stick = |text: &str| {
-        let args = json!({"type": "diary", "note": true, "text": text});
+        let args = json!({"kind": "diary", "note": true, "text": text});
         room.run(&who, Method::DocsAddEntry, args)
     };
 
@@ -810,7 +810,7 @@ fn a_note_is_stuck_on_today_and_one_past_the_most_is_invalid() {
     assert!(body.contains("Call the plumber"));
     let long = "a".repeat(brainstorm::IDEA_AT_MOST + 1);
     assert_eq!(stick(&long).unwrap_err(), Refused::Invalid);
-    let on_ideas = json!({"type": "ideas", "note": true, "title": "Ideas", "text": "x"});
+    let on_ideas = json!({"kind": "ideas", "note": true, "title": "Ideas", "text": "x"});
     let refused = room.run(
         &official("ideas", Reach::Everything),
         Method::DocsAddEntry,
@@ -871,7 +871,7 @@ fn a_mark_on_an_idea_is_read_with_the_document_and_lifted_by_its_words() {
         assert_eq!(marks[0]["mark"].get(none), Some(&Value::Null), "{none}");
     }
 
-    let lift = json!({"id": doc.file, "heading": idea.heading, "text": idea.text});
+    let lift = json!({"doc": doc.file, "heading": idea.heading, "text": idea.text});
     let denied = room.run(&diary_only(), Method::DocsUnflag, lift.clone());
     assert_eq!(denied.unwrap_err(), Refused::Denied);
     room.run(&who, Method::DocsUnflag, lift).unwrap();
@@ -1084,7 +1084,7 @@ fn an_entry_of_ideas_without_a_title_is_invalid() {
     let refused = room.run(
         &scribe(),
         Method::DocsAddEntry,
-        json!({"type": "ideas", "text": "an idea"}),
+        json!({"kind": "ideas", "text": "an idea"}),
     );
 
     assert_eq!(refused.unwrap_err(), Refused::Invalid);
@@ -1098,7 +1098,7 @@ fn an_entry_of_a_type_that_is_neither_the_diary_nor_ideas_is_invalid() {
     let refused = room.run(
         &scribe(),
         Method::DocsAddEntry,
-        json!({"type": "tasks", "text": "x"}),
+        json!({"kind": "tasks", "text": "x"}),
     );
 
     assert_eq!(refused.unwrap_err(), Refused::Invalid);
@@ -1181,7 +1181,7 @@ fn a_plugin_granted_docs_write_on_the_diary_writes_in_it_and_reads_nothing_of_it
 
 #[test]
 fn a_plugin_that_only_reads_the_diary_or_writes_elsewhere_adds_nothing_to_it() {
-    let reads = json!({"id": "docs.private", "type": "diary", "required": true, "why": "It reads the day."});
+    let reads = json!({"id": "docs.private", "kind": "diary", "required": true, "why": "It reads the day."});
     let writes = json!({"id": "docs.write", "required": true, "why": "It writes the rest."});
     for permissions in [json!([reads]), json!([writes]), json!([reads, writes])] {
         let room = room();
@@ -1214,7 +1214,7 @@ fn a_locked_diary_book_is_told_locked() {
     };
     room.lock(book);
 
-    let args = json!({"type": "diary", "text": "second"});
+    let args = json!({"kind": "diary", "text": "second"});
     let fault = room.fault(&who, Method::DocsAddEntry, args);
 
     assert_eq!(fault.why, Refused::Locked);
@@ -1420,7 +1420,7 @@ fn an_entry_of_a_type_tisty_does_not_declare_is_invalid() {
     let who = official("diary", Reach::Everything);
 
     for kind in ["doc", "calendar", "scribe/note", ""] {
-        let args = json!({"type": kind, "title": "T", "text": "x"});
+        let args = json!({"kind": kind, "title": "T", "text": "x"});
 
         let refused = room.run(&who, Method::DocsAddEntry, args).unwrap_err();
 

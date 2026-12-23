@@ -8,7 +8,6 @@ import type {
 } from "tisty-api";
 import { call } from "./bridge";
 import { askInTime, callInLine } from "./line";
-import { CARD_OPEN_MENU } from "./provisional";
 
 type Read = Pick<
   TistyMethods,
@@ -34,9 +33,9 @@ export const agentDoc = (id: string) => read("agents.get", { id });
 export const planOf = (name: string, to: Whom, from?: Whom) =>
   read("agents.planSkill", from ? { name, from, to } : { name, to }).then((one) => one.items);
 export const meters = () => read("agents.getMeters", {});
-export const diffOf = (id: string, at: string) => read("agents.getDiff", { id, at });
-export const fileOf = (id: string, at: string, copy?: number) =>
-  read("agents.getCopy", copy === undefined ? { id, at } : { id, at, copy }).then(
+export const diffOf = (id: string, path: string) => read("agents.getDiff", { id, path });
+export const fileOf = (id: string, path: string, copy?: number) =>
+  read("agents.getCopy", copy === undefined ? { id, path } : { id, path, copy }).then(
     (one) => one.body,
   );
 export const hookOf = (id: string, distro?: string) =>
@@ -53,16 +52,16 @@ export const setHook = (id: string, on: boolean, distro?: string) =>
   ask("agents.setHook", distro ? { id, on, distro } : { id, on });
 export const runHook = (id: string, distro?: string) =>
   ask("agents.runHook", distro ? { id, distro } : { id });
-export const setHookEntry = (id: string, agent: string, at: string, what: EntryTurn) =>
-  ask("agents.setHookEntry", { id, agent, at, do: what });
-export const keep = (id: string, at: string, side: "file" | "tisty") =>
-  ask("agents.keep", { id, at, keep: side });
-export const putBack = (id: string, at: string, copy: number) =>
-  ask("agents.keep", { id, at, keep: "copy", copy });
+export const setHookEntry = (id: string, agent: string, path: string, what: EntryTurn) =>
+  ask("agents.setHookEntry", { id, agent, path, do: what });
+export const keep = (id: string, path: string, side: "file" | "tisty") =>
+  ask("agents.keep", { id, path, keep: side });
+export const putBack = (id: string, path: string, copy: number) =>
+  ask("agents.keep", { id, path, keep: "copy", copy });
 export const setHere = (id: string, here: boolean) => ask("agents.setHere", { id, here });
 export const addLead = () => ask("agents.addLead", {});
 export const copyRule = (id: string, to: string) => ask("agents.copyRule", { id, to });
-export const moveSkill = (id: string, to: Whom) => ask("agents.moveSkill", { ids: [id], to });
+export const moveSkill = (id: string, to: Whom) => ask("agents.moveSkill", { id, to });
 
 const PAGES_AT_MOST = 20;
 
@@ -79,10 +78,10 @@ export const wordsOf = async (id: string): Promise<string> => {
 };
 
 export const copyText = (text: string) => call<null>("ui.copy", { text });
-export const copyPath = (at: string) => call<null>("card.copyPath", { at });
+export const copyPath = (path: string) => call<null>("card.copyPath", { path });
 
-export const openMenu = (at: string, x: number, y: number) =>
-  call<null>(CARD_OPEN_MENU, { at, x, y });
+export const openMenu = (path: string, x: number, y: number) =>
+  call<null>("card.openMenu", { path, x, y });
 
 export const open = (id: string) => call<null>("ui.open", { kind: "doc", id });
 

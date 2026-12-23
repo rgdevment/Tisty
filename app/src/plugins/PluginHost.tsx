@@ -175,7 +175,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
         const frame = running();
         if (!frame || frame.bridge.stopped) return { how: "off" };
         const within = frame.bridge.heard ? CALL_TIMEOUT_MS : OPENING_MS;
-        const asked = frame.bridge.call(CAPTURE_METHOD, { mode, text }, within);
+        const asked = frame.bridge.call(CAPTURE_METHOD, { capture: mode, text }, within);
         return endedAs(await tended(plugin, asked));
       } finally {
         release();

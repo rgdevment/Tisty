@@ -5,8 +5,8 @@ use serde_json::{Map, Value, json};
 use super::agents::{
     AgentsAddLead, AgentsCheck, AgentsCopyRule, AgentsCreateHook, AgentsCreateRule,
     AgentsCreateSkill, AgentsGet, AgentsGetCopy, AgentsGetDiff, AgentsGetHook, AgentsGetMeters,
-    AgentsKeep, AgentsList, AgentsListHooks, AgentsListReaders, AgentsListSessions,
-    AgentsListWaiting, AgentsMoveSkill, AgentsOpenImport, AgentsPlanSkill, AgentsRunHook,
+    AgentsGetReaders, AgentsGetWaiting, AgentsKeep, AgentsList, AgentsListHooks,
+    AgentsListSessions, AgentsMoveSkill, AgentsOpenImport, AgentsPlanSkill, AgentsRunHook,
     AgentsSetHere, AgentsSetHook, AgentsSetHookEntry,
 };
 use super::asks::{NoticesShow, ProcessesRun};
@@ -152,7 +152,7 @@ fn reach(rule: &Rule) -> Option<&'static str> {
         Narrowing::OptionalFolder => Some("folder"),
         Narrowing::RequiredHosts => Some("hosts"),
         Narrowing::RequiredEvent => Some("event"),
-        Narrowing::RequiredType => Some("type"),
+        Narrowing::RequiredType => Some("kind"),
     }
 }
 
@@ -483,9 +483,9 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<AgentsKeep>()?;
     made.method::<AgentsList>()?;
     made.method::<AgentsListHooks>()?;
-    made.method::<AgentsListReaders>()?;
+    made.method::<AgentsGetReaders>()?;
     made.method::<AgentsListSessions>()?;
-    made.method::<AgentsListWaiting>()?;
+    made.method::<AgentsGetWaiting>()?;
     made.method::<AgentsMoveSkill>()?;
     made.method::<AgentsOpenImport>()?;
     made.method::<AgentsPlanSkill>()?;

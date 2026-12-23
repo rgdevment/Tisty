@@ -256,7 +256,7 @@ fn wished(method: Method, args: &Value) -> Result<Wish, Fault> {
         }
         // One at a time: the person reads what moves of a skill, and a list would hide the second behind the first.
         Method::AgentsMoveSkill => {
-            let AgentsMoveSkill { ids: [file], to } = read(args)?;
+            let AgentsMoveSkill { id: file, to } = read(args)?;
             Wish::Move {
                 file: file.into_string(),
                 to: level(to).to_owned(),

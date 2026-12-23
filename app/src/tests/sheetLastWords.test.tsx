@@ -59,7 +59,7 @@ const owner: OpenPlugin = {
   name: "Ideas",
   hears: [],
   contributes: { commands: [], views: [], bars: [], blocks: [], sheets: [] },
-  granted: ["ui.sheets.others", "docs.read", "docs.write", "ui.open"],
+  granted: ["ui.sheets-others", "docs.read", "docs.write", "ui.open"],
 } as unknown as OpenPlugin;
 
 const mounted = {

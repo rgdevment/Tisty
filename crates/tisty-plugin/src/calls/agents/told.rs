@@ -369,7 +369,7 @@ impl Described for AgentsGet {
                 places: vec![AgentPlace {
                     agent: "claude".to_owned(),
                     name: "Claude Code".to_owned(),
-                    at: "~/.claude/CLAUDE.md".to_owned(),
+                    path: "~/.claude/CLAUDE.md".to_owned(),
                     state: AgentPlaceState::Outside {
                         mine: true,
                         gone: false,
@@ -436,7 +436,7 @@ impl Described for AgentsGetCopy {
     fn examples() -> Vec<Example<AgentCopy>> {
         vec![Example {
             name: "The file as it is now",
-            args: json!({"id": "2026-12-01-how-i-write.md", "at": "~/.claude/CLAUDE.md"}),
+            args: json!({"id": "2026-12-01-how-i-write.md", "path": "~/.claude/CLAUDE.md"}),
             value: AgentCopy {
                 body: Body {
                     text: "Write short.\n".to_owned(),
@@ -469,7 +469,7 @@ impl Described for AgentsGetDiff {
     fn examples() -> Vec<Example<Partly<AgentLine>>> {
         vec![Example {
             name: "One line added outside",
-            args: json!({"id": "2026-12-01-how-i-write.md", "at": "~/.claude/CLAUDE.md"}),
+            args: json!({"id": "2026-12-01-how-i-write.md", "path": "~/.claude/CLAUDE.md"}),
             value: Partly {
                 items: vec![
                     AgentLine {
@@ -529,7 +529,7 @@ impl Described for AgentsGetHook {
                 places: vec![HookPlace {
                     agent: "claude".to_owned(),
                     name: "Claude Code".to_owned(),
-                    at: "~/.claude/settings.json".to_owned(),
+                    path: "~/.claude/settings.json".to_owned(),
                     state: HookPlaceState::There,
                     sought: None,
                     trusted_by_hand: false,
@@ -664,14 +664,14 @@ impl Described for AgentsKeep {
         vec![
             Example {
                 name: "The document takes what the file says",
-                args: json!({"id": "2026-12-01-how-i-write.md", "at": "~/.claude/CLAUDE.md", "keep": "file"}),
+                args: json!({"id": "2026-12-01-how-i-write.md", "path": "~/.claude/CLAUDE.md", "keep": "file"}),
                 value: Answered {
                     answer: Answer::Done,
                 },
             },
             Example {
                 name: "A copy is put back",
-                args: json!({"id": "2026-12-01-how-i-write.md", "at": "~/.claude/CLAUDE.md", "keep": "copy", "copy": 1}),
+                args: json!({"id": "2026-12-01-how-i-write.md", "path": "~/.claude/CLAUDE.md", "keep": "copy", "copy": 1}),
                 value: Answered {
                     answer: Answer::Declined,
                 },
@@ -765,7 +765,7 @@ impl Described for AgentsListHooks {
     }
 }
 
-impl Described for AgentsListReaders {
+impl Described for AgentsGetReaders {
     const TEXT: Words = Words {
         summary: "Tells which assistants read the skills that are for all, and which skills fall short.",
         description: "It comes empty until the person says yes to Agents on this computer.",
@@ -839,7 +839,7 @@ impl Described for AgentsListSessions {
     }
 }
 
-impl Described for AgentsListWaiting {
+impl Described for AgentsGetWaiting {
     const TEXT: Words = Words {
         summary: "Tells what the assistants have on this computer that could still come into the AGENTS folder.",
         description: "It names the files and says nothing of what they hold. To bring any, agents.openImport.",
@@ -903,7 +903,7 @@ impl Described for AgentsMoveSkill {
     fn examples() -> Vec<Example<Answered>> {
         vec![Example {
             name: "For every assistant",
-            args: json!({"ids": ["2026-12-02-release-notes.md"], "to": "global"}),
+            args: json!({"id": "2026-12-02-release-notes.md", "to": "global"}),
             value: Answered {
                 answer: Answer::Done,
             },
@@ -1160,7 +1160,7 @@ impl Described for AgentsSetHookEntry {
     fn examples() -> Vec<Example<Answered>> {
         vec![Example {
             name: "Taken out",
-            args: json!({"id": "2026-12-03-guard.md", "agent": "claude", "at": "~/.claude/settings.json", "do": "take"}),
+            args: json!({"id": "2026-12-03-guard.md", "agent": "claude", "path": "~/.claude/settings.json", "do": "take"}),
             value: Answered {
                 answer: Answer::Done,
             },

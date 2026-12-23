@@ -751,10 +751,6 @@
             "description": "The id of the assistant.",
             "type": "string"
           },
-          "at": {
-            "description": "The file, from ~.",
-            "type": "string"
-          },
           "bytes": {
             "description": "How many bytes it holds, or null when there is none.",
             "format": "uint64",
@@ -797,6 +793,10 @@
             "description": "Its name.",
             "type": "string"
           },
+          "path": {
+            "description": "The file, from ~.",
+            "type": "string"
+          },
           "readers": {
             "description": "The names of the assistants that read it.",
             "items": {
@@ -832,7 +832,6 @@
         },
         "required": [
           "agent",
-          "at",
           "bytes",
           "changedAt",
           "clash",
@@ -840,6 +839,7 @@
           "folder",
           "heldBy",
           "name",
+          "path",
           "readers",
           "shared",
           "state",
@@ -1253,12 +1253,6 @@
       "AgentsGetCopyArgs": {
         "additionalProperties": false,
         "properties": {
-          "at": {
-            "description": "The file, as agents.get tells it, from ~.",
-            "maxLength": 1024,
-            "minLength": 1,
-            "type": "string"
-          },
           "copy": {
             "description": "The number of a copy kept of it, as agents.get tells it. Left out, the file as it is now.",
             "format": "uint64",
@@ -1270,25 +1264,31 @@
             "maxLength": 1024,
             "minLength": 1,
             "type": "string"
+          },
+          "path": {
+            "description": "The file, as agents.get tells it, from ~.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
           }
         },
         "required": [
           "id",
-          "at"
+          "path"
         ],
         "type": "object"
       },
       "AgentsGetDiffArgs": {
         "additionalProperties": false,
         "properties": {
-          "at": {
-            "description": "The file, as agents.get tells it, from ~.",
+          "id": {
+            "description": "The id of the document, as agents.list or agents.listHooks gives it.",
             "maxLength": 1024,
             "minLength": 1,
             "type": "string"
           },
-          "id": {
-            "description": "The id of the document, as agents.list or agents.listHooks gives it.",
+          "path": {
+            "description": "The file, as agents.get tells it, from ~.",
             "maxLength": 1024,
             "minLength": 1,
             "type": "string"
@@ -1296,7 +1296,7 @@
         },
         "required": [
           "id",
-          "at"
+          "path"
         ],
         "type": "object"
       },
@@ -1352,12 +1352,6 @@
       "AgentsKeepArgs": {
         "additionalProperties": false,
         "properties": {
-          "at": {
-            "description": "The file, as agents.get tells it, from ~.",
-            "maxLength": 1024,
-            "minLength": 1,
-            "type": "string"
-          },
           "copy": {
             "description": "The number of the copy, as agents.get tells it. Only to put one back, and then it is needed.",
             "format": "uint64",
@@ -1373,12 +1367,18 @@
           "keep": {
             "$ref": "#/components/schemas/AgentKeep",
             "description": "Which side stays."
+          },
+          "path": {
+            "description": "The file, as agents.get tells it, from ~.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
           }
         },
         "required": [
           "id",
-          "at",
-          "keep"
+          "keep",
+          "path"
         ],
         "type": "object"
       },
@@ -1409,7 +1409,7 @@
         ],
         "type": "object"
       },
-      "AgentsListReadersArgs": {
+      "AgentsGetReadersArgs": {
         "additionalProperties": false,
         "type": "object"
       },
@@ -1427,7 +1427,7 @@
         ],
         "type": "object"
       },
-      "AgentsListWaitingArgs": {
+      "AgentsGetWaitingArgs": {
         "additionalProperties": false,
         "type": "object"
       },
@@ -1463,16 +1463,11 @@
       "AgentsMoveSkillArgs": {
         "additionalProperties": false,
         "properties": {
-          "ids": {
+          "id": {
             "description": "The id of one document of the skill. One skill for each call.",
-            "items": {
-              "maxLength": 1024,
-              "minLength": 1,
-              "type": "string"
-            },
-            "maxItems": 1,
-            "minItems": 1,
-            "type": "array"
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
           },
           "to": {
             "$ref": "#/components/schemas/AgentWhom",
@@ -1480,7 +1475,7 @@
           }
         },
         "required": [
-          "ids",
+          "id",
           "to"
         ],
         "type": "object"
@@ -1613,12 +1608,6 @@
             "minLength": 1,
             "type": "string"
           },
-          "at": {
-            "description": "The file, as agents.getHook tells it.",
-            "maxLength": 1024,
-            "minLength": 1,
-            "type": "string"
-          },
           "do": {
             "$ref": "#/components/schemas/HookEntryDo",
             "description": "What to do with the entry."
@@ -1628,13 +1617,19 @@
             "maxLength": 1024,
             "minLength": 1,
             "type": "string"
+          },
+          "path": {
+            "description": "The file, as agents.getHook tells it.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
           }
         },
         "required": [
-          "id",
           "agent",
-          "at",
-          "do"
+          "do",
+          "id",
+          "path"
         ],
         "type": "object"
       },
@@ -2083,7 +2078,7 @@
       "CaptureKeepArgs": {
         "additionalProperties": false,
         "properties": {
-          "mode": {
+          "capture": {
             "description": "The id of the mode, as the manifest names it.",
             "type": "string"
           },
@@ -2093,7 +2088,7 @@
           }
         },
         "required": [
-          "mode",
+          "capture",
           "text"
         ],
         "type": "object"
@@ -2129,7 +2124,7 @@
       "CardCopyPathArgs": {
         "additionalProperties": false,
         "properties": {
-          "at": {
+          "path": {
             "description": "The place of the document whose path is copied, as agents.get tells it in at.",
             "maxLength": 1024,
             "minLength": 1,
@@ -2137,14 +2132,14 @@
           }
         },
         "required": [
-          "at"
+          "path"
         ],
         "type": "object"
       },
       "CardOpenMenuArgs": {
         "additionalProperties": false,
         "properties": {
-          "at": {
+          "path": {
             "description": "The place of the document the menu is of, as agents.get tells it in at.",
             "maxLength": 1024,
             "minLength": 1,
@@ -2162,7 +2157,7 @@
           }
         },
         "required": [
-          "at",
+          "path",
           "x",
           "y"
         ],
@@ -2644,6 +2639,12 @@
       "DocsAddEntryArgs": {
         "additionalProperties": false,
         "properties": {
+          "kind": {
+            "description": "The type that takes the entry, such as diary or ideas.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
           "note": {
             "description": "In a type written by days, whether it is a short note stuck beside the day and not words of the day.",
             "type": "boolean"
@@ -2658,16 +2659,10 @@
             "maxLength": 200,
             "minLength": 1,
             "type": "string"
-          },
-          "type": {
-            "description": "The type that takes the entry, such as diary or ideas.",
-            "maxLength": 200,
-            "minLength": 1,
-            "type": "string"
           }
         },
         "required": [
-          "type",
+          "kind",
           "text"
         ],
         "type": "object"
@@ -2768,14 +2763,14 @@
       "DocsMoveEntryArgs": {
         "additionalProperties": false,
         "properties": {
-          "heading": {
-            "description": "The heading of the entry, as the document writes it.",
-            "type": "string"
-          },
-          "id": {
+          "doc": {
             "description": "The id of the document the entry is on, as docs.list gives it.",
             "maxLength": 200,
             "minLength": 1,
+            "type": "string"
+          },
+          "heading": {
+            "description": "The heading of the entry, as the document writes it.",
             "type": "string"
           },
           "kind": {
@@ -2798,8 +2793,8 @@
           }
         },
         "required": [
+          "doc",
           "heading",
-          "id",
           "kind",
           "print"
         ],
@@ -2828,14 +2823,14 @@
       "DocsUnflagArgs": {
         "additionalProperties": false,
         "properties": {
-          "heading": {
-            "description": "The heading of the idea, as ideasFlagged gives it.",
-            "type": "string"
-          },
-          "id": {
+          "doc": {
             "description": "The id of the document, as docs.list gives it.",
             "maxLength": 200,
             "minLength": 1,
+            "type": "string"
+          },
+          "heading": {
+            "description": "The heading of the idea, as ideasFlagged gives it.",
             "type": "string"
           },
           "text": {
@@ -2844,7 +2839,7 @@
           }
         },
         "required": [
-          "id",
+          "doc",
           "heading",
           "text"
         ],
@@ -3371,7 +3366,7 @@
             "description": "The id of the assistant.",
             "type": "string"
           },
-          "at": {
+          "path": {
             "description": "The file, from ~.",
             "type": "string"
           },
@@ -3386,7 +3381,7 @@
         },
         "required": [
           "agent",
-          "at",
+          "path",
           "state"
         ],
         "type": "object"
@@ -4034,12 +4029,12 @@
             "description": "The id of the assistant.",
             "type": "string"
           },
-          "at": {
-            "description": "The file, from ~.",
-            "type": "string"
-          },
           "name": {
             "description": "Its name.",
+            "type": "string"
+          },
+          "path": {
+            "description": "The file, from ~.",
             "type": "string"
           },
           "sought": {
@@ -4064,8 +4059,8 @@
         },
         "required": [
           "agent",
-          "at",
           "name",
+          "path",
           "sought",
           "state",
           "trustedByHand"
@@ -6713,13 +6708,6 @@
       "Network": {
         "description": "The links between what the plugin reaches.",
         "properties": {
-          "alike": {
-            "description": "What Tisty guesses goes together.",
-            "items": {
-              "$ref": "#/components/schemas/Guess"
-            },
-            "type": "array"
-          },
           "edges": {
             "description": "The links, each as three numbers: the places in nodes of what links and of what is linked, and the kind, which is 0 for a citation, 1 for a mention, 2 for what holds what, 3 for a tag and 4 for a file it uses.",
             "items": {
@@ -6738,6 +6726,13 @@
             "description": "The folders and the lists the nodes are in.",
             "items": {
               "$ref": "#/components/schemas/LinkGroup"
+            },
+            "type": "array"
+          },
+          "guessed": {
+            "description": "What Tisty guesses goes together.",
+            "items": {
+              "$ref": "#/components/schemas/Guess"
             },
             "type": "array"
           },
@@ -6770,12 +6765,12 @@
           }
         },
         "required": [
-          "nodes",
           "edges",
-          "near",
+          "groups",
+          "guessed",
           "leftOut",
-          "alike",
-          "groups"
+          "near",
+          "nodes"
         ],
         "type": "object"
       },
@@ -9039,7 +9034,8 @@
         "type": "object"
       },
       "TreeRow": {
-        "anyOf": [
+        "description": "A row of the sidebar, drawn by Tisty: a section, a folder, a name over some documents, a document, or one Tisty draws by itself.",
+        "oneOf": [
           {
             "additionalProperties": false,
             "properties": {
@@ -9051,20 +9047,25 @@
                 ],
                 "description": "The + beside it."
               },
+              "id": {
+                "description": "The id of a section of the tree in the manifest, once in each place.",
+                "type": "string"
+              },
+              "kind": {
+                "const": "section",
+                "type": "string"
+              },
               "rows": {
                 "description": "What it holds.",
                 "items": {
                   "$ref": "#/components/schemas/TreeRow"
                 },
                 "type": "array"
-              },
-              "section": {
-                "description": "The id of a section of the tree in the manifest, once in each place.",
-                "type": "string"
               }
             },
             "required": [
-              "section",
+              "id",
+              "kind",
               "rows"
             ],
             "type": "object"
@@ -9072,8 +9073,12 @@
           {
             "additionalProperties": false,
             "properties": {
-              "folder": {
+              "id": {
                 "description": "The id of a folder under the root, once in the whole tree.",
+                "type": "string"
+              },
+              "kind": {
+                "const": "folder",
                 "type": "string"
               },
               "rows": {
@@ -9085,7 +9090,8 @@
               }
             },
             "required": [
-              "folder",
+              "id",
+              "kind",
               "rows"
             ],
             "type": "object"
@@ -9093,6 +9099,10 @@
           {
             "additionalProperties": false,
             "properties": {
+              "kind": {
+                "const": "group",
+                "type": "string"
+              },
               "name": {
                 "description": "The name of an agent or a skill, on one line. Over the files of one skill it folds, as a skill does.",
                 "maxLength": 100,
@@ -9108,6 +9118,7 @@
               }
             },
             "required": [
+              "kind",
               "name",
               "rows"
             ],
@@ -9116,8 +9127,12 @@
           {
             "additionalProperties": false,
             "properties": {
-              "doc": {
+              "id": {
                 "description": "The id of a document under the root, once in the whole tree. Its name, its menu and what opens it are Tisty's.",
+                "type": "string"
+              },
+              "kind": {
+                "const": "doc",
                 "type": "string"
               },
               "note": {
@@ -9134,14 +9149,19 @@
               }
             },
             "required": [
-              "doc"
+              "id",
+              "kind"
             ],
             "type": "object"
           },
           {
             "additionalProperties": false,
             "properties": {
-              "tisty": {
+              "kind": {
+                "const": "tisty",
+                "type": "string"
+              },
+              "row": {
                 "allOf": [
                   {
                     "$ref": "#/components/schemas/TistyRow"
@@ -9151,12 +9171,12 @@
               }
             },
             "required": [
-              "tisty"
+              "kind",
+              "row"
             ],
             "type": "object"
           }
-        ],
-        "description": "A row of the sidebar, drawn by Tisty: a section, a folder, a name over some documents, a document, or one Tisty draws by itself."
+        ]
       },
       "TreeShowArgs": {
         "additionalProperties": false,
@@ -11565,7 +11585,7 @@
           }
         }
       ],
-      "name": "agents.listReaders",
+      "name": "agents.getReaders",
       "paramStructure": "by-name",
       "params": [],
       "result": {
@@ -11584,7 +11604,7 @@
         "tisty"
       ],
       "x-tisty-args": {
-        "$ref": "#/components/schemas/AgentsListReadersArgs"
+        "$ref": "#/components/schemas/AgentsGetReadersArgs"
       },
       "x-tisty-errors": {
         "denied": "The plugin lacks the permission."
@@ -11722,7 +11742,7 @@
           }
         }
       ],
-      "name": "agents.listWaiting",
+      "name": "agents.getWaiting",
       "paramStructure": "by-name",
       "params": [],
       "result": {
@@ -11741,7 +11761,7 @@
         "tisty"
       ],
       "x-tisty-args": {
-        "$ref": "#/components/schemas/AgentsListWaitingArgs"
+        "$ref": "#/components/schemas/AgentsGetWaitingArgs"
       },
       "x-tisty-errors": {
         "denied": "The plugin lacks the permission."
@@ -16661,7 +16681,7 @@
         "needs": "all",
         "of": [
           {
-            "id": "network",
+            "id": "network.fetch",
             "reach": "hosts",
             "risk": "risky"
           }
@@ -17901,7 +17921,7 @@
             "risk": "medium"
           },
           {
-            "id": "ui.sheets.others",
+            "id": "ui.sheets-others",
             "reach": "type",
             "risk": "risky"
           }
@@ -17985,7 +18005,7 @@
             "risk": "medium"
           },
           {
-            "id": "ui.sheets.others",
+            "id": "ui.sheets-others",
             "reach": "type",
             "risk": "risky"
           }
@@ -18067,7 +18087,7 @@
             "risk": "medium"
           },
           {
-            "id": "ui.sheets.others",
+            "id": "ui.sheets-others",
             "reach": "type",
             "risk": "risky"
           }
@@ -18451,7 +18471,7 @@
         "needs": "all",
         "of": [
           {
-            "id": "sync.status",
+            "id": "sync.read",
             "risk": "medium"
           }
         ]
@@ -18532,7 +18552,7 @@
         "needs": "all",
         "of": [
           {
-            "id": "sync.round",
+            "id": "sync.run",
             "risk": "risky"
           }
         ]

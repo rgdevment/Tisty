@@ -11,7 +11,7 @@ export async function start(into: HTMLElement): Promise<void> {
   wear(met.look);
 
   const keep = async ({ text, note }: Written) => {
-    const page = await addEntry({ type: "diary", text, ...(note && { note }) });
+    const page = await addEntry({ kind: "diary", text, ...(note && { note }) });
     if (page.id !== shown?.doc) void open({ kind: "doc", id: page.id });
   };
   const { box, say } = composer(wordsIn(met.look.language), keep);

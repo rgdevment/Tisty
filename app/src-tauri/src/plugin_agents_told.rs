@@ -131,6 +131,7 @@ pub fn card(
     for one in inside(&mut card, "places") {
         let names = [
             ("assistant", "agent"),
+            ("at", "path"),
             ("named", "name"),
             ("said", "state"),
             ("changed", "changedAt"),
@@ -142,7 +143,7 @@ pub fn card(
         for copy in inside(one, "copies") {
             renamed(copy, &[("n", "copy")]);
         }
-        one["at"] = place(&one["at"]);
+        one["path"] = place(&one["path"]);
         if !one["theirs"].is_null() {
             one["theirs"]["unit"] = place(&one["theirs"]["unit"]);
         }
