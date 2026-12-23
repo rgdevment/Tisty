@@ -12,8 +12,10 @@ beforeEach(() => {
 describe("what the view remembers", () => {
   it("starts as the person left it, and as new where nothing was kept or could be read", async () => {
     call.mockImplementation((_method: string, { key }: { key: string }) => {
-      if (key === "spin") return Promise.resolve("off");
-      return key === "broken" ? Promise.reject(new Error("refused")) : Promise.resolve(null);
+      if (key === "spin") return Promise.resolve({ value: "off" });
+      return key === "broken"
+        ? Promise.reject(new Error("refused"))
+        : Promise.resolve({ value: null });
     });
 
     await recalled(["spin", "travel", "broken"]);

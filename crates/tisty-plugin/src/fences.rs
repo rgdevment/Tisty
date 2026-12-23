@@ -1,5 +1,6 @@
 //! The fences Tisty draws itself: which of them it hands to a plugin, to whom, and to only one at a time.
 
+use crate::RESERVED_IDS;
 use crate::contributes::{Block, Contributes};
 use crate::trust::Provenance;
 
@@ -48,8 +49,8 @@ pub fn spelled_out(contributes: &mut Contributes) {
     });
 }
 
-/// Who draws the fence among the open plugins that claim it. The one the person chose, or that drew it first,
-/// keeps it while it is installed, even closed: another never takes its place by being turned on.
+/// Who draws the fence among the open plugins that claim it. The one the person chose keeps it while it is installed,
+/// even closed. With nobody chosen only Tisty's own takes it: another draws nothing until the person says so.
 pub fn drawer<'a>(
     claimants: &[&'a str],
     chosen: Option<&str>,
@@ -63,10 +64,10 @@ pub fn drawer<'a>(
             return None;
         }
     }
-    match claimants {
-        [only] => Some(only),
-        _ => None,
-    }
+    claimants
+        .iter()
+        .find(|one| RESERVED_IDS.contains(one))
+        .copied()
 }
 
 #[cfg(test)]

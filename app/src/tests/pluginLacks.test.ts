@@ -74,7 +74,7 @@ describe("a call refused for a permission", () => {
   it("tells a thing this system does not have from an empty list", async () => {
     const lacks: Lacks = { by: "nowhere", permission: "platform.wsl", ask: "never" };
     call.mockRejectedValue({ code: 15, message: "absent", data: { lacks } });
-    expect(await heard(wired(reads("p"), ["platform.wsl"]), "platform.wsl.list")).toEqual(
+    expect(await heard(wired(reads("p"), ["platform.wsl"]), "platform.listWsl")).toEqual(
       failed(15, "absent", { lacks }),
     );
   });

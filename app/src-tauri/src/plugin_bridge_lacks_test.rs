@@ -90,7 +90,7 @@ fn what_is_lacking_goes_in_the_data_of_the_refusal() {
             "data": { "lacks": { "by": "person", "permission": "linked.read", "ask": "settings" } },
         })
     );
-    let none = nowhere_on(Method::WslList, Os::Macos).unwrap();
+    let none = nowhere_on(Method::PlatformListWsl, Os::Macos).unwrap();
     assert_eq!(
         told(none),
         json!({
@@ -159,8 +159,8 @@ fn reading_documents_lacks_nothing_with_a_private_type_and_names_it_when_only_th
 
 #[test]
 fn wsl_is_there_on_windows_alone() {
-    assert_eq!(nowhere_on(Method::WslList, Os::Windows), None);
-    assert!(nowhere_on(Method::WslList, Os::Macos).is_some());
+    assert_eq!(nowhere_on(Method::PlatformListWsl, Os::Windows), None);
+    assert!(nowhere_on(Method::PlatformListWsl, Os::Macos).is_some());
     assert_eq!(nowhere_on(Method::LinkedGet, Os::Macos), None);
 }
 

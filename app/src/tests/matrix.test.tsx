@@ -83,6 +83,7 @@ const drag = async (title: string, onto: HTMLElement) => {
   await act(async () => {
     fireEvent.pointerMove(card, { pointerId: 1, clientX: 402, clientY: 302 });
     fireEvent.pointerUp(card, { pointerId: 1, clientX: 402, clientY: 302 });
+    fireEvent.click(card, { detail: 1 });
   });
 };
 
@@ -94,6 +95,7 @@ const tap = async (title: string) => {
   await act(async () => {
     fireEvent.pointerDown(card, { button: 0, pointerId: 1, clientX: 10, clientY: 10 });
     fireEvent.pointerUp(card, { pointerId: 1, clientX: 11, clientY: 11 });
+    fireEvent.click(card, { detail: 1 });
   });
 };
 
@@ -216,8 +218,62 @@ describe("the matrix", () => {
 
     await tap("close the quarter");
 
+    expect(onOpen).toHaveBeenCalledTimes(1);
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: "1" }));
     expect(onPlace).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["Enter", "{Enter}"],
+    ["Space", " "],
+  ])("opens the task once with %s", async (_, key) => {
+    widen(1500);
+    const onOpen = vi.fn();
+    show({ onOpen });
+
+    screen.getByRole("button", { name: "close the quarter" }).focus();
+    await userEvent.keyboard(key);
+
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: "1" }));
+  });
+
+  it("does not open the task it has just moved, yet still answers the keyboard after", async () => {
+    widen(1500);
+    const onOpen = vi.fn();
+    const onPlace = vi.fn();
+    show({ onOpen, onPlace });
+
+    await drag("close the quarter", quadrant("Schedule"));
+    expect(onPlace).toHaveBeenCalledWith("1", "decide");
+    expect(onOpen).not.toHaveBeenCalled();
+
+    screen.getByRole("button", { name: "close the quarter" }).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers the first Enter after a drag that no click followed", async () => {
+    widen(1500);
+    const onOpen = vi.fn();
+    show({ onOpen });
+    carried();
+    const card = screen.getByRole("button", { name: "close the quarter" });
+    document.elementFromPoint = () => document.body;
+
+    await act(async () => {
+      fireEvent.pointerDown(card, { button: 0, pointerId: 1, clientX: 10, clientY: 10 });
+    });
+    await act(async () => {
+      fireEvent.pointerMove(card, { pointerId: 1, clientX: 400, clientY: 300 });
+    });
+    await act(async () => {
+      fireEvent.pointerUp(card, { pointerId: 1, clientX: 400, clientY: 300 });
+    });
+    card.focus();
+    await userEvent.keyboard("{Enter}");
+
+    expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
   it("leaves a task where it was when it is dropped outside every zone", async () => {

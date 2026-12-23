@@ -58,7 +58,7 @@ async function changed(
     done = { id: written.id };
     if (written.left.length > 0) throw new LeftOut(written.left);
   };
-  await waiting(askPerson({ ...shown, plugin: plugin.name }, write, signal));
+  await waiting(askPerson({ ...shown, plugin: plugin.name, from: plugin }, write, signal));
   if (done) {
     saidYes(plugin.id);
     hand.agreed();
