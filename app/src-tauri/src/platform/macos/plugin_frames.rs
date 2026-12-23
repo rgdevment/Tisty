@@ -18,5 +18,12 @@ impl PluginFrames for Current {
     }
 
     // The window stops a frame that loads a second page.
-    fn frames_stay(&self, _: &tauri::webview::PlatformWebview, _: &str) {}
+    fn frames_stay(
+        &self,
+        _: &tauri::webview::PlatformWebview,
+        _: &str,
+        _: impl Fn() + 'static,
+    ) -> Result<(), String> {
+        Ok(())
+    }
 }

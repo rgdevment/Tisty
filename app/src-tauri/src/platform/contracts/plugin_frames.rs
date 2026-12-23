@@ -9,5 +9,11 @@ pub trait PluginFrames {
     /// such thing, the one address there is.
     fn scheme_origin_at(&self, scheme: &str, place: &str) -> String;
     /// Keeps a frame opened at the scheme on its first page: from there it goes nowhere, not even to Tisty's own pages.
-    fn frames_stay(&self, webview: &tauri::webview::PlatformWebview, scheme: &str);
+    /// A window where this fails is served no plugin at all, and `lost` says so of one where it fails later.
+    fn frames_stay(
+        &self,
+        webview: &tauri::webview::PlatformWebview,
+        scheme: &str,
+        lost: impl Fn() + 'static,
+    ) -> Result<(), String>;
 }
