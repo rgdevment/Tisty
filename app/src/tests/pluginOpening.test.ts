@@ -8,7 +8,7 @@ import { copied } from "../api/app";
 import { pluginConfigure } from "../api/pluginKeeping";
 import { pluginCall, pluginSees } from "../api/plugins";
 import { BridgeRefusal, type Method } from "../plugins/bridge";
-import { handOf } from "../plugins/gesture";
+import { handOf, oneGesture } from "../plugins/gesture";
 import {
   askedOf,
   COPY_METHOD,
@@ -339,6 +339,29 @@ describe("opens", () => {
     await expect(run(() => true, { kind: "doc", id: "d1" })).resolves.toBeNull();
     expect(call).toHaveBeenCalledWith("my-plugin", "docs.get", { id: "d1" });
     expect(opened).toHaveBeenCalledWith({ kind: "doc", id: "d1" });
+  });
+
+  it("opens a file only right after a press, and spends it whether or not it can be read", async () => {
+    const hand = oneGesture();
+    const { [OPEN_METHOD]: open } = opens("my-plugin", () => true, hand);
+    const file = { kind: "file", id: "files/ticket.pdf" };
+
+    await expect(open.run(file)).resolves.toBeNull();
+    await expect(open.run({ ...file, inFolder: true })).resolves.toBeNull();
+    expect(opener).not.toHaveBeenCalled();
+    expect(call).not.toHaveBeenCalled();
+
+    hand.made();
+    await open.run(file);
+    expect(opened).toHaveBeenCalledExactlyOnceWith(file);
+    await open.run(file);
+    expect(opened).toHaveBeenCalledOnce();
+
+    hand.made();
+    call.mockRejectedValueOnce(new Error("denied"));
+    await expect(open.run(file)).resolves.toBeNull();
+    await open.run(file);
+    expect(opened).toHaveBeenCalledOnce();
   });
 
   it("answers null without opening when it cannot be read", async () => {

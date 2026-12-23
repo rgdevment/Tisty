@@ -163,7 +163,9 @@ export function opens(
             await pluginConfigure(plugin).catch(() => undefined);
           return null;
         }
-        const found = allowed() ? finder?.(asked) : undefined;
+        // A file leaves Tisty for an app of the computer, so only right after a press; read or not, it is spent.
+        const pressed = asked.kind !== "file" || (await hand.claim())?.();
+        const found = pressed && allowed() ? finder?.(asked) : undefined;
         const within =
           found &&
           (went?.has(nameOf(found.read)) || (await readable(plugin, found.read, WORDLESS)));
