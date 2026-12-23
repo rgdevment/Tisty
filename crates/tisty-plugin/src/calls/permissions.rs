@@ -106,6 +106,7 @@ impl Described for PermissionsCheck {
 }
 
 impl Described for PermissionsAsk {
+    const ASKS_THE_PERSON: bool = true;
     const TEXT: Text = Text {
         summary: "Has Tisty ask the person for what a method lacks, and answers with what it lacks after that.",
         description: "In a dialog of Tisty's own. Once for a click or a key in the view that asks, within a second, or while one of its commands runs; a yes makes room for one more. Each thing is asked for once until Tisty opens again. Past the limit, or when what lacks can never be given or is the notices the person turned off, it asks nothing and answers what lacks.",

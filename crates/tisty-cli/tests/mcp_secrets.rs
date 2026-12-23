@@ -5,7 +5,7 @@ use std::process::{Command, Stdio};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-mod person;
+use crate::person;
 
 const GHO: &str = "gho_FAKEFAKEFAKE1234567890abcdef";
 const GHP: &str = "ghp_FAKEsecretTOKEN1234567890abcdefgh";

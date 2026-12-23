@@ -16,7 +16,8 @@ interface Method {
   name: string;
   examples: { name: string; params: { name: string; value: unknown }[] }[];
   "x-implemented-by": string[];
-  "x-tisty-limits": { timeoutMs: number };
+  "x-tisty-limits": { timeoutMs?: number };
+  "x-tisty-asks-the-person"?: boolean;
 }
 
 const CONTRACT = JSON.parse(
@@ -55,9 +56,13 @@ describe("the plugin API contract against the window", () => {
 
   it("tells the same wait the bridge keeps for every method Tisty or the window answers", () => {
     const answered = CONTRACT.methods.filter((one) => !one["x-implemented-by"].includes("plugin"));
-    expect(answered.length).toBeGreaterThan(0);
+    const asking = answered.filter((one) => one["x-tisty-asks-the-person"] === true);
+    expect(asking.length).toBeGreaterThan(0);
+    expect(answered.length).toBeGreaterThan(asking.length);
     for (const method of answered) {
-      expect(method["x-tisty-limits"].timeoutMs, method.name).toBe(CALL_TIMEOUT_MS);
+      expect(method["x-tisty-limits"].timeoutMs, method.name).toBe(
+        method["x-tisty-asks-the-person"] ? undefined : CALL_TIMEOUT_MS,
+      );
     }
   });
 });

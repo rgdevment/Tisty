@@ -12,6 +12,27 @@ import type {
 export type Methods = ReadMethods & WriteMethods;
 
 const LATEST_ANSWER_MS = 35_000;
+// The person takes the time they need: given up on here, nobody would hear their yes.
+export const ASKS_THE_PERSON: ReadonlySet<string> = new Set([
+  "agents.addLead",
+  "agents.copyRule",
+  "agents.createHook",
+  "agents.createRule",
+  "agents.createSkill",
+  "agents.keep",
+  "agents.moveSkill",
+  "agents.openImport",
+  "agents.runHook",
+  "agents.setHere",
+  "agents.setHook",
+  "agents.setHookEntry",
+  "linked.ask",
+  "linked.propose",
+  "linked.resolve",
+  "permissions.ask",
+  "processes.run",
+  "ui.save",
+]);
 
 export class Refused extends Error {
   readonly why: Refusal;
@@ -138,10 +159,12 @@ export async function call<M extends keyof Methods>(
   asked += 1;
   const id = asked;
   return new Promise((done, refuse) => {
-    const late = setTimeout(() => {
-      waiting.delete(id);
-      refuse(new Refused("timeout"));
-    }, LATEST_ANSWER_MS);
+    const late = ASKS_THE_PERSON.has(method)
+      ? undefined
+      : setTimeout(() => {
+          waiting.delete(id);
+          refuse(new Refused("timeout"));
+        }, LATEST_ANSWER_MS);
     waiting.set(id, {
       done: (value) => {
         clearTimeout(late);

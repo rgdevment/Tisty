@@ -67,6 +67,8 @@ A plugin that explains itself to assistants adds a `guide.md` and asks for
 - A call waits 35 seconds, more than Tisty takes to refuse one that is late: up
   to 20 for its turn and 10 to be done. So you get its reason and not a bare
   timeout. Keep it longer if you change it.
+- What asks the person, such as `linked.ask` or `ui.save`, has no such limit: the
+  answer comes once they decide, however long they take. `src/bridge.ts` lists them.
 - `hello` tells which page this is and the permissions the person gave, so you can
   hide what cannot work before you show it.
 - `onAsked("share.create", …)` answers what Tisty asks of you: the methods are in

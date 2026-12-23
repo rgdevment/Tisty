@@ -234,3 +234,17 @@ test("the page of a call that answers a map or may answer null shows it, and onl
   assert.match(page("store.set"), /Nothing: it answers `null`\./);
   assert.doesNotMatch(page("store.set"), /It answers:\n/);
 });
+
+test("the page of a call that asks the person gives no time limit, and any other keeps it", () => {
+  const method = (name) => contract.methods.find((one) => one.name === name);
+  const page = (name) => pageOf(method(name), contract, words).replaceAll("\n", " ");
+
+  assert.ok(page("ui.save").includes("Tisty answers once the person has"), page("ui.save"));
+  assert.ok(!page("ui.save").includes("| `timeout` |"), page("ui.save"));
+  assert.ok(!page("ui.save").includes("`timeoutMs`"), page("ui.save"));
+
+  const most = method("tasks.list")["x-tisty-limits"].timeoutMs.toLocaleString("en");
+  assert.ok(page("tasks.list").includes(`| \`timeoutMs\` | ${most} |`), page("tasks.list"));
+  assert.ok(page("tasks.list").includes("| `timeout` |"), page("tasks.list"));
+  assert.ok(!page("tasks.list").includes("Tisty answers once the person has"), page("tasks.list"));
+});

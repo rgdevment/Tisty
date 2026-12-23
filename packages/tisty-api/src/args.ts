@@ -11,6 +11,7 @@ import type {
   SaveKind,
   TaskChange,
   Theme,
+  TreeRow,
   Verb,
 } from "./shapes";
 
@@ -80,9 +81,48 @@ export interface CaptureKeepArgs {
   readonly text: string;
 }
 
+export interface CardChangedArgs {
+  /** The id of the document the card is over. */
+  readonly doc: string;
+  /** Whether the person is writing in it now. */
+  readonly editing: boolean;
+  /** Whether the document is locked or archived, so nothing the card asks to write will be. */
+  readonly locked: boolean;
+  /**
+   * Whether Tisty drew rows of its own right above the card, in a box left open below. The card
+   * closes that box: its first box goes with no gap above, nor round corners at its top. It is only
+   * true for a plugin of Tisty's own.
+   */
+  readonly rowsAbove: boolean;
+}
+
+export interface CardCopyPathArgs {
+  /** The place of the document whose path is copied, as agents.get tells it in at. */
+  readonly at: string;
+}
+
+export interface CardOpenMenuArgs {
+  /** The place of the document the menu is of, as agents.get tells it in at. */
+  readonly at: string;
+  /** How far from the left of the page it opens, in pixels, such as where the button pressed is. */
+  readonly x: number;
+  /** How far from the top of the page it opens, in pixels. */
+  readonly y: number;
+}
+
+export interface CardResizeArgs {
+  /**
+   * How tall what the card says is, in pixels. With 0 it takes no room, as when it has nothing to
+   * say.
+   */
+  readonly height: number;
+}
+
 export interface CommandRunArgs {
   /** The id of the command, as the manifest names it. */
   readonly command: string;
+  /** The value of the option the person took in the + of a section of tree.show. */
+  readonly choice?: string;
   /** The id of the document it was run on. It comes only when the plugin may read it. */
   readonly doc?: string;
   /** The id of the folder it was run on. It comes only when the plugin may read it. */
@@ -508,6 +548,13 @@ export interface TasksUpdateStepsArgs {
   readonly tick?: readonly string[];
   /** The ids of the steps to open again. */
   readonly untick?: readonly string[];
+}
+
+export interface TreeShowArgs {
+  /** The whole tree, every time: what the last call said and this one does not is gone. */
+  readonly rows: readonly TreeRow[];
+  /** The id of the tree in the manifest. */
+  readonly tree: string;
 }
 
 export type UiCopyArgs =

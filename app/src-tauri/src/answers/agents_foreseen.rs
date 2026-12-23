@@ -28,6 +28,8 @@ pub enum Left {
     Paused,
     Empty,
     Shut,
+    /// The person or their agent changed it, so it is not taken away.
+    Changed,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -82,6 +84,29 @@ pub fn here(session: &Session, homes: &Homes, now: &Ledger, file: &str, here: bo
     one.files.insert(file.to_string());
     one.loses.remove(file);
     one
+}
+
+/// What leaving those documents out of this computer writes, before any copy of theirs goes.
+pub fn without(
+    session: &Session,
+    homes: &Homes,
+    now: &Ledger,
+    files: &BTreeSet<String>,
+) -> Foreseen {
+    let choice = |_: &Gate, ledger: &mut Ledger| {
+        for file in files {
+            ledger.take(file, false);
+        }
+    };
+    foreseen(session, homes, now, false, choice, |ledger| {
+        gated(session, ledger)
+    })
+}
+
+impl Foreseen {
+    pub const fn after(&self) -> &Ledger {
+        &self.ledger
+    }
 }
 
 impl From<Foreseen> for Expected {

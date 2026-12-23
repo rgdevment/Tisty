@@ -73,7 +73,7 @@ export const untested = ({ workflow, flags, crates, probes }) => {
   return [
     ...crates.filter((one) => !covered.includes(one)).map((one) => `every test of ${one}`),
     ...probes.filter((one) => !probed(one)).map(({ name }) => `the test ${name}, which needs a feature`),
-    ...(runs.includes("npx vitest run") ? [] : ["every test of the window"]),
-    ...(runs.some((run) => run.includes("npx vite build")) ? [] : ["the window's build"]),
+    ...(runs.includes("pnpm exec vitest run") ? [] : ["every test of the window"]),
+    ...(runs.some((run) => run.includes("pnpm exec vite build")) ? [] : ["the window's build"]),
   ];
 };

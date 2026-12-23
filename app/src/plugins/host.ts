@@ -6,8 +6,10 @@ import type {
   OpenPlugin,
   PluginBarItem,
   PluginBlock,
+  PluginChoice,
   PluginCreate,
   PluginLocale,
+  PluginTreeWords,
   PluginView,
 } from "tisty-api";
 import { chainOf, onTongue } from "../locales";
@@ -29,6 +31,8 @@ export function offered(plugin: OpenPlugin): Contributes {
     captures = [],
     sheets = [],
     create = [],
+    trees = [],
+    cards = [],
   } = plugin.contributes ?? NOTHING;
   return {
     commands: has("ui.commands") ? commands : [],
@@ -41,6 +45,8 @@ export function offered(plugin: OpenPlugin): Contributes {
     captures: has("ui.capture") ? captures : [],
     sheets: has("ui.sheets") || has("ui.sheets.others") ? sheets : [],
     create: has("ui.blocks") ? create : [],
+    trees: has("ui.trees") ? trees : [],
+    cards: has("ui.cards") ? cards : [],
   };
 }
 
@@ -59,6 +65,8 @@ export function spokenAs(plugin: OpenPlugin, chain: readonly string[] = chainOf(
     blocks,
     settings = [],
     create = [],
+    trees = [],
+    cards = [],
   } = plugin.contributes ?? NOTHING;
   const setting = (id: string) => said.map((one) => one.settings?.[id]);
   return {
@@ -92,6 +100,24 @@ export function spokenAs(plugin: OpenPlugin, chain: readonly string[] = chainOf(
           title: word((l) => l.create?.[one.id]?.starts?.[start.id], start.title),
         })),
       })),
+      trees: trees.map((one) => {
+        const inTongue = <T extends PluginChoice>(
+          kind: keyof PluginTreeWords,
+          all?: readonly T[],
+        ) =>
+          all?.map((it) => ({
+            ...it,
+            title: word((l) => l.trees?.[one.id]?.[kind]?.[it.id], it.title),
+          }));
+        return {
+          ...one,
+          sections: inTongue("sections", one.sections),
+          states: inTongue("states", one.states),
+          notes: inTongue("notes", one.notes),
+          actions: inTongue("actions", one.actions),
+        };
+      }),
+      cards: cards.map((one) => ({ ...one, title: word((l) => l.cards?.[one.id], one.title) })),
       settings: settings.map((one) => {
         const words = setting(one.id);
         const first = (pick: (w: NonNullable<(typeof words)[number]>) => string | undefined) =>
@@ -164,10 +190,6 @@ export const viewsOf = (
   plugins
     .filter((plugin) => ready || plugin.id !== BRAIN_PLUGIN)
     .flatMap((plugin) => offered(plugin).views.map((item) => ({ plugin, item })));
-
-// The brain plugin's view takes Brainsty's own entry, so it gets none of its own.
-export const listedViewsOf = (plugins: readonly OpenPlugin[]): Shown<PluginView>[] =>
-  viewsOf(plugins).filter((one) => one.plugin.id !== BRAIN_PLUGIN);
 
 export const brainViewOf = (
   plugins: readonly OpenPlugin[],

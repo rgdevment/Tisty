@@ -7,7 +7,7 @@ use tisty_core::event::{Event, LogAdd, TaskAdd};
 use tisty_core::{Config, DeviceId, Op, Paths, Store};
 use ulid::Ulid;
 
-mod person;
+use crate::person;
 
 struct Served {
     home: TempDir,

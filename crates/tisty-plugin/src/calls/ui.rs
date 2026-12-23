@@ -196,6 +196,7 @@ impl Call for UiSave {
 }
 
 impl Described for UiSave {
+    const ASKS_THE_PERSON: bool = true;
     const TEXT: Text = Text {
         summary: "Saves a file the plugin made where the person says, in Tisty's own dialog.",
         description: "Once for a click or a key in the frame that asks, within a second. Tisty paints a png or a jpg from the SVG, at twice its size where that fits and a jpg on white; an svg is saved without what it could run or fetch. The plugin is never told where it was saved.",

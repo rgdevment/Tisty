@@ -5,17 +5,30 @@ import { folderShown } from "../agentsSync";
 import type { Folded } from "../api/documents";
 import { asLink } from "../copying";
 import { fill, t } from "../locales";
+import { useCardHere } from "../plugins/cards";
+import PluginCard from "../plugins/PluginCard";
 import { useMinute } from "../today";
-import { Action, AgentFacts, HereNote, Link, LinkedFact, Pill, STATE } from "./AgentCardParts";
+import {
+  Action,
+  AgentFacts,
+  HereNote,
+  Link,
+  LinkedFact,
+  PauseMenu,
+  Pill,
+  STATE,
+  WhenFact,
+} from "./AgentCardParts";
 import AgentProposal from "./AgentProposal";
 import { SharedFact, SharedWindows } from "./AgentShared";
 import { assistantPill } from "./AssistantMark";
-import { syncsOf } from "./agentFile";
+import { syncsOf, whenRow } from "./agentFile";
 import { fileSide, tistySide } from "./agentSides";
 import FileChoice, { bringWord, reachesOthers } from "./FileChoice";
 import Glyph from "./Glyph";
 import { askHookRegister, HookSeatFacts } from "./HookSeats";
 import HookWhenAsk from "./HookWhenAsk";
+import type { Anchor } from "./menuKeys";
 import OriginalEntries from "./OriginalEntries";
 import RuleCopies from "./RuleCopies";
 import SkillHeadAsk from "./SkillHeadAsk";
@@ -178,10 +191,13 @@ function HeadNote({
 function Notices({
   hands,
   body,
+  whole,
   onRepair,
 }: {
   hands: CardHands;
   body: string;
+  /** Whether Tisty also draws what the card of its own plugin says in its place. */
+  whole: boolean;
   onRepair?: () => void;
 }) {
   const { doc } = hands.props;
@@ -221,6 +237,15 @@ function Notices({
       {doc.kind === "rule" && doc.level === "global" && !SHARED_RULE_NAME.test(doc.name) && (
         <p className="mt-3 text-[12.5px] text-hue-amber">{t("agentRuleNameUnfit")}</p>
       )}
+      {whole && <Files hands={hands} />}
+    </>
+  );
+}
+
+function Files({ hands }: { hands: CardHands }) {
+  const { doc } = hands.props;
+  return (
+    <>
       {doc.places.some((one) => one.said.state === "fronted") && (
         <p className="mt-3 text-[12.5px] text-soft">{t("agentFrontedSaid")}</p>
       )}
@@ -271,11 +296,16 @@ function Choice({ hands }: { hands: CardHands }) {
   );
 }
 
+// Over a card that says something, the box of Tisty's rows stays open below and the card closes it.
+const GOES_ON =
+  "rounded-t-[10px] group-not-has-[[data-card]:not([data-empty])]/facts:rounded-b-[10px] group-has-[[data-card]:not([data-empty])]/facts:pb-0 group-has-[[data-card]:not([data-empty])]/facts:[&>:last-child]:border-b";
+
 export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: Props) {
   const hands = useAgentCard(card, shelf);
   const [whomAsked, setWhomAsked] = useState<{ toAll: boolean } | null>(null);
   const [whenAsked, setWhenAsked] = useState(false);
   const [headAsked, setHeadAsked] = useState(false);
+  const [menu, setMenu] = useState<{ place: Place; point: Anchor } | null>(null);
   const seated = !hands.own && card.doc.here !== "otherComputer";
   const writable = seated && !card.locked && onRewrite !== undefined;
   const timed = card.doc.kind === "hook" && writable;
@@ -284,6 +314,35 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
   const shared = useSharedRow(card.id, hands.failed, card.onKeep);
   const { doc } = card;
   const state = worst(doc.places);
+  const lent = useCardHere(card.file, JSON.stringify([card.locked, doc.here]));
+  const official = lent.mounted?.official ?? false;
+  const whole = !lent.waiting && !official;
+  const head = skill && skill.trouble === null && (
+    <LinkedFact label={t("skillHead")} value={skill.header.name}>
+      {headed && <Link label={t("skillHeadChange")} onClick={() => setHeadAsked(true)} />}
+    </LinkedFact>
+  );
+  const onWhen = timed ? () => setWhenAsked(true) : undefined;
+  const runs = doc.kind === "hook" && <WhenFact row={whenRow(body)} onWhen={onWhen} />;
+  const kept = !whole && Boolean(head || runs || (shared.shared && shared.panel?.kind === "held"));
+  const lentCard = lent.mounted && (
+    <PluginCard
+      file={card.file}
+      mounted={lent.mounted}
+      locked={card.locked}
+      editing={card.editing}
+      rowsAbove={official && kept}
+      stands={JSON.stringify(doc)}
+      onBefore={hands.before}
+      onWritten={hands.written}
+      places={doc.places.map((one) => one.at)}
+      onMenu={(at, point) => {
+        const place = doc.places.find((one) => one.at === at);
+        if (place && hands.turnable(place)) setMenu({ place, point });
+      }}
+      onFailed={lent.failed}
+    />
+  );
   return (
     <section
       className="agent-card mx-auto w-full max-w-[760px] border-x border-line bg-sheet px-4 pt-1 pb-3"
@@ -320,52 +379,75 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
             ` ${t("agentMemoryRules")}`}
         </p>
       )}
-      <AgentFacts
-        doc={doc}
+      {whole && (
+        <AgentFacts
+          doc={doc}
+          body={body}
+          onEarlier={onEarlier}
+          onError={hands.failed}
+          onTurn={hands.turnable}
+          turn={hands.turn}
+          onWhom={
+            card.doc.kind === "skill" && card.doc.here !== "otherComputer" && !card.locked
+              ? (toAll) => setWhomAsked({ toAll })
+              : undefined
+          }
+          onWhen={onWhen}
+        >
+          {doc.kind === "hook" && (
+            <>
+              <HookSeatFacts
+                key={card.file}
+                file={card.file}
+                again={`${doc.here}:${doc.print}`}
+                writable={seated}
+                fallback={syncsOf(doc)}
+              />
+              <OriginalEntries
+                file={card.file}
+                again={`${doc.here}:${doc.print}`}
+                writable={seated}
+              />
+            </>
+          )}
+          {doc.kind === "skill" && doc.here === "applied" && seated && !card.locked && (
+            <LinkedFact label={t("agentHookSeatHere")} value={t("agentSkillApplied")}>
+              <Link label={t("agentSkillLeave")} onClick={hands.leave} />
+            </LinkedFact>
+          )}
+          {head}
+          {skill && doc.here !== "otherComputer" && <SkillUse name={doc.name} />}
+          <SharedFact shared={shared} />
+        </AgentFacts>
+      )}
+      <div className="group/facts">
+        {kept && (
+          <dl className={`mt-3 bg-desk px-3.5 py-1 text-[12.5px] ${GOES_ON}`}>
+            {runs}
+            {head}
+            <SharedFact shared={shared} />
+          </dl>
+        )}
+        {official && lentCard}
+      </div>
+      <Notices
+        hands={hands}
         body={body}
-        onEarlier={onEarlier}
-        onError={hands.failed}
-        onTurn={hands.turnable}
-        turn={hands.turn}
-        onWhom={
-          card.doc.kind === "skill" && card.doc.here !== "otherComputer" && !card.locked
-            ? (toAll) => setWhomAsked({ toAll })
-            : undefined
-        }
-        onWhen={timed ? () => setWhenAsked(true) : undefined}
-      >
-        {doc.kind === "hook" && (
-          <>
-            <HookSeatFacts
-              key={card.file}
-              file={card.file}
-              again={`${doc.here}:${doc.print}`}
-              writable={seated}
-              fallback={syncsOf(doc)}
-            />
-            <OriginalEntries
-              file={card.file}
-              again={`${doc.here}:${doc.print}`}
-              writable={seated}
-            />
-          </>
-        )}
-        {doc.kind === "skill" && doc.here === "applied" && seated && !card.locked && (
-          <LinkedFact label={t("agentHookSeatHere")} value={t("agentSkillApplied")}>
-            <Link label={t("agentSkillLeave")} onClick={hands.leave} />
-          </LinkedFact>
-        )}
-        {skill && skill.trouble === null && (
-          <LinkedFact label={t("skillHead")} value={skill.header.name}>
-            {headed && <Link label={t("skillHeadChange")} onClick={() => setHeadAsked(true)} />}
-          </LinkedFact>
-        )}
-        {skill && doc.here !== "otherComputer" && <SkillUse name={doc.name} />}
-        <SharedFact shared={shared} />
-      </AgentFacts>
-      <Notices hands={hands} body={body} onRepair={headed ? () => setHeadAsked(true) : undefined} />
-      {skill && <SkillChecks doc={doc} body={body} />}
-      <RuleCopies doc={doc} file={card.file} body={body} failed={hands.failed} />
+        whole={whole}
+        onRepair={headed ? () => setHeadAsked(true) : undefined}
+      />
+      {whole && skill && <SkillChecks doc={doc} body={body} />}
+      {whole && <RuleCopies doc={doc} file={card.file} body={body} failed={hands.failed} />}
+      {!official && lentCard}
+      {menu && (
+        <PauseMenu
+          at={menu.point}
+          place={menu.place}
+          turn={hands.turn}
+          named={menu.place.folder || menu.place.at}
+          onClose={() => setMenu(null)}
+        />
+      )}
       <SharedWindows shared={shared} id={card.id} title={doc.label} onError={hands.failed} />
       {hands.shown && <Choice hands={hands} />}
       {whomAsked && (

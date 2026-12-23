@@ -8,6 +8,8 @@ pub mod asks;
 #[cfg(feature = "contract")]
 pub mod block;
 pub mod blocks;
+#[cfg(feature = "contract")]
+pub mod cards;
 pub mod changes;
 pub mod computer;
 #[cfg(feature = "contract")]
@@ -36,6 +38,7 @@ pub mod search;
 pub mod share;
 pub mod sheets;
 pub mod tasks;
+pub mod trees;
 #[cfg(feature = "contract")]
 pub mod ui;
 

@@ -63,21 +63,24 @@ pub struct DistroHook {
 pub struct Tried {
     pub code: Option<i32>,
     pub said: String,
+    /// Whether it said more than is kept.
+    #[serde(skip)]
+    pub said_more: bool,
     pub timed_out: bool,
     pub took_ms: u64,
     pub missing: Option<String>,
 }
 
-struct Opened {
-    card: Card,
-    trigger: Trigger,
+pub(super) struct Opened {
+    pub(super) card: Card,
+    pub(super) trigger: Trigger,
     body: String,
     print: String,
-    seen: Seen,
-    ledger: Ledger,
+    pub(super) seen: Seen,
+    pub(super) ledger: Ledger,
 }
 
-fn opened(session: &Session, file: &str) -> Answer<Opened> {
+pub(super) fn opened(session: &Session, file: &str) -> Answer<Opened> {
     let body = super::agents_sync::bodies(session)
         .into_iter()
         .find(|(one, _)| one == file)
@@ -103,7 +106,7 @@ fn opened(session: &Session, file: &str) -> Answer<Opened> {
     })
 }
 
-fn hook_of<'a>(card: &'a Card, trigger: &Trigger, wsl: Option<&'a str>) -> Hook<'a> {
+pub(super) fn hook_of<'a>(card: &'a Card, trigger: &Trigger, wsl: Option<&'a str>) -> Hook<'a> {
     Hook {
         name: &card.name,
         event: trigger.event,
@@ -113,7 +116,10 @@ fn hook_of<'a>(card: &'a Card, trigger: &Trigger, wsl: Option<&'a str>) -> Hook<
     }
 }
 
-fn ledger_at(session: &Session, distro: Option<&str>) -> Answer<(Ledger, Option<String>)> {
+pub(super) fn ledger_at(
+    session: &Session,
+    distro: Option<&str>,
+) -> Answer<(Ledger, Option<String>)> {
     let machine = super::agents_sync::here();
     let data = session.paths.data();
     let Some(name) = distro else {
@@ -136,7 +142,7 @@ fn reach_of(name: &str) -> Answer<Reach> {
 }
 
 // A place handed in is the one to read and write; none asks for this computer's own.
-fn place_of(at: Option<&Place>, distro: Option<&str>) -> Result<Place, wiring::Stuck> {
+pub(super) fn place_of(at: Option<&Place>, distro: Option<&str>) -> Result<Place, wiring::Stuck> {
     match at {
         Some(place) => Ok(place.clone()),
         None => wiring::hooks_place(distro),
@@ -149,7 +155,7 @@ fn here_rows(at: Option<&Place>, hook: &Hook, asked: &[String]) -> Vec<AgentHook
         .unwrap_or_default()
 }
 
-fn distro_state(yes: Option<&HookYes>, print: &str) -> &'static str {
+pub(super) fn distro_state(yes: Option<&HookYes>, print: &str) -> &'static str {
     match yes {
         Some(yes) if yes.print == print => "registered",
         Some(_) => "changed",
@@ -172,7 +178,7 @@ fn distros_of(session: &Session, file: &str, print: &str) -> Vec<DistroHook> {
         .collect()
 }
 
-fn state_of(seen: Seen, yes: Option<&HookYes>) -> &'static str {
+pub(crate) fn state_of(seen: Seen, yes: Option<&HookYes>) -> &'static str {
     match seen {
         Seen::HookRegistered => "registered",
         Seen::HookWaiting if yes.is_some() => "changed",
@@ -188,7 +194,7 @@ fn looked(session: &Session, file: &str) -> Answer<HookLook> {
     looked_at(session, file, None)
 }
 
-fn looked_at(session: &Session, file: &str, at: Option<&Place>) -> Answer<HookLook> {
+pub(crate) fn looked_at(session: &Session, file: &str, at: Option<&Place>) -> Answer<HookLook> {
     let open = opened(session, file)?;
     let script = agents::rendered(&open.body)
         .ok()
@@ -288,7 +294,7 @@ fn named_free(session: &Session, name: &str) -> bool {
     })
 }
 
-#[derive(Debug, Clone, serde::Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NewHook {
     pub name: String,
@@ -299,7 +305,8 @@ pub struct NewHook {
     pub everyone: bool,
 }
 
-fn made(session: &mut Session, asked: &NewHook) -> Answer<docs::Doc> {
+/// What a new hook would say, refused as making it would be.
+pub(crate) fn worded(session: &Session, asked: &NewHook) -> Answer<String> {
     let trigger = Trigger {
         event: Event::read(&asked.event).ok_or_else(|| Refusal::of("agentHookUnread"))?,
         tools: Tools::read(&asked.tools).ok_or_else(|| Refusal::of("agentHookUnread"))?,
@@ -309,8 +316,13 @@ fn made(session: &mut Session, asked: &NewHook) -> Answer<docs::Doc> {
     if !named_free(session, &asked.name) {
         return Err(Refusal::of("agentHookNameTaken"));
     }
+    let me = &session.config.device_id;
+    seed(&asked.name, &trigger, (!asked.everyone).then_some(me))
+}
+
+pub(crate) fn made(session: &mut Session, asked: &NewHook) -> Answer<docs::Doc> {
+    let body = worded(session, asked)?;
     let me = session.config.device_id.clone();
-    let body = seed(&asked.name, &trigger, (!asked.everyone).then_some(&me))?;
     let at = match asked.everyone {
         true => super::agent_docs::global_made(session)?,
         false => mine_made(session, &me)?,
@@ -342,23 +354,26 @@ fn registered(
     print: &str,
     distro: Option<&str>,
 ) -> Answer<HookLook> {
-    yes_kept(session, file, print, distro, true, None)
+    yes_kept(session, file, print, distro, true, None)?;
+    looked_at(session, file, None)
 }
 
 // Tests register with agents no catalogue knows, so they never reach a file of the person's.
 #[cfg(test)]
 fn kept_yes(session: &Session, file: &str, print: &str, distro: Option<&str>) -> Answer<HookLook> {
-    yes_kept(session, file, print, distro, false, None)
+    yes_kept(session, file, print, distro, false, None)?;
+    looked_at(session, file, None)
 }
 
-pub(super) fn yes_kept(
+/// Registers what `print` names, and tells how it ended in each agent asked.
+pub(crate) fn yes_kept(
     session: &Session,
     file: &str,
     print: &str,
     distro: Option<&str>,
     needs_taker: bool,
     at: Option<&Place>,
-) -> Answer<HookLook> {
+) -> Answer<Vec<AgentHook>> {
     let open = opened(session, file)?;
     let fits = matches!(open.seen, Seen::HookWaiting | Seen::HookRegistered);
     if !fits || open.print != print {
@@ -406,12 +421,7 @@ pub(super) fn yes_kept(
     let mut renamed_from = None;
     if let Some(was) = was {
         let renamed = was.name != yes.name;
-        let left: Vec<String> = was
-            .agents
-            .iter()
-            .filter(|one| renamed || !yes.agents.contains(one))
-            .cloned()
-            .collect();
+        let left = agents_left(&was, &yes.name, &yes.agents);
         user_hooks::unregister(&place, &was.name, &left).map_err(super::wired::stuck)?;
         renamed_from = renamed.then_some(was.name);
     }
@@ -426,7 +436,17 @@ pub(super) fn yes_kept(
         agents::drop_scripts(&scripts, &name);
     }
     agents::drop_stale_scripts(&scripts, &kept_yes);
-    looked_at(session, file, at)
+    Ok(rows)
+}
+
+/// The agents the last yes reached and the new one does not, or all of them once the hook has another name.
+pub(super) fn agents_left(was: &HookYes, name: &str, agents: &[String]) -> Vec<String> {
+    let renamed = was.name != name;
+    was.agents
+        .iter()
+        .filter(|one| renamed || !agents.contains(one))
+        .cloned()
+        .collect()
 }
 
 // What went back into its file is kept at once, so it is never still remembered as out; stuck, the step ends before Tisty's copy leaves.
@@ -448,7 +468,7 @@ fn settled_before_leaving(
 }
 
 /// `back` is the person's answer about the entries Tisty took out of the agents for this hook.
-pub(super) fn unregistered(
+pub(crate) fn unregistered(
     session: &Session,
     file: &str,
     distro: Option<&str>,
@@ -503,7 +523,7 @@ pub(super) fn running<'a>(
     Some((hook, yes.agents.as_slice()))
 }
 
-struct Trial {
+pub(crate) struct Trial {
     name: String,
     script: Vec<u8>,
     scratch: std::path::PathBuf,
@@ -515,7 +535,12 @@ struct Trial {
 }
 
 // A dry run executes for real, so it takes this computer's yes, or the print of the script just shown.
-fn trial(session: &Session, file: &str, print: &str, distro: Option<&str>) -> Answer<Trial> {
+pub(crate) fn trial(
+    session: &Session,
+    file: &str,
+    print: &str,
+    distro: Option<&str>,
+) -> Answer<Trial> {
     let open = opened(session, file)?;
     if !matches!(open.seen, Seen::HookWaiting | Seen::HookRegistered) {
         return Err(Refusal::of("agentHookChangedSince"));
@@ -546,12 +571,25 @@ fn trial(session: &Session, file: &str, print: &str, distro: Option<&str>) -> An
 }
 
 fn tried(trial: Trial) -> Answer<Tried> {
+    tried_with(trial, hook_run::run)
+}
+
+/// The same dry run, which the window may stop.
+#[cfg(tisty_flag = "plugins")]
+pub(crate) fn tried_held(trial: Trial, held: tisty_core::processes::Held<'_>) -> Answer<Tried> {
+    tried_with(trial, |asked| hook_run::run_held(asked, held))
+}
+
+fn tried_with(
+    trial: Trial,
+    run: impl FnOnce(hook_run::Asked) -> Result<hook_run::Ran, hook_run::NotRun>,
+) -> Answer<Tried> {
     let folder = trial.reach.as_ref().map(Reach::folder);
     let scratch = match &trial.reach {
         Some(reach) => reach.scratch(),
         None => trial.scratch.clone(),
     };
-    let ran = hook_run::run(hook_run::Asked {
+    let ran = run(hook_run::Asked {
         name: &trial.name,
         script: &trial.script,
         scratch: &scratch,
@@ -572,6 +610,7 @@ fn tried(trial: Trial) -> Answer<Tried> {
         Ok(ran) => Tried {
             code: ran.code,
             said: ran.said,
+            said_more: ran.said_more,
             timed_out: ran.timed_out,
             took_ms: u64::try_from(ran.took.as_millis()).unwrap_or(u64::MAX),
             missing: None,
@@ -579,6 +618,7 @@ fn tried(trial: Trial) -> Answer<Tried> {
         Err(hook_run::NotRun::NoInterpreter(ext)) => Tried {
             code: None,
             said: String::new(),
+            said_more: false,
             timed_out: false,
             took_ms: 0,
             missing: Some(ext.to_string()),

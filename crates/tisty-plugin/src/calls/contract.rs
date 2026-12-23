@@ -8,6 +8,7 @@ use super::block::{
     BlockResize, BlockSetDrawing, BlockUpdate,
 };
 use super::blocks::DocsListBlocks;
+use super::cards::{CardChanged, CardCopyPath, CardOpenMenu, CardResize};
 use super::computer::{NetworkFetch, PlatformListWsl, SyncCheck};
 use super::docs::{
     DocsAddEntry, DocsAppend, DocsCreate, DocsGet, DocsList, DocsListFolders, DocsMoveEntry,
@@ -33,6 +34,7 @@ use super::tasks::{
     TasksAddNote, TasksCreate, TasksGet, TasksList, TasksListLists, TasksListNotes,
     TasksListRecords, TasksUpdate, TasksUpdateSteps,
 };
+use super::trees::TreeShow;
 use super::ui::{UiCopy, UiLeave, UiOpen, UiSave};
 use super::{Call, LONGEST_WAIT_MS, LacksData, MOST_RUNNING_EACH, Refused, read};
 use crate::api::SERVED;
@@ -76,6 +78,7 @@ where
     const TEXT: Text;
     const OR: &'static [&'static str] = &[];
     const ALSO: &'static [&'static str] = &[];
+    const ASKS_THE_PERSON: bool = false;
 
     fn examples() -> Vec<Example<Self::Value>>;
 }
@@ -147,8 +150,11 @@ fn asked_for(rule: &Rule) -> Value {
     said
 }
 
-fn limits(text: &Text) -> Map<String, Value> {
-    let mut all = Map::from_iter([("timeoutMs".to_owned(), json!(LONGEST_WAIT_MS))]);
+fn limits(asks: bool, text: &Text) -> Map<String, Value> {
+    let mut all = Map::new();
+    if !asks {
+        all.insert("timeoutMs".to_owned(), json!(LONGEST_WAIT_MS));
+    }
     if text.who == Who::Tisty {
         all.insert("runningAtOnce".to_owned(), json!(MOST_RUNNING_EACH));
     }
@@ -337,7 +343,7 @@ impl Made {
             return Err(format!("{name} has no example"));
         }
 
-        self.methods.push(json!({
+        let mut method = json!({
             "name": name,
             "summary": text.summary,
             "description": text.description,
@@ -354,10 +360,14 @@ impl Made {
             }],
             "x-tisty-args": { "$ref": format!("#{SCHEMAS}/{args}") },
             "x-tisty-permissions": permissions,
-            "x-tisty-limits": limits(&text),
+            "x-tisty-limits": limits(C::ASKS_THE_PERSON, &text),
             "x-tisty-since": text.since,
             "x-tisty-errors": whens,
-        }));
+        });
+        if C::ASKS_THE_PERSON {
+            method["x-tisty-asks-the-person"] = json!(true);
+        }
+        self.methods.push(method);
         Ok(())
     }
 
@@ -445,6 +455,10 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<LinksGetFile>()?;
     made.method::<LinksGetPreview>()?;
     made.method::<CaptureKeep>()?;
+    made.method::<CardChanged>()?;
+    made.method::<CardCopyPath>()?;
+    made.method::<CardOpenMenu>()?;
+    made.method::<CardResize>()?;
     made.method::<CommandRun>()?;
     made.method::<LookChanged>()?;
     made.method::<NetworkFetch>()?;
@@ -480,6 +494,7 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<TasksListNotes>()?;
     made.method::<TasksListRecords>()?;
     made.method::<TasksSearch>()?;
+    made.method::<TreeShow>()?;
     made.method::<UiCopy>()?;
     made.method::<UiLeave>()?;
     made.method::<UiOpen>()?;
