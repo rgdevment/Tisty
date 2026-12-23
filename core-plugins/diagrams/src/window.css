@@ -28,6 +28,12 @@
   color-scheme: light dark;
 }
 
+/* The ring Tisty puts on its own windows, which does not reach a frame. A field already wears the accent on its edge. */
+:focus-visible:not(textarea, input:not([type="checkbox"], [type="radio"])) {
+  outline: 2px solid var(--tisty-accent);
+  outline-offset: 1px;
+}
+
 html,
 body,
 #root {

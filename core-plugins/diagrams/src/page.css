@@ -22,6 +22,10 @@ body {
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
+:focus-visible {
+  outline: 2px solid var(--tisty-accent);
+  outline-offset: 1px;
+}
 figure.diagram {
   position: relative;
   margin: 0;
