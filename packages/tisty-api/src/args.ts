@@ -9,6 +9,7 @@ import type {
   TaskChange,
   TaskStatus,
   Theme,
+  TreeRow,
   Verb,
 } from "./shapes";
 
@@ -39,6 +40,8 @@ export interface CardResizeArgs {
 export interface CommandRunArgs {
   /** The id of the command, as the manifest names it. */
   readonly command: string;
+  /** The value of the option the person took in the + of a section of tree.show. */
+  readonly choice?: string;
   /** The id of the document it was run on. It comes only when the plugin may read it. */
   readonly doc?: string;
   /** The id of the folder it was run on. It comes only when the plugin may read it. */
@@ -346,6 +349,13 @@ export interface TasksUpdateStepsArgs {
   readonly tick?: readonly string[];
   /** The ids of the steps to open again. */
   readonly untick?: readonly string[];
+}
+
+export interface TreeShowArgs {
+  /** The whole tree, every time: what the last call said and this one does not is gone. */
+  readonly rows: readonly TreeRow[];
+  /** The id of the tree in the manifest. */
+  readonly tree: string;
 }
 
 export type UiCopyArgs =

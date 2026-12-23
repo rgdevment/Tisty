@@ -21,6 +21,7 @@ use super::tasks::{
     TasksAddNote, TasksCreate, TasksGet, TasksList, TasksListLists, TasksListNotes,
     TasksListRecords, TasksUpdate, TasksUpdateSteps,
 };
+use super::trees::TreeShow;
 use super::ui::{UiCopy, UiOpen};
 use super::{Call, LONGEST_WAIT_MS, LacksData, MOST_RUNNING_EACH, Refused, read};
 use crate::api::SERVED;
@@ -430,6 +431,7 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<TasksListNotes>()?;
     made.method::<TasksListRecords>()?;
     made.method::<TasksSearch>()?;
+    made.method::<TreeShow>()?;
     made.method::<UiCopy>()?;
     made.method::<UiOpen>()?;
     made.method::<UiSetItems>()?;

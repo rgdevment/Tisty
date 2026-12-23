@@ -111,6 +111,8 @@
   "pluginCanUiCards": "Afficher une carte au-dessus des documents d'un dossier de Tisty",
   "pluginCanUiSheets": "Afficher à sa façon les documents de son propre type",
   "pluginCanUiSheetsOthers": "Prendre la place d'une feuille qui n'est pas la sienne : ce que vous y écrivez passe par l'extension",
+  "pluginCanUiTrees": "Placer des lignes dans la barre latérale, dans le dossier des agents",
+  "pluginTreeUnsure": "Non confirmé : il a changé et l'extension n'a pas encore dit où il en est",
   "pluginSheets": "Feuilles",
   "pluginSheetsWhy": "Quelle extension ouvre les types de document qu'elle n'a pas créés, comme votre journal. La feuille commune est celle de Tisty.",
   "pluginSheetCommon": "La feuille commune",

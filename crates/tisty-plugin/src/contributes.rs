@@ -14,8 +14,9 @@ use crate::languages;
 use crate::manifest::{Permission, Reach, Root, hidden_or_reordering};
 use crate::settings::{self, SaidSetting, Setting};
 use crate::sheets::{self, SaidSheet, Sheet};
+use crate::trees::{self, SaidTree, Tree};
 
-// The page that answers a plugin's commands and bar items, and takes what is captured in its modes: it runs behind the window, never shown.
+// The page that answers a plugin's commands and bar items, says its rows in the sidebar, and takes what is captured in its modes: it runs behind the window, never shown.
 pub const MAIN_ENTRY: &str = "index.html";
 
 const MOST_COMMANDS: usize = 30;
@@ -101,6 +102,8 @@ pub struct Contributes {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub create: Vec<Create>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub trees: Vec<Tree>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cards: Vec<Card>,
 }
 
@@ -114,11 +117,13 @@ impl Contributes {
             && self.captures.is_empty()
             && self.sheets.is_empty()
             && self.create.is_empty()
+            && self.trees.is_empty()
             && self.cards.is_empty()
     }
 
     pub fn entries(&self) -> BTreeSet<&str> {
-        let main = (!self.commands.is_empty() || !self.captures.is_empty()).then_some(MAIN_ENTRY);
+        let runs = !self.commands.is_empty() || !self.captures.is_empty() || !self.trees.is_empty();
+        let main = runs.then_some(MAIN_ENTRY);
         main.into_iter()
             .chain(self.views.iter().map(|one| one.entry.as_str()))
             .chain(self.sheets.iter().map(|one| one.entry.as_str()))
@@ -149,6 +154,8 @@ pub(crate) struct SaidContributes {
     sheets: Vec<SaidSheet>,
     #[serde(default)]
     create: Vec<SaidCreate>,
+    #[serde(default)]
+    trees: Vec<SaidTree>,
     #[serde(default)]
     cards: Vec<SaidCard>,
 }
@@ -201,6 +208,7 @@ pub(crate) fn read(
     asked("ui.blocks", "blocks", !said.blocks.is_empty())?;
     asked(settings::PERMISSION, "settings", !said.settings.is_empty())?;
     asked(capture::PERMISSION, "captures", !said.captures.is_empty())?;
+    asked(trees::PERMISSION, "trees", !said.trees.is_empty())?;
     asked(cards::PERMISSION, "cards", !said.cards.is_empty())?;
     let settings = settings::read(said.settings)?;
     let captures = capture::read(said.captures)?;
@@ -262,6 +270,7 @@ pub(crate) fn read(
     })?;
     let sheets = sheets::read(said.sheets, plugin, documents, permissions, &commands)?;
     let create = create::read(said.create, &blocks)?;
+    let trees = trees::read(said.trees, &commands)?;
     let cards = cards::read(said.cards, permissions)?;
     Ok(Contributes {
         commands,
@@ -272,6 +281,7 @@ pub(crate) fn read(
         captures,
         sheets,
         create,
+        trees,
         cards,
     })
 }

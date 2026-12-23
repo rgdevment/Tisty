@@ -91,6 +91,8 @@ mod plugin_settings;
 mod plugin_sheets;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_tasks;
+#[cfg(tisty_flag = "plugins")]
+mod plugin_trees;
 mod queued;
 mod quick_keys;
 mod reaching;

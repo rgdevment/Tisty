@@ -8,6 +8,7 @@ import type {
   PluginSetting,
   PluginSheet,
   PluginTheme,
+  PluginTree,
   PluginView,
 } from "./contributes";
 
@@ -75,6 +76,7 @@ export interface PluginManifest {
     readonly captures?: readonly PluginCapture[];
     readonly sheets?: readonly PluginSheet[];
     readonly create?: readonly PluginCreate[];
+    readonly trees?: readonly PluginTree[];
     readonly cards?: readonly PluginCard[];
   };
   // Libraries Tisty brings, as "name@major". Its frames load each from `@uses/<name@major>/` beside its own files.

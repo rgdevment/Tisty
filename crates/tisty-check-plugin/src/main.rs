@@ -8,6 +8,7 @@ use tisty_plugin::archive::{LIMITS, weighed};
 use tisty_plugin::bridge::{FREE, LINKED, METHODS, Method, NOT_YET, WINDOW_METHODS};
 use tisty_plugin::calls;
 use tisty_plugin::calls::Refused;
+use tisty_plugin::calls::trees;
 use tisty_plugin::contributes::{Contributes, MAIN_ENTRY};
 use tisty_plugin::create;
 use tisty_plugin::manifest::Manifest;
@@ -88,6 +89,10 @@ struct Limited {
     creates: usize,
     starts: usize,
     start_bytes: usize,
+    tree_rows: usize,
+    tree_levels: usize,
+    tree_bytes: usize,
+    tree_calls_a_second: usize,
 }
 
 const KIND: &str = "Content-Type";
@@ -133,6 +138,10 @@ fn rules() -> Rules {
             creates: create::MOST,
             starts: create::MOST_STARTS,
             start_bytes: create::LONGEST_START,
+            tree_rows: trees::MOST_ROWS,
+            tree_levels: trees::MOST_LEVELS,
+            tree_bytes: trees::MOST_BYTES,
+            tree_calls_a_second: trees::MOST_IN_A_SECOND,
         },
         headers,
         kinds,

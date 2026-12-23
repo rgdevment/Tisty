@@ -111,6 +111,8 @@
   "pluginCanUiCards": "Show a card above the documents of a folder of Tisty's",
   "pluginCanUiSheets": "Show the documents of its own type its way",
   "pluginCanUiSheetsOthers": "Take the place of a sheet that is not its own: what you write there passes through the plugin",
+  "pluginCanUiTrees": "Put rows in the sidebar, in the folder of agents",
+  "pluginTreeUnsure": "Not confirmed: it changed, and the plugin has not said yet how it stands",
   "pluginSheets": "Sheets",
   "pluginSheetsWhy": "Which plugin opens the types of document it did not make, such as your diary. The common sheet is the one Tisty brings.",
   "pluginSheetCommon": "The common sheet",

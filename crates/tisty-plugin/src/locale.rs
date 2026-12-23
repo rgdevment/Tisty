@@ -46,6 +46,8 @@ pub struct Said {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub create: BTreeMap<String, SaidCreate>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub trees: BTreeMap<String, SaidTree>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub cards: BTreeMap<String, String>,
 }
 
@@ -69,6 +71,19 @@ pub struct SaidCreate {
     pub folder: Option<String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub starts: BTreeMap<String, String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SaidTree {
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub sections: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub states: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub notes: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub actions: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -234,6 +249,55 @@ fn created(
     Ok(())
 }
 
+fn branched(
+    file: &str,
+    said: &BTreeMap<String, SaidTree>,
+    declared: &[crate::trees::Tree],
+) -> Result<(), Refusal> {
+    let bad = |why| Refusal::BadLocale {
+        file: file.to_owned(),
+        why,
+    };
+    for (id, words) in said {
+        let tree = declared
+            .iter()
+            .find(|one| &one.id == id)
+            .ok_or(bad("it words a tree the manifest does not add"))?;
+        titled(
+            file,
+            &words.sections,
+            tree.sections.iter().map(|one| one.id.as_str()),
+        )?;
+        titled(
+            file,
+            &words.states,
+            tree.states.iter().map(|one| one.id.as_str()),
+        )?;
+        titled(
+            file,
+            &words.notes,
+            tree.notes.iter().map(|one| one.id.as_str()),
+        )?;
+        titled(
+            file,
+            &words.actions,
+            tree.actions.iter().map(|one| one.id.as_str()),
+        )?;
+        let named = |id: &String| tree.notes.iter().find(|one| one.id == *id);
+        let as_declared = words.notes.iter().all(|(id, said)| {
+            named(id).is_some_and(|one| {
+                crate::trees::takes_a_name(said) == crate::trees::takes_a_name(&one.title)
+            })
+        });
+        if !as_declared {
+            return Err(bad(
+                "a note does not leave {name} where the manifest does, or only there",
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn one(file: &str, bytes: &[u8], manifest: &Manifest) -> Result<Said, Refusal> {
     let bad = |why| Refusal::BadLocale {
         file: file.to_owned(),
@@ -287,6 +351,7 @@ fn one(file: &str, bytes: &[u8], manifest: &Manifest) -> Result<Said, Refusal> {
     worded(file, &said.settings, &adds.settings)?;
     captured(file, &said.captures, &adds.captures)?;
     created(file, &said.create, &adds.create)?;
+    branched(file, &said.trees, &adds.trees)?;
     titled(
         file,
         &said.cards,

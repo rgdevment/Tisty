@@ -40,6 +40,7 @@ pub mod share;
 pub mod sheets;
 pub mod targets;
 pub mod theme;
+pub mod trees;
 pub mod trust;
 pub mod untouchable;
 pub mod update;

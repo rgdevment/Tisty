@@ -116,6 +116,11 @@ pub struct CommandRun {
         description = "The id of the plugin's own view, when it was run on that entry of the sidebar."
     )]
     pub view: Maybe<String>,
+    #[serde(default)]
+    #[schemars(
+        description = "The value of the option the person took in the + of a section of tree.show."
+    )]
+    pub choice: Maybe<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]

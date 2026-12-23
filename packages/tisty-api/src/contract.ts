@@ -43,6 +43,7 @@ import type {
   TasksSearchArgs,
   TasksUpdateArgs,
   TasksUpdateStepsArgs,
+  TreeShowArgs,
   UiCopyArgs,
   UiOpenArgs,
   UiSetItemsArgs,
@@ -300,6 +301,16 @@ export interface TistyMethods {
    * `tasks.read` (minimal). Since 1.0.
    */
   "tasks.search": { args: TasksSearchArgs; value: SomeOfTaskFound };
+  /**
+   * Says which rows a folder of Tisty's own shows in the sidebar. Tisty draws them. The words come
+   * from the manifest: only the names of agents and skills are free. A row that names what the
+   * plugin may not read, or what is not under the root, is left out without a word, and a document
+   * of the folder that no row names goes at the end, so none is hidden. Tisty keeps the last tree
+   * on this computer and shows it when it opens, until the plugin is turned off, removed or
+   * updated. One plugin draws a folder at a time: Tisty's own first, and otherwise the first by its
+   * id. Permission `ui.trees` (minimal). Since 1.0.
+   */
+  "tree.show": { args: TreeShowArgs; value: null };
   /**
    * Copies the link of a task or a document. It copies once for each click or key in the frame that
    * asks, within a second of it, and otherwise nothing. It answers the same whether or not it

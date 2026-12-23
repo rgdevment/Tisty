@@ -111,6 +111,8 @@
   "pluginCanUiCards": "Mostrar una tarjeta sobre los documentos de una carpeta de Tisty",
   "pluginCanUiSheets": "Mostrar a su manera los documentos de su propio tipo",
   "pluginCanUiSheetsOthers": "Ocupar el lugar de una hoja que no es suya: lo que escribas ahí pasa por el complemento",
+  "pluginCanUiTrees": "Poner filas en la barra lateral, en la carpeta de los agentes",
+  "pluginTreeUnsure": "Sin confirmar: cambió y el complemento todavía no dice cómo quedó",
   "pluginSheets": "Hojas",
   "pluginSheetsWhy": "Qué complemento abre los tipos de documento que no hizo él, como tu diario. La hoja común es la que trae Tisty.",
   "pluginSheetCommon": "La hoja común",

@@ -508,6 +508,7 @@ fn contributions_read_back_from_their_record_as_they_were_written() {
         captures: vec![],
         sheets: vec![],
         create: vec![],
+        trees: vec![],
         cards: vec![crate::cards::Card {
             id: "file".to_owned(),
             title: "Files".to_owned(),
