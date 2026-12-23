@@ -1,5 +1,17 @@
 import { useSyncExternalStore } from "react";
-import type { BarPlace, CommandAsked, Contributes, OpenPlugin, PluginBarItem, PluginBlock, PluginChoice, PluginCreate, PluginLocale, PluginTreeWords, PluginView } from "tisty-api";
+import type {
+  BarPlace,
+  CommandAsked,
+  Contributes,
+  OpenPlugin,
+  PluginBarItem,
+  PluginBlock,
+  PluginChoice,
+  PluginCreate,
+  PluginLocale,
+  PluginTreeWords,
+  PluginView,
+} from "tisty-api";
 import { chainOf, onTongue } from "../locales";
 import type { Grants } from "./bridge";
 

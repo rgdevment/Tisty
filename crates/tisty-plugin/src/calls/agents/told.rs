@@ -197,7 +197,7 @@ impl Described for AgentsCreateHook {
         ],
         limits: &[
             ("agents", MOST_HOOK_AGENTS as u64),
-            ("timeoutSecondsMost", u64::from(LONGEST_HOOK_SECONDS)),
+            ("timeoutSecondsMost", LONGEST_HOOK_SECONDS as u64),
         ],
     };
 

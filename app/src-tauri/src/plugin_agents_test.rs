@@ -311,12 +311,16 @@ fn plan_is_the_one_the_window_draws_for_the_same_name_and_levels() {
         let said = lent.said(Method::AgentsPlanSkill, args);
         let native = agent_skills::planned(&lent.session, &lent.homes, "x", from, "global");
         assert!(!native.is_empty());
-        assert_eq!(said, told::plan(&native).unwrap());
+        assert_eq!(said, listed(told::plan(&native).unwrap()));
         for row in said["items"].as_array().unwrap() {
             let folder = row["folder"].as_str().unwrap();
             assert!(folder.starts_with('~'), "{folder}");
         }
     }
+}
+
+fn listed<T: serde::Serialize>(items: Vec<T>) -> Value {
+    serde_json::to_value(Listed::whole(items)).unwrap()
 }
 
 #[test]
@@ -327,7 +331,7 @@ fn a_name_the_window_would_not_write_is_planned_as_a_skill() {
         json!({ "name": "../x", "to": "global" }),
     );
     let native = agent_skills::planned(&lent.session, &lent.homes, "skill", None, "global");
-    assert_eq!(said, told::plan(&native).unwrap());
+    assert_eq!(said, listed(told::plan(&native).unwrap()));
 }
 
 #[test]
@@ -397,7 +401,7 @@ fn rows_give_what_the_window_gives_for_the_documents_reached() {
             .collect();
         agent_rows::rows(&docs, &files, &agent_rows::shared(&session))
     };
-    assert_eq!(said, told::rows(&native).unwrap());
+    assert_eq!(said, listed(told::rows(&native).unwrap()));
 }
 
 #[test]

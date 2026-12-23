@@ -15,7 +15,7 @@ export function typesIn(files, license) {
     .filter((name) => name !== "index.ts")
     .sort()
     .map((name) => files[name].replaceAll("\r\n", "\n").replace(IMPORT, "").trim());
-  const taken = code.find((one) => /^\s*(?:import|export [^;{]*\sfrom)\s/m.test(one));
+  const taken = code.find((one) => /^\s*(?:import\s|export\s+(?:type\s+)?(?:\*|\{[^}]*\})[^;]*?\sfrom\s)/m.test(one));
   if (taken) throw new Error(`the API takes something of its own that this does not carry:\n${taken.slice(0, 200)}`);
   return `// What a plugin may know of Tisty, types alone. Written by scripts/plugin-kit.mjs from packages/tisty-api: do not edit.
 // SPDX-License-Identifier: ${license}

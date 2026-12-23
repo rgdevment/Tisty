@@ -1,4 +1,21 @@
-import type { AgentKind, AgentBackup as Backup, MeterCounts as Counts, MeterDay as Day, MeterGraded as Graded, AgentHand as Hand, AgentLine as Line, AgentNamed as NamedDoc, MeterOutcome as Outcome, AgentFront as OwnFront, MeterRest as Rest, MeterScorePart as ScorePart, MeterSlow as Slow, AgentTheirs as Theirs, AgentRow as ToldRow, MeterWait as Wait } from "tisty-api";
+import type {
+  AgentKind,
+  AgentBackup as Backup,
+  MeterCounts as Counts,
+  MeterDay as Day,
+  MeterGraded as Graded,
+  AgentHand as Hand,
+  AgentLine as Line,
+  AgentNamed as NamedDoc,
+  MeterOutcome as Outcome,
+  AgentFront as OwnFront,
+  MeterRest as Rest,
+  MeterScorePart as ScorePart,
+  MeterSlow as Slow,
+  AgentTheirs as Theirs,
+  AgentRow as ToldRow,
+  MeterWait as Wait,
+} from "tisty-api";
 
 // What Rust answers this window. A plugin is told the same through "agents.*", with the names and words of its API.
 

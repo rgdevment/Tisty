@@ -1,4 +1,14 @@
 // Written by scripts/plugin-kit.mjs from what crates/tisty-plugin/src/calls declares: do not edit.
+import type {
+  AgentKeep,
+  AgentWhom,
+  AgentWhom2,
+  HookEntryDo,
+  HookEvent,
+  HookKind,
+  HookSource,
+  HookTools,
+} from "./agentCards";
 import type { EntryGoes, TaskStatus } from "./cards";
 import type {
   EventKind,
@@ -14,6 +24,169 @@ import type {
   TreeRow,
   Verb,
 } from "./shapes";
+
+export type AgentsAddLeadArgs = Record<string, never>;
+
+export type AgentsCheckArgs = Record<string, never>;
+
+export interface AgentsCopyRuleArgs {
+  /** The id of the shared rule, as agents.list gives it. */
+  readonly id: string;
+  /** The id of the assistant, one of those copyTo tells in agents.get. */
+  readonly to: string;
+}
+
+export interface AgentsCreateHookArgs {
+  /** Whether it is made anew or brought. */
+  readonly kind: HookSource;
+  /** The ids of the assistants it is for. */
+  readonly agents?: readonly string[];
+  /** When it runs. */
+  readonly event?: HookEvent;
+  /** Whether it is for all the person's computers. */
+  readonly everyone?: boolean;
+  /**
+   * What names the one to bring, as agents.listHooks gives it. Only with found, and then it is
+   * needed.
+   */
+  readonly key?: string;
+  /** Its name, as a file. Only with new, as all that follows. */
+  readonly name?: string;
+  /** How many seconds it may take. */
+  readonly timeoutSeconds?: number;
+  /** Which tools it runs around. */
+  readonly tools?: HookTools;
+}
+
+export interface AgentsCreateRuleArgs {
+  /** The id of an assistant, or global for all of them. */
+  readonly to: string;
+}
+
+export interface AgentsCreateSkillArgs {
+  /** What it does, on one line. */
+  readonly about?: string;
+  /** Whether it is for all the person's computers. Left out, it is. */
+  readonly everyone?: boolean;
+  /** Its name: lowercase letters, digits and dashes. */
+  readonly name?: string;
+  /** Whom it is for. */
+  readonly to?: AgentWhom;
+}
+
+export interface AgentsGetArgs {
+  /** The id of the document, as agents.list or agents.listHooks gives it. */
+  readonly id: string;
+}
+
+export interface AgentsGetCopyArgs {
+  /** The file, as agents.get tells it, from ~. */
+  readonly at: string;
+  /** The id of the document, as agents.list or agents.listHooks gives it. */
+  readonly id: string;
+  /** The number of a copy kept of it, as agents.get tells it. Left out, the file as it is now. */
+  readonly copy?: number;
+}
+
+export interface AgentsGetDiffArgs {
+  /** The file, as agents.get tells it, from ~. */
+  readonly at: string;
+  /** The id of the document, as agents.list or agents.listHooks gives it. */
+  readonly id: string;
+}
+
+export interface AgentsGetHookArgs {
+  /** The id of its document. */
+  readonly id: string;
+  /** The WSL distribution to do it in. It takes platform.wsl. Left out, this computer. */
+  readonly distro?: string;
+}
+
+export type AgentsGetMetersArgs = Record<string, never>;
+
+export interface AgentsKeepArgs {
+  /** The file, as agents.get tells it, from ~. */
+  readonly at: string;
+  /** The id of the document, as agents.list or agents.listHooks gives it. */
+  readonly id: string;
+  /** Which side stays. */
+  readonly keep: AgentKeep;
+  /**
+   * The number of the copy, as agents.get tells it. Only to put one back, and then it is needed.
+   */
+  readonly copy?: number;
+}
+
+export interface AgentsListArgs {
+  /** The ids of the documents to tell. Left out, all of them. */
+  readonly only?: readonly string[];
+}
+
+export interface AgentsListHooksArgs {
+  /** Which hooks to list. */
+  readonly kind: HookKind;
+}
+
+export type AgentsListReadersArgs = Record<string, never>;
+
+export interface AgentsListSessionsArgs {
+  /** The id of the task. */
+  readonly task: string;
+}
+
+export type AgentsListWaitingArgs = Record<string, never>;
+
+export interface AgentsMoveSkillArgs {
+  /** The id of one document of the skill. One skill for each call. */
+  readonly ids: readonly [string];
+  /** Whom it is for from now on. */
+  readonly to: AgentWhom2;
+}
+
+export type AgentsOpenImportArgs = Record<string, never>;
+
+export interface AgentsPlanSkillArgs {
+  /** The name of the skill. */
+  readonly name: string;
+  /** Whom it would be for. */
+  readonly to: AgentWhom2;
+  /** Whom it is for now. Left out, it is a new one. */
+  readonly from?: AgentWhom;
+}
+
+export interface AgentsRunHookArgs {
+  /** The id of its document. */
+  readonly id: string;
+  /** The WSL distribution to do it in. It takes platform.wsl. Left out, this computer. */
+  readonly distro?: string;
+}
+
+export interface AgentsSetHereArgs {
+  /** Whether it applies on this computer. */
+  readonly here: boolean;
+  /** The id of the document, as agents.list or agents.listHooks gives it. */
+  readonly id: string;
+}
+
+export interface AgentsSetHookArgs {
+  /** The id of its document. */
+  readonly id: string;
+  /** Whether it is registered. */
+  readonly on: boolean;
+  /** The WSL distribution to do it in. It takes platform.wsl. Left out, this computer. */
+  readonly distro?: string;
+}
+
+export interface AgentsSetHookEntryArgs {
+  /** The id of the assistant, as agents.getHook tells it. */
+  readonly agent: string;
+  /** The file, as agents.getHook tells it. */
+  readonly at: string;
+  /** What to do with the entry. */
+  readonly do: HookEntryDo;
+  /** The id of the document of the hook. */
+  readonly id: string;
+}
 
 export interface BlockChangedArgs {
   /** What the block would say, not saved yet. */

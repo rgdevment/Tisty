@@ -501,6 +501,12 @@ fn the_errors_published_are_the_told_ones_with_their_numbers() {
 #[test]
 fn every_param_has_a_description_and_the_required_ones_come_first() {
     let bare = [
+        "agents.addLead",
+        "agents.check",
+        "agents.getMeters",
+        "agents.listReaders",
+        "agents.listWaiting",
+        "agents.openImport",
         "block.get",
         "docs.listFolders",
         "linked.list",

@@ -234,6 +234,10 @@ pub struct AgentPlace {
 )]
 #[serde(rename_all = "kebab-case")]
 pub enum AgentHere {
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "This computer writes it.")
+    )]
     Applied,
     #[cfg_attr(
         feature = "contract",
@@ -301,6 +305,10 @@ pub enum AgentHere {
         schemars(description = "A hook that is not registered as it reads now.")
     )]
     HookWaiting,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "It is a hook registered here.")
+    )]
     HookRegistered,
     #[cfg_attr(
         feature = "contract",

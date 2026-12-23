@@ -1,5 +1,12 @@
 import { useSyncExternalStore } from "react";
-import type { AgentsWriteMethods, HookEvent, HookTools, Lacks, NewHook, OpenPlugin } from "tisty-api";
+import type {
+  AgentsWriteMethods,
+  HookEvent,
+  HookTools,
+  Lacks,
+  NewHook,
+  OpenPlugin,
+} from "tisty-api";
 import type { Line } from "../api/linkedFiles";
 import type { FormMade, FormSaved } from "../api/plugins";
 import { BridgeRefusal } from "./bridge";

@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import type { AgentDoc, AgentHand as Hand, AgentLine as Line, AgentPlace as Place, AgentWrote as Wrote } from "tisty-api";
+import type {
+  AgentDoc,
+  AgentHand as Hand,
+  AgentLine as Line,
+  AgentPlace as Place,
+  AgentWrote as Wrote,
+} from "tisty-api";
 import { stamped } from "../format";
 import { fill, t, type Word } from "../locales";
 import { whyUnread } from "../refusals";

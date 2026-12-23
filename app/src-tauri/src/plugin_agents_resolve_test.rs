@@ -8,6 +8,7 @@ use crate::answers::agents_sync::tests::{
 use crate::answers::laying;
 use crate::plugin_agents::tests::hide_from_plugins;
 use crate::plugin_agents::tests::{Lent, grant, holding, lend};
+use serde_json::json;
 use tisty_core::Op;
 use tisty_core::agents::{Kind, Ledger};
 use tisty_plugin::manifest::{Reach, Root};
@@ -255,10 +256,11 @@ fn a_document_out_of_reach_is_denied_to_all_three() {
         record.granted = vec![grant(PERMISSION, Reach::Everything)];
         record
     };
+    let seen = json!({ "id": desk.file, "at": desk.at });
     for record in [&docs_elsewhere, &no_docs] {
         for (method, args) in [
-            (Method::AgentsGetDiff, desk.args("file")),
-            (Method::AgentsGetCopy, desk.args("file")),
+            (Method::AgentsGetDiff, seen.clone()),
+            (Method::AgentsGetCopy, seen.clone()),
             (Method::AgentsKeep, desk.args("file")),
         ] {
             assert_eq!(

@@ -37,6 +37,8 @@ export function typeOf(schema, at) {
   const kinds = [schema.type].flat();
   return kinds
     .map((kind) => {
+      if (kind === "array" && Array.isArray(schema.items))
+        return `readonly [${schema.items.map((one) => typeOf(one, at)).join(", ")}]`;
       if (kind === "array" && schema.items) {
         const inner = typeOf(schema.items, at);
         const { minItems, maxItems } = schema;
@@ -79,9 +81,14 @@ function declared(name, schema) {
   }
   if (!shapes) {
     if (schema.type === "object" && !schema.properties) return `${text}export type ${name} = Record<string, never>;\n`;
-    if (schema.type !== "object") return `${text}export type ${name} = ${typeOf(schema, name)};\n`;
+    if (schema.type !== "object") {
+      const line = `export type ${name} = ${typeOf(schema, name)};`;
+      if (!schema.enum || line.length <= LONGEST_LINE) return `${text}${line}\n`;
+      return `${text}export type ${name} =\n${schema.enum.map((one) => `  | ${JSON.stringify(one)}`).join("\n")};\n`;
+    }
     return `${text}export interface ${name} {\n${fields(schema, name, "  ")}}\n`;
   }
+  if (!shapes.every((one) => one.properties)) throw new Error(`${name} has a word that says nothing of itself`);
   const every = [...new Set(shapes.flatMap((one) => Object.keys(one.properties ?? {})))];
   const each = shapes.map((one) => {
     const absent = every.filter((field) => !(field in (one.properties ?? {})));
@@ -114,7 +121,7 @@ function taken(code, from) {
     .join("");
 }
 
-const WORKSPACE = ["docs", "links", "tasks"];
+const APART = { "cards.ts": ["docs", "links", "tasks"], "agentCards.ts": ["agents"] };
 
 const namesIn = (value) => {
   if (value === null || typeof value !== "object") return [];
@@ -123,38 +130,44 @@ const namesIn = (value) => {
   );
 };
 
-/** The shapes only the calls on tasks, documents and links use. */
-function ofWorkspace({ methods, components: { schemas } }) {
+/** The shapes only the calls of those areas use. */
+function onlyOf(areas, { methods, components: { schemas } }) {
   const reached = { inside: new Set(), outside: new Set() };
   const walk = (value, seen) => {
     for (const name of namesIn(value).filter((one) => !seen.has(one))) walk(schemas[name], seen.add(name));
   };
   for (const { name, result, "x-tisty-args": args } of methods)
-    walk([result, args], WORKSPACE.includes(name.split(".")[0]) ? reached.inside : reached.outside);
+    walk([result, args], areas.includes(name.split(".")[0]) ? reached.inside : reached.outside);
   return new Set([...reached.inside].filter((name) => !reached.outside.has(name)));
 }
 
-/** The types of the contract, in the files the package keeps them in: what is sent, what is told of the workspace, what
- * the rest share, and the calls. */
+/** The types of the contract, in the files the package keeps them in: what is sent, what is told of the workspace and of
+ * Agents, what the rest share, and the calls. */
 export function typesOf(contract) {
   const all = Object.entries(contract.components.schemas).sort(([a], [b]) => (a < b ? -1 : 1));
   const isArgs = ([name]) => name.endsWith("Args");
   const sent = all.filter(isArgs);
-  const own = ofWorkspace(contract);
-  const cards = all.filter((one) => !isArgs(one) && own.has(one[0]));
-  const shared = all.filter((one) => !isArgs(one) && !own.has(one[0]));
+  const apart = Object.entries(APART).map(([file, areas]) => {
+    const own = onlyOf(areas, contract);
+    return [file, all.filter((one) => !isArgs(one) && own.has(one[0]))];
+  });
+  const shared = all.filter((one) => !isArgs(one) && !apart.some(([, some]) => some.includes(one)));
   const code = (some) => some.map(([name, schema]) => declared(name, schema)).join("\n");
   const named = (some) => some.map(([name]) => name);
   const file = (body, from) => {
     const imports = taken(body, from);
     return `${HEAD}\n${imports}${imports && "\n"}${body}`;
   };
-  return {
-    "args.ts": file(code(sent), { cards: named(cards), shapes: named(shared) }),
-    "cards.ts": file(code(cards), { args: named(sent), shapes: named(shared) }),
-    "shapes.ts": file(code(shared), { args: named(sent), cards: named(cards) }),
-    "contract.ts": file(callsOf(contract), { args: named(sent), cards: named(cards), shapes: named(shared) }),
-  };
+  const kept = { "args.ts": sent, ...Object.fromEntries(apart), "shapes.ts": shared };
+  const from = (own) =>
+    Object.fromEntries(
+      Object.entries(kept)
+        .filter(([name]) => name !== own)
+        .sort(([a], [b]) => (a < b ? -1 : 1))
+        .map(([name, some]) => [name.replace(".ts", ""), named(some)]),
+    );
+  const files = Object.entries(kept).map(([name, some]) => [name, file(code(some), from(name))]);
+  return { ...Object.fromEntries(files), "contract.ts": file(callsOf(contract), from("contract.ts")) };
 }
 
 function callsOf(contract) {

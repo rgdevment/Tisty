@@ -1,4 +1,12 @@
-import type { HookEntry, HookEvent, HookLook, HookPlace, HookState, HookTools, HookTried } from "tisty-api";
+import type {
+  HookEntry,
+  HookEvent,
+  HookLook,
+  HookPlace,
+  HookState,
+  HookTools,
+  HookTried,
+} from "tisty-api";
 import { hookAgentNamed } from "./assistants";
 import { fill, t, type Word } from "./locales";
 

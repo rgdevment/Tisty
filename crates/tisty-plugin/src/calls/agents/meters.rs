@@ -8,8 +8,17 @@ use serde::{Deserialize, Serialize};
 )]
 #[serde(rename_all = "kebab-case")]
 pub enum MeterOutcome {
+    #[cfg_attr(feature = "contract", schemars(description = "It ran to its end."))]
     Ran,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "It ended with an error.")
+    )]
     Failed,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "It passed its time, and Tisty ended it.")
+    )]
     TimedOut,
     #[cfg_attr(
         feature = "contract",
@@ -21,6 +30,10 @@ pub enum MeterOutcome {
         schemars(description = "Its script changed since it was registered.")
     )]
     Changed,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "It is no longer registered.")
+    )]
     Unregistered,
     #[cfg_attr(
         feature = "contract",
@@ -32,6 +45,10 @@ pub enum MeterOutcome {
         schemars(description = "Nothing there runs its kind of script.")
     )]
     NoInterpreter,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "It could not be started.")
+    )]
     NotStarted,
     #[cfg_attr(
         feature = "contract",

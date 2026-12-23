@@ -1,4 +1,9 @@
-import type { AgentDoc, AgentPlace as Place, AgentSaid as Said, AgentWhom as Whom } from "tisty-api";
+import type {
+  AgentDoc,
+  AgentPlace as Place,
+  AgentSaid as Said,
+  AgentWhom as Whom,
+} from "tisty-api";
 import {
   backupsSaid,
   formatOf,

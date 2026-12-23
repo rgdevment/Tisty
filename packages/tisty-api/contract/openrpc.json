@@ -101,6 +101,1865 @@
         },
         "type": "object"
       },
+      "AgentAgainst": {
+        "description": "What a proposal over a hook is compared with.",
+        "oneOf": [
+          {
+            "const": "registered",
+            "description": "The script registered here.",
+            "type": "string"
+          },
+          {
+            "const": "approved",
+            "description": "The words approved.",
+            "type": "string"
+          }
+        ]
+      },
+      "AgentAgreeing": {
+        "description": "Words that wait for the person to approve them. What they say only Tisty shows.",
+        "properties": {
+          "approved": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgentApproved"
+              }
+            ],
+            "description": "What was approved before."
+          },
+          "hand": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgentHand"
+              }
+            ],
+            "description": "Whose hand wrote them."
+          }
+        },
+        "required": [
+          "hand",
+          "approved"
+        ],
+        "type": "object"
+      },
+      "AgentApproved": {
+        "description": "What the person approved before.",
+        "oneOf": [
+          {
+            "const": "never",
+            "description": "Nothing of it.",
+            "type": "string"
+          },
+          {
+            "const": "kept",
+            "description": "Other words, which Tisty keeps.",
+            "type": "string"
+          },
+          {
+            "const": "elsewhere",
+            "description": "Something, on another computer.",
+            "type": "string"
+          }
+        ]
+      },
+      "AgentAssistant": {
+        "description": "An assistant found on this computer.",
+        "properties": {
+          "id": {
+            "description": "Its id.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "on": {
+            "description": "Whether Tisty writes its files.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "on"
+        ],
+        "type": "object"
+      },
+      "AgentBackup": {
+        "description": "A copy Tisty kept of a file before it wrote over it.",
+        "properties": {
+          "bytes": {
+            "description": "How many bytes it holds.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "n": {
+            "description": "Its number, as agents.getCopy and agents.keep take it.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "pinned": {
+            "description": "Whether it is kept for good.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "n",
+          "bytes",
+          "pinned"
+        ],
+        "type": "object"
+      },
+      "AgentClient": {
+        "description": "An assistant that worked on a task. Two sessions of one client on one computer are told as one.",
+        "properties": {
+          "client": {
+            "description": "Its name, or null when it said none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "firstAt": {
+            "description": "When it first wrote there.",
+            "type": "string"
+          },
+          "lastAt": {
+            "description": "When it last did.",
+            "type": "string"
+          },
+          "notes": {
+            "description": "How many notes it left.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "records": {
+            "description": "How many records it filed.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "client",
+          "firstAt",
+          "lastAt",
+          "notes",
+          "records"
+        ],
+        "type": "object"
+      },
+      "AgentCopy": {
+        "description": "What a file, or a copy kept of it, says.",
+        "properties": {
+          "body": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Body"
+              }
+            ],
+            "description": "Its text. It always comes whole."
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "type": "object"
+      },
+      "AgentDoc": {
+        "description": "How a document of Agents stands on this computer. It never says what a file outside Tisty says.",
+        "properties": {
+          "absent": {
+            "description": "The names of the ones it is for that are not on this computer.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "agreeing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentAgreeing"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Words that wait for the person to approve them, or null."
+          },
+          "called": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgentNamed"
+              }
+            ],
+            "description": "The document itself."
+          },
+          "clipboard": {
+            "description": "Whether an assistant takes the rule only copied by hand, as Tisty writes no file for it.",
+            "type": "boolean"
+          },
+          "code": {
+            "description": "Whether it reads as code.",
+            "type": "boolean"
+          },
+          "copyTo": {
+            "description": "The ids of the assistants a rule can be copied to with agents.copyRule.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "folderOff": {
+            "description": "Whether the person turned Agents off as a whole here, so no assistant can be turned on alone.",
+            "type": "boolean"
+          },
+          "here": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgentHere"
+              }
+            ],
+            "description": "Whether this computer writes it."
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgentKind"
+              }
+            ],
+            "description": "What it carries."
+          },
+          "label": {
+            "description": "The name to show for it.",
+            "type": "string"
+          },
+          "level": {
+            "description": "Whom it is for: global for all of them, or the id of an assistant.",
+            "type": "string"
+          },
+          "missed": {
+            "description": "The names of the assistants on this computer that do not get it.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "The name its file has.",
+            "type": "string"
+          },
+          "named": {
+            "description": "The name of whom it is for, or null when it is for all.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "own": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgentFront"
+              }
+            ],
+            "description": "The properties its file opens with."
+          },
+          "places": {
+            "description": "The files it is written to.",
+            "items": {
+              "$ref": "#/components/schemas/AgentPlace"
+            },
+            "type": "array"
+          },
+          "print": {
+            "description": "What names the words it was read from.",
+            "type": "string"
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentProposal"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A change of an assistant that waits, or null."
+          },
+          "rivals": {
+            "description": "The documents that would write the same file here.",
+            "items": {
+              "$ref": "#/components/schemas/AgentNamed"
+            },
+            "type": "array"
+          },
+          "unasked": {
+            "description": "The names of the ones the person has not decided on.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "wrote": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentWrote"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who wrote its side when the file changed too, or null."
+          }
+        },
+        "required": [
+          "kind",
+          "level",
+          "named",
+          "name",
+          "label",
+          "code",
+          "folderOff",
+          "called",
+          "rivals",
+          "here",
+          "print",
+          "places",
+          "proposal",
+          "agreeing",
+          "wrote",
+          "own",
+          "missed",
+          "unasked",
+          "absent",
+          "copyTo",
+          "clipboard"
+        ],
+        "type": "object"
+      },
+      "AgentFront": {
+        "description": "The properties a file of an assistant opens with.",
+        "properties": {
+          "about": {
+            "description": "What it is for, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fields": {
+            "description": "The rest, each with its name and what it says.",
+            "items": {
+              "items": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "raw": {
+            "description": "The lines as they are when Tisty cannot tell them apart, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "about",
+          "fields",
+          "raw"
+        ],
+        "type": "object"
+      },
+      "AgentHand": {
+        "description": "Whose hand wrote something.",
+        "oneOf": [
+          {
+            "const": "here",
+            "description": "It was written on this computer.",
+            "type": "string"
+          },
+          {
+            "const": "elsewhere",
+            "description": "It was written on another one.",
+            "type": "string"
+          },
+          {
+            "const": "agent",
+            "description": "An assistant or a plugin wrote it.",
+            "type": "string"
+          },
+          {
+            "const": "earlier",
+            "description": "An earlier version of it came back.",
+            "type": "string"
+          },
+          {
+            "const": "outside",
+            "description": "It changed outside Tisty.",
+            "type": "string"
+          }
+        ]
+      },
+      "AgentHere": {
+        "description": "Whether this computer writes a document of Agents, and if not, why.",
+        "oneOf": [
+          {
+            "const": "applied",
+            "description": "This computer writes it.",
+            "type": "string"
+          },
+          {
+            "const": "waiting",
+            "description": "It came from another computer and waits for the person.",
+            "type": "string"
+          },
+          {
+            "const": "approved-waiting",
+            "description": "They approved its words, and it still waits to apply here.",
+            "type": "string"
+          },
+          {
+            "const": "declined",
+            "description": "They chose not to apply it here.",
+            "type": "string"
+          },
+          {
+            "const": "not-agreed",
+            "description": "It has words they have not approved.",
+            "type": "string"
+          },
+          {
+            "const": "placed-by-agent",
+            "description": "An assistant put it there, so none reads it until the person moves it.",
+            "type": "string"
+          },
+          {
+            "const": "other-memory",
+            "description": "It is a memory of another computer.",
+            "type": "string"
+          },
+          {
+            "const": "other-computer",
+            "description": "It belongs to another computer.",
+            "type": "string"
+          },
+          {
+            "const": "apart",
+            "description": "It sits in the folder of one computer, and its text names another.",
+            "type": "string"
+          },
+          {
+            "const": "contested",
+            "description": "What wrote its file here is gone or is another document, so they have to choose.",
+            "type": "string"
+          },
+          {
+            "const": "aside",
+            "description": "Another document writes that file here.",
+            "type": "string"
+          },
+          {
+            "const": "away",
+            "description": "Agents does not carry it.",
+            "type": "string"
+          },
+          {
+            "const": "hook-waiting",
+            "description": "A hook that is not registered as it reads now.",
+            "type": "string"
+          },
+          {
+            "const": "hook-registered",
+            "description": "It is a hook registered here.",
+            "type": "string"
+          },
+          {
+            "const": "newer",
+            "description": "It is for an assistant this Tisty does not know.",
+            "type": "string"
+          }
+        ]
+      },
+      "AgentKeep": {
+        "description": "Which side stays.",
+        "oneOf": [
+          {
+            "const": "file",
+            "description": "The document takes what the file says.",
+            "type": "string"
+          },
+          {
+            "const": "tisty",
+            "description": "The file takes what the document says.",
+            "type": "string"
+          },
+          {
+            "const": "copy",
+            "description": "A copy kept of the file goes back over it.",
+            "type": "string"
+          }
+        ]
+      },
+      "AgentKind": {
+        "description": "What a document of Agents carries.",
+        "enum": [
+          "rule",
+          "skill",
+          "memory",
+          "hook"
+        ],
+        "type": "string"
+      },
+      "AgentLead": {
+        "description": "The last session that led a task, known on this computer alone and for a week.",
+        "properties": {
+          "at": {
+            "description": "When it last wrote the state of the task.",
+            "type": "string"
+          },
+          "leading": {
+            "description": "Whether it still counts as leading.",
+            "type": "boolean"
+          },
+          "open": {
+            "description": "Whether it is still open.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "at",
+          "open",
+          "leading"
+        ],
+        "type": "object"
+      },
+      "AgentLine": {
+        "description": "A line of a file set beside its document.",
+        "properties": {
+          "side": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgentSide"
+              }
+            ],
+            "description": "Which side it is on."
+          },
+          "text": {
+            "description": "The line.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "side",
+          "text"
+        ],
+        "type": "object"
+      },
+      "AgentMade": {
+        "description": "How making something of Agents ended.",
+        "properties": {
+          "answer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Answer"
+              }
+            ],
+            "description": "Done when the person said yes and it was made."
+          },
+          "id": {
+            "description": "The id of the document it went into. Null when they said no, or when docs.read does not reach it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "answer",
+          "id"
+        ],
+        "type": "object"
+      },
+      "AgentNamed": {
+        "description": "A document by its title and whose it is, so two of the same title still read apart.",
+        "properties": {
+          "of": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgentOf"
+              }
+            ],
+            "description": "Whose it is."
+          },
+          "title": {
+            "description": "Its title.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "of"
+        ],
+        "type": "object"
+      },
+      "AgentOf": {
+        "description": "Whose a document of Agents is.",
+        "oneOf": [
+          {
+            "description": "All the person's computers.",
+            "properties": {
+              "is": {
+                "const": "everyone",
+                "type": "string"
+              }
+            },
+            "required": [
+              "is"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "This computer.",
+            "properties": {
+              "is": {
+                "const": "mine",
+                "type": "string"
+              }
+            },
+            "required": [
+              "is"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Another computer.",
+            "properties": {
+              "is": {
+                "const": "other",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "is",
+              "name"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "AgentPlace": {
+        "description": "A file a document is written to on this computer.",
+        "properties": {
+          "assistant": {
+            "description": "The id of the assistant.",
+            "type": "string"
+          },
+          "at": {
+            "description": "The file, from ~.",
+            "type": "string"
+          },
+          "bytes": {
+            "description": "How many bytes it holds, or null when there is none.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "changedAt": {
+            "description": "When the file last changed, or null when that is not known.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "clash": {
+            "description": "Whether it waits for the person to choose which document writes it.",
+            "type": "boolean"
+          },
+          "folder": {
+            "description": "The folder it is in, as it is shown.",
+            "type": "string"
+          },
+          "heldBy": {
+            "description": "The titles of the documents that hold it back.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "kept": {
+            "description": "The copies kept of it.",
+            "items": {
+              "$ref": "#/components/schemas/AgentBackup"
+            },
+            "type": "array"
+          },
+          "named": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "readers": {
+            "description": "The names of the assistants that read it.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "said": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgentSaid"
+              }
+            ],
+            "description": "How it stands."
+          },
+          "shared": {
+            "description": "How many documents make up the file.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "theirs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentTheirs"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the assistant had there of its own, or null."
+          }
+        },
+        "required": [
+          "assistant",
+          "named",
+          "at",
+          "said",
+          "shared",
+          "changedAt",
+          "bytes",
+          "kept",
+          "heldBy",
+          "clash",
+          "theirs",
+          "readers",
+          "folder"
+        ],
+        "type": "object"
+      },
+      "AgentProposal": {
+        "description": "A change of an assistant that waits for the person. What it says only Tisty shows.",
+        "properties": {
+          "against": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentAgainst"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "On a hook, what it would change. Null on any other document."
+          },
+          "at": {
+            "description": "When it was made.",
+            "type": "string"
+          },
+          "print": {
+            "description": "What names its words.",
+            "type": "string"
+          },
+          "retimed": {
+            "description": "On a hook whose trigger it changes, when it ran and when it would run. Null otherwise.",
+            "items": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "maxItems": 2,
+            "minItems": 2,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "stale": {
+            "description": "Whether the document changed since.",
+            "type": "boolean"
+          },
+          "unfit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentUnfit"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it can no longer be approved, or null."
+          },
+          "via": {
+            "description": "The assistant by its name, or a plugin by its id. Null when it said none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "print",
+          "via",
+          "at",
+          "stale",
+          "unfit",
+          "against",
+          "retimed"
+        ],
+        "type": "object"
+      },
+      "AgentRow": {
+        "description": "A document of the AGENTS folder that carries something of an agent, read from its first lines.",
+        "properties": {
+          "everyone": {
+            "description": "Whether it is for all the person's computers: outside the folder of any one of them.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The id of the document.",
+            "type": "string"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgentKind"
+              }
+            ],
+            "description": "What it carries."
+          },
+          "label": {
+            "description": "The name to show for it.",
+            "type": "string"
+          },
+          "level": {
+            "description": "Whom it is for: global for all of them, or the id of an assistant.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name its file has.",
+            "type": "string"
+          },
+          "skill": {
+            "description": "The skill it is a file of, or null when it is not one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "everyone",
+          "kind",
+          "level",
+          "name",
+          "label",
+          "skill"
+        ],
+        "type": "object"
+      },
+      "AgentSaid": {
+        "description": "How a file stands against the document it is written from.",
+        "oneOf": [
+          {
+            "description": "The file says what its document says.",
+            "properties": {
+              "state": {
+                "const": "synced",
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Its document changed, and the file has not been written since.",
+            "properties": {
+              "state": {
+                "const": "pending",
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The line the assistant reads the shared rules through is missing.",
+            "properties": {
+              "state": {
+                "const": "unled",
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "A document in this file changed or left without the approval of the person, so the file stays as it was.",
+            "properties": {
+              "state": {
+                "const": "held",
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "An earlier Tisty wrote the file without noting which documents it came from, so it stays as it is until the person chooses.",
+            "properties": {
+              "state": {
+                "const": "unproven",
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The file changed outside Tisty.",
+            "properties": {
+              "gone": {
+                "description": "Whether the file is gone.",
+                "type": "boolean"
+              },
+              "mine": {
+                "description": "Whether its words can be taken into the document.",
+                "type": "boolean"
+              },
+              "state": {
+                "const": "outside",
+                "type": "string"
+              }
+            },
+            "required": [
+              "state",
+              "mine",
+              "gone"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The file and its document both changed.",
+            "properties": {
+              "state": {
+                "const": "both",
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The person turned the assistant off here.",
+            "properties": {
+              "state": {
+                "const": "off",
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The person has not said yes to Agents on this computer.",
+            "properties": {
+              "state": {
+                "const": "no-consent",
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The document says nothing yet, so there is no file.",
+            "properties": {
+              "state": {
+                "const": "empty",
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "It lies behind a link, and Tisty follows none.",
+            "properties": {
+              "state": {
+                "const": "linked",
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The document cannot be written as a file.",
+            "properties": {
+              "state": {
+                "const": "broken",
+                "type": "string"
+              },
+              "why": {
+                "description": "The reason, in one word of Tisty.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "state",
+              "why"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The document opens with properties the file of this assistant cannot carry.",
+            "properties": {
+              "state": {
+                "const": "fronted",
+                "type": "string"
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Tisty cannot read the file.",
+            "properties": {
+              "state": {
+                "const": "unreadable",
+                "type": "string"
+              },
+              "why": {
+                "description": "The reason, in one word of Tisty.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "state",
+              "why"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "AgentSessions": {
+        "description": "The assistants that worked on a task. Nothing names a session.",
+        "properties": {
+          "items": {
+            "description": "The assistants.",
+            "items": {
+              "$ref": "#/components/schemas/AgentClient"
+            },
+            "type": "array"
+          },
+          "lead": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentLead"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last session that led it, or null when none is known."
+          },
+          "next": {
+            "description": "Always null: they come all at once.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next",
+          "lead"
+        ],
+        "type": "object"
+      },
+      "AgentSide": {
+        "description": "Which side a line is on.",
+        "oneOf": [
+          {
+            "const": "same",
+            "description": "Both say it.",
+            "type": "string"
+          },
+          {
+            "const": "tisty",
+            "description": "Only the document does.",
+            "type": "string"
+          },
+          {
+            "const": "file",
+            "description": "Only the file does.",
+            "type": "string"
+          }
+        ]
+      },
+      "AgentTheirs": {
+        "description": "What the assistant already had where a skill would go.",
+        "properties": {
+          "kept": {
+            "description": "Whether the person chose to keep it.",
+            "type": "boolean"
+          },
+          "unit": {
+            "description": "The file or the folder, from ~.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit",
+          "kept"
+        ],
+        "type": "object"
+      },
+      "AgentUnfit": {
+        "description": "Why a proposal can no longer be approved.",
+        "oneOf": [
+          {
+            "const": "retargeted",
+            "description": "It was made when the document was for another assistant.",
+            "type": "string"
+          },
+          {
+            "const": "unfit",
+            "description": "It no longer fits what the document says.",
+            "type": "string"
+          }
+        ]
+      },
+      "AgentWhom": {
+        "description": "Whom a skill is for.",
+        "oneOf": [
+          {
+            "const": "global",
+            "description": "Every assistant.",
+            "type": "string"
+          },
+          {
+            "const": "claude",
+            "description": "Claude Code alone.",
+            "type": "string"
+          },
+          {
+            "const": "codex",
+            "description": "The ones that read the folder skills are shared in.",
+            "type": "string"
+          }
+        ]
+      },
+      "AgentWhom2": {
+        "description": "Whom a skill is for.",
+        "oneOf": [
+          {
+            "const": "global",
+            "description": "Every assistant.",
+            "type": "string"
+          },
+          {
+            "const": "claude",
+            "description": "Claude Code alone.",
+            "type": "string"
+          },
+          {
+            "const": "codex",
+            "description": "The ones that read the folder skills are shared in.",
+            "type": "string"
+          }
+        ]
+      },
+      "AgentWrote": {
+        "description": "Who wrote the side of the document when the file changed too.",
+        "properties": {
+          "at": {
+            "description": "When, or null when that is not known.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hand": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgentHand"
+              }
+            ],
+            "description": "Whose hand it was."
+          },
+          "via": {
+            "description": "The assistant by its name, or a plugin by its id. Null when it was neither.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "hand",
+          "via",
+          "at"
+        ],
+        "type": "object"
+      },
+      "AgentsAddLeadArgs": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "AgentsCheckArgs": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "AgentsCopyRuleArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "The id of the shared rule, as agents.list gives it.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "to": {
+            "description": "The id of the assistant, one of those copyTo tells in agents.get.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "to"
+        ],
+        "type": "object"
+      },
+      "AgentsCreateHookArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "agents": {
+            "description": "The ids of the assistants it is for.",
+            "items": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 32,
+            "type": "array"
+          },
+          "event": {
+            "$ref": "#/components/schemas/HookEvent",
+            "description": "When it runs."
+          },
+          "everyone": {
+            "description": "Whether it is for all the person's computers.",
+            "type": "boolean"
+          },
+          "key": {
+            "description": "What names the one to bring, as agents.listHooks gives it. Only with found, and then it is needed.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/HookSource",
+            "description": "Whether it is made anew or brought."
+          },
+          "name": {
+            "description": "Its name, as a file. Only with new, as all that follows.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "timeoutSeconds": {
+            "description": "How many seconds it may take.",
+            "format": "uint32",
+            "maximum": 600,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "tools": {
+            "$ref": "#/components/schemas/HookTools",
+            "description": "Which tools it runs around."
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      "AgentsCreateRuleArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "to": {
+            "description": "The id of an assistant, or global for all of them.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "to"
+        ],
+        "type": "object"
+      },
+      "AgentsCreateSkillArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "about": {
+            "description": "What it does, on one line.",
+            "type": "string"
+          },
+          "everyone": {
+            "description": "Whether it is for all the person's computers. Left out, it is.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Its name: lowercase letters, digits and dashes.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "to": {
+            "$ref": "#/components/schemas/AgentWhom",
+            "description": "Whom it is for."
+          }
+        },
+        "type": "object"
+      },
+      "AgentsGetArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "The id of the document, as agents.list or agents.listHooks gives it.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "AgentsGetCopyArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "description": "The file, as agents.get tells it, from ~.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "copy": {
+            "description": "The number of a copy kept of it, as agents.get tells it. Left out, the file as it is now.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "id": {
+            "description": "The id of the document, as agents.list or agents.listHooks gives it.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "at"
+        ],
+        "type": "object"
+      },
+      "AgentsGetDiffArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "description": "The file, as agents.get tells it, from ~.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of the document, as agents.list or agents.listHooks gives it.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "at"
+        ],
+        "type": "object"
+      },
+      "AgentsGetHookArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "distro": {
+            "description": "The WSL distribution to do it in. It takes platform.wsl. Left out, this computer.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of its document.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "AgentsGetMetersArgs": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "AgentsImported": {
+        "description": "How bringing in what the assistants already had ended.",
+        "properties": {
+          "answer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Answer"
+              }
+            ],
+            "description": "Done when something came in, however the dialog was closed."
+          },
+          "brought": {
+            "description": "How many documents came in.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "answer",
+          "brought"
+        ],
+        "type": "object"
+      },
+      "AgentsKeepArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "description": "The file, as agents.get tells it, from ~.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "copy": {
+            "description": "The number of the copy, as agents.get tells it. Only to put one back, and then it is needed.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "id": {
+            "description": "The id of the document, as agents.list or agents.listHooks gives it.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "keep": {
+            "$ref": "#/components/schemas/AgentKeep",
+            "description": "Which side stays."
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "keep"
+        ],
+        "type": "object"
+      },
+      "AgentsListArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "only": {
+            "description": "The ids of the documents to tell. Left out, all of them.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "AgentsListHooksArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/HookKind",
+            "description": "Which hooks to list."
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      "AgentsListReadersArgs": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "AgentsListSessionsArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "task": {
+            "description": "The id of the task.",
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task"
+        ],
+        "type": "object"
+      },
+      "AgentsListWaitingArgs": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "AgentsMeters": {
+        "description": "How often each hook and each skill ran in the last month.",
+        "properties": {
+          "countsSkills": {
+            "description": "False when the person turned the count of skills off.",
+            "type": "boolean"
+          },
+          "hooks": {
+            "description": "The hooks.",
+            "items": {
+              "$ref": "#/components/schemas/HookMeter"
+            },
+            "type": "array"
+          },
+          "skills": {
+            "description": "The skills.",
+            "items": {
+              "$ref": "#/components/schemas/SkillMeter"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "hooks",
+          "skills",
+          "countsSkills"
+        ],
+        "type": "object"
+      },
+      "AgentsMoveSkillArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "ids": {
+            "description": "The id of one document of the skill. One skill for each call.",
+            "items": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 1,
+            "minItems": 1,
+            "type": "array"
+          },
+          "to": {
+            "$ref": "#/components/schemas/AgentWhom2",
+            "description": "Whom it is for from now on."
+          }
+        },
+        "required": [
+          "ids",
+          "to"
+        ],
+        "type": "object"
+      },
+      "AgentsOpenImportArgs": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "AgentsPlanSkillArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/AgentWhom",
+            "description": "Whom it is for now. Left out, it is a new one."
+          },
+          "name": {
+            "description": "The name of the skill.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "to": {
+            "$ref": "#/components/schemas/AgentWhom2",
+            "description": "Whom it would be for."
+          }
+        },
+        "required": [
+          "name",
+          "to"
+        ],
+        "type": "object"
+      },
+      "AgentsReaders": {
+        "description": "Who reads the skills that are for all.",
+        "properties": {
+          "readers": {
+            "description": "The assistants the person decides on.",
+            "items": {
+              "$ref": "#/components/schemas/SkillReader"
+            },
+            "type": "array"
+          },
+          "short": {
+            "description": "The skills that fall short.",
+            "items": {
+              "$ref": "#/components/schemas/SkillShort"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "readers",
+          "short"
+        ],
+        "type": "object"
+      },
+      "AgentsRunHookArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "distro": {
+            "description": "The WSL distribution to do it in. It takes platform.wsl. Left out, this computer.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of its document.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "AgentsSetHereArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "here": {
+            "description": "Whether it applies on this computer.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The id of the document, as agents.list or agents.listHooks gives it.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "here"
+        ],
+        "type": "object"
+      },
+      "AgentsSetHookArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "distro": {
+            "description": "The WSL distribution to do it in. It takes platform.wsl. Left out, this computer.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of its document.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "on": {
+            "description": "Whether it is registered.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "on"
+        ],
+        "type": "object"
+      },
+      "AgentsSetHookEntryArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "agent": {
+            "description": "The id of the assistant, as agents.getHook tells it.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "at": {
+            "description": "The file, as agents.getHook tells it.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "do": {
+            "$ref": "#/components/schemas/HookEntryDo",
+            "description": "What to do with the entry."
+          },
+          "id": {
+            "description": "The id of the document of the hook.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "agent",
+          "at",
+          "do"
+        ],
+        "type": "object"
+      },
+      "AgentsState": {
+        "description": "Whether Agents is on in this computer, and which assistants it found.",
+        "properties": {
+          "allOn": {
+            "description": "Whether Agents is on for the assistants as a whole.",
+            "type": "boolean"
+          },
+          "assistants": {
+            "description": "The assistants found.",
+            "items": {
+              "$ref": "#/components/schemas/AgentAssistant"
+            },
+            "type": "array"
+          },
+          "consented": {
+            "description": "Whether the person said yes to Agents on this computer.",
+            "type": "boolean"
+          },
+          "folder": {
+            "description": "The id of the AGENTS folder, or null when there is none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "held": {
+            "description": "How many documents that folder holds.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "home": {
+            "description": "The id of this computer's own folder in there, or null until something of its own is made.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "folder",
+          "held",
+          "consented",
+          "allOn",
+          "assistants",
+          "home"
+        ],
+        "type": "object"
+      },
+      "AgentsWaiting": {
+        "description": "What could still come into the AGENTS folder.",
+        "properties": {
+          "files": {
+            "description": "The files of the assistants that could be brought, from ~, the person's own folder. Null until they say yes to Agents on this computer.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "memories": {
+            "description": "The folders whose memories have not been brought.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "files",
+          "memories"
+        ],
+        "type": "object"
+      },
       "Answer": {
         "description": "What the person said when Tisty asked them.",
         "enum": [
@@ -1689,6 +3548,1057 @@
           }
         ]
       },
+      "HookCame": {
+        "description": "The proposal the words of a hook came from.",
+        "properties": {
+          "at": {
+            "description": "When the person approved it.",
+            "type": "string"
+          },
+          "via": {
+            "description": "The assistant by its name, or a plugin by its id. Null when it said none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "via",
+          "at"
+        ],
+        "type": "object"
+      },
+      "HookDistro": {
+        "description": "A WSL distribution a hook can run in.",
+        "properties": {
+          "kept": {
+            "description": "Whether the copy that runs is still there.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HookDistroState"
+              }
+            ],
+            "description": "Whether it is registered there."
+          }
+        },
+        "required": [
+          "name",
+          "state",
+          "kept"
+        ],
+        "type": "object"
+      },
+      "HookDistroState": {
+        "description": "Whether a hook is registered in a WSL distribution.",
+        "enum": [
+          "registered",
+          "changed",
+          "waiting"
+        ],
+        "type": "string"
+      },
+      "HookEntry": {
+        "description": "An entry of an assistant's own file that a hook was brought from.",
+        "properties": {
+          "agent": {
+            "description": "The id of the assistant.",
+            "type": "string"
+          },
+          "at": {
+            "description": "The file, from ~.",
+            "type": "string"
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HookEntryState"
+              }
+            ],
+            "description": "How it stands."
+          }
+        },
+        "required": [
+          "agent",
+          "at",
+          "state"
+        ],
+        "type": "object"
+      },
+      "HookEntryDo": {
+        "description": "What to do with the entry a hook was brought from.",
+        "oneOf": [
+          {
+            "const": "take",
+            "description": "Takes it out.",
+            "type": "string"
+          },
+          {
+            "const": "return",
+            "description": "Puts it back.",
+            "type": "string"
+          },
+          {
+            "const": "forget",
+            "description": "Leaves out for good one that is out with nothing in its place.",
+            "type": "string"
+          }
+        ]
+      },
+      "HookEntryState": {
+        "description": "How an entry a hook was brought from stands. Only one on offer can be taken out.",
+        "oneOf": [
+          {
+            "const": "waiting",
+            "description": "The hook is not registered yet.",
+            "type": "string"
+          },
+          {
+            "const": "offer",
+            "description": "It can be taken out.",
+            "type": "string"
+          },
+          {
+            "const": "taken",
+            "description": "It is out, and Tisty's runs in its place.",
+            "type": "string"
+          },
+          {
+            "const": "put-back",
+            "description": "It is out, with nothing of Tisty's running in its place.",
+            "type": "string"
+          },
+          {
+            "const": "changed",
+            "description": "It changed since.",
+            "type": "string"
+          },
+          {
+            "const": "twice",
+            "description": "The file has it more than once.",
+            "type": "string"
+          },
+          {
+            "const": "other-moment",
+            "description": "It runs at another moment, or for other tools, than the hook.",
+            "type": "string"
+          },
+          {
+            "const": "script-changed",
+            "description": "Its script changed since.",
+            "type": "string"
+          },
+          {
+            "const": "speaks",
+            "description": "It answers its assistant by what it prints.",
+            "type": "string"
+          },
+          {
+            "const": "beside",
+            "description": "It looks for files beside it.",
+            "type": "string"
+          },
+          {
+            "const": "link",
+            "description": "The file lies behind a link.",
+            "type": "string"
+          }
+        ]
+      },
+      "HookEvent": {
+        "description": "When a hook runs.",
+        "oneOf": [
+          {
+            "const": "start",
+            "description": "When a session starts.",
+            "type": "string"
+          },
+          {
+            "const": "prompt",
+            "description": "When the person sends something.",
+            "type": "string"
+          },
+          {
+            "const": "before-tool",
+            "description": "Before the assistant uses a tool.",
+            "type": "string"
+          },
+          {
+            "const": "after-tool",
+            "description": "After it did.",
+            "type": "string"
+          },
+          {
+            "const": "stop",
+            "description": "When it finishes its turn.",
+            "type": "string"
+          }
+        ]
+      },
+      "HookKind": {
+        "description": "Which hooks to list.",
+        "oneOf": [
+          {
+            "const": "tisty",
+            "description": "The ones Tisty holds.",
+            "type": "string"
+          },
+          {
+            "const": "found",
+            "description": "The ones already in the files of the assistants.",
+            "type": "string"
+          }
+        ]
+      },
+      "HookListed": {
+        "description": "A hook, of Tisty or found in a file of an assistant.",
+        "oneOf": [
+          {
+            "description": "One Tisty holds, as a document of Agents.",
+            "properties": {
+              "agents": {
+                "description": "The ids of the assistants it is for.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "event": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/HookEvent"
+                  }
+                ],
+                "description": "When it runs."
+              },
+              "everyone": {
+                "description": "Whether it is for all the person's computers.",
+                "type": "boolean"
+              },
+              "id": {
+                "description": "The id of its document.",
+                "type": "string"
+              },
+              "kind": {
+                "const": "tisty",
+                "type": "string"
+              },
+              "name": {
+                "description": "Its name, as a file.",
+                "type": "string"
+              },
+              "state": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/HookState"
+                  }
+                ],
+                "description": "Whether it is registered."
+              },
+              "timeoutSeconds": {
+                "description": "How many seconds it may take.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "tools": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/HookTools"
+                  }
+                ],
+                "description": "Which tools it runs around."
+              }
+            },
+            "required": [
+              "kind",
+              "id",
+              "name",
+              "event",
+              "tools",
+              "timeoutSeconds",
+              "agents",
+              "state",
+              "everyone"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "One already in the files of the assistants.",
+            "properties": {
+              "agents": {
+                "description": "The ids of the assistants that run it.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "command": {
+                "description": "The command it runs, from ~. Null when Tisty knows a secret in it.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "event": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/HookEvent"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "When it runs, or null when Tisty has no such moment."
+              },
+              "fits": {
+                "description": "What the matcher could be changed to.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "key": {
+                "description": "What names it, to bring it with agents.createHook.",
+                "type": "string"
+              },
+              "kind": {
+                "const": "found",
+                "type": "string"
+              },
+              "matcher": {
+                "description": "The words that pick its tools, or null when there are none or Tisty knows a secret in them.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "description": "Its name. Empty when it cannot be brought.",
+                "type": "string"
+              },
+              "timeoutSeconds": {
+                "description": "How many seconds it may take.",
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "tools": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/HookTools"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Which tools it runs around, or null when Tisty cannot tell."
+              },
+              "unfit": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/HookUnfit"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Why it cannot be brought, or null when it can."
+              },
+              "warns": {
+                "description": "What the person should know first.",
+                "items": {
+                  "$ref": "#/components/schemas/HookWarning"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "kind",
+              "key",
+              "name",
+              "command",
+              "agents",
+              "event",
+              "tools",
+              "timeoutSeconds",
+              "unfit",
+              "matcher",
+              "fits",
+              "warns"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "HookLook": {
+        "description": "A hook of Tisty, whole.",
+        "properties": {
+          "agents": {
+            "description": "The ids of the assistants it is for.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "came": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HookCame"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The proposal its words came from, or null."
+          },
+          "distros": {
+            "description": "The WSL distributions. Empty without platform.wsl.",
+            "items": {
+              "$ref": "#/components/schemas/HookDistro"
+            },
+            "type": "array"
+          },
+          "event": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HookEvent"
+              }
+            ],
+            "description": "When it runs."
+          },
+          "id": {
+            "description": "The id of its document.",
+            "type": "string"
+          },
+          "kept": {
+            "description": "Whether the copy that runs is still in Tisty's folder.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Its name, as a file.",
+            "type": "string"
+          },
+          "needs": {
+            "description": "The kind of script nothing on this computer runs, as py, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "originals": {
+            "description": "The entries it was brought from.",
+            "items": {
+              "$ref": "#/components/schemas/HookEntry"
+            },
+            "type": "array"
+          },
+          "places": {
+            "description": "How it stands in each assistant.",
+            "items": {
+              "$ref": "#/components/schemas/HookPlace"
+            },
+            "type": "array"
+          },
+          "script": {
+            "description": "What it runs, or null when Tisty knows a secret in it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HookState"
+              }
+            ],
+            "description": "Whether it is registered."
+          },
+          "timeoutSeconds": {
+            "description": "How many seconds it may take.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "tools": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HookTools"
+              }
+            ],
+            "description": "Which tools it runs around."
+          },
+          "version": {
+            "description": "What names what its document says now, as the version of a meter names what ran. Null when there is none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "event",
+          "tools",
+          "timeoutSeconds",
+          "agents",
+          "script",
+          "state",
+          "kept",
+          "version",
+          "needs",
+          "came",
+          "places",
+          "distros",
+          "originals"
+        ],
+        "type": "object"
+      },
+      "HookMeter": {
+        "description": "How often a hook ran in the last month, and how it went.",
+        "properties": {
+          "acted": {
+            "description": "How many times it stopped a call or sent a turn back.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "calls": {
+            "description": "How many times it was called.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "counts": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeterCounts"
+              }
+            ],
+            "description": "How the calls that did not just run ended."
+          },
+          "days": {
+            "description": "Each day it was called.",
+            "items": {
+              "$ref": "#/components/schemas/MeterDay"
+            },
+            "type": "array"
+          },
+          "doc": {
+            "description": "The id of its document.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "firstAt": {
+            "description": "When the first call was.",
+            "type": "string"
+          },
+          "hook": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "lastAt": {
+            "description": "When the last one was.",
+            "type": "string"
+          },
+          "ran": {
+            "description": "How many ran.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MeterScore"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How good it is, or null when it has none."
+          },
+          "seats": {
+            "description": "Its calls in each WSL distribution. Empty without platform.wsl.",
+            "items": {
+              "$ref": "#/components/schemas/MeterPart"
+            },
+            "type": "array"
+          },
+          "slowMs": {
+            "description": "How long the slow ones take, or null with none timed.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "slowShare": {
+            "description": "What part of its time limit the slow ones take, or null when that is not known.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "slowest": {
+            "description": "Its slowest calls.",
+            "items": {
+              "$ref": "#/components/schemas/MeterSlow"
+            },
+            "type": "array"
+          },
+          "timed": {
+            "description": "How many of them have a time.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "timeoutSeconds": {
+            "description": "How many seconds it may take, or null when that is not known.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "tools": {
+            "description": "Its calls around each tool.",
+            "items": {
+              "$ref": "#/components/schemas/MeterTool"
+            },
+            "type": "array"
+          },
+          "toolsRest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MeterRest"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The tools left out, or null."
+          },
+          "totalMs": {
+            "description": "How long all of them took together.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "typicalMs": {
+            "description": "How long half of them take at most, or null with none timed.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "unchecked": {
+            "description": "How many went through unchecked.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "version": {
+            "description": "What names the version the last call ran under, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "versions": {
+            "description": "Its calls under each version. Empty with one, or with none known.",
+            "items": {
+              "$ref": "#/components/schemas/MeterPart"
+            },
+            "type": "array"
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MeterWarning"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What is amiss, or null."
+          }
+        },
+        "required": [
+          "hook",
+          "doc",
+          "calls",
+          "timed",
+          "typicalMs",
+          "slowMs",
+          "slowShare",
+          "timeoutSeconds",
+          "unchecked",
+          "counts",
+          "ran",
+          "totalMs",
+          "acted",
+          "firstAt",
+          "lastAt",
+          "days",
+          "slowest",
+          "tools",
+          "toolsRest",
+          "seats",
+          "versions",
+          "version",
+          "warning",
+          "score"
+        ],
+        "type": "object"
+      },
+      "HookPlace": {
+        "description": "How a hook stands in the file of one assistant.",
+        "properties": {
+          "agent": {
+            "description": "The id of the assistant.",
+            "type": "string"
+          },
+          "at": {
+            "description": "The file, from ~.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "sought": {
+            "description": "The command Tisty looked for when the assistant is not installed, or null otherwise.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stands": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HookStands"
+              }
+            ],
+            "description": "How it stands."
+          },
+          "trustedByHand": {
+            "description": "Whether the assistant runs it only once the person approves it there too.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "agent",
+          "name",
+          "at",
+          "stands",
+          "sought",
+          "trustedByHand"
+        ],
+        "type": "object"
+      },
+      "HookSource": {
+        "description": "Where a hook comes from.",
+        "oneOf": [
+          {
+            "const": "new",
+            "description": "It is made anew.",
+            "type": "string"
+          },
+          {
+            "const": "found",
+            "description": "It is brought from a file of an assistant.",
+            "type": "string"
+          }
+        ]
+      },
+      "HookStands": {
+        "description": "How a hook stands in the file of one assistant.",
+        "oneOf": [
+          {
+            "const": "there",
+            "description": "It is registered in it.",
+            "type": "string"
+          },
+          {
+            "const": "missing",
+            "description": "It is not in it.",
+            "type": "string"
+          },
+          {
+            "const": "astray",
+            "description": "It runs another Tisty.",
+            "type": "string"
+          },
+          {
+            "const": "apart",
+            "description": "The person wrote it their own way, and Tisty leaves it as it is.",
+            "type": "string"
+          },
+          {
+            "const": "unread",
+            "description": "Tisty could not read the file.",
+            "type": "string"
+          },
+          {
+            "const": "puzzling",
+            "description": "The file is written in a way Tisty would spoil.",
+            "type": "string"
+          },
+          {
+            "const": "linked",
+            "description": "The file lies behind a link, and Tisty follows none.",
+            "type": "string"
+          },
+          {
+            "const": "no-moment",
+            "description": "The assistant has no such moment.",
+            "type": "string"
+          },
+          {
+            "const": "not-installed",
+            "description": "The assistant is not on this computer.",
+            "type": "string"
+          }
+        ]
+      },
+      "HookState": {
+        "description": "Whether a hook is registered on this computer.",
+        "oneOf": [
+          {
+            "const": "registered",
+            "description": "What its document says runs here.",
+            "type": "string"
+          },
+          {
+            "const": "waiting",
+            "description": "It is not registered yet.",
+            "type": "string"
+          },
+          {
+            "const": "changed",
+            "description": "What was registered still runs, and its document says something newer.",
+            "type": "string"
+          },
+          {
+            "const": "not-agreed",
+            "description": "It has words the person has not approved, so it cannot be registered.",
+            "type": "string"
+          },
+          {
+            "const": "placed-by-agent",
+            "description": "An assistant put it there, so it cannot be registered.",
+            "type": "string"
+          },
+          {
+            "const": "elsewhere",
+            "description": "It is of another computer.",
+            "type": "string"
+          },
+          {
+            "const": "away",
+            "description": "Agents does not carry it.",
+            "type": "string"
+          }
+        ]
+      },
+      "HookTools": {
+        "description": "Which tools a hook runs around. Other than any, only with the two moments around a tool.",
+        "oneOf": [
+          {
+            "const": "any",
+            "description": "Every tool, or a moment that is around none.",
+            "type": "string"
+          },
+          {
+            "const": "shell",
+            "description": "The ones that run commands.",
+            "type": "string"
+          },
+          {
+            "const": "write",
+            "description": "The ones that write files.",
+            "type": "string"
+          },
+          {
+            "const": "mcp",
+            "description": "The ones of an MCP server.",
+            "type": "string"
+          }
+        ]
+      },
+      "HookTried": {
+        "description": "How a try of a hook ended.",
+        "properties": {
+          "answer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Answer"
+              }
+            ],
+            "description": "Declined when the person said no, and then the rest is null or false."
+          },
+          "code": {
+            "description": "What it ended with, or null when it did not end by itself.",
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Body"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What it wrote as an error. Empty when Tisty knows a secret in it, and null when it did not run."
+          },
+          "needs": {
+            "description": "The kind of script nothing there runs, as py, and then it did not run. Null otherwise.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "timedOut": {
+            "description": "Whether it was stopped for taking too long.",
+            "type": "boolean"
+          },
+          "tookMs": {
+            "description": "How long it took, or null when it did not run.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "answer",
+          "code",
+          "error",
+          "timedOut",
+          "tookMs",
+          "needs"
+        ],
+        "type": "object"
+      },
+      "HookUnfit": {
+        "description": "Why a hook found in a file of an assistant cannot be brought.",
+        "oneOf": [
+          {
+            "const": "moment",
+            "description": "Tisty does not write that moment for this assistant.",
+            "type": "string"
+          },
+          {
+            "const": "matcher",
+            "description": "Tisty does not write that matcher at that moment.",
+            "type": "string"
+          },
+          {
+            "const": "narrower",
+            "description": "Its matcher covers fewer tools than the one Tisty writes.",
+            "type": "string"
+          },
+          {
+            "const": "inline",
+            "description": "It runs a command, not a script file.",
+            "type": "string"
+          },
+          {
+            "const": "variable",
+            "description": "The path of its script depends on a variable or is relative.",
+            "type": "string"
+          },
+          {
+            "const": "arguments",
+            "description": "It passes the script arguments Tisty would not.",
+            "type": "string"
+          },
+          {
+            "const": "extension",
+            "description": "Its kind of script is not one Tisty runs, or its program does not run that kind.",
+            "type": "string"
+          },
+          {
+            "const": "missing",
+            "description": "Its script is not there.",
+            "type": "string"
+          },
+          {
+            "const": "outside",
+            "description": "Its script is outside the person's own folder.",
+            "type": "string"
+          },
+          {
+            "const": "too-big",
+            "description": "Its script is too large.",
+            "type": "string"
+          },
+          {
+            "const": "not-text",
+            "description": "Its script is not text.",
+            "type": "string"
+          },
+          {
+            "const": "secret",
+            "description": "Its script holds a password or a key Tisty knows.",
+            "type": "string"
+          },
+          {
+            "const": "name-bad",
+            "description": "The name of its file cannot be the name of a hook.",
+            "type": "string"
+          },
+          {
+            "const": "name-taken",
+            "description": "There is a hook with that name.",
+            "type": "string"
+          }
+        ]
+      },
+      "HookWarning": {
+        "description": "What the person should know before bringing a hook.",
+        "oneOf": [
+          {
+            "const": "third-party",
+            "description": "Somebody else wrote it.",
+            "type": "string"
+          },
+          {
+            "const": "speaks",
+            "description": "It answers its assistant by what it prints.",
+            "type": "string"
+          },
+          {
+            "const": "beside",
+            "description": "It looks for files beside it.",
+            "type": "string"
+          }
+        ]
+      },
       "Hues": {
         "additionalProperties": false,
         "description": "The colors a folder or a list can wear, each as CSS writes it.",
@@ -2985,6 +5895,30 @@
         ],
         "type": "object"
       },
+      "ListOfAgentRow": {
+        "description": "One page of a list that can be read to its end.",
+        "properties": {
+          "items": {
+            "description": "What this page holds.",
+            "items": {
+              "$ref": "#/components/schemas/AgentRow"
+            },
+            "type": "array"
+          },
+          "next": {
+            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next"
+        ],
+        "type": "object"
+      },
       "ListOfDocCard": {
         "description": "One page of a list that can be read to its end.",
         "properties": {
@@ -3016,6 +5950,30 @@
             "description": "What this page holds.",
             "items": {
               "$ref": "#/components/schemas/FolderCard"
+            },
+            "type": "array"
+          },
+          "next": {
+            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next"
+        ],
+        "type": "object"
+      },
+      "ListOfHookListed": {
+        "description": "One page of a list that can be read to its end.",
+        "properties": {
+          "items": {
+            "description": "What this page holds.",
+            "items": {
+              "$ref": "#/components/schemas/HookListed"
             },
             "type": "array"
           },
@@ -3090,6 +6048,30 @@
             "description": "What this page holds.",
             "items": {
               "$ref": "#/components/schemas/ListCard"
+            },
+            "type": "array"
+          },
+          "next": {
+            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next"
+        ],
+        "type": "object"
+      },
+      "ListOfSkillFolder": {
+        "description": "One page of a list that can be read to its end.",
+        "properties": {
+          "items": {
+            "description": "What this page holds.",
+            "items": {
+              "$ref": "#/components/schemas/SkillFolder"
             },
             "type": "array"
           },
@@ -3272,6 +6254,828 @@
           "mark"
         ],
         "type": "object"
+      },
+      "MeterAdvice": {
+        "description": "What the person could do about it.",
+        "enum": [
+          "verify",
+          "narrow",
+          "faster",
+          "deadline",
+          "reason",
+          "leave"
+        ],
+        "type": "string"
+      },
+      "MeterCap": {
+        "description": "What keeps a grade down.",
+        "oneOf": [
+          {
+            "const": "secret",
+            "description": "It holds a password or a key Tisty knows.",
+            "type": "string"
+          },
+          {
+            "const": "fetched",
+            "description": "It runs what it downloads.",
+            "type": "string"
+          },
+          {
+            "const": "weakest",
+            "description": "Its weakest part.",
+            "type": "string"
+          }
+        ]
+      },
+      "MeterCounts": {
+        "description": "How many calls of a hook ended in each way other than running.",
+        "properties": {
+          "changed": {
+            "description": "Found the script changed since it was registered.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "cutByAgent": {
+            "description": "Were stopped by the assistant.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "distroUnread": {
+            "description": "Could not read the distribution.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "failed": {
+            "description": "Failed.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "noInterpreter": {
+            "description": "Found nothing that runs its kind of script.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "notAllowed": {
+            "description": "Came from an assistant without the yes of the person.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "notStarted": {
+            "description": "Did not start.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "published": {
+            "description": "Went through unchecked and published something.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "timedOut": {
+            "description": "Took too long.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "turnedOff": {
+            "description": "Came with assistants off.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "unregistered": {
+            "description": "Found the hook unregistered.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "timedOut",
+          "cutByAgent",
+          "failed",
+          "changed",
+          "noInterpreter",
+          "notStarted",
+          "unregistered",
+          "distroUnread",
+          "notAllowed",
+          "turnedOff",
+          "published"
+        ],
+        "type": "object"
+      },
+      "MeterDay": {
+        "description": "The calls of a hook in one day.",
+        "properties": {
+          "acted": {
+            "description": "How many times it stopped a call or sent a turn back.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "calls": {
+            "description": "How many.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "day": {
+            "description": "The day, as 2026-12-21.",
+            "type": "string"
+          },
+          "unchecked": {
+            "description": "How many went through unchecked.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "calls",
+          "unchecked",
+          "acted"
+        ],
+        "type": "object"
+      },
+      "MeterGraded": {
+        "description": "The grade of one version of a hook.",
+        "properties": {
+          "grade": {
+            "description": "From 1 to 5, or null when it cannot be told.",
+            "format": "uint8",
+            "maximum": 255,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "version": {
+            "description": "What names the version.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "grade"
+        ],
+        "type": "object"
+      },
+      "MeterLevel": {
+        "description": "How much it matters.",
+        "enum": [
+          "critical",
+          "high",
+          "medium"
+        ],
+        "type": "string"
+      },
+      "MeterOutcome": {
+        "description": "How a call of a hook ended.",
+        "oneOf": [
+          {
+            "const": "ran",
+            "description": "It ran to its end.",
+            "type": "string"
+          },
+          {
+            "const": "failed",
+            "description": "It ended with an error.",
+            "type": "string"
+          },
+          {
+            "const": "timed-out",
+            "description": "It passed its time, and Tisty ended it.",
+            "type": "string"
+          },
+          {
+            "const": "cut-by-agent",
+            "description": "The assistant stopped it.",
+            "type": "string"
+          },
+          {
+            "const": "changed",
+            "description": "Its script changed since it was registered.",
+            "type": "string"
+          },
+          {
+            "const": "unregistered",
+            "description": "It is no longer registered.",
+            "type": "string"
+          },
+          {
+            "const": "not-allowed",
+            "description": "It came from an assistant without the yes of the person.",
+            "type": "string"
+          },
+          {
+            "const": "no-interpreter",
+            "description": "Nothing there runs its kind of script.",
+            "type": "string"
+          },
+          {
+            "const": "not-started",
+            "description": "It could not be started.",
+            "type": "string"
+          },
+          {
+            "const": "distro-unread",
+            "description": "Tisty could not read the distribution.",
+            "type": "string"
+          },
+          {
+            "const": "turned-off",
+            "description": "The person had assistants off.",
+            "type": "string"
+          }
+        ]
+      },
+      "MeterPart": {
+        "description": "The calls of a hook in one distribution or under one version.",
+        "properties": {
+          "calls": {
+            "description": "How many times it was called.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "description": "Its name, or null when that is not known.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "slowMs": {
+            "description": "How long the slow ones take, or null with none timed.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "slowShare": {
+            "description": "What part of its time limit the slow ones take, or null when that is not known.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "timed": {
+            "description": "How many of them have a time.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "timeoutSeconds": {
+            "description": "How many seconds it may take, or null when that is not known.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "typicalMs": {
+            "description": "How long half of them take at most, or null with none timed.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "unchecked": {
+            "description": "How many went through unchecked.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "calls",
+          "timed",
+          "typicalMs",
+          "slowMs",
+          "slowShare",
+          "timeoutSeconds",
+          "unchecked"
+        ],
+        "type": "object"
+      },
+      "MeterPartKind": {
+        "description": "What a part of the grade looks at.",
+        "oneOf": [
+          {
+            "const": "reliable",
+            "description": "Whether it runs to its end.",
+            "type": "string"
+          },
+          {
+            "const": "effect",
+            "description": "Whether it does something.",
+            "type": "string"
+          },
+          {
+            "const": "fast",
+            "description": "Whether it is quick.",
+            "type": "string"
+          },
+          {
+            "const": "fits",
+            "description": "Whether it runs only where it is needed.",
+            "type": "string"
+          }
+        ]
+      },
+      "MeterRest": {
+        "description": "The calls around the tools left out of the list.",
+        "properties": {
+          "calls": {
+            "description": "How many calls.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "tools": {
+            "description": "How many tools.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "totalMs": {
+            "description": "How long all of them took together.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tools",
+          "calls",
+          "totalMs"
+        ],
+        "type": "object"
+      },
+      "MeterScore": {
+        "description": "How good a hook is.",
+        "properties": {
+          "before": {
+            "description": "The grade of the version before, or null.",
+            "format": "uint8",
+            "maximum": 255,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "cap": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MeterCap"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What keeps the grade down, or null."
+          },
+          "grade": {
+            "description": "From 1 to 5, or null while it waits.",
+            "format": "uint8",
+            "maximum": 255,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "parts": {
+            "description": "The parts of the grade.",
+            "items": {
+              "$ref": "#/components/schemas/MeterScorePart"
+            },
+            "type": "array"
+          },
+          "signals": {
+            "description": "What its script does that is worth a look, or null when nobody looked.",
+            "items": {
+              "$ref": "#/components/schemas/MeterSignal"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "sinceAt": {
+            "description": "When the calls it looks at start, or null when it looks at all.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "versions": {
+            "description": "Each version, the latest called first. Empty with fewer than two.",
+            "items": {
+              "$ref": "#/components/schemas/MeterGraded"
+            },
+            "type": "array"
+          },
+          "wait": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MeterWait"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What it still lacks, or null when it has a grade."
+          }
+        },
+        "required": [
+          "grade",
+          "wait",
+          "before",
+          "cap",
+          "sinceAt",
+          "parts",
+          "signals",
+          "versions"
+        ],
+        "type": "object"
+      },
+      "MeterScorePart": {
+        "description": "A part of the grade of a hook.",
+        "properties": {
+          "advice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MeterAdvice"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the person could do, or null."
+          },
+          "count": {
+            "description": "How many calls it is about. It comes only when the reason counts them.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "grade": {
+            "description": "From 1 to 5, or null when it cannot be told.",
+            "format": "uint8",
+            "maximum": 255,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeterPartKind"
+              }
+            ],
+            "description": "What it looks at."
+          },
+          "name": {
+            "description": "The tool or the assistant it is about. It comes only when there is one.",
+            "type": "string"
+          },
+          "of": {
+            "description": "Out of how many. It comes only with count.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "share": {
+            "description": "What part of the time limit it takes. It comes only when the reason is about that.",
+            "format": "double",
+            "type": "number"
+          },
+          "to": {
+            "description": "The tools it could be narrowed to. It comes only with that advice.",
+            "type": "string"
+          },
+          "why": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeterWhy"
+              }
+            ],
+            "description": "Why."
+          }
+        },
+        "required": [
+          "kind",
+          "grade",
+          "why",
+          "advice"
+        ],
+        "type": "object"
+      },
+      "MeterSignal": {
+        "description": "Something a script does that is worth a look.",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeterSignalKind"
+              }
+            ],
+            "description": "What it does."
+          },
+          "level": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeterLevel"
+              }
+            ],
+            "description": "How much it matters."
+          }
+        },
+        "required": [
+          "kind",
+          "level"
+        ],
+        "type": "object"
+      },
+      "MeterSignalKind": {
+        "description": "What a script does that is worth a look.",
+        "oneOf": [
+          {
+            "const": "secret",
+            "description": "It holds a password or a key Tisty knows.",
+            "type": "string"
+          },
+          {
+            "const": "fetched",
+            "description": "It runs what it downloads.",
+            "type": "string"
+          },
+          {
+            "const": "network",
+            "description": "It reaches the network.",
+            "type": "string"
+          },
+          {
+            "const": "credentials",
+            "description": "It reads credentials.",
+            "type": "string"
+          },
+          {
+            "const": "third-party",
+            "description": "Somebody else wrote it.",
+            "type": "string"
+          }
+        ]
+      },
+      "MeterSlow": {
+        "description": "One of the slowest calls of a hook.",
+        "properties": {
+          "acted": {
+            "description": "Whether it stopped the call or sent the turn back.",
+            "type": "boolean"
+          },
+          "at": {
+            "description": "When it was.",
+            "type": "string"
+          },
+          "tookMs": {
+            "description": "How long it took.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "tool": {
+            "description": "The tool it ran around, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "at",
+          "tool",
+          "tookMs",
+          "acted"
+        ],
+        "type": "object"
+      },
+      "MeterTool": {
+        "description": "The calls of a hook around one tool.",
+        "properties": {
+          "acted": {
+            "description": "How many times it stopped a call or sent a turn back.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "calls": {
+            "description": "How many times it was called.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "description": "Its name, or null when that is not known.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ran": {
+            "description": "How many ran.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "slowMs": {
+            "description": "How long the slow ones take, or null with none timed.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "slowShare": {
+            "description": "What part of its time limit the slow ones take, or null when that is not known.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "timed": {
+            "description": "How many of them have a time.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "timeoutSeconds": {
+            "description": "How many seconds it may take, or null when that is not known.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "totalMs": {
+            "description": "How long all of them took together.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "typicalMs": {
+            "description": "How long half of them take at most, or null with none timed.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "unchecked": {
+            "description": "How many went through unchecked.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "calls",
+          "timed",
+          "typicalMs",
+          "slowMs",
+          "slowShare",
+          "timeoutSeconds",
+          "unchecked",
+          "ran",
+          "totalMs",
+          "acted"
+        ],
+        "type": "object"
+      },
+      "MeterWait": {
+        "description": "What a hook still lacks before it has a grade.",
+        "properties": {
+          "calls": {
+            "description": "The calls it has.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "hours": {
+            "description": "The hours it has been in use.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "ofCalls": {
+            "description": "The calls it takes.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "ofHours": {
+            "description": "The hours it takes.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "hours",
+          "ofHours",
+          "calls",
+          "ofCalls"
+        ],
+        "type": "object"
+      },
+      "MeterWarning": {
+        "description": "What is amiss with a hook.",
+        "properties": {
+          "lastAt": {
+            "description": "When the last of them was, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "most": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MeterOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How most of those ended, or null."
+          },
+          "slow": {
+            "description": "Whether it is slow.",
+            "type": "boolean"
+          },
+          "unchecked": {
+            "description": "How many calls went through unchecked.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "slow",
+          "unchecked",
+          "most",
+          "lastAt"
+        ],
+        "type": "object"
+      },
+      "MeterWhy": {
+        "description": "Why a part of the grade is what it is.",
+        "enum": [
+          "all",
+          "some",
+          "published",
+          "on",
+          "spread",
+          "never",
+          "early",
+          "unseen",
+          "said",
+          "few",
+          "narrow",
+          "silent",
+          "unasked",
+          "deaf",
+          "mute",
+          "speaks",
+          "beside"
+        ],
+        "type": "string"
       },
       "Near": {
         "description": "Something beside a task or a document.",
@@ -4249,6 +8053,234 @@
         },
         "required": [
           "shown"
+        ],
+        "type": "object"
+      },
+      "SkillChange": {
+        "description": "What happens to a folder of a skill.",
+        "oneOf": [
+          {
+            "const": "add",
+            "description": "It gets a new copy.",
+            "type": "string"
+          },
+          {
+            "const": "keep",
+            "description": "The copy there stays.",
+            "type": "string"
+          },
+          {
+            "const": "leave",
+            "description": "It is no longer written, and its files stay.",
+            "type": "string"
+          }
+        ]
+      },
+      "SkillFolder": {
+        "description": "A folder a skill is written to.",
+        "properties": {
+          "change": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SkillChange"
+              }
+            ],
+            "description": "What happens to it."
+          },
+          "folder": {
+            "description": "The folder, from ~.",
+            "type": "string"
+          },
+          "readers": {
+            "description": "The names of the assistants that read it.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "folder",
+          "readers",
+          "change"
+        ],
+        "type": "object"
+      },
+      "SkillMeter": {
+        "description": "How often a skill was used in the last month.",
+        "properties": {
+          "alwaysTokens": {
+            "description": "About how many tokens it takes in every session.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "byAgent": {
+            "description": "How many the assistant chose it.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "byPerson": {
+            "description": "How many the person asked for it.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "lastAt": {
+            "description": "When the last use was, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "onUseTokens": {
+            "description": "About how many more when it is used.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "skill": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "unseenIn": {
+            "description": "The ids of the assistants whose use Tisty cannot see.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "usedDays": {
+            "description": "On how many days.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "uses": {
+            "description": "How many times.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "skill",
+          "uses",
+          "byAgent",
+          "byPerson",
+          "lastAt",
+          "usedDays",
+          "unseenIn",
+          "alwaysTokens",
+          "onUseTokens"
+        ],
+        "type": "object"
+      },
+      "SkillReader": {
+        "description": "An assistant with a folder of skills of its own, which takes the skills of all only if the person says so.",
+        "properties": {
+          "clashes": {
+            "description": "The skills it has there by the name of one of Tisty's, which Tisty does not write over.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "folder": {
+            "description": "Its folder of skills, from ~.",
+            "type": "string"
+          },
+          "id": {
+            "description": "Its id.",
+            "type": "string"
+          },
+          "named": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "said": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SkillReaderSaid"
+              }
+            ],
+            "description": "What the person said."
+          }
+        },
+        "required": [
+          "id",
+          "named",
+          "folder",
+          "said",
+          "clashes"
+        ],
+        "type": "object"
+      },
+      "SkillReaderSaid": {
+        "description": "What the person said about an assistant reading the skills of all.",
+        "oneOf": [
+          {
+            "const": "unasked",
+            "description": "Nobody asked them yet.",
+            "type": "string"
+          },
+          {
+            "const": "yes",
+            "description": "It reads them.",
+            "type": "string"
+          },
+          {
+            "const": "not-now",
+            "description": "They left it for later.",
+            "type": "string"
+          }
+        ]
+      },
+      "SkillShort": {
+        "description": "A skill for every assistant that only some of those found here read.",
+        "properties": {
+          "id": {
+            "description": "The id of its document.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "readers": {
+            "description": "The names of the ones that read it.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "id",
+          "readers"
+        ],
+        "type": "object"
+      },
+      "SomeOfAgentLine": {
+        "description": "What fits of a list that is not read to its end.",
+        "properties": {
+          "items": {
+            "description": "What fits.",
+            "items": {
+              "$ref": "#/components/schemas/AgentLine"
+            },
+            "type": "array"
+          },
+          "more": {
+            "description": "Whether there was more than fits; never how much.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "more"
         ],
         "type": "object"
       },
@@ -5805,6 +9837,2679 @@
     "version": "1.0.0"
   },
   "methods": [
+    {
+      "description": "It writes too the files that waited for that line. Tisty shows the person every document and file that would change, and only their yes does it, for what was shown alone. Once for a click or a key in the view that asks, within a second, or while one of its commands runs; a yes makes room for one more.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/closed"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
+        },
+        {
+          "$ref": "#/components/errors/locked"
+        },
+        {
+          "$ref": "#/components/errors/changed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "The person said yes",
+          "params": [],
+          "result": {
+            "name": "answered",
+            "value": {
+              "answer": "done"
+            }
+          }
+        }
+      ],
+      "name": "agents.addLead",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "answered",
+        "schema": {
+          "$ref": "#/components/schemas/Answered"
+        }
+      },
+      "summary": "Asks the person to put back the line Gemini reads the shared rules through.",
+      "tags": [
+        {
+          "name": "agents"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/AgentsAddLeadArgs"
+      },
+      "x-tisty-asks-the-person": true,
+      "x-tisty-errors": {
+        "changed": "Something moved while the person looked, so nothing was written.",
+        "closed": "Agents, or the assistant it is for, is off on this computer.",
+        "denied": "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
+        "locked": "A document it would change is locked or put away.",
+        "missing": "The person has no AGENTS folder.",
+        "unfit": "It holds words the person has not approved, or it carries something else than the call is for."
+      },
+      "x-tisty-limits": {},
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "agents.write",
+            "risk": "critical"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It looks inside no folder of an assistant before the person says yes to Agents here.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        }
+      ],
+      "examples": [
+        {
+          "name": "On for one of two",
+          "params": [],
+          "result": {
+            "name": "state",
+            "value": {
+              "allOn": true,
+              "assistants": [
+                {
+                  "id": "claude",
+                  "name": "Claude Code",
+                  "on": true
+                },
+                {
+                  "id": "codex",
+                  "name": "Codex",
+                  "on": false
+                }
+              ],
+              "consented": true,
+              "folder": "01MA3F81190CDZEWHHNPBFQJR8",
+              "held": 12,
+              "home": null
+            }
+          }
+        }
+      ],
+      "name": "agents.check",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "state",
+        "schema": {
+          "$ref": "#/components/schemas/AgentsState"
+        }
+      },
+      "summary": "Tells whether Agents is on in this computer, and which assistants it found.",
+      "tags": [
+        {
+          "name": "agents"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/AgentsCheckArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "agents.read",
+            "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Tisty shows the person every document and file that would change, and only their yes does it, for what was shown alone. Once for a click or a key in the view that asks, within a second, or while one of its commands runs; a yes makes room for one more.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/closed"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
+        },
+        {
+          "$ref": "#/components/errors/locked"
+        },
+        {
+          "$ref": "#/components/errors/changed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "Copied for Copilot",
+          "params": [
+            {
+              "name": "id",
+              "value": "2026-12-01-how-i-write.md"
+            },
+            {
+              "name": "to",
+              "value": "copilot"
+            }
+          ],
+          "result": {
+            "name": "made",
+            "value": {
+              "answer": "done",
+              "id": "2026-12-05-copilot.md"
+            }
+          }
+        }
+      ],
+      "name": "agents.copyRule",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of the shared rule, as agents.list gives it.",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "The id of the assistant, one of those copyTo tells in agents.get.",
+          "name": "to",
+          "required": true,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "made",
+        "schema": {
+          "$ref": "#/components/schemas/AgentMade"
+        }
+      },
+      "summary": "Asks the person to add the words of a shared rule at the end of an assistant's own rule.",
+      "tags": [
+        {
+          "name": "agents"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/AgentsCopyRuleArgs"
+      },
+      "x-tisty-asks-the-person": true,
+      "x-tisty-errors": {
+        "changed": "Something moved while the person looked, so nothing was written.",
+        "closed": "Agents, or the assistant it is for, is off on this computer.",
+        "denied": "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
+        "invalid": "The id or the assistant is missing, or that assistant takes no copy.",
+        "locked": "A document it would change is locked or put away.",
+        "missing": "There is no such document.",
+        "unfit": "It holds words the person has not approved, or it carries something else than the call is for."
+      },
+      "x-tisty-limits": {},
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "agents.write",
+            "risk": "critical"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "A new one starts with a script that lets every call through, and neither runs until it is registered. With anything of a new one missing, Tisty opens its own form with the rest filled in, and saving it is the yes: they may change all of it, or bring one instead. Once for a click or a key in the view that asks, within a second, or while one of its commands runs; a yes makes room for one more.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
+        },
+        {
+          "$ref": "#/components/errors/closed"
+        },
+        {
+          "$ref": "#/components/errors/locked"
+        },
+        {
+          "$ref": "#/components/errors/changed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "The person fills in the form",
+          "params": [
+            {
+              "name": "kind",
+              "value": "new"
+            }
+          ],
+          "result": {
+            "name": "made",
+            "value": {
+              "answer": "done",
+              "id": "2026-12-03-guard.md"
+            }
+          }
+        },
+        {
+          "name": "One is brought, and they said no",
+          "params": [
+            {
+              "name": "key",
+              "value": "5f1d7a84db00d2fce00b31a7fc73224f"
+            },
+            {
+              "name": "kind",
+              "value": "found"
+            }
+          ],
+          "result": {
+            "name": "made",
+            "value": {
+              "answer": "declined",
+              "id": null
+            }
+          }
+        }
+      ],
+      "name": "agents.createHook",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Whether it is made anew or brought.",
+          "name": "kind",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/HookSource"
+          }
+        },
+        {
+          "description": "The ids of the assistants it is for.",
+          "name": "agents",
+          "required": false,
+          "schema": {
+            "items": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 32,
+            "type": "array"
+          }
+        },
+        {
+          "description": "When it runs.",
+          "name": "event",
+          "required": false,
+          "schema": {
+            "$ref": "#/components/schemas/HookEvent"
+          }
+        },
+        {
+          "description": "Whether it is for all the person's computers.",
+          "name": "everyone",
+          "required": false,
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
+          "description": "What names the one to bring, as agents.listHooks gives it. Only with found, and then it is needed.",
+          "name": "key",
+          "required": false,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "Its name, as a file. Only with new, as all that follows.",
+          "name": "name",
+          "required": false,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "How many seconds it may take.",
+          "name": "timeoutSeconds",
+          "required": false,
+          "schema": {
+            "format": "uint32",
+            "maximum": 600,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Which tools it runs around.",
+          "name": "tools",
+          "required": false,
+          "schema": {
+            "$ref": "#/components/schemas/HookTools"
+          }
+        }
+      ],
+      "result": {
+        "name": "made",
+        "schema": {
+          "$ref": "#/components/schemas/AgentMade"
+        }
+      },
+      "summary": "Asks the person to make a hook, or to bring one found in a file of an assistant.",
+      "tags": [
+        {
+          "name": "agents"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/AgentsCreateHookArgs"
+      },
+      "x-tisty-asks-the-person": true,
+      "x-tisty-errors": {
+        "changed": "Something moved while the person looked, so nothing was written.",
+        "closed": "Agents, or the assistant it is for, is off on this computer.",
+        "denied": "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
+        "invalid": "What it says of the hook does not fit together, or comes with a kind that does not take it.",
+        "locked": "A document it would change is locked or put away.",
+        "missing": "The person has no AGENTS folder, or there is no such hook to bring.",
+        "unfit": "There is a hook with that name, or the one found cannot be brought."
+      },
+      "x-tisty-limits": {
+        "agents": 32,
+        "timeoutSecondsMost": 600
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "agents.hooks",
+            "risk": "critical"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Tisty shows the person every document and file that would change, and only their yes does it, for what was shown alone. Once for a click or a key in the view that asks, within a second, or while one of its commands runs; a yes makes room for one more.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/closed"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
+        },
+        {
+          "$ref": "#/components/errors/locked"
+        },
+        {
+          "$ref": "#/components/errors/changed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "One for Claude Code",
+          "params": [
+            {
+              "name": "to",
+              "value": "claude"
+            }
+          ],
+          "result": {
+            "name": "made",
+            "value": {
+              "answer": "done",
+              "id": "2026-12-05-claude.md"
+            }
+          }
+        }
+      ],
+      "name": "agents.createRule",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of an assistant, or global for all of them.",
+          "name": "to",
+          "required": true,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "made",
+        "schema": {
+          "$ref": "#/components/schemas/AgentMade"
+        }
+      },
+      "summary": "Asks the person to make an empty rule.",
+      "tags": [
+        {
+          "name": "agents"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/AgentsCreateRuleArgs"
+      },
+      "x-tisty-asks-the-person": true,
+      "x-tisty-errors": {
+        "changed": "Something moved while the person looked, so nothing was written.",
+        "closed": "Agents, or the assistant it is for, is off on this computer.",
+        "denied": "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
+        "invalid": "Nobody goes by that id.",
+        "locked": "A document it would change is locked or put away.",
+        "missing": "The person has no AGENTS folder.",
+        "unfit": "That assistant takes one rule alone and has it."
+      },
+      "x-tisty-limits": {},
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "agents.write",
+            "risk": "critical"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "With its name, what it does or whom it is for missing, Tisty opens its own form with the rest filled in, and saving it is the yes: they may change all of it. Once for a click or a key in the view that asks, within a second, or while one of its commands runs; a yes makes room for one more.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/closed"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
+        },
+        {
+          "$ref": "#/components/errors/locked"
+        },
+        {
+          "$ref": "#/components/errors/changed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "One told whole",
+          "params": [
+            {
+              "name": "about",
+              "value": "Writes the notes of a release."
+            },
+            {
+              "name": "name",
+              "value": "release-notes"
+            },
+            {
+              "name": "to",
+              "value": "global"
+            }
+          ],
+          "result": {
+            "name": "made",
+            "value": {
+              "answer": "done",
+              "id": "2026-12-02-release-notes.md"
+            }
+          }
+        },
+        {
+          "name": "The person fills in the form",
+          "params": [
+            {
+              "name": "everyone",
+              "value": false
+            }
+          ],
+          "result": {
+            "name": "made",
+            "value": {
+              "answer": "declined",
+              "id": null
+            }
+          }
+        }
+      ],
+      "name": "agents.createSkill",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "What it does, on one line.",
+          "name": "about",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "description": "Whether it is for all the person's computers. Left out, it is.",
+          "name": "everyone",
+          "required": false,
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
+          "description": "Its name: lowercase letters, digits and dashes.",
+          "name": "name",
+          "required": false,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "Whom it is for.",
+          "name": "to",
+          "required": false,
+          "schema": {
+            "$ref": "#/components/schemas/AgentWhom"
+          }
+        }
+      ],
+      "result": {
+        "name": "made",
+        "schema": {
+          "$ref": "#/components/schemas/AgentMade"
+        }
+      },
+      "summary": "Asks the person to make a skill.",
+      "tags": [
+        {
+          "name": "agents"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/AgentsCreateSkillArgs"
+      },
+      "x-tisty-asks-the-person": true,
+      "x-tisty-errors": {
+        "changed": "Something moved while the person looked, so nothing was written.",
+        "closed": "Agents, or the assistant it is for, is off on this computer.",
+        "denied": "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
+        "invalid": "The name is not one a skill can have, or what it does is too long, takes more than a line or holds a password or a key Tisty knows.",
+        "locked": "A document it would change is locked or put away.",
+        "missing": "The person has no AGENTS folder.",
+        "unfit": "The name is taken in Agents or on this computer, or is one Tisty keeps for its own."
+      },
+      "x-tisty-limits": {
+        "aboutCharacters": 1000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "agents.write",
+            "risk": "critical"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It is null when the document carries nothing of an assistant. What a file outside Tisty says takes agents.resolve, and the words that wait for the person only Tisty shows.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A rule whose file changed outside",
+          "params": [
+            {
+              "name": "id",
+              "value": "2026-12-01-how-i-write.md"
+            }
+          ],
+          "result": {
+            "name": "doc",
+            "value": {
+              "absent": [],
+              "agreeing": null,
+              "called": {
+                "of": {
+                  "is": "everyone"
+                },
+                "title": "How I write"
+              },
+              "clipboard": false,
+              "code": false,
+              "copyTo": [],
+              "folderOff": false,
+              "here": "applied",
+              "kind": "rule",
+              "label": "How I write",
+              "level": "claude",
+              "missed": [],
+              "name": "CLAUDE.md",
+              "named": "Claude Code",
+              "own": {
+                "about": null,
+                "fields": [],
+                "raw": null
+              },
+              "places": [
+                {
+                  "assistant": "claude",
+                  "at": "~/.claude/CLAUDE.md",
+                  "bytes": 1204,
+                  "changedAt": "2026-12-21T18:08:00Z",
+                  "clash": false,
+                  "folder": "~/.claude",
+                  "heldBy": [],
+                  "kept": [
+                    {
+                      "bytes": 1180,
+                      "n": 1,
+                      "pinned": false
+                    }
+                  ],
+                  "named": "Claude Code",
+                  "readers": [
+                    "Claude Code"
+                  ],
+                  "said": {
+                    "gone": false,
+                    "mine": true,
+                    "state": "outside"
+                  },
+                  "shared": 1,
+                  "theirs": null
+                }
+              ],
+              "print": "5f1d7a84db00d2fce00b31a7fc73224f",
+              "proposal": null,
+              "rivals": [],
+              "unasked": [],
+              "wrote": null
+            }
+          }
+        }
+      ],
+      "name": "agents.get",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of the document, as agents.list or agents.listHooks gives it.",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "doc",
+        "schema": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/AgentDoc"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "summary": "Tells how a document of Agents stands in each file it is written to on this computer.",
+      "tags": [
+        {
+          "name": "agents"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/AgentsGetArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission, or docs.read does not reach the document.",
+        "invalid": "The id is missing."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "agents.read",
+            "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Nothing with a password or a key Tisty knows is given.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
+        },
+        {
+          "$ref": "#/components/errors/too-big"
+        },
+        {
+          "$ref": "#/components/errors/barred"
+        }
+      ],
+      "examples": [
+        {
+          "name": "The file as it is now",
+          "params": [
+            {
+              "name": "at",
+              "value": "~/.claude/CLAUDE.md"
+            },
+            {
+              "name": "id",
+              "value": "2026-12-01-how-i-write.md"
+            }
+          ],
+          "result": {
+            "name": "copy",
+            "value": {
+              "body": {
+                "cut": false,
+                "text": "Write short.\n"
+              }
+            }
+          }
+        }
+      ],
+      "name": "agents.getCopy",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The file, as agents.get tells it, from ~.",
+          "name": "at",
+          "required": true,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "The id of the document, as agents.list or agents.listHooks gives it.",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "The number of a copy kept of it, as agents.get tells it. Left out, the file as it is now.",
+          "name": "copy",
+          "required": false,
+          "schema": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        }
+      ],
+      "result": {
+        "name": "copy",
+        "schema": {
+          "$ref": "#/components/schemas/AgentCopy"
+        }
+      },
+      "summary": "Gives the whole text of a file of an assistant, or of a copy kept of it.",
+      "tags": [
+        {
+          "name": "agents"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/AgentsGetCopyArgs"
+      },
+      "x-tisty-errors": {
+        "barred": "The system does not let Tisty through to it.",
+        "denied": "The plugin lacks the permission, docs.read does not reach every document in the file, the person has not said yes to Agents here, or the text holds a password or a key Tisty knows.",
+        "invalid": "The id or the file is missing.",
+        "missing": "The document is not written there, or there is no such file or copy.",
+        "too-big": "The file is larger than Tisty takes.",
+        "unfit": "It is not text, or lies behind a link."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "agents.resolve",
+            "risk": "critical"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Nothing comes when both agree. There are more when either is longer than the lines compared.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
+        }
+      ],
+      "examples": [
+        {
+          "name": "One line added outside",
+          "params": [
+            {
+              "name": "at",
+              "value": "~/.claude/CLAUDE.md"
+            },
+            {
+              "name": "id",
+              "value": "2026-12-01-how-i-write.md"
+            }
+          ],
+          "result": {
+            "name": "lines",
+            "value": {
+              "items": [
+                {
+                  "side": "same",
+                  "text": "Write short."
+                },
+                {
+                  "side": "file",
+                  "text": "Say please."
+                }
+              ],
+              "more": false
+            }
+          }
+        }
+      ],
+      "name": "agents.getDiff",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The file, as agents.get tells it, from ~.",
+          "name": "at",
+          "required": true,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "The id of the document, as agents.list or agents.listHooks gives it.",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "lines",
+        "schema": {
+          "$ref": "#/components/schemas/SomeOfAgentLine"
+        }
+      },
+      "summary": "Compares what a file of an assistant says now with what Tisty would write there.",
+      "tags": [
+        {
+          "name": "agents"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/AgentsGetDiffArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission, docs.read does not reach every document in the file, or the file holds a password or a key Tisty knows.",
+        "invalid": "The id or the file is missing.",
+        "missing": "The document is not written there.",
+        "unfit": "The document cannot be written as a file."
+      },
+      "x-tisty-limits": {
+        "lines": 2000,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "agents.resolve",
+            "risk": "critical"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "A distribution that is not running is never started for it.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/closed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "One registered in Claude Code",
+          "params": [
+            {
+              "name": "id",
+              "value": "2026-12-03-guard.md"
+            }
+          ],
+          "result": {
+            "name": "hook",
+            "value": {
+              "agents": [
+                "claude"
+              ],
+              "came": null,
+              "distros": [],
+              "event": "before-tool",
+              "id": "2026-12-03-guard.md",
+              "kept": true,
+              "name": "guard.sh",
+              "needs": null,
+              "originals": [],
+              "places": [
+                {
+                  "agent": "claude",
+                  "at": "~/.claude/settings.json",
+                  "name": "Claude Code",
+                  "sought": null,
+                  "stands": "there",
+                  "trustedByHand": false
+                }
+              ],
+              "script": "exit 0\n",
+              "state": "registered",
+              "timeoutSeconds": 20,
+              "tools": "shell",
+              "version": "9b1c2d3e4f50"
+            }
+          }
+        }
+      ],
+      "name": "agents.getHook",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of its document.",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "The WSL distribution to do it in. It takes platform.wsl. Left out, this computer.",
+          "name": "distro",
+          "required": false,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "hook",
+        "schema": {
+          "$ref": "#/components/schemas/HookLook"
+        }
+      },
+      "summary": "Gives a hook of Tisty whole, with how it stands in each assistant.",
+      "tags": [
+        {
+          "name": "agents"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/AgentsGetHookArgs"
+      },
+      "x-tisty-errors": {
+        "closed": "That distribution is not running.",
+        "denied": "The plugin lacks the permission, or platform.wsl for a distribution, or docs.read does not reach the document.",
+        "invalid": "The id is missing.",
+        "missing": "It is no hook, or there is no such distribution."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "agents.hooks",
+            "risk": "critical"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Only of the ones whose document docs.read reaches. The WSL distributions of a hook come only with platform.wsl.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        }
+      ],
+      "examples": [
+        {
+          "name": "One hook and one skill",
+          "params": [],
+          "result": {
+            "name": "meters",
+            "value": {
+              "countsSkills": true,
+              "hooks": [
+                {
+                  "acted": 2,
+                  "calls": 40,
+                  "counts": {
+                    "changed": 0,
+                    "cutByAgent": 0,
+                    "distroUnread": 0,
+                    "failed": 0,
+                    "noInterpreter": 0,
+                    "notAllowed": 0,
+                    "notStarted": 0,
+                    "published": 0,
+                    "timedOut": 0,
+                    "turnedOff": 0,
+                    "unregistered": 0
+                  },
+                  "days": [
+                    {
+                      "acted": 2,
+                      "calls": 40,
+                      "day": "2026-12-21",
+                      "unchecked": 0
+                    }
+                  ],
+                  "doc": "2026-12-03-guard.md",
+                  "firstAt": "2026-12-01T09:00:00Z",
+                  "hook": "guard.sh",
+                  "lastAt": "2026-12-21T18:08:00Z",
+                  "ran": 40,
+                  "score": null,
+                  "seats": [],
+                  "slowMs": 90,
+                  "slowShare": 0.0045,
+                  "slowest": [
+                    {
+                      "acted": false,
+                      "at": "2026-12-21T18:08:00Z",
+                      "tookMs": 90,
+                      "tool": "Bash"
+                    }
+                  ],
+                  "timed": 40,
+                  "timeoutSeconds": 20,
+                  "tools": [],
+                  "toolsRest": null,
+                  "totalMs": 980,
+                  "typicalMs": 20,
+                  "unchecked": 0,
+                  "version": "9b1c2d3e4f50",
+                  "versions": [],
+                  "warning": null
+                }
+              ],
+              "skills": [
+                {
+                  "alwaysTokens": 40,
+                  "byAgent": 4,
+                  "byPerson": 2,
+                  "lastAt": "2026-12-20T10:00:00Z",
+                  "onUseTokens": 600,
+                  "skill": "release-notes",
+                  "unseenIn": [],
+                  "usedDays": 3,
+                  "uses": 6
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "agents.getMeters",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "meters",
+        "schema": {
+          "$ref": "#/components/schemas/AgentsMeters"
+        }
+      },
+      "summary": "Tells how often each hook and each skill ran in the last month.",
+      "tags": [
+        {
+          "name": "agents"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/AgentsGetMetersArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "agents.read",
+            "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Tisty shows what would change, and only their yes does it. A file longer than the lines compared comes in only for a document written to one place alone, and they read all of it first. Once for a click or a key in the view that asks, within a second, or while one of its commands runs; a yes makes room for one more.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
+        },
+        {
+          "$ref": "#/components/errors/too-big"
+        },
+        {
+          "$ref": "#/components/errors/barred"
+        },
+        {
+          "$ref": "#/components/errors/changed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "The document takes what the file says",
+          "params": [
+            {
+              "name": "at",
+              "value": "~/.claude/CLAUDE.md"
+            },
+            {
+              "name": "id",
+              "value": "2026-12-01-how-i-write.md"
+            },
+            {
+              "name": "keep",
+              "value": "file"
+            }
+          ],
+          "result": {
+            "name": "answered",
+            "value": {
+              "answer": "done"
+            }
+          }
+        },
+        {
+          "name": "A copy is put back",
+          "params": [
+            {
+              "name": "at",
+              "value": "~/.claude/CLAUDE.md"
+            },
+            {
+              "name": "copy",
+              "value": 1
+            },
+            {
+              "name": "id",
+              "value": "2026-12-01-how-i-write.md"
+            },
+            {
+              "name": "keep",
+              "value": "copy"
+            }
+          ],
+          "result": {
+            "name": "answered",
+            "value": {
+              "answer": "declined"
+            }
+          }
+        }
+      ],
+      "name": "agents.keep",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The file, as agents.get tells it, from ~.",
+          "name": "at",
+          "required": true,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "The id of the document, as agents.list or agents.listHooks gives it.",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "Which side stays.",
+          "name": "keep",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/AgentKeep"
+          }
+        },
+        {
+          "description": "The number of the copy, as agents.get tells it. Only to put one back, and then it is needed.",
+          "name": "copy",
+          "required": false,
+          "schema": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        }
+      ],
+      "result": {
+        "name": "answered",
+        "schema": {
+          "$ref": "#/components/schemas/Answered"
+        }
+      },
+      "summary": "Asks the person which side stays when a file of an assistant and its document say something else.",
+      "tags": [
+        {
+          "name": "agents"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/AgentsKeepArgs"
+      },
+      "x-tisty-asks-the-person": true,
+      "x-tisty-errors": {
+        "barred": "The system does not let Tisty through to it.",
+        "changed": "Something moved while the person looked, so nothing was written.",
+        "denied": "The plugin lacks the permission, docs.read does not reach every document in the file, or no click or key of the person, nor a command they ran, is behind the call.",
+        "invalid": "The id or the file is missing, or a copy is named for a side that takes none.",
+        "missing": "The document is not written there, or there is no such copy.",
+        "too-big": "The file is larger than Tisty takes.",
+        "unfit": "That side cannot stay: there is nothing to take, or the document or the file may not take it."
+      },
+      "x-tisty-limits": {
+        "lines": 2000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "agents.resolve",
+            "risk": "critical"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "They come in the order the person gave them in the sidebar, all at once, so next is always null. A document docs.read does not reach is left out.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A rule for Claude Code",
+          "params": [],
+          "result": {
+            "name": "rows",
+            "value": {
+              "items": [
+                {
+                  "everyone": true,
+                  "id": "2026-12-01-how-i-write.md",
+                  "kind": "rule",
+                  "label": "How I write",
+                  "level": "claude",
+                  "name": "CLAUDE.md",
+                  "skill": null
+                }
+              ],
+              "next": null
+            }
+          }
+        }
+      ],
+      "name": "agents.list",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The ids of the documents to tell. Left out, all of them.",
+          "name": "only",
+          "required": false,
+          "schema": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "type": "array"
+          }
+        }
+      ],
+      "result": {
+        "name": "rows",
+        "schema": {
+          "$ref": "#/components/schemas/ListOfAgentRow"
+        }
+      },
+      "summary": "Lists the documents of the AGENTS folder that carry something of an assistant.",
+      "tags": [
+        {
+          "name": "agents"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/AgentsListArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission.",
+        "invalid": "It names too many documents."
+      },
+      "x-tisty-limits": {
+        "documents": 500,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "agents.read",
+            "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "They come all at once, so next is always null. One of Tisty whose document docs.read does not reach is left out.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "One of Tisty",
+          "params": [
+            {
+              "name": "kind",
+              "value": "tisty"
+            }
+          ],
+          "result": {
+            "name": "hooks",
+            "value": {
+              "items": [
+                {
+                  "agents": [
+                    "claude"
+                  ],
+                  "event": "before-tool",
+                  "everyone": false,
+                  "id": "2026-12-03-guard.md",
+                  "kind": "tisty",
+                  "name": "guard.sh",
+                  "state": "registered",
+                  "timeoutSeconds": 20,
+                  "tools": "shell"
+                }
+              ],
+              "next": null
+            }
+          }
+        },
+        {
+          "name": "One found",
+          "params": [
+            {
+              "name": "kind",
+              "value": "found"
+            }
+          ],
+          "result": {
+            "name": "hooks",
+            "value": {
+              "items": [
+                {
+                  "agents": [
+                    "claude"
+                  ],
+                  "command": "python3 ~/hooks/lint.py",
+                  "event": "after-tool",
+                  "fits": [],
+                  "key": "5f1d7a84db00d2fce00b31a7fc73224f",
+                  "kind": "found",
+                  "matcher": "Edit|Write",
+                  "name": "lint.py",
+                  "timeoutSeconds": 60,
+                  "tools": "write",
+                  "unfit": null,
+                  "warns": [
+                    "speaks"
+                  ]
+                }
+              ],
+              "next": null
+            }
+          }
+        }
+      ],
+      "name": "agents.listHooks",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Which hooks to list.",
+          "name": "kind",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/HookKind"
+          }
+        }
+      ],
+      "result": {
+        "name": "hooks",
+        "schema": {
+          "$ref": "#/components/schemas/ListOfHookListed"
+        }
+      },
+      "summary": "Lists the hooks of Tisty, or the ones found in the files of the assistants.",
+      "tags": [
+        {
+          "name": "agents"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/AgentsListHooksArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission.",
+        "invalid": "The kind is missing or is not one of the two."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "agents.hooks",
+            "risk": "critical"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It comes empty until the person says yes to Agents on this computer.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        }
+      ],
+      "examples": [
+        {
+          "name": "One the person has not decided on",
+          "params": [],
+          "result": {
+            "name": "readers",
+            "value": {
+              "readers": [
+                {
+                  "clashes": [],
+                  "folder": "~/.kiro/skills",
+                  "id": "kiro",
+                  "named": "Kiro",
+                  "said": "unasked"
+                }
+              ],
+              "short": [
+                {
+                  "id": "2026-12-02-release-notes.md",
+                  "name": "release-notes",
+                  "readers": [
+                    "Codex"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "agents.listReaders",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "readers",
+        "schema": {
+          "$ref": "#/components/schemas/AgentsReaders"
+        }
+      },
+      "summary": "Tells which assistants read the skills that are for all, and which skills fall short.",
+      "tags": [
+        {
+          "name": "agents"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/AgentsListReadersArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "agents.read",
+            "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "The task has to be one tasks.read reaches.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "One that still leads it",
+          "params": [
+            {
+              "name": "task",
+              "value": "01MA3F81190CDZEWHHNPBFQJR8"
+            }
+          ],
+          "result": {
+            "name": "sessions",
+            "value": {
+              "items": [
+                {
+                  "client": "Claude Code",
+                  "firstAt": "2026-12-20T10:00:00Z",
+                  "lastAt": "2026-12-21T18:08:00Z",
+                  "notes": 3,
+                  "records": 1
+                }
+              ],
+              "lead": {
+                "at": "2026-12-21T18:08:00Z",
+                "leading": true,
+                "open": true
+              },
+              "next": null
+            }
+          }
+        }
+      ],
+      "name": "agents.listSessions",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of the task.",
+          "name": "task",
+          "required": true,
+          "schema": {
+            "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "sessions",
+        "schema": {
+          "$ref": "#/components/schemas/AgentSessions"
+        }
+      },
+      "summary": "Tells which assistants worked on a task.",
+      "tags": [
+        {
+          "name": "agents"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/AgentsListSessionsArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks either permission, or tasks.read reaches no such task.",
+        "invalid": "The id is missing or is no id."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "agents.sessions",
+            "risk": "medium"
+          },
+          {
+            "id": "tasks.read",
+            "reach": "list",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It names the files and says nothing of what they hold. To bring any, agents.openImport.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        }
+      ],
+      "examples": [
+        {
+          "name": "One file",
+          "params": [],
+          "result": {
+            "name": "waiting",
+            "value": {
+              "files": [
+                "~/.codex/AGENTS.md"
+              ],
+              "memories": []
+            }
+          }
+        }
+      ],
+      "name": "agents.listWaiting",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "waiting",
+        "schema": {
+          "$ref": "#/components/schemas/AgentsWaiting"
+        }
+      },
+      "summary": "Tells what the assistants have on this computer that could still come into the AGENTS folder.",
+      "tags": [
+        {
+          "name": "agents"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/AgentsListWaitingArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "agents.read",
+            "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "All its files move at once, or none. The copies in the folders it leaves stay there, and so does a file already in its new place with other words: the person is told of both. Tisty shows the person every document and file that would change, and only their yes does it, for what was shown alone. Once for a click or a key in the view that asks, within a second, or while one of its commands runs; a yes makes room for one more.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/closed"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
+        },
+        {
+          "$ref": "#/components/errors/locked"
+        },
+        {
+          "$ref": "#/components/errors/changed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "For every assistant",
+          "params": [
+            {
+              "name": "ids",
+              "value": [
+                "2026-12-02-release-notes.md"
+              ]
+            },
+            {
+              "name": "to",
+              "value": "global"
+            }
+          ],
+          "result": {
+            "name": "answered",
+            "value": {
+              "answer": "done"
+            }
+          }
+        }
+      ],
+      "name": "agents.moveSkill",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of one document of the skill. One skill for each call.",
+          "name": "ids",
+          "required": true,
+          "schema": {
+            "items": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 1,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        {
+          "description": "Whom it is for from now on.",
+          "name": "to",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/AgentWhom2"
+          }
+        }
+      ],
+      "result": {
+        "name": "answered",
+        "schema": {
+          "$ref": "#/components/schemas/Answered"
+        }
+      },
+      "summary": "Asks the person to change whom a skill is for.",
+      "tags": [
+        {
+          "name": "agents"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/AgentsMoveSkillArgs"
+      },
+      "x-tisty-asks-the-person": true,
+      "x-tisty-errors": {
+        "changed": "Something moved while the person looked, so nothing was written.",
+        "closed": "Agents, or the assistant it is for, is off on this computer.",
+        "denied": "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
+        "invalid": "It names no document, or more than one, or nobody it can be for.",
+        "locked": "A document it would change is locked or put away.",
+        "missing": "There is no such document.",
+        "unfit": "It holds words the person has not approved, or it carries something else than the call is for."
+      },
+      "x-tisty-limits": {},
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "agents.write",
+            "risk": "critical"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "The plugin names no file and is told of none: only how many came in. Once for a click or a key in the view that asks, within a second, or while one of its commands runs; a yes makes room for one more.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/closed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "Two came in",
+          "params": [],
+          "result": {
+            "name": "imported",
+            "value": {
+              "answer": "done",
+              "brought": 2
+            }
+          }
+        }
+      ],
+      "name": "agents.openImport",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "imported",
+        "schema": {
+          "$ref": "#/components/schemas/AgentsImported"
+        }
+      },
+      "summary": "Opens the dialog where the person picks which rules, skills and memories of their assistants to bring.",
+      "tags": [
+        {
+          "name": "agents"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/AgentsOpenImportArgs"
+      },
+      "x-tisty-asks-the-person": true,
+      "x-tisty-errors": {
+        "closed": "The person has not turned Agents on in this computer.",
+        "denied": "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call."
+      },
+      "x-tisty-limits": {},
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "agents.import",
+            "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It writes nothing. They come all at once, so next is always null.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A new one for Claude Code",
+          "params": [
+            {
+              "name": "name",
+              "value": "release-notes"
+            },
+            {
+              "name": "to",
+              "value": "claude"
+            }
+          ],
+          "result": {
+            "name": "folders",
+            "value": {
+              "items": [
+                {
+                  "change": "add",
+                  "folder": "~/.claude/skills/release-notes",
+                  "readers": [
+                    "Claude Code"
+                  ]
+                }
+              ],
+              "next": null
+            }
+          }
+        }
+      ],
+      "name": "agents.planSkill",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The name of the skill.",
+          "name": "name",
+          "required": true,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "Whom it would be for.",
+          "name": "to",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/AgentWhom2"
+          }
+        },
+        {
+          "description": "Whom it is for now. Left out, it is a new one.",
+          "name": "from",
+          "required": false,
+          "schema": {
+            "$ref": "#/components/schemas/AgentWhom"
+          }
+        }
+      ],
+      "result": {
+        "name": "folders",
+        "schema": {
+          "$ref": "#/components/schemas/ListOfSkillFolder"
+        }
+      },
+      "summary": "Tells the folders a skill would be written to, against where it is now.",
+      "tags": [
+        {
+          "name": "agents"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/AgentsPlanSkillArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin lacks the permission.",
+        "invalid": "The name is missing, or nobody goes by whom it is for."
+      },
+      "x-tisty-limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "agents.read",
+            "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It registers nothing. They read the script to its end every time, a notice with a button stops it while it runs, and it ends with the call. In a distribution, which starts if it was stopped, what it runs may last until its time is up even so. Once for a click or a key in the view that asks, within a second, or while one of its commands runs; a yes makes room for one more.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
+        },
+        {
+          "$ref": "#/components/errors/changed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "It let the call through",
+          "params": [
+            {
+              "name": "id",
+              "value": "2026-12-03-guard.md"
+            }
+          ],
+          "result": {
+            "name": "ended",
+            "value": {
+              "answer": "done",
+              "code": 0,
+              "error": {
+                "cut": false,
+                "text": ""
+              },
+              "needs": null,
+              "timedOut": false,
+              "tookMs": 21
+            }
+          }
+        },
+        {
+          "name": "The person said no",
+          "params": [
+            {
+              "name": "id",
+              "value": "2026-12-03-guard.md"
+            }
+          ],
+          "result": {
+            "name": "ended",
+            "value": {
+              "answer": "declined",
+              "code": null,
+              "error": null,
+              "needs": null,
+              "timedOut": false,
+              "tookMs": null
+            }
+          }
+        }
+      ],
+      "name": "agents.runHook",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of its document.",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "The WSL distribution to do it in. It takes platform.wsl. Left out, this computer.",
+          "name": "distro",
+          "required": false,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "ended",
+        "schema": {
+          "$ref": "#/components/schemas/HookTried"
+        }
+      },
+      "summary": "Asks the person to run a hook once for real, with a sample of what an assistant would send.",
+      "tags": [
+        {
+          "name": "agents"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/AgentsRunHookArgs"
+      },
+      "x-tisty-asks-the-person": true,
+      "x-tisty-errors": {
+        "changed": "Something moved while the person looked, so nothing was written.",
+        "denied": "The plugin lacks the permission, or platform.wsl for a distribution, docs.read does not reach the document, or no click or key of the person, nor a command they ran, is behind the call.",
+        "invalid": "The id is missing.",
+        "missing": "It is no hook, there is no such distribution, or nothing here runs its kind of script.",
+        "unfit": "It has words the person has not approved, is of another computer, or ends a line in a way they would not see."
+      },
+      "x-tisty-limits": {},
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "agents.hooks",
+            "risk": "critical"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "With false the file of a rule stays as it is, and a skill that applied goes with all its documents: the copies nobody changed are deleted, with a backup. Tisty shows the person every document and file that would change, and only their yes does it, for what was shown alone. Once for a click or a key in the view that asks, within a second, or while one of its commands runs; a yes makes room for one more.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/closed"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
+        },
+        {
+          "$ref": "#/components/errors/locked"
+        },
+        {
+          "$ref": "#/components/errors/changed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "It applies from now on",
+          "params": [
+            {
+              "name": "here",
+              "value": true
+            },
+            {
+              "name": "id",
+              "value": "2026-12-01-how-i-write.md"
+            }
+          ],
+          "result": {
+            "name": "answered",
+            "value": {
+              "answer": "done"
+            }
+          }
+        }
+      ],
+      "name": "agents.setHere",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Whether it applies on this computer.",
+          "name": "here",
+          "required": true,
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
+          "description": "The id of the document, as agents.list or agents.listHooks gives it.",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "answered",
+        "schema": {
+          "$ref": "#/components/schemas/Answered"
+        }
+      },
+      "summary": "Asks the person whether a rule or a skill applies on this computer.",
+      "tags": [
+        {
+          "name": "agents"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/AgentsSetHereArgs"
+      },
+      "x-tisty-asks-the-person": true,
+      "x-tisty-errors": {
+        "changed": "Something moved while the person looked, so nothing was written.",
+        "closed": "Agents, or the assistant it is for, is off on this computer.",
+        "denied": "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
+        "invalid": "The id is missing, or whether it applies.",
+        "locked": "A document it would change is locked or put away.",
+        "missing": "There is no such document.",
+        "unfit": "It holds words the person has not approved, or it carries something else than the call is for."
+      },
+      "x-tisty-limits": {},
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "agents.write",
+            "risk": "critical"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It registers what its document says now. Taken out, the entries it was brought from go back. In a distribution, which starts if it was stopped, it does so there. Once for a click or a key in the view that asks, within a second, or while one of its commands runs; a yes makes room for one more.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
+        },
+        {
+          "$ref": "#/components/errors/changed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "Registered",
+          "params": [
+            {
+              "name": "id",
+              "value": "2026-12-03-guard.md"
+            },
+            {
+              "name": "on",
+              "value": true
+            }
+          ],
+          "result": {
+            "name": "answered",
+            "value": {
+              "answer": "done"
+            }
+          }
+        }
+      ],
+      "name": "agents.setHook",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of its document.",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "Whether it is registered.",
+          "name": "on",
+          "required": true,
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
+          "description": "The WSL distribution to do it in. It takes platform.wsl. Left out, this computer.",
+          "name": "distro",
+          "required": false,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "answered",
+        "schema": {
+          "$ref": "#/components/schemas/Answered"
+        }
+      },
+      "summary": "Asks the person to register a hook in the assistants it names, or to take it out of them.",
+      "tags": [
+        {
+          "name": "agents"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/AgentsSetHookArgs"
+      },
+      "x-tisty-asks-the-person": true,
+      "x-tisty-errors": {
+        "changed": "Something moved while the person looked, so nothing was written.",
+        "denied": "The plugin lacks the permission, or platform.wsl for a distribution, docs.read does not reach the document, or no click or key of the person, nor a command they ran, is behind the call.",
+        "invalid": "The id is missing, or whether it is registered.",
+        "missing": "It is no hook, or there is no such distribution.",
+        "unfit": "It has words the person has not approved, is of another computer, or ends a line in a way they would not see."
+      },
+      "x-tisty-limits": {},
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "agents.hooks",
+            "risk": "critical"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "Once for a click or a key in the view that asks, within a second, or while one of its commands runs; a yes makes room for one more.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
+        },
+        {
+          "$ref": "#/components/errors/changed"
+        }
+      ],
+      "examples": [
+        {
+          "name": "Taken out",
+          "params": [
+            {
+              "name": "agent",
+              "value": "claude"
+            },
+            {
+              "name": "at",
+              "value": "~/.claude/settings.json"
+            },
+            {
+              "name": "do",
+              "value": "take"
+            },
+            {
+              "name": "id",
+              "value": "2026-12-03-guard.md"
+            }
+          ],
+          "result": {
+            "name": "answered",
+            "value": {
+              "answer": "done"
+            }
+          }
+        }
+      ],
+      "name": "agents.setHookEntry",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The id of the assistant, as agents.getHook tells it.",
+          "name": "agent",
+          "required": true,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "The file, as agents.getHook tells it.",
+          "name": "at",
+          "required": true,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "What to do with the entry.",
+          "name": "do",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/HookEntryDo"
+          }
+        },
+        {
+          "description": "The id of the document of the hook.",
+          "name": "id",
+          "required": true,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "answered",
+        "schema": {
+          "$ref": "#/components/schemas/Answered"
+        }
+      },
+      "summary": "Asks the person to take out the entry a hook was brought from, once Tisty runs it, or to put it back.",
+      "tags": [
+        {
+          "name": "agents"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/AgentsSetHookEntryArgs"
+      },
+      "x-tisty-asks-the-person": true,
+      "x-tisty-errors": {
+        "changed": "Something moved while the person looked, so nothing was written.",
+        "denied": "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
+        "invalid": "Something of the entry is missing.",
+        "missing": "It is no hook, or it was not brought from there.",
+        "unfit": "The entry does not allow it as it stands."
+      },
+      "x-tisty-limits": {},
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "agents.hooks",
+            "risk": "critical"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
     {
       "description": "It comes while the words are written in place, and once more with the saved ones when they are left as they were.",
       "errors": [],

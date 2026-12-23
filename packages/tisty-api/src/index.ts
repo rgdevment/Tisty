@@ -1,4 +1,5 @@
 // Types alone: what a plugin may know of Tisty, with nothing of the app behind it.
+export type * from "./agentCards";
 export type * from "./agents";
 export type * from "./args";
 export type * from "./cards";

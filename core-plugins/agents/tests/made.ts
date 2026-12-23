@@ -1,4 +1,16 @@
-import type { AgentDoc, AgentHook, AgentRow, AgentsMethods, DocCard, FolderCard, HookLook, Look, HookMeter as Meter, AgentPlace as Place, SkillMeter } from "tisty-api";
+import type {
+  AgentDoc,
+  AgentHook,
+  AgentRow,
+  AgentsMethods,
+  DocCard,
+  FolderCard,
+  HookLook,
+  Look,
+  HookMeter as Meter,
+  AgentPlace as Place,
+  SkillMeter,
+} from "tisty-api";
 
 type Checked = AgentsMethods["agents.check"]["value"];
 

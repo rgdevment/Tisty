@@ -1,6 +1,6 @@
+import type { HookListed } from "./agentCards";
 import type { AgentsCreateHookArgs } from "./args";
 import type { TistyMethods } from "./contract";
-import type { HookListed } from "./shapes";
 
 export type AgentHook = Extract<HookListed, { kind: "tisty" }>;
 export type FoundHook = Extract<HookListed, { kind: "found" }>;

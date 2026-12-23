@@ -38,7 +38,7 @@ test("the contract holds to the official OpenRPC schema", () => {
 test("the official schema refuses a contract that is not one", () => {
   const judged = official();
   assert.notDeepEqual(judged(broken((it) => (it.components.errors.denied.code = "denied"))), []);
-  assert.notDeepEqual(judged(broken((it) => delete it.methods[0].params[0].schema)), []);
+  assert.notDeepEqual(judged(broken((it) => delete it.methods.find((one) => one.params.length > 0).params[0].schema)), []);
   assert.notDeepEqual(judged(broken((it) => (it.methods[0].permission = "docs.read"))), []);
 });
 
@@ -197,7 +197,7 @@ test("the package of the types carries them with the contract, at its version, a
 
 test("each file of the types takes from the others only what it names", () => {
   const files = typesOf(contract);
-  assert.deepEqual(Object.keys(files), ["args.ts", "cards.ts", "shapes.ts", "contract.ts"]);
+  assert.deepEqual(Object.keys(files), ["args.ts", "cards.ts", "agentCards.ts", "shapes.ts", "contract.ts"]);
   assert.match(files["args.ts"], /^import type \{[^}]*\bTheme\b[^}]*\} from "\.\/shapes";$/m);
   assert.doesNotMatch(files["shapes.ts"], /^import /m);
   assert.doesNotMatch(files["shapes.ts"], /^export (?:type|interface) \w+Args\b/m);

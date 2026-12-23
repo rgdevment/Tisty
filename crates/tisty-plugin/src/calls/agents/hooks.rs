@@ -42,6 +42,10 @@ pub enum HookEvent {
 )]
 #[serde(rename_all = "kebab-case")]
 pub enum HookTools {
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "Every tool, or a moment that is around none.")
+    )]
     Any,
     #[cfg_attr(
         feature = "contract",
@@ -68,7 +72,15 @@ pub enum HookTools {
 )]
 #[serde(rename_all = "kebab-case")]
 pub enum HookState {
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "What its document says runs here.")
+    )]
     Registered,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "It is not registered yet.")
+    )]
     Waiting,
     #[cfg_attr(
         feature = "contract",
@@ -335,7 +347,12 @@ pub enum HookListed {
 )]
 #[serde(rename_all = "kebab-case")]
 pub enum HookStands {
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "It is registered in it.")
+    )]
     There,
+    #[cfg_attr(feature = "contract", schemars(description = "It is not in it."))]
     Missing,
     #[cfg_attr(feature = "contract", schemars(description = "It runs another Tisty."))]
     Astray,
@@ -419,7 +436,7 @@ pub enum HookDistroState {
     Waiting,
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[cfg_attr(
     feature = "contract",
     derive(schemars::JsonSchema),

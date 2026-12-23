@@ -1,5 +1,14 @@
 import { useEffect, useSyncExternalStore } from "react";
-import type { MeterAdvice as Advice, MeterCounts as Counts, MeterDay as Day, MeterOutcome as Outcome, MeterPartKind as PartKind, MeterRest as Rest, MeterScorePart as ScorePart, MeterSlow as Slow } from "tisty-api";
+import type {
+  MeterAdvice as Advice,
+  MeterCounts as Counts,
+  MeterDay as Day,
+  MeterOutcome as Outcome,
+  MeterPartKind as PartKind,
+  MeterRest as Rest,
+  MeterScorePart as ScorePart,
+  MeterSlow as Slow,
+} from "tisty-api";
 import { AGENTS_CHANGED } from "./agentsSync";
 import type { Meter, Signal, SignalKind, Times, Tool } from "./api/agentShapes";
 import { agentHookMeters, agentSkillUse } from "./api/linkedFiles";
@@ -9,7 +18,19 @@ import { type Counted, fill, locale, perCount, t, type Word } from "./locales";
 import { stored } from "./stored";
 import { type HookEvent, type HookTools, hookAgentNamed } from "./userHooks";
 
-export type { MeterAdvice as Advice, MeterCounts as Counts, MeterDay as Day, MeterGraded as Graded, MeterOutcome as Outcome, MeterPartKind as PartKind, MeterRest as Rest, MeterScorePart as ScorePart, MeterSlow as Slow, MeterWait as Wait, MeterWhy as Why } from "tisty-api";
+export type {
+  MeterAdvice as Advice,
+  MeterCounts as Counts,
+  MeterDay as Day,
+  MeterGraded as Graded,
+  MeterOutcome as Outcome,
+  MeterPartKind as PartKind,
+  MeterRest as Rest,
+  MeterScorePart as ScorePart,
+  MeterSlow as Slow,
+  MeterWait as Wait,
+  MeterWhy as Why,
+} from "tisty-api";
 export type {
   Meter,
   Part,

@@ -1167,9 +1167,7 @@ pub fn call_until(
         return files::call(session, record, method, args, stopped);
     }
     if crate::plugin_agents::answers(method) {
-        return Ok(crate::plugin_agents::call(
-            session, record, method, args, stopped,
-        )?);
+        return crate::plugin_agents::call(session, record, method, args, stopped);
     }
     if crate::plugin_tasks::answers(method) {
         return Ok(crate::plugin_tasks::call(session, record, method, args, stopped)?.said);
