@@ -28,8 +28,8 @@
     "@fontsource-variable/nunito": "5.3.0",
     "@fontsource-variable/source-serif-4": "5.3.1",
     "@fontsource-variable/space-grotesk": "5.3.0",
-    "@tisty/contracts": "file:../../contracts/dist/typescript",
-    "tisty-diagrams": "file:../tisty-diagrams"
+    "@tisty/contracts": "workspace:*",
+    "tisty-diagrams": "workspace:*"
   },
   "peerDependencies": {
     "lowlight": "*",

@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 use tisty_core::agents::{self, Event, Ledger, Reach, Tools, Trigger, hook_doc, hook_run};
 
-mod person;
+use crate::person;
 
 const AGENTS: [&str; 10] = [
     "claude-code",

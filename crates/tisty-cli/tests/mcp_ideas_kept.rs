@@ -6,7 +6,7 @@ use tempfile::TempDir;
 use tisty_core::policy;
 use tisty_core::policy::asks::Reach;
 
-mod person;
+use crate::person;
 
 const SHEET: &str = "---\nview: notes\nbrainstorm: on\n---\n\n# Lluvia de ideas\n\n> [!IDEA] 2026-06-14 08:12 · pink\n> Comprar entradas del concierto de julio\n";
 

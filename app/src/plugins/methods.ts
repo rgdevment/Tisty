@@ -26,16 +26,24 @@ export const READS = {
   "tasks.listRecords": "tasks.journal",
   "tasks.listNotes": "tasks.journal",
   "agents.listSessions": "agents.sessions",
-  "agents.state": "agents.read",
-  "agents.rows": "agents.read",
-  "agents.waiting": "agents.read",
-  "agents.readers": "agents.read",
-  "agents.plan": "agents.read",
-  "agents.meters": "agents.read",
+  "agents.check": "agents.read",
+  "agents.list": "agents.read",
+  "agents.listWaiting": "agents.read",
+  "agents.listReaders": "agents.read",
+  "agents.planSkill": "agents.read",
+  "agents.getMeters": "agents.read",
   "agents.get": "agents.read",
   "agents.getDiff": "agents.resolve",
   "agents.getCopy": "agents.resolve",
+  "agents.listHooks": "agents.hooks",
+  "agents.getHook": "agents.hooks",
 } as const;
+
+const LONGEST_BOUNDED_IN_RUST = 32_000_000;
+const LONGEST_ANSWER: Readonly<Record<string, number>> = {
+  "links.getNetwork": LONGEST_BOUNDED_IN_RUST,
+  "links.getPreview": LONGEST_BOUNDED_IN_RUST,
+};
 
 const BESIDE: Readonly<Record<string, string>> = {
   "docs.list": "docs.private",
@@ -136,6 +144,7 @@ export function reads(plugin: string): Methods {
       permission,
       beside: BESIDE[name],
       line: lineOf(plugin, name),
+      longestAnswer: LONGEST_ANSWER[name],
       run: (args, signal) => called(plugin, name, args, signal),
     };
   }

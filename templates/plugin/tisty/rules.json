@@ -202,6 +202,16 @@
       "not_yet": false
     },
     {
+      "id": "agents.hooks",
+      "class": "critical",
+      "not_yet": false
+    },
+    {
+      "id": "agents.import",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
       "id": "agents.sessions",
       "class": "medium",
       "not_yet": false
@@ -236,8 +246,14 @@
     "agents.addLead": [
       "agents.write"
     ],
+    "agents.check": [
+      "agents.read"
+    ],
     "agents.copyRule": [
       "agents.write"
+    ],
+    "agents.createHook": [
+      "agents.hooks"
     ],
     "agents.createRule": [
       "agents.write"
@@ -254,35 +270,50 @@
     "agents.getDiff": [
       "agents.resolve"
     ],
+    "agents.getHook": [
+      "agents.hooks"
+    ],
+    "agents.getMeters": [
+      "agents.read"
+    ],
     "agents.keep": [
       "agents.resolve"
+    ],
+    "agents.list": [
+      "agents.read"
+    ],
+    "agents.listHooks": [
+      "agents.hooks"
+    ],
+    "agents.listReaders": [
+      "agents.read"
     ],
     "agents.listSessions": [
       "agents.sessions"
     ],
-    "agents.meters": [
+    "agents.listWaiting": [
       "agents.read"
     ],
     "agents.moveSkill": [
       "agents.write"
     ],
-    "agents.plan": [
+    "agents.openImport": [
+      "agents.import"
+    ],
+    "agents.planSkill": [
       "agents.read"
     ],
-    "agents.readers": [
-      "agents.read"
-    ],
-    "agents.rows": [
-      "agents.read"
+    "agents.runHook": [
+      "agents.hooks"
     ],
     "agents.setHere": [
       "agents.write"
     ],
-    "agents.state": [
-      "agents.read"
+    "agents.setHook": [
+      "agents.hooks"
     ],
-    "agents.waiting": [
-      "agents.read"
+    "agents.setHookEntry": [
+      "agents.hooks"
     ],
     "block.get": [
       "ui.blocks"

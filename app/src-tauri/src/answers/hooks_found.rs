@@ -68,10 +68,11 @@ pub struct FoundHook {
     pub(super) from: Vec<(Kind, PathBuf, Entry)>,
 }
 
-struct Script {
-    path: PathBuf,
-    name: String,
-    text: String,
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Script {
+    pub path: PathBuf,
+    pub name: String,
+    pub text: String,
 }
 
 fn unfit_word(why: Unfit) -> &'static str {
@@ -102,7 +103,7 @@ fn unfit_key(why: &str) -> &'static str {
     }
 }
 
-fn hook_names(session: &Session) -> Vec<String> {
+pub(crate) fn hook_names(session: &Session) -> Vec<String> {
     super::agents_sync::bodies(session)
         .iter()
         .filter_map(|(_, body)| Card::of(body))
@@ -253,7 +254,7 @@ fn looked(kind: Kind, entry: &Entry, place: &Place, home: &Path, taken: &[String
     one
 }
 
-fn found(place: &Place, taken: &[String]) -> Vec<FoundHook> {
+pub(crate) fn found(place: &Place, taken: &[String]) -> Vec<FoundHook> {
     let Some(home) = canonical(&place.home) else {
         return Vec::new();
     };
@@ -289,8 +290,17 @@ fn found(place: &Place, taken: &[String]) -> Vec<FoundHook> {
     all
 }
 
-fn brought(session: &mut Session, place: &Place, key: &str) -> Answer<docs::Doc> {
-    let one = found(place, &hook_names(session))
+/// A hook of the agents read whole: what the person is shown is what becomes the document.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Bringing {
+    pub one: FoundHook,
+    pub script: Script,
+    pub trigger: Trigger,
+}
+
+pub(crate) fn bringing(session: &Session, place: &Place, key: &str) -> Answer<Bringing> {
+    let taken = hook_names(session);
+    let one = found(place, &taken)
         .into_iter()
         .find(|one| one.key == key)
         .ok_or_else(|| Refusal::of("agentHookFoundGone"))?;
@@ -299,8 +309,7 @@ fn brought(session: &mut Session, place: &Place, key: &str) -> Answer<docs::Doc>
     }
     let home = canonical(&place.home).ok_or_else(|| Refusal::of("agentHookFoundGone"))?;
     let path = PathBuf::from(one.path.clone().unwrap_or_default());
-    let found =
-        script(&path, &home, &hook_names(session)).map_err(|why| Refusal::of(unfit_key(why)))?;
+    let script = script(&path, &home, &taken).map_err(|why| Refusal::of(unfit_key(why)))?;
     let unread = || Refusal::of("agentHookUnread");
     let trigger = Trigger {
         event: one
@@ -316,12 +325,25 @@ fn brought(session: &mut Session, place: &Place, key: &str) -> Answer<docs::Doc>
         timeout: one.timeout.min(agents::TIMEOUT_AT_MOST),
         agents: one.agents.clone(),
     };
+    Ok(Bringing {
+        one,
+        script,
+        trigger,
+    })
+}
+
+pub(crate) fn brought(session: &mut Session, place: &Place, key: &str) -> Answer<docs::Doc> {
+    let one = bringing(session, place, key)?;
+    brought_as(session, &one)
+}
+
+pub(crate) fn brought_as(session: &mut Session, it: &Bringing) -> Answer<docs::Doc> {
     let me = session.config.device_id.clone();
-    let body = agents::hook_doc(&found.name, Some(&me), &trigger, &found.text)
+    let body = agents::hook_doc(&it.script.name, Some(&me), &it.trigger, &it.script.text)
         .map_err(super::agents_sync::refused)?;
     let at = super::user_hooks::mine_made(session, &me)?;
     let made = super::papers::made_with(session, Some(at), None, &body)?;
-    remembered(session, &made.id, &found, &one);
+    remembered(session, &made.id, &it.script, &it.one);
     Ok(made)
 }
 

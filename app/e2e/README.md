@@ -20,11 +20,11 @@ cargo install tauri-driver --locked
 ```
 
 ```powershell
-npm ci
+pnpm install
 ```
 
 ```powershell
-cd app; npx tauri build --debug --no-bundle; npm run e2e
+cd app; pnpm exec tauri build --debug --no-bundle; pnpm run e2e
 ```
 
 `msedgedriver` is downloaded to match the installed WebView2 runtime. Without
@@ -38,7 +38,7 @@ To run only the scenarios, from `app/`:
 node --test --test-concurrency=1 --test-force-exit "e2e/battery/*.e2e.mjs"
 ```
 
-`npm run e2e -- --shard 2/4` runs the second of four slices of the same files.
+`pnpm run e2e --shard 2/4` runs the second of four slices of the same files.
 
 CI runs all of it on every change that touches the window: one job builds the
 window and four drive it, a slice each, and "the desktop window works when

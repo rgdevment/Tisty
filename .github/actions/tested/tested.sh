@@ -173,7 +173,7 @@ main() {
   fi
 
   front_sha=$(git log --first-parent -n 1 --format=%H "$GITHUB_SHA" -- \
-    app/src packages locales app/package.json app/index.html package.json package-lock.json contracts \
+    app/src packages locales app/package.json app/index.html package.json pnpm-lock.yaml pnpm-workspace.yaml contracts \
     ':(exclude)app/src/news.json' ':(exclude)*.md')
   if [ -n "$front_sha" ]; then
     ancestor_tested "frontend" "$front_sha" "$FRONTEND_JOB" "$SUMMED_JOB" "$INSTALLER_JOB" "$DESKTOP_JOB"

@@ -5,7 +5,8 @@ import { pluginLoaded, pluginLoading, pluginsOpened } from "../api/pluginStart";
 import { pluginCaptured, pluginsOpen } from "../api/plugins";
 import PluginAsking from "../ui/PluginAsking";
 import { PluginSheetAsk } from "../ui/PluginSheets";
-import { writesAgents } from "./agentsProposing";
+import { importsAgents } from "./agentsImporting";
+import { writesAgents, writesHooks } from "./agentsProposing";
 import { BridgeRefusal, CALL_TIMEOUT_MS } from "./bridge";
 import {
   CAPTURE_METHOD,
@@ -14,6 +15,7 @@ import {
   endedAs,
   notKept,
 } from "./captures";
+import { openedWith } from "./carrying";
 import { kindsOf } from "./events";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { type Gesture, handOf, oneGesture } from "./gesture";
@@ -233,7 +235,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
     };
     awaitPlugins();
     setTurns(new Set());
-    void load()
+    void openedWith(load)
       .catch((): readonly OpenPlugin[] => [])
       .then(inTurn)
       .finally(() => {
@@ -288,6 +290,8 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
             ...asksTargets(plugin, hand),
             ...proposes(plugin, hand),
             ...writesAgents(plugin, hand),
+            ...writesHooks(plugin, hand),
+            ...importsAgents(plugin, hand),
             ...runs(plugin, hand),
             ...rounds(plugin.id, commanded),
             ...notices(plugin.id),
