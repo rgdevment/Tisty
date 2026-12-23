@@ -88,6 +88,13 @@ describe("the diary's line to Tisty", () => {
     await expect(broken).rejects.toThrow("failed");
   });
 
+  it("refuses what is too long for Tisty to read, without sending it", async () => {
+    await met();
+    const long = bridge.addEntry({ type: "diary", text: "a".repeat(1_000_000) });
+    await expect(long).rejects.toThrow("too-big");
+    expect(said).toEqual([]);
+  });
+
   it("gives up on a call that nobody answers", async () => {
     await met();
     vi.useFakeTimers();

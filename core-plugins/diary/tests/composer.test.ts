@@ -66,18 +66,17 @@ describe("the box to write today", () => {
     await vi.waitFor(() => expect(keep).toHaveBeenCalledOnce());
   });
 
-  it("sticks a note with Enter alone, on one line of its most, and goes back to writing", async () => {
-    write(`one\n two ${"x".repeat(200)}`);
+  it("sticks a note with Enter alone, on one line, and goes back to writing", async () => {
+    write("one\n two");
     stick().click();
     expect(stick().getAttribute("aria-pressed")).toBe("true");
-    expect(text().value).toHaveLength(NOTE_AT_MOST);
-    expect(text().value.startsWith("one two x")).toBe(true);
+    expect(text().value).toBe("one two");
     expect(text().maxLength).toBe(NOTE_AT_MOST);
     expect(text().placeholder).toContain("140");
 
     press("Enter");
     await vi.waitFor(() => expect(stick().getAttribute("aria-pressed")).toBe("false"));
-    expect(keep).toHaveBeenCalledWith({ text: expect.stringContaining("one two"), note: true });
+    expect(keep).toHaveBeenCalledWith({ text: "one two", note: true });
     expect(text().hasAttribute("maxlength")).toBe(false);
   });
 
@@ -87,6 +86,15 @@ describe("the box to write today", () => {
     press("Escape");
     expect(stick().getAttribute("aria-pressed")).toBe("false");
     expect(text().value).toBe("half a note");
+  });
+
+  it("gives back every word and line when a note was not meant", () => {
+    const long = `one\n two ${"x".repeat(200)}`;
+    write(long);
+    stick().click();
+    expect(text().value).toBe(long.replace("\n ", " "));
+    stick().click();
+    expect(text().value).toBe(long);
   });
 
   it("does not keep while a word is still being composed", () => {
@@ -125,6 +133,21 @@ describe("the box to write today", () => {
     end();
     await vi.waitFor(() => expect(text().value).toBe("Two"));
     expect(send().disabled).toBe(false);
+  });
+
+  it("throws away no change made to the words while they were being kept", async () => {
+    let end: () => void = () => undefined;
+    keep.mockReturnValue(
+      new Promise<void>((done) => {
+        end = done;
+      }),
+    );
+    write("It rained");
+    made.box.requestSubmit();
+    write("Today: It rained");
+    end();
+    await vi.waitFor(() => expect(send().disabled).toBe(false));
+    expect(text().value).toBe("Today: It rained");
   });
 
   it("says why it could not be kept and leaves the words where they were", async () => {

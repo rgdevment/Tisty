@@ -11,6 +11,8 @@ import type {
 
 const BRIDGE_VERSION = 1;
 const CALL_TIMEOUT_MS = 10_000;
+// Tisty closes a page whose message passes this, with everything written in it.
+const LARGEST_MESSAGE = 1_000_000;
 
 interface Told {
   look: Look;
@@ -33,8 +35,9 @@ export class Refused extends Error {}
 const isRecord = (said: unknown): said is Record<string, unknown> =>
   typeof said === "object" && said !== null && !Array.isArray(said);
 
-const send = (port: MessagePort, message: object) =>
-  port.postMessage(JSON.stringify({ jsonrpc: "2.0", ...message }));
+const worded = (message: object): string => JSON.stringify({ jsonrpc: "2.0", ...message });
+
+const send = (port: MessagePort, message: object) => port.postMessage(worded(message));
 
 async function answer(port: MessagePort, id: number, method: string, params: unknown) {
   if (method === "ping") return send(port, { id, result: null });
@@ -93,6 +96,8 @@ export async function call<T>(method: string, args: unknown): Promise<T> {
   const { port } = await met;
   asked += 1;
   const id = asked;
+  const text = worded({ id, method, params: args });
+  if (text.length > LARGEST_MESSAGE) throw new Refused("too-big");
   return new Promise<T>((done, refuse) => {
     const timer = setTimeout(() => {
       waiting.delete(id);
@@ -105,7 +110,7 @@ export async function call<T>(method: string, args: unknown): Promise<T> {
         then(value);
       };
     waiting.set(id, { done: ended(done as (value: unknown) => void), refuse: ended(refuse) });
-    send(port, { id, method, params: args });
+    port.postMessage(text);
   });
 }
 
