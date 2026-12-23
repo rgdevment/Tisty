@@ -96,7 +96,7 @@ export function mountPlugin(
   });
   letGo = held(plugin.id, () => bridge.stop());
   unpinged = watched(plugin.id, bridge);
-  unheld = holdsClicks(frame, bridge, platform.abilities.clickAsksFrame);
+  unheld = holdsClicks(frame, bridge, platform.abilities);
   const hears = kindsOf(plugin.hears);
   if (hears.size) {
     frames += 1;

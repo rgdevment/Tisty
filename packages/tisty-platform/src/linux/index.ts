@@ -22,6 +22,7 @@ export const linux: Platform = {
     hookExt: "sh",
     dropInCss: false,
     clickAsksFrame: 1,
+    clickFocusesButton: true,
     startupSettings: "ms-settings:startupapps",
     schemeOrigin: (scheme) => `http://${scheme}.localhost`,
   },

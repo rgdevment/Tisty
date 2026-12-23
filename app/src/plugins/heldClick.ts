@@ -1,3 +1,4 @@
+import type { Abilities } from "tisty-platform";
 import type { Bridge } from "./bridge";
 import { PING_METHOD } from "./health";
 
@@ -10,6 +11,22 @@ const AGAIN_MS = 80;
 
 // A press there places the caret, opens a list or starts a drag, and none of them can be made again later.
 const LEFT_ALONE = "input, textarea, select, [contenteditable], [draggable='true']";
+
+const QUIETLY = { preventScroll: true, focusVisible: false } as FocusOptions;
+
+// As a click does where it focuses no button by itself: the nearest one meant to take the focus does, or nothing.
+const focusesNearest = (control: HTMLElement): void => {
+  const near = control.closest<HTMLElement>("[tabindex], summary");
+  if (near) {
+    near.focus(QUIETLY);
+    return;
+  }
+  // Taken and dropped: WebKit keeps the focus in a frame that is only blurred.
+  control.tabIndex = -1;
+  control.focus(QUIETLY);
+  control.blur();
+  control.removeAttribute("tabindex");
+};
 
 interface Click {
   readonly control: Element;
@@ -46,7 +63,11 @@ const caughtUp = async (bridge: Bridge, atLeast: number): Promise<void> => {
 };
 
 // A click outside may take the focus before the frame gets to its last keys, which then land nowhere.
-export function holdsClicks(frame: HTMLIFrameElement, bridge: Bridge, atLeast: 1 | 2): () => void {
+export function holdsClicks(
+  frame: HTMLIFrameElement,
+  bridge: Bridge,
+  { clickAsksFrame, clickFocusesButton }: Pick<Abilities, "clickAsksFrame" | "clickFocusesButton">,
+): () => void {
   let held: { control: HTMLElement; readonly clicks: Click[] } | undefined;
 
   const pressed = (event: MouseEvent) => {
@@ -61,10 +82,11 @@ export function holdsClicks(frame: HTMLIFrameElement, bridge: Bridge, atLeast: 1
     const mine = { control, clicks: [] as Click[] };
     held = mine;
     const heldUp = performance.now() - event.timeStamp > PROMPT_MS;
-    void caughtUp(bridge, heldUp ? 2 : atLeast).then(() => {
+    void caughtUp(bridge, heldUp ? 2 : clickAsksFrame).then(() => {
       held = undefined;
       if (hasTheKeys(frame)) {
-        mine.control.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+        if (clickFocusesButton) mine.control.focus(QUIETLY);
+        else focusesNearest(mine.control);
         if (hasTheKeys(frame)) frame.blur();
       }
       for (const { target, event } of mine.clicks) target?.dispatchEvent(event);
