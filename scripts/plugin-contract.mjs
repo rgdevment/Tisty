@@ -230,6 +230,9 @@ export function indexOf(contract) {
 
 const ON_THE_PERSON =
   "It never runs out of time: Tisty answers once the person has, however long they take. Wait for the answer, since nobody would hear their yes.";
+const TIMED = "It can run out of time: past `timeoutMs`, Tisty refuses it with `timeout`.";
+const UNTIMED =
+  "It never runs out of time: Tisty answers once it is written, or refused, however long that takes. Wait for the answer, since sent again it may be written twice.";
 
 export function pageOf(method, contract, words) {
   const capital = (said) => said[0].toUpperCase() + said.slice(1);
@@ -255,6 +258,7 @@ export function pageOf(method, contract, words) {
     ]),
   );
   const asks = method["x-tisty-asks-the-person"] === true;
+  const lasts = method["x-tisty-limits"].timeoutMs === undefined;
   const answer = answered(method.result.schema, contract);
   const nothing = method.result.schema.type === "null";
   const one = method.examples[0];
@@ -273,11 +277,11 @@ export function pageOf(method, contract, words) {
     table(
       ["Error", "Code", "When"],
       Object.entries({ ...contract["x-tisty-errors"], ...method["x-tisty-errors"] })
-        .filter(([word]) => !asks || word !== "timeout")
+        .filter(([word]) => !lasts || word !== "timeout")
         .map(([word, when]) => [`\`${word}\``, contract.components.errors[word].code, when]),
     ),
     "## Limits",
-    ...(asks ? [wrapped(ON_THE_PERSON, LONGEST_PROSE).join("\n")] : []),
+    ...(byPlugin(method) ? [] : [asks ? wrapped(ON_THE_PERSON, LONGEST_PROSE).join("\n") : lasts ? UNTIMED : TIMED]),
     table(["Limit", "Most"], limits),
     "## Example",
     byPlugin(method) ? `Tisty calls the plugin with:\n\n${"```"}json\n${JSON.stringify(call, null, 2)}\n${"```"}` : `${"```"}ts\n${nothing ? "" : `const ${method.result.name} = `}await call("${method.name}", ${JSON.stringify(call, null, 2)});\n${"```"}`,

@@ -1,6 +1,7 @@
 // A field takes the ring even from a click, so the page says whether the focus came from the pointer.
+// Until a key is pressed the focus is the window's own doing, and is worn as quietly.
 export const pointed = (root: HTMLElement = document.documentElement) => {
-  let pressed = false;
+  let pressed = true;
   let left: Element | null = null;
   const press = () => {
     pressed = true;

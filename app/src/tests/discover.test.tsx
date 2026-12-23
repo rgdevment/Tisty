@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { List } from "../core";
 import { t } from "../locales";
 import CaptureField, { type CaptureHandle } from "../ui/CaptureField";
@@ -36,16 +36,26 @@ const show = () =>
   );
 
 describe("what the capture field teaches", () => {
+  beforeEach(() => read.mockResolvedValue(seen("m", false)));
   afterEach(() => vi.useRealTimers());
 
-  it("names the cadence among the things you can write", () => {
+  it("keeps quiet until something is typed", () => {
     show();
+
+    expect(screen.queryByText("every tuesday")).toBeNull();
+    expect(screen.queryByText("tag")).toBeNull();
+  });
+
+  it("names the cadence among the things you can write", async () => {
+    show();
+    await userEvent.type(screen.getByRole("textbox"), "m");
 
     expect(screen.getByText("every tuesday")).toBeTruthy();
   });
 
-  it("still names the marks it always did", () => {
+  it("still names the marks it always did", async () => {
     show();
+    await userEvent.type(screen.getByRole("textbox"), "m");
 
     expect(screen.getByText("tag")).toBeTruthy();
     expect(screen.getByText("list")).toBeTruthy();

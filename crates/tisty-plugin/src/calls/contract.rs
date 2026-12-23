@@ -150,9 +150,28 @@ fn asked_for(rule: &Rule) -> Value {
     said
 }
 
-fn limits(asks: bool, text: &Text) -> Map<String, Value> {
+/// Written however long it takes, so no wait is told: a page that gave up on one would ask for it twice.
+fn writes(name: &str) -> bool {
+    matches!(
+        name,
+        "docs.update"
+            | "docs.append"
+            | "docs.addEntry"
+            | "docs.create"
+            | "docs.unflag"
+            | "docs.moveEntry"
+            | "tasks.create"
+            | "tasks.update"
+            | "tasks.updateSteps"
+            | "tasks.addNote"
+            | "store.set"
+            | "store.delete"
+    )
+}
+
+fn limits(asks: bool, name: &str, text: &Text) -> Map<String, Value> {
     let mut all = Map::new();
-    if !asks {
+    if !asks && !writes(name) {
         all.insert("timeoutMs".to_owned(), json!(LONGEST_WAIT_MS));
     }
     if text.who == Who::Tisty {
@@ -360,7 +379,7 @@ impl Made {
             }],
             "x-tisty-args": { "$ref": format!("#{SCHEMAS}/{args}") },
             "x-tisty-permissions": permissions,
-            "x-tisty-limits": limits(C::ASKS_THE_PERSON, &text),
+            "x-tisty-limits": limits(C::ASKS_THE_PERSON, name, &text),
             "x-tisty-since": text.since,
             "x-tisty-errors": whens,
         });

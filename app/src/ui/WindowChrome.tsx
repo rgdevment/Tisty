@@ -116,7 +116,8 @@ export default function WindowChrome({ flush = false }: { flush?: boolean }) {
 
     return (
       <div
-        data-chrome
+        data-chrome=""
+        data-lights=""
         className="group fixed top-0 left-0 z-[60] flex h-9 items-center gap-2 pl-[13px]"
       >
         {lights.map((one) => (
