@@ -1,7 +1,9 @@
 use std::collections::BTreeMap;
 
 use serde_json::json;
+use tisty_core::brainsty::{EDGES_AT_MOST, NODES_AT_MOST};
 use tisty_core::event::{DeviceId, DocAdd, FolderAdd, Held, Said, TaskAdd};
+use tisty_core::links::{Passed, Weighing};
 use tisty_core::{Op, Store};
 use tisty_plugin::bundled::{self, Before, Settled};
 use tisty_plugin::package::Package;
@@ -141,6 +143,21 @@ fn as_told(own: &Value) -> Value {
     })
 }
 
+// The network of Tisty's own view and the one the plugin is answered, over the same library.
+fn both(library: &Library) -> (Value, Value) {
+    let state = library.read();
+    let own = native(&state, &library.paths);
+    let theirs = answer_in(
+        &state,
+        &library.paths,
+        &as_installed(),
+        Method::LinksGetNetwork,
+        &json!({}),
+    )
+    .unwrap();
+    (own, theirs)
+}
+
 fn names(network: &Value) -> Vec<&str> {
     let nodes = network["nodes"].as_array().unwrap();
     nodes
@@ -184,17 +201,8 @@ fn the_brain_as_it_is_installed_draws_the_same_nodes_and_lines_as_the_native_vie
     library.did(Op::DocLock { id: locked });
     library.did(Op::DocArchive { id: archived });
     library.did(Op::FolderArchive { id: shelf });
-    let state = library.read();
-    let own = native(&state, &library.paths);
 
-    let theirs = answer_in(
-        &state,
-        &library.paths,
-        &as_installed(),
-        Method::LinksGetNetwork,
-        &json!({}),
-    )
-    .unwrap();
+    let (own, theirs) = both(&library);
 
     let shown = names(&own);
     let (open, done) = (open.to_string(), done.to_string());
@@ -226,4 +234,89 @@ fn the_brain_as_it_is_installed_draws_the_same_nodes_and_lines_as_the_native_vie
     );
     assert_eq!(names(&theirs), shown);
     assert_eq!(theirs, as_told(&own));
+}
+
+#[test]
+fn what_tisty_guesses_alike_reaches_the_brain_as_the_native_view_has_it() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut library = Library::new(tmp.path());
+    let (_, budget) = library.doc(
+        "# Presupuesto familiar\n\nRevisar los gastos de diciembre.\n",
+        |_| (),
+    );
+    let (locked, spending) = library.doc(
+        "# Gastos del mes\n\nEl presupuesto familiar sube en diciembre.\n",
+        |_| (),
+    );
+    for title in [
+        "water the plants",
+        "call the plumber",
+        "book the dentist",
+        "iron shirts",
+    ] {
+        library.task(title, "home");
+    }
+    library.did(Op::DocLock { id: locked });
+    library.read();
+    let mut weighing = Weighing::default();
+    let passed = std::iter::repeat_with(|| weighing.kept(&library.paths, None))
+        .take(12)
+        .find(|passed| !matches!(passed, Some(Passed::Settling)));
+    assert!(
+        matches!(passed, Some(Some(Passed::Ran { .. }))),
+        "{passed:?}"
+    );
+
+    let (own, theirs) = both(&library);
+
+    let shown = names(&own);
+    let guess = &own["alike"][0];
+    let end = |at: usize| shown[usize::try_from(guess[at].as_u64().unwrap()).unwrap()];
+    let mut ends = [end(0), end(1)];
+    ends.sort_unstable();
+    assert_eq!(ends, [budget.as_str(), spending.as_str()]);
+    assert!(
+        guess[3].as_str().unwrap().contains("presupuesto"),
+        "{guess}"
+    );
+    assert_eq!(theirs, as_told(&own));
+}
+
+#[test]
+fn a_brain_past_its_most_nodes_and_lines_leaves_out_the_same_ones_as_the_native_view() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut library = Library::new(tmp.path());
+    let tasks: Vec<Ulid> = (0..NODES_AT_MOST + 50).map(|_| Ulid::generate()).collect();
+    let made = tasks.iter().enumerate().map(|(n, id)| Op::TaskAdd {
+        id: *id,
+        d: TaskAdd::new(format!("task {n}"), "a0"),
+    });
+    library.store.append_batch(made.collect()).unwrap();
+    let hidden = tasks[7];
+    library.did(Op::TaskHide { id: hidden });
+    let books = 4;
+    let cited = EDGES_AT_MOST / books + 500;
+    for book in 0..books {
+        let lines: String = tasks[book * 100..book * 100 + cited]
+            .iter()
+            .map(|id| format!("- [it](tisty:task/{id})\n"))
+            .collect();
+        library.doc(&format!("# Book {book}\n\n{lines}"), |_| ());
+    }
+
+    let (own, theirs) = both(&library);
+
+    let shown = names(&own);
+    assert_eq!(shown.len(), NODES_AT_MOST);
+    assert_eq!(own["edges"].as_array().unwrap().len(), EDGES_AT_MOST);
+    for one in ["nodes", "edges"] {
+        assert!(own["left_out"][one].as_u64().unwrap() > 0, "{one}");
+    }
+    assert!(!shown.contains(&hidden.to_string().as_str()));
+    // Not `assert_eq!`: a difference here would print two networks of twelve thousand nodes.
+    assert!(
+        names(&theirs) == shown,
+        "the nodes left out are not the same"
+    );
+    assert!(theirs == as_told(&own), "the networks are not the same");
 }
