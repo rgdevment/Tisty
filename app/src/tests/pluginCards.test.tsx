@@ -252,20 +252,38 @@ describe("the card of a plugin over an agents document", () => {
     expect(approve.compareDocumentPosition(card)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
+  const folder = (assistant: string, named: string, state = "synced", at = assistant) =>
+    ({ ...outside, assistant, named, said: { state }, at }) as Place;
+  const skillIn = (...places: Place[]) => doc({ kind: "skill", name: "review", places });
+  const button = (name: string) => screen.queryByRole("button", { name });
+
   it("keeps the pause of a skill under the words, once for each assistant, while an official draws its folders", async () => {
-    const pause = () =>
-      screen.queryAllByRole("button", { name: fill("agentPause", "Claude") }).length;
-    const folder = { ...outside, said: { state: "synced" }, named: "Claude" } as Place;
-    const skill = doc({
-      kind: "skill",
-      name: "review",
-      places: [folder, { ...folder, at: "/home/me/.agents/skills/review/SKILL.md" }],
+    await opened({
+      one: skillIn(folder("claude", "Claude"), folder("claude", "Claude", "synced", "other")),
     });
-    await opened({ one: skill });
-    await waitFor(() => expect(pause()).toBe(1));
+    await waitFor(() => expect(button(fill("agentPause", "Claude"))).not.toBeNull());
 
     act(() => last().stopped(true));
-    expect(screen.queryByRole("button", { name: fill("agentPause", "Claude") })).toBeNull();
+    expect(button(fill("agentPause", "Claude"))).toBeNull();
+  });
+
+  it("puts the pauses of several assistants behind one button", async () => {
+    const view = await opened({
+      one: skillIn(folder("claude", "Claude"), folder("codex", "Codex", "off")),
+    });
+    const some = await screen.findByRole("button", { name: t("agentPauseSome") });
+    expect(button(fill("agentPause", "Claude"))).toBeNull();
+
+    act(() => some.click());
+    const rows = screen.getAllByRole("menuitem").map((one) => one.textContent?.trim());
+    expect(rows).toEqual([fill("agentPause", "Claude"), fill("agentResume", "Codex")]);
+    act(() => screen.getByText(fill("agentResume", "Codex")).click());
+    await waitFor(() => expect(ipc.calls).toContain("agents_turn"));
+
+    view.rerender(
+      <Shown one={skillIn(folder("claude", "Claude", "off"), folder("codex", "Codex", "off"))} />,
+    );
+    expect(button(t("agentResumeSome"))).not.toBeNull();
   });
 
   it("still says when a hook runs, and changes it, since no call of a plugin does", async () => {

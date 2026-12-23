@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { type MouseEvent, type ReactNode, useState } from "react";
 import type { AgentDoc, Agreeing, Here, NamedDoc, Place, Said } from "../agentDocs";
 import { copied } from "../api/app";
 import { fill, t } from "../locales";
@@ -57,7 +57,7 @@ export function Action({
 }: {
   glyph: string;
   label: string;
-  onClick: () => void;
+  onClick: (e: MouseEvent<HTMLButtonElement>) => void;
 }) {
   return (
     <button
@@ -279,9 +279,37 @@ function WhomFact({
   );
 }
 
+const anchored = (box: DOMRect): Anchor => ({ x: box.left, y: box.bottom + 4, top: box.top });
+
+interface Pausing {
+  readonly places: readonly Place[];
+  readonly turn: (place: Place) => void;
+}
+
+function PauseMenu({
+  at,
+  label,
+  places,
+  turn,
+  onClose,
+}: Pausing & { at: Anchor; label: string; onClose: () => void }) {
+  return (
+    <Menu
+      at={at}
+      label={label}
+      choices={places.map((place) => ({
+        key: place.at,
+        label: fill(place.said.state === "off" ? "agentResume" : "agentPause", place.named),
+        glyph: place.said.state === "off" ? "refresh" : "pause",
+        onPick: () => turn(place),
+      }))}
+      onClose={onClose}
+    />
+  );
+}
+
 function CopyMore({ place, turn }: { place: Place; turn: (place: Place) => void }) {
   const [at, setAt] = useState<Anchor | null>(null);
-  const paused = place.said.state === "off";
   return (
     <>
       <button
@@ -290,26 +318,42 @@ function CopyMore({ place, turn }: { place: Place; turn: (place: Place) => void 
         title={t("agentCopyMore")}
         onClick={(e) => {
           const box = e.currentTarget.getBoundingClientRect();
-          setAt((was) => (was ? null : { x: box.left, y: box.bottom + 4, top: box.top }));
+          setAt((was) => (was ? null : anchored(box)));
         }}
         className="shrink-0 rounded-md p-0.5 text-faint hover:bg-hover hover:text-ink"
       >
         <Glyph name="more" className="h-[13px] w-[13px]" />
       </button>
       {at && (
-        <Menu
+        <PauseMenu
           at={at}
           label={t("agentCopyMore")}
-          choices={[
-            {
-              key: "turn",
-              label: fill(paused ? "agentResume" : "agentPause", place.named),
-              glyph: paused ? "refresh" : "pause",
-              onPick: () => turn(place),
-            },
-          ]}
+          places={[place]}
+          turn={turn}
           onClose={() => setAt(null)}
         />
+      )}
+    </>
+  );
+}
+
+/** One button for the pause of several assistants, so the others under the words are not lost among them. */
+export function PauseSome({ places, turn }: Pausing) {
+  const [at, setAt] = useState<Anchor | null>(null);
+  const all = places.every((place) => place.said.state === "off");
+  const label = t(all ? "agentResumeSome" : "agentPauseSome");
+  return (
+    <>
+      <Action
+        glyph={all ? "refresh" : "pause"}
+        label={label}
+        onClick={(e) => {
+          const box = e.currentTarget.getBoundingClientRect();
+          setAt((was) => (was ? null : anchored(box)));
+        }}
+      />
+      {at && (
+        <PauseMenu at={at} label={label} places={places} turn={turn} onClose={() => setAt(null)} />
       )}
     </>
   );

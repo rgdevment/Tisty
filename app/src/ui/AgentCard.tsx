@@ -14,6 +14,7 @@ import {
   HereNote,
   Link,
   LinkedFact,
+  PauseSome,
   Pill,
   STATE,
   WhenFact,
@@ -481,6 +482,7 @@ export function AgentButtons({ card, shelf, onEarlier }: Buttons) {
   const { doc, editing, locked, onEdit } = card;
   const single = hands.single;
   const turnable = pausable(doc, shelf.lent).filter(hands.turnable);
+  const grouped = doc.kind === "skill" && turnable.length > 1;
   const pauses = (place: Place) => place.said.state !== "off";
   // Where the edit would be, a quiet word on why there is none.
   const readOnly = hands.own
@@ -514,18 +516,22 @@ export function AgentButtons({ card, shelf, onEarlier }: Buttons) {
         label={t("copyLink")}
         onClick={() => void asLink(card.file).catch(hands.failed)}
       />
-      {turnable.map((place) => (
-        <Action
-          key={place.at}
-          glyph={pauses(place) ? "pause" : "refresh"}
-          label={
-            single
-              ? fill(pauses(place) ? "agentPauseSync" : "agentResumeSync", place.named)
-              : fill(pauses(place) ? "agentPause" : "agentResume", place.named)
-          }
-          onClick={() => hands.turn(place)}
-        />
-      ))}
+      {grouped ? (
+        <PauseSome places={turnable} turn={hands.turn} />
+      ) : (
+        turnable.map((place) => (
+          <Action
+            key={place.at}
+            glyph={pauses(place) ? "pause" : "refresh"}
+            label={
+              single
+                ? fill(pauses(place) ? "agentPauseSync" : "agentResumeSync", place.named)
+                : fill(pauses(place) ? "agentPause" : "agentResume", place.named)
+            }
+            onClick={() => hands.turn(place)}
+          />
+        ))
+      )}
     </nav>
   );
 }
