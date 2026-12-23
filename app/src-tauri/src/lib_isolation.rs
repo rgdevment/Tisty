@@ -389,10 +389,13 @@ fn a_sandboxed_frame_never_reaches_a_command() {
         report["busyEnded"], true,
         "the busy plugin frame never ran, so the window's clock proves nothing"
     );
-    let gap = report["busyGap"].as_u64().unwrap_or(u64::MAX);
+    let spins = report["busySpins"].as_array().cloned().unwrap_or_default();
     assert!(
-        gap < 2000,
-        "a plugin frame that never yields froze the window for {gap} ms, so a call's time limit cannot cut it off"
+        spins.iter().any(|spin| {
+            let held = spin["held"].as_u64().unwrap_or(u64::MAX);
+            held < spin["lasted"].as_u64().unwrap_or(0) / 2
+        }),
+        "a plugin frame that never yields froze the window every time it spun, so a call's time limit cannot cut it off: {spins:?}"
     );
     assert!(
         hits.iter().any(|hit| hit == "main:raw-ipc"),

@@ -143,6 +143,7 @@ pub fn run(
     let held = Held {
         stopped: &|| stopped() || place.stopped(),
         tied: &|child| Current.tethered(child),
+        lets_go: false,
     };
     let tried = user_hooks::tried_held(trial, held).map_err(|_| Refused::Failed)?;
     if stopped() {

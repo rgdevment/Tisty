@@ -207,6 +207,7 @@ pub fn run(
         Held {
             stopped: &|| stopped() || place.stopped(),
             tied: &|child| Current.tethered(child),
+            lets_go: false,
         },
     )
     .map_err(|_| Refused::Failed)?;
