@@ -285,7 +285,7 @@ impl Described for AgentsCreateSkill {
             ),
             (
                 Refused::Invalid,
-                "The name is not one a skill can have, or what it does is too long, takes more than a line or holds a password or a key Tisty knows.",
+                "The name is not one a skill can have, or what it does is too long or takes more than a line.",
             ),
             (
                 Refused::Closed,
@@ -294,7 +294,7 @@ impl Described for AgentsCreateSkill {
             (Refused::Missing, "The person has no AGENTS folder."),
             (
                 Refused::Unfit,
-                "The name is taken in Agents or on this computer, or is one Tisty keeps for its own.",
+                "The name is taken in Agents or on this computer, or is one Tisty keeps for its own. Also when what it does holds a password or a key Tisty knows, or characters that hide.",
             ),
             (
                 Refused::Locked,

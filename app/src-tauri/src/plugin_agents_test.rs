@@ -1153,3 +1153,31 @@ fn state_names_this_computers_own_folder_once_it_is_there() {
         at.to_string()
     );
 }
+
+#[test]
+fn an_argument_no_method_takes_is_named() {
+    let lent = lend(room());
+    let args = json!({ "more": 1 });
+    for method in [
+        Method::AgentsCheck,
+        Method::AgentsList,
+        Method::AgentsListWaiting,
+        Method::AgentsListReaders,
+        Method::AgentsPlanSkill,
+        Method::AgentsGetMeters,
+        Method::AgentsGet,
+        Method::AgentsGetDiff,
+        Method::AgentsGetCopy,
+        Method::AgentsKeep,
+        Method::AgentsOpenImport,
+        Method::AgentsSetHere,
+        Method::AgentsAddLead,
+        Method::AgentsCreateRule,
+        Method::AgentsCopyRule,
+        Method::AgentsCreateSkill,
+        Method::AgentsMoveSkill,
+    ] {
+        let said = answered(&lent.session, &status(), &lent.homes, HERE, method, &args);
+        assert_eq!(said, Err(Fault::invalid("more")), "{method:?}");
+    }
+}

@@ -327,6 +327,33 @@ fn a_call_without_a_file_or_a_place_is_invalid() {
 }
 
 #[test]
+fn a_null_copy_is_named_as_what_does_not_fit() {
+    let desk = outside("copy-null");
+    let args = json!({ "id": desk.file, "at": desk.at, "copy": null });
+    let keeping = |keep: &str| {
+        let mut all = args.clone();
+        all["keep"] = json!(keep);
+        (Method::AgentsKeep, all)
+    };
+    for (method, args) in [
+        (Method::AgentsGetCopy, args.clone()),
+        keeping("file"),
+        keeping("copy"),
+    ] {
+        let lent = &desk.lent;
+        let said = answered(
+            &lent.session,
+            &desk.record,
+            &lent.homes,
+            HERE,
+            method,
+            &args,
+        );
+        assert_eq!(said, Err(Fault::invalid("copy")), "{args}");
+    }
+}
+
+#[test]
 fn the_file_now_is_copied_whole() {
     let desk = outside("copy-now");
     assert_eq!(
