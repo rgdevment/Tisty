@@ -5861,6 +5861,7 @@ dependencies = [
  "url",
  "webpki-root-certs",
  "webview2-com",
+ "window-vibrancy",
  "windows",
  "windows-future",
  "winreg",

@@ -8,6 +8,7 @@ pub mod folder_guard;
 pub mod global_shortcut;
 pub mod lifecycle;
 pub mod links;
+pub mod material;
 pub mod notices;
 pub mod pasting;
 pub mod pdf;

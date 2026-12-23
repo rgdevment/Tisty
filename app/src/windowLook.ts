@@ -6,7 +6,7 @@ export const TONES = ["cool", "neutral", "warm"] as const;
 export const RIGHT_BARS = ["tabs", "whole", "rail"] as const;
 
 // A choice is shown in Settings once the window obeys it.
-export const OFFERED = { rightBar: true, translucent: false };
+export const OFFERED = { rightBar: true };
 
 export type WindowLook = (typeof LOOKS)[number];
 export type Tone = (typeof TONES)[number];

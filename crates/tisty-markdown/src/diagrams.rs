@@ -10,13 +10,10 @@ pub struct Diagram {
     inside: Option<Range<usize>>,
 }
 
-/// Until it is turned on the window goes on drawing diagrams itself, though the installer carries the official
-/// plugin. `MERMAID_HANDED` in `app/src/plugins/handed.ts` says the same to the window.
-pub const HANDED_TO_PLUGINS: bool = false;
-
 /// Whether a plugin takes the diagrams of the page over, with their window. Without one, Tisty only draws them.
+/// `tistyDrawsMermaid` in `app/src/plugins/handed.ts` answers to the same flag.
 pub const fn handed_over() -> bool {
-    HANDED_TO_PLUGINS && cfg!(tisty_flag = "plugins")
+    cfg!(tisty_flag = "plugins")
 }
 
 /// A piece a window of its own opens and writes back in its place.

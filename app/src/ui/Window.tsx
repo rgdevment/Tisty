@@ -13,6 +13,7 @@ import LookOptions, { ShadeChoice } from "./LookOptions";
 import { shortcut } from "./macKeys";
 import { Note, NoteButton } from "./RowNotes";
 import { Band, Knob, Line, off } from "./Rows";
+import Translucent from "./Translucent";
 import { held, type Working } from "./working";
 
 const STARTUP_APPS = platform.abilities.startupSettings;
@@ -93,7 +94,8 @@ export default function Window({
           </Line>
         )}
 
-        <LookOptions fail={fail} />
+        <LookOptions />
+        <Translucent busy={busy} run={run} tell={tell} />
 
         {PLUGINS && <ThemePicker tell={tell} />}
 

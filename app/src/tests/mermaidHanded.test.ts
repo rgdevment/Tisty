@@ -4,7 +4,8 @@ import type { OpenPlugin } from "tisty-api";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Papers } from "../core";
 import { type Hands, hereChoices } from "../docMenus";
-import { MERMAID_HANDED, makesDiagrams } from "../plugins/handed";
+import { PLUGINS } from "../featureFlags";
+import { makesDiagrams } from "../plugins/handed";
 import { setOpen } from "../plugins/host";
 import { useSlashAsks } from "../ui/slashAsks";
 
@@ -91,8 +92,13 @@ describe("who makes a diagram", () => {
     expect(makesDiagrams([], false)).toBe(false);
   });
 
-  it("is said the same to the window as to the core", () => {
+  it("is handed over by the plugins flag alone, to the window as to the core", async () => {
+    const real = await vi.importActual<typeof import("../plugins/handed")>("../plugins/handed");
     const core = readFileSync("../crates/tisty-markdown/src/diagrams.rs", "utf8");
-    expect(core).toContain(`HANDED_TO_PLUGINS: bool = ${MERMAID_HANDED};`);
+
+    expect(real.tistyDrawsMermaid()).toBe(!PLUGINS);
+    expect(core).toMatch(
+      /pub const fn handed_over\(\) -> bool \{\s+cfg!\(tisty_flag = "plugins"\)/,
+    );
   });
 });

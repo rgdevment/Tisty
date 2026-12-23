@@ -864,7 +864,7 @@ fn a_choice_that_is_refused_leaves_the_paused_official_as_it_was() {
 #[test]
 fn the_page_leaves_its_fences_as_code_only_with_the_diagrams_plugin_in_the_installer() {
     let carried = OFFICIALS.contains(&"diagrams");
-    assert!(carried || !tisty_markdown::diagrams::HANDED_TO_PLUGINS);
+    assert!(carried || !tisty_markdown::diagrams::handed_over());
 }
 
 #[test]
