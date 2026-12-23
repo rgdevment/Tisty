@@ -13,6 +13,7 @@ pub mod frame_probe;
 mod global_shortcut;
 mod lifecycle;
 mod links;
+mod material;
 mod notices;
 mod pasting;
 mod pdf;

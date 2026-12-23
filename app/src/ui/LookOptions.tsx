@@ -3,12 +3,10 @@ import { PLUGINS } from "../featureFlags";
 import { t, type Word } from "../locales";
 import { useHosted } from "../plugins/host";
 import { themedOf, useThemeChosen } from "../plugins/theming";
-import { saidPlainly } from "../refusal";
 import {
   chooseLook,
   chooseRightBar,
   chooseTone,
-  chooseTranslucent,
   LOOKS,
   OFFERED,
   RIGHT_BARS,
@@ -19,9 +17,8 @@ import {
   useDress,
   type WindowLook,
 } from "../windowLook";
-import type { Word as Said } from "./Card";
 import { Note } from "./RowNotes";
-import { Knob, Line } from "./Rows";
+import { Line } from "./Rows";
 import { Swatches } from "./Swatches";
 
 const LOOK_NAMES: Record<WindowLook, Word> = {
@@ -86,13 +83,13 @@ export function ShadeChoice({
   );
 }
 
-const usePluginColours = (): boolean => {
+export const usePluginColours = (): boolean => {
   const { plugins } = useHosted();
   const chosen = useThemeChosen();
   return PLUGINS && themedOf(plugins).some((one) => one.id === chosen);
 };
 
-export default function LookOptions({ fail }: { readonly fail: (word?: Said) => void }) {
+export default function LookOptions() {
   const dress = useDress();
   const ruled = usePluginColours();
   return (
@@ -151,19 +148,6 @@ export default function LookOptions({ fail }: { readonly fail: (word?: Said) => 
               </option>
             ))}
           </select>
-        </Line>
-      )}
-      {OFFERED.translucent && (
-        <Line row="translucent" why={t("translucentWhy")} which="look" quiet hushed>
-          <Knob
-            on={dress.translucent}
-            label={t("translucent")}
-            onPress={() =>
-              void chooseTranslucent(!dress.translucent).catch((e) =>
-                fail({ card: "look", text: saidPlainly(e) }),
-              )
-            }
-          />
         </Line>
       )}
     </>

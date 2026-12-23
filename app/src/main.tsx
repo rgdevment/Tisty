@@ -2,6 +2,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { finishingAnswered } from "./api/app";
+import { backed } from "./backing";
 import { rejected, thrown } from "./broke";
 import { drawsHeicHere } from "./core";
 import { locale } from "./locales";
@@ -15,6 +16,7 @@ import "tisty-editor/side.css";
 import "./sideFrame.css";
 import "./index.css";
 import "./looks.css";
+import "./material.css";
 
 document.addEventListener("contextmenu", (e) => {
   const writes = (e.target as HTMLElement).closest("input, textarea, [contenteditable]");
@@ -41,6 +43,7 @@ const label = getCurrentWindow().label;
 const quick = label === "quick";
 if (label === "main") void translucencyMatched();
 if (quick) document.documentElement.classList.add("quick");
+if (label === "main") void backed();
 
 const drawn = () =>
   drawsHeicHere()
