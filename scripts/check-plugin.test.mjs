@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { build } from "vite";
 import { atOdds, ended, judgedBy, misplaced, mistyped, named, rebuilt, unmatched, untyped } from "../templates/plugin/tisty/check.mjs";
 import { covered, mapsOf, ran, ranInNode, tied, together } from "../templates/plugin/tisty/coverage.mjs";
+import { dead, formsIn } from "../templates/plugin/tisty/forms.mjs";
 import { opened } from "../templates/plugin/tisty/pages.mjs";
 import { read } from "../templates/plugin/tisty/reading.mjs";
 import { RULES } from "../templates/plugin/tisty/rules.mjs";
@@ -646,6 +648,109 @@ test("what Node ran is told only of src/", () => {
 test("lines one after another are told as one", () => {
   assert.equal(together([3, 4, 5, 9]), "3-5, 9");
   assert.equal(together([]), "");
+});
+
+const builtWith = async (name, files, more = {}) => {
+  const folder = write(join(scratch, name), files);
+  const built = join(folder, "package");
+  await build({
+    root: join(folder, "src"),
+    configFile: false,
+    logLevel: "error",
+    build: { outDir: built, target: "es2022", modulePreload: false, sourcemap: "hidden", ...more, rolldownOptions: { input: join(folder, "src/view.html"), external: ["react/jsx-runtime"] } },
+  });
+  if (files["package/view.html"]) write(folder, { "package/view.html": files["package/view.html"] });
+  const pages = readdirSync(built, { recursive: true }).filter((one) => one.endsWith(".html"));
+  return formsIn(folder, built, pages, mapsOf(built));
+};
+const loads = (body = "") => `<!doctype html>\n<title>x</title>\n${body}<script type="module" src="./view.tsx"></script>`;
+
+test("a form is told where the plugin's own code or page makes it, however it writes it", async () => {
+  const code = `import { list } from "./list";
+import { made } from "./made";
+export const page = () => (
+  <form>
+    <input />
+  </form>
+);
+document.body.innerHTML = list("a") + made().tagName + page();
+document.body.append(\`
+  <main>
+    <form action="x"></form>
+  </main>\`);
+`;
+  const said = await builtWith("forms-own", {
+    "src/view.html": loads(`<!-- a <form> here is only told of -->\n<form>\n<p>one</p></form>\n<button class="go" type=submit>Go</button>\n`),
+    "src/view.tsx": code,
+    "src/list.ts": "export const list = (one: string) => `<form class=\"${one}\"><p></p></form>`;\n",
+    "src/made.ts": 'export const made = () =>\n  document.createElement("form");\n',
+  });
+  assert.deepEqual(said, ["src/list.ts:1", "src/made.ts:2", "src/view.html:4", "src/view.html:6", "src/view.tsx:11", "src/view.tsx:4"]);
+});
+
+test("a form is not told when a library makes it, when it is only a word, or when a button does the work by hand", async () => {
+  const said = await builtWith("forms-none", {
+    "src/view.html": loads(`<!-- <form> -->\n<button type="button" id="submit">Go</button><formula-row></formula-row>\n`),
+    "src/view.tsx": `import { clean } from "library";
+// A <form> would do nothing here.
+const tell = (kind: string, more: object | null) => document.title = kind + JSON.stringify(more);
+tell("form", { type: "submit" });
+tell("form", null);
+tell("Use no <form> here, it does nothing", document.querySelector("form"));
+document.body.append(clean("form"));
+`,
+    "node_modules/library/package.json": '{ "name": "library", "version": "1.0.0", "main": "index.js", "type": "module" }',
+    "node_modules/library/index.js": 'export const clean = (one) => one + document.createElement("form").tagName + "<form></form>";\n',
+  });
+  assert.deepEqual(said, []);
+});
+
+test("a form the build puts in a page is told in the package, where it is", async () => {
+  const said = await builtWith("forms-put", {
+    "src/view.html": loads("<main></main>\n"),
+    "src/view.tsx": 'document.title = "x";\n',
+    "package/view.html": loads("<main>\n<form></form></main>\n"),
+  });
+  assert.deepEqual(said, ["package/view.html:4"]);
+});
+
+test("a remark the build leaves in the code is no form, and the form beside it is", async () => {
+  const code = `/** Draws a <form> by hand,
+ * with no <form> at all. */
+export function one() { return document.title; }
+/** Draws a real one. */
+export function two() { return "/* " + "<form></form>" + " */"; }
+Object.assign(globalThis, { one, two });
+`;
+  const said = await builtWith("forms-remarks", { "src/view.html": loads(), "src/view.tsx": code }, { minify: false });
+  assert.ok(readFileSync(join(scratch, "forms-remarks/package/assets", readdirSync(join(scratch, "forms-remarks/package/assets")).find((one) => one.endsWith(".js"))), "utf8").includes("Draws a <form>"));
+  assert.deepEqual(said, ["src/view.tsx:5"]);
+});
+
+test("a form is a warning with its way out, and never what makes the check fail", () => {
+  assert.deepEqual(dead([]), []);
+  const [warned] = dead(["src/view.tsx:4"]);
+  assert.match(warned, /type="button".*src\/view\.tsx:4$/);
+  const { said, code } = ended({ failed: [], unchecked: [], warned: [warned] });
+  assert.equal(code, 0);
+  assert.equal(said, `!  ${warned}\nok the plugin is ready`);
+  assert.ok(ended({ failed: ["x"], unchecked: [], warned: [warned] }).said.startsWith(`!  ${warned}`));
+});
+
+const SENDS = `const say = (one) => document.body.append(\`[\${one}]\`);
+document.addEventListener("submit", () => say("sent"));
+document.querySelector("button").addEventListener("click", () => say("clicked"));`;
+
+test("a form in Tisty's isolation never sends, and the browser says why in its console", async () => {
+  const { built, told } = packed("page-form", { "view.html": page("<form><input><button>Go</button></form>"), "view.js": ANSWERS + SENDS });
+  const mine = await simulated({ built, told });
+  const { frame, said } = await mine.open("view.html");
+  await frame.getByRole("button").click();
+  await frame.getByRole("textbox").press("Enter");
+  await frame.getByText("[clicked][clicked]").waitFor({ timeout: 5000 });
+  assert.equal(await frame.getByText("[sent]").count(), 0);
+  assert.ok([...said].some((one) => /Blocked form submission/.test(one)), [...said].join());
+  await mine.close();
 });
 
 test("a kind of test that touches nothing of the plugin is told", () => {

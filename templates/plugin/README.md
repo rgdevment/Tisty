@@ -77,6 +77,8 @@ A plugin that explains itself to assistants adds a `guide.md` and asks for
   anything.
 - Tisty serves your page its own files and nothing from other sites. A script
   inside the HTML does not run: keep it in a file of its own.
+- A `<form>` does nothing: Tisty's isolation stops it before its `submit` event.
+  Use a `type="button"`, its click and the Enter key. The check warns of a form.
 - A block is drawn inside the document's own page. That page is your `parent`, and
   Tisty is `window.top`: `src/bridge.ts` hears only Tisty.
 
