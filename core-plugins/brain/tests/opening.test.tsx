@@ -31,6 +31,7 @@ const seen = vi.hoisted(() => ({
   placed: [] as { x: Float32Array; y: Float32Array }[],
   nodes: [] as unknown[],
   hidden: [] as boolean[][],
+  workers: [] as { onmessage: ((heard: { data: unknown }) => void) | null }[],
 }));
 
 vi.mock("../src/ui/brainsty/drawing", () => ({
@@ -77,11 +78,19 @@ const network = networkOf({
 let choices: (items: string[]) => void;
 let into: HTMLElement;
 
+const closed = async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await act(async () => {
+    for (const root of roots.splice(0)) root.unmount();
+  });
+};
+
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false });
   seen.order = [];
   seen.placed = [];
   seen.hidden = [];
+  seen.workers = [];
   bridge.call.mockReset();
   const listed = new Promise<{ items: string[]; next: null }>((done) => {
     choices = (items) => done({ items, next: null });
@@ -96,20 +105,29 @@ beforeEach(() => {
     if (method === "store.list") return listed;
     return method === "store.get" ? { value: "off" } : null;
   });
-  // As the browser does: what is sent is copied, and its answers wait for the page to be free.
+  // As the browser does: what is sent is copied, its answers wait for the page to be free, and none comes once ended.
   vi.stubGlobal(
     "Worker",
     class {
       onmessage: ((heard: { data: unknown }) => void) | null = null;
-      terminate = () => undefined;
+      ended = false;
+      terminate = () => {
+        this.ended = true;
+      };
       addEventListener = () => undefined;
       constructor() {
         seen.order.push("worker up");
+        seen.workers.push(this);
       }
       postMessage(asked: Asked, transfer: ArrayBuffer[]) {
         seen.order.push("nodes handed over");
         const its = structuredClone(asked, { transfer });
-        setTimeout(() => settle(its, (data) => this.onmessage?.({ data: structuredClone(data) })));
+        setTimeout(() => {
+          if (this.ended) return;
+          settle(its, (data) => {
+            if (!this.ended) this.onmessage?.({ data: structuredClone(data) });
+          });
+        });
       }
     },
   );
@@ -118,10 +136,8 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  await act(async () => {
-    for (const root of roots.splice(0)) root.unmount();
-  });
+  await closed();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
@@ -170,5 +186,23 @@ describe("the brain as it opens", () => {
     expect([...drawn.y]).toEqual([...last.y]);
     expect(seen.nodes).toEqual(network.nodes);
     expect(seen.hidden.at(-1)).toEqual(nodes.map(() => false));
+  });
+
+  it("neither draws nor moves again for a step that comes once it is closed", async () => {
+    choices([]);
+    await start(into);
+    await vi.waitFor(() => expect(seen.order).toContain("canvas built"));
+    await closed();
+    const placed = seen.placed.length;
+    const framed = vi.spyOn(globalThis, "requestAnimationFrame");
+
+    const { x, y } = seeded(network.nodes);
+    for (const done of [false, true])
+      for (const worker of seen.workers)
+        worker.onmessage?.({ data: { x, y, done, iterations: 1, ms: 1 } });
+
+    expect(seen.workers).not.toEqual([]);
+    expect(framed).not.toHaveBeenCalled();
+    expect(seen.placed).toHaveLength(placed);
   });
 });

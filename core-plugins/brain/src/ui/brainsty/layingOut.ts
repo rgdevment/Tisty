@@ -58,6 +58,8 @@ export function layOut(asked: Asked, onStep: Laying, worker: Worker = takenWorke
   ]);
   return () => {
     dropped();
+    worker.onmessage = null;
+    worker.onerror = null;
     worker.terminate();
   };
 }
