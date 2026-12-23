@@ -113,7 +113,7 @@ fn a_try_ends_in_the_words_of_any_other_script_and_says_when_its_error_was_cut()
         missing: None,
     };
     assert_eq!(
-        serde_json::to_value(told(tried("no", true))).unwrap(),
+        serde_json::to_value(told(tried("no more", true))).unwrap(),
         json!({
             "code": 1,
             "error": { "text": "no", "cut": true },
@@ -123,8 +123,12 @@ fn a_try_ends_in_the_words_of_any_other_script_and_says_when_its_error_was_cut()
         })
     );
     let key = format!("ghp_{}", "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8");
-    let hidden = serde_json::to_value(told(tried(&key, true))).unwrap();
-    assert_eq!(hidden["error"], json!({ "text": "", "cut": false }));
+    assert_eq!(told(tried(&key, false)).error.text, "");
+    for split in [1, 10, key.len() - 5] {
+        let cut = format!("all\nTOKEN {}", &key[..key.len() - split]);
+        assert_eq!(told(tried(&cut, true)).error.text, "all\nTOKEN");
+    }
+    assert_eq!(told(tried(&key[..key.len() - 1], true)).error.text, "");
 }
 
 #[test]
