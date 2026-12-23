@@ -127,6 +127,7 @@
   "pluginNoSeal": "Its signature does not hold up, so it does not install.",
   "pluginNoSealExpired": "The key that signed it has run out, or this computer's date is wrong. Check the date, then update Tisty.",
   "pluginNoSealRevoked": "The key that signed it was withdrawn, so it does not install. Refresh the directory and try again.",
+  "pluginNoUnbacked": "Tisty could not check that it is still the one you approved: its package or its record changed, or the key that signed it was withdrawn. Remove it and install it again.",
   "pluginNoOverCeiling": "It needs a permission its origin does not allow: {{name}}. It does not install.",
   "pluginNoNotYet": "It needs something Tisty does not do yet: {{name}}. It does not install.",
   "pluginNoTooMuch": "The package is too big for a plugin, or holds a link to elsewhere.",

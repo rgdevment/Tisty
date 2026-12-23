@@ -72,6 +72,7 @@ fn opened(id: &str, modes: Vec<Capture>) -> Opened {
         hears: vec![],
         theme: None,
         uses: vec![],
+        files: BTreeMap::new(),
     }
 }
 

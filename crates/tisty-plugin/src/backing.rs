@@ -1,3 +1,4 @@
+use std::cell::OnceCell;
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -66,15 +67,68 @@ pub fn backs(
     }
 }
 
+pub struct Judge<'a> {
+    home: &'a Path,
+    prints: Prints<'a>,
+    roots: Option<&'a Roots>,
+    built: Option<&'a Sealed>,
+    keys: OnceCell<Option<Keys>>,
+}
+
+impl<'a> Judge<'a> {
+    pub fn at(home: &'a Path, prints: Prints<'a>) -> Self {
+        Self::with(home, prints, compiled::roots(), compiled::list())
+    }
+
+    pub(crate) const fn with(
+        home: &'a Path,
+        prints: Prints<'a>,
+        roots: Option<&'a Roots>,
+        built: Option<&'a Sealed>,
+    ) -> Self {
+        Self {
+            home,
+            prints,
+            roots,
+            built,
+            keys: OnceCell::new(),
+        }
+    }
+
+    pub fn backs(&self, record: &Installed, package: &Package) -> bool {
+        // Checking a signature is slow, so the keys are opened once for every plugin and only when one of them has a seal.
+        let sealed = matches!(record.provenance, Provenance::Listed | Provenance::Reviewed);
+        let against = Against {
+            roots: self.roots,
+            keys: sealed.then(|| self.keys()).flatten(),
+            prints: self.prints,
+        };
+        let kept = sealed.then(|| kept(self.home, &record.id)).flatten();
+        backs(record, package, kept.as_ref(), &against)
+    }
+
+    fn keys(&self) -> Option<&Keys> {
+        self.keys
+            .get_or_init(|| {
+                let (keys, _) = keys::in_force(self.home, self.roots?, self.built)?;
+                Some(keys)
+            })
+            .as_ref()
+    }
+}
+
+pub type Backs<'a> = &'a dyn Fn(&Installed, &Package) -> bool;
+
+pub fn judging<'a>(
+    home: &'a Path,
+    prints: Prints<'a>,
+) -> impl Fn(&Installed, &Package) -> bool + 'a {
+    let judge = Judge::at(home, prints);
+    move |record, package| judge.backs(record, package)
+}
+
 pub fn backed(home: &Path, record: &Installed, package: &Package, prints: Prints<'_>) -> bool {
-    let roots = compiled::roots();
-    let keys = roots.and_then(|roots| keys::in_force(home, roots, compiled::list()));
-    let against = Against {
-        roots,
-        keys: keys.as_ref().map(|(keys, _)| keys),
-        prints,
-    };
-    backs(record, package, kept(home, &record.id).as_ref(), &against)
+    Judge::at(home, prints).backs(record, package)
 }
 
 fn at(home: &Path, id: &str) -> PathBuf {

@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 
@@ -6,6 +6,7 @@ use tauri::http::{Method, Request, Response, StatusCode};
 use tisty_plugin::frame;
 use tisty_plugin::libraries::{self, Library, SHARED};
 pub use tisty_plugin::manifest::id_well_formed;
+use tisty_plugin::package::sha256;
 
 pub const SCHEME: &str = "tisty-plugin";
 const SEAL: &str = concat!(
@@ -26,6 +27,26 @@ pub struct Live {
 pub struct Served {
     pub folder: PathBuf,
     pub uses: Vec<String>,
+    pub files: Option<BTreeMap<String, String>>,
+}
+
+impl Served {
+    fn is_as_judged(&self, file: &Path, bytes: &[u8]) -> bool {
+        let Some(files) = &self.files else {
+            return true;
+        };
+        std::fs::canonicalize(&self.folder)
+            .ok()
+            .and_then(|root| {
+                let inside = file.strip_prefix(root).ok()?;
+                let named: Option<Vec<&str>> = inside
+                    .components()
+                    .map(|part| part.as_os_str().to_str())
+                    .collect();
+                files.get(&named?.join("/")).cloned()
+            })
+            .is_some_and(|hash| hash == sha256(bytes))
+    }
 }
 
 /// Tisty's one copy of each shared library: where it lies and the table each file is held to.
@@ -74,6 +95,7 @@ impl Live {
             .remove(id);
     }
 
+    #[cfg(all(test, tisty_flag = "plugins"))]
     pub(crate) fn folder(&self, id: &str) -> Option<PathBuf> {
         self.served(id).map(|one| one.folder)
     }
@@ -159,10 +181,12 @@ pub fn serve(live: &Live, shelf: &Shelf, request: &Request<Vec<u8>>) -> Response
     let Some((id, segments)) = inner(request.uri().path()) else {
         return refused(StatusCode::NOT_FOUND);
     };
-    let Some(folder) = live.folder(&id) else {
+    let Some(open) = live.served(&id) else {
         return refused(StatusCode::NOT_FOUND);
     };
-    let Some((file, body)) = read_without_leaving(&folder, &segments) else {
+    let Some((file, body)) = read_without_leaving(&open.folder, &segments)
+        .filter(|(file, body)| open.is_as_judged(file, body))
+    else {
         return refused(StatusCode::NOT_FOUND);
     };
     answered(&id, &file, body)
