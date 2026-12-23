@@ -1,5 +1,6 @@
 import type { AgentHook, AgentsState, DocCard } from "tisty-api";
-import { call, hello } from "./bridge";
+import { hello } from "./bridge";
+import { callInLine } from "./line";
 import { TREE_SHOW } from "./provisional";
 import { type SeenHook, treeOf } from "./rows";
 import { agentRows, agentsState, docsIn, foldersHeld, hookOf, hooksHeld, meters } from "./tisty";
@@ -39,7 +40,7 @@ const show = async (): Promise<void> => {
     hooks: runs && granted.includes("agents.hooks"),
   };
   const docs = await docsUnder(state);
-  await call(TREE_SHOW, {
+  await callInLine(TREE_SHOW, {
     tree: TREE,
     rows: treeOf({ state, rows, hooks, folders, docs, home: state.home, makes }),
   });

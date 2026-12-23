@@ -934,6 +934,26 @@ describe("the entry a hook came from", () => {
     expect(asked).toEqual([entry(what)]);
   });
 
+  it("shows it is out after the yes, though Tisty was busy when it was read again", async () => {
+    from("offer");
+    await started();
+    from("taken");
+    const reads = bridge.call.getMockImplementation() as (...one: unknown[]) => Promise<unknown>;
+    const { Refused } = await import("../src/bridge");
+    let left = 6;
+    bridge.call.mockImplementation((...one: unknown[]) => {
+      if (left === 0) return reads(...one);
+      left -= 1;
+      return Promise.reject(new Refused("busy"));
+    });
+    await press("Take out Claude Code's entry");
+    await rest(1_000);
+
+    expect(left).toBe(0);
+    expect(button("Put it back")).toBeDefined();
+    expect(document.querySelector("[role=alert]")).toBeNull();
+  });
+
   it("is only told when Tisty leaves it alone, or on a locked hook", async () => {
     const offered = () =>
       [...document.querySelectorAll("button")].some((one) =>
