@@ -117,6 +117,24 @@ fn the_methods_are_told_with_the_permissions_that_open_them() {
 }
 
 #[test]
+fn a_call_that_needs_a_second_permission_is_told_with_it() {
+    let dir = good("open-tasks", &[TASKS, COMMANDS, VIEWS], all_systems());
+    let said = told(dir.path(), From::Community).unwrap();
+
+    let expected = [
+        ("agents.listSessions", "tasks.read"),
+        ("card.copyPath", "ui.copy"),
+        ("docs.listBlocks", "ui.blocks"),
+        ("tasks.listNotes", "tasks.read"),
+        ("tasks.listRecords", "tasks.read"),
+    ];
+    for (name, id) in expected {
+        assert_eq!(said.also[name], [id], "{name}");
+    }
+    assert_eq!(said.also.len(), expected.len());
+}
+
+#[test]
 fn any_linked_permission_opens_check_and_ask_with_the_least_first() {
     let dir = good("open-tasks", &[COMMANDS, VIEWS], all_systems());
     let said = told(dir.path(), From::Community).unwrap();
@@ -334,7 +352,7 @@ fn a_view_that_hears_needs_no_page_behind_the_window() {
 
 #[test]
 fn the_rules_tell_what_is_known_of_any_package() {
-    let said = rules();
+    let said = rules().unwrap();
 
     assert_eq!(said.permissions.len(), permission::TABLE.len());
     assert_eq!(said.methods, methods());
@@ -360,7 +378,7 @@ fn the_rules_serve_each_file_as_a_package_is_told_to_be() {
         "f.woff2",
     ];
     let policy = frame::policy(OWN);
-    let said = rules();
+    let said = rules().unwrap();
 
     for name in names {
         let ending = name
