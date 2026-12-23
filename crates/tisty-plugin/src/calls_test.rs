@@ -398,7 +398,7 @@ fn refused_naming<C: Call + std::fmt::Debug>(args: Value, field: &str) {
 #[cfg(feature = "contract")]
 #[test]
 fn every_call_of_a_block_refuses_an_argument_it_does_not_know() {
-    use super::blocks::*;
+    use super::block::*;
 
     refused_naming::<BlockGet>(json!({ "more": 1 }), "more");
     refused_naming::<BlockResize>(json!({ "height": 1, "more": 1 }), "more");
@@ -421,7 +421,7 @@ fn every_call_of_a_block_refuses_an_argument_it_does_not_know() {
 #[cfg(feature = "contract")]
 #[test]
 fn a_block_is_opened_with_no_clicks_or_with_a_number_and_never_with_null() {
-    use super::blocks::BlockOpen;
+    use super::block::BlockOpen;
 
     assert_eq!(read::<BlockOpen>(&json!({})).unwrap().clicks.0, None);
     for clicks in [1, 2] {
@@ -436,7 +436,7 @@ fn a_block_is_opened_with_no_clicks_or_with_a_number_and_never_with_null() {
 #[cfg(feature = "contract")]
 #[test]
 fn a_drawing_and_what_is_held_take_words_or_null() {
-    use super::blocks::{BlockHold, BlockSetDrawing};
+    use super::block::{BlockHold, BlockSetDrawing};
 
     let drawn = read::<BlockSetDrawing>(&json!({ "svg": "<svg/>" })).unwrap();
     assert_eq!(drawn.svg, Change::Set("<svg/>".to_owned()));
@@ -453,7 +453,7 @@ fn a_drawing_and_what_is_held_take_words_or_null() {
 #[cfg(feature = "contract")]
 #[test]
 fn a_change_to_a_block_needs_its_words() {
-    use super::blocks::{BlockPropose, BlockResize, BlockUpdate};
+    use super::block::{BlockPropose, BlockResize, BlockUpdate};
 
     for args in [json!({}), json!({ "source": null }), json!({ "source": 3 })] {
         refused_naming::<BlockUpdate>(args.clone(), "source");
@@ -465,7 +465,7 @@ fn a_change_to_a_block_needs_its_words() {
 #[cfg(feature = "contract")]
 #[test]
 fn a_drawing_left_out_is_refused() {
-    use super::blocks::BlockSetDrawing;
+    use super::block::BlockSetDrawing;
 
     refused_naming::<BlockSetDrawing>(json!({}), "svg");
 }
@@ -473,7 +473,7 @@ fn a_drawing_left_out_is_refused() {
 #[cfg(feature = "contract")]
 #[test]
 fn what_is_held_left_out_is_refused() {
-    use super::blocks::BlockHold;
+    use super::block::BlockHold;
 
     refused_naming::<BlockHold>(json!({}), "source");
 }
