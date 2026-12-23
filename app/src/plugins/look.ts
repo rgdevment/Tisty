@@ -92,7 +92,15 @@ export function onLook(
     const each = new View(changed);
     each.observe(one, {
       attributes: true,
-      attributeFilter: ["data-theme", "data-plugin-theme", "style", "class", "lang"],
+      attributeFilter: [
+        "data-theme",
+        "data-plugin-theme",
+        "data-look",
+        "data-tone",
+        "style",
+        "class",
+        "lang",
+      ],
     });
     const { head } = one.ownerDocument;
     if (head) each.observe(head, { childList: true, subtree: true, characterData: true });
