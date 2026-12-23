@@ -619,6 +619,16 @@ function Written({
     pace.soon();
   };
 
+  // Words of a field left open answer once the page is gone, and are saved there and then, with no retry.
+  const keptLate = (next: string) => {
+    typed.current = next;
+    waiting.current = next;
+    const stays = live.current;
+    live.current = true;
+    parting.current();
+    live.current = stays;
+  };
+
   const mineStands = () => {
     const mine = typed.current;
     setClash(false);
@@ -669,6 +679,7 @@ function Written({
         shaping={shaping}
         view={view}
         onWrite={wrote}
+        onKeep={keptLate}
         onSettle={onSettle ? settled : undefined}
         onFail={onError}
         onDoc={onDoc}

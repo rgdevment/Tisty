@@ -32,7 +32,7 @@ import { type Held, type PiecePlace, viewPiece } from "../pieceWindow";
 import { docPlaced, docPlacedNear } from "../placing";
 import type { BlockOpener } from "../plugins/blocks";
 import { named } from "../previews";
-import { settled as savedAll } from "../saving";
+import { handsOver, settled as savedAll } from "../saving";
 import { inEditor, reanchored, touches } from "./anchoring";
 import { cardedAt, movedCard, putCard } from "./carded";
 import { LANGUAGES, languageAt, spokenIn } from "./codeLanguages";
@@ -79,7 +79,7 @@ import { seatedChoices, useSeated } from "./seated";
 import { ASIDE_MARGIN, settles } from "./seeking";
 import { editorAsking } from "./sheetAsking";
 import { caretPlaced, pageHeard, useCaretWish, useWordsBackHere } from "./sheetCaret";
-import { type Home, homeHands } from "./sheetHome";
+import { type Home, homeHands, keptHome } from "./sheetHome";
 import { cameInto, cameTo, caretHeadIn, caretTopIn, openedAt } from "./sheetMarkdown";
 import { pageMenuOf } from "./sheetPageMenu";
 import type { SheetProps as Props } from "./sheetProps";
@@ -117,9 +117,6 @@ export default function Sheet(props: Readonly<Props>) {
   const room = useRef<HTMLDivElement>(null);
   const said = useRef(props);
   said.current = props;
-  const home = useRef<Home>({ file, keep: props.onKeep });
-  if (home.current.file === file) home.current.keep = props.onKeep;
-  else home.current = { file, keep: props.onKeep };
   // An agent's card scrolls as one with its words, so its page grows instead of scrolling inside.
   const lively = !props.inline && Boolean(props.wholeable) && !props.agent;
   // The whole-document page and what hangs below it take their width from the document's measure in index.css.
@@ -214,6 +211,12 @@ export default function Sheet(props: Readonly<Props>) {
     return inner ? (inner.document.scrollingElement as HTMLElement | null) : room.current;
   };
   const latest = useRef(value);
+  const home = useRef<Home>({ file, keep: props.onKeep });
+  if (home.current.file === file) home.current.keep = props.onKeep;
+  else {
+    home.current.last = latest.current;
+    home.current = { file, keep: props.onKeep };
+  }
   const echoes = useRef<string[]>([]);
   const shown = useRef<Window | null>(null);
   const putting = useRef(-1);
@@ -345,6 +348,8 @@ export default function Sheet(props: Readonly<Props>) {
     pending.current = null;
     // Another document keeps this sheet, so its page stays in view until the next one is drawn.
     onFile.current = file;
+    // Not every engine tells a field that it leaves with its page, so the cell open there is closed first.
+    tablesNow.current.whenIdle(() => {});
     pageWriter.current?.hands.stop();
     pageWriter.current = null;
     turnsOn.current = { file, turns: turnsAnew() };
@@ -886,6 +891,10 @@ export default function Sheet(props: Readonly<Props>) {
     fail: (problem) => toldInPassing(problem, said.current),
     seat: () => seated.current,
     lost,
+    keeps: () => {
+      const own = home.current;
+      return own.keep ? (was, next) => keptHome(own, latest.current, was, next) : null;
+    },
     aside: () => {
       const keep = said.current.onAside;
       const named = said.current.file;
@@ -893,6 +902,20 @@ export default function Sheet(props: Readonly<Props>) {
     },
     turned,
   });
+
+  const tablesNow = useRef(tables);
+  tablesNow.current = tables;
+  useEffect(
+    () =>
+      handsOver({
+        open: () => tablesNow.current.busy() || Boolean(pageWriter.current?.hands.fieldOpen()),
+        handed: async () => {
+          await new Promise<void>((done) => tablesNow.current.whenIdle(done));
+          return (await pageWriter.current?.hands.fieldHanded()) ?? true;
+        },
+      }),
+    [],
+  );
 
   const widen = (at: [number, number], widths: Widths) => {
     if (open.current) return left();
@@ -974,6 +997,7 @@ export default function Sheet(props: Readonly<Props>) {
     const homed = homeHands({
       ...{ home: home.current, seat, ours, written, lost },
       here: () => seated.current === seat,
+      text: () => latest.current,
       told: (words) => said.current.onWrite(words),
     });
     pageWriter.current ??= {
@@ -1120,6 +1144,7 @@ export default function Sheet(props: Readonly<Props>) {
   useEffect(() => () => holdingNow.current(), []);
   useEffect(
     () => () => {
+      tablesNow.current.whenIdle(() => {});
       pageWriter.current?.hands.stop();
     },
     [],
