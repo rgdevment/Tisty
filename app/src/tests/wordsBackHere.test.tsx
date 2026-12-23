@@ -28,7 +28,11 @@ describe("the keys given back to a sheet", () => {
 
   it("go back to the sheet when a control inside the page was drawn away with no caret left", async () => {
     const { frame, page, sheet, menu } = framed();
-    const hands = { caretAt: () => null, placeAt: () => {} } as unknown as PageWriting;
+    const hands = {
+      caretAt: () => null,
+      placeAt: () => {},
+      fieldOpen: () => false,
+    } as unknown as PageWriting;
     renderHook(() =>
       useWordsBackHere(undefined, {
         room: { current: null },
@@ -47,7 +51,11 @@ describe("the keys given back to a sheet", () => {
 
   it("leave a control inside the page that still holds them", async () => {
     const { frame, page, menu } = framed();
-    const hands = { caretAt: () => null, placeAt: () => {} } as unknown as PageWriting;
+    const hands = {
+      caretAt: () => null,
+      placeAt: () => {},
+      fieldOpen: () => false,
+    } as unknown as PageWriting;
     renderHook(() =>
       useWordsBackHere(undefined, {
         room: { current: null },
@@ -60,5 +68,29 @@ describe("the keys given back to a sheet", () => {
     menu.focus();
     await sent();
     expect(page.activeElement).toBe(menu);
+  });
+
+  it("go on in the words of a block open in place, not where the caret of the page stood", async () => {
+    const { frame, page, sheet } = framed();
+    const area = page.createElement("textarea");
+    sheet.append(area);
+    const placed: number[] = [];
+    const hands = {
+      caretAt: () => 3,
+      placeAt: (at: number) => placed.push(at),
+      fieldOpen: () => true,
+    } as unknown as PageWriting;
+    renderHook(() =>
+      useWordsBackHere(undefined, {
+        room: { current: null },
+        shown: { current: frame.contentWindow },
+        open: { current: null },
+        pageWriter: { current: { hands } },
+      }),
+    );
+    area.focus();
+    await sent();
+    expect(page.activeElement).toBe(area);
+    expect(placed).toEqual([]);
   });
 });
