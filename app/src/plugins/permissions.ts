@@ -7,6 +7,7 @@ import {
   pluginKnock,
   pluginStanding,
 } from "../api/plugins";
+import { argued } from "./argued";
 import { type AskedBy, askPerson, isAsked, oneAtATime, type PermissionAsked } from "./asking";
 import { BridgeRefusal, type Methods, ungranted, type Waiting, type Wiring } from "./bridge";
 import { openPlugins } from "./host";
@@ -26,8 +27,7 @@ const asked = new Map<string, Set<string>>();
 export const forgetRequests = () => asked.clear();
 
 function read(args: unknown): Asked {
-  const said = (args ?? {}) as { method?: unknown; path?: unknown };
-  const { method, path } = said;
+  const { method, path } = argued(args, ["method", "path"]);
   const short = (one: unknown): one is string => typeof one === "string" && one.length <= LONGEST;
   if (!short(method) || (path !== undefined && !short(path))) throw new BridgeRefusal("invalid");
   return path === undefined ? { method } : { method, path };

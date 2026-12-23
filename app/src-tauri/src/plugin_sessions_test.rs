@@ -11,6 +11,7 @@ use tisty_plugin::trust::Provenance;
 use ulid::Ulid;
 
 use super::*;
+use crate::plugin_bridge::Refused;
 
 fn agent() -> DeviceId {
     DeviceId("dev_agent".into())
@@ -156,7 +157,7 @@ fn a_task_outside_the_list_of_tasks_read_is_denied() {
     assert!(asked(&state, &kept_to(home), &args(inside)).is_ok());
     assert_eq!(
         asked(&state, &kept_to(work), &args(inside)),
-        Err(Refused::Denied)
+        Err(Refused::Denied.into())
     );
 }
 
@@ -171,7 +172,7 @@ fn a_hidden_dropped_or_unknown_task_is_denied() {
     for id in [hidden, dropped, Ulid::generate()] {
         assert_eq!(
             asked(&state, &reader(), &args(id)),
-            Err(Refused::Denied),
+            Err(Refused::Denied.into()),
             "{id}"
         );
     }
@@ -181,16 +182,16 @@ fn a_hidden_dropped_or_unknown_task_is_denied() {
 fn a_missing_task_or_one_that_is_no_ulid_is_invalid() {
     let state = seated();
 
-    for said in [
-        json!({}),
-        json!({"task": null}),
-        json!({"task": "not-a-ulid"}),
-        json!({"task": 5}),
-        json!({"id": Ulid::generate().to_string()}),
+    for (said, field) in [
+        (json!({}), "task"),
+        (json!({"task": null}), "task"),
+        (json!({"task": "not-a-ulid"}), "task"),
+        (json!({"task": 5}), "task"),
+        (json!({"id": Ulid::generate().to_string()}), "id"),
     ] {
         assert_eq!(
             asked(&state, &reader(), &said),
-            Err(Refused::Invalid),
+            Err(Fault::invalid(field)),
             "{said}"
         );
     }

@@ -10,6 +10,7 @@ use crate::answers::agents_sync::tests::{
 use crate::answers::laying;
 use crate::plugin_agents::tests::hide_from_plugins;
 use crate::plugin_agents::tests::{Lent, grant, holding, lend};
+use serde_json::json;
 use tisty_core::Op;
 use tisty_core::agents::{Kind, Ledger};
 use tisty_core::model::DocId;
@@ -269,10 +270,11 @@ fn a_document_out_of_reach_is_denied_to_all_three() {
         record.granted = vec![grant(PERMISSION, Reach::Everything)];
         record
     };
+    let seen = json!({ "id": desk.file, "at": desk.at });
     for record in [&docs_elsewhere, &no_docs] {
         for (method, args) in [
-            (Method::AgentsGetDiff, desk.args("file")),
-            (Method::AgentsGetCopy, desk.args("file")),
+            (Method::AgentsGetDiff, seen.clone()),
+            (Method::AgentsGetCopy, seen.clone()),
             (Method::AgentsKeep, desk.args("file")),
         ] {
             assert_eq!(
@@ -335,6 +337,33 @@ fn a_call_without_a_file_or_a_place_is_invalid() {
         let mut keep = args.clone();
         keep["keep"] = json!("file");
         assert_eq!(desk.ask(Method::AgentsKeep, keep), Err(Refused::Invalid));
+    }
+}
+
+#[test]
+fn a_null_copy_is_named_as_what_does_not_fit() {
+    let desk = outside("copy-null");
+    let args = json!({ "id": desk.file, "at": desk.at, "copy": null });
+    let keeping = |keep: &str| {
+        let mut all = args.clone();
+        all["keep"] = json!(keep);
+        (Method::AgentsKeep, all)
+    };
+    for (method, args) in [
+        (Method::AgentsGetCopy, args.clone()),
+        keeping("file"),
+        keeping("copy"),
+    ] {
+        let lent = &desk.lent;
+        let said = answered(
+            &lent.session,
+            &desk.record,
+            &lent.homes,
+            HERE,
+            method,
+            &args,
+        );
+        assert_eq!(said, Err(Fault::invalid("copy")), "{args}");
     }
 }
 

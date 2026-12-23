@@ -1,4 +1,4 @@
-import type { Line } from "tisty-api";
+import type { AgentLine as Line } from "tisty-api";
 
 const MARK = { same: " ", tisty: "−", file: "+" } as const;
 const TONE = { same: "text-soft", tisty: "text-hue-red", file: "text-hue-green" } as const;

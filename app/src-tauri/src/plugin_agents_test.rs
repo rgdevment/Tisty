@@ -15,6 +15,7 @@ use tisty_core::api::mcp::hook_meter::measured;
 use tisty_core::api::syncing::agents::{self as engine, Ledger};
 use tisty_core::event::{DeviceId, Event};
 use tisty_core::hook_runs::{Outcome, Run};
+use tisty_plugin::calls::agents::{LONGEST_NAME, MOST_ROWS};
 use tisty_plugin::manifest::{Reach, Root};
 use tisty_plugin::record::Grant;
 use tisty_plugin::trust::Provenance;
@@ -51,7 +52,8 @@ impl Lent {
         method: Method,
         args: Value,
     ) -> Result<Value, Refused> {
-        answered(&self.session, record, &self.homes, HERE, method, &args)
+        let said = answered(&self.session, record, &self.homes, HERE, method, &args);
+        said.map_err(|fault| fault.why)
     }
 
     fn said(&self, method: Method, args: Value) -> Value {
@@ -309,12 +311,16 @@ fn plan_is_the_one_the_window_draws_for_the_same_name_and_levels() {
         let said = lent.said(Method::AgentsPlanSkill, args);
         let native = agent_skills::planned(&lent.session, &lent.homes, "x", from, "global");
         assert!(!native.is_empty());
-        assert_eq!(said, told::plan(&native).unwrap());
+        assert_eq!(said, listed(told::plan(&native).unwrap()));
         for row in said["items"].as_array().unwrap() {
             let folder = row["folder"].as_str().unwrap();
             assert!(folder.starts_with('~'), "{folder}");
         }
     }
+}
+
+fn listed<T: serde::Serialize>(items: Vec<T>) -> Value {
+    serde_json::to_value(Listed::whole(items)).unwrap()
 }
 
 #[test]
@@ -325,7 +331,7 @@ fn a_name_the_window_would_not_write_is_planned_as_a_skill() {
         json!({ "name": "../x", "to": "global" }),
     );
     let native = agent_skills::planned(&lent.session, &lent.homes, "skill", None, "global");
-    assert_eq!(said, told::plan(&native).unwrap());
+    assert_eq!(said, listed(told::plan(&native).unwrap()));
 }
 
 #[test]
@@ -395,7 +401,7 @@ fn rows_give_what_the_window_gives_for_the_documents_reached() {
             .collect();
         agent_rows::rows(&docs, &files, &agent_rows::shared(&session))
     };
-    assert_eq!(said, told::rows(&native).unwrap());
+    assert_eq!(said, listed(told::rows(&native).unwrap()));
 }
 
 #[test]
@@ -454,7 +460,7 @@ fn only_narrows_the_rows_and_never_widens_them() {
 #[test]
 fn rows_with_odd_only_are_invalid() {
     let lent = lend(room());
-    let many = vec!["a"; MOST_FILES + 1];
+    let many = vec!["a"; MOST_ROWS + 1];
     for only in [
         json!("a"),
         json!(7),
@@ -469,7 +475,7 @@ fn rows_with_odd_only_are_invalid() {
             "{only}"
         );
     }
-    let most = vec!["a"; MOST_FILES];
+    let most = vec!["a"; MOST_ROWS];
     assert!(
         lent.ask(&in_agents(), Method::AgentsList, json!({ "only": most }))
             .is_ok()
@@ -480,7 +486,6 @@ fn rows_with_odd_only_are_invalid() {
 fn plan_with_odd_names_or_levels_is_invalid() {
     let lent = lend(room());
     let long = "a".repeat(LONGEST_NAME + 1);
-    let wide = "é".repeat(LONGEST_NAME / 2 + 1);
     let cases = [
         json!({ "to": "global" }),
         json!({ "name": "x" }),
@@ -493,7 +498,9 @@ fn plan_with_odd_names_or_levels_is_invalid() {
         json!({ "name": "x", "from": 1, "to": "global" }),
         json!({ "name": long, "to": "global" }),
         json!({ "name": "x", "to": long }),
-        json!({ "name": wide, "to": "global" }),
+        json!({ "name": "x", "to": "nobody" }),
+        json!({ "name": "x", "from": null, "to": "global" }),
+        json!({ "name": "x", "to": "global", "more": 1 }),
     ];
     for args in cases {
         assert_eq!(
@@ -665,7 +672,7 @@ fn a_call_stopped_before_never_runs_and_answers_cancelled() {
         ran.set(true);
         Ok(json!(1))
     });
-    assert_eq!(said, Err(Refused::Cancelled));
+    assert_eq!(said, Err(Refused::Cancelled.into()));
     assert!(!ran.get());
 }
 
@@ -676,15 +683,15 @@ fn a_call_stopped_while_it_runs_loses_its_answer() {
         stopped.set(true);
         Ok(json!(1))
     });
-    assert_eq!(said, Err(Refused::Cancelled));
+    assert_eq!(said, Err(Refused::Cancelled.into()));
 }
 
 #[test]
 fn a_call_never_stopped_gives_its_answer_and_a_refusal_passes_through() {
     assert_eq!(unless_stopped(&|| false, || Ok(json!(1))), Ok(json!(1)));
     assert_eq!(
-        unless_stopped(&|| false, || Err(Refused::Invalid)),
-        Err(Refused::Invalid)
+        unless_stopped(&|| false, || Err(Fault::invalid("id"))),
+        Err(Fault::invalid("id"))
     );
 }
 
@@ -876,7 +883,7 @@ fn a_card_without_agents_read_is_denied_before_anything_is_looked_at() {
                 &json!({ "id": "x" }),
                 &|| false
             ),
-            Err(Refused::Denied)
+            Err(Refused::Denied.into())
         );
     }
 }
@@ -1145,4 +1152,32 @@ fn state_names_this_computers_own_folder_once_it_is_there() {
         lent.said(Method::AgentsCheck, json!({}))["home"],
         at.to_string()
     );
+}
+
+#[test]
+fn an_argument_no_method_takes_is_named() {
+    let lent = lend(room());
+    let args = json!({ "more": 1 });
+    for method in [
+        Method::AgentsCheck,
+        Method::AgentsList,
+        Method::AgentsListWaiting,
+        Method::AgentsListReaders,
+        Method::AgentsPlanSkill,
+        Method::AgentsGetMeters,
+        Method::AgentsGet,
+        Method::AgentsGetDiff,
+        Method::AgentsGetCopy,
+        Method::AgentsKeep,
+        Method::AgentsOpenImport,
+        Method::AgentsSetHere,
+        Method::AgentsAddLead,
+        Method::AgentsCreateRule,
+        Method::AgentsCopyRule,
+        Method::AgentsCreateSkill,
+        Method::AgentsMoveSkill,
+    ] {
+        let said = answered(&lent.session, &status(), &lent.homes, HERE, method, &args);
+        assert_eq!(said, Err(Fault::invalid("more")), "{method:?}");
+    }
 }

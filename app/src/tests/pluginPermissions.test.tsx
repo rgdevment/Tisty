@@ -384,6 +384,21 @@ describe("the notice's button after a no", () => {
   });
 });
 
+describe("what a call for permissions does not take", () => {
+  it.each([CHECK_METHOD, REQUEST_METHOD])(
+    "is refused by %s before anything is looked at",
+    async (name) => {
+      standing.mockClear();
+      const { run } = asksPermissions("acme", { methods: {}, grants: new Map() })[name];
+
+      await expect(run({ method: "linked.get", paths: ["a"] })).rejects.toMatchObject({
+        code: "invalid",
+      });
+      expect(standing).not.toHaveBeenCalled();
+    },
+  );
+});
+
 describe("a change in the system's settings", () => {
   const status = () =>
     asksPermissions("acme", { methods: {}, grants: new Map() })[CHECK_METHOD].run({

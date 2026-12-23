@@ -2,16 +2,21 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 
-use serde_json::{Value, json};
+use serde_json::Value;
 use tisty_core::State;
 use tisty_core::api::mcp::agent::secret_in;
 use tisty_core::api::syncing::agents::{self, Standing};
 use tisty_core::api::syncing::linked as files;
 use tisty_core::model::Kept;
 use tisty_plugin::bridge::{Method, unlocks};
+use tisty_plugin::calls::agents::cards::{AgentCopy, AgentLine};
+use tisty_plugin::calls::agents::{AgentKeep, AgentsGetCopy, AgentsGetDiff, AgentsKeep};
+use tisty_plugin::calls::docs::Body;
+use tisty_plugin::calls::{Fault, Partly, read};
 use tisty_plugin::record::Installed;
 
-use super::{from_home, named};
+use super::from_home;
+use super::told::as_declared;
 use crate::answers::agent_docs::{self, Brought, Spot, as_brought};
 use crate::answers::agents_sync::{self, Line, compared, too_long};
 use crate::answers::papers::writable;
@@ -64,46 +69,52 @@ pub fn answered(
     here: &str,
     method: Method,
     args: &Value,
-) -> Result<Value, Refused> {
-    let file = named(args, "id")?.ok_or(Refused::Invalid)?;
-    let at = named(args, "at")?.ok_or(Refused::Invalid)?;
-    let mut session = held(session);
-    session.reload().map_err(|_| Refused::Failed)?;
-    if method == Method::AgentsKeep {
-        let asked = Asked {
-            file: file.to_owned(),
-            at: at.to_owned(),
-            side: side(args)?,
-        };
-        return said(&look(&session, record, homes, here, asked)?);
-    }
-    let spot = spot(&session, record, homes, here, (file, at), Tells::File)?;
-    match method {
+) -> Result<Value, Fault> {
+    let fresh = || {
+        let mut session = held(session);
+        session.reload().map_err(|_| Refused::Failed)?;
+        Ok::<_, Refused>(session)
+    };
+    Ok(match method {
+        Method::AgentsKeep => {
+            let AgentsKeep { id, at, keep, copy } = read(args)?;
+            let asked = Asked {
+                file: id.into_string(),
+                at: at.into_string(),
+                side: side(keep, copy.0)?,
+            };
+            let session = fresh()?;
+            said(&look(&session, record, homes, here, asked)?)?
+        }
         Method::AgentsGetDiff => {
-            let (items, more) = differs(&session, record, &spot)?;
-            said(&json!({ "items": items, "more": more }))
+            let AgentsGetDiff { id, at } = read(args)?;
+            let place = (id.as_str(), at.as_str());
+            let session = fresh()?;
+            let spot = spot(&session, record, homes, here, place, Tells::File)?;
+            let (lines, more) = differs(&session, record, &spot)?;
+            let items = as_declared::<Vec<AgentLine>>(&lines)?;
+            said(&Partly { items, more })?
         }
         Method::AgentsGetCopy => {
-            let text = copy(&session, record, &spot, copy_named(args)?)?;
-            said(&json!({ "body": { "text": text, "cut": false } }))
+            let AgentsGetCopy { id, at, copy: n } = read(args)?;
+            let place = (id.as_str(), at.as_str());
+            let session = fresh()?;
+            let spot = spot(&session, record, homes, here, place, Tells::File)?;
+            let text = copy(&session, record, &spot, n.0)?;
+            said(&AgentCopy {
+                body: Body { text, cut: false },
+            })?
         }
-        _ => Err(Refused::Unknown),
-    }
+        _ => return Err(Refused::Unknown.into()),
+    })
 }
 
-fn copy_named(args: &Value) -> Result<Option<u64>, Refused> {
-    match &args["copy"] {
-        Value::Null => Ok(None),
-        n => n.as_u64().map(Some).ok_or(Refused::Invalid),
-    }
-}
-
-fn side(args: &Value) -> Result<Side, Refused> {
-    match (args["keep"].as_str(), copy_named(args)?) {
-        (Some("file"), None) => Ok(Side::File),
-        (Some("tisty"), None) => Ok(Side::Tisty),
-        (Some("copy"), Some(n)) => Ok(Side::Copy(n)),
-        _ => Err(Refused::Invalid),
+fn side(keep: AgentKeep, copy: Option<u64>) -> Result<Side, Fault> {
+    match (keep, copy) {
+        (AgentKeep::File, None) => Ok(Side::File),
+        (AgentKeep::Tisty, None) => Ok(Side::Tisty),
+        (AgentKeep::Copy, Some(n)) => Ok(Side::Copy(n)),
+        _ => Err(Fault::invalid("copy")),
     }
 }
 

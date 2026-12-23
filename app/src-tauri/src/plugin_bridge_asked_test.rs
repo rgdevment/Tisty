@@ -3,7 +3,8 @@ use std::path::{Path, PathBuf};
 use super::*;
 use crate::plugin_bridge::lacks::testing::{in_tisty, letting, missing, open};
 use serde_json::json;
-use tisty_plugin::targets::Case;
+use tisty_plugin::calls::linked::LinkedAsk;
+use tisty_plugin::targets::{Case, MOST};
 use tisty_plugin::trust::Provenance;
 
 const SKILLS: &str = "{home}/.claude/skills/**";
@@ -51,10 +52,14 @@ fn target(pattern: &str, at: &Path, approved: bool) -> Target {
     }
 }
 
+fn patterns(args: &serde_json::Value) -> Result<Option<Vec<String>>, Refused> {
+    let asked = tisty_plugin::calls::read::<LinkedAsk>(args).map_err(|fault| fault.why)?;
+    Ok(asked.patterns.0.map(|all| all.into_iter().collect()))
+}
+
 #[test]
 fn patterns_that_are_absent_ask_for_nothing_in_particular() {
     assert_eq!(patterns(&json!({})), Ok(None));
-    assert_eq!(patterns(&json!({"patterns": null})), Ok(None));
 }
 
 #[test]
@@ -72,7 +77,13 @@ fn patterns_that_are_an_empty_array_ask_for_none() {
 
 #[test]
 fn patterns_that_are_not_an_array_are_invalid() {
-    for bad in [json!("x"), json!(3), json!(true), json!({"a": 1})] {
+    for bad in [
+        json!("x"),
+        json!(3),
+        json!(true),
+        json!(null),
+        json!({"a": 1}),
+    ] {
         assert_eq!(patterns(&json!({"patterns": bad})), Err(Refused::Invalid));
     }
 }

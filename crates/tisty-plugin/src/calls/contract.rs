@@ -2,6 +2,13 @@ use schemars::generate::SchemaSettings;
 use schemars::{JsonSchema, SchemaGenerator};
 use serde_json::{Map, Value, json};
 
+use super::agents::{
+    AgentsAddLead, AgentsCheck, AgentsCopyRule, AgentsCreateHook, AgentsCreateRule,
+    AgentsCreateSkill, AgentsGet, AgentsGetCopy, AgentsGetDiff, AgentsGetHook, AgentsGetMeters,
+    AgentsKeep, AgentsList, AgentsListHooks, AgentsListReaders, AgentsListSessions,
+    AgentsListWaiting, AgentsMoveSkill, AgentsOpenImport, AgentsPlanSkill, AgentsRunHook,
+    AgentsSetHere, AgentsSetHook, AgentsSetHookEntry,
+};
 use super::asks::{NoticesShow, ProcessesRun};
 use super::block::{
     BlockChanged, BlockDecided, BlockDraw, BlockGet, BlockHold, BlockOpen, BlockPropose,
@@ -462,6 +469,30 @@ pub fn openrpc() -> Result<Value, String> {
         made.data(*why, *schema);
     }
     made.worded();
+    made.method::<AgentsAddLead>()?;
+    made.method::<AgentsCheck>()?;
+    made.method::<AgentsCopyRule>()?;
+    made.method::<AgentsCreateHook>()?;
+    made.method::<AgentsCreateRule>()?;
+    made.method::<AgentsCreateSkill>()?;
+    made.method::<AgentsGet>()?;
+    made.method::<AgentsGetCopy>()?;
+    made.method::<AgentsGetDiff>()?;
+    made.method::<AgentsGetHook>()?;
+    made.method::<AgentsGetMeters>()?;
+    made.method::<AgentsKeep>()?;
+    made.method::<AgentsList>()?;
+    made.method::<AgentsListHooks>()?;
+    made.method::<AgentsListReaders>()?;
+    made.method::<AgentsListSessions>()?;
+    made.method::<AgentsListWaiting>()?;
+    made.method::<AgentsMoveSkill>()?;
+    made.method::<AgentsOpenImport>()?;
+    made.method::<AgentsPlanSkill>()?;
+    made.method::<AgentsRunHook>()?;
+    made.method::<AgentsSetHere>()?;
+    made.method::<AgentsSetHook>()?;
+    made.method::<AgentsSetHookEntry>()?;
     made.method::<BlockChanged>()?;
     made.method::<BlockDecided>()?;
     made.method::<BlockDraw>()?;

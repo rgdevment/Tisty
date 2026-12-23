@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { AgentsState, Line, Whom } from "tisty-api";
+import type { AgentLine as Line, AgentsState as ToldState, AgentWhom as Whom } from "tisty-api";
 import type { TistySkills } from "../agentsSync";
 import type { Shadow } from "../wiredHooks";
 import type {
@@ -14,16 +14,15 @@ import type {
 import type { Shelf } from "./documents";
 
 export type {
+  AgentBackup as Backup,
+  AgentFront as OwnFront,
+  AgentHand as Hand,
   AgentKind,
-  AgentsState,
-  Backup,
-  Hand,
-  Line,
-  NamedDoc,
-  OwnFront,
-  Theirs,
-  Whom,
-  Whose,
+  AgentLine as Line,
+  AgentNamed as NamedDoc,
+  AgentOf as Whose,
+  AgentTheirs as Theirs,
+  AgentWhom as Whom,
 } from "tisty-api";
 export type {
   AgentDoc,
@@ -38,6 +37,8 @@ export type {
   SkillReader,
   Wrote,
 } from "./agentShapes";
+
+export type AgentsState = Omit<ToldState, "home">;
 
 export interface DraftFile {
   readonly path: string;

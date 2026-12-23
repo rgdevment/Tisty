@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import type { AgentDoc, PlanRow, Whom } from "tisty-api";
+import type { AgentDoc, SkillFolder as PlanRow, AgentWhom as Whom } from "tisty-api";
 import { t, type Word } from "../locales";
 import { folderOf } from "../skillHead";
 import { moveSkill, planOf } from "../tisty";

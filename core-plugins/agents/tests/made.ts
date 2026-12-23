@@ -7,8 +7,8 @@ import type {
   FolderCard,
   HookLook,
   Look,
-  Meter,
-  Place,
+  HookMeter as Meter,
+  AgentPlace as Place,
   SkillMeter,
 } from "tisty-api";
 

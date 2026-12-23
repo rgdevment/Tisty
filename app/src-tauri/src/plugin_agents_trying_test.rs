@@ -25,7 +25,8 @@ fn lab(id: &str, rest: &str) -> Option<(Lab, std::path::PathBuf)> {
 }
 
 fn asks(lab: &Lab) -> Result<Value, Refused> {
-    answered(&lab.lent.session, &lab.record, &json!({ "id": lab.file }))
+    let said = answered(&lab.lent.session, &lab.record, &json!({ "id": lab.file }));
+    said.map_err(|fault| fault.why)
 }
 
 fn runs(lab: &Lab, asked: &Value, stopped: &dyn Fn() -> bool) -> (Result<Ended, Refused>, usize) {
@@ -158,18 +159,21 @@ fn what_may_not_run_is_never_asked_about() {
     blind.granted.retain(|one| one.id != "docs.read");
     assert_eq!(
         answered(&lab.lent.session, &blind, &args),
-        Err(Refused::Denied)
+        Err(Refused::Denied.into())
     );
-    for bad in [json!({}), json!({ "id": lab.file, "script": "x" })] {
+    for (bad, field) in [
+        (json!({}), "id"),
+        (json!({ "id": lab.file, "script": "x" }), "script"),
+    ] {
         assert_eq!(
             answered(&lab.lent.session, &lab.record, &bad),
-            Err(Refused::Invalid)
+            Err(Fault::invalid(field))
         );
     }
     let inside = json!({ "id": lab.file, "distro": "Ubuntu" });
     assert_eq!(
         answered(&lab.lent.session, &lab.record, &inside),
-        Err(Refused::Denied)
+        Err(Refused::Denied.into())
     );
 }
 

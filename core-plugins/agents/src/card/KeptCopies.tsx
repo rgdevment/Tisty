@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { AgentDoc, Backup, Place } from "tisty-api";
+import type { AgentDoc, AgentBackup as Backup, AgentPlace as Place } from "tisty-api";
 import { fill, t } from "../locales";
 import { fileOf, putBack } from "../tisty";
 import { weigh } from "../weigh";

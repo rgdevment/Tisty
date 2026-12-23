@@ -57,6 +57,7 @@ impl Lab {
             method,
             &args,
         )
+        .map_err(|fault| fault.why)
     }
 
     fn yes(&self, asked: &Value) -> Result<Written, Refused> {

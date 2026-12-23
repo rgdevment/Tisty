@@ -5,7 +5,7 @@ import type {
   DocCard,
   FolderCard,
   HookLook,
-  Meter,
+  HookMeter as Meter,
 } from "tisty-api";
 import { ASSISTANTS, assistantNamed } from "./assistants";
 import { mends, registrable } from "./hookWords";

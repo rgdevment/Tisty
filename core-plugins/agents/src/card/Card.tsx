@@ -1,5 +1,5 @@
 import { useLayoutEffect } from "react";
-import type { Place } from "tisty-api";
+import type { AgentPlace as Place } from "tisty-api";
 import { touched } from "../facts";
 import { fill, t } from "../locales";
 import type { CardTold } from "../provisional";

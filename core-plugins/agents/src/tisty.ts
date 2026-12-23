@@ -7,7 +7,7 @@ import type {
   DocCard,
   DocRead,
   FolderCard,
-  Whom,
+  AgentWhom as Whom,
 } from "tisty-api";
 import { call } from "./bridge";
 import { askInTime, callInLine } from "./line";
