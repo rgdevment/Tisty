@@ -110,9 +110,17 @@ test("a limit that tightens breaks and one that loosens is an addition", () => {
   }
 });
 
-test("a first limit breaks alone and is an addition when it comes with a new argument", () => {
-  breaks({}, { limits: { timeoutMs: 50 } });
-  adds({}, { limits: { timeoutMs: 50 }, ...args({ v: TEXT }) });
+test("a first limit on size breaks alone and is an addition when it comes with a new argument", () => {
+  for (const name of ["textCharacters", "aboveMost", "storeBytes", "rows"]) {
+    breaks({}, { limits: { [name]: 50 } });
+    adds({}, { limits: { [name]: 50 }, ...args({ v: TEXT }) });
+  }
+});
+
+test("a first limit on how often or how long breaks whatever else is new", () => {
+  for (const name of ["timeoutMs", "perDay", "callsADay", "apartMs", "runningAtOnce", "every10Seconds"]) {
+    breaks({}, { limits: { [name]: 50 }, ...args({ v: TEXT }) });
+  }
 });
 
 test("a change in a keyword or a method key nobody knows breaks", () => {

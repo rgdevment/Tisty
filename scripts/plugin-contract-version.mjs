@@ -1,6 +1,5 @@
-// The contract a plugin was written against stays true until the major version changes: what the pull request leaves is
-// compared with the last one published, which is the newest tag plugin-api-v*.
-import { execFileSync } from "node:child_process";
+// A plugin written against a published contract keeps working until the major version changes.
+import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,6 +14,8 @@ const OPEN = ["properties", "required", "additionalProperties", "items", "type",
 const TOLD_APART = new Set([...TEXT, ...MOST, ...LEAST, ...OPEN]);
 // Of these the larger number is the one that asks more of a plugin.
 const TIGHTER_WHEN_LARGER = new Set(["heightLeast", "apartMs", "whileMs"]);
+// Only a limit on size can belong to something new alone: any other holds back who already called.
+const ON_SIZE = /(Bytes|Characters|Most|Least|Wide)$|^(bytes|blocks|decisions|edges|files|headers|itemsAtOnce|keys|levels|nodes|rows|tallest)$/;
 const METHOD = new Set([
   "name",
   "summary",
@@ -62,7 +63,6 @@ const joined = (base, one) => {
   return both;
 };
 
-/** Every shape a value may take, each with one type and nothing left to look up. */
 const shapesIn = (schema, schemas) => {
   if (schema === true) return [{}];
   if (schema === false) return [];
@@ -130,7 +130,6 @@ const namesIn = (value) => {
   return Object.entries(value).flatMap(([key, one]) => (key === "$ref" ? [one.split("/").at(-1)] : namesIn(one)));
 };
 
-/** The names of the shapes that are not what they were, by themselves or by what they hold. */
 const movedIn = (was, now) => {
   const names = Object.keys(now).filter((name) => !same(was[name], now[name]));
   const all = new Set(names);
@@ -145,7 +144,6 @@ const HERE = "\u0000";
 
 const nothing = () => ({ breaks: [], adds: [], fresh: [], unannounced: [] });
 
-/** What changed, told as what breaks and what is only added. */
 class Changes {
   constructor(was, now, moved) {
     this.was = was;
@@ -180,10 +178,9 @@ class Changes {
     for (const [list, all] of Object.entries(tried)) this.found[list].push(...all.map(placed));
   }
 
-  /** `sent` is what a plugin gives to Tisty; the rest is what Tisty gives to a plugin. */
-  value(was, now, at, sent) {
+  value(was, now, at, fromPlugin) {
     if (same(was, now) && !namesIn(now).some((name) => this.moved.has(name))) return;
-    const isThis = (one) => one.was === was && one.now === now && one.sent === sent;
+    const isThis = (one) => one.was === was && one.now === now && one.fromPlugin === fromPlugin;
     const depth = this.open.findIndex(isThis);
     if (depth >= 0) {
       this.cut = Math.min(this.cut, depth);
@@ -193,9 +190,9 @@ class Changes {
     if (!pair) {
       const outer = this.cut;
       this.cut = Infinity;
-      pair = { was, now, sent };
+      pair = { was, now, fromPlugin };
       this.open.push(pair);
-      pair.found = this.tried(() => this.shapes(was, now, HERE, sent));
+      pair.found = this.tried(() => this.shapes(was, now, HERE, fromPlugin));
       this.open.pop();
       // What leaned on a pair still being compared is not whole, so it is not kept for later.
       if (this.cut >= this.open.length) this.known.push(pair);
@@ -204,28 +201,28 @@ class Changes {
     this.keep(pair.found, at);
   }
 
-  shapes(was, now, at, sent) {
+  shapes(was, now, at, fromPlugin) {
     const before = shapesIn(was, this.was);
     const after = shapesIn(now, this.now);
-    const [from, into] = sent ? [before, after] : [after, before];
+    const [from, into] = fromPlugin ? [before, after] : [after, before];
     const met = new Set();
     for (const one of from) {
-      const best = this.closest(one, into, at, sent);
+      const best = this.closest(one, into, at, fromPlugin);
       if (best) {
         met.add(best.shape);
         this.keep(best.found);
-      } else if (sent) this.breaks(`${at} no longer takes ${named(one, this.was)}`);
+      } else if (fromPlugin) this.breaks(`${at} no longer takes ${named(one, this.was)}`);
       else if (grows(one, into, this.now, this.was)) this.adds(`${at} may also bring ${named(one, this.now)}`);
       else this.breaks(`${at} may bring ${named(one, this.now)}, which it never did`);
     }
     for (const one of into.filter((shape) => !met.has(shape))) {
-      if (sent) this.adds(`${at} also takes ${named(one, this.now)}`);
+      if (fromPlugin) this.adds(`${at} also takes ${named(one, this.now)}`);
       else this.breaks(`${at} no longer brings ${named(one, this.was)}`);
     }
   }
 
-  closest(one, into, at, sent) {
-    const [mine, theirs] = sent ? [this.was, this.now] : [this.now, this.was];
+  closest(one, into, at, fromPlugin) {
+    const [mine, theirs] = fromPlugin ? [this.was, this.now] : [this.now, this.was];
     const tag = new Map(constsOf(one, mine));
     const alike = into.filter((shape) => {
       if ("const" in one) return fits(one.const, shape);
@@ -236,37 +233,37 @@ class Changes {
     const tries = alike.map((shape) => ({
       shape,
       found: this.tried(() => {
-        if (!("const" in one)) this.shape(sent ? one : shape, sent ? shape : one, at, sent);
-        else if (!("const" in shape)) this.adds(`${at} ${sent ? "takes" : "brings"} ${sent ? "more" : "less"} than it did`);
+        if (!("const" in one)) this.shape(fromPlugin ? one : shape, fromPlugin ? shape : one, at, fromPlugin);
+        else if (!("const" in shape)) this.adds(`${at} ${fromPlugin ? "takes" : "brings"} ${fromPlugin ? "more" : "less"} than it did`);
       }),
     }));
     return tries.sort((a, b) => a.found.breaks.length - b.found.breaks.length)[0];
   }
 
-  shape(was, now, at, sent) {
+  shape(was, now, at, fromPlugin) {
     if (typeOf(was) !== typeOf(now)) {
-      this.adds(`${at} ${sent ? "takes more" : "brings less"} than it did`);
+      this.adds(`${at} ${fromPlugin ? "takes more" : "brings less"} than it did`);
       return;
     }
     if (was.type !== now.type) {
       const wider = now.type === "number";
-      if (wider === sent) this.adds(`${at} takes a wider number`);
+      if (wider === fromPlugin) this.adds(`${at} takes a wider number`);
       else this.breaks(`${at} goes from ${was.type} to ${now.type}`);
     }
-    this.bounds(was, now, at, sent);
-    this.fields(was, now, at, sent);
-    if (was.items !== undefined || now.items !== undefined) this.value(was.items ?? true, now.items ?? true, `${at}[]`, sent);
-    this.others(was, now, at, sent);
+    this.bounds(was, now, at, fromPlugin);
+    this.fields(was, now, at, fromPlugin);
+    if (was.items !== undefined || now.items !== undefined) this.value(was.items ?? true, now.items ?? true, `${at}[]`, fromPlugin);
+    this.others(was, now, at, fromPlugin);
     if (now.deprecated && !was.deprecated) this.adds(`${at} is announced as going away`);
     for (const key of new Set([...Object.keys(was), ...Object.keys(now)])) {
       if (TOLD_APART.has(key) || same(was[key], now[key])) continue;
-      const looser = sent ? !(key in now) : !(key in was);
+      const looser = fromPlugin ? !(key in now) : !(key in was);
       if (looser) this.adds(`${at} changes its ${key}`);
       else this.breaks(`${at} changes its ${key}`);
     }
   }
 
-  bounds(was, now, at, sent) {
+  bounds(was, now, at, fromPlugin) {
     for (const [keys, none] of [
       [MOST, Infinity],
       [LEAST, -Infinity],
@@ -276,14 +273,14 @@ class Changes {
         if (before === after) continue;
         const wider = none === Infinity ? after > before : after < before;
         const told = `${at} goes from ${key} ${was[key] ?? "none"} to ${now[key] ?? "none"}`;
-        const safe = sent ? wider : !wider || none === Infinity;
+        const safe = fromPlugin ? wider : !wider || none === Infinity;
         if (safe) this.adds(told);
         else this.breaks(told);
       }
     }
   }
 
-  fields(was, now, at, sent) {
+  fields(was, now, at, fromPlugin) {
     const [before, after] = [was.properties ?? {}, now.properties ?? {}];
     const [needed, needs] = [new Set(was.required), new Set(now.required)];
     for (const [name, one] of Object.entries(before)) {
@@ -295,30 +292,30 @@ class Changes {
       }
       if (after[name].deprecated && !one.deprecated) this.adds(`${field} is announced as going away`);
       if (needed.has(name) !== needs.has(name)) {
-        const safe = sent ? needed.has(name) : needs.has(name);
+        const safe = fromPlugin ? needed.has(name) : needs.has(name);
         if (safe) this.adds(`${field} is ${needs.has(name) ? "always there" : "no longer needed"}`);
         else this.breaks(`${field} is ${needs.has(name) ? "now needed" : "no longer always there"}`);
       }
-      this.value(one, after[name], field, sent);
+      this.value(one, after[name], field, fromPlugin);
     }
     for (const [name, one] of Object.entries(after)) {
       if (name in before) continue;
       const field = `${at}.${name}`;
-      if (sent && needs.has(name)) this.breaks(`${field} is new and needed`);
+      if (fromPlugin && needs.has(name)) this.breaks(`${field} is new and needed`);
       else this.adds(`${field} is new`);
       this.found.fresh.push({ what: field, since: one["x-tisty-since"] });
     }
   }
 
-  others(was, now, at, sent) {
+  others(was, now, at, fromPlugin) {
     const [before, after] = [was.additionalProperties ?? true, now.additionalProperties ?? true];
     if (same(before, after) && typeof before === "boolean") return;
     if (typeof before === "boolean" && typeof after === "boolean") {
-      if (sent && !after) this.breaks(`${at} no longer takes other fields`);
+      if (fromPlugin && !after) this.breaks(`${at} no longer takes other fields`);
       else this.adds(`${at} ${after ? "may carry" : "carries no"} other fields`);
       return;
     }
-    this.value(before, after, `${at}.*`, sent);
+    this.value(before, after, `${at}.*`, fromPlugin);
   }
 }
 
@@ -354,14 +351,13 @@ const permissions = (was, now, changes) => {
   }
 };
 
-// A limit told for the first time holds back who already called, unless it came with something new to send or to read.
 const limits = (was, now, changes) => {
   const grew = changes.found.adds.length > 0;
   for (const name of new Set([...Object.keys(was), ...Object.keys(now)])) {
     const [before, after] = [was[name], now[name]];
     if (before === after) continue;
     const larger = after > before;
-    const looser = after === undefined || (before === undefined ? grew : larger !== TIGHTER_WHEN_LARGER.has(name));
+    const looser = after === undefined || (before === undefined ? grew && ON_SIZE.test(name) : larger !== TIGHTER_WHEN_LARGER.has(name));
     const told = `its limit ${name} goes from ${before ?? "none"} to ${after ?? "none"}`;
     if (looser) changes.adds(told);
     else changes.breaks(told);
@@ -392,7 +388,6 @@ const ofMethod = (was, now, changes) => {
   }
 };
 
-/** What a plugin written against `was` finds in `now`. */
 export const compared = (was, now) => {
   const all = nothing();
   const [shapes, today] = [was.components.schemas, now.components.schemas];
@@ -438,7 +433,6 @@ export const compared = (was, now) => {
   return all;
 };
 
-/** What is wrong with the version the contract says, against the last one published. */
 export const judged = (was, now) => {
   const [before, after] = [numbersIn(was.info.version), numbersIn(now.info.version)];
   if (!after) return [`the contract says ${now.info.version}, which is no version`];
@@ -460,7 +454,6 @@ export const judged = (was, now) => {
   return wrong;
 };
 
-/** The newest version published, among the lines `git ls-remote` gives. */
 export const newestTag = (lines) =>
   lines
     .map((line) => TAG.exec(line))
@@ -472,7 +465,13 @@ const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer
 
 const checked = () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-  const tag = newestTag(git("ls-remote", "--tags", "origin", "refs/tags/plugin-api-v*").split(/\r?\n/));
+  const published = spawnSync("git", ["ls-remote", "--tags", "origin", "refs/tags/plugin-api-v*"], { encoding: "utf8" });
+  if (published.status !== 0) {
+    console.error(`x  the published versions of the plugin contract could not be read: ${published.stderr.trim()}`);
+    process.exitCode = 1;
+    return;
+  }
+  const tag = newestTag(published.stdout.split(/\r?\n/));
   if (!tag) {
     console.log("ok no version of the plugin contract is published yet, so there is nothing to compare with");
     return;
