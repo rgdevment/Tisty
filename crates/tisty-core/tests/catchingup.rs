@@ -289,6 +289,15 @@ fn a_cache_thrown_out_is_not_declared_current_again_by_the_next_ordinary_event()
     );
 }
 
+// Told when dropped, so by a panic too: the readers would go on forever.
+struct Ending<'a>(&'a std::sync::atomic::AtomicBool);
+
+impl Drop for Ending<'_> {
+    fn drop(&mut self) {
+        self.0.store(true, std::sync::atomic::Ordering::Release);
+    }
+}
+
 /// Two processes share one cache: while one keeps writing notes, others keep reading. No read may
 /// show a note twice, and the last one must land where a replay does.
 /// The race is narrow, so this only adds confidence: the seams in `cache_test.rs` are the guard.
@@ -334,6 +343,7 @@ fn readers_racing_a_writer_never_see_a_note_twice() {
             })
             .collect();
 
+        let ending = Ending(&done);
         for n in 0..60 {
             let mut writer = Store::open(&store_root, DeviceId("dev_a".into())).unwrap();
             writer
@@ -343,7 +353,7 @@ fn readers_racing_a_writer_never_see_a_note_twice() {
                 })
                 .unwrap();
         }
-        done.store(true, Ordering::Release);
+        drop(ending);
         for reader in readers {
             reader.join().unwrap();
         }
