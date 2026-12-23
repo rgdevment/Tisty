@@ -366,6 +366,20 @@ describe("dealing from the keyboard", () => {
     expect(document.activeElement).toBe(card("Kermés"));
   });
 
+  it("counts a second press from the day the task is already going to", () => {
+    const { onPlace, back } = shown([made("01A", "Kermés", day(2))]);
+
+    alt("Kermés", "ArrowRight");
+    alt("Kermés", "ArrowRight");
+    expect(onPlace).toHaveBeenLastCalledWith("01A", day(4));
+    back([made("01A", "Kermés", day(3))]);
+    expect(said()).toBe("");
+    back([made("01A", "Kermés", day(4))]);
+
+    expect(said()).toBe(fill("spreadMoved", "Kermés", wholeDay(day(4))));
+    expect(document.activeElement).toBe(card("Kermés"));
+  });
+
   it("waits through an unrelated refresh for the task to come back with its new day", () => {
     const { back } = shown([made("01A", "Kermés", day(2))]);
 

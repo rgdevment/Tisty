@@ -103,7 +103,7 @@ export default function Spread({
   const awaited = useRef<{
     task: string;
     on: string | null;
-    was: string | null;
+    passing: (string | null)[];
     follow: boolean;
     until: number;
   } | null>(null);
@@ -121,9 +121,15 @@ export default function Spread({
     if (anchor) reach(anchor, next);
   };
 
+  const goingTo = (task: string) => {
+    const one = awaited.current;
+    return one?.task === task && Date.now() < one.until ? one : null;
+  };
+
   const place = (task: Task, on: string | null, follow: boolean) => {
-    const was = dayOfTask(task) ?? null;
-    awaited.current = { task: task.id, on, was, follow, until: Date.now() + SETTLES };
+    const ahead = goingTo(task.id);
+    const passing = ahead ? [...ahead.passing, ahead.on] : [dayOfTask(task) ?? null];
+    awaited.current = { task: task.id, on, passing, follow, until: Date.now() + SETTLES };
     onPlace(task.id, on && kept(task, on));
   };
 
@@ -163,7 +169,8 @@ export default function Spread({
     if (off) return lift(task, true);
     const { first, last } = drawnBy(view, from);
     const dealt = first <= today && today <= last ? today : from;
-    const day = dayOfTask(task) ?? on;
+    const bound = goingTo(task.id);
+    const day = bound ? bound.on : (dayOfTask(task) ?? on);
     land(task, day ? daysOn(day, by ?? 0) : dealt, true);
   };
 
@@ -181,7 +188,7 @@ export default function Spread({
     const task = tasks.find((it) => it.id === one.task);
     const day = task && (dayOfTask(task) ?? null);
     const late = Date.now() >= one.until;
-    if (day === one.was && day !== one.on && !late) return;
+    if (day !== undefined && day !== one.on && one.passing.includes(day) && !late) return;
     awaited.current = null;
     if (!task || day !== one.on || late) return;
     setSaid(
@@ -234,7 +241,9 @@ export default function Spread({
       <header
         className={`-mt-3 flex shrink-0 items-center gap-3 ${beside ? "@max-[1264px]:pr-[384px]" : ""}`}
       >
-        <h2 className="text-[21px] font-semibold tracking-[-0.015em]">{t("spread")}</h2>
+        <h2 className="text-[27px] leading-tight font-semibold -tracking-[0.02em]">
+          {t("spread")}
+        </h2>
         <p
           aria-live="polite"
           className={`min-w-0 truncate pt-1 text-[13px] text-soft ${beside ? "@max-[1264px]:sr-only" : ""}`}
