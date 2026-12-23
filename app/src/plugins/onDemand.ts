@@ -15,16 +15,16 @@ export const takesCaptures = (plugin: OpenPlugin): boolean =>
 
 // One with views hears through those the person has open, and what is captured opens its page on demand.
 export function inTheBack(plugin: OpenPlugin): boolean {
-  const { commands, views } = offered(plugin);
-  if (commands.length > 0 || mayShare(plugin)) return true;
+  const { commands, views, trees = [] } = offered(plugin);
+  if (commands.length > 0 || trees.length > 0 || mayShare(plugin)) return true;
   return kindsOf(plugin.hears).size > 0 && views.length === 0;
 }
 
 export const sleeps = (plugin: OpenPlugin): boolean => plugin.sleeps === true && inTheBack(plugin);
 
-/** One that sleeps but hears what happens in Tisty opens with it all the same: nobody told it what it missed. */
+/** One that sleeps but hears, or says rows of the sidebar, opens with Tisty all the same: nobody told it what it missed. */
 export const opensFirst = (plugin: OpenPlugin): boolean =>
-  sleeps(plugin) && kindsOf(plugin.hears).size > 0;
+  sleeps(plugin) && (kindsOf(plugin.hears).size > 0 || (offered(plugin).trees ?? []).length > 0);
 
 let waker: ((plugin: string) => void) | null = null;
 

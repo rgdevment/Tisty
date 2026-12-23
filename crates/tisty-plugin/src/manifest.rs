@@ -88,7 +88,7 @@ pub enum Root {
 }
 
 impl Root {
-    fn named(said: &str) -> Option<Self> {
+    pub(crate) fn named(said: &str) -> Option<Self> {
         (said == "agents").then_some(Self::Agents)
     }
 }

@@ -126,6 +126,11 @@ pub struct CommandRun {
         description = "How many pixels in from the left edge of the page its button lies. It comes only to the window of a block, for a button that opens a menu."
     )]
     pub left: Maybe<f64>,
+    #[serde(default)]
+    #[schemars(
+        description = "The value of the option the person took in the + of a section of tree.show."
+    )]
+    pub choice: Maybe<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]

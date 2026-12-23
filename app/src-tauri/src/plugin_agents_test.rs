@@ -133,7 +133,7 @@ fn kiro_room() -> (Room, String) {
     (room, skill)
 }
 
-pub(super) fn hide_from_plugins(room: &mut Room, file: &str) {
+pub(crate) fn hide_from_plugins(room: &mut Room, file: &str) {
     let state = std::sync::Arc::make_mut(&mut room.session.state);
     for kept in state.docs.values_mut() {
         kept.kinds = Some(match kept.file == file {

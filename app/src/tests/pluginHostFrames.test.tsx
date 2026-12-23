@@ -88,6 +88,17 @@ describe("PluginHost frames follow the open list", () => {
     expect(mounted()[0].page).toBe("main");
   });
 
+  it("runs from the start the page of a plugin that only puts rows in the sidebar", async () => {
+    const trees = [{ id: "agents", root: "agents" as const }];
+    const rows = plugin({
+      contributes: { commands: [], views: [], bars: [], blocks: [], trees },
+      granted: ["ui.trees"],
+    });
+    expect(inTheBack({ ...rows, granted: [] })).toBe(false);
+    await mountedNow([rows]);
+    expect(mounted()[0].page).toBe("main");
+  });
+
   it("stops the frame of a plugin that leaves the list and refuses its commands", async () => {
     await mountedNow([plugin(), plugin({ id: "other" })]);
     expect(made).toHaveLength(2);
