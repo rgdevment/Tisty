@@ -87,6 +87,12 @@ export interface CardChangedArgs {
   readonly editing: boolean;
   /** Whether the document is locked or archived, so nothing the card asks to write will be. */
   readonly locked: boolean;
+  /**
+   * Whether Tisty drew rows of its own right above the card, in a box left open below. The card
+   * closes that box: its first box goes with no gap above, nor round corners at its top. It is only
+   * true for a plugin of Tisty's own.
+   */
+  readonly rowsAbove: boolean;
 }
 
 export interface CardOpenMenuArgs {

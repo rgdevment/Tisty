@@ -499,12 +499,17 @@
           "locked": {
             "description": "Whether the document is locked or archived, so nothing the card asks to write will be.",
             "type": "boolean"
+          },
+          "rowsAbove": {
+            "description": "Whether Tisty drew rows of its own right above the card, in a box left open below. The card closes that box: its first box goes with no gap above, nor round corners at its top. It is only true for a plugin of Tisty's own.",
+            "type": "boolean"
           }
         },
         "required": [
           "doc",
           "locked",
-          "editing"
+          "editing",
+          "rowsAbove"
         ],
         "type": "object"
       },
@@ -7799,6 +7804,10 @@
             {
               "name": "locked",
               "value": false
+            },
+            {
+              "name": "rowsAbove",
+              "value": false
             }
           ],
           "result": {
@@ -7829,6 +7838,14 @@
         {
           "description": "Whether the document is locked or archived, so nothing the card asks to write will be.",
           "name": "locked",
+          "required": true,
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
+          "description": "Whether Tisty drew rows of its own right above the card, in a box left open below. The card closes that box: its first box goes with no gap above, nor round corners at its top. It is only true for a plugin of Tisty's own.",
+          "name": "rowsAbove",
           "required": true,
           "schema": {
             "type": "boolean"

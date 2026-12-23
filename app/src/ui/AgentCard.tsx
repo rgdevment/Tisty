@@ -298,7 +298,7 @@ function Choice({ hands }: { hands: CardHands }) {
 
 // Over a card that says something, the box of Tisty's rows stays open below and the card closes it.
 const GOES_ON =
-  "group-has-[[data-card]:not([data-empty])]/facts:rounded-b-none group-has-[[data-card]:not([data-empty])]/facts:pb-0 group-has-[[data-card]:not([data-empty])]/facts:[&>:last-child]:border-b";
+  "rounded-t-[10px] group-not-has-[[data-card]:not([data-empty])]/facts:rounded-b-[10px] group-has-[[data-card]:not([data-empty])]/facts:pb-0 group-has-[[data-card]:not([data-empty])]/facts:[&>:last-child]:border-b";
 
 export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: Props) {
   const hands = useAgentCard(card, shelf);
@@ -422,7 +422,7 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
       )}
       <div className="group/facts">
         {kept && (
-          <dl className={`mt-3 rounded-[10px] bg-desk px-3.5 py-1 text-[12.5px] ${GOES_ON}`}>
+          <dl className={`mt-3 bg-desk px-3.5 py-1 text-[12.5px] ${GOES_ON}`}>
             {runs}
             {head}
             <SharedFact shared={shared} />
