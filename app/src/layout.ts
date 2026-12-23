@@ -1,11 +1,39 @@
 import type { Chosen } from "./views";
+import type { RightBar } from "./windowLook";
+
+// The panel or the rail, with the same margin on both of its sides.
+const PANEL_ROOM = 324;
+const RAIL_ROOM = 92;
+
+export const asideRoom = (side: RightBar): number => (side === "rail" ? RAIL_ROOM : PANEL_ROOM);
 
 export const DOC_FROM = 928;
-export const ASIDE_ROOM = 344;
-export const DOC_ASIDE_FROM = DOC_FROM + ASIDE_ROOM;
-const PULSE_FROM = 884;
+// The rail asks for so little that the page can stay beside it in the narrowest window.
+const DOC_BY_RAIL_FROM = 784;
+
+export const docFrom = (side: RightBar): number => (side === "rail" ? DOC_BY_RAIL_FROM : DOC_FROM);
+
+export const DOC_ASIDE_FROM = DOC_FROM + PANEL_ROOM;
 const TASK_BESIDE_FROM = 964;
-const BOTH_FROM = 1536;
+
+// Written whole, since the styles are gathered by reading these words.
+const PANEL = {
+  from: 884,
+  lane: "@min-[884px]:pr-[324px]",
+  shown: "hidden @min-[884px]:flex",
+  narrow: "hidden @max-[884px]:block",
+  corner: "right-3 @min-[884px]:right-[324px]",
+  docCorner: "right-3 @min-[1440px]:right-[324px]",
+};
+
+const RAIL: typeof PANEL = {
+  from: 652,
+  lane: "@min-[652px]:pr-[92px]",
+  shown: "hidden @min-[652px]:flex",
+  narrow: "hidden @max-[652px]:block",
+  corner: "right-3 @min-[652px]:right-[92px]",
+  docCorner: "right-3 @min-[1440px]:right-[92px]",
+};
 
 interface Seen {
   chosen: Chosen;
@@ -14,9 +42,22 @@ interface Seen {
   tight: boolean;
   calm: boolean;
   docRoom?: number;
+  side?: RightBar;
+  /** The person put the upcoming panel away. */
+  hidden?: boolean;
 }
 
-export const layoutOf = ({ chosen, open, mode, tight, calm, docRoom = DOC_ASIDE_FROM }: Seen) => {
+export const layoutOf = ({
+  chosen,
+  open,
+  mode,
+  tight,
+  calm,
+  docRoom = DOC_ASIDE_FROM,
+  side = "tabs",
+  hidden = false,
+}: Seen) => {
+  const place = side === "rail" ? RAIL : PANEL;
   const outside =
     chosen.named === "docs" ||
     chosen.named === "keeping" ||
@@ -35,27 +76,15 @@ export const layoutOf = ({ chosen, open, mode, tight, calm, docRoom = DOC_ASIDE_
     chosen.named === "spread" ||
     chosen.list !== undefined ||
     sheet;
-  const lane =
-    chosen.named === "spread"
-      ? ""
-      : beside
-        ? aside
-          ? "@min-[964px]:pr-[404px] @min-[1536px]:pr-[716px]"
-          : "@min-[964px]:pr-[404px]"
-        : aside
-          ? "@min-[884px]:pr-[324px]"
-          : "";
-  const room =
-    chosen.named === "docs"
-      ? chosen.doc
-        ? docRoom
-        : 0
-      : beside && aside
-        ? BOTH_FROM
-        : aside
-          ? PULSE_FROM
-          : beside
-            ? TASK_BESIDE_FROM
-            : 0;
-  return { sheet, beside, aside, quiet, papered, lane, room };
+  // An open task takes the place of what is upcoming, so only one of them stands there.
+  const upcoming = aside && !beside && !hidden;
+  const kept = beside ? "@min-[964px]:pr-[404px]" : upcoming ? place.lane : "";
+  const lane = chosen.named === "spread" ? "" : kept;
+  const besideRoom = beside ? TASK_BESIDE_FROM : upcoming ? place.from : 0;
+  const room = chosen.named === "docs" ? (chosen.doc ? docRoom : 0) : besideRoom;
+  const corner = upcoming ? place.corner : chosen.named === "docs" ? place.docCorner : "right-3";
+  return {
+    ...{ sheet, beside, aside, quiet, papered, lane, room, upcoming, corner },
+    ...{ upcomingShown: place.shown, stripShown: place.narrow },
+  };
 };

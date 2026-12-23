@@ -1,10 +1,13 @@
 import type { Coming, Habit, List } from "../core";
 import { t } from "../locales";
 import { QUADRANTS, said, tint } from "../quadrants";
+import type { RightBar } from "../windowLook";
 import Ahead, { WEEK } from "./Ahead";
+import SideFrame from "./SideFrame";
 
 interface Props {
-  apart: string;
+  shape: RightBar;
+  className?: string;
   counts: Record<string, number>;
   lists: List[];
   ahead: Coming[];
@@ -15,8 +18,11 @@ interface Props {
   onOpen: (task: string) => void;
 }
 
+const HELD = "px-4 pt-2 pb-3.5";
+
 export default function Pulse({
-  apart,
+  shape,
+  className,
   counts,
   lists,
   ahead,
@@ -29,107 +35,108 @@ export default function Pulse({
   const held = lists
     .filter((one) => counts[one.id])
     .sort((a, b) => (counts[b.id] ?? 0) - (counts[a.id] ?? 0));
+  const others = (
+    [
+      ["sliceAll", counts.all],
+      ["noList", counts.inbox],
+      ["pulseUndated", counts.undated],
+      ["repeating", counts.routines],
+      ["archived", counts.archive],
+      ["docs", papers],
+    ] as const
+  ).map(([key, many]) => <Line key={key} said={t(key)} many={many ?? 0} />);
 
   return (
-    <aside
-      className={`scroller absolute top-11 bottom-3 z-20 w-[300px] flex-col gap-4 rounded-[10px] border border-hair bg-panel px-3.5 pt-4 pb-5 shadow-lift ${apart}`}
-      style={{ right: 12 }}
-    >
-      <div>
-        <Cap said={t("upcoming")} />
-        <Ahead coming={ahead} routines={routines} days={WEEK} onOpen={onOpen} />
-      </div>
-
-      <div>
-        <Cap said={t("quadrants")} />
-        <div className="grid grid-cols-2 gap-1.5">
-          {QUADRANTS.map((one) => (
-            <button
-              key={one}
-              type="button"
-              onClick={onQuadrants}
-              className="flex items-baseline gap-2 rounded-[10px] border border-hair px-2 py-1 text-left hover:bg-hover"
-            >
-              <span className="min-w-0 truncate text-[11.5px] text-soft">{said(one)}</span>
-              <b className={`ml-auto text-[12.5px] tabular-nums ${tint(one)}`}>
-                {counts[one] ?? 0}
-              </b>
-            </button>
-          ))}
-        </div>
-        {counts.quadrants ? (
-          <button
-            type="button"
-            onClick={onQuadrants}
-            className="mt-1 flex w-full items-baseline gap-2 text-left text-[11.5px] text-faint hover:text-ink"
-          >
-            <span>{t("noPriority")}</span>
-            <span className="ml-auto tabular-nums">{counts.quadrants}</span>
-          </button>
-        ) : null}
-      </div>
-
-      {held.length > 0 && (
-        <div>
-          <Cap said={t("lists")} />
-          {held.map((one) => (
-            <Line
-              key={one.id}
-              said={one.name}
-              many={counts[one.id] ?? 0}
-              onPick={() => onList(one.id)}
-            />
-          ))}
-        </div>
-      )}
-
-      <div>
-        <Cap said={t("pulseElse")} />
-        <Line said={t("sliceAll")} many={counts.all ?? 0} quiet />
-        <Line said={t("noList")} many={counts.inbox ?? 0} quiet />
-        <Line said={t("pulseUndated")} many={counts.undated ?? 0} quiet />
-        <Line said={t("repeating")} many={counts.routines ?? 0} quiet />
-        <Line said={t("archived")} many={counts.archive ?? 0} quiet />
-        <Line said={t("docs")} many={papers} quiet />
-      </div>
-    </aside>
+    <SideFrame
+      shape={shape}
+      label={t("upcoming")}
+      className={className}
+      groups={[
+        {
+          key: "upcoming",
+          label: t("upcoming"),
+          glyph: "calendar",
+          body: (
+            <div className={HELD}>
+              <Ahead coming={ahead} routines={routines} days={WEEK} onOpen={onOpen} />
+            </div>
+          ),
+        },
+        {
+          key: "lists",
+          label: t("lists"),
+          glyph: "list",
+          hint: `${t("lists")} · ${t("pulseElse")}`,
+          body: (
+            <div className={HELD}>
+              {held.map((one) => (
+                <Line
+                  key={one.id}
+                  said={one.name}
+                  many={counts[one.id] ?? 0}
+                  onPick={() => onList(one.id)}
+                />
+              ))}
+              <p
+                className={`pb-0.5 text-[11.5px] text-faint ${held.length > 0 ? "mt-2 border-t border-hair pt-2.5" : ""}`}
+              >
+                {t("pulseElse")}
+              </p>
+              {others}
+            </div>
+          ),
+        },
+        {
+          key: "quadrants",
+          label: t("quadrants"),
+          glyph: "gridview",
+          folds: true,
+          body: (
+            <div className={HELD}>
+              {QUADRANTS.map((one) => (
+                <Line
+                  key={one}
+                  said={said(one)}
+                  many={counts[one] ?? 0}
+                  tint={tint(one)}
+                  onPick={onQuadrants}
+                />
+              ))}
+              {counts.quadrants ? (
+                <Line said={t("noPriority")} many={counts.quadrants} onPick={onQuadrants} />
+              ) : null}
+            </div>
+          ),
+        },
+      ]}
+    />
   );
 }
 
-function Cap({ said }: { said: string }) {
-  return (
-    <p className="mb-1.5 text-[10.5px] font-semibold tracking-[0.06em] text-faint uppercase">
-      {said}
-    </p>
-  );
-}
+const ROW = "flex min-h-7 w-full items-center gap-2 text-left text-[12.5px]";
 
 function Line({
   said,
   many,
+  tint = "text-ink",
   onPick,
-  quiet,
 }: {
   said: string;
   many: number;
+  tint?: string;
   onPick?: () => void;
-  quiet?: boolean;
 }) {
   const shown = (
     <>
       <span className="min-w-0 truncate">{said}</span>
-      <span className="ml-auto shrink-0 tabular-nums text-faint">{many}</span>
+      <b className={`ml-auto shrink-0 font-medium tabular-nums ${onPick ? tint : "text-faint"}`}>
+        {many}
+      </b>
     </>
   );
-  if (quiet || !onPick) {
-    return <p className="flex items-baseline gap-2 py-px text-[11.5px] text-faint">{shown}</p>;
-  }
+  if (!onPick) return <p className={`${ROW} text-faint`}>{shown}</p>;
   return (
-    <button
-      type="button"
-      onClick={onPick}
-      className="flex w-full items-baseline gap-2 py-px text-left text-[11.5px] text-soft hover:text-ink"
-    >
+    <button type="button" onClick={onPick} className={`${ROW} text-soft hover:text-ink`}>
       {shown}
     </button>
   );

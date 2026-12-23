@@ -1,7 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Filed } from "../core";
-import { t } from "../locales";
 import Docs from "../ui/Docs";
 
 const BOOK = "a3f1-0010";
@@ -60,10 +59,7 @@ describe("a diary month written as a document", () => {
     expect(await screen.findByTestId("days")).toBeTruthy();
     expect(screen.queryByTestId("sheet")).toBeNull();
     expect(screen.queryByRole("button", { name: /editar|edit/i })).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: t("beside") }),
-      "the diary has no side column",
-    ).toBeNull();
+    expect(document.querySelector("[data-side-turn]"), "the diary has no side column").toBeNull();
   });
 });
 

@@ -63,6 +63,8 @@ pub mod process;
 pub mod proposed;
 #[path = "plugin_bridge_search.rs"]
 mod search;
+#[path = "plugin_bridge_why.rs"]
+pub mod why;
 #[path = "plugin_bridge_words.rs"]
 mod words;
 
@@ -528,10 +530,9 @@ fn cut_from(whole: &str, from: usize) -> (Body, Option<String>) {
     (body, next)
 }
 
-fn read_body(docs: &Path, file: &str) -> Option<Body> {
-    tisty_session::reading::doc(docs, file, || false)
-        .ok()
-        .map(cut)
+fn read_whole(docs: &Path, file: &str, words: Option<&Words<'_>>) -> Result<String, Fault> {
+    let coming = || words.is_some_and(|words| words.coming(file));
+    tisty_session::reading::doc(docs, file, coming).map_err(why::told)
 }
 
 pub(crate) fn text_arg<'a>(args: &'a Value, key: &str) -> Result<Option<&'a str>, Refused> {
@@ -924,7 +925,7 @@ fn planned(
 
 #[cfg(test)]
 pub fn finish(planned: Planned, paths: &Paths) -> Result<Value, Refused> {
-    finished(planned, &paths.docs(), Some(paths), None, &|| false)
+    finished(planned, &paths.docs(), Some(paths), None, &|| false).map_err(|fault| fault.why)
 }
 
 pub fn finish_until(
@@ -932,13 +933,13 @@ pub fn finish_until(
     paths: &Paths,
     words: Option<&Words<'_>>,
     stopped: &dyn Fn() -> bool,
-) -> Result<Value, Refused> {
+) -> Result<Value, Fault> {
     if stopped() {
-        return Err(Refused::Cancelled);
+        return Err(Refused::Cancelled.into());
     }
     let value = finished(planned, &paths.docs(), Some(paths), words, stopped)?;
     if stopped() {
-        return Err(Refused::Cancelled);
+        return Err(Refused::Cancelled.into());
     }
     Ok(value)
 }
@@ -964,16 +965,15 @@ fn finished(
     brain: Option<&Paths>,
     words: Option<&Words<'_>>,
     stopped: &dyn Fn() -> bool,
-) -> Result<Value, Refused> {
-    match planned {
+) -> Result<Value, Fault> {
+    let said: Result<Value, Refused> = match planned {
         Planned::Ready(value) => Ok(value),
         Planned::Task(mut read, page) => {
-            read.page = page.and_then(|file| read_body(docs, &file));
+            read.page = page.and_then(|file| read_whole(docs, &file, words).ok().map(cut));
             json(&read)
         }
         Planned::Doc(card, file, from, marks) => {
-            let whole =
-                tisty_session::reading::doc(docs, &file, || false).map_err(|_| Refused::Denied)?;
+            let whole = read_whole(docs, &file, words)?;
             let (body, next) = cut_from(&whole, from);
             let on = match marks.is_empty() {
                 true => Vec::new(),
@@ -1086,7 +1086,8 @@ fn finished(
             })?;
             json(&Listed::whole(items))
         }
-    }
+    };
+    Ok(said?)
 }
 
 #[cfg(test)]
@@ -1104,6 +1105,7 @@ pub fn answer(
         None,
         &|| false,
     )
+    .map_err(|fault| fault.why)
 }
 
 #[cfg(test)]
@@ -1137,13 +1139,13 @@ pub fn sync_state(session: &Session, record: &Installed) -> Result<SyncState, Re
 }
 
 // Read again with the lock let go, so a plugin that writes never holds the window's commands behind it.
-pub(crate) fn caught_up(session: &Mutex<Session>) -> Result<(), Refused> {
+pub(crate) fn caught_up(session: &Mutex<Session>) -> Result<(), Fault> {
     let (stale, paths, writes) = {
         let session = held(session);
         (session.stale(), session.paths.clone(), session.writes())
     };
     if stale {
-        let fresh = crate::session::projected(&paths, writes).map_err(|_| Refused::Failed)?;
+        let fresh = crate::session::projected(&paths, writes).map_err(why::failed)?;
         held(session).adopt(fresh);
     }
     Ok(())
@@ -1186,7 +1188,7 @@ pub fn call_until(
     let planned = plan_until(&state, &paths.docs(), record, method, args, stopped);
     drop(state);
     let words = Words::of(session, record);
-    Ok(finish_until(planned?, &paths, Some(&words), stopped)?)
+    finish_until(planned?, &paths, Some(&words), stopped)
 }
 
 #[tauri::command]
@@ -1217,7 +1219,7 @@ pub async fn plugin_call(
             Refused::Cancelled if !ticket.stopped() => {
                 lacks::taken_back(approved.record(&record.id).as_ref(), method).into()
             }
-            _ => fault,
+            _ => why::told_to(&record, fault),
         };
         if notices::answers(method) {
             return notices::call(&app, &record, &args, &stopped).map_err(ended);

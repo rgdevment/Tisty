@@ -597,6 +597,15 @@ export interface RoundRun {
   readonly carried: Carried;
 }
 
+/** What comes with every refusal. */
+export interface SaidData {
+  /**
+   * Tisty's own words for it, in the person's language, to be shown as they are. Decide on the
+   * message, never on these: they change with the language and from one version to another.
+   */
+  readonly said: string;
+}
+
 /** The kinds of file a plugin may save: none that a system runs. */
 export type SaveKind = "png" | "jpg" | "svg" | "csv" | "txt" | "md";
 

@@ -6,6 +6,7 @@ import { pluginCopy } from "../api/plugins";
 import { fill } from "../locales";
 import type { Anchor } from "../ui/menuKeys";
 import { writesAgents, writesHooks } from "./agentsProposing";
+import { type Ahead, allAhead } from "./ahead";
 import { sized } from "./blocks";
 import { type Bridge, BridgeRefusal, type Method } from "./bridge";
 import { heightOf, keepHeight } from "./cards";
@@ -24,6 +25,7 @@ export const CARD_OPEN_MENU = "card.openMenu";
 export const CARD_COPY_PATH = "card.copyPath";
 const CARDS = "ui.cards";
 const TOLD_TIMEOUT_MS = 2_000;
+export const FRESH_MS = 1_000;
 const MENU_GAP = 4;
 
 interface Props {
@@ -80,6 +82,7 @@ export default function PluginCard(props: Props) {
   const told = useRef<CardTold>({ doc: file, locked, editing, rowsAbove });
   told.current = { doc: file, locked, editing, rowsAbove };
   const bridge = useRef<Bridge | null>(null);
+  const ahead = useRef<Ahead | null>(null);
   const runsAs =
     owner && JSON.stringify([owner.id, owner.print, owner.granted, owner.off, owner.hears]);
   const title = card?.title;
@@ -98,10 +101,12 @@ export default function PluginCard(props: Props) {
     };
     const size = sized(() => mount.frame, undefined, 0);
     // What a call writes is judged on what is on disk, so the words not saved yet go there first.
-    const kept = () =>
-      now.current.onBefore().catch(() => {
+    const kept = () => {
+      ahead.current?.stop();
+      return now.current.onBefore().catch(() => {
         throw new BridgeRefusal("failed");
       });
+    };
     const asking: Hand = {
       ...hand,
       claimToAsk: async () => {
@@ -172,12 +177,19 @@ export default function PluginCard(props: Props) {
         return null;
       },
     };
+    const grants = grantsOf(owner);
+    // Tisty's own card asks for these two as it opens, one after the other, so they wait for no frame to load.
+    const known = mounted.official && grants.has("agents.read") && grants.has("docs.read");
+    const early = known
+      ? allAhead(methods, { "agents.get": { id: file }, "docs.get": { id: file } }, FRESH_MS)
+      : null;
+    ahead.current = early;
     const mount = mountPlugin(
       room,
       { id: owner.id, page: "card", entry: mounted.entry, hears: owner.hears, card: told.current },
       {
-        methods,
-        grants: grantsOf(owner),
+        methods: early?.methods ?? methods,
+        grants,
         off: owner.off,
         acting: () => here && gesture.recent(),
         hand,
@@ -196,6 +208,8 @@ export default function PluginCard(props: Props) {
     return () => {
       here = false;
       bridge.current = null;
+      ahead.current = null;
+      early?.stop();
       mount.stop();
     };
   }, [runsAs, mounted.card, mounted.entry, file]);
@@ -211,11 +225,15 @@ export default function PluginCard(props: Props) {
       first.current = false;
       return;
     }
+    ahead.current?.stop();
     tell(bridge.current, told.current);
   }, [locked, editing, rowsAbove, stands]);
 
   useEffect(() => {
-    const again = () => tell(bridge.current, told.current);
+    const again = () => {
+      ahead.current?.stop();
+      tell(bridge.current, told.current);
+    };
     window.addEventListener(AGENTS_CHANGED, again);
     return () => window.removeEventListener(AGENTS_CHANGED, again);
   }, []);

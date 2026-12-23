@@ -2,10 +2,12 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BlockShowing } from "../api/app";
 import { t } from "../locales";
+import { NUMBERS } from "../plugins/api";
 import BlockWindow, { linesBetween } from "../plugins/BlockWindow";
 import { pluginBlocks } from "../plugins/blocks";
 import { BridgeRefusal } from "../plugins/bridge";
 import {
+  framing,
   mounts,
   plugin,
   pluginBlock,
@@ -378,6 +380,52 @@ describe("BlockWindow", () => {
     });
     expect(pluginBlock).not.toHaveBeenCalled();
   });
+
+  it.each([
+    { why: "names nothing", problem: { code: "blockDenied" }, said: "blockDenied" },
+    {
+      why: "names a computer",
+      problem: { code: "writesBehind", name: "Laptop" },
+      said: "pluginSaidFailed",
+    },
+    {
+      why: "names a file",
+      problem: new Error("C:\\Users\\Ann\\Laptop.md"),
+      said: "pluginSaidFailed",
+    },
+  ] as const)(
+    "tells the plugin a failed write in a sentence, when Rust's reason $why",
+    async ({ problem, said }) => {
+      pluginBlock.mockRejectedValueOnce(problem);
+      framing.overAPort = true;
+      render(<BlockWindow shown={shown()} />);
+      const port = mounts[0].page as MessagePort;
+      const heard = new Promise<string>((done) => {
+        port.onmessage = ({ data }) => done(data);
+      });
+
+      port.postMessage(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "block.update",
+          params: { source: "new" },
+        }),
+      );
+      let answer = "";
+      await act(async () => {
+        answer = await heard;
+      });
+      port.close();
+
+      expect(JSON.parse(answer).error).toEqual({
+        code: NUMBERS.failed,
+        message: "failed",
+        data: { said: t(said) },
+      });
+      expect(answer).not.toMatch(/Laptop|Ann/);
+    },
+  );
 
   it("can write again after one Rust refused", async () => {
     pluginBlock.mockRejectedValueOnce(new Error("moved"));

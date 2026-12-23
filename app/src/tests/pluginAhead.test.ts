@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { askedAhead } from "../plugins/ahead";
-import type { Methods } from "../plugins/bridge";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { allAhead, askedAhead } from "../plugins/ahead";
+import { BridgeRefusal, type Methods } from "../plugins/bridge";
 
 const NETWORK = "links.getNetwork";
 const near = { near: "task-1" };
@@ -9,7 +9,7 @@ type Asked = {
   args: unknown;
   signal?: AbortSignal;
   done: (value: unknown) => void;
-  no: () => void;
+  no: (error?: unknown) => void;
 };
 let asked: Asked[];
 let methods: Methods;
@@ -22,7 +22,8 @@ beforeEach(() => {
       longestAnswer: 7,
       run: (args, signal) =>
         new Promise((done, refuse) => {
-          asked.push({ args, signal, done, no: () => refuse(new Error("failed")) });
+          const no = (error: unknown = new Error("failed")) => refuse(error);
+          asked.push({ args, signal, done, no });
         }),
     },
     "links.getCard": { permission: "links.read", run: async () => "a card" },
@@ -87,6 +88,44 @@ describe("what a view is known to ask for first", () => {
     expect(asked).toHaveLength(2);
   });
 
+  it.each(["denied", "missing", "invalid", "locked"] as const)(
+    "hands on a %s as it came, to whoever asks, with no second call",
+    async (code) => {
+      const refusal = new BridgeRefusal(code, { data: { id: "task-1" } as never });
+      const ahead = askedAhead(methods, NETWORK, near);
+      asked[0].no(refusal);
+
+      await expect(ahead.methods[NETWORK].run(near)).rejects.toBe(refusal);
+      expect(asked).toHaveLength(1);
+    },
+  );
+
+  it.each(["busy", "failed", "stopped", "timeout"] as const)(
+    "is asked again after a %s",
+    async (code) => {
+      const ahead = askedAhead(methods, NETWORK, near);
+      asked[0].no(new BridgeRefusal(code));
+
+      const got = ahead.methods[NETWORK].run(near);
+      await vi.waitFor(() => expect(asked).toHaveLength(2));
+      asked[1].done("the network");
+
+      await expect(got).resolves.toBe("the network");
+    },
+  );
+
+  it("is asked again when it was let go once taken, whatever the cut reading says", async () => {
+    const ahead = askedAhead(methods, NETWORK, near);
+    const got = ahead.methods[NETWORK].run(near);
+
+    ahead.stop();
+    asked[0].no(new BridgeRefusal("denied"));
+    await vi.waitFor(() => expect(asked).toHaveLength(2));
+    asked[1].done("the network");
+
+    await expect(got).resolves.toBe("the network");
+  });
+
   it("stops with the call that took it, and is not asked again", async () => {
     const ahead = askedAhead(methods, NETWORK, near);
     const halt = new AbortController();
@@ -114,5 +153,72 @@ describe("what a view is known to ask for first", () => {
     expect(ahead.methods[NETWORK]).toMatchObject({ permission: "links.read", longestAnswer: 7 });
     expect(ahead.methods["links.getCard"]).toBe(methods["links.getCard"]);
     expect(askedAhead(methods, "links.none", near).methods).toBe(methods);
+  });
+});
+
+describe("several things a card is known to ask for", () => {
+  const CARD = "links.getCard";
+  const both = { [NETWORK]: near, [CARD]: { id: "doc-1" } };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    methods = { ...methods, [CARD]: methods[NETWORK] };
+  });
+  afterEach(() => void vi.useRealTimers());
+
+  it("are all asked at once, and each answer goes to the first call for the same, once", async () => {
+    const ahead = allAhead(methods, both, 1_000);
+    expect(asked.map((one) => one.args)).toEqual([near, { id: "doc-1" }]);
+    asked[0].done("the network");
+    asked[1].done("the card");
+
+    await expect(ahead.methods[CARD].run({ id: "doc-1" })).resolves.toBe("the card");
+    await expect(ahead.methods[NETWORK].run({ ...near })).resolves.toBe("the network");
+    expect(asked).toHaveLength(2);
+
+    const again = ahead.methods[NETWORK].run(near);
+    expect(asked).toHaveLength(3);
+    asked[2].done("the network later");
+    await expect(again).resolves.toBe("the network later");
+  });
+
+  it("are let go when nobody asked in time, and the next call asks anew", async () => {
+    const ahead = allAhead(methods, both, 1_000);
+    asked[0].done("old network");
+    asked[1].done("old card");
+
+    vi.advanceTimersByTime(999);
+    expect(asked.map((one) => one.signal?.aborted)).toEqual([false, false]);
+    vi.advanceTimersByTime(1);
+    expect(asked.map((one) => one.signal?.aborted)).toEqual([true, true]);
+
+    const got = ahead.methods[NETWORK].run(near);
+    expect(asked).toHaveLength(3);
+    asked[2].done("new network");
+    await expect(got).resolves.toBe("new network");
+  });
+
+  it("do not cut, once that time passes, one already taken and still unanswered", async () => {
+    const ahead = allAhead(methods, both, 1_000);
+    const got = ahead.methods[NETWORK].run(near);
+
+    vi.advanceTimersByTime(5_000);
+    expect(asked.map((one) => one.signal?.aborted)).toEqual([false, true]);
+    asked[0].done("the network");
+
+    await expect(got).resolves.toBe("the network");
+    expect(asked).toHaveLength(2);
+  });
+
+  it("are all let go by stop", () => {
+    const ahead = allAhead(methods, both, 1_000);
+
+    ahead.stop();
+
+    expect(asked.map((one) => one.signal?.aborted)).toEqual([true, true]);
+    expect(vi.getTimerCount()).toBe(0);
+    void ahead.methods[NETWORK].run(near);
+    void ahead.methods[CARD].run({ id: "doc-1" });
+    expect(asked).toHaveLength(4);
   });
 });
