@@ -462,6 +462,8 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         _mark(scope, "rust", "rust_os")
         if path.startswith(("fixtures/markdown.json", "fixtures/guide-")):
             _mark(scope, "window", "engines", "guide_static")
+        if path.startswith("fixtures/ideas/"):
+            _mark(scope, "window")
         return True
 
     if path.startswith("assets/icons/"):

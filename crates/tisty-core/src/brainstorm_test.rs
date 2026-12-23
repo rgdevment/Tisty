@@ -328,3 +328,41 @@ fn a_remembered_sheet_that_stopped_saying_so_is_let_go() {
 
     assert_eq!(one.file, "mine-1");
 }
+
+#[test]
+fn the_sheet_the_official_plugin_reads_too_says_the_same_here() {
+    let sheet = include_str!("../../../fixtures/ideas/sheet.md");
+    let said: serde_json::Value =
+        serde_json::from_str(include_str!("../../../fixtures/ideas/sheet.json")).unwrap();
+    let ideas: Vec<Idea> = serde_json::from_value(said["ideas"].clone()).unwrap();
+    let marks = said["marks"].as_array().unwrap();
+    let (_tmp, state) = library(&[("ideas-0001", sheet, true)]);
+    let mut kept = state.docs.values().next().unwrap().clone();
+    kept.ideas_flagged = marks
+        .iter()
+        .map(|one| FlaggedIdea {
+            idea: serde_json::from_value(one.clone()).unwrap(),
+            mark: crate::model::Flagged {
+                at: jiff::Timestamp::UNIX_EPOCH,
+                by: crate::event::DeviceId("dev_mine".into()),
+                body: String::new(),
+                via: None,
+                reason: None,
+                instead: None,
+            },
+        })
+        .collect();
+    let standing: Vec<&Idea> = kept
+        .ideas_flagged
+        .iter()
+        .zip(marks)
+        .filter(|(_, one)| one["stands"] == true)
+        .map(|(flagged, _)| &flagged.idea)
+        .collect();
+
+    for body in [sheet.to_string(), sheet.replace('\n', "\r\n")] {
+        assert_eq!(ideas_on(&body), ideas);
+        let kept_here: Vec<&Idea> = marked(&kept, &body).iter().map(|one| &one.idea).collect();
+        assert_eq!(kept_here, standing);
+    }
+}

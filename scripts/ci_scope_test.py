@@ -116,6 +116,12 @@ class ClassifyTest(unittest.TestCase):
         self.assertTrue(scope["window_native"])
         self.assertTrue(scope["installer"])
 
+    def test_the_ideas_sheet_both_sides_read_runs_the_crates_and_the_window(self) -> None:
+        scope, unclassified = ci_scope.classify(["fixtures/ideas/sheet.md"], "pull_request")
+        self.assertEqual(unclassified, [])
+        self.assertTrue(scope["rust"])
+        self.assertTrue(scope["window"])
+
     def test_isolated_crate_promotes_to_os_matrix_and_installer_on_every_event(self) -> None:
         for crate in ("tisty-nl", "tisty-locales", "tisty-plugin"):
             for event in ("pull_request", "push"):
