@@ -50,7 +50,7 @@ fn standing(room: &Room, who: &Installed, path: &str) -> Said {
     };
     let book = room.book(who);
     let told = led::status(&room.folder(who), &book, &asked, &bases, &|| false).unwrap();
-    told.into_iter().next().unwrap().said
+    told.into_iter().next().unwrap().state
 }
 
 #[test]

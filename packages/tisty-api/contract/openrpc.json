@@ -5,6 +5,10 @@
         "code": 15,
         "message": "absent"
       },
+      "agents-off": {
+        "code": 5,
+        "message": "agents-off"
+      },
       "barred": {
         "code": 14,
         "message": "barred"
@@ -20,10 +24,6 @@
       "changed": {
         "code": 11,
         "message": "changed"
-      },
-      "agents-off": {
-        "code": 5,
-        "message": "agents-off"
       },
       "denied": {
         "code": 1,
@@ -53,6 +53,10 @@
         "code": 8,
         "message": "missing"
       },
+      "not-running": {
+        "code": 16,
+        "message": "not-running"
+      },
       "stopped": {
         "code": 4,
         "message": "stopped"
@@ -80,10 +84,6 @@
       "unreadable": {
         "code": -32700,
         "message": "unreadable"
-      },
-      "not-running": {
-        "code": 16,
-        "message": "not-running"
       }
     },
     "schemas": {
@@ -187,8 +187,8 @@
           }
         },
         "required": [
-          "bytes",
           "copy",
+          "bytes",
           "pinned"
         ],
         "type": "object"
@@ -225,9 +225,9 @@
           }
         },
         "required": [
+          "name",
           "firstAt",
           "lastAt",
-          "name",
           "notes",
           "records"
         ],
@@ -397,27 +397,50 @@
           }
         },
         "required": [
-          "absent",
-          "agreeing",
-          "called",
-          "clipboard",
-          "code",
-          "copyTo",
-          "folderOff",
-          "here",
           "kind",
-          "label",
           "level",
           "levelName",
-          "missed",
           "name",
-          "own",
-          "places",
-          "print",
-          "proposal",
+          "label",
+          "code",
+          "folderOff",
+          "called",
           "rivals",
+          "here",
+          "print",
+          "places",
+          "proposal",
+          "agreeing",
+          "wrote",
+          "own",
+          "missed",
           "unasked",
-          "wrote"
+          "absent",
+          "copyTo",
+          "clipboard"
+        ],
+        "type": "object"
+      },
+      "AgentFound": {
+        "description": "An assistant found on this computer.",
+        "properties": {
+          "id": {
+            "description": "Its id.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "on": {
+            "description": "Whether Tisty writes its files.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "on"
         ],
         "type": "object"
       },
@@ -832,20 +855,227 @@
         },
         "required": [
           "agent",
-          "at",
-          "bytes",
-          "changedAt",
-          "clash",
-          "copies",
-          "folder",
-          "heldBy",
           "name",
-          "readers",
-          "shared",
+          "at",
           "state",
-          "theirs"
+          "shared",
+          "changedAt",
+          "bytes",
+          "copies",
+          "heldBy",
+          "clash",
+          "theirs",
+          "readers",
+          "folder"
         ],
         "type": "object"
+      },
+      "AgentPlaceState": {
+        "description": "How a file stands against the document it is written from.",
+        "oneOf": [
+          {
+            "description": "The file says what its document says.",
+            "properties": {
+              "kind": {
+                "const": "synced",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Its document changed, and the file has not been written since.",
+            "properties": {
+              "kind": {
+                "const": "pending",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The line the assistant reads the shared rules through is missing.",
+            "properties": {
+              "kind": {
+                "const": "unled",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "A document in this file changed or left without the approval of the person, so the file stays as it was.",
+            "properties": {
+              "kind": {
+                "const": "held",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "An earlier Tisty wrote the file without noting which documents it came from, so it stays as it is until the person chooses.",
+            "properties": {
+              "kind": {
+                "const": "unproven",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The file changed outside Tisty.",
+            "properties": {
+              "gone": {
+                "description": "Whether the file is gone.",
+                "type": "boolean"
+              },
+              "kind": {
+                "const": "outside",
+                "type": "string"
+              },
+              "mine": {
+                "description": "Whether its words can be taken into the document.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "kind",
+              "mine",
+              "gone"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The file and its document both changed.",
+            "properties": {
+              "kind": {
+                "const": "both",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The person turned the assistant off here.",
+            "properties": {
+              "kind": {
+                "const": "off",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The person has not said yes to Agents on this computer.",
+            "properties": {
+              "kind": {
+                "const": "no-consent",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The document says nothing yet, so there is no file.",
+            "properties": {
+              "kind": {
+                "const": "empty",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "It lies behind a link, and Tisty follows none.",
+            "properties": {
+              "kind": {
+                "const": "linked",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The document cannot be written as a file.",
+            "properties": {
+              "kind": {
+                "const": "broken",
+                "type": "string"
+              },
+              "why": {
+                "description": "The reason, in one word of Tisty.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "why"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The document opens with properties the file of this assistant cannot carry.",
+            "properties": {
+              "kind": {
+                "const": "fronted",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Tisty cannot read the file.",
+            "properties": {
+              "kind": {
+                "const": "unreadable",
+                "type": "string"
+              },
+              "why": {
+                "description": "The reason, in one word of Tisty.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "why"
+            ],
+            "type": "object"
+          }
+        ]
       },
       "AgentProposal": {
         "description": "A change of an assistant that waits for the person. What it says only Tisty shows.",
@@ -1678,11 +1908,11 @@
           }
         },
         "required": [
-          "agents",
-          "allOn",
-          "consented",
           "folder",
           "held",
+          "consented",
+          "allOn",
+          "agents",
           "home"
         ],
         "type": "object"
@@ -2389,18 +2619,18 @@
           }
         },
         "required": [
-          "archived",
-          "changedAt",
-          "createdAt",
-          "flagged",
-          "folder",
           "id",
-          "kind",
-          "language",
-          "locked",
+          "title",
+          "folder",
           "pageOf",
+          "kind",
           "tags",
-          "title"
+          "language",
+          "createdAt",
+          "changedAt",
+          "locked",
+          "archived",
+          "flagged"
         ],
         "type": "object"
       },
@@ -2485,19 +2715,19 @@
           }
         },
         "required": [
-          "archived",
-          "changedAt",
-          "createdAt",
-          "flagged",
-          "folder",
           "id",
-          "kind",
-          "language",
-          "line",
-          "locked",
+          "title",
+          "folder",
           "pageOf",
+          "kind",
           "tags",
-          "title"
+          "language",
+          "createdAt",
+          "changedAt",
+          "locked",
+          "archived",
+          "flagged",
+          "line"
         ],
         "type": "object"
       },
@@ -2604,22 +2834,22 @@
           }
         },
         "required": [
-          "archived",
-          "body",
-          "changedAt",
-          "createdAt",
-          "flagged",
-          "folder",
           "id",
-          "ideasFlagged",
-          "kind",
-          "language",
-          "locked",
-          "next",
+          "title",
+          "folder",
           "pageOf",
-          "print",
+          "kind",
           "tags",
-          "title"
+          "language",
+          "createdAt",
+          "changedAt",
+          "locked",
+          "archived",
+          "flagged",
+          "body",
+          "next",
+          "print",
+          "ideasFlagged"
         ],
         "type": "object"
       },
@@ -2798,10 +3028,10 @@
           }
         },
         "required": [
-          "heading",
           "id",
-          "kind",
-          "print"
+          "print",
+          "heading",
+          "kind"
         ],
         "type": "object"
       },
@@ -4000,30 +4230,30 @@
           }
         },
         "required": [
-          "acted",
-          "calls",
-          "counts",
-          "days",
-          "doc",
-          "firstAt",
-          "lastAt",
           "name",
-          "ran",
-          "score",
-          "seats",
+          "doc",
+          "calls",
+          "timed",
+          "typicalMs",
           "slowMs",
           "slowShare",
-          "slowest",
-          "timed",
           "timeoutSeconds",
+          "unchecked",
+          "counts",
+          "ran",
+          "totalMs",
+          "acted",
+          "firstAt",
+          "lastAt",
+          "days",
+          "slowest",
           "tools",
           "toolsRest",
-          "totalMs",
-          "typicalMs",
-          "unchecked",
-          "version",
+          "seats",
           "versions",
-          "warning"
+          "version",
+          "warning",
+          "score"
         ],
         "type": "object"
       },
@@ -4064,13 +4294,63 @@
         },
         "required": [
           "agent",
-          "at",
           "name",
-          "sought",
+          "at",
           "state",
+          "sought",
           "trustedByHand"
         ],
         "type": "object"
+      },
+      "HookPlaceState": {
+        "description": "How a hook stands in the file of one assistant.",
+        "oneOf": [
+          {
+            "const": "there",
+            "description": "It is registered in it.",
+            "type": "string"
+          },
+          {
+            "const": "missing",
+            "description": "It is not in it.",
+            "type": "string"
+          },
+          {
+            "const": "astray",
+            "description": "It runs another Tisty.",
+            "type": "string"
+          },
+          {
+            "const": "apart",
+            "description": "The person wrote it their own way, and Tisty leaves it as it is.",
+            "type": "string"
+          },
+          {
+            "const": "unread",
+            "description": "Tisty could not read the file.",
+            "type": "string"
+          },
+          {
+            "const": "puzzling",
+            "description": "The file is written in a way Tisty would spoil.",
+            "type": "string"
+          },
+          {
+            "const": "linked",
+            "description": "The file lies behind a link, and Tisty follows none.",
+            "type": "string"
+          },
+          {
+            "const": "no-moment",
+            "description": "The assistant has no such moment.",
+            "type": "string"
+          },
+          {
+            "const": "not-installed",
+            "description": "The assistant is not on this computer.",
+            "type": "string"
+          }
+        ]
       },
       "HookSource": {
         "description": "Where a hook comes from.",
@@ -4876,44 +5156,44 @@
           }
         },
         "required": [
+          "id",
+          "kind",
+          "title",
+          "state",
+          "place",
           "address",
-          "born",
-          "bytes",
-          "changedAt",
-          "citedBy",
-          "cites",
-          "createdAt",
+          "standing",
+          "priority",
           "day",
           "deadline",
-          "decisions",
-          "decisionsMore",
-          "files",
-          "guessed",
-          "id",
-          "ideas",
-          "ideasFrom",
-          "kind",
-          "language",
-          "languages",
-          "lines",
+          "steps",
+          "source",
           "links",
-          "mentionedBy",
-          "mentions",
-          "origin",
-          "pageOf",
-          "pages",
           "partOf",
           "parts",
-          "place",
-          "priority",
+          "origin",
+          "born",
+          "ideasFrom",
+          "ideas",
+          "language",
+          "bytes",
+          "lines",
+          "words",
+          "createdAt",
+          "changedAt",
+          "pageOf",
+          "pages",
+          "languages",
           "sections",
-          "source",
-          "standing",
-          "state",
-          "steps",
+          "decisions",
+          "decisionsMore",
           "tags",
-          "title",
-          "words"
+          "files",
+          "cites",
+          "mentions",
+          "citedBy",
+          "mentionedBy",
+          "guessed"
         ],
         "type": "object"
       },
@@ -5065,8 +5345,8 @@
           }
         },
         "required": [
-          "bytes",
           "copy",
+          "bytes",
           "pinned",
           "savedAt"
         ],
@@ -5234,7 +5514,7 @@
         "description": "One file to settle.",
         "properties": {
           "copy": {
-            "description": "The number of the copy, as n of linked.check. Only to put one back, and then it is needed.",
+            "description": "The number of the copy, as linked.check tells it. Only to put one back, and then it is needed.",
             "format": "uint64",
             "minimum": 0,
             "type": "integer"
@@ -5294,6 +5574,121 @@
         ],
         "type": "object"
       },
+      "LinkedState": {
+        "description": "Where a file stands against what Tisty last wrote there for the plugin.",
+        "oneOf": [
+          {
+            "description": "The plugin never wrote it, whether or not there is one on the disk.",
+            "properties": {
+              "kind": {
+                "const": "unwritten",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "It says what its document says.",
+            "properties": {
+              "kind": {
+                "const": "synced",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Its document changed, and the file has not been written since.",
+            "properties": {
+              "kind": {
+                "const": "pending",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The file and its document both changed.",
+            "properties": {
+              "kind": {
+                "const": "both",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "The file changed outside Tisty.",
+            "properties": {
+              "gone": {
+                "description": "Whether the file is gone.",
+                "type": "boolean"
+              },
+              "kind": {
+                "const": "outside",
+                "type": "string"
+              },
+              "mine": {
+                "description": "Whether there is a file whose words can be taken into the document.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "kind",
+              "mine",
+              "gone"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "It is a link now, or lies behind one, and Tisty follows none.",
+            "properties": {
+              "kind": {
+                "const": "linked",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Tisty cannot read it.",
+            "properties": {
+              "kind": {
+                "const": "unreadable",
+                "type": "string"
+              },
+              "why": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/LinkedWhy"
+                  }
+                ],
+                "description": "Why not."
+              }
+            },
+            "required": [
+              "kind",
+              "why"
+            ],
+            "type": "object"
+          }
+        ]
+      },
       "LinkedStatus": {
         "description": "How a file the plugin wrote stands.",
         "properties": {
@@ -5325,10 +5720,10 @@
           }
         },
         "required": [
-          "copies",
-          "doc",
           "path",
-          "state"
+          "doc",
+          "state",
+          "copies"
         ],
         "type": "object"
       },
@@ -6809,6 +7204,61 @@
         ],
         "type": "object"
       },
+      "Node": {
+        "description": "A node of the links.",
+        "properties": {
+          "day": {
+            "description": "The day it was last touched, as 2026-12-21, or null when that is not known.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "group": {
+            "description": "The id of the folder or the list it is in, or null.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The id of the node: that of its task, its document or its file, or the name of its tag after a #.",
+            "type": "string"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NodeKind"
+              }
+            ],
+            "description": "What it is."
+          },
+          "state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NodeState"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How it stands, or null for a tag or a file."
+          },
+          "title": {
+            "description": "Its title, or its name for a tag or a file.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "group",
+          "state",
+          "day"
+        ],
+        "type": "object"
+      },
       "NodeKind": {
         "description": "What a node of the links is.",
         "oneOf": [
@@ -7561,8 +8011,8 @@
         },
         "required": [
           "doc",
-          "pageOfTitle",
           "title",
+          "pageOfTitle",
           "today",
           "writable"
         ],
@@ -7721,15 +8171,15 @@
           }
         },
         "required": [
-          "alwaysTokens",
+          "name",
+          "uses",
           "byAgent",
           "byPerson",
           "lastAt",
-          "name",
-          "onUseTokens",
-          "unseenIn",
           "usedDays",
-          "uses"
+          "unseenIn",
+          "alwaysTokens",
+          "onUseTokens"
         ],
         "type": "object"
       },
@@ -7765,11 +8215,11 @@
           }
         },
         "required": [
-          "clashes",
-          "folder",
           "id",
           "name",
-          "said"
+          "folder",
+          "said",
+          "clashes"
         ],
         "type": "object"
       },
@@ -8173,17 +8623,17 @@
           }
         },
         "required": [
+          "id",
+          "title",
           "closed",
-          "closedAt",
+          "list",
           "day",
           "deadline",
-          "id",
-          "list",
-          "owner",
-          "partOf",
           "priority",
           "tags",
-          "title"
+          "partOf",
+          "closedAt",
+          "owner"
         ],
         "type": "object"
       },
@@ -8294,18 +8744,18 @@
           }
         },
         "required": [
+          "id",
+          "title",
           "closed",
-          "closedAt",
+          "list",
           "day",
           "deadline",
-          "id",
-          "line",
-          "list",
-          "owner",
-          "partOf",
           "priority",
           "tags",
-          "title"
+          "partOf",
+          "closedAt",
+          "owner",
+          "line"
         ],
         "type": "object"
       },
@@ -8359,13 +8809,13 @@
           }
         },
         "required": [
-          "at",
-          "body",
-          "by",
           "id",
+          "body",
           "replacedBy",
-          "step",
-          "via"
+          "at",
+          "by",
+          "via",
+          "step"
         ],
         "type": "object"
       },
@@ -8472,20 +8922,20 @@
           }
         },
         "required": [
+          "id",
+          "title",
           "closed",
-          "closedAt",
+          "list",
           "day",
           "deadline",
-          "description",
-          "id",
-          "list",
-          "owner",
-          "page",
-          "partOf",
           "priority",
-          "steps",
           "tags",
-          "title"
+          "partOf",
+          "closedAt",
+          "owner",
+          "description",
+          "steps",
+          "page"
         ],
         "type": "object"
       },
@@ -8579,19 +9029,19 @@
           }
         },
         "required": [
-          "at",
-          "branch",
-          "by",
-          "commit",
           "id",
           "kind",
-          "repo",
           "stage",
-          "step",
           "title",
           "url",
+          "repo",
+          "branch",
+          "commit",
+          "why",
+          "at",
+          "by",
           "via",
-          "why"
+          "step"
         ],
         "type": "object"
       },
@@ -8970,8 +9420,8 @@
           }
         },
         "required": [
-          "doc",
-          "language"
+          "language",
+          "doc"
         ],
         "type": "object"
       },
@@ -9381,456 +9831,6 @@
           "running"
         ],
         "type": "object"
-      },
-      "AgentPlaceState": {
-        "description": "How a file stands against the document it is written from.",
-        "oneOf": [
-          {
-            "description": "The file says what its document says.",
-            "properties": {
-              "kind": {
-                "const": "synced",
-                "type": "string"
-              }
-            },
-            "required": [
-              "kind"
-            ],
-            "type": "object"
-          },
-          {
-            "description": "Its document changed, and the file has not been written since.",
-            "properties": {
-              "kind": {
-                "const": "pending",
-                "type": "string"
-              }
-            },
-            "required": [
-              "kind"
-            ],
-            "type": "object"
-          },
-          {
-            "description": "The line the assistant reads the shared rules through is missing.",
-            "properties": {
-              "kind": {
-                "const": "unled",
-                "type": "string"
-              }
-            },
-            "required": [
-              "kind"
-            ],
-            "type": "object"
-          },
-          {
-            "description": "A document in this file changed or left without the approval of the person, so the file stays as it was.",
-            "properties": {
-              "kind": {
-                "const": "held",
-                "type": "string"
-              }
-            },
-            "required": [
-              "kind"
-            ],
-            "type": "object"
-          },
-          {
-            "description": "An earlier Tisty wrote the file without noting which documents it came from, so it stays as it is until the person chooses.",
-            "properties": {
-              "kind": {
-                "const": "unproven",
-                "type": "string"
-              }
-            },
-            "required": [
-              "kind"
-            ],
-            "type": "object"
-          },
-          {
-            "description": "The file changed outside Tisty.",
-            "properties": {
-              "gone": {
-                "description": "Whether the file is gone.",
-                "type": "boolean"
-              },
-              "kind": {
-                "const": "outside",
-                "type": "string"
-              },
-              "mine": {
-                "description": "Whether its words can be taken into the document.",
-                "type": "boolean"
-              }
-            },
-            "required": [
-              "gone",
-              "kind",
-              "mine"
-            ],
-            "type": "object"
-          },
-          {
-            "description": "The file and its document both changed.",
-            "properties": {
-              "kind": {
-                "const": "both",
-                "type": "string"
-              }
-            },
-            "required": [
-              "kind"
-            ],
-            "type": "object"
-          },
-          {
-            "description": "The person turned the assistant off here.",
-            "properties": {
-              "kind": {
-                "const": "off",
-                "type": "string"
-              }
-            },
-            "required": [
-              "kind"
-            ],
-            "type": "object"
-          },
-          {
-            "description": "The person has not said yes to Agents on this computer.",
-            "properties": {
-              "kind": {
-                "const": "no-consent",
-                "type": "string"
-              }
-            },
-            "required": [
-              "kind"
-            ],
-            "type": "object"
-          },
-          {
-            "description": "The document says nothing yet, so there is no file.",
-            "properties": {
-              "kind": {
-                "const": "empty",
-                "type": "string"
-              }
-            },
-            "required": [
-              "kind"
-            ],
-            "type": "object"
-          },
-          {
-            "description": "It lies behind a link, and Tisty follows none.",
-            "properties": {
-              "kind": {
-                "const": "linked",
-                "type": "string"
-              }
-            },
-            "required": [
-              "kind"
-            ],
-            "type": "object"
-          },
-          {
-            "description": "The document cannot be written as a file.",
-            "properties": {
-              "kind": {
-                "const": "broken",
-                "type": "string"
-              },
-              "why": {
-                "description": "The reason, in one word of Tisty.",
-                "type": "string"
-              }
-            },
-            "required": [
-              "kind",
-              "why"
-            ],
-            "type": "object"
-          },
-          {
-            "description": "The document opens with properties the file of this assistant cannot carry.",
-            "properties": {
-              "kind": {
-                "const": "fronted",
-                "type": "string"
-              }
-            },
-            "required": [
-              "kind"
-            ],
-            "type": "object"
-          },
-          {
-            "description": "Tisty cannot read the file.",
-            "properties": {
-              "kind": {
-                "const": "unreadable",
-                "type": "string"
-              },
-              "why": {
-                "description": "The reason, in one word of Tisty.",
-                "type": "string"
-              }
-            },
-            "required": [
-              "kind",
-              "why"
-            ],
-            "type": "object"
-          }
-        ]
-      },
-      "AgentFound": {
-        "description": "An assistant found on this computer.",
-        "properties": {
-          "id": {
-            "description": "Its id.",
-            "type": "string"
-          },
-          "name": {
-            "description": "Its name.",
-            "type": "string"
-          },
-          "on": {
-            "description": "Whether Tisty writes its files.",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "on"
-        ],
-        "type": "object"
-      },
-      "HookPlaceState": {
-        "description": "How a hook stands in the file of one assistant.",
-        "oneOf": [
-          {
-            "const": "there",
-            "description": "It is registered in it.",
-            "type": "string"
-          },
-          {
-            "const": "missing",
-            "description": "It is not in it.",
-            "type": "string"
-          },
-          {
-            "const": "astray",
-            "description": "It runs another Tisty.",
-            "type": "string"
-          },
-          {
-            "const": "apart",
-            "description": "The person wrote it their own way, and Tisty leaves it as it is.",
-            "type": "string"
-          },
-          {
-            "const": "unread",
-            "description": "Tisty could not read the file.",
-            "type": "string"
-          },
-          {
-            "const": "puzzling",
-            "description": "The file is written in a way Tisty would spoil.",
-            "type": "string"
-          },
-          {
-            "const": "linked",
-            "description": "The file lies behind a link, and Tisty follows none.",
-            "type": "string"
-          },
-          {
-            "const": "no-moment",
-            "description": "The assistant has no such moment.",
-            "type": "string"
-          },
-          {
-            "const": "not-installed",
-            "description": "The assistant is not on this computer.",
-            "type": "string"
-          }
-        ]
-      },
-      "LinkedState": {
-        "description": "Where a file stands against what Tisty last wrote there for the plugin.",
-        "oneOf": [
-          {
-            "description": "The plugin never wrote it, whether or not there is one on the disk.",
-            "properties": {
-              "kind": {
-                "const": "unwritten",
-                "type": "string"
-              }
-            },
-            "required": [
-              "kind"
-            ],
-            "type": "object"
-          },
-          {
-            "description": "It says what its document says.",
-            "properties": {
-              "kind": {
-                "const": "synced",
-                "type": "string"
-              }
-            },
-            "required": [
-              "kind"
-            ],
-            "type": "object"
-          },
-          {
-            "description": "Its document changed, and the file has not been written since.",
-            "properties": {
-              "kind": {
-                "const": "pending",
-                "type": "string"
-              }
-            },
-            "required": [
-              "kind"
-            ],
-            "type": "object"
-          },
-          {
-            "description": "The file and its document both changed.",
-            "properties": {
-              "kind": {
-                "const": "both",
-                "type": "string"
-              }
-            },
-            "required": [
-              "kind"
-            ],
-            "type": "object"
-          },
-          {
-            "description": "The file changed outside Tisty.",
-            "properties": {
-              "gone": {
-                "description": "Whether the file is gone.",
-                "type": "boolean"
-              },
-              "kind": {
-                "const": "outside",
-                "type": "string"
-              },
-              "mine": {
-                "description": "Whether there is a file whose words can be taken into the document.",
-                "type": "boolean"
-              }
-            },
-            "required": [
-              "gone",
-              "kind",
-              "mine"
-            ],
-            "type": "object"
-          },
-          {
-            "description": "It is a link now, or lies behind one, and Tisty follows none.",
-            "properties": {
-              "kind": {
-                "const": "linked",
-                "type": "string"
-              }
-            },
-            "required": [
-              "kind"
-            ],
-            "type": "object"
-          },
-          {
-            "description": "Tisty cannot read it.",
-            "properties": {
-              "kind": {
-                "const": "unreadable",
-                "type": "string"
-              },
-              "why": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/LinkedWhy"
-                  }
-                ],
-                "description": "Why not."
-              }
-            },
-            "required": [
-              "kind",
-              "why"
-            ],
-            "type": "object"
-          }
-        ]
-      },
-      "Node": {
-        "description": "A node of the links.",
-        "properties": {
-          "day": {
-            "description": "The day it was last touched, as 2026-12-21, or null when that is not known.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "group": {
-            "description": "The id of the folder or the list it is in, or null.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "id": {
-            "description": "The id of the node: that of its task, its document or its file, or the name of its tag after a #.",
-            "type": "string"
-          },
-          "kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/NodeKind"
-              }
-            ],
-            "description": "What it is."
-          },
-          "state": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/NodeState"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "How it stands, or null for a tag or a file."
-          },
-          "title": {
-            "description": "Its title, or its name for a tag or a file.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "title",
-          "group",
-          "state",
-          "day"
-        ],
-        "type": "object"
       }
     }
   },
@@ -9900,8 +9900,8 @@
       },
       "x-tisty-asks-the-person": true,
       "x-tisty-errors": {
+        "agents-off": "Agents, or the assistant it is for, is off on this computer.",
         "changed": "Something moved while the person looked, so nothing was written.",
-        "closed": "Agents, or the assistant it is for, is off on this computer.",
         "denied": "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
         "locked": "A document it would change is locked or put away.",
         "missing": "The person has no AGENTS folder.",
@@ -9933,8 +9933,7 @@
           "result": {
             "name": "state",
             "value": {
-              "allOn": true,
-              "assistants": [
+              "agents": [
                 {
                   "id": "claude",
                   "name": "Claude Code",
@@ -9946,6 +9945,7 @@
                   "on": false
                 }
               ],
+              "allOn": true,
               "consented": true,
               "folder": "01MA3F81190CDZEWHHNPBFQJR8",
               "held": 12,
@@ -10084,8 +10084,8 @@
       },
       "x-tisty-asks-the-person": true,
       "x-tisty-errors": {
+        "agents-off": "Agents, or the assistant it is for, is off on this computer.",
         "changed": "Something moved while the person looked, so nothing was written.",
-        "closed": "Agents, or the assistant it is for, is off on this computer.",
         "denied": "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
         "invalid": "The id or the assistant is missing, or that assistant takes no copy.",
         "locked": "A document it would change is locked or put away.",
@@ -10268,8 +10268,8 @@
       },
       "x-tisty-asks-the-person": true,
       "x-tisty-errors": {
+        "agents-off": "Agents, or the assistant it is for, is off on this computer.",
         "changed": "Something moved while the person looked, so nothing was written.",
-        "closed": "Agents, or the assistant it is for, is off on this computer.",
         "denied": "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
         "invalid": "What it says of the hook does not fit together, or comes with a kind that does not take it.",
         "locked": "A document it would change is locked or put away.",
@@ -10368,8 +10368,8 @@
       },
       "x-tisty-asks-the-person": true,
       "x-tisty-errors": {
+        "agents-off": "Agents, or the assistant it is for, is off on this computer.",
         "changed": "Something moved while the person looked, so nothing was written.",
-        "closed": "Agents, or the assistant it is for, is off on this computer.",
         "denied": "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
         "invalid": "Nobody goes by that id.",
         "locked": "A document it would change is locked or put away.",
@@ -10513,8 +10513,8 @@
       },
       "x-tisty-asks-the-person": true,
       "x-tisty-errors": {
+        "agents-off": "Agents, or the assistant it is for, is off on this computer.",
         "changed": "Something moved while the person looked, so nothing was written.",
-        "closed": "Agents, or the assistant it is for, is off on this computer.",
         "denied": "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
         "invalid": "The name is not one a skill can have, or what it does is too long or takes more than a line.",
         "locked": "A document it would change is locked or put away.",
@@ -10561,7 +10561,7 @@
               "agreeing": null,
               "called": {
                 "of": {
-                  "is": "everyone"
+                  "kind": "everyone"
                 },
                 "title": "How I write"
               },
@@ -10573,9 +10573,9 @@
               "kind": "rule",
               "label": "How I write",
               "level": "claude",
+              "levelName": "Claude Code",
               "missed": [],
               "name": "CLAUDE.md",
-              "named": "Claude Code",
               "own": {
                 "about": null,
                 "fields": [],
@@ -10583,30 +10583,30 @@
               },
               "places": [
                 {
-                  "assistant": "claude",
+                  "agent": "claude",
                   "at": "~/.claude/CLAUDE.md",
                   "bytes": 1204,
                   "changedAt": "2026-12-21T18:08:00Z",
                   "clash": false,
-                  "folder": "~/.claude",
-                  "heldBy": [],
-                  "kept": [
+                  "copies": [
                     {
                       "bytes": 1180,
-                      "n": 1,
+                      "copy": 1,
                       "pinned": false
                     }
                   ],
-                  "named": "Claude Code",
+                  "folder": "~/.claude",
+                  "heldBy": [],
+                  "name": "Claude Code",
                   "readers": [
                     "Claude Code"
                   ],
-                  "said": {
-                    "gone": false,
-                    "mine": true,
-                    "state": "outside"
-                  },
                   "shared": 1,
+                  "state": {
+                    "gone": false,
+                    "kind": "outside",
+                    "mine": true
+                  },
                   "theirs": null
                 }
               ],
@@ -10922,7 +10922,7 @@
           "$ref": "#/components/errors/missing"
         },
         {
-          "$ref": "#/components/errors/agents-off"
+          "$ref": "#/components/errors/not-running"
         }
       ],
       "examples": [
@@ -10954,7 +10954,7 @@
                   "at": "~/.claude/settings.json",
                   "name": "Claude Code",
                   "sought": null,
-                  "stands": "there",
+                  "state": "there",
                   "trustedByHand": false
                 }
               ],
@@ -10981,7 +10981,7 @@
           }
         },
         {
-          "description": "The WSL distribution to do it in. It takes platform.wsl. Left out, this computer.",
+          "description": "The id of the WSL distribution to do it in, as platform.listWsl gives it. It takes platform.wsl. Left out, this computer.",
           "name": "distro",
           "required": false,
           "schema": {
@@ -11010,10 +11010,10 @@
         "$ref": "#/components/schemas/AgentsGetHookArgs"
       },
       "x-tisty-errors": {
-        "closed": "That distribution is not running.",
         "denied": "The plugin lacks the permission, or platform.wsl for a distribution, or docs.read does not reach the document.",
         "invalid": "The id is missing.",
-        "missing": "It is no hook, or there is no such distribution."
+        "missing": "It is no hook, or there is no such distribution.",
+        "not-running": "That distribution is not running."
       },
       "x-tisty-limits": {
         "runningAtOnce": 4,
@@ -11072,8 +11072,8 @@
                   ],
                   "doc": "2026-12-03-guard.md",
                   "firstAt": "2026-12-01T09:00:00Z",
-                  "hook": "guard.sh",
                   "lastAt": "2026-12-21T18:08:00Z",
+                  "name": "guard.sh",
                   "ran": 40,
                   "score": null,
                   "seats": [],
@@ -11105,8 +11105,8 @@
                   "byAgent": 4,
                   "byPerson": 2,
                   "lastAt": "2026-12-20T10:00:00Z",
+                  "name": "release-notes",
                   "onUseTokens": 600,
-                  "skill": "release-notes",
                   "unseenIn": [],
                   "usedDays": 3,
                   "uses": 6
@@ -11548,7 +11548,7 @@
                   "clashes": [],
                   "folder": "~/.kiro/skills",
                   "id": "kiro",
-                  "named": "Kiro",
+                  "name": "Kiro",
                   "said": "unasked"
                 }
               ],
@@ -11628,9 +11628,9 @@
             "value": {
               "items": [
                 {
-                  "client": "Claude Code",
                   "firstAt": "2026-12-20T10:00:00Z",
                   "lastAt": "2026-12-21T18:08:00Z",
+                  "name": "Claude Code",
                   "notes": 3,
                   "records": 1
                 }
@@ -11856,8 +11856,8 @@
       },
       "x-tisty-asks-the-person": true,
       "x-tisty-errors": {
+        "agents-off": "Agents, or the assistant it is for, is off on this computer.",
         "changed": "Something moved while the person looked, so nothing was written.",
-        "closed": "Agents, or the assistant it is for, is off on this computer.",
         "denied": "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
         "invalid": "It names no document, or more than one, or nobody it can be for.",
         "locked": "A document it would change is locked or put away.",
@@ -11922,7 +11922,7 @@
       },
       "x-tisty-asks-the-person": true,
       "x-tisty-errors": {
-        "closed": "The person has not turned Agents on in this computer.",
+        "agents-off": "The person has not turned Agents on in this computer.",
         "denied": "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call."
       },
       "x-tisty-limits": {},
@@ -12122,7 +12122,7 @@
           }
         },
         {
-          "description": "The WSL distribution to do it in. It takes platform.wsl. Left out, this computer.",
+          "description": "The id of the WSL distribution to do it in, as platform.listWsl gives it. It takes platform.wsl. Left out, this computer.",
           "name": "distro",
           "required": false,
           "schema": {
@@ -12258,8 +12258,8 @@
       },
       "x-tisty-asks-the-person": true,
       "x-tisty-errors": {
+        "agents-off": "Agents, or the assistant it is for, is off on this computer.",
         "changed": "Something moved while the person looked, so nothing was written.",
-        "closed": "Agents, or the assistant it is for, is off on this computer.",
         "denied": "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
         "invalid": "The id is missing, or whether it applies.",
         "locked": "A document it would change is locked or put away.",
@@ -12340,7 +12340,7 @@
           }
         },
         {
-          "description": "The WSL distribution to do it in. It takes platform.wsl. Left out, this computer.",
+          "description": "The id of the WSL distribution to do it in, as platform.listWsl gives it. It takes platform.wsl. Left out, this computer.",
           "name": "distro",
           "required": false,
           "schema": {
@@ -12681,7 +12681,7 @@
           "result": {
             "name": "drawing",
             "value": {
-              "above": 32,
+              "above": 32.0,
               "letters": 21.5,
               "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 80\"/>"
             }
@@ -13348,19 +13348,19 @@
               "items": [
                 {
                   "archived": false,
+                  "changedAt": "2026-12-21T18:08:00Z",
+                  "createdAt": "2026-12-01T12:00:00Z",
                   "flagged": false,
                   "folder": "01JH2ZB7E5T8QH3MWK6XVN4D0R",
                   "id": "4nnctnme-0354",
                   "kind": "doc",
-                  "lang": "en",
+                  "language": "en",
                   "locked": false,
-                  "madeAt": "2026-12-01T12:00:00Z",
                   "pageOf": null,
                   "tags": [
                     "travel"
                   ],
-                  "title": "Trip to Valdivia",
-                  "wroteAt": "2026-12-21T18:08:00Z"
+                  "title": "Trip to Valdivia"
                 }
               ],
               "next": null
@@ -13468,22 +13468,22 @@
                 "cut": false,
                 "text": "# Trip to Valdivia\n\nThe bus leaves at nine.\n"
               },
+              "changedAt": "2026-12-21T18:08:00Z",
+              "createdAt": "2026-12-01T12:00:00Z",
               "flagged": false,
               "folder": null,
               "id": "4nnctnme-0354",
               "ideasFlagged": [],
               "kind": "doc",
-              "lang": "en",
+              "language": "en",
               "locked": false,
-              "madeAt": "2026-12-01T12:00:00Z",
               "next": null,
               "pageOf": null,
               "print": "5f2c1b7a9d3e4f60a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718",
               "tags": [
                 "travel"
               ],
-              "title": "Trip to Valdivia",
-              "wroteAt": "2026-12-21T18:08:00Z"
+              "title": "Trip to Valdivia"
             }
           }
         }
@@ -14255,7 +14255,7 @@
           "name": "An idea that becomes a task",
           "params": [
             {
-              "name": "entry",
+              "name": "heading",
               "value": "2026-12-21 09:30 · teal"
             },
             {
@@ -14290,7 +14290,7 @@
       "params": [
         {
           "description": "The heading of the entry, as the document writes it.",
-          "name": "entry",
+          "name": "heading",
           "required": true,
           "schema": {
             "type": "string"
@@ -14360,10 +14360,10 @@
         "$ref": "#/components/schemas/DocsMoveEntryArgs"
       },
       "x-tisty-errors": {
+        "agents-off": "The task would be an assistant's, and the person turned assistants off in Settings, Agents.",
         "behind": "Another of the person's computers may hold something newer of the diary.",
         "busy": "One of the documents is being written by someone else right now.",
         "changed": "The document says something else than print names. What it says now is in data.print.",
-        "closed": "The task would be an assistant's, and the person turned assistants off in Settings, Agents.",
         "denied": "The plugin lacks the permission, tasks.write for a task among them, or one of the two is out of its reach or not there.",
         "invalid": "kind is none of the three, or to is missing, not wanted, or not the id of a list.",
         "locked": "One of the two documents, or what holds it, is locked or archived.",
@@ -14418,20 +14418,20 @@
               "items": [
                 {
                   "archived": false,
+                  "changedAt": "2026-12-21T18:08:00Z",
+                  "createdAt": "2026-12-01T12:00:00Z",
                   "flagged": false,
                   "folder": null,
                   "id": "4nnctnme-0354",
                   "kind": "doc",
-                  "lang": "en",
+                  "language": "en",
                   "line": "The bus leaves at nine.",
                   "locked": false,
-                  "madeAt": "2026-12-01T12:00:00Z",
                   "pageOf": null,
                   "tags": [
                     "travel"
                   ],
-                  "title": "Trip to Valdivia",
-                  "wroteAt": "2026-12-21T18:08:00Z"
+                  "title": "Trip to Valdivia"
                 }
               ],
               "more": false
@@ -14486,8 +14486,8 @@
         "invalid": "The query is missing or too long, or the limit is not from 1 to 50."
       },
       "x-tisty-limits": {
-        "every10Seconds": 20,
-        "runningAtATime": 1,
+        "callsAtOnce": 1,
+        "callsEvery10Seconds": 20,
         "runningAtOnce": 4,
         "timeoutMs": 10000
       },
@@ -14538,19 +14538,19 @@
                   "cut": false,
                   "doc": {
                     "archived": false,
+                    "changedAt": "2026-12-21T18:08:00Z",
+                    "createdAt": "2026-12-01T12:00:00Z",
                     "flagged": false,
                     "folder": null,
                     "id": "4nnctnme-0354",
                     "kind": "doc",
-                    "lang": "en",
+                    "language": "en",
                     "locked": false,
-                    "madeAt": "2026-12-01T12:00:00Z",
                     "pageOf": null,
                     "tags": [
                       "travel"
                     ],
-                    "title": "Trip to Valdivia",
-                    "wroteAt": "2026-12-21T18:08:00Z"
+                    "title": "Trip to Valdivia"
                   },
                   "language": "kanban-board",
                   "nth": 0,
@@ -14602,8 +14602,8 @@
       },
       "x-tisty-limits": {
         "blocks": 200,
-        "every10Seconds": 20,
-        "runningAtATime": 1,
+        "callsAtOnce": 1,
+        "callsEvery10Seconds": 20,
         "runningAtOnce": 4,
         "sourceCharacters": 400000,
         "timeoutMs": 10000
@@ -14872,20 +14872,20 @@
             "value": {
               "items": [
                 {
-                  "doc": "2026-10-04-today.md",
-                  "kept": [
+                  "copies": [
                     {
                       "bytes": 1180,
-                      "n": 1,
+                      "copy": 1,
                       "pinned": false,
                       "savedAt": "2026-10-04T09:12:00Z"
                     }
                   ],
+                  "doc": "2026-10-04-today.md",
                   "path": "{home}/.notes/today.md",
-                  "said": {
+                  "state": {
                     "gone": false,
-                    "mine": true,
-                    "state": "outside"
+                    "kind": "outside",
+                    "mine": true
                   }
                 }
               ],
@@ -15514,9 +15514,9 @@
             "name": "card",
             "value": {
               "address": "tisty:doc/4nnctnme-0354",
-              "book": null,
               "born": [],
               "bytes": 47,
+              "changedAt": null,
               "citedBy": [
                 {
                   "id": "01JH2Z8Q4W3N7RV5KX0M9TCDEF",
@@ -15526,6 +15526,7 @@
                 }
               ],
               "cites": [],
+              "createdAt": null,
               "day": null,
               "deadline": null,
               "decisions": [],
@@ -15541,14 +15542,14 @@
               "ideas": [],
               "ideasFrom": null,
               "kind": "doc",
-              "lang": null,
+              "language": null,
               "languages": [],
               "lines": 3,
               "links": [],
-              "madeAt": null,
               "mentionedBy": [],
               "mentions": [],
               "origin": null,
+              "pageOf": null,
               "pages": [],
               "partOf": null,
               "parts": [],
@@ -15561,8 +15562,7 @@
               "steps": null,
               "tags": [],
               "title": "Trip to Valdivia",
-              "words": 8,
-              "wroteAt": null
+              "words": 8
             }
           }
         }
@@ -15778,9 +15778,9 @@
         "invalid": "The id is missing, empty or too long."
       },
       "x-tisty-limits": {
-        "pixelsWide": 640,
         "runningAtOnce": 4,
-        "timeoutMs": 10000
+        "timeoutMs": 10000,
+        "widthMost": 640
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -16239,7 +16239,7 @@
         "invalid": "The height is not a number."
       },
       "x-tisty-limits": {
-        "tallest": 2400,
+        "heightMost": 2400,
         "timeoutMs": 10000
       },
       "x-tisty-permissions": {
@@ -16757,7 +16757,7 @@
       },
       "x-tisty-limits": {
         "apartMs": 30000,
-        "perDay": 30,
+        "callsADay": 30,
         "timeoutMs": 10000
       },
       "x-tisty-permissions": {
@@ -17791,12 +17791,12 @@
           "name": "A page of the diary",
           "params": [
             {
-              "name": "book",
-              "value": "Diary"
-            },
-            {
               "name": "doc",
               "value": "2026-10-04-diary.md"
+            },
+            {
+              "name": "pageOfTitle",
+              "value": "Diary"
             },
             {
               "name": "title",
@@ -17821,8 +17821,8 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "description": "The title of the document it is a page of, or null when it is of none the plugin reads.",
-          "name": "book",
+          "description": "The id of the document, or null for a day the person closed: Tisty shows it under the page, which only takes today's words.",
+          "name": "doc",
           "required": true,
           "schema": {
             "type": [
@@ -17832,8 +17832,8 @@
           }
         },
         {
-          "description": "The id of the document, or null for a day the person closed: Tisty shows it under the page, which only takes today's words.",
-          "name": "doc",
+          "description": "The title of the document it is a page of, or null when it is of none the plugin reads.",
+          "name": "pageOfTitle",
           "required": true,
           "schema": {
             "type": [
@@ -18563,10 +18563,10 @@
             "value": {
               "items": [
                 {
+                  "closed": false,
                   "closedAt": null,
                   "day": "2026-12-21T09:30",
                   "deadline": null,
-                  "done": false,
                   "id": "01JH2Z8Q4W3N7RV5KX0M9TCDEF",
                   "list": "01JH2ZB7E5T8QH3MWK6XVN4D0R",
                   "owner": "agent",
@@ -18716,11 +18716,11 @@
           "result": {
             "name": "task",
             "value": {
+              "closed": false,
               "closedAt": null,
               "day": "2026-12-21T09:30",
               "deadline": null,
               "description": "Bring her card.",
-              "done": false,
               "id": "01JH2Z8Q4W3N7RV5KX0M9TCDEF",
               "list": "01JH2ZB7E5T8QH3MWK6XVN4D0R",
               "owner": "agent",
@@ -18982,8 +18982,8 @@
         "$ref": "#/components/schemas/TasksCreateArgs"
       },
       "x-tisty-errors": {
+        "agents-off": "The person turned assistants off in Settings, Agents.",
         "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
-        "closed": "The person turned assistants off in Settings, Agents.",
         "denied": "The plugin lacks the permission, or the list is out of its reach.",
         "invalid": "The title is missing, a limit is passed, there is no such list, or no list is named by a plugin kept to one."
       },
@@ -19118,8 +19118,8 @@
         "$ref": "#/components/schemas/TasksUpdateArgs"
       },
       "x-tisty-errors": {
+        "agents-off": "The person turned assistants off in Settings, Agents.",
         "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
-        "closed": "The person turned assistants off in Settings, Agents.",
         "denied": "The plugin lacks the permission, the task is closed, out of its reach or not there, or it is the person's, where a plugin only leaves notes.",
         "invalid": "Nothing is asked to change, a limit is passed, or there is no such list."
       },
@@ -19255,8 +19255,8 @@
         "$ref": "#/components/schemas/TasksUpdateStepsArgs"
       },
       "x-tisty-errors": {
+        "agents-off": "The person turned assistants off in Settings, Agents.",
         "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
-        "closed": "The person turned assistants off in Settings, Agents.",
         "denied": "The plugin lacks the permission, the task is closed, out of its reach or not there, or it is the person's, where a plugin only leaves notes.",
         "invalid": "Nothing is asked, a limit is passed, or a step is not in the task."
       },
@@ -19354,8 +19354,8 @@
         "$ref": "#/components/schemas/TasksAddNoteArgs"
       },
       "x-tisty-errors": {
+        "agents-off": "The person turned assistants off in Settings, Agents.",
         "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
-        "closed": "The person turned assistants off in Settings, Agents.",
         "denied": "The plugin lacks the permission, or the task is closed, out of its reach or not there.",
         "invalid": "The text is missing or passes its limit."
       },
@@ -19404,10 +19404,10 @@
                     "text": "The vet opens at nine."
                   },
                   "by": "plugin",
-                  "client": "open-tasks",
                   "id": "01JH2ZDQ3HW5R0V9N4CZ7MA6PS",
                   "replacedBy": null,
-                  "step": null
+                  "step": null,
+                  "via": "open-tasks"
                 }
               ],
               "next": null
@@ -19509,7 +19509,6 @@
                   "at": "2026-12-21T18:08:00Z",
                   "branch": "fix/opening-hour",
                   "by": "plugin",
-                  "client": "open-tasks",
                   "commit": null,
                   "id": "01JH2ZDQ3HW5R0V9N4CZ7MA6PS",
                   "kind": "pr",
@@ -19518,6 +19517,7 @@
                   "step": null,
                   "title": "fix: open the calendar at nine",
                   "url": "https://github.com/you/calendar/pull/7",
+                  "via": "open-tasks",
                   "why": null
                 }
               ],
@@ -19609,10 +19609,10 @@
             "value": {
               "items": [
                 {
+                  "closed": false,
                   "closedAt": null,
                   "day": "2026-12-21T09:30",
                   "deadline": null,
-                  "done": false,
                   "id": "01JH2Z8Q4W3N7RV5KX0M9TCDEF",
                   "line": "Bring the vaccination card",
                   "list": "01JH2ZB7E5T8QH3MWK6XVN4D0R",
@@ -19677,8 +19677,8 @@
         "invalid": "The query is missing or too long, or the limit is not from 1 to 50."
       },
       "x-tisty-limits": {
-        "every10Seconds": 20,
-        "runningAtATime": 1,
+        "callsAtOnce": 1,
+        "callsEvery10Seconds": 20,
         "runningAtOnce": 4,
         "timeoutMs": 10000
       },
@@ -19845,7 +19845,7 @@
       },
       "x-tisty-limits": {
         "bytes": 65536,
-        "callsInASecond": 4,
+        "callsASecond": 4,
         "levels": 5,
         "rows": 500,
         "runningAtOnce": 4,
@@ -20416,10 +20416,9 @@
         "missing": "The manifest declares no such entry."
       },
       "x-tisty-limits": {
-        "callsInAWhile": 20,
+        "callsEvery10Seconds": 20,
         "runningAtOnce": 4,
-        "timeoutMs": 10000,
-        "whileMs": 10000
+        "timeoutMs": 10000
       },
       "x-tisty-permissions": {
         "needs": "any",
