@@ -19,12 +19,14 @@ export function NoticeList({ children }: { children: ReactNode }) {
 
 // The whole row opens the page, and its way out is a button of its own beside it, never inside it.
 export function NoticeRow({
+  name,
   label,
   act,
   onOpen,
   exit,
   children,
 }: {
+  name: string;
   label: string;
   act: string;
   onOpen: () => void;
@@ -32,12 +34,15 @@ export function NoticeRow({
   children: ReactNode;
 }) {
   return (
-    <li className="relative flex items-center gap-3 border-t border-hair px-3 py-2 first:border-t-0 hover:bg-hover">
+    <li
+      data-overview={name}
+      className="relative flex items-center gap-3 border-t border-hair px-3 py-2 first:rounded-t-[10px] first:border-t-0 last:rounded-b-[10px] hover:bg-hover"
+    >
       <button
         type="button"
         aria-label={label}
         onClick={onOpen}
-        className="ringed-inside absolute inset-0"
+        className="ringed-inside absolute inset-0 rounded-[inherit]"
       />
       <span aria-hidden="true" className="flex min-w-0 flex-1 items-center gap-2.5">
         {children}
@@ -146,11 +151,11 @@ export function Skipped({
   );
 }
 
-/** What is pressed goes with its row, so the focus moves on to the next one and the change is said. */
+/** What is pressed goes with its row, so the focus moves on to the next one, or to `back`, the row it brings back, and the change is said. */
 export function useLeaving() {
   const top = useRef<HTMLDivElement>(null);
   const [told, setTold] = useState("");
-  const leave = (from: HTMLElement, said: string, act: () => void) => {
+  const leave = (from: HTMLElement, said: string, act: () => void, back?: string) => {
     const row = from.closest("li");
     const rows = [...(row?.parentElement?.children ?? [])];
     const at = row ? rows.indexOf(row) : -1;
@@ -159,7 +164,11 @@ export function useLeaving() {
       setTold(said);
     });
     const near = [...rows.slice(at + 1), ...rows.slice(0, Math.max(at, 0)).reverse()];
-    const next = near.find((one) => one.isConnected) ?? top.current?.querySelector("li");
+    const all = [...(top.current?.querySelectorAll("li") ?? [])];
+    const next =
+      near.find((one) => one.isConnected) ??
+      all.find((one) => back && one.dataset.overview === back) ??
+      all[0];
     const to = next?.querySelector("button") ?? top.current?.querySelector("[data-skipped]");
     if (to instanceof HTMLElement) to.focus();
   };

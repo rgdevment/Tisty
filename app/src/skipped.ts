@@ -87,19 +87,19 @@ export const parted = (items: Item[] | null, skips: Skips, now = new Date()) => 
   skipped: items?.filter((one) => away(one, skips, now)) ?? [],
 });
 
-const stepKey = ({ key }: Step) => `step-${key}`;
+export const stepName = ({ key }: Step) => `step-${key}`;
 
 export const skipSteps = (steps: Step[]) =>
   keep(
     Object.fromEntries(
-      steps.filter((one) => !one.done).map((one) => [stepKey(one), { said: [], always: true }]),
+      steps.filter((one) => !one.done).map((one) => [stepName(one), { said: [], always: true }]),
     ),
   );
 
-export const recoverStep = (step: Step) => drop([stepKey(step)]);
+export const recoverStep = (step: Step) => drop([stepName(step)]);
 
 export const partedSteps = (steps: Step[] | null, skips: Skips) => {
-  const gone = (one: Step) => !one.done && stepKey(one) in skips;
+  const gone = (one: Step) => !one.done && stepName(one) in skips;
   return {
     steps: steps?.filter((one) => !gone(one)) ?? null,
     skippedSteps: steps?.filter(gone) ?? [],
