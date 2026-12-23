@@ -144,6 +144,8 @@ export type BlockOpener = (
 ) => void;
 
 export interface BlockReach {
+  /** The page is only read, so a block its plugin draws a picture of stays that picture, with no frame to press. */
+  readonly still?: boolean;
   readonly open?: BlockOpener;
   readonly title?: () => string;
 }
@@ -366,7 +368,7 @@ export function pluginBlocks(
         language,
         source,
         by,
-        open: start,
+        open: reach.still ? undefined : start,
         shows: showsPicture,
         marked: (are) => outlined(drawn, are ? [] : spots),
       });
