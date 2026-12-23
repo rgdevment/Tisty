@@ -195,6 +195,23 @@ export function openAtOnce(changes: readonly Change[]): ReadonlySet<number> {
   return open;
 }
 
+// Which folded changes the person has not opened yet: the yes waits until each was opened once.
+export function useFolded<K>(folded: readonly K[]) {
+  const [looked, setLooked] = useState<ReadonlySet<K>>(() => new Set());
+  return {
+    onLook: (one: K) => setLooked((all) => new Set([...all, one])),
+    unlooked: folded.some((one) => !looked.has(one)),
+  };
+}
+
+export function FoldedSaid({ why, unlooked }: { why: string; unlooked: boolean }) {
+  return (
+    <p id={why} role="status" className="mt-2 text-[11.5px] text-faint">
+      {t(unlooked ? "pluginTogetherUnseen" : "pluginTogetherSeen")}
+    </p>
+  );
+}
+
 export function LeftUndone({
   places,
   why,

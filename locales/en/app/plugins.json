@@ -264,6 +264,8 @@
   "pluginTogetherAdopts": "It already says what “{{name}}” says. The plugin would look after it.",
   "pluginTogetherShow": "Show what changes (lines: {{name}})",
   "pluginTogetherHide": "Hide what changes",
+  "pluginTogetherUnseen": "Show the changes still folded to be able to accept.",
+  "pluginTogetherSeen": "You opened every change: you can accept now.",
   "pluginTogetherYes": "Do what is marked ({{name}})",
   "pluginTogetherLeft": "Some changes were not made",
   "pluginTogetherLeftWhy": "These files or their documents changed while you were looking, or Tisty could not save them. Everything else you marked is done.",

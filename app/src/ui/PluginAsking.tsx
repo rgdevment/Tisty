@@ -21,12 +21,14 @@ import {
   type Asking,
   type Change,
   Changes,
+  FoldedSaid,
   LeftUndone,
   movedIn,
   openAtOnce,
   SAYS_SAME,
   Trouble,
   useAnswer,
+  useFolded,
   WholeChange,
 } from "./AskingParts";
 import EntryAsking from "./EntryAsking";
@@ -38,6 +40,7 @@ import PluginFrom from "./PluginFrom";
 import PluginHookAsking from "./PluginHookAsking";
 import { mild, strong } from "./Rows";
 import { useSeenToEnd } from "./seenToEnd";
+import { plainToSee } from "./unseen";
 import WholeScript from "./WholeScript";
 
 const WRITE_TITLE = {
@@ -60,6 +63,9 @@ const WRITE_YES = {
   keeps: "pluginWriteYesKeeps",
 } as const;
 
+const titled = (one: { readonly title: string | null }) =>
+  one.title ? plainToSee(one.title) : t("untitledDoc");
+
 function Write({ asked, question }: Asking<WriteAsked>) {
   const answer = useAnswer(question);
   const why = useId();
@@ -78,7 +84,7 @@ function Write({ asked, question }: Asking<WriteAsked>) {
       </p>
       {(asked.title || takes) && (
         <p className="mt-1 text-[12.5px] text-soft">
-          {fill(takes ? "pluginWriteInto" : "pluginWriteFrom", asked.title || t("untitledDoc"))}
+          {fill(takes ? "pluginWriteInto" : "pluginWriteFrom", titled(asked))}
         </p>
       )}
       {whole ? (
@@ -106,7 +112,7 @@ function Process({ asked, question }: Asking<ProcessAsked>) {
     <Modal
       title={
         asked.hook
-          ? fill("pluginHookTriesTitle", asked.plugin, asked.name)
+          ? fill("pluginHookTriesTitle", asked.plugin, plainToSee(asked.name))
           : fill("pluginRunTitle", asked.plugin)
       }
       wide="page"
@@ -185,12 +191,14 @@ function OneOfSeveral({
   marked,
   busy,
   onTurn,
+  onLook,
 }: {
   one: OfSeveral;
   open: boolean;
   marked: boolean;
   busy: boolean;
   onTurn: () => void;
+  onLook: () => void;
 }) {
   const [shown, setShown] = useState(open);
   return (
@@ -205,9 +213,7 @@ function OneOfSeveral({
         />
         <span className="min-w-0 text-[12.5px] leading-relaxed text-ink">
           <PathSaid at={one.at} />
-          <span className="block text-soft">
-            {fill(WRITE_DOES[one.does], one.title || t("untitledDoc"))}
-          </span>
+          <span className="block text-soft">{fill(WRITE_DOES[one.does], titled(one))}</span>
         </span>
       </label>
       <div className="pl-[21px]">
@@ -215,7 +221,10 @@ function OneOfSeveral({
           type="button"
           aria-expanded={shown}
           className="mt-1 text-[11.5px] text-soft underline"
-          onClick={() => setShown(!shown)}
+          onClick={() => {
+            setShown(!shown);
+            onLook();
+          }}
         >
           {shown ? t("pluginTogetherHide") : fill("pluginTogetherShow", String(movedIn(one)))}
         </button>
@@ -230,6 +239,9 @@ function Together({ asked, question }: Asking<TogetherAsked>) {
   const [out, setOut] = useState<ReadonlySet<string>>(() => new Set());
   const [opened] = useState(() => shownAtOnce(asked.files));
   const marked = asked.files.filter((one) => !out.has(one.ticket));
+  const folded = marked.map((one) => one.ticket).filter((one) => !opened.has(one));
+  const { unlooked, onLook } = useFolded(folded);
+  const why = useId();
   const turn = (ticket: string) =>
     setOut((was) => {
       const next = new Set(was);
@@ -260,9 +272,11 @@ function Together({ asked, question }: Asking<TogetherAsked>) {
             marked={!out.has(one.ticket)}
             busy={busy}
             onTurn={() => turn(one.ticket)}
+            onLook={() => onLook(one.ticket)}
           />
         ))}
       </ul>
+      {folded.length > 0 && <FoldedSaid why={why} unlooked={unlooked} />}
       <div className="mt-5 flex justify-end gap-2">
         <button type="button" className={mild} disabled={busy} onClick={no}>
           {t("pluginWriteNo")}
@@ -270,7 +284,8 @@ function Together({ asked, question }: Asking<TogetherAsked>) {
         <button
           type="button"
           className={strong}
-          disabled={!ready || marked.length === 0}
+          disabled={!ready || marked.length === 0 || unlooked}
+          aria-describedby={folded.length > 0 ? why : undefined}
           onClick={() => yes(marked.map((one) => one.ticket))}
         >
           {fill("pluginTogetherYes", String(marked.length))}
