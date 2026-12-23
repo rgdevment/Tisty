@@ -70,3 +70,61 @@ fn each_backup_says_when_it_was_kept() {
     let all = kept(data.path(), at);
     assert!(all[0].at.is_some_and(|when| when > before));
 }
+
+fn docs(files: &[&str]) -> Origin {
+    Some(files.iter().map(ToString::to_string).collect())
+}
+
+fn shelf(data: &Path) -> Vec<String> {
+    let shelves = data.join("agents").join("kept");
+    let one = std::fs::read_dir(shelves).unwrap().next().unwrap().unwrap();
+    let mut names: Vec<String> = std::fs::read_dir(one.path())
+        .unwrap()
+        .map(|one| one.unwrap().file_name().into_string().unwrap())
+        .collect();
+    names.sort();
+    names
+}
+
+#[test]
+fn a_backup_carries_the_documents_said_for_the_file_and_the_cap_takes_its_note_too() {
+    let data = tempfile::tempdir().unwrap();
+    let at = Path::new("/home/rina/.codex/AGENTS.md");
+    say_from(data.path(), at, &docs(&["a.md"])).unwrap();
+    for n in 0..25 {
+        keep(data.path(), at, format!("version {n}\n").as_bytes()).unwrap();
+    }
+    let said = |n: u64, bytes: &str| kept_from(data.path(), at, n, bytes.as_bytes());
+    assert_eq!(said(25, "version 24\n"), docs(&["a.md"]));
+    assert_eq!(said(5, "version 4\n"), None);
+    let names = shelf(data.path());
+    let notes = names
+        .iter()
+        .filter(|one| one.starts_with('0') && one.ends_with(".from"));
+    assert_eq!(notes.count(), KEPT_AT_MOST + 1, "{names:?}");
+}
+
+#[test]
+fn a_note_left_for_a_backup_an_earlier_tisty_numbered_the_same_says_nothing_of_it() {
+    let data = tempfile::tempdir().unwrap();
+    let at = Path::new("/home/rina/.codex/AGENTS.md");
+    say_from(data.path(), at, &docs(&["a.md"])).unwrap();
+    keep(data.path(), at, b"mine\n").unwrap();
+    assert_eq!(kept_from(data.path(), at, 1, b"theirs\n"), None);
+}
+
+#[test]
+fn the_same_words_kept_again_stay_with_what_was_said_of_them_first() {
+    let data = tempfile::tempdir().unwrap();
+    let told = |at: &Path, first: &Origin, then: &Origin| {
+        for from in [first, then] {
+            say_from(data.path(), at, from).unwrap();
+            assert_eq!(keep(data.path(), at, b"one\n").unwrap(), 1);
+        }
+        kept_from(data.path(), at, 1, b"one\n")
+    };
+    let (one, both) = (docs(&["a.md"]), docs(&["a.md", "b.md"]));
+    assert_eq!(told(Path::new("/home/rina/a.md"), &one, &both), one);
+    assert_eq!(told(Path::new("/home/rina/b.md"), &one, &None), one);
+    assert_eq!(told(Path::new("/home/rina/c.md"), &None, &one), None);
+}

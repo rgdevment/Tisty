@@ -1,5 +1,8 @@
 use super::*;
-use crate::agents::{Admitted, BUILTIN, GLOBAL, KEPT_AT_MOST, doc_of, kept as backups, read_kept};
+use crate::agents::{
+    Admitted, BUILTIN, GLOBAL, KEPT_AT_MOST, Origin, doc_of, from_now, kept as backups, kept_from,
+    read_kept,
+};
 use linked_test::linked_folder;
 
 #[path = "linked_test.rs"]
@@ -650,6 +653,91 @@ fn writing_bytes_the_file_already_holds_leaves_no_backup() {
     assert!(backups(room.data.path(), &target.at).is_empty());
 }
 
+// Which documents backup `n` says it came from, by what each one says.
+fn from(room: &Room, target: &Target, n: u64) -> Origin {
+    let bytes = read_kept(room.data.path(), &target.at, n).unwrap();
+    kept_from(room.data.path(), &target.at, n, &bytes)
+}
+
+fn of(target: &Target) -> std::collections::BTreeSet<String> {
+    target.files().map(str::to_string).collect()
+}
+
+#[test]
+fn a_backup_says_which_documents_wrote_the_file_and_which_one_took_it_over() {
+    let mut room = room();
+    let first = room.target(".codex/AGENTS.md", vec![rule("codex", "a.md", "One.\n")]);
+    let second = room.target(".codex/AGENTS.md", vec![rule("codex", "b.md", "Two.\n")]);
+    room.round(std::slice::from_ref(&first));
+    overwrite(room.data.path(), &mut room.ledger, &second).unwrap();
+    assert_eq!(from(&room, &first, 1), Some(of(&first)));
+
+    std::fs::write(&second.at, "Two, by hand.\n").unwrap();
+    overwrite(room.data.path(), &mut room.ledger, &first).unwrap();
+    assert_eq!(from(&room, &first, 2), Some(&of(&first) | &of(&second)));
+}
+
+#[test]
+fn a_backup_put_back_tells_where_it_came_from_until_tisty_writes_the_file_again() {
+    let mut room = room();
+    let first = room.target(".codex/AGENTS.md", vec![rule("codex", "a.md", "One.\n")]);
+    let second = room.target(".codex/AGENTS.md", vec![rule("codex", "b.md", "Two.\n")]);
+    room.round(std::slice::from_ref(&first));
+    overwrite(room.data.path(), &mut room.ledger, &second).unwrap();
+    let now = |room: &Room| {
+        let bytes = std::fs::read(&second.at).unwrap();
+        from_now(room.data.path(), &room.ledger, &second, &bytes)
+    };
+    assert_eq!(now(&room), Some(of(&second)));
+
+    restore(room.data.path(), &room.ledger, &second, 1).unwrap();
+    let both = Some(&of(&first) | &of(&second));
+    assert_eq!(now(&room), both);
+    assert_eq!(from(&room, &second, 2), Some(of(&second)));
+    std::fs::write(&second.at, "One, and a line by hand.\n").unwrap();
+    assert_eq!(now(&room), both);
+
+    overwrite(room.data.path(), &mut room.ledger, &second).unwrap();
+    assert_eq!(from(&room, &second, 3), both);
+    std::fs::write(&second.at, "By hand.\n").unwrap();
+    assert_eq!(now(&room), Some(of(&second)));
+}
+
+#[test]
+fn nobody_can_tell_where_a_backup_came_from_when_the_ledger_or_an_earlier_tisty_did_not_say() {
+    let mut room = room();
+    let target = room.target(".codex/AGENTS.md", vec![rule("codex", "a.md", "New.\n")]);
+    std::fs::create_dir_all(target.at.parent().unwrap()).unwrap();
+    std::fs::write(&target.at, "Unproven.\n").unwrap();
+    room.ledger.settle(&target.at, b"Unproven.\n");
+    overwrite(room.data.path(), &mut room.ledger, &target).unwrap();
+    assert_eq!(from(&room, &target, 1), None);
+
+    let folder = crate::agents::folder(room.data.path());
+    crate::linked::keep(&folder, &target.at, b"By an earlier one.\n").unwrap();
+    assert_eq!(from(&room, &target, 2), None);
+    restore(room.data.path(), &room.ledger, &target, 2).unwrap();
+    let bytes = std::fs::read(&target.at).unwrap();
+    assert_eq!(
+        from_now(room.data.path(), &room.ledger, &target, &bytes),
+        None
+    );
+}
+
+#[test]
+fn a_file_taken_away_leaves_a_backup_that_says_who_wrote_it() {
+    let mut room = room();
+    let target = room.target(".codex/AGENTS.md", vec![rule("codex", "a.md", "One.\n")]);
+    room.round(std::slice::from_ref(&target));
+    let none = Target {
+        pieces: vec![],
+        ..target.clone()
+    };
+    removed(room.data.path(), &mut room.ledger, &none).unwrap();
+    assert!(!target.at.exists());
+    assert_eq!(from(&room, &target, 1), Some(of(&target)));
+}
+
 #[test]
 fn putting_back_a_backup_the_file_already_holds_leaves_no_new_one() {
     let mut room = room();
@@ -961,14 +1049,26 @@ fn geminis_file_changed_between_reading_and_adding_the_line_is_left_as_gemini_wr
 
     let read_before = Some(b"- older memory\n".to_vec());
     assert_eq!(
-        led_over(room.data.path(), &target, "@tisty-rules.md", read_before),
+        led_over(
+            room.data.path(),
+            &room.ledger,
+            &target,
+            "@tisty-rules.md",
+            read_before
+        ),
         Err(Refused::Changed)
     );
     assert_eq!(read(&target), "- remembered just now\n");
     assert!(backups(room.data.path(), &target.at).is_empty());
 
     assert_eq!(
-        led_over(room.data.path(), &target, "@tisty-rules.md", None),
+        led_over(
+            room.data.path(),
+            &room.ledger,
+            &target,
+            "@tisty-rules.md",
+            None
+        ),
         Err(Refused::Changed),
         "a file that appeared since it was read missing is not written over either"
     );
@@ -983,14 +1083,26 @@ fn geminis_file_changed_between_reading_and_taking_the_line_out_is_left_as_gemin
 
     let read_before = b"@tisty-rules.md\n".to_vec();
     assert_eq!(
-        unled_over(room.data.path(), &target, "@tisty-rules.md", read_before),
+        unled_over(
+            room.data.path(),
+            &room.ledger,
+            &target,
+            "@tisty-rules.md",
+            read_before
+        ),
         Err(Refused::Changed)
     );
     assert_eq!(read(&target), "@tisty-rules.md\n- remembered just now\n");
 
     let now = std::fs::read(&target.at).unwrap();
     assert_eq!(
-        unled_over(room.data.path(), &target, "@tisty-rules.md", now),
+        unled_over(
+            room.data.path(),
+            &room.ledger,
+            &target,
+            "@tisty-rules.md",
+            now
+        ),
         Ok(true)
     );
     assert_eq!(read(&target), "- remembered just now\n");

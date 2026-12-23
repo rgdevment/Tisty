@@ -10,6 +10,7 @@ use crate::plugin_agents::tests::hide_from_plugins;
 use crate::plugin_agents::tests::{Lent, grant, holding, lend};
 use tisty_core::Op;
 use tisty_core::agents::{Kind, Ledger};
+use tisty_core::model::DocId;
 use tisty_plugin::manifest::{Reach, Root};
 use tisty_plugin::trust::Provenance;
 
@@ -85,6 +86,10 @@ fn fake_key() -> String {
     ["-----BEG", "IN RSA PRIV", "ATE KEY-----\nabc\n"].concat()
 }
 
+fn whole(text: &str) -> Result<Value, Refused> {
+    Ok(json!({ "body": { "text": text, "cut": false } }))
+}
+
 fn has(lines: &Value, side: &str, text: &str) -> bool {
     lines
         .as_array()
@@ -115,6 +120,12 @@ impl Desk {
             args["copy"] = copy;
         }
         self.ask(Method::AgentsGetCopy, args)
+    }
+
+    fn unlocking(mut self) -> Self {
+        let locked = grant("docs.locked", Reach::Everything);
+        self.record.granted.push(locked);
+        self
     }
 
     fn question(&self, keep: &str) -> Value {
@@ -1116,6 +1127,8 @@ fn a_file_made_with_a_document_thrown_away_is_written_over_and_its_words_told_to
     assert_eq!(desk.file_now(), MINE);
     assert_eq!(desk.backups(), 1);
     assert_eq!(desk.noted(), (Some(files::printed(MINE.as_bytes())), true));
+    assert_eq!(desk.copy(json!(1)), Err(Refused::Denied));
+    assert_eq!(desk.unlocking().copy(json!(1)), whole(THEIRS));
 }
 
 #[test]
@@ -1134,9 +1147,87 @@ fn a_file_made_with_a_document_gone_for_good_is_written_over_only_for_who_reads_
     let keep = desk.ask(Method::AgentsKeep, desk.args("tisty"));
     assert_eq!(keep, Err(Refused::Denied));
 
-    let locked = grant("docs.locked", Reach::Everything);
-    desk.record.granted.push(locked);
-    assert_eq!(desk.question("tisty")["does"], "changes");
+    let may_not = desk.record.clone();
+    desk = desk.unlocking();
+    desk.yes(&desk.ticket("tisty")).unwrap();
+    assert_eq!(desk.copy(json!(1)), whole(THEIRS));
+    desk.record = may_not;
+    assert_eq!(desk.copy(json!(1)), Err(Refused::Denied));
+    assert_eq!(desk.copy(Value::Null), whole(MINE));
+}
+
+#[test]
+fn a_page_thrown_away_is_as_locked_as_the_document_it_belongs_to() {
+    let desk = mixed_with_one_gone("mixed-gone-page", false);
+    {
+        let mut session = held(&desk.lent.session);
+        let state = std::sync::Arc::make_mut(&mut session.state);
+        let page = &mut state.trash.values_mut().next().unwrap().kept;
+        let mut mother = page.clone();
+        mother.id = DocId::generate();
+        mother.file = "mother.md".to_owned();
+        mother.locked = true;
+        page.page_of = Some(mother.id);
+        state.docs.insert(mother.id, mother);
+    }
+    let keep = desk.ask(Method::AgentsKeep, desk.args("tisty"));
+    assert_eq!(keep, Err(Refused::Denied));
+    assert_eq!(desk.unlocking().question("tisty")["does"], "changes");
+}
+
+// The person writes the document over the file from Tisty's own window, so the file it covers is kept.
+fn covered(desk: &Desk) {
+    let at = desk.on_disk.to_string_lossy();
+    agents_sync::kept_side(
+        &mut held(&desk.lent.session),
+        &desk.lent.homes,
+        HERE,
+        &at,
+        true,
+    )
+    .unwrap();
+    assert_eq!((desk.file_now().as_str(), desk.backups()), (MINE, 1));
+}
+
+#[test]
+fn a_copy_made_with_a_document_hidden_from_plugins_is_told_to_none_and_put_back_all_the_same() {
+    let desk = mixed_with_one_gone("copy-hidden", true).unlocking();
+    covered(&desk);
+    assert_eq!(desk.copy(json!(1)), Err(Refused::Denied));
+    assert_eq!(desk.copy(Value::Null), whole(MINE));
+
+    let mut args = desk.args("copy");
+    args["copy"] = json!(1);
+    let asked = desk.ask(Method::AgentsKeep, args).unwrap();
+    assert_eq!(asked["does"], "restores");
+    desk.yes(asked["ticket"].as_str().unwrap()).unwrap();
+    assert_eq!(desk.file_now(), THEIRS);
+
+    assert_eq!(desk.copy(Value::Null), Err(Refused::Denied));
+    assert_eq!(desk.diff(), Err(Refused::Denied));
+    let takes = desk.ask(Method::AgentsKeep, desk.args("file"));
+    assert_eq!(takes, Err(Refused::Denied));
+    assert_eq!(desk.copy(json!(2)), whole(MINE));
+
+    desk.yes(&desk.ticket("tisty")).unwrap();
+    assert_eq!(desk.copy(Value::Null), whole(MINE));
+    assert_eq!(desk.copy(json!(3)), Err(Refused::Denied));
+}
+
+#[test]
+fn a_copy_kept_before_copies_said_where_they_came_from_is_told_only_to_who_reads_locked_ones() {
+    let desk = in_sync("copy-unsaid");
+    let folder = agents::folder(&desk.data());
+    files::keep(&folder, &desk.on_disk, THEIRS.as_bytes()).unwrap();
+    assert_eq!(desk.copy(json!(1)), Err(Refused::Denied));
+    assert_eq!(desk.unlocking().copy(json!(1)), whole(THEIRS));
+}
+
+#[test]
+fn a_file_nobody_can_tell_the_documents_of_is_told_only_to_who_reads_locked_ones() {
+    let desk = unproven("copy-unproven", THEIRS);
+    assert_eq!(desk.copy(Value::Null), Err(Refused::Denied));
+    assert_eq!(desk.unlocking().copy(Value::Null), whole(THEIRS));
 }
 
 #[test]

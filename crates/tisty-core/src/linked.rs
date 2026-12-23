@@ -10,7 +10,9 @@ mod standing;
 use tisty_platform::{Current, Facts};
 
 pub use book::{Book, Written};
-pub use kept::{KEPT_AT_MOST, Kept, keep, kept, read_kept};
+pub use kept::{
+    KEPT_AT_MOST, Kept, Origin, keep, kept, kept_from, read_kept, said_from, say_from, unsay_from,
+};
 pub use standing::{
     Stand, emptied_up, escapes, on_disk, printed, remove, restore, stand, weigh, write, write_over,
 };

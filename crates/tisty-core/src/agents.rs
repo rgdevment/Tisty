@@ -40,7 +40,7 @@ pub use hook_yes::{
     scripts_of, yes_for_linux, yes_of,
 };
 pub use joined::joined;
-pub use kept::{KEPT_AT_MOST, Kept, kept, read_kept};
+pub use kept::{KEPT_AT_MOST, Kept, Origin, from_now, kept, kept_from, read_kept};
 pub use ledger::{Brought, BroughtFrom, HookYes, Ledger, Reach};
 pub use proposal::{
     HOOK_LINES_AT_MOST, PROPOSAL_AT_MOST, PROPOSAL_LINES_AT_MOST, Unfit, proposable,

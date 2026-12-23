@@ -402,8 +402,20 @@ fn writable(ledger: &Ledger, target: &Target) -> Result<Vec<u8>, Refused> {
     Ok(wanted)
 }
 
-// AGENTS keeps its backups under its own folder of Tisty's data.
-fn written_over(data: &Path, at: &Path, bytes: &[u8], seen: Option<&Seen>) -> Result<(), Refused> {
+// AGENTS keeps its backups under its own folder of Tisty's data, each with the documents it came from.
+fn written_over(
+    data: &Path,
+    ledger: &Ledger,
+    target: &Target,
+    bytes: &[u8],
+    seen: Option<&Seen>,
+) -> Result<(), Refused> {
+    let at = &target.at;
+    if let Some(was) = on_disk(at)?
+        && was != bytes
+    {
+        super::kept::say_from(data, at, &super::from_now(data, ledger, target, &was))?;
+    }
     crate::linked::write_over(&super::folder(data), at, bytes, seen).map_err(Refused::from)
 }
 
@@ -452,7 +464,8 @@ fn written(
     seen: Option<&Seen>,
 ) -> Result<(), Refused> {
     let wanted = writable(ledger, target)?;
-    written_over(data, &target.at, &wanted, seen)?;
+    written_over(data, ledger, target, &wanted, seen)?;
+    super::kept::unsay_from(data, &target.at);
     target.settled_in(ledger, &wanted);
     Ok(())
 }
@@ -488,6 +501,7 @@ pub fn round(data: &Path, ledger: &mut Ledger, targets: &[Target]) -> Vec<Standi
             }
             (Standing::Agreed, _) => {
                 if let Ok(wanted) = wanted(target) {
+                    super::kept::unsay_from(data, &target.at);
                     target.settled_in(ledger, &wanted);
                     settled = true;
                 }
@@ -533,7 +547,12 @@ pub fn removed(data: &Path, ledger: &mut Ledger, target: &Target) -> Result<(), 
     if !target.pieces.is_empty() || target.held {
         return Err(Refused::Held);
     }
+    if let Some(was) = on_disk(&target.at)? {
+        let from = super::from_now(data, ledger, target, &was);
+        super::kept::say_from(data, &target.at, &from)?;
+    }
     crate::linked::remove(&super::folder(data), ledger, &target.root, &target.at, None)?;
+    super::kept::unsay_from(data, &target.at);
     kept_ledger(data, ledger);
     Ok(())
 }
@@ -633,8 +652,11 @@ pub fn unshipped(data: &Path, ledger: &mut Ledger, target: &Target) -> Result<bo
             return Ok(false);
         }
         Some(now) => {
+            let from = super::from_now(data, ledger, target, &now);
+            super::kept::say_from(data, &target.at, &from)?;
             super::kept::keep(data, &target.at, &now)?;
             std::fs::remove_file(&target.at)?;
+            super::kept::unsay_from(data, &target.at);
             emptied_up(target);
             true
         }
@@ -702,8 +724,22 @@ pub fn restorable(
 }
 
 pub fn restore(data: &Path, ledger: &Ledger, target: &Target, n: u64) -> Result<(), Refused> {
+    let at = &target.at;
     let bytes = restorable(data, ledger, target, n)?;
-    written_over(data, &target.at, &bytes, None)
+    let from = super::kept_from(data, at, n, &bytes);
+    let mut both = from.clone();
+    if let Some(was) = on_disk(at)?
+        && was != bytes
+    {
+        let now = super::from_now(data, ledger, target, &was);
+        super::kept::say_from(data, at, &now)?;
+        super::kept::keep(data, at, &was)?;
+        both = both.zip(now).map(|(one, other)| &one | &other);
+    }
+    // Until the file is known to be back, it may hold the words of either.
+    super::kept::say_from(data, at, &both)?;
+    crate::linked::write_over(&super::folder(data), at, &bytes, None)?;
+    super::kept::say_from(data, at, &from)
 }
 
 // The agent owns the rest of this file, so Tisty only ever adds its one line and never takes anything out.
@@ -720,12 +756,13 @@ pub fn lead_in(data: &Path, ledger: &Ledger, target: &Target, line: &str) -> Res
     if linked(target) {
         return Err(Refused::Linked);
     }
-    led_over(data, target, line, on_disk(&target.at)?)
+    led_over(data, ledger, target, line, on_disk(&target.at)?)
 }
 
 // The agent may write its memory between the read and the write, so the write checks it still reads the same.
 fn led_over(
     data: &Path,
+    ledger: &Ledger,
     target: &Target,
     line: &str,
     read: Option<Vec<u8>>,
@@ -734,7 +771,7 @@ fn led_over(
     let Some(now) = with_line(&read.unwrap_or_default(), line)? else {
         return Ok(false);
     };
-    written_over(data, &target.at, &now, Some(&seen))?;
+    written_over(data, ledger, target, &now, Some(&seen))?;
     Ok(true)
 }
 
@@ -804,10 +841,16 @@ pub fn lead_out(
     let Some(was) = on_disk(&target.at)? else {
         return Ok(false);
     };
-    unled_over(data, target, line, was)
+    unled_over(data, ledger, target, line, was)
 }
 
-fn unled_over(data: &Path, target: &Target, line: &str, was: Vec<u8>) -> Result<bool, Refused> {
+fn unled_over(
+    data: &Path,
+    ledger: &Ledger,
+    target: &Target,
+    line: &str,
+    was: Vec<u8>,
+) -> Result<bool, Refused> {
     let text = std::str::from_utf8(&was).map_err(|_| Refused::NotText)?;
     let mut fenced = false;
     let left: String = text
@@ -823,7 +866,8 @@ fn unled_over(data: &Path, target: &Target, line: &str, was: Vec<u8>) -> Result<
     }
     written_over(
         data,
-        &target.at,
+        ledger,
+        target,
         left.as_bytes(),
         Some(&Some(printed(&was))),
     )?;
