@@ -1,6 +1,6 @@
 # Privacy policy
 
-**Last updated:** December 23, 2026
+**Last updated:** December 22, 2026
 
 ## The short version
 
@@ -446,9 +446,6 @@ only fail, and it sees what the others see: this computer's address and
 
 If you turn on release candidates in *Help and about*, this same request is what
 carries them: nothing else changes, and nothing more is sent.
-
-Updates download from GitHub under a file name of their own, and GitHub shows
-how many times each file was downloaded, without saying who.
 
 ## If Tisty came from the Microsoft Store
 
