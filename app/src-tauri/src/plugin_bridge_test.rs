@@ -1659,6 +1659,57 @@ fn the_agents_root_reach_reads_what_is_in_the_agents_folder_and_denies_the_rest(
     }
 }
 
+fn agents_and_locked() -> Installed {
+    holding(vec![
+        grant("docs.read", Reach::Root(Root::Agents)),
+        grant("docs.locked", Reach::Everything),
+    ])
+}
+
+#[test]
+fn docs_locked_opens_what_is_locked_in_the_agents_folder_and_nothing_locked_out_of_it() {
+    let tmp = room();
+    let mut state = State::default();
+    let agents = top_folder(&mut state, "AGENTS", Some("robot"), None);
+    let plain = top_folder(&mut state, "Notes", None, None);
+    let shelf = top_folder(&mut state, "Shelf", None, None);
+    let rule = doc(&mut state, tmp.path(), "rule", Some(agents));
+    let noted = doc(&mut state, tmp.path(), "noted", Some(plain));
+    let page = doc_with(&mut state, tmp.path(), "page", None, Some(noted), None);
+    let loose = doc(&mut state, tmp.path(), "loose", None);
+    let old = doc(&mut state, tmp.path(), "old", Some(plain));
+    let shelved = doc(&mut state, tmp.path(), "shelved", Some(shelf));
+    for id in [rule, noted, loose] {
+        apply(&mut state, Op::DocLock { id });
+    }
+    apply(&mut state, Op::DocArchive { id: old });
+    apply(&mut state, Op::FolderArchive { id: shelf });
+    let read = |record: &Installed, id: Ulid| {
+        let args = json!({"id": seen_file(&state, id)});
+        ask(&state, tmp.path(), record, Method::DocsGet, args)
+    };
+    let listed = |record: &Installed, args: Value| {
+        ids(&ask(&state, tmp.path(), record, Method::DocsList, args).unwrap())
+    };
+
+    assert_eq!(read(&agents_only(), rule), Err(Refused::Denied));
+    assert!(listed(&agents_only(), json!({})).is_empty());
+
+    assert!(read(&agents_and_locked(), rule).is_ok());
+    assert_eq!(
+        listed(&agents_and_locked(), json!({})),
+        [seen_file(&state, rule)]
+    );
+    for out in [noted, page, loose, old, shelved] {
+        assert_eq!(read(&agents_and_locked(), out), Err(Refused::Denied));
+        assert!(read(&unlocked(), out).is_ok());
+    }
+    for at in [plain, shelf] {
+        let there = json!({"folder": at.to_string()});
+        assert!(listed(&agents_and_locked(), there).is_empty());
+    }
+}
+
 #[test]
 fn the_agents_root_reach_without_an_agents_folder_brings_an_empty_list() {
     let tmp = room();

@@ -1,4 +1,60 @@
 {
   "name": "Agentes",
-  "description": "Reglas, skills, hooks y memorias para cada asistente, guardadas en la carpeta AGENTS y escritas en los archivos de cada uno solo después de que las apruebas."
+  "description": "Reglas, skills, hooks y memorias para cada asistente, guardadas en la carpeta AGENTS y escritas en los archivos de cada uno solo después de que las apruebas.",
+  "permissions": {
+    "docs.read": "Leer las reglas, skills y hooks de la carpeta AGENTS.",
+    "docs.write": "Traer a la carpeta AGENTS lo que dice el archivo de un asistente cuando lo aceptas.",
+    "docs.locked": "Mostrar también tus reglas, skills y hooks bloqueados, sin cambiarlos.",
+    "agents.read": "Mostrar cómo están tus reglas, skills y hooks en este equipo y cuánto se usan.",
+    "agents.resolve": "Comparar tus documentos con los archivos de tus asistentes y dejarte elegir cuál queda.",
+    "agents.write": "Crear, copiar y mover reglas y skills, y aplicar aquí lo que vino de otro equipo.",
+    "agents.hooks": "Registrar tus hooks en tus asistentes, quitarlos y decir cómo está cada uno.",
+    "platform.wsl": "Llegar a los asistentes que usas dentro de WSL.",
+    "ui.trees": "Ordenar la carpeta AGENTS de la barra lateral en reglas, skills y hooks.",
+    "ui.cards": "Mostrar sobre cada archivo a quién llega y qué puedes hacer con él.",
+    "ui.commands": "Crear una regla, una skill o un hook desde la barra lateral.",
+    "ui.open": "Abrir lo que acabas de crear.",
+    "ui.copy": "Copiar la ruta de un archivo, o el texto de una regla para pegarlo en Cursor.",
+    "events.hear on:docs": "Mantener al día la barra lateral cuando cambia un documento.",
+    "events.hear on:sync": "Mantener al día la barra lateral cuando llega algo de otro equipo.",
+    "mcp.guide": "Explicar a los asistentes cómo funciona la carpeta AGENTS.",
+    "libraries.bundled": "Dibujar la tarjeta con React."
+  },
+  "commands": {
+    "rule-new": "Nueva regla, para todos tus equipos",
+    "skill-new": "Skill nueva",
+    "skill-new-here": "Skill nueva para este equipo",
+    "hook-new": "Nuevo hook"
+  },
+  "trees": {
+    "agents": {
+      "sections": {
+        "skills": "Skills",
+        "rules": "Reglas",
+        "hooks": "Hooks",
+        "rules-memory": "Reglas y memoria"
+      },
+      "states": {
+        "hook-on": "Registrado donde corre",
+        "hook-warns": "Lento o con llamadas sin revisar: ábrelo para verlo",
+        "hook-waits": "Falta registrarlo",
+        "hook-failed": "Algo falló: ábrelo para verlo",
+        "hook-off": "No corre aquí"
+      },
+      "notes": {
+        "all": "todos",
+        "shared": "compartida",
+        "only": "solo {name}"
+      },
+      "actions": {
+        "rule-new": "Nueva regla, para todos tus equipos",
+        "skill-new": "Skill nueva",
+        "skill-new-here": "Skill nueva",
+        "hook-new": "Nuevo hook"
+      }
+    }
+  },
+  "cards": {
+    "agent": "Agentes"
+  }
 }
