@@ -722,7 +722,7 @@ fn planned(
             let asked = search::asked(state, record, method, args, stopped)?;
             Ok(Planned::Search(Box::new(asked)))
         }
-        Method::DocsBlocks => {
+        Method::DocsListBlocks => {
             let asked = blocks::asked(state, record, args, stopped)?;
             Ok(Planned::Blocks(Box::new(asked)))
         }

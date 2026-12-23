@@ -26,8 +26,6 @@ const UNDECLARED: &[&str] = &[
     "block.write",
     "capture",
     "command",
-    "docs.blocks",
-    "docs.search",
     "linked.ask",
     "linked.list",
     "linked.propose",
@@ -55,7 +53,6 @@ const UNDECLARED: &[&str] = &[
     "store.set",
     "sync.round",
     "sync.status",
-    "tasks.search",
     "ui.leave",
 ];
 
@@ -209,7 +206,7 @@ fn the_coverage_check_names_a_method_left_out_and_one_listed_in_vain() {
 }
 
 #[test]
-fn nine_methods_of_the_tasks_area_are_declared() {
+fn ten_methods_of_the_tasks_area_are_declared() {
     let document = document();
     let tasks: BTreeSet<&str> = declared_names(&document)
         .into_iter()
@@ -223,6 +220,7 @@ fn nine_methods_of_the_tasks_area_are_declared() {
         "tasks.listLists",
         "tasks.listNotes",
         "tasks.listRecords",
+        "tasks.search",
         "tasks.update",
         "tasks.updateSteps",
     ]);
@@ -247,6 +245,27 @@ fn reading_the_journal_asks_for_its_own_permission_and_for_reading_tasks() {
                 assert_eq!(asked["needs"], "all", "{name}");
             }
             _ => assert!(ids.len() <= 1 || asked["needs"] == "any", "{name}"),
+        }
+    }
+}
+
+#[test]
+fn listing_blocks_asks_for_reading_documents_one_way_or_another_and_for_drawing_blocks_too() {
+    let document = document();
+    let methods = document["methods"].as_array().unwrap();
+    let ids = |of: &Value| -> Vec<String> {
+        let all = of.as_array().unwrap().iter();
+        all.map(|one| one["id"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    for method in methods {
+        let asked = &method["x-tisty-permissions"];
+        if method["name"] == "docs.listBlocks" {
+            assert_eq!(asked["needs"], "any");
+            assert_eq!(ids(&asked["of"]), ["docs.read", "docs.private"]);
+            assert_eq!(ids(&asked["also"]), ["ui.blocks"]);
+        } else {
+            assert_eq!(asked.get("also"), None, "{}", method["name"]);
         }
     }
 }

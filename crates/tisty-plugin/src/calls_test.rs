@@ -3,11 +3,13 @@ use std::collections::BTreeSet;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
+use super::blocks::DocsListBlocks;
 use super::docs::{
     DocsAddEntry, DocsAppend, DocsCreate, DocsGet, DocsList, DocsListFolders, DocsUnflag,
     DocsUpdate, LONGEST_DOC_ID,
 };
 use super::links::{LinksGetCard, LinksGetFile, LinksGetNetwork, LinksGetPreview};
+use super::search::{DocsSearch, LONGEST_QUERY, MOST_FOUND, TasksSearch};
 use super::tasks::{LONGEST_STEP, LONGEST_TITLE, MOST_STEPS, TasksCreate};
 use super::*;
 
@@ -401,6 +403,59 @@ fn an_id_as_the_contract_writes_it_is_one_rust_reads() {
     assert!(id(&format!("{ULID}0")).is_err());
 }
 
+#[test]
+fn a_search_takes_a_blank_query_and_one_as_long_as_the_limit_but_no_longer() {
+    let query = |said: Value| read::<DocsSearch>(&json!({ "query": said }));
+    for said in ["", "   ", "\"a phrase\" word"] {
+        assert_eq!(query(json!(said)).unwrap().query.into_string(), said);
+    }
+    assert!(query(json!("ñ".repeat(LONGEST_QUERY))).is_ok());
+    for said in [json!("ñ".repeat(LONGEST_QUERY + 1)), json!(5), json!(null)] {
+        assert_eq!(query(said).unwrap_err(), Refused::Invalid);
+    }
+    assert_eq!(
+        read::<DocsSearch>(&json!({})).unwrap_err(),
+        Refused::Invalid
+    );
+}
+
+#[test]
+fn a_search_limit_goes_from_one_to_the_most_and_names_itself_when_it_does_not() {
+    let limit = |said: Value| read::<DocsSearch>(&json!({ "query": "a", "limit": said }));
+    for said in [1, MOST_FOUND] {
+        assert_eq!(limit(json!(said)).unwrap().limit, Maybe(Some(Count(said))));
+    }
+    for said in [
+        json!(0),
+        json!(MOST_FOUND + 1),
+        json!(-1),
+        json!(1.5),
+        json!("5"),
+        json!(null),
+    ] {
+        let fault = limit(said).unwrap_err();
+        assert_eq!(fault.data, Some(json!({ "field": "limit" })));
+    }
+    let left_out = read::<DocsSearch>(&json!({ "query": "a" })).unwrap();
+    assert_eq!(left_out.limit, Maybe(None));
+}
+
+#[test]
+fn the_blocks_are_asked_for_in_one_language_or_in_all() {
+    let all = read::<DocsListBlocks>(&json!({})).unwrap();
+    assert_eq!(all.language, Maybe(None));
+    let one = read::<DocsListBlocks>(&json!({ "language": "kanban" })).unwrap();
+    assert_eq!(one.language.0.unwrap().as_str(), "kanban");
+    for args in [
+        json!({ "language": "" }),
+        json!({ "language": null }),
+        json!({ "language": 3 }),
+        json!({ "languages": "kanban" }),
+    ] {
+        assert_eq!(read::<DocsListBlocks>(&args).unwrap_err(), Refused::Invalid);
+    }
+}
+
 use super::tasks::{
     LONGEST_NOTE, TaskStatus, TasksAddNote, TasksGet, TasksList, TasksListLists, TasksListNotes,
     TasksListRecords, TasksUpdate, TasksUpdateSteps,
@@ -670,4 +725,33 @@ fn the_text_of_a_write_keeps_its_leading_spaces_and_line_endings() {
     ] {
         assert_eq!(text, said);
     }
+}
+
+#[test]
+fn tasks_are_searched_with_the_same_arguments_as_documents() {
+    for args in [
+        json!({ "query": "a" }),
+        json!({ "query": "", "limit": 1 }),
+        json!({ "query": "ñ".repeat(LONGEST_QUERY), "limit": MOST_FOUND }),
+        json!({}),
+        json!({ "query": "ñ".repeat(LONGEST_QUERY + 1) }),
+        json!({ "query": "a", "limit": 0 }),
+        json!({ "query": "a", "limit": MOST_FOUND + 1 }),
+        json!({ "query": "a", "limit": null }),
+        json!({ "query": "a", "status": "open" }),
+    ] {
+        assert_eq!(
+            refused_at::<TasksSearch>(args.clone()),
+            refused_at::<DocsSearch>(args.clone()),
+            "{args}"
+        );
+    }
+    assert_eq!(
+        refused_at::<TasksSearch>(json!({ "query": "a", "limit": 1 })),
+        None
+    );
+    assert_eq!(
+        refused_at::<TasksSearch>(json!({})),
+        Some(invalid_at("query"))
+    );
 }

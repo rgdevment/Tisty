@@ -189,9 +189,9 @@ fn ask(
     record: &Installed,
     method: Method,
     args: Value,
-) -> Result<Value, Refused> {
+) -> Result<Value, Fault> {
     let said = asked(state, record, method, &args, &|| false)?;
-    found(&said, docs, &|| false)
+    Ok(found(&said, docs, &|| false)?)
 }
 
 fn search_for(
@@ -205,7 +205,7 @@ fn search_for(
 }
 
 fn ids(said: &Value) -> Vec<String> {
-    let mut out: Vec<String> = said["found"]
+    let mut out: Vec<String> = said["items"]
         .as_array()
         .unwrap()
         .iter()
@@ -267,8 +267,8 @@ fn a_done_task_is_found_and_says_so() {
         "zephyr",
     );
 
-    assert_eq!(said["found"][0]["id"], id.to_string());
-    assert_eq!(said["found"][0]["done"], true);
+    assert_eq!(said["items"][0]["id"], id.to_string());
+    assert_eq!(said["items"][0]["done"], true);
 }
 
 #[test]
@@ -372,7 +372,7 @@ fn a_word_in_the_title_description_step_or_page_finds_the_task_with_its_line() {
     ] {
         let said = search_for(&state, tmp.path(), &record, Method::TasksSearch, word);
         assert_eq!(ids(&said), [id.to_string()], "{word}");
-        assert_eq!(said["found"][0]["line"], line, "{word}");
+        assert_eq!(said["items"][0]["line"], line, "{word}");
     }
 }
 
@@ -424,7 +424,7 @@ fn a_doc_outside_the_folder_is_not_found() {
     let said = search_for(&state, tmp.path(), &only_top, Method::DocsSearch, "zephyr");
 
     assert_eq!(ids(&said), [file_of(&state, inside)]);
-    assert_eq!(said["found"][0]["line"], "the zephyr line");
+    assert_eq!(said["items"][0]["line"], "the zephyr line");
 }
 
 #[test]
@@ -729,7 +729,7 @@ fn a_search_brings_twenty_unless_told_a_limit_from_one_to_fifty_and_says_more_is
     let count = |args: Value| {
         let said = ask(&state, tmp.path(), &record, Method::TasksSearch, args).unwrap();
         (
-            said["found"].as_array().unwrap().len(),
+            said["items"].as_array().unwrap().len(),
             said["more"].clone(),
         )
     };
@@ -772,7 +772,7 @@ fn a_limit_or_a_query_out_of_bounds_is_invalid_and_the_edges_are_not() {
     let record = reader("bounds");
     let refused = |args: Value| {
         let said = asked(&state, &record, Method::DocsSearch, &args, &|| false);
-        said.err() == Some(Refused::Invalid)
+        said.is_err_and(|why| why == Refused::Invalid)
     };
     let query = |text: &str| json!({ "query": text });
 
@@ -800,7 +800,7 @@ fn a_blank_query_gives_an_empty_answer() {
 
     for method in [Method::TasksSearch, Method::DocsSearch] {
         let said = search_for(&state, tmp.path(), &reader("blank"), method, "   ");
-        assert_eq!(said, json!({"found": [], "more": false}), "{method:?}");
+        assert_eq!(said, json!({"items": [], "more": false}), "{method:?}");
     }
 }
 
@@ -852,7 +852,7 @@ fn a_search_told_to_stop_gives_what_it_has_without_panicking() {
         let within = asked(&state, &record, method, &args, &|| true).unwrap();
         let said = found(&within, tmp.path(), &|| true).unwrap();
         if method == Method::DocsSearch {
-            assert_eq!(said["found"], json!([]));
+            assert_eq!(said["items"], json!([]));
         }
     }
 }
@@ -888,7 +888,7 @@ fn a_found_page_names_the_document_above_only_where_that_one_is_read_too() {
     let mut both = vec![told.clone(), untold];
     both.sort();
     assert_eq!(ids(&said), both);
-    for one in said["found"].as_array().unwrap() {
+    for one in said["items"].as_array().unwrap() {
         let above = match one["id"] == json!(told) {
             true => json!(near),
             false => Value::Null,
