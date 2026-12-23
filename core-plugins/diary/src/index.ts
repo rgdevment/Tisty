@@ -1,12 +1,12 @@
-import { addEntry, hear, hello } from "./bridge";
+import { addEntry, hear, hello, Unkept } from "./bridge";
 import { whyNot, wordsIn } from "./words";
 
-hear("capture", async ({ text }) => {
+hear("capture.keep", async ({ text }) => {
   try {
     await addEntry({ type: "diary", text });
     return null;
   } catch (problem) {
     const { look } = await hello();
-    return { refused: whyNot(wordsIn(look.language), problem) };
+    throw new Unkept(whyNot(wordsIn(look.language), problem));
   }
 });

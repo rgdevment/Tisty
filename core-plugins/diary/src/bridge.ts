@@ -1,5 +1,4 @@
 import type {
-  CaptureAnswer,
   CaptureAsked,
   DocWriteMethods,
   Hello,
@@ -15,9 +14,9 @@ const CALL_TIMEOUT_MS = 10_000;
 const LARGEST_MESSAGE = 1_000_000;
 
 interface Told {
-  look: Look;
+  "look.changed": Look;
   "sheet.changed": SheetTold;
-  capture: CaptureAsked;
+  "capture.keep": CaptureAsked;
 }
 type Heard = { [M in keyof Told]?: (said: Told[M]) => unknown };
 
@@ -32,6 +31,16 @@ const met = new Promise<{ hello: Hello; port: MessagePort }>((done) => {
 
 export class Refused extends Error {}
 
+// What was captured was not kept, said in the person's language.
+export class Unkept extends Error {}
+
+const UNFIT = 10;
+
+const refusalOf = (why: unknown) =>
+  why instanceof Unkept
+    ? { code: UNFIT, message: "unfit", data: { reason: why.message } }
+    : { code: -32603, message: "failed" };
+
 const isRecord = (said: unknown): said is Record<string, unknown> =>
   typeof said === "object" && said !== null && !Array.isArray(said);
 
@@ -45,8 +54,8 @@ async function answer(port: MessagePort, id: number, method: string, params: unk
   if (!hear) return send(port, { id, error: { code: -32601, message: "unknown" } });
   try {
     send(port, { id, result: (await hear(params)) ?? null });
-  } catch {
-    send(port, { id, error: { code: -32603, message: "failed" } });
+  } catch (why) {
+    send(port, { id, error: refusalOf(why) });
   }
 }
 
@@ -87,7 +96,7 @@ export const hello = (): Promise<Hello> => met.then((one) => one.hello);
 
 export const hear = <M extends keyof Told>(
   method: M,
-  run: (said: Told[M]) => M extends "capture" ? Promise<CaptureAnswer> : unknown,
+  run: (said: Told[M]) => M extends "capture.keep" ? Promise<null> : unknown,
 ): void => {
   (heard as Record<string, unknown>)[method] = run;
 };
