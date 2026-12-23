@@ -307,6 +307,9 @@ something falls outside it, so no view feels like another application.
   a block on the right, `--look-ground` what lies behind everything and
   `--look-shade` the edge of what rests on it. A view takes its colours from these
   and the tokens, whichever look is on.
+- **The sides may let the system's material through:** on Windows 11,
+  `app/src/material.css` lays `--look-sides` as a veil over it, thick enough to
+  keep every grey at 4.5. A side column paints no ground of its own.
 - **What a plugin's theme can colour, a tone sets as `--tisty-own-*`:** the
   plugin sets `--tisty-*` and has to win. The names stay; only the values change.
 - **Every grey reads at 4.5** on every ground it can lie on, in the 18

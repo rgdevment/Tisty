@@ -10,7 +10,8 @@
 
 @media screen and (forced-colors: none) {
   :root[data-material]:not([data-plugin-theme]) {
-    & #root {
+    /* Until the shell is drawn there are no sides to veil, so the ground stays. */
+    & #root:has(> [data-shell]) {
       background: none;
     }
     & [data-shell] > aside {
@@ -33,7 +34,7 @@
 
   /* Serene's column is a card on the ground: the ground is what gets the veil, and the middle keeps a whole one. */
   :root[data-material][data-look="serene"]:not([data-plugin-theme]) {
-    & #root::before {
+    & #root:has(> [data-shell])::before {
       content: "";
       position: fixed;
       inset: 0;

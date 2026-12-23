@@ -305,6 +305,11 @@ describe("the sides over the system's material", () => {
     },
   );
 
+  it("keep the window's ground until the shell with the sides is drawn", () => {
+    const bare = [...sheet.matchAll(/^ *& (#root[^{]*?) \{/gm)].map(([, head]) => head);
+    expect(bare).toEqual(["#root:has(> [data-shell])", "#root:has(> [data-shell])::before"]);
+  });
+
   it("stay opaque under a plugin's theme and in high contrast", () => {
     const heads = [...sheet.matchAll(/^ *(:root\[data-material\][^{]*)\{/gm)].map(
       ([, head]) => head,
