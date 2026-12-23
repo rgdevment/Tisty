@@ -17,6 +17,7 @@ import {
   mayLeave,
   mustPick,
   reachSaid,
+  saidOf,
   taken,
   troubleOf,
   warningFor,
@@ -122,6 +123,8 @@ export default function PluginInstall({ card, places, onClose, onInstalled }: Pr
   const [busy, setBusy] = useState(false);
   const [trouble, setTrouble] = useState<string>();
   const [stale, setStale] = useState(false);
+  const name = saidOf(card, "name");
+  const description = saidOf(card, "description");
   const beside = taken(card, marked);
   const asked = [...card.required, ...beside];
   const leaves = mayLeave(asked);
@@ -176,7 +179,7 @@ export default function PluginInstall({ card, places, onClose, onInstalled }: Pr
       accepted,
       within: kept(asked, within),
     })
-      .then(() => onInstalled(card.name))
+      .then(() => onInstalled(name))
       .catch((problem) => {
         setStale((problem as { code?: unknown } | undefined)?.code === "lookAgain");
         setTrouble(troubleOf(problem));
@@ -206,18 +209,12 @@ export default function PluginInstall({ card, places, onClose, onInstalled }: Pr
   );
 
   return (
-    <Modal
-      title={fill("pluginInstallTitle", card.name)}
-      wide
-      uncalled
-      onClose={onClose}
-      foot={foot}
-    >
+    <Modal title={fill("pluginInstallTitle", name)} wide uncalled onClose={onClose} foot={foot}>
       <p className="text-[12.5px] text-faint">
         {fill("pluginVersion", card.version)} · {card.id}
       </p>
-      {card.description && (
-        <p className="mt-2 text-[13px] leading-relaxed whitespace-pre-line">{card.description}</p>
+      {description && (
+        <p className="mt-2 text-[13px] leading-relaxed whitespace-pre-line">{description}</p>
       )}
       <p
         className={`mt-2 text-[12.5px] ${card.provenance === "loose" ? "text-hue-amber" : "text-soft"}`}

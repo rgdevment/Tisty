@@ -408,6 +408,16 @@ const PACKAGES = {
   "a block with its window and its picture": { manifest: { permissions: asks("ui.blocks"), contributes: { blocks: [BLOCK] } } },
   "what only hears": { manifest: { permissions: [HEARS], contributes: {} } },
   "a start of its block and its translation": creating([CREATE], { "starts/x.mmd": "a\n", "starts/x.es.mmd": "uno\n" }),
+  "a reason said in Spanish and one left in the manifest's words": {
+    manifest: { permissions: asks("ui.views", "tasks.read") },
+    files: { "locales/es.json": '{"permissions":{"ui.views":"Lo necesita."}}' },
+  },
+  "one permission asked twice, each with its own reason": {
+    manifest: {
+      permissions: [...asks("ui.views"), { ...HEARS }, { ...HEARS, on: "docs" }, { id: "docs.write", folder: "diary", required: false, why: "It needs it." }, { id: "docs.write", root: "agents", required: false, why: "It needs it." }],
+    },
+    files: { "locales/fr.json": '{"permissions":{"events.hear":"Il en a besoin.","events.hear on:docs":"Il en a besoin.","docs.write folder:diary":"Il en a besoin."}}' },
+  },
   "a view that hears too": { manifest: { permissions: [...asks("ui.views"), HEARS] } },
 };
 const PAGES = ["index.html", "view.html", "block.html", "board.html", "paper.html", "sheet.html"];
@@ -446,6 +456,8 @@ for (const [name, one, text] of [
   ["a start outside starts/", creating([{ ...CREATE, starts: [{ ...START, source: "starts/a/b.mmd" }] }], { "starts/a/b.mmd": "a\n" }), /is not a file right under starts\//],
   ["a start that is not there", creating([CREATE], {}), /has no starts\/x\.mmd, which create chart starts from/],
   ["a start that is empty", creating([CREATE], { "starts/x.mmd": " \n" }), /starts\/x\.mmd is empty/],
+  ["a translation with a comma too many", { files: { "locales/es.json": '{"name":"Uno",}' } }, /locales\/es\.json is not the JSON Tisty reads/],
+  ["a translation that holds nothing", { files: { "locales/fr.json": "null" } }, /locales\/fr\.json is not the JSON Tisty reads/],
   ["a translated start that is too long", creating([CREATE], { "starts/x.mmd": "a\n", "starts/x.es.mmd": "a".repeat(RULES.limits.start_bytes + 1) }), /starts\/x\.es\.mmd is over 16384 bytes/],
 ]) {
   test(`${name} is refused with and without Tisty's program`, async () => {

@@ -19,7 +19,7 @@ use crate::theme::{self, SaidTheme, Theme};
 const LONGEST_ID: usize = 40;
 const LONGEST_NAME: usize = 60;
 const LONGEST_DESCRIPTION: usize = 300;
-const LONGEST_WHY: usize = 200;
+pub(crate) const LONGEST_WHY: usize = 200;
 const LONGEST_RANGE: usize = 60;
 const LONGEST_ADDRESS: usize = 300;
 const LONGEST_PLACE: usize = 200;
@@ -51,6 +51,16 @@ pub struct Manifest {
     pub contributes: Contributes,
     /// The types of document it declares, which give it no reach over them.
     pub documents: Vec<DocumentType>,
+}
+
+impl Manifest {
+    pub fn asks_once(&self, id: &str) -> bool {
+        self.permissions
+            .iter()
+            .filter(|one| one.rule.id == id)
+            .count()
+            < 2
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
