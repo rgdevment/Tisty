@@ -16,5 +16,5 @@ exclude_re = [
 ]
 additional_cargo_test_args = [
   "-E",
-  "not (binary(versions) | binary(hook_relay) | binary(hook_relay_off) | binary(run_hook) | binary(hook_once) | binary(hooks) | binary(mcp_hooks) | binary(arriving_real_clipboard) | test(/proptest|converge/))",
+  "not ((binary(it) & test(/^(versions|hook_relay|hook_relay_off|run_hook|hook_once|hooks|mcp_hooks|arriving_real_clipboard)::/)) | test(/proptest|converge/))",
 ]

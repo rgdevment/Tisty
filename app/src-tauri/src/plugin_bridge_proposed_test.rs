@@ -991,6 +991,7 @@ fn what_the_window_is_told_has_exactly_these_fields() {
         keys,
         [
             "at",
+            "cut",
             "does",
             "endings",
             "kind",

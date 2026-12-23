@@ -10,9 +10,9 @@ import { useFilled, useFocused } from "./focusing";
 import { destinations } from "./folders";
 import { cameFrom } from "./guide/help";
 import { fill, t } from "./locales";
-import { AGENTS_PLUGIN, BRAINSTY_PLUGIN } from "./officialPlugins";
+import { AGENTS_PLUGIN } from "./officialPlugins";
 import { finderOf } from "./plugins/finding";
-import { drawsTheBrain, useHosted } from "./plugins/host";
+import { useNativeBrain } from "./plugins/nativeBrain";
 import PluginHost from "./plugins/PluginHost";
 import { saidPlainly } from "./refusal";
 import { useTongue } from "./speaking";
@@ -55,8 +55,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
   const { data, error } = held;
   const shown = data ? deskOf(held, data) : null;
   const acting = useDeskActsHeld(held, shown);
-  // Brainsty's entry stays while either the built-in view or the brain plugin draws it.
-  const brainPlugged = drawsTheBrain(useHosted().plugins);
+  const nativeBrain = useNativeBrain();
   if (!data || !shown) {
     return (
       <div className="grid h-full font-sans" style={{ gridTemplateColumns: "1fr" }}>
@@ -163,22 +162,13 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
         ],
       }),
   };
-  const openNetwork = () => {
-    if (chosen.named === "brainsty") return;
-    choose({
-      named: "brainsty",
-      near: desk.selected ?? (chosen.named === "docs" ? chosen.doc : undefined),
-      besideTask: desk.selected,
-    });
-    desk.setCameFrom(chosen);
-  };
 
   return (
     <DeskProvider value={desk}>
       <DeskActsProvider value={acting}>
         <div
           data-shell=""
-          className={`grid h-full font-sans transition-[grid-template-columns] duration-200 ease-out [grid-template-columns:var(--tisty-side-live,var(--tisty-side))_minmax(0,1fr)] [--tisty-side:304px] motion-reduce:transition-none min-[1440px]:[--tisty-side:316px] [html[data-resizing]_&]:transition-none ${focused ? "[&>aside]:hidden" : ""}`}
+          className={`grid h-full font-sans transition-[grid-template-columns] duration-200 ease-out [grid-template-columns:calc(var(--tisty-side-live,var(--tisty-side))_+_var(--look-gap))_minmax(0,1fr)] [--tisty-side:304px] motion-reduce:transition-none min-[1440px]:[--tisty-side:316px] [html[data-resizing]_&]:transition-none ${focused ? "[&>aside]:hidden" : ""}`}
           style={
             side === null
               ? columns
@@ -243,7 +233,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
             onPage={(doc, pageOf) => hangIt(doc, pageOf)}
             onDiary={toDiary}
             onIdeas={toIdeas}
-            onBrainsty={BRAINSTY_PLUGIN || brainPlugged ? openNetwork : undefined}
+            onBrainsty={nativeBrain ? desk.toBrain : undefined}
             onDiaryMenu={diaryMenu}
             onIdeasMenu={ideasMenu}
             onAgentsMenu={agentsMenu}

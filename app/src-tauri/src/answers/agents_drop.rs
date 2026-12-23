@@ -261,27 +261,77 @@ pub(crate) fn left_here(
     }
     ledger.keep(&data).map_err(refused)?;
     let mut untaken = Vec::new();
-    if ledger.consented() {
-        let gate = gated(session, &ledger);
-        let placed = places::targets(homes, &gate, &ledger);
-        let rooted = root_of(&session.state).is_some();
-        let freed: Vec<(Loose, Target)> = loose_in(homes, &gate, &ledger, &placed, rooted)
-            .into_iter()
-            .filter(|(one, target)| !one.changed && wrote_any(&ledger, &target.at, &going))
-            .collect();
-        for (one, target) in &freed {
-            match agents::removed_as_written(&data, &mut ledger, target) {
-                Ok(true) => unlead(&data, &mut ledger, target),
-                Ok(false) => {}
-                Err(why) => untaken.push(NotTaken {
-                    at: one.at.clone(),
-                    refusal: refused(why),
-                }),
-            }
+    for (one, target) in freed_by(session, homes, &ledger, &going) {
+        if let Err(why) = taken_away(&data, &mut ledger, &one, &target) {
+            untaken.push(NotTaken {
+                at: one.at,
+                refusal: refused(why),
+            });
         }
     }
     round_now(session, homes, &mut ledger);
     Ok(untaken)
+}
+
+/// The copies these documents alone kept here, once that ledger no longer lets them in.
+pub(crate) fn freed_by(
+    session: &Session,
+    homes: &Homes,
+    ledger: &Ledger,
+    going: &BTreeSet<String>,
+) -> Vec<(Loose, Target)> {
+    if !ledger.consented() {
+        return Vec::new();
+    }
+    let gate = gated(session, ledger);
+    let placed = places::targets(homes, &gate, ledger);
+    let rooted = root_of(&session.state).is_some();
+    let mut freed = loose_in(homes, &gate, ledger, &placed, rooted);
+    freed.retain(|(_, target)| wrote_any(ledger, &target.at, going));
+    freed
+}
+
+/// One of them goes with a backup; one changed by hand stays.
+pub(crate) fn taken_away(
+    data: &Path,
+    ledger: &mut Ledger,
+    one: &Loose,
+    target: &Target,
+) -> Result<(), agents::Refused> {
+    if !one.changed && agents::removed_as_written(data, ledger, target)? {
+        unlead(data, ledger, target);
+    }
+    Ok(())
+}
+
+/// The other copies of these documents, which stay here with nobody keeping them, and whether a paused agent is why.
+#[cfg(tisty_flag = "plugins")]
+pub(crate) fn staying(
+    session: &Session,
+    homes: &Homes,
+    ledger: &Ledger,
+    going: &BTreeSet<String>,
+    freed: &[(Loose, Target)],
+) -> Vec<(std::path::PathBuf, bool)> {
+    let gate = gated(session, ledger);
+    let placed = places::targets(homes, &gate, ledger);
+    let known = |at: &Path| {
+        let mut all = placed.iter().map(|one| &one.target);
+        all.any(|one| agents::same_file(&one.at, at))
+            || freed.iter().any(|(_, one)| agents::same_file(&one.at, at))
+    };
+    ledger
+        .written_files()
+        .filter(|(at, _)| wrote_any(ledger, at, going) && !known(at))
+        .filter(|(at, _)| std::fs::symlink_metadata(at).is_ok())
+        .map(|(at, _)| {
+            let paused = places::owner_of(homes, at).is_some_and(|(id, root)| {
+                let target = gate.target(ledger, root, at.to_path_buf(), id);
+                !paused_readers(homes, ledger, &target).is_empty()
+            });
+            (at.to_path_buf(), paused)
+        })
+        .collect()
 }
 
 #[tauri::command(async)]

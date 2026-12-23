@@ -324,6 +324,17 @@ describe("the bridge answering the plugin", () => {
     expect(bridge.stopped).toBe(false);
   });
 
+  it("lets a method whose size Tisty bounds answer past the cap, up to its own", async () => {
+    const answers = (length: number) => ({
+      permission: "read",
+      longestAnswer: 2_000_000,
+      run: async () => "x".repeat(length),
+    });
+    const { call } = connect({ large: answers(1_500_000), larger: answers(2_000_001) });
+    expect((await call(1, "large")).result).toHaveLength(1_500_000);
+    expect(await call(2, "larger")).toMatchObject({ error: { message: "too-big" } });
+  });
+
   it("answers failed to a run that throws and leaks none of its text", async () => {
     const { call, seen } = connect({
       boom: {

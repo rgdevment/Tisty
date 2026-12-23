@@ -600,7 +600,7 @@ fn the_copy_the_installer_carries_says_an_official_in_each_language() {
     let said = carried_locales(&resources, "brain");
 
     assert_eq!(said["es"].name.as_deref(), Some("Visor del cerebro"));
-    assert!(carried_locales(&resources, "agents").is_empty());
+    assert!(carried_locales(&resources, "kanban-board").is_empty());
 }
 
 #[test]
@@ -662,7 +662,7 @@ fn the_carried_copy_opens_with_its_words_in_each_language_in_the_shape_the_windo
     let said = serde_json::to_value(&opened[0].1).unwrap();
 
     assert_eq!(said["locales"]["es"]["name"], "Visor del cerebro");
-    assert_eq!(said["locales"]["es"]["views"]["brain"], "Cerebro");
+    assert_eq!(said["locales"]["es"]["views"]["brain"], "Brainsty");
     assert_eq!(said["locales"]["en"]["name"], said["name"]);
     assert!(said["locales"]["fr"]["commands"].is_null());
 }

@@ -1,3 +1,8 @@
 import { ending, SEEABLE } from "./files";
 
-export const pictured = (href: string): boolean => SEEABLE.includes(ending(href));
+const DRAWN_BY_TISTY = "heic";
+
+export const pictured = (href: string): boolean => {
+  const kind = ending(href);
+  return SEEABLE.includes(kind) || kind === DRAWN_BY_TISTY;
+};

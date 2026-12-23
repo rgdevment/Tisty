@@ -6,7 +6,7 @@ use tisty_core::parcel::{Along, Answer};
 use tisty_core::{DeviceId, Event, Op, Paths, State, attach, docs, order, parcel};
 use ulid::Ulid;
 
-mod common;
+use crate::common;
 
 /// Hands the manifest over to be changed and writes the zip back — which is all anybody needs
 /// to forge one.

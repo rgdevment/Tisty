@@ -57,6 +57,7 @@ export interface Method {
   patient?: true;
   // Calls of one line run one at a time, in the order they were sent; the clock of each starts at its turn.
   line?: string | undefined;
+  longestAnswer?: number;
   // Aborted when the call runs out of time or the bridge stops, so the work behind it can stop too. What is run
   // through `waiting` holds the clock of whatever Tisty awaits from the plugin: only a question on screen does.
   run(args: unknown, signal?: AbortSignal, waiting?: Waiting): Promise<unknown>;
@@ -136,9 +137,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function written(message: Record<string, unknown>): string {
+function written(message: Record<string, unknown>, longest = LARGEST_MESSAGE): string {
   const text = JSON.stringify({ jsonrpc: JSON_RPC, ...message });
-  if (text.length > LARGEST_MESSAGE) throw new BridgeRefusal("too-big");
+  if (text.length > longest) throw new BridgeRefusal("too-big");
   return text;
 }
 
@@ -225,13 +226,13 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     id: number,
     work: Promise<unknown>,
     halt: AbortController,
-    patient?: true,
+    { patient, longestAnswer }: Pick<Method, "patient" | "longestAnswer">,
     turn?: Promise<void>,
   ): Promise<Reply> => {
     try {
       if (turn) await cutOff(Promise.race([turn, work]), turnMs);
       const result = await (patient ? work : cutOff(work, timeoutMs));
-      return { text: written({ id, result: result ?? null }) };
+      return { text: written({ id, result: result ?? null }, longestAnswer) };
     } catch (error) {
       if (error instanceof BridgeRefusal && error.code === "timeout") halt.abort();
       return refusing(id, refusedAs(error));
@@ -305,7 +306,7 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
       halting.delete(halt);
     };
     work.then(release, release);
-    reply(await outcome(id, work, halt, method.patient, turn));
+    reply(await outcome(id, work, halt, method, turn));
   };
 
   const settle = ({ id, ...said }: Record<string, unknown>): boolean => {

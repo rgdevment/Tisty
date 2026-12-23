@@ -237,11 +237,16 @@ export const inPlaceOn = (
     setTimeout(() => {
       const one = open;
       if (!one?.box.isConnected || !page.hasFocus() || page.activeElement === one.area) return;
-      // Its own frame was pressed, with which button not known yet.
+      // A block's frame was pressed, with which button not known yet: writing now would draw it anew and lose the press.
       const at = page.activeElement;
-      if (at?.localName === "iframe" && one.block.contains(at)) return;
+      if (at?.localName === "iframe" && at.closest("figure.plugin-block")) return;
       void close(false);
     });
+  };
+
+  // The field tells of the keys leaving it once, and they may go on from a block's frame to the rest of the page.
+  const wentOn = (event: FocusEvent) => {
+    if (open && event.target !== open.area) left();
   };
 
   // The keys left the open words for the block's own frame, or a menu gave them back elsewhere.
@@ -362,8 +367,12 @@ export const inPlaceOn = (
     if (!opensWindow(figure)) return void opening(figure);
     if (event.detail >= 2) return;
     // A second press opens the window that draws the diagram, so the first waits to see if one comes.
+    const held = heldOf(figure);
+    const place = placeIn(page, figure, held);
     looking = setTimeout(() => {
-      if (figure.isConnected) void opening(figure);
+      // Meanwhile the block left open may have been written, which draws the others anew.
+      const now = figure.isConnected ? figure : place && nthOf(held, place);
+      if (now) void opening(now);
     }, DOUBLE_MS);
   };
 
@@ -512,11 +521,13 @@ export const inPlaceOn = (
   };
 
   page.addEventListener(BLOCK_PRESSED, pressedInside);
+  page.addEventListener("focusin", wentOn);
   page.defaultView?.addEventListener("focus", cameBack);
 
   const stop = () => {
     live = false;
     page.removeEventListener(BLOCK_PRESSED, pressedInside);
+    page.removeEventListener("focusin", wentOn);
     page.defaultView?.removeEventListener("focus", cameBack);
     walking = null;
     clearTimeout(looking);

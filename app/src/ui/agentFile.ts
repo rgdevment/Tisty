@@ -183,6 +183,12 @@ const skillRows = (doc: AgentDoc): FactRow[] => [
   ...doc.places.map((place): FactRow => ({ kind: "copy", place })),
 ];
 
+export const whenRow = (body: string) => ({
+  kind: "when" as const,
+  label: t("agentHookRuns"),
+  value: triggerSaid(triggerIn(body)),
+});
+
 export const agentRows = (doc: AgentDoc, body: string, now = new Date()): FactRow[] => {
   const wrote = latest(doc.places);
   const said = (label: Parameters<typeof t>[0], value: string): FactRow => ({
@@ -194,15 +200,7 @@ export const agentRows = (doc: AgentDoc, body: string, now = new Date()): FactRo
     doc.kind === "skill"
       ? skillRows(doc)
       : [
-          ...(doc.kind === "hook"
-            ? [
-                {
-                  kind: "when" as const,
-                  label: t("agentHookRuns"),
-                  value: triggerSaid(triggerIn(body)),
-                },
-              ]
-            : []),
+          ...(doc.kind === "hook" ? [whenRow(body)] : []),
           ...(doc.missed.length > 0
             ? [
                 {

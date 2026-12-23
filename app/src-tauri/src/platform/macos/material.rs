@@ -1,8 +1,4 @@
-use std::ptr::NonNull;
-
-use block2::RcBlock;
-use objc2_app_kit::{NSWorkspace, NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification};
-use objc2_foundation::NSNotification;
+use objc2_app_kit::NSWorkspace;
 use tauri::{AppHandle, Runtime, WebviewWindow};
 use window_vibrancy::{NSVisualEffectMaterial, NSVisualEffectState};
 
@@ -41,20 +37,6 @@ impl Material for Current {
         let _ = window_vibrancy::clear_vibrancy(window);
     }
 
-    #[allow(unsafe_code)]
-    fn follow_welcome<R: Runtime>(&self, app: AppHandle<R>) {
-        let told = RcBlock::new(move |_: NonNull<NSNotification>| crate::material::settle(&app));
-        // SAFETY: the block owns all it captures, an app handle may be used from any thread, and the centre keeps the block for the life of the app.
-        let kept = unsafe {
-            NSWorkspace::sharedWorkspace()
-                .notificationCenter()
-                .addObserverForName_object_queue_usingBlock(
-                    Some(NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification),
-                    None,
-                    None,
-                    &told,
-                )
-        };
-        std::mem::forget(kept);
-    }
+    // Nothing to hear while `SEEN` is false: nothing is laid here.
+    fn follow_welcome<R: Runtime>(&self, _app: AppHandle<R>) {}
 }

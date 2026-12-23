@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Group, Network } from "../../brainsty";
+import { keep, kept } from "../../keeping";
 import { fill, t } from "../../locales";
 import Glyph from "../Glyph";
 import { followTheme } from "../theming";
@@ -18,28 +19,11 @@ export interface Motions {
   spin: boolean;
 }
 
-const OPEN = "tisty.brainstyLegend";
+export const LEGEND = "tisty.brainstyLegend";
 const FEW = 6;
 
-const keptOpen = (): boolean => {
-  try {
-    return localStorage.getItem(OPEN) === "open";
-  } catch {
-    return false;
-  }
-};
-
-const keepOpen = (open: boolean) => {
-  try {
-    if (open) localStorage.setItem(OPEN, "open");
-    else localStorage.removeItem(OPEN);
-  } catch {
-    // Without storage the legend simply starts folded next time.
-  }
-};
-
 export default function Legend({ network, groups, motions, onMotions }: Props) {
-  const [open, setOpen] = useState(keptOpen);
+  const [open, setOpen] = useState(() => kept(LEGEND) === "open");
   const [palette, setPalette] = useState(paletteNow);
   const [all, setAll] = useState(false);
   useEffect(() => followTheme(() => setPalette(paletteNow())), []);
@@ -47,7 +31,7 @@ export default function Legend({ network, groups, motions, onMotions }: Props) {
   const shown = all ? legend.groups : legend.groups.slice(0, FEW);
   const more = legend.groups.length - shown.length;
   const turn = () => {
-    keepOpen(!open);
+    keep(LEGEND, open ? null : "open");
     setOpen(!open);
   };
 

@@ -83,6 +83,29 @@ describe("the header of a block's window", () => {
     expect(screen.getByText("Chart · Roadmap")).toBeTruthy();
   });
 
+  it("lets everything beside the title be cut short, so nothing runs under the window's buttons", () => {
+    render(
+      <BlockHeader
+        plugin={plugin([bar("more", "More", { menu: true }), bar("send", "Send {document} now")])}
+        paper={{ id: "", file: "f.md", title: "A long name ".repeat(20), place: "Work" }}
+        title="Chart"
+        told="Saved"
+        standing="Not saved"
+        onPress={onPress}
+      />,
+    );
+    const buttons = screen.getAllByRole("button");
+    const beside = buttons[0].parentElement;
+    expect(beside?.className).toContain("max-w-[calc(100%-4.5rem)]");
+    expect(beside?.className).toContain("min-w-0");
+    for (const one of buttons) {
+      expect(one.parentElement).toBe(beside);
+      expect(one.className).toContain("min-w-0 shrink!");
+    }
+    for (const words of [...buttons[1].children, ...screen.getAllByRole("status")])
+      expect(words.className).toContain("truncate");
+  });
+
   it("writes a name with replacement signs as it is", async () => {
     render(
       header(plugin([words("note", "In {document}"), bar("send", "Send {document}")]), "A$&B"),

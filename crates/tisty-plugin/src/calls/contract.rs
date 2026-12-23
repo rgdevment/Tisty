@@ -8,6 +8,7 @@ use super::block::{
     BlockResize, BlockSetDrawing, BlockUpdate,
 };
 use super::blocks::DocsListBlocks;
+use super::cards::{CardChanged, CardCopyPath, CardOpenMenu, CardResize};
 use super::computer::{NetworkFetch, PlatformListWsl, SyncCheck};
 use super::docs::{
     DocsAddEntry, DocsAppend, DocsCreate, DocsGet, DocsList, DocsListFolders, DocsMoveEntry,
@@ -28,6 +29,7 @@ use super::tasks::{
     TasksAddNote, TasksCreate, TasksGet, TasksList, TasksListLists, TasksListNotes,
     TasksListRecords, TasksUpdate, TasksUpdateSteps,
 };
+use super::trees::TreeShow;
 use super::ui::{UiCopy, UiLeave, UiOpen, UiSave};
 use super::{Call, LONGEST_WAIT_MS, LacksData, MOST_RUNNING_EACH, Refused, read};
 use crate::api::SERVED;
@@ -426,6 +428,10 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<LinksGetFile>()?;
     made.method::<LinksGetPreview>()?;
     made.method::<CaptureKeep>()?;
+    made.method::<CardChanged>()?;
+    made.method::<CardCopyPath>()?;
+    made.method::<CardOpenMenu>()?;
+    made.method::<CardResize>()?;
     made.method::<CommandRun>()?;
     made.method::<LookChanged>()?;
     made.method::<NetworkFetch>()?;
@@ -455,6 +461,7 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<TasksListNotes>()?;
     made.method::<TasksListRecords>()?;
     made.method::<TasksSearch>()?;
+    made.method::<TreeShow>()?;
     made.method::<UiCopy>()?;
     made.method::<UiLeave>()?;
     made.method::<UiOpen>()?;

@@ -1,10 +1,20 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { createElement, type ReactElement } from "react";
+import { describe, expect, it, vi } from "vitest";
 import { THEME_TOKENS } from "../plugins/look";
+import Axis from "../ui/Axis";
+import { Loss } from "../ui/Banners";
+import Only from "../ui/Only";
+import SettingsNav from "../ui/SettingsNav";
+import SideEdge from "../ui/SideEdge";
 import { LOOKS, TONES } from "../windowLook";
 import { above } from "./above";
 import { owned } from "./theme";
+
+vi.mock("@tauri-apps/api/core", () => ({ invoke: () => Promise.resolve(null) }));
+vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({}) }));
 
 type Rgb = [number, number, number];
 type Colour = { rgb: Rgb; alpha: number };
@@ -178,6 +188,37 @@ describe("every look, tone and theme holds up where it is painted", () => {
     expect(short(ink, () => true)).toEqual([]);
   });
 
+  it("draws the amber of the sides at AA, on them and on their blocks", () => {
+    const dim = COMBOS.flatMap((combo) => {
+      const amber = only(resolver(combo)("--look-amber")).rgb;
+      return groundsOf(combo)
+        .filter(
+          (one) => ["sides", "rail"].includes(one.kind) && !one.label.endsWith("+accent-soft"),
+        )
+        .filter((one) => ratio(amber, one.rgb) < AA)
+        .map((one) => `${named(combo)} on ${one.label} = ${ratio(amber, one.rgb).toFixed(3)}`);
+    });
+    expect(dim).toEqual([]);
+  });
+
+  it.each(COMBOS)("tells the edge of Plan from Do's in $look/$tone/$theme", (combo) => {
+    const read = resolver(combo);
+    const [edge, urgent] = ["high-edge", "urgent"].map((name) => only(read(`--tisty-${name}`)).rgb);
+    expect(ratio(edge, urgent)).toBeGreaterThanOrEqual(1.35);
+    for (const one of groundsOf(combo).filter(({ kind }) => ["sheet", "desk"].includes(kind)))
+      expect(ratio(edge, one.rgb), one.label).toBeGreaterThanOrEqual(3);
+  });
+
+  it("gives Symmetry sides of its own in every tone", () => {
+    for (const tone of TONES)
+      for (const theme of ["light", "dark"] as const) {
+        const [symmetry, harmony] = ["symmetry", "harmony"].map((look) =>
+          resolver({ look, tone, theme })("--look-sides"),
+        );
+        expect(symmetry, `${tone}/${theme}`).not.toBe(harmony);
+      }
+  });
+
   it.each(["urgent", "high"])("%s clears AA on desk, sheet, panel and block", (ink) => {
     expect(
       short(
@@ -242,6 +283,123 @@ describe("how looks.css declares its colours", () => {
     );
     expect(soft.length).toBeGreaterThan(0);
     for (const rule of soft) expect(rule.selector).toContain(":not([data-plugin-theme])");
+  });
+});
+
+const SIDE = 304;
+
+const across = (expression: string, gap: number): number =>
+  (
+    expression
+      .replace(/_/g, " ")
+      .replace(/var\(--tisty-side-live,\s*var\(--tisty-side(, 0px)?\)\)/g, String(SIDE))
+      .replace(/var\(--look-gap(, 0px)?\)/g, String(gap))
+      .match(/[+-]?\s*\b\d+/g) ?? []
+  ).reduce((sum, term) => sum + Number(term.replace(/\s/g, "")), 0);
+
+const drawn = <T>(element: ReactElement, read: () => T): T => {
+  const { unmount } = render(element);
+  const found = read();
+  unmount();
+  return found;
+};
+
+describe("what stands beside the sides makes room for their panel", () => {
+  const app = readFileSync(resolve(process.cwd(), "src/App.tsx"), "utf8");
+  const column = /\[grid-template-columns:(calc\(.+?\))_minmax/.exec(app)?.[1] ?? "";
+  const margin = /\[data-look="serene"\] \[data-shell\] > aside \{\s*margin: ([^;]+);/.exec(
+    looksCss,
+  )?.[1];
+
+  it.each(COMBOS)("by the panel's own margin in $look/$tone/$theme", (combo) => {
+    const read = resolver(combo);
+    const left = margin?.split(/\s+/).pop() ?? "";
+    const kept =
+      combo.look === "serene"
+        ? parseFloat(left.replace(/var\((--[\w-]+)\)/, (_: string, name: string) => read(name)))
+        : 0;
+    const gap = parseFloat(read("--look-gap"));
+    const edge = drawn(
+      createElement(SideEdge, { width: SIDE, folded: false }),
+      () => screen.getByRole("separator").style.left,
+    );
+    const notice = drawn(
+      createElement(Loss, { said: "Not saved", onClose: () => {} }),
+      () => (screen.getByRole("alert").parentElement as HTMLElement).style.left,
+    );
+
+    expect(across(column, gap) - SIDE).toBe(kept);
+    expect(across(edge, gap) - SIDE + 1).toBe(kept);
+    expect(across(notice, gap) - SIDE - 8).toBe(kept);
+  });
+
+  it("keeps the window's buttons in one place, folded or not", () => {
+    const moved = [...looksCss.matchAll(/([^{}]*\[data-lights\][^{}]*)\{/g)].map((one) => one[1]);
+    expect(moved.length).toBeGreaterThan(0);
+    expect(moved.filter((selector) => selector.includes(":has("))).toEqual([]);
+  });
+});
+
+describe("the small marks of a look", () => {
+  it("raises Settings' search field above the sides in every light look", () => {
+    const fill = drawn(
+      createElement(SettingsNav, {
+        tab: "summary",
+        onTab: () => {},
+        onBack: () => {},
+        keeping: { finding: "", setFinding: () => {} } as never,
+      }),
+      () => /\bbg-([a-z]+)\b/.exec(screen.getByRole("searchbox").closest("label")?.className ?? ""),
+    )?.[1];
+    for (const combo of COMBOS.filter((one) => one.theme === "light")) {
+      const read = resolver(combo);
+      const field = lum(only(read(`--tisty-${fill}`)).rgb);
+      const ground = coloursIn(read("--look-ground"))[0].rgb;
+      for (const side of coloursIn(read("--look-sides")))
+        expect(field, named(combo)).toBeGreaterThan(lum(over(side, ground)));
+    }
+  });
+
+  it("draws no hairline under the chosen row", () => {
+    const hairline = /([^{}/]*\[data-row\][^{}]*)::after\s*\{/.exec(looksCss)?.[1].trim() ?? "";
+    const list = document.createElement("div");
+    list.setAttribute("data-list", "");
+    list.innerHTML = '<div data-row=""></div><div data-row="" class="bg-active"></div>';
+    document.body.append(list);
+    const [plain, chosen] = [...list.children].map((row) => row.matches(hairline));
+    list.remove();
+
+    expect(plain).toBe(true);
+    expect(chosen).toBe(false);
+  });
+
+  it.each([
+    ["grouping", createElement(Axis, { axis: "time", onChange: () => {} })],
+    [
+      "narrowing",
+      createElement(Only, {
+        lists: [{ id: "1", name: "Work" }],
+        chosen: [],
+        onChange: () => {},
+      }),
+    ],
+  ])("draws the arrow of the %s button as readable as its word", (_, element) => {
+    const { opacity, ink } = drawn(element, () => {
+      const arrow = screen.getByText("▾");
+      return {
+        opacity: Number(/\bopacity-(\d+)\b/.exec(arrow.className)?.[1] ?? 100) / 100,
+        ink: /\btext-(faint|soft|ink)\b/.exec(arrow.closest("button")?.className ?? "")?.[1],
+      };
+    });
+    const dim = COMBOS.flatMap((combo) => {
+      const read = resolver(combo);
+      const colour = only(read(`--tisty-${ink}`)).rgb;
+      return ["desk", "bg", "sheet", "panel"]
+        .map((name) => only(read(`--tisty-${name}`)).rgb)
+        .filter((ground) => ratio(over({ rgb: colour, alpha: opacity }, ground), ground) < AA)
+        .map((ground) => `${named(combo)} on ${hexOf(ground)}`);
+    });
+    expect(dim).toEqual([]);
   });
 });
 
