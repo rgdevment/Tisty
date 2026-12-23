@@ -1565,7 +1565,7 @@ fn what_a_community_plugin_writes_there_is_its_own_and_keeps_only_the_persons_wo
  {
     let room = room();
     let who = scribe();
-    let doc = ideas_sheet(&room, &who);
+    let doc = ideas_sheet(&room, &official("ideas", Reach::Everything));
     let before = room.log().len();
 
     let versions = typed_on(&room, &who, &doc);

@@ -22,7 +22,7 @@ impl PluginFrames for Current {
         &self,
         _: &tauri::webview::PlatformWebview,
         _: &str,
-        _: impl Fn() + 'static,
+        _: Box<dyn Fn()>,
     ) -> Result<(), String> {
         Ok(())
     }

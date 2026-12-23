@@ -14,6 +14,6 @@ pub trait PluginFrames {
         &self,
         webview: &tauri::webview::PlatformWebview,
         scheme: &str,
-        lost: impl Fn() + 'static,
+        lost: Box<dyn Fn()>,
     ) -> Result<(), String>;
 }

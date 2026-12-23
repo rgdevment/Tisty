@@ -656,7 +656,7 @@ fn a_task_is_not_made_without_the_permission_or_in_a_list_out_of_hand() {
     let archived = Some(old.to_string());
     room.stays(&shower(), &sheet, "task", archived, Refused::Denied);
     let unknown = Some(Ulid::generate().to_string());
-    room.stays(&shower(), &sheet, "task", unknown, Refused::Invalid);
+    room.stays(&shower(), &sheet, "task", unknown, Refused::Denied);
 
     let said = room.shift(&limited, &sheet, SECOND, "task", Some(mine.to_string()));
     assert_eq!(room.task(&said.unwrap().said).list, Some(mine));

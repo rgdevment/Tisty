@@ -31,7 +31,7 @@ impl PluginFrames for Current {
         &self,
         webview: &tauri::webview::PlatformWebview,
         scheme: &str,
-        lost: impl Fn() + 'static,
+        lost: Box<dyn Fn()>,
     ) -> Result<(), String> {
         holds(webview, format!("http://{scheme}."), lost).map_err(|why| why.to_string())
     }
@@ -40,7 +40,7 @@ impl PluginFrames for Current {
 fn holds(
     webview: &tauri::webview::PlatformWebview,
     served: String,
-    lost: impl Fn() + 'static,
+    lost: Box<dyn Fn()>,
 ) -> windows::core::Result<()> {
     let created = FrameCreatedEventHandler::create(Box::new(move |_, args| {
         let Some(args) = args else {

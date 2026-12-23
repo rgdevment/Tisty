@@ -301,11 +301,8 @@ fn guarding<R: tauri::Runtime>(webview: &tauri::Webview<R>) {
     // A window may take the name of one that closed.
     says(false);
     let asked = webview.with_webview(move |platform| {
-        let lost = {
-            let says = says.clone();
-            move || says(false)
-        };
-        let held = Current.frames_stay(&platform, SCHEME, lost);
+        let lost = says.clone();
+        let held = Current.frames_stay(&platform, SCHEME, Box::new(move || lost(false)));
         says(held.is_ok());
         if let Err(why) = held {
             log::warn!("no plugin is served in a window whose frames may leave their page: {why}");
