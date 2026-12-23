@@ -7,7 +7,7 @@ import type {
   HookTools,
   HookTried,
 } from "tisty-api";
-import { assistantNamed } from "./assistants";
+import { hookAgentNamed } from "./assistants";
 import { fill, t, type Word } from "./locales";
 
 export const TOOLS_WORD: Record<HookTools, Word> = {
@@ -109,5 +109,5 @@ const ORIGINAL_WORD: Readonly<Record<HookEntry["state"], Word | null>> = {
 
 export const originalSaid = ({ agent, at, state }: HookEntry): string | null => {
   const word = ORIGINAL_WORD[state];
-  return word ? fill(word, assistantNamed(agent), at) : null;
+  return word ? fill(word, hookAgentNamed(agent), at) : null;
 };
