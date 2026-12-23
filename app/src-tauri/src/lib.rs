@@ -995,6 +995,10 @@ mod going_back;
 mod deleting;
 
 #[cfg(test)]
+#[path = "lib_making_links_test.rs"]
+mod making_links;
+
+#[cfg(test)]
 #[path = "lib_test.rs"]
 mod tests;
 
