@@ -36,9 +36,17 @@ export const HUE_TOKENS: readonly HueToken[] = [
 export const LOOK_METHOD = "look";
 export const LOOK_TIMEOUT_MS = 2_000;
 
+const isDark = (root: HTMLElement) =>
+  root.dataset.theme === "dark" || root.classList.contains("dark");
+
 export function lookNow(root: HTMLElement = document.documentElement): Look {
-  const style = (root.ownerDocument.defaultView ?? window).getComputedStyle(root);
-  const read = (name: string) => style.getPropertyValue(`--tisty-${name}`).trim();
+  const around = document.documentElement;
+  const dark = isDark(root);
+  const styles = [(root.ownerDocument.defaultView ?? window).getComputedStyle(root)];
+  // A sheet names only the colours it wears: the rest are the window's, unless one is light and the other dark.
+  if (root !== around && isDark(around) === dark) styles.push(getComputedStyle(around));
+  const read = (name: string) =>
+    styles.map((one) => one.getPropertyValue(`--tisty-${name}`).trim()).find(Boolean) ?? "";
   const theme = Object.fromEntries(THEME_TOKENS.map((token) => [token, read(token)])) as Record<
     ThemeToken,
     string
@@ -47,7 +55,6 @@ export function lookNow(root: HTMLElement = document.documentElement): Look {
     HueToken,
     string
   >;
-  const dark = root.dataset.theme === "dark" || root.classList.contains("dark");
   return { theme, hues, urgent: read("urgent"), lift: read("lift"), dark, language: locale() };
 }
 
