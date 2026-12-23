@@ -10,8 +10,10 @@ use std::path::Path;
 
 use tisty_core::api::mcp::hook_meter::{self, Declared};
 use tisty_core::api::mcp::hook_runs::{self, Call, Calls};
+use tisty_core::processes::Held;
 use tisty_core::witness::{self, Fact, channel};
 
+use crate::platform::{Current, Tether};
 use crate::wiring::places::Place;
 use crate::wiring::user_hooks::{self, AgentHook, Hook};
 use crate::{Answer, Refusal, Session, held, wiring};
@@ -570,13 +572,17 @@ pub(crate) fn trial(
     })
 }
 
+// Held, or what the script started would outlive its cut, its end or Tisty itself.
 fn tried(trial: Trial) -> Answer<Tried> {
-    tried_with(trial, hook_run::run)
+    let held = Held {
+        stopped: &|| false,
+        tied: &|child| Current.tethered(child),
+    };
+    tried_held(trial, held)
 }
 
-/// The same dry run, which the window may stop.
-#[cfg(tisty_flag = "plugins")]
-pub(crate) fn tried_held(trial: Trial, held: tisty_core::processes::Held<'_>) -> Answer<Tried> {
+/// The same dry run, which its holder may stop.
+pub(crate) fn tried_held(trial: Trial, held: Held<'_>) -> Answer<Tried> {
     tried_with(trial, |asked| hook_run::run_held(asked, held))
 }
 
