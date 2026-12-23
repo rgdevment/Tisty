@@ -65,4 +65,4 @@ bin="$PWD/$bin"
 if command -v cygpath > /dev/null; then bin=$(cygpath -w "$bin"); fi
 
 env -u GH_TOKEN TISTY_PREVIOUS="$bin" TISTY_PREVIOUS_SCHEMA="$schema" TISTY_PREVIOUS_SHAPE="$shape" \
-  TISTY_PREVIOUS_ACCEPTS="$accepts" cargo test -p tisty-cli --test versions -- --ignored
+  TISTY_PREVIOUS_ACCEPTS="$accepts" cargo test -p tisty-cli --test it -- versions:: --ignored
