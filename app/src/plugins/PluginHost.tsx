@@ -4,6 +4,7 @@ import { onFocused, onTold } from "../api/events";
 import { pluginLoaded, pluginLoading, pluginsOpened } from "../api/pluginStart";
 import { pluginCaptured, pluginsOpen } from "../api/plugins";
 import PluginAsking from "../ui/PluginAsking";
+import { PluginSheetAsk } from "../ui/PluginSheets";
 import { BridgeRefusal, CALL_TIMEOUT_MS } from "./bridge";
 import {
   CAPTURE_METHOD,
@@ -40,6 +41,7 @@ import PluginWrote from "./PluginWrote";
 import { runs } from "./processAsking";
 import { mayShare, setProviders } from "./providing";
 import { rounds } from "./rounds";
+import { seeWays } from "./sheets";
 import { started } from "./starting";
 import { useThemeChosen, wearTheme } from "./theming";
 import { told, toldDoc } from "./wrote";
@@ -122,6 +124,9 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
   );
 
   const { plugins } = useHosted();
+  useEffect(() => {
+    void seeWays(plugins).catch(() => undefined);
+  }, [plugins]);
   const wanted = useThemeChosen();
   useEffect(() => {
     wearTheme(plugins);
@@ -317,6 +322,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
     <>
       <div ref={keep} hidden aria-hidden="true" />
       <PluginWrote onOpen={(asked) => opened.current?.(asked)} />
+      <PluginSheetAsk />
       <PluginRunning />
       <PluginAsking />
     </>

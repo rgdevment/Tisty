@@ -86,6 +86,19 @@ export interface PluginCapture {
   readonly most?: number;
 }
 
+// The page that shows the documents of a type: one the plugin declares, under ui.sheets, or one it does not, under the
+// risky ui.sheets.others, which a loose package may not hold. Each kind is asked for by a permission of its own. With
+// "own" the page draws the document; with "days", for a type written by days, Tisty draws them and the page sits above
+// them and says its height with `sheet.resize`. Tisty always draws who shows it and a way out to the document as any other,
+// and opens it so when the plugin may not read it, or write it where the type is not its own.
+// `menu` names up to 3 of the plugin's commands for the entry the type has in the sidebar.
+export interface PluginSheet {
+  readonly kind: string;
+  readonly entry: string;
+  readonly layout: "own" | "days";
+  readonly menu?: readonly string[];
+}
+
 export interface PluginStart {
   readonly id: string;
   readonly title: string;
@@ -107,6 +120,7 @@ export interface Contributes {
   readonly blocks: readonly PluginBlock[];
   readonly settings?: readonly PluginSetting[];
   readonly captures?: readonly PluginCapture[];
+  readonly sheets?: readonly PluginSheet[];
   readonly create?: readonly PluginCreate[];
 }
 

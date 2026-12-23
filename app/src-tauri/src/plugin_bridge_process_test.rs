@@ -674,19 +674,33 @@ fn one_stopped_before_its_turn_never_starts() {
     assert_eq!(left_in(scratch.path()), 0);
 }
 
+// Starts a child that writes `begun` at once and `mark` some seconds later, unless it was ended before.
+fn starting_one(begun: &Path, mark: &Path, seconds: u64) -> (String, String) {
+    let (begun, mark) = (begun.display(), mark.display());
+    let posix =
+        format!("(echo x > '{begun}'; sleep {seconds}; echo x > '{mark}') >/dev/null 2>&1 &\n");
+    // Only on Windows is it called `powershell` and does it take a window style.
+    let windows = format!(
+        "$inner = \"Set-Content -Path '{begun}' -Value x; Start-Sleep {seconds}; Set-Content -Path '{mark}' -Value x\"
+$way = @{{}}
+if (-not ($IsMacOS -or $IsLinux)) {{ $way.WindowStyle = 'Hidden' }}
+Start-Process (Get-Process -Id $PID).Path @way -ArgumentList '-NoProfile', '-Command', $inner\n"
+    );
+    (posix, windows)
+}
+
 // What a script leaves running goes with it, whether it ended by itself or was stopped.
 #[test]
 fn what_a_script_started_ends_with_it() {
     let who = plugin("pr-tree");
     let scratch = tempfile::tempdir().unwrap();
-    let mark = scratch.path().join("alive");
-    let posix = format!(
-        "(sleep 3; echo x > '{}') >/dev/null 2>&1 &\nexit 0\n",
-        mark.display()
-    );
+    let begun = scratch.path().with_extension("begun");
+    let mark = scratch.path().with_extension("alive");
+    let (posix, windows) = starting_one(&begun, &mark, 3);
+    let at = begun.display();
+    let posix = format!("{posix}while [ ! -e '{at}' ]; do sleep 0.1; done\nexit 0\n");
     let windows = format!(
-        "$inner = \"Start-Sleep 3; Set-Content -Path '{}' -Value x\"\nStart-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', $inner\nexit 0\n",
-        mark.display()
+        "{windows}while (-not (Test-Path -LiteralPath '{at}')) {{ Start-Sleep -Milliseconds 50 }}\nexit 0\n"
     );
     for (name, body) in shells(&posix, &windows) {
         let ran = quick(&who, name, body, scratch.path()).unwrap();
@@ -694,6 +708,7 @@ fn what_a_script_started_ends_with_it() {
         assert_eq!(left_in(scratch.path()), 0, "{name}");
         std::thread::sleep(Duration::from_secs(6));
         assert!(!mark.exists(), "{name}: what it started outlived it");
+        std::fs::remove_file(&begun).unwrap();
     }
 }
 
@@ -780,16 +795,9 @@ fn the_person_stopping_a_run_ends_it_with_what_it_started() {
     let scratch = tempfile::tempdir().unwrap();
     let begun = scratch.path().with_extension("begun");
     let mark = scratch.path().with_extension("alive");
-    let posix = format!(
-        "(echo x > '{}'; sleep 5; echo x > '{}') >/dev/null 2>&1 &\nsleep 30\n",
-        begun.display(),
-        mark.display()
-    );
-    let windows = format!(
-        "$inner = \"Set-Content -Path '{}' -Value x; Start-Sleep 5; Set-Content -Path '{}' -Value x\"\nStart-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', $inner\nStart-Sleep 30\n",
-        begun.display(),
-        mark.display()
-    );
+    let (posix, windows) = starting_one(&begun, &mark, 5);
+    let posix = format!("{posix}sleep 30\n");
+    let windows = format!("{windows}Start-Sleep 30\n");
     for (name, body) in shells(&posix, &windows) {
         let _ = std::fs::remove_file(&begun);
         let runs = Runs::default();

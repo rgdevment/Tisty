@@ -14,6 +14,18 @@ const VIEW_MANIFEST: &str = r#"{"id":"ID","name":"Kanban","version":"1.0.0","api
     "permissions":[{"id":"ui.views","why":"It needs it.","required":true}],
     "contributes":{"views":[{"id":"board","title":"Board","icon":"kanban","entry":"board.html"}]}}"#;
 
+fn as_it_says(_: &Installed, _: &Package) -> bool {
+    true
+}
+
+fn listed(cache: &Path) -> Vec<(Installed, Opened)> {
+    super::listed(cache, &as_it_says)
+}
+
+fn may_draw_mermaid(cache: &Path, id: &str) -> bool {
+    super::may_draw_mermaid(cache, id, &as_it_says)
+}
+
 fn manifest_for(id: &str) -> Vec<u8> {
     VIEW_MANIFEST.replace("ID", id).into_bytes()
 }
@@ -416,7 +428,7 @@ fn a_plugin_with_a_theme_comes_back_with_it_painted_in_lowercase_hex() {
     let tmp = tempfile::tempdir().unwrap();
     let record = install_themed(tmp.path(), "warm-theme");
 
-    let open = opened(tmp.path(), &record).expect("opens");
+    let open = opened(tmp.path(), &record, &as_it_says).expect("opens");
 
     let painted = open.theme.expect("theme");
     assert_eq!(painted.light.get("bg").map(String::as_str), Some("#fbf7f0"));
@@ -443,7 +455,7 @@ fn a_plugin_without_a_theme_has_none_and_sends_no_field() {
     let tmp = tempfile::tempdir().unwrap();
     let record = install(tmp.path(), "plain-one");
 
-    let open = opened(tmp.path(), &record).expect("opens");
+    let open = opened(tmp.path(), &record, &as_it_says).expect("opens");
 
     assert_eq!(open.theme, None);
     assert!(serde_json::to_value(&open).unwrap().get("theme").is_none());
@@ -750,7 +762,7 @@ fn drawn_keeping(
     chosen: Option<&str>,
 ) -> Vec<String> {
     let mut kept = Vec::new();
-    drawn_by_one(cache, all, chosen, |first| {
+    drawn_by_one(cache, all, chosen, &as_it_says, |first| {
         kept.push(first.to_owned());
         true
     });
@@ -795,7 +807,7 @@ fn the_first_to_draw_it_leaves_it_as_code_when_it_could_not_be_kept() {
     install_drawing(tmp.path(), "diagrams-a", Provenance::Reviewed);
     let mut all = opened_ones(tmp.path());
 
-    drawn_by_one(tmp.path(), &mut all, None, |_| false);
+    drawn_by_one(tmp.path(), &mut all, None, &as_it_says, |_| false);
 
     assert!(drawers(&all).is_empty());
     assert!(all[0].1.draws_mermaid);
@@ -879,7 +891,7 @@ fn a_plugin_that_does_not_draw_it_sends_no_draws_mermaid_field() {
 }
 
 fn forced(cache: &Path, approved: &Approved, drawer: Option<&str>) -> Vec<String> {
-    in_force(cache, approved, drawer)
+    in_force(cache, approved, drawer, &as_it_says)
         .into_iter()
         .map(|one| one.id)
         .collect()
@@ -920,7 +932,7 @@ fn what_is_in_force_leaves_the_mermaid_fence_to_its_one_drawer() {
         assert!(approved.open(record));
     }
     let blocks = |chosen: Option<&str>| -> Vec<(String, usize)> {
-        in_force(tmp.path(), &approved, chosen)
+        in_force(tmp.path(), &approved, chosen, &as_it_says)
             .into_iter()
             .map(|one| (one.id, one.contributes.blocks.len()))
             .collect()
@@ -964,4 +976,35 @@ fn listing(root: &Path) -> Vec<(std::path::PathBuf, Vec<u8>)> {
     }
     all.sort();
     all
+}
+
+#[test]
+fn a_level_raised_by_hand_in_the_record_opens_nothing_and_the_rest_open_the_same() {
+    let tmp = tempfile::tempdir().unwrap();
+    install(tmp.path(), "kanban-board");
+    install_as(tmp.path(), "raised-board", Provenance::Reviewed);
+    install_as(tmp.path(), "listed-board", Provenance::Listed);
+    install_as(tmp.path(), "agents", Provenance::ReviewedToChangeTisty);
+    install_as(tmp.path(), "brain", Provenance::Loose);
+    install_drawing(tmp.path(), "diagrams-one", Provenance::Reviewed);
+    let backs = crate::plugin_bundled::backs_at(tmp.path());
+
+    let open = ids_of(super::listed(tmp.path(), &backs));
+
+    assert_eq!(open, ["kanban-board"]);
+    assert!(may_draw_mermaid(tmp.path(), "diagrams-one"));
+    assert!(!super::may_draw_mermaid(tmp.path(), "diagrams-one", &backs));
+}
+
+#[test]
+fn what_is_opened_names_the_hash_of_every_file_of_its_package() {
+    let tmp = tempfile::tempdir().unwrap();
+    install(tmp.path(), "kanban-board");
+
+    let (_, open) = listed(tmp.path()).remove(0);
+
+    let hash = tisty_plugin::package::sha256(b"<p>board</p>");
+    assert_eq!(open.files.get("board.html"), Some(&hash));
+    assert_eq!(open.files.len(), 2);
+    assert!(serde_json::to_value(&open).unwrap().get("files").is_none());
 }

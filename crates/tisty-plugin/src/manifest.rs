@@ -194,8 +194,8 @@ pub(crate) fn read_with(bytes: &[u8], shared: &[Library]) -> Result<Manifest, Re
     let uses = libraries::uses(said.uses, shared)?;
     let bundles = libraries::bundles(said.bundles, &permissions, shared)?;
     let theme = said.theme.map(theme::read).transpose()?;
-    let contributes = contributes::read(contributes, &id, &permissions)?;
     let documents = documents::read(said.documents, &id)?;
+    let contributes = contributes::read(contributes, &id, &permissions, &documents)?;
     if let Some(bar) = bars::typeless(&contributes.bars, &documents) {
         return Err(contributes::bad(
             "bars",
@@ -425,7 +425,7 @@ pub fn id_well_formed(id: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
-fn type_well_formed(kind: &str) -> bool {
+pub(crate) fn type_well_formed(kind: &str) -> bool {
     match kind.split_once('/') {
         Some((plugin, name)) => id_well_formed(plugin) && key_well_formed(name),
         None => key_well_formed(kind),

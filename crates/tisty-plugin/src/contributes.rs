@@ -7,9 +7,11 @@ use crate::bars::{self, SaidBar};
 pub use crate::bars::{Bar, BarItem, When};
 use crate::capture::{self, Capture, SaidCapture};
 use crate::create::{self, Create, SaidCreate};
+use crate::documents::DocumentType;
 use crate::fences;
 use crate::manifest::{Permission, hidden_or_reordering};
 use crate::settings::{self, SaidSetting, Setting};
+use crate::sheets::{self, SaidSheet, Sheet};
 
 // The page that answers a plugin's commands and bar items, and takes what is captured in its modes: it runs behind the window, never shown.
 pub const MAIN_ENTRY: &str = "index.html";
@@ -93,6 +95,8 @@ pub struct Contributes {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub captures: Vec<Capture>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sheets: Vec<Sheet>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub create: Vec<Create>,
 }
 
@@ -104,6 +108,7 @@ impl Contributes {
             && self.blocks.is_empty()
             && self.settings.is_empty()
             && self.captures.is_empty()
+            && self.sheets.is_empty()
             && self.create.is_empty()
     }
 
@@ -111,6 +116,7 @@ impl Contributes {
         let main = (!self.commands.is_empty() || !self.captures.is_empty()).then_some(MAIN_ENTRY);
         main.into_iter()
             .chain(self.views.iter().map(|one| one.entry.as_str()))
+            .chain(self.sheets.iter().map(|one| one.entry.as_str()))
             .chain(self.blocks.iter().map(|one| one.entry.as_str()))
             .chain(self.blocks.iter().filter_map(|one| one.window.as_deref()))
             .chain(self.blocks.iter().filter_map(|one| one.picture.as_deref()))
@@ -133,6 +139,8 @@ pub(crate) struct SaidContributes {
     settings: Vec<SaidSetting>,
     #[serde(default)]
     captures: Vec<SaidCapture>,
+    #[serde(default)]
+    sheets: Vec<SaidSheet>,
     #[serde(default)]
     create: Vec<SaidCreate>,
 }
@@ -171,6 +179,7 @@ pub(crate) fn read(
     said: SaidContributes,
     plugin: &str,
     permissions: &[Permission],
+    documents: &[DocumentType],
 ) -> Result<Contributes, Refusal> {
     let asked = |permission: &'static str, kind: &'static str, present: bool| {
         if present && !permissions.iter().any(|one| one.rule.id == permission) {
@@ -242,6 +251,7 @@ pub(crate) fn read(
             },
         ))
     })?;
+    let sheets = sheets::read(said.sheets, plugin, documents, permissions, &commands)?;
     let create = create::read(said.create, &blocks)?;
     Ok(Contributes {
         commands,
@@ -250,6 +260,7 @@ pub(crate) fn read(
         blocks,
         settings,
         captures,
+        sheets,
         create,
     })
 }
@@ -267,7 +278,7 @@ pub(crate) fn keyed<S, T>(
     let mut read = Vec::with_capacity(said.len());
     for each in said {
         let (key, value) = one(each)?;
-        if !matches!(kind, "blocks" | "documents") && !key_well_formed(&key) {
+        if !matches!(kind, "blocks" | "documents" | "sheets") && !key_well_formed(&key) {
             return Err(bad(
                 kind,
                 &key,
@@ -312,7 +323,7 @@ pub(crate) fn title(said: String, kind: &'static str, key: &str) -> Result<Strin
     }
 }
 
-fn entry(said: String, kind: &'static str, key: &str) -> Result<String, Refusal> {
+pub(crate) fn entry(said: String, kind: &'static str, key: &str) -> Result<String, Refusal> {
     let fine = said.len() <= LONGEST_ENTRY
         && said.ends_with(".html")
         && said.split('/').all(|segment| {

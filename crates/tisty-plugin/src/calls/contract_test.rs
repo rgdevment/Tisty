@@ -37,6 +37,9 @@ const UNDECLARED: &[&str] = &[
     "share.send",
     "share.status",
     "share.stop",
+    "sheet.changed",
+    "sheet.hold",
+    "sheet.resize",
     "sync.round",
     "ui.leave",
 ];
