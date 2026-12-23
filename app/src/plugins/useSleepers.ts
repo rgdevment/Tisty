@@ -4,7 +4,9 @@ import { tongueNow } from "../locales";
 import { type Bridge, BridgeRefusal } from "./bridge";
 import { hearsFor } from "./hearing";
 import { openPlugins } from "./host";
+import { onChange } from "./lacking";
 import { madeOf, OPENING_MS, opensFirst, setWaker, sleeps } from "./onDemand";
+import { onSettings, SETTINGS_PERMISSION } from "./settingsTold";
 
 interface Pages {
   // Keeps the page of a plugin open, or opens it, until it is let go.
@@ -47,14 +49,24 @@ export function useSleepers(plugins: readonly OpenPlugin[], started: boolean, pa
       all.delete(id);
     }
     for (const [id, one] of sleepers) {
-      const hears = JSON.stringify(one.hears ?? []);
+      const first = opensFirst(one);
+      const settles = first && one.granted.includes(SETTINGS_PERMISSION);
+      const hears = JSON.stringify([one.hears, first, settles]);
       const before = all.get(id);
       if (before?.hears === hears) continue;
-      const stop = hearsFor(
-        one,
-        (method, args, within) => asking(id, method, args, within),
-        () => now(id),
-      );
+      const again = () => hold(id)();
+      const stops = [
+        hearsFor(
+          one,
+          (method, args, within) => asking(id, method, args, within),
+          () => now(id),
+        ),
+        ...(first ? [onChange(id, again)] : []),
+        ...(settles ? [onSettings(id, again)] : []),
+      ];
+      const stop = () => {
+        for (const each of stops) each();
+      };
       before?.stop();
       all.set(id, { hears, stop });
     }

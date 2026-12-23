@@ -82,6 +82,7 @@ import { EVENT_TIMEOUT_MS } from "../plugins/events";
 import { mountPlugin } from "../plugins/frame";
 import { theHall } from "../plugins/hearing";
 import { runCommand, setOpen } from "../plugins/host";
+import { tellsChange } from "../plugins/lacking";
 import { IDLE_MS, OPENING_MS } from "../plugins/onDemand";
 import PluginHost from "../plugins/PluginHost";
 
@@ -327,5 +328,82 @@ describe("a page that sleeps and has something to hear or to say", () => {
     view.unmount();
 
     expect(theHall().listening).toBe(0);
+  });
+});
+
+const settled = (id: string) => {
+  for (const one of told.get("pluginSettings") ?? []) one({ payload: id });
+};
+const owning = ["ui.commands", "settings.own"];
+const owners = () => [hearer("one", { granted: owning }), hearer("two", { granted: owning })];
+const tellings = [
+  ["a change of its settings", settled],
+  ["a permission of the system coming back", tellsChange],
+] as const;
+
+describe.each(tellings)("a sleeping page and %s", (_what, tell) => {
+  it.each([
+    ["one that hears", owners(), "two"],
+    [
+      "one with rows in the sidebar",
+      [planter("tree", { granted: ["ui.trees", "settings.own"] })],
+      "tree",
+    ],
+  ])("wakes the closed page of that plugin alone: %s", async (_who, list, id) => {
+    await asleep(list);
+
+    act(() => tell(id));
+    await passed(0);
+
+    expect(made.map((one) => one.id)).toEqual([id]);
+  });
+
+  it("wakes nothing for one with commands alone", async () => {
+    await asleep([plugin("one", { granted: owning })]);
+
+    act(() => tell("one"));
+    await passed(0);
+
+    expect(made).toHaveLength(0);
+  });
+
+  it.each([
+    ["it left the list", () => relisted([])],
+    ["the window was taken away", (view: { unmount: () => void }) => view.unmount()],
+  ])("wakes nothing once %s, and no listener is left", async (_when, leave) => {
+    const view = await asleep(owners());
+
+    await leave(view);
+    await passed(0);
+    act(() => tell("one"));
+    await passed(0);
+
+    expect(made).toHaveLength(0);
+    expect(told.get("pluginSettings")?.size ?? 0).toBe(0);
+  });
+
+  it("only keeps an open page longer", async () => {
+    await hosting([hearer("one", { granted: owning })]);
+    await passed(IDLE_MS - 1_000);
+
+    act(() => tell("one"));
+    await passed(IDLE_MS - 1);
+
+    expect(made).toHaveLength(1);
+    expect(made[0].bridge.stop).not.toHaveBeenCalled();
+    await passed(1);
+    expect(made[0].bridge.stop).toHaveBeenCalledOnce();
+  });
+});
+
+describe("a change of settings for a plugin not let have its own", () => {
+  it("wakes nothing", async () => {
+    await asleep([hearer()]);
+
+    act(() => settled("one"));
+    await passed(0);
+
+    expect(made).toHaveLength(0);
+    expect(told.get("pluginSettings")?.size ?? 0).toBe(0);
   });
 });
