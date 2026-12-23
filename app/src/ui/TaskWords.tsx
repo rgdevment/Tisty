@@ -351,6 +351,11 @@ function Written({
   const unsettled = useRef<string | null>(null);
   const line = useRef<Promise<void>>(Promise.resolve());
   const file = useRef(doc.file);
+  const [lentFile, setLentFile] = useState(doc.file);
+  const called = useCallback((name: string) => {
+    file.current = name;
+    setLentFile(name);
+  }, []);
   const made = useRef<Promise<string> | null>(null);
   // Once the disk has moved on, what was typed over the old words is not written over the new.
   const stale = useRef(false);
@@ -418,7 +423,7 @@ function Written({
   const clashed = useCallback(
     (e: unknown) => {
       const named = (e as { name?: string } | null)?.name;
-      if (!file.current && named) file.current = named;
+      if (!file.current && named) called(named);
       if (stale.current) return;
       stale.current = true;
       const base = known.current;
@@ -438,26 +443,29 @@ function Written({
         return false;
       }).catch(() => false);
     },
-    [key, weave, tookIn, readAgain],
+    [key, weave, tookIn, readAgain, called],
   );
 
   // The first words written make the file; whatever comes after waits for it to be there.
-  const ensure = useCallback((body: string): Promise<string> => {
-    if (file.current) return Promise.resolve(file.current);
-    const asked = making.current;
-    if (!asked) return Promise.reject(new Error("unwritable"));
-    made.current ??= asked(body).then(
-      (one) => {
-        file.current = one;
-        return one;
-      },
-      (e: unknown) => {
-        made.current = null;
-        throw e;
-      },
-    );
-    return made.current;
-  }, []);
+  const ensure = useCallback(
+    (body: string): Promise<string> => {
+      if (file.current) return Promise.resolve(file.current);
+      const asked = making.current;
+      if (!asked) return Promise.reject(new Error("unwritable"));
+      made.current ??= asked(body).then(
+        (one) => {
+          called(one);
+          return one;
+        },
+        (e: unknown) => {
+          made.current = null;
+          throw e;
+        },
+      );
+      return made.current;
+    },
+    [called],
+  );
 
   // Settles wait their turn, so two of them never weigh the same old text and add a step twice.
   const settled = (
@@ -567,7 +575,7 @@ function Written({
   useEffect(() => {
     arrived.current = ({ file: named, body }) => {
       // An agent's tick can make the page the template stood for, so the first words typed go into it.
-      if (!file.current && named) file.current = named;
+      if (!file.current && named) called(named);
       if (stale.current || body === known.current) return;
       if (waiting.current !== null || typed.current !== known.current) return clashed(null);
       taking.current = body === typed.current ? null : { from: typed.current, to: body };
@@ -576,7 +584,7 @@ function Written({
       if (unsettled.current === null) learnt.current = body;
       setText(body);
     };
-  }, [arrived, clashed]);
+  }, [arrived, clashed, called]);
   useEffect(() => {
     // Words a save or a weave could not place are only on the screen, so whoever would write over the page is refused.
     leaving.current = async () => {
@@ -676,6 +684,7 @@ function Written({
       <Sheet
         file={doc.file || `unwritten:${task.id}`}
         fileNow={() => file.current}
+        lentFile={lentFile}
         seat={seat}
         value={text}
         label={label}

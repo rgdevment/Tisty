@@ -290,6 +290,9 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
             _mark(scope, "markdown")
         if path.endswith("/Cargo.toml"):
             _mark(scope, "deps_rust", "notices")
+        # The window is what builds the shared libraries and holds them to their tables.
+        if path.startswith("crates/tisty-plugin/src/libraries/"):
+            _mark(scope, "window", "engines")
         if path.startswith("crates/tisty-markdown/"):
             _mark(
                 scope,
@@ -405,6 +408,8 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
 
     if path in (
         "app/scripts/windows-apart.mjs",
+        "app/scripts/libraries.mjs",
+        "app/scripts/sharedLibraries.ts",
         "app/scripts/light-viewer.mjs",
         "app/scripts/layers-apart.mjs",
         "app/scripts/layers-apart.test.mjs",

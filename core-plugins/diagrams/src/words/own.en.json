@@ -1,0 +1,21 @@
+{
+  "open": "Open in the diagram window",
+  "export": "Export",
+  "pngClear": "PNG, transparent",
+  "pngLight": "PNG, light",
+  "pngDark": "PNG, dark",
+  "jpgLight": "JPG, light",
+  "jpgDark": "JPG, dark",
+  "svg": "SVG",
+  "exported": "Image saved",
+  "copyImage": "Copy as image",
+  "copiedImage": "Image copied",
+  "saving": "Saving…",
+  "saved": "Saved",
+  "save": "Save",
+  "notSaved": "It could not be saved.",
+  "notExported": "That did not work. Try again.",
+  "takeTheirs": "Use the document's",
+  "keepMine": "Save mine over it",
+  "moved": "This diagram changed in its document since you opened it."
+}

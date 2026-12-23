@@ -27,6 +27,7 @@ import { leftBehind } from "./leftBehind";
 import { fill, t } from "./locales";
 import { drafted, draftedBy, placeOf } from "./making";
 import { type Creating, openedIn } from "./plugins/creating";
+import { LENDING_CHANGED } from "./plugins/lending";
 import { saidPlainly } from "./refusal";
 import { cut } from "./saving";
 import { steady } from "./steady";
@@ -399,6 +400,7 @@ export function usePapers({
       .then((found) => {
         const now = found ?? { folders: [], docs: [] };
         setPapers((was) => steady(was, now));
+        window.dispatchEvent(new Event(LENDING_CHANGED));
         if (caught.current || now.docs.every((one) => one.told !== false)) return;
         caught.current = true;
         return docsCatchUp()

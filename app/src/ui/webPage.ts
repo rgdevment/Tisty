@@ -20,7 +20,8 @@ import { attached, docDrawn, type Paper } from "../core";
 import { PLUGINS } from "../featureFlags";
 import { t } from "../locales";
 import { languageOf } from "../plugins/blocks";
-import { blockPictures, pictureKey, WEB_ACROSS } from "../plugins/pictures";
+import { type LentPages, lentAnywhere } from "../plugins/lending";
+import { blockPictures, pages as drawersOf, pictureKey, WEB_ACROSS } from "../plugins/pictures";
 import { named, pictured } from "../previews";
 import { lit } from "./lit";
 import { placeSaid } from "./pagePlaces";
@@ -186,15 +187,36 @@ const widgetsOnPaper = (page: Document): OnPaper[] =>
 const PRINTED_FROM_WEB =
   "<style>@media print{figure.plugin-block{overflow:visible!important}figure.plugin-block>img{max-width:100%!important}}</style>";
 
-const blocksDrawn = async (page: Document, across: number, highest?: number) => {
-  const blocks = Array.from(
-    page.querySelectorAll("figure.code > pre > code[class*='language-']"),
-  ).map((code) => ({
-    figure: code.closest("figure"),
-    language: languageOf(code) ?? "",
-    source: code.textContent ?? "",
-  }));
-  const pictures = await blockPictures(blocks, across);
+const FENCES = "figure.code > pre > code[class*='language-']";
+
+// Each block of the book, in order, goes to the plugins its own page is lent to; where they cannot be told apart, only
+// to those lent every page.
+const lendersOf = (drawn: readonly string[], lent: LentPages, blocks: number): LentPages => {
+  const each = drawn.flatMap((html, at) => {
+    const page = new DOMParser().parseFromString(html, "text/html");
+    const to = lent[at] ?? lentAnywhere();
+    return Array.from(page.querySelectorAll(FENCES), () => to);
+  });
+  return each.length === blocks ? each : Array.from({ length: blocks }, () => lentAnywhere());
+};
+
+const blocksDrawn = async (
+  page: Document,
+  { drawn, lent }: { readonly drawn: readonly string[]; readonly lent: LentPages },
+  across: number,
+  highest?: number,
+) => {
+  const fences = Array.from(page.querySelectorAll(FENCES));
+  if (fences.length === 0) return;
+  const lenders = lendersOf(drawn, lent, fences.length);
+  const blocks = fences
+    .map((code) => ({
+      figure: code.closest("figure"),
+      language: languageOf(code) ?? "",
+      source: code.textContent ?? "",
+    }))
+    .filter(({ language }, at) => drawersOf(lenders[at]).has(language));
+  const pictures = await blockPictures(blocks, across, [...new Set(lenders.flat())]);
   for (const { figure, language, source } of blocks) {
     const picture = pictures.get(pictureKey({ language, source }));
     if (!figure || !picture) continue;
@@ -282,6 +304,7 @@ export const webPage = async (
   sheet?: PaperSheet,
   design = sheet?.design ?? laidIn(bodies[0] ?? "").design,
   dateline = sheet?.dateline,
+  lent: LentPages = [],
 ): Promise<string> => {
   const drawn = await Promise.all(bodies.map(docDrawn));
   if (drawn.length && sheet) drawn[0] = asSeen(drawn[0], sheet);
@@ -302,7 +325,10 @@ export const webPage = async (
   const leaf = sheet && sheetFor(sheet.leaf, landscape, "");
   const across = sheet ? writtenAcrossOf(sheet.leaf, landscape) : 0;
   const highest = leaf ? leaf.tall - 2 * leaf.y - NAMED_ROOM : 0;
-  if (PLUGINS) await (sheet ? blocksDrawn(page, across, highest) : blocksDrawn(page, WEB_ACROSS));
+  if (PLUGINS) {
+    const book = { drawn, lent };
+    await (sheet ? blocksDrawn(page, book, across, highest) : blocksDrawn(page, book, WEB_ACROSS));
+  }
   saidKinds(page, (kind) => t(`said${kind}` as Parameters<typeof t>[0]));
   await iconed(page);
   await coloredAll(page);

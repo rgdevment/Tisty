@@ -3,7 +3,8 @@ import type { ThemeToken } from "./look";
 // What a plugin adds to the window, as its manifest declares it and Tisty checked it.
 // Where an option goes: the menu of a document, a task, a folder or a list, or that of the plugin's own entry in the
 // sidebar. It goes last there, under the plugin's name, and only where the plugin may read what the menu opened on.
-export type BarPlace = "doc" | "tasks" | "folder" | "list" | "view";
+// "block" is the header of the window of its blocks, which Tisty draws: up to three buttons, the last one the main one.
+export type BarPlace = "doc" | "tasks" | "folder" | "list" | "view" | "block";
 
 // What must hold for an option to show; Tisty judges it and the plugin is not asked. `types` are "doc", "diary", "ideas"
 // or the plugin's own, and with `locked` goes only on a document. `archived` goes on a document, a folder or a list.
@@ -29,9 +30,17 @@ export interface PluginView {
 
 export interface PluginBarItem {
   readonly id: string;
+  // In "block", `{document}` stands for the name of the document: Tisty writes it, and the plugin is never told. The
+  // button that names it is the one that saves, and Ctrl+S or ⌘S runs it while the keys are out of the page.
   readonly title: string;
   readonly where: BarPlace;
-  readonly command: string;
+  // One of `commands`, told to the main page. In "block" it is not declared there: only the page of that window is told.
+  // Left out, only in "block", the title is no button but words under the name of the window, shown while they are active.
+  readonly command?: string;
+  // Only in "block": the button opens a menu, drawn by the page of the window at its top edge, `left` pixels in. The page
+  // answers the command when the menu closes, with `{ back: true }` for the keys to go back to the button.
+  // It hears the keys on its whole window: on a Mac a page cannot give a row the focus before the person touches it.
+  readonly menu?: boolean;
   // One of the icons a view takes; without it, a puzzle piece.
   readonly icon?: string;
   readonly when?: BarWhen;

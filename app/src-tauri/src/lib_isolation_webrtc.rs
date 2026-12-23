@@ -100,7 +100,7 @@ fn a_plugins_frame_reaches_no_turn_nor_stun_even_where_another_frame_does() {
             let (body, kind) = match request.uri().path() {
                 "/free/peer.html" => (HTML, "text/html"),
                 "/free/peer.js" => (JS, "text/javascript"),
-                _ => return plugin_frame::serve(&live, &plugin_frame::Shelf::default(), &request),
+                _ => return plugin_frame::serve(&live, &plugin_frame::Shelf::EMPTY, &request),
             };
             tauri::http::Response::builder()
                 .header("Content-Type", kind)

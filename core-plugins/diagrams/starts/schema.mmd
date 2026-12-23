@@ -1,0 +1,10 @@
+erDiagram
+  customer {
+    int id PK
+    string name
+  }
+  order {
+    int id PK
+    int customer_id FK
+  }
+  customer ||--o{ order : places

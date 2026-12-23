@@ -14,6 +14,28 @@ const BEGINS_WITHIN: Duration = Duration::from_secs(30);
 // A long document with many diagrams takes a while, and nobody is watching this window.
 const ENDS_WITHIN: Duration = Duration::from_secs(600);
 
+// The plugins its blocks are lent to go with each page, so the window hands them to no other.
+#[derive(Debug, serde::Serialize)]
+pub struct Lent {
+    #[serde(flatten)]
+    page: Unfinished,
+    lent: Vec<String>,
+}
+
+impl Lent {
+    #[cfg(tisty_flag = "plugins")]
+    fn of(app: &tauri::AppHandle, page: Unfinished) -> Self {
+        let lent = crate::plugin_lending::as_shared(app, &page.name);
+        Self { page, lent }
+    }
+
+    #[cfg(not(tisty_flag = "plugins"))]
+    fn of(_: &tauri::AppHandle, page: Unfinished) -> Self {
+        let lent = Vec::new();
+        Self { page, lent }
+    }
+}
+
 #[derive(Debug, PartialEq, Eq)]
 enum Heard {
     Began,
@@ -66,14 +88,16 @@ fn waited(heard: &Receiver<Heard>, begins: Duration, ends: Duration) -> Option<V
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn finishing_asked(
+    app: tauri::AppHandle,
     window: tauri::WebviewWindow,
     finishers: tauri::State<'_, Finishers>,
-) -> Answer<Vec<Unfinished>> {
-    finishers
+) -> Answer<Vec<Lent>> {
+    let asked = finishers
         .asked_of(window.label())
-        .ok_or_else(|| Refusal::of("cannotFinish"))
+        .ok_or_else(|| Refusal::of("cannotFinish"))?;
+    Ok(asked.into_iter().map(|one| Lent::of(&app, one)).collect())
 }
 
 #[tauri::command]

@@ -56,8 +56,10 @@ vi.mock("../ui/webPage", () => ({
 import { factsCard, pdfOf } from "../ui/printing";
 import { useLeaving } from "../ui/useLeaving";
 
-const leave = (book: () => Promise<string[] | null>, onError = vi.fn(), dateline?: Dateline) =>
-  renderHook(() => useLeaving({ book, called: "Plan", onError, dateline }));
+const leave = (read: () => Promise<string[] | null>, onError = vi.fn(), dateline?: Dateline) => {
+  const book = () => read().then((bodies) => bodies && { bodies });
+  return renderHook(() => useLeaving({ book, called: "Plan", onError, dateline }));
+};
 
 describe("a document leaving as a web page or a Word file", () => {
   it("writes the web page where the person chose", async () => {

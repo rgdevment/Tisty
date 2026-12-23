@@ -229,15 +229,17 @@ impl Writing<'_> {
             .filter_map(|one| one["text"].as_str())
             .collect();
         let language = node["attrs"]["language"].as_str();
-        let asked = match node["attrs"]["drawn"].as_str() {
-            Some("diagram") => Some(None),
-            None if language.is_some() => Some(language),
-            _ => None,
+        let asked: &[Option<&str>] = match node["attrs"]["drawn"].as_str() {
+            Some("diagram") => &[None, language],
+            None if language.is_some() => &[language],
+            _ => &[],
         };
-        if let Some(language) = asked {
+        if !asked.is_empty() {
             let key = drawn_key(&said);
             let alt = key.lines().next().unwrap_or_default().to_string();
-            let run = (self.drawn)(language, &key)
+            let run = asked
+                .iter()
+                .find_map(|language| (self.drawn)(*language, &key))
                 .and_then(|bytes| self.embedded(bytes, &alt, DRAWN_SCALE));
             if let Some(run) = run {
                 self.paragraph("", place, &run);

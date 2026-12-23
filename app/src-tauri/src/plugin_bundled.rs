@@ -16,7 +16,7 @@ use tisty_plugin::update::Paused;
 use crate::{Answer, Refusal};
 
 // The officials the installer carries, each under `plugins/<id>/` among its resources.
-pub const OFFICIALS: [&str; 3] = ["brain", "diary", "ideas"];
+pub const OFFICIALS: [&str; 4] = ["brain", "diagrams", "diary", "ideas"];
 pub const CARRIED: &str = "plugins";
 
 include!(concat!(env!("OUT_DIR"), "/officials.rs"));

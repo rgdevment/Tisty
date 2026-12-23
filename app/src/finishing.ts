@@ -2,19 +2,38 @@ import { fencesIn, finished } from "tisty-editor/read";
 import { finishingAnswered, finishingAsked, type Unfinished } from "./api/app";
 import { pluginsInForce } from "./api/plugins";
 import { PLUGINS } from "./featureFlags";
-import { blockLooks, WEB_ACROSS } from "./plugins/pictures";
+import { lentAmong } from "./plugins/lending";
+import {
+  type BlockSource,
+  blockLooks,
+  pages as drawersOf,
+  type Looks,
+  WEB_ACROSS,
+} from "./plugins/pictures";
+
+type Fenced = (block: BlockSource) => Looks | undefined;
 
 const fencedBy = async (asked: readonly Unfinished[]) => {
   if (!PLUGINS) return undefined;
-  const fences = asked.flatMap(({ html }) =>
-    fencesIn(new DOMParser().parseFromString(html, "text/html")),
+  const pages = asked.map(({ html, lent = [] }) => ({
+    fences: fencesIn(new DOMParser().parseFromString(html, "text/html")),
+    lent,
+  }));
+  if (!pages.some(({ fences }) => fences.length)) return undefined;
+  const plugins = await pluginsInForce();
+  const lenders = pages.map(({ lent }) => lentAmong(plugins, lent));
+  const drawers = lenders.map((to) => drawersOf(to));
+  const lentFences = pages.flatMap(({ fences }, at) =>
+    fences.filter(({ language }) => drawers[at].has(language)),
   );
-  if (!fences.length) return undefined;
-  return blockLooks(
-    fences.map(({ language, source }) => ({ language, source })),
+  const looks = await blockLooks(
+    lentFences.map(({ language, source }) => ({ language, source })),
     WEB_ACROSS,
-    await pluginsInForce(),
+    [...new Set(lenders.flat())],
   );
+  return (at: number): Fenced =>
+    (block) =>
+      drawers[at].has(block.language) ? looks(block) : undefined;
 };
 
 export const finishWhatIsAsked = async (): Promise<void> => {
@@ -22,8 +41,8 @@ export const finishWhatIsAsked = async (): Promise<void> => {
     const asked = await finishingAsked();
     const fenced = await fencedBy(asked).catch(() => undefined);
     const answers = [];
-    for (const { name, html } of asked)
-      answers.push({ name, ...(await finished(html, undefined, fenced)) });
+    for (const [at, { name, html }] of asked.entries())
+      answers.push({ name, ...(await finished(html, undefined, fenced?.(at))) });
     await finishingAnswered(answers);
   } catch {
     await finishingAnswered(null);

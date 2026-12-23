@@ -35,6 +35,7 @@ vi.mock("../plugins/pictures", async (original) => ({
   },
 }));
 
+import { setOpen } from "../plugins/host";
 import { webPage } from "../ui/webPage";
 import { drawingsForWord } from "../ui/wordDrawings";
 
@@ -42,7 +43,21 @@ const FENCE = (lang: string, source: string, cls = "code") =>
   `<figure class="${cls}"><pre><code class="language-${lang}">${source}</code></pre></figure>`;
 const read = (made: string) => new DOMParser().parseFromString(made, "text/html");
 
+const charts = {
+  id: "charts",
+  name: "Charts",
+  granted: ["ui.blocks"],
+  contributes: {
+    commands: [],
+    views: [],
+    bars: [],
+    blocks: [{ language: "charts", title: "Chart", entry: "b.html", picture: "p.html" }],
+  },
+};
+const official = { ...charts, lentEverywhere: true };
+
 beforeEach(() => {
+  setOpen([official]);
   drawn.asked = [];
   drawn.said = {};
 });
@@ -234,5 +249,50 @@ describe("a plugin's block in Word", () => {
     expect(await drawingsForWord(["x"], { ...ways, shot: async () => null })).toEqual(only);
     const pictures = () => Promise.reject(new Error("no"));
     expect(await drawingsForWord(["x"], { ...ways, pictures })).toEqual(only);
+  });
+});
+
+describe("a book whose pages are not all lent to the same plugins", () => {
+  const book = () => {
+    drawn.html = FENCE("charts", "same");
+    setOpen([charts]);
+  };
+
+  it("hands over only the blocks of the page that is lent, and leaves the same words as code in the other", async () => {
+    book();
+    const lent = [[], [charts]];
+    const made = read(
+      await webPage(["locked", "open"], "x", undefined, undefined, undefined, lent),
+    );
+    expect(drawn.asked).toHaveLength(1);
+    expect((drawn.asked[0] as { asked: unknown[] }).asked).toHaveLength(1);
+    const figures = Array.from(made.querySelectorAll("figure"), (one) => one.className);
+    expect(figures).toEqual(["code", "plugin-block"]);
+  });
+
+  it("hands over nothing where nobody said whom a page is lent to, nor on a sheet", async () => {
+    book();
+    for (const sheet of [undefined, { leaf: "a4" as const }]) {
+      drawn.asked = [];
+      const made = read(await webPage(["x", "y"], "x", sheet));
+      expect(made.querySelectorAll("figure.code")).toHaveLength(2);
+      expect(drawn.asked).toEqual([{ asked: [], width: expect.any(Number) }]);
+    }
+  });
+
+  it("asks for Word only the blocks of the pages lent", async () => {
+    const asked: unknown[] = [];
+    const ways = {
+      drawn: async (body: string) => FENCE("charts", body),
+      draw: async () => null,
+      pictures: async (blocks: readonly unknown[]) => {
+        asked.push(blocks);
+        return new Map();
+      },
+    };
+    setOpen([charts]);
+    await drawingsForWord(["locked", "open"], { ...ways, lent: [[], [charts]] });
+    await drawingsForWord(["nobody said"], ways);
+    expect(asked).toEqual([[{ language: "charts", source: "open" }]]);
   });
 });

@@ -2,6 +2,7 @@ import { docFacts, pagePdf } from "../core";
 import { wholeStamp } from "../format";
 import { valuesIn } from "../front";
 import { t } from "../locales";
+import type { LentPages } from "../plugins/lending";
 import { placeSaid } from "./pagePlaces";
 import { type PaperSheet, webPage } from "./webPage";
 
@@ -52,8 +53,12 @@ export const stampOf = async (
 ): Promise<Stamp> => ({ card: covered ? await factsCard(file, body) : undefined, credited });
 
 // The PDF is the web page on paper, laid out by the window's own engine.
-export const pdfOf = async (bodies: string[], sheet: PaperSheet): Promise<Blob> => {
-  const page = await webPage(bodies, "", sheet);
+export const pdfOf = async (
+  bodies: string[],
+  sheet: PaperSheet,
+  lent?: LentPages,
+): Promise<Blob> => {
+  const page = await webPage(bodies, "", sheet, undefined, undefined, lent);
   const paper = sheet.landscape ? `${sheet.leaf}-landscape` : sheet.leaf;
   return new Blob([new Uint8Array(await pagePdf(page, paper))], { type: "application/pdf" });
 };

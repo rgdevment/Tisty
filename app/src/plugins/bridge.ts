@@ -73,7 +73,8 @@ export interface Wiring {
   // Whether the person is at it now, only to tell them what a call of theirs lacks.
   acting?: () => boolean;
   hand?: Hand;
-  onActed?: () => void;
+  onActed?: (walking?: boolean) => void;
+  onMoved?: () => void;
   // Each call of a line as it gets in line, long before its turn.
   onLined?: (work: Promise<unknown>) => void;
   onLacking?: (method: string, args: unknown, lacks: Lacks, acting: boolean) => void;

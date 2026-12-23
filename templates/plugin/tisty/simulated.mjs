@@ -110,6 +110,7 @@ const lookIn = (language) => ({
   lift: "none",
   dark: false,
   language,
+  size: 16,
 });
 
 class Refused extends Error {}

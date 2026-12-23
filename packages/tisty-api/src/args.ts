@@ -86,6 +86,11 @@ export interface CommandRunArgs {
   readonly doc?: string;
   /** The id of the folder it was run on. It comes only when the plugin may read it. */
   readonly folder?: string;
+  /**
+   * How many pixels in from the left edge of the page its button lies. It comes only to the window
+   * of a block, for a button that opens a menu.
+   */
+  readonly left?: number;
   /** The id of the list it was run on. It comes only when the plugin may read it. */
   readonly list?: string;
   /** The id of the task it was run on. It comes only when the plugin may read it. */
@@ -242,6 +247,11 @@ export interface LookChangedArgs {
   readonly theme: Theme;
   /** The color of what is late. */
   readonly urgent: string;
+  /**
+   * How large the words around the page are, in pixels: those of its document for a block, those of
+   * the window for any other page.
+   */
+  readonly size?: number;
 }
 
 export interface NetworkFetchArgs {
