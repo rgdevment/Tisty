@@ -8,7 +8,6 @@ import { build } from "vite";
 const here = dirname(fileURLToPath(import.meta.url));
 const out = join(here, "package");
 
-// What travels beside the built view: the package Tisty reads, checks and serves, byte for byte.
 export const CARRIED = [
   "manifest.json",
   "LICENSE",

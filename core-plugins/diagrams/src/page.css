@@ -1,6 +1,5 @@
 @import "./menu.css";
 
-/* A diagram as it sits in the page, alone in its frame: the same drawing, the same bar and the same words. */
 :root {
   color-scheme: light dark;
   scrollbar-width: thin;

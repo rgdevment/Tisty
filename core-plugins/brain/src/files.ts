@@ -1,4 +1,3 @@
-// What each ending is called and which family draws it, as Tisty's own pages say it.
 export const KINDS: Record<string, string> = {
   pdf: "kindPdf",
   md: "kindMarkdown",

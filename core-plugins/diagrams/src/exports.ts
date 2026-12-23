@@ -45,7 +45,6 @@ const saved = async (look: Drawer, way: Way) => {
   return answer === "done";
 };
 
-/** The ways a diagram leaves as an image, the same in the page and in its window. */
 export const exportChoices = (
   source: string,
   dark: boolean,

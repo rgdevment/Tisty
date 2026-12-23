@@ -6,7 +6,6 @@ import type { Zooming } from "./tools";
 // What the board pans for is the empty room; a press on an idea or a control is theirs.
 const OWN = "button, input, [data-idea]";
 
-/** A room that shows something of a given size, moved by dragging or the wheel and zoomed under the pointer. */
 export default function Board({
   size,
   notice,
@@ -16,9 +15,7 @@ export default function Board({
 }: Readonly<{
   size: Size | null;
   notice?: ReactNode;
-  // A bar of tools above the room, given how to zoom it, in place of the room's own zoom.
   bar?: (zooming: Zooming) => ReactNode;
-  // The room itself, for a caller that needs to know whether something was let go in it.
   room?: { current: HTMLElement | null };
   children: ReactNode;
 }>) {

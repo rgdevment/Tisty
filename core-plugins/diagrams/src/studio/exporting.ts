@@ -3,7 +3,6 @@ import { PALETTES, svgOf } from "./picture";
 import { pictureOf } from "./pictures";
 import { Refused } from "./refused";
 
-/** Mermaid's own drawing of a diagram as SVG, from whichever app holds Mermaid; null when it cannot. */
 export type Draw = (source: string, dark: boolean, still?: () => boolean) => Promise<string | null>;
 
 const SCALE = 2;
@@ -23,7 +22,6 @@ const unpainted = () => new Refused("diagramUnpainted");
 export const grounded = (svg: string, size: Size, ground: string | null): string =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${size.wide}" height="${size.tall}" viewBox="0 0 ${size.wide} ${size.tall}">${ground ? `<rect width="100%" height="100%" fill="${ground}"/>` : ""}${svg}</svg>`;
 
-// A drawing too large to paint at twice its size is painted as large as the browser allows.
 export const scaleFor = (size: Size): number =>
   Math.min(
     SCALE,

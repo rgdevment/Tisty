@@ -29,7 +29,6 @@ export const wideOf = (table: Table) =>
 
 export const tallOf = (table: Table) => HEAD + Math.max(table.columns.length, 1) * ROW + 6;
 
-/** Each table where its `%% tisty:` line puts it; one without a line in its own cell of a grid. */
 export const boxesOf = (schema: Schema): Box[] => {
   // Every table keeps the cell its order gives it, placed or not, so placing one never moves another.
   const rows: number[] = [];
@@ -84,7 +83,6 @@ export const boxesOf = (schema: Schema): Box[] => {
 const overlaps = (a: Rect, b: Rect) =>
   a.x < b.x + b.wide && b.x < a.x + a.wide && a.y < b.y + b.tall && b.y < a.y + a.tall;
 
-/** Each table's place and size, by its name. */
 export const schemaLaid = (schema: Schema): ReadonlyMap<string, Rect> =>
   new Map(
     boxesOf(schema).map((one) => [
@@ -95,7 +93,6 @@ export const schemaLaid = (schema: Schema): ReadonlyMap<string, Rect> =>
 
 const END_MARKS = { one: "1", "zero-one": "0..1", "zero-many": "0..N", "one-many": "1..N" };
 
-/** Each relation as drawn: solid when identifying, with how many on each end beside its table. */
 export const schemaJointsOf = (schema: Schema): Joint[] =>
   relationsOf(schema).map((one, index) => ({
     key: String(index),
@@ -110,7 +107,6 @@ export const schemaJointsOf = (schema: Schema): Joint[] =>
     endLabel: END_MARKS[one.toEnd],
   }));
 
-/** What the window and the picture draw of a schema, framed with room on every side. */
 export const schemaScene = (schema: Schema): Scene => {
   const at = schemaLaid(schema);
   const { laid } = at.size

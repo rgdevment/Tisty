@@ -2,7 +2,6 @@ import { HEXAGON } from "./mindlayout";
 import type { Shape } from "./mindmap";
 import { IDEA_LINES } from "./mindshapes";
 
-/** A shape of an idea drawn small, with the same lines the map draws the idea with. */
 export function MindSketch({ shape }: Readonly<{ shape: Shape }>) {
   return (
     <span

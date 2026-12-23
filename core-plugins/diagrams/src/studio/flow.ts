@@ -50,9 +50,7 @@ export interface FlowNode {
   readonly id: string;
   readonly text: string;
   readonly shape: Shape | null;
-  // What its `@{ … }` says, as written; `null` when it is written in brackets or not at all.
   readonly keys: Keys | null;
-  // Where its words and shape are written, or else where it is first named.
   readonly def: Span | null;
   readonly first: Span;
   readonly group: string | null;
@@ -195,7 +193,6 @@ interface Statement {
 
 const skip = (said: string, from: number) => from + (at(SPACE, said, from)?.[0].length ?? 0);
 
-// A group is nodes joined by `&`; a statement is groups joined by links; `;` starts another.
 const groupAt = (said: string, from: number): { nodes: Named[]; end: number } | null => {
   const nodes: Named[] = [];
   let here = from;
@@ -209,7 +206,6 @@ const groupAt = (said: string, from: number): { nodes: Named[]; end: number } | 
   }
 };
 
-/** The statements of a line, or `null` when it holds something the window does not read. */
 export const statementsOf = (said: string): Statement[] | null => {
   const all: Statement[] = [];
   let here = skip(said, 0);
@@ -310,7 +306,7 @@ const readLine = (reading: Reading, said: string, line: number): boolean => {
   return true;
 };
 
-/** The flowchart a diagram draws, or `null` when it says something the window could not keep as written. */
+/** Null when it says something the window could not keep as written. */
 export const readFlow = (source: string): Flow | null => {
   const lines = source.replace(/\r/g, "").split("\n");
   const opening = headerAt(lines, DIRECTION);
@@ -338,6 +334,5 @@ export const readFlow = (source: string): Flow | null => {
   };
 };
 
-/** The text of a flowchart, its places last. */
 export const writeFlow = (flow: Pick<Flow, "head" | "body" | "places" | "tail">): string =>
   [...flow.head, ...flow.body, ...flow.places.map((one) => one.line), ...flow.tail].join("\n");

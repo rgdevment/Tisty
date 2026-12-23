@@ -39,13 +39,11 @@ export const tablesPlaced = (
   return { schema: placed(moved, shoved), picked };
 };
 
-/** Every table back in its cell of the grid, in the order they are written. */
 export const schemaRelaid = (schema: Schema, picked: Picked): Altered => ({
   schema: { ...schema, tables: schema.tables.map(unplaced) },
   picked,
 });
 
-/** A new table with its id, centred where it was put. */
 export const tableAddedAt = (schema: Schema, wanted: string, middle: Point): Altered => {
   const made = tableAdded(schema, wanted);
   const table = made.schema.tables[made.schema.tables.length - 1];

@@ -52,7 +52,6 @@ export function stamped(iso: string, language: string, now = new Date()): string
 
 const TASK = /^[0-9A-HJKMNP-TV-Z]{26}$/i;
 
-// A task by its id: its title, or why there is none to say.
 export type Named = { readonly title: string } | "gone" | "unread";
 export type Tasks = ReadonlyMap<string, Named>;
 
@@ -76,7 +75,6 @@ interface Pointed {
 
 const COMING: Pointed = { name: "…" };
 
-// Nothing when it is a task that could not be read.
 function pointed(
   instead: string,
   { notes, docs, tasks }: Known,

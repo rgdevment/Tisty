@@ -10,7 +10,6 @@ const FALLBACK = "en";
 let code = FALLBACK;
 let spoken: Record<Word, string> = en;
 
-// The language Tisty speaks, as its look says it: the whole tag, then its language alone, then English.
 export function adopt(language: string) {
   code = language || FALLBACK;
   const wanted = code.replace(/_/g, "-").split(".")[0].toLowerCase();

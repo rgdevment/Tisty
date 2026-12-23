@@ -4,20 +4,17 @@ import type { Rect } from "./graphlayout";
 import type { Spot } from "./places";
 import { type Lane, laneHolding, lanesOf } from "./scenes";
 
-/** The sizes a lane starts at: a column for steps that go down, a row for steps that go across. */
 export const LANE_SIZES = {
   column: { wide: 260, tall: 480 },
   row: { wide: 640, tall: 160 },
 } as const;
 
-/** A group drawn as a lane where it was put, empty until shapes are let go in it. */
 export const laneAdded = (flow: Flow, title: string, box: Rect): FlowAltered => {
   const made = groupAdded(flow, title);
   const id = made.picked?.kind === "group" ? made.picked.id : "";
   return { ...made, places: placed(flow, id, box) };
 };
 
-/** A lane moved with every shape in it, so they keep their places inside it. */
 export const laneMoved = (
   flow: Flow,
   id: string,
@@ -42,7 +39,6 @@ export const laneMoved = (
   };
 };
 
-/** A lane's new size, the shapes in it left where they are. */
 export const laneResized = (flow: Flow, id: string, box: Rect): FlowAltered => ({
   body: flow.body,
   places: placed(flow, id, box),

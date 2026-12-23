@@ -17,14 +17,12 @@ export interface Joint {
   readonly thick: boolean;
   readonly start: Head | null;
   readonly end: Head | null;
-  // A class relation's cardinalities, by the ends they belong to.
   readonly startLabel?: string;
   readonly endLabel?: string;
   readonly fromMiddle?: boolean;
   readonly toMiddle?: boolean;
 }
 
-/** How an end of a line is drawn: an arrowhead, an open one, a hollow triangle or a diamond. */
 export type Head = "arrow" | "open" | "triangle" | "diamond" | "solidDiamond";
 
 export interface Group {
@@ -41,7 +39,6 @@ export interface Scene {
 
 const MARGIN = 40;
 
-// Each one where it was placed, or laid out when it never was; a diagram placed whole needs no laying out.
 const placedOver = (
   ids: readonly string[],
   sizes: ReadonlyMap<string, Size>,
@@ -86,7 +83,6 @@ const autoLaid = (flow: Flow): Laid =>
     wordRoom(flow),
   );
 
-/** Each node where it was placed, or laid out when it never was, in the window's own coordinates. */
 export const flowLaid = (flow: Flow): ReadonlyMap<string, Rect> =>
   placedOver(
     flow.nodes.map((one) => one.id),
@@ -103,7 +99,6 @@ export interface Lane {
   readonly across: boolean;
 }
 
-/** The groups drawn as lanes: those whose place carries a size. */
 export const lanesIn = (
   groups: readonly { readonly id: string; readonly title: string }[],
   places: readonly Place[],
@@ -117,7 +112,6 @@ export const lanesIn = (
 
 export const lanesOf = (flow: Flow): Lane[] => lanesIn(flow.groups, flow.places);
 
-/** Every group as a lane: at its size when it has one, else around its shapes, to drag and size. */
 export const lanesAround = (
   groups: readonly { readonly id: string; readonly title: string }[],
   membersOf: (group: string) => readonly string[],
@@ -133,7 +127,6 @@ export const lanesAround = (
   });
 };
 
-/** Every group of a flowchart as a lane. */
 export const flowLanesAround = (flow: Flow, laid: ReadonlyMap<string, Rect>) =>
   lanesAround(
     flow.groups,
@@ -151,8 +144,7 @@ export const laneHolding = (lanes: readonly Lane[], rect: Rect): string | null =
     .filter((one) => holds(one.rect, rect.x + rect.wide / 2, rect.y + rect.tall / 2))
     .sort((a, b) => a.rect.wide * a.rect.tall - b.rect.wide * b.rect.tall)[0]?.id ?? null;
 
-// Places may be anywhere, even below zero; a picture starts at its margin, lanes and all.
-/** Everything moved so it starts a margin from the corner, with the size that holds it. */
+// Places may be below zero, so everything moves to start a margin from the corner.
 export const framed = (at: ReadonlyMap<string, Rect>, lanes: readonly Rect[]) => {
   const all = [...at.values(), ...lanes];
   const left = Math.min(...all.map((one) => one.x)) - MARGIN;
@@ -168,7 +160,6 @@ export const framed = (at: ReadonlyMap<string, Rect>, lanes: readonly Rect[]) =>
   return { laid, moved };
 };
 
-/** Each edge as it is drawn: dotted, thick, with or without a head. */
 export const jointsOf = (flow: Flow): Joint[] => {
   const shapeOf = new Map(flow.nodes.map((one) => [one.id, one.shape]));
   return flow.edges.map((one, index) => ({
@@ -185,7 +176,6 @@ export const jointsOf = (flow: Flow): Joint[] => {
   }));
 };
 
-// What the window and the picture draw of groups: a lane at its size, or a frame around its shapes.
 const sceneWith = (
   groups: readonly { readonly id: string; readonly title: string }[],
   membersOf: (group: string) => readonly string[],
@@ -224,7 +214,6 @@ export const flowScene = (flow: Flow): Scene =>
 export const CLASS_HEAD = 32;
 export const CLASS_LINE = 20;
 
-/** The size a class takes for its name, its kind and its members, the same in the window and the picture. */
 export const classSize = (one: ClassBox): Size => ({
   wide: Math.max(
     150,
@@ -238,7 +227,6 @@ const headLeft = (arrow: string) => arrow.startsWith("<");
 // The parent or the whole goes above: it is on the right in `--|>`, `..|>`, `--*` and `--o`.
 const wholeRight = (arrow: string) => /(\|>|\*|o)$/.test(arrow);
 
-// Each relation's ends, drawn from the class it leaves to the one it points at.
 const CLASS_HEADS: Record<string, readonly [Head | null, Head | null]> = {
   "<|--": [null, "triangle"],
   "<|..": [null, "triangle"],
@@ -264,7 +252,6 @@ const classAuto = (diagram: Classes): Laid =>
     diagram.direction,
   );
 
-/** Each class where it was placed, or laid out when it never was, in the window's own coordinates. */
 export const classLaid = (diagram: Classes): ReadonlyMap<string, Rect> =>
   placedOver(
     diagram.classes.map((one) => one.name),
@@ -273,7 +260,6 @@ export const classLaid = (diagram: Classes): ReadonlyMap<string, Rect> =>
     () => classAuto(diagram),
   );
 
-/** Each relation as it is drawn: dashed or not, its two heads and its cardinalities at their ends. */
 export const classJointsOf = (diagram: Classes): Joint[] =>
   diagram.links.map((one, index) => {
     const back = headLeft(one.arrow);

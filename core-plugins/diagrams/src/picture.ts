@@ -16,7 +16,6 @@ const wordsNow = () =>
 // What the page's stylesheet leaves over a drawing with no margin of its own, for the buttons.
 const ABOVE = 32;
 
-// The drawing at its own size, and how wide it is in the page's letters.
 const measured = (svg: string): Drawing => {
   const read = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement;
   const [, , wide, tall] = (read.getAttribute("viewBox") ?? "").split(/[\s,]+/).map(Number);

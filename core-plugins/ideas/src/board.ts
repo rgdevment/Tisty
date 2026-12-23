@@ -103,8 +103,7 @@ export function introOf(body: string): string {
     .trim();
 }
 
-// Found by what it says and not by its place, so a change still lands where it belongs if the sheet moved meanwhile.
-// With one of its equals gone there is no telling which is left, so it counts as gone too.
+// Found by its words, not its place, so it survives a moved sheet; with a twin gone, it counts as gone.
 const placeOf = (notes: readonly Note[], note: Note, { at, of }: Among): number => {
   const equals = notes.flatMap((one, i) => (same(one, note) ? [i] : []));
   return equals.length < of ? -1 : equals[at];

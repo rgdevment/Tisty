@@ -33,7 +33,6 @@ const met = new Promise<{ hello: Hello; port: MessagePort }>((done) => {
 
 export class Refused extends Error {}
 
-// What was captured was not kept, said in the person's language.
 export class Unkept extends Error {}
 
 const UNFIT = 10;

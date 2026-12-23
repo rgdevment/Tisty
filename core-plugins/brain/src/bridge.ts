@@ -33,7 +33,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 const isLook = (said: unknown): said is Look =>
   isRecord(said) && isRecord(said.theme) && typeof said.dark === "boolean";
 
-// What Tisty asks of the view: its new look, and whether it still answers.
 function answer(method: string, look: unknown): boolean {
   if (method === "ping") return true;
   if (method !== "look.changed" || !isLook(look)) return false;
@@ -69,8 +68,7 @@ function heard(event: MessageEvent) {
   pending.refuse(new Refused(String(message), isRecord(data) ? data.said : undefined));
 }
 
-// The host says hello once, on load, with the only port this frame gets: listen before anything else runs.
-// The layout worker loads this module too, and it has no window to listen on.
+// The host says hello once, on load: listen before anything runs; the layout worker loads this too and has no window.
 if (typeof window !== "undefined")
   window.addEventListener("message", (event: MessageEvent) => {
     if (event.source !== window.parent || !isRecord(event.data)) return;

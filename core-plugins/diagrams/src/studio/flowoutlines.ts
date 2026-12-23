@@ -4,7 +4,6 @@ import { linesSaid } from "./picture";
 
 /** A shape drawn in its own box from (0, 0): a body to fill and outline, and lines over it. */
 export interface Outline {
-  // Empty for shapes that are only lines or only words.
   readonly body: string;
   readonly lines: readonly string[];
   // How far below the middle its words sit, for shapes whose top is not for words.
@@ -34,7 +33,6 @@ const ellipse = (x: number, y: number, wide: number, tall: number) => {
 const points = (...xy: readonly (readonly [number, number])[]) =>
   `M${xy.map(([x, y]) => `${n(x)},${n(y)}`).join(" L")} Z`;
 
-// A page whose bottom edge waves, as a document is drawn.
 const page = (x: number, y: number, wide: number, tall: number) => {
   const low = y + tall * 0.86;
   return `M${n(x)},${n(y)} H${n(x + wide)} V${n(low)} Q${n(x + wide * 0.75)},${n(low - tall * 0.16)} ${n(x + wide / 2)},${n(low)} T${n(x)},${n(low)} Z`;
@@ -134,7 +132,6 @@ export const outlineOf = (shape: Shape, wide: number, tall: number): Outline => 
       return { ...plain(box(0, 0, wide, tall, 4), `M0,12 H${n(wide)}`), drop: 6 };
     case "console":
       return {
-        // A window's top bar, its prompt in it, so the words below have the body to themselves.
         ...plain(box(0, 0, wide, tall, 4), `M0,12 H${n(wide)}`, "M6,3.5 l3,2.5 l-3,2.5 M11,8.5 h4"),
         drop: 6,
       };
@@ -151,7 +148,6 @@ export const outlineOf = (shape: Shape, wide: number, tall: number): Outline => 
   }
 };
 
-// The shapes Mermaid has for rarer cases, each drawn as Mermaid draws it.
 const rarer = (shape: Shape, wide: number, tall: number): Outline => {
   const cut = Math.min(12, wide / 4, tall / 3);
   const end = Math.min(10, wide * 0.1);
@@ -288,9 +284,7 @@ const TALL: Partial<Record<Shape, number>> = {
   console: 54,
 };
 
-// Past this many characters the words go on to the next line, so a long text never stretches a shape.
 const WRAP = 24;
-/** The height each further line of words adds. */
 export const LINE = 17;
 
 const wrapped = (text: string): string[] => {
@@ -315,7 +309,6 @@ const wrapped = (text: string): string[] => {
   return line || !lines.length ? [...lines, line] : lines;
 };
 
-/** A shape's words split where they say a line ends, then into lines of at most `WRAP` characters, at spaces when it can. */
 export const linesOf = (text: string): string[] => linesSaid(text).flatMap(wrapped);
 
 /** The size a shape takes for its words, the same in the window and in the picture. */

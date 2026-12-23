@@ -17,7 +17,6 @@ export const numbered = (many: number): string => new Intl.NumberFormat(locale()
 
 export const dayOf = (iso: string): string => days().format(new Date(iso));
 
-// Every size Tisty shows is weighed by the same rule.
 export const weigh = (bytes: number): string => {
   if (!Number.isFinite(bytes)) return "—";
   const units = ["B", "kB", "MB", "GB", "TB"];

@@ -77,8 +77,7 @@ const painted = (palette: readonly string[], words: string, ground: string) => (
 });
 
 const darkPie = painted(DARK_PIE, "#141416", "#232326");
-// Mermaid lays slices at 70 % over the sheet; on white that would wash out the colour its white words are measured against.
-// The ring around the pie goes, so a page with a coloured ground does not frame it in white.
+// Mermaid's 70 % slices wash out under white words on white, and its ring would frame a coloured page in white.
 const lightPie = {
   ...painted(LIGHT_PIE, "#ffffff", "#ffffff"),
   pieOpacity: "1",
@@ -115,8 +114,7 @@ const mermaidNow = (): Promise<Mermaid> => {
   return loading;
 };
 
-// The kinds it lets you work on by hand are drawn as its window draws them, with their places and their margin. One it
-// cannot draw goes to Mermaid, as any other kind.
+// Drawn as its window draws them; a kind it cannot draw goes to Mermaid.
 const ownDrawing = (source: string, dark: boolean, named: string): string | null => {
   try {
     const picture = pictureOf(source);
@@ -138,7 +136,7 @@ const drawnNow = async (source: string, dark: boolean): Promise<string | null> =
   return readable((await mermaid.render(named, source)).svg, MERMAID_WORDS);
 };
 
-/** The diagram as SVG in the look asked, or null for words that draw none. Mermaid keeps one configuration, so drawings take turns. */
+/** Mermaid keeps one configuration, so drawings take turns; null for words that draw none. */
 export const drawing = (source: string, dark: boolean): Promise<string | null> => {
   if (!source.trim() || source.length > AT_MOST || parts(source) > MOST_PARTS)
     return Promise.resolve(null);

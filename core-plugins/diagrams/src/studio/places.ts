@@ -1,4 +1,3 @@
-/** Where the window puts a shape, or a lane and its size, kept as a `%% tisty:` line after the body. */
 export interface Place {
   readonly id: string;
   readonly x: number;
@@ -15,7 +14,6 @@ export type Spot = {
   readonly tall?: number;
 };
 
-// A `namespace` of a class diagram may have dots in its name, as `com.zoo`.
 const PLACE =
   /^\s*%% tisty: ([\p{L}\p{N}_.]+(?:-[\p{L}\p{N}_.]+)*) (-?\d+) (-?\d+)(?: (\d+) (\d+))?\s*$/u;
 
@@ -27,7 +25,6 @@ const placeOf = (line: string): Place | null => {
   return { id, x: Number(x), y: Number(y), ...sized, line };
 };
 
-/** A diagram's lines told apart: what Mermaid reads, and the window's places. */
 export const placesApart = (lines: readonly string[]) => {
   const body: string[] = [];
   const places: Place[] = [];
@@ -70,7 +67,6 @@ export const placed = (
   return known ? places.map((one) => (one.id === id ? place : one)) : [...places, place];
 };
 
-/** A diagram read again, handed back as a change: its body, its places and what is chosen in it. */
 export const settledInto = <Picked>(
   diagram: { readonly body: readonly string[]; readonly places: readonly Place[] },
   picked: Picked,

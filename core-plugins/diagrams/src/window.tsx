@@ -37,7 +37,6 @@ export function DiagramWindow({
   const [notSaved, setNotSaved] = useState(false);
   // What an export said holds only while the text is the one it was made from.
   const [notExported, setNotExported] = useState<string | null>(null);
-  // What the document says now, when the block changed there since this window last knew it.
   const [theirs, setTheirs] = useState<string | null>(null);
   const unsaved = asRead(text) !== kept;
   const held = unsaved ? text : null;

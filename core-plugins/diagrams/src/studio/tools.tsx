@@ -8,7 +8,6 @@ import type { Word } from "./words";
 const TOOL =
   "flex h-8 w-8 items-center justify-center rounded-md text-soft hover:bg-hover hover:text-ink disabled:opacity-35 disabled:hover:bg-transparent aria-pressed:bg-accent-soft aria-pressed:text-accent";
 
-// Each icon is drawn in a 24 box with the line of the words around it.
 const ICONS: Record<string, string> = {
   undo: "M9 14 L4 9 L9 4 M4 9 H15 a5 5 0 0 1 0 10 H11",
   redo: "M15 14 L20 9 L15 4 M20 9 H9 a5 5 0 0 0 0 10 H13",
@@ -101,7 +100,6 @@ export function Tool({
 
 export const Gap = () => <span aria-hidden="true" className="mx-1 h-5 w-px bg-line" />;
 
-/** A tool that opens a small panel under it, closed by a choice, Escape or a press elsewhere. */
 function Popover({
   label,
   icon,
@@ -159,7 +157,6 @@ function Popover({
   );
 }
 
-/** A colour to choose from a row of swatches, or none. */
 export function Swatches({
   label,
   icon,
@@ -208,7 +205,6 @@ export function Swatches({
   );
 }
 
-/** The bar of tools over a canvas, told apart from it by its own name. */
 export function ToolBar({ children }: Readonly<{ children: ReactNode }>) {
   const t = useSay();
   return (
@@ -244,7 +240,6 @@ export function RemoveTools({
   removable: boolean;
   refused: string | undefined;
   onRemove: () => void;
-  // Left out where nothing can be duplicated; null while what is chosen cannot be.
   onDuplicate?: (() => void) | null;
 }>) {
   const t = useSay();
@@ -269,7 +264,6 @@ export function RemoveTools({
   );
 }
 
-/** A fill and a line colour for what is chosen, written in its `style` line. */
 export function PaintTools({
   disabled,
   onStyle,
@@ -320,13 +314,11 @@ export function AlignTools({
   );
 }
 
-/** Laying out again and zooming, pushed to the far end of the bar. */
 export function ViewTools({
   laidOut,
   onRelay,
 }: Readonly<{
   laidOut: boolean;
-  // One way to lay out, or several to choose from, such as the directions a flowchart runs.
   onRelay: (() => void) | readonly { readonly label: string; readonly onPick: () => void }[];
 }>) {
   const t = useSay();
@@ -370,7 +362,6 @@ export function ViewTools({
   );
 }
 
-/** How a canvas zooms, whatever draws it. */
 export interface Zooming {
   readonly scale: number;
   readonly onOut: () => void;
@@ -378,7 +369,6 @@ export interface Zooming {
   readonly onFit: () => void;
 }
 
-/** Zooming, pushed to the far end of the bar. */
 export function ZoomTools({ scale, onOut, onIn, onFit }: Readonly<Zooming>) {
   const t = useSay();
   return (

@@ -8,10 +8,8 @@ export interface PaletteGroup<Key extends string> {
   readonly items: readonly { readonly key: Key; readonly label: string }[];
 }
 
-// Less than this is a press, not a drag.
 const SLACK = 4;
 
-/** A small drawing of what a piece puts down, as wide as a palette cell. */
 export function Sketch({ paths }: Readonly<{ paths: readonly string[] }>) {
   return (
     <svg
@@ -30,7 +28,6 @@ export function Sketch({ paths }: Readonly<{ paths: readonly string[] }>) {
   );
 }
 
-/** The pieces to drag onto the canvas, or to press and find in the middle of it. */
 export default function Palette<Key extends string>({
   groups,
   sketch,

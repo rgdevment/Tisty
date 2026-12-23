@@ -19,7 +19,6 @@ export interface Table {
   readonly name: string;
   readonly columns: readonly Column[];
   readonly at?: { readonly x: number; readonly y: number };
-  // The block as read, written back as is while the table is untouched.
   readonly block?: readonly string[];
   readonly opener?: string;
   // Comments and lines inside the block that are not columns, kept when the block is written anew.
@@ -120,7 +119,6 @@ type Building = Omit<Table, "columns" | "extra" | "block" | "opener"> & {
   block?: string[];
 };
 
-// A table placed by hand says where; one only some of whose columns are required says just that.
 type Place = { at?: { x: number; y: number }; required: string[] };
 
 const placeOf = (found: RegExpExecArray): Place => ({
@@ -130,7 +128,7 @@ const placeOf = (found: RegExpExecArray): Place => ({
 
 const SCHEMA = /^\s*erDiagram\b/;
 
-/** The schema an `erDiagram` draws, or `null` when the window could not keep it as written. */
+/** Null when the window could not keep it as written. */
 export const readSchema = (source: string): Schema | null => {
   const lines = source.replace(/\r/g, "").split("\n");
   const opening = headerAt(lines, SCHEMA);
@@ -239,7 +237,6 @@ const placeLine = (table: Table): string | null => {
   return required.length ? `${said} required ${required.join(" ")}` : said;
 };
 
-/** The text of a schema: what was read and not touched comes back as it was, places last. */
 export const writeSchema = (schema: Schema): string => {
   const tables = new Map(schema.tables.map((one) => [one.name, one]));
   const out = [...schema.head];

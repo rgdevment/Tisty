@@ -26,7 +26,6 @@ type Rewritten = (source: string) => void;
 type Decided = (said: BlockDecidedArgs) => void;
 type Commanded = (asked: { command: string; left?: number }) => Promise<unknown>;
 
-/** Why Tisty said no to a call, by its own code. */
 export class Refused extends Error {
   readonly code: string;
 
@@ -61,8 +60,6 @@ const isPictureAsked = (said: unknown): said is BlockDrawArgs =>
 const isDecided = (said: unknown): said is BlockDecidedArgs =>
   isRecord(said) && typeof said.accepted === "boolean" && typeof said.source === "string";
 
-// What Tisty asks of a page: its new look, a picture where the page draws them, the words being written in the block's
-// place, and whether it still answers.
 const answer = async (method: unknown, args: unknown): Promise<unknown> => {
   if (method === "ping") return null;
   if (method === "look.changed" && isLook(args)) {

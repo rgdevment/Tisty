@@ -11,7 +11,6 @@ import Said from "./Said";
 
 type Read = { network: Network | null } | { failed: string };
 
-// Tisty opens what the person picked, as its own brain view does: a tag shows the tasks that carry it.
 export const openedHere = (one: Neuron) => {
   if (one.kind === "doc" || one.kind === "page") void ask("ui.open", { kind: "doc", id: one.id });
   else if (one.kind === "task") void ask("ui.open", { kind: "task", id: one.id });
@@ -71,8 +70,7 @@ export default function BrainstyView({
   const drawn = network !== null && network.nodes.length > 0;
   useEffect(() => {
     if (!drawn) return;
-    // Opened from the sidebar, the focus sits on a button the arrows leave alone; the click was in
-    // Tisty's window, so the frame would take this focus for the keyboard's and ring it.
+    // Opened from the sidebar, the frame would ring this focus as the keyboard's, though the person clicked.
     view.current
       ?.querySelector<HTMLElement>("figure[tabindex]")
       ?.focus({ preventScroll: true, focusVisible: false });

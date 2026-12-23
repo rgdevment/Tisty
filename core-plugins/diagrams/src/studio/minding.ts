@@ -8,7 +8,6 @@ export interface Changed {
   readonly chosen: Path;
 }
 
-/** The first idea, reading from the top, that says these words. */
 export const pathOfWords = (mind: Mind, text: string): Path | null => {
   const search = (idea: Idea, path: Path): Path | null => {
     if (idea.text === text) return path;
@@ -73,7 +72,6 @@ export const withChild = (mind: Mind, path: Path, text: string): Changed => {
   };
 };
 
-// The root has no siblings, so a sibling of it is a child.
 export const withSibling = (mind: Mind, path: Path, text: string): Changed => {
   if (!path.length) return withChild(mind, path, text);
   const parent = path.slice(0, -1);
@@ -96,7 +94,6 @@ const cut = (mind: Mind, path: Path): Mind => {
   }));
 };
 
-// What was chosen next is the idea before it, or its parent when it was the first.
 export const without = (mind: Mind, path: Path): Changed => {
   if (!path.length || !ideaAt(mind, path)) return { mind, chosen: path };
   const at = path[path.length - 1];
@@ -107,7 +104,6 @@ export const without = (mind: Mind, path: Path): Changed => {
 const under = (path: Path, other: Path) =>
   other.length >= path.length && path.every((step, at) => other[at] === step);
 
-/** Moves an idea, with all below it, to the end of another; never into itself or its own branch. */
 export const moved = (mind: Mind, path: Path, into: Path): Changed | null => {
   const idea = ideaAt(mind, path);
   if (!path.length || !idea || !ideaAt(mind, into) || under(path, into)) return null;

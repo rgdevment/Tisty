@@ -20,13 +20,11 @@ import { GROUP, useMoving } from "./useMoving";
 
 export type ClassNaming = { kind: "class"; name: string } | { kind: "link"; index: number } | null;
 
-/** The classes chosen, one or several. */
 export const chosenClasses = (picked: ClassPicked): readonly string[] => {
   if (picked?.kind === "class") return [picked.name];
   return picked?.kind === "classes" ? picked.names : [];
 };
 
-/** What React Flow draws of a class diagram, and its classes and packages as they are dragged and sized. */
 export const useClassCanvas = (
   editing: Classing,
   naming: ClassNaming,

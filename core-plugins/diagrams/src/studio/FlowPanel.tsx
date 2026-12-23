@@ -18,7 +18,6 @@ import type { Flowing } from "./useFlow";
 
 const NONE = "";
 
-/** What is chosen in the flowchart, to rename and reshape, and which way the whole chart runs. */
 export default function FlowPanel({ editing }: Readonly<{ editing: Flowing }>) {
   const t = useSay();
   const { button } = useHands().looks;

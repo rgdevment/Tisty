@@ -20,7 +20,6 @@ const SQL_TYPES: Record<string, string> = {
 
 const sqlType = (type: string) => SQL_TYPES[type.toLowerCase()] ?? type.toUpperCase();
 
-// Words SQL keeps for itself; a table or column with one of these names needs quotes.
 const RESERVED = new Set(
   "all and as asc by case check column create default delete desc distinct drop else end from grant group having in index insert is join key like limit not null offset on or order primary references select set table then to union unique update user using values when where with".split(
     " ",
@@ -72,7 +71,6 @@ const tableSql = (schema: Schema, table: Table): string => {
   return [...notes, `CREATE TABLE ${quotedSql(table.name)} (`, lines.join(",\n"), ");"].join("\n");
 };
 
-/** `CREATE TABLE` for every table that has columns, in the order the schema names them. */
 export const toSql = (schema: Schema): string =>
   `${schema.tables
     .filter((one) => one.columns.length)
@@ -100,7 +98,6 @@ const ARROW: Record<string, string> = {
   "one-many": "n",
 };
 
-/** DBML: the tables with their columns, and a `Ref` for each foreign key whose table is known. */
 export const toDbml = (schema: Schema): string => {
   const tables = new Map(schema.tables.map((one) => [one.name, one]));
   const blocks = schema.tables

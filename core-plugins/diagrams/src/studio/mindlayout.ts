@@ -6,7 +6,6 @@ export interface Placed {
   readonly path: Path;
   readonly idea: Idea;
   readonly depth: number;
-  // Which first branch it hangs from, so a branch keeps one colour; the root has none.
   readonly hue: number;
   readonly x: number;
   readonly y: number;
@@ -26,7 +25,6 @@ export interface Laid {
   readonly size: Size;
 }
 
-// Mid tones that read on a light sheet and a dark one alike.
 export const HUES = ["#3fae9a", "#e09a30", "#9a6fe0", "#e0648c", "#4a94e8"];
 
 export const HEXAGON = "polygon(10% 0, 90% 0, 100% 50%, 90% 100%, 10% 100%, 0 50%)";
@@ -59,7 +57,6 @@ interface Hanging {
   readonly hue: number;
 }
 
-/** Root in the middle, first branches taking turns right and left, each branch as tall as its leaves. */
 export const laidOut = (mind: Mind): Laid => {
   const ideas: Placed[] = [];
   const lines: Line[] = [];

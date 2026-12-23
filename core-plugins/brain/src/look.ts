@@ -1,7 +1,6 @@
 import type { Look } from "tisty-api";
 import { adopt } from "./locales";
 
-// Tisty's own colours on this frame's root, under the names its own pages read them by.
 export function wear(look: Look, root: HTMLElement = document.documentElement) {
   const colours = {
     ...look.theme,
