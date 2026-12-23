@@ -86,17 +86,21 @@ export function onLook(
     last = said;
     hear(now);
   };
-  const View = root.ownerDocument.defaultView?.MutationObserver ?? MutationObserver;
-  const watching = new View(changed);
-  watching.observe(root, {
-    attributes: true,
-    attributeFilter: ["data-theme", "data-plugin-theme", "style", "class", "lang"],
+  // A sheet wears the window's colours where it names none, so the window is watched with it.
+  const watching = [...new Set([root, document.documentElement])].map((one) => {
+    const View = one.ownerDocument.defaultView?.MutationObserver ?? MutationObserver;
+    const each = new View(changed);
+    each.observe(one, {
+      attributes: true,
+      attributeFilter: ["data-theme", "data-plugin-theme", "style", "class", "lang"],
+    });
+    const { head } = one.ownerDocument;
+    if (head) each.observe(head, { childList: true, subtree: true, characterData: true });
+    return each;
   });
-  const head = root.ownerDocument.head;
-  if (head) watching.observe(head, { childList: true, subtree: true, characterData: true });
   const leave = onTongue(changed);
   return () => {
-    watching.disconnect();
+    for (const each of watching) each.disconnect();
     leave();
   };
 }

@@ -48,6 +48,12 @@ describe("HUE_TOKENS", () => {
   });
 });
 
+const sheet = () => {
+  const frame = document.createElement("iframe");
+  document.body.append(frame);
+  return (frame.contentDocument as Document).documentElement;
+};
+
 describe("lookNow", () => {
   it("reads the hues, trimmed, and leaves the unset ones empty", () => {
     root.style.setProperty("--tisty-hue-teal", " #0aa ");
@@ -66,12 +72,6 @@ describe("lookNow", () => {
     expect(look.urgent).toBe("#f00");
     expect(look.lift).toBe("0 1px 2px #000");
   });
-
-  const sheet = () => {
-    const frame = document.createElement("iframe");
-    document.body.append(frame);
-    return (frame.contentDocument as Document).documentElement;
-  };
 
   it("fills in from the window the colours a sheet does not name, and keeps those it does", () => {
     root.dataset.theme = "dark";
@@ -176,6 +176,21 @@ describe("onLook", () => {
     expect(hear).toHaveBeenCalledTimes(1);
     expect(hear.mock.calls[0][0].dark).toBe(true);
     leave();
+  });
+
+  it("fires for a sheet when the window changes a colour the sheet does not name", async () => {
+    const page = sheet();
+    const hear = vi.fn();
+    const leave = onLook(hear, page);
+    root.style.setProperty("--tisty-line", "#abcdef");
+    await flush();
+    expect(hear).toHaveBeenCalledTimes(1);
+    expect(hear.mock.calls[0][0].theme.line).toBe("#abcdef");
+
+    leave();
+    root.style.setProperty("--tisty-line", "#fedcba");
+    await flush();
+    expect(hear).toHaveBeenCalledTimes(1);
   });
 
   it("fires when a style added to the head changes a token", async () => {
