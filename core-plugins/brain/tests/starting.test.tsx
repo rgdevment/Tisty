@@ -11,6 +11,7 @@ const bridge = vi.hoisted(() => ({
   ask: vi.fn(),
 }));
 vi.mock("../src/bridge", () => bridge);
+vi.mock("../src/ui/brainsty/layingOut", () => ({ readyWorker: () => undefined }));
 vi.mock("../src/ui/Brainsty", () => ({ TRAVEL: "t", SPIN: "s", AGENTS: "a", default: () => null }));
 
 import { t } from "../src/locales";

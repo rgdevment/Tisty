@@ -10,7 +10,10 @@ vi.mock("../src/bridge", () => ({
   ask: () => Promise.resolve(),
 }));
 vi.mock("../src/ui/brainsty/drawing", () => ({ drawNetwork: () => null }));
-vi.mock("../src/ui/brainsty/layingOut", () => ({ layOut: () => () => {} }));
+vi.mock("../src/ui/brainsty/layingOut", () => ({
+  layOut: () => () => {},
+  readyWorker: () => undefined,
+}));
 
 afterEach(() => {
   document.body.replaceChildren();

@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-import { layOut } from "../src/ui/brainsty/layingOut";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { layOut, readyWorker } from "../src/ui/brainsty/layingOut";
 import {
   edgesOf,
   forcesFor,
@@ -12,6 +12,11 @@ import {
   weightsOf,
 } from "../src/ui/brainsty/settling";
 import { neuronOf } from "./shapes";
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 const neuron = (id: string, group: string | null = null) =>
   neuronOf({ id, kind: "task", title: id, group });
@@ -163,6 +168,7 @@ describe("where the network starts and how it settles", () => {
   });
 
   it("hands the work to a worker, passes its steps on and lets it go when done or stopped", () => {
+    vi.useFakeTimers();
     const worker = {
       onmessage: null as ((heard: MessageEvent<Step>) => void) | null,
       postMessage: vi.fn(),
@@ -175,6 +181,7 @@ describe("where the network starts and how it settles", () => {
     const step = (done: boolean): Step => ({ x: asked.x, y: asked.y, done, iterations: 1, ms: 1 });
     worker.onmessage?.({ data: step(false) } as MessageEvent<Step>);
     expect(worker.terminate).not.toHaveBeenCalled();
+    vi.runOnlyPendingTimers();
     worker.onmessage?.({ data: step(true) } as MessageEvent<Step>);
     stop();
 
@@ -185,6 +192,45 @@ describe("where the network starts and how it settles", () => {
     ]);
     expect(heard.map((one) => one.done)).toEqual([false, true]);
     expect(worker.terminate).toHaveBeenCalledTimes(2);
+  });
+
+  it("places only the newest of the steps that waited, and none once stopped", () => {
+    vi.useFakeTimers();
+    const worker = {
+      onmessage: null as ((heard: MessageEvent<Step>) => void) | null,
+      postMessage: vi.fn(),
+      terminate: vi.fn(),
+    };
+    const heard: number[] = [];
+    const lay = () =>
+      layOut(
+        { ...seeded([neuron("a")]), edges: new Uint32Array() },
+        (step) => heard.push(step.iterations),
+        worker as unknown as Worker,
+      );
+    const tell = (iterations: number, done = false) =>
+      worker.onmessage?.({
+        data: { x: new Float32Array(1), y: new Float32Array(1), done, iterations, ms: 1 },
+      } as MessageEvent<Step>);
+
+    const stop = lay();
+    for (const iterations of [10, 20, 30]) tell(iterations);
+    expect(heard).toEqual([]);
+    vi.runOnlyPendingTimers();
+    expect(heard).toEqual([30]);
+
+    tell(40);
+    tell(50, true);
+    expect(heard).toEqual([30, 50]);
+    vi.runOnlyPendingTimers();
+    expect(heard).toEqual([30, 50]);
+
+    stop();
+    const again = lay();
+    tell(60);
+    again();
+    vi.runOnlyPendingTimers();
+    expect(heard).toEqual([30, 50]);
   });
 
   it("ends the layout where it stands when the worker fails", () => {
@@ -206,5 +252,37 @@ describe("where the network starts and how it settles", () => {
     expect(worker.terminate).toHaveBeenCalledTimes(1);
     expect(heard).toEqual([expect.objectContaining({ done: true, iterations: 0 })]);
     expect(heard[0].x).toHaveLength(0);
+  });
+
+  it("takes the worker made ready for it once, and makes one of its own when that one failed", () => {
+    const made: { onerror: (() => void) | null; postMessage: ReturnType<typeof vi.fn> }[] = [];
+    vi.stubGlobal(
+      "Worker",
+      class {
+        onerror = null;
+        postMessage = vi.fn();
+        terminate = vi.fn();
+        addEventListener = vi.fn();
+        constructor() {
+          made.push(this);
+        }
+      },
+    );
+    const lay = () =>
+      layOut({ ...seeded([neuron("a")]), edges: new Uint32Array() }, () => undefined);
+    const asked = () => made.map((one) => one.postMessage.mock.calls.length);
+
+    readyWorker();
+    readyWorker();
+    expect(asked()).toEqual([0]);
+    lay();
+    expect(asked()).toEqual([1]);
+    lay();
+    expect(asked()).toEqual([1, 1]);
+
+    readyWorker();
+    made[2].onerror?.();
+    lay();
+    expect(asked()).toEqual([1, 1, 0, 1]);
   });
 });

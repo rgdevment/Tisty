@@ -24,15 +24,15 @@ interface Props {
   readonly onPress: Pressed;
 }
 
-// A long name is cut short by itself, so what the button does is always read whole.
+// The name of the document gives way first, so what the button does is read whole for as long as it fits.
 function Titled({ said, named }: Readonly<{ said: string; named: string }>) {
   const [before, after] = said.split(DOCUMENT);
-  if (after === undefined) return said;
+  if (after === undefined) return <span className="truncate">{said}</span>;
   return (
     <>
-      <span className="whitespace-pre">{before}</span>
-      <span className="max-w-52 truncate">{named}</span>
-      <span className="whitespace-pre">{after}</span>
+      <span className="truncate whitespace-pre">{before}</span>
+      <span className="max-w-[clamp(2rem,100vw-34rem,13rem)] shrink-[9999] truncate">{named}</span>
+      <span className="truncate whitespace-pre">{after}</span>
     </>
   );
 }
@@ -93,35 +93,41 @@ export default function BlockHeader({ plugin, paper, title, told, standing, onPr
 
   return (
     <TitleBar title={`${title} · ${named}`} under={under.filter(Boolean).join(" · ")}>
-      <output className="text-[11.5px] text-accent">{told}</output>
-      <output className="text-[11.5px] text-faint">{standing}</output>
-      {buttons.map(({ item, now }) => {
-        if (now?.hidden) return null;
-        const said = filled(item.title);
-        const count = countSaid(now?.count);
-        return (
-          <button
-            key={item.id}
-            type="button"
-            aria-label={count ? `${said} ${count}` : said}
-            className={`${item.id === main ? tinted : button} flex items-baseline`}
-            title={now?.disabled ? item.reason : said}
-            disabled={now?.disabled}
-            aria-pressed={now?.active || undefined}
-            aria-haspopup={item.menu ? "menu" : undefined}
-            aria-expanded={item.menu ? open === item.id : undefined}
-            onPointerDown={() => {
-              wasOpen.current = open === item.id;
-            }}
-            onClick={(event) => clicked(item, event)}
-            onKeyDown={(event) => walked(item, event)}
-          >
-            <Titled said={item.title} named={named} />
-            {count && <span className="pl-1.5 text-[11.5px] text-faint">{count}</span>}
-            {item.menu && <span className="pl-1">▾</span>}
-          </button>
-        );
-      })}
+      {/* The title keeps room of its own, and what does not fit is cut short instead of running under the window's buttons. */}
+      <div
+        data-tauri-drag-region
+        className="flex max-w-[calc(100%-4.5rem)] min-w-0 items-center gap-2"
+      >
+        <output className="truncate text-[11.5px] text-accent">{told}</output>
+        <output className="truncate text-[11.5px] text-faint">{standing}</output>
+        {buttons.map(({ item, now }) => {
+          if (now?.hidden) return null;
+          const said = filled(item.title);
+          const count = countSaid(now?.count);
+          return (
+            <button
+              key={item.id}
+              type="button"
+              aria-label={count ? `${said} ${count}` : said}
+              className={`${item.id === main ? tinted : button} flex min-w-0 shrink! items-baseline`}
+              title={now?.disabled ? item.reason : said}
+              disabled={now?.disabled}
+              aria-pressed={now?.active || undefined}
+              aria-haspopup={item.menu ? "menu" : undefined}
+              aria-expanded={item.menu ? open === item.id : undefined}
+              onPointerDown={() => {
+                wasOpen.current = open === item.id;
+              }}
+              onClick={(event) => clicked(item, event)}
+              onKeyDown={(event) => walked(item, event)}
+            >
+              <Titled said={item.title} named={named} />
+              {count && <span className="pl-1.5 text-[11.5px] text-faint">{count}</span>}
+              {item.menu && <span className="pl-1">▾</span>}
+            </button>
+          );
+        })}
+      </div>
     </TitleBar>
   );
 }

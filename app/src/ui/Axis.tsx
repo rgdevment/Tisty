@@ -40,14 +40,12 @@ export default function Axis({ axis, onChange }: Props) {
         aria-haspopup="true"
         aria-label={t("archiveGrouped")}
         onClick={() => setOpen((was) => !was)}
-        className={`flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11.5px] ${
-          grouped ? "border-ink bg-ink text-bg" : "border-line text-faint hover:text-soft"
+        className={`flex items-center gap-1 rounded-md px-2 py-0.5 text-[12.5px] ${
+          grouped ? "font-semibold text-ink" : "text-faint hover:bg-hover hover:text-ink"
         }`}
       >
         {t(PILL[axis])}
-        <span aria-hidden="true" className="opacity-70">
-          ▾
-        </span>
+        <span aria-hidden="true">▾</span>
       </button>
 
       {open && (

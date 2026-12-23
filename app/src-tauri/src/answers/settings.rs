@@ -162,6 +162,8 @@ pub struct Settings {
     locale: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     theme: Option<tisty_core::config::Theme>,
+    #[serde(default)]
+    translucent: bool,
     holds: tisty_core::config::Holds,
     /// Whether the choice means anything here: without a shared folder there is nowhere else.
     shares: bool,
@@ -190,6 +192,7 @@ fn as_settings(session: &Session) -> Settings {
         urgent: session.config.urgent == Some(true),
         locale: session.config.locale.clone(),
         theme: session.config.theme,
+        translucent: session.config.translucent(),
         holds: session.config.holds.unwrap_or_default(),
         shares: session.config.shares(),
         only_shared_above: session.config.only_shared_above(),
@@ -515,6 +518,13 @@ pub fn keep_theme(
     held(&session).keep(|config| config.theme = wanted)?;
     appearance(&app, wanted);
     Ok(wanted)
+}
+
+#[tauri::command]
+pub fn keep_translucent(session: tauri::State<'_, Mutex<Session>>, on: bool) -> Answer<bool> {
+    let mut session = held(&session);
+    session.keep(|config| config.translucent = (!on).then_some(false))?;
+    Ok(session.config.translucent())
 }
 
 pub(crate) fn window_theme(theme: Option<tisty_core::config::Theme>) -> Option<tauri::Theme> {

@@ -128,6 +128,18 @@ export default function Brainsty({ network, groups, onOpen, escaping }: Props) {
     if (!container) return;
     const spots = seeded(network.nodes);
     const shaped = brainShaped(spots);
+    const { edges } = network;
+    // Laid out while the canvas is built; what it tells is heard only once this whole effect is over.
+    const stop = layOut({ ...spots, edges: edgesOf(edges), weights: weightsOf(edges) }, (step) => {
+      const placed = brainShaped(step);
+      drawn.place(placed);
+      overlays.reshape(placed);
+      curves.reshape(placed);
+      if (!step.done) return;
+      living.ready();
+      container.dataset.laidMs = String(Math.round(step.ms));
+      container.dataset.iterations = String(step.iterations);
+    });
     const hueOf: HueOf = (group) => hues.current(group);
     const outsideOf = (group?: string | null) => (group ? outside.current.has(group) : false);
     const palette = paletteNow();
@@ -174,17 +186,6 @@ export default function Brainsty({ network, groups, onOpen, escaping }: Props) {
       find: () => finder.current?.focus(),
     });
     window.addEventListener("keydown", keyed);
-    const { edges } = network;
-    const stop = layOut({ ...spots, edges: edgesOf(edges), weights: weightsOf(edges) }, (step) => {
-      const placed = brainShaped(step);
-      drawn.place(placed);
-      overlays.reshape(placed);
-      curves.reshape(placed);
-      if (!step.done) return;
-      living.ready();
-      container.dataset.laidMs = String(Math.round(step.ms));
-      container.dataset.iterations = String(step.iterations);
-    });
     const recolour = () => {
       const next = paletteNow();
       drawn.retheme(next);
