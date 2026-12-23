@@ -121,6 +121,40 @@ export interface PluginCreate {
   readonly starts: readonly PluginStart[];
 }
 
+// The rows of a folder of Tisty's own in the sidebar, under ui.trees. Tisty draws them as its own; the plugin says which go
+// with `tree.show`, naming what is declared here, so every word that may appear there comes with the package. In a note,
+// `{name}` stands for the name of an agent or a skill, said with the row. An action runs one of the plugin's commands,
+// which asks for ui.commands too.
+export interface PluginTree {
+  readonly id: string;
+  readonly root: "agents";
+  readonly sections?: readonly PluginChoice[];
+  readonly states?: readonly PluginTreeState[];
+  readonly notes?: readonly PluginChoice[];
+  readonly actions?: readonly PluginTreeAction[];
+}
+
+// The dot of a document: green, hollow amber, amber, red or hollow gray.
+export type PluginTone = "ok" | "warns" | "waits" | "failed" | "off";
+
+export interface PluginTreeState extends PluginChoice {
+  readonly tone: PluginTone;
+}
+
+export interface PluginTreeAction extends PluginChoice {
+  readonly command: string;
+}
+
+// A card over the text of each document in a folder Tisty itself knows, under ui.cards, for a plugin that reads that folder.
+// Tisty always draws above it what the document is, whose, how it stands and all the person approves, and under the text its
+// own buttons. The card of one of Tisty's own plugins takes the place of the rest; any other comes after it, under its name.
+export interface PluginCard {
+  readonly id: string;
+  readonly title: string;
+  readonly root: "agents";
+  readonly entry: string;
+}
+
 export interface Contributes {
   readonly commands: readonly PluginCommand[];
   readonly views: readonly PluginView[];
@@ -130,6 +164,8 @@ export interface Contributes {
   readonly captures?: readonly PluginCapture[];
   readonly sheets?: readonly PluginSheet[];
   readonly create?: readonly PluginCreate[];
+  readonly trees?: readonly PluginTree[];
+  readonly cards?: readonly PluginCard[];
 }
 
 export interface PluginSettingWords {
@@ -150,6 +186,13 @@ export interface PluginCreateWords {
   readonly starts?: Readonly<Record<string, string>>;
 }
 
+export interface PluginTreeWords {
+  readonly sections?: Readonly<Record<string, string>>;
+  readonly states?: Readonly<Record<string, string>>;
+  readonly notes?: Readonly<Record<string, string>>;
+  readonly actions?: Readonly<Record<string, string>>;
+}
+
 // What Tisty shows of a plugin in one language, from the package's `locales/<language>.json`.
 export interface PluginLocale {
   readonly name?: string;
@@ -166,6 +209,8 @@ export interface PluginLocale {
   readonly settings?: Readonly<Record<string, PluginSettingWords>>;
   readonly captures?: Readonly<Record<string, PluginCaptureWords>>;
   readonly create?: Readonly<Record<string, PluginCreateWords>>;
+  readonly trees?: Readonly<Record<string, PluginTreeWords>>;
+  readonly cards?: Readonly<Record<string, string>>;
   // Keyed by the kind of a type of document the manifest declares. Settings shows it over the kind, never instead of it.
   readonly documents?: Readonly<Record<string, string>>;
 }

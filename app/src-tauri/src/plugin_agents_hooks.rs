@@ -164,6 +164,7 @@ struct Stands {
     name: String,
     at: String,
     stands: &'static str,
+    sought: Option<String>,
     trusted_by_hand: bool,
 }
 
@@ -173,6 +174,8 @@ struct Original {
     at: String,
     state: String,
 }
+
+const NOT_INSTALLED: &str = "not-installed";
 
 static WAITING: Tickets<Change> = Tickets::new();
 
@@ -506,6 +509,7 @@ fn whole(
                 name: row.name.clone(),
                 at: there.as_ref().unwrap_or(place).shown(Path::new(&row.at)),
                 stands: stands(row),
+                sought: row.sought.clone().filter(|_| stands(row) == NOT_INSTALLED),
                 trusted_by_hand: row.trusted_by_hand,
             })
             .collect(),
@@ -534,7 +538,7 @@ fn stands(row: &AgentHook) -> &'static str {
         _ if row.present && !row.here => "astray",
         _ if row.present => "there",
         _ if row.installed => "missing",
-        _ => "not-installed",
+        _ => NOT_INSTALLED,
     }
 }
 

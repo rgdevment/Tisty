@@ -1,0 +1,238 @@
+{
+  "id": "agents",
+  "name": "Agents",
+  "version": "0.4.0",
+  "api": "1.0.0",
+  "description": "Rules, skills, hooks and memory for every assistant, kept in the AGENTS folder and written to each one's files only after you approve them.",
+  "author": {
+    "name": "Mario Hidalgo",
+    "url": "https://github.com/rgdevment"
+  },
+  "repository": "https://github.com/rgdevment/Tisty",
+  "license": "AGPL-3.0-only",
+  "tisty": ">=1.61.0",
+  "platforms": ["windows", "macos"],
+  "permissions": [
+    {
+      "id": "docs.read",
+      "required": true,
+      "root": "agents",
+      "why": "Read the rules, skills and hooks kept in the AGENTS folder."
+    },
+    {
+      "id": "docs.write",
+      "required": true,
+      "root": "agents",
+      "why": "Bring into the AGENTS folder what an assistant's file says once you accept it."
+    },
+    {
+      "id": "docs.locked",
+      "required": false,
+      "why": "Show your locked rules, skills and hooks too, without changing them."
+    },
+    {
+      "id": "agents.read",
+      "required": true,
+      "why": "Show how your rules, skills and hooks stand on this computer and how much they are used."
+    },
+    {
+      "id": "agents.resolve",
+      "required": true,
+      "why": "Compare your documents with your assistants' files and let you choose which side stays."
+    },
+    {
+      "id": "agents.write",
+      "required": true,
+      "why": "Make, copy and move rules and skills, and apply here what came from another computer."
+    },
+    {
+      "id": "agents.hooks",
+      "required": true,
+      "why": "Register your hooks in your assistants, take them out and say how each one stands."
+    },
+    {
+      "id": "platform.wsl",
+      "required": false,
+      "why": "Reach the assistants you use inside WSL."
+    },
+    {
+      "id": "ui.trees",
+      "required": true,
+      "why": "Draw the AGENTS folder of the sidebar by rules, skills and hooks."
+    },
+    {
+      "id": "ui.cards",
+      "required": true,
+      "why": "Show over each file whom it reaches and what you can do with it."
+    },
+    {
+      "id": "ui.commands",
+      "required": true,
+      "why": "Make a new rule, skill or hook from the sidebar."
+    },
+    {
+      "id": "ui.open",
+      "required": true,
+      "why": "Open what you just made."
+    },
+    {
+      "id": "ui.copy",
+      "required": true,
+      "why": "Copy the path of a file, or a rule's words to paste them in Cursor."
+    },
+    {
+      "id": "events.hear",
+      "required": true,
+      "on": "docs",
+      "why": "Keep the sidebar up to date when a document changes."
+    },
+    {
+      "id": "events.hear",
+      "required": true,
+      "on": "sync",
+      "why": "Keep the sidebar up to date when something comes from another computer."
+    },
+    {
+      "id": "mcp.guide",
+      "required": true,
+      "why": "Explain to assistants how the AGENTS folder works."
+    },
+    {
+      "id": "libraries.bundled",
+      "required": true,
+      "why": "Draw the card with React."
+    }
+  ],
+  "bundles": [
+    {
+      "name": "react",
+      "version": "19.3.1",
+      "license": "MIT"
+    },
+    {
+      "name": "react-dom",
+      "version": "19.3.1",
+      "license": "MIT"
+    },
+    {
+      "name": "scheduler",
+      "version": "0.28.0",
+      "license": "MIT"
+    }
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "id": "rule-new",
+        "title": "New rule, for all your computers"
+      },
+      {
+        "id": "skill-new",
+        "title": "New skill"
+      },
+      {
+        "id": "skill-new-here",
+        "title": "New skill for this computer"
+      },
+      {
+        "id": "hook-new",
+        "title": "New hook"
+      }
+    ],
+    "trees": [
+      {
+        "id": "agents",
+        "root": "agents",
+        "sections": [
+          {
+            "id": "skills",
+            "title": "Skills"
+          },
+          {
+            "id": "rules",
+            "title": "Rules"
+          },
+          {
+            "id": "hooks",
+            "title": "Hooks"
+          },
+          {
+            "id": "rules-memory",
+            "title": "Rules and memory"
+          }
+        ],
+        "states": [
+          {
+            "id": "hook-on",
+            "title": "Registered wherever it runs",
+            "tone": "ok"
+          },
+          {
+            "id": "hook-warns",
+            "title": "Slow or with unchecked calls: open it to see",
+            "tone": "warns"
+          },
+          {
+            "id": "hook-waits",
+            "title": "Waits to be registered",
+            "tone": "waits"
+          },
+          {
+            "id": "hook-failed",
+            "title": "Something failed: open it to see",
+            "tone": "failed"
+          },
+          {
+            "id": "hook-off",
+            "title": "Does not run here",
+            "tone": "off"
+          }
+        ],
+        "notes": [
+          {
+            "id": "all",
+            "title": "all"
+          },
+          {
+            "id": "shared",
+            "title": "shared"
+          },
+          {
+            "id": "only",
+            "title": "only {name}"
+          }
+        ],
+        "actions": [
+          {
+            "id": "rule-new",
+            "title": "New rule, for all your computers",
+            "command": "rule-new"
+          },
+          {
+            "id": "skill-new",
+            "title": "New skill",
+            "command": "skill-new"
+          },
+          {
+            "id": "skill-new-here",
+            "title": "New skill",
+            "command": "skill-new-here"
+          },
+          {
+            "id": "hook-new",
+            "title": "New hook",
+            "command": "hook-new"
+          }
+        ]
+      }
+    ],
+    "cards": [
+      {
+        "id": "agent",
+        "title": "Agents",
+        "root": "agents",
+        "entry": "card.html"
+      }
+    ]
+  }
+}

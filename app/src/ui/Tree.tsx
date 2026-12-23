@@ -19,6 +19,7 @@ import { led } from "../leading";
 import { fill, perCount, t } from "../locales";
 import { AGENTS_PLUGIN } from "../officialPlugins";
 import { placeOf, rulesOf, useRuling } from "../places";
+import { runAdd, useTree } from "../plugins/trees";
 import { compactedBy } from "../tidying";
 import { clientNamed } from "../who";
 import AgentGroupRows, { groupsDrawn, type RowOf } from "./AgentGroupRows";
@@ -51,10 +52,14 @@ import HomeSkills, { isHome, outsideSkills, rowTone } from "./HomeSkills";
 import { painted } from "./Hue";
 import { BringMemory, memoryWaits, useMemoryWaiting } from "./MemoryWaiting";
 import { letterOf, modKey, shortcut } from "./macKeys";
+import PluginTreeRows, { type TreeDraw } from "./PluginTreeRows";
+import RowDot from "./RowDot";
 import Grip from "./TreeGrip";
 import TreeSection, { type Sections, sectionKey } from "./TreeSection";
+import TreeStandIn from "./TreeStandIn";
 import TraceRow, { type Shelf, shelvesOf } from "./TreeTrace";
 import { pagesIn, remembered, standingIn, treeIndex } from "./treeIndex";
+import { type LaidRow, layRows } from "./treeLaying";
 
 const STIRS = 4;
 
@@ -122,6 +127,7 @@ interface Props {
   onNewRule?: (level: string) => void;
   onNewHook?: () => void;
   onNewSkill?: (here: boolean) => void;
+  onTrouble?: (text: string) => void;
 }
 
 export default function Tree({
@@ -158,6 +164,7 @@ export default function Tree({
   onNewRule,
   onNewHook,
   onNewSkill,
+  onTrouble,
 }: Props) {
   useRuling();
   const { root, stage, stance } = useAgentsStage(papers);
@@ -170,14 +177,20 @@ export default function Tree({
   // Without its plugin nobody answers askAgents(), so the grey row that only asks stays out.
   const unborn = AGENTS_PLUGIN && !root && !agentsVeiled && !unfolded;
   const agentRows = useAgentRows(papers);
+  const hosted = useTree("agents", papers);
+  const laid = useMemo(
+    () => (root && hosted ? layRows(hosted, papers, agentRows, root) : null),
+    [papers, agentRows, root, hosted],
+  );
   const groups = useMemo(
-    () => (root ? agentGroups(papers.docs, papers.folders, agentRows, root) : null),
-    [papers, agentRows, root],
+    () => (root && !laid ? agentGroups(papers.docs, papers.folders, agentRows, root) : null),
+    [papers, agentRows, root, laid],
   );
   const index = useMemo(() => treeIndex(papers.docs), [papers.docs]);
   // What Global draws in its groups is not drawn again where it is kept.
   const projected = useMemo(
     () =>
+      laid?.apart ??
       new Set(
         (groups?.rules ?? [])
           .flatMap((one) => one.docs)
@@ -187,7 +200,7 @@ export default function Tree({
           .concat(groups?.hooks ?? [])
           .map((one) => one.id),
       ),
-    [groups],
+    [groups, laid],
   );
   const own = useFolds();
   const { opened, setOpened, spread, setSpread, shut, setShut } = folds ?? own;
@@ -207,7 +220,7 @@ export default function Tree({
   const rolling = useRef(0);
   const rolled = useRef(0);
 
-  const spotAt = (x: number, y: number): { spot: Spot; where: Where } | null => {
+  const spotAt = (x: number, y: number): { spot: Spot; where: Where; lights?: string } | null => {
     const el = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-drop]");
     if (!el) return null;
     const box = el.getBoundingClientRect();
@@ -221,6 +234,8 @@ export default function Tree({
       line,
       depth: line.length,
     };
+    const lights = el.dataset.dropLights;
+    if (lights) return { spot, where: "in", lights };
     const thirds = spot.kind === "folder" || spot.holds;
     return { spot, where: zoneIn(box.top, box.height, y, thirds) };
   };
@@ -307,7 +322,7 @@ export default function Tree({
     const held = holding.current;
     const found = spotAt(x, y);
     const takes = found && held && (found.spot.id === LOOSE || fits(held, found.spot, found.where));
-    setOver(takes && found ? marked(found.spot, found.where) : null);
+    setOver(takes && found ? (found.lights ?? marked(found.spot, found.where)) : null);
   };
 
   const roll = (now: number) => {
@@ -643,7 +658,9 @@ export default function Tree({
     agentsDrawn(under(parent), papers.folders, root).filter(
       (one) =>
         one.away ||
-        (!veiled(one.id) && !(one.id === root && agentsVeiled) && !groups?.emptied.has(one.id)),
+        (!veiled(one.id) &&
+          !(one.id === root && agentsVeiled) &&
+          !(laid?.folders ?? groups?.emptied)?.has(one.id)),
     );
 
   const gathered = (one: Filed) => Boolean(onDiary && one.diary && !one.pageOf && !one.away);
@@ -751,6 +768,8 @@ export default function Tree({
   ) => {
     const rules = rulesOf(placeOf(doc, papers, pinned));
     const row = page ? undefined : agentRows.get(doc.file);
+    const said = laid?.said.get(doc.id);
+    const whom = said ? said.note : row?.kind === "skill" && !inGroup ? whomOf(row) : undefined;
     const name = row
       ? inGroup
         ? inSkill(row)
@@ -865,9 +884,7 @@ export default function Tree({
             }`}
           >
             <span className="truncate">{worn.rest}</span>
-            {row?.kind === "skill" && !inGroup && whomOf(row) && (
-              <span className="ml-auto shrink-0 pl-2 text-[11.5px] text-faint">{whomOf(row)}</span>
-            )}
+            {whom && <span className="ml-auto shrink-0 pl-2 text-[11.5px] text-faint">{whom}</span>}
             {doc.gone && (
               <span title={t("goneDoc")} className="shrink-0 text-[9px] text-urgent">
                 ⚠
@@ -925,7 +942,7 @@ export default function Tree({
               </span>
             )}
           </button>
-          {trail}
+          {trail ?? (said?.dot && <RowDot {...said.dot} />)}
         </div>
         {pages.length > 0 && !closed && (
           <span
@@ -1027,44 +1044,18 @@ export default function Tree({
 
   // With no idea written yet, Ideas still stands in the library, and opening it makes the sheet.
   const ideasRow = () => (
-    <li key={BRAINSTORM} className="relative">
-      <div
-        className="group/row relative flex items-center rounded-md has-[:focus-visible]:bg-hover"
-        onContextMenu={(e) => {
-          if (!onIdeasMenu) return;
-          e.preventDefault();
-          onIdeasMenu({ x: e.clientX, y: e.clientY });
-        }}
-      >
-        <span
-          aria-hidden="true"
-          className="ml-2 grid h-5 w-[18px] shrink-0 place-items-center text-faint"
-        >
-          <Glyph name="idea" className="brainstorm-mark h-[14px] w-[14px]" />
-        </span>
-        <button
-          type="button"
-          data-row={BRAINSTORM}
-          tabIndex={stops(BRAINSTORM) ? 0 : -1}
-          onFocus={() => setReached(BRAINSTORM)}
-          onKeyDown={(e) => {
-            if (onIdeasMenu && (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10"))) {
-              e.preventDefault();
-              const box = e.currentTarget.getBoundingClientRect();
-              return onIdeasMenu({ x: box.left + 24, y: box.bottom });
-            }
-            if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-            e.preventDefault();
-            walk(BRAINSTORM, e.key === "ArrowDown" ? 1 : -1);
-          }}
-          aria-keyshortcuts={onIdeasMenu ? "Shift+F10" : undefined}
-          onClick={onIdeas}
-          className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md py-1 pl-1.5 pr-2 text-left text-[13px] text-soft hover:bg-hover"
-        >
-          <span className="truncate">{t("brainstorm")}</span>
-        </button>
-      </div>
-    </li>
+    <TreeStandIn
+      key={BRAINSTORM}
+      row={rowOf(BRAINSTORM)}
+      name={t("brainstorm")}
+      glyph="idea"
+      glyphLook="brainstorm-mark h-[14px] w-[14px]"
+      markLook="text-faint"
+      look="rounded-md pr-2 text-soft hover:bg-hover"
+      onOpen={onIdeas}
+      onMenu={onIdeasMenu}
+      onWalk={(by) => walk(BRAINSTORM, by)}
+    />
   );
 
   const diary = (onToday: () => void) => {
@@ -1145,18 +1136,29 @@ export default function Tree({
     onNewSkill,
     sections,
   };
-  const branch = (folder: Folded, depth: number) => {
+  const dropOf: TreeDraw["dropOf"] = (folder, section) => ({
+    ...{
+      "data-drop": folder,
+      "data-drop-kind": "folder",
+      "data-drop-holds": "yes",
+      "data-drop-line": lineTo(folder).slice(0, -1).join("/"),
+      "data-drop-lights": section,
+    },
+    className: over === section ? "bg-accent-soft" : "",
+  });
+  const branch = (folder: Folded, depth: number, rows?: readonly LaidRow[]) => {
     const closed = !unfolded && !opened.has(folder.id);
     const isRoot = folder.id === root;
     // Nothing brought yet: the row opens the first time instead of an empty folder.
     const dim = AGENTS_PLUGIN && isRoot && stage === "unbrought";
     const shown = folderShown(folder, papers.folders);
     const kids = drawnUnder(folder.id);
-    const papersIn = inside(folder.id);
-    const global = holdsTistySkills(folder, papers.folders);
+    const given = isRoot ? laid?.rows : rows;
+    const papersIn = inside(folder.id).filter((one) => !laid?.placed.has(one.id));
+    const global = !laid && holdsTistySkills(folder, papers.folders);
     const theirs = ofAnother(folder);
-    const papersHere = outsideSkills(folder, papersIn, agentRows);
-    const home = isHome(folder);
+    const papersHere = laid ? papersIn : outsideSkills(folder, papersIn, agentRows);
+    const home = !laid && isHome(folder);
     const within = depth + (home && kids.length > 0 ? 2 : 1);
     const rest = () => [
       ...kids.map((child) => branch(child, within)),
@@ -1245,6 +1247,21 @@ export default function Tree({
         )}
         {!closed && (
           <ul id={`holds-${folder.id}`}>
+            {hosted && given && (
+              <PluginTreeRows
+                rows={given}
+                folder={folder.id}
+                depth={depth + 1}
+                draw={{
+                  ...homeDraw,
+                  branch: (at, deep, held) => (veiled(at.id) ? null : branch(at, deep, held)),
+                  dropOf,
+                  tisty: { tistySkills: skillsRow, agents, known, onHooks },
+                  onAdd: ({ command }, choice) =>
+                    runAdd(hosted, command, choice, (why) => onTrouble?.(why)),
+                }}
+              />
+            )}
             {home ? (
               <HomeSkills
                 top={folder.id}
@@ -1277,6 +1294,7 @@ export default function Tree({
             )}
             {!agentsDrawn(under(folder.id), papers.folders, root).length &&
               !papersIn.length &&
+              !given?.length &&
               !(global && groups && groupsDrawn(groups, skillsRow, agents, !!onHooks)) && (
                 <li
                   className="py-0.5 text-[11.5px] text-faint italic"
@@ -1309,45 +1327,19 @@ export default function Tree({
 
   // With no folder yet, Agents still stands in the sidebar, grey, so the person learns it exists.
   const unbornRow = () => (
-    <li key={AGENTS} className="relative">
-      <div
-        className="group/row flex items-center rounded-md has-[:focus-visible]:bg-hover"
-        onContextMenu={(e) => {
-          if (!onAgentsMenu) return;
-          e.preventDefault();
-          onAgentsMenu({ x: e.clientX, y: e.clientY });
-        }}
-      >
-        <span
-          aria-hidden="true"
-          className={`ml-2 grid h-5 w-[18px] shrink-0 place-items-center ${agentsPaint("unbrought")}`}
-        >
-          <Glyph name="robot" className="h-[15px] w-[15px]" />
-        </span>
-        <button
-          type="button"
-          data-row={AGENTS}
-          tabIndex={stops(AGENTS) ? 0 : -1}
-          onFocus={() => setReached(AGENTS)}
-          onKeyDown={(e) => {
-            if (onAgentsMenu && (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10"))) {
-              e.preventDefault();
-              const box = e.currentTarget.getBoundingClientRect();
-              return onAgentsMenu({ x: box.left + 24, y: box.bottom });
-            }
-            if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-            e.preventDefault();
-            walk(AGENTS, e.key === "ArrowDown" ? 1 : -1);
-          }}
-          aria-keyshortcuts={onAgentsMenu ? "Shift+F10" : undefined}
-          onClick={askAgents}
-          aria-label={`${t("agentsName")} — ${t("agentsUnbroughtSaid")}`}
-          className="flex min-w-0 flex-1 items-center gap-1.5 py-1 pl-1.5 text-left text-[13px] text-faint"
-        >
-          <span className="truncate">{t("agentsName")}</span>
-        </button>
-      </div>
-    </li>
+    <TreeStandIn
+      key={AGENTS}
+      row={rowOf(AGENTS)}
+      name={t("agentsName")}
+      said={`${t("agentsName")} — ${t("agentsUnbroughtSaid")}`}
+      glyph="robot"
+      glyphLook="h-[15px] w-[15px]"
+      markLook={agentsPaint("unbrought")}
+      look="text-faint"
+      onOpen={askAgents}
+      onMenu={onAgentsMenu}
+      onWalk={(by) => walk(AGENTS, by)}
+    />
   );
 
   const loose = papers.docs.filter(
