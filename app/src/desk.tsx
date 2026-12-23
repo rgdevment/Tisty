@@ -45,6 +45,7 @@ const joined = <T extends object>(found: T | undefined, held: T | undefined): T 
 export function deskOf(state: State, data: Snapshot) {
   const {
     tight,
+    cramped,
     side,
     upcomingHidden,
     say,
@@ -111,6 +112,7 @@ export function deskOf(state: State, data: Snapshot) {
     open,
     mode,
     tight,
+    cramped,
     docRoom,
     side,
     hidden: upcomingHidden,

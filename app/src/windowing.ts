@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLeavesRoom } from "./breadth";
 import type { carrying } from "./carrying";
 import {
   type Afoot,
@@ -16,7 +17,7 @@ import { useFleetingHeld, useFleetingOf } from "./fleeting";
 import { freshness } from "./freshness";
 import { useNote } from "./glance";
 import { chosenAtStart, useLeftDoc } from "./lastDoc";
-import { DOC_ASIDE_FROM } from "./layout";
+import { DOC_ASIDE_FROM, SPREAD_ROOM } from "./layout";
 import { useListening } from "./listening";
 import { useMarking } from "./marking";
 import { useOnly, useOnlyAlive, useWholesAlive } from "./only";
@@ -53,6 +54,7 @@ const modeKept = (): Mode => {
 export function useWindow() {
   const { ready, lookAgain, underway, setUnderway, behind, setBehind } = useUpdates();
   const tight = useTight();
+  const cramped = !useLeavesRoom(SPREAD_ROOM);
   const { aloud, say } = useAloud();
   const [error, setError] = useState<string | null>(null);
   const [loss, setLoss] = useState<string | null>(null);
@@ -234,6 +236,7 @@ export function useWindow() {
     behind,
     setBehind,
     tight,
+    cramped,
     side,
     upcomingHidden,
     aloud,
