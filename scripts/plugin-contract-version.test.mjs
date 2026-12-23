@@ -1,0 +1,297 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { compared, judged, newestTag } from "./plugin-contract-version.mjs";
+
+const TEXT = { type: "string" };
+const NIL = { type: "null" };
+const obj = (properties = {}, required = []) => ({ type: "object", properties, required, additionalProperties: false });
+const list = (...words) => ({ type: "string", enum: words });
+const ref = (name) => ({ $ref: `#/components/schemas/${name}` });
+const allow = (needs, ...ids) => ({ needs, of: ids.map((id) => ({ id, risk: "low" })) });
+const refusal = { gone: { code: 1, message: "gone" } };
+
+const method = ({ name = "a.do", args = obj(), answer = NIL, by = ["tisty"], limits = {}, needs = allow("all", "x"), ...rest } = {}) => ({
+  name,
+  params: [],
+  result: { name: "out", schema: answer },
+  "x-implemented-by": by,
+  "x-tisty-args": args,
+  "x-tisty-errors": {},
+  "x-tisty-limits": limits,
+  "x-tisty-permissions": needs,
+  "x-tisty-since": "1.0",
+  ...rest,
+});
+
+const contract = ({ version = "1.0.0", methods = [method()], schemas = {}, errors = refusal } = {}) => ({
+  info: { version },
+  methods,
+  components: { schemas, errors },
+});
+
+const diff = (was, now) => compared(contract({ methods: [method(was)] }), contract({ methods: [method(now)] }));
+const breaks = (was, now) => assert.notDeepEqual(diff(was, now).breaks, [], JSON.stringify(now));
+const adds = (was, now) => {
+  const found = diff(was, now);
+  assert.deepEqual(found.breaks, []);
+  assert.notDeepEqual(found.adds, [], JSON.stringify(now));
+};
+const free = (was, now) => assert.deepEqual(diff(was, now), { breaks: [], adds: [], fresh: [], unannounced: [] });
+const args = (properties, required) => ({ args: obj(properties, required) });
+const answer = (properties, required) => ({ answer: obj(properties, required) });
+const takes = (schema) => args({ v: schema });
+const gives = (schema) => answer({ v: schema });
+const plugin = (more) => ({ by: ["plugin"], ...more });
+const released = (version, was, now) =>
+  judged(contract({ methods: was.map(method) }), contract({ version, methods: now.map(method) }));
+
+test("removing or renaming a method breaks", () => {
+  for (const now of [[], [method({ name: "a.redo" })]]) {
+    assert.notDeepEqual(compared(contract(), contract({ methods: now })).breaks, []);
+  }
+});
+
+test("removing or renaming an argument or an answer field breaks", () => {
+  for (const side of [args, answer]) {
+    breaks(side({ v: TEXT }), side({}));
+    breaks(side({ v: TEXT }), side({ w: TEXT }));
+  }
+});
+
+test("an argument that becomes required, or a new required one, breaks", () => {
+  breaks(args({ v: TEXT }), args({ v: TEXT }, ["v"]));
+  breaks(args({}), args({ v: TEXT }, ["v"]));
+});
+
+test("a narrower argument breaks", () => {
+  breaks(takes({ ...TEXT, maxLength: 9 }), takes({ ...TEXT, maxLength: 8 }));
+  breaks(takes(TEXT), takes({ ...TEXT, maxLength: 8 }));
+  breaks(takes({ ...TEXT, minLength: 1 }), takes({ ...TEXT, minLength: 2 }));
+  breaks(takes(list("a", "b")), takes(list("a")));
+  breaks(takes(TEXT), takes(list("a", "b")));
+  breaks(takes({ type: ["string", "null"] }), takes(TEXT));
+});
+
+test("swapping the permission for another breaks", () => {
+  breaks({ needs: allow("all", "x") }, { needs: allow("all", "y") });
+});
+
+test("removing a value the answer could bring breaks", () => {
+  breaks(gives(list("a", "b")), gives(list("a")));
+});
+
+test("an answer that may now be null or a type it never was breaks", () => {
+  breaks(gives(TEXT), gives({ type: ["string", "null"] }));
+  breaks(gives(TEXT), gives({ type: "number" }));
+  breaks(gives(TEXT), gives({ anyOf: [TEXT, { type: "boolean" }] }));
+});
+
+test("an answer field that is no longer always there breaks", () => {
+  breaks(answer({ v: TEXT }, ["v"]), answer({ v: TEXT }));
+});
+
+test("a refusal whose number changes breaks", () => {
+  const now = contract({ errors: { gone: { code: 2, message: "gone" } } });
+  assert.notDeepEqual(compared(contract(), now).breaks, []);
+});
+
+test("a method that starts to wait for the person breaks", () => {
+  breaks({}, { "x-tisty-asks-the-person": true });
+});
+
+test("a limit that tightens breaks and one that loosens is an addition", () => {
+  const at = (name, value) => ({ limits: { [name]: value } });
+  breaks(at("timeoutMs", 50), at("timeoutMs", 40));
+  adds(at("timeoutMs", 40), at("timeoutMs", 50));
+  for (const name of ["heightLeast", "apartMs", "whileMs"]) {
+    breaks(at(name, 40), at(name, 50));
+    adds(at(name, 50), at(name, 40));
+  }
+});
+
+test("a first limit breaks alone and is an addition when it comes with a new argument", () => {
+  breaks({}, { limits: { timeoutMs: 50 } });
+  adds({}, { limits: { timeoutMs: 50 }, ...args({ v: TEXT }) });
+});
+
+test("a change in a keyword or a method key nobody knows breaks", () => {
+  for (const side of [takes, gives]) breaks(side({ ...TEXT, pattern: "a" }), side({ ...TEXT, pattern: "b" }));
+  breaks({ "x-new": 1 }, { "x-new": 2 });
+});
+
+test("new methods, arguments and answer fields are additions", () => {
+  const now = contract({ methods: [method(), method({ name: "a.more" })] });
+  assert.deepEqual(compared(contract(), now).breaks, []);
+  assert.notDeepEqual(compared(contract(), now).adds, []);
+  adds(args({}), args({ v: TEXT }));
+  adds(answer({}), answer({ v: TEXT }));
+});
+
+test("one more word in a closed list of an answer and a wider argument are additions", () => {
+  adds(gives(list("a", "b")), gives(list("a", "b", "c")));
+  adds(takes({ ...TEXT, maxLength: 8 }), takes({ ...TEXT, maxLength: 9 }));
+  adds(takes({ ...TEXT, minLength: 2 }), takes({ ...TEXT, minLength: 1 }));
+  adds(takes(list("a")), takes(list("a", "b")));
+  adds(takes(list("a")), takes(TEXT));
+  adds(takes(TEXT), takes({ type: ["string", "null"] }));
+});
+
+test("a new alternative permission is an addition", () => {
+  adds({ needs: allow("any", "x") }, { needs: allow("any", "x", "y") });
+});
+
+test("a method, argument or answer field that becomes deprecated is an addition", () => {
+  adds({}, { deprecated: true });
+  adds(takes(TEXT), takes({ ...TEXT, deprecated: true }));
+  adds(gives(TEXT), gives({ ...TEXT, deprecated: true }));
+});
+
+test("words for people change freely", () => {
+  for (const key of ["summary", "description", "examples"]) free({ [key]: "a" }, { [key]: "b" });
+  for (const key of ["title", "description", "examples"]) free(takes({ ...TEXT, [key]: "a" }), takes({ ...TEXT, [key]: "b" }));
+});
+
+test("a renamed schema with the same content is free", () => {
+  const under = (name) => contract({ methods: [method({ args: ref(name), answer: ref(name) })], schemas: { [name]: obj({ v: TEXT }) } });
+  assert.deepEqual(compared(under("One"), under("Two")), { breaks: [], adds: [], fresh: [], unannounced: [] });
+});
+
+test("keys in another order are free", () => {
+  free(takes({ type: "string", maxLength: 3 }), takes({ maxLength: 3, type: "string" }));
+});
+
+test("required, tags, words and types in another order are free", () => {
+  free(args({ v: TEXT, w: TEXT }, ["v", "w"]), args({ v: TEXT, w: TEXT }, ["w", "v"]));
+  free({ tags: [{ name: "a" }, { name: "b" }] }, { tags: [{ name: "b" }, { name: "a" }] });
+  free(gives(list("a", "b")), gives(list("b", "a")));
+  free(takes({ type: ["string", "null"] }), takes({ type: ["null", "string"] }));
+});
+
+test("permissions listed in another order are free", () => {
+  free({ needs: allow("all", "x", "y") }, { needs: allow("all", "y", "x") });
+});
+
+test("what a plugin answers to Tisty is judged the other way round", () => {
+  adds(plugin(args({})), plugin(args({ v: TEXT })));
+  breaks(plugin(args({ v: TEXT })), plugin(args({})));
+  breaks(plugin(answer({})), plugin(answer({ v: TEXT }, ["v"])));
+});
+
+test("the same shared schema gets opposite verdicts as an argument and as an answer", () => {
+  const under = (required) =>
+    contract({ methods: [method({ args: ref("S"), answer: ref("S") })], schemas: { S: obj({ v: TEXT }, required) } });
+  const found = compared(under(["v"]), under([]));
+  assert.match(found.breaks.join(), /^a\.do: answer\.v [^,]*$/);
+  assert.match(found.adds.join(), /^a\.do: arguments\.v [^,]*$/);
+});
+
+test("a schema that lists itself ends", () => {
+  const schemas = { N: obj({ kids: { type: "array", items: ref("N") } }) };
+  const under = () => contract({ methods: [method({ answer: ref("N") })], schemas });
+  assert.deepEqual(compared(under(), under()).breaks, []);
+});
+
+test("a schema that may hold itself or nothing ends", () => {
+  const under = () => contract({ methods: [method({ answer: ref("N") })], schemas: { N: obj({ next: { anyOf: [ref("N"), NIL] } }) } });
+  assert.deepEqual(compared(under(), under()).breaks, []);
+});
+
+test("a break needs a new major version", () => {
+  const [was, now] = [[takes(TEXT)], [args({})]];
+  assert.notDeepEqual(released("1.1.0", was, now), []);
+  assert.notDeepEqual(released("1.0.1", was, now), []);
+});
+
+test("an addition needs a new minor version", () => {
+  const now = [{}, { name: "a.more", "x-tisty-since": "1.1" }];
+  assert.notDeepEqual(released("1.0.1", [{}], now), []);
+  assert.deepEqual(released("1.1.0", [{}], now), []);
+});
+
+test("a new major lets go of what was deprecated in the version before and nothing else", () => {
+  const old = { ...TEXT, deprecated: true };
+  assert.deepEqual(released("2.0.0", [{ deprecated: true }], []), []);
+  assert.notDeepEqual(released("2.0.0", [{}], []), []);
+  for (const side of [takes, gives]) {
+    assert.deepEqual(released("2.0.0", [side(old)], [side === takes ? args({}) : answer({})]), []);
+    assert.notDeepEqual(released("2.0.0", [side(TEXT)], [side === takes ? args({}) : answer({})]), []);
+  }
+});
+
+test("a version that goes backwards is wrong", () => {
+  assert.notDeepEqual(judged(contract({ version: "1.2.0" }), contract({ version: "1.1.9" })), []);
+});
+
+test("something new says it came after the last published version and no later than today", () => {
+  const field = (since) => ({ v: { ...TEXT, "x-tisty-since": since } });
+  const came = (since) => [
+    [answer({}), { name: "a.more", "x-tisty-since": since }],
+    [{ ...answer({}), ...args(field(since)) }],
+    [answer(field(since))],
+  ];
+  for (const [index, since] of ["1.0", "1.2", undefined, "1.1"].entries()) {
+    for (const now of came(since)) assert.equal(released("1.1.0", [answer({})], now).length === 0, index === 3, `${since}`);
+  }
+});
+
+test("the newest tag is picked by number among the tags of the plugin API", () => {
+  const line = (tag) => `0123abc\trefs/tags/${tag}`;
+  const tags = ["plugin-api-v1.10.0", "plugin-api-v1.9.0", "v9.0.0", "contracts-v8.0.0", "plugin-api-v7.0.0^{}"];
+  assert.equal(newestTag(tags.map(line)), "plugin-api-v1.10.0");
+  assert.equal(newestTag([line("v1.0.0"), ""]), undefined);
+  assert.equal(newestTag([]), undefined);
+});
+
+const real = JSON.parse(readFileSync(new URL("../packages/tisty-api/contract/openrpc.json", import.meta.url), "utf8"));
+const resolved = (schema) => (schema?.$ref ? real.components.schemas[schema.$ref.split("/").at(-1)] : schema);
+
+const missedWithout = (read, write) => {
+  const missed = [];
+  let tried = 0;
+  for (const [index, one] of real.methods.entries()) {
+    const whole = resolved(read(one));
+    for (const [at, shape] of (whole.anyOf ?? [whole]).entries()) {
+      for (const name of Object.keys(resolved(shape).properties ?? {})) {
+        const now = structuredClone(real);
+        const copy = structuredClone(whole);
+        const cut = structuredClone(resolved(shape));
+        delete cut.properties[name];
+        if (cut.required) cut.required = cut.required.filter((other) => other !== name);
+        if (copy.anyOf) copy.anyOf[at] = cut;
+        write(now.methods[index], copy.anyOf ? copy : cut);
+        const found = compared(real, now).breaks;
+        if (!found.length || found.some((said) => !said.startsWith(`${one.name}: `))) missed.push(`${one.name}.${name}`);
+        tried += 1;
+      }
+    }
+  }
+  assert.ok(tried > 0);
+  return missed;
+};
+
+test("the real contract compared with itself gives nothing", () => {
+  assert.deepEqual(compared(real, structuredClone(real)), { breaks: [], adds: [], fresh: [], unannounced: [] });
+});
+
+test("removing any method of the real contract breaks", () => {
+  const missed = real.methods.filter(({ name }) => {
+    const now = { ...real, methods: real.methods.filter((one) => one.name !== name) };
+    return !compared(real, now).breaks.includes(`${name}: it is gone`);
+  });
+  assert.deepEqual(missed, []);
+});
+
+test("removing any argument of the real contract breaks", () => {
+  const write = (one, copy) => (one["x-tisty-args"] = copy);
+  assert.deepEqual(missedWithout((one) => one["x-tisty-args"], write), []);
+});
+
+test("removing any answer field of the real contract breaks", () => {
+  const write = (one, copy) => (one.result.schema = copy);
+  assert.deepEqual(missedWithout((one) => one.result.schema, write), []);
+});
+
+test("who implements a method, listed in another order, is free", () => {
+  free({ by: ["tisty", "window"] }, { by: ["window", "tisty"] });
+});
