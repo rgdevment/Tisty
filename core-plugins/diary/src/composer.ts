@@ -9,7 +9,7 @@ export interface Written {
 }
 
 export interface Composer {
-  readonly box: HTMLFormElement;
+  readonly box: HTMLElement;
   say(words: Words): void;
 }
 
@@ -27,10 +27,10 @@ function drawn(paths: readonly string[]): SVGSVGElement {
   return picture;
 }
 
-const button = (type: "button" | "submit", paths: readonly string[]): HTMLButtonElement => {
+const button = (look: "stick" | "send", paths: readonly string[]): HTMLButtonElement => {
   const made = document.createElement("button");
-  made.type = type;
-  made.className = type;
+  made.type = "button";
+  made.className = look;
   made.append(drawn(paths));
   return made;
 };
@@ -43,10 +43,11 @@ const named = (one: HTMLElement, said: string) => {
 const onMac = (): boolean => /mac/i.test(navigator.userAgent);
 
 export function composer(first: Words, keep: (written: Written) => Promise<unknown>): Composer {
-  const box = document.createElement("form");
+  // Not a form: Tisty shows a plugin in a frame that may send none, so its button would do nothing.
+  const box = document.createElement("div");
   const text = document.createElement("textarea");
-  const stick = button("button", NOTE);
-  const send = button("submit", SEND);
+  const stick = button("stick", NOTE);
+  const send = button("send", SEND);
   const trouble = document.createElement("p");
   let words = first;
   let note = false;
@@ -99,10 +100,7 @@ export function composer(first: Words, keep: (written: Written) => Promise<unkno
     }
   };
 
-  box.addEventListener("submit", (event) => {
-    event.preventDefault();
-    void kept();
-  });
+  send.addEventListener("click", () => void kept());
   text.addEventListener("input", drawAll);
   text.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && note) turn(false);
