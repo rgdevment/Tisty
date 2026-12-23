@@ -30,6 +30,8 @@ pub(super) fn git(at: &std::path::Path, args: &[&str]) -> String {
             "user.email=t@t",
             "-c",
             "commit.gpgsign=false",
+            "-c",
+            "tag.gpgsign=false",
         ])
         .args(args)
         .stdin(Stdio::null())

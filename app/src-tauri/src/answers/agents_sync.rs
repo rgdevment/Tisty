@@ -15,7 +15,7 @@ use crate::wiring::shared_skills;
 use crate::{Answer, Refusal, Session, held, signing};
 
 // Past 2,000 lines a side the line matcher gives up, and every line would read as changed.
-const LINES_AT_MOST: usize = 2_000;
+pub(crate) const LINES_AT_MOST: usize = 2_000;
 
 pub(crate) fn here() -> String {
     tisty_core::machine::here().unwrap_or_default()

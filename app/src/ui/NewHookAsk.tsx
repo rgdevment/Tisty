@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import type { NewHook as GivenHook } from "tisty-api";
 import { platform } from "tisty-platform";
 import { t } from "../locales";
 import { saidPlainly } from "../refusal";
@@ -9,37 +10,61 @@ import {
   type HookTrigger,
   hookNameFits,
   hookNew,
+  type NewHook,
   onTools,
   triggerFits,
 } from "../userHooks";
 import BringHooks from "./BringHooks";
 import HookTriggerFields, { hookField as field, hookLabel as label } from "./HookTriggerFields";
 import Modal from "./Modal";
+import OpenedBy from "./OpenedBy";
 
 interface Props {
   connected: readonly string[];
   homes: readonly (readonly [string, string])[];
+  given?: GivenHook;
+  // The plugin that opened it, and whether the person has had time to see it.
+  by?: string;
+  ready?: boolean;
+  make?: (asked: NewHook) => Promise<{ id: string; title: string }>;
+  bring?: (key: string) => Promise<{ id: string; title: string }>;
   onMade: (doc: { id: string; title: string }) => void;
   onClose: () => void;
 }
 
+const splitName = (name: string): [string, string] => {
+  const at = name.lastIndexOf(".");
+  return [name.slice(0, at), name.slice(at + 1)];
+};
+
 /// A new hook's name and moment: its script is written afterwards on its own page.
-export default function NewHookAsk({ connected, homes, onMade, onClose }: Readonly<Props>) {
+export default function NewHookAsk({
+  connected,
+  homes,
+  given,
+  by,
+  ready = true,
+  make: made = hookNew,
+  bring,
+  onMade,
+  onClose,
+}: Readonly<Props>) {
   const ids = useId();
-  const [stem, setStem] = useState("");
-  const [ext, setExt] = useState<string>(platform.abilities.hookExt);
+  const named = given?.name ? splitName(given.name) : ["", platform.abilities.hookExt];
+  const [stem, setStem] = useState(named[0]);
+  const [ext, setExt] = useState<string>(named[1]);
   const [trigger, setTrigger] = useState<HookTrigger>({
-    event: "before-tool",
-    tools: "shell",
-    timeout: HOOK_TIMEOUT,
-    agents: connected.length > 0 ? [...connected] : [HOOK_AGENTS[0][0]],
+    event: given?.event ?? "before-tool",
+    tools: given?.tools ?? "shell",
+    timeout: given?.timeoutSeconds ?? HOOK_TIMEOUT,
+    agents: [...(given?.agents ?? (connected.length > 0 ? connected : [HOOK_AGENTS[0][0]]))],
   });
-  const [hereOnly, setHereOnly] = useState(true);
+  const [hereOnly, setHereOnly] = useState(!given?.everyone);
   const [trouble, setTrouble] = useState<string | null>(null);
   const [bringing, setBringing] = useState(false);
   const fits = hookNameFits(stem) && triggerFits(trigger);
   const make = () =>
-    hookNew({
+    made({
       name: `${stem}.${ext}`,
       event: trigger.event,
       tools: onTools(trigger.event) ? trigger.tools : "any",
@@ -49,9 +74,11 @@ export default function NewHookAsk({ connected, homes, onMade, onClose }: Readon
     })
       .then(onMade)
       .catch((problem) => setTrouble(saidPlainly(problem)));
-  if (bringing) return <BringHooks onMade={onMade} onClose={() => setBringing(false)} />;
+  if (bringing)
+    return <BringHooks by={by} bring={bring} onMade={onMade} onClose={() => setBringing(false)} />;
   return (
-    <Modal title={t("agentHookNew")} wide onClose={onClose}>
+    <Modal title={t("agentHookNew")} wide uncalled={by !== undefined} onClose={onClose}>
+      {by !== undefined && <OpenedBy name={by} />}
       <p className="text-[13px] leading-relaxed text-soft">{t("agentHookNewSaid")}</p>
       <button
         type="button"
@@ -103,7 +130,7 @@ export default function NewHookAsk({ connected, homes, onMade, onClose }: Readon
         </button>
         <button
           type="button"
-          disabled={!fits}
+          disabled={!fits || !ready}
           onClick={make}
           className="rounded-md bg-accent px-2.5 py-1 text-[12.5px] text-bg disabled:bg-hair disabled:text-soft"
         >

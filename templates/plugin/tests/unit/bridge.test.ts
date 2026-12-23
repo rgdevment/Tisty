@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { beforeEach, test } from "node:test";
+import { beforeEach, mock, test } from "node:test";
 import { RULES } from "../../tisty/rules.mjs";
 
 type Heard = (event: object) => void;
@@ -203,4 +203,36 @@ test("what Tisty refused the plugin is not told back as the plugin's own no", as
     error: { code: -32603, message: "failed" },
   });
   close();
+});
+
+test("a call that asks the person waits for them, and any other gives up", async () => {
+  const { bridge, say, next, close } = await talking();
+  const turn = () => new Promise((done) => setImmediate(done));
+  const stateOf = (answered: Promise<unknown>) =>
+    Promise.race([
+      answered.then(
+        () => "answered",
+        (refused: InstanceType<Bridge["Refused"]>) => refused.why,
+      ),
+      turn().then(() => "waiting"),
+    ]);
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const asked = bridge.call("permissions.ask" as "tasks.list", {});
+    const listed = bridge.call("tasks.list", {});
+    await turn();
+    mock.timers.tick(34_999);
+    assert.equal(await stateOf(listed), "waiting");
+    mock.timers.tick(1);
+    assert.equal(await stateOf(listed), "timeout");
+    mock.timers.tick(3_600_000);
+    assert.equal(await stateOf(asked), "waiting");
+    mock.timers.reset();
+    assert.equal((await next(2)).method, "tasks.list");
+    say({ id: 1, result: { lacks: null } });
+    assert.deepEqual(await asked, { lacks: null });
+  } finally {
+    mock.timers.reset();
+    close();
+  }
 });

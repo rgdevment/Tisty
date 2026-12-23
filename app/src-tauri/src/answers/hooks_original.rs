@@ -129,7 +129,7 @@ fn state_of(
     (state, raw)
 }
 
-fn originals_of(session: &Session, place: &Place, file: &str) -> Answer<Vec<Original>> {
+pub(crate) fn originals_of(session: &Session, place: &Place, file: &str) -> Answer<Vec<Original>> {
     let here = here(session, place, file)?;
     let Some(brought) = here.ledger.brought(file) else {
         return Ok(Vec::new());
@@ -152,58 +152,53 @@ fn originals_of(session: &Session, place: &Place, file: &str) -> Answer<Vec<Orig
         .collect())
 }
 
-fn taken_out(
+pub(crate) fn taken_out(
     session: &Session,
     place: &Place,
     file: &str,
     agent: &str,
+    at: Option<&str>,
     print: &str,
 ) -> Answer<Vec<Original>> {
     let shown = originals_of(session, place, file)?;
-    let one = shown
+    let (nth, one) = shown
         .iter()
-        .find(|one| one.agent == agent && one.state == "offer" && one.print == print)
+        .enumerate()
+        .find(|(_, one)| {
+            one.agent == agent
+                && one.state == "offer"
+                && one.print == print
+                && at.is_none_or(|at| one.at == at)
+        })
         .ok_or_else(|| Refusal::of("agentHookOriginalChanged"))?;
     let data = session.paths.data();
     let mut here = here(session, place, file)?;
     let kind = Kind::named(agent).ok_or_else(|| Refusal::of("agentHookOriginalChanged"))?;
     let at = PathBuf::from(&one.at);
-    let at_key = one.at.clone();
     // The intention is kept before the agent's file is written, so a write that lands is never forgotten.
-    let from = marked(
-        &mut here.ledger,
-        file,
-        agent,
-        &at_key,
-        Some(one.raw.clone()),
-    )?;
+    let from = marked(&mut here.ledger, file, nth, Some(one.raw.clone()))?;
     here.ledger
         .keep(data)
         .map_err(super::agents_sync::refused)?;
     let out = found_hooks::take_out(kind, &here.place, &at, &entry_of(&from), print);
     if out.is_err() {
-        marked(&mut here.ledger, file, agent, &at_key, None)?;
+        marked(&mut here.ledger, file, nth, None)?;
         let _ = here.ledger.keep(data);
     }
     out.map_err(super::wired::stuck)?;
     originals_of(session, place, file)
 }
 
+// One file may run the script from several entries, so only its place among them tells one from another.
 fn marked(
     ledger: &mut Ledger,
     file: &str,
-    agent: &str,
-    at: &str,
+    nth: usize,
     taken: Option<String>,
 ) -> Answer<BroughtFrom> {
     let from = ledger
         .brought_mut(file)
-        .and_then(|brought| {
-            brought
-                .from
-                .iter_mut()
-                .find(|one| one.agent == agent && one.at == at)
-        })
+        .and_then(|brought| brought.from.get_mut(nth))
         .ok_or_else(|| Refusal::of("agentHookOriginalChanged"))?;
     from.taken = taken;
     Ok(from.clone())
@@ -220,7 +215,7 @@ fn back(place: &Place, from: &mut BroughtFrom) -> Result<(), wiring::Stuck> {
     Ok(())
 }
 
-fn put_back(
+pub(crate) fn put_back(
     session: &Session,
     place: &Place,
     file: &str,
@@ -230,22 +225,21 @@ fn put_back(
 ) -> Answer<Vec<Original>> {
     let data = session.paths.data();
     let mut here = here(session, place, file)?;
-    let from = here
+    let its = |one: &BroughtFrom| one.agent == agent && one.at == at;
+    let (nth, from) = here
         .ledger
         .brought(file)
         .and_then(|brought| {
-            brought
-                .from
-                .iter()
-                .find(|one| one.agent == agent && one.at == at)
+            let mut all = brought.from.iter().enumerate().filter(|(_, one)| its(one));
+            let first = all.clone().next();
+            all.find(|(_, one)| one.taken.is_some()).or(first)
         })
-        .cloned()
         .ok_or_else(|| Refusal::of("agentHookOriginalChanged"))?;
-    let mut from = from;
+    let mut from = from.clone();
     if again {
         back(&here.place, &mut from).map_err(super::wired::stuck)?;
     }
-    marked(&mut here.ledger, file, agent, &from.at, None)?;
+    marked(&mut here.ledger, file, nth, None)?;
     here.ledger
         .keep(data)
         .map_err(super::agents_sync::refused)?;
@@ -354,6 +348,7 @@ pub fn agent_hook_take_original(
         &wiring::hooks_place(None).map_err(super::wired::stuck)?,
         &file,
         &agent,
+        None,
         &print,
     )
 }
@@ -378,4 +373,4 @@ pub fn agent_hook_put_back(
 
 #[cfg(test)]
 #[path = "hooks_original_test.rs"]
-mod tests;
+pub(crate) mod tests;

@@ -142,6 +142,7 @@ impl Described for LinkedCheck {
 }
 
 impl Described for LinkedAsk {
+    const ASKS_THE_PERSON: bool = true;
     const OR: &'static [&'static str] = &["linked.read", "linked.write", "linked.resolve"];
     const TEXT: Text = Text {
         summary: "Asks the person for files outside Tisty the manifest names, and waits for their answer.",
@@ -182,6 +183,7 @@ const CHANGES: &[(&str, u64)] = &[
 ];
 
 impl Described for LinkedPropose {
+    const ASKS_THE_PERSON: bool = true;
     const TEXT: Text = Text {
         summary: "Asks the person to write documents into files outside Tisty, or to take away files the plugin wrote.",
         description: "Tisty works out the bytes and shows what changes; the plugin learns only how each file ended. All go in one question, where the person may leave out any of them, and one that cannot be written stops no other. One alone that cannot be asked for is refused as a call, and ends as done or declined. It is asked for as linked.ask is. A change the person said no to is not asked for again, and after three noes in a row nothing is until Tisty opens again: both are answered as declined.",
@@ -237,6 +239,7 @@ impl Described for LinkedPropose {
 }
 
 impl Described for LinkedResolve {
+    const ASKS_THE_PERSON: bool = true;
     const TEXT: Text = Text {
         summary: "Asks the person to settle files the plugin wrote that moved outside Tisty.",
         description: "They are asked for, and end, as those of linked.propose. To write the document over the file again, propose it. Leaving a file as it is, with neither, asks nothing.",

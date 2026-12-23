@@ -65,6 +65,8 @@ export type JournalMethods = Pick<TistyMethods, "tasks.listNotes" | "tasks.listR
 
 export type SheetMethods = Pick<TistyMethods, "sheet.hold" | "sheet.resize">;
 
+export type CardMethods = Pick<TistyMethods, "card.resize" | "card.openMenu" | "card.copyPath">;
+
 export type StoreMethods = Pick<
   TistyMethods,
   "store.get" | "store.set" | "store.delete" | "store.list"

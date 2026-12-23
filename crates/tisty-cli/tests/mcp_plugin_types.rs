@@ -10,8 +10,8 @@ use tisty_core::{Config, Paths};
 use tisty_plugin::record::{PACKAGES, RECORDS};
 use tisty_plugin::trust::Provenance;
 
-mod person;
-mod plugged;
+use crate::person;
+use crate::plugged;
 
 use plugged::Plugged;
 

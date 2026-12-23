@@ -4,15 +4,16 @@ import { meterOf, useMeters } from "../hookMeter";
 import { t, type Word } from "../locales";
 import type { HookLook } from "../userHooks";
 import { brokenHere, registrable, useHookLook } from "./HookSeats";
+import RowDot from "./RowDot";
 
 type Dot = "on" | "warns" | "waits" | "failed" | "off";
 
-const DOT: Record<Dot, { tone: string; word: Word }> = {
-  on: { tone: "border-hue-green bg-hue-green", word: "agentHookDotOn" },
-  warns: { tone: "border-hue-amber bg-transparent", word: "agentHookDotWarns" },
-  waits: { tone: "border-hue-amber bg-hue-amber", word: "agentHookDotWaits" },
-  failed: { tone: "border-hue-red bg-hue-red", word: "agentHookDotFailed" },
-  off: { tone: "border-faint bg-transparent", word: "agentHookDotOff" },
+const WORD: Record<Dot, Word> = {
+  on: "agentHookDotOn",
+  warns: "agentHookDotWarns",
+  waits: "agentHookDotWaits",
+  failed: "agentHookDotFailed",
+  off: "agentHookDotOff",
 };
 
 // Grey when it cannot run here, red when something went wrong, amber while a seat waits or the meter warns, green when all run it.
@@ -31,16 +32,7 @@ function HookDot({ file }: Readonly<{ file: string }>) {
   if (!look && !trouble) return null;
   const seen = look ? dotOf(look) : "failed";
   const dot = seen === "on" && look && meterOf(meters, look.name)?.warning ? "warns" : seen;
-  const said = t(DOT[dot].word);
-  return (
-    <span
-      role="img"
-      aria-label={said}
-      title={said}
-      data-dot={dot}
-      className={`mr-2 ml-1 inline-block h-2 w-2 shrink-0 rounded-full border-[1.5px] ${DOT[dot].tone}`}
-    />
-  );
+  return <RowDot tone={dot === "on" ? "ok" : dot} said={t(WORD[dot])} as={dot} />;
 }
 
 /// The person's own hooks under Global › Hooks: each opens as a page, with a dot for whether it runs.

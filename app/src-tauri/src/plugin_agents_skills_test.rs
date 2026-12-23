@@ -624,3 +624,171 @@ fn a_move_names_the_empty_files_of_a_skill_as_empty() {
         "{asked}"
     );
 }
+
+const SAID: &str = "Speak plainly.\n";
+const VOICE: &str = ".claude/skills/voice/SKILL.md";
+const VOICE_SHARED: &str = ".agents/skills/voice/SKILL.md";
+
+fn voice(id: &str) -> (Lab, String) {
+    let mut room = brought();
+    let file = doc_here(&mut room, GLOBAL, Kind::Skill, "voice/SKILL.md", SAID);
+    written(&mut room);
+    let lab = lab(id, room);
+    for copy in [VOICE, VOICE_SHARED] {
+        assert_eq!(std::fs::read_to_string(lab.at(copy)).unwrap(), SAID);
+    }
+    (lab, file)
+}
+
+fn backups(lab: &Lab, name: &str) -> usize {
+    agents::kept(&lab.data_folder(), &lab.at(name)).len()
+}
+
+#[test]
+fn an_applied_skill_leaves_with_every_copy_shown_and_a_backup_of_each() {
+    let (lab, file) = voice("skill-quits");
+    let before = lab.home();
+
+    let asked = lab.asks(Method::AgentsSetHere, here(&file, false)).unwrap();
+
+    assert_eq!(asked["does"], "quits", "{asked}");
+    assert_eq!(asked["title"], "voice");
+    assert_eq!(asked["untouched"], json!([]));
+    assert_eq!(asked["loose"], json!([]));
+    let files = asked["files"].as_array().unwrap();
+    assert!(files.iter().all(|one| one["does"] == "removes"), "{asked}");
+    assert_eq!(
+        asked_files(&asked),
+        BTreeSet::from([lab.at(VOICE), lab.at(VOICE_SHARED)])
+    );
+    assert_eq!(lab.home(), before);
+
+    assert_eq!(lab.yes(&asked), Ok(Written::default()));
+
+    for copy in [VOICE, VOICE_SHARED] {
+        assert!(!lab.at(copy).exists());
+        assert_eq!(backups(&lab, copy), 1);
+    }
+    assert!(lab.body(&file).contains("Speak plainly."));
+    assert!(lab.ledger().left(&file));
+    assert_eq!(
+        lab.asks(Method::AgentsSetHere, here(&file, false)),
+        Ok(json!({ "kind": "settled" }))
+    );
+
+    let back = lab.asks(Method::AgentsSetHere, here(&file, true)).unwrap();
+    lab.yes(&back).unwrap();
+    assert_eq!(std::fs::read_to_string(lab.at(VOICE)).unwrap(), SAID);
+}
+
+#[test]
+fn a_copy_somebody_changed_and_one_of_a_paused_agent_stay_and_the_question_says_why() {
+    let (lab, file) = voice("skill-quits-changed");
+    std::fs::write(lab.at(VOICE), "Mine now.\n").unwrap();
+    lab.turn_off("codex");
+
+    let asked = lab.asks(Method::AgentsSetHere, here(&file, false)).unwrap();
+
+    assert_eq!(asked["files"], json!([]), "{asked}");
+    let mut untouched = asked["untouched"].as_array().unwrap().clone();
+    untouched.sort_by_key(ToString::to_string);
+    assert_eq!(
+        untouched,
+        [
+            json!({ "at": shown(VOICE_SHARED), "why": "paused" }),
+            json!({ "at": shown(VOICE), "why": "changed" }),
+        ]
+    );
+
+    assert_eq!(lab.yes(&asked), Ok(Written::default()));
+    assert_eq!(
+        std::fs::read_to_string(lab.at(VOICE)).unwrap(),
+        "Mine now.\n"
+    );
+    assert_eq!(std::fs::read_to_string(lab.at(VOICE_SHARED)).unwrap(), SAID);
+    assert!(lab.ledger().left(&file));
+}
+
+#[test]
+fn a_skill_of_several_documents_leaves_whole_and_a_hidden_one_denies_it() {
+    let (room, one, two) = shared_skill();
+    let whole = lab("skill-quits-whole", room);
+    let asked = whole
+        .asks(Method::AgentsSetHere, here(&two, false))
+        .unwrap();
+    whole.yes(&asked).unwrap();
+    assert!(!whole.at(SHARED).exists() && !whole.at(SHARED_SCRIPT).exists());
+    assert!(whole.ledger().left(&one) && whole.ledger().left(&two));
+
+    let (mut room, one, two) = shared_skill();
+    hide_from_plugins(&mut room, &two);
+    let hidden = lab("skill-quits-hidden", room);
+    assert_eq!(
+        hidden.asks(Method::AgentsSetHere, here(&one, false)),
+        Err(Refused::Denied)
+    );
+}
+
+#[test]
+fn a_copy_changed_between_the_question_and_the_yes_takes_nothing_away() {
+    let (lab, file) = voice("skill-quits-late");
+    let asked = lab.asks(Method::AgentsSetHere, here(&file, false)).unwrap();
+    std::fs::write(lab.at(VOICE), "Mine now.\n").unwrap();
+    lab.refuses_the_yes(&asked, Refused::Changed);
+    assert!(lab.at(VOICE_SHARED).exists());
+}
+
+#[test]
+fn a_skill_for_this_computer_alone_is_made_in_its_own_folder_as_the_window_makes_it() {
+    let lab = lab("skill-here", brought());
+    let mut args = new_skill("pdf", ABOUT, GLOBAL);
+    args["everyone"] = json!(false);
+
+    let asked = lab.asks(Method::AgentsCreateSkill, args.clone()).unwrap();
+    assert_eq!(asked["everywhere"], false);
+    let foreseen = asked_files(&asked);
+    let made = lab.yes(&asked).unwrap();
+
+    assert_eq!(made.left, Vec::<String>::new());
+    let made = made.id.unwrap();
+    let me = held(&lab.lent.session).store.device().clone();
+    assert_eq!(Card::of(&lab.body(&made)).unwrap().computer, Some(me));
+    assert!(foreseen.contains(&lab.at(".claude/skills/pdf/SKILL.md")));
+    assert!(foreseen.iter().all(|at| at.exists()), "{foreseen:?}");
+    let session = held(&lab.lent.session);
+    let mut all = session.state.docs.values();
+    let folder = all.find(|kept| kept.file == made).unwrap().folder;
+    assert!(agents::computer_of(&session.state, folder).is_some());
+    drop(session);
+
+    assert_eq!(
+        lab.asks(Method::AgentsCreateSkill, args),
+        Err(Refused::Unfit),
+        "its name is taken here"
+    );
+    let mut wrong = new_skill("other", ABOUT, GLOBAL);
+    wrong["everyone"] = json!("no");
+    assert_eq!(
+        lab.asks(Method::AgentsCreateSkill, wrong),
+        Err(Refused::Invalid)
+    );
+}
+
+#[test]
+fn a_skill_with_a_very_long_file_leaves_and_the_question_says_it_shows_only_part_of_it() {
+    let mut room = brought();
+    let said = "One more line.\n".repeat(agents_sync::LINES_AT_MOST + 5);
+    let file = doc_here(&mut room, GLOBAL, Kind::Skill, "voice/SKILL.md", &said);
+    written(&mut room);
+    let lab = lab("skill-quits-long", room);
+    assert!(lab.at(VOICE).exists());
+
+    let asked = lab.asks(Method::AgentsSetHere, here(&file, false)).unwrap();
+
+    for one in asked["files"].as_array().unwrap() {
+        assert_eq!(one["cut"], true);
+        assert_eq!(told_lines(one).len(), agents_sync::LINES_AT_MOST);
+    }
+    assert_eq!(lab.yes(&asked), Ok(Written::default()));
+    assert!(!lab.at(VOICE).exists());
+}

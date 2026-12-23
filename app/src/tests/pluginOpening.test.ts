@@ -438,6 +438,12 @@ describe("withinReach", () => {
     expect(call).not.toHaveBeenCalled();
   });
 
+  it("hands over the option the person took as it is, with nothing to judge", async () => {
+    const asked = { command: "c", choice: "claude" };
+    expect(await withinReach("kanban", asked)).toEqual(asked);
+    expect(call).not.toHaveBeenCalled();
+  });
+
   it("keeps a folder and a list only when Rust says the plugin may read them, and its own entry", async () => {
     vi.mocked(pluginSees).mockImplementation((at) =>
       at === "folder"

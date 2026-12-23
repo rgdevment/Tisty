@@ -1,20 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
-import type {
-  Advice,
-  Counts,
-  Day,
-  Meter,
-  Outcome,
-  PartKind,
-  Rest,
-  ScorePart,
-  Signal,
-  SignalKind,
-  Slow,
-  Times,
-  Tool,
-} from "tisty-api";
+import type { Advice, Counts, Day, Outcome, PartKind, Rest, ScorePart, Slow } from "tisty-api";
 import { AGENTS_CHANGED } from "./agentsSync";
+import type { Meter, Signal, SignalKind, Times, Tool } from "./api/agentShapes";
 import { agentHookMeters, agentSkillUse } from "./api/linkedFiles";
 import { numbered, stamped } from "./format";
 import { TOOLS_WORD } from "./hookWords";
@@ -27,22 +14,24 @@ export type {
   Counts,
   Day,
   Graded,
-  Meter,
   Outcome,
-  Part,
   PartKind,
   Rest,
-  Score,
   ScorePart,
-  Signal,
-  SignalKind,
   Slow,
-  Times,
-  Tool,
   Wait,
-  Warning,
   Why,
 } from "tisty-api";
+export type {
+  Meter,
+  Part,
+  Score,
+  Signal,
+  SignalKind,
+  Times,
+  Tool,
+  Warning,
+} from "./api/agentShapes";
 
 const COUNTED: readonly (readonly [keyof Counts, Counted])[] = [
   ["timedOut", "hookMeterTimedOut"],

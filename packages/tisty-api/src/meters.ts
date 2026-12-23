@@ -17,7 +17,7 @@ export interface Times {
   readonly typicalMs: number | null;
   readonly slowMs: number | null;
   readonly slowShare: number | null;
-  readonly timeoutS: number | null;
+  readonly timeoutSeconds: number | null;
   readonly unchecked: number;
 }
 
@@ -100,7 +100,7 @@ export interface ScorePart {
   readonly to?: string;
 }
 
-export type SignalKind = "secret" | "fetched" | "network" | "credentials" | "thirdParty";
+export type SignalKind = "secret" | "fetched" | "network" | "credentials" | "third-party";
 
 export interface Signal {
   readonly kind: SignalKind;
@@ -125,7 +125,7 @@ export interface Score {
   readonly wait: Wait | null;
   readonly before: number | null;
   readonly cap: "secret" | "fetched" | "weakest" | null;
-  readonly since: string | null;
+  readonly sinceAt: string | null;
   readonly parts: readonly ScorePart[];
   readonly signals: readonly Signal[] | null;
   /** Latest call first; empty unless calls of two versions or more are in the window. */
@@ -136,17 +136,17 @@ export interface Warning {
   readonly slow: boolean;
   readonly unchecked: number;
   readonly most: Outcome | null;
-  readonly last: string | null;
+  readonly lastAt: string | null;
 }
 
 export interface Meter extends Times {
   readonly hook: string;
-  readonly file: string | null;
+  readonly doc: string | null;
   readonly counts: Counts;
   readonly ran: number;
   readonly totalMs: number;
   readonly acted: number;
-  readonly first: string;
+  readonly firstAt: string;
   readonly days: readonly Day[];
   readonly slowest: readonly Slow[];
   readonly tools: readonly Tool[];
@@ -156,7 +156,7 @@ export interface Meter extends Times {
   readonly versions: readonly Part[];
   /** The version the latest call that said one ran under. */
   readonly version: string | null;
-  readonly last: string;
+  readonly lastAt: string;
   readonly warning: Warning | null;
   readonly score: Score | null;
 }
@@ -166,7 +166,7 @@ export interface SkillMeter {
   readonly uses: number;
   readonly byAgent: number;
   readonly byPerson: number;
-  readonly last: string | null;
+  readonly lastAt: string | null;
   readonly usedDays: number;
   readonly unseenIn: readonly string[];
   readonly alwaysTokens: number;

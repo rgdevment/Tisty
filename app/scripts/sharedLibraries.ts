@@ -101,7 +101,7 @@ export const builtInto = async (into: string, writing = false) => {
     }
     if (!existsSync(table) || readFileSync(table, "utf8").replace(/\r\n/g, "\n") !== now)
       throw new Error(
-        `${named} is not what its table in crates/tisty-plugin says: run npm run libraries in app and commit it. If two builds of the same version differ, no plugin could load it.`,
+        `${named} is not what its table in crates/tisty-plugin says: run pnpm run libraries in app and commit it. If two builds of the same version differ, no plugin could load it.`,
       );
   }
 };

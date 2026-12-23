@@ -667,12 +667,12 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::LinkedResolve,
         Method::ProcessesRun,
         Method::SettingsGet,
-        Method::AgentsState,
-        Method::AgentsRows,
-        Method::AgentsWaiting,
-        Method::AgentsReaders,
-        Method::AgentsPlan,
-        Method::AgentsMeters,
+        Method::AgentsCheck,
+        Method::AgentsList,
+        Method::AgentsListWaiting,
+        Method::AgentsListReaders,
+        Method::AgentsPlanSkill,
+        Method::AgentsGetMeters,
         Method::TasksSearch,
         Method::DocsSearch,
         Method::TasksListLists,
@@ -688,6 +688,13 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::AgentsCopyRule,
         Method::AgentsCreateSkill,
         Method::AgentsMoveSkill,
+        Method::AgentsListHooks,
+        Method::AgentsGetHook,
+        Method::AgentsCreateHook,
+        Method::AgentsSetHook,
+        Method::AgentsRunHook,
+        Method::AgentsSetHookEntry,
+        Method::AgentsOpenImport,
         Method::DocsUpdate,
         Method::DocsAddEntry,
         Method::DocsAppend,
@@ -699,6 +706,7 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::AgentsListSessions,
         Method::NoticesShow,
         Method::UiSetItems,
+        Method::TreeShow,
     ];
     for method in all {
         let names: Vec<&str> = METHODS
@@ -969,12 +977,12 @@ fn a_round_is_set_out_by_the_window_and_waits_no_longer() {
 }
 
 const AGENTS: [(&str, Method); 6] = [
-    ("agents.state", Method::AgentsState),
-    ("agents.rows", Method::AgentsRows),
-    ("agents.waiting", Method::AgentsWaiting),
-    ("agents.readers", Method::AgentsReaders),
-    ("agents.plan", Method::AgentsPlan),
-    ("agents.meters", Method::AgentsMeters),
+    ("agents.check", Method::AgentsCheck),
+    ("agents.list", Method::AgentsList),
+    ("agents.listWaiting", Method::AgentsListWaiting),
+    ("agents.listReaders", Method::AgentsListReaders),
+    ("agents.planSkill", Method::AgentsPlanSkill),
+    ("agents.getMeters", Method::AgentsGetMeters),
 ];
 
 #[test]

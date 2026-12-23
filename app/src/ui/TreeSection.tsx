@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactNode } from "react";
+import type { HTMLAttributes, KeyboardEvent, ReactNode } from "react";
 import { fill, t, type Word } from "../locales";
 import type { RowOf } from "./AgentGroupRows";
 import Glyph from "./Glyph";
@@ -13,24 +13,28 @@ export const sectionKey = (scope: string, name: string): string => `section:${sc
 export default function TreeSection({
   id,
   label,
+  named = label ? t(label) : "",
   depth,
   step,
   add,
   rowOf,
   sections,
+  drop,
   children,
 }: Readonly<{
   id: string;
-  label: Word;
+  label?: Word;
+  /// The words of the plugin that put it there, in place of `label`.
+  named?: string;
   depth: number;
   step: number;
   add?: ReactNode;
   rowOf: RowOf;
   sections: Sections;
+  drop?: HTMLAttributes<HTMLDivElement>;
   children?: ReactNode;
 }>) {
   const closed = sections.shut(id);
-  const named = t(label);
   const holds = `holds-${id}`;
   const row = rowOf(id);
   const keyed = (e: KeyboardEvent<HTMLButtonElement>) => {
@@ -42,7 +46,10 @@ export default function TreeSection({
   };
   return (
     <li className="relative">
-      <div className="group/row flex items-center rounded-md has-[:focus-visible]:bg-hover">
+      <div
+        {...drop}
+        className={`group/row flex items-center rounded-md has-[:focus-visible]:bg-hover ${drop?.className ?? ""}`}
+      >
         <button
           type="button"
           {...row}
