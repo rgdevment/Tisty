@@ -10,8 +10,8 @@ exception that is yours to make: a document you choose to share by link goes,
 sealed, to Folio, when Folio has opened for new documents.
 
 On its own, it checks whether a newer version exists: it downloads a small file
-and its signature, saying only which version it runs. Syncing with a cloud you
-connect, and a document that has a link, add checks of their own. Everything
+and its two signatures, saying only which version it runs. Syncing with a cloud
+you connect, and a document that has a link, add checks of their own. Everything
 else waits for you: pressing the button that offers you an update (or turning on
 **Install updates automatically** in *Help and about*), asking a link in a
 document for its preview, opening the guide inside Tisty, pressing **Download**
@@ -98,10 +98,12 @@ visible instead of making it for you.
 - **Tasks, projects and events** — plain-text JSONL files. Readable with
   `cat`, searchable with `grep`, parseable with `jq`.
 - **Documents** — plain Markdown files. The log keeps a note of each one: its
-  title, its size, and the tags it carries, all three read out of the body you
-  wrote. A tag is a word you typed with a hash against it, so nothing is
-  recorded that you did not write in the document itself, and taking the file
-  elsewhere takes its tags with it.
+  title, its size, a fingerprint of its text, its language and the key that ties
+  it to its other languages, whether it is a diary or an ideas sheet, the task
+  it goes with, and the tags it carries, all read out of the body you wrote. A
+  tag is a word you typed with a hash against it, and taking the file elsewhere
+  takes its tags with it. Beside that, the log says your alias, if you have one,
+  and which assistant wrote it, when one did.
 - **Agents, if you use it** — your assistants' rules, skills and memory, kept
   as documents like the rest. While it syncs, Tisty also writes, outside its
   folder, the files each assistant reads; [Your assistants' files, in
@@ -478,9 +480,9 @@ downloads, crashes and versions. They come from Microsoft, not from Tisty.
 
 On every copy but the Store's, pressing **Update** in *Help and about* makes
 Tisty read the release file, which does name an address, and then fetch the
-installer at that address. Tisty reads the release file and its signature (the
+installer at that address. Tisty reads the release file and its signatures (the
 candidate file first on a release candidate) from the same addresses, in the
-same order, as the version check does, and takes it only if the signature holds
+same order, as the version check does, and takes it only if they both hold
 and it names the version you were shown; if they do not verify, it asks that
 address again with `?at=<now>`. Only then is the updater library handed that
 file, and it asks for nothing but the installer: `github.com`, which hands the
@@ -937,10 +939,10 @@ your store.
   records named below and any copy Tisty wrote before, to tell whether it
   changed.
 - **With it, Tisty reads and writes only this:** one folder per skill in each
-  agent's skills folder on this computer (such as `~/.claude/skills/tisty`,
-  the shared `~/.agents/skills/tisty`, which Cursor, OpenCode and others read
-  too, and `~/.kiro/skills/tisty`, plus a copy
-  an earlier Tisty left in `~/.cursor/skills/tisty`, only to take it away
+  agent's skills folder on this computer (such as `~/.claude/skills/tisty-idea`,
+  the shared `~/.agents/skills/tisty-idea`, which Cursor, OpenCode and others
+  read too, and `~/.kiro/skills/tisty-idea`, plus the copies
+  an earlier Tisty left in `~/.cursor/skills`, only to take them away
   with a backup), the other files already in those folders, to leave alone
   any skill that is not Tisty's, and, for Claude Code,
   `plugins/installed_plugins.json` and `settings.json`, only to tell whether
@@ -983,7 +985,8 @@ this computer and sending nothing:
   also `~/.factory/settings.json` and the old `~/.factory/hooks/hooks.json`, to
   tell whether its hooks would leave yours without effect. To find other
   Copilot folders, such as `~/.copilot-work`, it lists the names in your user
-  folder and reads the same two files in each one. It looks only for
+  folder, looks at the one `COPILOT_HOME` names, and reads the same two files in
+  each one. It looks only for
   Tisty's own entry and Tisty's own hooks, and at whether the program they
   name is there and is this Tisty, to tell you when one of them can no longer
   find it. **It writes in them when you click.** One write needs no click: when
@@ -1034,12 +1037,13 @@ this computer and sending nothing:
   its moment, or when you press **Try it once**, with your permissions; Tisty
   keeps neither what goes in nor what comes out. To measure each hook, it
   keeps one line per call in `cache/hook-runs` on this computer, for 30 days:
-  the hook, the agent, when, the name of the tool the agent called, how it
-  ended, the script's exit code, how long it took in all and how long the
-  script alone took (`script_ms`), whether it stopped the call or handed the
-  turn back (`acted`), whether it then wrote any reason to stderr (`spoke`,
-  only that yes or no, never the text) and the first characters of the print
-  of the yes it ran under. Once a day is over, the window also keeps beside
+  the hook, the agent, the WSL distro it ran for, if any, when, at which of the
+  agent's moments, the name of the tool the agent called, how long it was
+  allowed to take, how it ended, the script's exit code, how long it took in all
+  and how long the script alone took (`script_ms`), whether it stopped the call
+  or handed the turn back (`acted`), whether it then wrote any reason to stderr
+  (`spoke`, only that yes or no, never the text) and the first characters of the
+  print of the yes it ran under. Once a day is over, the window also keeps beside
   its lines a compact copy in columns (a `.cols` file), with the same facts
   less the script's own time, so it measures a month without reading every
   line again. It is rebuilt from the lines whenever they change and goes with
@@ -1459,7 +1463,8 @@ the ones that will come, and for Tisty's own.
   of a type a plugin declares, to hold it to that type and to say that the
   plugin has a guide: its id, and nothing its author wrote. If those files are
   not the ones you approved, no assistant writes in its documents until you
-  reinstall the plugin or remove it. You still do.
+  reinstall the plugin or remove it. You still do. When a document says it is of
+  a type of a plugin, the log notes that type with the rest it keeps of it.
   Nothing is fetched, and whatever the assistant reads goes wherever that
   assistant goes, as with anything else it reads.
 
@@ -1477,6 +1482,8 @@ It holds:
   computers. How this computer syncs, by kind alone.
 - Some settings: which notices are on, whether the door is open, the global
   shortcut, your language and time zone, and when you last made a backup.
+- Which assistants connected in the last day, by name when Tisty knows them, how
+  often, and how many tools the door turned away.
 - The lines of Tisty's own log on this computer, grouped, with the routine only
   counted.
 

@@ -150,6 +150,7 @@ pub fn from_an_entry(
         let made = crate::answers::tasks::from_an_idea(now, text, &spoken, there);
         return made.map_err(|why| match why.code {
             "untitled" | "pastDeadline" => Refused::Unfit.into(),
+            "storeBusy" => Refused::Busy.into(),
             _ => Refused::Failed.into(),
         });
     }
