@@ -148,7 +148,9 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
       },
     );
     const { frame } = mount;
-    frame.title = owner.name;
+    // Its name is for a screen reader: as a title it would float over the whole sheet.
+    frame.removeAttribute("title");
+    frame.setAttribute("aria-label", owner.name);
     frame.className = layout === "own" ? "h-full w-full border-0" : "block w-full border-0";
     if (layout === "days") frame.style.height = lastTall.get(tall) ?? "";
     bridge.current = mount.bridge;
