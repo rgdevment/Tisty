@@ -50,7 +50,7 @@ describe("reads", () => {
 
   it("asks for store.own on every store call", () => {
     const methods = reads("kanban-board");
-    for (const name of ["store.get", "store.set", "store.delete", "store.keys"]) {
+    for (const name of ["store.get", "store.set", "store.delete", "store.list"]) {
       expect(methods[name].permission).toBe("store.own");
     }
   });
@@ -86,8 +86,8 @@ describe("reads", () => {
   });
 
   it("asks platform.wsl for the list of WSL distros", () => {
-    expect(READS["platform.wsl.list"]).toBe("platform.wsl");
-    expect(reads("kanban-board")["platform.wsl.list"].permission).toBe("platform.wsl");
+    expect(READS["platform.listWsl"]).toBe("platform.wsl");
+    expect(reads("kanban-board")["platform.listWsl"].permission).toBe("platform.wsl");
   });
 
   it("asks linked.read for the list and the get of the files outside Tisty", () => {
@@ -195,11 +195,11 @@ describe("reads", () => {
     expect(call.mock.calls[0]?.[2]).toBe(args);
   });
 
-  it("passes a store.get value through, and a store.keys list", async () => {
+  it("passes a store.get value through, and a store.list list", async () => {
     call.mockResolvedValueOnce({ cols: 3 }).mockResolvedValueOnce(["board"]);
     const methods = reads("kanban-board");
     await expect(methods["store.get"].run({ key: "board" })).resolves.toEqual({ cols: 3 });
-    await expect(methods["store.keys"].run({})).resolves.toEqual(["board"]);
+    await expect(methods["store.list"].run({})).resolves.toEqual(["board"]);
   });
 
   it("tells a full store apart from a failure of the plugin", async () => {

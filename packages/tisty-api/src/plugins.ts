@@ -1,5 +1,4 @@
-import type { Body, TistyMethods } from "./contract";
-import type { SettingValue } from "./contributes";
+import type { TistyMethods } from "./contract";
 
 // Up to 500 at a time, oldest first. While `next` is not null there are more: send it back as `after` for those that follow.
 export interface Listed<Card> {
@@ -36,43 +35,10 @@ export interface ReadMethods {
   "tasks.search": TistyMethods["tasks.search"];
   "docs.search": TistyMethods["docs.search"];
   "docs.listBlocks": TistyMethods["docs.listBlocks"];
-  "sync.status": { args: Record<string, never>; value: SyncStatus };
+  "sync.check": TistyMethods["sync.check"];
 }
 
-// How this computer syncs and when it last did; never where, with whom or under which account.
-export interface SyncStatus {
-  readonly mode: "off" | "folder" | "cloud";
-  readonly last: string | null;
-}
-
-// A request Tisty sends for the plugin, under network and only to the hosts approved: https on its own port, public
-// addresses alone, and a redirect followed only to another approved host. A frame's own fetch reaches nothing.
-// The url is up to 4 KB, the body 500 KB of text and only past GET and HEAD, and 32 headers; cookies, the host, the
-// origin, the user agent and how the body travels are Tisty's, so a call that names them is refused as "invalid".
-export interface Fetching {
-  readonly url: string;
-  readonly method?: "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE";
-  readonly headers?: Readonly<Record<string, string>>;
-  readonly body?: string;
-}
-
-// Any status the server gave, errors too; "failed" is no answer, body included, within 8 seconds, and "busy" a third
-// request while two of the plugin's are under way. The body is text, cut past 200,000
-// characters, and of the headers only content-type, etag, last-modified, link, location and retry-after are told.
-export interface Fetched {
-  readonly status: number;
-  readonly headers: Readonly<Record<string, string>>;
-  readonly body: Body;
-}
-
-// The person's choices for this plugin, each with its default where none was made; read only, never written by it.
-// When the person changes one, the frame is told with a "settings" message and reads them again.
-export interface SettingsMethods {
-  "settings.get": {
-    args: Record<string, never>;
-    value: Readonly<Record<string, SettingValue>>;
-  };
-}
+export type SettingsMethods = Pick<TistyMethods, "settings.get">;
 
 // A sync round the window sets out for the plugin, under sync.round, as Tisty's own and both ways, only while one of
 // its commands runs or its view is in front, and only when Tisty itself would sync. It tells how it ended, never what
@@ -86,9 +52,7 @@ export interface RoundMethods {
   };
 }
 
-export interface NetworkMethods {
-  "network.fetch": { args: Fetching; value: Fetched };
-}
+export type NetworkMethods = Pick<TistyMethods, "network.fetch">;
 
 export type WriteMethods = Pick<
   TistyMethods,
@@ -156,11 +120,7 @@ export interface BlockPicture {
   readonly whole?: boolean;
 }
 
-// The plugin's own keys and values, kept by Tisty under store.own: a key is up to 128 characters,
-// a value any JSON up to 64 KB, and the store up to 1 MB and 1000 keys; past that a set is refused as "full".
-export interface StoreMethods {
-  "store.get": { args: { key: string }; value: unknown };
-  "store.set": { args: { key: string; value: unknown }; value: null };
-  "store.delete": { args: { key: string }; value: boolean };
-  "store.keys": { args: Record<string, never>; value: string[] };
-}
+export type StoreMethods = Pick<
+  TistyMethods,
+  "store.get" | "store.set" | "store.delete" | "store.list"
+>;

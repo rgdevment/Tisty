@@ -713,7 +713,7 @@ describe("a method that waits on the person", () => {
   it("holds the clock of what Tisty awaits from the plugin, which may wait for that answer", async () => {
     const asked = waits();
     const { bridge, say, seen } = connect(asked.methods, { timeoutMs: 40 });
-    const command = bridge.call("command", null);
+    const command = bridge.call("command.run", null);
     const ended = vi.fn();
     command.then(ended, ended);
     say({ id: 1, method: "ask" });
@@ -729,7 +729,7 @@ describe("a method that waits on the person", () => {
   it("counts again once the person answered, so a silent plugin is still found out", async () => {
     const asked = waits();
     const { bridge, say } = connect(asked.methods, { timeoutMs: 30 });
-    const command = bridge.call("command", null);
+    const command = bridge.call("command.run", null);
     command.catch(() => undefined);
     say({ id: 1, method: "ask" });
     await nap(80);
@@ -742,7 +742,7 @@ describe("a method that waits on the person", () => {
       ask: { permission: "read", patient: true, run: () => new Promise(() => {}) },
     };
     const { bridge, say } = connect(methods, { timeoutMs: 30 });
-    const command = bridge.call("command", null);
+    const command = bridge.call("command.run", null);
     say({ id: 1, method: "ask" });
     await expect(command).rejects.toMatchObject({ code: "timeout" });
   });

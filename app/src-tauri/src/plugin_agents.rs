@@ -220,7 +220,7 @@ fn hooks_told(
             .as_ref()
             .is_some_and(|file| named.files.contains(file))
     });
-    if !holds(record, Method::WslList.permission()) {
+    if !holds(record, Method::PlatformListWsl.permission()) {
         for one in &mut hooks {
             one.meter.seats.clear();
         }

@@ -4,7 +4,7 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 use tisty_plugin::archive::{self, LIMITS, weighed};
-use tisty_plugin::backing::{self, Against, Backing, backs};
+use tisty_plugin::backing::{self, Against, Backing, Backs, backs};
 use tisty_plugin::documents::{DocumentType, Maker, Mode, Rewrite};
 use tisty_plugin::install::{self, Path as Way};
 use tisty_plugin::manifest::{Permission, Reach};
@@ -18,7 +18,9 @@ use tisty_plugin::update::Paused;
 use tisty_plugin::{Admission, Refusal as Refused, admit, api::SERVED};
 
 use crate::platform::{Current, PluginFrames};
+use crate::plugin_bundled::backs_at;
 use crate::plugin_keys::Keyring;
+use crate::plugin_open::as_said;
 use crate::viewing::plugin_setup::{self, Changed};
 use crate::{Answer, Refusal, Session, elsewhere, held};
 
@@ -208,7 +210,8 @@ pub fn code(refused: &Refused) -> (&'static str, Option<String>) {
         Refused::UnknownPermission(id) | Refused::WrongClass { id, .. } => {
             ("unknownPermission", Some(id.clone()))
         }
-        Refused::ReservedId(id) => ("reserved", Some(id.clone())),
+        Refused::ReservedId(name) | Refused::TistysName(name) => ("reserved", Some(name.clone())),
+        Refused::LanguageId(id) => ("languageId", Some(id.clone())),
         Refused::ReviewedFence(language) => ("reviewedFence", Some((*language).to_owned())),
         Refused::WarningUnread(id) => ("warningUnread", Some(id.clone())),
         Refused::AlreadyInstalled(id) => ("alreadyInstalled", Some(id.clone())),
@@ -238,7 +241,7 @@ const fn class_name(class: Class) -> &'static str {
     }
 }
 
-const fn provenance_name(provenance: Provenance) -> &'static str {
+pub(crate) const fn provenance_name(provenance: Provenance) -> &'static str {
     match provenance {
         Provenance::Loose => "loose",
         Provenance::Listed => "listed",
@@ -602,6 +605,8 @@ pub async fn plugin_look(
     Ok(looked)
 }
 
+const UNBACKED: &str = "unbacked";
+
 #[derive(Default, Deserialize)]
 pub struct Marked {
     taken: Vec<String>,
@@ -775,15 +780,18 @@ pub async fn plugin_install(
     }
     let id = record.id.clone();
     let unmarked = cache.clone();
-    elsewhere(move || laid_down(&private, &cache, &record, &judged))
-        .await?
-        .map_err(|why| {
-            Refusal::of(if why.kind() == std::io::ErrorKind::InvalidData {
-                "lookAgain"
-            } else {
-                "unwritable"
-            })
-        })?;
+    elsewhere(move || {
+        let _alone = crate::plugin_bundled::alone();
+        laid_down(&private, &cache, &record, &judged)
+    })
+    .await?
+    .map_err(|why| {
+        Refusal::of(if why.kind() == std::io::ErrorKind::InvalidData {
+            "lookAgain"
+        } else {
+            "unwritable"
+        })
+    })?;
     let _ = crate::plugin_bundled::unmark_removed(&unmarked, &id);
     Ok(id)
 }
@@ -948,11 +956,15 @@ fn standing(
     record: &Installed,
     community: bool,
     safe: bool,
+    backed: bool,
 ) -> (&'static str, Option<&'static str>, Option<String>) {
     let own = record.standing(SERVED);
     if let Standing::Disabled(why) = own {
         let (why, about) = code(&why);
         return ("disabled", Some(why), about);
+    }
+    if !backed {
+        return ("disabled", Some(UNBACKED), None);
     }
     if !record.is_official() && !community {
         return ("off", Some("communityOff"), None);
@@ -971,14 +983,15 @@ fn row_of(
     community: bool,
     launches: &tisty_plugin::safe::Launches,
     health: &tisty_plugin::health::Marks,
+    backed: bool,
 ) -> Row {
-    let (standing, why, about) = standing(record, community, launches.safe().is_some());
+    let (standing, why, about) = standing(record, community, launches.safe().is_some(), backed);
     Row {
         id: record.id.clone(),
         name: record.name.clone(),
         version: record.version.clone(),
         provenance: provenance_name(record.provenance),
-        official: record.is_official(),
+        official: record.is_official() && backed,
         standing,
         why,
         about,
@@ -1023,23 +1036,41 @@ pub fn plugin_kept(
             .find(|one| one.record.id == id)
             .map(paused_update)
     });
+    let backs = backs_at(&cache);
+    let (record, backed) = judged_now(&cache, record, &backs, |_| paused.is_some())?;
     Ok(Kept {
-        row: row_of(&record, community, &launches, &health),
+        row: Row {
+            name: name_of(&app, &session, &record),
+            ..row_of(&record, community, &launches, &health, backed)
+        },
         paused,
-        package: crate::plugin_open::opened(&cache, &record),
+        package: crate::plugin_open::opened(&cache, &record, &backs),
     })
 }
 
-#[tauri::command]
-pub fn plugins_listed(session: tauri::State<'_, Mutex<Session>>) -> Answer<Listed> {
-    let now = held(&session);
-    let community = community_on(&now);
-    let launches = crate::plugin_launch::read(&now.paths.plugins());
+#[tauri::command(async)]
+pub fn plugins_listed(
+    app: tauri::AppHandle,
+    session: tauri::State<'_, Mutex<Session>>,
+) -> Answer<Listed> {
+    let (cache, community) = {
+        let now = held(&session);
+        (now.paths.plugins(), community_on(&now))
+    };
+    let launches = crate::plugin_launch::read(&cache);
     let safe = launches.safe();
-    let health = crate::plugin_health::marks(&now.paths.plugins());
-    let mut plugins: Vec<Row> = installed(&now.paths.plugins())
-        .iter()
-        .map(|record| row_of(record, community, &launches, &health))
+    let health = crate::plugin_health::marks(&cache);
+    let backs = backs_at(&cache);
+    let mut plugins: Vec<Row> = installed(&cache)
+        .into_iter()
+        .filter_map(|record| {
+            let waits = |id: &str| waits_for_an_answer(&app, &cache, id);
+            let (record, backed) = judged_now(&cache, record, &backs, waits).ok()?;
+            Some(Row {
+                name: name_of(&app, &session, &record),
+                ..row_of(&record, community, &launches, &health, backed)
+            })
+        })
         .collect();
     plugins.sort_by(|a, b| b.official.cmp(&a.official).then(a.name.cmp(&b.name)));
     let safe = safe.map(|safe| SafeStart {
@@ -1053,6 +1084,45 @@ pub fn plugins_listed(session: tauri::State<'_, Mutex<Session>>) -> Answer<Liste
         community,
         safe,
         plugins,
+    })
+}
+
+// Whether it is still what its record says. A doubted one is read again once whoever writes a plugin is done, and an
+// official whose new version waits for an answer keeps a package this Tisty carries no print of: that is no doubt.
+fn judged_now(
+    cache: &Path,
+    record: Installed,
+    backs: Backs<'_>,
+    waits: impl FnOnce(&str) -> bool,
+) -> Answer<(Installed, bool)> {
+    if as_said(cache, &record, backs) || waits(&record.id) {
+        return Ok((record, true));
+    }
+    let _alone = crate::plugin_bundled::alone();
+    let now = record_of(cache, &record.id)?;
+    let backed = as_said(cache, &now, backs);
+    Ok((now, backed))
+}
+
+pub(crate) fn name_of(
+    app: &tauri::AppHandle,
+    session: &Mutex<Session>,
+    record: &Installed,
+) -> String {
+    use tauri::Manager;
+    let tongue = crate::native::lang(held(session).locale.as_deref());
+    app.path().resource_dir().map_or_else(
+        |_| record.name.clone(),
+        |resources| crate::plugin_bundled::named(&resources, record, tongue),
+    )
+}
+
+fn waits_for_an_answer(app: &tauri::AppHandle, cache: &Path, id: &str) -> bool {
+    use tauri::Manager;
+    app.path().resource_dir().is_ok_and(|resources| {
+        crate::plugin_bundled::paused(&resources, cache)
+            .iter()
+            .any(|one| one.record.id == id)
     })
 }
 
@@ -1140,7 +1210,7 @@ fn switched(
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn plugin_grant(
     id: String,
     permission: String,
@@ -1153,9 +1223,22 @@ pub fn plugin_grant(
     use tauri::Manager;
     plugin_setup::main_or_its_own(&window, &id)?;
     let app = window.app_handle();
+    let cache = held(&session).paths.plugins();
+    let judged = record_of(&cache, &id)?;
+    let judged = if on {
+        let waits = |id: &str| waits_for_an_answer(app, &cache, id);
+        match judged_now(&cache, judged, &backs_at(&cache), waits)? {
+            (judged, true) => judged,
+            (_, false) => return Err(Refusal::of(UNBACKED)),
+        }
+    } else {
+        judged
+    };
     let now = held(&session);
-    let cache = now.paths.plugins();
     let record = record_of(&cache, &id)?;
+    if !record.is_as_judged(&judged) {
+        return Err(Refusal::of("lookAgain"));
+    }
     let changed = switched(
         record,
         &permission,
@@ -1186,9 +1269,12 @@ pub fn plugin_linked_approve(
     approved: tauri::State<'_, crate::plugin_bridge::Approved>,
 ) -> Answer<()> {
     // One stopped while the person was answering is given nothing.
-    approved.record(&id).ok_or_else(|| Refusal::of("gone"))?;
+    let judged = approved.record(&id).ok_or_else(|| Refusal::of("gone"))?;
     let now = held(&session);
     let paths = now.paths.clone();
+    if !record_of(&paths.plugins(), &id)?.is_as_judged(&judged) {
+        return Err(Refusal::of(UNBACKED));
+    }
     approved.renew(approved_linked(&paths.plugins(), &id, &patterns)?);
     drop(now);
     crate::plugin_bridge::knocked(&paths.private(), &patterns);
@@ -1355,18 +1441,23 @@ pub fn plugins_community(
     Ok(closed)
 }
 
-/// The person picks which of their plugins draws the mermaid fences.
+/// The person picks which of their plugins draws the mermaid fences, or none for Tisty to draw them.
 #[tauri::command(async)]
-pub fn plugin_draws_mermaid(id: String, session: tauri::State<'_, Mutex<Session>>) -> Answer<()> {
-    mermaid_chosen(&session, id)
+pub fn plugin_draws_mermaid(
+    id: Option<String>,
+    session: tauri::State<'_, Mutex<Session>>,
+) -> Answer<()> {
+    let cache = held(&session).paths.plugins();
+    mermaid_chosen(&session, id, &backs_at(&cache))
 }
 
-fn mermaid_chosen(session: &Mutex<Session>, id: String) -> Answer<()> {
+fn mermaid_chosen(session: &Mutex<Session>, id: Option<String>, backs: Backs<'_>) -> Answer<()> {
     let cache = held(session).paths.plugins();
-    if !crate::plugin_open::may_draw_mermaid(&cache, &id) {
+    let may = |id: &String| crate::plugin_open::may_draw_mermaid(&cache, id, backs);
+    if !id.as_ref().is_none_or(may) {
         return Err(Refusal::of("gone"));
     }
-    held(session).keep(|config| config.plugins_mermaid = Some(id))
+    held(session).keep(|config| config.plugins_mermaid = id)
 }
 
 // Turned off, they stop now and not at the next start: what comes back names the ones whose frames the window drops.

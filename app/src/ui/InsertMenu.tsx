@@ -1,7 +1,7 @@
 import { type Asked, pressed, SLASHED, type Slashed } from "tisty-editor/edit";
 import { saidInEach, soughtBy, t, type Word } from "../locales";
-import { askedAs, MERMAID } from "../plugins/creating";
-import { blocksOf, createsOf, openPlugins } from "../plugins/host";
+import { askedAs } from "../plugins/creating";
+import { blocksOf, createsOf, isTistysDiagram, openPlugins } from "../plugins/host";
 import type { Choice } from "./Menu";
 
 /** What the page asking for the menu holds and allows, which decides the rows it is offered. */
@@ -201,10 +201,9 @@ const SHORT_NAME = "mmd";
 
 const pluginRows = (asked: InsertAsked): Choice[] => {
   const creates = createsOf(openPlugins());
+  const inPlace = creates.some(isTistysDiagram);
   const offered = blocksOf(openPlugins()).filter(
-    ({ item }) =>
-      item.language !== SHORT_NAME &&
-      !(item.language === MERMAID && creates.some((one) => one.item.language === MERMAID)),
+    (one) => one.item.language !== SHORT_NAME && !(inPlace && isTistysDiagram(one)),
   );
   return offered.map(({ plugin, item }) => {
     const create = creates.find(

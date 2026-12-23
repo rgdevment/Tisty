@@ -224,12 +224,16 @@ function Header({ kept: { row, paused }, working, onAnswer, onTurnOn }: HeaderPr
   const leftOut = leftOutNow(row, paused);
   const well = standsWell(row, paused);
   return (
-    <div className="flex items-start gap-3">
+    <div className="flex items-start gap-3 pb-1.5">
       <span className="min-w-0 flex-1">
         <span className="block text-[12.5px] text-soft">
           {[
             fill("pluginVersion", row.version),
-            t(row.official ? "pluginOfficial" : FROM_WORD[row.provenance]).replace(/\.$/, ""),
+            ...(row.why === "unbacked" && !row.official
+              ? []
+              : [
+                  t(row.official ? "pluginOfficial" : FROM_WORD[row.provenance]).replace(/\.$/, ""),
+                ]),
             ...(well ? [t("pluginStandingReady")] : []),
           ].join(" · ")}
         </span>

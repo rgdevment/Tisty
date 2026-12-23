@@ -270,6 +270,7 @@ fn keeping_the_open_plugins_serves_those_alone() {
             Served {
                 folder: dir.path().to_path_buf(),
                 uses: Vec::new(),
+                files: None,
             },
         ),
         (
@@ -277,6 +278,7 @@ fn keeping_the_open_plugins_serves_those_alone() {
             Served {
                 folder: dir.path().to_path_buf(),
                 uses: Vec::new(),
+                files: None,
             },
         ),
     ]);
@@ -312,6 +314,7 @@ fn declared() -> (tempfile::TempDir, tempfile::TempDir, Live, Shelf) {
             Served {
                 folder: plugin.path().to_path_buf(),
                 uses: vec!["mermaid@11".to_owned()],
+                files: None,
             },
         ),
         (
@@ -319,6 +322,7 @@ fn declared() -> (tempfile::TempDir, tempfile::TempDir, Live, Shelf) {
             Served {
                 folder: plugin.path().to_path_buf(),
                 uses: Vec::new(),
+                files: None,
             },
         ),
     ]);
@@ -433,4 +437,32 @@ fn a_package_file_is_still_served_beside_the_libraries() {
         through(&live, &shelf, "/demo/app.js").status(),
         StatusCode::OK
     );
+}
+
+#[test]
+fn a_file_changed_since_its_plugin_was_judged_is_not_served_nor_one_that_was_not_there() {
+    let (dir, live) = package();
+    let hash = |bytes: &[u8]| tisty_plugin::package::sha256(bytes);
+    live.keep([(
+        "demo".to_owned(),
+        Served {
+            folder: dir.path().to_path_buf(),
+            uses: Vec::new(),
+            files: Some(BTreeMap::from([
+                ("app.js".to_owned(), hash(b"1")),
+                ("sub/a.css".to_owned(), hash(b"b{}")),
+            ])),
+        },
+    )]);
+    assert_eq!(get(&live, "/demo/app.js").status(), StatusCode::OK);
+    assert_eq!(get(&live, "/demo/sub/a.css").status(), StatusCode::OK);
+
+    std::fs::write(dir.path().join("app.js"), "2").unwrap();
+
+    assert_eq!(get(&live, "/demo/app.js").status(), StatusCode::NOT_FOUND);
+    assert_eq!(
+        get(&live, "/demo/index.html").status(),
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(get(&live, "/demo/sub/a.css").status(), StatusCode::OK);
 }

@@ -10,12 +10,24 @@ use tisty_core::api::documents::policy::{Declared, Effective, POLICY_FROM, Word,
 use tisty_core::{Op, State};
 use tisty_plugin::api::SERVED;
 use tisty_plugin::approved;
+use tisty_plugin::backing::Backs;
 use tisty_plugin::documents::{Agents, Plugins, Proposal, Share, misnamed};
 use tisty_plugin::locale;
+#[cfg(not(tisty_flag = "plugins"))]
+use tisty_plugin::package::Package;
+#[cfg(not(tisty_flag = "plugins"))]
+use tisty_plugin::record::Installed;
 use tisty_plugin::record::RECORDS;
 
 use super::policies::{behind, may_choose};
+#[cfg(tisty_flag = "plugins")]
+use crate::plugin_bundled::backs_at;
 use crate::{Answer, Refusal, Session, held};
+
+#[cfg(not(tisty_flag = "plugins"))]
+fn backs_at(home: &Path) -> impl Fn(&Installed, &Package) -> bool + '_ {
+    tisty_plugin::backing::judging(home, &[])
+}
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -80,7 +92,7 @@ struct Declaring {
     proposed: Proposal,
 }
 
-fn declared(cache: &Path, community: bool) -> BTreeMap<String, Declaring> {
+fn declared(cache: &Path, community: bool, backs: Backs<'_>) -> BTreeMap<String, Declaring> {
     let Ok(entries) = std::fs::read_dir(cache.join(RECORDS)) else {
         return BTreeMap::new();
     };
@@ -89,7 +101,7 @@ fn declared(cache: &Path, community: bool) -> BTreeMap<String, Declaring> {
         .filter_map(|entry| {
             let path = entry.path();
             let id = path.file_stem()?.to_str()?;
-            approved::let_in(cache, id, SERVED, community)
+            approved::let_in(cache, id, SERVED, community, backs)
         })
         .flat_map(|(record, manifest, package)| {
             let locales = locale::read(&manifest, &package).unwrap_or_default();
@@ -140,11 +152,16 @@ fn rows(state: &State, mut declared: BTreeMap<String, Declaring>) -> Vec<TypeRow
 }
 
 pub(crate) fn read(session: &Session, now: Timestamp) -> DocumentTypes {
+    let home = session.paths.plugins();
+    read_by(session, now, &backs_at(&home))
+}
+
+fn read_by(session: &Session, now: Timestamp, backs: Backs<'_>) -> DocumentTypes {
     let community = session.config.plugins_community.unwrap_or(false);
     DocumentTypes {
         types: rows(
             &session.state,
-            declared(&session.paths.plugins(), community),
+            declared(&session.paths.plugins(), community, backs),
         ),
         from: (now < POLICY_FROM).then(|| POLICY_FROM.to_string()),
         behind: behind(session),
@@ -169,7 +186,18 @@ pub(crate) fn set(
     decided: &Proposal,
     now: Timestamp,
 ) -> Answer<()> {
-    let known = read(session, now);
+    let home = session.paths.plugins();
+    set_by(session, kind, decided, now, &backs_at(&home))
+}
+
+fn set_by(
+    session: &mut Session,
+    kind: &str,
+    decided: &Proposal,
+    now: Timestamp,
+    backs: Backs<'_>,
+) -> Answer<()> {
+    let known = read_by(session, now, backs);
     let Some(row) = known.types.iter().find(|one| one.kind == kind) else {
         return Err(Refusal::of("typeGone"));
     };

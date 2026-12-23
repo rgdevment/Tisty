@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use super::*;
+use crate::making_links::link;
 use crate::wiring::hook_clients::Wired;
 use crate::wiring::places::Os;
 use crate::wiring::{Seen, Stuck, agent_place, hooks, seen_in, writable};
@@ -44,27 +45,6 @@ fn suffixes(place: &Place, told: Option<&Path>) -> Vec<String> {
         .into_iter()
         .map(|one| one.suffix)
         .collect()
-}
-
-fn link(target: &Path, at: &Path) -> bool {
-    std::fs::create_dir_all(at.parent().unwrap()).unwrap();
-    #[cfg(unix)]
-    return std::os::unix::fs::symlink(target, at).is_ok();
-    #[cfg(windows)]
-    return match target.is_dir() {
-        true => std::os::windows::fs::symlink_dir(target, at).is_ok() || junction(target, at),
-        false => std::os::windows::fs::symlink_file(target, at).is_ok(),
-    };
-}
-
-#[cfg(windows)]
-fn junction(target: &Path, at: &Path) -> bool {
-    std::process::Command::new("cmd")
-        .args(["/C", "mklink", "/J"])
-        .arg(at)
-        .arg(target)
-        .output()
-        .is_ok_and(|out| out.status.success())
 }
 
 fn usual_hooks(home: &Path) -> PathBuf {
