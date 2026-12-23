@@ -7,7 +7,7 @@ use tisty_core::Op;
 use tisty_core::event::Handing;
 use tisty_core::model::Status;
 
-mod person;
+use crate::person;
 use person::in_days;
 
 struct Served {

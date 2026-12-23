@@ -52,15 +52,16 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
 
-      - run: npm ci
+      - run: pnpm install --frozen-lockfile
 
       # The same config the sweep uses; `--dryRunOnly` stops after the initial test run, before any mutant.
       - name: The initial test run of Stryker passes
         working-directory: app
-        run: npx stryker run --dryRunOnly
+        run: pnpm exec stryker run --dryRunOnly

@@ -51,6 +51,7 @@ Tisty is built on Windows or macOS. You need:
 - `cargo-nextest` and `cargo-deny`
   (`cargo install --locked cargo-nextest cargo-deny`)
 - Node 22.18 or newer; CI runs 22
+- [pnpm](https://pnpm.io/installation) 12, which reads its version from `package.json`
 - Bash, for the hooks and the scripts: on Windows, Git Bash
 
 Working from a fork, start each branch from this repository's `main`:
@@ -66,9 +67,9 @@ compile until it is in place. Build it first, and again whenever you change that
 binary or the MCP server:
 
 ```sh
-npm ci
+pnpm install
 bash scripts/sidecar.sh
-cd app && npm run tauri dev   # opens Tisty with your own files
+cd app && pnpm run tauri dev   # opens Tisty with your own files
 ```
 
 Before you open the pull request, one command runs the formatting, the lints,
@@ -76,7 +77,7 @@ the build, the licences, the house rules, the documents and the tests, and stops
 at the first that fails:
 
 ```sh
-npm run check         # npm run check:quick leaves the tests to CI
+pnpm run check         # pnpm run check:quick leaves the tests to CI
 ```
 
 It leaves these out, so run the ones your change reaches:
@@ -84,13 +85,13 @@ It leaves these out, so run the ones your change reaches:
 | You changed | Run |
 | :-- | :-- |
 | Anything | `bash scripts/commits.sh upstream/main..HEAD` |
-| `locales/` | `npm run locales` |
+| `locales/` | `pnpm run locales` |
 | Rust | `node app/scripts/core-layers.mjs` |
 | `contracts/` | `cargo test --manifest-path contracts/dist/rust/Cargo.toml` |
 | `fuzz/` | `rustfmt --check --edition 2021 fuzz/fuzz_targets/*.rs` |
 | Code behind a flag | The commands in [Feature flags](#feature-flags) |
 
-A dependency you add or bump comes with the notices it moves: `npm run notices`
+A dependency you add or bump comes with the notices it moves: `pnpm run notices`
 writes them.
 
 On Linux the window does not build, but the crates do:
@@ -100,7 +101,7 @@ cargo nextest run --workspace --exclude tisty-gui --exclude tisty-mobile \
   --exclude tisty-reminders --exclude tisty-keystore
 ```
 
-An **installer** is `npm run tauri build`, inside `app/`. Signing in to Google
+An **installer** is `pnpm run tauri build`, inside `app/`. Signing in to Google
 Drive or OneDrive needs clients that only the release pipeline holds, so your
 own build does not offer them; everything else works the same.
 
@@ -112,7 +113,7 @@ maintainers** ticked: a maintainer can then add a test or tidy a detail on top,
 without rewriting your commits or your authorship.
 
 A pull request from a fork that changes `.github/`, `scripts/`, `app/scripts/`,
-a `package.json` or a `package-lock.json` also waits for a maintainer to read
+a `package.json` or a `pnpm-lock.yaml` also waits for a maintainer to read
 those files and label it `ci: read`, again after every push. One that changes
 `AGENTS.md` is refused.
 
@@ -185,7 +186,7 @@ The pull request's description is yours: the squash leaves it out of the history
 To see yours as **Verified**, follow
 [GitHub's guide](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits).
 
-**The hooks** are set by `npm ci` at the root, unless git already has a hooks
+**The hooks** are set by `pnpm install` at the root, unless git already has a hooks
 path of yours; without npm, `git config core.hooksPath hooks`. They take seconds
 and are a convenience: what counts is CI, which runs the same scripts.
 
@@ -219,7 +220,7 @@ one for a text that reads wrong.
   ([en español](docs/help/Traducir-Tisty.md)) goes step by step, for anyone who
   has never used git.
 - [locales/README.md](locales/README.md) has the rules for the files and
-  `npm run translate`, which checks them as you save.
+  `pnpm run translate`, which checks them as you save.
 
 One pull request per language, titled like
 `feat(i18n): translate Tisty into German`. When it comes from a fork and only
