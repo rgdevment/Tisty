@@ -561,6 +561,8 @@ export interface CaptureKeepArgs {
 export interface CommandRunArgs {
   /** The id of the command, as the manifest names it. */
   readonly command: string;
+  /** The value of the option the person took in the + of a section of tree.show. */
+  readonly choice?: string;
   /** The id of the document it was run on. It comes only when the plugin may read it. */
   readonly doc?: string;
   /** The id of the folder it was run on. It comes only when the plugin may read it. */
@@ -910,6 +912,13 @@ export interface TasksUpdateStepsArgs {
   readonly untick?: readonly string[];
 }
 
+export interface TreeShowArgs {
+  /** The whole tree, every time: what the last call said and this one does not is gone. */
+  readonly rows: readonly TreeRow[];
+  /** The id of the tree in the manifest. */
+  readonly tree: string;
+}
+
 export type UiCopyArgs =
   | {
       /** The id of a task the plugin reads, to copy its link. */
@@ -1237,6 +1246,16 @@ export interface TistyMethods {
    */
   "tasks.search": { args: TasksSearchArgs; value: SomeOfTaskFound };
   /**
+   * Says which rows a folder of Tisty's own shows in the sidebar. Tisty draws them. The words come
+   * from the manifest: only the names of agents and skills are free. A row that names what the
+   * plugin may not read, or what is not under the root, is left out without a word, and a document
+   * of the folder that no row names goes at the end, so none is hidden. Tisty keeps the last tree
+   * on this computer and shows it when it opens, until the plugin is turned off, removed or
+   * updated. One plugin draws a folder at a time: Tisty's own first, and otherwise the first by its
+   * id. Permission `ui.trees` (minimal). Since 1.0.
+   */
+  "tree.show": { args: TreeShowArgs; value: null };
+  /**
    * Copies the link of a task or a document, a text or an image for the person to paste. Once for a
    * click or a key in the frame that asks, within a second. A link is answered the same whether or
    * not it was copied, so a plugin learns nothing it could not read. Permission `ui.copy` (medium).
@@ -1473,6 +1492,30 @@ export interface PluginCreate {
   readonly starts: readonly PluginStart[];
 }
 
+// The rows of a folder of Tisty's own in the sidebar, under ui.trees. Tisty draws them as its own; the plugin says which go
+// with `tree.show`, naming what is declared here, so every word that may appear there comes with the package. In a note,
+// `{name}` stands for the name of an agent or a skill, said with the row. An action runs one of the plugin's commands,
+// which asks for ui.commands too.
+export interface PluginTree {
+  readonly id: string;
+  readonly root: "agents";
+  readonly sections?: readonly PluginChoice[];
+  readonly states?: readonly PluginTreeState[];
+  readonly notes?: readonly PluginChoice[];
+  readonly actions?: readonly PluginTreeAction[];
+}
+
+// The dot of a document: green, hollow amber, amber, red or hollow gray.
+export type PluginTone = "ok" | "warns" | "waits" | "failed" | "off";
+
+export interface PluginTreeState extends PluginChoice {
+  readonly tone: PluginTone;
+}
+
+export interface PluginTreeAction extends PluginChoice {
+  readonly command: string;
+}
+
 export interface Contributes {
   readonly commands: readonly PluginCommand[];
   readonly views: readonly PluginView[];
@@ -1482,6 +1525,7 @@ export interface Contributes {
   readonly captures?: readonly PluginCapture[];
   readonly sheets?: readonly PluginSheet[];
   readonly create?: readonly PluginCreate[];
+  readonly trees?: readonly PluginTree[];
 }
 
 export interface PluginSettingWords {
@@ -1502,6 +1546,13 @@ export interface PluginCreateWords {
   readonly starts?: Readonly<Record<string, string>>;
 }
 
+export interface PluginTreeWords {
+  readonly sections?: Readonly<Record<string, string>>;
+  readonly states?: Readonly<Record<string, string>>;
+  readonly notes?: Readonly<Record<string, string>>;
+  readonly actions?: Readonly<Record<string, string>>;
+}
+
 // What Tisty shows of a plugin in one language, from the package's `locales/<language>.json`.
 export interface PluginLocale {
   readonly name?: string;
@@ -1518,6 +1569,7 @@ export interface PluginLocale {
   readonly settings?: Readonly<Record<string, PluginSettingWords>>;
   readonly captures?: Readonly<Record<string, PluginCaptureWords>>;
   readonly create?: Readonly<Record<string, PluginCreateWords>>;
+  readonly trees?: Readonly<Record<string, PluginTreeWords>>;
   // Keyed by the kind of a type of document the manifest declares. Settings shows it over the kind, never instead of it.
   readonly documents?: Readonly<Record<string, string>>;
 }
@@ -1758,6 +1810,7 @@ export interface PluginManifest {
     readonly captures?: readonly PluginCapture[];
     readonly sheets?: readonly PluginSheet[];
     readonly create?: readonly PluginCreate[];
+    readonly trees?: readonly PluginTree[];
   };
   // Libraries Tisty brings, as "name@major". Its frames load each from `@uses/<name@major>/` beside its own files.
   readonly uses?: readonly string[];
@@ -3335,6 +3388,13 @@ export interface Theme {
   readonly soft: string;
 }
 
+/**
+ * What Tisty draws by itself in Agents: skill-readers, whether an agent may read another's skills;
+ * skills-short, the skills some agents do not reach; skills-unused, the line that narrows its
+ * section to the skills nobody used; and tisty-own, the section of Tisty's own skills and hooks.
+ */
+export type TistyRow = "skill-readers" | "skills-short" | "skills-unused" | "tisty-own";
+
 /** The same document in another language. */
 export interface Tongue {
   /** The id of that document. */
@@ -3342,6 +3402,111 @@ export interface Tongue {
   /** The language. */
   readonly lang: string;
 }
+
+/** The + of a section, which runs one of the plugin's commands. */
+export interface TreeAdd {
+  /** The id of an action of the tree in the manifest. */
+  readonly action: string;
+  /** What the menu of the + offers, each value once. With one, the + takes it with no menu. */
+  readonly choices?: readonly TreeChoice[];
+}
+
+/** One of the options the + of a section offers. */
+export interface TreeChoice {
+  /** What the person reads. */
+  readonly name: string;
+  /** What the command gets as choice. */
+  readonly value: string;
+}
+
+/** The few words at the right of a document. */
+export interface TreeNote {
+  /** The id of a note of the tree in the manifest. */
+  readonly id: string;
+  /** What goes where the note says {name}: there when it says it, and only then. */
+  readonly name?: string;
+}
+
+/**
+ * A row of the sidebar, drawn by Tisty: a section, a folder, a name over some documents, a
+ * document, or one Tisty draws by itself.
+ */
+export type TreeRow =
+  | {
+      /** What it holds. */
+      readonly rows: readonly TreeRow[];
+      /** The id of a section of the tree in the manifest, once in each place. */
+      readonly section: string;
+      /** The + beside it. */
+      readonly add?: TreeAdd;
+      readonly folder?: never;
+      readonly name?: never;
+      readonly doc?: never;
+      readonly note?: never;
+      readonly state?: never;
+      readonly tisty?: never;
+    }
+  | {
+      /** The id of a folder under the root, once in the whole tree. */
+      readonly folder: string;
+      /** What it holds. Whatever else is in it goes after, drawn as Tisty would. */
+      readonly rows: readonly TreeRow[];
+      readonly add?: never;
+      readonly section?: never;
+      readonly name?: never;
+      readonly doc?: never;
+      readonly note?: never;
+      readonly state?: never;
+      readonly tisty?: never;
+    }
+  | {
+      /**
+       * The name of an agent or a skill, on one line. Over the files of one skill it folds, as a
+       * skill does.
+       */
+      readonly name: string;
+      /** What goes under it. */
+      readonly rows: readonly TreeRow[];
+      readonly add?: never;
+      readonly section?: never;
+      readonly folder?: never;
+      readonly doc?: never;
+      readonly note?: never;
+      readonly state?: never;
+      readonly tisty?: never;
+    }
+  | {
+      /**
+       * The id of a document under the root, once in the whole tree. Its name, its menu and what
+       * opens it are Tisty's.
+       */
+      readonly doc: string;
+      /** The few words at its right. */
+      readonly note?: TreeNote;
+      /**
+       * The id of a state of the tree in the manifest. Once the document changes, Tisty shows it as
+       * not confirmed until the tree is said again.
+       */
+      readonly state?: string;
+      readonly add?: never;
+      readonly rows?: never;
+      readonly section?: never;
+      readonly folder?: never;
+      readonly name?: never;
+      readonly tisty?: never;
+    }
+  | {
+      /** Which one, once in each place. */
+      readonly tisty: TistyRow;
+      readonly add?: never;
+      readonly rows?: never;
+      readonly section?: never;
+      readonly folder?: never;
+      readonly name?: never;
+      readonly doc?: never;
+      readonly note?: never;
+      readonly state?: never;
+    };
 
 /** What a plugin says with words it did not keep. */
 export interface UnfitData {

@@ -69,6 +69,7 @@ pub enum Method {
     AgentsListSessions,
     NoticesShow,
     UiSetItems,
+    TreeShow,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -138,6 +139,10 @@ pub const METHODS: &[(&str, Method)] = &[
     ("agents.listSessions", Method::AgentsListSessions),
     ("notices.show", Method::NoticesShow),
     ("ui.setItems", Method::UiSetItems),
+    (
+        <crate::calls::trees::TreeShow as crate::calls::Call>::NAME,
+        Method::TreeShow,
+    ),
 ];
 
 // What a frame may call that the window answers by itself, each with the permission that opens it.
@@ -303,6 +308,7 @@ impl Method {
             | Self::DocsMoveEntry => "docs.write",
             Self::NoticesShow => "notices.show",
             Self::UiSetItems => "ui.bars",
+            Self::TreeShow => crate::trees::PERMISSION,
         }
     }
 

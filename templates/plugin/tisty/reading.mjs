@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 import { deflateRawSync } from "node:zlib";
 import { RULES } from "./rules.mjs";
 
-export const ADDS = { "ui.commands": "commands", "ui.views": "views", "ui.bars": "bars", "ui.blocks": "blocks", "ui.capture": "captures", "settings.own": "settings" };
+export const ADDS = { "ui.commands": "commands", "ui.views": "views", "ui.bars": "bars", "ui.blocks": "blocks", "ui.capture": "captures", "ui.trees": "trees", "settings.own": "settings" };
 
 export const added = (contributes, kind) => contributes[kind] ?? [];
 
@@ -108,7 +108,7 @@ export function read(built) {
   for (const id of asks) if (!known.has(id)) refused.push(`Tisty has no permission called "${id}"`);
   const contributes = { commands: [], views: [], bars: [], blocks: [], settings: [], ...said.contributes };
   const entries = new Set([
-    ...(contributes.commands.length > 0 || added(contributes, "captures").length > 0 || asks.has("share.provider") || (asks.has("events.hear") && contributes.views.length === 0) ? [MAIN] : []),
+    ...(contributes.commands.length > 0 || added(contributes, "captures").length > 0 || added(contributes, "trees").length > 0 || asks.has("share.provider") || (asks.has("events.hear") && contributes.views.length === 0) ? [MAIN] : []),
     ...contributes.views.map((one) => one.entry),
     ...added(contributes, "sheets").map((one) => one.entry),
     ...contributes.blocks.flatMap((one) => [one.entry, one.window, one.picture].filter(Boolean)),

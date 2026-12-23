@@ -394,6 +394,7 @@ pub fn plugins_open(
     approved.catch_up(|kept| as_written(&cache, kept));
     captures.keep(all.iter().map(|(record, one)| (record, one)));
     sheets.keep(all.iter().map(|(record, one)| (record, one)));
+    crate::plugin_trees::forget_all_but(&now.paths.private(), all.iter().map(|(record, _)| record));
     live.keep(all.iter().map(|(record, one)| {
         let served = Served {
             folder: cache.join(PACKAGES).join(&record.id),
