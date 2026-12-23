@@ -5,7 +5,7 @@ import { AGENTS_PLUGIN } from "./officialPlugins";
 import { anySheetWay } from "./plugins/sheets";
 import { GROUPS, pageOf, shown } from "./settingsPages";
 import type { Chosen, Tab } from "./views";
-import { OFFERED } from "./windowLook";
+import { dressNow, letsThrough, OFFERED, toneOf } from "./windowLook";
 
 type Word = Parameters<typeof t>[0];
 
@@ -133,7 +133,8 @@ export const shelfOffered = (shelf: Shelf): boolean => shelf !== "folder" || AGE
 export const offered = (id: RowId): boolean => {
   if (id === "relay" && !PICK_UP_AND_RELAY) return false;
   if (id === "diaryReach" && !PLUGINS) return false;
-  if (id === "translucent" && !materialHere()) return false;
+  if (id === "translucent" && !(materialHere() && letsThrough(dressNow().look))) return false;
+  if (id === "windowTone" && !toneOf(dressNow())) return false;
   if (id === "pluginSheets" && !anySheetWay()) return false;
   if (id === "rightBar" && !OFFERED.rightBar) return false;
   if (!shown(ROWS[id].page)) return false;
