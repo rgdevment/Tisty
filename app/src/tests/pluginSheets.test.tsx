@@ -45,6 +45,7 @@ vi.mock("../plugins/frame", async (original) => {
         wiring: { methods: Made["methods"]; onStopped: (fault: boolean) => void },
       ) => {
         const frame = document.createElement("iframe");
+        frame.title = plugin.id;
         into.append(frame);
         const call = vi.fn().mockResolvedValue(null);
         const stop = vi.fn(() => frame.remove());
@@ -487,6 +488,13 @@ describe("PluginSheet", () => {
 
     expect(first).not.toHaveBeenCalled();
     expect(second).toHaveBeenCalledWith("Scribe");
+  });
+
+  it("names its frame for a screen reader, with no label floating over the sheet", () => {
+    render(<PluginSheet file="monday.md" mounted={mounted()} body="x" onFailed={() => {}} />);
+
+    expect(last().frame.getAttribute("aria-label")).toBe(owner().name);
+    expect(last().frame.hasAttribute("title")).toBe(false);
   });
 
   it("keeps the same frame when the plugins are made anew with the same words", () => {

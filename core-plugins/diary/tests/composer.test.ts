@@ -75,13 +75,26 @@ describe("the box to write today", () => {
     stick().click();
     expect(stick().getAttribute("aria-pressed")).toBe("true");
     expect(text().value).toBe("one two");
-    expect(text().maxLength).toBe(NOTE_AT_MOST);
     expect(text().placeholder).toContain("140");
 
     press("Enter");
     await vi.waitFor(() => expect(stick().getAttribute("aria-pressed")).toBe("false"));
     expect(keep).toHaveBeenCalledWith({ text: "one two", note: true });
+  });
+
+  it("cuts no note that is too long: it says so and leaves every word", async () => {
+    const long = "x".repeat(NOTE_AT_MOST + 60);
+    keep.mockRejectedValueOnce(new Error("invalid"));
+    stick().click();
     expect(text().hasAttribute("maxlength")).toBe(false);
+    write(long);
+    press("Enter");
+
+    await vi.waitFor(() => expect(trouble().hidden).toBe(false));
+    expect(trouble().textContent).toBe(words.reasons.invalid);
+    expect(keep).toHaveBeenCalledWith({ text: long, note: true });
+    expect(text().value).toBe(long);
+    expect(stick().getAttribute("aria-pressed")).toBe("true");
   });
 
   it("leaves the note with Escape and keeps the words", () => {
