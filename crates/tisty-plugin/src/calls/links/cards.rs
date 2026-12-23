@@ -224,6 +224,12 @@ pub struct Guess {
     pub shared: Vec<String>,
 }
 
+#[cfg(feature = "contract")]
+#[derive(schemars::JsonSchema)]
+#[schemars(inline)]
+#[allow(dead_code)]
+struct Edge(#[schemars(length(min = 3))] Vec<u32>);
+
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(
@@ -237,7 +243,8 @@ pub struct Network {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "The links, each as three numbers: the places in nodes of what links and of what is linked, and the kind, which is 0 for a citation, 1 for a mention, 2 for what holds what, 3 for a tag and 4 for a file it uses."
+            description = "The links, each as numbers. The first three are the places in nodes of what links and of what is linked, and the kind, which is 0 for a citation, 1 for a mention, 2 for what holds what, 3 for a tag and 4 for a file it uses. More numbers may follow them in a later version, and a kind you do not know may come: leave them.",
+            with = "Vec<Edge>"
         )
     )]
     pub edges: Vec<[u32; 3]>,

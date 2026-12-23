@@ -173,7 +173,7 @@ pub fn read(
         return Err(Refused::Lacks(lacks));
     }
     if linked_on_the_way(&root, &at, bases) {
-        return Err(Refused::Denied);
+        return Err(Refused::Unfit);
     }
     let missed = |why: std::io::Error| match doors.refused(bases.home, &at, &why) {
         Some(lacks) => Refused::Lacks(lacks),
@@ -188,7 +188,7 @@ pub fn read(
     }
     let bytes = read_unswapped(&root, &at, bases, &missed)?;
     if secret_in(&bytes).is_some() {
-        return Err(Refused::Denied);
+        return Err(Refused::Unfit);
     }
     let text = String::from_utf8(bytes).map_err(|_| Refused::Invalid)?;
     let path = targets::spelled(approved, &at, bases).ok_or(Refused::Unapproved)?;
@@ -219,10 +219,10 @@ fn read_unswapped(
         && opened.is_file()
         && now.len() == opened.len()
         && now.modified().ok() == opened.modified().ok();
-    match same && !linked_on_the_way(root, at, bases) {
-        true => Ok(bytes),
-        false => Err(Refused::Denied),
+    if linked_on_the_way(root, at, bases) {
+        return Err(Refused::Unfit);
     }
+    same.then_some(bytes).ok_or(Refused::Changed)
 }
 
 #[cfg(test)]

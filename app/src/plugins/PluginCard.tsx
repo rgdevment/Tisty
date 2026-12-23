@@ -11,7 +11,7 @@ import { sized } from "./blocks";
 import { type Bridge, BridgeRefusal, type Method } from "./bridge";
 import { heightOf, keepHeight } from "./cards";
 import { mountPlugin } from "./frame";
-import { type Hand, handWhile, oneGesture } from "./gesture";
+import { type Hand, handless, handWhile, oneGesture } from "./gesture";
 import { ownPlace } from "./homes";
 import { grantsOf, offered, useHosted } from "./host";
 import { proposes } from "./linkedProposing";
@@ -161,10 +161,10 @@ export default function PluginCard(props: Props) {
     };
     const pressed = async (at: string): Promise<string> => {
       const claim = await hand.claim();
-      if (!claim) throw new BridgeRefusal("denied");
+      if (!claim) throw handless();
       const place = await pluginCardPlace(at, now.current.places);
       if (place === null) throw new BridgeRefusal("missing");
-      if (!claim()) throw new BridgeRefusal("denied");
+      if (!claim()) throw handless();
       return place;
     };
     methods[CARD_COPY_PATH] = {

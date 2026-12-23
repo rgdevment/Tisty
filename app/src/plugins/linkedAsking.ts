@@ -1,8 +1,8 @@
 import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginLinkedApprove } from "../api/plugins";
 import { askPerson, oneAtATime, reached, type Target } from "./asking";
-import { BridgeRefusal, type Methods, type Waiting } from "./bridge";
-import type { Hand } from "./gesture";
+import type { Methods, Waiting } from "./bridge";
+import { type Hand, handless } from "./gesture";
 import { called, checks, linkedOf } from "./methods";
 
 export const ASK_METHOD = "linked.ask";
@@ -51,7 +51,7 @@ async function askedOnce(
   );
   if (targets.length === 0) return { answer: had.length > 0 ? "done" : "declined", approved: had };
   if (refusing.has(plugin.id)) return { answer: "declined", approved: had };
-  if (!(await claimed)?.()) throw new BridgeRefusal("denied");
+  if (!(await claimed)?.()) throw handless();
   const marked = await waiting(
     askPerson(
       {

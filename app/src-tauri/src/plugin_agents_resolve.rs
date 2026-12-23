@@ -8,7 +8,7 @@ use tisty_core::api::mcp::agent::secret_in;
 use tisty_core::api::syncing::agents::{self, Standing};
 use tisty_core::api::syncing::linked as files;
 use tisty_core::model::Kept;
-use tisty_plugin::bridge::{Method, unlocks};
+use tisty_plugin::bridge::{LOCKED, Method, unlocks};
 use tisty_plugin::calls::agents::cards::{AgentCopy, AgentLine};
 use tisty_plugin::calls::agents::{AgentKeep, AgentsGetCopy, AgentsGetDiff, AgentsKeep};
 use tisty_plugin::calls::docs::Body;
@@ -20,6 +20,7 @@ use super::told::as_declared;
 use crate::answers::agent_docs::{self, Brought, Spot, as_brought};
 use crate::answers::agents_sync::{self, Line, compared, too_long};
 use crate::answers::papers::writable;
+use crate::plugin_bridge::lacks;
 use crate::plugin_bridge::proposed::{Looked, asked_for, asked_in_part, asked_whole, refused};
 use crate::plugin_bridge::{Refused, admitted, doc_reached, json as said};
 use crate::wiring::agents::Homes;
@@ -135,7 +136,7 @@ fn spot(
 ) -> Result<Spot, Refused> {
     let reached = |file: &str| reached(session, record, file);
     if !reached(file) {
-        return Err(Refused::Denied);
+        return Err(Refused::Missing);
     }
     let spot = agent_docs::spot(session, homes, here, file, |one: &Path| {
         from_home(homes, &one.to_string_lossy()) == at
@@ -149,7 +150,7 @@ fn spot(
         spot.target.files().all(reached) && spot.ledger.applied_at(&spot.target.at).all(past);
     match whole {
         true => Ok(spot),
-        false => Err(Refused::Denied),
+        false => Err(Refused::Missing),
     }
 }
 
@@ -183,11 +184,12 @@ fn readable(session: &Session, record: &Installed, file: &str) -> bool {
 
 // Words are told only to who reads every document they came from, or, when nobody can tell which, to who reads locked ones.
 fn told(session: &Session, record: &Installed, from: &agents::Origin) -> Result<(), Refused> {
-    let may = match from {
-        Some(docs) => docs.iter().all(|file| readable(session, record, file)),
-        None => unlocks(record),
-    };
-    may.then_some(()).ok_or(Refused::Denied)
+    match from {
+        Some(docs) if docs.iter().all(|file| readable(session, record, file)) => Ok(()),
+        Some(_) => Err(Refused::Missing),
+        None if unlocks(record) => Ok(()),
+        None => Err(lacks::of(record, LOCKED)),
+    }
 }
 
 fn from_now(spot: &Spot, bytes: &[u8]) -> agents::Origin {
@@ -214,7 +216,7 @@ fn differs(
     told(session, record, &from_now(spot, &now))?;
     let wanted = agents::wanted(&spot.target).map_err(|_| Refused::Unfit)?;
     match secret_in(&now) {
-        Some(_) => Err(Refused::Denied),
+        Some(_) => Err(Refused::Unfit),
         None => Ok((compared(&wanted, &now), too_long(&wanted) || too_long(&now))),
     }
 }
@@ -226,7 +228,7 @@ fn copy(
     copy: Option<u64>,
 ) -> Result<String, Refused> {
     if !spot.ledger.consented() {
-        return Err(Refused::Denied);
+        return Err(Refused::AgentsOff);
     }
     let bytes = match copy {
         Some(n) => {
@@ -243,7 +245,7 @@ fn copy(
     };
     told(session, record, &from)?;
     match secret_in(&bytes) {
-        Some(_) => Err(Refused::Denied),
+        Some(_) => Err(Refused::Unfit),
         None => String::from_utf8(bytes).map_err(|_| Refused::Unfit),
     }
 }
@@ -323,7 +325,7 @@ fn worked_out(
         Side::File if brings => {
             told(session, record, &from_now(&spot, &there))?;
             if !spot.twins.iter().all(|one| reached(session, record, one)) {
-                return Err(Refused::Denied);
+                return Err(Refused::Missing);
             }
             if spot
                 .twins

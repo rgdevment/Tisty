@@ -8,7 +8,7 @@ import { theHall } from "./hearing";
 import { holdsClicks } from "./heldClick";
 import { ownPlace } from "./homes";
 import { hearsKeys } from "./keyed";
-import { follows, onChange, tellsLacking } from "./lacking";
+import { follows, GESTURE, onChange, tellsLacking } from "./lacking";
 import { LOOK_METHOD, LOOK_TIMEOUT_MS, lookNow, onLook } from "./look";
 import { writes } from "./methods";
 import { asksPermissions } from "./permissions";
@@ -85,6 +85,7 @@ export function mountPlugin(
       wiring.onLined?.(work, method, args);
     },
     onLacking: (method, args, lacks, acting) => {
+      if (lacks.permission === GESTURE) return;
       const said = (args as { path?: unknown } | null)?.path;
       const path = typeof said === "string" ? said : undefined;
       follows(plugin.id, method, path, lacks);

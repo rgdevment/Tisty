@@ -40,6 +40,16 @@ pub fn person(record: &Installed, method: Method) -> Option<Lacks> {
     })
 }
 
+/// What a call that needs one more permission than its own says when that one is missing.
+pub fn of(record: &Installed, permission: &'static str) -> Refused {
+    let off = record.off().iter().any(|off| off.id == permission);
+    Refused::Lacks(Lacks {
+        by: By::Person,
+        permission,
+        ask: if off { Ask::Settings } else { Ask::Never },
+    })
+}
+
 pub fn nowhere(method: Method) -> Option<Lacks> {
     nowhere_on(method, Current::OS)
 }
@@ -56,7 +66,7 @@ pub fn taken_back(now: Option<&Installed>, method: Method) -> Refused {
     match now.map(|now| person(now, method)) {
         Some(Some(lacks)) => Refused::Lacks(lacks),
         Some(None) if method.permission().starts_with("linked.") => Refused::Unapproved,
-        _ => Refused::Denied,
+        _ => Refused::Stopped,
     }
 }
 

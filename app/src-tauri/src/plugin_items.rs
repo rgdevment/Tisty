@@ -15,7 +15,7 @@ use tisty_plugin::calls::{Change, Fault, Refused, read};
 use tisty_plugin::contributes::{Bar, Contributes};
 use tisty_plugin::record::Installed;
 
-use crate::plugin_bridge::{Approved, cards, doc_named, doc_reached, task_reached};
+use crate::plugin_bridge::{Approved, cards, doc_named, doc_reached, lacks, task_reached};
 use crate::to_window::ToWindow;
 use crate::viewing::{Shown, Views, shown_in};
 use crate::{Session, held};
@@ -89,13 +89,13 @@ fn judged(
             .then(|| adds.bars.iter().find(|bar| bar.id == named.1))
             .flatten();
         let in_block = bar.is_some_and(|bar| bar.at == Bar::Block);
-        let needs: &[&str] = match one.kind {
+        let needs: &[&'static str] = match one.kind {
             ItemKind::View => &["ui.views"],
             ItemKind::Bar if in_block => &["ui.bars", "ui.blocks"],
             ItemKind::Bar => &["ui.bars", "ui.commands"],
         };
-        if !needs.iter().all(|permission| holds(record, permission)) {
-            return Err(Refused::Denied.into());
+        if let Some(lacking) = needs.iter().find(|permission| !holds(record, permission)) {
+            return Err(lacks::of(record, lacking).into());
         }
         let fits = match one.kind {
             ItemKind::View => {

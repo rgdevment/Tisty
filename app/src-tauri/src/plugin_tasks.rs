@@ -112,8 +112,7 @@ fn list_named(
     };
     match state.lists.get(&id) {
         Some(list) if !list.archived && reached(record, Some(id)) => Ok(Some(id)),
-        Some(_) => Err(Refused::Denied.into()),
-        None => Err(Fault::invalid("list")),
+        _ => Err(Refused::Missing.into()),
     }
 }
 
@@ -171,11 +170,12 @@ pub fn from_an_entry(
 }
 
 fn task_of<'a>(state: &'a State, record: &Installed, id: Id) -> Result<&'a Task, Refused> {
-    state
+    let task = state
         .tasks
         .get(&id.0)
-        .filter(|task| task.is_open() && !task.folded() && reached(record, task.list))
-        .ok_or(Refused::Denied)
+        .filter(|task| !task.folded() && reached(record, task.list))
+        .ok_or(Refused::Missing)?;
+    task.is_open().then_some(task).ok_or(Refused::Locked)
 }
 
 fn spec(day: Day) -> DateSpec {
@@ -385,7 +385,7 @@ pub fn planned(
             && only_notes_on_the_persons(state, op)
             && waits_as_said(state, op)
     }) {
-        return Err(Refused::Denied.into());
+        return Err(Refused::Unfit.into());
     }
     Ok(changing(state, planned))
 }

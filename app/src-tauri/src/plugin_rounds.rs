@@ -59,7 +59,7 @@ fn today() -> u64 {
 fn may(approved: &Approved, id: &str) -> Result<(), &'static str> {
     match approved.record(id) {
         Some(record) if holds(&record, PERMISSION) => Ok(()),
-        _ => Err("denied"),
+        _ => Err("stopped"),
     }
 }
 

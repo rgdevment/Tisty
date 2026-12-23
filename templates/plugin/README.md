@@ -56,6 +56,11 @@ A plugin that explains itself to assistants adds a `guide.md` and asks for
   the reason in `why`: the person may not have given its permission.
 - A refusal brings Tisty's own words in `data.said`, in the person's language. Show
   them as they are, and decide on `why`: the words change.
+- An answer may bring more in a later version of the same major number: another
+  field, or another value where the types list some words. Read what you know and
+  leave the rest, with a `default` in each `switch`.
+- A message of more than 1,000,000 characters is refused as `too-big`. Quotes and
+  line breaks count twice, since each travels escaped.
 - `Methods`, in `src/bridge.ts`, holds every call Tisty answers, with what it takes
   and what it gives. Each one says the permission it needs.
 - Tisty gives a list some at a time: `next` says where to go on, as

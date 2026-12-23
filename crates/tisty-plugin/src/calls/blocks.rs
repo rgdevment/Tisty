@@ -81,8 +81,9 @@ mod told {
             refusals: &[
                 (
                     Refused::Denied,
-                    "The plugin lacks one of the two permissions, or the language is not its own.",
+                    "The plugin lacks one of the two permissions.",
                 ),
+                (Refused::Missing, "The language is not the plugin's own."),
                 (Refused::Invalid, "The language is empty or not a text."),
                 (
                     Refused::Busy,

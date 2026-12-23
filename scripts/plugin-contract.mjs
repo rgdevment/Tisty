@@ -232,6 +232,11 @@ export const API_VERSION = "${major}.${minor}";
 
 export const NUMBERS: Readonly<Record<Refusal, number>> = {
 ${numbers.join("")}};
+
+export const LIMITS = {
+${Object.entries(contract["x-tisty-limits"])
+  .map(([name, most]) => `  ${name}: ${most.toLocaleString("en").replaceAll(",", "_")},\n`)
+  .join("")}} as const;
 `;
 }
 

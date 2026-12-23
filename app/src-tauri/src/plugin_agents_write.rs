@@ -653,7 +653,7 @@ impl<'a> Desk<'a> {
             .filter(|file| !agents::builtin(file) && self.kept(file))
             .collect();
         if !told.iter().all(|file| self.reached(file)) {
-            return Err(Refused::Denied);
+            return Err(Refused::Missing);
         }
         let mut prints = BTreeMap::new();
         for file in told {
@@ -695,7 +695,7 @@ impl<'a> Desk<'a> {
 
     fn carried(&self, file: &str) -> Result<Card, Refused> {
         if !self.reached(file) {
-            return Err(Refused::Denied);
+            return Err(Refused::Missing);
         }
         let mut all = bodies(self.session).into_iter();
         all.find(|(one, _)| one == file)
@@ -762,7 +762,7 @@ pub(super) fn made_in(state: &State, record: &Installed, at: FolderId) -> Result
     };
     match reaches(record, DOCS, target) {
         true => Ok(()),
-        false => Err(Refused::Denied),
+        false => Err(Refused::Missing),
     }
 }
 

@@ -19,7 +19,8 @@ pub fn told(refused: Refusal) -> Fault {
     let near = match refused.code {
         "documentTooBig" => return Refused::TooBig.into(),
         "storeNewer" | "writesBehind" => Refused::Behind,
-        "docComing" | "noSuchDoc" => Refused::Missing,
+        "docComing" => Refused::Behind,
+        "noSuchDoc" => Refused::Missing,
         _ => Refused::Failed,
     };
     because(near, refused)

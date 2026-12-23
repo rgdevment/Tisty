@@ -75,9 +75,10 @@ impl Described for DocsGet {
         since: "1.0",
         result: "document",
         refusals: &[
+            (Refused::Denied, "The plugin lacks the permission."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, there is no such document, or it is out of its reach.",
+                Refused::Behind,
+                "The words of the document have not come down to this computer yet.",
             ),
             (
                 Refused::Invalid,
@@ -85,7 +86,7 @@ impl Described for DocsGet {
             ),
             (
                 Refused::Missing,
-                "The words of the document are not on this computer, or have not come down yet.",
+                "There is no such document, it is out of the reach of the plugin, or its words are not on this computer.",
             ),
             (Refused::TooBig, "The document is larger than Tisty opens."),
         ],
@@ -113,7 +114,7 @@ impl Described for DocsGet {
 impl Described for DocsListFolders {
     const TEXT: Text = Text {
         summary: "Lists the folders the plugin reaches.",
-        description: "In the person's order. They come all at once.",
+        description: "In the person's order, all at once. With docs.private alone, the ones that hold a document of its type.",
         who: Who::Tisty,
         since: "1.0",
         result: "folders",
@@ -144,9 +145,10 @@ impl Described for DocsUpdate {
         since: "1.0",
         result: "written",
         refusals: &[
+            (Refused::Denied, "The plugin lacks the permission."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, or the document is out of its reach or not there.",
+                Refused::Missing,
+                "There is no such document, or it is out of the reach of the plugin.",
             ),
             (
                 Refused::Invalid,
@@ -194,9 +196,10 @@ impl Described for DocsAppend {
         since: "1.0",
         result: "written",
         refusals: &[
+            (Refused::Denied, "The plugin lacks the permission."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, or the document is out of its reach or not there.",
+                Refused::Missing,
+                "There is no such document, or it is out of the reach of the plugin.",
             ),
             (
                 Refused::Invalid,
@@ -240,9 +243,10 @@ impl Described for DocsAddEntry {
         since: "1.0",
         result: "written",
         refusals: &[
+            (Refused::Denied, "The plugin lacks the permission."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, or the type is out of its reach.",
+                Refused::Missing,
+                "There is no such type, or it is out of the reach of the plugin.",
             ),
             (
                 Refused::Invalid,
@@ -285,9 +289,10 @@ impl Described for DocsCreate {
         since: "1.0",
         result: "written",
         refusals: &[
+            (Refused::Denied, "The plugin lacks the permission."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, or the folder is out of its reach or not there.",
+                Refused::Missing,
+                "There is no such folder, or it is out of the reach of the plugin.",
             ),
             (
                 Refused::Invalid,
@@ -324,12 +329,12 @@ impl Described for DocsUnflag {
         since: "1.0",
         result: "written",
         refusals: &[
-            (
-                Refused::Denied,
-                "The plugin lacks the permission, or the document is out of its reach or not there.",
-            ),
+            (Refused::Denied, "The plugin lacks the permission."),
             (Refused::Invalid, "The heading or the text is missing."),
-            (Refused::Missing, "There is no such mark on it."),
+            (
+                Refused::Missing,
+                "There is no such mark on it, no such document, or it is out of the reach of the plugin.",
+            ),
             (
                 Refused::Locked,
                 "The document, or what holds it, is locked or archived.",
@@ -361,7 +366,7 @@ impl Described for DocsMoveEntry {
         refusals: &[
             (
                 Refused::Denied,
-                "The plugin lacks the permission, tasks.write for a task among them, or one of the two is out of its reach or not there.",
+                "The plugin lacks the permission, or tasks.write for a task.",
             ),
             (
                 Refused::Invalid,
@@ -373,7 +378,7 @@ impl Described for DocsMoveEntry {
             ),
             (
                 Refused::Missing,
-                "There is no entry with that heading on it.",
+                "There is no entry with that heading on it, or one of the two is not there or out of the reach of the plugin.",
             ),
             (
                 Refused::Behind,

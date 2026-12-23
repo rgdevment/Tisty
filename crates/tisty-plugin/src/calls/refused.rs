@@ -43,24 +43,24 @@ macro_rules! refusals {
 }
 
 refusals! {
-    Unreadable = -32700, "unreadable", "The message is not JSON, or weighs more than fits. Tisty lets the page go.";
+    Unreadable = -32700, "unreadable", "The message is not JSON. Tisty lets the page go.";
     Malformed = -32600, "malformed", "The message is JSON, but no call: it has no method, or no id that serves.";
     Unknown = -32601, "unknown", "Tisty has no such method.";
     Invalid = -32602, "invalid", "The arguments are not what the method takes.";
     Failed = -32603, "failed", "Tisty could not do it.";
-    Denied = 1, "denied", "The plugin lacks the permission, or what it asks for is out of its reach.";
+    Denied = 1, "denied", "A permission is missing, or a click of the person is: data.lacks tells which.";
     Busy = 2, "busy", "Too many calls of the plugin are running, or it asks again too soon.";
     Cancelled = 3, "timeout", "The call took longer than its limit.";
     Stopped = 4, "stopped", "The page that called was let go before the answer came.";
     AgentsOff = 5, "agents-off", "The person turned assistants off in Settings, Agents, so no plugin writes tasks either.";
     Full = 6, "full", "What the plugin may keep, or do in a day, is at its limit.";
     Unapproved = 7, "unapproved", "The person has not approved that file outside Tisty.";
-    Missing = 8, "missing", "What it names is not there.";
-    TooBig = 9, "too-big", "It is larger than Tisty takes.";
+    Missing = 8, "missing", "What it names is not there, or is out of the reach of the plugin, which Tisty never tells apart.";
+    TooBig = 9, "too-big", "It is larger than Tisty takes, or the whole message is.";
     Unfit = 10, "unfit", "What it names may not take that change.";
     Changed = 11, "changed", "It changed meanwhile, so nothing was written over it.";
-    Locked = 12, "locked", "It is locked or put away.";
-    Behind = 13, "behind", "Another computer may hold something newer.";
+    Locked = 12, "locked", "It is locked, put away or closed.";
+    Behind = 13, "behind", "Another computer may hold something newer, or the text has not come down from it yet.";
     Barred = 14, "barred", "The system does not let Tisty through.";
     Absent = 15, "absent", "This system has no such thing.";
     NotRunning = 16, "not-running", "What it names is not running, and Tisty does not start it only to read it.";

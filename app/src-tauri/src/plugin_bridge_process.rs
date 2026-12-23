@@ -290,7 +290,7 @@ pub async fn plugin_process_yes(
     ticket: String,
     call: String,
 ) -> Result<Ran, Fault> {
-    let record = approved.record(&id).ok_or(Refused::Denied)?;
+    let record = approved.record(&id).ok_or(Refused::Stopped)?;
     let place = calls.begin(&id, &call)?;
     held_run(app, record, place, Method::ProcessesRun, move |run| {
         let scratch = held(run.session).paths.plugin_runs();
@@ -309,7 +309,7 @@ pub async fn plugin_agents_try(
     ticket: String,
     call: String,
 ) -> Result<Ended, Fault> {
-    let record = approved.record(&id).ok_or(Refused::Denied)?;
+    let record = approved.record(&id).ok_or(Refused::Stopped)?;
     let place = calls.begin(&id, &call)?;
     held_run(app, record, place, Method::AgentsRunHook, move |run| {
         crate::plugin_agents::trying::run(run.session, run.record, &ticket, run.shown, run.stopped)

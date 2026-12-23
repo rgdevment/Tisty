@@ -6,7 +6,7 @@ import { type Named, type Tasks, tasksIn } from "./marks";
 const named = (id: string): Promise<Named> =>
   call<TaskRead>("tasks.get", { id }).then(
     ({ title }) => ({ title }),
-    (why) => (why instanceof Refused && why.message === "denied" ? "gone" : "unread"),
+    (why) => (why instanceof Refused && why.message === "missing" ? "gone" : "unread"),
   );
 
 // One after another, since Tisty refuses a page that asks too much at once; and none without the permission, since asking would offer it again.

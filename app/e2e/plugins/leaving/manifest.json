@@ -27,7 +27,7 @@
     {
       "kind": "leaving-words/page",
       "marker": { "field": "kind", "value": "leaving-words/page" },
-      "made_by": "person",
+      "madeBy": "person",
       "write": { "mode": "free", "signed": false, "rewrite": "yes", "attach": true }
     }
   ]

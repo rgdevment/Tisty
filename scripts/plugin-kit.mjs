@@ -19,6 +19,7 @@ export function typesIn(files, license) {
   if (taken) throw new Error(`the API takes something of its own that this does not carry:\n${taken.slice(0, 200)}`);
   return `// What a plugin may know of Tisty, types alone. Written by scripts/plugin-kit.mjs from packages/tisty-api: do not edit.
 // SPDX-License-Identifier: ${license}
+// An answer may bring more in a later version of the same major number, another field or another word: leave what you do not know.
 
 ${code.join("\n\n")}
 `;
@@ -30,6 +31,9 @@ What a Tisty plugin may call, and what Tisty answers: types alone, with nothing 
 
 - \`index.d.ts\`: the types.
 - \`openrpc.json\`: the contract they come from, in OpenRPC.
+
+An answer may bring more in a later version of the same major number: another field, or
+another value in a list of words. Read what you know and leave the rest.
 
 \`\`\`ts
 import type { PluginManifest, TistyMethods } from "tisty-api-types";

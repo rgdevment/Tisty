@@ -326,6 +326,6 @@
   "whyLost": "Cela n'a pas pu être fait, et rien n'a changé",
   "agentOriginalScript": "Le script de {{name}} a changé depuis que tu l'as apporté : Tisty ne retire donc pas son entrée de {{other}}.",
   "agentCopyFirst": "l'original, avant Tisty",
-  "whySecret": "Tisty ne l'affiche pas ici : il contient peut-être un secret.",
+  "whySecret": "Tisty ne l'affiche pas ici : il contient peut-être un secret, ou n'est pas du texte.",
   "agentDiffCut": "Seules les 2 000 premières lignes sont comparées."
 }

@@ -75,9 +75,10 @@ impl Described for LinksGetCard {
         since: "1.0",
         result: "card",
         refusals: &[
+            (Refused::Denied, "The plugin lacks the permission."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, or there is no such thing within its reach.",
+                Refused::Missing,
+                "There is no such thing, or it is out of the reach of the plugin.",
             ),
             (Refused::Invalid, "The id is missing, empty or too long."),
         ],
@@ -122,9 +123,10 @@ impl Described for LinksGetFile {
         since: "1.0",
         result: "file",
         refusals: &[
+            (Refused::Denied, "The plugin lacks the permission."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, or there is no such thing within its reach.",
+                Refused::Missing,
+                "There is no such thing, or it is out of the reach of the plugin.",
             ),
             (Refused::Invalid, "The id is missing, empty or too long."),
         ],
@@ -151,9 +153,10 @@ impl Described for LinksGetPreview {
         since: "1.0",
         result: "preview",
         refusals: &[
+            (Refused::Denied, "The plugin lacks the permission."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, or there is no such thing within its reach.",
+                Refused::Missing,
+                "There is no such thing, or it is out of the reach of the plugin.",
             ),
             (Refused::Invalid, "The id is missing, empty or too long."),
             (

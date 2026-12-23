@@ -81,10 +81,8 @@ impl Described for SheetHold {
         since: "1.0",
         result: "nothing",
         refusals: &[
-            (
-                Refused::Denied,
-                "The plugin may not show this sheet, or may not write in the document now.",
-            ),
+            (Refused::Denied, "The plugin may not show this sheet."),
+            (Refused::Locked, "Nobody may write in the document now."),
             (Refused::Invalid, "The text is missing or too long."),
         ],
         limits: &[("textCharacters", LONGEST_HELD as u64)],

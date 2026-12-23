@@ -1,6 +1,6 @@
 import type { Lacks, Refusal, RefusalData } from "tisty-api";
 import { queued } from "../saving";
-import { NUMBERS } from "./api";
+import { LIMITS, NUMBERS } from "./api";
 import type { Hand } from "./gesture";
 import { type Reason, wordsOf } from "./saying";
 
@@ -9,10 +9,12 @@ export const BRIDGE_VERSION = 1;
 export const PAGE_GONE = "page gone";
 export const CALL_TIMEOUT_MS = 10_000;
 export const TURN_TIMEOUT_MS = 20_000;
-export const MOST_PENDING = 32;
-export const MOST_PER_SECOND = 200;
+export const MOST_PENDING = LIMITS.callsAtOnce;
+export const MOST_PER_SECOND = LIMITS.messagesPerSecond;
 const LONGEST_METHOD = 64;
-const LARGEST_MESSAGE = 1_000_000;
+const LARGEST_MESSAGE = LIMITS.messageCharacters;
+// One a little too long is read to say so by its id; past this, reading it would hold the window.
+const READ_AT_MOST = 8 * LARGEST_MESSAGE;
 const JSON_RPC = "2.0";
 
 export type { Refusal };
@@ -165,10 +167,10 @@ const refusing = (id: number, error: RpcError): Reply => ({
   lacks: lacksOf(error.data),
 });
 
-function read(text: unknown): { said: unknown } | undefined {
-  if (typeof text !== "string" || text.length > LARGEST_MESSAGE) return undefined;
+function read(text: unknown): { said: unknown; over: boolean } | undefined {
+  if (typeof text !== "string" || text.length > READ_AT_MOST) return undefined;
   try {
-    return { said: JSON.parse(text) };
+    return { said: JSON.parse(text), over: text.length > LARGEST_MESSAGE };
   } catch {
     return undefined;
   }
@@ -295,7 +297,7 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
         const lacking = [permission, beside].find((one) => one && wiring.off?.includes(one));
         return no("denied", { lacks: ungranted(lacking ?? permission, wiring.off) });
       }
-      if (!allowed(method, grant, params)) return no("denied");
+      if (!allowed(method, grant, params)) return no("missing");
     }
     if (method.lasting && wiring.full?.()) return no("busy");
     running += 1;
@@ -324,6 +326,15 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     };
     work.then(release, release);
     reply(await outcome(id, work, halt, method, turn));
+  };
+
+  const oversized = ({ id, method }: Record<string, unknown>) => {
+    if (method !== undefined) return refuse(usable(id) ? id : null, refusal("too-big"));
+    const pending = usable(id) ? waiting.get(id) : undefined;
+    if (!pending || !usable(id)) return;
+    waiting.delete(id);
+    clearTimeout(pending.timer);
+    pending.refuse(new BridgeRefusal("too-big"));
   };
 
   const settle = ({ id, ...said }: Record<string, unknown>): boolean => {
@@ -359,6 +370,7 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     }
     const { said } = got;
     if (!isRecord(said) || said.jsonrpc !== JSON_RPC) return refuse(null, refusal("malformed"));
+    if (got.over) return oversized(said);
     if ("method" in said) return void answer(said);
     if (!settle(said) && !("result" in said) && !("error" in said))
       refuse(usable(said.id) ? said.id : null, refusal("malformed"));

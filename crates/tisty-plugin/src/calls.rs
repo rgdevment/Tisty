@@ -60,6 +60,9 @@ pub const ROUNDS_A_DAY: u32 = 30;
 pub const ROUNDS_APART_MS: u64 = 60_000;
 pub const LONGEST_WAIT_MS: u64 = 10_000;
 pub const MOST_RUNNING_EACH: usize = 4;
+pub const LONGEST_MESSAGE: usize = 1_000_000;
+pub const MOST_PER_SECOND: usize = 200;
+pub const MOST_AT_ONCE: usize = 32;
 
 pub fn read<C: Call>(args: &Value) -> Result<C, Fault> {
     let args = args.as_object().ok_or(Refused::Invalid)?;

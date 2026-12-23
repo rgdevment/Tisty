@@ -31,6 +31,7 @@ use crate::answers::hooks_foreseen::{self as foreseeing, Coming, writes};
 use crate::answers::hooks_found::{self, Bringing, FoundHook};
 use crate::answers::hooks_original;
 use crate::answers::user_hooks::{self, Came, DistroHook, NewHook};
+use crate::plugin_bridge::lacks;
 use crate::plugin_bridge::process::{ends_a_line_unseen, read_as_other_words};
 use crate::plugin_bridge::proposed::plain_to_see;
 use crate::plugin_bridge::{Refused, admitted, doc_reached, json as said};
@@ -41,7 +42,7 @@ use crate::wiring::user_hooks::AgentHook;
 use crate::wiring::{self, agents as places};
 use crate::{Refusal, Session, held};
 
-const WSL: &str = "platform.wsl";
+pub(super) const WSL: &str = "platform.wsl";
 const COPILOT: &str = "copilot@";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -220,7 +221,7 @@ pub(super) fn distro(
         return Ok(None);
     };
     if !holds(record, WSL) {
-        return Err(Refused::Denied);
+        return Err(lacks::of(record, WSL));
     }
     wiring::distro_named(id.as_str())
         .filter(|name| wiring::distros().contains(name))
@@ -432,7 +433,7 @@ fn whole(
     distro: Option<&str>,
 ) -> Result<HookLook, Refused> {
     if !reached(session, record, file) {
-        return Err(Refused::Denied);
+        return Err(Refused::Missing);
     }
     let there = match distro {
         Some(name) => Some(wiring::hooks_place(Some(name)).map_err(|_| Refused::Missing)?),
@@ -565,8 +566,11 @@ fn worked_out(
         Wish::New(asked) => made(session, record, wish, &asked).map(Some),
         Wish::Bring(key) => brought(session, record, place, wish, &key).map(Some),
         Wish::On { file, distro } | Wish::Off { file, distro } => {
-            if !reached(session, record, &file) || !enters(record, distro.as_deref()) {
-                return Err(Refused::Denied);
+            if !reached(session, record, &file) {
+                return Err(Refused::Missing);
+            }
+            if !enters(record, distro.as_deref()) {
+                return Err(lacks::of(record, WSL));
             }
             let there = distro.is_none().then_some(place);
             let on = matches!(wish, Wish::On { .. });

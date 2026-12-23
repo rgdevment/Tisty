@@ -65,7 +65,7 @@ impl<'a> Words<'a> {
         let state = &self.here().0;
         doc_named(state, doc)
             .filter(|kept| doc_reached(state, self.record, kept))
-            .ok_or(Refused::Denied)
+            .ok_or(Refused::Missing)
     }
 
     pub fn title(&self, doc: &str) -> Option<String> {
@@ -86,7 +86,7 @@ impl<'a> Words<'a> {
             return Err(Refused::Unfit);
         }
         match secret_in(&bytes) {
-            Some(_) => Err(Refused::Denied),
+            Some(_) => Err(Refused::Unfit),
             None => Ok(bytes),
         }
     }
@@ -96,7 +96,7 @@ impl<'a> Words<'a> {
     pub fn taken(&self, doc: &str, file: &[u8]) -> Result<(Vec<u8>, Vec<u8>), Refused> {
         let kept = self.kept(doc)?;
         if !doc_writable(&self.here().0, self.record, kept) {
-            return Err(Refused::Denied);
+            return Err(Refused::Missing);
         }
         let was = docs::read(&self.paths().docs(), &kept.file).map_err(|_| Refused::Missing)?;
         // A locked document and one of Agents change only by the person's own hand, until they say otherwise.

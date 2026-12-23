@@ -220,7 +220,7 @@ fn card(
         all.any(|kept| kept.file == file && doc_reached(&session.state, record, kept))
     };
     if !may(file) {
-        return Err(Refused::Denied);
+        return Err(Refused::Missing);
     }
     let card = agent_docs::card_naming(&session, Some(homes), here, file, &may);
     let Some(card) = card.map_err(|_| Refused::Failed)? else {

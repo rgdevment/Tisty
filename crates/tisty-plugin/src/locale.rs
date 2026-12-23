@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use crate::Refusal;
 use crate::bars::{self, BarItem};
 use crate::guide::TONGUES;
-use crate::manifest::{LONGEST_WHY, Manifest, Reach, Root, hidden_or_reordering};
+use crate::manifest::{DIARY, LONGEST_WHY, Manifest, Reach, Root, hidden_or_reordering};
 use crate::package::Package;
 
 // What Tisty itself shows of a plugin, in each language it speaks. The plugin's own words stay in its code.
@@ -114,7 +114,7 @@ pub fn named<'a>(locales: &'a Locales, name: &'a str, tongue: &str) -> &'a str {
 fn narrowed(id: &str, reach: &Reach) -> Option<String> {
     let by = match reach {
         Reach::Everything | Reach::Hosts(_) => return None,
-        Reach::Diary => "folder:diary".to_owned(),
+        Reach::Diary => format!("type:{DIARY}"),
         Reach::Root(Root::Agents) => "root:agents".to_owned(),
         Reach::List(list) => format!("list:{list}"),
         Reach::Folder(folder) => format!("folder:{folder}"),

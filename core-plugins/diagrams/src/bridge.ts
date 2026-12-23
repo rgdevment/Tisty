@@ -9,7 +9,7 @@ import type {
 
 const BRIDGE_VERSION = 1;
 const CALL_TIMEOUT_MS = 10_000;
-// Tisty ends the bridge over a longer message, and counts it against the plugin.
+// Tisty refuses a longer message; told here, it does not travel for nothing.
 const LARGEST_MESSAGE = 1_000_000;
 
 const UNKNOWN = -32601;

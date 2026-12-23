@@ -4,7 +4,7 @@ import { pluginConfigure } from "../api/pluginKeeping";
 import { pluginCall, pluginCopy, pluginSees } from "../api/plugins";
 import { argued } from "./argued";
 import { BridgeRefusal, type Method, type Methods } from "./bridge";
-import type { Hand } from "./gesture";
+import { type Hand, handless } from "./gesture";
 import { refusalOf } from "./methods";
 import { LONGEST_TEXT, painted, saidBy } from "./painting";
 import { pictured } from "./pictures";
@@ -198,7 +198,7 @@ export function copies(plugin: string, allowed: () => boolean, hand: Hand): Meth
         // Spent whether or not it could be read, which the plugin would learn otherwise.
         const pressed = (await hand.claim())?.() && allowed();
         if (asked.text !== undefined || asked.png !== undefined) {
-          if (!pressed) throw new BridgeRefusal("denied");
+          if (!pressed) throw handless();
           await copiesContent(plugin, asked).catch((error: unknown) => {
             throw error instanceof BridgeRefusal ? error : saidBy(error);
           });

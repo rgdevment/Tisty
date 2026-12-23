@@ -49,6 +49,7 @@ const LONGEST_ANSWER: Readonly<Record<string, number>> = {
 const BESIDE: Readonly<Record<string, string>> = {
   "docs.list": "docs.private",
   "docs.get": "docs.private",
+  "docs.listFolders": "docs.private",
   "docs.search": "docs.private",
   "docs.listBlocks": "docs.private",
   "ui.setItems": "ui.views",

@@ -184,7 +184,7 @@ impl Asked<'_> {
         let root = now.paths.docs();
         let kept = doc_named(&now.state, id)
             .filter(|kept| doc_writable(&now.state, self.record, kept))
-            .ok_or(Refused::Denied)?;
+            .ok_or(Refused::Missing)?;
         if agents::owns(&root, &now.state, kept)
             || linked_to(&now.paths, &kept.file)
             || kept.compacted.is_some()
@@ -358,7 +358,7 @@ impl Asked<'_> {
         persons: bool,
     ) -> Result<Written, Fault> {
         if !class_reached(&now.state, self.record, policy::DIARY) {
-            return Err(Refused::Denied.into());
+            return Err(Refused::Missing.into());
         }
         let root = now.paths.docs();
         let today = crate::today();
@@ -382,7 +382,7 @@ impl Asked<'_> {
         let mut now = crate::held(self.session);
         let kept = doc_named(&now.state, id)
             .filter(|kept| doc_writable(&now.state, self.record, kept))
-            .ok_or(Refused::Denied)?;
+            .ok_or(Refused::Missing)?;
         writable(&now.state, &kept.file).map_err(refused)?;
         if !kept.ideas_flagged.iter().any(|one| one.idea == idea) {
             return Err(Refused::Missing.into());
@@ -435,7 +435,7 @@ impl Asked<'_> {
         };
         let (mut now, alone) = held_alone(self.session).map_err(refused)?;
         if !class_reached(&now.state, self.record, class) {
-            return Err(Refused::Denied.into());
+            return Err(Refused::Missing.into());
         }
         if (self.stopped)() {
             return Err(Refused::Cancelled.into());
@@ -503,7 +503,7 @@ impl Asked<'_> {
         if !reaches(self.record, PERMISSION, target)
             || folder.is_some_and(|at| !now.state.folders.contains_key(&at))
         {
-            return Err(Refused::Denied.into());
+            return Err(Refused::Missing.into());
         }
         if let Some(at) = folder {
             crate::folder_open(&now.state, at, true).map_err(refused)?;
@@ -627,7 +627,7 @@ fn refused(why: Refusal) -> Fault {
         "documentTooLong" => Refused::TooBig,
         "documentBeingWritten" | "documentHeldOpen" | "storeBusy" => Refused::Busy,
         "untitled" | "ideaTooLong" => Refused::Invalid,
-        "noSuchDoc" | "inTrash" | "noSuchFolder" => return Refused::Denied.into(),
+        "noSuchDoc" | "inTrash" | "noSuchFolder" => return Refused::Missing.into(),
         _ => return told(why),
     };
     because(near, why)

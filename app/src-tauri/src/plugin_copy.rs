@@ -60,7 +60,7 @@ fn may_copy(approved: &Approved, id: &str) -> Answer<()> {
         .record(id)
         .filter(|record| holds(record, PERMISSION))
         .map(|_| ())
-        .ok_or_else(|| Refusal::of("denied"))
+        .ok_or_else(|| Refusal::of("stopped"))
 }
 
 #[tauri::command(async)]

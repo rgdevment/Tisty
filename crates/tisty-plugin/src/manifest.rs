@@ -346,6 +346,18 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
         ("event", said.event.is_some()),
         ("type", said.kind.is_some()),
     ];
+    // The diary is named by its type to write in it too, never by the name of a folder.
+    if rule.id == WRITE && said.kind.as_deref() == Some(DIARY) {
+        let alone =
+            said.root.is_none() && given.iter().filter(|(_, present)| *present).count() == 1;
+        return match alone {
+            true => Ok(Reach::Diary),
+            false => Err(Refusal::Unfitting {
+                id: rule.id.to_owned(),
+                field: "type",
+            }),
+        };
+    }
     let takes = match rule.narrowing {
         Narrowing::Nothing => None,
         Narrowing::OptionalList => Some("list"),
@@ -390,7 +402,6 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
                 .map(Reach::Root)
                 .ok_or_else(|| unfitting("root")),
             None => Ok(Reach::Everything),
-            Some(folder) if folder == DIARY && rule.id == WRITE => Ok(Reach::Diary),
             Some(folder) if text_well_formed(folder, LONGEST_PLACE) => {
                 Ok(Reach::Folder(folder.clone()))
             }

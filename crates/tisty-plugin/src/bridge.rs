@@ -319,9 +319,11 @@ impl Method {
 
     pub fn beside(self) -> Option<&'static str> {
         match self {
-            Self::DocsList | Self::DocsGet | Self::DocsSearch | Self::DocsListBlocks => {
-                Some(PRIVATE)
-            }
+            Self::DocsList
+            | Self::DocsGet
+            | Self::DocsListFolders
+            | Self::DocsSearch
+            | Self::DocsListBlocks => Some(PRIVATE),
             // An entry in the sidebar or an option in a menu: each is judged by its own.
             Self::UiSetItems => Some("ui.views"),
             _ => None,

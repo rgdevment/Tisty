@@ -11,7 +11,7 @@ const BRIDGE_VERSION = 1;
 const CALL_TIMEOUT_MS = 10_000;
 // Tisty writes however long it takes, so a write waits for its answer: given up on here, the person would send it twice.
 const WRITES: readonly string[] = ["docs.addEntry"];
-// Tisty closes a page whose message passes this, with everything written in it.
+// Tisty refuses a longer message; told here, it does not travel for nothing.
 const LARGEST_MESSAGE = 1_000_000;
 
 interface Told {

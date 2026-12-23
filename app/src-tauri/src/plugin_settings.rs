@@ -7,7 +7,7 @@ use tisty_plugin::bridge::holds;
 use tisty_plugin::record::Installed;
 use tisty_plugin::settings::{Chosen, FOLDER, PERMISSION, Setting};
 
-use crate::plugin_bridge::Refused;
+use crate::plugin_bridge::{Refused, lacks};
 use crate::to_window::ToWindow;
 use crate::viewing::plugin_setup;
 use crate::{Answer, Refusal, Session, held};
@@ -80,7 +80,7 @@ pub fn set(
 pub fn asked(record: &Installed) -> Result<(), Refused> {
     holds(record, PERMISSION)
         .then_some(())
-        .ok_or(Refused::Denied)
+        .ok_or_else(|| lacks::of(record, PERMISSION))
 }
 
 fn schema_of(session: &Session, record: &Installed) -> Answer<Vec<Setting>> {

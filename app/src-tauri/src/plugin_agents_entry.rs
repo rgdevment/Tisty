@@ -108,7 +108,7 @@ fn worked_out(
     wish: Wish,
 ) -> Result<Option<Change>, Refused> {
     if !reached(session, record, &wish.file) {
-        return Err(Refused::Denied);
+        return Err(Refused::Missing);
     }
     let all = hooks_original::originals_of(session, place, &wish.file).map_err(refused)?;
     let its: Vec<&Original> = all

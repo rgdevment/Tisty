@@ -31,15 +31,15 @@ export interface PluginPermission {
   readonly why: string;
   readonly class?: "minimal" | "medium" | "risky" | "critical";
   readonly list?: string;
-  // The name of a folder to suggest: the person picks the real one. "diary" with `docs.write` is
-  // the diary itself; to read it, `docs.private`.
+  // The name of a folder to suggest: the person picks the real one.
   readonly folder?: string;
   // A folder Tisty itself knows, in place of `folder` and with nothing to pick: "agents" is the AGENTS folder, on
   // every computer, and never another one someone gives that name.
   readonly root?: "agents";
   readonly hosts?: readonly string[];
   readonly event?: "tasks" | "docs" | "links" | "sync";
-  // The one type of document `docs.private` reads, `diary` or a plugin's `id/name`, or `ui.sheets` shows. Required there.
+  // The one type of document `docs.private` reads or `ui.sheets` shows, `diary` or a plugin's `id/name`. Required there.
+  // `diary` with `docs.write` writes in the diary, and in nothing else.
   readonly type?: string;
 }
 
@@ -50,6 +50,35 @@ export interface BundledLibrary {
   readonly license: PluginLicense;
   // Changed by the plugin's own build. Only then may it be one Tisty brings, which is otherwise declared in `uses`.
   readonly modified?: boolean;
+}
+
+// A type of document of the plugin's own. The person decides over its `policy`, which rules nothing until they do.
+export interface PluginDocument {
+  // The id of the plugin, a slash and a name.
+  readonly kind: string;
+  // What Settings calls it.
+  readonly title?: string;
+  // The line that marks a document of this type: `kind`, with that same kind.
+  readonly marker: { readonly field: "kind"; readonly value: string };
+  // Whose hand makes the first one.
+  readonly madeBy: "person" | "agents" | "plugin";
+  readonly write: {
+    // What an assistant may do in one: write as it likes, or nothing.
+    readonly mode: "free" | "none";
+    readonly signed: false;
+    // Whether an assistant may change the words already there. "no" when nothing is written.
+    readonly rewrite: "yes" | "no";
+    readonly attach: boolean;
+  };
+  readonly policy?: {
+    readonly agents?: "closed" | "ask" | "open";
+    readonly share?: "never" | "yes";
+    // Whether other plugins see them.
+    readonly plugins?: "hidden" | "own" | "visible";
+    // What counts them; each once.
+    readonly indices?: readonly ("brain" | "alike" | "review" | "forgotten")[];
+    readonly notes?: boolean;
+  };
 }
 
 // The `manifest.json` of a plugin. One that leaves out a field without a `?` is refused, and so is a field not here.
@@ -86,5 +115,5 @@ export interface PluginManifest {
   readonly linked?: readonly string[];
   readonly theme?: Partial<PluginTheme>;
   // The types of document it declares, which Tisty checks field by field.
-  readonly documents?: readonly object[];
+  readonly documents?: readonly PluginDocument[];
 }

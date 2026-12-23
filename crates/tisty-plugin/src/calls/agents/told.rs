@@ -35,13 +35,16 @@ impl Described for AgentsAddLead {
         refusals: &[
             (
                 Refused::Denied,
-                "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
+                "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call.",
             ),
             (
                 Refused::AgentsOff,
                 "Agents, or the assistant it is for, is off on this computer.",
             ),
-            (Refused::Missing, "The person has no AGENTS folder."),
+            (
+                Refused::Missing,
+                "The person has no AGENTS folder, or docs.read does not reach every document it touches.",
+            ),
             (
                 Refused::Unfit,
                 "It holds words the person has not approved, or it carries something else than the call is for.",
@@ -118,7 +121,7 @@ impl Described for AgentsCopyRule {
         refusals: &[
             (
                 Refused::Denied,
-                "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
+                "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call.",
             ),
             (
                 Refused::Invalid,
@@ -128,7 +131,10 @@ impl Described for AgentsCopyRule {
                 Refused::AgentsOff,
                 "Agents, or the assistant it is for, is off on this computer.",
             ),
-            (Refused::Missing, "There is no such document."),
+            (
+                Refused::Missing,
+                "There is no such document, or docs.read does not reach every document it touches.",
+            ),
             (
                 Refused::Unfit,
                 "It holds words the person has not approved, or it carries something else than the call is for.",
@@ -168,7 +174,7 @@ impl Described for AgentsCreateHook {
         refusals: &[
             (
                 Refused::Denied,
-                "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
+                "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call.",
             ),
             (
                 Refused::Invalid,
@@ -176,7 +182,7 @@ impl Described for AgentsCreateHook {
             ),
             (
                 Refused::Missing,
-                "The person has no AGENTS folder, or there is no such hook to bring.",
+                "The person has no AGENTS folder, there is no such hook to bring, or docs.read does not reach every document it touches.",
             ),
             (
                 Refused::Unfit,
@@ -234,14 +240,17 @@ impl Described for AgentsCreateRule {
         refusals: &[
             (
                 Refused::Denied,
-                "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
+                "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call.",
             ),
             (Refused::Invalid, "Nobody goes by that id."),
             (
                 Refused::AgentsOff,
                 "Agents, or the assistant it is for, is off on this computer.",
             ),
-            (Refused::Missing, "The person has no AGENTS folder."),
+            (
+                Refused::Missing,
+                "The person has no AGENTS folder, or docs.read does not reach every document it touches.",
+            ),
             (
                 Refused::Unfit,
                 "That assistant takes one rule alone and has it.",
@@ -281,7 +290,7 @@ impl Described for AgentsCreateSkill {
         refusals: &[
             (
                 Refused::Denied,
-                "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
+                "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call.",
             ),
             (
                 Refused::Invalid,
@@ -291,7 +300,10 @@ impl Described for AgentsCreateSkill {
                 Refused::AgentsOff,
                 "Agents, or the assistant it is for, is off on this computer.",
             ),
-            (Refused::Missing, "The person has no AGENTS folder."),
+            (
+                Refused::Missing,
+                "The person has no AGENTS folder, or docs.read does not reach every document it touches.",
+            ),
             (
                 Refused::Unfit,
                 "The name is taken in Agents or on this computer, or is one Tisty keeps for its own. Also when what it does holds a password or a key Tisty knows, or characters that hide.",
@@ -338,9 +350,10 @@ impl Described for AgentsGet {
         since: "1.0",
         result: "doc",
         refusals: &[
+            (Refused::Denied, "The plugin lacks the permission."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, or docs.read does not reach the document.",
+                Refused::Missing,
+                "There is no such document, or docs.read does not reach it.",
             ),
             (Refused::Invalid, "The id is missing."),
         ],
@@ -416,14 +429,21 @@ impl Described for AgentsGetCopy {
         refusals: &[
             (
                 Refused::Denied,
-                "The plugin lacks the permission, docs.read does not reach every document in the file or behind its words, the person has not said yes to Agents here, or the text holds a password or a key Tisty knows.",
+                "The plugin lacks the permission, or docs.locked for words that nobody can tell where they came from.",
+            ),
+            (
+                Refused::AgentsOff,
+                "The person has not said yes to Agents on this computer.",
             ),
             (Refused::Invalid, "The id or the file is missing."),
             (
                 Refused::Missing,
-                "The document is not written there, or there is no such file or copy.",
+                "The document is not written there, there is no such file or copy, or docs.read does not reach every document in the file or behind its words.",
             ),
-            (Refused::Unfit, "It is not text, or lies behind a link."),
+            (
+                Refused::Unfit,
+                "It is not text, lies behind a link, or holds a password or a key Tisty knows.",
+            ),
             (Refused::TooBig, "The file is larger than Tisty takes."),
             (
                 Refused::Barred,
@@ -457,11 +477,17 @@ impl Described for AgentsGetDiff {
         refusals: &[
             (
                 Refused::Denied,
-                "The plugin lacks the permission, docs.read does not reach every document in the file or behind its words, or the file holds a password or a key Tisty knows.",
+                "The plugin lacks the permission, or docs.locked for words that nobody can tell where they came from.",
             ),
             (Refused::Invalid, "The id or the file is missing."),
-            (Refused::Missing, "The document is not written there."),
-            (Refused::Unfit, "The document cannot be written as a file."),
+            (
+                Refused::Missing,
+                "The document is not written there, or docs.read does not reach every document in the file or behind its words.",
+            ),
+            (
+                Refused::Unfit,
+                "The document cannot be written as a file, or the file holds a password or a key Tisty knows.",
+            ),
         ],
         limits: &[("lines", MOST_LINES as u64)],
     };
@@ -497,12 +523,12 @@ impl Described for AgentsGetHook {
         refusals: &[
             (
                 Refused::Denied,
-                "The plugin lacks the permission, or platform.wsl for a distribution, or docs.read does not reach the document.",
+                "The plugin lacks the permission, or platform.wsl for a distribution.",
             ),
             (Refused::Invalid, "The id is missing."),
             (
                 Refused::Missing,
-                "It is no hook, or there is no such distribution.",
+                "It is no hook, there is no such distribution, or docs.read does not reach the document.",
             ),
             (Refused::NotRunning, "That distribution is not running."),
         ],
@@ -633,7 +659,7 @@ impl Described for AgentsKeep {
         refusals: &[
             (
                 Refused::Denied,
-                "The plugin lacks the permission, docs.read does not reach every document in the file or behind the words it would take, or no click or key of the person, nor a command they ran, is behind the call.",
+                "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call.",
             ),
             (
                 Refused::Invalid,
@@ -641,7 +667,7 @@ impl Described for AgentsKeep {
             ),
             (
                 Refused::Missing,
-                "The document is not written there, or there is no such copy.",
+                "The document is not written there, there is no such copy, or docs.read does not reach every document in the file or behind the words it would take.",
             ),
             (
                 Refused::Unfit,
@@ -683,7 +709,7 @@ impl Described for AgentsKeep {
 impl Described for AgentsList {
     const TEXT: Words = Words {
         summary: "Lists the documents of the AGENTS folder that carry something of an assistant.",
-        description: "They come in the order the person gave them in the sidebar, all at once, so next is always null. A document docs.read does not reach is left out.",
+        description: "They come in the order the person gave them in the sidebar, all at once. A document docs.read does not reach is left out.",
         who: Who::Tisty,
         since: "1.0",
         result: "rows",
@@ -714,7 +740,7 @@ impl Described for AgentsList {
 impl Described for AgentsListHooks {
     const TEXT: Words = Words {
         summary: "Lists the hooks of Tisty, or the ones found in the files of the assistants.",
-        description: "They come all at once, so next is always null. One of Tisty whose document docs.read does not reach is left out.",
+        description: "They come all at once. One of Tisty whose document docs.read does not reach is left out.",
         who: Who::Tisty,
         since: "1.0",
         result: "hooks",
@@ -807,9 +833,10 @@ impl Described for AgentsListSessions {
         since: "1.0",
         result: "sessions",
         refusals: &[
+            (Refused::Denied, "The plugin lacks either permission."),
             (
-                Refused::Denied,
-                "The plugin lacks either permission, or tasks.read reaches no such task.",
+                Refused::Missing,
+                "There is no such task, or tasks.read does not reach it.",
             ),
             (Refused::Invalid, "The id is missing or is no id."),
         ],
@@ -873,7 +900,7 @@ impl Described for AgentsMoveSkill {
         refusals: &[
             (
                 Refused::Denied,
-                "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
+                "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call.",
             ),
             (
                 Refused::Invalid,
@@ -883,7 +910,10 @@ impl Described for AgentsMoveSkill {
                 Refused::AgentsOff,
                 "Agents, or the assistant it is for, is off on this computer.",
             ),
-            (Refused::Missing, "There is no such document."),
+            (
+                Refused::Missing,
+                "There is no such document, or docs.read does not reach every document it touches.",
+            ),
             (
                 Refused::Unfit,
                 "It holds words the person has not approved, or it carries something else than the call is for.",
@@ -947,7 +977,7 @@ impl Described for AgentsOpenImport {
 impl Described for AgentsPlanSkill {
     const TEXT: Words = Words {
         summary: "Tells the folders a skill would be written to, against where it is now.",
-        description: "It writes nothing. They come all at once, so next is always null.",
+        description: "It writes nothing. They come all at once.",
         who: Who::Tisty,
         since: "1.0",
         result: "folders",
@@ -985,12 +1015,12 @@ impl Described for AgentsRunHook {
         refusals: &[
             (
                 Refused::Denied,
-                "The plugin lacks the permission, or platform.wsl for a distribution, docs.read does not reach the document, or no click or key of the person, nor a command they ran, is behind the call.",
+                "The plugin lacks the permission, or platform.wsl for a distribution, or no click or key of the person, nor a command they ran, is behind the call.",
             ),
             (Refused::Invalid, "The id is missing."),
             (
                 Refused::Missing,
-                "It is no hook, there is no such distribution, or nothing here runs its kind of script.",
+                "It is no hook, there is no such distribution, nothing here runs its kind of script, or docs.read does not reach the document.",
             ),
             (
                 Refused::Unfit,
@@ -1048,7 +1078,7 @@ impl Described for AgentsSetHere {
         refusals: &[
             (
                 Refused::Denied,
-                "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
+                "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call.",
             ),
             (
                 Refused::Invalid,
@@ -1058,7 +1088,10 @@ impl Described for AgentsSetHere {
                 Refused::AgentsOff,
                 "Agents, or the assistant it is for, is off on this computer.",
             ),
-            (Refused::Missing, "There is no such document."),
+            (
+                Refused::Missing,
+                "There is no such document, or docs.read does not reach every document it touches.",
+            ),
             (
                 Refused::Unfit,
                 "It holds words the person has not approved, or it carries something else than the call is for.",
@@ -1097,7 +1130,7 @@ impl Described for AgentsSetHook {
         refusals: &[
             (
                 Refused::Denied,
-                "The plugin lacks the permission, or platform.wsl for a distribution, docs.read does not reach the document, or no click or key of the person, nor a command they ran, is behind the call.",
+                "The plugin lacks the permission, or platform.wsl for a distribution, or no click or key of the person, nor a command they ran, is behind the call.",
             ),
             (
                 Refused::Invalid,
@@ -1105,7 +1138,7 @@ impl Described for AgentsSetHook {
             ),
             (
                 Refused::Missing,
-                "It is no hook, or there is no such distribution.",
+                "It is no hook, there is no such distribution, or docs.read does not reach the document.",
             ),
             (
                 Refused::Unfit,
@@ -1141,12 +1174,12 @@ impl Described for AgentsSetHookEntry {
         refusals: &[
             (
                 Refused::Denied,
-                "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
+                "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call.",
             ),
             (Refused::Invalid, "Something of the entry is missing."),
             (
                 Refused::Missing,
-                "It is no hook, or it was not brought from there.",
+                "It is no hook, it was not brought from there, or docs.read does not reach every document it touches.",
             ),
             (Refused::Unfit, "The entry does not allow it as it stands."),
             (

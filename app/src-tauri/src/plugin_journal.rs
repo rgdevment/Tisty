@@ -44,7 +44,7 @@ fn task_of<'a>(state: &'a State, record: &Installed, id: Id) -> Result<&'a Task,
     let list = list.as_deref();
     match reaches(record, PERMISSION, Target::Task { list }) {
         true => Ok(task),
-        false => Err(Refused::Denied),
+        false => Err(Refused::Missing),
     }
 }
 
@@ -57,7 +57,7 @@ pub fn task_read<'a>(
         .tasks
         .get(&id)
         .filter(|task| !task.folded() && task_reached(record, task))
-        .ok_or(Refused::Denied)
+        .ok_or(Refused::Missing)
 }
 
 fn notes(state: &State, task: &Task, after: Option<Id>) -> Result<Listed<TaskNote>, Fault> {

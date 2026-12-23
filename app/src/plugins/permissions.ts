@@ -10,6 +10,7 @@ import {
 import { argued } from "./argued";
 import { type AskedBy, askPerson, isAsked, oneAtATime, type PermissionAsked } from "./asking";
 import { BridgeRefusal, type Methods, ungranted, type Waiting, type Wiring } from "./bridge";
+import { handless } from "./gesture";
 import { openPlugins } from "./host";
 import { answeredLacking, dropsLacking, follows, lookAgain, silenced } from "./lacking";
 import { refusalOf } from "./methods";
@@ -89,7 +90,7 @@ export async function requests(
   ]);
   const all = asked.get(plugin) ?? new Set<string>();
   if (allowed && (all.has(key) || all.size >= MOST_QUESTIONS)) return undefined;
-  if (allowed && !allowed()) throw new BridgeRefusal("denied");
+  if (allowed && !allowed()) throw handless();
   const from = openPlugins().find((one) => one.id === plugin);
   const wanted: AskedBy & PermissionAsked = {
     kind: "permission",
@@ -127,7 +128,7 @@ export function asksPermissions(plugin: string, wired: Wired): Methods {
           const lacks = await standing(plugin, wired, wanted);
           if (!lacks || lacks.ask === "never" || silenced(lacks)) return { lacks };
           const claim = await claimed;
-          if (!claim) throw new BridgeRefusal("denied");
+          if (!claim) throw handless();
           const said = await requests(plugin, lacks, {
             ...wanted,
             signal,

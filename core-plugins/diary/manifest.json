@@ -20,7 +20,7 @@
     {
       "id": "docs.write",
       "required": true,
-      "folder": "diary",
+      "type": "diary",
       "why": "Add what you write to today's page."
     },
     { "id": "ui.capture", "required": true, "why": "Add the Diary mode to the quick capture." },

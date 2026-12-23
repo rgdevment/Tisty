@@ -262,7 +262,7 @@ pub enum LinkedAnswer {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "It was not asked for: the document may not go there, the plugin never wrote the file it would take away or settle, or something is wrong with the file there, without saying what. Among others, also a file past eachFileTogetherBytes, which may still be asked for alone."
+            description = "It was not asked for: the document may not go there or holds a password or a key Tisty knows, the plugin never wrote the file it would take away or settle, or something is wrong with the file there, without saying what. Among others, also a file past eachFileTogetherBytes, which may still be asked for alone."
         )
     )]
     Unfit,
@@ -275,7 +275,9 @@ pub enum LinkedAnswer {
     TooBig,
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "It was not asked for: the document or the copy is not there.")
+        schemars(
+            description = "It was not asked for: the document or the copy is not there, or is out of the plugin's reach."
+        )
     )]
     Missing,
     #[cfg_attr(
@@ -283,13 +285,6 @@ pub enum LinkedAnswer {
         schemars(description = "It was not asked for: the system does not let Tisty through.")
     )]
     Barred,
-    #[cfg_attr(
-        feature = "contract",
-        schemars(
-            description = "It was not asked for: the document is out of the plugin's reach, or holds a password or a key Tisty knows."
-        )
-    )]
-    Denied,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
