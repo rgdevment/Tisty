@@ -13,6 +13,7 @@ import { followLook, translucencyMatched } from "./windowLook";
 import "tisty-editor/tokens.css";
 import "tisty-editor/side.css";
 import "./index.css";
+import "./looks.css";
 
 document.addEventListener("contextmenu", (e) => {
   const writes = (e.target as HTMLElement).closest("input, textarea, [contenteditable]");

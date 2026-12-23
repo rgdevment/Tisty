@@ -177,7 +177,8 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
     <DeskProvider value={desk}>
       <DeskActsProvider value={acting}>
         <div
-          className={`grid h-full bg-rail font-sans transition-[grid-template-columns] duration-200 ease-out [grid-template-columns:var(--tisty-side-live,var(--tisty-side))_minmax(0,1fr)] [--tisty-side:304px] motion-reduce:transition-none min-[1440px]:[--tisty-side:316px] [html[data-resizing]_&]:transition-none ${focused ? "[&>aside]:hidden" : ""}`}
+          data-shell=""
+          className={`grid h-full font-sans transition-[grid-template-columns] duration-200 ease-out [grid-template-columns:var(--tisty-side-live,var(--tisty-side))_minmax(0,1fr)] [--tisty-side:304px] motion-reduce:transition-none min-[1440px]:[--tisty-side:316px] [html[data-resizing]_&]:transition-none ${focused ? "[&>aside]:hidden" : ""}`}
           style={
             side === null
               ? columns
@@ -272,9 +273,8 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
           />
 
           <div
-            className={`@container flex min-w-0 flex-col overflow-hidden ${
-              focused ? "" : "my-2 mr-2 rounded-[10px] border border-hair shadow-lift"
-            } ${papered ? "bg-desk" : "bg-bg"}`}
+            data-pane=""
+            className={`@container flex min-w-0 flex-col overflow-hidden ${papered ? "bg-desk" : "bg-bg"}`}
           >
             <div className="relative flex min-h-0 w-full min-w-0 flex-1 overflow-hidden">
               <div

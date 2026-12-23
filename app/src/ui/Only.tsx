@@ -110,8 +110,8 @@ export default function Only({ lists, chosen, onChange, words = LISTS }: Props) 
           );
           setOpen((was) => !was);
         }}
-        className={`flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11.5px] ${
-          some ? "border-ink bg-ink text-bg" : "border-line text-faint hover:text-soft"
+        className={`flex items-center gap-1 rounded-md px-2 py-0.5 text-[12.5px] ${
+          some ? "font-semibold text-ink" : "text-faint hover:bg-hover hover:text-ink"
         }`}
       >
         <span className="max-w-[16rem] truncate">{said(lists, chosen, words)}</span>

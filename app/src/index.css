@@ -201,12 +201,13 @@ label:has(> input.sr-only:focus-visible) {
   font-family: var(--font-small);
 }
 
-[class*="text-[21px]"] {
+[class*="text-[21px]"],
+[class*="text-[27px]"] {
   font-family: var(--font-display);
 }
 
 #root {
-  background: var(--tisty-rail);
+  background: var(--look-ground);
   border-radius: 10px;
   overflow: hidden;
 }

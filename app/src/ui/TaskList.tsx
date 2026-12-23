@@ -529,14 +529,14 @@ export default function TaskList({
             ‹
           </button>
         )}
-        <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
           <span className="flex items-baseline gap-2.5">
-            <h1 className="text-[21px] font-semibold -tracking-[0.01em]">{title}</h1>
+            <h1 className="text-[27px] leading-tight font-semibold -tracking-[0.02em]">{title}</h1>
             <span className="text-[13px] tabular-nums text-faint">{count || ""}</span>
           </span>
           {when && (
-            <span className="mt-0.5 block text-[12.5px] text-faint">
-              <b className="font-semibold text-soft">{t("todayIs")}</b> · {when}
+            <span className="text-[13px] text-faint">
+              {t("todayIs")} · {when}
             </span>
           )}
         </div>
@@ -581,7 +581,7 @@ export default function TaskList({
                   tray={confirming}
                 />
               )}
-              <section className="rounded-[10px] border border-hair bg-sheet px-2.5 py-2 shadow-lift">
+              <section data-list="" className="@container">
                 {heads && leaf.band && (
                   <button
                     type="button"
@@ -743,7 +743,7 @@ const Row = memo(function Row({
         can.folding
           ? "grid-cols-[20px_minmax(0,1fr)_auto_16px]"
           : "grid-cols-[20px_minmax(0,1fr)_auto]"
-      } items-start gap-2.5 rounded-[10px] px-2.5 py-2 hover:bg-hover ${selected ? "bg-active" : ""} ${
+      } items-start gap-2.5 rounded-[10px] px-2.5 py-2.5 hover:bg-hover ${selected ? "bg-active" : ""} ${
         fresh ? "bg-accent-soft transition-colors duration-700" : ""
       }`}
     >
@@ -778,18 +778,22 @@ const Row = memo(function Row({
       )}
 
       <div className="min-w-0">
-        <h2 className={`text-[13px] leading-snug ${closing ? "text-faint line-through" : ""}`}>
-          {task.title}
-        </h2>
-        <Meta
-          task={task}
-          list={list}
-          whole={nested ? undefined : parent?.title}
-          companion={companionBeside(task, parent)}
-          stands={stands}
-          held={open && held}
-          signing={signing}
-        />
+        <div className="@min-[600px]:flex @min-[600px]:items-baseline @min-[600px]:gap-4">
+          <h2
+            className={`min-w-0 flex-1 text-[14.5px] leading-snug ${closing ? "text-faint line-through" : ""}`}
+          >
+            {task.title}
+          </h2>
+          <Meta
+            task={task}
+            list={list}
+            whole={nested ? undefined : parent?.title}
+            companion={companionBeside(task, parent)}
+            stands={stands}
+            held={open && held}
+            signing={signing}
+          />
+        </div>
         {can.words && (can.tray || agents) && (
           <AgentWord
             task={task}
@@ -1084,7 +1088,10 @@ function dated(task: Task, today: Date, stands?: Standing): React.ReactNode[] {
   const bits: React.ReactNode[] = [];
   if (task.date && !(task.deadline && running(stands))) {
     bits.push(
-      <span key="date" className={stands === "late" ? "text-hue-amber" : "text-accent"}>
+      <span
+        key="date"
+        className={`@min-[600px]:order-last ${stands === "late" ? "text-hue-amber" : "text-faint"}`}
+      >
         {stands === "late" ? lateLabel(task.date, today) : whenLabel(task.date, today)}
       </span>,
     );
@@ -1204,7 +1211,7 @@ function Meta({
   const tags = (task.tags ?? []).filter((tag) => !(filedBy && tag === agentTag()));
   if (tags.length) {
     bits.push(
-      <span key="tags" className="text-faint">
+      <span key="tags" className="text-faint @min-[600px]:order-first">
         {tags.map((tag) => `#${tag}`).join(" ")}
       </span>,
     );
@@ -1214,7 +1221,11 @@ function Meta({
   }
 
   if (bits.length === 0) return null;
-  return <div className="mt-0.5 flex flex-wrap gap-2.5 text-[11.5px] text-soft">{bits}</div>;
+  return (
+    <div className="mt-0.5 flex flex-wrap gap-x-3.5 gap-y-0.5 text-[12.5px] text-soft @min-[600px]:mt-0 @min-[600px]:max-w-[60%] @min-[600px]:shrink-0 @min-[600px]:justify-end">
+      {bits}
+    </div>
+  );
 }
 
 function Volume({

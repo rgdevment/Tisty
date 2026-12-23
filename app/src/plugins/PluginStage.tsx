@@ -97,7 +97,9 @@ export default function PluginStage({
         <div data-tauri-drag-region className="absolute inset-x-0 top-0 h-11" />
       ) : (
         <header className="flex items-baseline gap-2 px-6 pt-5 pb-3">
-          <h1 className="text-[21px] font-semibold text-ink">{shown.item.title}</h1>
+          <h1 className="text-[27px] leading-tight font-semibold -tracking-[0.02em] text-ink">
+            {shown.item.title}
+          </h1>
           <span className="text-[12.5px] text-faint">{shown.plugin.name}</span>
         </header>
       )}
