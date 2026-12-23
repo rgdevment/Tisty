@@ -11,7 +11,7 @@ use tisty_plugin::calls::changes::{Became, MOST_CHANGES, TaskChange};
 use tisty_plugin::record::Installed;
 
 use crate::Session;
-use crate::plugin_bridge::{Approved, Refused, caught_up};
+use crate::plugin_bridge::{Approved, Fault, caught_up};
 use crate::to_window::{Saved, ToWindow};
 
 const READS: &str = "tasks.read";
@@ -142,7 +142,7 @@ pub(crate) fn news(
     written: &Written,
     before: &Stands,
     state: &State,
-) -> Result<Option<Saved>, Refused> {
+) -> Result<Option<Saved>, Fault> {
     let kinds = hearing.heard(&written.layers);
     if kinds.is_empty() {
         return Ok(None);
