@@ -72,8 +72,8 @@ fn noted(at: &Path, print: &str, docs: &Origin) -> Result<(), Fault> {
     Ok(())
 }
 
-/// Says which documents the file as it stands came from, for the copies kept of it from here on to carry; or, when that
-/// cannot be written, that nobody can tell, so an older note never speaks for it.
+/// Says which documents the file as it stands came from; or, when that cannot be written, that nobody can tell, so an
+/// older note never speaks for it.
 pub fn say_from(base: &Path, at: &Path, docs: &Origin) -> Result<(), Fault> {
     say_anew(base, at, docs).or_else(|why| {
         let lost = resting(base, at).join(LOST);
@@ -83,7 +83,13 @@ pub fn say_from(base: &Path, at: &Path, docs: &Origin) -> Result<(), Fault> {
 
 /// The same where a note must not stop a write: with none left behind, nobody can tell either.
 pub fn say_or_drop(base: &Path, at: &Path, docs: &Origin) -> Result<(), Fault> {
-    say_from(base, at, docs).or_else(|why| dropped(&resting(base, at).join(NOW), why))
+    use std::io::ErrorKind::{NotADirectory, NotFound};
+    say_from(base, at, docs).or_else(|why| {
+        match std::fs::remove_file(resting(base, at).join(NOW)) {
+            Err(e) if !matches!(e.kind(), NotFound | NotADirectory) => Err(why),
+            _ => Ok(()),
+        }
+    })
 }
 
 /// The same once what is noted already tells too much: when it fails, that stays.
@@ -94,14 +100,6 @@ pub fn say_anew(base: &Path, at: &Path, docs: &Origin) -> Result<(), Fault> {
     noted(&rest.join(NOW), "", docs)?;
     let _ = std::fs::remove_file(rest.join(LOST));
     Ok(())
-}
-
-fn dropped(note: &Path, why: Fault) -> Result<(), Fault> {
-    use std::io::ErrorKind::{NotADirectory, NotFound};
-    match std::fs::remove_file(note) {
-        Err(e) if !matches!(e.kind(), NotFound | NotADirectory) => Err(why),
-        _ => Ok(()),
-    }
 }
 
 /// What was last said of the file, or `None` with nothing said. A note lost or unreadable says that nobody can tell.
@@ -143,7 +141,9 @@ fn swept(shelf: &Path) {
     }
 }
 
-pub fn keep(base: &Path, at: &Path, bytes: &[u8]) -> Result<u64, Fault> {
+/// Keeps the bytes, and beside them which documents they came from where the caller can say: a copy without a note,
+/// or whose note could not be written, has nobody to tell.
+pub fn keep(base: &Path, at: &Path, bytes: &[u8], from: Option<&Origin>) -> Result<u64, Fault> {
     let shelf = shelf(base, at);
     std::fs::create_dir_all(&shelf)?;
     let _ = crate::paths::ours_alone(&shelf);
@@ -156,19 +156,13 @@ pub fn keep(base: &Path, at: &Path, bytes: &[u8]) -> Result<u64, Fault> {
     {
         return Ok(last);
     }
-    let mut n = was.last().map_or(PINNED, |last| last + 1);
-    if let Some(docs) = &said_from(base, at) {
-        let print = crate::attach::printed(bytes);
-        let told = |note: &Path| noted(note, &print, docs).or_else(|why| dropped(note, why));
-        // A note left by a try that failed, and held by another program, never speaks for this copy.
-        if told(&note_of(&shelf, n)).is_err() {
-            n += 1;
-            told(&note_of(&shelf, n))?;
-        }
-    }
+    let n = was.last().map_or(PINNED, |last| last + 1);
     let into = shelf.join(format!("{n:0DIGITS$}"));
     crate::store::write_atomic(&into, bytes)?;
     let _ = crate::paths::ours_alone(&into);
+    if let Some(docs) = from {
+        let _ = noted(&note_of(&shelf, n), &crate::attach::printed(bytes), docs);
+    }
     let capped: Vec<u64> = numbered(&shelf)
         .into_iter()
         .filter(|one| *one != PINNED)

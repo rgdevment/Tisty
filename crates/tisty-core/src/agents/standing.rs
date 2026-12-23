@@ -80,7 +80,7 @@ impl Target {
             .any(|one| one.card().kind == Kind::Memory)
     }
 
-    fn origin(&self) -> Origin {
+    pub(super) fn origin(&self) -> Origin {
         Some(self.files().map(str::to_string).collect())
     }
 
@@ -420,19 +420,16 @@ fn written_over(
     if seen.is_some_and(|seen| *seen != was.as_deref().map(printed)) {
         return Err(Refused::Changed);
     }
-    let covered = match was.filter(|was| was != bytes) {
+    let from = match was.filter(|was| was != bytes) {
         Some(was) => {
             let from = from(&was);
-            say_or_drop(data, at, &from)?;
-            keep(data, at, &was)?;
-            Some(from)
+            keep(data, at, &was, &from)?;
+            from
         }
-        None => said_from(data, at),
+        None => said_from(data, at).unwrap_or_else(|| Some(Default::default())),
     };
     // Until the write is done and told, the file may hold the words of either.
-    if let Some(from) = covered {
-        say_or_drop(data, at, &either(&from, into))?;
-    }
+    say_or_drop(data, at, &either(&from, into))?;
     crate::linked::write_over(&super::folder(data), at, bytes, seen).map_err(Refused::from)
 }
 
@@ -520,6 +517,10 @@ pub fn round(data: &Path, ledger: &mut Ledger, targets: &[Target]) -> Vec<Standi
                 settled = true;
                 Standing::UpToDate
             }
+            (Standing::UpToDate, _) => {
+                super::kept::say_unsaid(data, target);
+                Standing::UpToDate
+            }
             (Standing::Agreed, _) => {
                 if let Ok(wanted) = wanted(target) {
                     super::kept::say_anew(data, &target.at, &target.origin());
@@ -572,7 +573,7 @@ pub fn removed(data: &Path, ledger: &mut Ledger, target: &Target) -> Result<(), 
     }
     if let Some(was) = on_disk(&target.at)? {
         let from = super::from_now(data, ledger, target, &was);
-        super::kept::say_or_drop(data, &target.at, &from)?;
+        super::kept::keep(data, &target.at, &was, &from)?;
     }
     crate::linked::remove(&super::folder(data), ledger, &target.root, &target.at, None)?;
     super::kept::say_gone(data, &target.at);
@@ -688,8 +689,7 @@ pub fn unshipped(data: &Path, ledger: &mut Ledger, target: &Target) -> Result<bo
         }
         Some(now) => {
             let from = super::from_now(data, ledger, target, &now);
-            super::kept::say_or_drop(data, &target.at, &from)?;
-            super::kept::keep(data, &target.at, &now)?;
+            super::kept::keep(data, &target.at, &now, &from)?;
             std::fs::remove_file(&target.at)?;
             super::kept::say_gone(data, &target.at);
             emptied_up(target);
@@ -767,12 +767,11 @@ pub fn restore(data: &Path, ledger: &Ledger, target: &Target, n: u64) -> Result<
         && was != bytes
     {
         let now = super::from_now(data, ledger, target, &was);
-        super::kept::say_from(data, at, &now)?;
-        super::kept::keep(data, at, &was)?;
+        super::kept::keep(data, at, &was, &now)?;
         both = super::kept::either(&from, &now);
     }
     // Until the file is known to be back, it may hold the words of either.
-    super::kept::say_from(data, at, &both)?;
+    super::kept::say_or_drop(data, at, &both)?;
     crate::linked::write_over(&super::folder(data), at, &bytes, None)?;
     super::kept::say_anew(data, at, &from);
     Ok(())

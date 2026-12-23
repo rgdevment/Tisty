@@ -1233,7 +1233,7 @@ fn a_copy_made_with_a_document_hidden_from_plugins_is_told_to_none_and_put_back_
 fn a_copy_kept_before_copies_said_where_they_came_from_is_told_only_to_who_reads_locked_ones() {
     let desk = in_sync("copy-unsaid");
     let folder = agents::folder(&desk.data());
-    files::keep(&folder, &desk.on_disk, THEIRS.as_bytes()).unwrap();
+    files::keep(&folder, &desk.on_disk, THEIRS.as_bytes(), None).unwrap();
     assert_eq!(desk.copy(json!(1)), Err(Refused::Denied));
     assert_eq!(desk.unlocking().copy(json!(1)), whole(THEIRS));
 }
@@ -1277,13 +1277,32 @@ fn geminis_memory_is_told_though_tisty_put_its_lines_there_before_it_was_brought
 fn a_copy_an_earlier_tisty_put_back_is_told_only_to_who_reads_locked_ones() {
     let desk = in_sync("copy-put-back-before");
     let folder = agents::folder(&desk.data());
-    files::keep(&folder, &desk.on_disk, THEIRS.as_bytes()).unwrap();
+    files::keep(&folder, &desk.on_disk, THEIRS.as_bytes(), None).unwrap();
     put(&desk.on_disk, "By hand.\n");
     assert_eq!(desk.copy(Value::Null), whole("By hand.\n"));
     put(&desk.on_disk, THEIRS);
     assert_eq!(desk.copy(Value::Null), Err(Refused::Denied));
     assert_eq!(desk.diff(), Err(Refused::Denied));
     assert_eq!(desk.unlocking().copy(Value::Null), whole(THEIRS));
+}
+
+#[test]
+fn a_file_whose_note_is_gone_is_told_as_written_and_once_changed_only_to_who_reads_locked_ones() {
+    let desk = in_sync("note-gone");
+    let folder = agents::folder(&desk.data());
+    files::keep(&folder, &desk.on_disk, THEIRS.as_bytes(), None).unwrap();
+    let key = agents::path_key(&desk.on_disk);
+    let shelf = files::printed(key.as_bytes());
+    let note = folder.join("kept").join(&shelf[..24]).join("now.from");
+    std::fs::remove_file(note).unwrap();
+    assert_eq!(desk.copy(Value::Null), whole(MINE));
+
+    put(&desk.on_disk, "By hand.\n");
+    assert_eq!(desk.copy(Value::Null), Err(Refused::Denied));
+    assert_eq!(desk.diff(), Err(Refused::Denied));
+    let takes = desk.ask(Method::AgentsKeep, desk.args("file"));
+    assert_eq!(takes, Err(Refused::Denied));
+    assert_eq!(desk.unlocking().copy(Value::Null), whole("By hand.\n"));
 }
 
 // The ledger was lost, and the person said yes to Agents again.
@@ -1308,7 +1327,7 @@ fn a_file_with_no_record_and_no_copies_is_told_as_ever() {
 fn a_file_with_copies_and_no_record_is_told_only_to_who_reads_locked_ones() {
     let desk = unrecorded("record-lost");
     let folder = agents::folder(&desk.data());
-    files::keep(&folder, &desk.on_disk, MINE.as_bytes()).unwrap();
+    files::keep(&folder, &desk.on_disk, MINE.as_bytes(), None).unwrap();
     let takes = |desk: &Desk| desk.ask(Method::AgentsKeep, desk.args("file"));
     assert_eq!(desk.copy(Value::Null), Err(Refused::Denied));
     assert_eq!(desk.copy(json!(1)), Err(Refused::Denied));

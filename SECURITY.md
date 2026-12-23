@@ -274,8 +274,9 @@ earlier release does not receive them. Always use the
   root included, but only its own. The copies Tisty keeps of your agents' files
   remember which documents they came from, and a plugin reads one only if it may
   read all of those. A copy an earlier version kept remembers none, nor does
-  a file with copies that Tisty has no record of writing: only a plugin you let
-  read locked documents opens them, and they may hold words of a kind you hid from
+  a file Tisty wrote or has copies of, once it no longer reads as Tisty wrote it
+  and the note of where it came from is missing: only a plugin you let read
+  locked documents opens them, and they may hold words of a kind you hid from
   plugins, for nobody can tell. No seal and no permission reaches what you
   approve with: the permissions dialog, installing, Settings › Plugins, the
   seal check, About, Privacy, connecting agents and the network you approved.
