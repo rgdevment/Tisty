@@ -11,4 +11,12 @@ impl PluginFrames for Current {
     fn scheme_origin(&self, scheme: &str) -> String {
         format!("{scheme}://localhost")
     }
+
+    // The scheme's one host is all WebKit is told of, and no address there has a process of its own.
+    fn scheme_origin_at(&self, scheme: &str, _: &str) -> String {
+        self.scheme_origin(scheme)
+    }
+
+    // The window stops a frame that loads a second page.
+    fn frames_stay(&self, _: &tauri::webview::PlatformWebview, _: &str) {}
 }

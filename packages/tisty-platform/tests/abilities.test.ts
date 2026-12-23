@@ -60,4 +60,10 @@ describe("what each system can do", () => {
     for (const system of [windows, linux])
       expect(system.abilities.schemeOrigin("demo")).toBe("http://demo.localhost");
   });
+
+  it("names a place of its own on Windows alone", () => {
+    expect(windows.abilities.schemeOrigin("demo", "abc")).toBe("http://demo.abc.addons.localhost");
+    expect(linux.abilities.schemeOrigin("demo", "abc")).toBe("http://demo.localhost");
+    expect(macos.abilities.schemeOrigin("demo", "abc")).toBe("demo://localhost");
+  });
 });
