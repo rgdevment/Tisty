@@ -8,27 +8,17 @@ import { after, afterEach, before, describe, it } from "node:test";
 import { agentOn, envOf } from "../agent.mjs";
 import { driving, inSheet, keyed, livePages, pressed, SLOW, seen, welcomed } from "../session.mjs";
 import { installed, storeOf } from "./installed.mjs";
+import { found, inPluginSheet, LINES, linesAsked, PAGE, PAGE_BODY, SHEET } from "./page.mjs";
 
 const run = driving("plugin-leaving");
 const TITLE = "Nota con bloque";
 const ELSEWHERE = "Otra nota";
 const FIRST = "marca del bloque";
-const PAGE = "Pagina del complemento";
-const LINES = Array.from({ length: 30 }, (_, at) => `linea ${at + 1}.`);
 let plugin;
-
-const found = async (title) => {
-  await run.browser.keys(["Control", "k"]);
-  await run.browser.pause(500);
-  await run.browser.keys(["Control", "a"]);
-  await keyed(run.browser, title, 0);
-  await seen(run.browser, "en el título");
-  await (await run.browser.$$(`//*[text()="${title}"]`)).at(-1).click();
-};
 
 const opened = async (title) => {
   await pressed(run.browser, "nav-tasks");
-  await found(title);
+  await found(run.browser, title);
 };
 
 // The block stands in a frame of the plugin's own, inside the frame of the page.
@@ -100,24 +90,6 @@ const keptWords = (text) =>
     timeoutMsg: `the plugin's store never held "${text}": ${JSON.stringify(storeOf(run.home, plugin))}`,
   });
 
-// A page let go stays out of sight until its last writes land, so the one on screen is told from it.
-const SHEET = 'iframe[aria-label="Leaving words"]:not([aria-hidden="true"] *)';
-
-const inPluginSheet = async (work) => {
-  const frame = await run.browser.$(SHEET);
-  await frame.waitForExist({ timeout: SLOW, timeoutMsg: "the plugin's page never showed its document" });
-  await run.browser.switchFrame(frame);
-  try {
-    await run.browser.waitUntil(() => run.browser.execute(() => document.documentElement.dataset.ready === "yes"), {
-      timeout: SLOW,
-      timeoutMsg: "the plugin's page never read its document",
-    });
-    return await work();
-  } finally {
-    await run.browser.switchFrame(null);
-  }
-};
-
 // Out to the list of documents and straight back, with no driver between the two clicks, so the writes are still in line.
 const awayAndBack = (title) =>
   run.browser.execute(
@@ -151,7 +123,7 @@ describe("leaving a plugin right after typing in it", { concurrency: false }, ()
     await agent.started();
     await agent.call("doc_create", { body: `# ${TITLE}\n\nAntes del bloque\n\n\`\`\`leaving-words:note\n${FIRST}\n\`\`\`\n` });
     await agent.call("doc_create", { body: `# ${ELSEWHERE}\n\nNada que ver\n` });
-    await agent.call("doc_create", { body: `---\nkind: leaving-words/page\n---\n\n# ${PAGE}\n\nAl principio.\n` });
+    await agent.call("doc_create", { body: PAGE_BODY });
     agent.stop();
     await run.close();
     plugin = installed(run.home, "leaving");
@@ -164,7 +136,7 @@ describe("leaving a plugin right after typing in it", { concurrency: false }, ()
   it("keeps the last letters when another document is opened", async () => {
     await opened(TITLE);
     await typedInBlock("hacia otra nota");
-    await found(ELSEWHERE);
+    await found(run.browser, ELSEWHERE);
     await keptWords("hacia otra nota");
   });
 
@@ -191,9 +163,9 @@ describe("leaving a plugin right after typing in it", { concurrency: false }, ()
 
   it("shows every line its page had sent to whoever opens the document next", async () => {
     await opened(PAGE);
-    await inPluginSheet(() => run.browser.execute(() => document.getElementById("add").click()));
+    await linesAsked(run.browser);
     const gone = await awayAndBack(PAGE);
-    const first = await inPluginSheet(async () => (await run.browser.$("#first")).getText());
+    const first = await inPluginSheet(run.browser, async () => (await run.browser.$("#first")).getText());
     const landed = LINES.filter((line) => first.includes(line)).length;
     console.log(`# back in ${Math.round(gone)} ms, the next page read ${landed} of ${LINES.length} lines`);
     assert.equal(landed, LINES.length, first);
