@@ -2534,7 +2534,8 @@ fn a_linked_method_given_what_it_does_not_take_is_invalid_and_says_which() {
         (Method::LinkedCheck, json!({"after": "x"})),
         (Method::LinkedAsk, json!({"after": "x"})),
     ] {
-        let fault = plan_until(&state, &record, method, &args, &|| false).unwrap_err();
+        let fault =
+            plan_until(&state, Path::new(""), &record, method, &args, &|| false).unwrap_err();
         assert_eq!(fault, Fault::invalid("after"), "{method:?}");
     }
 }
