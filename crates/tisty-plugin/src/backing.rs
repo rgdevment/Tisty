@@ -33,7 +33,8 @@ impl Backing {
     fn says(&self, package: &Package, against: &Against<'_>) -> Option<Provenance> {
         let then = keys::opened(&self.keys, against.roots?).ok()?;
         let key = then.community.as_ref()?;
-        if against.keys?.has_revoked(&key.print()?) {
+        let now = against.keys?;
+        if now.has_revoked(&key.print()?) || now.has_taken_back(&package.print()) {
             return None;
         }
         let manifest = manifest::read(package.manifest()).ok()?;

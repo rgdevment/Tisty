@@ -140,6 +140,7 @@ fn makes_the_samples() {
         until: UNTIL,
         community: Some(community.clone()),
         revoked: Vec::new(),
+        packages: Vec::new(),
     };
     let rotated = Keys {
         serial: 2,
