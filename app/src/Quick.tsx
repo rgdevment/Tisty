@@ -1,20 +1,20 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { docRead } from "./api/documents";
 import { onTold, tellWindows } from "./api/events";
 import { pluginCapture, pluginCaptures } from "./api/plugins";
-import { jot } from "./brainstorm";
+import { brainstormOf, jot } from "./brainstorm";
 import { capture } from "./capturing";
 import { copied, type Priority, type Snapshot, shortcut, snapshot } from "./core";
 import { diaryWrite } from "./diary";
 import { every, turnOf } from "./examples";
 import { adopt, fill, t } from "./locales";
-import { IDEA_AT_MOST } from "./notes";
+import { boardOf, IDEA_AT_MOST } from "./notes";
 import {
   type CaptureMode,
   holdWords,
   isPluginMode,
   letWordsGo,
-  letWrittenIdeasGo,
   type ModeKey,
   modesOf,
   type OwnMode,
@@ -59,6 +59,28 @@ const keptHere = (own: OwnMode, text: string): Promise<void> =>
   (own === "idea" ? jot(text, t("brainstorm")) : diaryWrite(text)).then(
     () => void tellWindows("jotted"),
   );
+
+// The words of an idea as the sheet reads them back once written.
+const onSheet = (text: string): string =>
+  text
+    .trim()
+    .split("\n")
+    .map((line) => line.trimEnd())
+    .join("\n");
+
+// An idea may be written and Tisty close before hearing so: the newest on the sheet is not offered again.
+const letWrittenIdeasGo = async (): Promise<void> => {
+  const held = Object.values(unkept.current()).filter(({ mode }) => ownFor(mode) === "idea");
+  if (held.length === 0) return;
+  const sheet = await brainstormOf();
+  if (!sheet) return;
+  const { notes } = boardOf(await docRead(sheet.file));
+  const newest = notes[notes.length - 1];
+  for (const { text, mode } of held) {
+    if (unkept.current()[mode.key]?.text !== text) continue;
+    if (newest && onSheet(text) === onSheet(newest.text)) letWordsGo(mode.key);
+  }
+};
 
 export default function Quick() {
   const [data, setData] = useState<Snapshot | null>(null);
