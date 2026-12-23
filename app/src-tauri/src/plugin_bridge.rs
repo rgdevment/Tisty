@@ -1249,5 +1249,8 @@ pub async fn plugin_linked_yes(
 }
 
 #[cfg(test)]
+#[path = "plugin_bridge_linking_test.rs"]
+mod linking;
+#[cfg(test)]
 #[path = "plugin_bridge_test.rs"]
 mod tests;
