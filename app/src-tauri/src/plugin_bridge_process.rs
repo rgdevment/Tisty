@@ -103,7 +103,12 @@ pub fn asked(args: &Value) -> Result<Asked, Fault> {
 // Some programs end a line at these and the dialog does not: what follows would run while it reads as a comment.
 fn breaks_unseen(name: &str, script: &str) -> bool {
     let shell = tisty_core::api::syncing::agents::extension(name) == Some("sh");
-    let bare = |(at, _): (usize, &str)| shell || !script[at + 1..].starts_with('\n');
+    (shell && script.contains('\r')) || ends_a_line_unseen(script)
+}
+
+/// Whether some line of it ends where no dialog would show it end.
+pub(crate) fn ends_a_line_unseen(script: &str) -> bool {
+    let bare = |(at, _): (usize, &str)| !script[at + 1..].starts_with('\n');
     script.match_indices('\r').any(bare)
         || script.contains(['\u{b}', '\u{c}', '\u{85}', '\u{2028}', '\u{2029}'])
 }

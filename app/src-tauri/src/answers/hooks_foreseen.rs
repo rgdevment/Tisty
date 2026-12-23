@@ -74,10 +74,6 @@ const fn offered(seen: Seen) -> bool {
     matches!(seen, Seen::HookWaiting | Seen::HookRegistered)
 }
 
-fn takes(row: &AgentHook) -> bool {
-    row.takes && row.installed
-}
-
 /// Registering writes its file: any other row says in `stuck` why it does not.
 pub const fn writes(row: &AgentHook) -> bool {
     row.stuck.is_none()
@@ -100,6 +96,13 @@ pub fn registering(
         return Err(Refusal::of("agentHookChangedSince"));
     }
     let (ledger, wsl) = ledger_at(session, distro)?;
+    if !ledger.named() {
+        return Err(Refusal::of("agentHookNoMachine"));
+    }
+    let holder = ledger.hook_named(&open.card.name);
+    if holder.is_some_and(|(other, _)| other != file) {
+        return Err(Refusal::of("agentHookNameTaken"));
+    }
     let place = place_of(at, distro).map_err(super::wired::stuck)?;
     let hook = hook_of(&open.card, &open.trigger, wsl.as_deref());
     let rows = user_hooks::foreseen(&place, &hook, &open.trigger.agents);
@@ -159,7 +162,7 @@ pub fn unregistering(
     })
 }
 
-/// Registers it as the person saw it, and tells the files that were left as they were.
+/// Registers it as the person saw it, and tells the files that should have changed and did not.
 pub fn register(
     session: &Session,
     file: &str,
@@ -171,7 +174,7 @@ pub fn register(
     let rows = yes_kept(session, file, print, distro, true, at)?;
     let mut left: Vec<String> = rows
         .into_iter()
-        .filter(|row| takes(row) && !writes(row))
+        .filter(|row| row.stuck.as_deref() == Some("unwritten"))
         .map(|row| row.at)
         .collect();
     if let Some(was) = was {
@@ -209,7 +212,7 @@ fn present_of(place: &Place, was: &HookYes, wsl: Option<&str>, left: &[String]) 
     let Some((hook, _)) = running(Some(was), wsl) else {
         return Vec::new();
     };
-    let mut rows = user_hooks::verify(place, &hook, left);
+    let mut rows = user_hooks::verify_left(place, &hook, left);
     rows.retain(|row| row.present || row.unread);
     rows
 }

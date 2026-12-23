@@ -100,7 +100,11 @@ function proposed(
 }
 
 export const writesAgents = (plugin: OpenPlugin, hand: Hand): Methods =>
-  proposed(plugin, hand, AGENTS_WRITES, "agents.write", pluginAgentsWrite);
+  proposed(plugin, hand, AGENTS_WRITES, "agents.write", (id, ticket) =>
+    pluginAgentsWrite(id, ticket),
+  );
 
 export const writesHooks = (plugin: OpenPlugin, hand: Hand): Methods =>
-  proposed(plugin, hand, AGENTS_HOOKS, "agents.hooks", pluginAgentsHook);
+  proposed(plugin, hand, AGENTS_HOOKS, "agents.hooks", (id, ticket) =>
+    pluginAgentsHook(id, ticket),
+  );

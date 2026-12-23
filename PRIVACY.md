@@ -1420,8 +1420,10 @@ the ones that will come, and for Tisty's own.
   and the ones already in your agents' own files: their name, their command and
   when they run. A command or a script with a secret Tisty recognizes is left
   out. It can ask to make one, bring one, register it in your agents or take it
-  out of them. Every time, a dialog of Tisty's own shows the script, which you
-  read to its end before registering it, and every file that would change.
+  out of them. Every time, a dialog of Tisty's own shows every file that would
+  change, and the script unless it only leaves: you read it to its end before
+  registering it, and Tisty refuses one with a line end the dialog would not
+  show as one.
   Nothing runs until you say yes, and only what you saw is registered. Inside a
   WSL distribution it needs `platform.wsl` too, and asking there starts the
   distribution if it was stopped, as doing it yourself does.
@@ -1432,7 +1434,7 @@ the ones that will come, and for Tisty's own.
 - **Your WSL distributions.** With `platform.wsl`, a plugin sees the name and
   identifier of each WSL distribution on this computer and whether it is
   running, read from what Windows keeps. Tisty never opens or starts one for
-  it.
+  it, except to ask you about a hook inside one, with `agents.hooks` too.
 - **The quick capture.** With `ui.capture`, a plugin may add up to five modes
   of its own to the window the global shortcut opens. The window, the shortcut
   and the field stay Tisty's: the plugin sees no key and nothing you type, only

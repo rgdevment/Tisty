@@ -17,6 +17,7 @@ use crate::answers::hooks_foreseen::{self as foreseeing, Coming, writes};
 use crate::answers::hooks_found::{self, Bringing, FoundHook};
 use crate::answers::hooks_original;
 use crate::answers::user_hooks::{self, Came, DistroHook, NewHook};
+use crate::plugin_bridge::process::ends_a_line_unseen;
 use crate::plugin_bridge::{Refused, admitted, doc_reached, json as said};
 use crate::wiring::hooks::Kind as Agent;
 use crate::wiring::places::Place;
@@ -326,7 +327,13 @@ fn new(args: &Value) -> Result<NewHook, Refused> {
 }
 
 fn known_agent(id: &str) -> bool {
-    Agent::named(id).is_some() || id.starts_with(COPILOT)
+    let home = |one: &str| {
+        !one.is_empty()
+            && one
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    };
+    Agent::named(id).is_some() || id.strip_prefix(COPILOT).is_some_and(home)
 }
 
 fn listed(session: &Session, record: &Installed) -> Items<Listed> {
@@ -517,6 +524,9 @@ fn worked_out(
                 false => foreseeing::unregistering(session, &file, distro.as_deref(), there),
             }
             .map_err(refused)?;
+            if on && ends_a_line_unseen(&coming.look.script) {
+                return Err(Refused::Unfit);
+            }
             Ok((!coming.settled).then(|| turned(wish, on, distro, coming)))
         }
     }

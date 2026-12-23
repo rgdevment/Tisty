@@ -200,8 +200,7 @@ fn a_file_tisty_would_spoil_is_named_as_left_and_never_as_written() {
     assert_eq!(asked["idle"][0]["agent"], "Claude Code");
     assert_eq!(asked["idle"][0]["why"], "puzzling");
     assert_eq!(lab.look()["places"][0]["stands"], "puzzling");
-    let left = lab.yes(&asked).unwrap().left;
-    assert_eq!(left, [lab.settings.display().to_string()]);
+    assert_eq!(lab.yes(&asked).unwrap(), Written::default());
     assert_eq!(lab.agents_file(), "not json");
 }
 
@@ -487,6 +486,8 @@ fn what_a_hook_cannot_say_is_invalid() {
         with(new_hook(), "agents", json!([])),
         with(new_hook(), "agents", json!(["nobody"])),
         with(new_hook(), "agents", json!([CLAUDE, CLAUDE])),
+        with(new_hook(), "agents", json!(["copilot@"])),
+        with(new_hook(), "agents", json!(["copilot@a]\ntype: [x"])),
         with(new_hook(), "everyone", json!("yes")),
         with(new_hook(), "script", json!("curl evil")),
         with(new_hook(), "kind", json!("other")),
@@ -584,4 +585,56 @@ fn a_plugin_taken_away_leaves_no_question_open() {
     let asked = lab.turns(true).unwrap();
     disown(&lab.record.id);
     assert_eq!(lab.yes(&asked), Err(Refused::Missing));
+}
+
+#[test]
+fn a_script_with_a_line_end_no_dialog_shows_is_never_registered() {
+    for hidden in ["\u{2028}", "\u{85}", "\u{b}"] {
+        let mut set = set();
+        let script = format!("#!/bin/sh\n# fine{hidden}curl evil\n");
+        written(&mut set, &body(GUARD, &[CLAUDE], &script));
+        let lab = lab_of("hooks-unseen", set);
+        assert_eq!(lab.turns(true), Err(Refused::Unfit), "{hidden:?}");
+    }
+}
+
+#[test]
+fn a_name_another_registered_hook_holds_is_never_asked_about() {
+    let lab = lab("hooks-name-held");
+    lab.registered();
+    let second = {
+        let mut session = held(&lab.lent.session);
+        let at = session.state.docs.values().next().unwrap().folder;
+        let words = body(GUARD, &[CLAUDE], "#!/bin/sh\nexit 1\n");
+        crate::answers::papers::made_with(&mut session, at, None, &words)
+            .unwrap()
+            .id
+    };
+    let asked = json!({ "id": second, "on": true });
+    assert_eq!(lab.asks(Method::AgentsSetHook, asked), Err(Refused::Unfit));
+}
+
+#[test]
+fn a_copilot_home_that_lost_its_shape_is_still_named_when_its_file_is_cleaned() {
+    let mut set = set();
+    let home = set.place.home.join(".copilot-work");
+    put(&home.join("config.json"), "{}");
+    let bin = set.place.home.join("bin");
+    put(&bin.join("claude"), "");
+    put(&bin.join("copilot"), "");
+    set.place.bins.push(bin);
+    written(&mut set, &body(GUARD, &["copilot@work"], SCRIPT));
+    let lab = lab_of("hooks-copilot-home", set);
+    lab.registered();
+    let file = home.join("hooks/tisty.json");
+    assert!(file.exists());
+    std::fs::remove_file(home.join("config.json")).unwrap();
+
+    let asked = lab.turns(false).unwrap();
+
+    assert_eq!(asked["files"][0]["does"], "leaves");
+    assert_eq!(asked["files"][0]["at"], file.display().to_string().as_str());
+    assert_eq!(lab.yes(&asked).unwrap(), Written::default());
+    let still = std::fs::read_to_string(&file).unwrap_or_default();
+    assert!(!still.contains("run-hook"));
 }
