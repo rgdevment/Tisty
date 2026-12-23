@@ -1321,6 +1321,29 @@ describe("writing the code of a plugin's block in its place on the page", () => 
     expect(area()?.value).toBe("two");
   });
 
+  it("writes the words once the keys go on from another block's frame to something else on the page", async () => {
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    shown(TWO);
+    press(blocks()[1]);
+    await flush();
+    typeInto(" more");
+    const frame = blocks()[0].querySelector("iframe") as HTMLIFrameElement;
+    frame.tabIndex = 0;
+    frame.focus();
+    await flush();
+    expect(area()?.value).toBe("two more");
+
+    const link = document.createElement("a");
+    link.href = "#there";
+    document.querySelector("p")?.append(link);
+    link.focus();
+    await flush();
+
+    expect(area()).toBeNull();
+    expect(text).toContain("two more");
+    expect(document.activeElement).toBe(link);
+  });
+
   it("goes on as before for a formula, a diagram and a widget", async () => {
     open(FORMULA);
     press(formula()?.querySelector("math"));
