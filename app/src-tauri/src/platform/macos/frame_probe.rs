@@ -109,7 +109,10 @@ fn served(
         _ => {
             return crate::plugin_frame::serve(
                 live,
-                &crate::plugin_frame::Shelf::default(),
+                &crate::plugin_frame::Shelf {
+                    read: &|_| None,
+                    shared: &[],
+                },
                 request,
             );
         }
