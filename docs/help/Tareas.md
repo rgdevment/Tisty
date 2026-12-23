@@ -177,6 +177,7 @@ No hay premios por vaciar la lista.
 - Si la ventana es lo bastante ancha, una columna te cuenta el resto del día: lo que viene en la semana, los cuatro cuadrantes con sus cuentas y las listas en uso, en tres partes: **Próximo**, **Listas** y **Prioridades**. Cuenta todo tu almacén. Lo que viene, los cuadrantes y las listas se abren con un clic.
 - Si estrechas la ventana, esa columna se aparta. También la quitas o la traes con el botón de arriba a la derecha.
 - Una tarea abierta toma el lugar de esa columna. Al cerrarla, la columna vuelve.
+- En **Reparto**, la tarea se abre junto a los días solo si caben enteros. Para hacerle lugar, la barra lateral se pliega. Si ni así caben, la tarea ocupa la vista, y **‹ Reparto** te devuelve a los días.
 - Las cuatro cuentas del día quedan arriba en la barra lateral.
 
 ## Prioridades: la matriz de Eisenhower

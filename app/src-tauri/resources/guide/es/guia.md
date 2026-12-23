@@ -597,7 +597,7 @@ Una hoja que se llena pasa sola a la siguiente.
 Al exportar a PDF salen esas mismas hojas.
 
 En pantalla, la página sigue el ancho de la ventana hasta el del documento.
-Ese ancho lo eliges en **Ancho del texto**, en su menú (**Estrecho**, **Normal**, **Ancho** o **Completo**).
+Ese ancho lo eliges en **Ancho del texto**, en **Diseño** o en su menú (**Estrecho**, **Normal**, **Ancho** o **Completo**).
 El aspecto de papel queda para las hojas y la impresión.
 
 **Pruébalo:** aquí abajo hay una raya de esas. Elige un papel y mira dónde cae el párrafo que sigue.
@@ -622,7 +622,7 @@ Cada uno tiene su versión clara y su versión oscura, y las notas, el código y
 | [Fiordo](tisty:design/fiordo) | Azules y grises |
 | [Violeta](tisty:design/violeta) | Violetas, con una barra bajo el título |
 | [Propio](tisty:design/own/arena/vino/cafe/lora) | Lo armas tú: fondo, títulos, cuerpo y letra |
-| [Default](tisty:design/tisty) | El de siempre: presiónalo para volver |
+| [Predeterminado](tisty:design/tisty) | El de siempre: presiónalo para volver |
 
 Con **Propio**, el último, el panel muestra sus colores y sus letras.
 La hoja cambia con cada una que presionas.

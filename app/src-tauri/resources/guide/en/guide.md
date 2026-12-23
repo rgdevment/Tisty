@@ -597,7 +597,7 @@ A sheet that fills up turns to the next on its own.
 Exporting to PDF gives those same sheets.
 
 On screen, the page follows the window's width up to the document's own.
-You choose that under **Text width** in its menu (**Narrow**, **Normal**, **Wide** or **Full**).
+You choose that under **Text width**, in **Design** or in its menu (**Narrow**, **Normal**, **Wide** or **Full**).
 The paper look is only for sheets and print.
 
 **Try it:** there's one of those rules just below. Choose a paper and see where the next paragraph lands.
