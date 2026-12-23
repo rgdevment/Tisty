@@ -9,6 +9,7 @@ import { holdsClicks } from "./heldClick";
 import { hearsKeys } from "./keyed";
 import { follows, onChange, tellsLacking } from "./lacking";
 import { LOOK_METHOD, LOOK_TIMEOUT_MS, lookNow, onLook } from "./look";
+import { writes } from "./methods";
 import { asksPermissions } from "./permissions";
 import {
   onSettings,
@@ -16,6 +17,7 @@ import {
   SETTINGS_PERMISSION,
   SETTINGS_TIMEOUT_MS,
 } from "./settingsTold";
+import { fullOf, writing } from "./writing";
 
 export const PLUGIN_ORIGIN = platform.abilities.schemeOrigin("tisty-plugin");
 
@@ -74,6 +76,11 @@ export function mountPlugin(
   const bridge = openBridge(channel.port1, {
     ...wiring,
     methods: { ...wiring.methods, ...asksPermissions(plugin.id, wiring) },
+    full: () => fullOf(plugin.id),
+    onLined: (work, method, args) => {
+      if (writes(method)) writing(plugin.id, method, args, work);
+      wiring.onLined?.(work, method, args);
+    },
     onLacking: (method, args, lacks, acting) => {
       const said = (args as { path?: unknown } | null)?.path;
       const path = typeof said === "string" ? said : undefined;

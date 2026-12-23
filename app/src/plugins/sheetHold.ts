@@ -3,6 +3,7 @@ import { setAside } from "../keptAside";
 import { holds, queued, within } from "../saving";
 import { BridgeRefusal, type Method } from "./bridge";
 import { called } from "./methods";
+import { keepsWords, landedIn } from "./writing";
 
 const READ = "docs.get" satisfies keyof TistyMethods;
 const WRITE = "docs.update" satisfies keyof TistyMethods;
@@ -91,6 +92,7 @@ export function holdOn(shown: Shown, methods: Record<string, Method>): Hold {
         over = print;
         print = said.print;
         landed = words;
+        landedIn(plugin, doc);
       } catch {
         if (!closed) return;
         setAside(file, words);
@@ -101,7 +103,13 @@ export function holdOn(shown: Shown, methods: Record<string, Method>): Hold {
   const flush = () => {
     if (text !== null) void queued(file, land);
   };
-  const gone = holds(flush, { holding: () => text !== null });
+  const holding = () => text !== null;
+  const forgotten = keepsWords(plugin, holding);
+  const letGo = holds(flush, { holding });
+  const gone = () => {
+    letGo();
+    forgotten();
+  };
 
   return {
     say: async (args) => {

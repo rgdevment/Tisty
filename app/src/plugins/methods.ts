@@ -95,7 +95,7 @@ export const SHOWS = {
 
 const KEPT_BY_HAND: readonly string[] = ["store.set", "store.delete"];
 
-const writes = (name: string): boolean =>
+export const writes = (name: string): boolean =>
   name in WRITES || name in DRAFTS || KEPT_BY_HAND.includes(name);
 
 // Rust answers calls side by side, so two sent together could end with the older one written last.
@@ -142,6 +142,7 @@ export function reads(plugin: string): Methods {
       permission,
       beside: BESIDE[name],
       line: lineOf(plugin, name),
+      ...(writes(name) && { lasting: true as const }),
       longestAnswer: LONGEST_ANSWER[name],
       run: (args, signal) => called(plugin, name, args, signal),
     };
