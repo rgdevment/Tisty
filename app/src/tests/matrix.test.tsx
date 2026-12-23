@@ -100,6 +100,15 @@ const tap = async (title: string) => {
 };
 
 describe("the matrix", () => {
+  it("rings each task in the colour the list gives its priority", () => {
+    show();
+    const ringed = (title: string) =>
+      screen.getByRole("button", { name: title }).firstElementChild?.className;
+
+    expect(ringed("close the quarter")).toContain("border-urgent");
+    expect(ringed("compare the tariffs again")).toContain("border-faint");
+  });
+
   beforeEach(() => localStorage.clear());
 
   it("puts every task in the quadrant it was placed in", () => {

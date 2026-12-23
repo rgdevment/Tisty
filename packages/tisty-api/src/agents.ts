@@ -1,4 +1,6 @@
+import type { AgentDoc, Line } from "./agentDocs";
 import type { Meter, SkillMeter } from "./meters";
+import type { Body } from "./shapes";
 
 // A document of the AGENTS folder that carries an agent's rule, skill, memory or hook, read from its first lines.
 export interface AgentRow {
@@ -77,5 +79,30 @@ export interface AgentsMethods {
       readonly skills: readonly SkillMeter[];
       readonly countsSkills: boolean;
     };
+  };
+  // How a document stands in each file it is written to here; null when it carries nothing of an agent. A place's `lines`
+  // come empty and its `filePrint` null: what a file outside Tisty says takes "agents.resolve". The `lines` and
+  // `signals` of a proposal, and the `lines` of what waits for approval, come empty too.
+  "agents.get": { args: { id: string }; value: AgentDoc | null };
+}
+
+// Under "agents.resolve", over the files a document of Agents is written to. `at` is a place as "agents.get" tells it.
+// Nothing with a secret in it is told.
+export interface AgentsResolveMethods {
+  // What the file says now against what Tisty would write there; empty when both agree.
+  "agents.getDiff": {
+    args: { id: string; at: string };
+    value: { readonly items: readonly Line[] };
+  };
+  // The whole text of the file, or of one of the copies kept of it.
+  "agents.getCopy": {
+    args: { id: string; at: string; copy?: number };
+    value: { readonly body: Body };
+  };
+  // Tisty shows the person what would change, and only their yes does it: the document takes what the file says, the
+  // file takes what the document says, or a kept copy goes back over the file.
+  "agents.keep": {
+    args: { id: string; at: string; keep: "file" | "tisty" | "copy"; copy?: number };
+    value: { readonly answer: "done" | "declined" };
   };
 }

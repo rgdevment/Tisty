@@ -651,17 +651,17 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::StoreGet,
         Method::StoreSet,
         Method::StoreDelete,
-        Method::StoreKeys,
-        Method::WslList,
-        Method::SyncStatus,
+        Method::StoreList,
+        Method::PlatformListWsl,
+        Method::SyncCheck,
         Method::NetworkFetch,
         Method::TasksCreate,
         Method::TasksUpdate,
         Method::TasksUpdateSteps,
         Method::TasksAddNote,
         Method::LinkedList,
-        Method::LinkedRead,
-        Method::LinkedStatus,
+        Method::LinkedGet,
+        Method::LinkedCheck,
         Method::LinkedAsk,
         Method::LinkedPropose,
         Method::LinkedResolve,
@@ -678,6 +678,10 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::TasksListLists,
         Method::DocsListFolders,
         Method::DocsListBlocks,
+        Method::AgentsGet,
+        Method::AgentsGetDiff,
+        Method::AgentsGetCopy,
+        Method::AgentsKeep,
         Method::DocsUpdate,
         Method::DocsAddEntry,
         Method::DocsAppend,
@@ -704,7 +708,7 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
 
 #[test]
 fn the_store_methods_ask_for_store_own_and_it_is_no_longer_waiting() {
-    for name in ["store.get", "store.set", "store.delete", "store.keys"] {
+    for name in ["store.get", "store.set", "store.delete", "store.list"] {
         let method = Method::named(name).unwrap();
         assert_eq!(method.permission(), "store.own", "{name}");
     }
@@ -735,27 +739,38 @@ fn a_grant_above_what_its_provenance_allows_is_not_held() {
 
 #[test]
 fn the_wsl_list_is_named_served_and_asks_for_platform_wsl() {
-    assert_eq!(Method::named("platform.wsl.list"), Some(Method::WslList));
-    assert!(METHODS.iter().any(|(name, _)| *name == "platform.wsl.list"));
-    assert_eq!(Method::WslList.permission(), "platform.wsl");
+    assert_eq!(
+        Method::named("platform.listWsl"),
+        Some(Method::PlatformListWsl)
+    );
+    assert!(METHODS.iter().any(|(name, _)| *name == "platform.listWsl"));
+    assert_eq!(Method::PlatformListWsl.permission(), "platform.wsl");
 }
 
 #[test]
 fn the_linked_methods_are_named_served_and_ask_for_linked_read() {
     assert_eq!(Method::named("linked.list"), Some(Method::LinkedList));
-    assert_eq!(Method::named("linked.read"), Some(Method::LinkedRead));
+    assert_eq!(Method::named("linked.get"), Some(Method::LinkedGet));
     assert!(METHODS.iter().any(|(name, _)| *name == "linked.list"));
-    assert!(METHODS.iter().any(|(name, _)| *name == "linked.read"));
+    assert!(METHODS.iter().any(|(name, _)| *name == "linked.get"));
     assert_eq!(Method::LinkedList.permission(), "linked.read");
-    assert_eq!(Method::LinkedRead.permission(), "linked.read");
+    assert_eq!(Method::LinkedGet.permission(), "linked.read");
 }
 
 #[test]
-fn linked_status_is_named_served_asks_for_its_own_permission_and_is_no_longer_waiting() {
-    assert_eq!(Method::named("linked.status"), Some(Method::LinkedStatus));
-    assert!(METHODS.iter().any(|(name, _)| *name == "linked.status"));
-    assert_eq!(Method::LinkedStatus.permission(), "linked.status");
+fn linked_check_is_named_served_asks_for_linked_status_and_is_no_longer_waiting() {
+    assert_eq!(Method::named("linked.check"), Some(Method::LinkedCheck));
+    assert!(METHODS.iter().any(|(name, _)| *name == "linked.check"));
+    assert_eq!(Method::LinkedCheck.permission(), "linked.status");
     assert!(!NOT_YET.contains(&"linked.status"));
+}
+
+#[test]
+fn the_old_names_of_the_linked_methods_are_unknown() {
+    for name in ["linked.read", "linked.status"] {
+        assert_eq!(Method::named(name), None, "{name}");
+        assert!(METHODS.iter().all(|(one, _)| *one != name), "{name}");
+    }
 }
 
 #[test]
@@ -796,7 +811,7 @@ fn a_folder_the_person_chose_never_reaches_the_diary_inside_it() {
 
 #[test]
 fn sync_status_and_the_network_are_served_and_wait_no_longer() {
-    for (name, permission) in [("sync.status", "sync.status"), ("network.fetch", "network")] {
+    for (name, permission) in [("sync.check", "sync.status"), ("network.fetch", "network")] {
         assert_eq!(Method::named(name).unwrap().permission(), permission);
         assert!(!NOT_YET.contains(&permission), "{permission}");
     }
@@ -965,6 +980,69 @@ fn the_agents_methods_are_named_served_and_ask_for_agents_status() {
     }
     assert!(!NOT_YET.contains(&"agents.read"));
     assert!(!ELSEWHERE.contains(&"agents.read"));
+}
+
+const AGENTS_FILES: [(&str, Method); 4] = [
+    ("agents.get", Method::AgentsGet),
+    ("agents.getDiff", Method::AgentsGetDiff),
+    ("agents.getCopy", Method::AgentsGetCopy),
+    ("agents.keep", Method::AgentsKeep),
+];
+
+#[test]
+fn the_four_methods_on_an_agents_file_are_named_and_only_the_card_asks_for_agents_read() {
+    for (name, method) in AGENTS_FILES {
+        assert_eq!(Method::named(name), Some(method), "{name}");
+        assert_eq!(
+            METHODS.iter().filter(|(served, _)| *served == name).count(),
+            1,
+            "{name}"
+        );
+        let wanted = match method {
+            Method::AgentsGet => "agents.read",
+            _ => "agents.resolve",
+        };
+        assert_eq!(method.permission(), wanted, "{name}");
+    }
+    for id in ["agents.read", "agents.resolve"] {
+        assert!(!NOT_YET.contains(&id), "{id}");
+        assert!(!ELSEWHERE.contains(&id), "{id}");
+        assert!(!IN_WINDOW.contains(&id), "{id}");
+    }
+}
+
+#[test]
+fn the_old_names_of_the_agents_file_methods_are_no_longer_methods() {
+    for name in ["agents.doc", "agents.diff", "agents.copy"] {
+        assert_eq!(Method::named(name), None, "{name}");
+        assert!(METHODS.iter().all(|(served, _)| *served != name), "{name}");
+    }
+}
+
+#[test]
+fn agents_read_does_not_open_what_a_file_outside_tisty_says_and_resolve_opens_no_linked_door() {
+    let reads = holding(vec![grant("agents.read", Reach::Everything)]);
+    let mut resolves = holding(vec![grant("agents.resolve", Reach::Everything)]);
+    let loose = holds(&resolves, "agents.resolve");
+    resolves.provenance = Provenance::Reviewed;
+
+    assert!(
+        !loose,
+        "a loose plugin is held under the ceiling of a critical permission"
+    );
+    for (name, method) in AGENTS_FILES {
+        assert_eq!(
+            holds(&reads, method.permission()),
+            method == Method::AgentsGet,
+            "{name}"
+        );
+        assert_eq!(
+            holds(&resolves, method.permission()),
+            method != Method::AgentsGet,
+            "{name}"
+        );
+    }
+    assert!(!holds_linked(&resolves));
 }
 
 #[test]

@@ -274,6 +274,37 @@ fn the_print_comes_only_with_the_whole_document_and_never_with_a_part_of_it() {
 }
 
 #[test]
+fn a_mark_on_an_idea_names_who_left_it_as_the_person_reads_it() {
+    let named = [
+        (Some("codex-mcp-client"), json!("Codex")),
+        (Some("some-new-hand"), json!("Some New Hand")),
+        (Some("plugin:kanban-board"), json!("kanban-board")),
+        (None, Value::Null),
+    ];
+    for (via, said) in named {
+        let room = room();
+        let who = official("ideas", Reach::Everything);
+        let doc = ideas_sheet(&room, &who);
+        let idea = brainstorm::ideas_on(&room.body(&doc)).remove(0);
+        let d = Flag {
+            via: via.map(str::to_owned),
+            ..Flag::new("Is this still so?")
+        };
+        crate::held(&room.session)
+            .commit(Op::IdeaFlag {
+                id: doc.id,
+                idea,
+                d,
+            })
+            .unwrap();
+
+        let read = room.read(&who, &doc);
+
+        assert_eq!(read["ideasFlagged"][0]["mark"]["via"], said, "{via:?}");
+    }
+}
+
+#[test]
 fn an_update_with_an_old_print_tells_the_current_one_and_writes_when_sent_again_with_it() {
     let room = room();
     let who = scribe();

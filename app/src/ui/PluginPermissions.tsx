@@ -1,9 +1,9 @@
 import { useState } from "react";
 import type { Asked, Places, Row } from "../api/pluginKeeping";
 import { fill, t } from "../locales";
-import { canOf, mustPick, warningFor } from "../plugins/keeping";
+import { canOf, mayLeave, mustPick, warningFor } from "../plugins/keeping";
 import Modal from "./Modal";
-import PluginAsked, { PluginWarned } from "./PluginAsked";
+import PluginAsked, { PluginMayLeave, PluginWarned } from "./PluginAsked";
 import { Knob, mild, strong } from "./Rows";
 
 interface Props {
@@ -103,6 +103,7 @@ export function Allowing({ row, asked, places, onClose, onAllow }: AllowingProps
       <ul>
         <PluginAsked asked={asked} places={places} picked={picked} onPick={setPicked} />
       </ul>
+      {mayLeave([...row.granted, asked]) && <PluginMayLeave />}
       {warning && <PluginWarned warning={warning} read={read} onRead={setRead} />}
       <div className="mt-5 flex justify-end gap-2">
         <button type="button" onClick={onClose} className={mild}>

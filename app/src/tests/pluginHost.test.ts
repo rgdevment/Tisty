@@ -54,6 +54,7 @@ describe("offered", () => {
       ...contributes,
       settings: [],
       captures: [],
+      sheets: [],
       create: [],
     });
   });
@@ -66,6 +67,7 @@ describe("offered", () => {
       blocks: [],
       settings: [],
       captures: [],
+      sheets: [],
       create: [],
     });
   });
@@ -103,8 +105,19 @@ describe("offered", () => {
       blocks: [],
       settings: [],
       captures: [],
+      sheets: [],
       create: [],
     });
+  });
+
+  it("offers the sheets with either of the two sheet permissions, and with neither none", () => {
+    const sheets = [{ kind: "diary", entry: "diary.html", layout: "days" as const }];
+    const withSheets = (granted: string[]) =>
+      offered({ ...plugin(granted), contributes: { ...contributes, sheets } }).sheets;
+
+    expect(withSheets(["ui.sheets"])).toEqual(sheets);
+    expect(withSheets(["ui.sheets.others"])).toEqual(sheets);
+    expect(withSheets(["ui.commands"])).toEqual([]);
   });
 
   it("offers the modes of the capture only with ui.capture, whatever else is granted", () => {

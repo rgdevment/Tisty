@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
@@ -76,12 +76,13 @@ impl Change {
         }
     }
 
-    // The same for the same change, so the window knows one the person already said no to.
-    fn print(&self) -> String {
-        let at = self.spot.at.to_string_lossy();
-        let was = self.was.as_deref().map(files::printed).unwrap_or_default();
-        let will = self.will.as_deref().map(files::printed).unwrap_or_default();
-        files::printed([self.does(), &at, &was, &will].join("\0").as_bytes())
+    fn weight(&self) -> (usize, usize) {
+        let long = |bytes: &Option<Vec<u8>>| bytes.as_ref().map_or(0, Vec::len);
+        let there = long(&self.disk).max(long(&self.was));
+        match self.asked.wish {
+            Wish::Write { .. } => (long(&self.will), there),
+            _ => (0, there.max(long(&self.will))),
+        }
     }
 }
 
@@ -107,44 +108,80 @@ pub enum Looked {
     },
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Among {
+    path: String,
+    #[serde(flatten)]
+    looked: Told,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(untagged)]
+pub enum Told {
+    Looked(Looked),
+    Refused { kind: &'static str, why: String },
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Spot {
     root: PathBuf,
     at: PathBuf,
 }
 
-// One proposal of each plugin waits at most, and a newer one of its own takes its place: another plugin asking
-// never undoes the one the person is reading.
-static WAITING: Mutex<BTreeMap<String, (String, Change)>> = Mutex::new(BTreeMap::new());
+static WAITING: Mutex<BTreeMap<String, Vec<(String, Change)>>> = Mutex::new(BTreeMap::new());
 static WRITING: Mutex<()> = Mutex::new(());
 
+pub const TOGETHER_AT_MOST: usize = 50;
+const OWN_AT_MOST: usize = 4 * 1024 * 1024;
+const THERE_AT_MOST: usize = 256 * 1024;
+
+pub fn changes(
+    args: &Value,
+    one: fn(&Value) -> Result<Asked, Refused>,
+) -> Result<Vec<Asked>, Refused> {
+    only(args, &["changes"])?;
+    let all = args["changes"].as_array().ok_or(Refused::Invalid)?;
+    if all.is_empty() || all.len() > TOGETHER_AT_MOST {
+        return Err(Refused::Invalid);
+    }
+    let all: Vec<Asked> = all.iter().map(one).collect::<Result<_, _>>()?;
+    let paths: BTreeSet<&str> = all.iter().map(|one| one.path.as_str()).collect();
+    match paths.len() == all.len() {
+        true => Ok(all),
+        false => Err(Refused::Invalid),
+    }
+}
+
+fn only(args: &Value, known: &[&str]) -> Result<(), Refused> {
+    let all = args.as_object().ok_or(Refused::Invalid)?;
+    match all.keys().all(|key| known.contains(&key.as_str())) {
+        true => Ok(()),
+        false => Err(Refused::Invalid),
+    }
+}
+
 pub fn asked(args: &Value) -> Result<Asked, Refused> {
+    only(args, &["path", "do", "doc"])?;
     let path = text_arg(args, "path")?.ok_or(Refused::Invalid)?.to_owned();
-    let remove = match &args["remove"] {
-        Value::Null | Value::Bool(false) => false,
-        Value::Bool(true) => true,
-        _ => return Err(Refused::Invalid),
-    };
-    let wish = match (text_arg(args, "doc")?, remove) {
-        (Some(doc), false) => Wish::Write {
+    let wish = match (text_arg(args, "do")?, text_arg(args, "doc")?) {
+        (Some("write"), Some(doc)) => Wish::Write {
             doc: doc.to_owned(),
         },
-        (None, true) => Wish::Remove,
+        (Some("delete"), None) => Wish::Remove,
         _ => return Err(Refused::Invalid),
     };
     Ok(Asked { path, wish })
 }
 
-/// The other side of a file that moved: what it says taken in, an earlier copy put back, or the file let go. Writing
-/// Tisty's words over it again is a proposal like any other.
 pub fn resolving(args: &Value) -> Result<Asked, Refused> {
+    only(args, &["path", "keep", "copy"])?;
     let path = text_arg(args, "path")?.ok_or(Refused::Invalid)?.to_owned();
-    let n = &args["n"];
-    let wish = match text_arg(args, "do")? {
-        Some("take") if n.is_null() => Wish::Take,
-        Some("loose") if n.is_null() => Wish::Loose,
-        Some("restore") => Wish::Restore {
-            n: n.as_u64().ok_or(Refused::Invalid)?,
+    let copy = &args["copy"];
+    let wish = match text_arg(args, "keep")? {
+        Some("file") if copy.is_null() => Wish::Take,
+        Some("neither") if copy.is_null() => Wish::Loose,
+        Some("copy") => Wish::Restore {
+            n: copy.as_u64().ok_or(Refused::Invalid)?,
         },
         _ => return Err(Refused::Invalid),
     };
@@ -157,51 +194,141 @@ pub fn look(words: &Words<'_>, asked: Asked) -> Result<Looked, Refused> {
 }
 
 fn look_in(words: &Words<'_>, asked: Asked, bases: &Bases<'_>) -> Result<Looked, Refused> {
+    let (looked, waits) = looked_at(words, asked, bases)?;
+    if let Some(change) = waits {
+        wait(words, vec![change]);
+    }
+    Ok(looked)
+}
+
+pub fn look_together(
+    words: &Words<'_>,
+    all: Vec<Asked>,
+    stopped: &dyn Fn() -> bool,
+) -> Result<Vec<Among>, Refused> {
+    with_bases_here(|bases| look_together_in(words, all, bases, stopped))
+}
+
+fn look_together_in(
+    words: &Words<'_>,
+    all: Vec<Asked>,
+    bases: &Bases<'_>,
+    stopped: &dyn Fn() -> bool,
+) -> Result<Vec<Among>, Refused> {
+    for one in &all {
+        placed(words.record(), one, bases)?;
+    }
+    let mut waits = Vec::new();
+    let mut own = 0;
+    let mut told = Vec::with_capacity(all.len());
+    for one in all {
+        if stopped() {
+            return Err(Refused::Cancelled);
+        }
+        let path = one.path.clone();
+        let looked = looked_at(words, one, bases).and_then(|(looked, change)| {
+            if let Some(change) = change {
+                let (brought, there) = change.1.weight();
+                if there > THERE_AT_MOST {
+                    return Err(Refused::Unfit);
+                }
+                if own + brought > OWN_AT_MOST {
+                    return Err(Refused::TooBig);
+                }
+                own += brought;
+                waits.push(change);
+            }
+            Ok(looked)
+        });
+        told.push(Among {
+            path,
+            looked: match looked {
+                Ok(looked) => Told::Looked(looked),
+                Err(why) => Told::Refused {
+                    kind: "refused",
+                    why: why.code(),
+                },
+            },
+        });
+    }
+    wait(words, waits);
+    Ok(told)
+}
+
+fn wait(words: &Words<'_>, changes: Vec<(String, Change)>) {
+    WAITING
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .insert(words.record().id.clone(), changes);
+}
+
+fn looked_at(
+    words: &Words<'_>,
+    asked: Asked,
+    bases: &Bases<'_>,
+) -> Result<(Looked, Option<(String, Change)>), Refused> {
     if asked.wish == Wish::Loose {
         let_go(words, &asked, bases)?;
-        return Ok(Looked::Settled);
+        return Ok((Looked::Settled, None));
     }
     let change = worked_out(words, asked, bases, true)?;
     // One that already says so and is not the plugin's is asked for too: to answer at once would tell it what is there.
     if change.was == change.will && change.led {
         settled(words, &change)?;
-        return Ok(Looked::Settled);
+        return Ok((Looked::Settled, None));
     }
-    let side = |bytes: &Option<Vec<u8>>| bytes.clone().unwrap_or_default();
-    let (was, will) = (side(&change.was), side(&change.will));
     // Too much of the plugin's own words is said so; too much in the file, or in a copy of it, is not.
     let own = matches!(change.asked.wish, Wish::Write { .. });
-    if own && too_long(&will) {
+    if own && change.will.as_deref().is_some_and(too_long) {
         return Err(Refused::TooBig);
     }
-    if too_long(&was) || too_long(&will) {
+    let title = match &change.asked.wish {
+        Wish::Write { doc } => words.title(doc),
+        Wish::Take => change.doc.as_deref().and_then(|doc| words.title(doc)),
+        _ => None,
+    };
+    let ticket = ulid::Ulid::generate().to_string();
+    let looked = asked_for(
+        &ticket,
+        change.does(),
+        &change.spot.at,
+        title,
+        (change.was.as_deref(), change.will.as_deref()),
+    )?;
+    Ok((looked, Some((ticket, change))))
+}
+
+pub fn asked_for(
+    ticket: &str,
+    does: &'static str,
+    at: &Path,
+    title: Option<String>,
+    (was, will): (Option<&[u8]>, Option<&[u8]>),
+) -> Result<Looked, Refused> {
+    let removed = will.is_none();
+    let at = at.to_string_lossy();
+    let print = printed(does, &at, was, will);
+    let (was, will) = (was.unwrap_or_default(), will.unwrap_or_default());
+    if too_long(was) || too_long(will) {
         return Err(Refused::Unfit);
     }
-    let lines = compared(&plain_to_see(&was), &plain_to_see(&will));
-    let ticket = ulid::Ulid::generate().to_string();
-    let looked = Looked::Ask {
-        ticket: ticket.clone(),
-        print: change.print(),
-        at: change.spot.at.to_string_lossy().into_owned(),
-        title: match &change.asked.wish {
-            Wish::Write { doc } => words.title(doc),
-            Wish::Take => change.doc.as_deref().and_then(|doc| words.title(doc)),
-            _ => None,
-        },
-        does: change.does(),
-        only_endings: change.will.is_some()
-            && was != will
-            && ended_alike(&was) == ended_alike(&will),
-        endings: ends_of(&was)
-            .zip(ends_of(&will))
+    Ok(Looked::Ask {
+        ticket: ticket.to_owned(),
+        print,
+        at: at.into_owned(),
+        title,
+        does,
+        only_endings: !removed && was != will && ended_alike(was) == ended_alike(will),
+        endings: ends_of(was)
+            .zip(ends_of(will))
             .is_some_and(|(was, will)| was != will),
-        lines,
-    };
-    WAITING
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .insert(words.record().id.clone(), (ticket, change));
-    Ok(looked)
+        lines: compared(&plain_to_see(was), &plain_to_see(will)),
+    })
+}
+
+fn printed(does: &str, at: &str, was: Option<&[u8]>, will: Option<&[u8]>) -> String {
+    let side = |bytes: Option<&[u8]>| bytes.map(files::printed).unwrap_or_default();
+    files::printed([does, at, &side(was), &side(will)].join("\0").as_bytes())
 }
 
 /// The person said yes to what that ticket showed. Everything is judged again, and anything that moved refuses.
@@ -211,13 +338,13 @@ pub fn write(words: &Words<'_>, ticket: &str) -> Result<bool, Refused> {
 }
 
 fn write_in(words: &Words<'_>, ticket: &str, bases: &Bases<'_>) -> Result<bool, Refused> {
-    // Before the ticket is taken, so one that `disown` took away meanwhile is missing here.
     let _one = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
     let id = &words.record().id;
     let waiting = || WAITING.lock().unwrap_or_else(PoisonError::into_inner);
-    let (_, shown) = waiting()
-        .remove(id)
-        .filter(|(one, _)| one == ticket)
+    let shown = waiting()
+        .get(id)
+        .and_then(|all| all.iter().find(|(one, _)| one == ticket))
+        .map(|(_, change)| change.clone())
         .ok_or(Refused::Missing)?;
     let takes = shown.asked.wish == Wish::Take;
     let done = match worked_out(words, shown.asked.clone(), bases, false) {
@@ -226,10 +353,10 @@ fn write_in(words: &Words<'_>, ticket: &str, bases: &Bases<'_>) -> Result<bool, 
         Err(why) => Err(why),
     };
     // A file held for a moment by another program: the same yes may be given again.
-    if done == Err(Refused::Failed) {
-        waiting()
-            .entry(id.clone())
-            .or_insert_with(|| (ticket.to_owned(), shown));
+    if done != Err(Refused::Failed)
+        && let Some(all) = waiting().get_mut(id)
+    {
+        all.retain(|(one, _)| one != ticket);
     }
     done.map(|()| takes)
 }
@@ -486,3 +613,7 @@ mod tests;
 #[cfg(test)]
 #[path = "plugin_bridge_resolved_test.rs"]
 mod resolving;
+
+#[cfg(test)]
+#[path = "plugin_bridge_together_test.rs"]
+mod several;

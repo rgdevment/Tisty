@@ -1,11 +1,13 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
-use serde_json::{Value, json};
+use serde_json::Value;
 use tisty_plugin::bridge::Method;
-use tisty_plugin::own::{Kept, Own, STORE};
+use tisty_plugin::calls::own::{Deleted, Key, StoreDelete, StoreGet, StoreList, StoreSet, Stored};
+use tisty_plugin::calls::{Fault, Listed, read as told};
+use tisty_plugin::own::{Kept, Own, STORE, value_ok};
 
-use crate::plugin_bridge::Refused;
+use crate::plugin_bridge::{Refused, json};
 
 #[derive(Debug, PartialEq)]
 pub enum Asked {
@@ -18,25 +20,24 @@ pub enum Asked {
 // One writer at a time: four calls of one plugin run at once, and a read-change-write must not lose another's change.
 static WRITING: Mutex<()> = Mutex::new(());
 
-fn key(args: &Value) -> Result<String, Refused> {
-    args.get("key")
-        .and_then(Value::as_str)
-        .map(str::to_owned)
-        .ok_or(Refused::Invalid)
-}
-
 // Decided before anything is read, from the call alone.
-pub fn asked(method: Method, args: &Value) -> Result<Asked, Refused> {
-    match method {
-        Method::StoreGet => key(args).map(Asked::Get),
+pub fn asked(method: Method, args: &Value) -> Result<Asked, Fault> {
+    Ok(match method {
+        Method::StoreGet => Asked::Get(told::<StoreGet>(args)?.key.0),
         Method::StoreSet => {
-            let value = args.get("value").cloned().ok_or(Refused::Invalid)?;
-            Ok(Asked::Set(key(args)?, value))
+            let StoreSet { key, value } = told(args)?;
+            if !value_ok(&value) {
+                return Err(Fault::invalid("value"));
+            }
+            Asked::Set(key.0, value)
         }
-        Method::StoreDelete => key(args).map(Asked::Delete),
-        Method::StoreKeys => Ok(Asked::Keys),
-        _ => Err(Refused::Unknown),
-    }
+        Method::StoreDelete => Asked::Delete(told::<StoreDelete>(args)?.key.0),
+        Method::StoreList => {
+            told::<StoreList>(args)?;
+            Asked::Keys
+        }
+        _ => return Err(Refused::Unknown.into()),
+    })
 }
 
 pub fn file(private: &Path, id: &str) -> PathBuf {
@@ -77,12 +78,18 @@ fn refused(why: Kept) -> Refused {
 pub fn answered(private: &Path, id: &str, asked: Asked) -> Result<Value, Refused> {
     let at = file(private, id);
     match asked {
-        Asked::Get(key) => Ok(read(&at)
-            .get(&key)
-            .map_err(refused)?
-            .cloned()
-            .unwrap_or(Value::Null)),
-        Asked::Keys => Ok(json!(read(&at).keys())),
+        Asked::Get(key) => {
+            let own = read(&at);
+            let value = own.get(&key).map_err(refused)?.cloned();
+            json(&Stored {
+                value: value.unwrap_or_default(),
+            })
+        }
+        Asked::Keys => {
+            let own = read(&at);
+            let keys = own.keys().into_iter().map(|key| Key(key.to_owned()));
+            json(&Listed::whole(keys.collect()))
+        }
         Asked::Set(key, value) => {
             let _one = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
             let mut own = read(&at);
@@ -93,11 +100,11 @@ pub fn answered(private: &Path, id: &str, asked: Asked) -> Result<Value, Refused
         Asked::Delete(key) => {
             let _one = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
             let mut own = read(&at);
-            if !own.delete(&key).map_err(refused)? {
-                return Ok(json!(false));
+            let deleted = own.delete(&key).map_err(refused)?;
+            if deleted {
+                kept(&at, &own).map_err(|_| Refused::Failed)?;
             }
-            kept(&at, &own).map_err(|_| Refused::Failed)?;
-            Ok(json!(true))
+            json(&Deleted { deleted })
         }
     }
 }

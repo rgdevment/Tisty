@@ -1,18 +1,12 @@
-use serde::Serialize;
+use tisty_plugin::calls::Listed;
+use tisty_plugin::calls::computer::WslDistro;
 
 use crate::platform::{Current, Distros};
 use crate::wiring::places::Registered;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct WslDistro {
-    pub id: String,
-    pub name: String,
-    pub running: bool,
-}
-
 // Read from what is registered and what runs: a distro's own files are never opened, since that would start it.
-pub fn distros() -> Vec<WslDistro> {
-    listed(Current.registered(), &Current.running())
+pub fn distros() -> Listed<WslDistro> {
+    Listed::whole(listed(Current.registered(), &Current.running()))
 }
 
 pub fn listed(registered: Vec<Registered>, running: &[String]) -> Vec<WslDistro> {

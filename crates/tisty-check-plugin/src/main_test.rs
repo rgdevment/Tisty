@@ -117,11 +117,11 @@ fn the_methods_are_told_with_the_permissions_that_open_them() {
 }
 
 #[test]
-fn any_linked_permission_opens_status_and_ask_with_the_least_first() {
+fn any_linked_permission_opens_check_and_ask_with_the_least_first() {
     let dir = good("open-tasks", &[COMMANDS, VIEWS], all_systems());
     let said = told(dir.path(), From::Community).unwrap();
 
-    for name in ["linked.status", "linked.ask"] {
+    for name in ["linked.check", "linked.ask"] {
         assert_eq!(said.methods[name], LINKED, "{name}");
     }
     assert_eq!(said.methods["linked.list"], ["linked.read"]);

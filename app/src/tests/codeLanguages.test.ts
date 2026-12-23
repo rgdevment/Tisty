@@ -1,5 +1,8 @@
+import hljs from "highlight.js/lib/core";
+import { common } from "lowlight";
 import { describe, expect, it } from "vitest";
-import { languageAt, spokenIn } from "../ui/codeLanguages";
+import { LANGUAGES, languageAt, spokenIn } from "../ui/codeLanguages";
+import coloured from "../ui/codeLanguages.json";
 
 const BODY = 'Uno\n\n```rs title="a.rs"\nfn a() {}\n```\n\n~~~\nplano\n~~~\n';
 const TITLED = BODY.indexOf("```");
@@ -27,5 +30,23 @@ describe("the language a code block is written in", () => {
   it("keeps a Windows line end where the line had one", () => {
     const crlf = "```js\r\nx\r\n```\r\n";
     expect(spokenIn(crlf, 0, "ts")).toBe("```ts\r\nx\r\n```\r\n");
+  });
+});
+
+describe("the languages of Tisty, which no plugin may take", () => {
+  it("are every one the sheet colours, by its name and by any other word", () => {
+    const words = coloured.flatMap(({ tag, also }) => [tag, ...also]);
+    const known = Object.entries(common).flatMap(([name, grammar]) => [
+      name,
+      ...(grammar(hljs).aliases ?? []),
+    ]);
+
+    expect([...words].sort()).toEqual([...new Set(known)].sort());
+  });
+
+  it("carry a name in the menu only where a person would choose one", () => {
+    expect(LANGUAGES).toContainEqual(["cpp", "C++"]);
+    expect(LANGUAGES.map(([tag]) => tag)).not.toContain("plaintext");
+    expect(LANGUAGES).toHaveLength(31);
   });
 });

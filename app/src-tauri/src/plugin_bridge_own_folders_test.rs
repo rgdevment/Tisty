@@ -101,7 +101,7 @@ fn of_the_folder_synced_through_only_what_tisty_writes_is_out_of_reach() {
     let approved = vec!["{home}/drive/shared/**".to_owned()];
 
     let found = listed(&approved, &bases, &open(), &|| false).unwrap();
-    let paths: Vec<&str> = found.files.iter().map(|one| one.path.as_str()).collect();
+    let paths: Vec<&str> = found.items.iter().map(|one| one.path.as_str()).collect();
     assert_eq!(paths, ["{home}/drive/shared/b.md"]);
     assert!(!targets::only_own("{home}/drive/shared/**", &bases));
     assert!(targets::only_own("{home}/drive/shared/docs/**", &bases));
@@ -146,6 +146,7 @@ fn the_storage_of_the_window_is_tistys_under_the_name_the_app_is_built_with() {
 
     let own = OwnFolders::default();
     for at in Current.window_homes(APP) {
+        assert!(own.hold(&at), "{at:?}");
         assert!(own.hold(&at.join("EBWebView").join("a")), "{at:?}");
     }
 }

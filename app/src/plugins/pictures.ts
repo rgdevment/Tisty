@@ -2,7 +2,7 @@ import type { BlockPictureAsked, BlockSource, OpenPlugin } from "tisty-api";
 import { lit } from "../ui/lit";
 import { mountPlugin } from "./frame";
 import { blocksOf, grantsOf, openPlugins } from "./host";
-import { reads } from "./methods";
+import { checks, reads } from "./methods";
 
 export const BLOCK_PICTURE = "block.picture";
 export const PICTURE_WITHIN_MS = 8_000;
@@ -158,7 +158,11 @@ const drawnBy = async (
     const { frame, bridge } = mountPlugin(
       room,
       { id: plugin.id, page: "block-picture", entry: page },
-      { methods: reads(plugin.id), grants: grantsOf(plugin), off: plugin.off },
+      {
+        methods: { ...reads(plugin.id), ...checks(plugin) },
+        grants: grantsOf(plugin),
+        off: plugin.off,
+      },
       room,
     );
     stop = () => bridge.stop();
