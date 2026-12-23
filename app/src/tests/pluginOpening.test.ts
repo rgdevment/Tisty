@@ -355,7 +355,7 @@ describe("opens", () => {
     "lets the window tell the person of a doc in reach with no words here: $message",
     async ({ message, opens: times }) => {
       call.mockRejectedValue({ code: 8, message });
-      await expect(run(() => true, { doc: "d1" })).resolves.toBeNull();
+      await expect(run(() => true, { kind: "doc", id: "d1" })).resolves.toBeNull();
       expect(opened).toHaveBeenCalledTimes(times);
     },
   );
