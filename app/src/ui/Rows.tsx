@@ -20,9 +20,9 @@ export const risky = `rounded-[10px] border border-urgent/40 px-2.5 py-1 text-[1
 
 export function Band({ label, tag }: { label: string; tag?: React.ReactNode }) {
   return (
-    <div className="mt-5 mb-1.5 flex items-center gap-2 text-[11.5px] font-semibold tracking-[0.06em] text-faint uppercase">
+    <div className="mt-6 mb-2 ml-1 flex items-center gap-2 text-[13px] font-semibold">
       {label}
-      {tag && <span className="tracking-normal normal-case">{tag}</span>}
+      {tag && <span className="font-normal text-faint">{tag}</span>}
     </div>
   );
 }

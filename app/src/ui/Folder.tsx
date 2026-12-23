@@ -317,7 +317,7 @@ export default function Folder({
         )}
 
         <div className="flex items-center gap-2">
-          <h1 className="text-[21px] font-semibold">
+          <h1 className="text-[27px] leading-tight font-semibold -tracking-[0.02em]">
             <button
               type="button"
               disabled={!ownMenu}

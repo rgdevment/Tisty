@@ -57,7 +57,7 @@ export default function Review() {
 
   return (
     <main className="scroller min-w-0 flex-1 px-7 pt-5 pb-8">
-      <h1 className="text-[21px] font-semibold">{t("weekly")}</h1>
+      <h1 className="text-[27px] leading-tight font-semibold -tracking-[0.02em]">{t("weekly")}</h1>
       <p className="mt-1 text-[12.5px] text-faint">{t("weeklyLead")}</p>
 
       <Stop
