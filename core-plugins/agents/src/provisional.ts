@@ -3,6 +3,7 @@ export interface CardTold {
   readonly doc: string;
   readonly locked: boolean;
   readonly editing: boolean;
+  readonly rowsAbove: boolean;
 }
 
 export const CARD_CHANGED = "card.changed";

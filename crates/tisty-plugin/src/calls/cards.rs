@@ -35,7 +35,7 @@ pub struct CardOpenMenu {
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct CardChanged {
     #[schemars(description = "The id of the document the card is over.")]
     pub doc: String,
@@ -45,6 +45,10 @@ pub struct CardChanged {
     pub locked: bool,
     #[schemars(description = "Whether the person is writing in it now.")]
     pub editing: bool,
+    #[schemars(
+        description = "Whether Tisty drew rows of its own right above the card, in a box left open below. The card closes that box: its first box goes with no gap above, nor round corners at its top. It is only true for a plugin of Tisty's own."
+    )]
+    pub rows_above: bool,
 }
 
 impl Call for CardResize {
@@ -136,7 +140,7 @@ impl Described for CardChanged {
     fn examples() -> Vec<Example<()>> {
         vec![Example {
             name: "The person began to write in it",
-            args: json!({ "doc": "2026-10-04-rules.md", "locked": false, "editing": true }),
+            args: json!({ "doc": "2026-10-04-rules.md", "locked": false, "editing": true, "rowsAbove": false }),
             value: (),
         }]
     }
