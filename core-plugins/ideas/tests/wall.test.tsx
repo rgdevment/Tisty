@@ -148,7 +148,7 @@ describe("the wall of ideas", () => {
     await started();
     expect(words()).toEqual(["Milk", "Bread"]);
     expect(document.documentElement.style.getPropertyValue("--tisty-teal")).toBe("#0a8");
-    await act(async () => heard("look")(look({ dark: true, language: "es" })));
+    await act(async () => heard("look.changed")(look({ dark: true, language: "es" })));
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(button("Nueva idea")).toBeDefined();
   });

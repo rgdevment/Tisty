@@ -9,7 +9,7 @@ type Said = {
   method: string;
   params?: unknown;
   result?: unknown;
-  error?: { code: number; message: string };
+  error?: { code: number; message: string; data?: unknown };
 };
 
 let host: MessagePort | undefined;
@@ -88,6 +88,18 @@ describe("the line of Ideas to Tisty", () => {
     await expect(broken).rejects.toThrow("failed");
   });
 
+  it("tells a permission the person has not given from a thing out of reach", async () => {
+    const port = await met();
+    const refused = async (data?: object) => {
+      said = [];
+      const why = bridge.call("tasks.get", { id: "t" }).catch((one: unknown) => one);
+      tell(port, { id: (await heardOne()).id, error: { code: 1, message: "denied", data } });
+      return why;
+    };
+    expect(await refused({ lacks: { permission: "tasks.read" } })).toMatchObject({ lacks: true });
+    expect(await refused()).toMatchObject({ message: "denied", lacks: false });
+  });
+
   it("gives up on a call that nobody answers", async () => {
     await met();
     vi.useFakeTimers();
@@ -106,13 +118,30 @@ describe("the line of Ideas to Tisty", () => {
     expect(said.map(({ method }) => method)).toEqual(["ui.open"]);
   });
 
+  it("says why what was captured was not kept, and only null when it was", async () => {
+    const port = await met();
+    bridge.hear("capture.keep", async ({ text }) => {
+      if (text === "a") return null;
+      throw new bridge.Unkept("The sheet is locked");
+    });
+    tell(port, { id: 1, method: "capture.keep", params: { mode: "idea", text: "a" } });
+    tell(port, { id: 2, method: "capture.keep", params: { mode: "idea", text: "b" } });
+    await vi.waitFor(() => expect(said).toHaveLength(2));
+    expect(said.find(({ id }) => id === 1)).toEqual({ jsonrpc: "2.0", id: 1, result: null });
+    expect(said.find(({ id }) => id === 2)?.error).toEqual({
+      code: 10,
+      message: "unfit",
+      data: { reason: "The sheet is locked" },
+    });
+  });
+
   it("answers what Tisty asks, and refuses what it does not know", async () => {
     const port = await met();
     const looked = vi.fn();
-    bridge.hear("look", looked);
+    bridge.hear("look.changed", looked);
     tell(port, { id: 1, method: "ping", params: {} });
-    tell(port, { id: 2, method: "look", params: LOOK });
-    tell(port, { id: 3, method: "command", params: {} });
+    tell(port, { id: 2, method: "look.changed", params: LOOK });
+    tell(port, { id: 3, method: "command.run", params: {} });
     bridge.hear("sheet.changed", () => {
       throw new Error("broken");
     });

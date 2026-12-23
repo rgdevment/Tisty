@@ -2,7 +2,7 @@ import type { MarkedIdea } from "tisty-api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const bridge = vi.hoisted(() => ({ hello: vi.fn(), hear: vi.fn(), addEntry: vi.fn() }));
-vi.mock("../src/bridge", () => bridge);
+vi.mock("../src/bridge", () => ({ ...bridge, Unkept: class Unkept extends Error {} }));
 
 import { countSaid, latestOf, markedBy, stamped, type Tasks, type Why, whyOf } from "../src/marks";
 import { filled, whyNot, wordsIn } from "../src/words";
@@ -111,6 +111,9 @@ describe("Ideas in the quick capture", () => {
 
   it("says why it was not kept", async () => {
     bridge.addEntry.mockRejectedValue(new Error("busy"));
-    expect(await taken("Du pain")).toEqual({ refused: wordsIn("fr").reasons.busy });
+    const { Unkept } = await import("../src/bridge");
+    const why = await taken("Du pain").catch((one: unknown) => one);
+    expect(why).toBeInstanceOf(Unkept);
+    expect((why as Error).message).toBe(wordsIn("fr").reasons.busy);
   });
 });

@@ -18,7 +18,7 @@ export async function start(into: HTMLElement): Promise<void> {
       <Ideas sheet={sheet} turn={turn} words={wordsIn(look.language)} language={look.language} />,
     );
   };
-  hear("look", (next) => {
+  hear("look.changed", (next) => {
     look = next;
     wear(look);
     draw();
