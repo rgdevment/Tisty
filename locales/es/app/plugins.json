@@ -425,6 +425,7 @@
   "pluginSaidFailed": "No se pudo hacer. Inténtalo otra vez.",
   "pluginSaidStopped": "El complemento se detuvo antes de terminar.",
   "pluginSaidUnapproved": "No aprobaste ese archivo para este complemento.",
+  "pluginSaidHosts": "No aprobaste ese sitio para este complemento.",
   "pluginSaidGesture": "Tisty solo hace eso justo después de que pulsas algo en el complemento. Púlsalo otra vez.",
   "pluginSaidMissing": "No está aquí, o este complemento no puede verlo.",
   "pluginSaidTooBig": "Es demasiado grande.",

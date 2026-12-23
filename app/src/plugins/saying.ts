@@ -2,7 +2,7 @@ import type { Lacks, Refusal } from "tisty-api";
 import { fill, t } from "../locales";
 import { plainly, saidForPeople } from "../refusal";
 import { canOf } from "./keeping";
-import { GESTURE, silenced } from "./lacking";
+import { GESTURE, HOSTS, silenced } from "./lacking";
 
 export interface Reason {
   readonly code: string;
@@ -37,6 +37,7 @@ export function wordsOf(code: Refusal, lacks?: Lacks, reason?: Reason): string {
   if (reason && saidForPeople(reason)) return plainly(reason);
   if (lacks && silenced(lacks))
     return t(lacks.by === "person" ? "pluginSaidSilenced" : "pluginSaidNoticesOff");
+  if (lacks?.permission === HOSTS) return t("pluginSaidHosts");
   if (lacks?.permission === GESTURE) return t("pluginSaidGesture");
   if (lacks?.by === "person")
     return fill(

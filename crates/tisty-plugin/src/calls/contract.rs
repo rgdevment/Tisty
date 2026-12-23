@@ -99,6 +99,7 @@ const ANY_CALL: &[Refused] = &[
     Refused::Denied,
     Refused::Busy,
     Refused::Cancelled,
+    Refused::Stopped,
     Refused::Failed,
 ];
 
@@ -364,6 +365,7 @@ impl Made {
             let data = match self.data.remove(why.word()) {
                 // A plugin sends this data too, and never with Tisty's words.
                 Some(own) if FROM_A_PLUGIN.contains(why) => json!({ "anyOf": [own, said] }),
+                Some(own) if *why == Refused::Denied => json!({ "allOf": [own, said] }),
                 Some(own) => json!({ "anyOf": [{ "allOf": [own, said] }, said] }),
                 None => said.clone(),
             };

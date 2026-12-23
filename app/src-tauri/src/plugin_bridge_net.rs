@@ -117,7 +117,7 @@ pub fn asked(record: &Installed, args: &Value) -> Result<Asked, Fault> {
     let mut url = Url::parse(said.url.as_str()).map_err(|_| Fault::invalid("url"))?;
     let hosts = share::hosts(record);
     if !within(&hosts, &url) {
-        return Err(lacks::of(record, Method::NetworkFetch.permission()).into());
+        return Err(Refused::Lacks(lacks::Lacks::host()).into());
     }
     url.set_fragment(None);
     let does = said.method.0.unwrap_or(Verb::Get);

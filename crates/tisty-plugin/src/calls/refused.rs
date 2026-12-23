@@ -51,7 +51,7 @@ refusals! {
     Denied = 1, "denied", "A permission is missing, or a click of the person is: data.lacks tells which.";
     Busy = 2, "busy", "Too many calls of the plugin are running, or it asks again too soon.";
     Cancelled = 3, "timeout", "The call took longer than its limit.";
-    Stopped = 4, "stopped", "The page that called was let go before the answer came.";
+    Stopped = 4, "stopped", "The call was let go before its answer came: its page, its plugin or a permission it ran on is gone.";
     AgentsOff = 5, "agents-off", "The person turned assistants off in Settings, Agents, so no plugin writes tasks either.";
     Full = 6, "full", "What the plugin may keep, or do in a day, is at its limit.";
     Unapproved = 7, "unapproved", "The person has not approved that file outside Tisty.";

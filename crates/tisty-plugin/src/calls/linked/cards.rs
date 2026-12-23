@@ -285,6 +285,13 @@ pub enum LinkedAnswer {
         schemars(description = "It was not asked for: the system does not let Tisty through.")
     )]
     Barred,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "It was not asked for: the plugin lacks the permission for what it would do there."
+        )
+    )]
+    Denied,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]

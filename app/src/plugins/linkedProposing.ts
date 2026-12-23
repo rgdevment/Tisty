@@ -19,7 +19,7 @@ type Together = { kind: "together"; files: readonly Among[] };
 
 type Said = readonly { path: string; answer: LinkedAnswer }[];
 
-const WHY: readonly LinkedAnswer[] = ["unfit", "too-big", "missing", "barred"];
+const WHY: readonly LinkedAnswer[] = ["unfit", "too-big", "missing", "barred", "denied"];
 const whyOf = (code: string): LinkedAnswer => WHY.find((one) => one === code) ?? "failed";
 const triedAs = (problem: unknown): LinkedAnswer =>
   (problem as { code?: unknown } | undefined)?.code === "changed" ? "changed" : "failed";

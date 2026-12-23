@@ -1390,7 +1390,7 @@ pub async fn plugin_agents_write(
 fn undone(why: Refused) -> &'static str {
     match why {
         Refused::Failed => "notWritten",
-        Refused::Changed | Refused::Missing => "changed",
+        Refused::Changed | Refused::Missing | Refused::Behind => "changed",
         _ => "notDone",
     }
 }

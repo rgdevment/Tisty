@@ -26,3 +26,9 @@ export const NUMBERS: Readonly<Record<Refusal, number>> = {
   unknown: -32601,
   unreadable: -32700,
 };
+
+export const LIMITS = {
+  messageCharacters: 1_000_000,
+  messagesPerSecond: 200,
+  callsAtOnce: 32,
+} as const;

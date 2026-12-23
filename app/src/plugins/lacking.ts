@@ -15,6 +15,7 @@ const MOST_WATCHED = 32;
 const NOTIFICATIONS = "notifications";
 // What a call lacks when no click, key or command of the person is behind it: no permission gives it.
 export const GESTURE = "gesture";
+export const HOSTS = "hosts";
 
 // The person silenced them, in Tisty or in the system: the plugin is told, and they are not asked again.
 export const silenced = (lacks: Lacks) => lacks.permission === NOTIFICATIONS;

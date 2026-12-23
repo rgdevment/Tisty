@@ -425,6 +425,7 @@
   "pluginSaidFailed": "It could not be done. Try again.",
   "pluginSaidStopped": "The plugin stopped before it finished.",
   "pluginSaidUnapproved": "You have not approved that file for this plugin.",
+  "pluginSaidHosts": "You have not approved that site for this plugin.",
   "pluginSaidGesture": "Tisty does that only right after you press something in the plugin. Press it again.",
   "pluginSaidMissing": "It is not here, or this plugin may not see it.",
   "pluginSaidTooBig": "It is too big.",

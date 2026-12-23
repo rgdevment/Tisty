@@ -425,6 +425,7 @@
   "pluginSaidFailed": "Cela n'a pas pu être fait. Réessaie.",
   "pluginSaidStopped": "L'extension s'est arrêtée avant la fin.",
   "pluginSaidUnapproved": "Tu n'as pas approuvé ce fichier pour cette extension.",
+  "pluginSaidHosts": "Tu n'as pas approuvé ce site pour cette extension.",
   "pluginSaidGesture": "Tisty ne fait cela que juste après que tu as cliqué sur quelque chose dans l'extension. Clique à nouveau.",
   "pluginSaidMissing": "Ce n'est pas ici, ou cette extension ne peut pas le voir.",
   "pluginSaidTooBig": "C'est trop volumineux.",
