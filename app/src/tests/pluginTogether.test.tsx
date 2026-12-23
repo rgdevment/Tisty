@@ -383,6 +383,21 @@ describe("a plugin proposes several files in one question", () => {
     await again;
   });
 
+  it("holds the keyboard once it says what was not written, so Escape closes it", async () => {
+    render(<PluginAsking />);
+    call.mockResolvedValue(together(among(1), among(2)));
+    yes.mockRejectedValue({ code: "changed" });
+    const answered = propose(wishes(1, 2));
+    await answer(yesButton(2));
+    await screen.findByRole("dialog", { name: t("pluginTogetherLeft") });
+
+    expect(document.activeElement).toBe(button("pluginTogetherClose"));
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await expect(answered).resolves.toMatchObject({ answer: "declined" });
+  });
+
   it("answers declined when every marked file failed, and does not count it as a no", async () => {
     render(<PluginAsking />);
     call.mockResolvedValue(together(among(1), among(2)));

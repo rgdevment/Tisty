@@ -305,7 +305,7 @@ function Together({ asked, question }: Asking<TogetherAsked>) {
     });
   if (left)
     return (
-      <Modal title={t("pluginTogetherLeft")} wide first={first} onClose={no}>
+      <Modal key="left" title={t("pluginTogetherLeft")} wide first={first} onClose={no}>
         <p role="alert" className="text-[12.5px] text-soft">
           {t("pluginTogetherLeftWhy")}
         </p>
