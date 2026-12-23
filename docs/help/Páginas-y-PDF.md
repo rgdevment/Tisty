@@ -75,17 +75,17 @@ Si lo desarchivas, cada una vuelve como estaba. La que habías apartado tú sigu
 
 **Para ver el documento en hojas**
 
-1. En el panel del documento, en **Diseño**, enciende **Hojas**.
-2. Elige su papel: **A4**, **Carta** u **Oficio** (de 216 × 330 mm).
+1. En el panel del documento, en **Diseño**, busca **Papel**.
+2. Elige **A4**, **Carta** u **Oficio** (de 216 × 330 mm). El documento pasa a verse en hojas.
 3. Si las quieres apaisadas, enciende **Horizontal**. Si no, van verticales.
 
 Una hoja que se llena pasa sola a la siguiente. En pantalla, igual que en papel.
 
 - Un documento que ya pedía **Tabloide** lo conserva.
-- Las hojas vienen apagadas hasta que las enciendes.
-- Al apagarlas, el papel sigue elegido, y su PDF sale en él.
+- Un documento nace en **Sin hojas**, y ahí vuelve cuando lo eliges.
+- Al volver a **Sin hojas**, el papel sigue elegido, y su PDF sale en él.
 - Lo que eliges viaja con el archivo en sus [propiedades](https://markdown.tisty.app/es/propiedades).
-- En un documento que solo se lee, **Hojas** no aparece. El papel que elijas ahí cambia solo cómo lo ves y su PDF. El archivo queda como estaba.
+- En un documento que solo se lee, **Sin hojas** no aparece. El papel que elijas ahí cambia solo cómo lo ves y su PDF. El archivo queda como estaba.
 
 **Para cortar la hoja tú**
 
@@ -165,9 +165,9 @@ Tisty hace su propio PDF y te lo muestra antes de exportarlo.
 
 - Papel **A4**, **Carta** u **Oficio**, en vertical u horizontal.
 - Sus propios márgenes.
-- [La fecha del documento](Documentos#la-fecha-del-documento) bajo su título, sin la hora de edición, salvo con **Hojas** encendido.
+- [La fecha del documento](Documentos#la-fecha-del-documento) bajo su título, sin la hora de edición, salvo cuando se ve en hojas.
 - Sus imágenes van dentro. Cualquier otro adjunto queda nombrado donde está.
 - Si quieres, **Portada con autor, versión y fechas**: una primera página con el título, quién lo escribió, su versión y cuándo se creó y se escribió por última vez. Un PDF sale de Tisty para siempre, así que lo que va dentro lo decides tú.
 - Si quieres, **Pie discreto «Generado con Tisty»**: una línea pequeña en gris, al final, que enlaza al sitio de Tisty.
 - La página con todo lo que dibuja en pantalla: el color del código, los avisos, los diagramas, los widgets, las fórmulas y los iconos.
-- La letra que tiene con **Hojas** encendido.
+- La letra que tiene cuando se ve en hojas.

@@ -107,11 +107,14 @@ function Folded({ tongues, here, onOpen }: Props) {
 }
 
 /// The heading the reader stands under, counted as the index counts them, for another language.
-export const standingHead = (): number => {
+export const standingHead = (): number => headStoodUnder() ?? -1;
+
+/// The same, and `null` where no page is on show to stand on.
+export const headStoodUnder = (): number | null => {
   const sheet = document.querySelector<HTMLElement>(".scroller.gutter");
   const frame = sheet?.querySelector<HTMLIFrameElement>("iframe");
   const page = frame?.contentDocument;
-  if (!sheet || !frame || !page) return -1;
+  if (!sheet || !frame || !page) return null;
   const top = sheet.getBoundingClientRect().top - frame.getBoundingClientRect().top + 24;
   const marks = page.querySelectorAll<HTMLElement>(
     ".page > :is(h1, h2, h3, h4, h5, h6):not([data-title])",

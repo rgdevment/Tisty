@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { begun } from "tisty-editor/read";
 import { platform } from "tisty-platform";
 import { useAttended } from "../attended";
@@ -9,7 +9,6 @@ import { t } from "../locales";
 import { placed, QUADRANTS, said } from "../quadrants";
 import { useMinute } from "../today";
 import { useEdge } from "./edge";
-import Glyph from "./Glyph";
 import { stepped } from "./menuKeys";
 import Recall from "./Recall";
 import When from "./When";
@@ -37,16 +36,31 @@ export default function Fields({ task, lists, known, onPatch, onError }: Props) 
     close();
   };
 
-  return (
-    <div className="mb-3 flex flex-wrap items-center gap-1.5">
-      <Held
-        slot="list"
-        open={open}
-        onOpen={setOpen}
-        tint="bg-mark-list"
-        empty={list === undefined}
-        label={`@ ${list?.name ?? t("fieldList")}`}
-      >
+  const dated = (slot: "date" | "deadline"): Asked => {
+    const spec = task[slot];
+    return {
+      slot,
+      name: t(fieldOf(slot)),
+      value: spec ? whenLabel(spec, minute) : undefined,
+      sheet: (
+        <Sheet roomy label={t(fieldOf(slot))} onClose={close}>
+          <When
+            value={spec?.at.slice(0, 10)}
+            clock={spec?.has_time ? spec.at.slice(11, 16) : undefined}
+            onPick={(at) => apply(slot === "date" ? { date: at } : { deadline: at })}
+            onClear={() => apply(slot === "date" ? { noDate: true } : { noDeadline: true })}
+            onClose={close}
+          />
+        </Sheet>
+      ),
+    };
+  };
+  const asked: Asked[] = [
+    {
+      slot: "list",
+      name: t("fieldList"),
+      value: list?.name,
+      sheet: (
         <Sheet label={t("fieldList")} onClose={close}>
           {offeredLists.length > 0 && (
             <Rows label={t("fieldList")}>
@@ -64,42 +78,16 @@ export default function Fields({ task, lists, known, onPatch, onError }: Props) 
           )}
           <Filing onName={(name) => apply({ listNamed: name })} />
         </Sheet>
-      </Held>
-
-      {(["date", "deadline"] as const).map((slot) => {
-        const spec = task[slot];
-        return (
-          <Held
-            key={slot}
-            slot={slot}
-            open={open}
-            onOpen={setOpen}
-            tint={slot === "date" ? "bg-mark-date" : "bg-mark-deadline"}
-            empty={!spec}
-            label={`${slot === "date" ? "☀" : "⚑"} ${spec ? whenLabel(spec, minute) : t(fieldOf(slot))}`}
-          >
-            <Sheet roomy label={t(fieldOf(slot))} onClose={close}>
-              <When
-                value={spec?.at.slice(0, 10)}
-                clock={spec?.has_time ? spec.at.slice(11, 16) : undefined}
-                onPick={(at) => apply(slot === "date" ? { date: at } : { deadline: at })}
-                onClear={() => apply(slot === "date" ? { noDate: true } : { noDeadline: true })}
-                onClose={close}
-              />
-            </Sheet>
-          </Held>
-        );
-      })}
-
-      <Held
-        slot="priority"
-        menu
-        open={open}
-        onOpen={setOpen}
-        tint="bg-mark-priority"
-        empty={!placed(task.priority)}
-        label={`! ${placed(task.priority) ? said(task.priority) : t("fieldPriority")}`}
-      >
+      ),
+    },
+    dated("date"),
+    dated("deadline"),
+    {
+      slot: "priority",
+      menu: true,
+      name: t("fieldPriority"),
+      value: placed(task.priority) ? said(task.priority) : undefined,
+      sheet: (
         <Sheet menu label={t("fieldPriority")} onClose={close}>
           {[...QUADRANTS, "unset" as const].map((level) => (
             <Row
@@ -111,41 +99,14 @@ export default function Fields({ task, lists, known, onPatch, onError }: Props) 
             </Row>
           ))}
         </Sheet>
-      </Held>
-
-      {until && task.repeat && (
-        <Sheet
-          roomy
-          label={t("endsOn")}
-          onClose={() => setUntil(false)}
-          onLeave={(to) => {
-            setUntil(false);
-            if (!to.closest("[role=menu]")) close();
-          }}
-        >
-          <When
-            never
-            confirm={t("endsOn")}
-            value={task.repeat.until ?? undefined}
-            onPick={(at) => {
-              setUntil(false);
-              if (task.repeat) apply({ repeat: { ...task.repeat, until: at.slice(0, 10) } });
-            }}
-            onClear={() => setUntil(false)}
-            onClose={() => setUntil(false)}
-          />
-        </Sheet>
-      )}
-
-      <Held
-        slot="repeat"
-        menu
-        open={open}
-        onOpen={setOpen}
-        tint="bg-mark-repeat"
-        empty={!task.repeat}
-        label={`↻ ${task.repeat ? cadence(task.repeat) : t("fieldRepeat")}`}
-      >
+      ),
+    },
+    {
+      slot: "repeat",
+      menu: true,
+      name: t("fieldRepeat"),
+      value: task.repeat ? cadence(task.repeat) : undefined,
+      sheet: (
         <Sheet
           menu
           label={t("fieldRepeat")}
@@ -180,25 +141,14 @@ export default function Fields({ task, lists, known, onPatch, onError }: Props) 
             </>
           )}
         </Sheet>
-      </Held>
-
-      {task.tags?.map((tag) => (
-        <Worn
-          key={tag}
-          tint="bg-mark-tag"
-          label={`# ${tag}`}
-          onDrop={() => onPatch({ untag: tag })}
-        />
-      ))}
-
-      <Held
-        slot="tags"
-        open={open}
-        onOpen={setOpen}
-        tint="bg-mark-tag"
-        empty
-        label={`# ${t("fieldTag")}`}
-      >
+      ),
+    },
+  ];
+  const more: Asked[] = [
+    {
+      slot: "tags",
+      name: t("fieldTag"),
+      sheet: (
         <Sheet label={t("fieldTag")} onClose={close}>
           <Naming
             known={known}
@@ -206,32 +156,12 @@ export default function Fields({ task, lists, known, onPatch, onError }: Props) 
             onName={(name) => apply({ addTag: name })}
           />
         </Sheet>
-      </Held>
-
-      {task.reminders?.map((at) => (
-        <Worn
-          key={at.at}
-          tint={task.repeat ? "bg-mark-repeat" : "bg-hover"}
-          glyph="bell"
-          named={t("reminder")}
-          label={
-            task.repeat
-              ? `↻ ${cadence(task.repeat)}${clockOf(at) ? ` · ${clockOf(at)}` : ""}`
-              : whenLabel(at, minute)
-          }
-          onDrop={() => onPatch({ unremind: civil(at.at) })}
-        />
-      ))}
-
-      <Held
-        slot="recall"
-        open={open}
-        onOpen={setOpen}
-        tint="bg-hover"
-        empty
-        glyph="bell"
-        label={t("reminder")}
-      >
+      ),
+    },
+    {
+      slot: "recall",
+      name: t("reminder"),
+      sheet: (
         <Sheet roomy label={t("reminder")} onClose={close}>
           <Recall
             on={task.date ?? task.deadline}
@@ -241,9 +171,94 @@ export default function Fields({ task, lists, known, onPatch, onError }: Props) 
             onClose={close}
           />
         </Sheet>
-      </Held>
+      ),
+    },
+  ];
+  const told = asked.filter((one) => one.value !== undefined);
+  const toldSaid = told.map((one) => one.slot).join(" ");
+  const box = useRef<HTMLDivElement>(null);
+  const stood = useRef<string | null>(null);
+  // A field given or losing its value changes places, and its button is made anew without the focus it had.
+  useLayoutEffect(() => {
+    if (!stood.current || !nowhere()) return;
+    box.current?.querySelector<HTMLElement>(`[data-slot="${stood.current}"]`)?.focus();
+  }, [toldSaid]);
 
-      {(task.date ?? task.deadline) && <Saving task={task.id} onError={onError} />}
+  const held = (one: Asked) => (
+    <Held key={one.slot} {...one} open={open === one.slot} onOpen={setOpen} />
+  );
+
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: it only keeps which field holds the focus
+    <div
+      ref={box}
+      className="mb-3 text-[12.5px]"
+      onFocus={(event) => {
+        stood.current = event.target.getAttribute("data-slot");
+      }}
+      onBlur={() => {
+        stood.current = null;
+      }}
+    >
+      {until && task.repeat && (
+        <Sheet
+          roomy
+          label={t("endsOn")}
+          onClose={() => setUntil(false)}
+          onLeave={(to) => {
+            setUntil(false);
+            if (!to.closest("[role=menu]")) close();
+          }}
+        >
+          <When
+            never
+            confirm={t("endsOn")}
+            value={task.repeat.until ?? undefined}
+            onPick={(at) => {
+              setUntil(false);
+              if (task.repeat) apply({ repeat: { ...task.repeat, until: at.slice(0, 10) } });
+            }}
+            onClear={() => setUntil(false)}
+            onClose={() => setUntil(false)}
+          />
+        </Sheet>
+      )}
+      <div className="mb-1.5 grid grid-cols-[92px_minmax(0,1fr)] items-baseline gap-y-0.5">
+        {told.map(held)}
+        {task.tags?.length ? (
+          <Wearing name={t("fieldTag")}>
+            {task.tags.map((tag) => (
+              <Worn
+                key={tag}
+                named={t("fieldTag")}
+                label={tag}
+                onDrop={() => onPatch({ untag: tag })}
+              />
+            ))}
+          </Wearing>
+        ) : null}
+        {task.reminders?.length ? (
+          <Wearing name={t("reminder")}>
+            {task.reminders.map((at) => (
+              <Worn
+                key={at.at}
+                named={t("reminder")}
+                label={
+                  task.repeat
+                    ? [cadence(task.repeat), clockOf(at)].filter(Boolean).join(" · ")
+                    : whenLabel(at, minute)
+                }
+                onDrop={() => onPatch({ unremind: civil(at.at) })}
+              />
+            ))}
+          </Wearing>
+        ) : null}
+      </div>
+      <div className="-mx-1.5 flex flex-wrap items-center gap-x-1">
+        {asked.filter((one) => one.value === undefined).map(held)}
+        {more.map(held)}
+        {(task.date ?? task.deadline) && <Saving task={task.id} onError={onError} />}
+      </div>
     </div>
   );
 }
@@ -264,9 +279,8 @@ function Saving({ task, onError }: { task: string; onError?: (problem: unknown) 
         onClick={() => {
           void save();
         }}
-        className="inline-flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1 text-[11.5px] text-faint hover:bg-hover hover:text-ink"
+        className={OFFERED}
       >
-        <Glyph name="calendar" className="h-[13px] w-[13px]" />
         {t("calendarSave")}
       </button>
       {asking && (
@@ -294,69 +308,79 @@ function Saving({ task, onError }: { task: string; onError?: (problem: unknown) 
   );
 }
 
-interface HeldProps {
+interface Asked {
   slot: Slot;
-  open: Slot | null;
-  tint: string;
-  empty: boolean;
-  glyph?: string;
-  label: string;
+  name: string;
+  /** What it holds; without it, the field is only offered. */
+  value?: string;
   menu?: boolean;
-  onOpen: (slot: Slot | null) => void;
-  children: React.ReactNode;
+  sheet: React.ReactNode;
 }
 
-function Held({ slot, open, tint, empty, glyph, label, menu, onOpen, children }: HeldProps) {
-  return (
-    <span className="relative inline-flex">
+function Held({
+  slot,
+  name,
+  value,
+  menu,
+  sheet,
+  open,
+  onOpen,
+}: Asked & { open: boolean; onOpen: (slot: Slot | null) => void }) {
+  const named = useId();
+  const button = (
+    <span className="relative inline-flex min-w-0">
       <button
         type="button"
-        aria-expanded={open === slot}
+        data-slot={slot}
+        id={`${named}-value`}
+        aria-labelledby={value === undefined ? undefined : `${named} ${named}-value`}
+        aria-expanded={open}
         aria-haspopup={menu ? "menu" : "dialog"}
-        onClick={() => onOpen(open === slot ? null : slot)}
-        className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11.5px] ${
-          empty ? "border border-dashed border-line text-faint" : `${tint} text-ink`
-        }`}
+        onClick={() => onOpen(open ? null : slot)}
+        className={value === undefined ? OFFERED : `${TOLD} -ml-1.5 text-left hover:bg-hover`}
       >
-        {empty && <span className="text-[13px] leading-none">＋</span>}
-        {glyph && <Glyph name={glyph} className="h-[13px] w-[13px]" />}
-        {label}
+        {value === undefined && <span aria-hidden="true">+</span>}
+        <span className="min-w-0 break-words">{value ?? name}</span>
       </button>
-      {open === slot && children}
+      {open && sheet}
     </span>
+  );
+  if (value === undefined) return button;
+  return (
+    <>
+      <span id={named} className={NAME}>
+        {name}
+      </span>
+      {button}
+    </>
   );
 }
 
-function Worn({
-  label,
-  tint,
-  glyph,
-  named,
-  onDrop,
-}: {
-  label: string;
-  tint: string;
-  glyph?: string;
-  named?: string;
-  onDrop: () => void;
-}) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-md py-1 pr-1 pl-2.5 text-[11.5px] ${tint}`}
+const NAME = "text-soft first-letter:uppercase";
+const TOLD = "min-w-0 rounded-md px-1.5 py-1 text-ink";
+const OFFERED =
+  "inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-faint hover:bg-hover hover:text-ink";
+
+const Wearing = ({ name, children }: { name: string; children: React.ReactNode }) => (
+  <>
+    <span className={NAME}>{name}</span>
+    <span className="flex min-w-0 flex-wrap gap-x-3">{children}</span>
+  </>
+);
+
+const Worn = ({ label, named, onDrop }: { label: string; named: string; onDrop: () => void }) => (
+  <span className="inline-flex min-w-0 items-center gap-0.5 py-0.5 text-ink">
+    <span className="min-w-0 break-words">{label}</span>
+    <button
+      type="button"
+      aria-label={[t("remove"), named, label].join(" ")}
+      onClick={onDrop}
+      className="flex size-6 shrink-0 items-center justify-center rounded-md text-faint hover:bg-hover hover:text-ink"
     >
-      {glyph && <Glyph name={glyph} className="h-[13px] w-[13px]" />}
-      {label}
-      <button
-        type="button"
-        aria-label={[t("remove"), named, label].filter(Boolean).join(" ")}
-        onClick={onDrop}
-        className="flex h-4 w-4 items-center justify-center rounded-md text-faint hover:bg-line hover:text-ink"
-      >
-        ×
-      </button>
-    </span>
-  );
-}
+      ×
+    </button>
+  </span>
+);
 
 const ROWS = "[role^=menuitem], :scope > button";
 

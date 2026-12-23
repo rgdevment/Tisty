@@ -50,7 +50,7 @@ import {
 } from "../front";
 import { setAside } from "../keptAside";
 import { caretFor, caretLeft } from "../lastDoc";
-import { asideRoom, DOC_FROM } from "../layout";
+import { asideRoom, docFrom } from "../layout";
 import { fill, perCount, t } from "../locales";
 import { widens } from "../measureMenu";
 import { ownSince } from "../ownWrites";
@@ -687,7 +687,7 @@ export default function Docs({
   const sheets = Boolean(open) && laid.sheets;
   const landscape = Boolean(open) && laid.landscape;
   const across = acrossOf(leaf, landscape);
-  const least = sheets ? Math.max(DOC_FROM, across + 48) : DOC_FROM;
+  const least = sheets ? Math.max(docFrom(side), across + 48) : docFrom(side);
   const fits = spareChosen >= least + aside;
   useEffect(() => {
     if (fits && shown === true) setShown(null);
@@ -816,13 +816,14 @@ export default function Docs({
     reshape((now) => withLandscape(now, turned));
   };
 
+  // Picking a paper lays the document on it, except where nothing may be written and it only changes how it is seen.
   const resize = (paper: Paper) => {
     if (!open) return;
-    if (sheets) keptBeside();
+    if (sheets || !laidHere) keptBeside();
     const { [open.file]: _, ...others } = sized;
     const now = laidHere ? { ...others, [open.file]: paper } : others;
     sizedPapers.put(now);
-    reshape((latest) => withPaper(latest, paper));
+    reshape((latest) => withPaper(withSheets(latest, true), paper));
   };
   const narrowest = sheets ? across + 48 : READABLE;
   const reserve = beside && spare - aside >= narrowest ? aside : 0;

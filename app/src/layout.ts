@@ -8,6 +8,11 @@ const RAIL_ROOM = 92;
 export const asideRoom = (side: RightBar): number => (side === "rail" ? RAIL_ROOM : PANEL_ROOM);
 
 export const DOC_FROM = 928;
+// The rail asks for so little that the page can stay beside it in the narrowest window.
+const DOC_BY_RAIL_FROM = 784;
+
+export const docFrom = (side: RightBar): number => (side === "rail" ? DOC_BY_RAIL_FROM : DOC_FROM);
+
 export const DOC_ASIDE_FROM = DOC_FROM + PANEL_ROOM;
 const TASK_BESIDE_FROM = 964;
 

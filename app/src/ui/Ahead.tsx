@@ -168,7 +168,7 @@ function Held({ day, next, onOpen }: { day: Day; next: boolean; onOpen: Props["o
           {next ? t("tomorrow") : named}
         </b>
         {next && <span>{named}</span>}
-        <span className={`tabular-nums ${heavy ? "font-semibold text-hue-amber" : ""}`}>
+        <span className={`tabular-nums ${heavy ? "font-semibold text-soft" : ""}`}>
           {day.at.getDate()}
         </span>
       </p>

@@ -31,8 +31,10 @@ import LanguageReview from "./LanguageReview";
 import Menu, { type Choice } from "./Menu";
 import { dated, held, holdsOf } from "./paperFacts";
 import ShareWay from "./ShareWay";
+import SheetChoice from "./SheetChoice";
 import SideFrame, { type SideAct, type SideGroup } from "./SideFrame";
 import SidePanels from "./SidePanels";
+import StandingIndex from "./StandingIndex";
 import { shown, useSharedRow } from "./sharedRow";
 import { often } from "./tagging";
 import { citedPanel, useCited } from "./useCited";
@@ -271,7 +273,6 @@ export default function Beside(props: Props) {
   // The column is drawn again only when what it shows changes, so its presses ask for the window's latest.
   const latest = useRef(props);
   latest.current = props;
-  const canSheets = props.onSheets !== undefined;
   const canTurn = props.onLandscape !== undefined;
   const canDesign = props.onDesign !== undefined;
   const canMeasure = props.onMeasure !== undefined;
@@ -317,8 +318,6 @@ export default function Beside(props: Props) {
         away: one.away,
         onPick: () => latest.current.onTongue?.(one),
       })),
-      // The rail has no foot to hold it, so there it stays beside the title.
-      onApart: railed ? () => latest.current.onApart() : undefined,
     };
     const cited = citedPanel(citing, (one) => latest.current.onCited?.(one));
     const facts: Panel = { kind: "details", facts: details, open: shape !== "whole" };
@@ -354,9 +353,6 @@ export default function Beside(props: Props) {
           kind: "paper",
           leaf: props.leaf,
           onLeaf: (one) => latest.current.onLeaf(one),
-          sheets: canSheets
-            ? { on: sheets, onTurn: (on) => latest.current.onSheets?.(on) }
-            : undefined,
           landscape:
             sheets && canTurn
               ? {
@@ -395,7 +391,6 @@ export default function Beside(props: Props) {
     props.under,
     trailSaid,
     props.leaf,
-    canSheets,
     canTurn,
     sheets,
     props.landscape,
@@ -420,7 +415,7 @@ export default function Beside(props: Props) {
   const exported = (at: HTMLElement) => {
     if (performance.now() - shutAt.current < REOPENS) return;
     const box = at.getBoundingClientRect();
-    setOut((was) => (was ? null : { x: box.right - 230, y: box.bottom + 4 }));
+    setOut((was) => (was ? null : { x: railed ? box.right - 230 : box.left, y: box.bottom + 4 }));
     // What will not leave as it is seen is said before anything leaves, under the ways out; only the last reading speaks.
     setUnlike(undefined);
     readings.current += 1;
@@ -440,7 +435,7 @@ export default function Beside(props: Props) {
     key: "index",
     label: t("outline"),
     glyph: "contents",
-    body: drawn("index", panels.index),
+    body: <StandingIndex key={paper} heads={heads} panels={panels.index} />,
   };
   const design: SideGroup = {
     key: "design",
@@ -450,7 +445,17 @@ export default function Beside(props: Props) {
       .filter(Boolean)
       .join(" · "),
     folds: true,
-    body: drawn("design", panels.design),
+    body: (
+      <>
+        <SheetChoice
+          leaf={props.leaf}
+          sheets={sheets}
+          onLeaf={props.onLeaf}
+          onNone={props.onSheets && (() => props.onSheets?.(false))}
+        />
+        {drawn("design", panels.design)}
+      </>
+    ),
   };
   const factsOf = (shown: readonly Panel[]): SideGroup => ({
     key: "facts",
@@ -491,17 +496,13 @@ export default function Beside(props: Props) {
       busy: props.making,
       onPick: exported,
     },
-    ...(railed
-      ? []
-      : [
-          {
-            key: "apart",
-            label: t("sideApart"),
-            glyph: "window",
-            hint: t("viewDocApart"),
-            onPick: () => props.onApart(),
-          },
-        ]),
+    {
+      key: "apart",
+      label: t("sideApart"),
+      glyph: "window",
+      hint: t("viewDocApart"),
+      onPick: () => props.onApart(),
+    },
   ];
 
   return (

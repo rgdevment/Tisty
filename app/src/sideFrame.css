@@ -4,7 +4,7 @@
   --side-on: var(--tisty-sheet);
 }
 [data-theme="dark"] .side-frame {
-  --side-on: color-mix(in srgb, var(--tisty-ink) 16%, var(--tisty-sheet));
+  --side-on: color-mix(in srgb, var(--tisty-ink) 24%, var(--tisty-sheet));
 }
 .side-block,
 .side-flyout {
@@ -14,10 +14,13 @@
   background: var(--tisty-sheet);
 }
 .side-tabs {
-  background: color-mix(in srgb, var(--tisty-ink) 6%, var(--tisty-sheet));
+  background: color-mix(in srgb, var(--tisty-ink) 6%, transparent);
 }
 .side-frame[data-over] {
   --side-ground: var(--tisty-sheet);
+}
+.side-frame[data-over] .side-tabs {
+  background: color-mix(in srgb, var(--tisty-ink) 6%, var(--tisty-sheet));
 }
 .side-frame[data-over] :is(.side-block, .side-tabs) {
   box-shadow: var(--tisty-lift);
@@ -31,6 +34,10 @@
 
 .side-task {
   box-shadow: var(--look-shade);
+}
+/* The page inside paints its own ground from this colour, so changing it here lays both on one block. */
+:root:not([data-look="serene"]) .side-task {
+  --tisty-sheet: var(--look-block);
 }
 .side-task > footer {
   backdrop-filter: none;
@@ -146,6 +153,14 @@
   min-height: 30px;
   font-size: 12.5px;
 }
+.side-frame .side-act.is-main {
+  color: var(--tisty-bg);
+}
+.side-frame .side-go[aria-current] {
+  background: var(--tisty-active);
+  color: var(--tisty-ink);
+  font-weight: 600;
+}
 
 .side-frame .side-label.is-sub {
   padding-inline: 8px;
@@ -176,8 +191,12 @@
   font-size: 12.5px;
   font-weight: 600;
 }
-.side-frame .side-paper > .side-leaves:not(.side-measures) {
-  order: -1;
+/* The window offers the paper and going without sheets in one row of its own. */
+.side-frame .side-paper > .side-leaves:not(.side-measures, [data-sheet-choice]) {
+  display: none;
+}
+.side-frame .side-paper:has(> [data-sheet-choice]) {
+  padding-bottom: 0;
 }
 .side-frame .side-leaf[aria-pressed="true"] {
   background: var(--side-on);
@@ -193,13 +212,13 @@
 }
 .side-frame .side-paper > .side-design[role="group"] {
   grid-auto-flow: row;
-  grid-template-columns: repeat(3, minmax(0, auto));
+  grid-template-columns: repeat(3, max-content);
   justify-content: space-between;
   gap: 8px 6px;
   background: none;
 }
 .side-frame .side-design .side-look {
-  grid-template-columns: 14px minmax(0, 1fr);
+  grid-template-columns: 14px max-content;
   gap: 7px;
   height: 22px;
   padding-inline: 3px;

@@ -75,17 +75,17 @@ If you bring it back, each one returns as it was. The one you had set apart stay
 
 **To see the document on sheets**
 
-1. In the document's panel, in **Design**, turn on **Sheets**.
-2. Choose its paper: **A4**, **Letter** or **Folio** (8.5 × 13 in).
+1. In the document's panel, in **Design**, find **Paper**.
+2. Choose **A4**, **Letter** or **Folio** (8.5 × 13 in). The document is then shown on sheets.
 3. If you want them across, turn on **Landscape**. If not, they stay upright.
 
 A sheet that fills up turns on its own. On screen, as on paper.
 
 - A document that already asked for **Tabloid** keeps it.
-- Sheets are off until you turn them on.
-- When you turn them off, the paper stays chosen, and its PDF comes out on it.
+- A document starts on **No sheets**, and goes back to it when you choose it.
+- Back on **No sheets**, the paper stays chosen, and its PDF comes out on it.
 - What you pick travels with the file in its [properties](https://markdown.tisty.app/properties).
-- In a document that only reads, **Sheets** is not offered. The paper you choose there changes only how you see it and its PDF. The file stays as it was.
+- In a document that only reads, **No sheets** is not offered. The paper you choose there changes only how you see it and its PDF. The file stays as it was.
 
 **To split the sheet yourself**
 
@@ -165,9 +165,9 @@ Tisty makes its own PDF, and shows it to you before you export it.
 
 - **A4**, **Letter** or **Folio** paper, upright or across.
 - Its own margins.
-- [The document's date](Documents#the-documents-date) under its title, without the edit time, unless **Sheets** is on.
+- [The document's date](Documents#the-documents-date) under its title, without the edit time, unless it is shown on sheets.
 - Its pictures carried inside. Any other attachment is named where it sits.
 - Optionally, **A cover with author, version and dates**: a first page with the title, who wrote it, its version and when it was created and last written. A PDF leaves Tisty for good, so what goes in it is your choice.
 - Optionally, **A quiet “Made with Tisty” at the end**: one small grey line that links to the Tisty site.
 - The page with everything it draws on screen: code colours, callouts, diagrams, widgets, formulas and icons.
-- The type it has with **Sheets** on.
+- The type it has when shown on sheets.
