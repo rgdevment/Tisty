@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import type { LinkGroup, OpenPlugin } from "tisty-api";
+import type { LinkGroup } from "tisty-api";
 import { onFocused, onTold } from "../api/events";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginLoaded, pluginLoading, pluginsOpened } from "../api/pluginStart";
 import { pluginCaptured, pluginsOpen } from "../api/plugins";
 import PluginAsking from "../ui/PluginAsking";

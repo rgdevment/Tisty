@@ -1,4 +1,4 @@
-import type { OpenPlugin } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { callToken, pluginCall, pluginCancel } from "../api/plugins";
 import { NUMBERS } from "./api";
 import { BridgeRefusal, type Methods, PAGE_GONE, type Refusal } from "./bridge";

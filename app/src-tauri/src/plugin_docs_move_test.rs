@@ -67,7 +67,7 @@ impl Room {
         let print = tisty_core::docs::print_of_text(&self.body(sheet));
         let mut args = json!({
             "id": sheet.file,
-            "entry": entry,
+            "heading": entry,
             "print": print,
             "kind": kind,
         });
@@ -473,7 +473,7 @@ fn two_different_ideas_under_one_heading_move_nothing() {
 fn moved_by_words(room: &Room, sheet: &Doc, text: Value) -> Result<Value, Refused> {
     let args = json!({
         "id": sheet.file,
-        "entry": SECOND,
+        "heading": SECOND,
         "text": text,
         "print": tisty_core::docs::print_of_text(&room.body(sheet)),
         "kind": "task",
@@ -668,7 +668,7 @@ fn a_task_is_closed_to_a_community_plugin_while_assistants_are_off() {
     let room = room();
     let sheet = room.sheet(SHEET);
 
-    room.stays(&guest(), &sheet, "task", None, Refused::Closed);
+    room.stays(&guest(), &sheet, "task", None, Refused::AgentsOff);
 
     let said = room
         .shift(&shower(), &sheet, SECOND, "task", None)
@@ -773,7 +773,7 @@ fn an_idea_that_arrived_but_could_not_leave_is_told_and_announced() {
         };
         let args = json!({
             "id": sheet.file,
-            "entry": SECOND,
+            "heading": SECOND,
             "print": tisty_core::docs::print_of_text(SHEET),
             "kind": "doc",
             "to": there.file,

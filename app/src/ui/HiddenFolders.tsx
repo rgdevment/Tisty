@@ -1,5 +1,5 @@
-import type { OpenPlugin } from "tisty-api";
 import { agentsRoot } from "../agentsSync";
+import type { OpenPlugin } from "../api/pluginOpened";
 import type { Papers } from "../core";
 import { trail } from "../folders";
 import {

@@ -184,7 +184,7 @@ pub fn answered(
         let ledger = Ledger::open(session.paths.data(), here);
         return match ledger.consented() {
             true => Ok(super::form::asked(&session, record, blank)?),
-            false => Err(Refused::Closed.into()),
+            false => Err(Refused::AgentsOff.into()),
         };
     }
     let wish = wished(method, args)?;
@@ -348,7 +348,7 @@ impl<'a> Desk<'a> {
 
     fn worked_out(&self, wish: Wish) -> Result<Option<Change>, Refused> {
         if !self.ledger.consented() {
-            return Err(Refused::Closed);
+            return Err(Refused::AgentsOff);
         }
         match wish.clone() {
             Wish::Here { file, here } => self.choice(wish, &file, here),
@@ -714,7 +714,7 @@ impl<'a> Desk<'a> {
     fn awake(&self, level: &str) -> Result<(), Refused> {
         match level == agents::GLOBAL || self.ledger.syncs(level) {
             true => Ok(()),
-            false => Err(Refused::Closed),
+            false => Err(Refused::AgentsOff),
         }
     }
 

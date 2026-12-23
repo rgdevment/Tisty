@@ -1,5 +1,5 @@
-import type { OpenPlugin } from "tisty-api";
 import { drawing, sourceOf } from "tisty-editor/read";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { docDrawn } from "../core";
 import { PLUGINS } from "../featureFlags";
 import { languageOf } from "../plugins/blocks";

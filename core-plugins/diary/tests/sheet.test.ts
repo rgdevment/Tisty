@@ -1,4 +1,4 @@
-import type { Hello, Look, SheetTold } from "tisty-api";
+import type { Hello, Look, SheetChangedArgs } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const bridge = vi.hoisted(() => ({
@@ -18,10 +18,10 @@ const look = (over: object = {}) =>
     language: "en",
     ...over,
   }) as unknown as Look;
-const sheet = (doc: string | null): SheetTold => ({
+const sheet = (doc: string | null): SheetChangedArgs => ({
   doc,
   title: "December",
-  book: "Diary 2026",
+  pageOfTitle: "Diary 2026",
   today: "2026-12-22",
   writable: true,
 });

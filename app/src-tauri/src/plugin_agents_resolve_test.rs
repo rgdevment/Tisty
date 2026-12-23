@@ -1374,8 +1374,8 @@ fn a_file_with_copies_and_neither_record_nor_note_is_told_only_to_who_reads_lock
     let card = desk
         .ask(Method::AgentsGet, json!({ "id": desk.file }))
         .unwrap();
-    let copies = &card["places"][0]["kept"];
-    assert_eq!(copies[0]["n"], 1, "{card}");
+    let copies = &card["places"][0]["copies"];
+    assert_eq!(copies[0]["copy"], 1, "{card}");
     assert_eq!(copies[0]["bytes"], MINE.len(), "{card}");
     let mut args = desk.args("copy");
     args["copy"] = json!(1);

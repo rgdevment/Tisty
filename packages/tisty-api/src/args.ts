@@ -2,7 +2,6 @@
 import type {
   AgentKeep,
   AgentWhom,
-  AgentWhom2,
   HookEntryDo,
   HookEvent,
   HookKind,
@@ -98,7 +97,10 @@ export interface AgentsGetDiffArgs {
 export interface AgentsGetHookArgs {
   /** The id of its document. */
   readonly id: string;
-  /** The WSL distribution to do it in. It takes platform.wsl. Left out, this computer. */
+  /**
+   * The id of the WSL distribution to do it in, as platform.listWsl gives it. It takes
+   * platform.wsl. Left out, this computer.
+   */
   readonly distro?: string;
 }
 
@@ -140,7 +142,7 @@ export interface AgentsMoveSkillArgs {
   /** The id of one document of the skill. One skill for each call. */
   readonly ids: readonly [string];
   /** Whom it is for from now on. */
-  readonly to: AgentWhom2;
+  readonly to: AgentWhom;
 }
 
 export type AgentsOpenImportArgs = Record<string, never>;
@@ -149,7 +151,7 @@ export interface AgentsPlanSkillArgs {
   /** The name of the skill. */
   readonly name: string;
   /** Whom it would be for. */
-  readonly to: AgentWhom2;
+  readonly to: AgentWhom;
   /** Whom it is for now. Left out, it is a new one. */
   readonly from?: AgentWhom;
 }
@@ -157,7 +159,10 @@ export interface AgentsPlanSkillArgs {
 export interface AgentsRunHookArgs {
   /** The id of its document. */
   readonly id: string;
-  /** The WSL distribution to do it in. It takes platform.wsl. Left out, this computer. */
+  /**
+   * The id of the WSL distribution to do it in, as platform.listWsl gives it. It takes
+   * platform.wsl. Left out, this computer.
+   */
   readonly distro?: string;
 }
 
@@ -173,7 +178,10 @@ export interface AgentsSetHookArgs {
   readonly id: string;
   /** Whether it is registered. */
   readonly on: boolean;
-  /** The WSL distribution to do it in. It takes platform.wsl. Left out, this computer. */
+  /**
+   * The id of the WSL distribution to do it in, as platform.listWsl gives it. It takes
+   * platform.wsl. Left out, this computer.
+   */
   readonly distro?: string;
 }
 
@@ -367,7 +375,7 @@ export type DocsListFoldersArgs = Record<string, never>;
 
 export interface DocsMoveEntryArgs {
   /** The heading of the entry, as the document writes it. */
-  readonly entry: string;
+  readonly heading: string;
   /** The id of the document the entry is on, as docs.list gives it. */
   readonly id: string;
   /** What it becomes. */
@@ -584,13 +592,13 @@ export interface ShareRenewArgs {
 }
 
 export interface SheetChangedArgs {
-  /** The title of the document it is a page of, or null when it is of none the plugin reads. */
-  readonly book: string | null;
   /**
    * The id of the document, or null for a day the person closed: Tisty shows it under the page,
    * which only takes today's words.
    */
   readonly doc: string | null;
+  /** The title of the document it is a page of, or null when it is of none the plugin reads. */
+  readonly pageOfTitle: string | null;
   /** Its title, or null when it has none or doc is null. */
   readonly title: string | null;
   /** Today, as the person's computer has it, such as 2026-10-04. */

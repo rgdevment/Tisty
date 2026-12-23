@@ -1,4 +1,11 @@
-import type { CaptureAsked, DocWriteMethods, Hello, Look, OpenAsked, SheetTold } from "tisty-api";
+import type {
+  CaptureKeepArgs,
+  Hello,
+  Look,
+  SheetChangedArgs,
+  TistyMethods,
+  UiOpenArgs,
+} from "tisty-api";
 
 const BRIDGE_VERSION = 1;
 const CALL_TIMEOUT_MS = 10_000;
@@ -7,8 +14,8 @@ const WRITES: readonly string[] = ["docs.addEntry", "docs.update", "docs.unflag"
 
 interface Told {
   "look.changed": Look;
-  "sheet.changed": SheetTold;
-  "capture.keep": CaptureAsked;
+  "sheet.changed": SheetChangedArgs;
+  "capture.keep": CaptureKeepArgs;
 }
 type Heard = { [M in keyof Told]?: (said: Told[M]) => unknown };
 
@@ -114,12 +121,12 @@ export async function call<T>(method: string, args: unknown): Promise<T> {
   });
 }
 
-type AddEntry = DocWriteMethods["docs.addEntry"];
+type AddEntry = TistyMethods["docs.addEntry"];
 
 export const addEntry = (args: AddEntry["args"]): Promise<AddEntry["value"]> =>
   call("docs.addEntry", args);
 
-export const open = (args: OpenAsked): Promise<void> =>
+export const open = (args: UiOpenArgs): Promise<void> =>
   call<null>("ui.open", args).then(
     () => undefined,
     () => undefined,

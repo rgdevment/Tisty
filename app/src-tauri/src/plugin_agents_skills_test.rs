@@ -290,7 +290,7 @@ fn a_skill_is_not_made_for_an_assistant_turned_off_nor_without_reach_to_its_fold
     off.turn_off("claude");
     assert_eq!(
         off.asks(Method::AgentsCreateSkill, new_skill("pdf", ABOUT, "claude")),
-        Err(Refused::Closed)
+        Err(Refused::AgentsOff)
     );
 
     let mut blind = lab("skill-blind", brought());

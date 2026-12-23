@@ -10,7 +10,8 @@ use tisty_core::api::syncing::agents::{self, Card, Event, Kind, Ledger, TIMEOUT_
 use tisty_core::api::syncing::linked as files;
 use tisty_plugin::bridge::{Method, holds};
 use tisty_plugin::calls::agents::hooks::{
-    HookCame, HookEntry, HookEvent, HookListed, HookLook, HookPlace, HookTools, HookWarning,
+    HookCame, HookDistro, HookEntry, HookEvent, HookListed, HookLook, HookPlace, HookTools,
+    HookWarning,
 };
 use tisty_plugin::calls::agents::{
     AgentsCreateHook, AgentsGetHook, AgentsListHooks, AgentsSetHook, HookKind, HookSource,
@@ -29,7 +30,7 @@ use crate::answers::agents_sync::{self, bodies, gated};
 use crate::answers::hooks_foreseen::{self as foreseeing, Coming, writes};
 use crate::answers::hooks_found::{self, Bringing, FoundHook};
 use crate::answers::hooks_original;
-use crate::answers::user_hooks::{self, Came, NewHook};
+use crate::answers::user_hooks::{self, Came, DistroHook, NewHook};
 use crate::plugin_bridge::process::{ends_a_line_unseen, read_as_other_words};
 use crate::plugin_bridge::proposed::plain_to_see;
 use crate::plugin_bridge::{Refused, admitted, doc_reached, json as said};
@@ -176,7 +177,7 @@ fn answered(
                 .as_ref()
                 .is_some_and(|name| !wiring::running_distros().contains(name))
             {
-                return Err(Refused::Closed.into());
+                return Err(Refused::NotRunning.into());
             }
             let mut session = held(session);
             session.reload().map_err(|_| Refused::Failed)?;
@@ -215,16 +216,16 @@ pub(super) fn distro(
     record: &Installed,
     asked: Maybe<Text<LONGEST_NAME>>,
 ) -> Result<Option<String>, Refused> {
-    let Some(name) = asked.0.map(Text::into_string) else {
+    let Some(id) = asked.0 else {
         return Ok(None);
     };
-    if !enters(record, Some(&name)) {
+    if !holds(record, WSL) {
         return Err(Refused::Denied);
     }
-    match wiring::distros().contains(&name) {
-        true => Ok(Some(name)),
-        false => Err(Refused::Missing),
-    }
+    wiring::distro_named(id.as_str())
+        .filter(|name| wiring::distros().contains(name))
+        .map(Some)
+        .ok_or(Refused::Missing)
 }
 
 /// Asked again at the yes, which comes later: the permission may be gone by then.
@@ -453,7 +454,7 @@ fn whole(
                 agent: row.agent.clone(),
                 name: row.name.clone(),
                 at: there.as_ref().unwrap_or(place).shown(Path::new(&row.at)),
-                stands: worded_as(stands(row))?,
+                state: worded_as(stands(row))?,
                 sought: row.sought.clone().filter(|_| stands(row) == NOT_INSTALLED),
                 trusted_by_hand: row.trusted_by_hand,
             })
@@ -487,11 +488,26 @@ fn whole(
         }),
         places: places?,
         distros: match holds(record, WSL) {
-            true => as_declared(&look.distros)?,
+            true => seats(&look.distros)?,
             false => Vec::new(),
         },
         originals: originals?,
     })
+}
+
+// One unregistered meanwhile has no id to be named by.
+fn seats(all: &[DistroHook]) -> Result<Vec<HookDistro>, Refused> {
+    all.iter()
+        .filter_map(|one| Some((one, wiring::distro_id(&one.name)?)))
+        .map(|(one, id)| {
+            Ok(HookDistro {
+                id,
+                name: one.name.clone(),
+                state: worded_as(one.state)?,
+                kept: one.kept,
+            })
+        })
+        .collect()
 }
 
 fn stands(row: &AgentHook) -> &'static str {

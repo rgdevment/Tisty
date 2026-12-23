@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { OpenPlugin } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { CALL_TIMEOUT_MS } from "./bridge";
 import { offered } from "./host";
 import { STARTS_WITHIN_MS } from "./starting";

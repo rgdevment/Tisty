@@ -52,7 +52,7 @@ refusals! {
     Busy = 2, "busy", "Too many calls of the plugin are running, or it asks again too soon.";
     Cancelled = 3, "timeout", "The call took longer than its limit.";
     Stopped = 4, "stopped", "The page that called was let go before the answer came.";
-    Closed = 5, "closed", "The person turned assistants off in Settings, Agents, so no plugin writes tasks either.";
+    AgentsOff = 5, "agents-off", "The person turned assistants off in Settings, Agents, so no plugin writes tasks either.";
     Full = 6, "full", "What the plugin may keep, or do in a day, is at its limit.";
     Unapproved = 7, "unapproved", "The person has not approved that file outside Tisty.";
     Missing = 8, "missing", "What it names is not there.";
@@ -63,4 +63,5 @@ refusals! {
     Behind = 13, "behind", "Another computer may hold something newer.";
     Barred = 14, "barred", "The system does not let Tisty through.";
     Absent = 15, "absent", "This system has no such thing.";
+    NotRunning = 16, "not-running", "What it names is not running, and Tisty does not start it only to read it.";
 }

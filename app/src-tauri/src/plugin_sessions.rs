@@ -78,8 +78,8 @@ fn clients(state: &State, task: &Task) -> Vec<AgentClient> {
         one.records += records;
     }
     all.into_iter()
-        .map(|(client, one)| AgentClient {
-            client,
+        .map(|(name, one)| AgentClient {
+            name,
             first_at: one.first.to_string(),
             last_at: one.last.to_string(),
             notes: one.notes as u64,

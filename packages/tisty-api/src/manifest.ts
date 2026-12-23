@@ -38,7 +38,7 @@ export interface PluginPermission {
   // every computer, and never another one someone gives that name.
   readonly root?: "agents";
   readonly hosts?: readonly string[];
-  readonly on?: "tasks" | "docs" | "links" | "sync";
+  readonly event?: "tasks" | "docs" | "links" | "sync";
   // The one type of document `docs.private` reads, `diary` or a plugin's `id/name`, or `ui.sheets` shows. Required there.
   readonly type?: string;
 }

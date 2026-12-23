@@ -628,7 +628,11 @@ fn without_the_yes_to_agents_every_call_is_closed() {
     lab.withdraw_the_yes_to_agents();
 
     for (method, args) in calls {
-        assert_eq!(lab.asks(method, args), Err(Refused::Closed), "{method:?}");
+        assert_eq!(
+            lab.asks(method, args),
+            Err(Refused::AgentsOff),
+            "{method:?}"
+        );
     }
 }
 
@@ -639,7 +643,7 @@ fn an_assistant_turned_off_closes_the_calls_that_write_for_it() {
     off.turn_off("claude");
     assert_eq!(
         off.asks(Method::AgentsSetHere, here(&file, true)),
-        Err(Refused::Closed)
+        Err(Refused::AgentsOff)
     );
 
     let (room, file) = codex_room(true);
@@ -649,7 +653,11 @@ fn an_assistant_turned_off_closes_the_calls_that_write_for_it() {
         (Method::AgentsCreateRule, json!({ "to": "codex" })),
         (Method::AgentsCopyRule, to_codex(&file)),
     ] {
-        assert_eq!(off.asks(method, args), Err(Refused::Closed), "{method:?}");
+        assert_eq!(
+            off.asks(method, args),
+            Err(Refused::AgentsOff),
+            "{method:?}"
+        );
     }
 }
 
@@ -713,13 +721,13 @@ fn an_assistant_turned_off_between_the_question_and_the_yes_writes_nothing() {
         .asks(Method::AgentsSetHere, here(&file, true))
         .unwrap();
     applying.turn_off("claude");
-    applying.refuses_the_yes(&asked, Refused::Closed);
+    applying.refuses_the_yes(&asked, Refused::AgentsOff);
 
     let (room, file) = codex_room(false);
     let copy = lab("off-copy", room);
     let asked = copy.asks(Method::AgentsCopyRule, to_codex(&file)).unwrap();
     copy.turn_off("codex");
-    copy.refuses_the_yes(&asked, Refused::Closed);
+    copy.refuses_the_yes(&asked, Refused::AgentsOff);
 
     let lead = lab("off-lead", line_taken_out());
     let asked = lead.asks(Method::AgentsAddLead, json!({})).unwrap();

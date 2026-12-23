@@ -55,8 +55,8 @@ describe("what the view reads of the links", () => {
         kind: "doc",
         bytes: 47,
         words: 8,
-        madeAt: "2026-12-01T12:00:00Z",
-        wroteAt: "2026-12-21T18:08:00Z",
+        createdAt: "2026-12-01T12:00:00Z",
+        changedAt: "2026-12-21T18:08:00Z",
       }),
     );
     for (const fact of ["brainstyFactSize", "brainstyFactMade", "brainstyFactWrote"] as const)

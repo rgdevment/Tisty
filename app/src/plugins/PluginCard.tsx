@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { CardTold } from "tisty-api";
+import type { CardChangedArgs } from "tisty-api";
 import { AGENTS_CHANGED } from "../agentsSync";
 import { type MountedCard, pluginCardPlace } from "../api/pluginCards";
 import { pluginCopy } from "../api/plugins";
@@ -80,7 +80,7 @@ export default function PluginCard(props: Props) {
   const card = owner && offered(owner).cards?.find((one) => one.id === mounted.card);
   const now = useRef(props);
   now.current = props;
-  const told = useRef<CardTold>({ doc: file, locked, editing, rowsAbove });
+  const told = useRef<CardChangedArgs>({ doc: file, locked, editing, rowsAbove });
   told.current = { doc: file, locked, editing, rowsAbove };
   const bridge = useRef<Bridge | null>(null);
   const ahead = useRef<Ahead | null>(null);
@@ -268,7 +268,7 @@ export default function PluginCard(props: Props) {
   );
 }
 
-function tell(bridge: Bridge | null, told: CardTold) {
+function tell(bridge: Bridge | null, told: CardChangedArgs) {
   if (bridge && !bridge.stopped)
     void bridge.call(CARD_CHANGED, told, TOLD_TIMEOUT_MS).catch(() => undefined);
 }

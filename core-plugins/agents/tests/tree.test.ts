@@ -29,7 +29,7 @@ const answer = async (method: string, args: Args) => {
   calls.push({ method, args });
   if (method === "agents.check") {
     await held;
-    if (broken) throw new Error("closed");
+    if (broken) throw new Error("agents-off");
     return state({ home: "mine" });
   }
   if (method === "agents.list") return { items: [row("a")], next: null };

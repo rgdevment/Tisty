@@ -281,7 +281,7 @@ impl Asked<'_> {
             if print != asked.print {
                 return Err(Fault::changed(print));
             }
-            let found = one_entry(was, &asked.entry, asked.text.0.as_deref())?;
+            let found = one_entry(was, &asked.heading, asked.text.0.as_deref())?;
             let left = brainstorm::without(was, &found).ok_or(Refused::Failed)?;
             entry = Some(found);
             Ok(left)

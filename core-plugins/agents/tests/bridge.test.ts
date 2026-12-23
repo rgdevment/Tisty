@@ -116,8 +116,8 @@ describe("the line of Agents to Tisty", () => {
     const plain = await refused({ code: 1, message: "locked" });
     expect(plain).toBeInstanceOf(bridge.Refused);
     expect([plain.message, plain.said]).toEqual(["locked", null]);
-    const told = await refused({ code: 1, message: "closed", data: { said: "Turn it on" } });
-    expect([told.message, told.said]).toEqual(["closed", "Turn it on"]);
+    const told = await refused({ code: 1, message: "agents-off", data: { said: "Turn it on" } });
+    expect([told.message, told.said]).toEqual(["agents-off", "Turn it on"]);
     expect((await refused(undefined)).message).toBe("failed");
   });
 

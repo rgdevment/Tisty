@@ -154,7 +154,7 @@ struct SaidPermission {
     #[serde(default)]
     hosts: Option<Vec<String>>,
     #[serde(default)]
-    on: Option<String>,
+    event: Option<String>,
     #[serde(default, rename = "type")]
     kind: Option<String>,
 }
@@ -343,7 +343,7 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
         ("list", said.list.is_some()),
         ("folder", said.folder.is_some()),
         ("hosts", said.hosts.is_some()),
-        ("on", said.on.is_some()),
+        ("event", said.event.is_some()),
         ("type", said.kind.is_some()),
     ];
     let takes = match rule.narrowing {
@@ -351,7 +351,7 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
         Narrowing::OptionalList => Some("list"),
         Narrowing::OptionalFolder => Some("folder"),
         Narrowing::RequiredHosts => Some("hosts"),
-        Narrowing::RequiredEvent => Some("on"),
+        Narrowing::RequiredEvent => Some("event"),
         Narrowing::RequiredType => Some("type"),
     };
     if let Some((field, _)) = given
@@ -398,11 +398,11 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
         },
         Narrowing::RequiredHosts => hosts(rule, said.hosts.as_deref().unwrap_or_default()),
         Narrowing::RequiredEvent => said
-            .on
+            .event
             .as_deref()
             .and_then(|on| EVENTS.iter().find(|one| **one == on))
             .map(|on| Reach::Event((*on).to_owned()))
-            .ok_or_else(|| unfitting("on")),
+            .ok_or_else(|| unfitting("event")),
         Narrowing::RequiredType => said
             .kind
             .as_deref()

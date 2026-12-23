@@ -1,7 +1,7 @@
 import { act, render, waitFor } from "@testing-library/react";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Told } from "../api/events";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { PLUGINS } from "../featureFlags";
 
 type Heard = (said: { payload: Told["pluginsChanged"] }) => void;

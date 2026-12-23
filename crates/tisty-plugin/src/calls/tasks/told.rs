@@ -14,7 +14,7 @@ fn card() -> TaskCard {
     TaskCard {
         id: TASK.to_owned(),
         title: "Vaccinate Rina".to_owned(),
-        done: false,
+        closed: false,
         list: Some(LIST.to_owned()),
         day: Some("2026-12-21T09:30".to_owned()),
         deadline: None,
@@ -42,7 +42,7 @@ fn hand() -> Hand {
     Hand {
         at: "2026-12-21T18:08:00Z".to_owned(),
         by: Author::Plugin,
-        client: Some("open-tasks".to_owned()),
+        via: Some("open-tasks".to_owned()),
         step: None,
     }
 }
@@ -160,7 +160,7 @@ impl Described for TasksCreate {
                 "The title is missing, a limit is passed, there is no such list, or no list is named by a plugin kept to one.",
             ),
             (
-                Refused::Closed,
+                Refused::AgentsOff,
                 "The person turned assistants off in Settings, Agents.",
             ),
             (
@@ -197,7 +197,7 @@ impl Described for TasksUpdate {
                 "Nothing is asked to change, a limit is passed, or there is no such list.",
             ),
             (
-                Refused::Closed,
+                Refused::AgentsOff,
                 "The person turned assistants off in Settings, Agents.",
             ),
             (
@@ -234,7 +234,7 @@ impl Described for TasksUpdateSteps {
                 "Nothing is asked, a limit is passed, or a step is not in the task.",
             ),
             (
-                Refused::Closed,
+                Refused::AgentsOff,
                 "The person turned assistants off in Settings, Agents.",
             ),
             (
@@ -268,7 +268,7 @@ impl Described for TasksAddNote {
             ),
             (Refused::Invalid, "The text is missing or passes its limit."),
             (
-                Refused::Closed,
+                Refused::AgentsOff,
                 "The person turned assistants off in Settings, Agents.",
             ),
             (

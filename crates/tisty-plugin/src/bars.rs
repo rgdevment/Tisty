@@ -17,7 +17,7 @@ const OF_TISTY: [&str; 3] = ["doc", "diary", "ideas"];
 #[serde(rename_all = "lowercase")]
 pub enum Bar {
     Doc,
-    Tasks,
+    Task,
     Folder,
     List,
     View,

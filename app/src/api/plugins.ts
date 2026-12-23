@@ -1,8 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { Answered, BarPlace, Body, Lacks, OpenPlugin, SaveKind } from "tisty-api";
+import type { Answered, BarPlace, Body, Lacks, SaveKind } from "tisty-api";
 import { PLUGINS } from "../featureFlags";
 import type { CaptureEnded, CaptureModes } from "../plugins/captures";
 import type { NewHook, Whom } from "./linkedFiles";
+import type { OpenPlugin } from "./pluginOpened";
 
 export interface ProcessRan {
   readonly code: number | null;

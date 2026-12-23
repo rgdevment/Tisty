@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 import type { Folded, Papers } from "../core";
 import { BRAINSTORM, DIARY, hide, isHidden, pluginViewKey, show, showAll } from "../hiding";
 import { BRAIN_PLUGIN, setOpen } from "../plugins/host";

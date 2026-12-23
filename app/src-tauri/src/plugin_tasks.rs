@@ -81,7 +81,7 @@ pub fn call(
     };
     let planned = planned(&state, record, agent.as_ref(), method, args);
     drop(state);
-    let (planned, agent) = (planned?, agent.ok_or(Refused::Closed)?);
+    let (planned, agent) = (planned?, agent.ok_or(Refused::AgentsOff)?);
     if stopped() {
         return Err(Refused::Cancelled.into());
     }
@@ -155,7 +155,7 @@ pub fn from_an_entry(
             _ => Refused::Failed.into(),
         });
     }
-    let agent = now.seated_agent().cloned().ok_or(Refused::Closed)?;
+    let agent = now.seated_agent().cloned().ok_or(Refused::AgentsOff)?;
     let mut asked = json!({ "title": text });
     if let Some(list) = there {
         asked["list"] = json!(list.to_string());
@@ -368,7 +368,7 @@ pub fn planned(
     method: Method,
     args: &Value,
 ) -> Result<Planned, Fault> {
-    let agent = agent.ok_or(Refused::Closed)?;
+    let agent = agent.ok_or(Refused::AgentsOff)?;
     let planned = match method {
         Method::TasksCreate => created(state, record, args)?,
         Method::TasksUpdate => updated(state, record, args)?,

@@ -1,6 +1,6 @@
 import { act, cleanup, render } from "@testing-library/react";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 import type { Mounted } from "../api/pluginSheets";
 
 const ipc = vi.hoisted(() => ({ call: vi.fn(), cancel: vi.fn() }));

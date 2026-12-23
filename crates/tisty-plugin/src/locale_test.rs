@@ -311,8 +311,8 @@ fn a_setting_is_worded_only_as_its_manifest_declares_it() {
         br#"{"id":"kanban-board","name":"Board","version":"1.0.0","api":"1.0.0",
         "description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],
         "permissions":[{"id":"settings.own","why":"It needs it.","required":true}],
-        "contributes":{"settings":[{"id":"columns","type":"choice","title":"Columns",
-        "options":[{"id":"three","title":"Three"}]},{"id":"compact","type":"toggle","title":"Compact"}]}}"#,
+        "contributes":{"settings":[{"id":"columns","kind":"choice","title":"Columns",
+        "options":[{"id":"three","title":"Three"}]},{"id":"compact","kind":"toggle","title":"Compact"}]}}"#,
     )
     .unwrap();
     let said = one(

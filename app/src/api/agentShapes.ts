@@ -1,12 +1,11 @@
 import type {
+  AgentFound,
   AgentKind,
-  AgentBackup as Backup,
   MeterCounts as Counts,
   MeterDay as Day,
   MeterGraded as Graded,
   AgentHand as Hand,
   AgentLine as Line,
-  AgentNamed as NamedDoc,
   MeterOutcome as Outcome,
   AgentFront as OwnFront,
   MeterRest as Rest,
@@ -34,6 +33,30 @@ export type Said =
   | { state: "broken"; why: string }
   | { state: "fronted" }
   | { state: "unreadable"; why: string };
+
+export interface Backup {
+  readonly n: number;
+  readonly bytes: number;
+  readonly pinned: boolean;
+}
+
+export type Whose =
+  | { readonly is: "everyone"; readonly name?: never }
+  | { readonly is: "mine"; readonly name?: never }
+  | { readonly is: "other"; readonly name: string };
+
+export interface NamedDoc {
+  readonly title: string;
+  readonly of: Whose;
+}
+
+export interface AgentsState {
+  readonly folder: string | null;
+  readonly held: number;
+  readonly consented: boolean;
+  readonly allOn: boolean;
+  readonly assistants: readonly AgentFound[];
+}
 
 export interface Place {
   readonly assistant: string;

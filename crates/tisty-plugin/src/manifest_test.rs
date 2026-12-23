@@ -57,7 +57,7 @@ fn a_valid_manifest_parses() {
         "platforms":["linux","windows"],"contributes":{},"permissions":[
         {"id":"tasks.read","why":"To show your tasks.","required":true,"list":"Work"},
         {"id":"network","why":"It needs it.","required":false,"hosts":["b.com","a.com"]},
-        {"id":"events.hear","why":"It needs it.","required":true,"on":"docs"}]}"#,
+        {"id":"events.hear","why":"It needs it.","required":true,"event":"docs"}]}"#,
     )
     .unwrap();
 
@@ -401,14 +401,15 @@ fn a_list_or_folder_that_is_empty_is_unfitting() {
 fn hearing_events_needs_a_known_event() {
     assert_eq!(
         perms(r#"{"id":"events.hear","why":"It needs it.","required":true}"#),
-        Err(unfitting("events.hear", "on"))
+        Err(unfitting("events.hear", "event"))
     );
     assert_eq!(
-        perms(r#"{"id":"events.hear","why":"It needs it.","required":true,"on":"mail"}"#),
-        Err(unfitting("events.hear", "on"))
+        perms(r#"{"id":"events.hear","why":"It needs it.","required":true,"event":"mail"}"#),
+        Err(unfitting("events.hear", "event"))
     );
     assert!(
-        perms(r#"{"id":"events.hear","why":"It needs it.","required":true,"on":"sync"}"#).is_ok()
+        perms(r#"{"id":"events.hear","why":"It needs it.","required":true,"event":"sync"}"#)
+            .is_ok()
     );
 }
 

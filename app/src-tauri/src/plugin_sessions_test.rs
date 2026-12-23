@@ -123,7 +123,7 @@ fn client_named<'a>(clients: &'a Value, name: &str) -> &'a Value {
         .as_array()
         .unwrap()
         .iter()
-        .find(|one| one["client"] == name)
+        .find(|one| one["name"] == name)
         .unwrap_or_else(|| panic!("no client {name} in {clients}"))
 }
 
@@ -234,7 +234,7 @@ fn a_client_is_told_with_its_first_and_last_time_and_its_notes_and_records() {
     assert_eq!(
         clients,
         json!([{
-            "client": "Claude Code",
+            "name": "Claude Code",
             "firstAt": at(10).to_string(),
             "lastAt": at(50).to_string(),
             "notes": 2,
@@ -285,7 +285,7 @@ fn an_assistant_with_no_via_is_a_null_client() {
     let clients = clients_of(&state, mine);
 
     assert_eq!(clients.as_array().unwrap().len(), 1);
-    assert_eq!(clients[0]["client"], Value::Null);
+    assert_eq!(clients[0]["name"], Value::Null);
     assert_eq!(clients[0]["notes"], 1);
     assert_eq!(clients[0]["records"], 1);
 }
@@ -338,7 +338,7 @@ fn a_disconnected_assistant_still_counts() {
 
     let clients = clients_of(&state, mine);
 
-    assert_eq!(clients[0]["client"], "Claude Code");
+    assert_eq!(clients[0]["name"], "Claude Code");
     assert_eq!(clients[0]["notes"], 1);
 }
 
@@ -479,7 +479,7 @@ fn the_bridge_finishes_the_call_with_the_lead_of_this_computer() {
 
     assert_eq!(said["lead"]["open"], true);
     assert_eq!(said["lead"]["leading"], true);
-    assert_eq!(said["items"][0]["client"], "Claude Code");
+    assert_eq!(said["items"][0]["name"], "Claude Code");
     assert_eq!(said["next"], Value::Null);
     assert!(!said.to_string().contains(seat.id()));
 }

@@ -2,15 +2,15 @@ use serde_json::json;
 
 use super::cards::{
     AgentBackup, AgentCopy, AgentDoc, AgentFront, AgentHere, AgentLine, AgentNamed, AgentOf,
-    AgentPlace, AgentSaid, AgentSide,
+    AgentPlace, AgentPlaceState, AgentSide,
 };
 use super::hooks::{
-    HookEvent, HookListed, HookLook, HookPlace, HookStands, HookState, HookTools, HookTried,
+    HookEvent, HookListed, HookLook, HookPlace, HookPlaceState, HookState, HookTools, HookTried,
     HookWarning,
 };
 use super::meters::{AgentsMeters, HookMeter, MeterCounts, MeterDay, MeterSlow, SkillMeter};
 use super::rows::{
-    AgentAssistant, AgentClient, AgentKind, AgentLead, AgentMade, AgentRow, AgentSessions,
+    AgentClient, AgentFound, AgentKind, AgentLead, AgentMade, AgentRow, AgentSessions,
     AgentsImported, AgentsReaders, AgentsState, AgentsWaiting, SkillChange, SkillFolder,
     SkillReader, SkillReaderSaid, SkillShort,
 };
@@ -38,7 +38,7 @@ impl Described for AgentsAddLead {
                 "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
             ),
             (
-                Refused::Closed,
+                Refused::AgentsOff,
                 "Agents, or the assistant it is for, is off on this computer.",
             ),
             (Refused::Missing, "The person has no AGENTS folder."),
@@ -89,13 +89,13 @@ impl Described for AgentsCheck {
                 held: 12,
                 consented: true,
                 all_on: true,
-                assistants: vec![
-                    AgentAssistant {
+                agents: vec![
+                    AgentFound {
                         id: "claude".to_owned(),
                         name: "Claude Code".to_owned(),
                         on: true,
                     },
-                    AgentAssistant {
+                    AgentFound {
                         id: "codex".to_owned(),
                         name: "Codex".to_owned(),
                         on: false,
@@ -125,7 +125,7 @@ impl Described for AgentsCopyRule {
                 "The id or the assistant is missing, or that assistant takes no copy.",
             ),
             (
-                Refused::Closed,
+                Refused::AgentsOff,
                 "Agents, or the assistant it is for, is off on this computer.",
             ),
             (Refused::Missing, "There is no such document."),
@@ -183,7 +183,7 @@ impl Described for AgentsCreateHook {
                 "There is a hook with that name, or the one found cannot be brought.",
             ),
             (
-                Refused::Closed,
+                Refused::AgentsOff,
                 "Agents, or the assistant it is for, is off on this computer.",
             ),
             (
@@ -238,7 +238,7 @@ impl Described for AgentsCreateRule {
             ),
             (Refused::Invalid, "Nobody goes by that id."),
             (
-                Refused::Closed,
+                Refused::AgentsOff,
                 "Agents, or the assistant it is for, is off on this computer.",
             ),
             (Refused::Missing, "The person has no AGENTS folder."),
@@ -288,7 +288,7 @@ impl Described for AgentsCreateSkill {
                 "The name is not one a skill can have, or what it does is too long or takes more than a line.",
             ),
             (
-                Refused::Closed,
+                Refused::AgentsOff,
                 "Agents, or the assistant it is for, is off on this computer.",
             ),
             (Refused::Missing, "The person has no AGENTS folder."),
@@ -354,7 +354,7 @@ impl Described for AgentsGet {
             value: Some(AgentDoc {
                 kind: AgentKind::Rule,
                 level: "claude".to_owned(),
-                named: Some("Claude Code".to_owned()),
+                level_name: Some("Claude Code".to_owned()),
                 name: "CLAUDE.md".to_owned(),
                 label: "How I write".to_owned(),
                 code: false,
@@ -367,18 +367,18 @@ impl Described for AgentsGet {
                 here: AgentHere::Applied,
                 print: PRINT.to_owned(),
                 places: vec![AgentPlace {
-                    assistant: "claude".to_owned(),
-                    named: "Claude Code".to_owned(),
+                    agent: "claude".to_owned(),
+                    name: "Claude Code".to_owned(),
                     at: "~/.claude/CLAUDE.md".to_owned(),
-                    said: AgentSaid::Outside {
+                    state: AgentPlaceState::Outside {
                         mine: true,
                         gone: false,
                     },
                     shared: 1,
                     changed_at: Some("2026-12-21T18:08:00Z".to_owned()),
                     bytes: Some(1204),
-                    kept: vec![AgentBackup {
-                        n: 1,
+                    copies: vec![AgentBackup {
+                        copy: 1,
                         bytes: 1180,
                         pinned: false,
                     }],
@@ -504,7 +504,7 @@ impl Described for AgentsGetHook {
                 Refused::Missing,
                 "It is no hook, or there is no such distribution.",
             ),
-            (Refused::Closed, "That distribution is not running."),
+            (Refused::NotRunning, "That distribution is not running."),
         ],
         limits: &[],
     };
@@ -530,7 +530,7 @@ impl Described for AgentsGetHook {
                     agent: "claude".to_owned(),
                     name: "Claude Code".to_owned(),
                     at: "~/.claude/settings.json".to_owned(),
-                    stands: HookStands::There,
+                    state: HookPlaceState::There,
                     sought: None,
                     trusted_by_hand: false,
                 }],
@@ -558,7 +558,7 @@ impl Described for AgentsGetMeters {
             args: json!({}),
             value: AgentsMeters {
                 hooks: vec![HookMeter {
-                    hook: "guard.sh".to_owned(),
+                    name: "guard.sh".to_owned(),
                     doc: Some(HOOK.to_owned()),
                     calls: 40,
                     timed: 40,
@@ -606,7 +606,7 @@ impl Described for AgentsGetMeters {
                     score: None,
                 }],
                 skills: vec![SkillMeter {
-                    skill: "release-notes".to_owned(),
+                    name: "release-notes".to_owned(),
                     uses: 6,
                     by_agent: 4,
                     by_person: 2,
@@ -783,7 +783,7 @@ impl Described for AgentsListReaders {
             value: AgentsReaders {
                 readers: vec![SkillReader {
                     id: "kiro".to_owned(),
-                    named: "Kiro".to_owned(),
+                    name: "Kiro".to_owned(),
                     folder: "~/.kiro/skills".to_owned(),
                     said: SkillReaderSaid::Unasked,
                     clashes: Vec::new(),
@@ -822,7 +822,7 @@ impl Described for AgentsListSessions {
             args: json!({"task": "01MA3F81190CDZEWHHNPBFQJR8"}),
             value: AgentSessions {
                 items: vec![AgentClient {
-                    client: Some("Claude Code".to_owned()),
+                    name: Some("Claude Code".to_owned()),
                     first_at: "2026-12-20T10:00:00Z".to_owned(),
                     last_at: "2026-12-21T18:08:00Z".to_owned(),
                     notes: 3,
@@ -880,7 +880,7 @@ impl Described for AgentsMoveSkill {
                 "It names no document, or more than one, or nobody it can be for.",
             ),
             (
-                Refused::Closed,
+                Refused::AgentsOff,
                 "Agents, or the assistant it is for, is off on this computer.",
             ),
             (Refused::Missing, "There is no such document."),
@@ -925,7 +925,7 @@ impl Described for AgentsOpenImport {
                 "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call.",
             ),
             (
-                Refused::Closed,
+                Refused::AgentsOff,
                 "The person has not turned Agents on in this computer.",
             ),
         ],
@@ -1055,7 +1055,7 @@ impl Described for AgentsSetHere {
                 "The id is missing, or whether it applies.",
             ),
             (
-                Refused::Closed,
+                Refused::AgentsOff,
                 "Agents, or the assistant it is for, is off on this computer.",
             ),
             (Refused::Missing, "There is no such document."),

@@ -35,7 +35,7 @@ fn why(said: Result<BarItem, Refusal>) -> &'static str {
 fn an_option_goes_in_each_menu_tisty_opens_to_plugins() {
     for (named, at) in [
         ("doc", Bar::Doc),
-        ("tasks", Bar::Tasks),
+        ("task", Bar::Task),
         ("folder", Bar::Folder),
         ("list", Bar::List),
         ("view", Bar::View),
@@ -91,7 +91,7 @@ fn a_condition_tisty_does_not_know_is_refused_by_name() {
 #[test]
 fn a_condition_goes_only_where_the_place_has_it() {
     for (at, when) in [
-        ("tasks", r#"{"archived":true}"#),
+        ("task", r#"{"archived":true}"#),
         ("view", r#"{"archived":false}"#),
         ("folder", r#"{"locked":true}"#),
         ("list", r#"{"types":["doc"]}"#),
@@ -227,7 +227,7 @@ fn words_with_no_command_take_no_menu_icon_or_reason() {
 
 #[test]
 fn an_option_anywhere_else_runs_a_command() {
-    for at in ["doc", "tasks", "folder", "list", "view"] {
+    for at in ["doc", "task", "folder", "list", "view"] {
         let said = read_block(&format!(r#"{{"id":"send","title":"Send","where":"{at}"}}"#));
         assert_eq!(why(said), "it runs no command", "{at}");
     }

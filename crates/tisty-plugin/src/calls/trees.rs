@@ -362,7 +362,7 @@ mod told {
                 ("rows", MOST_ROWS as u64),
                 ("levels", MOST_LEVELS as u64),
                 ("bytes", MOST_BYTES as u64),
-                ("callsInASecond", MOST_IN_A_SECOND as u64),
+                ("callsASecond", MOST_IN_A_SECOND as u64),
             ],
         };
 

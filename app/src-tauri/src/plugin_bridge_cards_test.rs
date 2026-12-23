@@ -312,10 +312,10 @@ fn closed_at_is_told_only_for_a_done_task() {
 
     let still_open = get(&state, tmp.path(), &record, open);
     assert_eq!(still_open["closedAt"], Value::Null);
-    assert_eq!(still_open["done"], false);
+    assert_eq!(still_open["closed"], false);
     let said = get(&state, tmp.path(), &record, closing);
     assert_eq!(said["closedAt"], closed.to_string());
-    assert_eq!(said["done"], true);
+    assert_eq!(said["closed"], true);
 }
 
 fn done(state: &mut State, title: &str, when: &str, due: Option<&str>, filled: bool) -> TaskId {
@@ -350,7 +350,7 @@ fn tasks_list_brings_the_open_ones_unless_asked_for_the_closed_and_never_a_dropp
     assert_eq!(items(&list(json!({"status": "open"}))), [open.to_string()]);
     let closed = list(json!({"status": "closed"}));
     assert_eq!(items(&closed), [first.to_string()]);
-    assert_eq!(closed["items"][0]["done"], true);
+    assert_eq!(closed["items"][0]["closed"], true);
 }
 
 #[test]
@@ -615,14 +615,14 @@ fn a_doc_card_is_named_by_its_file_and_tells_tags_language_dates_and_marks() {
     assert!(said.get("file").is_none());
     assert_eq!(said["kind"], "doc");
     assert_eq!(said["tags"], json!(["alpha"]));
-    assert_eq!(said["lang"], "es");
-    assert_eq!(said["madeAt"], made.to_string());
-    assert_eq!(said["wroteAt"], wrote.to_string());
+    assert_eq!(said["language"], "es");
+    assert_eq!(said["createdAt"], made.to_string());
+    assert_eq!(said["changedAt"], wrote.to_string());
     assert_eq!(said["flagged"], true);
     assert_eq!(said["locked"], false);
     assert_eq!(said["archived"], false);
     let said = card(bare);
-    assert_eq!(said["lang"], Value::Null);
+    assert_eq!(said["language"], Value::Null);
     assert_eq!(said["tags"], json!([]));
     assert_eq!(said["flagged"], false);
     assert_eq!(card(shut)["locked"], true);

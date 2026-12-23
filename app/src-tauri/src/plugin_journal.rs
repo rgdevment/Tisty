@@ -93,7 +93,7 @@ fn note_card(state: &State, task: &Task, note: &LogEntry) -> TaskNote {
         hand: Hand {
             at: note.at.to_string(),
             by: author(state, note.by.as_ref(), note.via.as_deref()),
-            client: client(state, note.by.as_ref(), note.via.as_deref()),
+            via: client(state, note.by.as_ref(), note.via.as_deref()),
             step: note.step.map(|step| step.to_string()),
         },
     }
@@ -125,7 +125,7 @@ fn record_card(state: &State, one: &Record) -> TaskRecord {
         hand: Hand {
             at: one.at.to_string(),
             by: author(state, Some(&one.by), one.via.as_deref()),
-            client: client(state, Some(&one.by), one.via.as_deref()),
+            via: client(state, Some(&one.by), one.via.as_deref()),
             step: one.step.map(|step| step.to_string()),
         },
     }

@@ -126,12 +126,12 @@ impl Described for LinkedCheck {
             value: Listed::whole(vec![LinkedStatus {
                 path: FILE.to_owned(),
                 doc: Some(DOC.to_owned()),
-                said: LinkedSaid::Outside {
+                state: LinkedState::Outside {
                     mine: true,
                     gone: false,
                 },
-                kept: vec![LinkedBackup {
-                    n: 1,
+                copies: vec![LinkedBackup {
+                    copy: 1,
                     bytes: 1_180,
                     pinned: false,
                     saved_at: Some("2026-10-04T09:12:00Z".to_owned()),

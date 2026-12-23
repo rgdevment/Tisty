@@ -1,8 +1,8 @@
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentDoc, Place } from "../agentDocs";
 import type { MountedCard } from "../api/pluginCards";
+import type { OpenPlugin } from "../api/pluginOpened";
 
 interface Made {
   plugin: { id: string; page: string; entry?: string; card?: unknown };

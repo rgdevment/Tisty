@@ -301,7 +301,7 @@ fn every_published_word_keeps_its_number() {
         ("busy", 2),
         ("timeout", 3),
         ("stopped", 4),
-        ("closed", 5),
+        ("agents-off", 5),
         ("full", 6),
         ("unapproved", 7),
         ("missing", 8),
@@ -314,6 +314,7 @@ fn every_published_word_keeps_its_number() {
         ("behind", 13),
         ("barred", 14),
         ("absent", 15),
+        ("not-running", 16),
     ]);
     let document = document();
     let published: BTreeMap<&str, i64> = document["components"]["errors"]
@@ -785,9 +786,9 @@ fn a_sheet_is_told_every_field_even_one_that_is_null() {
 
     assert_eq!(
         required,
-        BTreeSet::from(["book", "doc", "title", "today", "writable"])
+        BTreeSet::from(["doc", "pageOfTitle", "title", "today", "writable"])
     );
-    for name in ["book", "doc", "title"] {
+    for name in ["pageOfTitle", "doc", "title"] {
         let one = told["properties"][name].to_string();
         assert!(one.contains("null"), "{name}: {one}");
     }

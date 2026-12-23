@@ -108,8 +108,8 @@ describe("the rules and the + of each section", () => {
   });
 
   it("offers a new rule for all first and then the assistants found, never Cursor", () => {
-    const assistants = ["cursor", "codex", "claude"].map((id) => ({ id, name: id, on: true }));
-    const rules = sectionIn(tree({ state: state({ assistants }), makes: ALL }), "rules");
+    const agents = ["cursor", "codex", "claude"].map((id) => ({ id, name: id, on: true }));
+    const rules = sectionIn(tree({ state: state({ agents }), makes: ALL }), "rules");
     expect(rules?.add).toEqual({
       action: "rule-new",
       choices: [
@@ -160,16 +160,18 @@ describe("the hooks of the sidebar", () => {
     expect(hookState(seenHook({ kept: false }))).toBe("hook-failed");
     expect(hookState(seenHook({ state: "changed", kept: false }))).toBe("hook-failed");
     expect(
-      hookState(seenHook({ distros: [{ name: "Ubuntu", state: "changed", kept: false }] })),
+      hookState(
+        seenHook({ distros: [{ id: "{u}", name: "Ubuntu", state: "changed", kept: false }] }),
+      ),
     ).toBe("hook-failed");
   });
 
   it("says it waits while here or in a distro it is not registered", () => {
     expect(hookState(seenHook({ state: "waiting" }))).toBe("hook-waits");
     expect(hookState(seenHook({ state: "changed" }))).toBe("hook-waits");
-    expect(hookState(seenHook({ distros: [{ name: "U", state: "waiting", kept: true }] }))).toBe(
-      "hook-waits",
-    );
+    expect(
+      hookState(seenHook({ distros: [{ id: "{u}", name: "U", state: "waiting", kept: true }] })),
+    ).toBe("hook-waits");
   });
 
   it("says it warns or is on once registered everywhere", () => {

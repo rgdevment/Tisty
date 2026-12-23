@@ -10,11 +10,11 @@ use crate::calls::docs::Body;
     schemars(description = "How a file stands against the document it is written from.")
 )]
 #[serde(
-    tag = "state",
+    tag = "kind",
     rename_all = "kebab-case",
     rename_all_fields = "camelCase"
 )]
-pub enum AgentSaid {
+pub enum AgentPlaceState {
     #[cfg_attr(
         feature = "contract",
         schemars(description = "The file says what its document says.")
@@ -129,7 +129,7 @@ pub struct AgentBackup {
         feature = "contract",
         schemars(description = "Its number, as agents.getCopy and agents.keep take it.")
     )]
-    pub n: u64,
+    pub copy: u64,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "How many bytes it holds.")
@@ -173,13 +173,13 @@ pub struct AgentPlace {
         feature = "contract",
         schemars(description = "The id of the assistant.")
     )]
-    pub assistant: String,
+    pub agent: String,
     #[cfg_attr(feature = "contract", schemars(description = "Its name."))]
-    pub named: String,
+    pub name: String,
     #[cfg_attr(feature = "contract", schemars(description = "The file, from ~."))]
     pub at: String,
     #[cfg_attr(feature = "contract", schemars(description = "How it stands."))]
-    pub said: AgentSaid,
+    pub state: AgentPlaceState,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "How many documents make up the file.")
@@ -196,7 +196,7 @@ pub struct AgentPlace {
     )]
     pub bytes: Option<u64>,
     #[cfg_attr(feature = "contract", schemars(description = "The copies kept of it."))]
-    pub kept: Vec<AgentBackup>,
+    pub copies: Vec<AgentBackup>,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "The titles of the documents that hold it back.")
@@ -528,7 +528,11 @@ pub struct AgentFront {
     derive(schemars::JsonSchema),
     schemars(description = "Whose a document of Agents is.")
 )]
-#[serde(tag = "is", rename_all = "kebab-case", rename_all_fields = "camelCase")]
+#[serde(
+    tag = "kind",
+    rename_all = "kebab-case",
+    rename_all_fields = "camelCase"
+)]
 pub enum AgentOf {
     #[cfg_attr(
         feature = "contract",
@@ -582,7 +586,7 @@ pub struct AgentDoc {
         feature = "contract",
         schemars(description = "The name of whom it is for, or null when it is for all.")
     )]
-    pub named: Option<String>,
+    pub level_name: Option<String>,
     #[cfg_attr(feature = "contract", schemars(description = "The name its file has."))]
     pub name: String,
     #[cfg_attr(

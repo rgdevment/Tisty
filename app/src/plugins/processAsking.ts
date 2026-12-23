@@ -1,4 +1,5 @@
-import type { HookTried, OpenPlugin, ProcessEnded } from "tisty-api";
+import type { HookTried, ProcessEnded } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import {
   callToken,
   type HookRan,

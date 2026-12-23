@@ -1,26 +1,24 @@
 import type {
   AgentHook,
-  AgentsHooksMethods,
-  AgentsMethods,
-  AgentsResolveMethods,
-  AgentsWriteMethods,
   DocCard,
   DocRead,
   FolderCard,
+  TistyMethods,
   AgentWhom as Whom,
 } from "tisty-api";
 import { call } from "./bridge";
 import { askInTime, callInLine } from "./line";
 import { CARD_OPEN_MENU } from "./provisional";
 
-type Read = AgentsMethods &
-  Pick<AgentsResolveMethods, "agents.getDiff" | "agents.getCopy"> &
-  Pick<AgentsHooksMethods, "agents.getHook" | "agents.listHooks">;
-type Asked = Pick<AgentsResolveMethods, "agents.keep"> &
-  AgentsWriteMethods &
-  Omit<AgentsHooksMethods, "agents.getHook" | "agents.listHooks">;
+type Read = Pick<
+  TistyMethods,
+  | Extract<keyof TistyMethods, `agents.get${string}` | `agents.list${string}`>
+  | "agents.check"
+  | "agents.planSkill"
+>;
+type Asked = Omit<Pick<TistyMethods, Extract<keyof TistyMethods, `agents.${string}`>>, keyof Read>;
 
-export type EntryTurn = AgentsHooksMethods["agents.setHookEntry"]["args"]["do"];
+export type EntryTurn = TistyMethods["agents.setHookEntry"]["args"]["do"];
 
 const read = <M extends keyof Read>(method: M, args: Read[M]["args"]): Promise<Read[M]["value"]> =>
   callInLine(method, args);

@@ -1,4 +1,4 @@
-import type { DocCard, IdeaMark, MarkedIdea, OpenAsked } from "tisty-api";
+import type { DocCard, IdeaMark, MarkedIdea, UiOpenArgs } from "tisty-api";
 import type { Note } from "./board";
 import { filled, type Words } from "./words";
 
@@ -71,7 +71,7 @@ export interface Known {
 
 interface Pointed {
   readonly name: string;
-  readonly at?: OpenAsked;
+  readonly at?: UiOpenArgs;
 }
 
 const COMING: Pointed = { name: "…" };

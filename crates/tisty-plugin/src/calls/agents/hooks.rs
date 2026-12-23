@@ -346,7 +346,7 @@ pub enum HookListed {
     schemars(description = "How a hook stands in the file of one assistant.")
 )]
 #[serde(rename_all = "kebab-case")]
-pub enum HookStands {
+pub enum HookPlaceState {
     #[cfg_attr(
         feature = "contract",
         schemars(description = "It is registered in it.")
@@ -406,7 +406,7 @@ pub struct HookPlace {
     #[cfg_attr(feature = "contract", schemars(description = "The file, from ~."))]
     pub at: String,
     #[cfg_attr(feature = "contract", schemars(description = "How it stands."))]
-    pub stands: HookStands,
+    pub state: HookPlaceState,
     #[cfg_attr(
         feature = "contract",
         schemars(
@@ -443,6 +443,11 @@ pub enum HookDistroState {
     schemars(description = "A WSL distribution a hook can run in.")
 )]
 pub struct HookDistro {
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "Its id, as platform.listWsl gives it.")
+    )]
+    pub id: String,
     #[cfg_attr(feature = "contract", schemars(description = "Its name."))]
     pub name: String,
     #[cfg_attr(

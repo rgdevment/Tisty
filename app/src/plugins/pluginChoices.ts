@@ -1,4 +1,5 @@
-import type { BarPlace, CommandAsked, OpenPlugin, PluginBarItem } from "tisty-api";
+import type { BarPlace, CommandRunArgs, PluginBarItem } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginSees, type Seen } from "../api/plugins";
 import { fill } from "../locales";
 import type { Choice } from "../ui/Menu";
@@ -6,7 +7,7 @@ import { barOf, commandsOf, offered, openPlugins, runCommand } from "./host";
 import { countSaid, itemOf } from "./items";
 import { holderOf } from "./sheets";
 
-type Context = Omit<CommandAsked, "command">;
+type Context = Omit<CommandRunArgs, "command">;
 type FailWith = (text: string) => void;
 
 const PLAIN = "puzzle";
@@ -15,7 +16,7 @@ const choice = (
   plugin: OpenPlugin,
   key: string,
   title: string,
-  asked: CommandAsked,
+  asked: CommandRunArgs,
   failWith: FailWith,
 ): Choice => ({
   key: `plugin:${plugin.id}:${key}`,

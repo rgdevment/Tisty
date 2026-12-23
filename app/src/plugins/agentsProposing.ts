@@ -1,4 +1,4 @@
-import type { OpenPlugin } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import {
   type AgentsWritten,
   type FormMade,

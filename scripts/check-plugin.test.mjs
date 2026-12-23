@@ -391,7 +391,7 @@ const MANIFEST = {
   contributes: { views: [{ id: "open", title: "Open", icon: "list", entry: "view.html" }] },
 };
 const BLOCK = { language: "demo-plugin", title: "Chess", entry: "block.html", window: "board.html", picture: "paper.html" };
-const HEARS = { id: "events.hear", required: true, why, on: "tasks" };
+const HEARS = { id: "events.hear", required: true, why, event: "tasks" };
 const COMMAND = { id: "add", title: "Add" };
 const CAPTURE = { id: "idea", title: "Idea", icon: "leaf", hint: "What came to mind", to: "Your ideas" };
 const SHEET = { kind: "diary", entry: "sheet.html", layout: "days" };
@@ -419,9 +419,9 @@ const PACKAGES = {
   },
   "one permission asked twice, each with its own reason": {
     manifest: {
-      permissions: [...asks("ui.views"), { ...HEARS }, { ...HEARS, on: "docs" }, { id: "docs.write", folder: "diary", required: false, why: "It needs it." }, { id: "docs.write", root: "agents", required: false, why: "It needs it." }],
+      permissions: [...asks("ui.views"), { ...HEARS }, { ...HEARS, event: "docs" }, { id: "docs.write", folder: "diary", required: false, why: "It needs it." }, { id: "docs.write", root: "agents", required: false, why: "It needs it." }],
     },
-    files: { "locales/fr.json": '{"permissions":{"events.hear":"Il en a besoin.","events.hear on:docs":"Il en a besoin.","docs.write folder:diary":"Il en a besoin."}}' },
+    files: { "locales/fr.json": '{"permissions":{"events.hear":"Il en a besoin.","events.hear event:docs":"Il en a besoin.","docs.write folder:diary":"Il en a besoin."}}' },
   },
   "a view that hears too": { manifest: { permissions: [...asks("ui.views"), HEARS] } },
 };
@@ -510,16 +510,12 @@ test("the simulated Tisty answers every call a plugin may make", () => {
   assert.deepEqual([...Object.keys(ANSWERED), ...BY_NAME].filter((one) => !Object.hasOwn(RULES.methods, one)), []);
 });
 
-const API = readFileSync(join(ROOT, "templates/plugin/tisty/api.d.ts"), "utf8");
-const groups = [...new Set([...API.matchAll(/^export interface (\w+Methods) /gm)].map(([, name]) => name))];
-const WITH_NO_TYPE = ["ui.copy", "ui.open"];
 const againstApi = (answers, hello = helloIn("en"), refusals = ["denied", "failed", "invalid", "missing", "unknown"]) =>
   mistyped(
     ROOT,
     "simulated",
-    (types) => `import type { Hello, Refusal, ${groups.join(", ")} } from ${types};
-type All = ${groups.join(" & ")} & Record<${WITH_NO_TYPE.map((one) => JSON.stringify(one)).join(" | ")}, { value: null }>;
-export const answers: { readonly [M in keyof All]?: All[M]["value"] } = ${JSON.stringify(answers)};
+    (types) => `import type { Hello, Refusal, TistyMethods } from ${types};
+export const answers: { readonly [M in keyof TistyMethods]?: TistyMethods[M]["value"] } = ${JSON.stringify(answers)};
 export const hello: Hello = ${JSON.stringify(hello)};
 export const refusals: readonly Refusal[] = ${JSON.stringify(refusals)};
 `,
@@ -527,7 +523,6 @@ export const refusals: readonly Refusal[] = ${JSON.stringify(refusals)};
 const given = Object.fromEntries(Object.entries(ANSWERED).map(([name, one]) => [name, typeof one === "function" ? one(null, { language: "x" }) : one]));
 
 test("what the simulated Tisty answers and says is what the types of the API say", () => {
-  assert.ok(groups.length > 5, groups.join());
   assert.deepEqual(againstApi(given), []);
   assert.match(againstApi({ ...given, "tasks.list": [] }).join("\n"), /next/);
   assert.match(againstApi({ ...given, "sync.run": { carried: "off", more: 1 } }).join("\n"), /more/);

@@ -7,7 +7,7 @@ pub mod cards;
 
 pub use cards::{
     LinkedAnswer, LinkedApproved, LinkedBackup, LinkedChanged, LinkedEnded, LinkedFile, LinkedList,
-    LinkedSaid, LinkedStatus, LinkedText, LinkedWhy,
+    LinkedState, LinkedStatus, LinkedText, LinkedWhy,
 };
 
 pub const MOST_FILES: usize = 2_000;
@@ -162,7 +162,7 @@ pub struct LinkedMove {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "The number of the copy, as n of linked.check. Only to put one back, and then it is needed."
+            description = "The number of the copy, as linked.check tells it. Only to put one back, and then it is needed."
         )
     )]
     pub copy: Maybe<u64>,

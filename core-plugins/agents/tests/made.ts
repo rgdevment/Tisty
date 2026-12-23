@@ -2,7 +2,6 @@ import type {
   AgentDoc,
   AgentHook,
   AgentRow,
-  AgentsMethods,
   DocCard,
   FolderCard,
   HookLook,
@@ -10,9 +9,10 @@ import type {
   HookMeter as Meter,
   AgentPlace as Place,
   SkillMeter,
+  TistyMethods,
 } from "tisty-api";
 
-type Checked = AgentsMethods["agents.check"]["value"];
+type Checked = TistyMethods["agents.check"]["value"];
 
 export const look = (over: Partial<Look> = {}): Look =>
   ({
@@ -26,14 +26,14 @@ export const look = (over: Partial<Look> = {}): Look =>
   }) as Look;
 
 export const place = (over: Partial<Place> = {}): Place => ({
-  assistant: "claude",
-  named: "Claude Code",
+  agent: "claude",
+  name: "Claude Code",
   at: "~/.claude/CLAUDE.md",
-  said: { state: "synced" },
+  state: { kind: "synced" },
   shared: 1,
   changedAt: null,
   bytes: 1500,
-  kept: [],
+  copies: [],
   heldBy: [],
   clash: false,
   theirs: null,
@@ -45,12 +45,12 @@ export const place = (over: Partial<Place> = {}): Place => ({
 export const doc = (over: Partial<AgentDoc> = {}): AgentDoc => ({
   kind: "rule",
   level: "global",
-  named: null,
+  levelName: null,
   name: "style.md",
   label: "Style",
   code: false,
   folderOff: false,
-  called: { title: "Style", of: { is: "mine" } },
+  called: { title: "Style", of: { kind: "mine" } },
   rivals: [],
   here: "away",
   print: "p1",
@@ -66,7 +66,7 @@ export const doc = (over: Partial<AgentDoc> = {}): AgentDoc => ({
 });
 
 export const skillMeter = (over: Partial<SkillMeter> = {}): SkillMeter => ({
-  skill: "tidy",
+  name: "tidy",
   uses: 3,
   byAgent: 2,
   byPerson: 1,
@@ -96,7 +96,7 @@ export const hookLook = (over: Partial<HookLook> = {}): HookLook => ({
       agent: "claude-code",
       name: "Claude Code",
       at: "~/.claude/settings.json",
-      stands: "there",
+      state: "there",
       sought: null,
       trustedByHand: false,
     },
@@ -107,7 +107,7 @@ export const hookLook = (over: Partial<HookLook> = {}): HookLook => ({
 });
 
 export const meter = (over: Partial<Meter> = {}): Meter => ({
-  hook: "guard",
+  name: "guard",
   doc: "d1",
   calls: 40,
   timed: 40,
@@ -161,7 +161,7 @@ export const state = (over: Partial<Checked> = {}): Checked => ({
   held: 0,
   consented: true,
   allOn: true,
-  assistants: [],
+  agents: [],
   ...over,
 });
 

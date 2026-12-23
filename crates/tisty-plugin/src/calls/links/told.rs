@@ -1,6 +1,6 @@
 use serde_json::json;
 
-use super::cards::{Guess, LinkGroup, Near, Neuron, NodeKind, NodeState, UsedFile};
+use super::cards::{Guess, LinkGroup, Near, Node, NodeKind, NodeState, UsedFile};
 use super::*;
 use crate::calls::Refused;
 use crate::calls::contract::{Described, Example, Text, Who};
@@ -30,7 +30,7 @@ impl Described for LinksGetNetwork {
             args: json!({}),
             value: Some(Network {
                 nodes: vec![
-                    Neuron {
+                    Node {
                         id: TASK.to_owned(),
                         kind: NodeKind::Task,
                         title: "Buy the tickets".to_owned(),
@@ -38,7 +38,7 @@ impl Described for LinksGetNetwork {
                         state: Some(NodeState::Open),
                         day: Some("2026-12-21".to_owned()),
                     },
-                    Neuron {
+                    Node {
                         id: DOC.to_owned(),
                         kind: NodeKind::Doc,
                         title: "Trip to Valdivia".to_owned(),
@@ -161,7 +161,7 @@ impl Described for LinksGetPreview {
                 "The system does not let Tisty into the folder that holds it.",
             ),
         ],
-        limits: &[("pixelsWide", 640)],
+        limits: &[("widthMost", 640)],
     };
 
     fn examples() -> Vec<Example<<Self as Call>::Value>> {

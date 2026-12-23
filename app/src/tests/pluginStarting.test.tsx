@@ -1,6 +1,6 @@
 import { cleanup, render, waitFor } from "@testing-library/react";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 
 const ipc = vi.hoisted(() => ({ calls: [] as string[], refuse: false }));
 const heard = vi.hoisted(() => new Map<string, boolean>());

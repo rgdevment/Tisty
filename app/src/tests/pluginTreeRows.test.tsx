@@ -1,7 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { OpenPlugin, TreeRow } from "tisty-api";
+import type { TreeRow } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AGENTS_ICON, AGENTS_NAME, type AgentRow } from "../agentsSync";
+import type { OpenPlugin } from "../api/pluginOpened";
 import type { TreeStanding } from "../api/pluginTrees";
 import type { Filed, Folded, Papers, Wired } from "../core";
 import { hide, showAll } from "../hiding";

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
-import type { Lacks, OpenPlugin } from "tisty-api";
+import type { Lacks } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginStanding } from "../api/plugins";
 
 export interface Lacking {

@@ -36,7 +36,7 @@ pub struct SheetChanged {
             description = "The title of the document it is a page of, or null when it is of none the plugin reads."
         )
     )]
-    pub book: Option<String>,
+    pub page_of_title: Option<String>,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "Today, as the person's computer has it, such as 2026-10-04.")

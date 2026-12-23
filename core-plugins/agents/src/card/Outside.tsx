@@ -43,8 +43,8 @@ const TITLE = { both: "agentBothSaid", unproven: "agentUnprovenSaid" } as const;
 const reachesOthers = (doc: AgentDoc): boolean => doc.level === "global" || doc.places.length > 1;
 
 const bringWord = (place: Place): "agentBring" | "agentKeepFile" | null => {
-  if (place.said.state === "outside" && place.said.mine) return "agentBring";
-  return place.said.state === "both" && place.shared === 1 ? "agentKeepFile" : null;
+  if (place.state.kind === "outside" && place.state.mine) return "agentBring";
+  return place.state.kind === "both" && place.shared === 1 ? "agentKeepFile" : null;
 };
 
 function Seen({
@@ -110,8 +110,8 @@ export default function Outside({
   const fold = useFold<true>();
   const open = fold.open !== null;
   const [whole, setWhole] = useState<string | null>(null);
-  const { said, at } = place;
-  const gone = said.state === "outside" && said.gone;
+  const { state, at } = place;
+  const gone = state.kind === "outside" && state.gone;
   const { see } = rights;
   useEffect(() => {
     if (!see) return;
@@ -134,7 +134,7 @@ export default function Outside({
       live = false;
     };
   }, [id, at, see, gone, turn, place.changedAt, doc.print]);
-  const both = said.state === "both";
+  const both = state.kind === "both";
   const differ = (lines ?? []).filter((one) => one.side !== "same").length;
   const brings = rights.choose ? bringWord(place) : null;
   const unseenWhole = cut && reachesOthers(doc);
@@ -149,7 +149,7 @@ export default function Outside({
     <Notice
       urgent
       title={t(
-        said.state === "both" || said.state === "unproven" ? TITLE[said.state] : "agentOutsideSaid",
+        state.kind === "both" || state.kind === "unproven" ? TITLE[state.kind] : "agentOutsideSaid",
       )}
     >
       <p className="mt-0.5">{fill("agentOutsideWhere", at)}</p>

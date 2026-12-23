@@ -64,7 +64,7 @@ fn a_valid_contributes_with_all_four_kinds_parses_and_keeps_order() {
         "views":[{"id":"two","title":"Two","icon":"grid","entry":"v/two.html"},
                  {"id":"one","title":"One","icon":"bolt","entry":"one.html"}],
         "bars":[{"id":"go","title":"Go","where":"doc","command":"alpha"},
-                {"id":"run","title":"Run","where":"tasks","command":"zeta"}],
+                {"id":"run","title":"Run","where":"task","command":"zeta"}],
         "blocks":[{"language":"kanban-board","title":"Main","entry":"main.html"},
                   {"language":"kanban-board:chart","title":"Chart","entry":"chart.html"}]}"#,
     )
@@ -82,7 +82,7 @@ fn a_valid_contributes_with_all_four_kinds_parses_and_keeps_order() {
     assert_eq!(got.views[0].icon, "grid");
     assert_eq!(got.views[0].entry, "v/two.html");
     assert_eq!(got.bars[0].at, Bar::Doc);
-    assert_eq!(got.bars[1].at, Bar::Tasks);
+    assert_eq!(got.bars[1].at, Bar::Task);
     assert_eq!(got.bars[1].command.as_deref(), Some("zeta"));
     assert_eq!(
         ids(got.blocks.iter().map(|one| one.language.as_str()).collect()),
@@ -264,7 +264,7 @@ fn a_duplicate_id_is_refused_in_every_kind() {
         read_all(
             r#"{"commands":[{"id":"go","title":"A"}],
             "bars":[{"id":"b","title":"A","where":"doc","command":"go"},
-            {"id":"b","title":"B","where":"tasks","command":"go"}]}"#,
+            {"id":"b","title":"B","where":"task","command":"go"}]}"#,
         ),
         "bars",
     );

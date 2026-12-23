@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import type { OpenPlugin } from "tisty-api";
 import { firstWords, kindName, kindOf, svgFor, titleOf } from "tisty-diagrams/read";
 import { drawing, matched } from "tisty-editor/read";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { useAttended } from "../attended";
 import { diagramsEverywhere, type FoundDiagram } from "../drawing";
 import { locale, t } from "../locales";

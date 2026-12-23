@@ -1,10 +1,9 @@
-import type { CaptureKeepArgs, CommandRunArgs } from "./args";
 import type { ThemeToken } from "./look";
 // What a plugin adds to the window, as its manifest declares it and Tisty checked it.
 // Where an option goes: the menu of a document, a task, a folder or a list, or that of the plugin's own entry in the
 // sidebar. It goes last there, under the plugin's name, and only where the plugin may read what the menu opened on.
 // "block" is the header of the window of its blocks, which Tisty draws: up to three buttons, the last one the main one.
-export type BarPlace = "doc" | "tasks" | "folder" | "list" | "view" | "block";
+export type BarPlace = "doc" | "task" | "folder" | "list" | "view" | "block";
 
 // What must hold for an option to show; Tisty judges it and the plugin is not asked. `types` are "doc", "diary", "ideas"
 // or the plugin's own, and with `locked` goes only on a document. `archived` goes on a document, a folder or a list.
@@ -69,17 +68,17 @@ export type PluginSetting = {
   readonly title: string;
   readonly hint?: string;
 } & (
-  | { readonly type: "toggle"; readonly default: boolean }
-  | { readonly type: "choice"; readonly options: readonly PluginChoice[]; readonly default: string }
-  | { readonly type: "text"; readonly default: string }
+  | { readonly kind: "toggle"; readonly default: boolean }
+  | { readonly kind: "choice"; readonly options: readonly PluginChoice[]; readonly default: string }
+  | { readonly kind: "text"; readonly default: string }
   | {
-      readonly type: "number";
+      readonly kind: "number";
       readonly min: number;
       readonly max: number;
       readonly step: number;
       readonly default: number;
     }
-  | { readonly type: "folder" }
+  | { readonly kind: "folder" }
 );
 
 // A mode of the quick capture, beside Tisty's own, under ui.capture. The window, its keys and the field are Tisty's:
@@ -155,19 +154,6 @@ export interface PluginCard {
   readonly entry: string;
 }
 
-export interface Contributes {
-  readonly commands: readonly PluginCommand[];
-  readonly views: readonly PluginView[];
-  readonly bars: readonly PluginBarItem[];
-  readonly blocks: readonly PluginBlock[];
-  readonly settings?: readonly PluginSetting[];
-  readonly captures?: readonly PluginCapture[];
-  readonly sheets?: readonly PluginSheet[];
-  readonly create?: readonly PluginCreate[];
-  readonly trees?: readonly PluginTree[];
-  readonly cards?: readonly PluginCard[];
-}
-
 export interface PluginSettingWords {
   readonly title?: string;
   readonly hint?: string;
@@ -197,7 +183,7 @@ export interface PluginTreeWords {
 export interface PluginLocale {
   readonly name?: string;
   readonly description?: string;
-  // Why it asks for each permission, by its id. One asked for twice adds what narrows it, as in "events.hear on:tasks".
+  // Why it asks for each permission, by its id. One asked for twice adds what narrows it, as in "events.hear event:tasks".
   readonly permissions?: Readonly<Record<string, string>>;
   readonly commands?: Readonly<Record<string, string>>;
   readonly views?: Readonly<Record<string, string>>;
@@ -215,31 +201,7 @@ export interface PluginLocale {
   readonly documents?: Readonly<Record<string, string>>;
 }
 
-export interface OpenPlugin {
-  readonly id: string;
-  // The mark of the installed package: with another one, its frames start again.
-  readonly print?: string;
-  readonly name: string;
-  // Who answers for it: nobody, Tisty's directory, or Tisty after reviewing it.
-  readonly provenance?: "loose" | "listed" | "reviewed" | "reviewedToChangeTisty";
-  readonly contributes: Contributes;
-  readonly granted: readonly string[];
-  // What it asks for that the person left off and can turn on in Settings.
-  readonly off?: readonly string[];
-  // By language; the window falls back to "en", then to `name` and the manifest's titles.
-  readonly locales?: Readonly<Record<string, PluginLocale>>;
-  // It may draw the `mermaid` and `mmd` fences. Only the one the person has draw them carries those blocks.
-  readonly drawsMermaid?: boolean;
-  // The kinds of event the person let it hear; its frames are told of each, with no answer expected.
-  readonly hears?: readonly string[];
-  // Its colours, checked by Tisty: by mode, each token to its #hex. A mode it leaves out stays Tisty's.
-  readonly theme?: PluginTheme;
-}
-
 export interface PluginTheme {
   readonly light: Readonly<Partial<Record<ThemeToken, string>>>;
   readonly dark: Readonly<Partial<Record<ThemeToken, string>>>;
 }
-
-export type CommandAsked = CommandRunArgs;
-export type CaptureAsked = CaptureKeepArgs;

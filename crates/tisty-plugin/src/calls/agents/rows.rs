@@ -66,7 +66,7 @@ pub struct AgentRow {
     derive(schemars::JsonSchema),
     schemars(description = "An assistant found on this computer.")
 )]
-pub struct AgentAssistant {
+pub struct AgentFound {
     #[cfg_attr(feature = "contract", schemars(description = "Its id."))]
     pub id: String,
     #[cfg_attr(feature = "contract", schemars(description = "Its name."))]
@@ -109,7 +109,7 @@ pub struct AgentsState {
     )]
     pub all_on: bool,
     #[cfg_attr(feature = "contract", schemars(description = "The assistants found."))]
-    pub assistants: Vec<AgentAssistant>,
+    pub agents: Vec<AgentFound>,
     #[cfg_attr(
         feature = "contract",
         schemars(
@@ -171,7 +171,7 @@ pub struct SkillReader {
     #[cfg_attr(feature = "contract", schemars(description = "Its id."))]
     pub id: String,
     #[cfg_attr(feature = "contract", schemars(description = "Its name."))]
-    pub named: String,
+    pub name: String,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "Its folder of skills, from ~.")
@@ -364,7 +364,7 @@ pub struct AgentClient {
         feature = "contract",
         schemars(description = "Its name, or null when it said none.")
     )]
-    pub client: Option<String>,
+    pub name: Option<String>,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "When it first wrote there.")

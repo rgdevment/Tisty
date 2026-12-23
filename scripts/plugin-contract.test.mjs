@@ -225,7 +225,7 @@ test("what only tasks, documents and links use goes apart from what the rest sha
 });
 
 test("each shape a value may take says what it means", () => {
-  const { oneOf } = contract.components.schemas.LinkedSaid;
+  const { oneOf } = contract.components.schemas.LinkedState;
   const code = typesOf(contract)["shapes.ts"].replaceAll(/\s*\n\s*\* /g, " ");
   assert.equal(oneOf.length, 7);
   for (const { description } of oneOf) assert.ok(code.includes(description), description);

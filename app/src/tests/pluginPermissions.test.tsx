@@ -1,7 +1,8 @@
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Lacks, OpenPlugin } from "tisty-api";
+import type { Lacks } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 
 const configure = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: configure }));

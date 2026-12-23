@@ -25,22 +25,12 @@ export type AgentApproved =
   /** Something, on another computer. */
   | "elsewhere";
 
-/** An assistant found on this computer. */
-export interface AgentAssistant {
-  /** Its id. */
-  readonly id: string;
-  /** Its name. */
-  readonly name: string;
-  /** Whether Tisty writes its files. */
-  readonly on: boolean;
-}
-
 /** A copy Tisty kept of a file before it wrote over it. */
 export interface AgentBackup {
   /** How many bytes it holds. */
   readonly bytes: number;
   /** Its number, as agents.getCopy and agents.keep take it. */
-  readonly n: number;
+  readonly copy: number;
   /** Whether it is kept for good. */
   readonly pinned: boolean;
 }
@@ -49,12 +39,12 @@ export interface AgentBackup {
  * An assistant that worked on a task. Two sessions of one client on one computer are told as one.
  */
 export interface AgentClient {
-  /** Its name, or null when it said none. */
-  readonly client: string | null;
   /** When it first wrote there. */
   readonly firstAt: string;
   /** When it last did. */
   readonly lastAt: string;
+  /** Its name, or null when it said none. */
+  readonly name: string | null;
   /** How many notes it left. */
   readonly notes: number;
   /** How many records it filed. */
@@ -95,12 +85,12 @@ export interface AgentDoc {
   readonly label: string;
   /** Whom it is for: global for all of them, or the id of an assistant. */
   readonly level: string;
+  /** The name of whom it is for, or null when it is for all. */
+  readonly levelName: string | null;
   /** The names of the assistants on this computer that do not get it. */
   readonly missed: readonly string[];
   /** The name its file has. */
   readonly name: string;
-  /** The name of whom it is for, or null when it is for all. */
-  readonly named: string | null;
   /** The properties its file opens with. */
   readonly own: AgentFront;
   /** The files it is written to. */
@@ -115,6 +105,16 @@ export interface AgentDoc {
   readonly unasked: readonly string[];
   /** Who wrote its side when the file changed too, or null. */
   readonly wrote: AgentWrote | null;
+}
+
+/** An assistant found on this computer. */
+export interface AgentFound {
+  /** Its id. */
+  readonly id: string;
+  /** Its name. */
+  readonly name: string;
+  /** Whether Tisty writes its files. */
+  readonly on: boolean;
 }
 
 /** The properties a file of an assistant opens with. */
@@ -226,17 +226,17 @@ export interface AgentNamed {
 export type AgentOf =
   /** All the person's computers. */
   | {
-      readonly is: "everyone";
+      readonly kind: "everyone";
       readonly name?: never;
     }
   /** This computer. */
   | {
-      readonly is: "mine";
+      readonly kind: "mine";
       readonly name?: never;
     }
   /** Another computer. */
   | {
-      readonly is: "other";
+      readonly kind: "other";
       /** Its name. */
       readonly name: string;
     };
@@ -244,7 +244,7 @@ export type AgentOf =
 /** A file a document is written to on this computer. */
 export interface AgentPlace {
   /** The id of the assistant. */
-  readonly assistant: string;
+  readonly agent: string;
   /** The file, from ~. */
   readonly at: string;
   /** How many bytes it holds, or null when there is none. */
@@ -253,23 +253,134 @@ export interface AgentPlace {
   readonly changedAt: string | null;
   /** Whether it waits for the person to choose which document writes it. */
   readonly clash: boolean;
+  /** The copies kept of it. */
+  readonly copies: readonly AgentBackup[];
   /** The folder it is in, as it is shown. */
   readonly folder: string;
   /** The titles of the documents that hold it back. */
   readonly heldBy: readonly string[];
-  /** The copies kept of it. */
-  readonly kept: readonly AgentBackup[];
   /** Its name. */
-  readonly named: string;
+  readonly name: string;
   /** The names of the assistants that read it. */
   readonly readers: readonly string[];
-  /** How it stands. */
-  readonly said: AgentSaid;
   /** How many documents make up the file. */
   readonly shared: number;
+  /** How it stands. */
+  readonly state: AgentPlaceState;
   /** What the assistant had there of its own, or null. */
   readonly theirs: AgentTheirs | null;
 }
+
+/** How a file stands against the document it is written from. */
+export type AgentPlaceState =
+  /** The file says what its document says. */
+  | {
+      readonly kind: "synced";
+      readonly gone?: never;
+      readonly mine?: never;
+      readonly why?: never;
+    }
+  /** Its document changed, and the file has not been written since. */
+  | {
+      readonly kind: "pending";
+      readonly gone?: never;
+      readonly mine?: never;
+      readonly why?: never;
+    }
+  /** The line the assistant reads the shared rules through is missing. */
+  | {
+      readonly kind: "unled";
+      readonly gone?: never;
+      readonly mine?: never;
+      readonly why?: never;
+    }
+  /**
+   * A document in this file changed or left without the approval of the person, so the file stays
+   * as it was.
+   */
+  | {
+      readonly kind: "held";
+      readonly gone?: never;
+      readonly mine?: never;
+      readonly why?: never;
+    }
+  /**
+   * An earlier Tisty wrote the file without noting which documents it came from, so it stays as it
+   * is until the person chooses.
+   */
+  | {
+      readonly kind: "unproven";
+      readonly gone?: never;
+      readonly mine?: never;
+      readonly why?: never;
+    }
+  /** The file changed outside Tisty. */
+  | {
+      /** Whether the file is gone. */
+      readonly gone: boolean;
+      readonly kind: "outside";
+      /** Whether its words can be taken into the document. */
+      readonly mine: boolean;
+      readonly why?: never;
+    }
+  /** The file and its document both changed. */
+  | {
+      readonly kind: "both";
+      readonly gone?: never;
+      readonly mine?: never;
+      readonly why?: never;
+    }
+  /** The person turned the assistant off here. */
+  | {
+      readonly kind: "off";
+      readonly gone?: never;
+      readonly mine?: never;
+      readonly why?: never;
+    }
+  /** The person has not said yes to Agents on this computer. */
+  | {
+      readonly kind: "no-consent";
+      readonly gone?: never;
+      readonly mine?: never;
+      readonly why?: never;
+    }
+  /** The document says nothing yet, so there is no file. */
+  | {
+      readonly kind: "empty";
+      readonly gone?: never;
+      readonly mine?: never;
+      readonly why?: never;
+    }
+  /** It lies behind a link, and Tisty follows none. */
+  | {
+      readonly kind: "linked";
+      readonly gone?: never;
+      readonly mine?: never;
+      readonly why?: never;
+    }
+  /** The document cannot be written as a file. */
+  | {
+      readonly kind: "broken";
+      /** The reason, in one word of Tisty. */
+      readonly why: string;
+      readonly gone?: never;
+      readonly mine?: never;
+    }
+  /** The document opens with properties the file of this assistant cannot carry. */
+  | {
+      readonly kind: "fronted";
+      readonly gone?: never;
+      readonly mine?: never;
+      readonly why?: never;
+    }
+  /** Tisty cannot read the file. */
+  | {
+      readonly kind: "unreadable";
+      /** The reason, in one word of Tisty. */
+      readonly why: string;
+      readonly gone?: never;
+      readonly mine?: never;
+    };
 
 /** A change of an assistant that waits for the person. What it says only Tisty shows. */
 export interface AgentProposal {
@@ -309,117 +420,6 @@ export interface AgentRow {
   readonly skill: string | null;
 }
 
-/** How a file stands against the document it is written from. */
-export type AgentSaid =
-  /** The file says what its document says. */
-  | {
-      readonly state: "synced";
-      readonly gone?: never;
-      readonly mine?: never;
-      readonly why?: never;
-    }
-  /** Its document changed, and the file has not been written since. */
-  | {
-      readonly state: "pending";
-      readonly gone?: never;
-      readonly mine?: never;
-      readonly why?: never;
-    }
-  /** The line the assistant reads the shared rules through is missing. */
-  | {
-      readonly state: "unled";
-      readonly gone?: never;
-      readonly mine?: never;
-      readonly why?: never;
-    }
-  /**
-   * A document in this file changed or left without the approval of the person, so the file stays
-   * as it was.
-   */
-  | {
-      readonly state: "held";
-      readonly gone?: never;
-      readonly mine?: never;
-      readonly why?: never;
-    }
-  /**
-   * An earlier Tisty wrote the file without noting which documents it came from, so it stays as it
-   * is until the person chooses.
-   */
-  | {
-      readonly state: "unproven";
-      readonly gone?: never;
-      readonly mine?: never;
-      readonly why?: never;
-    }
-  /** The file changed outside Tisty. */
-  | {
-      /** Whether the file is gone. */
-      readonly gone: boolean;
-      /** Whether its words can be taken into the document. */
-      readonly mine: boolean;
-      readonly state: "outside";
-      readonly why?: never;
-    }
-  /** The file and its document both changed. */
-  | {
-      readonly state: "both";
-      readonly gone?: never;
-      readonly mine?: never;
-      readonly why?: never;
-    }
-  /** The person turned the assistant off here. */
-  | {
-      readonly state: "off";
-      readonly gone?: never;
-      readonly mine?: never;
-      readonly why?: never;
-    }
-  /** The person has not said yes to Agents on this computer. */
-  | {
-      readonly state: "no-consent";
-      readonly gone?: never;
-      readonly mine?: never;
-      readonly why?: never;
-    }
-  /** The document says nothing yet, so there is no file. */
-  | {
-      readonly state: "empty";
-      readonly gone?: never;
-      readonly mine?: never;
-      readonly why?: never;
-    }
-  /** It lies behind a link, and Tisty follows none. */
-  | {
-      readonly state: "linked";
-      readonly gone?: never;
-      readonly mine?: never;
-      readonly why?: never;
-    }
-  /** The document cannot be written as a file. */
-  | {
-      readonly state: "broken";
-      /** The reason, in one word of Tisty. */
-      readonly why: string;
-      readonly gone?: never;
-      readonly mine?: never;
-    }
-  /** The document opens with properties the file of this assistant cannot carry. */
-  | {
-      readonly state: "fronted";
-      readonly gone?: never;
-      readonly mine?: never;
-      readonly why?: never;
-    }
-  /** Tisty cannot read the file. */
-  | {
-      readonly state: "unreadable";
-      /** The reason, in one word of Tisty. */
-      readonly why: string;
-      readonly gone?: never;
-      readonly mine?: never;
-    };
-
 /** The assistants that worked on a task. Nothing names a session. */
 export interface AgentSessions {
   /** The assistants. */
@@ -456,15 +456,6 @@ export type AgentUnfit =
 
 /** Whom a skill is for. */
 export type AgentWhom =
-  /** Every assistant. */
-  | "global"
-  /** Claude Code alone. */
-  | "claude"
-  /** The ones that read the folder skills are shared in. */
-  | "codex";
-
-/** Whom a skill is for. */
-export type AgentWhom2 =
   /** Every assistant. */
   | "global"
   /** Claude Code alone. */
@@ -510,10 +501,10 @@ export interface AgentsReaders {
 
 /** Whether Agents is on in this computer, and which assistants it found. */
 export interface AgentsState {
+  /** The assistants found. */
+  readonly agents: readonly AgentFound[];
   /** Whether Agents is on for the assistants as a whole. */
   readonly allOn: boolean;
-  /** The assistants found. */
-  readonly assistants: readonly AgentAssistant[];
   /** Whether the person said yes to Agents on this computer. */
   readonly consented: boolean;
   /** The id of the AGENTS folder, or null when there is none. */
@@ -545,6 +536,8 @@ export interface HookCame {
 
 /** A WSL distribution a hook can run in. */
 export interface HookDistro {
+  /** Its id, as platform.listWsl gives it. */
+  readonly id: string;
   /** Whether the copy that runs is still there. */
   readonly kept: boolean;
   /** Its name. */
@@ -731,10 +724,10 @@ export interface HookMeter {
   readonly doc: string | null;
   /** When the first call was. */
   readonly firstAt: string;
-  /** Its name. */
-  readonly hook: string;
   /** When the last one was. */
   readonly lastAt: string;
+  /** Its name. */
+  readonly name: string;
   /** How many ran. */
   readonly ran: number;
   /** How good it is, or null when it has none. */
@@ -780,20 +773,13 @@ export interface HookPlace {
   /** The command Tisty looked for when the assistant is not installed, or null otherwise. */
   readonly sought: string | null;
   /** How it stands. */
-  readonly stands: HookStands;
+  readonly state: HookPlaceState;
   /** Whether the assistant runs it only once the person approves it there too. */
   readonly trustedByHand: boolean;
 }
 
-/** Where a hook comes from. */
-export type HookSource =
-  /** It is made anew. */
-  | "new"
-  /** It is brought from a file of an assistant. */
-  | "found";
-
 /** How a hook stands in the file of one assistant. */
-export type HookStands =
+export type HookPlaceState =
   /** It is registered in it. */
   | "there"
   /** It is not in it. */
@@ -812,6 +798,13 @@ export type HookStands =
   | "no-moment"
   /** The assistant is not on this computer. */
   | "not-installed";
+
+/** Where a hook comes from. */
+export type HookSource =
+  /** It is made anew. */
+  | "new"
+  /** It is brought from a file of an assistant. */
+  | "found";
 
 /** Whether a hook is registered on this computer. */
 export type HookState =
@@ -1224,10 +1217,10 @@ export interface SkillMeter {
   readonly byPerson: number;
   /** When the last use was, or null. */
   readonly lastAt: string | null;
+  /** Its name. */
+  readonly name: string;
   /** About how many more when it is used. */
   readonly onUseTokens: number;
-  /** Its name. */
-  readonly skill: string;
   /** The ids of the assistants whose use Tisty cannot see. */
   readonly unseenIn: readonly string[];
   /** On how many days. */
@@ -1248,7 +1241,7 @@ export interface SkillReader {
   /** Its id. */
   readonly id: string;
   /** Its name. */
-  readonly named: string;
+  readonly name: string;
   /** What the person said. */
   readonly said: SkillReaderSaid;
 }

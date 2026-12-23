@@ -56,8 +56,8 @@ A plugin that explains itself to assistants adds a `guide.md` and asks for
   the reason in `why`: the person may not have given its permission.
 - A refusal brings Tisty's own words in `data.said`, in the person's language. Show
   them as they are, and decide on `why`: the words change.
-- `Methods`, in `src/bridge.ts`, says which calls your code may write. Add the
-  other groups of `tisty-api` as you ask for their permissions.
+- `Methods`, in `src/bridge.ts`, holds every call Tisty answers, with what it takes
+  and what it gives. Each one says the permission it needs.
 - Tisty gives a list some at a time: `next` says where to go on, as
   `src/tasks.ts` does.
 - Tisty says hello once, as the page loads, and gives the only port it ever gives.
@@ -103,7 +103,7 @@ permission has its reason under `permissions`, by its id:
 ```
 
 If you ask for one permission twice, add what narrows it, as the manifest writes
-it: `"events.hear on:tasks"`. `npm run check` tells you which reasons a
+it: `"events.hear event:tasks"`. `npm run check` tells you which reasons a
 language lacks.
 
 ## Test it

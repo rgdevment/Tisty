@@ -1,4 +1,5 @@
-import type { LinkedAnswer, OpenPlugin } from "tisty-api";
+import type { LinkedAnswer } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginAgentsYes, pluginLinkedYes } from "../api/plugins";
 import { askPerson, LeftOut, oneAtATime, type TogetherAsked, type WriteAsked } from "./asking";
 import { BridgeRefusal, type Methods, type Waiting } from "./bridge";

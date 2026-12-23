@@ -408,7 +408,7 @@ fn a_menu_on_a_task_a_list_or_a_folder_tells_only_those_that_reach_it() {
     ];
 
     let of = |state: &State, at, id: Ulid| seen(state, &all, at, &id.to_string());
-    assert_eq!(who(of(&state, Bar::Tasks, task)), ["tasks"]);
+    assert_eq!(who(of(&state, Bar::Task, task)), ["tasks"]);
     assert_eq!(who(of(&state, Bar::List, list)), ["tasks"]);
     assert_eq!(who(of(&state, Bar::Folder, work)), ["docs"]);
     assert_eq!(of(&state, Bar::View, work), None);

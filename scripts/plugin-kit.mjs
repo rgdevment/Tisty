@@ -32,7 +32,7 @@ What a Tisty plugin may call, and what Tisty answers: types alone, with nothing 
 - \`openrpc.json\`: the contract they come from, in OpenRPC.
 
 \`\`\`ts
-import type { PluginManifest, ReadMethods } from "tisty-api-types";
+import type { PluginManifest, TistyMethods } from "tisty-api-types";
 \`\`\`
 
 A plugin made from [Tisty's template](https://github.com/rgdevment/Tisty/tree/main/templates/plugin)

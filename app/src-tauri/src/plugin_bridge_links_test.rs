@@ -107,10 +107,10 @@ fn expected(kind: NodeKind) -> LinkCard {
         born: vec![told("born")],
         ideas_from: Some(told("source")),
         ideas: vec![told("idea")],
-        book: Some(told("book")),
+        page_of: Some(told("book")),
         pages: vec![told("page")],
         languages: vec![Tongue {
-            lang: "es".to_owned(),
+            language: "es".to_owned(),
             doc: "spanish".to_owned(),
         }],
         sections: vec![Section {
@@ -168,12 +168,12 @@ fn a_card_of_a_document_loses_none_of_what_was_read() {
 
     let want = LinkCard {
         place: Some("Trips".to_owned()),
-        lang: Some("en".to_owned()),
+        language: Some("en".to_owned()),
         bytes: Some(900),
         lines: Some(40),
         words: Some(150),
-        made_at: Some("2026-12-01T10:00:00Z".to_owned()),
-        wrote_at: Some("2026-12-02T11:00:00Z".to_owned()),
+        created_at: Some("2026-12-01T10:00:00Z".to_owned()),
+        changed_at: Some("2026-12-02T11:00:00Z".to_owned()),
         ..expected(NodeKind::Doc)
     };
     assert_eq!(got, want);

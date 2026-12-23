@@ -1,4 +1,4 @@
-import type { CommandAsked, CopyAsked, DocWriteMethods } from "tisty-api";
+import type { CommandRunArgs, TistyMethods, UiCopyArgs } from "tisty-api";
 import { copied } from "../api/app";
 import { pluginConfigure } from "../api/pluginKeeping";
 import { pluginCall, pluginCopy, pluginSees } from "../api/plugins";
@@ -12,7 +12,7 @@ import { pictured } from "./pictures";
 export const OPEN_METHOD = "ui.open";
 export const COPY_METHOD = "ui.copy";
 export const LEAVE_METHOD = "ui.leave";
-const MOVE = "docs.moveEntry" satisfies keyof DocWriteMethods;
+const MOVE = "docs.moveEntry" satisfies keyof TistyMethods;
 const LONGEST_ID = 200;
 
 // What the window found for an id: the read Rust judges it by, how to open it and, for a task or a document, its link.
@@ -55,7 +55,7 @@ export function askedOf(args: unknown): Thing | { readonly kind: "settings" } | 
 
 const CONTENTS = ["text", "png"] as const;
 
-const contentOf = (args: unknown): CopyAsked | undefined => {
+const contentOf = (args: unknown): UiCopyArgs | undefined => {
   if (typeof args !== "object" || args === null) return undefined;
   const [[key, said] = [], ...rest] = Object.entries(args);
   const kind = CONTENTS.find((one) => one === key);
@@ -64,7 +64,7 @@ const contentOf = (args: unknown): CopyAsked | undefined => {
   return kind === "text" ? { text: said } : { png: said };
 };
 
-export function copyAskedOf(args: unknown): CopyAsked | undefined {
+export function copyAskedOf(args: unknown): UiCopyArgs | undefined {
   const content = contentOf(args);
   if (content) return content;
   if (typeof args !== "object" || args === null) return undefined;
@@ -104,7 +104,7 @@ async function surelyReadable(plugin: string, [method, id]: Found["read"]): Prom
   throw new BridgeRefusal("busy");
 }
 
-export async function withinReach(plugin: string, asked: CommandAsked): Promise<CommandAsked> {
+export async function withinReach(plugin: string, asked: CommandRunArgs): Promise<CommandRunArgs> {
   const { command, doc, task, folder, list, view, choice } = asked;
   const seen = (at: "folder" | "list", id: string) =>
     pluginSees(at, id).then(
@@ -137,8 +137,8 @@ export function wentBy(methods: Record<string, Method>): ReadonlySet<string> {
   methods[MOVE] = {
     ...move,
     run: async (args, ...rest) => {
-      const said = (await move.run(args, ...rest)) as DocWriteMethods[typeof MOVE]["value"];
-      const { kind } = args as DocWriteMethods[typeof MOVE]["args"];
+      const said = (await move.run(args, ...rest)) as TistyMethods[typeof MOVE]["value"];
+      const { kind } = args as TistyMethods[typeof MOVE]["args"];
       went.add(nameOf([kind === "task" ? "tasks.get" : "docs.get", said.id]));
       return said;
     },
@@ -182,7 +182,7 @@ const copiesContent = async (plugin: string, content: { text: string } | { png: 
   return pluginCopy(plugin, { png: Array.from(await painted(svg, "image/png")) });
 };
 
-const linked = ({ task, doc }: CopyAsked): Thing[] => [
+const linked = ({ task, doc }: UiCopyArgs): Thing[] => [
   ...(task === undefined ? [] : [{ kind: "task", id: task } as const]),
   ...(doc === undefined ? [] : [{ kind: "doc", id: doc } as const]),
 ];

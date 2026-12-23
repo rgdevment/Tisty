@@ -16,9 +16,9 @@ fn card() -> DocCard {
         page_of: None,
         kind: "doc".to_owned(),
         tags: vec!["travel".to_owned()],
-        lang: Some("en".to_owned()),
-        made_at: Some("2026-12-01T12:00:00Z".to_owned()),
-        wrote_at: Some("2026-12-21T18:08:00Z".to_owned()),
+        language: Some("en".to_owned()),
+        created_at: Some("2026-12-01T12:00:00Z".to_owned()),
+        changed_at: Some("2026-12-21T18:08:00Z".to_owned()),
         locked: false,
         archived: false,
         flagged: false,
@@ -389,7 +389,7 @@ impl Described for DocsMoveEntry {
                 "The document is not written by entries, several entries have that heading and text is none of theirs, the entry is empty, or where it goes is a diary, a sheet of ideas or another that does not take the change.",
             ),
             (
-                Refused::Closed,
+                Refused::AgentsOff,
                 "The task would be an assistant's, and the person turned assistants off in Settings, Agents.",
             ),
             (
@@ -403,7 +403,7 @@ impl Described for DocsMoveEntry {
     fn examples() -> Vec<Example<<Self as Call>::Value>> {
         vec![Example {
             name: "An idea that becomes a task",
-            args: json!({ "id": DOC, "print": PRINT, "entry": "2026-12-21 09:30 · teal", "kind": "task", "to": FOLDER }),
+            args: json!({ "id": DOC, "print": PRINT, "heading": "2026-12-21 09:30 · teal", "kind": "task", "to": FOLDER }),
             value: EntryMoved {
                 id: "01JH2Z8Q4W3N7RV5KX0M9TCDEF".to_owned(),
                 removed: true,

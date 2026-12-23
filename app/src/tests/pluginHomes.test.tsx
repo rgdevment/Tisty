@@ -1,7 +1,7 @@
 import { act, cleanup, render, waitFor } from "@testing-library/react";
-import type { Contributes, OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MountedCard } from "../api/pluginCards";
+import type { Contributes, OpenPlugin } from "../api/pluginOpened";
 import type { Mounted } from "../api/pluginSheets";
 
 const ipc = vi.hoisted(() => ({

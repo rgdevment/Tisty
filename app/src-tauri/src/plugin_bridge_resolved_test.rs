@@ -2,7 +2,7 @@ use super::tests::{A, B, Doc, Room, asking, grant, plugin, removes, room, ticket
 use super::*;
 use serde_json::json;
 use tisty_core::Op;
-use tisty_plugin::calls::linked::LinkedSaid as Said;
+use tisty_plugin::calls::linked::LinkedState as Said;
 
 fn takes(path: &str) -> Value {
     json!({"path": path, "keep": "file"})

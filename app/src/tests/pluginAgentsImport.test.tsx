@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 
 vi.mock("../api/plugins", () => ({
   pluginCall: vi.fn(),
@@ -133,8 +133,8 @@ it("opens only on a click or a key of the person, and only once Rust lets it", a
   await expect(ask({ allowed: false })).rejects.toMatchObject({ code: "denied" });
   expect(call).not.toHaveBeenCalled();
 
-  call.mockRejectedValue("closed");
-  await expect(ask()).rejects.toMatchObject({ code: "closed" });
+  call.mockRejectedValue("agents-off");
+  await expect(ask()).rejects.toMatchObject({ code: "agents-off" });
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 

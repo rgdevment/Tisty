@@ -1,11 +1,11 @@
-import type { DocRead, DocWriteMethods, DocWritten } from "tisty-api";
+import type { DocRead, DocWritten, TistyMethods } from "tisty-api";
 import type { Change } from "./board";
 import { call, Refused } from "./bridge";
 
 export const PAUSE_MS = 700;
 const TRIES = 3;
 
-type Move = DocWriteMethods["docs.moveEntry"];
+type Move = TistyMethods["docs.moveEntry"];
 export type To = Pick<Move["args"], "kind" | "to">;
 
 export interface Sheet {
@@ -17,7 +17,7 @@ export interface Keeper {
   change(change: Change): void;
   flush(): Promise<void>;
   look(): Promise<void>;
-  move(entry: string, text: string, to: To): Promise<Move["value"]>;
+  move(heading: string, text: string, to: To): Promise<Move["value"]>;
 }
 
 const hold = (text: string | null) =>
@@ -92,12 +92,12 @@ export function keeper(
     },
     flush,
     look,
-    async move(entry, text, to) {
+    async move(heading, text, to) {
       await flush();
       if (waiting.length > 0 || !doc?.print) throw new Refused("changed");
       const made = await call<Move["value"]>("docs.moveEntry", {
         id,
-        entry,
+        heading,
         text,
         print: doc.print,
         ...to,

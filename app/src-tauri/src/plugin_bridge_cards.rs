@@ -16,7 +16,7 @@ pub fn task_card(state: &State, record: &Installed, task: &Task) -> TaskCard {
     TaskCard {
         id: task.id.to_string(),
         title: task.title.clone(),
-        done: task.status == Status::Done,
+        closed: task.status == Status::Done,
         list: task.list.map(|list| list.to_string()),
         day: task.date.as_ref().map(when),
         deadline: task.deadline.as_ref().map(when),

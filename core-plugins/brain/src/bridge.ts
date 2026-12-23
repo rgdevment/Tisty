@@ -1,11 +1,14 @@
-import type { CopyAsked, Hello, LinkMethods, Look, StoreMethods } from "tisty-api";
+import type { Hello, Look, TistyMethods, UiCopyArgs } from "tisty-api";
 
 const BRIDGE_VERSION = 1;
 const CALL_TIMEOUT_MS = 10_000;
 const BUSY_TRIES = 30;
 const BUSY_WAIT_MS = 200;
 
-type Methods = LinkMethods & StoreMethods;
+type Methods = Pick<
+  TistyMethods,
+  Extract<keyof TistyMethods, `links.${string}` | `store.${string}`>
+>;
 type Heard = (look: Look) => void;
 
 export class Refused extends Error {
@@ -129,7 +132,8 @@ export async function call<M extends keyof Methods>(
 }
 
 // Refused when the clipboard took nothing, so the card never says a link was copied when it was not.
-export const copy = (args: CopyAsked): Promise<void> => sent("ui.copy", args).then(() => undefined);
+export const copy = (args: UiCopyArgs): Promise<void> =>
+  sent("ui.copy", args).then(() => undefined);
 
 // The window's own hands: they answer null whether or not they did anything.
 export const ask = (method: "ui.open" | "ui.leave", args: object): Promise<void> =>

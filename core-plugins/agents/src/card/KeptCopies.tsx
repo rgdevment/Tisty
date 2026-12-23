@@ -9,7 +9,7 @@ import type { Hands } from "./useCard";
 
 const factsOf = (one: Backup): string =>
   [
-    one.pinned ? t("agentCopyFirst") : fill("agentCopyNumber", String(one.n)),
+    one.pinned ? t("agentCopyFirst") : fill("agentCopyNumber", String(one.copy)),
     weigh(one.bytes),
     one.pinned && t("agentCopyStays"),
   ]
@@ -17,7 +17,7 @@ const factsOf = (one: Backup): string =>
     .join(" · ");
 
 const newestFirst = (one: Backup, two: Backup): number =>
-  Number(one.pinned) - Number(two.pinned) || two.n - one.n;
+  Number(one.pinned) - Number(two.pinned) || two.copy - one.copy;
 
 function KeptRow({
   id,
@@ -29,7 +29,7 @@ function KeptRow({
   const [text, setText] = useState<string | null>(null);
   const turn = () => {
     if (text !== null) return setText(null);
-    fileOf(id, place.at, one.n)
+    fileOf(id, place.at, one.copy)
       .then((body) => setText(body.text))
       .catch(hands.unread);
   };
@@ -42,7 +42,7 @@ function KeptRow({
           <Link
             label={t("agentCopyBack")}
             disabled={hands.busy}
-            onClick={() => void hands.ask(() => putBack(id, place.at, one.n))}
+            onClick={() => void hands.ask(() => putBack(id, place.at, one.copy))}
           />
         )}
       </div>
@@ -64,9 +64,9 @@ export default function KeptCopies({
 }: Readonly<{ id: string; doc: AgentDoc; place: Place; rights: Rights; hands: Hands }>) {
   return (
     <ul className="my-1.5 list-none rounded-[10px] border border-line bg-sheet px-3 py-0.5 text-left text-[12.5px]">
-      {[...place.kept].sort(newestFirst).map((one) => (
+      {[...place.copies].sort(newestFirst).map((one) => (
         <KeptRow
-          key={one.n}
+          key={one.copy}
           id={id}
           place={place}
           one={one}

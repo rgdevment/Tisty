@@ -214,7 +214,7 @@ fn state_is_what_the_window_is_told_before_and_after_the_yes() {
     native["home"] = said["home"].clone();
     assert_eq!(said, native);
     assert_eq!(said["consented"], true);
-    assert!(!said["assistants"].as_array().unwrap().is_empty());
+    assert!(!said["agents"].as_array().unwrap().is_empty());
 }
 
 #[test]
@@ -777,7 +777,7 @@ fn a_card_says_what_the_window_says_but_no_place_holds_lines_or_the_print_of_its
         .as_array()
         .unwrap()
         .iter()
-        .find(|one| one["said"]["state"] == "outside")
+        .find(|one| one["state"]["kind"] == "outside")
         .unwrap_or_else(|| panic!("{native}"));
     assert!(!outside["lines"].as_array().unwrap().is_empty());
     assert!(outside["filePrint"].is_string());
@@ -792,7 +792,7 @@ fn a_card_says_what_the_window_says_but_no_place_holds_lines_or_the_print_of_its
     }
     let here = places
         .iter()
-        .find(|one| one["said"]["state"] == "outside")
+        .find(|one| one["state"]["kind"] == "outside")
         .unwrap();
     assert!(here.get("changedAt").is_some());
     assert_eq!(said["print"], native["print"]);

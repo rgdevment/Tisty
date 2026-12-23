@@ -104,7 +104,7 @@ test("a limit that tightens breaks and one that loosens is an addition", () => {
   const at = (name, value) => ({ limits: { [name]: value } });
   breaks(at("timeoutMs", 50), at("timeoutMs", 40));
   adds(at("timeoutMs", 40), at("timeoutMs", 50));
-  for (const name of ["heightLeast", "apartMs", "whileMs"]) {
+  for (const name of ["heightLeast", "apartMs"]) {
     breaks(at(name, 40), at(name, 50));
     adds(at(name, 50), at(name, 40));
   }
@@ -118,7 +118,7 @@ test("a first limit on size breaks alone and is an addition when it comes with a
 });
 
 test("a first limit on how often or how long breaks whatever else is new", () => {
-  for (const name of ["timeoutMs", "perDay", "callsADay", "apartMs", "runningAtOnce", "every10Seconds"]) {
+  for (const name of ["timeoutMs", "callsADay", "apartMs", "runningAtOnce", "callsEvery10Seconds"]) {
     breaks({}, { limits: { [name]: 50 }, ...args({ v: TEXT }) });
   }
 });

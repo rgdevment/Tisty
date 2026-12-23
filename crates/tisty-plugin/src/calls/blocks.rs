@@ -92,8 +92,8 @@ mod told {
             limits: &[
                 ("blocks", MOST_BLOCKS as u64),
                 ("sourceCharacters", MOST_CHARACTERS as u64),
-                ("runningAtATime", 1),
-                ("every10Seconds", 20),
+                ("callsAtOnce", 1),
+                ("callsEvery10Seconds", 20),
             ],
         };
 

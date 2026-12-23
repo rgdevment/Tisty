@@ -1,4 +1,4 @@
-import type { OpenPlugin } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { t } from "../locales";
 import { FROM_WORD } from "../plugins/keeping";
 

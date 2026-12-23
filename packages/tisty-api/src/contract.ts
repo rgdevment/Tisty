@@ -175,11 +175,11 @@ import type {
 
 export interface RefusalData {
   readonly absent: AbsentData | SaidData;
+  readonly "agents-off": SaidData;
   readonly barred: (LacksData & SaidData) | SaidData;
   readonly behind: SaidData;
   readonly busy: LaterData | SaidData;
   readonly changed: (ChangedData & SaidData) | SaidData;
-  readonly closed: SaidData;
   readonly denied: (LacksData & SaidData) | SaidData;
   readonly failed: SaidData;
   readonly full: FullData | SaidData;
@@ -187,6 +187,7 @@ export interface RefusalData {
   readonly locked: SaidData;
   readonly malformed: SaidData;
   readonly missing: SaidData;
+  readonly "not-running": SaidData;
   readonly stopped: SaidData;
   readonly timeout: SaidData;
   readonly "too-big": SaidData;

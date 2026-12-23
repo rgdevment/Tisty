@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { DocCard, Listed, SheetTold } from "tisty-api";
+import type { DocCard, Listed, SheetChangedArgs } from "tisty-api";
 import {
   type Among,
   added,
@@ -60,7 +60,7 @@ function Reason({ why: { before, to, after } }: { readonly why: Why }) {
 }
 
 interface Props {
-  readonly sheet: SheetTold;
+  readonly sheet: SheetChangedArgs;
   // Grows each time Tisty says the document moved.
   readonly turn: number;
   readonly words: Words;

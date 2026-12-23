@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use serde_json::json;
 use tisty_core::api::syncing::agents::{HookYes, Seen};
 use tisty_plugin::calls::agents::hooks::{
-    HookDistroState, HookEntryState, HookStands, HookState, HookUnfit,
+    HookDistroState, HookEntryState, HookPlaceState, HookState, HookUnfit,
 };
 use tisty_plugin::manifest::{Reach, Root};
 use tisty_plugin::trust::Provenance;
@@ -174,21 +174,21 @@ fn registering_shows_the_whole_script_and_every_file_and_writes_nothing_until_th
 
     assert_eq!(lab.yes(&asked).unwrap(), Written::default());
     assert_eq!(lab.look()["state"], "registered");
-    assert_eq!(lab.look()["places"][0]["stands"], "there");
+    assert_eq!(lab.look()["places"][0]["state"], "there");
     assert!(lab.agents_file().contains("\"run-hook\""));
 }
 
 #[test]
 fn an_agent_that_is_not_here_is_told_with_the_command_tisty_looked_for() {
     let mut lab = lab("hooks-sought");
-    assert_eq!(lab.look()["places"][0]["stands"], "missing");
+    assert_eq!(lab.look()["places"][0]["state"], "missing");
     assert_eq!(lab.look()["places"][0]["sought"], Value::Null);
 
     lab.place.bins.clear();
     lab.place.os = Os::Windows;
     lab.place.local = Some(lab.place.home.join("AppData/Local"));
 
-    assert_eq!(lab.look()["places"][0]["stands"], "not-installed");
+    assert_eq!(lab.look()["places"][0]["state"], "not-installed");
     assert_eq!(lab.look()["places"][0]["sought"], "claude");
 }
 
@@ -220,7 +220,7 @@ fn a_file_tisty_would_spoil_is_named_as_left_and_never_as_written() {
     assert_eq!(asked["files"], json!(NONE));
     assert_eq!(asked["idle"][0]["agent"], "Claude Code");
     assert_eq!(asked["idle"][0]["why"], "puzzling");
-    assert_eq!(lab.look()["places"][0]["stands"], "puzzling");
+    assert_eq!(lab.look()["places"][0]["state"], "puzzling");
     assert_eq!(lab.yes(&asked).unwrap(), Written::default());
     assert_eq!(lab.agents_file(), "not json");
 }
@@ -272,12 +272,12 @@ fn an_entry_somebody_took_out_by_hand_is_registered_again() {
     let lab = lab("hooks-mends");
     lab.registered();
     std::fs::write(&lab.settings, "{}\n").unwrap();
-    assert_eq!(lab.look()["places"][0]["stands"], "missing");
+    assert_eq!(lab.look()["places"][0]["state"], "missing");
 
     let asked = lab.turns(true).unwrap();
     lab.yes(&asked).unwrap();
 
-    assert_eq!(lab.look()["places"][0]["stands"], "there");
+    assert_eq!(lab.look()["places"][0]["state"], "there");
 }
 
 #[test]
@@ -877,28 +877,37 @@ fn every_way_a_hook_stands_with_an_agent_is_declared() {
     let with_row = |change: fn(&mut AgentHook)| {
         let mut one = row.clone();
         change(&mut one);
-        worded_as::<HookStands>(stands(&one))
+        worded_as::<HookPlaceState>(stands(&one))
     };
-    assert_eq!(with_row(|one| one.takes = false), Ok(HookStands::NoMoment));
-    assert_eq!(with_row(|one| one.unread = true), Ok(HookStands::Unread));
-    assert_eq!(with_row(|one| one.apart = true), Ok(HookStands::Apart));
+    assert_eq!(
+        with_row(|one| one.takes = false),
+        Ok(HookPlaceState::NoMoment)
+    );
+    assert_eq!(
+        with_row(|one| one.unread = true),
+        Ok(HookPlaceState::Unread)
+    );
+    assert_eq!(with_row(|one| one.apart = true), Ok(HookPlaceState::Apart));
     assert_eq!(
         with_row(|one| one.stuck = Some("puzzling".to_owned())),
-        Ok(HookStands::Puzzling)
+        Ok(HookPlaceState::Puzzling)
     );
     assert_eq!(
         with_row(|one| one.stuck = Some("linked".to_owned())),
-        Ok(HookStands::Linked)
+        Ok(HookPlaceState::Linked)
     );
-    assert_eq!(with_row(|one| one.present = true), Ok(HookStands::Astray));
+    assert_eq!(
+        with_row(|one| one.present = true),
+        Ok(HookPlaceState::Astray)
+    );
     assert_eq!(
         with_row(|one| (one.present, one.here) = (true, true)),
-        Ok(HookStands::There)
+        Ok(HookPlaceState::There)
     );
-    assert_eq!(with_row(|_| {}), Ok(HookStands::Missing));
+    assert_eq!(with_row(|_| {}), Ok(HookPlaceState::Missing));
     assert_eq!(
         with_row(|one| one.installed = false),
-        Ok(HookStands::NotInstalled)
+        Ok(HookPlaceState::NotInstalled)
     );
 }
 

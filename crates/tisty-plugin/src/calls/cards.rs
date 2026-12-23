@@ -95,7 +95,7 @@ impl Described for CardResize {
             ),
             (Refused::Invalid, "The height is not a number."),
         ],
-        limits: &[("tallest", TALLEST)],
+        limits: &[("heightMost", TALLEST)],
     };
 
     fn examples() -> Vec<Example<()>> {

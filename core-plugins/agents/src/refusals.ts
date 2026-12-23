@@ -2,7 +2,7 @@ import { Refused } from "./bridge";
 import { t, type Word } from "./locales";
 
 const WHY: Readonly<Record<string, Word>> = {
-  closed: "whyClosed",
+  "agents-off": "whyClosed",
   locked: "whyLocked",
   changed: "whyChanged",
   unfit: "whyUnfit",

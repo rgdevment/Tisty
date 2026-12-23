@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use tisty_core::api::syncing::linked::{self, Fault, Stand};
 use tisty_plugin::calls::linked::{
-    LinkedBackup as Backup, LinkedSaid as Said, LinkedStatus as Status, LinkedWhy as Why,
+    LinkedBackup as Backup, LinkedState as Said, LinkedStatus as Status, LinkedWhy as Why,
 };
 use tisty_plugin::targets::{self, Bases};
 
@@ -160,7 +160,7 @@ fn one(
 ) -> Option<Status> {
     let path = targets::spelled(asked.approved, at, bases)?;
     let led = book.led(at);
-    let kept = match led {
+    let copies = match led {
         Some((written, _)) => linked::kept(folder, written)
             .into_iter()
             .map(backup)
@@ -168,12 +168,12 @@ fn one(
         None => Vec::new(),
     };
     Some(Status {
-        said: led.map_or(Said::Unwritten, |(_, led)| {
+        state: led.map_or(Said::Unwritten, |(_, led)| {
             weighed(led, &path, asked, bases)
         }),
         doc: led.map(|(_, led)| led.doc.clone()),
         path,
-        kept,
+        copies,
     })
 }
 
@@ -232,7 +232,7 @@ fn plain_words(bytes: &[u8]) -> Vec<u8> {
 
 fn backup(one: linked::Kept) -> Backup {
     Backup {
-        n: one.n,
+        copy: one.n,
         bytes: one.bytes,
         pinned: one.pinned,
         saved_at: one.at.map(|when| when.to_string()),

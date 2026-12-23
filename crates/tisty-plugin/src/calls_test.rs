@@ -349,7 +349,7 @@ fn a_document_id_that_is_missing_empty_too_long_or_not_text_is_invalid() {
     }
 }
 
-const REFUSALS: [(Refused, &str, i32); 20] = [
+const REFUSALS: [(Refused, &str, i32); 21] = [
     (Refused::Unreadable, "unreadable", -32700),
     (Refused::Malformed, "malformed", -32600),
     (Refused::Unknown, "unknown", -32601),
@@ -359,7 +359,7 @@ const REFUSALS: [(Refused, &str, i32); 20] = [
     (Refused::Busy, "busy", 2),
     (Refused::Cancelled, "timeout", 3),
     (Refused::Stopped, "stopped", 4),
-    (Refused::Closed, "closed", 5),
+    (Refused::AgentsOff, "agents-off", 5),
     (Refused::Full, "full", 6),
     (Refused::Unapproved, "unapproved", 7),
     (Refused::Missing, "missing", 8),
@@ -370,6 +370,7 @@ const REFUSALS: [(Refused, &str, i32); 20] = [
     (Refused::Behind, "behind", 13),
     (Refused::Barred, "barred", 14),
     (Refused::Absent, "absent", 15),
+    (Refused::NotRunning, "not-running", 16),
 ];
 
 #[test]

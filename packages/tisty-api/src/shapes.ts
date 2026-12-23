@@ -304,7 +304,7 @@ export interface LinkedBackup {
   /** How many bytes it holds. */
   readonly bytes: number;
   /** Its number, to put it back with linked.resolve. */
-  readonly n: number;
+  readonly copy: number;
   /** Whether it is kept for good. */
   readonly pinned: boolean;
   /** When it was kept, or null when that is not known. */
@@ -375,31 +375,31 @@ export interface LinkedMove {
 }
 
 /** Where a file stands against what Tisty last wrote there for the plugin. */
-export type LinkedSaid =
+export type LinkedState =
   /** The plugin never wrote it, whether or not there is one on the disk. */
   | {
-      readonly state: "unwritten";
+      readonly kind: "unwritten";
       readonly gone?: never;
       readonly mine?: never;
       readonly why?: never;
     }
   /** It says what its document says. */
   | {
-      readonly state: "synced";
+      readonly kind: "synced";
       readonly gone?: never;
       readonly mine?: never;
       readonly why?: never;
     }
   /** Its document changed, and the file has not been written since. */
   | {
-      readonly state: "pending";
+      readonly kind: "pending";
       readonly gone?: never;
       readonly mine?: never;
       readonly why?: never;
     }
   /** The file and its document both changed. */
   | {
-      readonly state: "both";
+      readonly kind: "both";
       readonly gone?: never;
       readonly mine?: never;
       readonly why?: never;
@@ -408,21 +408,21 @@ export type LinkedSaid =
   | {
       /** Whether the file is gone. */
       readonly gone: boolean;
+      readonly kind: "outside";
       /** Whether there is a file whose words can be taken into the document. */
       readonly mine: boolean;
-      readonly state: "outside";
       readonly why?: never;
     }
   /** It is a link now, or lies behind one, and Tisty follows none. */
   | {
-      readonly state: "linked";
+      readonly kind: "linked";
       readonly gone?: never;
       readonly mine?: never;
       readonly why?: never;
     }
   /** Tisty cannot read it. */
   | {
-      readonly state: "unreadable";
+      readonly kind: "unreadable";
       /** Why not. */
       readonly why: LinkedWhy;
       readonly gone?: never;
@@ -431,14 +431,14 @@ export type LinkedSaid =
 
 /** How a file the plugin wrote stands. */
 export interface LinkedStatus {
+  /** The copies kept of it. */
+  readonly copies: readonly LinkedBackup[];
   /** The id of the document it was written from, or null when the plugin never wrote it. */
   readonly doc: string | null;
-  /** The copies kept of it. */
-  readonly kept: readonly LinkedBackup[];
   /** The file, as linked.list names it. */
   readonly path: string;
   /** Where it stands. */
-  readonly said: LinkedSaid;
+  readonly state: LinkedState;
 }
 
 /** What a file outside Tisty says. */
@@ -569,7 +569,7 @@ export type Refusal =
   /** The page that called was let go before the answer came. */
   | "stopped"
   /** The person turned assistants off in Settings, Agents, so no plugin writes tasks either. */
-  | "closed"
+  | "agents-off"
   /** What the plugin may keep, or do in a day, is at its limit. */
   | "full"
   /** The person has not approved that file outside Tisty. */
@@ -589,7 +589,9 @@ export type Refusal =
   /** The system does not let Tisty through. */
   | "barred"
   /** This system has no such thing. */
-  | "absent";
+  | "absent"
+  /** What it names is not running, and Tisty does not start it only to read it. */
+  | "not-running";
 
 /** What came of a round of sync. */
 export interface RoundRun {

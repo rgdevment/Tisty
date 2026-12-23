@@ -1,5 +1,5 @@
-import type { OpenPlugin } from "tisty-api";
 import { platform } from "tisty-platform";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { openPlugins, setOpen } from "./host";
 
 type Together = OpenPlugin & { readonly together?: boolean };

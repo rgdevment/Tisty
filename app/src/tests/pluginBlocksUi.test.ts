@@ -1,5 +1,5 @@
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 
 vi.mock("../core", () => ({ copiedHtml: () => Promise.resolve() }));
 vi.mock("../api/plugins", () => ({ pluginCall: vi.fn().mockResolvedValue({}) }));

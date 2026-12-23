@@ -2,7 +2,7 @@ use serde_json::{Value, json};
 use tisty_core::api::mcp::hook_meter::{Signal, SignalKind, measured};
 use tisty_core::api::syncing::agents::Hand;
 use tisty_core::hook_runs::{Outcome, Run};
-use tisty_plugin::calls::agents::cards::{AgentHand, AgentHere, AgentSaid};
+use tisty_plugin::calls::agents::cards::{AgentHand, AgentHere, AgentPlaceState};
 use tisty_plugin::calls::agents::meters::{
     MeterAdvice, MeterCap, MeterLevel, MeterOutcome, MeterPartKind, MeterSignalKind, MeterWhy,
 };
@@ -268,24 +268,25 @@ fn everything_a_place_can_say_is_declared() {
         Said::Unreadable { why: why() },
     ] {
         let same = match &said {
-            Said::Synced => AgentSaid::Synced,
-            Said::Pending => AgentSaid::Pending,
-            Said::Unled => AgentSaid::Unled,
-            Said::Held => AgentSaid::Held,
-            Said::Unproven => AgentSaid::Unproven,
-            &Said::Outside { mine, gone } => AgentSaid::Outside { mine, gone },
-            Said::Both => AgentSaid::Both,
-            Said::Off => AgentSaid::Off,
-            Said::NoConsent => AgentSaid::NoConsent,
-            Said::Empty => AgentSaid::Empty,
-            Said::Linked => AgentSaid::Linked,
-            Said::Broken { why } => AgentSaid::Broken { why: why.clone() },
-            Said::Fronted => AgentSaid::Fronted,
-            Said::Unreadable { why } => AgentSaid::Unreadable { why: why.clone() },
+            Said::Synced => AgentPlaceState::Synced,
+            Said::Pending => AgentPlaceState::Pending,
+            Said::Unled => AgentPlaceState::Unled,
+            Said::Held => AgentPlaceState::Held,
+            Said::Unproven => AgentPlaceState::Unproven,
+            &Said::Outside { mine, gone } => AgentPlaceState::Outside { mine, gone },
+            Said::Both => AgentPlaceState::Both,
+            Said::Off => AgentPlaceState::Off,
+            Said::NoConsent => AgentPlaceState::NoConsent,
+            Said::Empty => AgentPlaceState::Empty,
+            Said::Linked => AgentPlaceState::Linked,
+            Said::Broken { why } => AgentPlaceState::Broken { why: why.clone() },
+            Said::Fronted => AgentPlaceState::Fronted,
+            Said::Unreadable { why } => AgentPlaceState::Unreadable { why: why.clone() },
         };
         let mut told = serde_json::to_value(&said).unwrap();
-        dashed(&mut told["state"]);
-        assert_eq!(declared::<AgentSaid>(&told), same);
+        renamed(&mut told, &[("state", "kind")]);
+        dashed(&mut told["kind"]);
+        assert_eq!(declared::<AgentPlaceState>(&told), same);
     }
 }
 

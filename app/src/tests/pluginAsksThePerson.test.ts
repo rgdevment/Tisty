@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import type { OpenPlugin } from "tisty-api";
 import { describe, expect, it, vi } from "vitest";
 import { ASKS_THE_PERSON } from "../../../templates/plugin/src/bridge";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { importsAgents } from "../plugins/agentsImporting";
 import { writesAgents, writesHooks } from "../plugins/agentsProposing";
 import type { Methods, Wiring } from "../plugins/bridge";

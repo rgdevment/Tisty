@@ -1,17 +1,8 @@
-import type {
-  CardChangedArgs,
-  LookChangedArgs,
-  SheetChangedArgs,
-  UiCopyArgs,
-  UiOpenArgs,
-} from "./args";
+import type { CardChangedArgs, LookChangedArgs, SheetChangedArgs } from "./args";
 import type { Theme } from "./shapes";
 
 export type ThemeToken = keyof Theme;
 export type Look = LookChangedArgs;
-
-export type SheetTold = SheetChangedArgs;
-export type CardTold = CardChangedArgs;
 
 export type PageKind =
   | "main"
@@ -32,11 +23,7 @@ export interface Hello {
   // The task, document or tag a view was opened to show, as links.* names it.
   readonly near?: string;
   // Only in a page declared as a sheet.
-  readonly sheet?: SheetTold;
+  readonly sheet?: SheetChangedArgs;
   // Only in a page declared as a card.
-  readonly card?: CardTold;
+  readonly card?: CardChangedArgs;
 }
-
-export type OpenAsked = UiOpenArgs;
-
-export type CopyAsked = UiCopyArgs;

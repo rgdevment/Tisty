@@ -40,6 +40,10 @@ export interface Decision {
 export interface DocCard {
   /** Whether it is archived, by itself or by what holds it. */
   readonly archived: boolean;
+  /** When it was last written, or null when that is not known. */
+  readonly changedAt: string | null;
+  /** When it was made, or null when that is not known. */
+  readonly createdAt: string | null;
   /** Whether an assistant left a mark on it that waits for the person. */
   readonly flagged: boolean;
   /** The id of the folder it is in, or null when it is loose. */
@@ -52,11 +56,9 @@ export interface DocCard {
    */
   readonly kind: string;
   /** The language it is written in, or null when it says none. */
-  readonly lang: string | null;
+  readonly language: string | null;
   /** Whether it is locked, by itself or by what holds it. */
   readonly locked: boolean;
-  /** When it was made, or null when that is not known. */
-  readonly madeAt: string | null;
   /**
    * The id of the document it is a page of, or null: it is none's, or the plugin may not read that
    * one.
@@ -66,14 +68,16 @@ export interface DocCard {
   readonly tags: readonly string[];
   /** Its title, or null when it has none. */
   readonly title: string | null;
-  /** When it was last written, or null when that is not known. */
-  readonly wroteAt: string | null;
 }
 
 /** A document that holds the words. */
 export interface DocFound {
   /** Whether it is archived, by itself or by what holds it. */
   readonly archived: boolean;
+  /** When it was last written, or null when that is not known. */
+  readonly changedAt: string | null;
+  /** When it was made, or null when that is not known. */
+  readonly createdAt: string | null;
   /** Whether an assistant left a mark on it that waits for the person. */
   readonly flagged: boolean;
   /** The id of the folder it is in, or null when it is loose. */
@@ -86,7 +90,7 @@ export interface DocFound {
    */
   readonly kind: string;
   /** The language it is written in, or null when it says none. */
-  readonly lang: string | null;
+  readonly language: string | null;
   /**
    * A line that holds at least one of the words, or null when there is none to show, as when the
    * title holds them all.
@@ -94,8 +98,6 @@ export interface DocFound {
   readonly line: string | null;
   /** Whether it is locked, by itself or by what holds it. */
   readonly locked: boolean;
-  /** When it was made, or null when that is not known. */
-  readonly madeAt: string | null;
   /**
    * The id of the document it is a page of, or null: it is none's, or the plugin may not read that
    * one.
@@ -105,8 +107,6 @@ export interface DocFound {
   readonly tags: readonly string[];
   /** Its title, or null when it has none. */
   readonly title: string | null;
-  /** When it was last written, or null when that is not known. */
-  readonly wroteAt: string | null;
 }
 
 /** A document with its words. */
@@ -115,6 +115,10 @@ export interface DocRead {
   readonly archived: boolean;
   /** What the document says, in Markdown. */
   readonly body: Body;
+  /** When it was last written, or null when that is not known. */
+  readonly changedAt: string | null;
+  /** When it was made, or null when that is not known. */
+  readonly createdAt: string | null;
   /** Whether an assistant left a mark on it that waits for the person. */
   readonly flagged: boolean;
   /** The id of the folder it is in, or null when it is loose. */
@@ -129,11 +133,9 @@ export interface DocRead {
    */
   readonly kind: string;
   /** The language it is written in, or null when it says none. */
-  readonly lang: string | null;
+  readonly language: string | null;
   /** Whether it is locked, by itself or by what holds it. */
   readonly locked: boolean;
-  /** When it was made, or null when that is not known. */
-  readonly madeAt: string | null;
   /** What to send as after for the words that follow, or null when there are no more. */
   readonly next: string | null;
   /**
@@ -150,8 +152,6 @@ export interface DocRead {
   readonly tags: readonly string[];
   /** Its title, or null when it has none. */
   readonly title: string | null;
-  /** When it was last written, or null when that is not known. */
-  readonly wroteAt: string | null;
 }
 
 /** A document that was written. */
@@ -294,16 +294,18 @@ export interface LeftOut {
 export interface LinkCard {
   /** Its tisty:// link, or null. */
   readonly address: string | null;
-  /** The document it is a page of, or null. */
-  readonly book: Near | null;
   /** The tasks made from it. */
   readonly born: readonly Near[];
   /** How many bytes a document has, or null. */
   readonly bytes: number | null;
+  /** When a document was last written, or null. */
+  readonly changedAt: string | null;
   /** What cites it. */
   readonly citedBy: readonly Near[];
   /** What it cites. */
   readonly cites: readonly Near[];
+  /** When a document was made, or null. */
+  readonly createdAt: string | null;
   /** The day a task is for, as 2026-12-21, or null. */
   readonly day: string | null;
   /** The day a task is due by, as 2026-12-21, or null. */
@@ -328,21 +330,21 @@ export interface LinkCard {
   /** What it is. */
   readonly kind: NodeKind;
   /** The language a document is written in, or null. */
-  readonly lang: string | null;
+  readonly language: string | null;
   /** The same document in other languages. */
   readonly languages: readonly Tongue[];
   /** How many lines a document has, or null. */
   readonly lines: number | null;
   /** The addresses a task keeps. */
   readonly links: readonly string[];
-  /** When a document was made, or null. */
-  readonly madeAt: string | null;
   /** What mentions it. */
   readonly mentionedBy: readonly Near[];
   /** What it mentions. */
   readonly mentions: readonly Near[];
   /** What a task was made from, or null. */
   readonly origin: Near | null;
+  /** The document it is a page of, or null. */
+  readonly pageOf: Near | null;
   /** Its pages. */
   readonly pages: readonly Near[];
   /** The task it is part of, or null. */
@@ -372,8 +374,6 @@ export interface LinkCard {
   readonly title: string;
   /** How many words a document has, or null. */
   readonly words: number | null;
-  /** When a document was last written, or null. */
-  readonly wroteAt: string | null;
 }
 
 /** A folder or a list some node is in. */
@@ -490,11 +490,11 @@ export interface Network {
   /** The place in nodes of the one to start beside, or null. */
   readonly near: number | null;
   /** What is linked. */
-  readonly nodes: readonly Neuron[];
+  readonly nodes: readonly Node[];
 }
 
 /** A node of the links. */
-export interface Neuron {
+export interface Node {
   /** The day it was last touched, as 2026-12-21, or null when that is not known. */
   readonly day: string | null;
   /** The id of the folder or the list it is in, or null. */
@@ -660,14 +660,14 @@ export interface StepsCount {
 
 /** A task, without what it holds. */
 export interface TaskCard {
+  /** Whether it is done. */
+  readonly closed: boolean;
   /** When it was done, or null while it is open. */
   readonly closedAt: string | null;
   /** The day it is for, or null. With an hour, it is in this computer's zone. */
   readonly day: string | null;
   /** The day it is due by, or null, written as day is. */
   readonly deadline: string | null;
-  /** Whether it is done. */
-  readonly done: boolean;
   /** The id of the task. */
   readonly id: string;
   /** The id of its list, or null when it is in none. */
@@ -688,14 +688,14 @@ export interface TaskCard {
 
 /** A task that holds the words. */
 export interface TaskFound {
+  /** Whether it is done. */
+  readonly closed: boolean;
   /** When it was done, or null while it is open. */
   readonly closedAt: string | null;
   /** The day it is for, or null. With an hour, it is in this computer's zone. */
   readonly day: string | null;
   /** The day it is due by, or null, written as day is. */
   readonly deadline: string | null;
-  /** Whether it is done. */
-  readonly done: boolean;
   /** The id of the task. */
   readonly id: string;
   /**
@@ -727,20 +727,22 @@ export interface TaskNote {
   readonly body: Body;
   /** Who wrote it. */
   readonly by: Author;
-  /**
-   * The assistant's name or the plugin's id, or null when it is not known or the person wrote it.
-   */
-  readonly client: string | null;
   /** The id of the note. */
   readonly id: string;
   /** The id of the note that took its place, or null. */
   readonly replacedBy: string | null;
   /** The id of the step it is about, or null when it is about the whole task. */
   readonly step: string | null;
+  /**
+   * The assistant's name or the plugin's id, or null when it is not known or the person wrote it.
+   */
+  readonly via: string | null;
 }
 
 /** A task with what it holds. */
 export interface TaskRead {
+  /** Whether it is done. */
+  readonly closed: boolean;
   /** When it was done, or null while it is open. */
   readonly closedAt: string | null;
   /** The day it is for, or null. With an hour, it is in this computer's zone. */
@@ -749,8 +751,6 @@ export interface TaskRead {
   readonly deadline: string | null;
   /** What was written to describe it, or null. */
   readonly description: string | null;
-  /** Whether it is done. */
-  readonly done: boolean;
   /** The id of the task. */
   readonly id: string;
   /** The id of its list, or null when it is in none. */
@@ -784,10 +784,6 @@ export interface TaskRecord {
   readonly branch: string | null;
   /** Who wrote it. */
   readonly by: Author;
-  /**
-   * The assistant's name or the plugin's id, or null when it is not known or the person wrote it.
-   */
-  readonly client: string | null;
   /** Its last commit, or null. */
   readonly commit: string | null;
   /** The id of the record. */
@@ -804,6 +800,10 @@ export interface TaskRecord {
   readonly title: string;
   /** Its address, or null. */
   readonly url: string | null;
+  /**
+   * The assistant's name or the plugin's id, or null when it is not known or the person wrote it.
+   */
+  readonly via: string | null;
   /** Why it stands where it does, or null. */
   readonly why: string | null;
 }
@@ -826,7 +826,7 @@ export interface Tongue {
   /** The id of that document. */
   readonly doc: string;
   /** The language. */
-  readonly lang: string;
+  readonly language: string;
 }
 
 /** A file it uses. */

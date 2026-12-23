@@ -62,7 +62,10 @@ pub fn plan(all: &[agent_skills::PlanRow]) -> Result<Vec<SkillFolder>, Refused> 
 }
 
 pub fn readers(all: &[agents_readers::ReaderSaid]) -> Result<Vec<SkillReader>, Refused> {
-    each(all, |one| dashed(&mut one["said"]))
+    each(all, |one| {
+        renamed(one, &[("named", "name")]);
+        dashed(&mut one["said"]);
+    })
 }
 
 pub fn short(all: &[agent_skills::Short]) -> Result<Vec<SkillShort>, Refused> {
@@ -74,7 +77,12 @@ pub fn hook_meters(all: &[user_hooks::HookMeter]) -> Result<Vec<HookMeter>, Refu
 }
 
 fn metered(one: &mut Value) {
-    let names = [("file", "doc"), ("first", "firstAt"), ("last", "lastAt")];
+    let names = [
+        ("hook", "name"),
+        ("file", "doc"),
+        ("first", "firstAt"),
+        ("last", "lastAt"),
+    ];
     renamed(one, &names);
     let seconds = [("timeoutS", "timeoutSeconds")];
     renamed(one, &seconds);
@@ -102,7 +110,9 @@ fn inside<'a>(one: &'a mut Value, list: &str) -> impl Iterator<Item = &'a mut Va
 pub fn skill_meters(
     all: &[crate::answers::skill_meter::SkillMeter],
 ) -> Result<Vec<SkillMeter>, Refused> {
-    each(all, |one| renamed(one, &[("last", "lastAt")]))
+    each(all, |one| {
+        renamed(one, &[("skill", "name"), ("last", "lastAt")])
+    })
 }
 
 /// What a file outside Tisty says takes another permission, so no line of one is here; nor the words that wait for the
@@ -113,9 +123,25 @@ pub fn card(
 ) -> Result<AgentDoc, Refused> {
     let mut card = said(card)?;
     dashed(&mut card["here"]);
+    renamed(&mut card, &[("named", "levelName")]);
+    owned(&mut card["called"]);
+    for rival in inside(&mut card, "rivals") {
+        owned(rival);
+    }
     for one in inside(&mut card, "places") {
-        renamed(one, &[("changed", "changedAt")]);
-        dashed(&mut one["said"]["state"]);
+        let names = [
+            ("assistant", "agent"),
+            ("named", "name"),
+            ("said", "state"),
+            ("changed", "changedAt"),
+            ("kept", "copies"),
+        ];
+        renamed(one, &names);
+        renamed(&mut one["state"], &[("state", "kind")]);
+        dashed(&mut one["state"]["kind"]);
+        for copy in inside(one, "copies") {
+            renamed(copy, &[("n", "copy")]);
+        }
         one["at"] = place(&one["at"]);
         if !one["theirs"].is_null() {
             one["theirs"]["unit"] = place(&one["theirs"]["unit"]);
@@ -133,6 +159,10 @@ pub fn card(
         card["proposal"]["unfit"] = unfit;
     }
     as_declared(&card)
+}
+
+fn owned(one: &mut Value) {
+    renamed(&mut one["of"], &[("is", "kind")]);
 }
 
 // As every other call names who wrote something: an assistant by its name, a plugin by its id.

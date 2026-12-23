@@ -651,7 +651,7 @@ pub struct MeterWarning {
 #[serde(rename_all = "camelCase")]
 pub struct HookMeter {
     #[cfg_attr(feature = "contract", schemars(description = "Its name."))]
-    pub hook: String,
+    pub name: String,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "The id of its document.")
@@ -773,7 +773,7 @@ pub struct HookMeter {
 #[serde(rename_all = "camelCase")]
 pub struct SkillMeter {
     #[cfg_attr(feature = "contract", schemars(description = "Its name."))]
-    pub skill: String,
+    pub name: String,
     #[cfg_attr(feature = "contract", schemars(description = "How many times."))]
     pub uses: u32,
     #[cfg_attr(

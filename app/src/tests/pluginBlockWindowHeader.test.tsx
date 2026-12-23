@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BlockShowing } from "../api/app";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { fill, t } from "../locales";
 import BlockWindow from "../plugins/BlockWindow";
 import { BridgeRefusal } from "../plugins/bridge";

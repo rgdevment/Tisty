@@ -308,7 +308,7 @@ fn seen(state: &State, records: &[Installed], at: Bar, id: &str) -> Option<Seen>
                 }),
             })
         }
-        Bar::Tasks => {
+        Bar::Task => {
             let task = state.tasks.get(&id.parse().ok()?)?;
             Some(Seen {
                 by: by(&|one| task_reached(one, task), &|_| None),

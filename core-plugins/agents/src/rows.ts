@@ -98,7 +98,7 @@ const ruleRows = (rows: readonly AgentRow[]): TreeRow[] => {
 const RULELESS = ["cursor"];
 
 const ruleChoices = (state: AgentsState, rules: readonly AgentRow[]) => {
-  const found = state.assistants.map((one) => one.id).filter((one) => !RULELESS.includes(one));
+  const found = state.agents.map((one) => one.id).filter((one) => !RULELESS.includes(one));
   const levels = [...new Set([ALL, ...found, ...rules.map((one) => one.level)])].sort(byRank);
   return levels.map((level) => ({ name: lined(named(level)), value: level }));
 };

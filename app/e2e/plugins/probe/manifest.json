@@ -38,7 +38,7 @@
     "views": [{ "id": "board", "title": "Probe board", "icon": "puzzle", "entry": "view.html" }],
     "bars": [
       { "id": "count-here", "title": "Count from this document", "where": "doc", "command": "count-docs" },
-      { "id": "count-task", "title": "Count from this task", "where": "tasks", "command": "count-docs" }
+      { "id": "count-task", "title": "Count from this task", "where": "task", "command": "count-docs" }
     ],
     "cards": [{ "id": "file", "title": "Probe card", "root": "agents", "entry": "card.html" }],
     "blocks": [

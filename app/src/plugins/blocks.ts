@@ -1,5 +1,6 @@
-import type { OpenPlugin, PluginBlock } from "tisty-api";
+import type { PluginBlock } from "tisty-api";
 import { undrawn as asWritten } from "tisty-sheet";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { placeCopied, placeOf, placeTakenBack } from "../ui/pagePlaces";
 import type { Lending } from "../ui/widgeting";
 import { argued } from "./argued";

@@ -63,7 +63,7 @@ impl Described for SheetChanged {
             args: json!({
                 "doc": "2026-10-04-diary.md",
                 "title": "4 October",
-                "book": "Diary",
+                "pageOfTitle": "Diary",
                 "today": "2026-10-04",
                 "writable": true,
             }),

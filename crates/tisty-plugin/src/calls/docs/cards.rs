@@ -48,17 +48,17 @@ pub struct DocCard {
         feature = "contract",
         schemars(description = "The language it is written in, or null when it says none.")
     )]
-    pub lang: Option<String>,
+    pub language: Option<String>,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "When it was made, or null when that is not known.")
     )]
-    pub made_at: Option<String>,
+    pub created_at: Option<String>,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "When it was last written, or null when that is not known.")
     )]
-    pub wrote_at: Option<String>,
+    pub changed_at: Option<String>,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "Whether it is locked, by itself or by what holds it.")

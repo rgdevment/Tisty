@@ -25,7 +25,7 @@ pub struct Said {
     pub name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
-    // Why it asks for each permission, by its id, or by its id and what narrows it: `events.hear on:tasks`.
+    // Why it asks for each permission, by its id, or by its id and what narrows it: `events.hear event:tasks`.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub permissions: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -119,7 +119,7 @@ fn narrowed(id: &str, reach: &Reach) -> Option<String> {
         Reach::List(list) => format!("list:{list}"),
         Reach::Folder(folder) => format!("folder:{folder}"),
         Reach::Type(kind) => format!("type:{kind}"),
-        Reach::Event(event) => format!("on:{event}"),
+        Reach::Event(event) => format!("event:{event}"),
     };
     Some(format!("{id} {by}"))
 }

@@ -285,7 +285,7 @@ pub struct AgentsGetHook {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "The WSL distribution to do it in. It takes platform.wsl. Left out, this computer."
+            description = "The id of the WSL distribution to do it in, as platform.listWsl gives it. It takes platform.wsl. Left out, this computer."
         )
     )]
     pub distro: Maybe<Text<LONGEST_NAME>>,
@@ -412,7 +412,7 @@ pub struct AgentsRunHook {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "The WSL distribution to do it in. It takes platform.wsl. Left out, this computer."
+            description = "The id of the WSL distribution to do it in, as platform.listWsl gives it. It takes platform.wsl. Left out, this computer."
         )
     )]
     pub distro: Maybe<Text<LONGEST_NAME>>,
@@ -454,7 +454,7 @@ pub struct AgentsSetHook {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "The WSL distribution to do it in. It takes platform.wsl. Left out, this computer."
+            description = "The id of the WSL distribution to do it in, as platform.listWsl gives it. It takes platform.wsl. Left out, this computer."
         )
     )]
     pub distro: Maybe<Text<LONGEST_NAME>>,

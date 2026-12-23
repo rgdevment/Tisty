@@ -191,7 +191,7 @@ pub struct DocsMoveEntry {
         feature = "contract",
         schemars(description = "The heading of the entry, as the document writes it.")
     )]
-    pub entry: String,
+    pub heading: String,
     #[serde(default)]
     #[cfg_attr(
         feature = "contract",

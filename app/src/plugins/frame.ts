@@ -1,4 +1,4 @@
-import type { CardTold, Hello, PageKind, SheetTold } from "tisty-api";
+import type { CardChangedArgs, Hello, PageKind, SheetChangedArgs } from "tisty-api";
 import { platform } from "tisty-platform";
 import { API_VERSION } from "./api";
 import { BRIDGE_VERSION, type Bridge, openBridge, type Wiring } from "./bridge";
@@ -53,8 +53,8 @@ export function mountPlugin(
     entry?: string;
     hears?: readonly string[];
     near?: string;
-    sheet?: SheetTold;
-    card?: CardTold;
+    sheet?: SheetChangedArgs;
+    card?: CardChangedArgs;
   },
   wiring: Wiring,
   lookFrom: HTMLElement = document.documentElement,

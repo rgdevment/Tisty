@@ -315,7 +315,7 @@ fn with_no_agent_seated_every_write_is_closed() {
 
     for (method, args) in asks {
         let said = planned(&state, &writer(), None, method, &args).err();
-        assert_eq!(said, Some(Refused::Closed.into()), "{method:?}");
+        assert_eq!(said, Some(Refused::AgentsOff.into()), "{method:?}");
     }
 }
 

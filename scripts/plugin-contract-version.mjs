@@ -13,9 +13,9 @@ const LEAST = ["minLength", "minItems", "minimum", "exclusiveMinimum", "minPrope
 const OPEN = ["properties", "required", "additionalProperties", "items", "type", "const", "deprecated"];
 const TOLD_APART = new Set([...TEXT, ...MOST, ...LEAST, ...OPEN]);
 // Of these the larger number is the one that asks more of a plugin.
-const TIGHTER_WHEN_LARGER = new Set(["heightLeast", "apartMs", "whileMs"]);
+const TIGHTER_WHEN_LARGER = new Set(["heightLeast", "apartMs"]);
 // Only a limit on size can belong to something new alone: any other holds back who already called.
-const ON_SIZE = /(Bytes|Characters|Most|Least|Wide)$|^(bytes|blocks|decisions|edges|files|headers|itemsAtOnce|keys|levels|nodes|rows|tallest)$/;
+const ON_SIZE = /(Bytes|Characters|Most|Least)$|^(bytes|blocks|decisions|edges|files|headers|itemsAtOnce|keys|levels|nodes|rows)$/;
 const METHOD = new Set([
   "name",
   "summary",

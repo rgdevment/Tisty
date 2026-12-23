@@ -51,7 +51,7 @@ function Unled({
 }: Readonly<{ place: Place; hands: Hands; onLead?: () => void }>) {
   return (
     <div className="mt-3 text-[12.5px] text-hue-amber">
-      <p>{fill("agentUnledSaid", place.named)}</p>
+      <p>{fill("agentUnledSaid", place.name)}</p>
       {onLead && (
         <div className="mt-2 flex">
           <Action
@@ -77,8 +77,8 @@ export default function Card({ told, turn, permissions, onDrawn }: Props) {
     return trouble ? <p className={`py-2 text-[12.5px] text-urgent ${boxed}`}>{trouble}</p> : null;
   }
   const { doc, body, meter } = read;
-  const states = (state: Place["said"]["state"]) =>
-    doc.places.filter((one) => one.said.state === state);
+  const states = (kind: Place["state"]["kind"]) =>
+    doc.places.filter((one) => one.state.kind === kind);
   return (
     <section aria-label={t("agentCard")} className="flow-root">
       <Facts

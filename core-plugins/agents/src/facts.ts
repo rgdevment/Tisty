@@ -11,7 +11,7 @@ export interface Sized {
 }
 
 export const touched = (place: Place): boolean =>
-  ["outside", "both", "unproven"].includes(place.said.state);
+  ["outside", "both", "unproven"].includes(place.state.kind);
 
 const CODEX_CAP = 32 * 1024;
 const CODEX_NEAR = 28 * 1024;
@@ -21,9 +21,9 @@ export const sizeOf = (doc: AgentDoc, place: Place): Sized | null => {
   if (place.bytes === null) return null;
   const value = weigh(place.bytes);
   if (doc.kind !== "rule") return { value };
-  if (place.assistant === "antigravity" && place.bytes > ANTIGRAVITY_CAP)
+  if (place.agent === "antigravity" && place.bytes > ANTIGRAVITY_CAP)
     return { value: fill("agentFileOverAntigravity", value), tone: "red" };
-  if (place.assistant !== "codex" || place.bytes < CODEX_NEAR) return { value };
+  if (place.agent !== "codex" || place.bytes < CODEX_NEAR) return { value };
   return place.bytes > CODEX_CAP
     ? { value: fill("agentFileOverCap", value), tone: "red" }
     : { value: fill("agentFileNearCap", value), tone: "amber" };
@@ -67,12 +67,12 @@ const standsOf = (doc: AgentDoc): string => {
   if (doc.folderOff) return t("agentFileSyncsFolderOff");
   if (doc.here !== "applied" && doc.here !== "away") return t(NOT_HERE[doc.here]);
   if (doc.places.length === 0) return t("agentFileSyncsNowhere");
-  if (doc.places.every((one) => one.said.state === "no-consent"))
+  if (doc.places.every((one) => one.state.kind === "no-consent"))
     return t("agentFileSyncsNotAllowed");
-  const stopped = doc.places.filter((one) => ["off", "no-consent"].includes(one.said.state));
+  const stopped = doc.places.filter((one) => ["off", "no-consent"].includes(one.state.kind));
   if (stopped.length === doc.places.length) return t("agentFileSyncsPaused");
   if (stopped.length > 0)
-    return fill("agentFileSyncsBut", stopped.map((one) => one.named).join(", "));
+    return fill("agentFileSyncsBut", stopped.map((one) => one.name).join(", "));
   return t(doc.kind === "memory" ? "agentFileSyncsReads" : "agentFileSyncsYes");
 };
 
@@ -85,14 +85,14 @@ export const wroteOf = (places: readonly Place[]): string | null =>
     .sort((one, two) => Date.parse(two) - Date.parse(one))[0] ?? null;
 
 export const backupsSaid = (place: Place): string => {
-  if (place.kept.length === 0) return t("agentFileNone");
-  const said = perCount("agentBackups", place.kept.length);
-  return place.kept.some((one) => one.pinned) ? fill("agentCopiesWithOriginal", said) : said;
+  if (place.copies.length === 0) return t("agentFileNone");
+  const said = perCount("agentBackups", place.copies.length);
+  return place.copies.some((one) => one.pinned) ? fill("agentCopiesWithOriginal", said) : said;
 };
 
 export const noteOf = (doc: AgentDoc, place: Place): string | null => {
-  if (place.said.state === "fronted") return t("agentFronted");
-  if (doc.level === "global" && doc.kind === "rule" && place.assistant === "copilot")
+  if (place.state.kind === "fronted") return t("agentFronted");
+  if (doc.level === "global" && doc.kind === "rule" && place.agent === "copilot")
     return t("agentCopilotFiles");
   if (place.shared === 2) return t("agentComposedOne");
   return place.shared > 2 ? fill("agentComposed", String(place.shared - 1)) : null;
@@ -103,13 +103,13 @@ const SHARED_LEVELS = ["codex", "dsh"];
 export const forWhom = (doc: AgentDoc): string => {
   if (doc.level === "global") return t("agentForAll");
   if (SHARED_LEVELS.includes(doc.level)) return t("agentForShared");
-  return fill("agentForOnly", doc.named ?? doc.level);
+  return fill("agentForOnly", doc.levelName ?? doc.level);
 };
 
 export const readersOf = (places: readonly Place[]): string[] => [
   ...new Set(
     places
-      .filter((one) => one.said.state !== "fronted")
-      .flatMap((one) => (one.readers.length > 0 ? one.readers : [one.named])),
+      .filter((one) => one.state.kind !== "fronted")
+      .flatMap((one) => (one.readers.length > 0 ? one.readers : [one.name])),
   ),
 ];

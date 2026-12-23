@@ -1,4 +1,4 @@
-import type { OpenPlugin } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { askPerson, oneAtATime } from "./asking";
 import { BridgeRefusal, type Methods, type Waiting } from "./bridge";
 import type { Hand } from "./gesture";

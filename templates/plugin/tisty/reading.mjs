@@ -29,7 +29,7 @@ const CLOSING = 22;
 const STARTS = /^starts\/[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
 const TONGUES = ["es", "en", "fr"];
 
-const TOLD_APART = ["list", "folder", "root", "on", "type"];
+const TOLD_APART = ["list", "folder", "root", "event", "type"];
 
 // Which reasons have no words in a language Tisty speaks: English is the manifest's own.
 function unsaid(permissions, locales) {

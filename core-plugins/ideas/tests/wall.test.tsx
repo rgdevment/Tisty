@@ -1,5 +1,5 @@
 import { act } from "react";
-import type { SheetTold } from "tisty-api";
+import type { SheetChangedArgs } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const bridge = vi.hoisted(() => ({ hello: vi.fn(), hear: vi.fn(), call: vi.fn(), open: vi.fn() }));
@@ -21,7 +21,7 @@ const doc = (id: string, over: object = {}) => ({
   id,
   title: id,
   pageOf: null,
-  wroteAt: null,
+  changedAt: null,
   locked: false,
   archived: false,
   ...over,
@@ -41,10 +41,10 @@ let calls: { method: string; args: Record<string, unknown> }[];
 const asked = (method: string) => calls.filter((one) => one.method === method);
 const heard = (method: string) =>
   bridge.hear.mock.calls.find(([one]) => one === method)?.[1] as (said: unknown) => unknown;
-const told = (over: Partial<SheetTold> = {}): SheetTold => ({
+const told = (over: Partial<SheetChangedArgs> = {}): SheetChangedArgs => ({
   doc: "sheet",
   title: "Ideas",
-  book: null,
+  pageOfTitle: null,
   today: "2026-12-22",
   writable: true,
   ...over,
@@ -132,7 +132,7 @@ beforeEach(() => {
       return { id: "sheet", print: `print of ${kept}` };
     }
     if (method === "docs.moveEntry") {
-      if (!stays) kept = kept.replace(new RegExp(`> \\[!IDEA\\] ${args.entry}\\n> .*\\n`), "");
+      if (!stays) kept = kept.replace(new RegExp(`> \\[!IDEA\\] ${args.heading}\\n> .*\\n`), "");
       return { id: "made", removed: !stays, title: args.kind === "task" ? "Buy milk" : null };
     }
     if (method === "docs.unflag") marks = [];
@@ -441,7 +441,7 @@ describe("where an idea may go", () => {
     await started();
     await press(button("Turn into a task", note("Milk")));
     expect(asked("docs.moveEntry")[0]?.args).toMatchObject({
-      entry: "2026-12-21 09:30 · coral",
+      heading: "2026-12-21 09:30 · coral",
       text: "Milk",
       kind: "task",
     });
@@ -471,8 +471,8 @@ describe("where an idea may go", () => {
   it("goes to a document, the last written first and never one that takes nothing", async () => {
     docs = [
       doc("sheet"),
-      doc("Old", { wroteAt: "2026-01-01" }),
-      doc("New", { wroteAt: "2026-12-01", pageOf: "Old" }),
+      doc("Old", { changedAt: "2026-01-01" }),
+      doc("New", { changedAt: "2026-12-01", pageOf: "Old" }),
       doc("Locked", { locked: true }),
       doc("Away", { archived: true }),
     ];

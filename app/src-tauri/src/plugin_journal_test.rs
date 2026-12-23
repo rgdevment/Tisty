@@ -421,7 +421,7 @@ fn a_record_is_given_with_every_field() {
             "why": "it was the last one",
             "at": at.to_string(),
             "by": "person",
-            "client": null,
+            "via": null,
             "step": step.to_string(),
         }]})
     );
@@ -660,9 +660,9 @@ fn the_person_is_told_by_person_with_no_client_even_with_a_via() {
     let cards = records_of(&state, mine);
 
     assert_eq!(page["items"][0]["by"], "person");
-    assert_eq!(page["items"][0]["client"], Value::Null);
+    assert_eq!(page["items"][0]["via"], Value::Null);
     assert_eq!(cards["items"][0]["by"], "person");
-    assert_eq!(cards["items"][0]["client"], Value::Null);
+    assert_eq!(cards["items"][0]["via"], Value::Null);
 }
 
 #[test]
@@ -683,9 +683,9 @@ fn an_assistant_is_told_by_agent_with_the_client_it_spoke_through() {
     let cards = records_of(&state, mine);
 
     assert_eq!(page["items"][0]["by"], "agent");
-    assert_eq!(page["items"][0]["client"], "Claude Code");
+    assert_eq!(page["items"][0]["via"], "Claude Code");
     assert_eq!(cards["items"][0]["by"], "agent");
-    assert_eq!(cards["items"][0]["client"], "Claude Code");
+    assert_eq!(cards["items"][0]["via"], "Claude Code");
 }
 
 #[test]
@@ -700,9 +700,9 @@ fn an_assistant_with_no_via_has_no_client() {
     let cards = records_of(&state, mine);
 
     assert_eq!(page["items"][0]["by"], "agent");
-    assert_eq!(page["items"][0]["client"], Value::Null);
+    assert_eq!(page["items"][0]["via"], Value::Null);
     assert_eq!(cards["items"][0]["by"], "agent");
-    assert_eq!(cards["items"][0]["client"], Value::Null);
+    assert_eq!(cards["items"][0]["via"], Value::Null);
 }
 
 #[test]
@@ -718,9 +718,9 @@ fn a_plugin_is_told_by_plugin_with_its_own_id_as_client() {
     let cards = records_of(&state, mine);
 
     assert_eq!(page["items"][0]["by"], "plugin");
-    assert_eq!(page["items"][0]["client"], "kanban-board");
+    assert_eq!(page["items"][0]["via"], "kanban-board");
     assert_eq!(cards["items"][0]["by"], "plugin");
-    assert_eq!(cards["items"][0]["client"], "kanban-board");
+    assert_eq!(cards["items"][0]["via"], "kanban-board");
 }
 
 #[test]
@@ -734,7 +734,7 @@ fn a_via_that_only_looks_like_a_plugin_from_a_person_is_still_the_person() {
     let page = notes_of(&state, mine, json!({})).unwrap();
 
     assert_eq!(page["items"][0]["by"], "person");
-    assert_eq!(page["items"][0]["client"], Value::Null);
+    assert_eq!(page["items"][0]["via"], Value::Null);
 }
 
 #[test]
@@ -964,13 +964,13 @@ fn an_assistant_that_has_left_still_signs_its_notes_and_records_as_before() {
     let cards = records_of(&state, mine);
 
     for told in [&page["items"], &cards["items"]] {
-        let (newest, oldest) = match told[0]["client"] == "kanban-board" {
+        let (newest, oldest) = match told[0]["via"] == "kanban-board" {
             true => (&told[0], &told[1]),
             false => (&told[1], &told[0]),
         };
         assert_eq!(newest["by"], "plugin");
         assert_eq!(oldest["by"], "agent");
-        assert_eq!(oldest["client"], "Claude Code");
+        assert_eq!(oldest["via"], "Claude Code");
     }
 }
 

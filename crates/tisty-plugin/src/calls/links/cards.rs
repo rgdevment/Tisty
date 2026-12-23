@@ -122,7 +122,7 @@ pub enum GuessedBy {
     derive(schemars::JsonSchema),
     schemars(description = "A node of the links.")
 )]
-pub struct Neuron {
+pub struct Node {
     #[cfg_attr(
         feature = "contract",
         schemars(
@@ -233,7 +233,7 @@ pub struct Guess {
 )]
 pub struct Network {
     #[cfg_attr(feature = "contract", schemars(description = "What is linked."))]
-    pub nodes: Vec<Neuron>,
+    pub nodes: Vec<Node>,
     #[cfg_attr(
         feature = "contract",
         schemars(
@@ -355,7 +355,7 @@ pub struct UsedFile {
 )]
 pub struct Tongue {
     #[cfg_attr(feature = "contract", schemars(description = "The language."))]
-    pub lang: String,
+    pub language: String,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "The id of that document.")
@@ -549,7 +549,7 @@ pub struct LinkCard {
         feature = "contract",
         schemars(description = "The language a document is written in, or null.")
     )]
-    pub lang: Option<String>,
+    pub language: Option<String>,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "How many bytes a document has, or null.")
@@ -569,17 +569,17 @@ pub struct LinkCard {
         feature = "contract",
         schemars(description = "When a document was made, or null.")
     )]
-    pub made_at: Option<String>,
+    pub created_at: Option<String>,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "When a document was last written, or null.")
     )]
-    pub wrote_at: Option<String>,
+    pub changed_at: Option<String>,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "The document it is a page of, or null.")
     )]
-    pub book: Option<Near>,
+    pub page_of: Option<Near>,
     #[cfg_attr(feature = "contract", schemars(description = "Its pages."))]
     pub pages: Vec<Near>,
     #[cfg_attr(
@@ -678,13 +678,13 @@ impl LinkCard {
             born: Vec::new(),
             ideas_from: None,
             ideas: Vec::new(),
-            lang: None,
+            language: None,
             bytes: None,
             lines: None,
             words: None,
-            made_at: None,
-            wrote_at: None,
-            book: None,
+            created_at: None,
+            changed_at: None,
+            page_of: None,
             pages: Vec::new(),
             languages: Vec::new(),
             sections: Vec::new(),

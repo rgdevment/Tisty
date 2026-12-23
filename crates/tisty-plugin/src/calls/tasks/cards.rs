@@ -50,7 +50,7 @@ pub struct TaskCard {
     #[cfg_attr(feature = "contract", schemars(description = "What the task says."))]
     pub title: String,
     #[cfg_attr(feature = "contract", schemars(description = "Whether it is done."))]
-    pub done: bool,
+    pub closed: bool,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "The id of its list, or null when it is in none.")

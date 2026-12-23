@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 import type { Mounted } from "../api/pluginSheets";
 
 interface Made {
@@ -94,7 +94,7 @@ const owner = (over: Partial<OpenPlugin> = {}): OpenPlugin => ({
 const told = (over: Partial<Mounted["sheet"]> = {}): Mounted["sheet"] => ({
   doc: "doc-1",
   title: "Monday",
-  book: "Diary",
+  pageOfTitle: "Diary",
   today: "2026-12-21",
   writable: true,
   ...over,

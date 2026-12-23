@@ -202,7 +202,7 @@ fn importing(session: &Session, here: &str, args: &Value) -> Result<Value, Fault
     let ledger = Ledger::open(session.paths.data(), here);
     match agents_sync::root_of(&session.state).is_some() && ledger.consented() {
         true => Ok(Value::Null),
-        false => Err(Refused::Closed.into()),
+        false => Err(Refused::AgentsOff.into()),
     }
 }
 

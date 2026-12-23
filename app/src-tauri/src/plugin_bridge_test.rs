@@ -3682,7 +3682,7 @@ fn an_added_note_is_answered_with_the_id_that_list_notes_then_gives() {
                 "replacedBy": null,
                 "at": at,
                 "by": "plugin",
-                "client": "kanban-board",
+                "via": "kanban-board",
                 "step": null,
             }],
             "next": null,

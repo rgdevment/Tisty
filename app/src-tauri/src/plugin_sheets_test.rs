@@ -856,7 +856,7 @@ fn a_locked_diary_page_still_mounts_but_is_told_nothing_of_the_page_or_its_book(
     let (sheets, approved) = kept_in(&[official_diary()]);
     let open = room.mounted(&sheets, &approved, page).unwrap();
     assert!(open.sheet.doc.is_some() && open.sheet.writable);
-    assert_eq!(open.sheet.book.as_deref(), Some("Diary book"));
+    assert_eq!(open.sheet.page_of_title.as_deref(), Some("Diary book"));
 
     room.lock(book);
     let got = room.mounted(&sheets, &approved, page).unwrap();
@@ -864,7 +864,7 @@ fn a_locked_diary_page_still_mounts_but_is_told_nothing_of_the_page_or_its_book(
     assert_eq!(got.layout, Layout::Days);
     assert_eq!(got.sheet.doc, None);
     assert_eq!(got.sheet.title, None);
-    assert_eq!(got.sheet.book, None);
+    assert_eq!(got.sheet.page_of_title, None);
     assert!(!got.sheet.writable);
     assert_eq!(got.sheet.today, "2026-12-21");
 }
@@ -965,7 +965,7 @@ fn the_title_of_the_document_above_is_told_when_the_plugin_reads_it() {
 
     let got = room.mounted(&sheets, &approved, page).unwrap();
 
-    assert_eq!(got.sheet.book.as_deref(), Some("The book"));
+    assert_eq!(got.sheet.page_of_title.as_deref(), Some("The book"));
 }
 
 #[test]
@@ -974,14 +974,18 @@ fn the_title_of_a_sheet_of_ideas_closed_to_plugins_is_not_told_from_a_page_under
     let ideas = room.idea();
     let page = room.titled(OWN_KIND, "The page", Some(ideas));
     let (sheets, approved) = kept_in(&[reading_everything()]);
-    let above = room.mounted(&sheets, &approved, page).unwrap().sheet.book;
+    let above = room
+        .mounted(&sheets, &approved, page)
+        .unwrap()
+        .sheet
+        .page_of_title;
     assert!(above.is_some());
 
     room.policy("ideas", json!({ "plugins": "hidden" }));
 
     let got = room.mounted(&sheets, &approved, page).unwrap();
     assert_eq!(got.sheet.title.as_deref(), Some("The page"));
-    assert_eq!(got.sheet.book, None);
+    assert_eq!(got.sheet.page_of_title, None);
 }
 
 fn month(room: &Room, date: jiff::civil::Date) -> Ulid {
