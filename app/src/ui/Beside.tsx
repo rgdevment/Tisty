@@ -25,11 +25,13 @@ import { MEASURE_WORDS } from "../measureMenu";
 import { type Mother, mothersOffered, type WithTask } from "../mothers";
 import { useMinute } from "../today";
 import { tongueName } from "../tongues";
+import type { RightBar } from "../windowLook";
 import { designing } from "./designing";
 import LanguageReview from "./LanguageReview";
 import Menu, { type Choice } from "./Menu";
 import { dated, held, holdsOf } from "./paperFacts";
 import ShareWay from "./ShareWay";
+import SideFrame, { type SideAct, type SideGroup } from "./SideFrame";
 import SidePanels from "./SidePanels";
 import { shown, useSharedRow } from "./sharedRow";
 import { often } from "./tagging";
@@ -58,8 +60,6 @@ const earlierPanel = (onSee: () => void): Panel => ({
   acts: [{ key: "see", label: t("earlierSee"), onPick: onSee }],
 });
 
-// An outline this short leaves room, so the details open with the document.
-const SHORT_OUTLINE = 6;
 // How long the words rest before the column counts them again.
 const SETTLES = 300;
 // Within this of the menu closing, a press on its button is the same press, not a new one.
@@ -75,7 +75,12 @@ const useSettled = <T,>(now: T, key: string): T => {
   return held.key === key ? held.now : now;
 };
 
+type Part = "index" | "design" | "links" | "facts" | "shared";
+
 interface Props {
+  shape: RightBar;
+  /** The page had no room to stand aside, so the panel lies over it. */
+  over?: boolean;
   title: string;
   paper: string;
   body: string;
@@ -103,7 +108,6 @@ interface Props {
   bodies?: () => Promise<readonly string[] | null>;
   onCopy: () => void;
   onTakeOut: () => void;
-  onShut: () => void;
   onApart: () => void;
   trail?: Folded[];
   onFolder?: (id: string | null) => void;
@@ -221,11 +225,10 @@ const useFacts = (props: Props, facts: DocFacts | null): Facts => {
 };
 
 export default function Beside(props: Props) {
-  const { paper, kept, pages, up, trail = [] } = props;
+  const { shape, paper, kept, pages, up, trail = [] } = props;
+  const railed = shape === "rail";
   const heads = useSettled(props.heads, paper);
   const body = useSettled(props.body, paper);
-  const outline = heads.filter((one) => one.level > 0);
-  const short = outline.length + pages.length <= SHORT_OUTLINE;
   const [facts, setFacts] = useState<DocFacts | null>(null);
   const citing = useCited(paper);
   const [out, setOut] = useState<{ x: number; y: number } | null>(null);
@@ -293,7 +296,7 @@ export default function Beside(props: Props) {
     props.namesTask && props.onMother ? "names" : "",
   ].join("|");
   // biome-ignore lint/correctness/useExhaustiveDependencies: the presses read the window's latest through `latest`, and arrays by what they say
-  const panels = useMemo((): Panel[] => {
+  const panels = useMemo((): Record<Part, Panel[]> => {
     const titled: Panel = {
       kind: "title",
       title: props.title || t("untitledDoc"),
@@ -314,11 +317,11 @@ export default function Beside(props: Props) {
         away: one.away,
         onPick: () => latest.current.onTongue?.(one),
       })),
-      onApart: () => latest.current.onApart(),
-      onShut: () => latest.current.onShut(),
+      // The rail has no foot to hold it, so there it stays beside the title.
+      onApart: railed ? () => latest.current.onApart() : undefined,
     };
     const cited = citedPanel(citing, (one) => latest.current.onCited?.(one));
-    const facts: Panel = { kind: "details", facts: details, open: short };
+    const facts: Panel = { kind: "details", facts: details, open: shape !== "whole" };
     const mother = motherPanel(
       props.withTask,
       Boolean(props.namesTask && props.onMother),
@@ -333,71 +336,60 @@ export default function Beside(props: Props) {
       props.onBack && (() => latest.current.onBack?.()),
       props.onAgree && (() => latest.current.onAgree?.()),
     );
-    return [
-      titled,
-      ...(mother ? [mother] : []),
-      {
-        kind: "paper",
-        leaf: props.leaf,
-        onLeaf: (one) => latest.current.onLeaf(one),
-        sheets: canSheets
-          ? { on: sheets, onTurn: (on) => latest.current.onSheets?.(on) }
-          : undefined,
-        landscape:
-          sheets && canTurn
+    return {
+      index: [
+        titled,
+        {
+          kind: "index",
+          heads,
+          book: {
+            up: up && { title: up.title, onPick: () => latest.current.onPage?.(up) },
+            said: held(pages.length),
+            pages: pages.map((one) => leafOf(one, paper, (doc) => latest.current.onPage?.(doc))),
+          },
+        },
+      ],
+      design: [
+        {
+          kind: "paper",
+          leaf: props.leaf,
+          onLeaf: (one) => latest.current.onLeaf(one),
+          sheets: canSheets
+            ? { on: sheets, onTurn: (on) => latest.current.onSheets?.(on) }
+            : undefined,
+          landscape:
+            sheets && canTurn
+              ? {
+                  on: props.landscape ?? false,
+                  onTurn: (turned) => latest.current.onLandscape?.(turned),
+                }
+              : undefined,
+          measure: canMeasure
             ? {
-                on: props.landscape ?? false,
-                onTurn: (turned) => latest.current.onLandscape?.(turned),
+                label: t("measure"),
+                all: MEASURES.map((one) => ({
+                  key: one,
+                  label: t(MEASURE_WORDS[one]),
+                  on: one === props.measure,
+                })),
+                waiting: sheets ? t("measureNeedsNoSheets") : undefined,
+                onPick: (one) => latest.current.onMeasure?.(one as Measure),
               }
             : undefined,
-        measure: canMeasure
-          ? {
-              label: t("measure"),
-              all: MEASURES.map((one) => ({
-                key: one,
-                label: t(MEASURE_WORDS[one]),
-                on: one === props.measure,
-              })),
-              waiting: sheets ? t("measureNeedsNoSheets") : undefined,
-              onPick: (one) => latest.current.onMeasure?.(one as Measure),
-            }
-          : undefined,
-        design: canDesign
-          ? designing(props.design ?? "tisty", lastOwn.current, (one) =>
-              latest.current.onDesign?.(one),
-            )
-          : undefined,
-        exporting: props.making,
-        onExport: (at) => {
-          if (performance.now() - shutAt.current < REOPENS) return;
-          const box = at.getBoundingClientRect();
-          setOut((was) => (was ? null : { x: box.right - 230, y: box.bottom + 4 }));
-          // What will not leave as it is seen is said before anything leaves, under the ways out; only the last reading speaks.
-          setUnlike(undefined);
-          readings.current += 1;
-          const reading = readings.current;
-          const asked = latest.current.bodies?.() ?? Promise.resolve([latest.current.body]);
-          void asked
-            .then((all) => {
-              if (reading === readings.current) setUnlike(all ? unlikeSaid(all) : undefined);
-            })
-            .catch(() => {});
+          design: canDesign
+            ? {
+                ...designing(props.design ?? "tisty", lastOwn.current, (one) =>
+                  latest.current.onDesign?.(one),
+                ),
+                label: t("sideColor"),
+              }
+            : undefined,
         },
-      },
-      {
-        kind: "index",
-        heads,
-        book: {
-          up: up && { title: up.title, onPick: () => latest.current.onPage?.(up) },
-          said: held(pages.length),
-          pages: pages.map((one) => leafOf(one, paper, (doc) => latest.current.onPage?.(doc))),
-        },
-      },
-      ...cited,
-      facts,
-      ...(hasEarlier ? [earlierPanel(() => latest.current.onEarlier?.())] : []),
-      ...(shared.panel ? [shared.panel] : []),
-    ];
+      ],
+      links: [...(mother ? [mother] : []), ...cited],
+      facts: [facts, ...(hasEarlier ? [earlierPanel(() => latest.current.onEarlier?.())] : [])],
+      shared: shared.panel ? [shared.panel] : [],
+    };
   }, [
     props.title,
     props.under,
@@ -411,7 +403,6 @@ export default function Beside(props: Props) {
     props.design,
     canMeasure,
     props.measure,
-    props.making,
     heads,
     up?.id,
     up?.title,
@@ -419,20 +410,110 @@ export default function Beside(props: Props) {
     tonguesSaid,
     paper,
     details,
-    short,
+    shape,
     citing,
     hasEarlier,
     shared.panel,
     motherSaidAll,
   ]);
 
+  const exported = (at: HTMLElement) => {
+    if (performance.now() - shutAt.current < REOPENS) return;
+    const box = at.getBoundingClientRect();
+    setOut((was) => (was ? null : { x: box.right - 230, y: box.bottom + 4 }));
+    // What will not leave as it is seen is said before anything leaves, under the ways out; only the last reading speaks.
+    setUnlike(undefined);
+    readings.current += 1;
+    const reading = readings.current;
+    const asked = latest.current.bodies?.() ?? Promise.resolve([latest.current.body]);
+    void asked
+      .then((all) => {
+        if (reading === readings.current) setUnlike(all ? unlikeSaid(all) : undefined);
+      })
+      .catch(() => {});
+  };
+
+  const drawn = (key: string, shown: readonly Panel[]) => (
+    <SidePanels key={`${paper} ${key}`} panels={shown} />
+  );
+  const index: SideGroup = {
+    key: "index",
+    label: t("outline"),
+    glyph: "contents",
+    body: drawn("index", panels.index),
+  };
+  const design: SideGroup = {
+    key: "design",
+    label: t("designIs"),
+    glyph: "tune",
+    hint: [t("leafIs"), canMeasure && t("measure"), canDesign && t("sideColor")]
+      .filter(Boolean)
+      .join(" · "),
+    folds: true,
+    body: drawn("design", panels.design),
+  };
+  const factsOf = (shown: readonly Panel[]): SideGroup => ({
+    key: "facts",
+    label: t("sideFacts"),
+    glyph: "info",
+    hint: [t("besideDetails"), hasEarlier && t("earlierTitle")].filter(Boolean).join(" · "),
+    body: drawn("facts", shown),
+  });
+  const links: SideGroup = {
+    key: "links",
+    label: t("sideLinks"),
+    glyph: "link",
+    hint: [panels.links.length > 1 && t("motherTask"), t("citedBy")].filter(Boolean).join(" · "),
+    body: drawn("links", panels.links),
+  };
+  const share: SideGroup = {
+    key: "share",
+    label: t("sideShare"),
+    glyph: "share",
+    body: drawn("share", panels.shared),
+  };
+  const groups = railed
+    ? [
+        index,
+        design,
+        ...(panels.links.length ? [links] : []),
+        factsOf(panels.facts),
+        ...(panels.shared.length ? [share] : []),
+      ]
+    : [index, design, factsOf([...panels.links, ...panels.facts, ...panels.shared])];
+  const acts: SideAct[] = [
+    {
+      key: "export",
+      label: t("exportIt"),
+      glyph: "download",
+      hint: t(props.making ? "makingPdf" : "exportIt"),
+      opensMenu: true,
+      busy: props.making,
+      onPick: exported,
+    },
+    ...(railed
+      ? []
+      : [
+          {
+            key: "apart",
+            label: t("sideApart"),
+            glyph: "window",
+            hint: t("viewDocApart"),
+            onPick: () => props.onApart(),
+          },
+        ]),
+  ];
+
   return (
-    <aside
-      data-beside=""
-      aria-label={t("aboutPaper")}
-      className="absolute top-11 right-3 bottom-3 z-10 flex w-[320px] flex-col"
+    <SideFrame
+      shape={shape}
+      label={t("aboutPaper")}
+      className="flex @max-[820px]:top-[76px]"
+      groups={groups}
+      acts={acts}
+      ofPaper
+      over={props.over}
     >
-      <SidePanels key={paper} panels={panels} className="min-h-0 flex-1" />
       {shared.asking && props.doc && (
         <ShareWay
           doc={props.doc}
@@ -483,6 +564,6 @@ export default function Beside(props: Props) {
           }}
         />
       )}
-    </aside>
+    </SideFrame>
   );
 }

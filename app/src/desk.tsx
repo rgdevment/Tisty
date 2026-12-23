@@ -45,6 +45,8 @@ const joined = <T extends object>(found: T | undefined, held: T | undefined): T 
 export function deskOf(state: State, data: Snapshot) {
   const {
     tight,
+    side,
+    upcomingHidden,
     say,
     error,
     setError,
@@ -104,12 +106,14 @@ export function deskOf(state: State, data: Snapshot) {
       )
     : [];
 
-  const { sheet, beside, aside, quiet, papered, lane, room } = layoutOf({
+  const laid = layoutOf({
     chosen,
     open,
     mode,
     tight,
     docRoom,
+    side,
+    hidden: upcomingHidden,
     calm:
       !asking && !greet && !leaving && !torn && !asked && !afootNow && !error && !parcels.asking,
   });
@@ -338,13 +342,7 @@ export function deskOf(state: State, data: Snapshot) {
     task,
     open,
     taggedDocs,
-    sheet,
-    beside,
-    aside,
-    quiet,
-    papered,
-    lane,
-    room,
+    ...laid,
     remember,
     wipe,
     hands,

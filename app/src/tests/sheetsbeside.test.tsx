@@ -15,6 +15,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: () => Promise.resolve(null) }))
 const panel = (sheets: boolean, onSheets = vi.fn(), onLandscape = vi.fn(), leaf: Paper = "a4") =>
   render(
     <Beside
+      shape="tabs"
       title="Notas"
       paper="dev_a-0001"
       body="# Notas"
@@ -31,15 +32,17 @@ const panel = (sheets: boolean, onSheets = vi.fn(), onLandscape = vi.fn(), leaf:
       making={false}
       onCopy={() => {}}
       onTakeOut={() => {}}
-      onShut={() => {}}
       onApart={() => {}}
     />,
   );
+
+const design = () => userEvent.click(screen.getByRole("tab", { name: t("designIs") }));
 
 describe("the sheets a document is read on", () => {
   it("turns them on from a quiet switch and offers the orientation only once they are on", async () => {
     const onSheets = vi.fn();
     const off = panel(false, onSheets);
+    await design();
     expect(screen.queryByRole("button", { name: t("sheetsAcross") })).toBeNull();
     await userEvent.click(await screen.findByRole("button", { name: t("sheetsShown") }));
     expect(onSheets).toHaveBeenCalledWith(true);
@@ -47,6 +50,7 @@ describe("the sheets a document is read on", () => {
 
     const onLandscape = vi.fn();
     panel(true, vi.fn(), onLandscape);
+    await design();
     await userEvent.click(await screen.findByRole("button", { name: t("sheetsAcross") }));
     expect(onLandscape).toHaveBeenCalledWith(true);
   });
@@ -86,13 +90,15 @@ describe("the sheets a document is read on", () => {
     expect(sheetFor("folio", true, "").wide).toBe(1248);
   });
 
-  it("offers A4, Letter and Folio, and still shows Tabloid on a document that has it", () => {
+  it("offers A4, Letter and Folio, and still shows Tabloid on a document that has it", async () => {
     const words = () => screen.getAllByRole("button").map((one) => one.textContent);
     const offered = panel(false).unmount;
+    await design();
     expect(words()).toEqual(expect.arrayContaining([t("leafA4"), t("leafLetter"), t("leafFolio")]));
     expect(words()).not.toContain(t("leafTabloid"));
     offered();
     panel(false, vi.fn(), vi.fn(), "tabloid");
+    await design();
     expect(
       screen.getByRole("button", { name: t("leafTabloid") }).getAttribute("aria-pressed"),
     ).toBe("true");

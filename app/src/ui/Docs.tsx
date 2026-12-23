@@ -50,7 +50,7 @@ import {
 } from "../front";
 import { setAside } from "../keptAside";
 import { caretFor, caretLeft } from "../lastDoc";
-import { ASIDE_ROOM, DOC_FROM } from "../layout";
+import { asideRoom, DOC_FROM } from "../layout";
 import { fill, perCount, t } from "../locales";
 import { widens } from "../measureMenu";
 import { ownSince } from "../ownWrites";
@@ -68,6 +68,7 @@ import { useStored } from "../stored";
 import { sure } from "../sure";
 import { chooseTongue, datedAll, dressAll, tonguesOf, twinOf } from "../tongues";
 import { type Clash, opening, type Read, remembered } from "../weaving";
+import { useDress } from "../windowLook";
 import AgentCard, { AgentButtons, AgentTrail } from "./AgentCard";
 import { changedIn, MARK_FADES } from "./anchoring";
 import Beside, { trailed } from "./Beside";
@@ -86,6 +87,7 @@ import { QuietBar } from "./QuietBar";
 import { Reader, useStill } from "./ReaderMode";
 import Ribbon, { Onward } from "./Ribbon";
 import { ClashBar, SaveLine, StuckBar } from "./SaveBars";
+import SideTurn from "./SideTurn";
 import { type LoadedSheet, sheetLoaded } from "./sheetLoaded";
 import { pageFor } from "./sheets";
 import { sizedPapers } from "./sizedPapers";
@@ -249,6 +251,8 @@ export default function Docs({
   const turn = useRef(0);
   const [room, setRoom] = useState(() => window.innerWidth);
   const [shown, setShown] = useState<boolean | null>(null);
+  const side = useDress().rightBar;
+  const aside = asideRoom(side);
   const wide = room >= WIDE_WINDOW;
   const breadth = useBreadth();
   const spare = room - sideWidth(breadth, wide) - GUTTER;
@@ -684,14 +688,14 @@ export default function Docs({
   const landscape = Boolean(open) && laid.landscape;
   const across = acrossOf(leaf, landscape);
   const least = sheets ? Math.max(DOC_FROM, across + 48) : DOC_FROM;
-  const fits = spareChosen >= least + ASIDE_ROOM;
+  const fits = spareChosen >= least + aside;
   useEffect(() => {
     if (fits && shown === true) setShown(null);
   }, [fits, shown]);
 
   const beside = Boolean(open) && !staged && !agentShown && !focused && (shown ?? fits);
-  const forced = Math.max(least, Math.min(least + ASIDE_ROOM, room - RAIL - GUTTER));
-  const need = !open ? 0 : beside ? (fits ? least + ASIDE_ROOM : forced) : least;
+  const forced = Math.max(least, Math.min(least + aside, room - RAIL - GUTTER));
+  const need = !open ? 0 : beside ? (fits ? least + aside : forced) : least;
   useLayoutEffect(() => onRoom?.(need), [need, onRoom]);
   const [markdownOf, setMarkdownOf] = useState<string | null>(null);
   useEffect(() => {
@@ -821,7 +825,7 @@ export default function Docs({
     reshape((latest) => withPaper(latest, paper));
   };
   const narrowest = sheets ? across + 48 : READABLE;
-  const reserve = beside && spare - ASIDE_ROOM >= narrowest ? ASIDE_ROOM : 0;
+  const reserve = beside && spare - aside >= narrowest ? aside : 0;
   const place = open
     ? trailed(folders, open.folder ?? null)
         .map((one) => one.name)
@@ -875,16 +879,13 @@ export default function Docs({
   return (
     <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-desk">
       <div data-tauri-drag-region className="h-9 shrink-0" />
-      {open && !beside && !staged && !agentShown && !focused && (
-        <button
-          type="button"
-          onClick={() => setShown(true)}
-          title={t("beside")}
-          aria-label={t("beside")}
-          className="absolute top-11 right-3 z-10 grid h-6 w-6 place-items-center rounded-md text-[13px] text-faint hover:bg-hover hover:text-ink"
-        >
-          <span aria-hidden="true">◨</span>
-        </button>
+      {open && !staged && !agentShown && !focused && (
+        // Narrower than this the page's own bar lies across the top, so the button stands under it.
+        <SideTurn
+          does={beside ? "hide" : "show"}
+          onTurn={() => setShown(!beside)}
+          className="flex @max-[820px]:absolute @max-[820px]:top-11 @max-[820px]:right-3"
+        />
       )}
       <div
         className="flex min-h-0 flex-1 flex-col motion-safe:transition-[padding] motion-safe:duration-150"
@@ -1273,6 +1274,8 @@ export default function Docs({
       {past.view}
       {beside && open && (
         <Beside
+          shape={side}
+          over={reserve === 0}
           title={shownTitle}
           paper={open.file}
           doc={known.find((one) => one.file === open.file)?.id}
@@ -1345,7 +1348,6 @@ export default function Docs({
               })
               .catch((e) => onError(saidPlainly(e)));
           }}
-          onShut={() => setShown(false)}
           onApart={() =>
             void viewDoc({
               id: open.id,

@@ -75,7 +75,7 @@ Si lo desarchivas, cada una vuelve como estaba. La que habías apartado tú sigu
 
 **Para ver el documento en hojas**
 
-1. En el panel del documento, enciende **Hojas**.
+1. En el panel del documento, en **Diseño**, enciende **Hojas**.
 2. Elige su papel: **A4**, **Carta** u **Oficio** (de 216 × 330 mm).
 3. Si las quieres apaisadas, enciende **Horizontal**. Si no, van verticales.
 
@@ -103,10 +103,9 @@ La receta que cocinas y el acta de una reunión no tienen por qué verse iguales
 Un diseño cambia cómo se ve ese documento, sin tocar ni una palabra.
 
 1. Abre el panel del documento.
-2. Bajo el papel, busca la fila de líneas de color. Cada línea es un diseño.
-3. Para leer su nombre, deja el puntero sobre una, o llega con `Tab`.
-4. La más gruesa es la que lleva el documento.
-5. Presiona otra para cambiarlo.
+2. En **Diseño**, busca **Color**. Cada color es un diseño, con su nombre al lado.
+3. El que tiene un anillo es el que lleva el documento.
+4. Presiona otro para cambiarlo.
 
 | Diseño | Cómo se ve |
 | --- | --- |
@@ -124,13 +123,13 @@ Cambia la letra, el título, los encabezados y la cabecera de las tablas. Los di
 **Un ejemplo**
 
 1. Abre **Vacunas de Rina**.
-2. Presiona la línea de **Bosque**.
+2. Presiona **Bosque**.
 3. Pon la ventana en oscuro. El papel queda verde oscuro y los títulos, verde claro.
 4. Presiona **Predeterminado**, la primera. Vuelve a como estaba.
 
 **Para armar el tuyo: Propio**
 
-1. En el panel, presiona su línea, la última.
+1. En el panel, presiona el último.
 2. Elige un fondo.
 3. Elige el color de los títulos y el del cuerpo.
 4. Elige una de nueve letras.
@@ -149,9 +148,9 @@ Las letras vienen con Tisty, así que no se descarga nada.
 - **En varios idiomas**, el diseño es el mismo en todos. Elegir uno, o unir un idioma, se lo pone a los demás. Una propiedad tuya llamada `design` queda como la escribiste.
 - **En su propia ventana**, la que solo lee, la hoja también lleva el diseño. Ahí no hay nada que elegir.
 - **En el archivo** es una línea de sus [propiedades](https://markdown.tisty.app/es/propiedades): `design: bosque` o `design: own/arena/vino/cafe/lora`.
-  - Con la primera línea del panel, **Predeterminado**, no hay ninguna.
+  - Con el primero del panel, **Predeterminado**, no hay ninguna.
   - Un nombre que Tisty no conoce queda escrito, y el documento se ve como **Predeterminado**.
-  - Si un documento tuyo ya tenía una propiedad propia con uno de esos cuatro nombres, como `design: coral`, ahora surte efecto. Para quitarlo, presiona la primera línea del panel o ponle otro nombre a la propiedad.
+  - Si un documento tuyo ya tenía una propiedad propia con uno de esos cuatro nombres, como `design: coral`, ahora surte efecto. Para quitarlo, presiona el primero del panel o ponle otro nombre a la propiedad.
   - Una propiedad tuya con cualquier otro valor queda como está, hasta que elijas otro diseño en ese documento.
 
 ## El PDF propio de Tisty

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { Coming, Habit, Series, Task } from "../core";
 import { clockOf } from "../format";
-import { t } from "../locales";
+import { locale, t } from "../locales";
 import Ahead from "../ui/Ahead";
 
 const dayAway = (away: number): number => {
@@ -87,7 +87,7 @@ describe("the week ahead", () => {
     expect(screen.getByText(clockOf(spec(2, "16:00:00")))).toBeTruthy();
   });
 
-  it("keeps an empty day in sight without a word on it", () => {
+  it("tells the free days that follow one another in one line, under no heading of their own", () => {
     render(
       <Ahead
         coming={[coming("01A", "Médico", 1, "16:00:00")]}
@@ -97,9 +97,18 @@ describe("the week ahead", () => {
       />,
     );
 
+    const span = new Intl.DateTimeFormat(locale(), { weekday: "long", day: "numeric" });
+    const [from, to] = [2, 3].map((ahead) => {
+      const at = new Date();
+      at.setDate(at.getDate() + ahead);
+      return at;
+    });
+    const said = [...document.querySelectorAll("p")].map((one) => one.textContent);
+    expect(said).toHaveLength(2);
+    expect(said[0]).toContain(t("tomorrow"));
+    expect(said[0]).toContain(String(dayAway(1)));
+    expect(said[1]).toBe(`${span.format(from)} – ${span.format(to)} · ${t("aheadFree")}`);
     expect(screen.getAllByRole("button")).toHaveLength(1);
-    expect(screen.getByText(String(dayAway(2)))).toBeTruthy();
-    expect(screen.getByText(String(dayAway(3)))).toBeTruthy();
   });
 
   it("says so when the whole window is empty", () => {

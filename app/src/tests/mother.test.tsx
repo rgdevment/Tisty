@@ -47,6 +47,7 @@ const mother = (more: Partial<WithTask> = {}): WithTask => ({
 const beside = (more: Record<string, unknown> = {}) =>
   cloneElement(
     <Beside
+      shape="tabs"
       title="Notas"
       paper="dev_a-0001"
       body="# Notas"
@@ -59,7 +60,6 @@ const beside = (more: Record<string, unknown> = {}) =>
       making={false}
       onCopy={() => {}}
       onTakeOut={() => {}}
-      onShut={() => {}}
       onApart={() => {}}
     />,
     more,
@@ -68,6 +68,7 @@ const beside = (more: Record<string, unknown> = {}) =>
 const shown = async (more: Record<string, unknown>) => {
   const view = render(beside(more));
   await act(async () => {});
+  await userEvent.click(screen.getByRole("tab", { name: t("sideFacts") }));
   return view;
 };
 

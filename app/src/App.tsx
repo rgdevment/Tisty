@@ -93,6 +93,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
     lane,
     aside,
     beside,
+    stripShown,
     query,
     setQuery,
     choose,
@@ -286,8 +287,8 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
               <Margins />
             </div>
 
-            {aside && (
-              <div className={beside ? "hidden @max-[1536px]:block" : "hidden @max-[884px]:block"}>
+            {aside && !beside && (
+              <div className={stripShown}>
                 <Spine
                   coming={data.ahead ?? []}
                   routines={data.routines ?? []}

@@ -483,7 +483,7 @@ Cada idioma es un documento propio, pero Tisty los muestra como uno solo, en el 
 
 **Cambiar de idioma**
 
-- Usa el selector del panel del título. Si cerraste el panel, está sobre la hoja.
+- Usa el selector del panel del documento, en **Índice**. Si cerraste el panel, está sobre la hoja.
 - Al cambiar, quedas en la misma sección.
 - Desde cuatro idiomas, el selector pasa a ser un solo botón, sobre la hoja y en el panel por igual. Muestra el idioma que ves y cuántos hay, y los lista todos con su código.
 - Desde nueve idiomas, un campo busca uno por su nombre o su código.
@@ -592,7 +592,7 @@ Un enlace `tisty://open` solo llega a un archivo de texto legible de este equipo
 
 Puedes ver un documento en solo lectura junto a tu trabajo.
 
-1. En el panel del documento, toca **Abrir en una ventana aparte**, el botón junto al título.
+1. En el panel del documento, toca **Otra ventana**.
 2. Se abre en el mismo visor ligero que abre un archivo de afuera.
 
 En esa ventana:
