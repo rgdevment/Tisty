@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DocCard, Listed, SheetTold } from "tisty-api";
 import {
+  type Among,
   added,
+  amongOf,
   bornHeading,
   type Change,
   dropped,
@@ -123,9 +125,11 @@ export default function Ideas({ sheet, turn, words, language, readsTasks }: Prop
   const marked = notes.filter((note) => markOf(marks, note));
   const waiting = marks.filter((one) => marked.some((note) => markOf([one], note)));
   const latest = latestOf(waiting);
+  const among = amongOf(notes);
   const newest = notes
     .map((note, at) => ({
       note,
+      among: among[at],
       nth: notes.slice(0, at).filter((one) => one.heading === note.heading).length,
     }))
     .reverse();
@@ -148,8 +152,8 @@ export default function Ideas({ sheet, turn, words, language, readsTasks }: Prop
       await call("docs.unflag", { id, heading, text }).catch(unlessGone);
     await keep.current?.look();
   };
-  const dropMarked = async (gone: readonly Note[]) => {
-    for (const note of gone) change(dropped(note));
+  const dropMarked = async (gone: readonly Note[], among?: Among) => {
+    for (const note of gone) change(dropped(note, among));
     await keep.current?.flush();
     await unmark(gone);
   };
@@ -236,7 +240,7 @@ export default function Ideas({ sheet, turn, words, language, readsTasks }: Prop
         <p className="none">{words.none}</p>
       ) : (
         <ul ref={wall} className="wall">
-          {newest.map(({ note, nth }, shown) => {
+          {newest.map(({ note, among, nth }, shown) => {
             const mark = markOf(marks, note);
             const key = `${note.heading}#${nth}`;
             return (
@@ -262,7 +266,7 @@ export default function Ideas({ sheet, turn, words, language, readsTasks }: Prop
                           <button
                             type="button"
                             className="risky"
-                            onClick={() => run(dropMarked([note]))}
+                            onClick={() => run(dropMarked([note], among))}
                           >
                             {words.dropIt}
                           </button>
@@ -276,13 +280,13 @@ export default function Ideas({ sheet, turn, words, language, readsTasks }: Prop
                 }
                 onLift={(x, y) => lift(shown, x, y)}
                 onMove={(by) => moved(shown, shown + by)}
-                onText={(text) => change(rewritten(note, text))}
+                onText={(text) => change(rewritten(note, text, among))}
                 onLeft={(text) => {
                   setFresh(null);
-                  if (!text && fresh === key) change(dropped(note));
-                  else if (text !== note.text) change(rewritten(note, text));
+                  if (!text && fresh === key) change(dropped(note, among));
+                  else if (text !== note.text) change(rewritten(note, text, among));
                 }}
-                onDrop={() => change(dropped(note))}
+                onDrop={() => change(dropped(note, among))}
                 onFile={() => setFiling(note)}
                 onTask={() => run(carry(note, { kind: "task" }))}
               />

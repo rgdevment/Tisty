@@ -147,6 +147,87 @@ afterEach(() => {
 });
 
 describe("the wall of ideas", () => {
+  it.each([
+    ["newest", 0, ["New words", "Twin"]],
+    ["oldest", 1, ["Twin", "New words"]],
+  ])("changes only the %s of two that say the same", async (_which, at, shown) => {
+    const twin = idea("2026-12-20 09:30 · teal", "Twin");
+    kept = `${HEAD}${twin}\n${twin}`;
+    await started();
+    const box = document.querySelectorAll<HTMLTextAreaElement>(".wall textarea")[at];
+
+    for (const said of ["N", "Ne", "New words"]) await type(box, said);
+    await rest(PAUSE_MS);
+
+    expect(words()).toEqual(shown);
+    const written = shown.map((one) => twin.replace("Twin", one)).reverse();
+    expect(kept).toBe(HEAD + written.join("\n"));
+  });
+
+  describe("the second of two that say the same", () => {
+    const heading = "2026-12-20 09:30 · teal";
+    const twin = idea(heading, "Twin");
+    const second = () =>
+      [...document.querySelectorAll<HTMLElement>(".sticky")].filter((one) =>
+        one.querySelector("textarea")?.value.includes("Twin"),
+      )[0];
+
+    beforeEach(() => {
+      kept = `${HEAD}${twin}\n${MILK}\n${twin}`;
+    });
+
+    it("is the one removed", async () => {
+      await started();
+      await press(button("Remove this idea", second()));
+      await rest(PAUSE_MS);
+
+      expect(kept).toBe(`${HEAD}${twin}\n${MILK}`);
+    });
+
+    it("is the one moved, and the first stays where it was", async () => {
+      await started();
+      await act(async () => {
+        second().dispatchEvent(
+          new KeyboardEvent("keydown", { key: "ArrowDown", altKey: true, bubbles: true }),
+        );
+      });
+      await rest(PAUSE_MS);
+
+      expect(words()).toEqual(["Milk", "Twin", "Twin"]);
+      expect(kept).toBe(`${HEAD}${twin}\n${twin}\n${MILK}`);
+    });
+
+    it("is the only one removed when both are marked", async () => {
+      const mark = { at: "2026-12-22T10:00", via: "Robin", said: "", reason: "obsolete" };
+      marks = [{ heading, text: "Twin", mark }];
+      await started();
+      await press(button("Delete it", second()));
+
+      expect(kept).toBe(`${HEAD}${twin}\n${MILK}`);
+    });
+
+    it("becomes one task, and the other is still an idea", async () => {
+      await started();
+      await press(button("Turn into a task", second()));
+
+      expect(asked("docs.moveEntry")).toHaveLength(1);
+      expect(words().filter((one) => one === "Twin")).toHaveLength(1);
+      expect(words()).toContain("Milk");
+    });
+  });
+
+  it("does not touch another idea when the words pass through what it says", async () => {
+    const at = "2026-12-20 09:30 · teal";
+    kept = `${HEAD}${idea(at, "Buy")}\n${idea(at, "Bu")}`;
+    await started();
+    const box = document.querySelectorAll<HTMLTextAreaElement>(".wall textarea")[0];
+
+    for (const said of ["Buy", "Buy b", "Buy bread"]) await type(box, said);
+    await rest(PAUSE_MS);
+
+    expect(kept).toBe(`${HEAD}${idea(at, "Buy")}\n${idea(at, "Buy bread")}`);
+  });
+
   it("shows the newest first, with Tisty's colours", async () => {
     await started();
     expect(words()).toEqual(["Milk", "Bread"]);
