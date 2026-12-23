@@ -45,6 +45,9 @@ pub struct Opened {
     // Its blocks are drawn in every document, whatever is kept from plugins there: Tisty's own only.
     #[serde(rename = "lentEverywhere", skip_serializing_if = "std::ops::Not::not")]
     pub lent_everywhere: bool,
+    // Tisty's own: their frames share an address, and with it a process, until one of them hangs.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub together: bool,
     // The kinds of event the person let it hear: what each events.hear grant names, never what its manifest asks.
     pub hears: Vec<String>,
     // Its colours, already checked: by mode, each token to its #hex. The window applies one plugin's at most.
@@ -170,6 +173,7 @@ pub(crate) fn opened(cache: &Path, record: &Installed, backs: Backs<'_>) -> Opti
         locales,
         draws_mermaid,
         lent_everywhere: crate::plugin_lending::everywhere(record),
+        together: record.is_official(),
         id: record.id.clone(),
         print: record.print.clone(),
         name: record.name.clone(),
@@ -402,6 +406,7 @@ pub fn plugins_open(
             folder: cache.join(PACKAGES).join(&record.id),
             uses: one.uses.clone(),
             files: Some(one.files.clone()),
+            together: one.together,
         };
         (record.id.clone(), served)
     }));

@@ -1,11 +1,24 @@
 use super::*;
 
-fn ask(method: Method, path: &str) -> Request<Vec<u8>> {
+fn ask_at(home: &str, method: Method, path: &str) -> Request<Vec<u8>> {
     Request::builder()
         .method(method)
-        .uri(format!("{}{path}", origin()))
+        .uri(format!("{home}{path}"))
         .body(Vec::new())
         .unwrap()
+}
+
+fn ask(method: Method, path: &str) -> Request<Vec<u8>> {
+    let id = path.split('/').nth(1).unwrap_or_default();
+    ask_at(&origin_at(id), method, path)
+}
+
+fn status_at(live: &Live, home: &str, path: &str) -> StatusCode {
+    serve(live, &Shelf::EMPTY, &ask_at(home, Method::GET, path)).status()
+}
+
+fn mine(id: &str) -> String {
+    policy(&origin_at(id), id)
 }
 
 fn get(live: &Live, path: &str) -> Response<Vec<u8>> {
@@ -85,7 +98,7 @@ fn a_served_file_carries_its_type_and_the_isolation_headers() {
             .to_string()
     };
     assert_eq!(header("Content-Type"), "text/javascript; charset=utf-8");
-    assert_eq!(header("Content-Security-Policy"), policy("demo"));
+    assert_eq!(header("Content-Security-Policy"), mine("demo"));
     assert_eq!(header("Access-Control-Allow-Origin"), "*");
     assert_eq!(header("X-Content-Type-Options"), "nosniff");
     assert_eq!(header("Referrer-Policy"), "no-referrer");
@@ -199,13 +212,131 @@ fn a_plugin_cannot_read_the_package_of_another_plugin() {
     assert_eq!(get(&live, "/other/secret.txt").status(), StatusCode::OK);
 }
 
+// One of Tisty's own and one of the community's, each with the same files.
+fn both_kinds() -> (tempfile::TempDir, Live) {
+    let (dir, live) = package();
+    let served = |together| Served {
+        folder: dir.path().to_path_buf(),
+        together,
+        ..Served::default()
+    };
+    live.keep([
+        ("official".to_owned(), served(true)),
+        ("demo".to_owned(), served(false)),
+        ("other".to_owned(), served(false)),
+    ]);
+    (dir, live)
+}
+
+fn each_has_its_place() -> bool {
+    origin_at("demo") != origin()
+}
+
+#[test]
+fn an_address_serves_the_files_of_its_own_plugin_alone() {
+    let (_dir, live) = both_kinds();
+    for id in ["official", "demo", "other"] {
+        let file = format!("/{id}/app.js");
+        assert_eq!(status_at(&live, &origin_at(id), &file), StatusCode::OK);
+        if !each_has_its_place() {
+            continue;
+        }
+        for place in ["official", "demo", "other", "nobody"] {
+            let turned = format!("7.{place}");
+            for at in [place, turned.as_str()] {
+                let served = status_at(&live, &origin_at(at), &file) == StatusCode::OK;
+                assert_eq!(served, place == id, "{file} at {at}");
+            }
+        }
+    }
+}
+
+#[test]
+fn only_tistys_own_plugins_are_served_at_the_address_they_share() {
+    let (_dir, live) = both_kinds();
+    assert_eq!(
+        status_at(&live, &origin(), "/official/app.js"),
+        StatusCode::OK
+    );
+    if each_has_its_place() {
+        assert_eq!(
+            status_at(&live, &origin(), "/demo/app.js"),
+            StatusCode::NOT_FOUND
+        );
+    }
+}
+
+#[test]
+fn a_place_that_only_resembles_a_plugins_serves_nothing() {
+    if !each_has_its_place() {
+        return;
+    }
+    let (_dir, live) = both_kinds();
+    for place in [
+        "x.demo",
+        "7x.demo",
+        "7.7.demo",
+        "-7.demo",
+        "demo.demo",
+        "demo.7",
+        "demox",
+    ] {
+        assert_eq!(
+            status_at(&live, &origin_at(place), "/demo/app.js"),
+            StatusCode::NOT_FOUND,
+            "{place}"
+        );
+    }
+    for home in [
+        "http://tauri.localhost",
+        "http://addons.localhost",
+        "http://demo",
+    ] {
+        assert_eq!(
+            status_at(&live, home, "/demo/app.js"),
+            StatusCode::NOT_FOUND,
+            "{home}"
+        );
+    }
+}
+
+#[test]
+fn an_address_is_known_as_the_engine_hands_it_over_too() {
+    let (_dir, live) = both_kinds();
+    assert_eq!(
+        status_at(&live, "tisty-plugin://localhost", "/official/app.js"),
+        StatusCode::OK
+    );
+    if each_has_its_place() {
+        let handed = "tisty-plugin://demo.addons.localhost";
+        assert_eq!(status_at(&live, handed, "/demo/app.js"), StatusCode::OK);
+        assert_eq!(
+            status_at(&live, handed, "/official/app.js"),
+            StatusCode::NOT_FOUND
+        );
+    }
+}
+
+#[test]
+fn the_policy_names_the_address_a_page_was_asked_at() {
+    let (_dir, live) = both_kinds();
+    for home in [origin(), origin_at("official"), origin_at("7.official")] {
+        let asked = ask_at(&home, Method::GET, "/official/app.js");
+        let reply = serve(&live, &Shelf::EMPTY, &asked);
+        assert_eq!(
+            reply.headers().get("Content-Security-Policy").unwrap(),
+            policy(&home, "official").as_str()
+        );
+    }
+}
+
 #[test]
 fn the_policy_of_a_plugin_names_only_its_own_path_and_no_loose_source() {
-    let mine = policy("demo");
-    let own = format!("{}/demo/", origin());
+    let mine = policy(&origin_at("demo"), "demo");
+    let own = format!("{}/demo/", origin_at("demo"));
     assert!(mine.contains(&own));
     assert!(!mine.contains("/other/"));
-    assert!(!policy("other").contains("/demo/"));
+    assert!(!policy(&origin_at("other"), "other").contains("/demo/"));
     assert!(!mine.contains("'self'"));
     assert!(!mine.contains("'unsafe-eval'"));
     assert!(mine.starts_with("default-src 'none'"));
@@ -267,6 +398,7 @@ fn keeping_the_open_plugins_serves_those_alone() {
                 folder: dir.path().to_path_buf(),
                 uses: Vec::new(),
                 files: None,
+                together: false,
             },
         ),
         (
@@ -275,6 +407,7 @@ fn keeping_the_open_plugins_serves_those_alone() {
                 folder: dir.path().to_path_buf(),
                 uses: Vec::new(),
                 files: None,
+                together: false,
             },
         ),
     ]);
@@ -313,6 +446,7 @@ fn declared() -> (tempfile::TempDir, tempfile::TempDir, Live) {
                 folder: plugin.path().to_path_buf(),
                 uses: vec!["mermaid@11".to_owned()],
                 files: None,
+                together: false,
             },
         ),
         (
@@ -321,6 +455,7 @@ fn declared() -> (tempfile::TempDir, tempfile::TempDir, Live) {
                 folder: plugin.path().to_path_buf(),
                 uses: Vec::new(),
                 files: None,
+                together: false,
             },
         ),
     ]);
@@ -350,11 +485,11 @@ fn a_plugin_that_declares_a_library_gets_its_file_with_the_right_type_and_its_ow
     );
     assert_eq!(
         script.headers().get("Content-Security-Policy").unwrap(),
-        policy("demo").as_str()
+        mine("demo").as_str()
     );
     assert_ne!(
         script.headers().get("Content-Security-Policy").unwrap(),
-        policy("bare").as_str()
+        mine("bare").as_str()
     );
     assert_eq!(
         style.headers().get("Content-Type").unwrap(),
@@ -450,6 +585,7 @@ fn a_file_changed_since_its_plugin_was_judged_is_not_served_nor_one_that_was_not
                 ("app.js".to_owned(), hash(b"1")),
                 ("sub/a.css".to_owned(), hash(b"b{}")),
             ])),
+            together: false,
         },
     )]);
     assert_eq!(get(&live, "/demo/app.js").status(), StatusCode::OK);

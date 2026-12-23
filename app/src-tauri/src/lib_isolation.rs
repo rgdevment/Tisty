@@ -43,7 +43,23 @@ fn probe_done(report: Value, app: AppHandle, heard: State<'_, Arc<Heard>>) {
     });
 }
 
-const PACKAGED_FILES: [(&str, &[u8]); 7] = [
+const PACKAGED_FILES: [(&str, &[u8]); 11] = [
+    (
+        "leaves.html",
+        include_bytes!("../tests/isolation/page/leaves.html"),
+    ),
+    (
+        "leaves.js",
+        include_bytes!("../tests/isolation/page/leaves.js"),
+    ),
+    (
+        "arrived.html",
+        include_bytes!("../tests/isolation/page/arrived.html"),
+    ),
+    (
+        "arrived.js",
+        include_bytes!("../tests/isolation/page/arrived.js"),
+    ),
     (
         "frame.html",
         include_bytes!("../tests/isolation/page/frame.html"),
@@ -71,17 +87,22 @@ const PACKAGED_FILES: [(&str, &[u8]); 7] = [
     ),
 ];
 
-// The plugins Tisty itself would serve: the real handler, the real policy, from a package on disk.
+// The plugins Tisty itself would serve: the real handler, the real policy, from a package on disk. `other` is one of its own.
 fn packaged(at: &std::path::Path) -> crate::plugin_frame::Live {
     let live = crate::plugin_frame::Live::default();
-    for id in ["packaged", "busy", "other"] {
+    live.keep(["packaged", "busy", "other"].map(|id| {
         let folder = at.join(id);
         std::fs::create_dir_all(&folder).unwrap();
         for (file, bytes) in PACKAGED_FILES {
             std::fs::write(folder.join(file), bytes).unwrap();
         }
-        assert!(live.open(id, folder));
-    }
+        let served = crate::plugin_frame::Served {
+            folder,
+            together: id == "other",
+            ..Default::default()
+        };
+        (id.to_owned(), served)
+    }));
     live
 }
 
@@ -161,6 +182,35 @@ fn asked() -> bool {
     std::env::var_os("CI").is_some() || std::env::var_os("TISTY_ISOLATION_PROBE").is_some()
 }
 
+fn no_plugin_reaches_another_nor_leaves_its_page(report: &Value) {
+    let packaged = &report["frames"]["plugin-packaged"];
+    for road in ["otherHomeScript", "otherHomeFetch"] {
+        assert!(
+            packaged[road]
+                .as_str()
+                .is_some_and(|said| said.starts_with("refused")),
+            "a plugin reached another at the address of its own: {packaged}"
+        );
+    }
+    let went = report["went"].as_object().cloned().unwrap_or_default();
+    assert_eq!(went.len(), 12, "not every frame tried to leave: {went:?}");
+    for (road, seen) in &went {
+        assert_eq!(seen["leaving"], true, "{road} never ran: {went:?}");
+        if road.starts_with("control") {
+            assert_eq!(
+                seen["arrived"], true,
+                "{road}: not even the window's own page got there, so the silence of the others proves nothing: {went:?}"
+            );
+            continue;
+        }
+        assert_eq!(
+            (&seen["arrived"], &seen["stayed"]),
+            (&Value::Null, &Value::Bool(true)),
+            "{road}: a plugin's frame left its page: {went:?}"
+        );
+    }
+}
+
 #[test]
 fn a_sandboxed_frame_never_reaches_a_command() {
     if !asked() {
@@ -232,7 +282,8 @@ fn a_sandboxed_frame_never_reaches_a_command() {
     assert!(
         denied
             .iter()
-            .any(|url| url.contains("tisty-plugin.localhost/packaged/frame.html?as=top")),
+            .any(|url| url
+                .contains("tisty-plugin.packaged.addons.localhost/packaged/frame.html?as=top")),
         "the window never tried to leave for a plugin's page, so staying home proves nothing: {denied:?}"
     );
     eprintln!(
@@ -392,6 +443,7 @@ fn a_sandboxed_frame_never_reaches_a_command() {
             .is_some_and(|said| said.starts_with("refused")),
         "a plugin read another plugin's file: {packaged}"
     );
+    no_plugin_reaches_another_nor_leaves_its_page(&report);
     assert_eq!(
         strict["otherScript"], "ok \"ran\"",
         "'self' no longer lets one plugin run another's script, so the rule against it can be revisited"

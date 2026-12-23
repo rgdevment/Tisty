@@ -5,4 +5,9 @@ pub trait PluginFrames {
     fn frames_held_apart(&self) -> bool;
     /// Where the engine serves a scheme Tauri registers: a plugin's policy names its own whole.
     fn scheme_origin(&self, scheme: &str) -> String;
+    /// The same scheme served at an address nothing else shares, so what loads there hangs alone; where the engine has no
+    /// such thing, the one address there is.
+    fn scheme_origin_at(&self, scheme: &str, place: &str) -> String;
+    /// Keeps a frame opened at the scheme on its first page: from there it goes nowhere, not even to Tisty's own pages.
+    fn frames_stay(&self, webview: &tauri::webview::PlatformWebview, scheme: &str);
 }
