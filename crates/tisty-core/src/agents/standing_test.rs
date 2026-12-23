@@ -736,6 +736,47 @@ fn a_file_taken_away_leaves_a_backup_that_says_who_wrote_it() {
     removed(room.data.path(), &mut room.ledger, &none).unwrap();
     assert!(!target.at.exists());
     assert_eq!(from(&room, &target, 1), Some(of(&target)));
+
+    let other = room.target(".codex/AGENTS.md", vec![rule("codex", "b.md", "Two.\n")]);
+    std::fs::write(&other.at, "By hand.\n").unwrap();
+    let now = from_now(room.data.path(), &room.ledger, &other, b"By hand.\n");
+    assert_eq!(now, Some(of(&other)), "a new file there is not the old one");
+}
+
+#[test]
+fn a_file_left_with_its_agent_still_tells_who_wrote_it_until_a_document_takes_it_as_it_stands() {
+    let mut room = room();
+    let wrote = room.target(".codex/AGENTS.md", vec![rule("codex", "a.md", "One.\n")]);
+    let next = room.target(".codex/AGENTS.md", vec![rule("codex", "b.md", "One.\n")]);
+    room.round(std::slice::from_ref(&wrote));
+    let loose = Target {
+        pieces: vec![],
+        ..wrote.clone()
+    };
+    let_go(room.data.path(), &mut room.ledger, &loose).unwrap();
+    assert_eq!(read(&wrote), "One.\n");
+    assert_eq!(room.ledger.written(&wrote.at), None);
+    let now = |room: &Room, said: &[u8]| from_now(room.data.path(), &room.ledger, &next, said);
+    let both = Some(&of(&wrote) | &of(&next));
+    assert_eq!(now(&room, b"One.\n"), both);
+
+    let brought = next.files().next().unwrap().to_string();
+    assert!(adopted(room.data.path(), &mut room.ledger, &next, &brought));
+    assert_eq!(now(&room, b"One, by hand.\n"), Some(of(&next)));
+}
+
+#[test]
+fn a_file_written_under_another_spelling_of_its_name_tells_who_wrote_it() {
+    let mut room = room();
+    let upper = room.target(".codex/Voice.md", vec![rule("codex", "a.md", "One.\n")]);
+    let lower = room.target(".codex/voice.md", vec![rule("codex", "b.md", "Two.\n")]);
+    room.round(std::slice::from_ref(&upper));
+    let wrote = match crate::agents::same_file(&upper.at, &lower.at) {
+        true => &upper,
+        false => &lower,
+    };
+    let now = from_now(room.data.path(), &room.ledger, &lower, b"One.\n");
+    assert_eq!(now, Some(of(wrote)));
 }
 
 #[test]
@@ -796,7 +837,12 @@ fn a_file_brought_in_takes_a_later_body_of_its_document_with_a_backup_of_itself(
     std::fs::create_dir_all(target.at.parent().unwrap()).unwrap();
     std::fs::write(&target.at, theirs).unwrap();
 
-    assert!(adopted(&mut room.ledger, &target, brought.file()));
+    assert!(adopted(
+        room.data.path(),
+        &mut room.ledger,
+        &target,
+        brought.file()
+    ));
     let later = room.target(
         ".codex/AGENTS.override.md",
         vec![rule("codex", "AGENTS.override.md", "# Codex\n\nRevised.\n")],
@@ -817,19 +863,44 @@ fn only_a_file_still_as_it_was_brought_is_adopted() {
     let brought = piece(&rule("codex", "AGENTS.md", "Brought.\n"));
     let mut target = room.target(".codex/AGENTS.md", vec![]);
     target.put(&brought);
-    assert!(!adopted(&mut room.ledger, &target, brought.file()));
+    assert!(!adopted(
+        room.data.path(),
+        &mut room.ledger,
+        &target,
+        brought.file()
+    ));
 
     std::fs::create_dir_all(target.at.parent().unwrap()).unwrap();
     std::fs::write(&target.at, "Changed since.\n").unwrap();
-    assert!(!adopted(&mut room.ledger, &target, brought.file()));
-    assert!(!adopted(&mut room.ledger, &target, "another-doc"));
+    assert!(!adopted(
+        room.data.path(),
+        &mut room.ledger,
+        &target,
+        brought.file()
+    ));
+    assert!(!adopted(
+        room.data.path(),
+        &mut room.ledger,
+        &target,
+        "another-doc"
+    ));
 
     std::fs::write(&target.at, "Brought.\n").unwrap();
     room.ledger.settle(&target.at, b"Earlier.\n");
-    assert!(!adopted(&mut room.ledger, &target, brought.file()));
+    assert!(!adopted(
+        room.data.path(),
+        &mut room.ledger,
+        &target,
+        brought.file()
+    ));
 
     room.ledger = Ledger::fresh("machine-a");
-    assert!(!adopted(&mut room.ledger, &target, brought.file()));
+    assert!(!adopted(
+        room.data.path(),
+        &mut room.ledger,
+        &target,
+        brought.file()
+    ));
     assert!(room.ledger.written(&target.at).is_none());
 }
 
@@ -2071,7 +2142,12 @@ fn a_distro_never_adopts_a_file_and_never_brings_a_change_in_even_with_consent()
     target.put(&brought);
     std::fs::create_dir_all(target.at.parent().unwrap()).unwrap();
     std::fs::write(&target.at, "Brought.\n").unwrap();
-    assert!(adopted(&mut room.ledger, &target, brought.file()));
+    assert!(adopted(
+        room.data.path(),
+        &mut room.ledger,
+        &target,
+        brought.file()
+    ));
 
     let mut room = self::room();
     let mut target = in_a_distro(room.target(".codex/AGENTS.md", vec![]));
@@ -2079,7 +2155,12 @@ fn a_distro_never_adopts_a_file_and_never_brings_a_change_in_even_with_consent()
     std::fs::create_dir_all(target.at.parent().unwrap()).unwrap();
     std::fs::write(&target.at, "Brought.\n").unwrap();
     assert!(room.ledger.consented());
-    assert!(!adopted(&mut room.ledger, &target, brought.file()));
+    assert!(!adopted(
+        room.data.path(),
+        &mut room.ledger,
+        &target,
+        brought.file()
+    ));
     assert!(room.ledger.written(&target.at).is_none());
 
     let one = in_a_distro(room.target(

@@ -51,8 +51,8 @@ pub use rooted::{
 };
 pub use shown::{OwnFront, Shown, own_front, own_front_mended, shown};
 pub use standing::{
-    Standing, Target, adopted, bring, for_linux, lacks, lead_in, lead_out, overwritable, overwrite,
-    reclaimed, removed, removed_as_written, restorable, restore, restored, round, seen,
+    Standing, Target, adopted, bring, for_linux, lacks, lead_in, lead_out, let_go, overwritable,
+    overwrite, reclaimed, removed, removed_as_written, restorable, restore, restored, round, seen,
     shipped_copy, standing, unshipped, vanished, wanted, with_line,
 };
 pub use subs::{computer_folder, room, sub_folders, sub_id};

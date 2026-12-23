@@ -273,9 +273,10 @@ earlier release does not receive them. Always use the
   lists and folders you approved; the diary is never inside a wider reach, the
   root included, but only its own. The copies Tisty keeps of your agents' files
   remember which documents they came from, and a plugin reads one only if it may
-  read all of those. A copy an earlier version kept remembers none: only a plugin
-  you let read locked documents opens it, and it may hold words of a kind you hid
-  from plugins, for nobody can tell. No seal and no permission reaches what you
+  read all of those. A copy an earlier version kept remembers none, nor does
+  a file with copies that Tisty has no record of writing: only a plugin you let
+  read locked documents opens them, and they may hold words of a kind you hid from
+  plugins, for nobody can tell. No seal and no permission reaches what you
   approve with: the permissions dialog, installing, Settings › Plugins, the
   seal check, About, Privacy, connecting agents and the network you approved.
 - **A plugin answers to a signature, and its key can be taken back.** A plugin

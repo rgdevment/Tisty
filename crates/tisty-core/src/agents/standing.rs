@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use super::{Admitted, Kind, Ledger, Refused, rendered};
+use super::{Admitted, Kind, Ledger, Origin, Refused, rendered};
 use crate::linked::Stand;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -74,7 +74,7 @@ impl Target {
         !self.pieces.is_empty() && self.files().all(super::builtin)
     }
 
-    fn agents_own(&self) -> bool {
+    pub(super) fn agents_own(&self) -> bool {
         self.pieces
             .iter()
             .any(|one| one.card().kind == Kind::Memory)
@@ -405,16 +405,15 @@ fn writable(ledger: &Ledger, target: &Target) -> Result<Vec<u8>, Refused> {
 // AGENTS keeps its backups under its own folder of Tisty's data, each with the documents it came from.
 fn written_over(
     data: &Path,
-    ledger: &Ledger,
-    target: &Target,
+    at: &Path,
     bytes: &[u8],
     seen: Option<&Seen>,
+    from: impl FnOnce(&[u8]) -> Origin,
 ) -> Result<(), Refused> {
-    let at = &target.at;
     if let Some(was) = on_disk(at)?
         && was != bytes
     {
-        super::kept::say_from(data, at, &super::from_now(data, ledger, target, &was))?;
+        super::kept::say_from(data, at, &from(&was))?;
     }
     crate::linked::write_over(&super::folder(data), at, bytes, seen).map_err(Refused::from)
 }
@@ -464,7 +463,9 @@ fn written(
     seen: Option<&Seen>,
 ) -> Result<(), Refused> {
     let wanted = writable(ledger, target)?;
-    written_over(data, ledger, target, &wanted, seen)?;
+    written_over(data, &target.at, &wanted, seen, |was| {
+        super::from_now(data, ledger, target, was)
+    })?;
     super::kept::unsay_from(data, &target.at);
     target.settled_in(ledger, &wanted);
     Ok(())
@@ -517,7 +518,7 @@ pub fn round(data: &Path, ledger: &mut Ledger, targets: &[Target]) -> Vec<Standi
 }
 
 // A file just brought in stands for itself, so what joins it later is written over it with a backup, not asked about.
-pub fn adopted(ledger: &mut Ledger, target: &Target, brought: &str) -> bool {
+pub fn adopted(data: &Path, ledger: &mut Ledger, target: &Target, brought: &str) -> bool {
     // Bringing alone touches nothing, the ledger included: only a file Tisty writes is ever recorded as written.
     if target.distro
         || !ledger.consented()
@@ -536,6 +537,7 @@ pub fn adopted(ledger: &mut Ledger, target: &Target, brought: &str) -> bool {
     if !matches!(on_disk(&target.at), Ok(Some(now)) if now == itself) {
         return false;
     }
+    super::kept::unsay_from(data, &target.at);
     ledger.settle(&target.at, &itself);
     ledger.applied_to(&target.at, [brought.to_string()]);
     true
@@ -552,9 +554,21 @@ pub fn removed(data: &Path, ledger: &mut Ledger, target: &Target) -> Result<(), 
         super::kept::say_from(data, &target.at, &from)?;
     }
     crate::linked::remove(&super::folder(data), ledger, &target.root, &target.at, None)?;
-    super::kept::unsay_from(data, &target.at);
+    super::kept::say_gone(data, &target.at);
     kept_ledger(data, ledger);
     Ok(())
+}
+
+/// The person leaves the file with its agent: Tisty forgets it wrote it, and where its words came from stays noted.
+pub fn let_go(data: &Path, ledger: &mut Ledger, target: &Target) -> Result<(), Refused> {
+    let from = match on_disk(&target.at) {
+        Ok(Some(now)) => super::from_now(data, ledger, target, &now),
+        Ok(None) => Some(Default::default()),
+        Err(_) => None,
+    };
+    super::kept::say_from(data, &target.at, &from)?;
+    ledger.forget(&target.at);
+    ledger.keep(data)
 }
 
 /// A skill folder whose every file is one this release ships, with the very bytes and nothing in the ledger for any,
@@ -656,7 +670,7 @@ pub fn unshipped(data: &Path, ledger: &mut Ledger, target: &Target) -> Result<bo
             super::kept::say_from(data, &target.at, &from)?;
             super::kept::keep(data, &target.at, &now)?;
             std::fs::remove_file(&target.at)?;
-            super::kept::unsay_from(data, &target.at);
+            super::kept::say_gone(data, &target.at);
             emptied_up(target);
             true
         }
@@ -771,7 +785,10 @@ fn led_over(
     let Some(now) = with_line(&read.unwrap_or_default(), line)? else {
         return Ok(false);
     };
-    written_over(data, ledger, target, &now, Some(&seen))?;
+    let at = &target.at;
+    written_over(data, at, &now, Some(&seen), |was| {
+        super::kept::from_own(data, ledger, at, was)
+    })?;
     Ok(true)
 }
 
@@ -866,10 +883,10 @@ fn unled_over(
     }
     written_over(
         data,
-        ledger,
-        target,
+        &target.at,
         left.as_bytes(),
         Some(&Some(printed(&was))),
+        |was| super::kept::from_own(data, ledger, &target.at, was),
     )?;
     Ok(true)
 }

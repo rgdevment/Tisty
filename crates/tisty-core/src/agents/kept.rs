@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use super::{Ledger, Refused, Target};
@@ -22,24 +23,72 @@ pub fn kept_from(data: &Path, at: &Path, n: u64, bytes: &[u8]) -> Origin {
     crate::linked::kept_from(&super::folder(data), at, n, bytes)
 }
 
-/// Which documents a file that reads `bytes` came from: those the ledger says, those written there now, and, until Tisty
-/// writes it again, those of the copy put back over it. Tisty's own skills are nobody's words.
+/// Which documents a file that reads `bytes` came from, or `None` when nobody can tell.
 pub fn from_now(data: &Path, ledger: &Ledger, target: &Target, bytes: &[u8]) -> Origin {
-    let at = &target.at;
-    if ledger.unproven(at) {
+    if !target.agents_own() && untold(data, ledger, &target.at, bytes) {
         return None;
     }
-    let mut docs: std::collections::BTreeSet<String> =
-        ledger.applied_at(at).map(str::to_string).collect();
-    let as_written = ledger.written(at) == Some(crate::attach::printed(bytes).as_str());
-    if !as_written {
-        docs.extend(target.files().map(str::to_string));
-        if let Some(said) = crate::linked::said_from(&super::folder(data), at) {
+    gathered(data, ledger, &target.at, target.files(), bytes)
+}
+
+/// The same for the agent's own file, where Tisty puts a line that holds no document's words.
+pub(super) fn from_own(data: &Path, ledger: &Ledger, at: &Path, bytes: &[u8]) -> Origin {
+    gathered(data, ledger, at, std::iter::empty(), bytes)
+}
+
+fn gathered<'a>(
+    data: &Path,
+    ledger: &Ledger,
+    at: &Path,
+    placed: impl Iterator<Item = &'a str>,
+    bytes: &[u8],
+) -> Origin {
+    let noted = recorded(ledger, at);
+    let mut docs: BTreeSet<String> = ledger.applied_at(noted).map(str::to_string).collect();
+    if !as_written(ledger, noted, bytes) {
+        docs.extend(placed.map(str::to_string));
+        if let Some(said) = said_from(data, at) {
             docs.extend(said?);
         }
     }
     docs.retain(|file| !super::builtin(file));
     Some(docs)
+}
+
+fn untold(data: &Path, ledger: &Ledger, at: &Path, bytes: &[u8]) -> bool {
+    let noted = recorded(ledger, at);
+    if ledger.unproven(noted) {
+        return true;
+    }
+    if as_written(ledger, noted, bytes) || said_from(data, at).is_some() {
+        return false;
+    }
+    let unrecorded = ledger.written(noted).is_none() && ledger.applied_at(noted).next().is_none();
+    let copies = kept(data, at);
+    // An earlier Tisty put a copy back, or let go of the file, without a word of where it came from.
+    (unrecorded && !copies.is_empty())
+        || copies.iter().any(|one| {
+            one.bytes == bytes.len() as u64
+                && read_kept(data, at, one.n).is_ok_and(|kept| kept == bytes)
+                && kept_from(data, at, one.n, bytes).is_none()
+        })
+}
+
+fn as_written(ledger: &Ledger, at: &Path, bytes: &[u8]) -> bool {
+    ledger.written(at) == Some(crate::attach::printed(bytes).as_str())
+}
+
+// Windows and macOS keep `Voice` and `voice` in one file, so a record under the other spelling is of this one.
+fn recorded<'a>(ledger: &'a Ledger, at: &'a Path) -> &'a Path {
+    if ledger.written(at).is_some() {
+        return at;
+    }
+    let mut all = ledger.written_files().map(|(one, _)| one);
+    all.find(|one| super::same_file(one, at)).unwrap_or(at)
+}
+
+fn said_from(data: &Path, at: &Path) -> Option<Origin> {
+    crate::linked::said_from(&super::folder(data), at)
 }
 
 pub(super) fn say_from(data: &Path, at: &Path, docs: &Origin) -> Result<(), Refused> {
@@ -48,6 +97,11 @@ pub(super) fn say_from(data: &Path, at: &Path, docs: &Origin) -> Result<(), Refu
 
 pub(super) fn unsay_from(data: &Path, at: &Path) {
     crate::linked::unsay_from(&super::folder(data), at);
+}
+
+/// Tisty took the file away, so whatever is made there later holds the words of none of its documents.
+pub(super) fn say_gone(data: &Path, at: &Path) {
+    let _ = say_from(data, at, &Some(BTreeSet::new()));
 }
 
 #[cfg(test)]
