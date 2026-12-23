@@ -362,9 +362,9 @@ describe("the view in the panel", () => {
     for (const node of [0, 1, 2, 3]) await act(async () => sigma.hands?.open(node));
 
     expect(bridge.ask.mock.calls).toEqual([
-      ["ui.open", { doc: "notes.md" }],
-      ["ui.open", { task: "01A" }],
-      ["ui.open", { tag: "home" }],
+      ["ui.open", { kind: "doc", id: "notes.md" }],
+      ["ui.open", { kind: "task", id: "01A" }],
+      ["ui.open", { kind: "tag", id: "home" }],
     ]);
   });
 
@@ -601,8 +601,8 @@ describe("the card of a picked node", () => {
     await click(button(t("brainstyOpen"), preview));
     await click(button(t("brainstyShowInFolder"), preview));
     expect(bridge.ask.mock.calls).toEqual([
-      ["ui.open", { file: MAP }],
-      ["ui.open", { file: MAP, folder: true }],
+      ["ui.open", { kind: "file", id: MAP }],
+      ["ui.open", { kind: "file", id: MAP, inFolder: true }],
     ]);
     expect(onOpen).not.toHaveBeenCalled();
 
