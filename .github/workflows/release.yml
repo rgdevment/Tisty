@@ -543,8 +543,6 @@ jobs:
             exit 1
           fi
           cp "$setup" "dist/tisty-installer-$v-windows-x86_64.exe"
-          # The same bytes under the name the feed offers, so an update is told apart from a new install.
-          cp "$setup" "dist/tisty-update-$v-windows-x86_64.exe"
           ls -l dist
 
       # Package MSIX directly on the same runner (~20s) instead of booting a second Windows runner and uploading stage-windows.
@@ -635,9 +633,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: updater-windows
-          path: |
-            dist/tisty-installer-*-windows-x86_64.exe
-            dist/tisty-update-*-windows-x86_64.exe
+          path: dist/tisty-installer-*-windows-x86_64.exe
           retention-days: 7
           if-no-files-found: error
 
@@ -1094,7 +1090,7 @@ jobs:
             exit 1
           fi
           v="${{ needs.version.outputs.version }}"
-          ships="dist/tisty-installer-$v-windows-x86_64.exe dist/tisty-update-$v-windows-x86_64.exe"
+          ships="dist/tisty-installer-$v-windows-x86_64.exe"
           if [ "${{ needs.version.outputs.macos }}" = "true" ]; then
             ships="$ships dist/tisty-$v-macos-aarch64.app.tar.gz dist/tisty-$v-macos-x86_64.app.tar.gz"
           fi
@@ -1180,7 +1176,7 @@ jobs:
         run: |
           v="${{ needs.version.outputs.version }}"
           status=0
-          want="tisty-installer-$v-windows-x86_64.exe tisty-update-$v-windows-x86_64.exe"
+          want="tisty-installer-$v-windows-x86_64.exe"
           if [ "${{ needs.version.outputs.prerelease }}" = "false" ]; then
             want="$want tisty-$v-windows-x86_64.msix"
           fi
@@ -1188,7 +1184,7 @@ jobs:
             for arch in aarch64 x86_64; do want="$want tisty-installer-$v-macos-$arch.dmg"; done
           fi
           # A missing signature is a release nobody can install. It has to be loud here.
-          want="$want tisty-installer-$v-windows-x86_64.exe.sig tisty-update-$v-windows-x86_64.exe.sig"
+          want="$want tisty-installer-$v-windows-x86_64.exe.sig"
           if [ "${BUILD_MACOS}" = "true" ]; then
             for arch in aarch64 x86_64; do
               want="$want tisty-$v-macos-$arch.app.tar.gz tisty-$v-macos-$arch.app.tar.gz.sig"
@@ -1202,10 +1198,6 @@ jobs:
               status=1
             fi
           done
-          if ! cmp "dist/tisty-installer-$v-windows-x86_64.exe" "dist/tisty-update-$v-windows-x86_64.exe"; then
-            echo "::error::the update for Windows is not the installer under another name"
-            status=1
-          fi
           exit $status
 
       - name: Install pinned minisign
@@ -1243,7 +1235,6 @@ jobs:
 
           jq -r '.plugins.updater.pubkey' app/src-tauri/tauri.conf.json | base64 -d > tisty.pub
           for one in "dist/tisty-installer-$v-windows-x86_64.exe" \
-                     "dist/tisty-update-$v-windows-x86_64.exe" \
                      "dist/tisty-$v-macos-aarch64.app.tar.gz" \
                      "dist/tisty-$v-macos-x86_64.app.tar.gz"; do
             [ -s "$one" ] || continue
@@ -1452,7 +1443,7 @@ jobs:
         run: |
           v="${{ needs.version.outputs.version }}"
           base="https://github.com/${{ github.repository }}/releases/download/${GITHUB_REF_NAME}"
-          win="tisty-update-$v-windows-x86_64.exe"
+          win="tisty-installer-$v-windows-x86_64.exe"
           arm="tisty-$v-macos-aarch64.app.tar.gz"
           intel="tisty-$v-macos-x86_64.app.tar.gz"
 
