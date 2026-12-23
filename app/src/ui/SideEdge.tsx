@@ -46,7 +46,7 @@ export function FoldButton({ folded }: { folded: boolean }) {
       onClick={() => fold(!folded)}
       aria-label={label}
       title={`${label} · ${FOLD_KEY}`}
-      className="grid size-7 place-items-center rounded-[10px] text-faint transition-colors duration-150 hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      className="grid size-7 place-items-center rounded-[10px] text-faint transition-colors duration-150 hover:bg-hover hover:text-ink"
     >
       <svg
         viewBox="0 0 24 24"
@@ -128,7 +128,7 @@ export default function SideEdge({ width, folded }: { width: number; folded: boo
         }
       }}
       style={{ left: "calc(var(--tisty-side-live, var(--tisty-side)) - 1px)" }}
-      className="fixed inset-y-0 z-30 m-0 h-auto w-[9px] cursor-col-resize touch-none border-0 bg-transparent bg-clip-content pr-2 transition-colors duration-150 hover:bg-accent/40 focus-visible:bg-accent focus-visible:outline-none active:bg-accent"
+      className="fixed inset-y-0 z-30 m-0 h-auto w-[9px] cursor-col-resize touch-none border-0 bg-transparent bg-clip-content pr-2 transition-colors duration-150 hover:bg-accent/40 active:bg-accent"
     />
   );
 }

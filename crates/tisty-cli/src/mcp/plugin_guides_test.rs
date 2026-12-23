@@ -348,6 +348,70 @@ fn a_plugin_stopped_for_failing_offers_no_guide_until_it_is_turned_on_again() {
     assert!(again.contains("body"), "{again}");
 }
 
+fn an_official_with_a_guide() -> (tempfile::TempDir, Paths) {
+    let (room, paths) = home();
+    installed(
+        &paths,
+        "agents",
+        Provenance::ReviewedToChangeTisty,
+        &[("guide.md", "# Hi\n\nbody\n")],
+    );
+    (room, paths)
+}
+
+fn offers_none(paths: &Paths) {
+    let index = said(paths, json!({}));
+    assert!(index.contains(NONE_OFFERS), "{index}");
+    let read = said(paths, json!({ "topic": "agents" }));
+    assert!(!read.contains("body"), "{read}");
+    assert!(!matches!(
+        speaking(paths, "agents"),
+        Speaking::Backed { guided: true, .. }
+    ));
+}
+
+fn offers_it(paths: &Paths) {
+    let read = said(paths, json!({ "topic": "agents" }));
+    assert!(read.contains("body"), "{read}");
+}
+
+#[test]
+fn an_official_waiting_for_the_person_offers_no_guide_of_its_old_version() {
+    let (_room, paths) = an_official_with_a_guide();
+    let at = paths.plugins().join(tisty_plugin::health::HEALTH);
+    offers_it(&paths);
+
+    let mut marks = tisty_plugin::health::Marks::default();
+    marks.pause("agents", true);
+    std::fs::write(&at, marks.written()).unwrap();
+    offers_none(&paths);
+
+    marks.pause("agents", false);
+    std::fs::write(&at, marks.written()).unwrap();
+    offers_it(&paths);
+}
+
+#[test]
+fn marks_that_do_not_read_let_no_guide_be_offered() {
+    let (_room, paths) = an_official_with_a_guide();
+    std::fs::write(
+        paths.plugins().join(tisty_plugin::health::HEALTH),
+        b"cut sho",
+    )
+    .unwrap();
+    offers_none(&paths);
+}
+
+#[test]
+fn a_plugin_made_for_another_major_version_of_the_api_offers_no_guide() {
+    let (_room, paths) = an_official_with_a_guide();
+    let at = paths.plugins().join(RECORDS).join("agents.json");
+    let mut record: Value = serde_json::from_slice(&std::fs::read(&at).unwrap()).unwrap();
+    record["api"] = json!("2.0.0");
+    std::fs::write(&at, record.to_string()).unwrap();
+    offers_none(&paths);
+}
+
 #[test]
 fn a_removed_plugin_offers_no_guide() {
     let (_room, paths) = home();
