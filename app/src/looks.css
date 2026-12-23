@@ -334,14 +334,14 @@ main .tisty-sheet:not(.border-x, .on-sheets *, .shadow-lift *) {
 }
 
 /* A page of settings gathers each run of lines on one card. */
-#settings-page div:has(> [data-line]):not(:has(> [data-line]) div) {
+#settings-page :is(div:has(> [data-line]), ul:has(> li > [data-line])):not(:has(> [data-line]) *) {
   padding-inline: 16px;
   border: 0;
   border-radius: 10px;
   background: var(--tisty-sheet);
   box-shadow: var(--look-shade);
 }
-#settings-page [data-line]:last-child {
+#settings-page :is(div > [data-line]:last-child, li:last-child > [data-line]) {
   border-bottom: 0;
 }
 
