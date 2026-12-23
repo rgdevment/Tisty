@@ -86,6 +86,8 @@ mod plugin_sessions;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_settings;
 #[cfg(tisty_flag = "plugins")]
+mod plugin_sheets;
+#[cfg(tisty_flag = "plugins")]
 mod plugin_tasks;
 mod queued;
 mod quick_keys;

@@ -87,6 +87,9 @@ export const reachSaid = (asked: Asked): string | undefined => {
 export const mustPick = (asked: Asked): boolean =>
   asked.chosen !== null && asked.reach !== "everything";
 
+export const mayLeave = (asked: readonly Asked[]): boolean =>
+  asked.some((one) => one.id === "ui.sheets.others") && asked.some((one) => one.id === "network");
+
 const suggested = (asked: Asked): string | undefined => {
   const reach = asked.reach;
   if (reach === "everything" || reach === "diary") return undefined;
