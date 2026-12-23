@@ -565,7 +565,7 @@ describe("a look the window keeps", () => {
         onChanged={() => {}}
       />,
     );
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: t("look") }), "dark");
+    await userEvent.click(screen.getByRole("radio", { name: t("lookDark") }));
     await waitFor(() =>
       expect(tell).toHaveBeenCalledWith({ card: "look", text: t("settingsKept") }),
     );

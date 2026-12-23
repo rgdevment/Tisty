@@ -57,6 +57,8 @@ export interface Method {
   patient?: true;
   // Calls of one line run one at a time, in the order they were sent; the clock of each starts at its turn.
   line?: string | undefined;
+  // Written however long it takes: a page told it failed, when it lands later, would write it twice.
+  lasting?: true;
   longestAnswer?: number;
   // Aborted when the call runs out of time or the bridge stops, so the work behind it can stop too. What is run
   // through `waiting` holds the clock of whatever Tisty awaits from the plugin: only a question on screen does.
@@ -76,7 +78,9 @@ export interface Wiring {
   onActed?: (walking?: boolean) => void;
   onMoved?: () => void;
   // Each call of a line as it gets in line, long before its turn.
-  onLined?: (work: Promise<unknown>) => void;
+  onLined?: (work: Promise<unknown>, method: string, args: unknown) => void;
+  // Whether what lasts has no more room, counted beyond this bridge.
+  full?: () => boolean;
   onLacking?: (method: string, args: unknown, lacks: Lacks, acting: boolean) => void;
   timeoutMs?: number;
   turnMs?: number;
@@ -226,12 +230,12 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     id: number,
     work: Promise<unknown>,
     halt: AbortController,
-    { patient, longestAnswer }: Pick<Method, "patient" | "longestAnswer">,
+    { patient, lasting, longestAnswer }: Method,
     turn?: Promise<void>,
   ): Promise<Reply> => {
     try {
-      if (turn) await cutOff(Promise.race([turn, work]), turnMs);
-      const result = await (patient ? work : cutOff(work, timeoutMs));
+      if (turn && !lasting) await cutOff(Promise.race([turn, work]), turnMs);
+      const result = await (patient || lasting ? work : cutOff(work, timeoutMs));
       return { text: written({ id, result: result ?? null }, longestAnswer) };
     } catch (error) {
       if (error instanceof BridgeRefusal && error.code === "timeout") halt.abort();
@@ -283,6 +287,7 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
       }
       if (!allowed(method, grant, params)) return no("denied");
     }
+    if (method.lasting && wiring.full?.()) return no("busy");
     running += 1;
     const halt = new AbortController();
     halting.add(halt);
@@ -300,7 +305,9 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
       return method.run(params, halt.signal, onPerson);
     };
     const work = method.line ? queued(method.line, run) : Promise.resolve().then(run);
-    if (method.line) wiring.onLined?.(work);
+    if (method.line) wiring.onLined?.(work, name, params);
+    // A command or a capture waits for what it writes: told it failed meanwhile, the person would ask for it again.
+    if (method.lasting) void onPerson(work).catch(() => undefined);
     const release = () => {
       running -= 1;
       halting.delete(halt);
