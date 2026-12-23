@@ -33,6 +33,8 @@ const CREDIT_WORDS: Word[] = ["creditAsNamed", "creditAsAgent", "creditAsMark", 
 export const ROWS = {
   tongue: row("window", "tongue", "tongueWhy"),
   look: row("window", "look", "lookWhy"),
+  windowLook: row("window", "windowLook", "windowLookWhy", ["windowLookWords"]),
+  windowTone: row("window", "windowTone", "windowToneWhy", ["windowLookWords"]),
   textSize: row("window", "textSize", "textSizeWhy", ["textSizeWords"]),
   beaver: row("window", "beaverPeeks", "beaverPeeksWhy"),
   focusCount: row("window", "focusCount", "focusCountWhy", ["focusMode"]),
