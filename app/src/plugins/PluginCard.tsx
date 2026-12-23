@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { CardTold } from "tisty-api";
 import { AGENTS_CHANGED } from "../agentsSync";
 import { type MountedCard, pluginCardPlace } from "../api/pluginCards";
+import { pluginCopy } from "../api/plugins";
 import { fill } from "../locales";
 import type { Anchor } from "../ui/menuKeys";
 import { writesAgents, writesHooks } from "./agentsProposing";
@@ -14,11 +15,13 @@ import { grantsOf, offered, useHosted } from "./host";
 import { proposes } from "./linkedProposing";
 import { DRAFTS, reads } from "./methods";
 import { copies, opens } from "./opening";
+import { saidBy } from "./painting";
 import { runs, TRY_METHOD } from "./processAsking";
 
 export const CARD_CHANGED = "card.changed";
 export const CARD_RESIZE = "card.resize";
 export const CARD_OPEN_MENU = "card.openMenu";
+export const CARD_COPY_PATH = "card.copyPath";
 const CARDS = "ui.cards";
 const TOLD_TIMEOUT_MS = 2_000;
 const MENU_GAP = 4;
@@ -49,6 +52,12 @@ const menuAsked = (args: unknown) => {
   if (typeof at !== "string" || !Number.isFinite(x) || !Number.isFinite(y))
     throw new BridgeRefusal("invalid");
   return { at, x: x as number, y: y as number };
+};
+
+const pathAsked = (args: unknown): string => {
+  const { at } = (args ?? {}) as { at?: unknown };
+  if (typeof at !== "string") throw new BridgeRefusal("invalid");
+  return at;
 };
 
 // Kept within what is seen of the card, so a page never puts a menu of Tisty over something else, or out of sight.
@@ -136,15 +145,29 @@ export default function PluginCard(props: Props) {
         return done;
       },
     };
+    const pressed = async (at: string): Promise<string> => {
+      const claim = await hand.claim();
+      if (!claim) throw new BridgeRefusal("denied");
+      const place = await pluginCardPlace(at, now.current.places);
+      if (place === null) throw new BridgeRefusal("missing");
+      if (!claim()) throw new BridgeRefusal("denied");
+      return place;
+    };
+    methods[CARD_COPY_PATH] = {
+      permission: CARDS,
+      run: async (args) => {
+        const place = await pressed(pathAsked(args));
+        await pluginCopy(owner.id, { text: place }).catch((error: unknown) => {
+          throw saidBy(error);
+        });
+        return null;
+      },
+    };
     methods[CARD_OPEN_MENU] = {
       permission: CARDS,
       run: async (args) => {
         const { at, x, y } = menuAsked(args);
-        const claim = await hand.claim();
-        if (!claim) throw new BridgeRefusal("denied");
-        const place = await pluginCardPlace(at, now.current.places);
-        if (place === null) throw new BridgeRefusal("missing");
-        if (!claim()) throw new BridgeRefusal("denied");
+        const place = await pressed(at);
         now.current.onMenu(place, pointIn(mount.frame, x, y));
         return null;
       },

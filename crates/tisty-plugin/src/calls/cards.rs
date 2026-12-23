@@ -35,6 +35,16 @@ pub struct CardOpenMenu {
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CardCopyPath {
+    #[schemars(
+        description = "The place of the document whose path is copied, as agents.get tells it in at.",
+        length(min = 1, max = LONGEST_PLACE)
+    )]
+    pub at: String,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct CardChanged {
     #[schemars(description = "The id of the document the card is over.")]
@@ -58,6 +68,11 @@ impl Call for CardResize {
 
 impl Call for CardOpenMenu {
     const NAME: &'static str = "card.openMenu";
+    type Value = ();
+}
+
+impl Call for CardCopyPath {
+    const NAME: &'static str = "card.copyPath";
     type Value = ();
 }
 
@@ -121,6 +136,35 @@ impl Described for CardOpenMenu {
         vec![Example {
             name: "The button of a folder was pressed",
             args: json!({ "at": "~/.claude/skills/review/SKILL.md", "x": 640, "y": 58 }),
+            value: (),
+        }]
+    }
+}
+
+impl Described for CardCopyPath {
+    const ALSO: &'static [&'static str] = &["ui.copy"];
+    const TEXT: Text = Text {
+        summary: "Copies the whole path of one place of the document, for the person to open it.",
+        description: "Once for a click or a key in the card, within a second, and never out of the card. Tisty puts the person's own folder where the plugin sees ~, and the plugin never receives the whole path.",
+        who: Who::Window,
+        since: "1.0",
+        result: "nothing",
+        refusals: &[
+            (
+                Refused::Denied,
+                "The plugin lacks one of the two permissions, this page is not a card, or no click or key of the person is behind the call.",
+            ),
+            (Refused::Missing, "The document has no such place."),
+            (Refused::Invalid, "at is not a text."),
+            (Refused::Failed, "The clipboard did not take it."),
+        ],
+        limits: &[],
+    };
+
+    fn examples() -> Vec<Example<()>> {
+        vec![Example {
+            name: "The button beside a path was pressed",
+            args: json!({ "at": "~/.claude/CLAUDE.md" }),
             value: (),
         }]
     }

@@ -212,6 +212,8 @@ export interface HookPlace {
     | "linked"
     | "no-moment"
     | "not-installed";
+  // The command Tisty looked for in "not-installed", as "codex", and null otherwise.
+  readonly sought: string | null;
   // The agent runs it only once the person approves it there too.
   readonly trustedByHand: boolean;
 }
@@ -565,6 +567,17 @@ export interface CardChangedArgs {
   readonly editing: boolean;
   /** Whether the document is locked or archived, so nothing the card asks to write will be. */
   readonly locked: boolean;
+  /**
+   * Whether Tisty drew rows of its own right above the card, in a box left open below. The card
+   * closes that box: its first box goes with no gap above, nor round corners at its top. It is only
+   * true for a plugin of Tisty's own.
+   */
+  readonly rowsAbove: boolean;
+}
+
+export interface CardCopyPathArgs {
+  /** The place of the document whose path is copied, as agents.get tells it in at. */
+  readonly at: string;
 }
 
 export interface CardOpenMenuArgs {
@@ -1151,6 +1164,13 @@ export interface TistyMethods {
    * picture, or is not on this computer. Permission `links.read` (minimal). Since 1.0.
    */
   "links.getPreview": { args: LinksGetPreviewArgs; value: Preview | null };
+  /**
+   * Copies the whole path of one place of the document, for the person to open it. Once for a click
+   * or a key in the card, within a second, and never out of the card. Tisty puts the person's own
+   * folder where the plugin sees ~, and the plugin never receives the whole path. Permission
+   * `ui.cards` (minimal) and `ui.copy` (medium). Since 1.0.
+   */
+  "card.copyPath": { args: CardCopyPathArgs; value: null };
   /**
    * Opens Tisty's own menu of one place of the document, to pause or resume it. It opens once for a
    * click or a key in the card, within a second, and never out of the card. Tisty draws it, names
@@ -2161,7 +2181,7 @@ export interface SheetMethods {
   "sheet.hold": { args: { text: string | null }; value: null };
 }
 
-export type CardMethods = Pick<TistyMethods, "card.resize" | "card.openMenu">;
+export type CardMethods = Pick<TistyMethods, "card.resize" | "card.openMenu" | "card.copyPath">;
 
 export type StoreMethods = Pick<
   TistyMethods,

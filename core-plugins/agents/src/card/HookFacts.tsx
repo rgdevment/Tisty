@@ -8,8 +8,8 @@ import {
   DISTRO_WORD,
   registrable,
   runs,
-  STANDS_WORD,
   STATE_WORD,
+  standsSaid,
   warningsOf,
 } from "../hookWords";
 import { fill, t } from "../locales";
@@ -43,7 +43,7 @@ function Detail({ look, children }: Readonly<{ look: HookLook; children?: ReactN
           {look.places.map((one) => (
             <li key={one.agent} className="[overflow-wrap:anywhere]">
               <span className="font-medium">{one.name}</span>
-              <span className="text-soft"> · {t(STANDS_WORD[one.stands])}</span>
+              <span className="text-soft"> · {standsSaid(one)}</span>
               {one.at && <code className="block font-mono text-[11.5px] text-faint">{one.at}</code>}
               {one.stands === "there" && one.trustedByHand && (
                 <span className="block text-hue-amber">{t("agentGroupHooksCodex")}</span>

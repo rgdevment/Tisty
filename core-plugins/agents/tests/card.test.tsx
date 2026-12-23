@@ -215,7 +215,8 @@ describe("a rule", () => {
     expect(fact("File copies")).toBe("2 on this computer · See");
     expect(fact("Format")).toBe("Markdown · LF");
     await press("Copy the path");
-    expect(sent("ui.copy")).toEqual([{ text: "~/.claude/CLAUDE.md" }]);
+    expect(sent("card.copyPath")).toEqual([{ at: "~/.claude/CLAUDE.md" }]);
+    expect(sent("ui.copy")).toEqual([]);
   });
 
   it.each([
@@ -575,6 +576,22 @@ describe("a hook", () => {
     expect(text()).toContain("Claude Code · Registered, runs this Tisty");
     await press(buttons("Verify")[1]);
     expect(sent("agents.getHook")).toContainEqual({ id: "d1", distro: "Ubuntu" });
+  });
+
+  it("names the command Tisty looked for when an assistant is not here", async () => {
+    const [seat] = hookLook().places;
+    hooked = hookLook({
+      places: [
+        { ...seat, stands: "not-installed", sought: "claude" },
+        { ...seat, agent: "cursor", name: "Cursor", stands: "not-installed" },
+      ],
+    });
+    await started();
+    await press("Verify");
+    expect(text()).toContain(
+      "Claude Code · Not found here: Tisty looks for its claude command on the PATH",
+    );
+    expect(text()).toContain("Cursor · Not installed here");
   });
 
   it("shows its score and opens the details", async () => {

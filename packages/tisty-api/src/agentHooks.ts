@@ -79,6 +79,8 @@ export interface HookPlace {
     | "linked"
     | "no-moment"
     | "not-installed";
+  // The command Tisty looked for in "not-installed", as "codex", and null otherwise.
+  readonly sought: string | null;
   // The agent runs it only once the person approves it there too.
   readonly trustedByHand: boolean;
 }

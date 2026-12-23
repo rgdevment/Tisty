@@ -40,6 +40,7 @@
   "agentHookAgentApart": "Written your own way: left as it is",
   "agentHookAgentUnread": "Its file could not be read",
   "agentHookAgentNoMoment": "Has no such moment",
+  "agentHookAgentNotFound": "Not found here: Tisty looks for its {{name}} command on the PATH",
   "agentHookAgentNotInstalled": "Not installed here",
   "agentHookAgentPuzzling": "Its file is written in a way Tisty would spoil",
   "agentHookAgentLinked": "Its folder reaches its hooks through a link, so Tisty leaves it as it is",
