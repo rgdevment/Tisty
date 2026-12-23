@@ -166,7 +166,7 @@ fn only_the_six_agents_methods_are_answered_here() {
     for method in SIX {
         assert!(answers(method), "{method:?}");
     }
-    for method in [Method::DocsList, Method::SyncStatus, Method::LinkedCheck] {
+    for method in [Method::DocsList, Method::SyncCheck, Method::LinkedCheck] {
         assert!(!answers(method), "{method:?}");
     }
 }

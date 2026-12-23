@@ -15,8 +15,9 @@ import {
 } from "../plugins/asking";
 import { canOf, troubleOf } from "../plugins/keeping";
 import ComparedLines from "./ComparedLines";
-import Modal from "./Modal";
+import Modal, { UnderTitle } from "./Modal";
 import PathSaid from "./PathSaid";
+import PluginFrom from "./PluginFrom";
 import { mild, strong } from "./Rows";
 import { useSeenToEnd } from "./seenToEnd";
 import { useSettled } from "./settled";
@@ -187,7 +188,7 @@ function Process({ asked, question }: Asking<ProcessAsked>) {
         tabIndex={0}
         className="mt-3 max-h-[50vh] overflow-auto rounded-[10px] border border-hair px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
-        <pre className="whitespace-pre-wrap font-mono text-[11.5px] leading-relaxed text-ink [overflow-wrap:anywhere]">
+        <pre className="whitespace-pre-wrap font-mono text-[12.5px] leading-relaxed text-ink [overflow-wrap:anywhere]">
           {asked.script}
         </pre>
         <p
@@ -539,7 +540,9 @@ export default function PluginAsking() {
   if (!question) return null;
   return createPortal(
     <div data-plugin-asking className="tisty-own">
-      <Asked question={question} />
+      <UnderTitle value={<PluginFrom from={question.asked.from} />}>
+        <Asked question={question} />
+      </UnderTitle>
     </div>,
     document.body,
   );

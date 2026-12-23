@@ -1,6 +1,6 @@
 import { onTold } from "../api/events";
 
-export const SETTINGS_METHOD = "settings";
+export const SETTINGS_METHOD = "settings.changed";
 export const SETTINGS_TIMEOUT_MS = 2_000;
 export const SETTINGS_PERMISSION = "settings.own";
 

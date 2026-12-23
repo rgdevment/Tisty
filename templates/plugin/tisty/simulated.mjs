@@ -22,13 +22,13 @@ export const ANSWERS = {
   "links.getNetwork": { nodes: [], edges: [], near: null, leftOut: null, alike: [], groups: [] },
   "links.getCard": null,
   "links.getPreview": null,
-  "store.get": null,
+  "store.get": { value: null },
   "store.set": null,
-  "store.delete": false,
-  "store.keys": [],
+  "store.delete": { deleted: false },
+  "store.list": { items: [], next: null },
   "settings.get": {},
-  "platform.wsl.list": [],
-  "sync.status": { mode: "off", last: null },
+  "platform.listWsl": { items: [], next: null },
+  "sync.check": { mode: "off", lastAt: null },
   "sync.round": { carried: "off" },
   "network.fetch": { status: 200, headers: {}, body: { text: "", cut: false } },
   "tasks.create": TASK,
@@ -50,7 +50,7 @@ export const ANSWERS = {
   "linked.ask": { answer: "done", approved: [] },
   "linked.propose": { answer: "done", items: [] },
   "linked.resolve": { answer: "done", items: [] },
-  "processes.run": { answer: "declined" },
+  "processes.run": { answer: "declined", code: null, error: null, timedOut: false, tookMs: null },
   "agents.state": { folder: null, held: 0, consented: false, allOn: false, assistants: [] },
   "agents.rows": [],
   "agents.waiting": { files: null, memories: [] },
@@ -349,7 +349,7 @@ export async function tisty(t, { without = [], answers = {}, language = "en" } =
     ask: (view, method, args = null) => reply(views.get(view), method, args),
     command: async (command) => {
       behind ??= open("index.html");
-      return (await reply(await behind, "command", { command })).ok;
+      return (await reply(await behind, "command.run", { command })).ok;
     },
   };
 }

@@ -125,8 +125,8 @@ pub fn plugin_configure(
         |one| matches!(one, Shown::Plugin { id: shown, .. } if *shown == id),
     );
     let shown = Shown::Plugin {
+        name: crate::answers::plugins::name_of(&app, &session, &record),
         id: record.id,
-        name: record.name,
         permission: permission.clone(),
     };
     match open.and_then(|label| app.get_webview_window(&label)) {

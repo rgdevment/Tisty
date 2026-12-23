@@ -4,8 +4,8 @@ import { drawing, matched } from "tisty-editor/read";
 import { useAttended } from "../attended";
 import { diagramsEverywhere, type FoundDiagram } from "../drawing";
 import { locale, t } from "../locales";
-import { type Creating, MERMAID } from "../plugins/creating";
-import { openPlugins } from "../plugins/host";
+import type { Creating } from "../plugins/creating";
+import { MERMAID, openPlugins } from "../plugins/host";
 import { blockPictures, pictureKey } from "../plugins/pictures";
 import { darkNow } from "./theming";
 

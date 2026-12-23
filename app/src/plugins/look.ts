@@ -1,5 +1,7 @@
-import type { HueToken, Look, ThemeToken } from "tisty-api";
+import type { Hues, Look, ThemeToken } from "tisty-api";
 import { locale, onTongue } from "../locales";
+
+type HueToken = keyof Hues;
 
 export const THEME_TOKENS: readonly ThemeToken[] = [
   "bg",
@@ -33,7 +35,7 @@ export const HUE_TOKENS: readonly HueToken[] = [
   "coral",
 ];
 
-export const LOOK_METHOD = "look";
+export const LOOK_METHOD = "look.changed";
 export const LOOK_TIMEOUT_MS = 2_000;
 
 export function lookNow(root: HTMLElement = document.documentElement): Look {

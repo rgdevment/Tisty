@@ -18,8 +18,8 @@ export const READS = {
   "links.getCard": "links.read",
   "links.getFile": "links.read",
   "links.getPreview": "links.read",
-  "platform.wsl.list": "platform.wsl",
-  "sync.status": "sync.status",
+  "platform.listWsl": "platform.wsl",
+  "sync.check": "sync.status",
   "settings.get": "settings.own",
   "linked.list": "linked.read",
   "linked.get": "linked.read",
@@ -50,7 +50,7 @@ export const KEEPS = {
   "store.get": "store.own",
   "store.set": "store.own",
   "store.delete": "store.own",
-  "store.keys": "store.own",
+  "store.list": "store.own",
 } as const;
 
 // Sent by Tisty in Rust, only to the hosts approved: no plugin's frame reaches the network itself.

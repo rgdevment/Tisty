@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { locale, t } from "../locales";
 
 interface Props {
@@ -13,6 +13,21 @@ export default function Calendar({ value, inline, onPick, onClear, onClose }: Pr
   const box = useRef<HTMLDivElement>(null);
   const today = civil(new Date());
   const [month, setMonth] = useState(() => first(value ?? today));
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [held, setHeld] = useState(value);
+  const standing = useRef<HTMLButtonElement>(null);
+  const walked = useRef(false);
+
+  if (held !== value) {
+    setHeld(value);
+    setCursor(value ?? null);
+  }
+
+  useLayoutEffect(() => {
+    if (!walked.current) return;
+    walked.current = false;
+    standing.current?.focus();
+  });
 
   useEffect(() => {
     const away = (e: MouseEvent) => {
@@ -32,7 +47,25 @@ export default function Calendar({ value, inline, onPick, onClear, onClose }: Pr
     };
   }, [inline, onClose]);
 
-  const { day: named, heading } = formats();
+  const { day: named, heading, whole } = formats();
+  const weeks = weeksOf(month);
+  const stop = stopIn(month, weeks.flat(), cursor, [value, today]);
+
+  const turn = (to: Date) => {
+    setCursor(null);
+    setMonth(to);
+  };
+
+  const walk = (event: React.KeyboardEvent) => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    const to = STEPS[event.key]?.(dayOn(stop));
+    if (!to) return;
+    event.preventDefault();
+    event.stopPropagation();
+    walked.current = true;
+    setCursor(civil(to));
+    setMonth(new Date(to.getFullYear(), to.getMonth(), 1));
+  };
 
   return (
     <div
@@ -44,11 +77,11 @@ export default function Calendar({ value, inline, onPick, onClear, onClose }: Pr
       }
     >
       <div className="mb-1.5 flex items-center">
-        <Step to={-1} on={month} go={setMonth} />
+        <Step to={-1} on={month} go={turn} />
         <span className="flex-1 text-center font-medium text-ink first-letter:uppercase">
           {heading.format(month)}
         </span>
-        <Step to={1} on={month} go={setMonth} />
+        <Step to={1} on={month} go={turn} />
       </div>
 
       <div className="grid grid-cols-7 text-center text-[10.5px] text-faint">
@@ -59,27 +92,42 @@ export default function Calendar({ value, inline, onPick, onClear, onClose }: Pr
         ))}
       </div>
 
-      <div className="grid grid-cols-7 gap-px">
-        {days(month).map((day) => {
-          const iso = civil(day);
-          const dressed =
-            iso === value
-              ? "bg-accent font-medium text-bg"
-              : iso === today
-                ? "font-semibold text-accent hover:bg-hover"
-                : `hover:bg-hover ${day.getMonth() === month.getMonth() ? "text-ink" : "text-faint"}`;
-          return (
-            <button
-              key={iso}
-              type="button"
-              aria-current={iso === today ? "date" : undefined}
-              onClick={() => onPick(iso)}
-              className={`h-[26px] rounded-md tabular-nums ${dressed}`}
-            >
-              {day.getDate()}
-            </button>
-          );
-        })}
+      <div role="grid" aria-label={heading.format(month)} onKeyDown={walk} className="grid gap-px">
+        {weeks.map((week) => (
+          <div key={civil(week[0])} role="row" tabIndex={-1} className="grid grid-cols-7 gap-px">
+            {week.map((day) => {
+              const iso = civil(day);
+              const dressed =
+                iso === value
+                  ? "bg-accent font-medium text-bg"
+                  : iso === today
+                    ? "font-semibold text-accent hover:bg-hover"
+                    : `hover:bg-hover ${day.getMonth() === month.getMonth() ? "text-ink" : "text-faint"}`;
+              return (
+                <div
+                  key={iso}
+                  role="gridcell"
+                  tabIndex={-1}
+                  aria-selected={iso === value}
+                  className="grid"
+                >
+                  <button
+                    ref={iso === stop ? standing : undefined}
+                    type="button"
+                    tabIndex={iso === stop ? 0 : -1}
+                    aria-label={whole.format(day)}
+                    aria-current={iso === today ? "date" : undefined}
+                    onFocus={() => setCursor(iso)}
+                    onClick={() => onPick(iso)}
+                    className={`h-[26px] rounded-md tabular-nums ${dressed}`}
+                  >
+                    {day.getDate()}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        ))}
       </div>
 
       <div className="mt-1.5 flex gap-1.5 border-t border-hair pt-2">
@@ -121,7 +169,12 @@ function Step({ to, on, go }: { to: number; on: Date; go: (d: Date) => void }) {
   );
 }
 
-let cached: { for: string; day: Intl.DateTimeFormat; heading: Intl.DateTimeFormat } | null = null;
+let cached: {
+  for: string;
+  day: Intl.DateTimeFormat;
+  heading: Intl.DateTimeFormat;
+  whole: Intl.DateTimeFormat;
+} | null = null;
 
 function formats() {
   const code = locale();
@@ -130,6 +183,7 @@ function formats() {
       for: code,
       day: new Intl.DateTimeFormat(code, { weekday: "short" }),
       heading: new Intl.DateTimeFormat(code, { month: "long", year: "numeric" }),
+      whole: new Intl.DateTimeFormat(code, { dateStyle: "full" }),
     };
   }
   return cached;
@@ -164,11 +218,46 @@ function week(): Date[] {
   return Array.from({ length: 7 }, (_, i) => new Date(2024, 0, from.getDate() + i));
 }
 
-function days(month: Date): Date[] {
-  const lead = (month.getDay() - opens() + 7) % 7;
-  const from = new Date(month.getFullYear(), month.getMonth(), 1 - lead);
-  return Array.from(
-    { length: 42 },
-    (_, i) => new Date(from.getFullYear(), from.getMonth(), from.getDate() + i),
+function weeksOf(month: Date): Date[][] {
+  const from = moved(month, -column(month));
+  return Array.from({ length: 6 }, (_, week) =>
+    Array.from({ length: 7 }, (_, day) => moved(from, week * 7 + day)),
   );
+}
+
+const column = (on: Date): number => (on.getDay() - opens() + 7) % 7;
+
+const moved = (on: Date, days: number): Date =>
+  new Date(on.getFullYear(), on.getMonth(), on.getDate() + days);
+
+function monthsOn(on: Date, months: number): Date {
+  const last = new Date(on.getFullYear(), on.getMonth() + months + 1, 0);
+  return new Date(last.getFullYear(), last.getMonth(), Math.min(on.getDate(), last.getDate()));
+}
+
+const STEPS: Record<string, ((on: Date) => Date) | undefined> = {
+  ArrowLeft: (on) => moved(on, -1),
+  ArrowRight: (on) => moved(on, 1),
+  ArrowUp: (on) => moved(on, -7),
+  ArrowDown: (on) => moved(on, 7),
+  Home: (on) => moved(on, -column(on)),
+  End: (on) => moved(on, 6 - column(on)),
+  PageUp: (on) => monthsOn(on, -1),
+  PageDown: (on) => monthsOn(on, 1),
+};
+
+const dayOn = (iso: string): Date => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d);
+};
+
+function stopIn(
+  month: Date,
+  shown: Date[],
+  cursor: string | null,
+  wanted: (string | undefined)[],
+): string {
+  if (cursor && shown.some((day) => civil(day) === cursor)) return cursor;
+  const own = shown.filter((day) => day.getMonth() === month.getMonth()).map(civil);
+  return wanted.find((iso) => iso && own.includes(iso)) ?? own[0];
 }

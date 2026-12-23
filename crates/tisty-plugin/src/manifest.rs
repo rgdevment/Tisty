@@ -8,6 +8,7 @@ use crate::api;
 use crate::bars;
 use crate::contributes::{self, Contributes, SaidContributes, key_well_formed};
 use crate::documents::{self, DocumentType, SaidDocument};
+use crate::languages;
 use crate::libraries::{self, Bundled, Library, SHARED, SaidBundled};
 use crate::license;
 use crate::permission::{Class, EVENTS, Narrowing, Rule, rule_of};
@@ -158,6 +159,9 @@ pub(crate) fn read_with(bytes: &[u8], shared: &[Library]) -> Result<Manifest, Re
     let id = required(said.id, "id")?;
     if !id_well_formed(&id) {
         return Err(Refusal::BadId(id));
+    }
+    if languages::coloured(&id) {
+        return Err(Refusal::LanguageId(id));
     }
     let name = required(said.name, "name")?;
     if !text_well_formed(&name, LONGEST_NAME) {

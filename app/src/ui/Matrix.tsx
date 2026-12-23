@@ -39,6 +39,7 @@ export default function Matrix({
   const from = useRef<{ x: number; y: number } | null>(null);
   const ghost = useRef<HTMLDivElement>(null);
   const at = useRef({ x: 0, y: 0 });
+  const slid = useRef(false);
 
   useEffect(() => {
     const look = () => {
@@ -91,8 +92,14 @@ export default function Matrix({
   };
 
   const carry = (task: Task) => ({
+    onClick: (e: React.MouseEvent) => {
+      const pointed = e.detail > 0;
+      if (!pointed || !slid.current) onOpen(task);
+      slid.current = false;
+    },
     onPointerDown: (e: React.PointerEvent) => {
       if (e.button !== 0) return;
+      slid.current = false;
       from.current = { x: e.clientX, y: e.clientY };
       e.currentTarget.setPointerCapture(e.pointerId);
     },
@@ -107,10 +114,11 @@ export default function Matrix({
     },
     onPointerUp: (e: React.PointerEvent) => {
       const dragged = held === task.id;
+      slid.current = dragged;
       from.current = null;
       setHeld(null);
       setOver(null);
-      if (!dragged) return onOpen(task);
+      if (!dragged) return;
       const where = under(e.clientX, e.clientY);
       if (where && where !== task.priority) onPlace(task.id, where);
     },
