@@ -20,6 +20,7 @@ use tisty_plugin::bridge::{
 use tisty_plugin::calls::computer::{PlatformListWsl, SyncCheck, SyncMode, SyncState};
 pub use tisty_plugin::calls::docs::{Body, DocCard, DocRead, LONGEST_BODY};
 use tisty_plugin::calls::docs::{DocsGet, DocsList, DocsListFolders, IdeaMark, MarkedIdea};
+use tisty_plugin::calls::linked::{LinkedAsk, LinkedCheck, LinkedGet, LinkedListArgs};
 use tisty_plugin::calls::links::{LinksGetCard, LinksGetNetwork};
 use tisty_plugin::calls::own::SettingsGet;
 use tisty_plugin::calls::tasks::{
@@ -797,26 +798,32 @@ fn planned(
             }
             Ok(Planned::Card(sight, id))
         }
-        Method::LinkedList => Ok(Planned::LinkedList(record.linked.clone())),
+        Method::LinkedList => {
+            let LinkedListArgs {} = tisty_plugin::calls::read(args)?;
+            Ok(Planned::LinkedList(record.linked.clone()))
+        }
         Method::LinkedGet => {
-            let path = text_arg(args, "path")?.ok_or(Refused::Invalid)?;
-            Ok(Planned::LinkedGet(record.linked.clone(), path.to_owned()))
+            let LinkedGet { path } = tisty_plugin::calls::read(args)?;
+            Ok(Planned::LinkedGet(record.linked.clone(), path))
         }
         Method::LinkedCheck => {
-            let path = text_arg(args, "path")?.map(str::to_owned);
+            let LinkedCheck { path } = tisty_plugin::calls::read(args)?;
             Ok(Planned::LinkedCheck(
                 record.id.clone(),
                 record.linked.clone(),
-                path,
+                path.0,
             ))
         }
         Method::LinkedPropose => Ok(linked_change(args, proposed::asked)?),
         Method::LinkedResolve => Ok(linked_change(args, proposed::resolving)?),
         Method::ProcessesRun => Ok(Planned::Process(process::asked(args)?)),
-        Method::LinkedAsk => Ok(Planned::LinkedAsk(
-            Box::new(record.clone()),
-            asked::patterns(args)?,
-        )),
+        Method::LinkedAsk => {
+            let LinkedAsk { patterns } = tisty_plugin::calls::read(args)?;
+            Ok(Planned::LinkedAsk(
+                Box::new(record.clone()),
+                patterns.0.map(|all| all.into_iter().collect()),
+            ))
+        }
         Method::StoreGet | Method::StoreSet | Method::StoreDelete | Method::StoreList => {
             let asked = crate::plugin_own::asked(method, args)?;
             Ok(Planned::Own(record.id.clone(), asked))

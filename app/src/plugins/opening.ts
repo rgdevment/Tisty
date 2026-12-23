@@ -2,6 +2,7 @@ import type { CommandAsked, CopyAsked, DocWriteMethods } from "tisty-api";
 import { copied } from "../api/app";
 import { pluginConfigure } from "../api/pluginKeeping";
 import { pluginCall, pluginCopy, pluginSees } from "../api/plugins";
+import { argued } from "./argued";
 import { BridgeRefusal, type Method, type Methods } from "./bridge";
 import type { Hand } from "./gesture";
 import { refusalOf } from "./methods";
@@ -209,7 +210,8 @@ export function leaves(leave: (() => void) | undefined, allowed: () => boolean):
   return {
     [LEAVE_METHOD]: {
       permission: "ui.views",
-      run: async () => {
+      run: async (args) => {
+        argued(args, []);
         if (allowed()) leave?.();
         return null;
       },

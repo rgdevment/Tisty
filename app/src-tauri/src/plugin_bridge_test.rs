@@ -2254,6 +2254,24 @@ fn linked_check_with_the_grant_is_planned_with_the_record_id_and_approved_patter
 }
 
 #[test]
+fn a_linked_method_given_what_it_does_not_take_is_invalid_and_says_which() {
+    let state = State::default();
+    let record = linked_holder(Provenance::Reviewed, &["{home}/a/**"]);
+    for (method, args) in [
+        (Method::LinkedList, json!({"after": "x"})),
+        (
+            Method::LinkedGet,
+            json!({"path": "{home}/a/x.md", "after": "x"}),
+        ),
+        (Method::LinkedCheck, json!({"after": "x"})),
+        (Method::LinkedAsk, json!({"after": "x"})),
+    ] {
+        let fault = plan_until(&state, &record, method, &args, &|| false).unwrap_err();
+        assert_eq!(fault, Fault::invalid("after"), "{method:?}");
+    }
+}
+
+#[test]
 fn linked_read_opens_the_check_and_linked_status_does_not_open_the_reading() {
     let state = State::default();
     let reader = status_holder(Provenance::Reviewed, "linked.read", &["{home}/a/**"]);
