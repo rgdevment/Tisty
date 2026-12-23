@@ -8,7 +8,7 @@ import SideRail from "../ui/SideRail";
 import SideTasks from "../ui/SideTasks";
 import type { Chosen } from "../views";
 
-vi.mock("../featureFlags", () => ({ PICK_UP_AND_RELAY: false }));
+vi.mock("../featureFlags", () => ({ PICK_UP_AND_RELAY: false, PLUGINS: false }));
 const wire = vi.hoisted(() => ({ invoke: vi.fn(), relayCard: vi.fn(), listen: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (...args: unknown[]) => {
