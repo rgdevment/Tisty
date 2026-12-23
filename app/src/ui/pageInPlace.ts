@@ -97,8 +97,6 @@ export const inPlaceOn = (
   // The block a press fell on while another was open, found again by its place if that one's writing draws it anew.
   let pressedOn: { block: Element; held: InPlace; place: InPlaceAt } | null = null;
   let walking: (() => void) | null = null;
-  // The open block whose own frame was pressed, with which button not known yet.
-  let leaning: Open | null = null;
   let live = true;
   let opens: Promise<void> | null = null;
 
@@ -238,17 +236,20 @@ export const inPlaceOn = (
     setTimeout(() => {
       const one = open;
       if (!one?.box.isConnected || !page.hasFocus() || page.activeElement === one.area) return;
+      // Its own frame was pressed, with which button not known yet.
       const at = page.activeElement;
-      if (at?.localName === "iframe" && one.block.contains(at)) leaning = one;
-      else void close(false);
+      if (at?.localName === "iframe" && one.block.contains(at)) return;
+      void close(false);
     });
   };
 
-  const leansOn = (one: Open | null): one is Open => one !== null && leaning === one;
+  // The keys left the open words for the block's own frame, or a menu gave them back elsewhere.
+  const leftOpen = (one: Open | null): one is Open =>
+    one !== null && page.activeElement !== one.area;
 
   // A press inside a frame takes the focus before anyone is told of it: one that asks for a menu leaves the words open.
   const pressedInside = (event: Event) => {
-    if (leansOn(open) && event.target === open.block) void close(false);
+    if (leftOpen(open) && event.target === open.block) void close(false);
   };
 
   const nthOf = (held: InPlace, { nth, language }: InPlaceAt) =>
@@ -326,8 +327,7 @@ export const inPlaceOn = (
     pressedOn = block && held && place ? { block, held, place } : null;
     if (open && target?.closest && open.block.contains(target) && !target.closest(".diagram-bar"))
       event.preventDefault();
-    if (!leansOn(open) || !target?.closest) return;
-    leaning = null;
+    if (!leftOpen(open) || !target?.closest) return;
     if (open.box.contains(target)) return;
     if (!open.block.contains(target)) return void close(false);
     open.area.focus({ preventScroll: true });
