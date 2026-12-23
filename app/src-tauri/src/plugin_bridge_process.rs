@@ -117,16 +117,20 @@ pub(crate) fn ends_a_line_unseen(script: &str) -> bool {
 /// Whether Python would read it in another encoding than the one it is shown in, where a comment can hold code.
 pub(crate) fn read_as_other_words(name: &str, script: &str) -> bool {
     let python = tisty_core::api::syncing::agents::extension(name) == Some("py");
+    // As Python looks for it: only spaces and tabs may stand before the name, and one with no name is passed over.
+    let named = |rest: &str| {
+        let name = rest
+            .strip_prefix([':', '='])?
+            .trim_start_matches([' ', '\t']);
+        let end = name.find(|c: char| !c.is_ascii_alphanumeric() && !"-_.".contains(c));
+        let name = &name[..end.unwrap_or(name.len())];
+        (!name.is_empty()).then(|| name.to_ascii_lowercase().replace('_', "-"))
+    };
     let other = |line: &str| {
-        let named = line.split_once('#').and_then(|(_, said)| {
-            let mut after = said.match_indices("coding").map(|(at, _)| &said[at + 6..]);
-            after.find_map(|rest| rest.strip_prefix([':', '=']))
-        });
-        named.is_some_and(|name| {
-            let name = name.trim_start().to_ascii_lowercase().replace('_', "-");
-            let end = name.find(|c: char| !c.is_ascii_alphanumeric() && c != '-' && c != '.');
-            !matches!(&name[..end.unwrap_or(name.len())], "utf-8" | "utf8")
-        })
+        let said = line.split_once('#').map_or("", |(_, said)| said);
+        let mut after = said.match_indices("coding").map(|(at, _)| &said[at + 6..]);
+        let name = after.find_map(named);
+        name.is_some_and(|name| !matches!(&*name, "utf-8" | "utf8"))
     };
     python && script.lines().take(2).any(other)
 }

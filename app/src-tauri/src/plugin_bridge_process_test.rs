@@ -835,6 +835,9 @@ fn only_python_named_another_encoding_reads_as_other_words() {
         "# vim: set fileencoding=cp1252 :\n",
         "# recoding coding=utf-7\n",
         "# coding: utf-8-sig\n",
+        "# coding:\u{a0}utf-8 coding=utf-7\n",
+        "# coding:\u{3000}utf-8 coding: cp1252\n",
+        "# coding: , coding=cp1252\n",
     ] {
         assert!(read(bad), "{bad}");
     }
@@ -842,6 +845,8 @@ fn only_python_named_another_encoding_reads_as_other_words() {
         "# -*- coding: utf-8 -*-\nprint()\n",
         "# coding=UTF_8\n",
         "# about coding in general\n",
+        "# coding:\tutf-8 coding=utf-7\n",
+        "# coding: \n",
         "import os\nx = 1\n# coding: utf-7\n",
     ] {
         assert!(!read(good), "{good}");
