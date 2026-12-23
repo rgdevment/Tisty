@@ -37,6 +37,7 @@ import type { LibraryActs } from "./ui/SideLibrary";
 import Spine from "./ui/Spine";
 import Stage from "./ui/Stage";
 import Trash from "./ui/Trash";
+import { useOffered } from "./ui/useOffered";
 import WindowChrome from "./ui/WindowChrome";
 import { TextSizeKeys } from "./ui/wholeKeys";
 import { useWindow } from "./windowing";
@@ -56,6 +57,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
   const shown = data ? deskOf(held, data) : null;
   const acting = useDeskActsHeld(held, shown);
   const nativeBrain = useNativeBrain();
+  const offered = useOffered(shown?.ready ?? null);
   if (!data || !shown) {
     return (
       <div className="grid h-full font-sans" style={{ gridTemplateColumns: "1fr" }}>
@@ -69,7 +71,6 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
   const {
     papers,
     chosen,
-    ready,
     here,
     menu,
     hands,
@@ -169,6 +170,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
       <DeskActsProvider value={acting}>
         <div
           data-shell=""
+          data-focused={focused ? "" : undefined}
           className={`grid h-full font-sans transition-[grid-template-columns] duration-200 ease-out [grid-template-columns:calc(var(--tisty-side-live,var(--tisty-side))_+_var(--look-gap))_minmax(0,1fr)] [--tisty-side:304px] motion-reduce:transition-none min-[1440px]:[--tisty-side:316px] [html[data-resizing]_&]:transition-none ${focused ? "[&>aside]:hidden" : ""}`}
           style={
             side === null
@@ -213,7 +215,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
             papers={papers}
             counts={data.counts}
             chosen={chosen}
-            waiting={ready ? ready.version || t("updateWaiting") : undefined}
+            waiting={offered ? offered.version || t("updateWaiting") : undefined}
             tried={desk.offering?.why === "knocked"}
             here={here}
             acting={menu?.on ?? null}

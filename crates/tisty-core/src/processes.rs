@@ -26,7 +26,15 @@ pub struct Started {
     pub asked_at: Instant,
 }
 
-pub fn run(started: Started) -> std::io::Result<Ran> {
+/// Why a program gave no answer.
+#[derive(Debug)]
+pub enum NotRan {
+    Unstarted(std::io::Error),
+    /// It had started, so it was ended at once: it may have done something already.
+    Untied(std::io::Error),
+}
+
+pub fn run(started: Started) -> Result<Ran, NotRan> {
     ran(started, None)
 }
 
@@ -48,11 +56,11 @@ pub struct Held<'a> {
     pub lets_go: bool,
 }
 
-pub fn run_held(started: Started, held: Held<'_>) -> std::io::Result<Ran> {
+pub fn run_held(started: Started, held: Held<'_>) -> Result<Ran, NotRan> {
     ran(started, Some(held))
 }
 
-fn ran(started: Started, held: Option<Held<'_>>) -> std::io::Result<Ran> {
+fn ran(started: Started, held: Option<Held<'_>>) -> Result<Ran, NotRan> {
     let stopped = || held.as_ref().is_some_and(|held| (held.stopped)());
     let Started {
         mut command,
@@ -66,12 +74,12 @@ fn ran(started: Started, held: Option<Held<'_>>) -> std::io::Result<Ran> {
         .stderr(Stdio::piped());
     Current.alone(&mut command);
     let began = Instant::now();
-    let mut child = command.spawn()?;
+    let mut child = command.spawn().map_err(NotRan::Unstarted)?;
     let tied = match held.as_ref().map(|held| (held.tied)(&child)).transpose() {
         Ok(tied) => tied,
         Err(why) => {
             Current.felled(&mut child);
-            return Err(why);
+            return Err(NotRan::Untied(why));
         }
     };
     if let Some(mut into) = child.stdin.take() {

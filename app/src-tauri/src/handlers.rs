@@ -1,6 +1,6 @@
 use crate::{
     admitting, answers, command, desktop, diagramming, entering, finishing, identity, light_view,
-    linking, news, pieces, quick_keys, sealing, spelling, viewing,
+    linking, material, news, pieces, quick_keys, sealing, spelling, viewing,
 };
 #[cfg(tisty_flag = "plugins")]
 use crate::{
@@ -308,6 +308,9 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         answers::settings::keep_closing,
         answers::settings::keep_theme,
         answers::settings::keep_translucent,
+        material::material_offered,
+        material::material_laid,
+        material::material_covered,
         answers::tasks::erase,
         answers::papers::read_as,
         answers::settings::guide,

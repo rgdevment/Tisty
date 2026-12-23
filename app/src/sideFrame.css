@@ -1,9 +1,12 @@
 /* The panels beside what is open, as the window wears them: the sheet's own rows laid on floating blocks. */
 .side-frame {
   --side-ground: var(--look-block);
+}
+.side-frame,
+.side-tabs {
   --side-on: var(--tisty-sheet);
 }
-[data-theme="dark"] .side-frame {
+[data-theme="dark"] :is(.side-frame, .side-tabs) {
   --side-on: color-mix(in srgb, var(--tisty-ink) 24%, var(--tisty-sheet));
 }
 .side-block,
@@ -25,7 +28,7 @@
 .side-frame[data-over] :is(.side-block, .side-tabs) {
   box-shadow: var(--tisty-lift);
 }
-.side-tabs > [aria-selected="true"] {
+.side-tabs > :is([aria-selected="true"], [aria-pressed="true"]) {
   background: var(--side-on);
   color: var(--tisty-ink);
   font-weight: 600;

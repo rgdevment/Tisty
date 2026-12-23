@@ -317,5 +317,8 @@ pub fn plugin_frames(frames: &dyn PluginFrames) {
         origin == format!("http://{scheme}.localhost") || origin == format!("{scheme}://localhost"),
         "{origin} is neither form Tauri serves a scheme at"
     );
-    assert!(crate::plugin_frame::policy("demo").contains(&format!("script-src {origin}/demo/ ")));
+    assert!(
+        crate::plugin_frame::policy(&origin, "demo")
+            .contains(&format!("script-src {origin}/demo/ "))
+    );
 }

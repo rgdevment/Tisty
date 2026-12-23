@@ -55,6 +55,10 @@ fn plugin_frames_keep_their_contract() {
     conformance::plugin_frames(&Current);
     let scheme = crate::plugin_frame::SCHEME;
     assert_eq!(
+        Current.scheme_origin_at(scheme, "demo"),
+        Current.scheme_origin(scheme)
+    );
+    assert_eq!(
         Current.scheme_origin(scheme),
         format!("{scheme}://localhost")
     );

@@ -20,6 +20,7 @@ import { kindsOf } from "./events";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { type Gesture, handOf, oneGesture } from "./gesture";
 import { reopened } from "./health";
+import { ownPlace } from "./homes";
 import {
   awaitPlugins,
   COMMAND_METHOD,
@@ -279,6 +280,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
         plugin.granted,
         plugin.off ?? [],
         plugin.hears ?? [],
+        ownPlace(plugin.id),
       ]);
       const before = frames.current.get(plugin.id);
       if (before?.made === made && !before.frame.bridge.stopped) continue;

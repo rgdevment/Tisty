@@ -8,6 +8,7 @@ import { type Bridge, BridgeRefusal, type Method } from "./bridge";
 import { type Marks, marksOn, type Spot } from "./drawnWords";
 import { mountPlugin } from "./frame";
 import { handWhile, oneGesture } from "./gesture";
+import { ownPlace } from "./homes";
 import { blocksOf, grantsOf, MERMAID, openPlugins, type Shown } from "./host";
 import { checks, reads } from "./methods";
 import { copies, opens } from "./opening";
@@ -65,6 +66,7 @@ const drawerOf = ({ plugin, item }: Shown<PluginBlock>) =>
     item.entry,
     item.window ?? "",
     item.picture ?? "",
+    ownPlace(plugin.id),
   ]);
 
 type SpotAt = Omit<Spot, "here">;

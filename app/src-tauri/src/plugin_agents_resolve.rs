@@ -3,9 +3,11 @@ use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 
 use serde_json::Value;
+use tisty_core::State;
 use tisty_core::api::mcp::agent::secret_in;
 use tisty_core::api::syncing::agents::{self, Standing};
 use tisty_core::api::syncing::linked as files;
+use tisty_core::model::Kept;
 use tisty_plugin::bridge::{Method, unlocks};
 use tisty_plugin::calls::agents::cards::{AgentCopy, AgentLine};
 use tisty_plugin::calls::agents::{AgentKeep, AgentsGetCopy, AgentsGetDiff, AgentsKeep};
@@ -89,7 +91,7 @@ pub fn answered(
             let place = (id.as_str(), at.as_str());
             let session = fresh()?;
             let spot = spot(&session, record, homes, here, place, Tells::File)?;
-            let (lines, more) = differs(&spot)?;
+            let (lines, more) = differs(&session, record, &spot)?;
             let items = as_declared::<Vec<AgentLine>>(&lines)?;
             said(&Partly { items, more })?
         }
@@ -98,7 +100,7 @@ pub fn answered(
             let place = (id.as_str(), at.as_str());
             let session = fresh()?;
             let spot = spot(&session, record, homes, here, place, Tells::File)?;
-            let text = copy(&spot, n.0)?;
+            let text = copy(&session, record, &spot, n.0)?;
             said(&AgentCopy {
                 body: Body { text, cut: false },
             })?
@@ -139,8 +141,10 @@ fn spot(
         from_home(homes, &one.to_string_lossy()) == at
     })
     .map_err(stuck)?;
-    let past =
-        |file: &str| reached(file) || (tells == Tells::Nothing && gone(session, record, file));
+    let past = |file: &str| match tells {
+        Tells::File => readable(session, record, file),
+        Tells::Nothing => reached(file) || gone(session, record, file),
+    };
     let whole =
         spot.target.files().all(reached) && spot.ledger.applied_at(&spot.target.at).all(past);
     match whole {
@@ -159,9 +163,35 @@ fn gone(session: &Session, record: &Installed, file: &str) -> bool {
     let state = &session.state;
     let mut trash = state.trash.values().map(|one| &one.kept);
     match trash.find(|kept| kept.file == file) {
-        Some(kept) => !kept.locked && doc_reached(state, record, kept),
+        Some(kept) => (unlocks(record) || !bolted(state, kept)) && doc_reached(state, record, kept),
         None => unlocks(record) && !state.docs.values().any(|kept| kept.file == file),
     }
+}
+
+// A page is locked or archived with the document it belongs to, whichever of the two is in the trash.
+fn bolted(state: &State, kept: &Kept) -> bool {
+    let mother = kept.page_of.and_then(|up| {
+        let thrown = || state.trash.get(&up).map(|one| &one.kept);
+        state.docs.get(&up).or_else(thrown)
+    });
+    kept.locked || mother.is_some_and(|one| one.locked || state.held_away(one))
+}
+
+fn readable(session: &Session, record: &Installed, file: &str) -> bool {
+    reached(session, record, file) || (unlocks(record) && gone(session, record, file))
+}
+
+// Words are told only to who reads every document they came from, or, when nobody can tell which, to who reads locked ones.
+fn told(session: &Session, record: &Installed, from: &agents::Origin) -> Result<(), Refused> {
+    let may = match from {
+        Some(docs) => docs.iter().all(|file| readable(session, record, file)),
+        None => unlocks(record),
+    };
+    may.then_some(()).ok_or(Refused::Denied)
+}
+
+fn from_now(spot: &Spot, bytes: &[u8]) -> agents::Origin {
+    agents::from_now(&spot.data, &spot.ledger, &spot.target, bytes)
 }
 
 fn stuck(why: Refusal) -> Refused {
@@ -172,11 +202,16 @@ fn stuck(why: Refusal) -> Refused {
 }
 
 // Where they differ, and whether either is longer than the lines compared.
-fn differs(spot: &Spot) -> Result<(Vec<Line>, bool), Refused> {
+fn differs(
+    session: &Session,
+    record: &Installed,
+    spot: &Spot,
+) -> Result<(Vec<Line>, bool), Refused> {
     let now = match agents::standing(&spot.ledger, &spot.target) {
         Standing::Outside { now: Some(now), .. } | Standing::Both { now } => now,
         _ => return Ok((Vec::new(), false)),
     };
+    told(session, record, &from_now(spot, &now))?;
     let wanted = agents::wanted(&spot.target).map_err(|_| Refused::Unfit)?;
     match secret_in(&now) {
         Some(_) => Err(Refused::Denied),
@@ -184,7 +219,12 @@ fn differs(spot: &Spot) -> Result<(Vec<Line>, bool), Refused> {
     }
 }
 
-fn copy(spot: &Spot, copy: Option<u64>) -> Result<String, Refused> {
+fn copy(
+    session: &Session,
+    record: &Installed,
+    spot: &Spot,
+    copy: Option<u64>,
+) -> Result<String, Refused> {
     if !spot.ledger.consented() {
         return Err(Refused::Denied);
     }
@@ -197,6 +237,11 @@ fn copy(spot: &Spot, copy: Option<u64>) -> Result<String, Refused> {
             .map_err(refused)?
             .ok_or(Refused::Missing)?,
     };
+    let from = match copy {
+        Some(n) => agents::kept_from(&spot.data, &spot.target.at, n, &bytes),
+        None => from_now(spot, &bytes),
+    };
+    told(session, record, &from)?;
     match secret_in(&bytes) {
         Some(_) => Err(Refused::Denied),
         None => String::from_utf8(bytes).map_err(|_| Refused::Unfit),
@@ -276,6 +321,7 @@ fn worked_out(
     let there = disk.clone().unwrap_or_default();
     let (was, will) = match asked.side {
         Side::File if brings => {
+            told(session, record, &from_now(&spot, &there))?;
             if !spot.twins.iter().all(|one| reached(session, record, one)) {
                 return Err(Refused::Denied);
             }

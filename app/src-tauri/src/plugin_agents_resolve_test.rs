@@ -2,8 +2,10 @@ use std::path::PathBuf;
 
 use super::*;
 use crate::answers::agents_sync::round_here;
+use crate::answers::agents_sync::tests::shared_rules_tests::{applied, rules_room};
 use crate::answers::agents_sync::tests::{
-    HERE, Room, doc_here, doc_of_file, file_brought_from, moved_out, put, room,
+    HERE, Room, answered as left_or_taken, doc_here, doc_of_file, file_brought_from, moved_out,
+    put, room,
 };
 use crate::answers::laying;
 use crate::plugin_agents::tests::hide_from_plugins;
@@ -11,11 +13,13 @@ use crate::plugin_agents::tests::{Lent, grant, holding, lend};
 use serde_json::json;
 use tisty_core::Op;
 use tisty_core::agents::{Kind, Ledger};
+use tisty_core::model::DocId;
 use tisty_plugin::manifest::{Reach, Root};
 use tisty_plugin::trust::Provenance;
 
 const PERMISSION: &str = "agents.resolve";
 const CLAUDE: &str = ".claude/CLAUDE.md";
+const GEMINI: &str = ".gemini/GEMINI.md";
 const MEMORY: &str = ".claude/projects/p/memory/MEMORY.md";
 const MINE: &str = "# Claude\nTests first.\n";
 const THEIRS: &str = "# Claude\nTests last.\n";
@@ -86,6 +90,10 @@ fn fake_key() -> String {
     ["-----BEG", "IN RSA PRIV", "ATE KEY-----\nabc\n"].concat()
 }
 
+fn whole(text: &str) -> Result<Value, Refused> {
+    Ok(json!({ "body": { "text": text, "cut": false } }))
+}
+
 fn has(lines: &Value, side: &str, text: &str) -> bool {
     lines
         .as_array()
@@ -116,6 +124,12 @@ impl Desk {
             args["copy"] = copy;
         }
         self.ask(Method::AgentsGetCopy, args)
+    }
+
+    fn unlocking(mut self) -> Self {
+        let locked = grant("docs.locked", Reach::Everything);
+        self.record.granted.push(locked);
+        self
     }
 
     fn question(&self, keep: &str) -> Value {
@@ -1145,6 +1159,8 @@ fn a_file_made_with_a_document_thrown_away_is_written_over_and_its_words_told_to
     assert_eq!(desk.file_now(), MINE);
     assert_eq!(desk.backups(), 1);
     assert_eq!(desk.noted(), (Some(files::printed(MINE.as_bytes())), true));
+    assert_eq!(desk.copy(json!(1)), Err(Refused::Denied));
+    assert_eq!(desk.unlocking().copy(json!(1)), whole(THEIRS));
 }
 
 #[test]
@@ -1163,9 +1179,221 @@ fn a_file_made_with_a_document_gone_for_good_is_written_over_only_for_who_reads_
     let keep = desk.ask(Method::AgentsKeep, desk.args("tisty"));
     assert_eq!(keep, Err(Refused::Denied));
 
-    let locked = grant("docs.locked", Reach::Everything);
-    desk.record.granted.push(locked);
-    assert_eq!(desk.question("tisty")["does"], "changes");
+    let may_not = desk.record.clone();
+    desk = desk.unlocking();
+    desk.yes(&desk.ticket("tisty")).unwrap();
+    assert_eq!(desk.copy(json!(1)), whole(THEIRS));
+    desk.record = may_not;
+    assert_eq!(desk.copy(json!(1)), Err(Refused::Denied));
+    assert_eq!(desk.copy(Value::Null), whole(MINE));
+}
+
+#[test]
+fn a_page_thrown_away_is_as_locked_or_archived_as_the_document_it_belongs_to() {
+    type Mark = fn(&mut Kept);
+    let marks: [(&str, Mark); 2] = [
+        ("mixed-page-locked", |one| one.locked = true),
+        ("mixed-page-archived", |one| one.archived = true),
+    ];
+    for (id, mark) in marks {
+        for thrown in [false, true] {
+            let desk = mixed_with_one_gone(id, false);
+            {
+                let mut session = held(&desk.lent.session);
+                let state = std::sync::Arc::make_mut(&mut session.state);
+                let page = state.trash.values_mut().next().unwrap();
+                let mut mother = page.clone();
+                mother.kept.id = DocId::generate();
+                mother.kept.file = "mother.md".to_owned();
+                mark(&mut mother.kept);
+                page.kept.page_of = Some(mother.kept.id);
+                match thrown {
+                    true => drop(state.trash.insert(mother.kept.id, mother)),
+                    false => drop(state.docs.insert(mother.kept.id, mother.kept)),
+                }
+            }
+            let keep = desk.ask(Method::AgentsKeep, desk.args("tisty"));
+            assert_eq!(keep, Err(Refused::Denied), "{id} {thrown}");
+            assert_eq!(desk.unlocking().question("tisty")["does"], "changes");
+        }
+    }
+}
+
+// The person writes the document over the file from Tisty's own window, so the file it covers is kept.
+fn covered(desk: &Desk) {
+    let at = desk.on_disk.to_string_lossy();
+    agents_sync::kept_side(
+        &mut held(&desk.lent.session),
+        &desk.lent.homes,
+        HERE,
+        &at,
+        true,
+    )
+    .unwrap();
+    assert_eq!((desk.file_now().as_str(), desk.backups()), (MINE, 1));
+}
+
+#[test]
+fn a_copy_made_with_a_document_hidden_from_plugins_is_told_to_none_and_put_back_all_the_same() {
+    let desk = mixed_with_one_gone("copy-hidden", true).unlocking();
+    covered(&desk);
+    assert_eq!(desk.copy(json!(1)), Err(Refused::Denied));
+    assert_eq!(desk.copy(Value::Null), whole(MINE));
+
+    let mut args = desk.args("copy");
+    args["copy"] = json!(1);
+    let asked = desk.ask(Method::AgentsKeep, args).unwrap();
+    assert_eq!(asked["does"], "restores");
+    desk.yes(asked["ticket"].as_str().unwrap()).unwrap();
+    assert_eq!(desk.file_now(), THEIRS);
+
+    assert_eq!(desk.copy(Value::Null), Err(Refused::Denied));
+    assert_eq!(desk.diff(), Err(Refused::Denied));
+    let takes = desk.ask(Method::AgentsKeep, desk.args("file"));
+    assert_eq!(takes, Err(Refused::Denied));
+    assert_eq!(desk.copy(json!(2)), whole(MINE));
+
+    desk.yes(&desk.ticket("tisty")).unwrap();
+    assert_eq!(desk.copy(Value::Null), whole(MINE));
+    assert_eq!(desk.copy(json!(3)), Err(Refused::Denied));
+}
+
+#[test]
+fn a_copy_kept_before_copies_said_where_they_came_from_is_told_only_to_who_reads_locked_ones() {
+    let desk = in_sync("copy-unsaid");
+    let folder = agents::folder(&desk.data());
+    files::keep(&folder, &desk.on_disk, THEIRS.as_bytes(), None).unwrap();
+    assert_eq!(desk.copy(json!(1)), Err(Refused::Denied));
+    assert_eq!(desk.unlocking().copy(json!(1)), whole(THEIRS));
+}
+
+#[test]
+fn a_file_left_with_its_agent_is_told_to_none_who_may_not_read_the_document_that_wrote_it() {
+    let mut room = room();
+    room.bring(&[CLAUDE]);
+    let writer = file_brought_from(&room, "CLAUDE.md");
+    moved_out(&mut room, &writer);
+    left_or_taken(&mut room, CLAUDE, false);
+    assert_eq!(room.read(CLAUDE), MINE);
+    doc_here(&mut room, "claude", Kind::Rule, "CLAUDE.md", "Spanish.\n");
+    let desk = desk("left-with-agent", room, "CLAUDE.md", CLAUDE);
+    assert_ne!(desk.file, writer);
+
+    assert_eq!(desk.copy(Value::Null), Err(Refused::Denied));
+    assert_eq!(desk.diff(), Err(Refused::Denied));
+    let desk = desk.unlocking();
+    assert_eq!(desk.copy(Value::Null), Err(Refused::Denied));
+    assert_eq!(desk.diff(), Err(Refused::Denied));
+}
+
+#[test]
+fn geminis_memory_is_told_though_tisty_put_its_lines_there_before_it_was_brought() {
+    let mut room = rules_room();
+    applied(&mut room, "a.md", "Spanish.\n");
+    applied(&mut room, "b.md", "Short.\n");
+    room.bring(&[GEMINI]);
+    round_here(&mut room.session, &room.homes, HERE).unwrap();
+    let now = room.read(GEMINI) + "- likes tea\n";
+    assert!(now.contains("@shared-a.md\n@shared-b.md\n"), "{now}");
+    put(&room.home.join(GEMINI), &now);
+
+    let desk = desk("gemini-memory", room, "GEMINI.md", GEMINI);
+    assert_eq!(desk.copy(Value::Null), whole(&now));
+    assert_eq!(desk.copy(json!(1)), whole("- remembered\n"));
+}
+
+#[test]
+fn a_copy_an_earlier_tisty_put_back_is_told_only_to_who_reads_locked_ones() {
+    let desk = in_sync("copy-put-back-before");
+    let folder = agents::folder(&desk.data());
+    files::keep(&folder, &desk.on_disk, THEIRS.as_bytes(), None).unwrap();
+    put(&desk.on_disk, "By hand.\n");
+    assert_eq!(desk.copy(Value::Null), whole("By hand.\n"));
+    put(&desk.on_disk, THEIRS);
+    assert_eq!(desk.copy(Value::Null), Err(Refused::Denied));
+    assert_eq!(desk.diff(), Err(Refused::Denied));
+    assert_eq!(desk.unlocking().copy(Value::Null), whole(THEIRS));
+}
+
+fn note_lost(desk: &Desk) {
+    let key = agents::path_key(&desk.on_disk);
+    let shelf = agents::folder(&desk.data())
+        .join("kept")
+        .join(&files::printed(key.as_bytes())[..24]);
+    let _ = std::fs::remove_file(shelf.join("now.from"));
+    assert!(!shelf.join("now.from").exists());
+}
+
+#[test]
+fn a_file_whose_note_is_gone_is_told_as_written_and_once_changed_only_to_who_reads_locked_ones() {
+    let desk = in_sync("note-gone");
+    let folder = agents::folder(&desk.data());
+    files::keep(&folder, &desk.on_disk, THEIRS.as_bytes(), None).unwrap();
+    note_lost(&desk);
+    assert_eq!(desk.copy(Value::Null), whole(MINE));
+
+    put(&desk.on_disk, "By hand.\n");
+    assert_eq!(desk.copy(Value::Null), Err(Refused::Denied));
+    assert_eq!(desk.diff(), Err(Refused::Denied));
+    let takes = desk.ask(Method::AgentsKeep, desk.args("file"));
+    assert_eq!(takes, Err(Refused::Denied));
+    assert_eq!(desk.unlocking().copy(Value::Null), whole("By hand.\n"));
+}
+
+// The ledger was lost, and the person said yes to Agents again.
+fn unrecorded(id: &str) -> Desk {
+    let desk = in_sync(id);
+    let mut ledger = Ledger::fresh(HERE);
+    ledger.consent(true);
+    ledger.keep(&desk.data()).unwrap();
+    put(&desk.on_disk, THEIRS);
+    desk
+}
+
+#[test]
+fn a_file_with_no_record_and_no_copies_is_told_as_ever() {
+    let desk = unrecorded("record-lost-bare");
+    note_lost(&desk);
+    assert_eq!(desk.copy(Value::Null), whole(THEIRS));
+    assert!(has(&desk.diff().unwrap()["items"], "file", "Tests last."));
+    assert_eq!(desk.question("file")["does"], "takes");
+}
+
+#[test]
+fn a_file_with_copies_and_neither_record_nor_note_is_told_only_to_who_reads_locked_ones() {
+    let desk = unrecorded("record-lost");
+    note_lost(&desk);
+    let folder = agents::folder(&desk.data());
+    files::keep(&folder, &desk.on_disk, MINE.as_bytes(), None).unwrap();
+    let takes = |desk: &Desk| desk.ask(Method::AgentsKeep, desk.args("file"));
+    assert_eq!(desk.copy(Value::Null), Err(Refused::Denied));
+    assert_eq!(desk.copy(json!(1)), Err(Refused::Denied));
+    assert_eq!(desk.diff(), Err(Refused::Denied));
+    assert_eq!(takes(&desk), Err(Refused::Denied));
+
+    let card = desk
+        .ask(Method::AgentsGet, json!({ "id": desk.file }))
+        .unwrap();
+    let copies = &card["places"][0]["kept"];
+    assert_eq!(copies[0]["n"], 1, "{card}");
+    assert_eq!(copies[0]["bytes"], MINE.len(), "{card}");
+    let mut args = desk.args("copy");
+    args["copy"] = json!(1);
+    let asked = desk.ask(Method::AgentsKeep, args).unwrap();
+    assert_eq!(asked["does"], "restores");
+
+    let desk = desk.unlocking();
+    assert_eq!(desk.copy(Value::Null), whole(THEIRS));
+    assert_eq!(desk.copy(json!(1)), whole(MINE));
+    assert!(has(&desk.diff().unwrap()["items"], "file", "Tests last."));
+    assert_eq!(takes(&desk).unwrap()["does"], "takes");
+}
+
+#[test]
+fn a_file_nobody_can_tell_the_documents_of_is_told_only_to_who_reads_locked_ones() {
+    let desk = unproven("copy-unproven", THEIRS);
+    assert_eq!(desk.copy(Value::Null), Err(Refused::Denied));
+    assert_eq!(desk.unlocking().copy(Value::Null), whole(THEIRS));
 }
 
 #[test]

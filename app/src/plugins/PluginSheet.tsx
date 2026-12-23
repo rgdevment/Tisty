@@ -7,6 +7,7 @@ import { type Bridge, CALL_TIMEOUT_MS, type Method } from "./bridge";
 import { mountPlugin } from "./frame";
 import { handWhile, oneGesture } from "./gesture";
 import { PING_METHOD } from "./health";
+import { ownPlace } from "./homes";
 import { grantsOf, useHosted } from "./host";
 import { reads } from "./methods";
 import { copies, opens, wentBy } from "./opening";
@@ -94,7 +95,15 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
   const framed = useRef<HTMLIFrameElement | null>(null);
   const answers = useRef(false);
   const runs =
-    owner && JSON.stringify([owner.id, owner.print, owner.granted, owner.off, owner.hears]);
+    owner &&
+    JSON.stringify([
+      owner.id,
+      owner.print,
+      owner.granted,
+      owner.off,
+      owner.hears,
+      ownPlace(owner.id),
+    ]);
 
   // Before the place it stands in goes: a frame taken out of the page drops the keys it had not got to.
   // biome-ignore lint/correctness/useExhaustiveDependencies: with the frame the effect below mounts

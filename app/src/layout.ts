@@ -15,6 +15,8 @@ export const docFrom = (side: RightBar): number => (side === "rail" ? DOC_BY_RAI
 
 export const DOC_ASIDE_FROM = DOC_FROM + PANEL_ROOM;
 const TASK_BESIDE_FROM = 964;
+// The days of the spread and a task whole beside them.
+export const SPREAD_ROOM = 1264;
 
 // Written whole, since the styles are gathered by reading these words.
 const PANEL = {
@@ -45,6 +47,8 @@ interface Seen {
   side?: RightBar;
   /** The person put the upcoming panel away. */
   hidden?: boolean;
+  /** The window cannot leave the spread room for a task beside its days. */
+  cramped?: boolean;
 }
 
 export const layoutOf = ({
@@ -56,6 +60,7 @@ export const layoutOf = ({
   docRoom = DOC_ASIDE_FROM,
   side = "tabs",
   hidden = false,
+  cramped = false,
 }: Seen) => {
   const place = side === "rail" ? RAIL : PANEL;
   const outside =
@@ -63,7 +68,9 @@ export const layoutOf = ({
     chosen.named === "keeping" ||
     chosen.named === "help" ||
     chosen.named === "brainsty";
-  const sheet = open && !outside && (mode === "sheet" || tight);
+  const spread = chosen.named === "spread";
+  const whole = tight || (open && spread && cramped);
+  const sheet = open && !outside && (mode === "sheet" || whole);
   const beside = open && !outside && !sheet;
   const aside =
     (chosen.named === "tasks" || chosen.named === "tags" || chosen.list !== undefined) && !sheet;
@@ -79,12 +86,20 @@ export const layoutOf = ({
   // An open task takes the place of what is upcoming, so only one of them stands there.
   const upcoming = aside && !beside && !hidden;
   const kept = beside ? "@min-[964px]:pr-[404px]" : upcoming ? place.lane : "";
-  const lane = chosen.named === "spread" ? "" : kept;
-  const besideRoom = beside ? TASK_BESIDE_FROM : upcoming ? place.from : 0;
+  const lane = spread ? "" : kept;
+  // Asked for even while the task covers the days, so a sidebar that can fold makes them room.
+  const besideRoom =
+    spread && open && mode !== "sheet" && !tight
+      ? SPREAD_ROOM
+      : beside
+        ? TASK_BESIDE_FROM
+        : upcoming
+          ? place.from
+          : 0;
   const room = chosen.named === "docs" ? (chosen.doc ? docRoom : 0) : besideRoom;
   const corner = upcoming ? place.corner : chosen.named === "docs" ? place.docCorner : "right-3";
   return {
-    ...{ sheet, beside, aside, quiet, papered, lane, room, upcoming, corner },
+    ...{ whole, sheet, beside, aside, quiet, papered, lane, room, upcoming, corner },
     ...{ upcomingShown: place.shown, stripShown: place.narrow },
   };
 };

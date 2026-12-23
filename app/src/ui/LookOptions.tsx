@@ -3,12 +3,10 @@ import { PLUGINS } from "../featureFlags";
 import { t, type Word } from "../locales";
 import { useHosted } from "../plugins/host";
 import { themedOf, useThemeChosen } from "../plugins/theming";
-import { saidPlainly } from "../refusal";
 import {
   chooseLook,
   chooseRightBar,
   chooseTone,
-  chooseTranslucent,
   LOOKS,
   OFFERED,
   RIGHT_BARS,
@@ -19,15 +17,15 @@ import {
   useDress,
   type WindowLook,
 } from "../windowLook";
-import type { Word as Said } from "./Card";
 import { Note } from "./RowNotes";
-import { Knob, Line } from "./Rows";
+import { Line } from "./Rows";
 import { Swatches } from "./Swatches";
 
 const LOOK_NAMES: Record<WindowLook, Word> = {
   harmony: "lookHarmony",
   serene: "lookSerene",
   symmetry: "lookSymmetry",
+  classic: "lookClassic",
 };
 const TONE_NAMES: Record<Tone, Word> = {
   cool: "windowToneCool",
@@ -86,14 +84,15 @@ export function ShadeChoice({
   );
 }
 
-const usePluginColours = (): boolean => {
+export const usePluginColours = (): boolean => {
   const { plugins } = useHosted();
   const chosen = useThemeChosen();
   return PLUGINS && themedOf(plugins).some((one) => one.id === chosen);
 };
 
-export default function LookOptions({ fail }: { readonly fail: (word?: Said) => void }) {
+export default function LookOptions() {
   const dress = useDress();
+  const tone = toneOf(dress);
   const ruled = usePluginColours();
   return (
     <>
@@ -110,33 +109,35 @@ export default function LookOptions({ fail }: { readonly fail: (word?: Said) => 
           }))}
         />
       </Line>
-      <Line
-        row="windowTone"
-        why={t("windowToneWhy")}
-        which="look"
-        quiet
-        hushed
-        note={ruled && <Note kind="sys">{t("windowToneRuled")}</Note>}
-      >
-        <Swatches
-          label={t("windowTone")}
-          name="window-tone"
-          chosen={toneOf(dress)}
-          disabled={ruled}
-          onChoose={chooseTone}
-          swatches={TONES.map((value) => ({
-            value,
-            name: t(TONE_NAMES[value]),
-            drawn: (
-              <span
-                aria-hidden="true"
-                data-swatch={value}
-                className={`block size-[26px] rounded-full ${ringed}`}
-              />
-            ),
-          }))}
-        />
-      </Line>
+      {tone && (
+        <Line
+          row="windowTone"
+          why={t("windowToneWhy")}
+          which="look"
+          quiet
+          hushed
+          note={ruled && <Note kind="sys">{t("windowToneRuled")}</Note>}
+        >
+          <Swatches
+            label={t("windowTone")}
+            name="window-tone"
+            chosen={tone}
+            disabled={ruled}
+            onChoose={chooseTone}
+            swatches={TONES.map((value) => ({
+              value,
+              name: t(TONE_NAMES[value]),
+              drawn: (
+                <span
+                  aria-hidden="true"
+                  data-swatch={value}
+                  className={`block size-[26px] rounded-full ${ringed}`}
+                />
+              ),
+            }))}
+          />
+        </Line>
+      )}
       {OFFERED.rightBar && (
         <Line row="rightBar" why={t("rightBarWhy")} which="look" quiet hushed>
           <select
@@ -151,19 +152,6 @@ export default function LookOptions({ fail }: { readonly fail: (word?: Said) => 
               </option>
             ))}
           </select>
-        </Line>
-      )}
-      {OFFERED.translucent && (
-        <Line row="translucent" why={t("translucentWhy")} which="look" quiet hushed>
-          <Knob
-            on={dress.translucent}
-            label={t("translucent")}
-            onPress={() =>
-              void chooseTranslucent(!dress.translucent).catch((e) =>
-                fail({ card: "look", text: saidPlainly(e) }),
-              )
-            }
-          />
         </Line>
       )}
     </>

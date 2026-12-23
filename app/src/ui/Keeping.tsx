@@ -317,8 +317,10 @@ export default function Keeping({
               {!finding && tab === "summary" && (
                 <Summary
                   items={overview.items}
+                  skipped={overview.skipped}
                   whole={overview.whole}
                   steps={overview.steps}
+                  skippedSteps={overview.skippedSteps}
                   tiles={overview.tiles}
                   onLand={land}
                   extras={offering.extras}

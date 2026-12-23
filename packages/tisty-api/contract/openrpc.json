@@ -10685,7 +10685,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Nothing with a password or a key Tisty knows is given.",
+      "description": "Nothing with a password or a key Tisty knows is given. A copy remembers the documents its words came from, and docs.read must reach them all. When nobody can tell which, as for one an earlier Tisty kept, or one of them was deleted for good, it takes docs.locked. Such a copy may hold words of a kind plugins are not shown.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -10784,7 +10784,7 @@
       },
       "x-tisty-errors": {
         "barred": "The system does not let Tisty through to it.",
-        "denied": "The plugin lacks the permission, docs.read does not reach every document in the file, the person has not said yes to Agents here, or the text holds a password or a key Tisty knows.",
+        "denied": "The plugin lacks the permission, docs.read does not reach every document in the file or behind its words, the person has not said yes to Agents here, or the text holds a password or a key Tisty knows.",
         "invalid": "The id or the file is missing.",
         "missing": "The document is not written there, or there is no such file or copy.",
         "too-big": "The file is larger than Tisty takes.",
@@ -10895,7 +10895,7 @@
         "$ref": "#/components/schemas/AgentsGetDiffArgs"
       },
       "x-tisty-errors": {
-        "denied": "The plugin lacks the permission, docs.read does not reach every document in the file, or the file holds a password or a key Tisty knows.",
+        "denied": "The plugin lacks the permission, docs.read does not reach every document in the file or behind its words, or the file holds a password or a key Tisty knows.",
         "invalid": "The id or the file is missing.",
         "missing": "The document is not written there.",
         "unfit": "The document cannot be written as a file."
@@ -11303,7 +11303,7 @@
       "x-tisty-errors": {
         "barred": "The system does not let Tisty through to it.",
         "changed": "Something moved while the person looked, so nothing was written.",
-        "denied": "The plugin lacks the permission, docs.read does not reach every document in the file, or no click or key of the person, nor a command they ran, is behind the call.",
+        "denied": "The plugin lacks the permission, docs.read does not reach every document in the file or behind the words it would take, or no click or key of the person, nor a command they ran, is behind the call.",
         "invalid": "The id or the file is missing, or a copy is named for a side that takes none.",
         "missing": "The document is not written there, or there is no such copy.",
         "too-big": "The file is larger than Tisty takes.",

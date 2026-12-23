@@ -24,13 +24,13 @@ const LOOKS: Record<Look, string> = {
 
 const VOWEL = "aeiouáéíóúüàâèêëîïôùûœ";
 const SYLLABLE = new RegExp(
-  String.raw`(?<=\p{L}{4})(?<![cpstgw](?=h)|l(?=l)|r(?=r)|[bcfgkp](?=[lr])|[dt](?=r))(?=(?:ch|ll|rr|[bcfgkp][lr]|[dt]r|[^${VOWEL}\P{L}])[${VOWEL}])(?=\p{L}{4})`,
+  String.raw`(?<=\p{L}{3})(?<![cpstgw](?=h)|l(?=l)|r(?=r)|[bcfgkp](?=[lr])|[dt](?=r))(?=(?:ch|ll|rr|[bcfgkp][lr]|[dt]r|[^${VOWEL}\P{L}])[${VOWEL}])(?=\p{L}{3})`,
   "giu",
 );
 
-// WebView2 ships no hyphenation dictionary, so a long word carries its own break points.
+// WebView2 ships no hyphenation dictionary, so a word the narrow week can split carries its own break points.
 export const syllabled = (title: string): string =>
-  title.replace(/\p{L}{12,}/gu, (word) => word.replace(SYLLABLE, "\u00ad"));
+  title.replace(/\p{L}{8,}/gu, (word) => word.replace(SYLLABLE, "\u00ad"));
 
 // A word this long outgrows even a wide column.
 const OUTSIZED = /\p{L}{18,}/u;
@@ -75,7 +75,9 @@ export default function SpreadCard({ task, hand, look, on, beside }: Props) {
       >
         {!small && <Pip task={task} />}
       </span>
-      <span className={`min-w-0 ${look === "card" ? "line-clamp-4 break-words" : "truncate"}`}>
+      <span
+        className={`min-w-0 ${look === "card" ? "line-clamp-4 break-words @max-[1040px]/week:line-clamp-5" : "truncate"}`}
+      >
         {task.date?.has_time && !small && (
           <>
             <span className="mr-0.5 text-[11.5px] text-faint tabular-nums">

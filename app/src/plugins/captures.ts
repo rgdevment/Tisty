@@ -1,4 +1,5 @@
 import type { CaptureAsked, PluginCapture, PluginCaptureWords } from "tisty-api";
+import { brainstormOf } from "../api/documents";
 import { chainOf } from "../locales";
 import { stored } from "../stored";
 import { BridgeRefusal } from "./bridge";
@@ -116,6 +117,25 @@ export const holdWords = (mode: CaptureMode, text: string): void => {
 export const letWordsGo = (key: ModeKey): void => {
   const { [key]: _gone, ...rest } = unkept.current();
   unkept.put(rest);
+};
+
+// The words of an idea as the sheet reads them back once written.
+const onSheet = (text: string): string =>
+  text
+    .trim()
+    .split("\n")
+    .map((line) => line.trimEnd())
+    .join("\n");
+
+// An idea may be written and Tisty close before hearing so: the newest on the sheet is not offered again.
+export const letWrittenIdeasGo = async (): Promise<void> => {
+  const held = Object.values(unkept.current()).filter(({ mode }) => ownFor(mode) === "idea");
+  if (held.length === 0) return;
+  const newest = (await brainstormOf())?.newest;
+  for (const { text, mode } of held) {
+    if (unkept.current()[mode.key]?.text !== text) continue;
+    if (newest && onSheet(text) === onSheet(newest)) letWordsGo(mode.key);
+  }
 };
 
 // Tisty's own modes first, then what plugins add, then any that still holds words though its plugin is gone.

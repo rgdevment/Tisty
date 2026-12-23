@@ -37,6 +37,9 @@ interface Props {
   counts: Record<string, number>;
   lists?: List[];
   beside?: boolean;
+  /** The week or month left when a task covered the days. */
+  left?: string | null;
+  onLeft?: (day: string | null) => void;
   onPlace: (task: string, on: string | null) => void;
   onOpen: (task: Task) => void;
   onCarrying?: (held: boolean) => void;
@@ -85,13 +88,15 @@ export default function Spread({
   counts,
   lists = [],
   beside,
+  left = null,
+  onLeft,
   onPlace,
   onOpen,
   onCarrying,
 }: Props) {
   const today = stamp(useNoon());
   const [view, setView] = useState<View>(() => spreadView.current().view);
-  const [anchor, setAnchor] = useState<string | null>(null);
+  const [anchor, setAnchor] = useState<string | null>(left);
   const [asked, setAsked] = useState<{
     task: string;
     on: string;
@@ -113,8 +118,13 @@ export default function Spread({
   const waiting = useMemo(() => waitingOf(tasks), [tasks]);
   const from = startOf(view, anchor ?? today);
 
+  const moor = (day: string | null) => {
+    setAnchor(day);
+    onLeft?.(day);
+  };
+
   const reach = (day: string, by: View = view) =>
-    setAnchor(startOf(by, day) === startOf(by, today) ? null : day);
+    moor(startOf(by, day) === startOf(by, today) ? null : day);
 
   const look = (next: View) => {
     setView(next);
@@ -234,20 +244,15 @@ export default function Spread({
     <section
       ref={root}
       className={`flex min-h-0 flex-1 flex-col gap-3 px-5 pb-4 ${held ? "cursor-grabbing select-none" : ""} ${
-        beside ? "@min-[1264px]:pr-[404px]" : ""
+        beside ? "pr-[404px]" : ""
       }`}
     >
       <div data-tauri-drag-region className="h-9 shrink-0" />
-      <header
-        className={`-mt-3 flex shrink-0 items-center gap-3 ${beside ? "@max-[1264px]:pr-[384px]" : ""}`}
-      >
+      <header className="-mt-3 flex shrink-0 items-center gap-3">
         <h2 className="text-[27px] leading-tight font-semibold -tracking-[0.02em]">
           {t("spread")}
         </h2>
-        <p
-          aria-live="polite"
-          className={`min-w-0 truncate pt-1 text-[13px] text-soft ${beside ? "@max-[1264px]:sr-only" : ""}`}
-        >
+        <p aria-live="polite" className="min-w-0 truncate pt-1 text-[13px] text-soft">
           {range}
         </p>
         <div className="ml-auto flex shrink-0 items-center gap-0.5">
@@ -259,7 +264,7 @@ export default function Spread({
           <button
             type="button"
             onClick={() => {
-              setAnchor(null);
+              moor(null);
               const row = root.current?.querySelector(`[data-day="${today}"]`);
               row?.scrollIntoView?.({ block: "start" });
             }}
@@ -273,7 +278,7 @@ export default function Spread({
             className="-rotate-90"
           />
         </div>
-        <fieldset className="flex shrink-0 gap-0.5 rounded-[10px] bg-hover p-0.5">
+        <fieldset className="side-tabs flex shrink-0 gap-0.5 rounded-[10px] p-0.5">
           <legend className="sr-only">{t("spreadViews")}</legend>
           {VIEWS.map((one) => (
             <button
@@ -284,11 +289,7 @@ export default function Spread({
                 spreadView.put({ view: one });
                 look(one);
               }}
-              className={`min-w-18 rounded-md px-2.5 py-1 text-[12.5px] transition-colors duration-150 ${
-                view === one
-                  ? "bg-sheet font-semibold ring-1 ring-hair"
-                  : "text-soft hover:text-ink"
-              }`}
+              className="min-w-18 rounded-md px-2.5 py-1 text-[12.5px] text-soft transition-colors duration-150 hover:text-ink"
             >
               {t(WORDS[one].name)}
             </button>

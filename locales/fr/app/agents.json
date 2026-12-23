@@ -293,6 +293,7 @@
   "agentHookNameBad": "Utilise des lettres minuscules, des chiffres, des points, des tirets bas ou des tirets",
   "agentHookUnread": "Les lignes de ce hook n'ont pas pu être lues : vérifie ses champs hook-",
   "agentHookChangedSince": "Ce hook a changé depuis son affichage. Regarde-le de nouveau.",
+  "agentHookUntied": "Tisty n'a pas pu garder le contrôle de ce que ce script lance, il l'a donc arrêté dès le départ. Réessaie dans un instant.",
   "agentsKindHook": "Hooks",
   "agentHookNoAgent": "Aucun agent sur cet ordinateur ne peut prendre ce hook, il n'a donc pas été enregistré",
   "agentHookNoMachine": "Cet ordinateur ne sait pas se nommer, il ne peut donc pas garder un oui à lui",

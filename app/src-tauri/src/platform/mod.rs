@@ -15,6 +15,7 @@ pub use contracts::folder_guard::{FolderGuard, Guard};
 pub use contracts::global_shortcut::GlobalShortcut;
 pub use contracts::lifecycle::Lifecycle;
 pub use contracts::links::Links;
+pub use contracts::material::Material;
 pub use contracts::notices::Notices;
 #[cfg(tisty_flag = "plugins")]
 pub use contracts::notices::{Notice, Shows};

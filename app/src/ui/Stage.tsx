@@ -84,13 +84,17 @@ export default function Stage() {
     standing,
     strip,
     task,
-    tight,
+    whole,
     told,
     hush,
     setLoss,
     underway,
   } = desk;
   const tagNames = useMemo(() => data.tags.map((one) => one.tag), [data.tags]);
+  const spreadDay = useRef<string | null>(null);
+  useEffect(() => {
+    if (chosen.named !== "spread") spreadDay.current = null;
+  }, [chosen.named]);
   const pinned = usePinned(papers);
   // A tip or a kept place that asks for the brain lands on the plugin's view while it draws one.
   const brainView = brainViewOf(useHosted().plugins);
@@ -275,6 +279,10 @@ export default function Stage() {
         counts={data.counts}
         lists={data.every ?? data.lists}
         beside={beside}
+        left={spreadDay.current}
+        onLeft={(day) => {
+          spreadDay.current = day;
+        }}
         onPlace={(id, on) => act(patch(id, on ? { date: on } : { noDate: true }))}
         onOpen={(one) => setSelected(one.id)}
       />
@@ -318,7 +326,7 @@ export default function Stage() {
       key={task.id}
       {...detailing(task)}
       from={title(chosen, data.lists)}
-      onCollapse={() => (tight ? shut() : remember("columns"))}
+      onCollapse={() => (whole ? shut() : remember("columns"))}
     />
   ) : (
     <Board />

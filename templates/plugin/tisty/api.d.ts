@@ -3012,7 +3012,10 @@ export interface TistyMethods {
   "agents.get": { args: AgentsGetArgs; value: AgentDoc | null };
   /**
    * Gives the whole text of a file of an assistant, or of a copy kept of it. Nothing with a
-   * password or a key Tisty knows is given. Permission `agents.resolve` (critical). Since 1.0.
+   * password or a key Tisty knows is given. A copy remembers the documents its words came from, and
+   * docs.read must reach them all. When nobody can tell which, as for one an earlier Tisty kept, or
+   * one of them was deleted for good, it takes docs.locked. Such a copy may hold words of a kind
+   * plugins are not shown. Permission `agents.resolve` (critical). Since 1.0.
    */
   "agents.getCopy": { args: AgentsGetCopyArgs; value: AgentCopy };
   /**

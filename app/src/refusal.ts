@@ -46,6 +46,7 @@ const KNOWN = [
   "agentHookNoMachine",
   "agentHookNoAgent",
   "agentHookUnread",
+  "agentHookUntied",
   "agentHookFoundGone",
   "agentHookFoundMoment",
   "agentHookFoundInline",

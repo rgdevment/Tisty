@@ -3,7 +3,7 @@ use std::process::Command;
 use std::time::{Duration, Instant};
 
 use crate::platform;
-use crate::processes::{self, Held, Started};
+use crate::processes::{self, Held, NotRan, Started};
 
 pub use crate::platform::on_path;
 pub use crate::processes::{AFTER_END, Ran};
@@ -41,6 +41,7 @@ pub fn unnamed(said: &str, name: &str) -> String {
 pub enum NotRun {
     NoInterpreter(&'static str),
     Io(String),
+    Untied(String),
 }
 
 pub struct Asked<'a> {
@@ -178,7 +179,10 @@ fn started(
         Some(held) => processes::run_held(started, held),
         None => processes::run(started),
     }
-    .map_err(|e| NotRun::Io(e.to_string()))
+    .map_err(|why| match why {
+        NotRan::Unstarted(e) => NotRun::Io(e.to_string()),
+        NotRan::Untied(e) => NotRun::Untied(e.to_string()),
+    })
 }
 
 pub fn interpreter(ext: &str) -> Result<(PathBuf, Vec<String>), NotRun> {

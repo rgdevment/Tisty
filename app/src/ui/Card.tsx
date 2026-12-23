@@ -29,6 +29,7 @@ export type Which =
   | "parcel"
   | "tongue"
   | "look"
+  | "translucent"
   | "textSize"
   | "closing"
   | "calendar"
@@ -105,6 +106,7 @@ export const NAMED: Record<Which, Parameters<typeof t>[0]> = {
   beaver: "beaverPeeks",
   focus: "focusMode",
   look: "look",
+  translucent: "translucent",
   settings: "settingsTitle",
   notices: "bandNotices",
   attach: "attachTitle",

@@ -409,14 +409,14 @@ impl Described for AgentsGet {
 impl Described for AgentsGetCopy {
     const TEXT: Words = Words {
         summary: "Gives the whole text of a file of an assistant, or of a copy kept of it.",
-        description: "Nothing with a password or a key Tisty knows is given.",
+        description: "Nothing with a password or a key Tisty knows is given. A copy remembers the documents its words came from, and docs.read must reach them all. When nobody can tell which, as for one an earlier Tisty kept, or one of them was deleted for good, it takes docs.locked. Such a copy may hold words of a kind plugins are not shown.",
         who: Who::Tisty,
         since: "1.0",
         result: "copy",
         refusals: &[
             (
                 Refused::Denied,
-                "The plugin lacks the permission, docs.read does not reach every document in the file, the person has not said yes to Agents here, or the text holds a password or a key Tisty knows.",
+                "The plugin lacks the permission, docs.read does not reach every document in the file or behind its words, the person has not said yes to Agents here, or the text holds a password or a key Tisty knows.",
             ),
             (Refused::Invalid, "The id or the file is missing."),
             (
@@ -457,7 +457,7 @@ impl Described for AgentsGetDiff {
         refusals: &[
             (
                 Refused::Denied,
-                "The plugin lacks the permission, docs.read does not reach every document in the file, or the file holds a password or a key Tisty knows.",
+                "The plugin lacks the permission, docs.read does not reach every document in the file or behind its words, or the file holds a password or a key Tisty knows.",
             ),
             (Refused::Invalid, "The id or the file is missing."),
             (Refused::Missing, "The document is not written there."),
@@ -633,7 +633,7 @@ impl Described for AgentsKeep {
         refusals: &[
             (
                 Refused::Denied,
-                "The plugin lacks the permission, docs.read does not reach every document in the file, or no click or key of the person, nor a command they ran, is behind the call.",
+                "The plugin lacks the permission, docs.read does not reach every document in the file or behind the words it would take, or no click or key of the person, nor a command they ran, is behind the call.",
             ),
             (
                 Refused::Invalid,

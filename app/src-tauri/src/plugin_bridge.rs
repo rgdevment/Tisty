@@ -1146,7 +1146,12 @@ pub(crate) fn caught_up(session: &Mutex<Session>) -> Result<(), Fault> {
     };
     if stale {
         let fresh = crate::session::projected(&paths, writes).map_err(why::failed)?;
-        held(session).adopt(fresh);
+        let mut session = held(session);
+        session.adopt(fresh);
+        // What this window saved during that reading is not in it, though the session already held it.
+        if session.writes() != writes {
+            session.reproject().map_err(why::failed)?;
+        }
     }
     Ok(())
 }
@@ -1160,6 +1165,10 @@ pub fn call_until(
     stopped: &dyn Fn() -> bool,
 ) -> Result<Value, Fault> {
     admitted(record, method)?;
+    // The window may since have taken a reading older than what the plugin heard. A store nobody can read now is no refusal.
+    if held(session).behind() {
+        let _ = caught_up(session);
+    }
     if method == Method::SyncCheck {
         tisty_plugin::calls::read::<SyncCheck>(args)?;
         let said = sync_state(&held(session), record)?;

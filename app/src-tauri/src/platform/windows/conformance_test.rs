@@ -58,5 +58,9 @@ fn plugin_frames_keep_their_contract() {
         Current.scheme_origin(scheme),
         format!("http://{scheme}.localhost")
     );
+    assert_eq!(
+        Current.scheme_origin_at(scheme, "demo"),
+        format!("http://{scheme}.demo.addons.localhost")
+    );
     assert!(Current.frames_held_apart());
 }

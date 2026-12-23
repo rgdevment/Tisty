@@ -96,3 +96,89 @@ describe("transparency, which Rust reads before there is a page", () => {
     expect(dressNow().translucent).toBe(false);
   });
 });
+
+describe("Classic, which wears the tokens as they are", () => {
+  const told = () => asked.invoke.mock.calls;
+  const worn = async (kept?: unknown) => {
+    const look = await fresh(kept);
+    asked.invoke.mockResolvedValue(undefined);
+    return { ...look, stop: look.followLook() };
+  };
+
+  it("drops the tone and brings the remembered one back", async () => {
+    const { chooseLook, chooseTone, dressNow, toneOf, stop } = await worn();
+    chooseTone("neutral");
+    expect(root.dataset.tone).toBe("neutral");
+
+    await chooseLook("classic");
+    expect(root.hasAttribute("data-tone")).toBe(false);
+    expect(toneOf(dressNow())).toBeNull();
+    expect(dressNow().tone).toBe("neutral");
+
+    await chooseLook("harmony");
+    expect(root.dataset.tone).toBe("neutral");
+    stop();
+  });
+
+  it("tells the core there is nothing to see through, and the page keeps the choice", async () => {
+    const { chooseLook, dressNow, stop } = await worn();
+
+    await chooseLook("classic");
+    expect(told()).toEqual([["keep_translucent", { on: false }]]);
+    expect(dressNow().translucent).toBe(true);
+    expect(root.dataset.translucent).toBe("off");
+
+    await chooseLook("serene");
+    expect(told().slice(1)).toEqual([["keep_translucent", { on: true }]]);
+    expect(root.dataset.translucent).toBe("on");
+
+    await chooseLook("symmetry");
+    expect(told()).toHaveLength(2);
+    stop();
+  });
+
+  it("says nothing to the core for a person who had transparency off", async () => {
+    const { chooseLook, dressNow, stop } = await worn({ translucent: false });
+    await chooseLook("classic");
+    await chooseLook("harmony");
+    expect(told()).toEqual([]);
+    expect(dressNow().translucent).toBe(false);
+    stop();
+  });
+
+  it("keeps the choice when the core cannot be told on the way in", async () => {
+    const { chooseLook, dressNow, stop } = await worn();
+    asked.invoke.mockRejectedValueOnce(new Error("full"));
+    await chooseLook("classic");
+    expect(dressNow()).toMatchObject({ look: "classic", translucent: true });
+    stop();
+  });
+
+  it("turns the knob off when the core cannot lay the material on the way out", async () => {
+    const { chooseLook, dressNow, stop } = await worn();
+    await chooseLook("classic");
+    asked.invoke.mockRejectedValueOnce(new Error("full"));
+    await chooseLook("harmony");
+    expect(dressNow()).toMatchObject({ look: "harmony", translucent: false });
+    expect(root.dataset.translucent).toBe("off");
+    stop();
+  });
+
+  it("corrects a config left on at the start and keeps the page's choice", async () => {
+    const { dressNow, translucencyMatched, stop } = await worn({ look: "classic" });
+    asked.invoke.mockResolvedValueOnce({ translucent: true });
+    await translucencyMatched();
+    expect(told()[told().length - 1]).toEqual(["keep_translucent", { on: false }]);
+    expect(dressNow().translucent).toBe(true);
+    stop();
+  });
+
+  it("does not take a config that is off for the person's choice", async () => {
+    const { dressNow, translucencyMatched, stop } = await worn({ look: "classic" });
+    asked.invoke.mockResolvedValueOnce({ translucent: false });
+    await translucencyMatched();
+    expect(told()).toHaveLength(1);
+    expect(dressNow().translucent).toBe(true);
+    stop();
+  });
+});

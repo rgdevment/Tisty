@@ -237,7 +237,7 @@ fn a_file_never_written_says_unwritten_with_no_doc_and_no_copies_whether_or_not_
     let book = Book::open(folder.path(), HERE);
     let missing = one_said(home.path(), folder.path(), &book, A);
     let at = put(home.path(), ".claude/skills/a.md", b"mine, not Tisty's");
-    linked::keep(folder.path(), &at, b"a stray copy").unwrap();
+    linked::keep(folder.path(), &at, b"a stray copy", None).unwrap();
 
     let present = one_said(home.path(), folder.path(), &book, A);
 
@@ -401,8 +401,8 @@ fn kept_copies_come_with_their_number_size_and_pin_newest_first() {
     let home = tempfile::tempdir().unwrap();
     let folder = tempfile::tempdir().unwrap();
     let at = put(home.path(), ".claude/skills/a.md", b"now");
-    linked::keep(folder.path(), &at, b"first").unwrap();
-    linked::keep(folder.path(), &at, b"second one").unwrap();
+    linked::keep(folder.path(), &at, b"first", None).unwrap();
+    linked::keep(folder.path(), &at, b"second one", None).unwrap();
     let book = book_of(&[(&at, led(b"now", "doc-1"))]);
 
     let told = one_said(home.path(), folder.path(), &book, A);
@@ -422,7 +422,7 @@ fn the_json_never_holds_the_words_of_the_file_its_size_or_any_print() {
     let written = b"zanzibar as written";
     let edited = b"zanzibar edited elsewhere";
     let at = put(home.path(), ".claude/skills/a.md", edited);
-    linked::keep(folder.path(), &at, written).unwrap();
+    linked::keep(folder.path(), &at, written, None).unwrap();
     let book = book_of(&[(&at, led(written, "doc-1"))]);
 
     let all = told(home.path(), folder.path(), &book, None).unwrap();
@@ -517,7 +517,7 @@ fn a_call_in_another_case_still_finds_the_copies_kept() {
     let home = tempfile::tempdir().unwrap();
     let folder = tempfile::tempdir().unwrap();
     let at = put(home.path(), ".claude/skills/a.md", b"now");
-    linked::keep(folder.path(), &at, b"first").unwrap();
+    linked::keep(folder.path(), &at, b"first", None).unwrap();
     let book = book_of(&[(&at, led(b"now", "doc-a"))]);
 
     let told = one_said(
@@ -554,7 +554,7 @@ fn a_plugin_disowned_loses_its_book_and_leaves_the_copies() {
     let mine = folder(private.path(), "disowned");
     let other = folder(private.path(), "other");
     let at = put(home.path(), ".claude/skills/a.md", b"now");
-    linked::keep(&mine, &at, b"before").unwrap();
+    linked::keep(&mine, &at, b"before", None).unwrap();
     for one in [&mine, &other] {
         book_of(&[(&at, led(b"now", "doc-1"))]).save(one).unwrap();
     }

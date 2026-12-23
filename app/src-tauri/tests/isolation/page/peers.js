@@ -7,7 +7,7 @@ const frames = {
     sandbox: 'allow-scripts allow-same-origin',
   },
   plugin: {
-    src: `${plugin}/packaged/peer.html?tcp=${ports.get('pluginTcp')}&udp=${ports.get('pluginUdp')}`,
+    src: `http://tisty-plugin.packaged.addons.localhost/packaged/peer.html?tcp=${ports.get('pluginTcp')}&udp=${ports.get('pluginUdp')}`,
     sandbox: 'allow-scripts',
   },
 }

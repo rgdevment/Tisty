@@ -194,6 +194,38 @@ fn a_name_with_no_known_extension_is_not_run() {
 }
 
 #[test]
+fn a_script_that_started_and_cannot_be_tied_is_told_as_untied() {
+    for (name, script) in shells("Start-Sleep -Seconds 30", "sleep 30") {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut asked = linux_asked(name, None, scratch.path());
+        asked.script = script.as_bytes();
+        let held = Held {
+            stopped: &|| false,
+            tied: &|_| Err(std::io::Error::other("untied")),
+            lets_go: false,
+        };
+        assert_eq!(
+            run_held(asked, held),
+            Err(NotRun::Untied("untied".to_string())),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn a_script_whose_copy_cannot_be_written_is_told_as_an_io_failure() {
+    for (name, script) in shells("exit 0", "exit 0") {
+        let folder = tempfile::tempdir().unwrap();
+        let scratch = folder.path().join("taken");
+        std::fs::write(&scratch, b"").unwrap();
+        let mut asked = linux_asked(name, None, &scratch);
+        asked.script = script.as_bytes();
+        let ran = run(asked);
+        assert!(matches!(ran, Err(NotRun::Io(_))), "{name} {ran:?}");
+    }
+}
+
+#[test]
 fn on_path_finds_a_program_only_in_an_absolute_directory() {
     assert!(on_path("definitely-not-a-program-tisty").is_none());
     let shell = interpreter(if cfg!(windows) { "ps1" } else { "sh" }).unwrap();
