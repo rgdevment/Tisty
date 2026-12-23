@@ -1168,6 +1168,105 @@ fn a_save_whose_since_is_stale_is_told_the_document_moved_and_keeps_the_disk() {
     );
 }
 
+// A document as a build that never read marks told it, written long ago.
+fn told_by_an_older_build(session: &mut Session, body: &str) -> String {
+    told_without(session, body, |said| said.kinds = None)
+}
+
+fn told_without(
+    session: &mut Session,
+    body: &str,
+    unread: impl FnOnce(&mut tisty_core::event::Said),
+) -> String {
+    let docs = session.paths.docs();
+    let made = tisty_core::docs::create(&docs, &session.config.device_id, body).unwrap();
+    let mut said = tisty_core::event::Said::of(body);
+    unread(&mut said);
+    session
+        .commit(Op::DocAdd {
+            id: ulid::Ulid::generate(),
+            d: tisty_core::event::DocAdd {
+                file: made.id.clone(),
+                order: made.id.clone(),
+                wrote: Some(jiff::Timestamp::UNIX_EPOCH),
+                said: Some(said),
+                ..Default::default()
+            },
+        })
+        .unwrap();
+    made.id
+}
+
+fn stands_at(session: &Mutex<Session>, file: &str) -> (Option<jiff::Timestamp>, usize) {
+    let held = held(session);
+    let kept = held.state.docs.values().find(|one| one.file == file);
+    let told = tisty_core::store::read_all(held.paths.store()).unwrap();
+    (kept.unwrap().wrote, told.len())
+}
+
+#[test]
+fn opening_a_document_for_the_first_time_writes_nothing_and_writing_in_it_does() {
+    let (_tmp, mut session) = session();
+    let page = told_by_an_older_build(&mut session, "# Page\n\nstart\n");
+    let session = Mutex::new(session);
+    let before = stands_at(&session, &page);
+
+    for _ in 0..2 {
+        read_minded(&session, page.clone()).unwrap();
+        assert_eq!(stands_at(&session, &page), before);
+    }
+
+    let body = "# Page\n\nwritten\n".to_string();
+    assert!(saved(&session, page.clone(), body, None, None, a_turn("hand", 1)).is_ok());
+
+    let after = stands_at(&session, &page);
+    assert!(after.0 > before.0, "writing in it did not move its time");
+    assert!(after.1 > before.1, "nobody was told of it");
+}
+
+#[test]
+fn reading_or_approving_the_same_words_notes_what_is_new_and_leaves_their_time() {
+    let (_tmp, mut session) = session();
+    let body = "# Page\n\nabout #rent\n";
+    let page = told_without(&mut session, body, |said| said.tags = None);
+    let session = Mutex::new(session);
+    let before = stands_at(&session, &page);
+
+    read_minded(&session, page.clone()).unwrap();
+    assert_eq!(stands_at(&session, &page), (before.0, before.1 + 1));
+
+    assert!(held(&session).retell_written(&page, body, None));
+    assert_eq!(stands_at(&session, &page), (before.0, before.1 + 2));
+
+    let held = held(&session);
+    let kept = held.state.docs.values().find(|one| one.file == page);
+    let kept = kept.unwrap();
+    assert_eq!(kept.tags.len(), 1, "the tag was not read");
+    assert_eq!(kept.agreed, kept.print);
+}
+
+#[cfg(tisty_flag = "plugins")]
+#[test]
+fn opening_a_document_once_a_type_was_chosen_for_reads_its_marks_and_leaves_its_time() {
+    let (_tmp, mut session) = session();
+    let page = told_by_an_older_build(&mut session, "# Page\n\nstart\n");
+    std::sync::Arc::make_mut(&mut session.state)
+        .policies
+        .kinds
+        .insert(
+            "acme/ticket".to_owned(),
+            tisty_core::policy::Policy::default(),
+        );
+    let session = Mutex::new(session);
+    let before = stands_at(&session, &page);
+
+    for _ in 0..2 {
+        read_minded(&session, page.clone()).unwrap();
+        assert_eq!(stands_at(&session, &page), (before.0, before.1 + 1));
+    }
+    assert!(marks_owing(&held(&session).state).is_empty());
+}
+
 #[test]
 fn a_document_with_no_marks_read_is_owed_them_only_when_a_choice_stands() {
     let (_tmp, mut session) = session();
