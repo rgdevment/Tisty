@@ -4,7 +4,7 @@ use std::sync::Mutex;
 
 use serde::Serialize;
 use serde_json::Value;
-use tisty_core::api::syncing::agents::Ledger;
+use tisty_core::api::syncing::agents::{self, Ledger};
 use tisty_plugin::bridge::{Method, holds};
 use tisty_plugin::record::Installed;
 
@@ -16,10 +16,14 @@ use crate::plugin_bridge::{Refused, doc_reached, json, text_arg};
 use crate::wiring::agents::{Homes, shown_home};
 use crate::{Session, held};
 
+#[path = "plugin_agents_form.rs"]
+pub mod form;
 #[path = "plugin_agents_hooks.rs"]
 pub mod hooks;
 #[path = "plugin_agents_resolve.rs"]
 pub mod resolve;
+#[path = "plugin_agents_tickets.rs"]
+mod tickets;
 #[path = "plugin_agents_write.rs"]
 pub mod write;
 
@@ -46,6 +50,13 @@ pub const fn answers(method: Method) -> bool {
 }
 
 #[derive(Debug, Serialize)]
+struct Stands {
+    #[serde(flatten)]
+    stance: agents_sync::Stance,
+    home: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
 struct Waiting {
     files: Option<Vec<String>>,
     memories: Vec<String>,
@@ -63,6 +74,13 @@ struct Meters {
     hooks: Vec<user_hooks::HookMeter>,
     skills: Vec<skill_meter::SkillMeter>,
     counts_skills: bool,
+}
+
+// This computer's own folder in AGENTS, once it is there.
+fn own_folder(session: &Session) -> Option<String> {
+    let root = agents_sync::root_of(&session.state)?;
+    let (at, unmade) = agents::computer_folder(&session.state, root, session.store.device());
+    unmade.is_none().then(|| at.to_string())
 }
 
 pub fn call(
@@ -104,7 +122,13 @@ fn answered(
     args: &Value,
 ) -> Result<Value, Refused> {
     match method {
-        Method::AgentsState => json(&agents_sync::stance(&held(session), homes, here)),
+        Method::AgentsState => {
+            let session = held(session);
+            json(&Stands {
+                stance: agents_sync::stance(&session, homes, here),
+                home: own_folder(&session),
+            })
+        }
         Method::AgentsRows => json(&rows(session, record, only(args)?)),
         Method::AgentsWaiting => {
             let session = held(session);

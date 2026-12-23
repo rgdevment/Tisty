@@ -88,6 +88,8 @@ export interface HookLook extends Trigger {
   readonly state: HookState;
   // The copy that runs is still in Tisty's folder.
   readonly kept: boolean;
+  // What its document says now, named as the `version` of a meter names what ran.
+  readonly version: string | null;
   // The kind of script nothing on this computer runs, as "py".
   readonly needs: string | null;
   // Its words came from an agent's proposal the person approved.
@@ -107,7 +109,7 @@ export interface HookLook extends Trigger {
   }[];
 }
 
-export type NewHook = Trigger & { readonly kind: "new"; readonly everyone: boolean };
+export type NewHook = { readonly kind: "new" } & Partial<Trigger & { readonly everyone: boolean }>;
 
 // Under "agents.hooks". A hook is a script an agent runs on this computer, so none is made or registered without the
 // person's yes, to the script and the files Tisty shows them. "docs.read" has to reach its document. How often each one
@@ -127,7 +129,9 @@ export interface AgentsHooksMethods {
   // `distro` names a WSL distribution and takes "platform.wsl": one that is not running is "closed", never started.
   "agents.getHook": { args: { id: string; distro?: string }; value: HookLook };
   // A new one, with a script that lets every call through, or one found in an agent's file by its `key`. Neither runs
-  // until it is registered. "unfit" for a name taken.
+  // until it is registered. "unfit" for a name taken. With anything of a new one missing Tisty opens its own form with
+  // the rest filled in, and saving it is the yes: they may change all of it or bring one instead, and `id` is null too
+  // when "docs.read" does not reach what was made.
   "agents.createHook": {
     args: NewHook | { kind: "found"; key: string };
     value: { readonly answer: "done" | "declined"; readonly id: string | null };

@@ -332,7 +332,7 @@ pub(crate) fn bringing(session: &Session, place: &Place, key: &str) -> Answer<Br
     })
 }
 
-fn brought(session: &mut Session, place: &Place, key: &str) -> Answer<docs::Doc> {
+pub(crate) fn brought(session: &mut Session, place: &Place, key: &str) -> Answer<docs::Doc> {
     let one = bringing(session, place, key)?;
     brought_as(session, &one)
 }

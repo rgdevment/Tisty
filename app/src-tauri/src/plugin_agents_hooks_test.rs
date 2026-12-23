@@ -664,3 +664,16 @@ fn a_character_that_hides_or_reorders_text_is_spelled_out_in_the_question() {
         "what is kept is the script as it was"
     );
 }
+
+#[test]
+fn its_version_is_the_one_a_meter_names_and_follows_its_words() {
+    let lab = lab("hooks-version");
+    let print = user_hooks::looked_at(&held(&lab.lent.session), &lab.file, None)
+        .unwrap()
+        .print;
+    let first = lab.look()["version"].clone();
+    assert_eq!(first, json!(hook_runs::version_of(&print)));
+    assert!(first.is_string());
+    lab.edited("exit 1\n");
+    assert_ne!(lab.look()["version"], first);
+}

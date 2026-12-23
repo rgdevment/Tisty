@@ -1,6 +1,14 @@
 import { useSyncExternalStore } from "react";
-import type { HookEvent, HookTools, Lacks, OpenPlugin } from "tisty-api";
+import type {
+  AgentsWriteMethods,
+  HookEvent,
+  HookTools,
+  Lacks,
+  NewHook,
+  OpenPlugin,
+} from "tisty-api";
 import type { Line } from "../api/linkedFiles";
+import type { FormMade, FormSaved } from "../api/plugins";
 import { BridgeRefusal } from "./bridge";
 
 // One file or folder outside Tisty a plugin asks for: the name its manifest gives it, and where that is on this computer.
@@ -54,8 +62,8 @@ export interface TogetherAsked {
 
 // A change to the rules and skills of agents: every file it writes, and whose words leave one.
 // Why a file of the change stays as it is: other words are there, the person took it away, its agent is paused, it has
-// no words, or it is a link or cannot be read.
-export type LeftFor = "asks" | "gone" | "paused" | "empty" | "shut";
+// no words, it is a link or cannot be read, or somebody changed it.
+export type LeftFor = "asks" | "gone" | "paused" | "empty" | "shut" | "changed";
 
 export interface Untouched {
   readonly at: string;
@@ -65,7 +73,7 @@ export interface Untouched {
 export interface AgentsAsked {
   readonly kind: "agents";
   readonly plugin: string;
-  readonly does: "applies" | "leaves" | "leads" | "makes" | "copies" | "starts" | "moves";
+  readonly does: "applies" | "leaves" | "quits" | "leads" | "makes" | "copies" | "starts" | "moves";
   readonly title: string | null;
   // The assistant a rule or a skill is for; null for all of them.
   readonly to: string | null;
@@ -112,6 +120,17 @@ export interface HookAsked {
   readonly idle: readonly { readonly agent: string; readonly why: HookIdle }[];
 }
 
+// Tisty's own form for a new skill or hook, with what the plugin told filled in. The person may change all of it, and
+// `save` makes it.
+export type FormAsked = {
+  readonly kind: "form";
+  readonly plugin: string;
+  save(saved: FormSaved): Promise<FormMade>;
+} & (
+  | { readonly makes: "skill"; readonly told: AgentsWriteMethods["agents.createSkill"]["args"] }
+  | { readonly makes: "hook"; readonly told: NewHook }
+);
+
 // Tisty's own dialog to bring what the agents have; `brought` hears how many came in.
 export interface ImportAsked {
   readonly kind: "import";
@@ -146,6 +165,7 @@ export type Asked = AskedBy &
     | PermissionAsked
     | AgentsAsked
     | HookAsked
+    | FormAsked
     | ImportAsked
   );
 

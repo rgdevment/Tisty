@@ -107,10 +107,12 @@ const LEFT = [
   "pluginAgentsLeftPaused",
   "pluginAgentsLeftEmpty",
   "pluginAgentsLeftShut",
+  "pluginAgentsLeftChanged",
 ] as const;
 
 const METHODS = [
   { method: "agents.setHere", does: "applies", yes: "pluginAgentsAppliesYes", made: false },
+  { method: "agents.setHere", does: "quits", yes: "agentSkillLeave", made: false },
   { method: "agents.addLead", does: "leads", yes: "pluginAgentsLeadsYes", made: false },
   { method: "agents.createRule", does: "makes", yes: "pluginAgentsMakesYes", made: true },
   { method: "agents.copyRule", does: "copies", yes: "pluginAgentsCopiesYes", made: true },
@@ -668,6 +670,8 @@ const WORDS = [
   "pluginAgentsCopies",
   "pluginAgentsStarts",
   "pluginAgentsMoves",
+  "pluginAgentsQuitsTitle",
+  "pluginAgentsQuits",
   "pluginAgentsAppliesYes",
   "pluginAgentsLeavesYes",
   "pluginAgentsLeadsYes",

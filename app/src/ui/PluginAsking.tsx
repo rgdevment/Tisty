@@ -26,6 +26,7 @@ import {
   Trouble,
   useAnswer,
 } from "./AskingParts";
+import FormAsking from "./FormAsking";
 import HookAsking from "./HookAsking";
 import Modal, { UnderTitle } from "./Modal";
 import PathSaid from "./PathSaid";
@@ -419,6 +420,7 @@ function Asked({ question }: { question: Question }) {
   if (asked.kind === "process") return <Process asked={asked} question={question} />;
   if (asked.kind === "agents") return <AgentsAsking asked={asked} question={question} />;
   if (asked.kind === "hook") return <HookAsking asked={asked} question={question} />;
+  if (asked.kind === "form") return <FormAsking asked={asked} question={question} />;
   if (asked.kind === "import") return <Import asked={asked} question={question} />;
   if (asked.kind === "together") return <Together asked={asked} question={question} />;
   return <Targets asked={asked} question={question} />;

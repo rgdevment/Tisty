@@ -1414,7 +1414,12 @@ the ones that will come, and for Tisty's own.
   after, and nothing does until you say yes. Only what it showed is written: if
   anything moved meanwhile, nothing is. It reaches only the documents of AGENTS
   the plugin may read, never one with words you have not approved, and it
-  learns how it ended, not what a file says.
+  learns how it ended, not what a file says. Taking an applied skill out of this
+  computer deletes the copies nobody changed, with a backup, and the dialog
+  names those and the ones that stay. When a plugin asks for a new skill or a new
+  hook without saying all of it, Tisty opens its own form with the rest left to
+  you: what you save there is made, and the plugin hears only of what it may
+  read.
 - **Your agents' hooks.** A hook is a script an agent runs on this computer.
   With `agents.hooks`, a plugin reads the ones Tisty holds, with their script,
   and the ones already in your agents' own files: their name, their command and

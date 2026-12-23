@@ -17,6 +17,7 @@ import { mild, strong } from "./Rows";
 const TITLE = {
   applies: "pluginAgentsAppliesTitle",
   leaves: "pluginAgentsLeavesTitle",
+  quits: "pluginAgentsQuitsTitle",
   leads: "pluginAgentsLeadsTitle",
   makes: "pluginAgentsMakesTitle",
   copies: "pluginAgentsCopiesTitle",
@@ -27,6 +28,7 @@ const TITLE = {
 const MEANS = {
   applies: "pluginAgentsApplies",
   leaves: "pluginAgentsLeaves",
+  quits: "pluginAgentsQuits",
   leads: "pluginAgentsLeads",
   makes: "pluginAgentsMakes",
   copies: "pluginAgentsCopies",
@@ -37,6 +39,7 @@ const MEANS = {
 const YES = {
   applies: "pluginAgentsAppliesYes",
   leaves: "pluginAgentsLeavesYes",
+  quits: "agentSkillLeave",
   leads: "pluginAgentsLeadsYes",
   makes: "pluginAgentsMakesYes",
   copies: "pluginAgentsCopiesYes",
@@ -50,6 +53,7 @@ const LEFT_FOR = [
   ["paused", "pluginAgentsLeftPaused"],
   ["empty", "pluginAgentsLeftEmpty"],
   ["shut", "pluginAgentsLeftShut"],
+  ["changed", "pluginAgentsLeftChanged"],
 ] as const;
 
 const FILE_DOES = {
@@ -131,6 +135,7 @@ export default function AgentsAsking({ asked, question }: Asking<AgentsAsked>) {
       <p className="text-[13px] leading-relaxed text-soft">
         {fill(MEANS[asked.does], whom)}
         {asked.everywhere && ` ${t("pluginAgentsEverywhere")}`}
+        {asked.does === "starts" && !asked.everywhere && ` ${t("skillNewHere")}`}
       </p>
       <div className="max-h-[60vh] overflow-auto">
         <Named why={t("pluginAgentsLoses")} all={asked.loses} />

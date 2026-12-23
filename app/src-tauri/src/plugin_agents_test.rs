@@ -207,8 +207,9 @@ fn state_is_what_the_window_is_told_before_and_after_the_yes() {
 
     let lent = lend(room_with_yes());
     let said = lent.said(Method::AgentsState, json!({}));
-    let native =
+    let mut native =
         serde_json::to_value(agents_sync::stance(&held(&lent.session), &lent.homes, HERE)).unwrap();
+    native["home"] = said["home"].clone();
     assert_eq!(said, native);
     assert_eq!(said["consented"], true);
     assert!(!said["assistants"].as_array().unwrap().is_empty());
@@ -236,7 +237,7 @@ fn waiting_files_are_null_before_the_yes_and_a_list_from_home_after_it() {
     assert_eq!(said["files"], json!(native));
 }
 
-fn room_with_yes() -> Room {
+pub(super) fn room_with_yes() -> Room {
     let mut room = room();
     room.bring(&[".claude/CLAUDE.md"]);
     room
@@ -1074,4 +1075,27 @@ fn words_waiting_for_the_persons_approval_are_told_without_their_lines() {
     assert_eq!(said["approved"], native["approved"]);
     assert_eq!(said["hand"], native["hand"]);
     assert!(!said.to_string().contains("rm -rf"), "{said}");
+}
+
+#[test]
+fn state_names_this_computers_own_folder_once_it_is_there() {
+    let lent = lend(room_with_yes());
+    let own = |lent: &Lent| {
+        let session = held(&lent.session);
+        let root = agents_sync::root_of(&session.state).unwrap();
+        agents::computer_folder(&session.state, root, session.store.device())
+    };
+    let (_, unmade) = own(&lent);
+    if let Some(op) = unmade {
+        assert_eq!(
+            lent.said(Method::AgentsState, json!({}))["home"],
+            Value::Null
+        );
+        held(&lent.session).commit_all(vec![op]).unwrap();
+    }
+    let (at, _) = own(&lent);
+    assert_eq!(
+        lent.said(Method::AgentsState, json!({}))["home"],
+        at.to_string()
+    );
 }

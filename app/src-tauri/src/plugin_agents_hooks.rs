@@ -4,11 +4,13 @@ use std::sync::{Mutex, PoisonError};
 
 use serde::Serialize;
 use serde_json::Value;
-use tisty_core::api::syncing::agents::{self, Card, Kind, Ledger, TIMEOUT_AT_MOST};
+use tisty_core::api::mcp::hook_runs;
+use tisty_core::api::syncing::agents::{self, Card, Event, Kind, Ledger, TIMEOUT_AT_MOST};
 use tisty_core::api::syncing::linked as files;
 use tisty_plugin::bridge::{Method, holds};
 use tisty_plugin::record::Installed;
 
+use super::form::Blank;
 use super::named;
 use super::write::{Written, made_in};
 use crate::answers::agent_docs::global_folder;
@@ -144,6 +146,8 @@ struct Whole {
     state: String,
     kept: bool,
     needs: Option<String>,
+    /// As a meter names the version its calls ran under.
+    version: Option<String>,
     came: Option<Came>,
     places: Vec<Stands>,
     distros: Vec<DistroHook>,
@@ -232,6 +236,11 @@ fn answered(
             said(&whole(&session, record, place, file, distro.as_deref())?)
         }
         _ => {
+            if let Some(blank) = blank(method, args)? {
+                let mut session = held(session);
+                session.reload().map_err(|_| Refused::Failed)?;
+                return super::form::asked(&session, record, blank);
+            }
             let wish = wished(record, method, args)?;
             let mut session = held(session);
             session.reload().map_err(|_| Refused::Failed)?;
@@ -291,17 +300,43 @@ fn wished(record: &Installed, method: Method, args: &Value) -> Result<Wish, Refu
     }
 }
 
+const NEW: [&str; 6] = [
+    "name",
+    "event",
+    "tools",
+    "timeoutSeconds",
+    "agents",
+    "everyone",
+];
+
+// A new one told in part: the person fills in the rest, so what is told has to fit as if all of it were.
+fn blank(method: Method, args: &Value) -> Result<Option<Blank>, Refused> {
+    let whole = NEW.iter().all(|key| args.get(key).is_some());
+    if method != Method::AgentsCreateHook || args["kind"] != "new" || whole {
+        return Ok(None);
+    }
+    let mut all = args.clone();
+    let told = all.as_object_mut().ok_or(Refused::Invalid)?;
+    let free = || format!("{}.sh", ulid::Ulid::generate()).to_lowercase();
+    told.entry("name").or_insert_with(|| free().into());
+    let event = told.entry("event").or_insert("before-tool".into()).clone();
+    let tools = match Event::read(event.as_str().unwrap_or_default()) {
+        Some(one) if one.on_tools() => "shell",
+        _ => "any",
+    };
+    told.entry("tools").or_insert(tools.into());
+    told.entry("timeoutSeconds")
+        .or_insert(TIMEOUT_AT_MOST.into());
+    told.entry("agents").or_insert(serde_json::json!(["codex"]));
+    told.entry("everyone").or_insert(false.into());
+    Ok(Some(Blank::Hook {
+        told: args.clone(),
+        filled: new(&all)?,
+    }))
+}
+
 fn new(args: &Value) -> Result<NewHook, Refused> {
-    let known = [
-        "kind",
-        "name",
-        "event",
-        "tools",
-        "timeoutSeconds",
-        "agents",
-        "everyone",
-    ];
-    only(args, &known)?;
+    only(args, &[&["kind"], NEW.as_slice()].concat())?;
     let text = |key| Ok(named(args, key)?.ok_or(Refused::Invalid)?.to_owned());
     let agents = args["agents"].as_array().ok_or(Refused::Invalid)?;
     if agents.is_empty() || agents.len() > AGENTS_AT_MOST {
@@ -437,6 +472,7 @@ fn whole(
         state: kebab(now.state),
         kept: now.kept,
         needs: look.missing.filter(|_| distro.is_none()),
+        version: hook_runs::version_of(&look.print),
         came: look.came,
         places: now
             .rows
@@ -545,10 +581,7 @@ fn made(
         true => made_in(state, record, global_folder(state, root).unwrap_or(root))?,
         false => mine(session, record)?,
     }
-    let body = user_hooks::worded(session, asked).map_err(|why| match why.code {
-        "agentHookNameTaken" => Refused::Unfit,
-        _ => Refused::Invalid,
-    })?;
+    let body = worded(session, asked)?;
     let script = agents::rendered(&body).map_err(|_| Refused::Failed)?;
     Ok(Change {
         wish,
@@ -571,6 +604,13 @@ fn made(
             files: Vec::new(),
             idle: Vec::new(),
         },
+    })
+}
+
+pub(super) fn worded(session: &Session, asked: &NewHook) -> Result<String, Refused> {
+    user_hooks::worded(session, asked).map_err(|why| match why.code {
+        "agentHookNameTaken" => Refused::Unfit,
+        _ => Refused::Invalid,
     })
 }
 
@@ -786,6 +826,7 @@ fn waiting() -> std::sync::MutexGuard<'static, BTreeMap<String, (String, Change)
 }
 
 pub fn disown(plugin: &str) {
+    super::form::disown(plugin);
     waiting().remove(plugin);
 }
 

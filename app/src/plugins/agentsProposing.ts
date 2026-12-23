@@ -1,6 +1,21 @@
 import type { OpenPlugin } from "tisty-api";
-import { type AgentsWritten, pluginAgentsHook, pluginAgentsWrite } from "../api/plugins";
-import { type AgentsAsked, askPerson, type HookAsked, LeftOut, oneAtATime } from "./asking";
+import {
+  type AgentsWritten,
+  type FormMade,
+  type FormSaved,
+  pluginAgentsForm,
+  pluginAgentsHook,
+  pluginAgentsWrite,
+} from "../api/plugins";
+import {
+  type AgentsAsked,
+  type Asked,
+  askPerson,
+  type FormAsked,
+  type HookAsked,
+  LeftOut,
+  oneAtATime,
+} from "./asking";
 import { BridgeRefusal, type Methods, type Waiting } from "./bridge";
 import type { Hand } from "./gesture";
 import { called } from "./methods";
@@ -30,6 +45,7 @@ const MAKES: readonly Method[] = [
 
 type Looked =
   | { readonly kind: "settled" }
+  | ({ readonly kind: "form"; readonly ticket: string } & Pick<FormAsked, "makes" | "told">)
   | ({ readonly ticket: string; readonly print: string } & Shown<AgentsAsked | HookAsked>);
 
 interface Ended {
@@ -54,6 +70,27 @@ async function changed(
   if (saidEnough(plugin.id)) return ended("declined");
   const looked = (await called(plugin.id, method, args, signal)) as Looked;
   if (looked.kind === "settled") return ended("done");
+  if (looked.kind === "form") {
+    if (!claim()) throw new BridgeRefusal("denied");
+    const { ticket, makes, told } = looked;
+    let made: FormMade | undefined;
+    const save = async (saved: FormSaved) => {
+      made = await pluginAgentsForm(plugin.id, ticket, saved);
+      return made;
+    };
+    const form = { kind: "form", plugin: plugin.name, from: plugin, makes, told, save } as Asked;
+    await waiting(askPerson(form, async () => undefined, signal));
+    if (made) {
+      saidYes(plugin.id);
+      hand.agreed();
+      return ended("done", made.told ? made.id : null);
+    }
+    if (!signal?.aborted) {
+      saidNo(plugin.id, []);
+      hand.refused();
+    }
+    return ended("declined");
+  }
   const { ticket, print, ...shown } = looked;
   if (saidNoTo(plugin.id, print)) return ended("declined");
   // A command may have ended while Rust looked, or the gesture gone to another call.

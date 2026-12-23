@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { BarPlace, Lacks, OpenPlugin } from "tisty-api";
 import { PLUGINS } from "../featureFlags";
 import type { CaptureEnded, CaptureModes } from "../plugins/captures";
+import type { NewHook, Whom } from "./linkedFiles";
 
 export interface ProcessRan {
   readonly code: number | null;
@@ -87,6 +88,22 @@ export const pluginAgentsWrite = (id: string, ticket: string): Promise<AgentsWri
 
 export const pluginAgentsHook = (id: string, ticket: string): Promise<AgentsWritten> =>
   invoke("plugin_agents_hook", { id, ticket });
+
+// What the person saved in the form a plugin opened.
+export type FormSaved =
+  | { kind: "skill"; name: string; about: string; level: Whom; here: boolean }
+  | { kind: "hook"; asked: NewHook }
+  | { kind: "found"; key: string };
+
+export interface FormMade {
+  readonly id: string;
+  readonly title: string;
+  // Whether the plugin may read it, and so hear of it.
+  readonly told: boolean;
+}
+
+export const pluginAgentsForm = (id: string, ticket: string, saved: FormSaved): Promise<FormMade> =>
+  invoke("plugin_agents_form", { id, ticket, saved });
 
 // What the person approved, and where it is on this computer: null when it has no such place now.
 export interface LinkedApproval {

@@ -228,6 +228,8 @@ export interface HookLook extends Trigger {
   readonly state: HookState;
   // The copy that runs is still in Tisty's folder.
   readonly kept: boolean;
+  // What its document says now, named as the `version` of a meter names what ran.
+  readonly version: string | null;
   // The kind of script nothing on this computer runs, as "py".
   readonly needs: string | null;
   // Its words came from an agent's proposal the person approved.
@@ -247,7 +249,7 @@ export interface HookLook extends Trigger {
   }[];
 }
 
-export type NewHook = Trigger & { readonly kind: "new"; readonly everyone: boolean };
+export type NewHook = { readonly kind: "new" } & Partial<Trigger & { readonly everyone: boolean }>;
 
 // Under "agents.hooks". A hook is a script an agent runs on this computer, so none is made or registered without the
 // person's yes, to the script and the files Tisty shows them. "docs.read" has to reach its document. How often each one
@@ -267,7 +269,9 @@ export interface AgentsHooksMethods {
   // `distro` names a WSL distribution and takes "platform.wsl": one that is not running is "closed", never started.
   "agents.getHook": { args: { id: string; distro?: string }; value: HookLook };
   // A new one, with a script that lets every call through, or one found in an agent's file by its `key`. Neither runs
-  // until it is registered. "unfit" for a name taken.
+  // until it is registered. "unfit" for a name taken. With anything of a new one missing Tisty opens its own form with
+  // the rest filled in, and saving it is the yes: they may change all of it or bring one instead, and `id` is null too
+  // when "docs.read" does not reach what was made.
   "agents.createHook": {
     args: NewHook | { kind: "found"; key: string };
     value: { readonly answer: "done" | "declined"; readonly id: string | null };
@@ -343,7 +347,11 @@ export interface SkillReader {
 // outside Tisty says. Every skill and hook named is one whose document "docs.read" reaches: with "root": "agents", all
 // of them. A place on the disk is told from `~`, the person's own folder.
 export interface AgentsMethods {
-  "agents.state": { args: Record<string, never>; value: AgentsState };
+  // `home` is this computer's own folder in there, null until something of its own is made.
+  "agents.state": {
+    args: Record<string, never>;
+    value: AgentsState & { readonly home: string | null };
+  };
   // `only` names files.
   "agents.rows": { args: { only?: readonly string[] }; value: AgentRow[] };
   // What could still come into the folder: `files` is null until the person says yes to Agents on this computer, and
@@ -403,7 +411,8 @@ export interface AgentsResolveMethods {
 // Only within a second of a click or a key in the view that asks, or while one of its commands runs, and "denied"
 // otherwise. Each click or key brings one question, and a yes makes room for one more.
 export interface AgentsWriteMethods {
-  // Whether a rule or a skill applies on this computer. With `here` false its file is left as it is, not deleted.
+  // Whether a rule or a skill applies on this computer. With `here` false the file of a rule stays as it is, and an
+  // applied skill goes with all its documents: the copies nobody changed are deleted, with a backup.
   "agents.setHere": {
     args: { id: string; here: boolean };
     value: { readonly answer: "done" | "declined" };
@@ -423,10 +432,12 @@ export interface AgentsWriteMethods {
     args: { id: string; to: string };
     value: { readonly answer: "done" | "declined"; readonly id: string | null };
   };
-  // A skill for all the person's computers, with its name and one line of up to 1,000 characters for what it does.
-  // "unfit" for a name taken in Agents or on this disk, and for "tisty" and the names Tisty ships.
+  // A skill with its name and one line of up to 1,000 characters for what it does, for all the person's computers or,
+  // with `everyone` false, for this one. With any of the first three missing Tisty opens its own form with the rest
+  // filled in, and saving it is the yes: they may change all of it, and `id` is null too when "docs.read" does not reach
+  // what was made. "unfit" for a name taken in Agents or on this disk, and for "tisty" and the names Tisty ships.
   "agents.createSkill": {
-    args: { name: string; about: string; to: Whom };
+    args: { name?: string; about?: string; to?: Whom; everyone?: boolean };
     value: { readonly answer: "done" | "declined"; readonly id: string | null };
   };
   // Changes whom a skill is for, all its files at once or none of them. `ids` holds one document of it: one skill for
