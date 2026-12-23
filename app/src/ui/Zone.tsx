@@ -12,7 +12,9 @@ export function PageHead({ tab, onHelp }: { tab: Tab; onHelp?: (article?: Articl
   return (
     <div className="mb-1.5 flex items-start gap-3">
       <div className="min-w-0 flex-1">
-        <h2 className="text-[21px] font-semibold">{t(page.label)}</h2>
+        <h2 className="text-[27px] leading-tight font-semibold -tracking-[0.02em]">
+          {t(page.label)}
+        </h2>
         {page.lead && (
           <p className="mt-1 max-w-[62ch] text-[13px] leading-snug text-soft">{t(page.lead)}</p>
         )}

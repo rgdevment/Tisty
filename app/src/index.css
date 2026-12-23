@@ -10,6 +10,7 @@
   --tisty-own-active: rgb(0 0 0 / 0.06);
   --tisty-urgent: #c6292e;
   --tisty-high: #902800;
+  --tisty-high-edge: var(--tisty-high);
   --tisty-mark-date: rgb(10 124 255 / 0.15);
   --tisty-mark-deadline: rgb(214 118 40 / 0.18);
   --tisty-mark-list: rgb(22 163 124 / 0.17);
@@ -122,6 +123,7 @@
   --color-hue-coral: var(--tisty-hue-coral);
   --color-urgent: var(--tisty-urgent);
   --color-high: var(--tisty-high);
+  --color-high-edge: var(--tisty-high-edge);
   --color-veil: var(--tisty-veil);
   --shadow-lift: var(--tisty-lift);
   --shadow-lift-tall: var(--tisty-lift-tall);
@@ -201,12 +203,13 @@ label:has(> input.sr-only:focus-visible) {
   font-family: var(--font-small);
 }
 
-[class*="text-[21px]"] {
+[class*="text-[21px]"],
+[class*="text-[27px]"] {
   font-family: var(--font-display);
 }
 
 #root {
-  background: var(--tisty-rail);
+  background: var(--look-ground);
   border-radius: 10px;
   overflow: hidden;
 }
