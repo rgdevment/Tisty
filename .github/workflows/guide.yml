@@ -63,6 +63,8 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # The lockfile would pick pnpm, which refuses to add wrangler to the root of a workspace.
+          packageManager: npm
           command: pages deploy guide --project-name=tisty-markdown --branch=main --commit-dirty=true
       - name: Wait for deployment, purge edge cache, and verify live site
         if: env.HAS_TOKEN == 'true' && env.HAS_PURGE_TOKEN == 'true'
