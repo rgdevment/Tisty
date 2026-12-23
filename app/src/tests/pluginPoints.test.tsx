@@ -137,7 +137,7 @@ describe("PluginHost", () => {
     const asked = { command: "both-kinds-cmd", doc: "D" };
     await expect(runCommand("both-kinds", asked)).resolves.toBe("answer of both-kinds");
     expect(pluginCall).toHaveBeenCalledWith("both-kinds", "docs.get", { id: "D" });
-    expect(mounted[1]?.call).toHaveBeenCalledWith("command", asked);
+    expect(mounted[1]?.call).toHaveBeenCalledWith("command.run", asked);
     expect(mounted[0]?.call).not.toHaveBeenCalled();
   });
 
@@ -146,7 +146,7 @@ describe("PluginHost", () => {
     render(<PluginHost load={() => Promise.resolve([withCommands])} />);
     await waitFor(() => expect(mounted).toHaveLength(1));
     await runCommand("with-commands", { command: "c", doc: "D" });
-    expect(mounted[0]?.call).toHaveBeenCalledWith("command", { command: "c" });
+    expect(mounted[0]?.call).toHaveBeenCalledWith("command.run", { command: "c" });
   });
 
   it("tells a command answered in time as work done, and a silent one as a failure", async () => {

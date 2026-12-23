@@ -14,6 +14,7 @@ import { saidPlainly } from "../refusal";
 import type { Word as Heard, Run } from "./Card";
 import Card from "./Card";
 import Modal from "./Modal";
+import PluginSheets from "./PluginSheets";
 import Plugins from "./Plugins";
 import { Note } from "./RowNotes";
 import { mild, strong } from "./Rows";
@@ -124,6 +125,7 @@ export function PluginsPage({ tell, fail, busy, quietly }: PageProps) {
         }}
         fail={fail}
       />
+      <PluginSheets fail={fail} />
       <DocumentTypes busy={busy} quietly={quietly} fail={fail} turn={turn} />
     </>
   );

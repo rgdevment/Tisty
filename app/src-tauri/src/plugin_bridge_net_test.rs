@@ -33,7 +33,9 @@ fn holding(hosts: &[&str]) -> Installed {
 }
 
 fn refused(args: Value) -> Option<Refused> {
-    asked(&holding(&["api.example.com"]), &args).err()
+    asked(&holding(&["api.example.com"]), &args)
+        .err()
+        .map(|fault| fault.why)
 }
 
 #[test]
@@ -41,7 +43,7 @@ fn only_an_approved_host_over_https_on_its_own_port_is_asked() {
     let ok = json!({"url": "https://api.example.com/v1?q=a#part"});
     let one = asked(&holding(&["api.example.com"]), &ok).unwrap();
     assert_eq!(one.url.as_str(), "https://api.example.com/v1?q=a");
-    assert_eq!(one.verb, Verb::GET);
+    assert_eq!(one.verb, reqwest::Method::GET);
 
     for url in [
         "http://api.example.com/",
@@ -66,15 +68,18 @@ fn without_the_grant_or_any_host_in_it_nothing_is_asked() {
     let args = json!({"url": "https://api.example.com/"});
     let mut none = holding(&["api.example.com"]);
     none.granted.clear();
-    assert_eq!(asked(&none, &args).err(), Some(Refused::Denied));
-    assert_eq!(asked(&holding(&[]), &args).err(), Some(Refused::Denied));
+    assert_eq!(asked(&none, &args).err(), Some(Refused::Denied.into()));
+    assert_eq!(
+        asked(&holding(&[]), &args).err(),
+        Some(Refused::Denied.into())
+    );
 }
 
 #[test]
 fn a_name_for_this_computer_written_into_the_record_is_not_reached() {
     let record = holding(&["ipc.localhost"]);
     let args = json!({"url": "https://ipc.localhost/"});
-    assert_eq!(asked(&record, &args).err(), Some(Refused::Denied));
+    assert_eq!(asked(&record, &args).err(), Some(Refused::Denied.into()));
 }
 
 #[test]
@@ -129,7 +134,7 @@ fn odd_arguments_are_invalid() {
         json!({"url": at, "headers": ["a"]}),
         json!({"url": at, "headers": {"x-a": 1}}),
         json!({"url": at, "headers": many}),
-        json!({"url": format!("{at}{}", "a".repeat(LONGEST_URL))}),
+        json!({"url": format!("{at}{}", "a".repeat(tisty_plugin::calls::computer::LONGEST_URL))}),
     ] {
         assert_eq!(refused(args.clone()), Some(Refused::Invalid), "{args:.80}");
     }
@@ -171,7 +176,7 @@ fn plain() -> reqwest::Client {
         .unwrap()
 }
 
-fn asking(url: Url, verb: Verb, body: Option<&str>) -> Asked {
+fn asking(url: Url, verb: reqwest::Method, body: Option<&str>) -> Asked {
     Asked {
         plugin: "weather-board".to_owned(),
         verb,
@@ -194,7 +199,7 @@ fn the_answer_tells_its_status_its_text_and_only_the_headers_named() {
     let said = until(
         PATIENCE,
         &|| false,
-        sent(plain(), asking(url, Verb::POST, Some("hola"))),
+        sent(plain(), asking(url, reqwest::Method::POST, Some("hola"))),
     )
     .unwrap();
 
@@ -223,7 +228,7 @@ fn an_answer_past_the_limit_comes_cut() {
     let said = until(
         PATIENCE,
         &|| false,
-        sent(plain(), asking(url, Verb::GET, None)),
+        sent(plain(), asking(url, reqwest::Method::GET, None)),
     )
     .unwrap();
     heard.join().unwrap();
@@ -257,7 +262,7 @@ fn an_answer_that_never_ends_is_dropped_at_the_limit_of_the_whole_call() {
     let said = until(
         patience,
         &|| false,
-        sent(plain(), asking(url, Verb::GET, None)),
+        sent(plain(), asking(url, reqwest::Method::GET, None)),
     );
 
     assert_eq!(said, Err(Refused::Failed));
@@ -274,7 +279,7 @@ fn a_call_stopped_while_its_answer_comes_ends_there_and_lets_go_of_the_line() {
     let said = until(
         PATIENCE,
         &|| started.elapsed() > Duration::from_millis(300),
-        sent(plain(), asking(url, Verb::GET, None)),
+        sent(plain(), asking(url, reqwest::Method::GET, None)),
     );
 
     assert_eq!(said, Err(Refused::Cancelled));
@@ -300,7 +305,7 @@ fn a_call_stopped_before_it_begins_asks_nothing() {
     let said = until(
         PATIENCE,
         &|| true,
-        sent(plain(), asking(at, Verb::GET, None)),
+        sent(plain(), asking(at, reqwest::Method::GET, None)),
     );
     assert_eq!(said, Err(Refused::Cancelled));
     door.set_nonblocking(true).unwrap();
@@ -323,4 +328,19 @@ fn only_so_many_requests_are_in_flight_and_one_plugin_never_takes_them_all() {
     assert!(ROOM.lock().unwrap().is_empty());
     const { assert!(MOST_SENDING * 2 <= super::super::MOST_RUNNING) };
     const { assert!(MOST_SENDING_EACH < MOST_SENDING) };
+}
+
+#[test]
+fn what_is_wrong_in_a_request_is_named() {
+    let at = "https://api.example.com/";
+    for (args, field) in [
+        (json!({"url": "not an address"}), "url"),
+        (json!({"url": at, "method": "get"}), "method"),
+        (json!({"url": at, "headers": {"cookie": "a"}}), "headers"),
+        (json!({"url": at, "body": "x"}), "body"),
+        (json!({"url": at, "verb": "GET"}), "verb"),
+    ] {
+        let said = asked(&holding(&["api.example.com"]), &args).err();
+        assert_eq!(said, Some(Fault::invalid(field)), "{args}");
+    }
 }

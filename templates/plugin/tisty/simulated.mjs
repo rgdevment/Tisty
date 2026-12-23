@@ -22,13 +22,13 @@ export const ANSWERS = {
   "links.getNetwork": { nodes: [], edges: [], near: null, leftOut: null, alike: [], groups: [] },
   "links.getCard": null,
   "links.getPreview": null,
-  "store.get": null,
+  "store.get": { value: null },
   "store.set": null,
-  "store.delete": false,
-  "store.keys": [],
+  "store.delete": { deleted: false },
+  "store.list": { items: [], next: null },
   "settings.get": {},
-  "platform.wsl.list": [],
-  "sync.status": { mode: "off", last: null },
+  "platform.listWsl": { items: [], next: null },
+  "sync.check": { mode: "off", lastAt: null },
   "sync.round": { carried: "off" },
   "network.fetch": { status: 200, headers: {}, body: { text: "", cut: false } },
   "tasks.create": TASK,
@@ -50,7 +50,7 @@ export const ANSWERS = {
   "linked.ask": { answer: "done", approved: [] },
   "linked.propose": { answer: "done", items: [] },
   "linked.resolve": { answer: "done", items: [] },
-  "processes.run": { answer: "declined" },
+  "processes.run": { answer: "declined", code: null, error: null, timedOut: false, tookMs: null },
   "agents.state": { folder: null, held: 0, consented: false, allOn: false, assistants: [] },
   "agents.rows": [],
   "agents.waiting": { files: null, memories: [] },
@@ -71,11 +71,14 @@ export const ANSWERS = {
   "block.propose": null,
   "block.hold": null,
   "block.write": null,
+  "sheet.hold": null,
+  "sheet.resize": null,
 };
 export const BY_NAME = ["tasks.get", "docs.get", "links.getFile", "linked.get", "agents.getCopy"];
 
 const TOKENS = ["bg", "panel", "rail", "desk", "sheet", "ink", "soft", "faint", "accent", "line", "hair", "hover", "active", "accent-soft"];
 const HUES = ["red", "orange", "amber", "green", "teal", "blue", "indigo", "purple", "pink", "brown", "gray", "coral"];
+const SHEET = { doc: "2026-01-01-sheet.md", title: "Sheet", book: null, today: "2026-01-01", writable: true };
 export const helloIn = (language, page = "view", permissions = []) => ({
   tisty: 1,
   kind: "hello",
@@ -83,8 +86,10 @@ export const helloIn = (language, page = "view", permissions = []) => ({
   page,
   permissions,
   look: lookIn(language),
+  ...(page === "sheet" && { sheet: SHEET }),
 });
-const pageOf = (entry, { views = [], blocks }) => {
+const pageOf = (entry, { views = [], sheets = [], blocks }) => {
+  if (sheets.some((one) => one.entry === entry)) return "sheet";
   if (blocks.some((one) => one.entry === entry)) return "block";
   if (blocks.some((one) => one.window === entry)) return "block-window";
   if (blocks.some((one) => one.picture === entry)) return "block-picture";
@@ -344,7 +349,7 @@ export async function tisty(t, { without = [], answers = {}, language = "en" } =
     ask: (view, method, args = null) => reply(views.get(view), method, args),
     command: async (command) => {
       behind ??= open("index.html");
-      return (await reply(await behind, "command", { command })).ok;
+      return (await reply(await behind, "command.run", { command })).ok;
     },
   };
 }

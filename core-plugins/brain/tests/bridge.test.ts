@@ -85,7 +85,7 @@ describe("the line to Tisty", () => {
     const dark = { ...LOOK, dark: true };
 
     say({ id: 7, method: "ping", params: {} });
-    say({ id: 8, method: "look", params: dark });
+    say({ id: 8, method: "look.changed", params: dark });
     say({ id: 9, method: "other", params: {} });
     await vi.waitFor(() => expect(heard).toHaveLength(3));
     expect(heard).toEqual([
@@ -96,7 +96,7 @@ describe("the line to Tisty", () => {
     expect(worn).toHaveBeenCalledExactlyOnceWith(dark);
 
     stop();
-    say({ id: 10, method: "look", params: LOOK });
+    say({ id: 10, method: "look.changed", params: LOOK });
     await vi.waitFor(() => expect(heard).toHaveLength(4));
     expect(worn).toHaveBeenCalledTimes(1);
   });
@@ -107,7 +107,7 @@ describe("the line to Tisty", () => {
     bridge.onLook(worn);
 
     host.postMessage("{nope");
-    say({ id: 1, method: "look", params: { dark: true } });
+    say({ id: 1, method: "look.changed", params: { dark: true } });
     say({ id: 2, method: "ping", params: {} });
     await vi.waitFor(() => expect(heard).toHaveLength(2));
     expect(heard.map((one) => [one.id, "error" in one])).toEqual([
