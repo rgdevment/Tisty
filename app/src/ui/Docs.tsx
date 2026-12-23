@@ -57,6 +57,7 @@ import { ownSince } from "../ownWrites";
 import { filed, type Moved, namesIn, pagesOf, under } from "../paging";
 import { placeOf } from "../places";
 import { type Creating, openedIn } from "../plugins/creating";
+import { type AsksBars, withBars } from "../plugins/pluginChoices";
 import { crowd } from "../previews";
 import { saidPlainly } from "../refusal";
 import { busy, cut, holds, stalledOn, turned, unansweredWords } from "../saving";
@@ -701,7 +702,11 @@ export default function Docs({
           markdown: Boolean(open) && markdownOf === open?.file,
           onTurn: (markdown) => setMarkdownOf(markdown ? (open?.file ?? null) : null),
         };
-  const pageMore = still || agentShown || plain ? null : <PageMore {...viewing} />;
+  const bars: AsksBars | undefined = open
+    ? (shown) => withBars("doc", open.file, { doc: open.file }, onError, shown)
+    : undefined;
+  const pageMore =
+    still || agentShown || plain ? null : <PageMore key={open?.file} {...viewing} bars={bars} />;
   // The day it speaks of stands under the title, on screen as on paper; a sheet or an agent's file has none.
   const factsHere = open && facts?.file === open.file ? facts : null;
   const dated: Dated | undefined =

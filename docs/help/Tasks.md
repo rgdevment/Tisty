@@ -153,6 +153,12 @@ The views show your tasks in different ways.
   - Confirming a parent task takes as done the parts the agent already said are done.
   - Steps an agent says are done are not here: they wait on the task's page.
 
+**To see less, or in another order**
+
+- **Only in**, beside the views, keeps the lists you tick.
+- **Project** keeps the parts of the tasks you tick. It shows when a task with parts is under way.
+- **By time**, above the list, groups it by list, topic or kind instead.
+
 **What the agent does, apart**
 
 In each list, tasks an agent filed for itself sit under **The agent does it**, apart from **Yours to do**.
@@ -168,7 +174,7 @@ There is no prize for emptying the list.
 
 - The window has three columns at most: what you are looking at, the list, and the task you opened.
 - The list stands where it stands. It does not drift to the middle of whatever room is left, so opening a task moves nothing.
-- Where the window is wide enough, a column tells you the rest of the day: what is coming this week, the four quadrants with their counts and the lists in use. It counts your whole store, and every figure is a way in.
+- Where the window is wide enough, a column tells you the rest of the day: what is coming this week, the four quadrants with their counts and the lists in use. It counts your whole store. What is coming, the quadrants and the lists open with a click.
 - Narrow the window and that column steps aside. A task always wins the room over it.
 - The day's four counts stay at the top of the sidebar.
 
@@ -231,7 +237,7 @@ Each one has a grey hint that goes away as you write.
 
 **To add, rename or take off sections**
 
-1. Press **Sections**. Now you can write the titles.
+1. Press **Sections**, at the foot of the task. Beside the list, it is under **⋯**. Now you can write the titles.
 2. **Add a section** adds one at the end.
 3. The button beside each title takes that section off, without erasing what is written in it.
 4. Press **Done** to go back to the page.
@@ -322,7 +328,7 @@ Its card stays where you wrote it.
 - **Part of another…** finds the task it belongs to by name.
 - **Let it go** detaches a part.
 - The trail of both tells when a part joined and when it was let go.
-- If you close a task with parts still open, Tisty asks you to let them go in the same breath. Undo brings them back.
+- If you close a task with parts still open, the button reads **Close and drop the open ones**: they are dropped with it. Undo brings them back.
 - Beside the page, **Linked from** tells which documents and which other tasks cite or mention this one. See [[Tasks in documents|Tasks-in-Documents]].
 - A task made from a document, or from an idea in Ideas, shows **Born in** beside its page. A click opens that document.
 
@@ -416,6 +422,11 @@ A routine has one page for all its rounds. Its sections are **What for**, **Ever
 
 What you write under **This time** belongs to the round under way.
 
+**To end a routine**
+
+- Press **End the repeat**, where another task has **Not doing it**. No more rounds are made, and what is in the archive stays.
+- To give it a last day, click **↻** in the row at the top and choose **Ends on…**.
+
 ## Weekly review
 
 Without a look back now and then, what you capture piles up undecided.
@@ -426,7 +437,7 @@ It has three stops. Each stop shows ✓ once nothing waits in it:
 
 1. **To decide**: tasks with no list. You have **Open**, to give them a list or a day, **Complete** and **Not doing it**. If ideas are left, **Open Ideas** takes you to where they are sorted.
 2. **Marked as past**: documents an agent marked, with its reason. You can **Archive**, **Delete it** or **Remove the mark**.
-3. **Not opened in a while**: the same as in the Library, not opened on this computer nor written in 60 days. You can **Open** or **Archive**.
+3. **Not opened in a while**: the same as in the Library, not opened on this computer nor written in 60 days. Click its title to open it, or press **Archive**.
 
 **To be reminded every week**
 
@@ -439,7 +450,7 @@ It has three stops. Each stop shows ✓ once nothing waits in it:
 
 **When you finish**
 
-**Finish the review** completes this week's round. The next one is born with its reminder.
+**Finish the review**, there from the day it is due, completes this week's round. The next one is born with its reminder.
 
 **With your agent**
 
@@ -462,7 +473,7 @@ While you write on its page, those same keys put a page break.
 
 **To complete it with a summary**
 
-1. Click **Close with a summary**.
+1. Click **Close with a summary**, at the foot of the task. Beside the list, it is under **⋯**, with **Not doing it**.
 2. Write two lines on how it went.
 3. The task is completed. Your lines go first under **When it closes**. In a routine, they stay with its round.
 
@@ -513,6 +524,6 @@ Turn off **Let Tisto peek in** in **Settings › Look and window**.
 
 When you finish a task, or put it aside with **Not doing it**, a notice says it is kept in the archive. It offers **Undo**, which reopens it.
 
-- It shows for whole tasks you close yourself. Not for parts or tasks that repeat.
+- It shows for tasks you close yourself. Completing a part, or a round of a task that repeats, does not show it.
 - It shows only for the last one you finished.
 - It shows whether Tisto peeks in or not.

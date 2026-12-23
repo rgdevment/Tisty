@@ -17,6 +17,7 @@ Press a day and you land on it in the river.
 
 Tisty cannot see the calendar you keep somewhere else.
 So an empty square is only a square with nothing written on it. It is never a promise that the day is free.
+Tasks that repeat are not drawn here, neither in the river nor in the month: a day that only has one of them shows as free. See them in **Repeating**.
 
 ## Repeating tasks
 

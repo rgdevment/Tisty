@@ -2904,9 +2904,9 @@ fn a_waiter_gets_in_while_another_hand_releases_and_comes_straight_back() {
         });
         std::thread::sleep(std::time::Duration::from_millis(100));
         drop(holding);
-        let waited_for = waiting.join().unwrap();
+        let waited_for = waiting.join();
         busy.store(false, std::sync::atomic::Ordering::Relaxed);
-        (waited_for, churn.join().unwrap())
+        (waited_for.unwrap(), churn.join().unwrap())
     });
 
     assert!(refused.0 + refused.1 <= 2, "turned away: {refused:?}");

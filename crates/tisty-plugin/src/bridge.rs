@@ -40,7 +40,7 @@ pub enum Method {
     TasksListLists,
     DocsListFolders,
     DocsSearch,
-    DocsBlocks,
+    DocsListBlocks,
     DocsUpdate,
     DocsAppend,
     DocsAddEntry,
@@ -51,6 +51,7 @@ pub enum Method {
     TasksListNotes,
     AgentsListSessions,
     NoticesShow,
+    UiSetItems,
 }
 
 pub const METHODS: &[(&str, Method)] = &[
@@ -91,7 +92,7 @@ pub const METHODS: &[(&str, Method)] = &[
     ("tasks.listLists", Method::TasksListLists),
     ("docs.listFolders", Method::DocsListFolders),
     ("docs.search", Method::DocsSearch),
-    ("docs.blocks", Method::DocsBlocks),
+    ("docs.listBlocks", Method::DocsListBlocks),
     ("docs.update", Method::DocsUpdate),
     ("docs.append", Method::DocsAppend),
     ("docs.addEntry", Method::DocsAddEntry),
@@ -102,6 +103,7 @@ pub const METHODS: &[(&str, Method)] = &[
     ("tasks.listNotes", Method::TasksListNotes),
     ("agents.listSessions", Method::AgentsListSessions),
     ("notices.show", Method::NoticesShow),
+    ("ui.setItems", Method::UiSetItems),
 ];
 
 // What a frame may call that the window answers by itself, each with the permission that opens it.
@@ -154,7 +156,6 @@ pub const PRIVATE: &str = "docs.private";
 pub const IN_WINDOW: &[&str] = &[
     "ui.commands",
     "ui.views",
-    "ui.bars",
     "ui.blocks",
     "ui.open",
     "ui.copy",
@@ -206,7 +207,7 @@ impl Method {
             | Self::DocsGet
             | Self::DocsListFolders
             | Self::DocsSearch
-            | Self::DocsBlocks => READ,
+            | Self::DocsListBlocks => READ,
             // A file is seen only beside a task or a document the network shows.
             Self::LinksGetNetwork
             | Self::LinksGetCard
@@ -243,15 +244,19 @@ impl Method {
             | Self::DocsUnflag
             | Self::DocsMoveEntry => "docs.write",
             Self::NoticesShow => "notices.show",
+            Self::UiSetItems => "ui.bars",
         }
     }
 
     pub fn beside(self) -> Option<&'static str> {
-        let reads = matches!(
-            self,
-            Self::DocsList | Self::DocsGet | Self::DocsSearch | Self::DocsBlocks
-        );
-        reads.then_some(PRIVATE)
+        match self {
+            Self::DocsList | Self::DocsGet | Self::DocsSearch | Self::DocsListBlocks => {
+                Some(PRIVATE)
+            }
+            // An entry in the sidebar or an option in a menu: each is judged by its own.
+            Self::UiSetItems => Some("ui.views"),
+            _ => None,
+        }
     }
 }
 

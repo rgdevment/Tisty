@@ -30,6 +30,9 @@ pub struct Said {
     pub views: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub bars: BTreeMap<String, String>,
+    // Why an option of a menu is disabled, by the id of the option.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub reasons: BTreeMap<String, String>,
     // A block has no id of its own: it is named by the language its fences are written in.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub blocks: BTreeMap<String, String>,
@@ -272,6 +275,8 @@ fn one(file: &str, bytes: &[u8], manifest: &Manifest) -> Result<Said, Refusal> {
         &said.bars,
         adds.bars.iter().map(|one| one.id.as_str()),
     )?;
+    let with_reason = adds.bars.iter().filter(|one| one.reason.is_some());
+    titled(file, &said.reasons, with_reason.map(|one| one.id.as_str()))?;
     titled(
         file,
         &said.blocks,

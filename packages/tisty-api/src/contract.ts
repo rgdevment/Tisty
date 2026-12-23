@@ -30,6 +30,22 @@ export type Became =
   /** It was deleted, hidden or dropped, or left what the plugin may read; never which. */
   | "removed";
 
+/** One block of the plugin's own in a document it reads. */
+export interface BlockFound {
+  /** Whether its source was longer than fits. */
+  readonly cut: boolean;
+  /** The document it is in. */
+  readonly doc: DocCard;
+  /** The language it is written with, which may be mmd for mermaid. */
+  readonly language: string;
+  /** Its place among the document's blocks of that language, from 0. */
+  readonly nth: number;
+  /** The heading it sits under, or null when there is none but the document's own title. */
+  readonly section: string | null;
+  /** What the block holds. */
+  readonly source: string;
+}
+
 /** Words that may be cut. */
 export interface Body {
   /** Whether there was more than fits. */
@@ -80,6 +96,45 @@ export interface DocCard {
   readonly kind: string;
   /** The language it is written in, or null when it says none. */
   readonly lang: string | null;
+  /** Whether it is locked, by itself or by what holds it. */
+  readonly locked: boolean;
+  /** When it was made, or null when that is not known. */
+  readonly madeAt: string | null;
+  /**
+   * The id of the document it is a page of, or null: it is none's, or the plugin may not read that
+   * one.
+   */
+  readonly pageOf: string | null;
+  /** Its tags. */
+  readonly tags: readonly string[];
+  /** Its title, or null when it has none. */
+  readonly title: string | null;
+  /** When it was last written, or null when that is not known. */
+  readonly wroteAt: string | null;
+}
+
+/** A document that holds the words. */
+export interface DocFound {
+  /** Whether it is archived, by itself or by what holds it. */
+  readonly archived: boolean;
+  /** Whether an assistant left a mark on it that waits for the person. */
+  readonly flagged: boolean;
+  /** The id of the folder it is in, or null when it is loose. */
+  readonly folder: string | null;
+  /** The id of the document, the same the links and the other calls name it by. */
+  readonly id: string;
+  /**
+   * One of doc, diary and ideas, or the plugin's own type as it declared it. Another plugin's reads
+   * doc.
+   */
+  readonly kind: string;
+  /** The language it is written in, or null when it says none. */
+  readonly lang: string | null;
+  /**
+   * A line that holds at least one of the words, or null when there is none to show, as when the
+   * title holds them all.
+   */
+  readonly line: string | null;
   /** Whether it is locked, by itself or by what holds it. */
   readonly locked: boolean;
   /** When it was made, or null when that is not known. */
@@ -195,6 +250,11 @@ export interface DocsListArgs {
   readonly folder?: string;
 }
 
+export interface DocsListBlocksArgs {
+  /** One of the plugin's own languages. Left out, all those its manifest declares. */
+  readonly language?: string;
+}
+
 export type DocsListFoldersArgs = Record<string, never>;
 
 export interface DocsMoveEntryArgs {
@@ -219,6 +279,15 @@ export interface DocsMoveEntryArgs {
    * in. The diary takes none.
    */
   readonly to?: string;
+}
+
+export interface DocsSearchArgs {
+  /**
+   * The words to find, every one of them, with a "quoted phrase" whole. Blank, it finds nothing.
+   */
+  readonly query: string;
+  /** How many to tell at most. Left out, 20. */
+  readonly limit?: number;
 }
 
 export interface DocsUnflagArgs {
@@ -387,6 +456,28 @@ export interface InvalidData {
   /** The argument that is missing, unknown, or not what the method takes. */
   readonly field: string;
 }
+
+/** What changes of one of the plugin's own entries. What is left out stays as it was. */
+export interface ItemChange {
+  /** Its id in the manifest. */
+  readonly id: string;
+  /** view for its entry in the sidebar, bar for its option in a menu. */
+  readonly kind: ItemKind;
+  /** Whether the option is marked as on. Only for a bar. */
+  readonly active?: boolean;
+  /** The number beside it. 0 or null shows none. */
+  readonly count?: number | null;
+  /**
+   * Whether the option stays in its place and only says the reason the manifest gives. Only for a
+   * bar that declares a reason.
+   */
+  readonly disabled?: boolean;
+  /** Whether it is out of sight. The person can hide it too, and theirs wins. */
+  readonly hidden?: boolean;
+}
+
+/** Where the plugin declares it: contributes.views or contributes.bars. */
+export type ItemKind = "view" | "bar";
 
 /** What a refused call lacks. Tisty asks for it, never the plugin. */
 export interface Lacks {
@@ -797,6 +888,30 @@ export interface Section {
   readonly title: string;
 }
 
+/** What fits of a list that is not read to its end. */
+export interface SomeOfBlockFound {
+  /** What fits. */
+  readonly items: readonly BlockFound[];
+  /** Whether there was more than fits; never how much. */
+  readonly more: boolean;
+}
+
+/** What fits of a list that is not read to its end. */
+export interface SomeOfDocFound {
+  /** What fits. */
+  readonly items: readonly DocFound[];
+  /** Whether there was more than fits; never how much. */
+  readonly more: boolean;
+}
+
+/** What fits of a list that is not read to its end. */
+export interface SomeOfTaskFound {
+  /** What fits. */
+  readonly items: readonly TaskFound[];
+  /** Whether there was more than fits; never how much. */
+  readonly more: boolean;
+}
+
 /** From one place to another. */
 export interface Span {
   /** Where it begins. */
@@ -859,6 +974,39 @@ export interface TaskChange {
   readonly change: Became;
   /** The id of the task. */
   readonly id: string;
+}
+
+/** A task that holds the words. */
+export interface TaskFound {
+  /** When it was done, or null while it is open. */
+  readonly closedAt: string | null;
+  /** The day it is for, or null. With an hour, it is in this computer's zone. */
+  readonly day: string | null;
+  /** The day it is due by, or null, written as day is. */
+  readonly deadline: string | null;
+  /** Whether it is done. */
+  readonly done: boolean;
+  /** The id of the task. */
+  readonly id: string;
+  /**
+   * A line that holds at least one of the words, or null when there is none to show, as when the
+   * title holds them all.
+   */
+  readonly line: string | null;
+  /** The id of its list, or null when it is in none. */
+  readonly list: string | null;
+  /** Whose task it is. */
+  readonly owner: Owner;
+  /**
+   * The id of the task it is a part of, or null. Null too when the plugin does not reach that one.
+   */
+  readonly partOf: string | null;
+  /** Its priority, or null when the person gave it none. */
+  readonly priority: Priority | null;
+  /** Its tags, without their #. */
+  readonly tags: readonly string[];
+  /** What the task says. */
+  readonly title: string;
 }
 
 /** A note in a task's journal. */
@@ -1015,6 +1163,15 @@ export interface TasksListRecordsArgs {
   readonly task: string;
 }
 
+export interface TasksSearchArgs {
+  /**
+   * The words to find, every one of them, with a "quoted phrase" whole. Blank, it finds nothing.
+   */
+  readonly query: string;
+  /** How many to tell at most. Left out, 20. */
+  readonly limit?: number;
+}
+
 export interface TasksUpdateArgs {
   /** The id of the task. */
   readonly id: string;
@@ -1114,6 +1271,11 @@ export type UiOpenArgs =
       readonly tag?: never;
     };
 
+export interface UiSetItemsArgs {
+  /** The entries that change, each named once. All of them change, or none. */
+  readonly items: readonly ItemChange[];
+}
+
 /** A file it uses. */
 export interface UsedFile {
   /** The id of the file. */
@@ -1183,6 +1345,20 @@ export interface TistyMethods {
    * it only to a document that already has ideas. Permission `docs.write` (medium). Since 1.0.
    */
   "docs.moveEntry": { args: DocsMoveEntryArgs; value: EntryMoved };
+  /**
+   * Searches the documents the plugin reads, best match first. It looks in titles and words with
+   * Tisty's own search, and never says that something out of reach matched. A locked or archived
+   * document is found only with docs.locked. Permission `docs.read` (minimal) or `docs.private`
+   * (risky). Since 1.0.
+   */
+  "docs.search": { args: DocsSearchArgs; value: SomeOfDocFound };
+  /**
+   * Finds the plugin's own blocks in the documents it reads. The mermaid and mmd blocks are the
+   * plugin's own only while it draws them. An archived document is never looked at, and a locked
+   * one only with docs.locked. Permission `docs.read` (minimal) or `docs.private` (risky), and also
+   * `ui.blocks` (minimal). Since 1.0.
+   */
+  "docs.listBlocks": { args: DocsListBlocksArgs; value: SomeOfBlockFound };
   /**
    * Reads the links between the tasks and the documents the plugin reaches. With the tags and the
    * files beside them. It is null while Tisty has not read the links yet. Permission `links.read`
@@ -1254,6 +1430,13 @@ export interface TistyMethods {
    */
   "tasks.listRecords": { args: TasksListRecordsArgs; value: ListOfTaskRecord };
   /**
+   * Searches the tasks the plugin reads, open and done, in the order the window shows them. It
+   * finds a task by what tasks.get tells of it: its title, description, tags, steps and, where
+   * docs.read reaches it, its page. It never says that something out of reach matched. Permission
+   * `tasks.read` (minimal). Since 1.0.
+   */
+  "tasks.search": { args: TasksSearchArgs; value: SomeOfTaskFound };
+  /**
    * Copies the link of a task or a document. It copies once for each click or key in the frame that
    * asks, within a second of it, and otherwise nothing. It answers the same whether or not it
    * copied, so a plugin learns nothing it could not read. Permission `ui.copy` (medium). Since 1.0.
@@ -1265,6 +1448,13 @@ export interface TistyMethods {
    * Permission `ui.open` (minimal). Since 1.0.
    */
   "ui.open": { args: UiOpenArgs; value: null };
+  /**
+   * Shows, hides, disables, marks or counts the plugin's own entries. Only what its manifest
+   * declares, and never its words: titles and reasons come from the manifest. It lasts while the
+   * plugin is on, so a plugin says it again when it starts. Permission `ui.bars` (minimal) or
+   * `ui.views` (minimal). Since 1.0.
+   */
+  "ui.setItems": { args: UiSetItemsArgs; value: null };
 }
 
 export interface PluginMethods {

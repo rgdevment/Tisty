@@ -219,6 +219,7 @@ const KNOWN = [
   "admitNoKey",
   "phraseNotThisCloud",
   "storeNewer",
+  "storeBusy",
   "writesBehind",
   "notKeptBefore",
   "cannotWrite",

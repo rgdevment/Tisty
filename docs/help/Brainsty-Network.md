@@ -223,7 +223,7 @@ This is how it opens, with the whole network in sight, or with the wheel backwar
 As soon as you come a little closer:
 
 - Only the most connected nodes carry a title.
-- With **Turning** off in the [legend](#the-legend), each folder and each list tints its zone.
+- With **Turning** off in the [legend](#the-legend), each folder and each list with six nodes or more tints its zone.
 - With **Turning** on, as it comes, the zones stay hidden, even while the globe rests.
 
 **Up close**
@@ -238,7 +238,7 @@ As soon as you come a little closer:
 | Page of a book | a few lines of text |
 | Task | a box; a done one, a tick |
 | Tag | a `#` |
-| Picture or file | a clip |
+| Picture or file | a clip; up close, a picture shows its thumbnail |
 
 So, up close, the task «Rina's yearly vaccine» is a box in the colour of the **Home** list. «Buy Rina's flea treatment», which you finished last week, is a tick in the same colour.
 
@@ -315,7 +315,7 @@ At the foot, **Open**.
 **If it is a picture or a file**
 
 - **A picture or a file** has no **Link**.
-- Its **Open** opens it with your system's program, outside Tisty.
+- Its **Open** opens it with your system's program, outside Tisty. `Enter` and a double click do not open it.
 - **Show in folder** takes you to it in the file explorer.
 
 For instance, you pick the clip of «roof-quote.pdf». Its card says **Type** PDF, **Size** 240 kB, **Modified** on Tuesday, and under **Used in**, the task «Ask for the roof quote» and the document «House repairs».

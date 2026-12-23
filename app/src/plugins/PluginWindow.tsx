@@ -1,3 +1,4 @@
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { onTold } from "../api/events";
 import {
@@ -15,6 +16,7 @@ import {
 import { pluginsResume } from "../api/pluginStart";
 import { pluginLinkedWithdraw } from "../api/plugins";
 import { fill, t } from "../locales";
+import { leftUnsaved } from "../saving";
 import { sure } from "../sure";
 import PluginApproved from "../ui/PluginApproved";
 import PluginPaused from "../ui/PluginPaused";
@@ -66,6 +68,15 @@ export default function PluginWindow({ id }: Readonly<{ id: string }>) {
       void heard.then((off) => off()).catch(() => undefined);
     };
   }, [look]);
+
+  // Closing is leaving the field too. Rust takes a setting only from a window still open, so the window waits for it.
+  useEffect(() => {
+    const closing = getCurrentWindow().onCloseRequested(async () => {
+      (document.activeElement as HTMLElement | null)?.blur();
+      await leftUnsaved();
+    });
+    return () => void closing.then((off) => off()).catch(() => undefined);
+  }, []);
 
   const doing = (work: Promise<unknown>, said = t("settingsKept")) => {
     setWorking(true);
@@ -182,7 +193,7 @@ function Header({
 }: HeaderProps) {
   const leftOut = leftOutNow(row, paused);
   return (
-    <div className="flex items-start gap-3">
+    <div className="flex items-start gap-3 pb-1.5">
       <span className="min-w-0 flex-1">
         <span className="block text-[13px] font-semibold">
           {name}
@@ -191,7 +202,7 @@ function Header({
             {row.official && ` · ${t("pluginOfficial")}`}
           </span>
         </span>
-        {!row.official && (
+        {!row.official && row.why !== "unbacked" && (
           <span className="block text-[11.5px] text-faint">{t(FROM_WORD[row.provenance])}</span>
         )}
         <PluginStanding row={row} paused={paused} />

@@ -205,6 +205,10 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
     #[cfg(not(tisty_flag = "plugins"))]
     here.push("pluginSettings".to_string());
     #[cfg(tisty_flag = "plugins")]
+    here.push(ToWindow::PluginItems.name().to_string());
+    #[cfg(not(tisty_flag = "plugins"))]
+    here.push("pluginItems".to_string());
+    #[cfg(tisty_flag = "plugins")]
     here.push(
         ToWindow::PluginsChanged(crate::viewing::plugin_setup::Changed::default())
             .name()
@@ -237,6 +241,10 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
     #[cfg(not(tisty_flag = "plugins"))]
     here.push("pluginDoc".to_string());
     #[cfg(tisty_flag = "plugins")]
+    here.push(ToWindow::PluginRuns(Vec::new()).name().to_string());
+    #[cfg(not(tisty_flag = "plugins"))]
+    here.push("pluginRuns".to_string());
+    #[cfg(tisty_flag = "plugins")]
     here.push(
         ToWindow::PluginTask(crate::plugin_tasks::Told {
             plugin: String::new(),
@@ -268,7 +276,7 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
     let mut there = told_keys_in_the_window();
     there.sort();
     assert_eq!(here, there);
-    assert_eq!(here.len(), 42);
+    assert_eq!(here.len(), 44);
 }
 
 fn sources(dir: &Path, found: &mut Vec<std::path::PathBuf>) {
@@ -319,4 +327,21 @@ fn the_words_for_a_plugin_are_sent_as_plugin_capture_with_their_ticket_mode_and_
         payload(&word),
         json!({"ticket": "t", "plugin": "alpha", "mode": "note", "text": "hi"})
     );
+}
+
+#[cfg(tisty_flag = "plugins")]
+#[test]
+fn the_scripts_running_are_sent_as_plugin_runs_with_their_run_plugin_and_script() {
+    let word = ToWindow::PluginRuns(vec![crate::plugin_bridge::process::going::Going {
+        run: "r".into(),
+        plugin: "alpha".into(),
+        name: "Alpha".into(),
+        script: "tidy.sh".into(),
+    }]);
+    assert_eq!(word.name(), "pluginRuns");
+    assert_eq!(
+        payload(&word),
+        json!([{"run": "r", "plugin": "alpha", "name": "Alpha", "script": "tidy.sh"}])
+    );
+    assert_eq!(payload(&ToWindow::PluginRuns(Vec::new())), json!([]));
 }

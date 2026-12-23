@@ -1,5 +1,6 @@
 use super::*;
 use crate::plugin_bridge::lacks::testing::{Shut, barring, letting, open, untouched};
+use crate::plugin_bridge::linking::link;
 
 const SKILLS: &str = "{home}/.claude/skills/**";
 
@@ -36,27 +37,6 @@ fn paths(list: &LinkedList) -> Vec<&str> {
 
 fn read_one(home: &Path, said: &str) -> Result<LinkedText, Refused> {
     bases(home, |bases| read(&approved(), said, bases, &open()))
-}
-
-fn link(target: &Path, at: &Path) -> bool {
-    std::fs::create_dir_all(at.parent().unwrap()).unwrap();
-    #[cfg(unix)]
-    return std::os::unix::fs::symlink(target, at).is_ok();
-    #[cfg(windows)]
-    return match target.is_dir() {
-        true => std::os::windows::fs::symlink_dir(target, at).is_ok() || junction(target, at),
-        false => std::os::windows::fs::symlink_file(target, at).is_ok(),
-    };
-}
-
-// A junction needs no privilege on Windows and follows as a link does, so these tests run there too.
-#[cfg(windows)]
-fn junction(target: &Path, at: &Path) -> bool {
-    std::process::Command::new("cmd")
-        .args(["/c", "mklink", "/J"])
-        .args([at, target])
-        .output()
-        .is_ok_and(|ran| ran.status.success())
 }
 
 #[test]

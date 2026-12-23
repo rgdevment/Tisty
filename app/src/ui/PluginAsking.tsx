@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { onTold } from "../api/events";
 import { fill, t } from "../locales";
@@ -16,6 +16,7 @@ import ComparedLines from "./ComparedLines";
 import Modal from "./Modal";
 import PathSaid from "./PathSaid";
 import { mild, strong } from "./Rows";
+import { useSeenToEnd } from "./seenToEnd";
 import { useSettled } from "./settled";
 
 interface Asking<T> {
@@ -119,6 +120,9 @@ function Write({ asked, question }: Asking<WriteAsked>) {
 }
 
 function Process({ asked, question }: Asking<ProcessAsked>) {
+  const end = useRef<HTMLParagraphElement>(null);
+  const why = useId();
+  const seen = useSeenToEnd(end, asked);
   const { ready, busy, trouble, no, yes } = useAnswer(question);
   return (
     <Modal title={fill("pluginRunTitle", asked.plugin)} wide="page" uncalled onClose={no}>
@@ -137,15 +141,40 @@ function Process({ asked, question }: Asking<ProcessAsked>) {
         <dt className="text-faint">{t("pluginRunSeconds")}</dt>
         <dd className="text-ink">{asked.seconds}</dd>
       </dl>
-      <pre className="mt-3 max-h-[50vh] overflow-auto whitespace-pre-wrap rounded-[10px] border border-hair px-3 py-2 font-mono text-[11.5px] leading-relaxed text-ink [overflow-wrap:anywhere]">
-        {asked.script}
-      </pre>
+      <section
+        aria-label={t("pluginRunScript")}
+        aria-describedby={why}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: the keys scroll the script, so Tab has to reach it
+        tabIndex={0}
+        className="mt-3 max-h-[50vh] overflow-auto rounded-[10px] border border-hair px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        <pre className="whitespace-pre-wrap font-mono text-[11.5px] leading-relaxed text-ink [overflow-wrap:anywhere]">
+          {asked.script}
+        </pre>
+        <p
+          ref={end}
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: a screen reader that does not scroll gets to the end by Tab
+          tabIndex={0}
+          className="mt-2 text-[11.5px] text-faint outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          {t("pluginRunEnd")}
+        </p>
+      </section>
+      <p id={why} role="status" className="mt-2 text-[11.5px] text-faint">
+        {t(seen ? "pluginRunSeen" : "pluginRunUnseen")}
+      </p>
       <Trouble said={trouble} />
       <div className="mt-5 flex justify-end gap-2">
         <button type="button" className={mild} disabled={busy} onClick={no}>
           {t("pluginRunNo")}
         </button>
-        <button type="button" className={strong} disabled={!ready} onClick={() => yes([])}>
+        <button
+          type="button"
+          className={strong}
+          disabled={!ready || !seen}
+          aria-describedby={why}
+          onClick={() => yes([])}
+        >
           {t("pluginRunYes")}
         </button>
       </div>
@@ -273,10 +302,11 @@ function Targets({ asked, question }: Asking<TargetsAsked>) {
   );
 }
 
-// Everything in the page but the window's own buttons, which answer over any dialog.
+const LEFT_OUT = "[inert], [data-plugin-asking], [data-plugin-running], [data-chrome]";
+
 function restOf(page: Element): Element[] {
   return Array.from(page.children).flatMap((one) => {
-    if (one.matches("[inert], [data-plugin-asking], [data-chrome]")) return [];
+    if (one.matches(LEFT_OUT)) return [];
     return one.querySelector("[data-chrome]") ? restOf(one) : [one];
   });
 }

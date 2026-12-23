@@ -5,6 +5,7 @@ use std::sync::Mutex;
 use serde::Serialize;
 use tisty_plugin::api::SERVED;
 use tisty_plugin::approved;
+use tisty_plugin::backing::Backs;
 use tisty_plugin::bundled::Settled;
 use tisty_plugin::contributes::Contributes;
 use tisty_plugin::fences;
@@ -45,6 +46,8 @@ pub struct Opened {
     // The shared libraries its frames may load; the window has no use for them.
     #[serde(skip)]
     pub uses: Vec<String>,
+    #[serde(skip)]
+    pub files: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -104,8 +107,14 @@ pub fn approved_manifest(cache: &Path, record: &Installed) -> Option<Manifest> {
     approved::package(cache, record).map(|(manifest, _)| manifest)
 }
 
-pub(crate) fn opened(cache: &Path, record: &Installed) -> Option<Opened> {
-    let (mut manifest, package) = approved::package(cache, record)?;
+pub(crate) fn as_said(cache: &Path, record: &Installed, backs: Backs<'_>) -> bool {
+    approved::package(cache, record).is_some_and(|(_, package)| backs(record, &package))
+}
+
+// One whose level nothing backs is not opened at all: never let down to a lower one, which would hide what happened.
+pub(crate) fn opened(cache: &Path, record: &Installed, backs: Backs<'_>) -> Option<Opened> {
+    let (mut manifest, package) =
+        approved::package(cache, record).filter(|(_, package)| backs(record, package))?;
     let mut locales = locale::read(&manifest, &package).ok()?;
     let granted: Vec<String> = record
         .granted
@@ -137,6 +146,7 @@ pub(crate) fn opened(cache: &Path, record: &Installed) -> Option<Opened> {
         hears: heard(record),
         theme: manifest.theme.as_ref().map(painted),
         uses: manifest.uses,
+        files: package.files().clone(),
     })
 }
 
@@ -146,9 +156,11 @@ fn claims_mermaid(record: &Installed, manifest: &Manifest) -> bool {
 }
 
 /// Installed here and able to draw the mermaid fences, whether it is open now or not.
-pub fn may_draw_mermaid(cache: &Path, id: &str) -> bool {
+pub fn may_draw_mermaid(cache: &Path, id: &str, backs: Backs<'_>) -> bool {
     approved::record(cache, id).is_some_and(|record| {
-        approved_manifest(cache, &record).is_some_and(|manifest| claims_mermaid(&record, &manifest))
+        approved::package(cache, &record).is_some_and(|(manifest, package)| {
+            claims_mermaid(&record, &manifest) && backs(&record, &package)
+        })
     })
 }
 
@@ -168,6 +180,7 @@ fn drawn_by_one(
     cache: &Path,
     all: &mut [(Installed, Opened)],
     chosen: Option<&str>,
+    backs: Backs<'_>,
     keep: impl FnOnce(&str) -> bool,
 ) {
     let claimants: Vec<&str> = all
@@ -175,7 +188,7 @@ fn drawn_by_one(
         .filter(|(_, one)| one.draws_mermaid)
         .map(|(record, _)| record.id.as_str())
         .collect();
-    let drawer = fences::drawer(&claimants, chosen, |id| may_draw_mermaid(cache, id))
+    let drawer = fences::drawer(&claimants, chosen, |id| may_draw_mermaid(cache, id, backs))
         .filter(|one| chosen == Some(*one) || keep(one))
         .map(str::to_owned);
     for (_, one) in all {
@@ -200,13 +213,13 @@ pub(crate) fn heard(record: &Installed) -> Vec<String> {
     kinds
 }
 
-pub fn listed(cache: &Path) -> Vec<(Installed, Opened)> {
+pub fn listed(cache: &Path, backs: Backs<'_>) -> Vec<(Installed, Opened)> {
     // One that stopped for failing stays out until the person turns it on again.
     let stopped = crate::plugin_health::marks(cache);
     records(cache)
         .into_iter()
         .filter(|record| stopped.stopped(&record.id).is_none())
-        .filter_map(|record| opened(cache, &record).map(|one| (record, one)))
+        .filter_map(|record| opened(cache, &record, backs).map(|one| (record, one)))
         .collect()
 }
 
@@ -244,12 +257,17 @@ fn paused_of(settled: &[(&'static str, Result<Settled, String>)]) -> Vec<&'stati
         .collect()
 }
 
-fn in_force(cache: &Path, approved: &Approved, drawer: Option<&str>) -> Vec<Opened> {
-    let mut all: Vec<(Installed, Opened)> = listed(cache)
+fn in_force(
+    cache: &Path,
+    approved: &Approved,
+    drawer: Option<&str>,
+    backs: Backs<'_>,
+) -> Vec<Opened> {
+    let mut all: Vec<(Installed, Opened)> = listed(cache, backs)
         .into_iter()
         .filter(|(record, _)| approved.record(&record.id).is_some())
         .collect();
-    drawn_by_one(cache, &mut all, drawer, |_| false);
+    drawn_by_one(cache, &mut all, drawer, backs, |_| false);
     all.into_iter().map(|(_, one)| one).collect()
 }
 
@@ -262,7 +280,12 @@ pub fn plugins_in_force(
         let now = held(&session);
         (now.paths.plugins(), now.config.plugins_mermaid.clone())
     };
-    in_force(&cache, &approved, drawer.as_deref())
+    in_force(
+        &cache,
+        &approved,
+        drawer.as_deref(),
+        &crate::plugin_bundled::backs_at(&cache),
+    )
 }
 
 #[tauri::command(async)]
@@ -294,13 +317,14 @@ pub fn plugins_open(
         let _now = held(&session);
         crate::answers::plugins::let_go_unserved(&cache);
     }
-    let all = listed(&cache);
+    let backs = crate::plugin_bundled::backs_at(&cache);
+    let all = listed(&cache, &backs);
     // Read and kept under one hold, so a switch turned off while the packages were read still counts.
     let mut now = held(&session);
     let community = crate::answers::plugins::community_on(&now);
     let mut all = let_open(all, community, &launch.spared(), &paused);
     let chosen = now.config.plugins_mermaid.clone();
-    drawn_by_one(&cache, &mut all, chosen.as_deref(), |first| {
+    drawn_by_one(&cache, &mut all, chosen.as_deref(), &backs, |first| {
         now.keep(|config| config.plugins_mermaid = Some(first.to_owned()))
             .is_ok()
     });
@@ -311,6 +335,7 @@ pub fn plugins_open(
         let served = Served {
             folder: cache.join(PACKAGES).join(&record.id),
             uses: one.uses.clone(),
+            files: Some(one.files.clone()),
         };
         (record.id.clone(), served)
     }));

@@ -5,7 +5,7 @@ use std::process::ExitCode;
 use serde::Serialize;
 use tisty_plugin::api::SERVED;
 use tisty_plugin::archive::{LIMITS, weighed};
-use tisty_plugin::bridge::{FREE, LINKED, METHODS, NOT_YET, WINDOW_METHODS};
+use tisty_plugin::bridge::{FREE, LINKED, METHODS, Method, NOT_YET, WINDOW_METHODS};
 use tisty_plugin::calls;
 use tisty_plugin::calls::Refused;
 use tisty_plugin::contributes::{Contributes, MAIN_ENTRY};
@@ -186,10 +186,10 @@ fn methods() -> BTreeMap<&'static str, Vec<&'static str>> {
     let bridged = METHODS.iter().map(|(name, method)| {
         let own = method.permission();
         // Any linked permission opens what the least of them does.
-        let opens = if own == LINKED[0] {
-            LINKED.to_vec()
-        } else {
-            vec![own]
+        let opens = match method {
+            _ if own == LINKED[0] => LINKED.to_vec(),
+            Method::UiSetItems => std::iter::once(own).chain(method.beside()).collect(),
+            _ => vec![own],
         };
         (*name, opens)
     });

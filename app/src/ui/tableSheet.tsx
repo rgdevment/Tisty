@@ -57,6 +57,7 @@ type Ways = {
   readonly fail: (problem: unknown) => void;
   readonly seat: () => Seated["seat"];
   readonly lost: (notice: string) => void;
+  readonly keeps?: () => ((was: string, next: string) => boolean) | null;
   readonly aside: () => ((words: string) => void) | null;
   /** Counts each new drawing of the page. */
   readonly turned: number;
@@ -73,6 +74,7 @@ type Place = { readonly nth: number; readonly row: number; readonly column: numb
 
 type Started = Seated & {
   readonly was: string;
+  readonly keeps: ((was: string, next: string) => boolean) | null;
   readonly aside: ((words: string) => void) | null;
 };
 
@@ -227,6 +229,7 @@ export const useTables = (
   const started = (): Started => ({
     ...seatedHere(),
     was: said.current.latest.current,
+    keeps: said.current.keeps?.() ?? null,
     aside: said.current.aside(),
   });
 
@@ -238,7 +241,9 @@ export const useTables = (
   };
 
   const keptAway = (here: Started, next: string) => {
-    if (here.seat?.current?.((now) => laidOver(here.was, next, now))) return;
+    const shown = here.seat?.current;
+    if (shown?.((now) => laidOver(here.was, next, now))) return;
+    if (!shown && here.keeps?.(here.was, next)) return;
     if (!here.aside) return said.current.lost(t("tableLost"));
     here.aside(next);
     said.current.lost(t("tableKept"));
@@ -286,7 +291,7 @@ export const useTables = (
 
   const movedOff = (here: Opened, edits: TableEdit[]) => {
     letGo(here);
-    if (!here.seat?.current && !here.aside) return said.current.lost(t("tableLost"));
+    if (!here.seat?.current && !here.keeps && !here.aside) return said.current.lost(t("tableLost"));
     tableEdit(here.was, here.at, ...edits).then(
       (next) => keptAway(here, next),
       () => said.current.lost(t("tableLost")),

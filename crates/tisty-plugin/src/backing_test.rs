@@ -214,3 +214,34 @@ fn the_list_in_force_is_the_newest_a_root_signed() {
     put("not-a-root");
     assert_eq!(serial(Some(sample("list"))), Some(1));
 }
+
+#[test]
+fn a_judge_opens_the_keys_once_and_only_for_a_seal() {
+    let home = tempfile::tempdir().unwrap();
+    let (kanban, brain) = (kanban(), package("brain", "1.0.0", b"x"));
+    let print = brain.print();
+    let prints = [("brain", print.as_str())];
+    keep(
+        home.path(),
+        "kanban-board",
+        Some(&backing("list", "listed")),
+    )
+    .unwrap();
+    let judge = Judge::with(
+        home.path(),
+        &prints,
+        Some(&SAMPLES.roots),
+        Some(sample("list")),
+    );
+
+    let official = record("brain", &brain, Provenance::ReviewedToChangeTisty);
+    assert!(judge.backs(&official, &brain));
+    assert!(judge.backs(&record("kanban-board", &kanban, Provenance::Loose), &kanban));
+    assert!(judge.keys.get().is_none());
+
+    let listed = record("kanban-board", &kanban, Provenance::Listed);
+    let raised = record("kanban-board", &kanban, Provenance::Reviewed);
+    assert!(judge.backs(&listed, &kanban));
+    assert!(!judge.backs(&raised, &kanban));
+    assert!(judge.keys.get().is_some());
+}
