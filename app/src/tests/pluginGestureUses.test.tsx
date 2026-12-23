@@ -53,6 +53,8 @@ const acme = {
     "linked.write",
     "agents.resolve",
     "agents.write",
+    "agents.hooks",
+    "agents.import",
     "processes.run",
   ],
 } as unknown as OpenPlugin;
@@ -85,6 +87,27 @@ const AGENTS = {
   rule: null,
   files: [{ ...WRITE, assistant: "Claude" }],
 };
+const HOOK = {
+  kind: "hook",
+  ticket: "t",
+  print: "p",
+  does: "makes",
+  name: "a.sh",
+  script: "x",
+  event: "stop",
+  tools: "any",
+  seconds: 5,
+  agents: ["Claude Code"],
+  from: null,
+  distro: null,
+  came: null,
+  needs: null,
+  warns: [],
+  everywhere: false,
+  door: true,
+  files: [],
+  idle: [],
+};
 const TOGETHER = {
   kind: "together",
   files: ["a", "b"].map((one) => ({
@@ -116,6 +139,8 @@ const LOOKED: Record<string, unknown> = {
   "agents.copyRule": AGENTS,
   "agents.createSkill": AGENTS,
   "agents.moveSkill": AGENTS,
+  "agents.createHook": HOOK,
+  "agents.setHook": HOOK,
   "processes.run": SCRIPT,
 };
 
@@ -189,6 +214,9 @@ const QUESTIONS: readonly (readonly [string, unknown])[] = [
   ["agents.copyRule", { id: "d1", to: "claude" }],
   ["agents.createSkill", { name: "a", about: "A", to: "claude" }],
   ["agents.moveSkill", { ids: ["d1"], to: "claude" }],
+  ["agents.createHook", { kind: "found", key: "k" }],
+  ["agents.setHook", { id: "d1", on: true }],
+  ["agents.openImport", {}],
   ["processes.run", { name: "a.sh", script: "x" }],
   ["permissions.ask", { method: "docs.read" }],
 ];

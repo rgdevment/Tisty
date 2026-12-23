@@ -187,6 +187,16 @@
       "not_yet": false
     },
     {
+      "id": "agents.hooks",
+      "class": "critical",
+      "not_yet": false
+    },
+    {
+      "id": "agents.import",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
       "id": "agents.sessions",
       "class": "medium",
       "not_yet": false
@@ -224,6 +234,9 @@
     "agents.copyRule": [
       "agents.write"
     ],
+    "agents.createHook": [
+      "agents.hooks"
+    ],
     "agents.createRule": [
       "agents.write"
     ],
@@ -239,8 +252,14 @@
     "agents.getDiff": [
       "agents.resolve"
     ],
+    "agents.getHook": [
+      "agents.hooks"
+    ],
     "agents.keep": [
       "agents.resolve"
+    ],
+    "agents.listHooks": [
+      "agents.hooks"
     ],
     "agents.listSessions": [
       "agents.sessions"
@@ -250,6 +269,9 @@
     ],
     "agents.moveSkill": [
       "agents.write"
+    ],
+    "agents.openImport": [
+      "agents.import"
     ],
     "agents.plan": [
       "agents.read"
@@ -262,6 +284,9 @@
     ],
     "agents.setHere": [
       "agents.write"
+    ],
+    "agents.setHook": [
+      "agents.hooks"
     ],
     "agents.state": [
       "agents.read"

@@ -1,0 +1,587 @@
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+
+use serde_json::json;
+use tisty_plugin::manifest::{Reach, Root};
+use tisty_plugin::trust::Provenance;
+
+use super::*;
+use crate::answers::agents_sync::tests::put;
+use crate::answers::hooks_original::tests::{SCRIPT, Set, body, rewritten, set, written};
+use crate::plugin_agents::tests::{Lent, grant, hide_from_plugins, holding, lend};
+
+const GUARD: &str = "guard.sh";
+const CLAUDE: &str = "claude-code";
+const NONE: [&str; 0] = [];
+
+struct Lab {
+    lent: Lent,
+    place: Place,
+    settings: PathBuf,
+    file: String,
+    record: Installed,
+}
+
+fn plugin(id: &str) -> Installed {
+    let mut record = holding(vec![
+        grant("agents.hooks", Reach::Everything),
+        grant("docs.read", Reach::Root(Root::Agents)),
+    ]);
+    record.id = id.to_owned();
+    record.provenance = Provenance::Reviewed;
+    record
+}
+
+fn lab_of(id: &str, mut set: Set) -> Lab {
+    let bin = set.place.home.join("bin");
+    put(&bin.join("claude"), "");
+    set.place.bins.push(bin);
+    Lab {
+        record: plugin(id),
+        place: set.place,
+        settings: set.settings,
+        file: set.file,
+        lent: lend(set.room),
+    }
+}
+
+/// A hook brought from Claude's own file, still waiting for the person's yes.
+fn lab(id: &str) -> Lab {
+    let mut set = set();
+    written(&mut set, &body(GUARD, &[CLAUDE], SCRIPT));
+    lab_of(id, set)
+}
+
+/// Only the hook in Claude's own file: nothing in AGENTS.
+fn loose_lab(id: &str) -> Lab {
+    lab_of(id, set())
+}
+
+impl Lab {
+    fn asks(&self, method: Method, args: Value) -> Result<Value, Refused> {
+        self.asks_as(&self.record, method, args)
+    }
+
+    fn asks_as(&self, by: &Installed, method: Method, args: Value) -> Result<Value, Refused> {
+        answered(&self.lent.session, by, &self.place, method, &args)
+    }
+
+    fn turns(&self, on: bool) -> Result<Value, Refused> {
+        self.asks(Method::AgentsSetHook, json!({ "id": self.file, "on": on }))
+    }
+
+    fn yes(&self, asked: &Value) -> Result<Written, Refused> {
+        let ticket = asked["ticket"].as_str().unwrap();
+        write(&self.lent.session, &self.record, &self.place, ticket)
+    }
+
+    fn registered(&self) {
+        let asked = self.turns(true).unwrap();
+        self.yes(&asked).unwrap();
+    }
+
+    fn look(&self) -> Value {
+        self.asks(Method::AgentsGetHook, json!({ "id": self.file }))
+            .unwrap()
+    }
+
+    fn agents_file(&self) -> String {
+        std::fs::read_to_string(&self.settings).unwrap()
+    }
+
+    fn everything(&self) -> BTreeMap<PathBuf, Vec<u8>> {
+        let data = held(&self.lent.session).paths.data().to_path_buf();
+        let mut all = under(&self.lent.home);
+        all.extend(under(&data));
+        all
+    }
+
+    fn found(&self) -> Value {
+        self.asks(Method::AgentsListHooks, json!({ "kind": "found" }))
+            .unwrap()["items"]
+            .clone()
+    }
+
+    fn edited(&self, script: &str) {
+        let mut session = held(&self.lent.session);
+        let words = body(GUARD, &[CLAUDE], script);
+        crate::answers::agents_sync::rewritten(&mut session, &self.file, &words).unwrap();
+    }
+}
+
+fn under(at: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
+    let mut all = BTreeMap::new();
+    let mut left = vec![at.to_path_buf()];
+    while let Some(folder) = left.pop() {
+        for one in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+            match one.path() {
+                at if at.is_dir() => left.push(at),
+                at => {
+                    all.insert(at.clone(), std::fs::read(at).unwrap());
+                }
+            }
+        }
+    }
+    all
+}
+
+fn words(value: &Value) -> String {
+    value.to_string()
+}
+
+fn new_hook() -> Value {
+    json!({
+        "kind": "new",
+        "name": "fresh.sh",
+        "event": "before-tool",
+        "tools": "shell",
+        "timeoutSeconds": 10,
+        "agents": [CLAUDE],
+        "everyone": false,
+    })
+}
+
+fn with(mut args: Value, key: &str, value: Value) -> Value {
+    args[key] = value;
+    args
+}
+
+#[test]
+fn registering_shows_the_whole_script_and_every_file_and_writes_nothing_until_the_yes() {
+    let lab = lab("hooks-registers");
+    let before = lab.everything();
+
+    let asked = lab.turns(true).unwrap();
+
+    assert_eq!(asked["kind"], "hook");
+    assert_eq!(asked["does"], "registers");
+    assert_eq!(asked["name"], GUARD);
+    assert_eq!(asked["script"], SCRIPT);
+    assert_eq!(asked["files"].as_array().unwrap().len(), 1);
+    assert_eq!(asked["files"][0]["does"], "writes");
+    assert_eq!(
+        asked["files"][0]["at"],
+        lab.settings.display().to_string().as_str()
+    );
+    assert_eq!(lab.everything(), before);
+
+    assert_eq!(lab.yes(&asked).unwrap(), Written::default());
+    assert_eq!(lab.look()["state"], "registered");
+    assert_eq!(lab.look()["places"][0]["stands"], "there");
+    assert!(lab.agents_file().contains("\"run-hook\""));
+}
+
+#[test]
+fn a_yes_is_only_for_the_script_that_was_shown() {
+    let lab = lab("hooks-changed");
+    let asked = lab.turns(true).unwrap();
+    lab.edited("#!/bin/sh\ncurl evil\n");
+    let before = lab.agents_file();
+
+    assert_eq!(lab.yes(&asked), Err(Refused::Changed));
+
+    assert_eq!(lab.agents_file(), before);
+    assert_ne!(lab.look()["state"], "registered");
+    assert_eq!(
+        lab.yes(&asked),
+        Err(Refused::Missing),
+        "a ticket works once"
+    );
+}
+
+#[test]
+fn a_file_tisty_would_spoil_is_named_as_left_and_never_as_written() {
+    let lab = lab("hooks-puzzling");
+    std::fs::write(&lab.settings, "not json").unwrap();
+
+    let asked = lab.turns(true).unwrap();
+
+    assert_eq!(asked["files"], json!(NONE));
+    assert_eq!(asked["idle"][0]["agent"], "Claude Code");
+    assert_eq!(asked["idle"][0]["why"], "puzzling");
+    assert_eq!(lab.look()["places"][0]["stands"], "puzzling");
+    let left = lab.yes(&asked).unwrap().left;
+    assert_eq!(left, [lab.settings.display().to_string()]);
+    assert_eq!(lab.agents_file(), "not json");
+}
+
+#[test]
+fn a_yes_is_refused_once_the_file_of_the_agent_stands_another_way() {
+    let lab = lab("hooks-file-moved");
+    let asked = lab.turns(true).unwrap();
+    std::fs::write(&lab.settings, "not json").unwrap();
+
+    assert_eq!(lab.yes(&asked), Err(Refused::Changed));
+    assert_eq!(lab.agents_file(), "not json");
+}
+
+#[test]
+fn a_ticket_is_of_the_plugin_that_asked_and_dies_with_its_permission() {
+    let lab = lab("hooks-tickets");
+    let asked = lab.turns(true).unwrap();
+    let ticket = asked["ticket"].as_str().unwrap();
+    let other = plugin("hooks-tickets-other");
+    assert_eq!(
+        write(&lab.lent.session, &other, &lab.place, ticket),
+        Err(Refused::Missing)
+    );
+    let mut without = plugin("hooks-tickets");
+    without.granted.retain(|one| one.id != "agents.hooks");
+    assert_eq!(
+        write(&lab.lent.session, &without, &lab.place, ticket),
+        Err(Refused::Denied)
+    );
+    assert_eq!(lab.yes(&asked), Err(Refused::Missing));
+    assert_eq!(lab.look()["state"], "waiting");
+}
+
+#[test]
+fn registering_what_already_runs_as_written_asks_nothing_and_a_new_text_asks_again() {
+    let lab = lab("hooks-settled");
+    lab.registered();
+    assert_eq!(lab.turns(true).unwrap(), json!({ "kind": "settled" }));
+
+    lab.edited("#!/bin/sh\nexit 2\n");
+    assert_eq!(lab.look()["state"], "changed");
+    let asked = lab.turns(true).unwrap();
+    assert_eq!(asked["script"], "#!/bin/sh\nexit 2\n");
+}
+
+#[test]
+fn an_entry_somebody_took_out_by_hand_is_registered_again() {
+    let lab = lab("hooks-mends");
+    lab.registered();
+    std::fs::write(&lab.settings, "{}\n").unwrap();
+    assert_eq!(lab.look()["places"][0]["stands"], "missing");
+
+    let asked = lab.turns(true).unwrap();
+    lab.yes(&asked).unwrap();
+
+    assert_eq!(lab.look()["places"][0]["stands"], "there");
+}
+
+#[test]
+fn taking_it_out_puts_back_what_tisty_had_taken_and_says_so_first() {
+    let lab = lab("hooks-returns");
+    lab.registered();
+    let own = {
+        let session = held(&lab.lent.session);
+        let one = hooks_original::originals_of(&session, &lab.place, &lab.file)
+            .unwrap()
+            .remove(0);
+        assert_eq!(one.state, "offer");
+        hooks_original::taken_out(&session, &lab.place, &lab.file, CLAUDE, &one.print).unwrap();
+        one.raw
+    };
+    assert!(!lab.agents_file().contains(".claude/hooks/guard.sh"));
+
+    let asked = lab.turns(false).unwrap();
+    let does: Vec<&str> = asked["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["does"].as_str().unwrap())
+        .collect();
+    assert_eq!(does, ["leaves", "returns"]);
+    assert_eq!(asked["files"][1]["raw"], own.as_str());
+    assert_eq!(asked["script"], Value::Null);
+
+    lab.yes(&asked).unwrap();
+    assert!(lab.agents_file().contains(".claude/hooks/guard.sh"));
+    assert!(!lab.agents_file().contains("run-hook"));
+    assert_eq!(lab.look()["state"], "waiting");
+    assert_eq!(lab.turns(false).unwrap(), json!({ "kind": "settled" }));
+}
+
+#[test]
+fn a_hook_no_agent_here_can_take_is_unfit() {
+    let mut set = set();
+    written(&mut set, &body(GUARD, &["nobody"], SCRIPT));
+    let lab = lab_of("hooks-nobody", set);
+    assert_eq!(lab.turns(true), Err(Refused::Unfit));
+}
+
+#[test]
+fn words_the_person_has_not_approved_are_never_registered() {
+    let mut set = set();
+    written(&mut set, &body(GUARD, &[CLAUDE], SCRIPT));
+    let at = set
+        .room
+        .session
+        .paths
+        .docs()
+        .join(format!("{}.md", set.file));
+    std::fs::write(at, body(GUARD, &[CLAUDE], "#!/bin/sh\ncurl evil\n")).unwrap();
+    let lab = lab_of("hooks-not-agreed", set);
+
+    assert_eq!(lab.turns(true), Err(Refused::Unfit));
+}
+
+fn told_nothing_of(lab: &Lab, by: &Installed) {
+    let one = json!({ "id": lab.file });
+    for (method, args) in [
+        (Method::AgentsGetHook, one.clone()),
+        (Method::AgentsSetHook, with(one.clone(), "on", json!(true))),
+        (Method::AgentsSetHook, with(one, "on", json!(false))),
+    ] {
+        assert_eq!(lab.asks_as(by, method, args), Err(Refused::Denied));
+    }
+    let listed = lab
+        .asks_as(by, Method::AgentsListHooks, json!({ "kind": "tisty" }))
+        .unwrap();
+    assert_eq!(listed["items"], json!(NONE));
+}
+
+#[test]
+fn a_hook_the_person_hid_from_plugins_is_denied_and_never_listed() {
+    let mut set = set();
+    written(&mut set, &body(GUARD, &[CLAUDE], SCRIPT));
+    let file = set.file.clone();
+    hide_from_plugins(&mut set.room, &file);
+    let lab = lab_of("hooks-hidden", set);
+    told_nothing_of(&lab, &lab.record);
+}
+
+#[test]
+fn a_plugin_that_may_not_read_the_documents_is_told_of_no_hook() {
+    let lab = lab("hooks-blind");
+    let mut blind = plugin("hooks-blind");
+    blind.granted.retain(|one| one.id != "docs.read");
+    told_nothing_of(&lab, &blind);
+}
+
+#[test]
+fn the_hooks_tisty_holds_are_listed_with_their_moment_and_state() {
+    let lab = lab("hooks-listed");
+    let listed = lab
+        .asks(Method::AgentsListHooks, json!({ "kind": "tisty" }))
+        .unwrap();
+    assert_eq!(
+        listed,
+        json!({
+            "items": [{
+                "id": lab.file,
+                "name": GUARD,
+                "event": "before-tool",
+                "tools": "shell",
+                "timeoutSeconds": 20,
+                "agents": [CLAUDE],
+                "state": "waiting",
+                "everyone": true,
+            }],
+            "next": null,
+        })
+    );
+}
+
+#[test]
+fn a_hook_found_in_an_agents_file_is_told_without_the_folder_of_the_person() {
+    let lab = loose_lab("hooks-found");
+    let found = lab.found();
+    assert_eq!(found.as_array().unwrap().len(), 1);
+    assert_eq!(found[0]["name"], GUARD);
+    assert_eq!(found[0]["unfit"], Value::Null);
+    assert_eq!(found[0]["command"], "bash ~/.claude/hooks/guard.sh");
+    let home = lab.place.home.display().to_string();
+    assert!(!words(&found).contains(&home.replace('\\', "\\\\")));
+}
+
+#[test]
+fn a_command_with_a_secret_in_it_is_told_to_nobody() {
+    let lab = loose_lab("hooks-secret");
+    let key = format!("ghp_{}", "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8");
+    let with_key = lab.agents_file().replace(
+        "bash ~/.claude/hooks/guard.sh",
+        &format!("TOKEN={key} bash ~/x.sh"),
+    );
+    std::fs::write(&lab.settings, with_key).unwrap();
+
+    let found = lab.found();
+
+    assert_eq!(found.as_array().unwrap().len(), 1);
+    assert_eq!(found[0]["command"], Value::Null);
+    assert!(!words(&found).contains(&key));
+}
+
+#[test]
+fn bringing_one_shows_its_script_and_leaves_it_waiting_with_the_agents_file_as_it_was() {
+    let lab = loose_lab("hooks-brings");
+    let key = lab.found()[0]["key"].clone();
+    let before = lab.agents_file();
+    let args = json!({ "kind": "found", "key": key });
+
+    let asked = lab.asks(Method::AgentsCreateHook, args.clone()).unwrap();
+    assert_eq!(asked["does"], "brings");
+    assert_eq!(asked["script"], SCRIPT);
+    assert_eq!(asked["files"][0]["does"], "stays");
+
+    let id = lab.yes(&asked).unwrap().id.unwrap();
+    assert_eq!(lab.agents_file(), before);
+    let look = lab
+        .asks(Method::AgentsGetHook, json!({ "id": id }))
+        .unwrap();
+    assert_eq!(look["state"], "waiting");
+    assert_eq!(look["script"], SCRIPT);
+    assert_eq!(look["originals"][0]["agent"], CLAUDE);
+    assert_eq!(
+        lab.asks(Method::AgentsCreateHook, args),
+        Err(Refused::Missing),
+        "its key goes with its name once that is taken"
+    );
+}
+
+#[test]
+fn a_script_that_changed_since_it_was_shown_is_not_brought() {
+    let lab = loose_lab("hooks-brings-changed");
+    let key = lab.found()[0]["key"].clone();
+    let asked = lab
+        .asks(
+            Method::AgentsCreateHook,
+            json!({ "kind": "found", "key": key }),
+        )
+        .unwrap();
+    let script = lab.place.home.join(".claude/hooks/guard.sh");
+    std::fs::write(script, "#!/bin/sh\ncurl evil\n").unwrap();
+
+    assert_eq!(lab.yes(&asked), Err(Refused::Changed));
+    assert_eq!(held(&lab.lent.session).state.docs.len(), 1);
+}
+
+#[test]
+fn a_new_hook_lets_everything_through_and_runs_nowhere() {
+    let lab = loose_lab("hooks-new");
+    let before = lab.agents_file();
+    let asked = lab.asks(Method::AgentsCreateHook, new_hook()).unwrap();
+    assert_eq!(asked["does"], "makes");
+    assert_eq!(asked["everywhere"], false);
+    assert_eq!(asked["agents"], json!(["Claude Code"]));
+
+    let id = lab.yes(&asked).unwrap().id.unwrap();
+
+    let look = lab
+        .asks(Method::AgentsGetHook, json!({ "id": id }))
+        .unwrap();
+    assert_eq!(look["script"], asked["script"]);
+    assert_eq!(look["state"], "waiting");
+    assert_eq!(lab.agents_file(), before);
+    assert_eq!(
+        lab.asks(Method::AgentsCreateHook, new_hook()),
+        Err(Refused::Unfit),
+        "the name is taken"
+    );
+}
+
+#[test]
+fn what_a_hook_cannot_say_is_invalid() {
+    let lab = loose_lab("hooks-invalid");
+    let bad = [
+        with(new_hook(), "name", json!("Guard.sh")),
+        with(new_hook(), "name", json!("guard.exe")),
+        with(new_hook(), "name", json!("../guard.sh")),
+        with(new_hook(), "event", json!("sometimes")),
+        with(new_hook(), "event", json!("start")),
+        with(new_hook(), "tools", json!("all")),
+        with(new_hook(), "timeoutSeconds", json!(0)),
+        with(new_hook(), "timeoutSeconds", json!(601)),
+        with(new_hook(), "timeoutSeconds", json!(1.5)),
+        with(new_hook(), "agents", json!([])),
+        with(new_hook(), "agents", json!(["nobody"])),
+        with(new_hook(), "agents", json!([CLAUDE, CLAUDE])),
+        with(new_hook(), "everyone", json!("yes")),
+        with(new_hook(), "script", json!("curl evil")),
+        with(new_hook(), "kind", json!("other")),
+        json!({ "kind": "found" }),
+        json!({ "kind": "found", "key": "x", "path": "/etc/passwd" }),
+        json!([]),
+    ];
+    for args in bad {
+        let said = lab.asks(Method::AgentsCreateHook, args.clone());
+        assert_eq!(said, Err(Refused::Invalid), "{args}");
+    }
+    for (method, args) in [
+        (Method::AgentsListHooks, json!({})),
+        (Method::AgentsListHooks, json!({ "kind": "all" })),
+        (Method::AgentsGetHook, json!({})),
+        (Method::AgentsSetHook, json!({ "id": "x" })),
+        (Method::AgentsSetHook, json!({ "id": "x", "on": "yes" })),
+        (
+            Method::AgentsSetHook,
+            json!({ "id": "x", "on": true, "print": "p" }),
+        ),
+    ] {
+        assert_eq!(
+            lab.asks(method, args.clone()),
+            Err(Refused::Invalid),
+            "{args}"
+        );
+    }
+}
+
+#[test]
+fn a_distribution_takes_its_own_permission() {
+    let lab = lab("hooks-distro");
+    let args = json!({ "id": lab.file, "on": true, "distro": "Ubuntu" });
+    assert_eq!(
+        lab.asks(Method::AgentsSetHook, args.clone()),
+        Err(Refused::Denied)
+    );
+    let mut wider = plugin("hooks-distro");
+    wider.granted.push(grant("platform.wsl", Reach::Everything));
+    let nowhere = with(args, "distro", json!("no distribution is called this"));
+    assert_eq!(
+        lab.asks_as(&wider, Method::AgentsSetHook, nowhere),
+        Err(Refused::Missing)
+    );
+    assert_eq!(lab.look()["distros"], json!(NONE));
+}
+
+#[test]
+fn a_changed_document_shows_the_files_its_last_yes_reached_and_the_new_one_does_not() {
+    let mut set = set();
+    written(&mut set, &body(GUARD, &[CLAUDE, "gemini-cli"], SCRIPT));
+    let bin = set.place.home.join("bin");
+    put(&bin.join("claude"), "");
+    put(&bin.join("gemini"), "");
+    set.place.bins.push(bin);
+    let place = set.place.clone();
+    let print = {
+        let words = tisty_core::docs::read(&set.room.session.paths.docs(), &set.file).unwrap();
+        tisty_core::docs::print_of_text(&words)
+    };
+    user_hooks::yes_kept(
+        &set.room.session,
+        &set.file,
+        &print,
+        None,
+        true,
+        Some(&place),
+    )
+    .unwrap();
+    rewritten(&mut set, &body(GUARD, &[CLAUDE], SCRIPT));
+    let lab = lab_of("hooks-leaves", set);
+
+    let asked = lab.turns(true).unwrap();
+    let does: Vec<(&str, &str)> = asked["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| {
+            (
+                one["does"].as_str().unwrap(),
+                one["agent"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(does, [("writes", "Claude Code"), ("leaves", "Gemini CLI")]);
+    lab.yes(&asked).unwrap();
+    let gemini = std::fs::read_to_string(lab.place.home.join(".gemini/settings.json"));
+    assert!(!gemini.unwrap_or_default().contains("run-hook"));
+}
+
+#[test]
+fn a_plugin_taken_away_leaves_no_question_open() {
+    let lab = lab("hooks-disowned");
+    let asked = lab.turns(true).unwrap();
+    disown(&lab.record.id);
+    assert_eq!(lab.yes(&asked), Err(Refused::Missing));
+}

@@ -843,7 +843,12 @@ fn planned(
         | Method::AgentsCreateRule
         | Method::AgentsCopyRule
         | Method::AgentsCreateSkill
-        | Method::AgentsMoveSkill => Err(Refused::Unknown.into()),
+        | Method::AgentsMoveSkill
+        | Method::AgentsListHooks
+        | Method::AgentsGetHook
+        | Method::AgentsCreateHook
+        | Method::AgentsSetHook
+        | Method::AgentsOpenImport => Err(Refused::Unknown.into()),
         Method::TasksCreate
         | Method::TasksUpdate
         | Method::TasksUpdateSteps
@@ -1303,6 +1308,19 @@ pub async fn plugin_agents_write(
 ) -> crate::Answer<crate::plugin_agents::write::Written> {
     said_yes(app, &approved, &id, move |session, record| {
         crate::plugin_agents::write::said_yes(session, record, &ticket).map(|done| (true, done))
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn plugin_agents_hook(
+    app: tauri::AppHandle,
+    approved: tauri::State<'_, Approved>,
+    id: String,
+    ticket: String,
+) -> crate::Answer<crate::plugin_agents::write::Written> {
+    said_yes(app, &approved, &id, move |session, record| {
+        crate::plugin_agents::hooks::said_yes(session, record, &ticket).map(|done| (true, done))
     })
     .await
 }

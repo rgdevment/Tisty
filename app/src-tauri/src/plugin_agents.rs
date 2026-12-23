@@ -4,6 +4,7 @@ use std::sync::Mutex;
 
 use serde::Serialize;
 use serde_json::Value;
+use tisty_core::api::syncing::agents::Ledger;
 use tisty_plugin::bridge::{Method, holds};
 use tisty_plugin::record::Installed;
 
@@ -15,6 +16,8 @@ use crate::plugin_bridge::{Refused, doc_reached, json, text_arg};
 use crate::wiring::agents::{Homes, shown_home};
 use crate::{Session, held};
 
+#[path = "plugin_agents_hooks.rs"]
+pub mod hooks;
 #[path = "plugin_agents_resolve.rs"]
 pub mod resolve;
 #[path = "plugin_agents_write.rs"]
@@ -25,6 +28,7 @@ const MOST_FILES: usize = 500;
 
 pub const fn answers(method: Method) -> bool {
     write::answers(method)
+        || hooks::answers(method)
         || matches!(
             method,
             Method::AgentsState
@@ -37,6 +41,7 @@ pub const fn answers(method: Method) -> bool {
                 | Method::AgentsGetDiff
                 | Method::AgentsGetCopy
                 | Method::AgentsKeep
+                | Method::AgentsOpenImport
         )
 }
 
@@ -67,6 +72,9 @@ pub fn call(
     args: &Value,
     stopped: &dyn Fn() -> bool,
 ) -> Result<Value, Refused> {
+    if hooks::answers(method) {
+        return unless_stopped(stopped, || hooks::call(session, record, method, args));
+    }
     let homes = agents_sync::homes().map_err(|_| Refused::Failed)?;
     unless_stopped(stopped, || {
         answered(session, record, &homes, &agents_sync::here(), method, args)
@@ -144,8 +152,21 @@ fn answered(
         Method::AgentsGetDiff | Method::AgentsGetCopy | Method::AgentsKeep => {
             resolve::answered(session, record, homes, here, method, args)
         }
+        Method::AgentsOpenImport => importing(&held(session), here, args),
         one if write::answers(one) => write::answered(session, record, homes, here, one, args),
         _ => Err(Refused::Unknown),
+    }
+}
+
+// The first yes to Agents is Tisty's own to ask for: a plugin only opens the dialog that comes after it.
+fn importing(session: &Session, here: &str, args: &Value) -> Result<Value, Refused> {
+    if !args.as_object().is_some_and(serde_json::Map::is_empty) {
+        return Err(Refused::Invalid);
+    }
+    let ledger = Ledger::open(session.paths.data(), here);
+    match agents_sync::root_of(&session.state).is_some() && ledger.consented() {
+        true => Ok(Value::Null),
+        false => Err(Refused::Closed),
     }
 }
 

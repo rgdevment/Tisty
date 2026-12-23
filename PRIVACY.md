@@ -1415,6 +1415,20 @@ the ones that will come, and for Tisty's own.
   anything moved meanwhile, nothing is. It reaches only the documents of AGENTS
   the plugin may read, never one with words you have not approved, and it
   learns how it ended, not what a file says.
+- **Your agents' hooks.** A hook is a script an agent runs on this computer.
+  With `agents.hooks`, a plugin reads the ones Tisty holds, with their script,
+  and the ones already in your agents' own files: their name, their command and
+  when they run. A command or a script with a secret Tisty recognizes is left
+  out. It can ask to make one, bring one, register it in your agents or take it
+  out of them. Every time, a dialog of Tisty's own shows the script, which you
+  read to its end before registering it, and every file that would change.
+  Nothing runs until you say yes, and only what you saw is registered. Inside a
+  WSL distribution it needs `platform.wsl` too, and asking there starts the
+  distribution if it was stopped, as doing it yourself does.
+- **Bringing your agents' files.** With `agents.import`, a plugin can open
+  Tisty's own window for bringing rules, skills and memories into Tisty. You
+  pick them there. The plugin names no file and is told of none, only how many
+  came in. It cannot open it until you have turned Agents on yourself.
 - **Your WSL distributions.** With `platform.wsl`, a plugin sees the name and
   identifier of each WSL distribution on this computer and whether it is
   running, read from what Windows keeps. Tisty never opens or starts one for

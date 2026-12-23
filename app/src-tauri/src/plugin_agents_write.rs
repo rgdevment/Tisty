@@ -4,11 +4,11 @@ use std::sync::{Mutex, PoisonError};
 
 use serde::Serialize;
 use serde_json::Value;
-use tisty_core::Op;
 use tisty_core::api::documents::docs;
 use tisty_core::api::syncing::agents::{self, Card, Gate, Kind, Ledger, Seen};
 use tisty_core::api::syncing::linked as files;
 use tisty_core::model::FolderId;
+use tisty_core::{Op, State};
 use tisty_plugin::bridge::{Kind as DocKind, Method, Target, reaches};
 use tisty_plugin::manifest::Root;
 use tisty_plugin::record::Installed;
@@ -615,21 +615,8 @@ impl<'a> Desk<'a> {
     fn globals_reached(&self) -> Result<FolderId, Refused> {
         let state = &self.session.state;
         let root = agents_sync::root_of(state).ok_or(Refused::Missing)?;
-        let global = global_folder(state, root);
-        if global.is_some_and(|at| crate::folder_open(state, at, true).is_err()) {
-            return Err(Refused::Locked);
-        }
-        let folders = folders_up(state, Some(global.unwrap_or(root)));
-        let target = Target::Doc {
-            folders: &folders,
-            root: Some(Root::Agents),
-            held_back: false,
-            kind: DocKind::DOC,
-        };
-        match reaches(self.record, DOCS, target) {
-            true => Ok(global.unwrap_or(root)),
-            false => Err(Refused::Denied),
-        }
+        let at = global_folder(state, root).unwrap_or(root);
+        made_in(state, self.record, at).map(|()| at)
     }
 
     fn print_of(&self, file: &str) -> Result<String, Refused> {
@@ -640,6 +627,26 @@ impl<'a> Desk<'a> {
 
     fn titled(&self, file: &str) -> String {
         crate::answers::agent_docs::titled(&self.session.state, file)
+    }
+}
+
+/// Whether the plugin may make a document in that folder of AGENTS. The root itself is closed to nobody: what is made
+/// goes to a folder of its own under it.
+pub(super) fn made_in(state: &State, record: &Installed, at: FolderId) -> Result<(), Refused> {
+    let own = agents_sync::root_of(state) != Some(at);
+    if own && crate::folder_open(state, at, true).is_err() {
+        return Err(Refused::Locked);
+    }
+    let folders = folders_up(state, Some(at));
+    let target = Target::Doc {
+        folders: &folders,
+        root: Some(Root::Agents),
+        held_back: false,
+        kind: DocKind::DOC,
+    };
+    match reaches(record, DOCS, target) {
+        true => Ok(()),
+        false => Err(Refused::Denied),
     }
 }
 

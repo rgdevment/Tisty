@@ -77,6 +77,9 @@ export interface AgentsWritten {
 export const pluginAgentsWrite = (id: string, ticket: string): Promise<AgentsWritten> =>
   invoke("plugin_agents_write", { id, ticket });
 
+export const pluginAgentsHook = (id: string, ticket: string): Promise<AgentsWritten> =>
+  invoke("plugin_agents_hook", { id, ticket });
+
 // What the person approved, and where it is on this computer: null when it has no such place now.
 export interface LinkedApproval {
   readonly pattern: string;

@@ -134,6 +134,8 @@ describe("reads", () => {
 
   it.each([
     ["agents.get", { id: "doc-1" }, { places: [] }],
+    ["agents.listHooks", { kind: "tisty" }, { items: [], next: null }],
+    ["agents.getHook", { id: "doc-1" }, null],
     ["agents.getDiff", { id: "doc-1", at: "~/.claude/CLAUDE.md" }, { items: [] }],
     [
       "agents.getCopy",

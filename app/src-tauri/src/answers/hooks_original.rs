@@ -129,7 +129,7 @@ fn state_of(
     (state, raw)
 }
 
-fn originals_of(session: &Session, place: &Place, file: &str) -> Answer<Vec<Original>> {
+pub(crate) fn originals_of(session: &Session, place: &Place, file: &str) -> Answer<Vec<Original>> {
     let here = here(session, place, file)?;
     let Some(brought) = here.ledger.brought(file) else {
         return Ok(Vec::new());
@@ -152,7 +152,7 @@ fn originals_of(session: &Session, place: &Place, file: &str) -> Answer<Vec<Orig
         .collect())
 }
 
-fn taken_out(
+pub(crate) fn taken_out(
     session: &Session,
     place: &Place,
     file: &str,
@@ -378,4 +378,4 @@ pub fn agent_hook_put_back(
 
 #[cfg(test)]
 #[path = "hooks_original_test.rs"]
-mod tests;
+pub(crate) mod tests;

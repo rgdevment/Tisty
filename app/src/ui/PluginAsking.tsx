@@ -1,8 +1,10 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { agentsBrought } from "../agentsSync";
 import { onTold } from "../api/events";
 import { fill, t } from "../locales";
 import {
+  type ImportAsked,
   type PermissionAsked,
   type ProcessAsked,
   type Question,
@@ -14,6 +16,7 @@ import {
 } from "../plugins/asking";
 import { canOf } from "../plugins/keeping";
 import AgentsAsking from "./AgentsAsking";
+import AgentsFirst from "./AgentsFirst";
 import {
   type Asking,
   Changes,
@@ -23,10 +26,12 @@ import {
   Trouble,
   useAnswer,
 } from "./AskingParts";
+import HookAsking from "./HookAsking";
 import Modal from "./Modal";
 import PathSaid from "./PathSaid";
 import { mild, strong } from "./Rows";
 import { useSeenToEnd } from "./seenToEnd";
+import WholeScript from "./WholeScript";
 
 const WRITE_TITLE = {
   makes: "pluginWriteMakesTitle",
@@ -95,25 +100,7 @@ function Process({ asked, question }: Asking<ProcessAsked>) {
         <dt className="text-faint">{t("pluginRunSeconds")}</dt>
         <dd className="text-ink">{asked.seconds}</dd>
       </dl>
-      <section
-        aria-label={t("pluginRunScript")}
-        aria-describedby={why}
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: the keys scroll the script, so Tab has to reach it
-        tabIndex={0}
-        className="mt-3 max-h-[50vh] overflow-auto rounded-[10px] border border-hair px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-accent"
-      >
-        <pre className="whitespace-pre-wrap font-mono text-[11.5px] leading-relaxed text-ink [overflow-wrap:anywhere]">
-          {asked.script}
-        </pre>
-        <p
-          ref={end}
-          // biome-ignore lint/a11y/noNoninteractiveTabindex: a screen reader that does not scroll gets to the end by Tab
-          tabIndex={0}
-          className="mt-2 text-[11.5px] text-faint outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          {t("pluginRunEnd")}
-        </p>
-      </section>
+      <WholeScript text={asked.script} end={end} why={why} />
       <p id={why} role="status" className="mt-2 text-[11.5px] text-faint">
         {t(seen ? "pluginRunSeen" : "pluginRunUnseen")}
       </p>
@@ -373,6 +360,19 @@ function Targets({ asked, question }: Asking<TargetsAsked>) {
   );
 }
 
+// The very dialog of the AGENTS folder, saying who opened it: what to bring is picked here and told to nobody.
+function Import({ asked, question }: Asking<ImportAsked>) {
+  return (
+    <AgentsFirst
+      more
+      by={asked.plugin}
+      onClose={question.no}
+      onChanged={agentsBrought}
+      onBrought={asked.brought}
+    />
+  );
+}
+
 const LEFT_OUT = "[inert], [data-plugin-asking], [data-plugin-running], [data-chrome]";
 
 function restOf(page: Element): Element[] {
@@ -417,6 +417,8 @@ function Asked({ question }: { question: Question }) {
   if (asked.kind === "permission") return <Permission asked={asked} question={question} />;
   if (asked.kind === "process") return <Process asked={asked} question={question} />;
   if (asked.kind === "agents") return <AgentsAsking asked={asked} question={question} />;
+  if (asked.kind === "hook") return <HookAsking asked={asked} question={question} />;
+  if (asked.kind === "import") return <Import asked={asked} question={question} />;
   if (asked.kind === "together") return <Together asked={asked} question={question} />;
   return <Targets asked={asked} question={question} />;
 }

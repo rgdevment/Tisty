@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { Lacks } from "tisty-api";
+import type { HookEvent, HookTools, Lacks } from "tisty-api";
 import type { Line } from "../api/linkedFiles";
 import { BridgeRefusal } from "./bridge";
 
@@ -79,6 +79,46 @@ export interface AgentsAsked {
   readonly files: readonly ({ readonly assistant: string } & Omit<WriteAsked, "kind" | "plugin">)[];
 }
 
+// Why an agent the hook names does not take it.
+export type HookIdle = "no-moment" | "not-installed" | "unread" | "apart" | "puzzling" | "linked";
+
+// A script the agents of this computer would run: shown whole, with every file that would name it or stop naming it.
+export interface HookAsked {
+  readonly kind: "hook";
+  readonly plugin: string;
+  readonly does: "makes" | "brings" | "registers" | "unregisters";
+  readonly name: string;
+  readonly script: string | null;
+  readonly event: HookEvent;
+  readonly tools: HookTools;
+  readonly seconds: number;
+  readonly agents: readonly string[];
+  // Where the script it brings is.
+  readonly from: string | null;
+  readonly distro: string | null;
+  readonly came: { readonly via: string | null; readonly at: string } | null;
+  // The kind of script nothing here runs.
+  readonly needs: string | null;
+  readonly warns: readonly ("third-party" | "speaks" | "beside")[];
+  readonly everywhere: boolean;
+  // Whether agents may work in Tisty: with it shut, the hook lets every call through.
+  readonly door: boolean;
+  readonly files: readonly {
+    readonly agent: string;
+    readonly at: string;
+    readonly does: "writes" | "leaves" | "returns" | "stays";
+    readonly raw: string | null;
+  }[];
+  readonly idle: readonly { readonly agent: string; readonly why: HookIdle }[];
+}
+
+// Tisty's own dialog to bring what the agents have; `brought` hears how many came in.
+export interface ImportAsked {
+  readonly kind: "import";
+  readonly plugin: string;
+  brought(many: number): void;
+}
+
 export class LeftOut extends Error {
   constructor(readonly tickets: readonly string[]) {
     super("some files were not written");
@@ -98,7 +138,9 @@ export type Asked =
   | ProcessAsked
   | TogetherAsked
   | PermissionAsked
-  | AgentsAsked;
+  | AgentsAsked
+  | HookAsked
+  | ImportAsked;
 
 // What the person left marked; null when they said no or the plugin went away first.
 export type Answer = readonly string[] | null;

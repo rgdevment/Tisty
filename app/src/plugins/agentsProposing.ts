@@ -1,6 +1,6 @@
 import type { OpenPlugin } from "tisty-api";
-import { pluginAgentsWrite } from "../api/plugins";
-import { type AgentsAsked, askPerson, LeftOut, oneAtATime } from "./asking";
+import { type AgentsWritten, pluginAgentsHook, pluginAgentsWrite } from "../api/plugins";
+import { type AgentsAsked, askPerson, type HookAsked, LeftOut, oneAtATime } from "./asking";
 import { BridgeRefusal, type Methods, type Waiting } from "./bridge";
 import type { Hand } from "./gesture";
 import { called } from "./methods";
@@ -15,13 +15,22 @@ export const AGENTS_WRITES = [
   "agents.moveSkill",
 ] as const;
 
-type Method = (typeof AGENTS_WRITES)[number];
+export const AGENTS_HOOKS = ["agents.createHook", "agents.setHook"] as const;
 
-const MAKES: readonly Method[] = ["agents.createRule", "agents.copyRule", "agents.createSkill"];
+type Method = (typeof AGENTS_WRITES)[number] | (typeof AGENTS_HOOKS)[number];
+type Yes = (id: string, ticket: string) => Promise<AgentsWritten>;
+type Shown<T> = T extends { readonly plugin: string } ? Omit<T, "plugin"> : never;
+
+const MAKES: readonly Method[] = [
+  "agents.createRule",
+  "agents.copyRule",
+  "agents.createSkill",
+  "agents.createHook",
+];
 
 type Looked =
   | { readonly kind: "settled" }
-  | ({ readonly ticket: string; readonly print: string } & Omit<AgentsAsked, "plugin">);
+  | ({ readonly ticket: string; readonly print: string } & Shown<AgentsAsked | HookAsked>);
 
 interface Ended {
   readonly answer: "done" | "declined";
@@ -33,6 +42,7 @@ async function changed(
   plugin: OpenPlugin,
   hand: Hand,
   method: Method,
+  yes: Yes,
   args: unknown,
   signal: AbortSignal | undefined,
   waiting: Waiting,
@@ -51,7 +61,7 @@ async function changed(
   let done: { id: string | null } | undefined;
   let failed = false;
   const write = async () => {
-    const written = await pluginAgentsWrite(plugin.id, ticket).catch((problem) => {
+    const written = await yes(plugin.id, ticket).catch((problem) => {
       failed = true;
       throw problem;
     });
@@ -71,14 +81,26 @@ async function changed(
   return ended("declined");
 }
 
-export function writesAgents(plugin: OpenPlugin, hand: Hand): Methods {
+function proposed(
+  plugin: OpenPlugin,
+  hand: Hand,
+  names: readonly Method[],
+  permission: string,
+  yes: Yes,
+): Methods {
   const methods: Record<string, Methods[string]> = {};
-  for (const method of AGENTS_WRITES)
+  for (const method of names)
     methods[method] = {
-      permission: "agents.write",
+      permission,
       patient: true,
       run: (args, signal, waiting = (asked) => asked) =>
-        oneAtATime(plugin.id, () => changed(plugin, hand, method, args, signal, waiting)),
+        oneAtATime(plugin.id, () => changed(plugin, hand, method, yes, args, signal, waiting)),
     };
   return methods;
 }
+
+export const writesAgents = (plugin: OpenPlugin, hand: Hand): Methods =>
+  proposed(plugin, hand, AGENTS_WRITES, "agents.write", pluginAgentsWrite);
+
+export const writesHooks = (plugin: OpenPlugin, hand: Hand): Methods =>
+  proposed(plugin, hand, AGENTS_HOOKS, "agents.hooks", pluginAgentsHook);

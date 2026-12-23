@@ -116,6 +116,8 @@ pub const TABLE: &[Rule] = &[
     rule("agents.read", Class::Medium, Narrowing::Nothing),
     rule("agents.resolve", Class::Critical, Narrowing::Nothing),
     rule("agents.write", Class::Critical, Narrowing::Nothing),
+    rule("agents.hooks", Class::Critical, Narrowing::Nothing),
+    rule("agents.import", Class::Medium, Narrowing::Nothing),
     Rule {
         optional_only: true,
         ..rule("agents.sessions", Class::Medium, Narrowing::Nothing)

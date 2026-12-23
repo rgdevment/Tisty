@@ -35,6 +35,8 @@ export const READS = {
   "agents.get": "agents.read",
   "agents.getDiff": "agents.resolve",
   "agents.getCopy": "agents.resolve",
+  "agents.listHooks": "agents.hooks",
+  "agents.getHook": "agents.hooks",
 } as const;
 
 const BESIDE: Readonly<Record<string, string>> = {
