@@ -51,7 +51,8 @@ Tisty is built on Windows or macOS. You need:
 - `cargo-nextest` and `cargo-deny`
   (`cargo install --locked cargo-nextest cargo-deny`)
 - Node 22.18 or newer; CI runs 22
-- [pnpm](https://pnpm.io/installation) 12, which reads its version from `package.json`
+- [pnpm](https://pnpm.io/installation) 12; CI installs the version
+  `package.json` names
 - Bash, for the hooks and the scripts: on Windows, Git Bash
 
 Working from a fork, start each branch from this repository's `main`:
@@ -187,7 +188,7 @@ To see yours as **Verified**, follow
 [GitHub's guide](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits).
 
 **The hooks** are set by `pnpm install` at the root, unless git already has a hooks
-path of yours; without npm, `git config core.hooksPath hooks`. They take seconds
+path of yours; without pnpm, `git config core.hooksPath hooks`. They take seconds
 and are a convenience: what counts is CI, which runs the same scripts.
 
 - `pre-commit` reads what is staged: the branch's name, the formatting and the
