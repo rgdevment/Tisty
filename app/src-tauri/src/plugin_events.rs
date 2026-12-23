@@ -1,4 +1,5 @@
 use std::collections::{BTreeSet, HashMap};
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicU8, Ordering};
 
 use tisty_core::event::{Layer, Written};
@@ -9,7 +10,8 @@ use tisty_plugin::calls::Partly;
 use tisty_plugin::calls::changes::{Became, MOST_CHANGES, TaskChange};
 use tisty_plugin::record::Installed;
 
-use crate::plugin_bridge::Approved;
+use crate::Session;
+use crate::plugin_bridge::{Approved, Refused, caught_up};
 use crate::to_window::{Saved, ToWindow};
 
 const READS: &str = "tasks.read";
@@ -133,22 +135,24 @@ pub fn wanted(app: &tauri::AppHandle) -> bool {
         .is_some_and(|hearing| hearing.any())
 }
 
-pub fn tell(app: &tauri::AppHandle, written: &Written, before: &Stands, state: &State) {
-    use tauri::Manager;
-    let Some(hearing) = app.try_state::<Hearing>() else {
-        return;
-    };
+/// What is said of a save, if any plugin hears it, once the session they read from holds it too.
+pub(crate) fn news(
+    session: &Mutex<Session>,
+    (hearing, approved): (&Hearing, &Approved),
+    written: &Written,
+    before: &Stands,
+    state: &State,
+) -> Result<Option<Saved>, Refused> {
     let kinds = hearing.heard(&written.layers);
     if kinds.is_empty() {
-        return;
+        return Ok(None);
     }
+    caught_up(session)?;
     let mut saved = Saved {
         kinds,
         ..Saved::default()
     };
-    if saved.kinds.contains(&Layer::Tasks.name())
-        && let Some(approved) = app.try_state::<Approved>()
-    {
+    if saved.kinds.contains(&Layer::Tasks.name()) {
         let now = stands(state);
         saved.tasks = approved
             .hearing(Layer::Tasks.name())
@@ -156,7 +160,26 @@ pub fn tell(app: &tauri::AppHandle, written: &Written, before: &Stands, state: &
             .filter_map(|record| Some((record.id.clone(), told(record, written, before, &now)?)))
             .collect();
     }
-    let _ = ToWindow::Saved(saved).everywhere(app);
+    Ok(Some(saved))
+}
+
+/// Whether it was told, or had nothing to tell: what could not be read yet is told with the next save or round.
+pub fn tell(app: &tauri::AppHandle, written: &Written, before: &Stands, state: &State) -> bool {
+    use tauri::Manager;
+    let (Some(session), Some(hearing), Some(approved)) = (
+        app.try_state::<Mutex<Session>>(),
+        app.try_state::<Hearing>(),
+        app.try_state::<Approved>(),
+    ) else {
+        return true;
+    };
+    match news(&session, (&hearing, &approved), written, before, state) {
+        Ok(Some(saved)) => {
+            let _ = ToWindow::Saved(saved).everywhere(app);
+            true
+        }
+        said => said.is_ok(),
+    }
 }
 
 #[tauri::command]

@@ -361,6 +361,8 @@ pub fn watch(
         let mut heard = stirring::rung(&paths);
         let mut round = std::time::Instant::now();
         rebooked(&app, &mut watching, &paths);
+        #[cfg(tisty_flag = "plugins")]
+        let mut waiting = Waiting::default();
         loop {
             std::thread::sleep(LISTENS);
             if moved.taken() {
@@ -387,10 +389,7 @@ pub fn watch(
             let mut kept: Option<jiff::Timestamp> = None;
             watching.alone = only_the_main_window_writes(&app);
             #[cfg(tisty_flag = "plugins")]
-            let before = plugins_hear.then(|| {
-                let stood = crate::plugin_events::stands(&watching.state);
-                (watching.print.clone(), watching.papers.clone(), stood)
-            });
+            waiting.begins(plugins_hear, &watching);
 
             let Some((owed, read, stirred)) = survived(
                 || watching.owed(&paths, since, now),
@@ -400,10 +399,6 @@ pub fn watch(
             ) else {
                 continue;
             };
-            #[cfg(tisty_flag = "plugins")]
-            if let Some((print, papers, stood)) = before {
-                tell_plugins(&app, &watching, &print, &papers, &stood);
-            }
             if read && watching.known {
                 survived(
                     || booked(&app, &watching.state, now),
@@ -435,6 +430,11 @@ pub fn watch(
                 }
             }
             since = if read { onward(now, kept) } else { since };
+            // Last, so nothing of the person's waits for the session to read the store again.
+            #[cfg(tisty_flag = "plugins")]
+            waiting.ends(&watching, |written, stood| {
+                crate::plugin_events::tell(&app, written, stood, &watching.state)
+            });
         }
     });
 }
@@ -453,27 +453,71 @@ fn rebooked(app: &tauri::AppHandle, watching: &mut Watching, paths: &tisty_core:
     );
 }
 
+/// How all stood when the plugins were last told.
 #[cfg(tisty_flag = "plugins")]
-fn tell_plugins(
-    app: &tauri::AppHandle,
-    watching: &Watching,
-    print: &str,
-    papers: &str,
-    stood: &crate::plugin_events::Stands,
-) {
-    // The first look reads the store as it stands, which no one just saved.
-    if print.is_empty() {
-        return;
+struct Untold {
+    print: String,
+    papers: String,
+    stood: crate::plugin_events::Stands,
+}
+
+#[cfg(tisty_flag = "plugins")]
+impl Untold {
+    fn since(watching: &Watching) -> Self {
+        Self {
+            print: watching.print.clone(),
+            papers: watching.papers.clone(),
+            stood: crate::plugin_events::stands(&watching.state),
+        }
     }
-    let mut written = if print == watching.print {
-        tisty_core::event::Written::default()
-    } else {
-        tisty_core::event::written_between(print, &watching.print)
-    };
-    if !papers.is_empty() && papers != watching.papers {
-        written.layers.insert(tisty_core::event::Layer::Docs);
+
+    fn written(&self, watching: &Watching) -> tisty_core::event::Written {
+        // The first look reads the store as it stands, which no one just saved.
+        if self.print.is_empty() {
+            return tisty_core::event::Written::default();
+        }
+        let mut written = if self.print == watching.print {
+            tisty_core::event::Written::default()
+        } else {
+            tisty_core::event::written_between(&self.print, &watching.print)
+        };
+        if !self.papers.is_empty() && self.papers != watching.papers {
+            written.layers.insert(tisty_core::event::Layer::Docs);
+        }
+        written
     }
-    crate::plugin_events::tell(app, &written, stood, &watching.state);
+}
+
+/// What the plugins are still to be told, kept over every round in which it could not be.
+#[cfg(tisty_flag = "plugins")]
+#[derive(Default)]
+struct Waiting(Option<Untold>);
+
+#[cfg(tisty_flag = "plugins")]
+impl Waiting {
+    fn begins(&mut self, hear: bool, watching: &Watching) {
+        self.0 = match hear {
+            true => self.0.take().or_else(|| Some(Untold::since(watching))),
+            false => None,
+        };
+    }
+
+    fn ends(
+        &mut self,
+        watching: &Watching,
+        tell: impl FnOnce(&tisty_core::event::Written, &crate::plugin_events::Stands) -> bool,
+    ) {
+        let Some(since) = &self.0 else { return };
+        let told = survived(
+            || tell(&since.written(watching), &since.stood),
+            channel::HERALD,
+            "the plugins could not be told of a save",
+            &[],
+        );
+        if told == Some(true) {
+            self.0 = None;
+        }
+    }
 }
 
 // A document window writes without telling the main one, which then hears of it only from the watch.
@@ -704,3 +748,7 @@ pub fn told(app: &tauri::AppHandle, what: Happening) -> Told {
 #[cfg(test)]
 #[path = "herald_test.rs"]
 mod tests;
+
+#[cfg(all(test, tisty_flag = "plugins"))]
+#[path = "herald_plugins_test.rs"]
+mod plugins_tests;
