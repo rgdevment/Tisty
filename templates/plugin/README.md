@@ -19,7 +19,7 @@ not need Tisty's code or Rust.
 ## See it in Tisty
 
 1. Open Settings › Plugins, turn on "Allow community plugins" and choose
-   "Install from a folder…".
+   "Install it from its folder".
 2. Pick your `package/` folder. Tisty shows each permission with the `why` you
    wrote. Approve them.
 3. Your view is in the sidebar, and your command in the palette.
@@ -79,6 +79,8 @@ A plugin that explains itself to assistants adds a `guide.md` and asks for
   anything.
 - Tisty serves your page its own files and nothing from other sites. A script
   inside the HTML does not run: keep it in a file of its own.
+- A `<form>` does nothing: Tisty's isolation stops it before its `submit` event.
+  Use a `type="button"`, its click and the Enter key. The check warns of a form.
 - A block is drawn inside the document's own page. That page is your `parent`, and
   Tisty is `window.top`: `src/bridge.ts` hears only Tisty.
 

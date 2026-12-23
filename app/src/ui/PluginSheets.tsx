@@ -5,9 +5,9 @@ import { useHosted } from "../plugins/host";
 import { chooseSheet, kindNamed, settleSheet, useSheetWays } from "../plugins/sheets";
 import { saidPlainly } from "../refusal";
 import type { Word as Heard } from "./Card";
-import Card from "./Card";
 import Modal from "./Modal";
 import { mild, strong } from "./Rows";
+import SettingsBand from "./SettingsBand";
 
 const COMMON = "";
 
@@ -25,17 +25,17 @@ export default function PluginSheets({ fail }: { fail: (word?: Heard) => void })
       fail({ card: "pluginSheets", text: saidPlainly(e) }),
     );
   return (
-    <Card row="pluginSheets" which="pluginSheets">
-      <p className="text-[12.5px] leading-snug text-soft">{t("pluginSheetsWhy")}</p>
-      <ul>
+    <SettingsBand row="pluginSheets" which="pluginSheets">
+      <p className="mb-2 text-[12.5px] leading-snug text-faint">{t("pluginSheetsWhy")}</p>
+      <ul className="border-t border-hair">
         {ways.map((way) => (
-          <li key={way.kind} className="mt-2">
-            <label className="flex items-center gap-3 text-[13px]">
+          <li key={way.kind} className="border-b border-hair py-2.5">
+            <label className="flex items-center gap-4 text-[13px] font-medium">
               <span className="min-w-0 flex-1">{kindNamed(way.kind)}</span>
               <select
                 value={way.plugin ?? COMMON}
                 onChange={(event) => choose(way.kind, event.target.value)}
-                className="min-w-0 rounded-md border border-line bg-bg px-1.5 py-0.5 text-[12.5px]"
+                className="min-w-0 rounded-[10px] border border-line bg-bg px-2 py-1 text-[12.5px] font-normal"
               >
                 <option value={COMMON}>{t("pluginSheetCommon")}</option>
                 {[...(way.plugin ? [way.plugin] : []), ...way.others].map((id) => (
@@ -48,7 +48,7 @@ export default function PluginSheets({ fail }: { fail: (word?: Heard) => void })
           </li>
         ))}
       </ul>
-    </Card>
+    </SettingsBand>
   );
 }
 

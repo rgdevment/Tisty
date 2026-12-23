@@ -2,6 +2,7 @@ import { useState } from "react";
 import { fill, t } from "../locales";
 import type { AgentsAsked } from "../plugins/asking";
 import {
+  Answers,
   type Asking,
   Changes,
   LeftUndone,
@@ -12,7 +13,6 @@ import {
 } from "./AskingParts";
 import Modal from "./Modal";
 import PathSaid from "./PathSaid";
-import { mild, strong } from "./Rows";
 
 const TITLE = {
   applies: "pluginAgentsAppliesTitle",
@@ -114,7 +114,8 @@ function Named({ why, all, paths }: { why: string; all: readonly string[]; paths
 }
 
 export default function PluginAgentsAsking({ asked, question }: Asking<AgentsAsked>) {
-  const { ready, busy, trouble, left, no, yes } = useAnswer(question);
+  const answer = useAnswer(question);
+  const { trouble, left, no } = answer;
   const [changes] = useState(() => alike(asked.files));
   const [opened] = useState(() => openAtOnce(changes.map(([one]) => one)));
   if (left) return <LeftUndone places={left} why={t("pluginAgentsLeftWhy")} onClose={no} />;
@@ -164,14 +165,7 @@ export default function PluginAgentsAsking({ asked, question }: Asking<AgentsAsk
         )}
       </div>
       <Trouble said={trouble} />
-      <div className="mt-5 flex justify-end gap-2">
-        <button type="button" className={mild} disabled={busy} onClick={no}>
-          {t("pluginWriteNo")}
-        </button>
-        <button type="button" className={strong} disabled={!ready} onClick={() => yes([])}>
-          {t(YES[asked.does])}
-        </button>
-      </div>
+      <Answers answer={answer} yes={t(YES[asked.does])} />
     </Modal>
   );
 }

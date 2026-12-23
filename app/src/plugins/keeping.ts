@@ -8,7 +8,6 @@ import type {
   Row,
   Shelved,
   Warning,
-  Way,
 } from "../api/pluginKeeping";
 import { chainOf, fill, t, type Word } from "../locales";
 import { saidPlainly } from "../refusal";
@@ -116,8 +115,10 @@ export const saidOf = (card: Card, what: "name" | "description"): string =>
     .map((tag) => card.locales?.[tag]?.[what])
     .find((one) => one !== undefined) ?? card[what];
 
-export const taken = (card: Card, way: Way, marked: readonly string[]): Asked[] =>
-  card.optional.filter((one) => way === "all" || marked.includes(one.key));
+export const taken = (card: Card, marked: readonly string[]): Asked[] =>
+  card.optional.filter((one) => marked.includes(one.key));
+
+export const basic = (asked: Asked): boolean => asked.class === "minimal" && !asked.chosen;
 
 export const placed = (asked: Asked[], within: Record<string, string>): boolean =>
   asked.every((one) => !mustPick(one) || Boolean(within[one.key]));
@@ -127,8 +128,10 @@ export const kept = (asked: Asked[], within: Record<string, string>): Record<str
     asked.flatMap((one) => (one.chosen && within[one.key] ? [[one.key, within[one.key]]] : [])),
   );
 
-export const warnTitle = (warning: Warning): Word =>
-  warning.class === "critical" ? "pluginWarnTitleCritical" : "pluginWarnTitleRisky";
+export const allowing = (plugin: string, permission: string): string => {
+  const can = canOf(permission);
+  return fill("pluginAllowTitle", plugin, can.charAt(0).toLocaleLowerCase() + can.slice(1));
+};
 
 export const warnSaid = (warning: Warning): Word =>
   warning.class === "critical" ? "pluginWarnCritical" : "pluginWarnRisky";

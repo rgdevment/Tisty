@@ -6,6 +6,7 @@ use tisty_core::Op;
 use tisty_core::event::{DeviceId, DocAdd, Event, FolderAdd, ListAdd, TaskAdd};
 use tisty_core::model::TaskId;
 use tisty_platform::{Current, Folders};
+use tisty_plugin::calls::{Ask, Lacks};
 use tisty_plugin::manifest::Reach;
 use tisty_plugin::record::Grant;
 use tisty_plugin::trust::Provenance;
@@ -3642,5 +3643,22 @@ fn a_range_without_the_closed_status_names_from_or_to() {
             Some(Fault::invalid(field)),
             "{args}"
         );
+    }
+}
+
+#[test]
+fn only_a_yes_that_failed_may_be_given_again() {
+    assert_eq!(undone(Refused::Failed), "notWritten");
+    for moved in [Refused::Changed, Refused::Missing] {
+        assert_eq!(undone(moved), "changed");
+    }
+    for spent in [
+        Refused::Denied,
+        Refused::Unapproved,
+        Refused::Unfit,
+        Refused::TooBig,
+        Refused::Lacks(Lacks::system(Ask::Settings)),
+    ] {
+        assert_eq!(undone(spent), "notDone", "{spent:?}");
     }
 }

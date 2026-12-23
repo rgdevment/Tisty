@@ -54,7 +54,7 @@ async function standing(
 }
 
 function act(plugin: string, lacks: Lacks, path?: string): Promise<void> {
-  if (lacks.by === "person") return pluginConfigure(plugin);
+  if (lacks.by === "person") return pluginConfigure(plugin, lacks.permission);
   return lacks.ask === "now" ? pluginKnock(plugin, path) : openFilesSettings();
 }
 
