@@ -1,0 +1,370 @@
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import type { OpenPlugin } from "tisty-api";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AgentDoc, Place } from "../agentDocs";
+import type { MountedCard } from "../api/pluginCards";
+
+interface Made {
+  plugin: { id: string; page: string; entry?: string; card?: unknown };
+  methods: Record<string, { permission: string; run: (args: unknown) => Promise<unknown> }>;
+  frame: HTMLIFrameElement;
+  call: ReturnType<typeof vi.fn>;
+  stop: ReturnType<typeof vi.fn>;
+  stopped: (fault: boolean) => void;
+}
+const made = vi.hoisted(() => [] as Made[]);
+const ipc = vi.hoisted(() => ({
+  calls: [] as string[],
+  card: null as unknown,
+  hold: undefined as Promise<void> | undefined,
+}));
+
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: async (cmd: string) => {
+    ipc.calls.push(cmd);
+    if (cmd !== "plugin_card") return null;
+    await ipc.hold;
+    return ipc.card;
+  },
+}));
+vi.mock("../featureFlags", () => ({
+  PICK_UP_AND_RELAY: false,
+  PHONE_JOINING: false,
+  PLUGINS: true,
+}));
+const desk = vi.hoisted(() => ({ papersChanged: vi.fn() }));
+vi.mock("../desk", () => ({ useDesk: () => desk, useDeskActs: () => desk }));
+const asks = vi.hoisted(() => ({ answer: { answer: "done" } as unknown, order: [] as string[] }));
+vi.mock("../plugins/linkedProposing", () => ({
+  proposes: () => ({
+    "agents.keep": {
+      permission: "agents.resolve",
+      run: async () => {
+        asks.order.push("asked");
+        return asks.answer;
+      },
+    },
+  }),
+}));
+vi.mock("../plugins/frame", async (original) => ({
+  ...(await original<typeof import("../plugins/frame")>()),
+  mountPlugin: vi.fn(
+    (
+      into: HTMLElement,
+      plugin: Made["plugin"],
+      wiring: { methods: Made["methods"]; onStopped: (fault: boolean) => void },
+    ) => {
+      const frame = document.createElement("iframe");
+      into.append(frame);
+      const call = vi.fn().mockResolvedValue(null);
+      const stop = vi.fn(() => frame.remove());
+      made.push({
+        plugin,
+        methods: wiring.methods,
+        frame,
+        call,
+        stop,
+        stopped: (fault) => {
+          frame.remove();
+          wiring.onStopped(fault);
+        },
+      });
+      return { frame, bridge: { call, stop, stopped: false }, stop };
+    },
+  ),
+}));
+
+import { AGENTS_CHANGED } from "../agentsSync";
+import { adopt, fill, t } from "../locales";
+import { heightOf, keepHeight } from "../plugins/cards";
+import { setOpen } from "../plugins/host";
+import AgentCard, { AgentButtons } from "../ui/AgentCard";
+import { useAgentShelf } from "../ui/useAgentCard";
+
+const FILE = "claude-rule.md";
+const AT = "/home/me/.claude/CLAUDE.md";
+
+const plugin = (over: Partial<OpenPlugin> = {}): OpenPlugin => ({
+  id: "board",
+  name: "Board",
+  provenance: "listed",
+  contributes: {
+    commands: [],
+    views: [],
+    bars: [],
+    blocks: [],
+    cards: [{ id: "file", title: "Files", root: "agents", entry: "card.html" }],
+  },
+  locales: { es: { cards: { file: "Archivos" } } },
+  granted: ["ui.cards", "docs.read"],
+  ...over,
+});
+const official = () =>
+  plugin({ id: "agents", name: "Agents", provenance: "reviewedToChangeTisty" });
+
+const mounted = (over: Partial<MountedCard> = {}): MountedCard => ({
+  plugin: "board",
+  card: "file",
+  entry: "card.html",
+  official: false,
+  ...over,
+});
+const officials = () => mounted({ plugin: "agents", official: true });
+
+const outside: Place = {
+  assistant: "claude",
+  named: "Claude",
+  at: AT,
+  said: { state: "outside", mine: true, gone: false },
+  shared: 1,
+  changed: null,
+  bytes: 120,
+  kept: [],
+  heldBy: [],
+  clash: false,
+  theirs: null,
+  readers: [],
+  folder: "",
+};
+
+const doc = (more: Partial<AgentDoc> = {}): AgentDoc => ({
+  kind: "rule",
+  level: "claude",
+  named: "Claude",
+  name: "CLAUDE.md",
+  label: "Hours",
+  code: false,
+  folderOff: false,
+  here: "applied",
+  print: "p1",
+  proposal: null,
+  called: { title: "Hours", of: { is: "mine" } },
+  rivals: [],
+  places: [outside],
+  own: { about: null, fields: [], raw: null },
+  missed: [],
+  unasked: [],
+  absent: [],
+  copyTo: [],
+  clipboard: false,
+  ...more,
+});
+
+const hands = {
+  onEdit: vi.fn(),
+  onSettle: vi.fn(async () => void asks.order.push("saved")),
+  onTaken: vi.fn(async () => undefined),
+  onError: vi.fn(),
+};
+
+function Shown({ file = FILE, one = doc(), locked = false, editing = false }) {
+  const shelf = useAgentShelf(file);
+  const card = { doc: one, file, id: "01R", editing, locked, ...hands };
+  return (
+    <>
+      <AgentCard card={card} shelf={shelf} body={"---\nagent: claude/rule/CLAUDE.md\n---\n"} />
+      <AgentButtons card={card} shelf={shelf} />
+    </>
+  );
+}
+
+const last = () => made[made.length - 1];
+const resize = (height: unknown) =>
+  act(async () => void (await last().methods["card.resize"].run({ height })));
+const facts = () => screen.queryByLabelText(t("agentFileTitle"));
+const told = (more = {}) => ({ doc: FILE, locked: false, editing: false, ...more });
+
+beforeEach(() => {
+  adopt("en");
+  localStorage.clear();
+  made.length = 0;
+  ipc.calls = [];
+  ipc.hold = undefined;
+  ipc.card = officials();
+  asks.answer = { answer: "done" };
+  asks.order = [];
+  setOpen([official()]);
+});
+afterEach(() => {
+  cleanup();
+  setOpen(null);
+  vi.clearAllMocks();
+});
+
+const opened = async (more: Parameters<typeof Shown>[0] = {}) => {
+  const view = render(<Shown {...more} />);
+  await waitFor(() => expect(made).toHaveLength(1));
+  return view;
+};
+
+describe("the card of a plugin over an agents document", () => {
+  it("asks nothing and draws the whole native card while no open plugin brings one", async () => {
+    setOpen([plugin({ granted: ["docs.read"] })]);
+    render(<Shown />);
+    await act(async () => undefined);
+
+    expect(ipc.calls).not.toContain("plugin_card");
+    expect(facts()).not.toBeNull();
+    expect(screen.getByText(t("agentOutsideSaid"))).toBeTruthy();
+  });
+
+  it("gives an official the rest of the card, and keeps what the document is and how it stands", async () => {
+    await opened();
+
+    expect(last().plugin).toMatchObject({ page: "card", entry: "card.html", card: told() });
+    expect(facts()).toBeNull();
+    expect(screen.queryByText(t("agentOutsideSaid"))).toBeNull();
+    expect(screen.getByText(t("agentRule"))).toBeTruthy();
+    expect(screen.getByText("Claude")).toBeTruthy();
+    expect(screen.getByText(t("agentOutside"))).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Hours" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: t("agentEdit") })).toBeTruthy();
+    expect(document.querySelector("[data-card-by]")).toBeNull();
+  });
+
+  it("keeps in Tisty's hands what waits for the person, whatever the plugin draws", async () => {
+    const proposal = {
+      print: "p2",
+      lines: [],
+      signals: [],
+      by: null,
+      at: null,
+      against: null,
+    } as unknown as AgentDoc["proposal"];
+    const { container } = await opened({ one: doc({ here: "waiting", proposal }) });
+
+    expect(screen.getByText(t("agentHereWaiting"))).toBeTruthy();
+    const approve = screen.getByRole("button", { name: t("agentApproveChange") });
+    const card = container.querySelector("[data-card]") as HTMLElement;
+    expect(approve.compareDocumentPosition(card)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("draws any other plugin after the whole native card, and says whose it is", async () => {
+    ipc.card = mounted();
+    setOpen([plugin()]);
+    await opened();
+    await resize(60);
+
+    expect(facts()).not.toBeNull();
+    expect(screen.getByText(t("agentOutsideSaid"))).toBeTruthy();
+    expect(screen.getByText(fill("pluginSheetBy", "Board"))).toBeTruthy();
+  });
+
+  it("never flashes the native facts while it is not known whether an official draws them", async () => {
+    let known = () => {};
+    ipc.hold = new Promise((done) => {
+      known = done;
+    });
+    ipc.card = null;
+    render(<Shown />);
+    expect(facts()).toBeNull();
+
+    await act(async () => known());
+    expect(facts()).not.toBeNull();
+  });
+
+  it("puts the whole native card back when the page of the plugin fails", async () => {
+    await opened();
+    act(() => last().stopped(true));
+
+    expect(facts()).not.toBeNull();
+    expect(document.querySelector("[data-card]")).toBeNull();
+  });
+
+  it("takes no room and no focus until it says how tall it is, and again with nothing to say", async () => {
+    await opened();
+    const room = document.querySelector("[data-card]") as HTMLElement;
+    expect(last().frame.style.height).toBe("0px");
+    expect([room.hasAttribute("data-empty"), last().frame.tabIndex]).toEqual([true, -1]);
+
+    await resize(24);
+    expect(last().frame.style.height).toBe("24px");
+    expect([room.hasAttribute("data-empty"), last().frame.tabIndex]).toEqual([false, 0]);
+
+    await resize(0);
+    expect([room.hasAttribute("data-empty"), last().frame.tabIndex]).toEqual([true, -1]);
+    await expect(last().methods["card.resize"].run({ height: "tall" })).rejects.toThrow();
+  });
+
+  it("opens each document as tall as its card last was", async () => {
+    const view = await opened();
+    await resize(180);
+    view.rerender(<Shown file="other.md" />);
+    await waitFor(() => expect(made).toHaveLength(2));
+    expect(made[0].stop).toHaveBeenCalled();
+    expect(last().frame.style.height).toBe("0px");
+    expect(last().plugin.card).toEqual(told({ doc: "other.md" }));
+
+    view.rerender(<Shown />);
+    await waitFor(() => expect(made).toHaveLength(3));
+    expect(last().frame.style.height).toBe("180px");
+  });
+
+  it("tells the same page when the person locks or edits it, or its files change", async () => {
+    const view = await opened();
+    view.rerender(<Shown editing />);
+    expect(last().call).toHaveBeenLastCalledWith("card.changed", told({ editing: true }), 2000);
+
+    view.rerender(<Shown editing one={doc({ print: "p9" })} />);
+    expect(last().call).toHaveBeenCalledTimes(2);
+
+    view.rerender(<Shown locked />);
+    await act(async () => undefined);
+    expect(last().call).toHaveBeenLastCalledWith("card.changed", told({ locked: true }), 2000);
+
+    last().call.mockClear();
+    act(() => void window.dispatchEvent(new Event(AGENTS_CHANGED)));
+    expect(last().call).toHaveBeenCalledWith("card.changed", told({ locked: true }), 2000);
+    expect(made).toHaveLength(1);
+  });
+
+  it("is named by its title in the language Tisty speaks", async () => {
+    await opened();
+    expect(last().frame.title).toBe("Files");
+    act(() => adopt("es"));
+    expect(last().frame.title).toBe("Archivos");
+  });
+});
+
+describe("what a card asks to write", () => {
+  const keep = () => act(async () => void (await last().methods["agents.keep"].run({})));
+
+  it("waits for the words not saved yet, then ends the writing and reads the document again", async () => {
+    await opened({ editing: true });
+    await keep();
+
+    expect(asks.order).toEqual(["saved", "asked"]);
+    expect(hands.onEdit).toHaveBeenCalledWith(false);
+    await waitFor(() => expect(hands.onTaken).toHaveBeenCalled());
+    await waitFor(() => expect(desk.papersChanged).toHaveBeenCalled());
+  });
+
+  it("leaves the person writing when they say no", async () => {
+    asks.answer = { answer: "declined" };
+    await opened({ editing: true });
+    await keep();
+
+    expect(hands.onEdit).not.toHaveBeenCalled();
+    expect(hands.onTaken).not.toHaveBeenCalled();
+  });
+
+  it("asks nothing when the words could not be saved, and the person is told", async () => {
+    hands.onSettle.mockRejectedValueOnce({ code: "unsavedStays" });
+    await opened();
+
+    await expect(last().methods["agents.keep"].run({})).rejects.toMatchObject({ code: "failed" });
+    expect(asks.order).toEqual([]);
+    expect(hands.onError).toHaveBeenCalledWith(t("unsavedStays"));
+  });
+});
+
+describe("the heights kept", () => {
+  it("keeps the last two hundred and lets the oldest go", () => {
+    for (let at = 0; at <= 200; at += 1) keepHeight(mounted(), `${at}.md`, at + 1);
+
+    expect(heightOf(mounted(), "0.md")).toBe(0);
+    expect(heightOf(mounted(), "1.md")).toBe(2);
+    expect(heightOf(mounted(), "200.md")).toBe(201);
+    expect(Object.keys(JSON.parse(localStorage.getItem("tisty.cards") ?? "{}"))).toHaveLength(200);
+  });
+});

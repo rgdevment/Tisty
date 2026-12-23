@@ -19,6 +19,23 @@ export interface CaptureKeepArgs {
   readonly text: string;
 }
 
+export interface CardChangedArgs {
+  /** The id of the document the card is over. */
+  readonly doc: string;
+  /** Whether the person is writing in it now. */
+  readonly editing: boolean;
+  /** Whether the document is locked or archived, so nothing the card asks to write will be. */
+  readonly locked: boolean;
+}
+
+export interface CardResizeArgs {
+  /**
+   * How tall what the card says is, in pixels. With 0 it takes no room, as when it has nothing to
+   * say.
+   */
+  readonly height: number;
+}
+
 export interface CommandRunArgs {
   /** The id of the command, as the manifest names it. */
   readonly command: string;

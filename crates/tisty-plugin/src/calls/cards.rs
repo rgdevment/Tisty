@@ -1,0 +1,94 @@
+use schemars::JsonSchema;
+use serde::Deserialize;
+use serde_json::json;
+
+use super::contract::{Described, Example, Text, Who};
+use super::{Call, Refused};
+use crate::cards::TALLEST;
+
+const TOLD_WITHIN_MS: u64 = 2_000;
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CardResize {
+    #[schemars(
+        description = "How tall what the card says is, in pixels. With 0 it takes no room, as when it has nothing to say."
+    )]
+    pub height: f64,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CardChanged {
+    #[schemars(description = "The id of the document the card is over.")]
+    pub doc: String,
+    #[schemars(
+        description = "Whether the document is locked or archived, so nothing the card asks to write will be."
+    )]
+    pub locked: bool,
+    #[schemars(description = "Whether the person is writing in it now.")]
+    pub editing: bool,
+}
+
+impl Call for CardResize {
+    const NAME: &'static str = "card.resize";
+    type Value = ();
+}
+
+impl Call for CardChanged {
+    const NAME: &'static str = "card.changed";
+    type Value = ();
+}
+
+impl Described for CardResize {
+    const TEXT: Text = Text {
+        summary: "Says how tall the plugin's card over a document is.",
+        description: "Say it once the card is drawn and after each card.changed. A page with no height is one the browser slows down, so measure it there and then, not when it is told of a new size. Tisty keeps the height for each document and opens it so the next time.",
+        who: Who::Window,
+        since: "1.0",
+        result: "nothing",
+        refusals: &[
+            (
+                Refused::Denied,
+                "The plugin may not show a card, or this page is not one.",
+            ),
+            (Refused::Invalid, "The height is not a number."),
+        ],
+        limits: &[("tallest", TALLEST)],
+    };
+
+    fn examples() -> Vec<Example<()>> {
+        vec![
+            Example {
+                name: "Three lines",
+                args: json!({ "height": 96 }),
+                value: (),
+            },
+            Example {
+                name: "Nothing to say of this one",
+                args: json!({ "height": 0 }),
+                value: (),
+            },
+        ]
+    }
+}
+
+impl Described for CardChanged {
+    const TEXT: Text = Text {
+        summary: "Tells a card to look at its document again.",
+        description: "It comes when any of these changes, and with the same ones when the words or the files of the document did. The first ones come in the hello of the page, as card. Another document is another page.",
+        who: Who::Plugin,
+        since: "1.0",
+        result: "nothing",
+        refusals: &[],
+        limits: &[("timeoutMs", TOLD_WITHIN_MS)],
+    };
+
+    fn examples() -> Vec<Example<()>> {
+        vec![Example {
+            name: "The person began to write in it",
+            args: json!({ "doc": "2026-10-04-rules.md", "locked": false, "editing": true }),
+            value: (),
+        }]
+    }
+}

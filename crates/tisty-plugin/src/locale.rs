@@ -45,6 +45,8 @@ pub struct Said {
     pub captures: BTreeMap<String, SaidCapture>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub create: BTreeMap<String, SaidCreate>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub cards: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -285,6 +287,11 @@ fn one(file: &str, bytes: &[u8], manifest: &Manifest) -> Result<Said, Refusal> {
     worded(file, &said.settings, &adds.settings)?;
     captured(file, &said.captures, &adds.captures)?;
     created(file, &said.create, &adds.create)?;
+    titled(
+        file,
+        &said.cards,
+        adds.cards.iter().map(|one| one.id.as_str()),
+    )?;
     titled(
         file,
         &said.documents,

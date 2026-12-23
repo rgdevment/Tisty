@@ -1,4 +1,4 @@
-import type { Hello, PageKind, SheetTold } from "tisty-api";
+import type { CardTold, Hello, PageKind, SheetTold } from "tisty-api";
 import { platform } from "tisty-platform";
 import { API_VERSION } from "./api";
 import { BRIDGE_VERSION, type Bridge, openBridge, type Wiring } from "./bridge";
@@ -49,6 +49,7 @@ export function mountPlugin(
     hears?: readonly string[];
     near?: string;
     sheet?: SheetTold;
+    card?: CardTold;
   },
   wiring: Wiring,
   lookFrom: HTMLElement = document.documentElement,
@@ -131,6 +132,7 @@ export function mountPlugin(
       look: lookNow(lookFrom),
       ...(plugin.near === undefined ? {} : { near: plugin.near }),
       ...(plugin.sheet === undefined ? {} : { sheet: plugin.sheet }),
+      ...(plugin.card === undefined ? {} : { card: plugin.card }),
     };
     frame.contentWindow?.postMessage(hello, "*", [channel.port2]); // NOSONAR
   });

@@ -66,6 +66,7 @@ fn opened(id: &str, modes: Vec<Capture>) -> Opened {
             sheets: vec![],
             captures: modes,
             create: vec![],
+            cards: vec![],
         },
         draws_mermaid: false,
         off: Vec::new(),

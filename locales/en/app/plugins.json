@@ -108,6 +108,7 @@
   "pluginCanUiOpen": "Open your tasks and documents in the window",
   "pluginCanUiCopy": "Copy the link of what it reads to the clipboard",
   "pluginCanUiCapture": "Take what you write in its mode of the quick capture",
+  "pluginCanUiCards": "Show a card above the documents of a folder of Tisty's",
   "pluginCanUiSheets": "Show the documents of its own type its way",
   "pluginCanUiSheetsOthers": "Take the place of a sheet that is not its own: what you write there passes through the plugin",
   "pluginSheets": "Sheets",

@@ -7,6 +7,7 @@ pub mod bridge;
 pub mod bundled;
 pub mod calls;
 pub mod capture;
+pub mod cards;
 pub mod compiled;
 pub mod contributes;
 pub mod create;

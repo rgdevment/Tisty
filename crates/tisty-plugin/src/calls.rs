@@ -6,6 +6,8 @@ mod answers;
 mod asked;
 pub mod asks;
 pub mod blocks;
+#[cfg(feature = "contract")]
+pub mod cards;
 pub mod changes;
 pub mod computer;
 #[cfg(feature = "contract")]

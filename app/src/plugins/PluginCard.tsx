@@ -1,0 +1,163 @@
+import { useEffect, useRef } from "react";
+import type { CardTold } from "tisty-api";
+import { AGENTS_CHANGED } from "../agentsSync";
+import type { MountedCard } from "../api/pluginCards";
+import { fill } from "../locales";
+import { writesAgents } from "./agentsProposing";
+import { sized } from "./blocks";
+import { type Bridge, BridgeRefusal, type Method } from "./bridge";
+import { heightOf, keepHeight } from "./cards";
+import { mountPlugin } from "./frame";
+import { handWhile, oneGesture } from "./gesture";
+import { grantsOf, offered, useHosted } from "./host";
+import { proposes } from "./linkedProposing";
+import { DRAFTS, reads } from "./methods";
+import { copies, opens } from "./opening";
+
+export const CARD_CHANGED = "card.changed";
+export const CARD_RESIZE = "card.resize";
+const CARDS = "ui.cards";
+const TOLD_TIMEOUT_MS = 2_000;
+
+interface Props {
+  readonly file: string;
+  readonly mounted: MountedCard;
+  readonly locked: boolean;
+  readonly editing: boolean;
+  // How the files of the document stand: another one, and the card is told to look again.
+  readonly stands: string;
+  // Keeps the words not saved yet, before a call of the card that writes.
+  readonly onBefore: () => Promise<unknown>;
+  readonly onWritten: () => void;
+  readonly onFailed: () => void;
+}
+
+const declined = (said: unknown): boolean =>
+  (said as { answer?: unknown } | null)?.answer === "declined";
+
+export default function PluginCard(props: Props) {
+  const { file, mounted, locked, editing, stands } = props;
+  const into = useRef<HTMLDivElement>(null);
+  const owner = useHosted().plugins.find((one) => one.id === mounted.plugin);
+  const card = owner && offered(owner).cards?.find((one) => one.id === mounted.card);
+  const now = useRef(props);
+  now.current = props;
+  const told = useRef<CardTold>({ doc: file, locked, editing });
+  told.current = { doc: file, locked, editing };
+  const bridge = useRef<Bridge | null>(null);
+  const runs =
+    owner && JSON.stringify([owner.id, owner.print, owner.granted, owner.off, owner.hears]);
+  const title = card?.title;
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another document is another page, though a ref tells it
+  useEffect(() => {
+    const room = into.current;
+    if (!owner || !room) return;
+    let here = true;
+    const gesture = oneGesture();
+    const hand = handWhile(() => here, gesture);
+    const whose = { plugin: owner.id, card: mounted.card };
+    const stood = (height: number) => {
+      room.toggleAttribute("data-empty", height === 0);
+      mount.frame.tabIndex = height === 0 ? -1 : 0;
+    };
+    const size = sized(() => mount.frame, 0);
+    // Judged on what is on disk, so the words not saved yet go there first.
+    const saved = (method: Method, then?: () => void): Method => ({
+      ...method,
+      run: async (...asked) => {
+        await now.current.onBefore().catch(() => {
+          throw new BridgeRefusal("failed");
+        });
+        const said = await method.run(...asked);
+        if (here && !declined(said)) then?.();
+        return said;
+      },
+    });
+    const methods: Record<string, Method> = {
+      ...reads(owner.id),
+      ...opens(owner.id, () => here, hand),
+      ...copies(owner.id, () => here, hand),
+    };
+    for (const name of Object.keys(DRAFTS)) methods[name] = saved(methods[name]);
+    const asks = { ...proposes(owner, hand), ...writesAgents(owner, hand) };
+    for (const [name, method] of Object.entries(asks))
+      methods[name] = saved(method, () => now.current.onWritten());
+    methods[CARD_RESIZE] = {
+      permission: CARDS,
+      run: async (args) => {
+        const done = await size(args);
+        const height = Number.parseFloat(mount.frame.style.height) || 0;
+        stood(height);
+        keepHeight(whose, file, height);
+        return done;
+      },
+    };
+    const mount = mountPlugin(
+      room,
+      { id: owner.id, page: "card", entry: mounted.entry, hears: owner.hears, card: told.current },
+      {
+        methods,
+        grants: grantsOf(owner),
+        off: owner.off,
+        acting: () => here && gesture.recent(),
+        hand,
+        onActed: gesture.made,
+        onStopped: (fault) => {
+          if (here && fault) now.current.onFailed();
+        },
+      },
+    );
+    const { frame } = mount;
+    const last = heightOf(whose, file);
+    frame.className = "block w-full border-0";
+    frame.style.height = `${last}px`;
+    stood(last);
+    bridge.current = mount.bridge;
+    return () => {
+      here = false;
+      bridge.current = null;
+      mount.stop();
+    };
+  }, [runs, mounted.card, mounted.entry, file]);
+
+  useEffect(() => {
+    const frame = into.current?.querySelector("iframe");
+    if (frame && title) frame.title = title;
+  }, [title, runs, mounted.card, mounted.entry, file]);
+
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    tell(bridge.current, told.current);
+  }, [locked, editing, stands]);
+
+  useEffect(() => {
+    const again = () => tell(bridge.current, told.current);
+    window.addEventListener(AGENTS_CHANGED, again);
+    return () => window.removeEventListener(AGENTS_CHANGED, again);
+  }, []);
+
+  if (!owner) return null;
+  return (
+    <div className="group/card">
+      {!mounted.official && (
+        <p
+          data-card-by
+          className="mt-3 text-[11.5px] text-faint group-has-[[data-empty]]/card:hidden"
+        >
+          {fill("pluginSheetBy", owner.name)}
+        </p>
+      )}
+      <div ref={into} data-card={mounted.card} className="mt-3 data-[empty]:mt-0" />
+    </div>
+  );
+}
+
+function tell(bridge: Bridge | null, told: CardTold) {
+  if (bridge && !bridge.stopped)
+    void bridge.call(CARD_CHANGED, told, TOLD_TIMEOUT_MS).catch(() => undefined);
+}

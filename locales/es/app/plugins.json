@@ -108,6 +108,7 @@
   "pluginCanUiOpen": "Abrir tus tareas y documentos en la ventana",
   "pluginCanUiCopy": "Copiar al portapapeles el enlace de lo que lee",
   "pluginCanUiCapture": "Recibir lo que escribas en su modo de la captura rápida",
+  "pluginCanUiCards": "Mostrar una tarjeta sobre los documentos de una carpeta de Tisty",
   "pluginCanUiSheets": "Mostrar a su manera los documentos de su propio tipo",
   "pluginCanUiSheetsOthers": "Ocupar el lugar de una hoja que no es suya: lo que escribas ahí pasa por el complemento",
   "pluginSheets": "Hojas",

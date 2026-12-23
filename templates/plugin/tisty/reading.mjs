@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 import { deflateRawSync } from "node:zlib";
 import { RULES } from "./rules.mjs";
 
-export const ADDS = { "ui.commands": "commands", "ui.views": "views", "ui.bars": "bars", "ui.blocks": "blocks", "ui.capture": "captures", "settings.own": "settings" };
+export const ADDS = { "ui.commands": "commands", "ui.views": "views", "ui.bars": "bars", "ui.blocks": "blocks", "ui.capture": "captures", "settings.own": "settings", "ui.cards": "cards" };
 
 export const added = (contributes, kind) => contributes[kind] ?? [];
 
@@ -81,6 +81,7 @@ export function read(built) {
     ...(contributes.commands.length > 0 || added(contributes, "captures").length > 0 || asks.has("share.provider") || (asks.has("events.hear") && contributes.views.length === 0) ? [MAIN] : []),
     ...contributes.views.map((one) => one.entry),
     ...added(contributes, "sheets").map((one) => one.entry),
+    ...added(contributes, "cards").map((one) => one.entry),
     ...contributes.blocks.flatMap((one) => [one.entry, one.window, one.picture].filter(Boolean)),
   ]);
   for (const [id, kind] of Object.entries(ADDS)) {
@@ -89,6 +90,9 @@ export function read(built) {
   for (const { kind } of added(contributes, "sheets")) {
     const id = kind.startsWith(`${said.id}/`) ? "ui.sheets" : "ui.sheets.others";
     if (!said.permissions.some((one) => one.id === id && one.type === kind)) refused.push(`manifest.json shows ${kind} and does not ask for ${id} with that type`);
+  }
+  for (const { id, root } of added(contributes, "cards")) {
+    if (!said.permissions.some((one) => one.id === "docs.read" && one.folder === undefined && (one.root ?? root) === root)) refused.push(`card ${id} stands in a folder the plugin does not ask to read`);
   }
   if ((said.bundles ?? []).length > 0 !== asks.has("libraries.bundled")) {
     refused.push("bundles and libraries.bundled go together: manifest.json has one without the other");
