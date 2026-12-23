@@ -61,7 +61,7 @@ export default function Corner({
           aria-label={later.label}
           title={later.label}
           onClick={later.onClick}
-          className="-mr-1 shrink-0 cursor-pointer rounded-md px-1 text-[11.5px] text-faint outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-accent"
+          className="-mr-1 shrink-0 cursor-pointer rounded-md px-1 text-[11.5px] text-faint hover:text-ink"
         >
           ✕
         </button>
@@ -70,7 +70,7 @@ export default function Corner({
         <button
           type="button"
           onClick={go.onClick}
-          className="cursor-pointer rounded-[10px] bg-accent px-3 py-1.5 text-[12.5px] font-medium text-bg outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+          className="cursor-pointer rounded-[10px] bg-accent px-3 py-1.5 text-[12.5px] font-medium text-bg"
         >
           {go.label}
         </button>
@@ -78,7 +78,7 @@ export default function Corner({
           <button
             type="button"
             onClick={aside.onClick}
-            className="cursor-pointer rounded-md px-1 text-[12.5px] text-soft underline-offset-2 outline-none hover:text-ink hover:underline focus-visible:ring-2 focus-visible:ring-accent"
+            className="cursor-pointer rounded-md px-1 text-[12.5px] text-soft underline-offset-2 hover:text-ink hover:underline"
           >
             {aside.label}
           </button>
@@ -87,7 +87,7 @@ export default function Corner({
           <button
             type="button"
             onClick={no.onClick}
-            className="cursor-pointer rounded-[10px] border border-line px-2.5 py-1 text-[12.5px] text-soft outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
+            className="cursor-pointer rounded-[10px] border border-line px-2.5 py-1 text-[12.5px] text-soft hover:bg-hover"
           >
             {no.label}
           </button>

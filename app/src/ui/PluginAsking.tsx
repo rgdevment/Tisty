@@ -146,7 +146,7 @@ function Process({ asked, question }: Asking<ProcessAsked>) {
         aria-describedby={why}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: the keys scroll the script, so Tab has to reach it
         tabIndex={0}
-        className="mt-3 max-h-[50vh] overflow-auto rounded-[10px] border border-hair px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="mt-3 max-h-[50vh] overflow-auto rounded-[10px] border border-hair px-3 py-2"
       >
         <pre className="whitespace-pre-wrap font-mono text-[11.5px] leading-relaxed text-ink [overflow-wrap:anywhere]">
           {asked.script}
@@ -155,7 +155,7 @@ function Process({ asked, question }: Asking<ProcessAsked>) {
           ref={end}
           // biome-ignore lint/a11y/noNoninteractiveTabindex: a screen reader that does not scroll gets to the end by Tab
           tabIndex={0}
-          className="mt-2 text-[11.5px] text-faint outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="mt-2 text-[11.5px] text-faint"
         >
           {t("pluginRunEnd")}
         </p>
