@@ -24,7 +24,7 @@ use crate::answers::agents_foreseen::{self as foreseeing, Aside, Expected, Left,
 use crate::answers::agents_homes::Rooms;
 use crate::answers::agents_sync::{self, bodies, gated};
 use crate::answers::papers::writable;
-use crate::plugin_bridge::proposed::{Looked, asked_for};
+use crate::plugin_bridge::proposed::{Looked, asked_for, asked_in_part};
 use crate::plugin_bridge::{Refused, admitted, doc_reached, folders_up, json as said};
 use crate::wiring::agents::{self as places, Homes, Stance};
 use crate::{Refusal, Session, held};
@@ -109,8 +109,6 @@ struct Question {
 #[derive(Debug, Serialize)]
 struct Reached {
     assistant: String,
-    /// Longer than what is shown of it.
-    cut: bool,
     #[serde(flatten)]
     looked: Looked,
 }
@@ -281,22 +279,15 @@ fn question(ticket: &str, homes: &Homes, change: &Change) -> Result<Question, Re
             (Some(_), Some(_)) => "changes",
             (Some(_), None) => "removes",
         };
+        let sides = (one.was.as_deref(), one.will.as_deref());
         // A copy as Tisty wrote it, kept as a backup: its length is no reason to refuse to take it away.
-        let cut = one.will.is_none() && one.was.as_deref().is_some_and(agents_sync::too_long);
-        let was = match one.was.as_deref() {
-            Some(was) if cut => Some(first_lines(was)),
-            was => was.map(<[u8]>::to_vec),
+        let looked = match one.will {
+            None => asked_in_part(ticket, does, &one.at, None, sides),
+            Some(_) => asked_for(ticket, does, &one.at, None, sides)?,
         };
         files.push(Reached {
             assistant: called(&one.assistant),
-            cut,
-            looked: asked_for(
-                ticket,
-                does,
-                &one.at,
-                None,
-                (was.as_deref(), one.will.as_deref()),
-            )?,
+            looked,
         });
     }
     let rule = match &change.rule {
@@ -325,15 +316,6 @@ fn question(ticket: &str, homes: &Homes, change: &Change) -> Result<Question, Re
         untouched: change.untouched.clone(),
         everywhere: change.everywhere,
     })
-}
-
-fn first_lines(bytes: &[u8]) -> Vec<u8> {
-    let lines = bytes.split_inclusive(|byte| *byte == b'\n');
-    lines
-        .take(agents_sync::LINES_AT_MOST)
-        .flatten()
-        .copied()
-        .collect()
 }
 
 fn printed(homes: &Homes, change: &Change) -> String {

@@ -105,6 +105,8 @@ pub enum Looked {
         only_endings: bool,
         /// The lines end another way too, beside what changes in them.
         endings: bool,
+        /// A side is longer than the lines shown of it.
+        cut: bool,
     },
 }
 
@@ -303,16 +305,27 @@ pub fn asked_for(
     does: &'static str,
     at: &Path,
     title: Option<String>,
-    (was, will): (Option<&[u8]>, Option<&[u8]>),
+    sides: (Option<&[u8]>, Option<&[u8]>),
 ) -> Result<Looked, Refused> {
+    match asked_in_part(ticket, does, at, title, sides) {
+        Looked::Ask { cut: true, .. } => Err(Refused::Unfit),
+        looked => Ok(looked),
+    }
+}
+
+/// The same question where Tisty holds or keeps all that is written over: a side too long to show is cut, and says so.
+pub fn asked_in_part(
+    ticket: &str,
+    does: &'static str,
+    at: &Path,
+    title: Option<String>,
+    (was, will): (Option<&[u8]>, Option<&[u8]>),
+) -> Looked {
     let removed = will.is_none();
     let at = at.to_string_lossy();
     let print = printed(does, &at, was, will);
     let (was, will) = (was.unwrap_or_default(), will.unwrap_or_default());
-    if too_long(was) || too_long(will) {
-        return Err(Refused::Unfit);
-    }
-    Ok(Looked::Ask {
+    Looked::Ask {
         ticket: ticket.to_owned(),
         print,
         at: at.into_owned(),
@@ -323,7 +336,8 @@ pub fn asked_for(
             .zip(ends_of(will))
             .is_some_and(|(was, will)| was != will),
         lines: compared(&plain_to_see(was), &plain_to_see(will)),
-    })
+        cut: too_long(was) || too_long(will),
+    }
 }
 
 fn printed(does: &str, at: &str, was: Option<&[u8]>, will: Option<&[u8]>) -> String {

@@ -156,7 +156,7 @@ impl Desk {
 #[test]
 fn a_synced_file_has_no_difference_to_tell() {
     let desk = in_sync("diff-synced");
-    assert_eq!(desk.diff(), Ok(json!({ "items": [] })));
+    assert_eq!(desk.diff(), Ok(json!({ "items": [], "more": false })));
 }
 
 #[test]
@@ -169,7 +169,7 @@ fn a_file_changed_alone_is_told_against_what_tisty_would_write() {
             { "side": "same", "text": "# Claude" },
             { "side": "tisty", "text": "Tests first." },
             { "side": "file", "text": "Tests last." },
-        ] })
+        ], "more": false })
     );
 }
 
@@ -186,7 +186,7 @@ fn a_file_and_a_document_that_both_changed_are_told_the_same_way() {
 fn a_file_taken_away_has_nothing_to_tell_and_nothing_to_copy() {
     let desk = outside("diff-gone");
     std::fs::remove_file(&desk.on_disk).unwrap();
-    assert_eq!(desk.diff(), Ok(json!({ "items": [] })));
+    assert_eq!(desk.diff(), Ok(json!({ "items": [], "more": false })));
     assert_eq!(desk.copy(Value::Null), Err(Refused::Missing));
 }
 
@@ -387,6 +387,48 @@ fn each_side_asks_a_question_that_says_what_it_does_and_with_which_lines() {
 }
 
 #[test]
+fn a_file_too_long_to_show_is_compared_in_part_and_written_over_but_never_taken_whole() {
+    let desk = outside("keep-long");
+    let long = format!("# Claude\n{}", "Tests last.\n".repeat(2_005));
+    put(&desk.on_disk, &long);
+
+    let told = desk.diff().unwrap();
+    assert_eq!(told["more"], true);
+    assert!(has(&told["items"], "file", "Tests last."));
+    assert_eq!(
+        desk.ask(Method::AgentsKeep, desk.args("file")),
+        Err(Refused::Unfit)
+    );
+
+    let changes = desk.question("tisty");
+    assert_eq!(changes["cut"], true);
+    assert_eq!(desk.yes(changes["ticket"].as_str().unwrap()), Ok(false));
+    assert_eq!(desk.file_now(), MINE);
+
+    let restores = json!({ "id": desk.file, "at": desk.at, "keep": "copy", "copy": 1 });
+    let asked = desk.ask(Method::AgentsKeep, restores).unwrap();
+    assert_eq!(asked["cut"], true);
+    assert_eq!(desk.yes(asked["ticket"].as_str().unwrap()), Ok(false));
+    assert_eq!(desk.file_now(), long);
+}
+
+#[test]
+fn two_changes_that_differ_only_past_what_is_shown_are_two_questions() {
+    let desk = outside("keep-long-print");
+    let long = |last: &str| format!("# Claude\n{}{last}\n", "Tests last.\n".repeat(2_005));
+    put(&desk.on_disk, &long("One."));
+    let one = desk.question("tisty");
+    put(&desk.on_disk, &long("Two."));
+    let two = desk.question("tisty");
+    assert_eq!(one["lines"], two["lines"]);
+    assert_ne!(one["print"], two["print"]);
+    assert_eq!(
+        desk.yes(one["ticket"].as_str().unwrap()),
+        Err(Refused::Missing)
+    );
+}
+
+#[test]
 fn a_kept_copy_asks_what_restoring_it_does_and_names_no_document() {
     let desk = outside("keep-restores");
     desk.yes(&desk.ticket("tisty")).unwrap();
@@ -545,7 +587,7 @@ fn the_yes_to_taking_the_file_changes_the_document_and_keeps_its_old_words() {
         .filter_map(|one| tisty_core::history::read(&data, &desk.file, &one.print))
         .collect();
     assert!(kept.contains(&before), "{kept:?}");
-    assert_eq!(desk.diff(), Ok(json!({ "items": [] })));
+    assert_eq!(desk.diff(), Ok(json!({ "items": [], "more": false })));
 }
 
 #[test]

@@ -689,7 +689,7 @@ const WORDS = [
   "pluginAgentsFileMakes",
   "pluginAgentsFileChanges",
   "pluginAgentsFileRemoves",
-  "pluginAgentsFileCut",
+  "pluginWriteCut",
   "pluginAgentsLeftWhy",
 ];
 

@@ -60,7 +60,7 @@ export function Changes({
     return <p className="mt-3 text-[12.5px] text-soft">{t("pluginWriteEndings")}</p>;
   return (
     <>
-      {!brief && (
+      {!brief && !asked.cut && (
         <p className="mt-3 text-[12.5px] text-soft">
           {fill("pluginWriteCount", String(movedIn(asked)))}
           {asked.endings && asked.does !== "takes" && ` ${t("pluginWriteEndingsToo")}`}
@@ -76,6 +76,7 @@ export function Changes({
       {brief && asked.endings && asked.does !== "takes" && (
         <p className="mt-2 text-[11.5px] text-faint">{t("pluginWriteEndingsToo")}</p>
       )}
+      {asked.cut && <p className="mt-2 text-[11.5px] text-hue-amber">{t("pluginWriteCut")}</p>}
       {!(brief && asked.does === "makes") && (
         <p className="mt-2 text-[11.5px] text-faint">
           {t(asked.does === "takes" ? "pluginWriteKeptDoc" : "pluginWriteKept")}

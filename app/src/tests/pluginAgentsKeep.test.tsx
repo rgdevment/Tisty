@@ -102,6 +102,18 @@ describe("a plugin keeps a side of an agent's file", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("says when a file is longer than what is shown, and counts no lines then", async () => {
+    render(<PluginAsking />);
+    call.mockResolvedValue(looked({ does: "changes", cut: true }));
+    const answered = keep({ ...ARGS, keep: "tisty" });
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain(t("pluginWriteCut"));
+    expect(dialog.textContent).not.toContain(fill("pluginWriteCount", "2"));
+    await answer("pluginWriteYesChanges");
+    await expect(answered).resolves.toStrictEqual({ answer: "done" });
+  });
+
   it("words the file taking the document's text and a copy put back as the dialog of each", async () => {
     render(<PluginAsking />);
     call.mockResolvedValue(looked({ does: "changes" }));

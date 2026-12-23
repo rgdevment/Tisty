@@ -40,6 +40,8 @@ export interface WriteAsked {
   readonly onlyEndings: boolean;
   // The lines end another way too, beside what changes in them.
   readonly endings: boolean;
+  // Longer than the lines shown of it.
+  readonly cut?: boolean;
 }
 
 // A script to run once on this computer, whole.
@@ -84,11 +86,7 @@ export interface AgentsAsked {
   // Whether the other computers take the change too.
   readonly everywhere: boolean;
   readonly rule: Omit<WriteAsked, "kind" | "plugin"> | null;
-  // `cut` when a file is longer than the lines shown of it.
-  readonly files: readonly ({ readonly assistant: string; readonly cut?: boolean } & Omit<
-    WriteAsked,
-    "kind" | "plugin"
-  >)[];
+  readonly files: readonly ({ readonly assistant: string } & Omit<WriteAsked, "kind" | "plugin">)[];
 }
 
 // Why an agent the hook names does not take it.
