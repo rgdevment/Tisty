@@ -293,6 +293,7 @@
   "agentHookNameBad": "Usa minúsculas, números, puntos, guiones bajos o guiones",
   "agentHookUnread": "No se pudieron leer las líneas de este hook: revisa sus campos hook-",
   "agentHookChangedSince": "Este hook cambió desde que se mostró. Míralo de nuevo.",
+  "agentHookUntied": "Tisty no pudo controlar lo que iniciaba este script, así que lo cerró al empezar. Inténtalo de nuevo en un momento.",
   "agentsKindHook": "Hooks",
   "agentHookNoAgent": "Ningún agente de este equipo puede tomar este hook, así que no se registró",
   "agentHookNoMachine": "Este equipo no puede nombrarse, así que no puede guardar un sí propio",

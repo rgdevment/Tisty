@@ -458,6 +458,25 @@ fn a_dry_run_of_a_registered_hook_uses_the_kept_script_not_the_edited_words() {
 }
 
 #[test]
+fn a_dry_run_that_could_not_be_tied_is_not_told_as_a_failure_to_write() {
+    let mut room = opened_room();
+    let file = hook_in_agents(&mut room, script_name(), "exit 2\n");
+    let print = tisty_core::docs::print_of_text(&body_of(&room, &file));
+    let refused = |why: hook_run::NotRun| {
+        let trial = trial(&room.session, &file, &print, None).unwrap();
+        code(tried_with(trial, |_| Err(why)))
+    };
+    assert_eq!(
+        refused(hook_run::NotRun::Untied("denied".to_string())),
+        "agentHookUntied"
+    );
+    assert_eq!(
+        refused(hook_run::NotRun::Io("denied".to_string())),
+        "cannotWrite"
+    );
+}
+
+#[test]
 fn looking_at_a_document_that_is_not_a_hook_or_not_there_is_refused() {
     let mut room = opened_room();
     assert_eq!(code(looked(&room.session, "nothing")), "noSuchDoc");
