@@ -37,6 +37,9 @@ interface Props {
   counts: Record<string, number>;
   lists?: List[];
   beside?: boolean;
+  /** The week or month left when a task covered the days. */
+  left?: string | null;
+  onLeft?: (day: string | null) => void;
   onPlace: (task: string, on: string | null) => void;
   onOpen: (task: Task) => void;
   onCarrying?: (held: boolean) => void;
@@ -85,13 +88,15 @@ export default function Spread({
   counts,
   lists = [],
   beside,
+  left = null,
+  onLeft,
   onPlace,
   onOpen,
   onCarrying,
 }: Props) {
   const today = stamp(useNoon());
   const [view, setView] = useState<View>(() => spreadView.current().view);
-  const [anchor, setAnchor] = useState<string | null>(null);
+  const [anchor, setAnchor] = useState<string | null>(left);
   const [asked, setAsked] = useState<{
     task: string;
     on: string;
@@ -113,8 +118,13 @@ export default function Spread({
   const waiting = useMemo(() => waitingOf(tasks), [tasks]);
   const from = startOf(view, anchor ?? today);
 
+  const moor = (day: string | null) => {
+    setAnchor(day);
+    onLeft?.(day);
+  };
+
   const reach = (day: string, by: View = view) =>
-    setAnchor(startOf(by, day) === startOf(by, today) ? null : day);
+    moor(startOf(by, day) === startOf(by, today) ? null : day);
 
   const look = (next: View) => {
     setView(next);
@@ -254,7 +264,7 @@ export default function Spread({
           <button
             type="button"
             onClick={() => {
-              setAnchor(null);
+              moor(null);
               const row = root.current?.querySelector(`[data-day="${today}"]`);
               row?.scrollIntoView?.({ block: "start" });
             }}

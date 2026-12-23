@@ -47,8 +47,8 @@ interface Seen {
   side?: RightBar;
   /** The person put the upcoming panel away. */
   hidden?: boolean;
-  /** What the window leaves past the sidebar. */
-  across?: number;
+  /** The window cannot leave the spread room for a task beside its days. */
+  cramped?: boolean;
 }
 
 export const layoutOf = ({
@@ -60,7 +60,7 @@ export const layoutOf = ({
   docRoom = DOC_ASIDE_FROM,
   side = "tabs",
   hidden = false,
-  across = Number.POSITIVE_INFINITY,
+  cramped = false,
 }: Seen) => {
   const place = side === "rail" ? RAIL : PANEL;
   const outside =
@@ -69,7 +69,7 @@ export const layoutOf = ({
     chosen.named === "help" ||
     chosen.named === "brainsty";
   const spread = chosen.named === "spread";
-  const whole = tight || (open && spread && across < SPREAD_ROOM);
+  const whole = tight || (open && spread && cramped);
   const sheet = open && !outside && (mode === "sheet" || whole);
   const beside = open && !outside && !sheet;
   const aside =

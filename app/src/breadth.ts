@@ -70,11 +70,13 @@ const current = (): Breadth => seen(kept.current(), sway());
 
 export const useBreadth = (): Breadth => seen(useStored(kept), useSyncExternalStore(watch, sway));
 
-export const useAcross = (): number => {
-  const breadth = useBreadth();
-  const wide = useSyncExternalStore(watch, () => window.innerWidth);
-  return wide - sideWidth(breadth, wide >= WIDE_WINDOW) - GUTTER;
-};
+// The sidebar folds to its rail to make room, unless the person holds it open.
+export const useLeavesRoom = (need: number): boolean =>
+  useSyncExternalStore(watch, () => {
+    const wide = window.innerWidth;
+    const side = sway() === "held" ? sideWidth(current(), wide >= WIDE_WINDOW) : RAIL;
+    return wide - side - GUTTER >= need;
+  });
 
 export const useChosenBreadth = (): Breadth => useStored(kept);
 

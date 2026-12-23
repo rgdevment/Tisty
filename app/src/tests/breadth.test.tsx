@@ -12,6 +12,7 @@ import {
   sideWidth,
   unwiden,
   useBreadth,
+  useLeavesRoom,
   useRoomFor,
   WIDEST,
 } from "../breadth";
@@ -56,6 +57,32 @@ function Roomed({ need }: { need: number }) {
   useRoomFor(need);
   return <output>{sideWidth(useBreadth(), false)}</output>;
 }
+
+function Left({ need }: { need: number }) {
+  useRoomFor(need);
+  return <output>{String(useLeavesRoom(need))}</output>;
+}
+
+describe("what the window can leave past the sidebar", () => {
+  const wide = window.innerWidth;
+  const sized = (to: number) => {
+    window.innerWidth = to;
+    window.dispatchEvent(new Event("resize"));
+  };
+  afterEach(() => {
+    act(() => unwiden());
+    sized(wide);
+  });
+
+  it("counts the sidebar as folding, unless the person holds it open", () => {
+    sized(1440);
+    render(<Left need={SPREAD_ROOM} />);
+    expect(width()).toBe("true");
+
+    act(() => fold(false));
+    expect(width()).toBe("false");
+  });
+});
 
 describe("the sidebar can be folded and widened", () => {
   beforeAll(() => {
@@ -270,25 +297,25 @@ describe("what each view needs on its right", () => {
 });
 
 describe("an open task beside the spread", () => {
-  const spread = (across: number, open = true) =>
+  const spread = (cramped: boolean, open = true) =>
     layoutOf({
       chosen: { named: "spread" },
       open,
       mode: "columns",
       tight: false,
       calm: true,
-      across,
+      cramped,
     });
 
   it("asks the window for room for the days and the detail together", () => {
-    expect(spread(1100).room).toBe(SPREAD_ROOM);
-    expect(spread(1100, false).room).toBe(0);
+    expect(spread(true).room).toBe(SPREAD_ROOM);
+    expect(spread(true, false).room).toBe(0);
   });
 
   it("stands beside only where both fit whole, and takes the whole page where they do not", () => {
-    expect(spread(SPREAD_ROOM)).toMatchObject({ beside: true, sheet: false, whole: false });
-    expect(spread(SPREAD_ROOM - 1)).toMatchObject({ beside: false, sheet: true, whole: true });
-    expect(spread(SPREAD_ROOM - 1, false)).toMatchObject({ sheet: false, whole: false });
+    expect(spread(false)).toMatchObject({ beside: true, sheet: false, whole: false });
+    expect(spread(true)).toMatchObject({ beside: false, sheet: true, whole: true });
+    expect(spread(true, false)).toMatchObject({ sheet: false, whole: false });
   });
 });
 
