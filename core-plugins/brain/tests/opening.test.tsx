@@ -1,4 +1,5 @@
 import { act } from "react";
+import type { Root } from "react-dom/client";
 import type { Look } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { networkOf } from "./shapes";
@@ -11,6 +12,19 @@ const bridge = vi.hoisted(() => ({
   ask: vi.fn(),
 }));
 vi.mock("../src/bridge", () => bridge);
+
+const roots = vi.hoisted(() => [] as Root[]);
+vi.mock("react-dom/client", async (real) => {
+  const client = await real<typeof import("react-dom/client")>();
+  return {
+    ...client,
+    createRoot: (...asked: Parameters<typeof client.createRoot>) => {
+      const root = client.createRoot(...asked);
+      roots.push(root);
+      return root;
+    },
+  };
+});
 
 const seen = vi.hoisted(() => ({
   order: [] as string[],
@@ -103,7 +117,11 @@ beforeEach(() => {
   document.body.append(into);
 });
 
-afterEach(() => {
+afterEach(async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  await act(async () => {
+    for (const root of roots.splice(0)) root.unmount();
+  });
   vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
@@ -142,9 +160,10 @@ describe("the brain as it opens", () => {
 
     choices([]);
     await start(into);
-    await vi.waitFor(() =>
-      expect(into.querySelector<HTMLElement>("figure")?.dataset.iterations).toBeDefined(),
-    );
+    await vi.waitFor(() => {
+      expect(into.querySelector<HTMLElement>("figure")?.dataset.iterations).toBeDefined();
+      expect(seen.hidden).not.toEqual([]);
+    });
 
     const drawn = seen.placed[seen.placed.length - 1];
     expect([...drawn.x]).toEqual([...last.x]);
