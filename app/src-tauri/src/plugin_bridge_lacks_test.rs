@@ -8,7 +8,7 @@ use tisty_plugin::targets::Case;
 use tisty_plugin::trust::Provenance;
 
 use super::testing::{
-    MAC, barring, letting, missing, open, refusal, shut_inside, shut_on_top, untouched,
+    MAC, barring, in_tisty, letting, missing, open, refusal, shut_inside, shut_on_top, untouched,
 };
 use super::*;
 
@@ -47,6 +47,7 @@ fn bases<T>(home: &Path, run: impl FnOnce(&Bases<'_>) -> T) -> T {
         home: Some(home),
         wsl: &[],
         env: &env,
+        own: &in_tisty,
         case: Case::Kept,
     })
 }
@@ -517,5 +518,21 @@ fn a_place_shut_by_its_own_permissions_does_not_shut_the_folder_it_is_in() {
             (home.join("Documents"), None),
             (home.join("Documents").join("shut"), Some(Ask::Never)),
         ]
+    );
+}
+
+#[test]
+fn a_file_of_tisty_is_not_named_though_a_pattern_reaches_it() {
+    let one = record(
+        &["linked.read"],
+        &["linked.read"],
+        &["{home}/.tisty/data/**"],
+    );
+    let home = std::env::temp_dir();
+    let file = "{home}/.tisty/data/docs/a.md";
+
+    assert_eq!(
+        bases(&home, |bases| named(&one, Some(file), bases)),
+        Err(Refused::Unapproved)
     );
 }
