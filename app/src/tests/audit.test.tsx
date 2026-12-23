@@ -4,22 +4,17 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import type { Habit, Series, Task, Turn } from "../core";
 import { t } from "../locales";
 import Ahead, { weekday } from "../ui/Ahead";
-import Spread from "../ui/Spread";
-
-const scrolledTo: Element[] = [];
+import Spread, { spreadView } from "../ui/Spread";
 
 beforeAll(() => {
   if (!Element.prototype.setPointerCapture) {
     Element.prototype.setPointerCapture = vi.fn();
     Element.prototype.releasePointerCapture = vi.fn();
   }
-  Element.prototype.scrollIntoView = function (this: Element) {
-    scrolledTo.push(this);
-  };
 });
 
 beforeEach(() => {
-  scrolledTo.length = 0;
+  spreadView.put({ view: "week" });
 });
 
 const iso = (at: Date): string =>
@@ -114,15 +109,17 @@ describe("the crowded-day nudge never sends a task to a day that has already gon
 });
 
 describe("pressing Hoy while the month is open", () => {
-  it("asks to reach today's row in the river, not just the top of it", () => {
+  it("comes back from another month to the one holding today", () => {
     const today = iso(new Date());
     render(<Spread tasks={[]} counts={{}} onPlace={vi.fn()} onOpen={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: t("spreadMoon") }));
+    fireEvent.click(screen.getByRole("button", { name: t("spreadBack") }));
+    fireEvent.click(screen.getByRole("button", { name: t("spreadBack") }));
+    expect(document.querySelector(`[data-day="${today}"]`)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: t("spreadNow") }));
 
-    const row = document.querySelector(`[data-day="${today}"]`);
-    expect(scrolledTo).toContain(row);
+    expect(document.querySelector('[aria-current="date"]')?.getAttribute("data-day")).toBe(today);
   });
 });
 
