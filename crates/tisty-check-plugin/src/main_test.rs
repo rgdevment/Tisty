@@ -117,6 +117,24 @@ fn the_methods_are_told_with_the_permissions_that_open_them() {
 }
 
 #[test]
+fn a_call_that_needs_a_second_permission_is_told_with_it() {
+    let dir = good("open-tasks", &[TASKS, COMMANDS, VIEWS], all_systems());
+    let said = told(dir.path(), From::Community).unwrap();
+
+    let expected = [
+        ("agents.listSessions", "tasks.read"),
+        ("card.copyPath", "ui.copy"),
+        ("docs.listBlocks", "ui.blocks"),
+        ("tasks.listNotes", "tasks.read"),
+        ("tasks.listRecords", "tasks.read"),
+    ];
+    for (name, id) in expected {
+        assert_eq!(said.also[name], [id], "{name}");
+    }
+    assert_eq!(said.also.len(), expected.len());
+}
+
+#[test]
 fn any_linked_permission_opens_check_and_ask_with_the_least_first() {
     let dir = good("open-tasks", &[COMMANDS, VIEWS], all_systems());
     let said = told(dir.path(), From::Community).unwrap();

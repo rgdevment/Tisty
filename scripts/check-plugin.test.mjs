@@ -11,7 +11,7 @@ import { dead, formsIn } from "../templates/plugin/tisty/forms.mjs";
 import { opened } from "../templates/plugin/tisty/pages.mjs";
 import { read } from "../templates/plugin/tisty/reading.mjs";
 import { RULES } from "../templates/plugin/tisty/rules.mjs";
-import { ANSWERS as ANSWERED, BY_NAME, helloIn, simulated } from "../templates/plugin/tisty/simulated.mjs";
+import { ANSWERS as ANSWERED, answering, BY_NAME, helloIn, simulated } from "../templates/plugin/tisty/simulated.mjs";
 import { idle, oneWay, thin } from "../templates/plugin/tisty/testing.mjs";
 import { typesIn } from "./plugin-kit.mjs";
 
@@ -188,6 +188,28 @@ test("ui.setItems is opened by a view or by an option of a menu", () => {
   assert.deepEqual(unmatched(told(["ui.views"], board), calling("ui.setItems")), []);
   assert.deepEqual(unmatched(told(["ui.bars"], { bars: [{ id: "a" }] }), calling("ui.setItems")), []);
   assert.match(unmatched(told([]), calling("ui.setItems"))[0], /does not ask for ui\.bars or ui\.views/);
+});
+
+test("a call that needs two permissions is refused without the second, in the check and in the simulated Tisty", async () => {
+  const pairs = [
+    ["agents.listSessions", "agents.sessions", "tasks.read"],
+    ["card.copyPath", "ui.cards", "ui.copy"],
+    ["docs.listBlocks", "docs.read", "ui.blocks"],
+    ["tasks.listNotes", "tasks.journal", "tasks.read"],
+    ["tasks.listRecords", "tasks.journal", "tasks.read"],
+  ];
+  for (const [method, first, second] of pairs) {
+    const only = { ...told([first], { blocks: [{ id: "a" }] }), methods: RULES.methods, also: RULES.also };
+    assert.ok(
+      unmatched(only, calling(method)).some((wrong) => wrong.includes(`does not ask for ${second}`)),
+      method,
+    );
+    const both = { ...told([first, second], { blocks: [{ id: "a" }] }), methods: RULES.methods, also: RULES.also };
+    assert.deepEqual(unmatched(both, calling(method)).filter((wrong) => wrong.includes(method) || wrong.includes(second)), [], method);
+    const answer = answering({ told: both, granted: new Set([first]) });
+    const said = await answer("index.html", method, {});
+    assert.deepEqual([said.error, said.data?.lacks.permission], ["denied", second], method);
+  }
 });
 
 test("tasks.read and docs.read are not spare beside links.read", () => {

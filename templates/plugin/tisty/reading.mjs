@@ -147,6 +147,7 @@ export function read(built) {
       entries: [...entries].sort(),
       headers: Object.fromEntries(names.filter((name) => name.split("/").every((one) => SERVED.test(one))).map((name) => [name, headers(name)])),
       methods: RULES.methods,
+      also: RULES.also,
     },
   };
 }

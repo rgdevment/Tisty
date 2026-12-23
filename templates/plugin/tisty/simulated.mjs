@@ -248,9 +248,11 @@ export const answering = ({ told, granted, answers = {}, broken = [] }) => async
   if (typeof args !== "object" || args === null || Array.isArray(args)) return no("invalid");
   heard(args);
   const opens = told.methods[method];
-  if (opens.length > 0 && !opens.some((one) => granted.has(one))) {
-    const ask = told.permissions.some((one) => one.id === opens[0]) ? "settings" : "never";
-    return { ...no("denied"), data: { lacks: { by: "person", permission: opens[0], ask } } };
+  const shut = opens.length > 0 && !opens.some((one) => granted.has(one));
+  const lacked = shut ? opens[0] : told.also?.[method]?.find((one) => !granted.has(one));
+  if (lacked !== undefined) {
+    const ask = told.permissions.some((one) => one.id === lacked) ? "settings" : "never";
+    return { ...no("denied"), data: { lacks: { by: "person", permission: lacked, ask } } };
   }
   const block = told.contributes.blocks.find((one) => [one.entry, one.window, one.picture].includes(entry));
   const answer = Object.hasOwn(answers, method) ? answers[method] : BY_NAME.includes(method) ? refuses("missing") : ANSWERS[method];

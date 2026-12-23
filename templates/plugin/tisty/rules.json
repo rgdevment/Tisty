@@ -517,6 +517,23 @@
       "ui.views"
     ]
   },
+  "also": {
+    "agents.listSessions": [
+      "tasks.read"
+    ],
+    "card.copyPath": [
+      "ui.copy"
+    ],
+    "docs.listBlocks": [
+      "ui.blocks"
+    ],
+    "tasks.listNotes": [
+      "tasks.read"
+    ],
+    "tasks.listRecords": [
+      "tasks.read"
+    ]
+  },
   "refusals": {
     "absent": 15,
     "barred": 14,
