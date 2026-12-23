@@ -98,7 +98,7 @@ test("the types name every method with its arguments and its answer", () => {
 
 test("a page says the permission in the three languages, the errors and an example", () => {
   const page = pageOf(contract.methods.find((one) => one.name === "tasks.create"), contract, words);
-  for (const said of ["Create and change your tasks", "Crear y cambiar tus tareas", "Créer et modifier vos tâches", "| `closed` | 5 |", 'await call("tasks.create"'])
+  for (const said of ["Create and change your tasks", "Crear y cambiar tus tareas", "Créer et modifier tes tâches", "| `closed` | 5 |", 'await call("tasks.create"'])
     assert.ok(page.includes(said), said);
 });
 

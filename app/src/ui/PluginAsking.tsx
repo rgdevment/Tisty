@@ -14,6 +14,7 @@ import {
 } from "../plugins/asking";
 import { canOf } from "../plugins/keeping";
 import {
+  Answers,
   type Asking,
   Changes,
   LeftUndone,
@@ -48,10 +49,15 @@ const WRITE_YES = {
 } as const;
 
 function Write({ asked, question }: Asking<WriteAsked>) {
-  const { ready, busy, trouble, no, yes } = useAnswer(question);
+  const answer = useAnswer(question);
   const takes = asked.does === "takes";
   return (
-    <Modal title={fill(WRITE_TITLE[asked.does], asked.plugin)} wide="page" uncalled onClose={no}>
+    <Modal
+      title={fill(WRITE_TITLE[asked.does], asked.plugin)}
+      wide={asked.does === "adopts" || asked.onlyEndings ? true : "page"}
+      uncalled
+      onClose={answer.no}
+    >
       <p className="text-[12.5px] text-ink">
         <PathSaid at={asked.at} />
       </p>
@@ -61,15 +67,8 @@ function Write({ asked, question }: Asking<WriteAsked>) {
         </p>
       )}
       <Changes asked={asked} tall />
-      <Trouble said={trouble} />
-      <div className="mt-5 flex justify-end gap-2">
-        <button type="button" className={mild} disabled={busy} onClick={no}>
-          {t("pluginWriteNo")}
-        </button>
-        <button type="button" className={strong} disabled={!ready} onClick={() => yes([])}>
-          {t(WRITE_YES[asked.does])}
-        </button>
-      </div>
+      <Trouble said={answer.trouble} />
+      <Answers answer={answer} yes={t(WRITE_YES[asked.does])} />
     </Modal>
   );
 }

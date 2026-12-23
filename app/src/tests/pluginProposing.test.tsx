@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -289,9 +289,23 @@ describe("a plugin proposes a file outside Tisty", () => {
 
     expect((await screen.findByRole("alert")).textContent).toBe(t("pluginNoChanged"));
     expect(screen.getByRole("dialog")).toBeTruthy();
-    await userEvent.click(button("pluginWriteNo"));
+    expect(within(screen.getByRole("dialog")).getAllByRole("button")).toEqual([button("close")]);
+    expect(document.activeElement).toBe(button("close"));
+    await userEvent.click(button("close"));
     await expect(answered).resolves.toEqual(ended("declined"));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("says that nothing was touched when the yes can no longer be done", async () => {
+    render(<PluginAsking />);
+    call.mockResolvedValue(looked());
+    yes.mockRejectedValueOnce({ code: "notDone" });
+    const answered = propose();
+    await answer("pluginWriteYes");
+
+    expect((await screen.findByRole("alert")).textContent).toBe(t("pluginNoNotDone"));
+    await userEvent.keyboard("{Escape}");
+    await expect(answered).resolves.toEqual(ended("declined"));
   });
 
   it("does not silence the change of a yes that failed, but counts the no after it", async () => {
@@ -301,7 +315,7 @@ describe("a plugin proposes a file outside Tisty", () => {
     const failed = propose().catch((problem: unknown) => problem);
     await answer("pluginWriteYes");
     await screen.findByRole("alert");
-    await userEvent.click(button("pluginWriteNo"));
+    await userEvent.click(button("close"));
     await failed;
 
     const again = propose();

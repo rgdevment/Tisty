@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::Refusal;
 use crate::guide::TONGUES;
-use crate::manifest::{Manifest, hidden_or_reordering};
+use crate::manifest::{LONGEST_WHY, Manifest, Reach, Root, hidden_or_reordering};
 use crate::package::Package;
 
 // What Tisty itself shows of a plugin, in each language it speaks. The plugin's own words stay in its code.
@@ -24,6 +24,9 @@ pub struct Said {
     pub name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    // Why it asks for each permission, by its id, or by its id and what narrows it: `events.hear on:tasks`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub permissions: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub commands: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -89,6 +92,61 @@ pub fn named<'a>(locales: &'a Locales, name: &'a str, tongue: &str) -> &'a str {
         .unwrap_or(name)
 }
 
+// A permission asked for twice is told apart by what narrows it, written as its manifest does.
+fn narrowed(id: &str, reach: &Reach) -> Option<String> {
+    let by = match reach {
+        Reach::Everything | Reach::Hosts(_) => return None,
+        Reach::Diary => "folder:diary".to_owned(),
+        Reach::Root(Root::Agents) => "root:agents".to_owned(),
+        Reach::List(list) => format!("list:{list}"),
+        Reach::Folder(folder) => format!("folder:{folder}"),
+        Reach::Type(kind) => format!("type:{kind}"),
+        Reach::Event(event) => format!("on:{event}"),
+    };
+    Some(format!("{id} {by}"))
+}
+
+// Asked for twice, its id alone stands only for the one nothing narrows: the others would show a reason not theirs.
+fn why<'a>(said: &'a Said, id: &str, reach: &Reach, once: bool) -> Option<&'a String> {
+    let apart = narrowed(id, reach);
+    let plain = once || apart.is_none();
+    apart
+        .and_then(|one| said.permissions.get(&one))
+        .or_else(|| said.permissions.get(id).filter(|_| plain))
+}
+
+/// Why it asks for one permission, in each language it says it in; `once` when it asks for that permission only once.
+pub fn whys(locales: &Locales, id: &str, reach: &Reach, once: bool) -> BTreeMap<String, String> {
+    locales
+        .iter()
+        .filter_map(|(tongue, said)| Some((tongue.clone(), why(said, id, reach, once)?.clone())))
+        .collect()
+}
+
+/// The permissions whose reason a language lacks, by language. English lacks none: the manifest stands for it.
+pub fn unsaid(manifest: &Manifest, locales: &Locales) -> BTreeMap<&'static str, Vec<String>> {
+    let lacking = |said: Option<&Said>| -> Vec<String> {
+        manifest
+            .permissions
+            .iter()
+            .filter_map(|one| {
+                let (id, once) = (one.rule.id, manifest.asks_once(one.rule.id));
+                if said.is_some_and(|said| why(said, id, &one.reach, once).is_some()) {
+                    return None;
+                }
+                let apart = narrowed(id, &one.reach).filter(|_| !once);
+                Some(apart.unwrap_or_else(|| id.to_owned()))
+            })
+            .collect()
+    };
+    TONGUES
+        .iter()
+        .filter(|tongue| **tongue != FALLBACK)
+        .map(|tongue| (*tongue, lacking(locales.get(*tongue))))
+        .filter(|(_, names)| !names.is_empty())
+        .collect()
+}
+
 pub fn file_of(tongue: &str) -> String {
     format!("{FOLDER}/{tongue}.json")
 }
@@ -123,6 +181,34 @@ fn titled<'a>(
         if !fits(title, LONGEST_TITLE) {
             return Err(bad(
                 "a title is empty, too long or carries control characters",
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn reasoned(
+    file: &str,
+    said: &BTreeMap<String, String>,
+    manifest: &Manifest,
+) -> Result<(), Refusal> {
+    let bad = |why| Refusal::BadLocale {
+        file: file.to_owned(),
+        why,
+    };
+    for (key, why) in said {
+        let asked = manifest.permissions.iter().any(|one| {
+            let id = one.rule.id;
+            key == id || narrowed(id, &one.reach).as_ref() == Some(key)
+        });
+        if !asked {
+            return Err(bad(
+                "it says why of a permission the manifest does not ask for",
+            ));
+        }
+        if !fits(why, LONGEST_WHY) {
+            return Err(bad(
+                "why it asks for a permission is empty, too long or carries control characters",
             ));
         }
     }
@@ -259,6 +345,7 @@ fn one(file: &str, bytes: &[u8], manifest: &Manifest) -> Result<Said, Refusal> {
             "the description is empty, too long or carries control characters",
         ));
     }
+    reasoned(file, &said.permissions, manifest)?;
     let adds = &manifest.contributes;
     titled(
         file,

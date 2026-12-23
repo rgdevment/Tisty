@@ -594,6 +594,16 @@ fn an_official_goes_by_the_name_tisty_gave_it_whatever_its_record_says() {
 }
 
 #[test]
+fn the_copy_the_installer_carries_says_an_official_in_each_language() {
+    let resources = resources_with(carried());
+
+    let said = carried_locales(&resources, "brain");
+
+    assert_eq!(said["es"].name.as_deref(), Some("Visor del cerebro"));
+    assert!(carried_locales(&resources, "agents").is_empty());
+}
+
+#[test]
 fn nothing_is_listed_away_when_no_official_was_removed() {
     let cache = tempfile::tempdir().unwrap();
     let resources = resources_with(carried());

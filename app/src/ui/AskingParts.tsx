@@ -1,11 +1,11 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fill, t } from "../locales";
 import { LeftOut, type Question, type WriteAsked } from "../plugins/asking";
 import { troubleOf } from "../plugins/keeping";
 import ComparedLines from "./ComparedLines";
 import Modal from "./Modal";
 import PathSaid from "./PathSaid";
-import { strong } from "./Rows";
+import { mild, strong } from "./Rows";
 import { useSettled } from "./settled";
 
 export interface Asking<T> {
@@ -13,23 +13,32 @@ export interface Asking<T> {
   readonly question: Question;
 }
 
+// Questions about one change: once it can no longer be done, there is nothing left to say yes to.
+const ONE_CHANGE: readonly Question["asked"]["kind"][] = ["write", "agents"];
+
+const codeOf = (problem: unknown) => (problem as { code?: unknown } | undefined)?.code;
+
 // The person's answer to any question: none counts before they could see it, and a yes that fails says why.
 export function useAnswer(question: Question) {
   const settled = useSettled();
   const [busy, setBusy] = useState(false);
   const [trouble, setTrouble] = useState<string>();
   const [left, setLeft] = useState<readonly string[]>();
+  const [spent, setSpent] = useState(false);
   const yes = (marked: readonly string[]) => {
     setBusy(true);
     setTrouble(undefined);
     question
       .yes(marked)
-      .catch((problem) =>
-        problem instanceof LeftOut ? setLeft(problem.tickets) : setTrouble(troubleOf(problem)),
-      )
+      .catch((problem) => {
+        if (problem instanceof LeftOut) return setLeft(problem.tickets);
+        setTrouble(troubleOf(problem));
+        setSpent(ONE_CHANGE.includes(question.asked.kind) && codeOf(problem) !== "notWritten");
+      })
       .finally(() => setBusy(false));
   };
-  return { ready: settled && !busy, busy, trouble, left, no: () => settled && question.no(), yes };
+  const no = () => settled && question.no();
+  return { ready: settled && !busy, busy, trouble, left, spent, no, yes };
 }
 
 export function Trouble({ said }: { said?: string }) {
@@ -38,6 +47,32 @@ export function Trouble({ said }: { said?: string }) {
       {said}
     </p>
   ) : null;
+}
+
+export function Answers({ answer, yes }: { answer: ReturnType<typeof useAnswer>; yes: string }) {
+  const { ready, busy, spent, no, yes: said } = answer;
+  const first = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (spent && !busy) first.current?.focus({ preventScroll: true });
+  }, [spent, busy]);
+  return (
+    <div className="mt-5 flex justify-end gap-2">
+      <button
+        ref={first}
+        type="button"
+        className={spent ? strong : mild}
+        disabled={busy}
+        onClick={no}
+      >
+        {t(spent ? "close" : "pluginWriteNo")}
+      </button>
+      {!spent && (
+        <button type="button" className={strong} disabled={!ready} onClick={() => said([])}>
+          {yes}
+        </button>
+      )}
+    </div>
+  );
 }
 
 export type Change = Omit<WriteAsked, "kind" | "plugin">;

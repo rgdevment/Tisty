@@ -70,6 +70,7 @@ pub enum Shown {
     Plugin {
         id: String,
         name: String,
+        permission: Option<String>,
     },
 }
 
@@ -103,6 +104,7 @@ pub enum Showing {
     #[cfg(tisty_flag = "plugins")]
     Plugin {
         id: String,
+        permission: Option<String>,
     },
 }
 
@@ -903,7 +905,7 @@ pub async fn view_shown(app: AppHandle, window: tauri::WebviewWindow) -> Answer<
         #[cfg(tisty_flag = "plugins")]
         Shown::Block(fenced) => Showing::Block(Box::new(plugin_window::showing(&app, fenced)?)),
         #[cfg(tisty_flag = "plugins")]
-        Shown::Plugin { id, .. } => Showing::Plugin { id },
+        Shown::Plugin { id, permission, .. } => Showing::Plugin { id, permission },
     })
 }
 

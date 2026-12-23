@@ -67,6 +67,7 @@ const drawn = (granted = ["settings.own"]) => {
       plugin={plugin(granted)}
       places={PLACES}
       working={false}
+      onReady={vi.fn()}
       onSaved={saved}
       onFailed={failed}
     />,

@@ -19,7 +19,7 @@ not need Tisty's code or Rust.
 ## See it in Tisty
 
 1. Open Settings › Plugins, turn on "Allow community plugins" and choose
-   "Install from a folder…".
+   "Install it from its folder".
 2. Pick your `package/` folder. Tisty shows each permission with the `why` you
    wrote. Approve them.
 3. Your view is in the sidebar, and your command in the palette.
@@ -34,12 +34,14 @@ has reviewed it; `npm run check` tells you which of yours are.
 ## What is where
 
 - `manifest.json`: what the plugin is, what it adds and the permissions it
-  asks for. A person reads each `why` before giving it.
+  asks for. A person reads each `why` before giving it, in their language when
+  `locales/` says it.
 - `src/index.ts`: the page that runs behind the window, never shown, and hears the
   commands.
 - `src/view.ts`: the view. Each `src/*.html` is a page.
 - `src/bridge.ts`: how a page talks to Tisty. You should not need to change it.
-- `locales/`: the name and titles Tisty shows. English is what it falls back to.
+- `locales/`: the name, the titles and the reasons of your permissions, as Tisty
+  shows them. English is what it falls back to, and then the manifest.
 - `tests/`: the three kinds of test every plugin has.
 - `tisty/`: the types, the check and the simulated Tisty your tests open the plugin
   in. They come from Tisty: do not edit them.
@@ -83,7 +85,16 @@ A plugin that explains itself to assistants adds a `guide.md` and asks for
   Tisty is `window.top`: `src/bridge.ts` hears only Tisty.
 
 What your pages say is in `src/words.ts`; what Tisty says of your plugin, in
-`locales/`.
+`locales/`: one file for each language Tisty speaks, `en`, `es` and `fr`. Each
+permission has its reason under `permissions`, by its id:
+
+```json
+"permissions": { "tasks.read": "Mostrar tus tareas abiertas." }
+```
+
+If you ask for one permission twice, add what narrows it, as the manifest writes
+it: `"events.hear on:tasks"`. `npm run check` tells you which reasons a
+language lacks.
 
 ## Test it
 

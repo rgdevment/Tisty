@@ -59,7 +59,7 @@ describe("the plugins page behind its flag", () => {
     expect(TABS).toContain("plugins");
     expect(GROUPS.find((one) => one.pages.includes("plugins"))?.label).toBe("tabData");
     expect(found("community").map((one) => one.id)).toContain("pluginsCommunity");
-    expect(found("install from a folder").map((one) => one.id)).toContain("pluginsInstalled");
+    expect(found("install it from its folder").map((one) => one.id)).toContain("pluginsAdd");
   });
 
   it("finds the card of the sheets only while a plugin opens one, as the page draws it", async () => {
