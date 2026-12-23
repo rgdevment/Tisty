@@ -11,12 +11,12 @@ At the top right you choose **Week**, **Agenda** or **Month**. Tisty remembers y
 - **Agenda** is a single column from today, with the list of each task. Free days in a row share one line.
 - **Month** shows the month as a grid, with the first tasks of each day. Press a day to see its week.
 
-In all three, a day with three tasks or more has its number in amber.
+Beside each day is its number of tasks. In Agenda and Month it shows from three.
 
 ## Dealing
 
 - **What you wrote with no day** waits in **With no day**. Drag it onto a day. Drag it back to take the day away again.
-- **To take a task to next week**, in Week, drop it at the foot: its seven days show there while you drag. In Agenda, the free days also come apart while you drag.
+- **To take a task to next week**, in Week, drop it at the foot: its seven days show there while you drag. In Agenda, the free days also come apart while you drag. `Esc` leaves the task where it was.
 - **With the keyboard**, on a task: `Alt` + ← → moves it a day, `Alt` + ↑ ↓ a week, and `Alt` + `Delete` takes its day away.
 - **If you leave a task on a day that already carries two**, Tisty says so and offers the next day that is free. It never insists.
 

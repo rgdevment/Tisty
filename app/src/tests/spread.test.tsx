@@ -487,12 +487,12 @@ describe("the month", () => {
 
   const open = () => fireEvent.click(screen.getByRole("button", { name: t("spreadMoon") }));
 
-  it("lays out six weeks of cells and hides the river while it shows", () => {
+  it("lays out the five weeks the month needs and hides the river while it shows", () => {
     render(<Spread tasks={[]} counts={{}} onPlace={vi.fn()} onOpen={vi.fn()} />);
 
     open();
 
-    expect(days()).toHaveLength(42);
+    expect(days()).toHaveLength(35);
     expect(screen.queryByText(t("spreadFree"))).toBeNull();
   });
 

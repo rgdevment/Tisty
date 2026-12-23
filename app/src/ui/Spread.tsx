@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { List, Task } from "../core";
 import { fill, t, type Word } from "../locales";
 import {
-  CELLS,
   capital,
   carriedOf,
   dateSaid,
@@ -12,6 +11,7 @@ import {
   freeAfter,
   longName,
   mondayOf,
+  monthDays,
   monthsOn,
   moonOf,
   RIVER,
@@ -68,9 +68,11 @@ const startOf = (view: View, day: string): string =>
 
 const drawnBy = (view: View, day: string): { first: string; last: string } => {
   const from = startOf(view, day);
-  const first = view === "month" ? mondayOf(from) : from;
-  const many = view === "week" ? WEEK : view === "month" ? CELLS : RIVER;
-  return { first, last: daysOn(first, many - 1) };
+  if (view === "month") {
+    const days = monthDays(from);
+    return { first: days[0], last: days[days.length - 1] };
+  }
+  return { first: from, last: daysOn(from, (view === "week" ? WEEK : RIVER) - 1) };
 };
 
 const kept = (task: Task, on: string): string =>

@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { perCount, t } from "../locales";
 import {
   type Carried,
@@ -37,8 +38,11 @@ export default function SpreadWeek({ from, today, carried, hand, onReach }: Prop
   const upcoming = daysOn(mondayOf(today), WEEK) === next[0];
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <ol className="grid min-h-0 flex-1 gap-2" style={{ gridTemplateColumns: columns }}>
+    <div className="@container/week flex min-h-0 flex-1 flex-col gap-3">
+      <ol
+        className="grid min-h-0 flex-1 grid-cols-(--days) gap-2 @max-[1040px]/week:grid-cols-6 @max-[1040px]/week:grid-rows-2"
+        style={{ "--days": columns } as CSSProperties}
+      >
         {days.map((key) => {
           const mine = carried.get(key) ?? [];
           const now = key === today;
@@ -48,8 +52,8 @@ export default function SpreadWeek({ from, today, carried, hand, onReach }: Prop
               data-day={key}
               aria-current={now ? "date" : undefined}
               className={`flex min-h-0 min-w-0 flex-col gap-2 rounded-[10px] p-1.5 pt-2 transition-colors ${
-                hand.over === key ? lit(true) : now ? "bg-accent-soft" : "bg-hover"
-              }`}
+                resting(key) ? "" : "@max-[1040px]/week:row-span-2"
+              } ${hand.over === key ? lit(true) : now ? "bg-accent-soft" : "bg-hover"}`}
             >
               <h3 className="flex items-baseline gap-1.5 px-1">
                 <span className="sr-only">{wholeDay(key)}</span>
@@ -69,7 +73,7 @@ export default function SpreadWeek({ from, today, carried, hand, onReach }: Prop
                 </span>
                 <span className="ml-auto">
                   {mine.length ? (
-                    <Load many={mine.length} />
+                    <Load many={mine.length} now={now} />
                   ) : (
                     <span className="sr-only">{t("spreadFree")}</span>
                   )}

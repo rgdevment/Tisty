@@ -11,12 +11,12 @@ Con ‹ y › vas hacia atrás y hacia adelante. **Hoy** te trae de vuelta.
 - **Agenda** es una sola columna desde hoy, con la lista de cada tarea. Los días libres seguidos van juntos en una línea.
 - **Mes** muestra el mes en cuadrícula, con las primeras tareas de cada día. Presiona un día para ver su semana.
 
-En las tres, un día con tres tareas o más lleva su número en ámbar.
+Junto a cada día está su número de tareas. En Agenda y en Mes sale desde tres.
 
 ## Repartir
 
 - **Lo que escribiste sin día** espera en **Sin día**. Arrástralo a un día. Si lo devuelves ahí, le quitas el día.
-- **Para llevar una tarea a la próxima semana**, en Semana, suéltala al pie: mientras arrastras, aparecen ahí sus siete días. En Agenda, los días libres también se separan mientras arrastras.
+- **Para llevar una tarea a la próxima semana**, en Semana, suéltala al pie: mientras arrastras, aparecen ahí sus siete días. En Agenda, los días libres también se separan mientras arrastras. Con `Esc` la tarea se queda donde estaba.
 - **Con el teclado**, sobre una tarea: `Alt` + ← → la mueve un día, `Alt` + ↑ ↓ una semana, y `Alt` + `Supr` le quita el día.
 - **Si dejas una tarea en un día que ya lleva dos**, Tisty te lo dice y te ofrece el siguiente día libre. Nunca insiste.
 

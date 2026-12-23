@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { dayOne, daysOn, mondayOf, monthsOn, rangeSaid, walk } from "../spreadDays";
+import { dayOne, daysOn, mondayOf, monthDays, monthsOn, rangeSaid, walk } from "../spreadDays";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -19,6 +19,17 @@ describe("the days of the spread", () => {
     ]);
     expect(monthsOn("2026-12-28", 1)).toBe("2027-01-01");
     expect(monthsOn("2027-01-31", -1)).toBe("2026-12-01");
+  });
+
+  it.each([
+    ["2026-12-01", 35, "2026-11-30", "2027-01-03"],
+    ["2026-08-01", 42, "2026-07-27", "2026-09-06"],
+    ["2027-02-01", 35, "2027-02-01", "2027-03-07"],
+  ])("gives %s five weeks, and a sixth only when it needs it", (month, many, first, last) => {
+    const days = monthDays(month);
+
+    expect(days).toHaveLength(many);
+    expect([days[0], days[many - 1]]).toEqual([first, last]);
   });
 
   it("names the year of a range only when it leaves this one", () => {

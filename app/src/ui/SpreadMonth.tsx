@@ -1,13 +1,11 @@
 import type { Task } from "../core";
 import {
   type Carried,
-  CELLS,
   dayNumber,
-  mondayOf,
+  monthDays,
   sameMonth,
   shortName,
   WEEK,
-  walk,
   wholeDay,
 } from "../spreadDays";
 import SpreadCard, { type Hand, Load, lit } from "./SpreadCard";
@@ -31,7 +29,7 @@ const glanced = (mine: Task[], moved?: string): Task[] => {
 };
 
 export default function SpreadMonth({ from, today, carried, hand, moved, onReach }: Props) {
-  const days = walk(mondayOf(from), CELLS);
+  const days = monthDays(from);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-1.5">
       <div aria-hidden="true" className="grid grid-cols-7 gap-1.5">
@@ -58,7 +56,7 @@ export default function SpreadMonth({ from, today, carried, hand, moved, onReach
                   : now
                     ? "border-transparent bg-accent-soft"
                     : away
-                      ? "border-hair"
+                      ? "border-transparent"
                       : "border-transparent bg-hover"
               }`}
             >
@@ -73,7 +71,7 @@ export default function SpreadMonth({ from, today, carried, hand, moved, onReach
                 >
                   {dayNumber(key)}
                 </button>
-                <Load many={mine.length} heavy />
+                <Load many={mine.length} now={now} heavy />
               </span>
               {glanced(mine, moved).map((task) => (
                 <span key={task.id} className="relative flex min-w-0 shrink-0">

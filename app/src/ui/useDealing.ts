@@ -68,19 +68,30 @@ export function useDealing({ root, onDrop, onOpen, onCarrying }: Asked) {
       setHeld(task.id);
       setOver(under(to.clientX, to.clientY));
     };
+    const settle = () => {
+      setTimeout(() => {
+        slid.current = false;
+      });
+    };
     const up = (to: PointerEvent) => {
       if (to.pointerId !== pointerId) return;
       letGo.current?.();
       if (!live) return;
       slid.current = true;
-      setTimeout(() => {
-        slid.current = false;
-      });
+      settle();
       const where = under(to.clientX, to.clientY);
       if (where) dropped.current(task.id, where);
     };
     const cancel = (to: PointerEvent) => {
       if (to.pointerId === pointerId) letGo.current?.();
+    };
+    const quit = (e: KeyboardEvent) => {
+      if (!live || e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      letGo.current?.();
+      slid.current = true;
+      window.addEventListener("pointerup", settle, { once: true });
     };
 
     letGo.current = () => {
@@ -88,12 +99,14 @@ export function useDealing({ root, onDrop, onOpen, onCarrying }: Asked) {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("keydown", quit, true);
       setHeld(null);
       setOver(null);
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", cancel);
+    window.addEventListener("keydown", quit, true);
   };
 
   const carry = (task: Task) => ({

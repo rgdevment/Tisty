@@ -4,7 +4,6 @@ import { locale } from "./locales";
 
 export const WEEK = 7;
 export const RIVER = 120;
-export const CELLS = 42;
 
 export type Carried = Map<string, Task[]>;
 
@@ -30,6 +29,13 @@ export const mondayOf = (key: string): string => daysOn(key, -((dayOne(key).getD
 
 export const walk = (from: string, many: number): string[] =>
   Array.from({ length: many }, (_, by) => daysOn(from, by));
+
+export const monthDays = (month: string): string[] => {
+  const first = mondayOf(month);
+  const last = daysOn(monthsOn(month, 1), -1);
+  const five = walk(first, 5 * WEEK);
+  return five.includes(last) ? five : walk(first, 6 * WEEK);
+};
 
 export const resting = (key: string): boolean => dayOne(key).getDay() % 6 === 0;
 

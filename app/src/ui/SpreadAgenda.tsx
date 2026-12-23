@@ -66,7 +66,7 @@ export default function SpreadAgenda({ from, today, carried, lists, hand }: Prop
   };
 
   return (
-    <div className="scroller min-h-0 pr-1">
+    <div className="scroller -ml-2 min-h-0 pr-1">
       {before.length > 0 && (
         <Row
           head={<h3 className="text-[13px] font-semibold text-hue-amber">{t("spreadBefore")}</h3>}
@@ -129,7 +129,7 @@ export default function SpreadAgenda({ from, today, carried, lists, hand }: Prop
                       first === today ? "text-accent" : ""
                     }`}
                   >
-                    {name} <Load many={mine.length} heavy />
+                    {name} <Load many={mine.length} now={first === today} heavy />
                   </span>
                   <span className="block text-[11.5px] text-faint">{date}</span>
                 </h3>
@@ -163,7 +163,7 @@ function Row({ head, children, item, day, now, over }: RowProps) {
     <Box
       data-day={day}
       aria-current={now ? "date" : undefined}
-      className={`grid grid-cols-[176px_minmax(0,1fr)] gap-x-2 border-b border-hair py-2.5 transition-colors last:border-b-0 ${
+      className={`relative grid grid-cols-[184px_minmax(0,1fr)] gap-x-2 py-2.5 transition-colors after:absolute after:inset-x-2 after:bottom-0 after:h-px after:bg-hair last:after:hidden ${
         over ? `rounded-[10px] ${lit(true)}` : ""
       }`}
     >

@@ -121,6 +121,44 @@ describe("the week", () => {
     expect(onPlace).toHaveBeenCalledWith("01A", day(3));
   });
 
+  it("leaves the task where it was when you press Escape mid-carry", () => {
+    const { onPlace, onOpen } = shown([made("01A", "Kermés", day(1))]);
+    const outside = vi.fn();
+    window.addEventListener("keydown", outside);
+
+    lift("Kermés");
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(card("Kermés").className).not.toContain("cursor-grabbing");
+    release(() => spot(day(3)));
+    fireEvent.click(card("Kermés"));
+    window.removeEventListener("keydown", outside);
+
+    expect(onPlace).not.toHaveBeenCalled();
+    expect(onOpen).not.toHaveBeenCalled();
+    expect(outside).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    fireEvent.click(card("Kermés"));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves Escape to the rest of the window when nothing is carried", () => {
+    shown([made("01A", "Kermés", day(1))]);
+    const outside = vi.fn();
+    window.addEventListener("keydown", outside);
+
+    fireEvent.pointerDown(card("Kermés"), { button: 0, clientX: 0, clientY: 0 });
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    window.removeEventListener("keydown", outside);
+
+    expect(outside).toHaveBeenCalledTimes(1);
+  });
+
+  it("parts the hour from the title, so a narrow column breaks between them", () => {
+    shown([made("01A", "Cena", day(1), "21:00:00")]);
+
+    expect(card("Cena").textContent).toMatch(/\d.* Cena$/);
+  });
+
   it("keeps the hour of a task it moves, by drag or by keyboard", () => {
     const { onPlace } = shown([made("01A", "Kermés", day(1), "11:30:00")]);
 

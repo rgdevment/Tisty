@@ -15,8 +15,8 @@ export interface Hand {
 }
 
 const LOOKS: Record<Look, string> = {
-  card: "items-start gap-1.5 rounded-md border border-hair bg-sheet px-2 py-1.5 text-[13px] leading-snug hover:border-line @max-[1080px]:text-[12.5px]",
-  chip: "h-8 max-w-48 @min-[1240px]:max-w-64 items-center gap-2 rounded-md border border-hair bg-sheet px-2.5 text-[13px] hover:border-line",
+  card: "items-start gap-1.5 rounded-md border border-transparent bg-sheet px-2 py-1.5 text-[13px] leading-snug hover:border-line dark:bg-active @max-[1040px]/week:px-1.5 @max-[1040px]/week:text-[12.5px] @max-[1040px]/week:hyphens-auto",
+  chip: "h-8 max-w-72 items-center gap-2 rounded-md border border-transparent bg-sheet px-2.5 text-[13px] hover:border-line dark:bg-active",
   line: "items-center gap-2 rounded-md px-2 py-1.5 text-[13px] hover:bg-hover",
   small:
     "items-center gap-1 rounded-md px-1 text-[11.5px] leading-[15px] text-soft hover:bg-hover hover:text-ink",
@@ -63,7 +63,11 @@ export default function SpreadCard({ task, hand, look, on, beside }: Props) {
       </span>
       <span className={`min-w-0 ${look === "card" ? "line-clamp-4 break-words" : "truncate"}`}>
         {task.date?.has_time && !small && (
-          <span className="mr-1.5 text-[11.5px] text-faint tabular-nums">{clockOf(task.date)}</span>
+          <>
+            <span className="mr-0.5 text-[11.5px] text-faint tabular-nums">
+              {clockOf(task.date)}
+            </span>{" "}
+          </>
         )}
         {task.title}
       </span>
@@ -76,22 +80,25 @@ export default function SpreadCard({ task, hand, look, on, beside }: Props) {
   );
 }
 
-export function Load({ many, heavy }: { many: number; heavy?: boolean }) {
+interface LoadProps {
+  many: number;
+  now?: boolean;
+  heavy?: boolean;
+}
+
+export function Load({ many, now, heavy }: LoadProps) {
   if (many < (heavy ? HEAVY : 1)) return null;
   return (
     <span
-      className={`text-[11.5px] tabular-nums ${
-        many >= HEAVY
-          ? "rounded-full bg-hue-amber/10 px-1.5 font-semibold text-hue-amber"
-          : "text-faint"
-      }`}
+      className={`text-[11.5px] font-normal tabular-nums ${now ? "text-accent" : "text-faint"}`}
     >
       {many}
     </span>
   );
 }
 
-export const lit = (over: boolean): string => (over ? "bg-accent-soft ring-2 ring-accent/40" : "");
+export const lit = (over: boolean): string =>
+  over ? "bg-accent-soft ring-2 ring-accent/40 ring-inset" : "";
 
 export function DayDrops({ days, hand }: { days: string[]; hand: Hand }) {
   return (

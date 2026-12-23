@@ -1,10 +1,8 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Task } from "../core";
 import { t } from "../locales";
 import SpreadCard, { type Hand, lit } from "./SpreadCard";
 import { TRAY } from "./useDealing";
-
-const FITS = 3;
 
 interface Props {
   waiting: Task[];
@@ -16,6 +14,21 @@ interface Props {
 
 export default function SpreadTray({ waiting, many, hand, losing, column }: Props) {
   const [whole, setWhole] = useState(false);
+  const [spills, setSpills] = useState(false);
+  const chips = useRef<HTMLUListElement>(null);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: what waits changes what fits
+  useLayoutEffect(() => {
+    const row = chips.current;
+    if (!row || whole) return;
+    const weigh = () => setSpills(row.scrollHeight > row.clientHeight);
+    weigh();
+    if (!window.ResizeObserver) return;
+    const watcher = new ResizeObserver(weigh);
+    watcher.observe(row);
+    return () => watcher.disconnect();
+  }, [waiting, whole]);
+
   const over = hand.over === TRAY && losing;
   const said = losing ? t("spreadOff") : waiting.length ? t("spreadDeal") : t("spreadEmpty");
   const hint = (
@@ -65,6 +78,7 @@ export default function SpreadTray({ waiting, many, hand, losing, column }: Prop
       </div>
       {waiting.length > 0 && (
         <ul
+          ref={chips}
           className={`-m-0.5 flex min-w-0 flex-1 flex-wrap justify-end gap-2 p-0.5 ${
             whole ? "scroller max-h-44" : "max-h-9 overflow-hidden"
           }`}
@@ -76,7 +90,7 @@ export default function SpreadTray({ waiting, many, hand, losing, column }: Prop
           ))}
         </ul>
       )}
-      {waiting.length > FITS && (
+      {(spills || whole) && (
         <button
           type="button"
           aria-expanded={whole}

@@ -91,6 +91,7 @@ Si otro programa ya usa el atajo de captura, Tisty toma otro y te dice cuál en 
 | `Enter` (sobre una tarea del Reparto) | Abrirla |
 | `Alt` + ← → · `Alt` + ↑ ↓ (sobre una tarea del Reparto) | Moverla un día · una semana. Si está en **Sin día**, le da el día de hoy, o el primero que se ve |
 | `Alt` + `Supr` (sobre una tarea del Reparto) | Quitarle el día |
+| `Esc` (mientras arrastras una tarea en el Reparto) | Dejarla donde estaba |
 
 ## En la ventana de diagramas
 
