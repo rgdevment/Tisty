@@ -335,6 +335,17 @@ fn a_sandboxed_frame_never_reaches_a_command() {
         report["frames"]["plugin-open"]["madeKeys"], "ok \"kept\"",
         "a frame a plugin made handed the plugin the port meant for Tisty's window"
     );
+    assert_eq!(
+        report["frames"]["plugin-open"]["madeRtc"], "sealed",
+        "a frame a plugin made at an address can build a WebRTC peer"
+    );
+    assert!(
+        report["frames"]["same-origin-control"]["madeRtc"]
+            .as_str()
+            .is_some_and(|made| made.starts_with("present")),
+        "the control's own frame shows no WebRTC, so the plugins' lack of it proves nothing: {}",
+        report["frames"]["same-origin-control"]["madeRtc"]
+    );
     let network = reached_network.lock().unwrap().clone();
     assert!(
         network.is_empty(),
