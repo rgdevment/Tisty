@@ -7,7 +7,6 @@ interface Props {
   held: Ref<HTMLElement>;
   onKeyDown: (event: KeyboardEvent) => void;
   onExpand?: () => void;
-  onClose: () => void;
   footer: ReactNode;
   children: ReactNode;
 }
@@ -18,7 +17,6 @@ export default function Panel({
   held,
   onKeyDown,
   onExpand,
-  onClose,
   footer,
   children,
 }: Props) {
@@ -28,9 +26,9 @@ export default function Panel({
       tabIndex={-1}
       onKeyDown={onKeyDown}
       aria-label={label}
-      className={`absolute top-11 bottom-3 z-20 flex w-[380px] flex-col overflow-hidden rounded-[10px] border border-hair bg-sheet shadow-lift [&_.gutter]:px-0 outline-none ${apart ?? "right-3"}`}
+      className={`side-task absolute top-[50px] z-20 flex max-h-[calc(100%-62px)] w-[380px] flex-col overflow-hidden rounded-[10px] bg-sheet [&_.gutter]:px-0 outline-none ${apart ?? "right-3"}`}
     >
-      <div className="flex items-center justify-between gap-1 px-3 pt-2.5 text-[13px] text-faint">
+      <div className="flex items-center px-3 pt-2.5 text-[13px] text-faint">
         <button
           type="button"
           onClick={onExpand}
@@ -39,18 +37,10 @@ export default function Panel({
           <span aria-hidden="true">⤢</span>
           {t("expand")}
         </button>
-        <button
-          type="button"
-          onClick={onClose}
-          title={t("closePanel")}
-          aria-label={t("closePanel")}
-          aria-keyshortcuts="Escape"
-          className="flex h-6 w-6 items-center justify-center rounded-md hover:bg-hover hover:text-ink"
-        >
-          <span aria-hidden="true">✕</span>
-        </button>
       </div>
-      <div className="scroller flex-1 pt-1.5 pb-7 [&>*:not(.task-words)]:px-5">{children}</div>
+      <div className="scroller min-h-0 flex-auto pt-1.5 pb-7 [&>*:not(.task-words)]:px-5">
+        {children}
+      </div>
       {footer}
     </aside>
   );

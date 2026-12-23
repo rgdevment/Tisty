@@ -415,26 +415,36 @@ struct Extra {
 }
 
 #[test]
-fn an_invalid_call_names_a_field_and_a_lacking_one_says_what_lacks() {
+fn every_refusal_says_itself_an_invalid_one_names_a_field_and_a_lacking_one_what_lacks() {
     let document = document();
     let data = document["x-tisty-error-data"].as_object().unwrap();
     let words: BTreeSet<&str> = data.keys().map(String::as_str).collect();
-    assert_eq!(
-        words,
-        BTreeSet::from([
-            "absent", "barred", "busy", "changed", "denied", "full", "invalid", "unfit"
-        ])
-    );
-    let shape = |word: &str| {
-        let reference = data[word]["$ref"].as_str().unwrap();
+    assert_eq!(words, Refused::ALL.iter().map(|one| one.word()).collect());
+    let named = |schema: &Value| {
+        let reference = schema["$ref"].as_str().unwrap();
         let name = reference.strip_prefix("#/components/schemas/").unwrap();
-        &document["components"]["schemas"][name]
+        document["components"]["schemas"][name].clone()
     };
+    let own = [
+        "absent", "barred", "busy", "changed", "denied", "full", "invalid", "unfit",
+    ];
+    for (word, schema) in data {
+        let said = match own.contains(&word.as_str()) {
+            true => &schema["anyOf"][1],
+            false => schema,
+        };
+        assert_eq!(named(said)["properties"]["said"]["type"], "string");
+        assert_eq!(named(said)["required"], json!(["said"]), "{word}");
+    }
+    let shape = |word: &str| named(&data[word]["anyOf"][0]["allOf"][0]);
+    let theirs = |word: &str| named(&data[word]["anyOf"][0]);
+    assert_eq!(theirs("unfit")["required"], json!(["reason"]));
     assert_eq!(shape("invalid")["properties"]["field"]["type"], "string");
     assert_eq!(shape("changed")["properties"]["print"]["type"], "string");
-    for word in ["absent", "barred", "denied"] {
+    for word in ["barred", "denied"] {
         assert!(shape(word)["properties"]["lacks"].is_object(), "{word}");
     }
+    assert!(theirs("absent")["properties"]["lacks"].is_object());
 }
 
 #[test]
@@ -442,7 +452,7 @@ fn a_plugin_that_cannot_share_tells_which_limit_and_when_to_try_again() {
     let document = document();
     let data = document["x-tisty-error-data"].as_object().unwrap();
     let shape = |word: &str| {
-        let reference = data[word]["$ref"].as_str().unwrap();
+        let reference = data[word]["anyOf"][0]["$ref"].as_str().unwrap();
         document["components"]["schemas"][reference.rsplit('/').next().unwrap()].clone()
     };
     assert_eq!(shape("full")["required"], json!(["kind"]));
@@ -683,9 +693,12 @@ fn a_well_told_fake_method_is_accepted() {
 #[test]
 fn the_limits_name_the_wait_and_the_concurrency_of_a_tisty_method_only() {
     let document = document();
-    for name in ["docs.get", "tasks.create"] {
+    for (name, waits) in [
+        ("docs.get", json!(LONGEST_WAIT_MS)),
+        ("tasks.create", json!(null)),
+    ] {
         let limits = &method_of(&document, name)["x-tisty-limits"];
-        assert_eq!(limits["timeoutMs"], LONGEST_WAIT_MS);
+        assert_eq!(limits["timeoutMs"], waits, "{name}");
         assert_eq!(limits["runningAtOnce"], MOST_RUNNING_EACH);
     }
     let window = &method_of(&document, "ui.open")["x-tisty-limits"];

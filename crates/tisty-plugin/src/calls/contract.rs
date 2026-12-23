@@ -15,7 +15,7 @@ use super::docs::{
     DocsUnflag, DocsUpdate,
 };
 use super::events::EventsChanged;
-use super::fault::{ChangedData, InvalidData, UnfitData};
+use super::fault::{ChangedData, InvalidData, SaidData, UnfitData};
 use super::heard::{CaptureKeep, CommandRun, LookChanged, Ping, SettingsChanged};
 use super::items::UiSetItems;
 use super::links::{LinksGetCard, LinksGetFile, LinksGetNetwork, LinksGetPreview};
@@ -86,6 +86,13 @@ const ANY_CALL: &[Refused] = &[
 ];
 
 type Schema = fn(&mut SchemaGenerator) -> schemars::Schema;
+const FROM_A_PLUGIN: &[Refused] = &[
+    Refused::Absent,
+    Refused::Busy,
+    Refused::Full,
+    Refused::Unfit,
+];
+
 const DATA: &[(Refused, Schema)] = &[
     (
         Refused::Invalid,
@@ -143,8 +150,30 @@ fn asked_for(rule: &Rule) -> Value {
     said
 }
 
-fn limits(text: &Text) -> Map<String, Value> {
-    let mut all = Map::from_iter([("timeoutMs".to_owned(), json!(LONGEST_WAIT_MS))]);
+/// Written however long it takes, so no wait is told: a page that gave up on one would ask for it twice.
+fn writes(name: &str) -> bool {
+    matches!(
+        name,
+        "docs.update"
+            | "docs.append"
+            | "docs.addEntry"
+            | "docs.create"
+            | "docs.unflag"
+            | "docs.moveEntry"
+            | "tasks.create"
+            | "tasks.update"
+            | "tasks.updateSteps"
+            | "tasks.addNote"
+            | "store.set"
+            | "store.delete"
+    )
+}
+
+fn limits(name: &str, text: &Text) -> Map<String, Value> {
+    let mut all = Map::new();
+    if !writes(name) {
+        all.insert("timeoutMs".to_owned(), json!(LONGEST_WAIT_MS));
+    }
     if text.who == Who::Tisty {
         all.insert("runningAtOnce".to_owned(), json!(MOST_RUNNING_EACH));
     }
@@ -264,6 +293,19 @@ impl Made {
         self.data.insert(why.word().to_owned(), said);
     }
 
+    fn worded(&mut self) {
+        let said = self.given.subschema_for::<SaidData>().to_value();
+        for why in Refused::ALL {
+            let data = match self.data.remove(why.word()) {
+                // A plugin sends this data too, and never with Tisty's words.
+                Some(own) if FROM_A_PLUGIN.contains(why) => json!({ "anyOf": [own, said] }),
+                Some(own) => json!({ "anyOf": [{ "allOf": [own, said] }, said] }),
+                None => said.clone(),
+            };
+            self.data.insert(why.word().to_owned(), data);
+        }
+    }
+
     fn method<C: Described>(&mut self) -> Result<(), String>
     where
         C::Value: JsonSchema,
@@ -343,7 +385,7 @@ impl Made {
             }],
             "x-tisty-args": { "$ref": format!("#{SCHEMAS}/{args}") },
             "x-tisty-permissions": permissions,
-            "x-tisty-limits": limits(&text),
+            "x-tisty-limits": limits(name, &text),
             "x-tisty-since": text.since,
             "x-tisty-errors": whens,
         }));
@@ -401,6 +443,7 @@ pub fn openrpc() -> Result<Value, String> {
     for (why, schema) in DATA {
         made.data(*why, *schema);
     }
+    made.worded();
     made.method::<BlockChanged>()?;
     made.method::<BlockDecided>()?;
     made.method::<BlockDraw>()?;

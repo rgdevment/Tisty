@@ -1,495 +1,358 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { Task } from "../core";
-import { clockOf } from "../format";
-import { fill, locale, t } from "../locales";
-import { edge } from "../quadrants";
-import { HEAVY, weekday } from "./Ahead";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { List, Task } from "../core";
+import { fill, t, type Word } from "../locales";
+import {
+  capital,
+  carriedOf,
+  dateSaid,
+  dayNumber,
+  dayOfTask,
+  daysOn,
+  freeAfter,
+  longName,
+  mondayOf,
+  monthDays,
+  monthsOn,
+  moonOf,
+  RIVER,
+  rangeSaid,
+  stamp,
+  WEEK,
+  waitingOf,
+  wholeDay,
+} from "../spreadDays";
+import { stored } from "../stored";
+import { useNoon } from "../today";
+import { HEAVY } from "./Ahead";
 import Glyph from "./Glyph";
-import { Pip, spokenLabel } from "./Spoke";
+import SpreadAgenda from "./SpreadAgenda";
+import type { Hand } from "./SpreadCard";
+import SpreadMonth from "./SpreadMonth";
+import SpreadTray from "./SpreadTray";
+import SpreadWeek from "./SpreadWeek";
+import { TRAY, useDealing } from "./useDealing";
 
 interface Props {
   tasks: Task[];
   counts: Record<string, number>;
+  lists?: List[];
+  beside?: boolean;
   onPlace: (task: string, on: string | null) => void;
   onOpen: (task: Task) => void;
   onCarrying?: (held: boolean) => void;
 }
 
-const SLIP = 5;
-const WEEK = 7;
-const RIVER = 120;
-const DAY = 24 * 60 * 60 * 1000;
-const GLANCE = 3;
-const CELLS = 42;
-const TRAY = "tray";
+const SETTLES = 4000;
+const VIEWS = ["week", "agenda", "month"] as const;
+type View = (typeof VIEWS)[number];
 
-const stamp = (at: Date): string =>
-  `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`;
-
-const dayOne = (key: string): Date => {
-  const [year, month, day] = key.split("-").map(Number);
-  return new Date(year, month - 1, day);
+const WORDS: Record<View, { name: Word; back: Word; on: Word }> = {
+  week: { name: "spreadWeek", back: "spreadWeekBack", on: "spreadWeekOn" },
+  agenda: { name: "spreadAgenda", back: "spreadWeekBack", on: "spreadWeekOn" },
+  month: { name: "spreadMoon", back: "spreadBack", on: "spreadOn" },
 };
 
-const monday = (now: Date): Date =>
-  new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+const STEPS: Record<string, number | undefined> = {
+  ArrowLeft: -1,
+  ArrowRight: 1,
+  ArrowUp: -WEEK,
+  ArrowDown: WEEK,
+};
 
-const walk = (from: Date, many: number): Date[] => {
-  const out: Date[] = [];
-  for (let i = 0; i < many; i += 1) {
-    out.push(new Date(from.getFullYear(), from.getMonth(), from.getDate() + i));
+export const spreadView = stored<{ view: View }>("tisty.spread", (said) => ({
+  view: VIEWS.find((one) => one === said.view) ?? "week",
+}));
+
+const startOf = (view: View, day: string): string =>
+  view === "week" ? mondayOf(day) : view === "month" ? monthsOn(day, 0) : day;
+
+const drawnBy = (view: View, day: string): { first: string; last: string } => {
+  const from = startOf(view, day);
+  if (view === "month") {
+    const days = monthDays(from);
+    return { first: days[0], last: days[days.length - 1] };
   }
-  return out;
+  return { first: from, last: daysOn(from, (view === "week" ? WEEK : RIVER) - 1) };
 };
 
-const resting = (at: Date): boolean => at.getDay() === 0 || at.getDay() === 6;
+const kept = (task: Task, on: string): string =>
+  task.date?.has_time ? `${on}${task.date.at.slice(10)}` : on;
 
-const named = (at: Date): string => weekday().format(at);
+const named = (key: string): string => `${longName(key)} ${dayNumber(key)}`;
 
-const moonOf = (at: Date): string => {
-  const said = new Intl.DateTimeFormat(locale(), { month: "long", year: "numeric" }).format(at);
-  return said.charAt(0).toUpperCase() + said.slice(1);
-};
-
-export default function Spread({ tasks, counts, onPlace, onOpen, onCarrying }: Props) {
-  const [glance, setGlance] = useState<{ year: number; month: number } | null>(null);
-  const [over, setOver] = useState<string | null>(null);
-  const [held, setHeld] = useState<string | null>(null);
+export default function Spread({
+  tasks,
+  counts,
+  lists = [],
+  beside,
+  onPlace,
+  onOpen,
+  onCarrying,
+}: Props) {
+  const today = stamp(useNoon());
+  const [view, setView] = useState<View>(() => spreadView.current().view);
+  const [anchor, setAnchor] = useState<string | null>(null);
   const [asked, setAsked] = useState<{
     task: string;
     on: string;
     many: number;
     free?: string;
   } | null>(null);
-  const start = useRef<{ x: number; y: number } | null>(null);
-  const slid = useRef(false);
-  const ghost = useRef<HTMLDivElement>(null);
-  const river = useRef<HTMLDivElement>(null);
-  const wanted = useRef<string | null>(null);
-  const at = useRef({ x: 0, y: 0 });
+  const [moved, setMoved] = useState<{ task: string; on: string | null } | null>(null);
+  const [said, setSaid] = useState("");
+  const awaited = useRef<{
+    task: string;
+    on: string | null;
+    passing: (string | null)[];
+    follow: boolean;
+    until: number;
+  } | null>(null);
+  const root = useRef<HTMLElement>(null);
 
-  const now = new Date();
-  const today = stamp(now);
+  const carried = useMemo(() => carriedOf(tasks), [tasks]);
+  const waiting = useMemo(() => waitingOf(tasks), [tasks]);
+  const from = startOf(view, anchor ?? today);
 
-  const carried = useMemo(() => {
-    const held = new Map<string, Task[]>();
-    const put = (key: string, task: Task) => {
-      const mine = held.get(key);
-      if (mine) mine.push(task);
-      else held.set(key, [task]);
-    };
-    for (const task of tasks) {
-      if (task.repeat) continue;
-      const on = task.date?.at.slice(0, 10);
-      const owed = task.deadline?.at.slice(0, 10);
-      if (on) put(on, task);
-      if (owed && owed !== on) put(owed, task);
-    }
-    for (const mine of held.values()) {
-      mine.sort((a, b) => (a.date?.at ?? "").localeCompare(b.date?.at ?? ""));
-    }
-    return held;
-  }, [tasks]);
+  const reach = (day: string, by: View = view) =>
+    setAnchor(startOf(by, day) === startOf(by, today) ? null : day);
 
-  const days = useMemo(() => {
-    const here = monday(dayOne(today));
-    const oldest = [...carried.keys()].reduce((first, one) => (one < first ? one : first), today);
-    const from = oldest && oldest < stamp(here) ? monday(dayOne(oldest)) : here;
-    const span = Math.round((here.getTime() - from.getTime()) / DAY) + RIVER;
-    return walk(from, span);
-  }, [today, carried]);
-
-  const waiting = useMemo(
-    () => tasks.filter((one) => !one.date && !one.deadline && !one.repeat),
-    [tasks],
-  );
-
-  const reach = useCallback((key: string) => {
-    river.current?.querySelector(`[data-day="${key}"]`)?.scrollIntoView?.({ block: "start" });
-  }, []);
-
-  useEffect(() => {
-    if (glance !== null) return;
-    const key = wanted.current;
-    wanted.current = null;
-    if (key) reach(key);
-    else if (river.current) river.current.scrollTop = 0;
-  }, [glance, reach]);
-
-  const trail = () => {
-    const one = ghost.current;
-    if (one) one.style.transform = `translate3d(${at.current.x + 14}px, ${at.current.y + 10}px, 0)`;
+  const look = (next: View) => {
+    setView(next);
+    if (anchor) reach(anchor, next);
   };
 
-  useLayoutEffect(trail, [held]);
-
-  useEffect(() => {
-    onCarrying?.(held !== null);
-  }, [held, onCarrying]);
-
-  // A carry cut short by leaving the view must not keep the panel stepped aside.
-  useEffect(() => () => onCarrying?.(false), [onCarrying]);
-
-  const under = (x: number, y: number): string | null => {
-    const spot = document.elementFromPoint(x, y);
-    if (spot?.closest("[data-tray]")) return TRAY;
-    if (glance) return null;
-    return spot?.closest("[data-day]")?.getAttribute("data-day") ?? null;
+  const goingTo = (task: string) => {
+    const one = awaited.current;
+    return one?.task === task && Date.now() < one.until ? one : null;
   };
 
-  const kept = (task: Task | undefined, on: string): string =>
-    task?.date?.has_time ? `${on}${task.date.at.slice(10)}` : on;
+  const place = (task: Task, on: string | null, follow: boolean) => {
+    const ahead = goingTo(task.id);
+    const passing = ahead ? [...ahead.passing, ahead.on] : [dayOfTask(task) ?? null];
+    awaited.current = { task: task.id, on, passing, follow, until: Date.now() + SETTLES };
+    onPlace(task.id, on && kept(task, on));
+  };
 
-  const landed = (task: string, on: string) => {
-    onPlace(
-      task,
-      kept(
-        tasks.find((one) => one.id === task),
-        on,
-      ),
+  const land = (task: Task, on: string, follow = false) => {
+    place(task, on, follow);
+    const many = (carried.get(on)?.filter((one) => one.id !== task.id).length ?? 0) + 1;
+    setAsked(
+      many < HEAVY ? null : { task: task.id, on, many, free: freeAfter(carried, on, today) },
     );
-    const many = (carried.get(on)?.length ?? 0) + 1;
-    if (many < HEAVY) return setAsked(null);
-    const free = days.find(
-      (day) => stamp(day) > on && stamp(day) >= today && !carried.get(stamp(day))?.length,
-    );
-    setAsked({ task, on, many, free: free && stamp(free) });
   };
 
-  const carry = (task: Task) => ({
-    onClick: () => {
-      if (slid.current) {
-        slid.current = false;
-        return;
-      }
-      onOpen(task);
-    },
-    onPointerDown: (e: React.PointerEvent) => {
-      if (e.button !== 0) return;
-      start.current = { x: e.clientX, y: e.clientY };
-      e.currentTarget.setPointerCapture(e.pointerId);
-    },
-    onPointerMove: (e: React.PointerEvent) => {
-      const began = start.current;
-      if (!began) return;
-      if (!held && Math.hypot(e.clientX - began.x, e.clientY - began.y) < SLIP) return;
-      at.current = { x: e.clientX, y: e.clientY };
-      trail();
-      setHeld(task.id);
-      setOver(under(e.clientX, e.clientY));
-    },
-    onPointerUp: (e: React.PointerEvent) => {
-      const dragged = held === task.id;
-      slid.current = dragged;
-      start.current = null;
-      setHeld(null);
-      setOver(null);
-      if (!dragged) return;
-      const where = under(e.clientX, e.clientY);
-      if (!where) return;
-      if (where === TRAY) {
-        if (task.date) {
-          onPlace(task.id, null);
-          setAsked(null);
-        }
-        return;
-      }
-      if (where !== task.date?.at.slice(0, 10)) landed(task.id, where);
-    },
-    onPointerCancel: () => {
-      start.current = null;
-      setHeld(null);
-      setOver(null);
+  const lift = (task: Task, follow = false) => {
+    if (!task.date) return;
+    place(task, null, follow);
+    setAsked(null);
+  };
+
+  const { held, over, ghost, carry } = useDealing({
+    root,
+    onOpen,
+    onCarrying,
+    onDrop: (id, where) => {
+      const task = tasks.find((one) => one.id === id);
+      if (!task) return;
+      if (where === TRAY) lift(task);
+      else if (where !== dayOfTask(task)) land(task, where);
     },
   });
 
-  const grip = (task: Task) =>
-    `touch-none text-left select-none ${held === task.id ? "cursor-grabbing opacity-30" : "cursor-grab"}`;
+  const walked = (e: React.KeyboardEvent, task: Task, on?: string) => {
+    if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const by = STEPS[e.key];
+    const off = e.key === "Delete" || e.key === "Backspace";
+    if (!off && by === undefined) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (off) return lift(task, true);
+    const { first, last } = drawnBy(view, from);
+    const dealt = first <= today && today <= last ? today : from;
+    const bound = goingTo(task.id);
+    const day = bound ? bound.on : (dayOfTask(task) ?? on);
+    land(task, day ? daysOn(day, by ?? 0) : dealt, true);
+  };
+
+  const hand: Hand = {
+    held,
+    over,
+    grip: (task, on) => ({ ...carry(task), onKeyDown: (e) => walked(e, task, on) }),
+  };
+
+  // Said, and followed, only once the task comes back with its new day: a refused move is not news.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only what came back settles a move
+  useEffect(() => {
+    const one = awaited.current;
+    if (!one) return;
+    const task = tasks.find((it) => it.id === one.task);
+    const day = task && (dayOfTask(task) ?? null);
+    const late = Date.now() >= one.until;
+    if (day !== undefined && day !== one.on && one.passing.includes(day) && !late) return;
+    awaited.current = null;
+    if (!task || day !== one.on || late) return;
+    setSaid(
+      one.on
+        ? fill("spreadMoved", task.title, wholeDay(one.on))
+        : fill("spreadMovedOff", task.title),
+    );
+    if (!one.follow) return;
+    const { first, last } = drawnBy(view, from);
+    if (one.on && (one.on < first || one.on > last)) reach(one.on);
+    setMoved({ task: one.task, on: one.on });
+  }, [tasks]);
+
+  useEffect(() => {
+    if (!moved) return;
+    const spot = moved.on ? `[data-day="${moved.on}"]` : "[data-tray]";
+    const card = `[data-task="${moved.task}"]`;
+    const find = (one: string) => root.current?.querySelector<HTMLElement>(one);
+    (find(`${spot} ${card}`) ?? find(card))?.focus();
+  }, [moved]);
 
   const carrying = held ? tasks.find((one) => one.id === held) : undefined;
-  const losing = carrying?.date !== undefined;
+  const range =
+    view === "month"
+      ? moonOf(from)
+      : view === "week"
+        ? rangeSaid(from, daysOn(from, WEEK - 1), today)
+        : from === today
+          ? t("spreadFromToday")
+          : fill("spreadSince", dateSaid(from, today));
 
-  const card = (task: Task) => (
-    <button
-      key={task.id}
-      type="button"
-      aria-label={spokenLabel(task)}
-      {...carry(task)}
-      className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-[13px] hover:bg-hover ${grip(task)}`}
-    >
-      <span
-        aria-hidden="true"
-        className={`flex size-4 shrink-0 items-center justify-center rounded-full border-[1.5px] ${
-          task.resolved
-            ? "border-hue-teal"
-            : task.deadline
-              ? "border-hue-amber"
-              : edge(task.priority)
-        }`}
-      >
-        <Pip task={task} />
-      </span>
-      {task.date?.has_time && (
-        <span className="shrink-0 text-[11.5px] tabular-nums text-faint">{clockOf(task.date)}</span>
-      )}
-      <span className="min-w-0 truncate">{task.title}</span>
-    </button>
+  const tray = (column = false) => (
+    <SpreadTray
+      waiting={waiting}
+      many={counts.tray ?? waiting.length}
+      hand={hand}
+      losing={carrying?.date !== undefined}
+      column={column}
+    />
   );
-
-  const flowing = () => {
-    const out: React.ReactNode[] = [];
-    let moon = -1;
-    for (const day of days) {
-      const key = stamp(day);
-      const mine = carried.get(key) ?? [];
-      if (day.getMonth() !== moon) {
-        moon = day.getMonth();
-        out.push(
-          <p
-            key={`moon-${key}`}
-            className="sticky top-0 z-10 shrink-0 bg-desk px-0.5 pt-2 pb-1 text-[10.5px] font-semibold tracking-[0.06em] text-faint uppercase"
-          >
-            {moonOf(day)}
-          </p>,
-        );
-      }
-      out.push(
-        <div
-          key={key}
-          data-day={key}
-          className={`grid shrink-0 scroll-mt-8 grid-cols-[84px_minmax(0,1fr)] overflow-hidden rounded-[10px] border transition-colors ${
-            over === key
-              ? "border-accent bg-accent-soft ring-2 ring-accent/40"
-              : key === today
-                ? "border-accent/40 bg-panel"
-                : resting(day)
-                  ? "border-hair border-dashed"
-                  : "border-hair bg-panel"
-          }`}
-        >
-          <p
-            className={`flex min-h-9 flex-col justify-center border-r border-hair px-3 py-1.5 ${
-              key === today ? "text-accent" : ""
-            }`}
-          >
-            <span className="text-[10.5px] font-semibold tracking-[0.06em] text-faint uppercase">
-              {named(day)}
-            </span>
-            <span className="text-[13px] font-semibold tabular-nums">{day.getDate()}</span>
-          </p>
-          {mine.length === 0 ? (
-            <p className="flex min-h-9 items-center px-3 text-[12.5px] text-faint italic">
-              {t("spreadFree")}
-            </p>
-          ) : (
-            <div className="flex min-h-9 flex-col justify-center gap-px p-1.5">
-              {mine.map(card)}
-            </div>
-          )}
-        </div>,
-      );
-    }
-    return out;
-  };
-
-  const glanced = () => {
-    if (!glance) return null;
-    const first = new Date(glance.year, glance.month, 1);
-    const from = new Date(glance.year, glance.month, 1 - ((first.getDay() + 6) % 7));
-    return walk(from, CELLS).map((day) => {
-      const key = stamp(day);
-      const mine = carried.get(key) ?? [];
-      const away = day.getMonth() !== glance.month;
-      return (
-        <button
-          key={key}
-          type="button"
-          data-day={key}
-          aria-label={[moonOf(day), String(day.getDate()), ...mine.map((one) => one.title)].join(
-            " ",
-          )}
-          onClick={() => {
-            wanted.current = key;
-            setGlance(null);
-          }}
-          className={`flex min-w-0 flex-col gap-0.5 overflow-hidden rounded-[10px] border px-1.5 py-1 text-left hover:border-line ${
-            key === today
-              ? "border-accent/40 bg-panel"
-              : away || resting(day)
-                ? "border-hair border-dashed"
-                : "border-hair bg-panel"
-          }`}
-        >
-          <span
-            className={`text-[11.5px] tabular-nums ${
-              key === today ? "font-semibold text-accent" : away ? "text-faint/40" : "text-soft"
-            }`}
-          >
-            {day.getDate()}
-          </span>
-          {mine.slice(0, GLANCE).map((task) => (
-            <span key={task.id} className="flex min-w-0 items-center gap-1 text-[10.5px] text-soft">
-              <span
-                aria-hidden="true"
-                className={`size-1 shrink-0 rounded-full border ${
-                  task.resolved
-                    ? "border-hue-teal bg-hue-teal"
-                    : task.deadline
-                      ? "border-hue-amber"
-                      : "border-faint"
-                }`}
-              />
-              <span className="min-w-0 truncate">{task.title}</span>
-            </span>
-          ))}
-          {mine.length > GLANCE && (
-            <span className="mt-auto text-[10.5px] text-faint">+{mine.length - GLANCE}</span>
-          )}
-        </button>
-      );
-    });
-  };
-
-  const swung = (by: number) =>
-    setGlance((was) => {
-      if (!was) return was;
-      const at = new Date(was.year, was.month + by, 1);
-      return { year: at.getFullYear(), month: at.getMonth() };
-    });
 
   return (
     <section
-      className={`flex min-h-0 flex-1 flex-col gap-3 px-5 pb-4 ${held ? "cursor-grabbing" : ""}`}
+      ref={root}
+      className={`flex min-h-0 flex-1 flex-col gap-3 px-5 pb-4 ${held ? "cursor-grabbing select-none" : ""} ${
+        beside ? "@min-[1264px]:pr-[404px]" : ""
+      }`}
     >
       <div data-tauri-drag-region className="h-9 shrink-0" />
-      <header className="-mt-3 flex items-center gap-1">
-        <h2 className="mr-1 text-[21px] font-semibold tracking-[-0.015em]">
-          {glance ? moonOf(new Date(glance.year, glance.month, 1)) : t("spread")}
+      <header
+        className={`-mt-3 flex shrink-0 items-center gap-3 ${beside ? "@max-[1264px]:pr-[384px]" : ""}`}
+      >
+        <h2 className="text-[27px] leading-tight font-semibold -tracking-[0.02em]">
+          {t("spread")}
         </h2>
-        {glance && (
-          <>
-            <button
-              type="button"
-              aria-label={t("spreadBack")}
-              onClick={() => swung(-1)}
-              className="grid size-6 place-items-center rounded-md text-faint hover:bg-hover hover:text-ink"
-            >
-              <Glyph name="chevron" className="h-3.5 w-3.5 rotate-90" />
-            </button>
-            <button
-              type="button"
-              aria-label={t("spreadOn")}
-              onClick={() => swung(1)}
-              className="grid size-6 place-items-center rounded-md text-faint hover:bg-hover hover:text-ink"
-            >
-              <Glyph name="chevron" className="h-3.5 w-3.5 -rotate-90" />
-            </button>
-          </>
-        )}
-        <div className="ml-auto flex items-center gap-1">
+        <p
+          aria-live="polite"
+          className={`min-w-0 truncate pt-1 text-[13px] text-soft ${beside ? "@max-[1264px]:sr-only" : ""}`}
+        >
+          {range}
+        </p>
+        <div className="ml-auto flex shrink-0 items-center gap-0.5">
+          <Turn
+            label={t(WORDS[view].back)}
+            onTurn={() => reach(view === "month" ? monthsOn(from, -1) : daysOn(from, -WEEK))}
+            className="rotate-90"
+          />
           <button
             type="button"
             onClick={() => {
-              if (!glance) return reach(today);
-              wanted.current = today;
-              setGlance(null);
+              setAnchor(null);
+              const row = root.current?.querySelector(`[data-day="${today}"]`);
+              row?.scrollIntoView?.({ block: "start" });
             }}
-            className="rounded-md px-2 py-1 text-[11.5px] text-accent hover:bg-hover"
+            className="rounded-md px-2 py-1 text-[12.5px] text-soft hover:bg-hover hover:text-ink"
           >
             {t("spreadNow")}
           </button>
-          <button
-            type="button"
-            aria-pressed={glance !== null}
-            onClick={() =>
-              setGlance((was) => (was ? null : { year: now.getFullYear(), month: now.getMonth() }))
-            }
-            className={`rounded-md px-2 py-1 text-[11.5px] hover:bg-hover ${
-              glance ? "bg-hover text-ink" : "text-faint hover:text-ink"
-            }`}
-          >
-            {t("spreadMoon")}
-          </button>
+          <Turn
+            label={t(WORDS[view].on)}
+            onTurn={() => reach(view === "month" ? monthsOn(from, 1) : daysOn(from, WEEK))}
+            className="-rotate-90"
+          />
         </div>
+        <fieldset className="flex shrink-0 gap-0.5 rounded-[10px] bg-hover p-0.5">
+          <legend className="sr-only">{t("spreadViews")}</legend>
+          {VIEWS.map((one) => (
+            <button
+              key={one}
+              type="button"
+              aria-pressed={view === one}
+              onClick={() => {
+                spreadView.put({ view: one });
+                look(one);
+              }}
+              className={`min-w-18 rounded-md px-2.5 py-1 text-[12.5px] transition-colors duration-150 ${
+                view === one
+                  ? "bg-sheet font-semibold ring-1 ring-hair"
+                  : "text-soft hover:text-ink"
+              }`}
+            >
+              {t(WORDS[one].name)}
+            </button>
+          ))}
+        </fieldset>
       </header>
 
-      <div
-        className="grid min-h-0 flex-1 gap-3"
-        style={{ gridTemplateColumns: glance ? "minmax(0,1fr)" : "232px minmax(0,1fr)" }}
-      >
-        {!glance && (
-          <section
-            data-tray=""
-            className={`flex min-h-0 flex-col overflow-hidden rounded-[10px] border border-dashed transition-colors ${
-              over === TRAY && losing ? "border-accent bg-accent-soft" : "border-line bg-panel"
-            }`}
-          >
-            <header className="flex items-center gap-2 border-b border-hair px-3 py-2">
-              <span className="text-[13px] font-semibold">{t("spreadTray")}</span>
-              <span className="ml-auto text-[11.5px] tabular-nums text-faint">
-                {(counts.tray ?? waiting.length) || ""}
-              </span>
-            </header>
-            {losing ? (
-              <p className="grid flex-1 place-items-center px-3 text-center text-[12.5px] text-accent">
-                {t("spreadOff")}
-              </p>
-            ) : waiting.length === 0 ? (
-              <p className="grid flex-1 place-items-center px-3 text-center text-[12.5px] leading-relaxed text-faint">
-                {t("spreadEmpty")}
-              </p>
-            ) : (
-              <div className="scroller flex-1 p-1.5">{waiting.map(card)}</div>
-            )}
-          </section>
-        )}
-
-        {glance ? (
-          <div className="flex min-h-0 flex-col gap-1.5">
-            <div className="grid grid-cols-7 gap-1.5">
-              {walk(monday(now), WEEK).map((day) => (
-                <span
-                  key={day.getDay()}
-                  className="pl-1 text-[10.5px] font-semibold tracking-[0.06em] text-faint uppercase"
-                >
-                  {named(day)}
-                </span>
-              ))}
-            </div>
-            <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-7 gap-1.5">{glanced()}</div>
-          </div>
-        ) : (
-          <div ref={river} className="scroller flex min-h-0 flex-col gap-1.5 pr-1">
-            {flowing()}
-          </div>
-        )}
-      </div>
+      {view === "agenda" ? (
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_280px] gap-6">
+          <SpreadAgenda
+            key={from}
+            from={from}
+            today={today}
+            carried={carried}
+            lists={lists}
+            hand={hand}
+          />
+          {tray(true)}
+        </div>
+      ) : (
+        <>
+          {tray()}
+          {view === "week" ? (
+            <SpreadWeek
+              from={from}
+              today={today}
+              carried={carried}
+              hand={hand}
+              onReach={(day) => reach(day)}
+            />
+          ) : (
+            <SpreadMonth
+              from={from}
+              today={today}
+              carried={carried}
+              hand={hand}
+              moved={moved?.task}
+              onReach={(day) => {
+                setView("week");
+                reach(day, "week");
+              }}
+            />
+          )}
+        </>
+      )}
 
       {asked && (
-        <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 border-l-2 border-hue-amber py-1 pl-2.5 text-[12.5px] leading-snug text-soft">
+        <p className="flex shrink-0 flex-wrap items-baseline gap-x-2 gap-y-1 border-l-2 border-hue-amber py-1 pl-2.5 text-[12.5px] leading-snug text-soft">
           <span className="text-ink">
-            {fill("spreadCrowded", named(dayOne(asked.on)), String(asked.many))}
+            {capital(fill("spreadCrowded", named(asked.on), String(asked.many)))}
           </span>
           {asked.free && (
             <>
-              <span>{fill("spreadRoom", named(dayOne(asked.free)))}</span>
+              <span>{capital(fill("spreadRoom", named(asked.free)))}</span>
               <button
                 type="button"
                 onClick={() => {
-                  if (asked.free) {
-                    onPlace(
-                      asked.task,
-                      kept(
-                        tasks.find((one) => one.id === asked.task),
-                        asked.free,
-                      ),
-                    );
-                  }
+                  const task = tasks.find((one) => one.id === asked.task);
+                  if (task && asked.free) place(task, asked.free, true);
                   setAsked(null);
                 }}
                 className="text-accent hover:underline"
               >
-                {fill("spreadMoveIt", named(dayOne(asked.free)))}
+                {fill("spreadMoveIt", named(asked.free))}
               </button>
             </>
           )}
@@ -503,14 +366,39 @@ export default function Spread({ tasks, counts, onPlace, onOpen, onCarrying }: P
         </p>
       )}
 
+      <p role="status" aria-live="polite" className="sr-only">
+        {said}
+      </p>
+
       {carrying && (
         <div
           ref={ghost}
+          aria-hidden="true"
           className="shadow-lift-tall pointer-events-none fixed top-0 left-0 z-50 max-w-[240px] truncate rounded-md border border-accent bg-bg px-2 py-1 text-[12.5px]"
         >
           {carrying.title}
         </div>
       )}
     </section>
+  );
+}
+
+interface TurnProps {
+  label: string;
+  className: string;
+  onTurn: () => void;
+}
+
+function Turn({ label, className, onTurn }: TurnProps) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onTurn}
+      className="grid size-7 place-items-center rounded-md text-faint hover:bg-hover hover:text-ink"
+    >
+      <Glyph name="chevron" className={`h-3.5 w-3.5 ${className}`} />
+    </button>
   );
 }

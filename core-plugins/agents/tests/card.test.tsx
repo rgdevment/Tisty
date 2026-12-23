@@ -864,7 +864,7 @@ describe("Escape and closing", () => {
 
   it("says a file may hold a secret, and not that a permission lacks", async () => {
     shown = doc({ places: [outside()] });
-    uncompared = new Refused("denied");
+    uncompared = new Refused("denied", "Tisty does not let this plugin do that.");
     await started();
     await press("See the file");
     expect(text()).toContain("may hold a secret");

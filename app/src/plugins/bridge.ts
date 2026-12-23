@@ -2,6 +2,7 @@ import type { Lacks, Refusal, RefusalData } from "tisty-api";
 import { queued } from "../saving";
 import { NUMBERS } from "./api";
 import type { Hand } from "./gesture";
+import { type Reason, wordsOf } from "./saying";
 
 export const BRIDGE_VERSION = 1;
 // Why a call is let go when its page is, against one that took too long.
@@ -24,19 +25,25 @@ export interface Theirs {
   readonly data?: unknown;
 }
 
+// What Tisty knows of a refusal. The words the plugin gets with it are made as it leaves, and the reason never leaves.
+export interface Told {
+  readonly data?: object | undefined;
+  readonly theirs?: Theirs | undefined;
+  readonly reason?: Reason | undefined;
+}
+
 export class BridgeRefusal extends Error {
   readonly code: Refusal;
-  readonly data?: RefusalData[keyof RefusalData];
+  readonly data?: object;
   readonly theirs?: Theirs;
+  readonly reason?: Reason;
 
-  constructor(
-    code: Refusal,
-    told: { data?: RefusalData[keyof RefusalData] | undefined; theirs?: Theirs | undefined } = {},
-  ) {
+  constructor(code: Refusal, told: Told = {}) {
     super(code);
     this.code = code;
     if (told.data !== undefined) this.data = told.data;
     if (told.theirs !== undefined) this.theirs = told.theirs;
+    if (told.reason !== undefined) this.reason = told.reason;
   }
 }
 
@@ -57,6 +64,8 @@ export interface Method {
   patient?: true;
   // Calls of one line run one at a time, in the order they were sent; the clock of each starts at its turn.
   line?: string | undefined;
+  // Written however long it takes: a page told it failed, when it lands later, would write it twice.
+  lasting?: true;
   longestAnswer?: number;
   // Aborted when the call runs out of time or the bridge stops, so the work behind it can stop too. What is run
   // through `waiting` holds the clock of whatever Tisty awaits from the plugin: only a question on screen does.
@@ -76,7 +85,9 @@ export interface Wiring {
   onActed?: (walking?: boolean) => void;
   onMoved?: () => void;
   // Each call of a line as it gets in line, long before its turn.
-  onLined?: (work: Promise<unknown>) => void;
+  onLined?: (work: Promise<unknown>, method: string, args: unknown) => void;
+  // Whether what lasts has no more room, counted beyond this bridge.
+  full?: () => boolean;
   onLacking?: (method: string, args: unknown, lacks: Lacks, acting: boolean) => void;
   timeoutMs?: number;
   turnMs?: number;
@@ -97,7 +108,7 @@ export interface Bridge {
 interface RpcError {
   readonly code: number;
   readonly message: Refusal;
-  readonly data?: unknown;
+  readonly data: RefusalData[keyof RefusalData];
 }
 
 interface Reply {
@@ -105,13 +116,19 @@ interface Reply {
   readonly lacks?: Lacks | undefined;
 }
 
-const refusal = (message: Refusal, data?: unknown): RpcError =>
-  data === undefined
-    ? { code: NUMBERS[message], message }
-    : { code: NUMBERS[message], message, data };
+const lacksOf = (data: unknown): Lacks | undefined =>
+  isRecord(data) && isRecord(data.lacks) ? (data.lacks as unknown as Lacks) : undefined;
+
+const refusal = (message: Refusal, data?: object, reason?: Reason): RpcError => ({
+  code: NUMBERS[message],
+  message,
+  data: { ...data, said: wordsOf(message, lacksOf(data), reason) },
+});
 
 const refusedAs = (error: unknown): RpcError =>
-  error instanceof BridgeRefusal ? refusal(error.code, error.data) : refusal("failed");
+  error instanceof BridgeRefusal
+    ? refusal(error.code, error.data, error.reason)
+    : refusal("failed");
 
 function narrowed(declared?: readonly string[], approved?: readonly string[]) {
   if (!declared) return approved;
@@ -142,9 +159,6 @@ function written(message: Record<string, unknown>, longest = LARGEST_MESSAGE): s
   if (text.length > longest) throw new BridgeRefusal("too-big");
   return text;
 }
-
-const lacksOf = (data: unknown): Lacks | undefined =>
-  isRecord(data) && isRecord(data.lacks) ? (data.lacks as unknown as Lacks) : undefined;
 
 const refusing = (id: number, error: RpcError): Reply => ({
   text: written({ id, error }),
@@ -226,12 +240,12 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     id: number,
     work: Promise<unknown>,
     halt: AbortController,
-    { patient, longestAnswer }: Pick<Method, "patient" | "longestAnswer">,
+    { patient, lasting, longestAnswer }: Method,
     turn?: Promise<void>,
   ): Promise<Reply> => {
     try {
-      if (turn) await cutOff(Promise.race([turn, work]), turnMs);
-      const result = await (patient ? work : cutOff(work, timeoutMs));
+      if (turn && !lasting) await cutOff(Promise.race([turn, work]), turnMs);
+      const result = await (patient || lasting ? work : cutOff(work, timeoutMs));
       return { text: written({ id, result: result ?? null }, longestAnswer) };
     } catch (error) {
       if (error instanceof BridgeRefusal && error.code === "timeout") halt.abort();
@@ -266,7 +280,7 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
       send(text);
       if (lacks) wiring.onLacking?.(name, params, lacks, acting || atIt());
     };
-    const no = (why: Refusal, data?: unknown) => reply(refusing(id, refusal(why, data)));
+    const no = (why: Refusal, data?: object) => reply(refusing(id, refusal(why, data)));
     if (running >= mostPending) return no("busy");
     const method =
       name.length <= LONGEST_METHOD && Object.prototype.hasOwnProperty.call(wiring.methods, name)
@@ -283,6 +297,7 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
       }
       if (!allowed(method, grant, params)) return no("denied");
     }
+    if (method.lasting && wiring.full?.()) return no("busy");
     running += 1;
     const halt = new AbortController();
     halting.add(halt);
@@ -300,7 +315,9 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
       return method.run(params, halt.signal, onPerson);
     };
     const work = method.line ? queued(method.line, run) : Promise.resolve().then(run);
-    if (method.line) wiring.onLined?.(work);
+    if (method.line) wiring.onLined?.(work, name, params);
+    // A command or a capture waits for what it writes: told it failed meanwhile, the person would ask for it again.
+    if (method.lasting) void onPerson(work).catch(() => undefined);
     const release = () => {
       running -= 1;
       halting.delete(halt);

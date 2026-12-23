@@ -2,7 +2,7 @@
   'use strict'
   if (self.origin !== 'null' || self.parent === self || self.location.protocol === 'about:') return
   const { port1, port2 } = new self.MessageChannel()
-  self.parent.postMessage('tisty-keys', '*', [port2])
+  self.parent.postMessage('tisty-keys', '{{window}}', [port2])
   const trust = Reflect.getOwnPropertyDescriptor(new self.Event('keydown'), 'isTrusted')
   if (!trust || trust.configurable) return
   const apply = Reflect.apply

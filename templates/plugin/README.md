@@ -54,6 +54,8 @@ A plugin that explains itself to assistants adds a `guide.md` and asks for
 
 - `call("tasks.list", {})` asks Tisty for something. Any call may be refused, with
   the reason in `why`: the person may not have given its permission.
+- A refusal brings Tisty's own words in `data.said`, in the person's language. Show
+  them as they are, and decide on `why`: the words change.
 - `Methods`, in `src/bridge.ts`, says which calls your code may write. Add the
   other groups of `tisty-api` as you ask for their permissions.
 - Tisty gives a list some at a time: `next` says where to go on, as
@@ -67,6 +69,9 @@ A plugin that explains itself to assistants adds a `guide.md` and asks for
 - A call waits 35 seconds, more than Tisty takes to refuse one that is late: up
   to 20 for its turn and 10 to be done. So you get its reason and not a bare
   timeout. Keep it longer if you change it.
+- What you write to your store, documents or tasks has no such limit: Tisty writes
+  it however long it takes, so wait for its answer. Sent again, it is written twice.
+  With 32 of your writes still in line, the next one is refused as `busy`.
 - `hello` tells which page this is and the permissions the person gave, so you can
   hide what cannot work before you show it.
 - `onAsked("share.create", …)` answers what Tisty asks of you: the methods are in

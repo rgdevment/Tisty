@@ -1,7 +1,9 @@
 import { noteTrouble, parted, partingStays, partingWaits } from "./core";
 import { onDisk } from "./drafts";
-import { t } from "./locales";
-import { leftUnsaved, unsettled } from "./saving";
+import { fill, t } from "./locales";
+import { openPlugins } from "./plugins/host";
+import { followsLosses, stillWriting } from "./plugins/writing";
+import { leftUnsaved, PATIENCE, unsettled } from "./saving";
 import { sure } from "./sure";
 
 const SHOWN_AFTER_MS = 1000;
@@ -59,18 +61,34 @@ const partedOnceWritten = async (): Promise<void> => {
   return parted();
 };
 
+const unsavedSaid = (plugins: readonly string[]): string => {
+  const names = plugins.map((id) => openPlugins().find((one) => one.id === id)?.name ?? id);
+  return names.length ? fill("partingUnsavedIn", names.join(", ")) : t("partingUnsaved");
+};
+
+// A plugin can write again as soon as it is answered, so it is waited for only as long as anything else.
+const leftAnything = async (): Promise<boolean> => {
+  const until = Date.now() + PATIENCE;
+  let left = await leftUnsaved();
+  while (!left && stillWriting() && Date.now() < until)
+    left = await leftUnsaved(until - Date.now());
+  return left;
+};
+
 const asked = async (): Promise<void> => {
-  const asking = leftUnsaved();
+  const losses = followsLosses();
+  const asking = leftAnything();
   let shown: ReturnType<typeof setTimeout> | undefined;
   if (unsettled()) {
     void partingWaits(false).catch(() => {});
     shown = setTimeout(() => void partingWaits(true).catch(() => {}), SHOWN_AFTER_MS);
   }
   const unsaved = await asking.finally(() => clearTimeout(shown));
-  if (!unsaved) return partedOnceWritten();
+  const plugins = losses();
+  if (!unsaved && !plugins.length) return partedOnceWritten();
   await partingWaits(true).catch(() => {});
   const back = heldPlace();
-  if (await sure(t("partingUnsaved"))) {
+  if (await sure(unsavedSaid(plugins))) {
     await noteTrouble("saveStuck").catch(() => {});
     return partedOnceWritten();
   }

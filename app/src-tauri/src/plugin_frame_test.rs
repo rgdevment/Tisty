@@ -464,3 +464,10 @@ fn a_file_changed_since_its_plugin_was_judged_is_not_served_nor_one_that_was_not
     );
     assert_eq!(get(&live, "/demo/sub/a.css").status(), StatusCode::OK);
 }
+
+#[test]
+fn the_script_in_every_frame_names_the_window_its_port_is_for() {
+    let said = seal("tauri://localhost");
+    assert!(said.contains("postMessage('tisty-keys', 'tauri://localhost', [port2])"));
+    assert!(!said.contains(WINDOW));
+}

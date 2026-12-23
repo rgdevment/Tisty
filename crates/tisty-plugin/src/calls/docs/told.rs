@@ -83,6 +83,11 @@ impl Described for DocsGet {
                 Refused::Invalid,
                 "The id is missing, empty or too long, or after is not what next said.",
             ),
+            (
+                Refused::Missing,
+                "The words of the document are not on this computer, or have not come down yet.",
+            ),
+            (Refused::TooBig, "The document is larger than Tisty opens."),
         ],
         limits: &[("bodyCharacters", LONGEST_BODY as u64)],
     };
@@ -164,6 +169,10 @@ impl Described for DocsUpdate {
                 Refused::Busy,
                 "The document is being written by someone else right now.",
             ),
+            (
+                Refused::Behind,
+                "The person's computers do not run the same Tisty, and nothing is written until they do.",
+            ),
         ],
         limits: &[("documentBytes", MOST_BYTES)],
     };
@@ -205,6 +214,10 @@ impl Described for DocsAppend {
             (
                 Refused::Busy,
                 "The document is being written by someone else right now.",
+            ),
+            (
+                Refused::Behind,
+                "The person's computers do not run the same Tisty, and nothing is written until they do.",
             ),
         ],
         limits: &[("documentBytes", MOST_BYTES)],
@@ -286,6 +299,10 @@ impl Described for DocsCreate {
                 Refused::Unfit,
                 "The text claims a type that is not the plugin's own, or the folder takes no such document.",
             ),
+            (
+                Refused::Behind,
+                "The person's computers do not run the same Tisty, and nothing is written until they do.",
+            ),
         ],
         limits: &[("documentBytes", MOST_BYTES)],
     };
@@ -316,6 +333,10 @@ impl Described for DocsUnflag {
             (
                 Refused::Locked,
                 "The document, or what holds it, is locked or archived.",
+            ),
+            (
+                Refused::Behind,
+                "The person's computers do not run the same Tisty, and nothing is written until they do.",
             ),
         ],
         limits: &[],
