@@ -73,6 +73,10 @@ fn playing_a_part() {
                 std::thread::sleep(LONG);
             }
         }
+        #[expect(
+            clippy::zombie_processes,
+            reason = "it has to outlive whoever started it"
+        )]
         "one between" => {
             part("the one left", &room).spawn().unwrap();
         }
