@@ -13,6 +13,6 @@ Ask `workspace_help` (`kind: "rules"`) for the one you need now, by its `topic`:
 - `"tasks/working"` (4,812 characters): Working on a task — keeping it true, whose it is, ticking, resolving, parts.
 - `"tasks/page"` (3,041 characters): A task's page — its sections, boxes as steps, notes and compacting them.
 - `"tasks/layers"` (3,542 characters): A task in layers — its index, step pages, records for PRs, issues and what is pending.
-- `"tasks/picking-up"` (1,941 characters): Picking up where you left off — `workspace_resume`, the state, `print`, the `ask` nudge.
+- `"tasks/picking-up"` (1,951 characters): Picking up where you left off — `workspace_resume`, the state, `print`, the `ask` nudge.
 
-`"tasks/whole"` brings all 9 at once: 19,329 characters, about 4,832 tokens.
+`"tasks/whole"` brings all 9 at once: 19,339 characters, about 4,834 tokens.

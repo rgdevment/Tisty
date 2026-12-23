@@ -347,8 +347,8 @@ A session starts with `workspace_resume`, without `since`: what moved since you 
 a line each with what changed, when and who moved it, five of each kind, the next \
 `workspace_resume` without `since` bringing the rest; and in `last` the open task an agent here was on, with how far it got, which may be \
 another session's, and up to two more in `others`. It changes no task or doc, so it fits read-only work: \
-it only remembers, for this client, where you last looked. `since` with a `cursor`, an instant or a day \
-(2026-12-10) replays what moved after it, yours too, and remembers nothing. `workspace_read` the task you were on before \
+it only remembers, for this client, where you last looked. `since` replays what moved after a `cursor` or an instant, \
+or during one day alone (2026-12-10), yours too, and remembers nothing. `workspace_read` the task you were on before \
 anything else. It also names in `pressing`, five at most, the open tasks overdue, due soon, for today or late, in that \
 order: tell the person, and take one up when it is yours \
 or they ask. A task an agent said done or not doing waits for the person and is left out; a line counts them. Work \
