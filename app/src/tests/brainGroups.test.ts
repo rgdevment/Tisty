@@ -56,10 +56,10 @@ describe("brainGroups", () => {
     expect(shown.name).toBe("Laptop");
   });
 
-  it("puts the lists after the folders as they are", () => {
+  it("puts the lists after the folders, with what a plugin is told and no more", () => {
     const all = brainGroups([folder("a")], [list]);
     expect(all).toHaveLength(2);
-    expect(all[1]).toBe(list);
+    expect(all[1]).toEqual({ id: "l1", name: "Inbox", color: "green", agents: false });
   });
 
   it("gives nothing for no folders and no lists", () => {

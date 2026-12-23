@@ -175,7 +175,7 @@ fn get(state: &State, docs: &Path, record: &Installed, id: Ulid) -> Value {
 }
 
 fn read(state: &State, docs: &Path, record: &Installed, id: &str) -> Result<Value, Refused> {
-    ask(state, docs, record, Method::DocsRead, json!({ "id": id }))
+    ask(state, docs, record, Method::DocsGet, json!({ "id": id }))
 }
 
 fn ids_in(cards: &Value) -> Vec<String> {
@@ -616,8 +616,8 @@ fn a_doc_card_is_named_by_its_file_and_tells_tags_language_dates_and_marks() {
     assert_eq!(said["kind"], "doc");
     assert_eq!(said["tags"], json!(["alpha"]));
     assert_eq!(said["lang"], "es");
-    assert_eq!(said["made"], made.to_string());
-    assert_eq!(said["wrote"], wrote.to_string());
+    assert_eq!(said["madeAt"], made.to_string());
+    assert_eq!(said["wroteAt"], wrote.to_string());
     assert_eq!(said["flagged"], true);
     assert_eq!(said["locked"], false);
     assert_eq!(said["archived"], false);
@@ -750,7 +750,7 @@ fn a_long_body_is_walked_with_from_and_next_back_to_exactly_the_whole_text() {
         if let Some(after) = &after {
             args["after"] = json!(after);
         }
-        let said = ask(&state, tmp.path(), &record, Method::DocsRead, args).unwrap();
+        let said = ask(&state, tmp.path(), &record, Method::DocsGet, args).unwrap();
         let text = said["body"]["text"].as_str().unwrap();
         assert!(text.chars().count() <= 200_000);
         told.push_str(text);
@@ -780,7 +780,7 @@ fn after_the_end_gives_no_text_and_no_next_and_a_bad_after_is_invalid() {
     let record = reader("read-past");
     let read_after = |after: Value| {
         let args = json!({"id": file_of(&state, id), "after": after});
-        ask(&state, tmp.path(), &record, Method::DocsRead, args)
+        ask(&state, tmp.path(), &record, Method::DocsGet, args)
     };
 
     for after in [json!("5"), json!("6"), json!("1000000")] {
@@ -817,7 +817,7 @@ fn page_in(state: &State, docs: &Path, record: &Installed, task: TaskId, file: &
     Page {
         told: !said["page"].is_null(),
         shown: sight(state, record).shows(file),
-        found: results["found"]
+        found: results["items"]
             .as_array()
             .unwrap()
             .iter()
@@ -928,7 +928,7 @@ fn a_page_of_a_task_out_of_reach_is_not_shown_and_the_task_is_denied() {
 }
 
 fn card_of(state: &State, record: &Installed, id: &str) -> Result<(), Refused> {
-    let said = plan(state, record, Method::LinksCard, &json!({ "id": id }))?;
+    let said = plan(state, record, Method::LinksGetCard, &json!({ "id": id }))?;
     assert!(matches!(said, Planned::Card(..)));
     Ok(())
 }

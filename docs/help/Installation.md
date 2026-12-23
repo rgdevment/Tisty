@@ -74,7 +74,7 @@ Tisty asks up to four things:
 3. **What should Tisty call you?**: an optional alias to sign what you share. **Not now** skips it. It is not asked when the Tisty you join already has one.
 4. **Do you use AI agents?**: **Yes, turn them on** turns on listening, skills and hooks for the agents it finds on this computer. **No, thanks** leaves them as they are. You can change it whenever you want in **Settings › Agents**.
 
-Then it **writes you a guide and opens it**.
+Then it **writes you a guide**. When it is there, a notice at the bottom right says **The guide is ready**: press **Open it** to read it.
 There is one exception: if the place you chose already holds your Tisty, it brings that instead.
 The guide is an ordinary document in your own store, in a folder of its own. It is yours: read it, edit it or throw it away.
 It shows from the inside what a document can hold.
@@ -91,7 +91,8 @@ Its ten pages, in four groups, are described one by one in [[Settings]].
 ## Updates
 
 **When it checks**
-- Tisty checks whether a newer version exists once when it opens, and once a day after that. It sends nothing to ask.
+- Tisty checks whether a newer version exists once when it opens, and once a day after that. It says only which version it runs.
+- To stop it, turn off **Check for updates automatically**, in **Settings › Help and about**.
 - A Microsoft Store copy asks the Store when it opens and every six hours.
 
 **If there is a new version**
@@ -140,8 +141,8 @@ That adds a few milliseconds to each write. On a test computer, about 6.5 ms whe
 You will hardly notice it. Tisty works well as it is.
 
 If you write a lot, or several agents write at once, you can leave Tisty's data folder out of the scan:
-- In **Windows Security › Virus & threat protection › Manage settings › Add or remove exclusions**, add the folder `.tisty` in your user folder, or the one **Settings › Storage** shows if you moved it.
-- Or in PowerShell, as administrator: `Add-MpPreference -ExclusionPath "$env:USERPROFILE\.tisty"`. If you moved the folder, put its path instead.
+- In **Windows Security › Virus & threat protection › Manage settings › Add or remove exclusions**, add the folder `.tisty` in your user folder: **Settings › Storage** shows where it is.
+- Or in PowerShell, as administrator: `Add-MpPreference -ExclusionPath "$env:USERPROFILE\.tisty"`.
 
 It is optional, and it has a cost: the antivirus no longer looks at that folder, nor at the files you attach or receive in Tisty, which live there too.
 With another antivirus, look for its exclusions instead.

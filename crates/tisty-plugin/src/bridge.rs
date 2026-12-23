@@ -6,11 +6,11 @@ pub enum Method {
     TasksList,
     TasksGet,
     DocsList,
-    DocsRead,
-    LinksNetwork,
-    LinksCard,
-    FilesFacts,
-    FilesThumb,
+    DocsGet,
+    LinksGetNetwork,
+    LinksGetCard,
+    LinksGetFile,
+    LinksGetPreview,
     StoreGet,
     StoreSet,
     StoreDelete,
@@ -40,12 +40,13 @@ pub enum Method {
     TasksListLists,
     DocsListFolders,
     DocsSearch,
-    DocsBlocks,
+    DocsListBlocks,
     DocsUpdate,
     DocsAppend,
     DocsAddEntry,
     DocsCreate,
     DocsUnflag,
+    DocsMoveEntry,
     TasksListRecords,
     TasksListNotes,
     AgentsListSessions,
@@ -56,11 +57,11 @@ pub const METHODS: &[(&str, Method)] = &[
     ("tasks.list", Method::TasksList),
     ("tasks.get", Method::TasksGet),
     ("docs.list", Method::DocsList),
-    ("docs.read", Method::DocsRead),
-    ("links.network", Method::LinksNetwork),
-    ("links.card", Method::LinksCard),
-    ("files.facts", Method::FilesFacts),
-    ("files.thumb", Method::FilesThumb),
+    ("docs.get", Method::DocsGet),
+    ("links.getNetwork", Method::LinksGetNetwork),
+    ("links.getCard", Method::LinksGetCard),
+    ("links.getFile", Method::LinksGetFile),
+    ("links.getPreview", Method::LinksGetPreview),
     ("store.get", Method::StoreGet),
     ("store.set", Method::StoreSet),
     ("store.delete", Method::StoreDelete),
@@ -90,12 +91,13 @@ pub const METHODS: &[(&str, Method)] = &[
     ("tasks.listLists", Method::TasksListLists),
     ("docs.listFolders", Method::DocsListFolders),
     ("docs.search", Method::DocsSearch),
-    ("docs.blocks", Method::DocsBlocks),
+    ("docs.listBlocks", Method::DocsListBlocks),
     ("docs.update", Method::DocsUpdate),
     ("docs.append", Method::DocsAppend),
     ("docs.addEntry", Method::DocsAddEntry),
     ("docs.create", Method::DocsCreate),
     ("docs.unflag", Method::DocsUnflag),
+    ("docs.moveEntry", Method::DocsMoveEntry),
     ("tasks.listRecords", Method::TasksListRecords),
     ("tasks.listNotes", Method::TasksListNotes),
     ("agents.listSessions", Method::AgentsListSessions),
@@ -201,14 +203,15 @@ impl Method {
                 "tasks.read"
             }
             Self::DocsList
-            | Self::DocsRead
+            | Self::DocsGet
             | Self::DocsListFolders
             | Self::DocsSearch
-            | Self::DocsBlocks => READ,
+            | Self::DocsListBlocks => READ,
             // A file is seen only beside a task or a document the network shows.
-            Self::LinksNetwork | Self::LinksCard | Self::FilesFacts | Self::FilesThumb => {
-                "links.read"
-            }
+            Self::LinksGetNetwork
+            | Self::LinksGetCard
+            | Self::LinksGetFile
+            | Self::LinksGetPreview => "links.read",
             Self::StoreGet | Self::StoreSet | Self::StoreDelete | Self::StoreKeys => {
                 crate::own::PERMISSION
             }
@@ -237,7 +240,8 @@ impl Method {
             | Self::DocsAddEntry
             | Self::DocsAppend
             | Self::DocsCreate
-            | Self::DocsUnflag => "docs.write",
+            | Self::DocsUnflag
+            | Self::DocsMoveEntry => "docs.write",
             Self::NoticesShow => "notices.show",
         }
     }
@@ -245,7 +249,7 @@ impl Method {
     pub fn beside(self) -> Option<&'static str> {
         let reads = matches!(
             self,
-            Self::DocsList | Self::DocsRead | Self::DocsSearch | Self::DocsBlocks
+            Self::DocsList | Self::DocsGet | Self::DocsSearch | Self::DocsListBlocks
         );
         reads.then_some(PRIVATE)
     }

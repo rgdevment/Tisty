@@ -67,6 +67,10 @@ export default function Quick() {
   // A mode whose plugin went away while it was chosen gives way to a task.
   const mode = modes.includes(chosen) ? chosen : "task";
   const plugin = plugged.find((one) => one.key === mode);
+  const coming = plugin?.plugin;
+  useEffect(() => {
+    if (coming && round >= 0) void tellWindows("capturing", coming).catch(() => undefined);
+  }, [coming, round]);
   const [handing, setHanding] = useState<ReadonlySet<ModeKey>>(() => new Set());
   const roundNow = useRef(0);
   const finished = useRef((_said: string) => {});
@@ -203,6 +207,7 @@ export default function Quick() {
     setError(null);
   };
   const waiting = plugged.find((one) => held[one.key] && one.key !== mode && !handing.has(one.key));
+  const left = error || kept || (plugin && held[plugin.key]) ? undefined : waiting;
 
   return (
     <Frame>
@@ -256,6 +261,7 @@ export default function Quick() {
           invite={where === "unset" ? example : fill("addTo", said(where))}
           lists={data.lists}
           tags={data.tags}
+          hushed={Boolean(left)}
           onCapture={(written, edits) => {
             setError(null);
             const asked = where === "unset" ? edits : { ...edits, priority: where };
@@ -273,13 +279,13 @@ export default function Quick() {
       {!error && !kept && plugin && held[plugin.key] && !handing.has(plugin.key) && (
         <p className="pt-1 text-[11.5px] text-soft">{t("captureHeld")}</p>
       )}
-      {!error && !kept && !(plugin && held[plugin.key]) && waiting && (
+      {left && (
         <button
           type="button"
-          onClick={() => switched(waiting.key)}
-          className="self-start truncate pt-1 text-left text-[11.5px] text-urgent hover:underline"
+          onClick={() => switched(left.key)}
+          className="max-w-full shrink-0 self-start truncate pt-1 text-left text-[11.5px] text-urgent hover:underline"
         >
-          {fill("captureLeft", waiting.title)}
+          {fill("captureLeft", left.title)}
         </button>
       )}
     </Frame>
@@ -328,7 +334,7 @@ function Modes({
       ))}
       {/* Whose mode it is and where the words go, so none passes for one of Tisty's. */}
       {chosen && !chosen.official && (
-        <span className="ml-auto min-w-0 truncate text-soft">
+        <span className="min-w-16 flex-1 truncate text-right text-soft">
           {chosen.name} · {chosen.to}
         </span>
       )}

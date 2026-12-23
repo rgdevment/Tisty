@@ -69,6 +69,21 @@ describe("the house keeps one scale", () => {
   });
 });
 
+describe("the small letter", () => {
+  const sheet = readFileSync("src/index.css", "utf8");
+  const small = /([^{}]*)\{\s*font-family: var\(--font-small\);/.exec(sheet)?.[1].trim() ?? "";
+  const dressed = (classes: string) => {
+    const one = document.createElement("span");
+    one.className = classes;
+    return one.matches(small);
+  };
+
+  it.each(["9", "10.5", "11.5"])("dresses %spx, but never what asks for code", (size) => {
+    expect(dressed(`text-[${size}px]`)).toBe(true);
+    expect(dressed(`font-mono text-[${size}px]`)).toBe(false);
+  });
+});
+
 describe("a tinted head", () => {
   const sheet = readFileSync("../packages/tisty-sheet/src/page.css", "utf8");
 

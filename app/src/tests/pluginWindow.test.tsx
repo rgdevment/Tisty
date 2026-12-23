@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { OpenPlugin } from "tisty-api";
+import type { OpenPlugin, PluginSetting } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Asked, Kept, PausedUpdate, Row } from "../api/pluginKeeping";
 import { adopt, fill, t } from "../locales";
@@ -16,6 +16,8 @@ const ipc = vi.hoisted(() => ({
   held: {} as Record<string, unknown>,
   refuse: null as string | null,
   told: new Map<string, () => void>(),
+  closing: null as (() => Promise<void> | void) | null,
+  slowSetting: null as Promise<unknown> | null,
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -29,6 +31,7 @@ vi.mock("@tauri-apps/api/core", () => ({
     }
     if (cmd === "plugin_kept") return Promise.resolve(structuredClone(ipc.kept));
     if (cmd === "plugin_places") return Promise.resolve(ipc.places);
+    if (cmd === "plugin_setting_set") return ipc.slowSetting ?? Promise.resolve(ipc.held);
     if (cmd === "plugin_settings") return Promise.resolve(ipc.held);
     if (cmd === "plugin_linked_approved" || cmd === "plugin_folders_kept")
       return Promise.resolve([]);
@@ -46,6 +49,10 @@ vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({
     isMaximized: () => Promise.resolve(false),
     onResized: () => Promise.resolve(() => {}),
+    onCloseRequested: (then: () => Promise<void> | void) => {
+      ipc.closing = then;
+      return Promise.resolve(() => {});
+    },
     close: vi.fn(),
     minimize: vi.fn(),
     toggleMaximize: vi.fn(),
@@ -111,6 +118,8 @@ beforeEach(() => {
   ipc.refuse = null;
   ipc.slow = null;
   ipc.told.clear();
+  ipc.closing = null;
+  ipc.slowSetting = null;
   sure = [];
   yes = true;
   asksSure((said) => {
@@ -191,6 +200,57 @@ describe("a plugin's own window", () => {
       id: "acme.tidy",
       setting: "compact",
       value: false,
+    });
+  });
+
+  describe("closed with a setting half typed", () => {
+    const typing = async () => {
+      ipc.held = { label: "one" };
+      const settings: PluginSetting[] = [
+        { id: "label", type: "text", title: "Label", default: "" },
+      ];
+      await mount(row(), {
+        package: { ...opened, contributes: { ...opened.contributes, settings } },
+      });
+      return screen.findByRole("textbox", { name: "Label" });
+    };
+    const close = () => act(async () => void (await ipc.closing?.()));
+
+    it("keeps it, as leaving the field does", async () => {
+      await userEvent.type(await typing(), " two");
+      expect(called("plugin_setting_set")).toEqual([]);
+
+      await close();
+
+      expect(called("plugin_setting_set").map((one) => one.args)).toEqual([
+        { id: "acme.tidy", setting: "label", value: "one two" },
+      ]);
+    });
+
+    it("waits until Rust has it, since it takes a setting only from a window still open", async () => {
+      let kept = () => {};
+      ipc.slowSetting = new Promise((done) => {
+        kept = () => done(ipc.held);
+      });
+      await userEvent.type(await typing(), " two");
+      let closed = false;
+      void Promise.resolve(ipc.closing?.()).then(() => {
+        closed = true;
+      });
+      await act(() => new Promise<void>((done) => setTimeout(done, 20)));
+      const before = closed;
+      kept();
+      await waitFor(() => expect(closed).toBe(true));
+
+      expect(before).toBe(false);
+    });
+
+    it("sends nothing when nothing changed", async () => {
+      await userEvent.click(await typing());
+
+      await close();
+
+      expect(called("plugin_setting_set")).toEqual([]);
     });
   });
 

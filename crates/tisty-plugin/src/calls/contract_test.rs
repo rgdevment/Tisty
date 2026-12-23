@@ -26,25 +26,12 @@ const UNDECLARED: &[&str] = &[
     "block.write",
     "capture",
     "command",
-    "docs.addEntry",
-    "docs.append",
-    "docs.blocks",
-    "docs.create",
-    "docs.list",
-    "docs.listFolders",
-    "docs.search",
-    "docs.unflag",
-    "docs.update",
-    "files.facts",
-    "files.thumb",
     "linked.ask",
     "linked.list",
     "linked.propose",
     "linked.read",
     "linked.resolve",
     "linked.status",
-    "links.card",
-    "links.network",
     "look",
     "network.fetch",
     "notices.show",
@@ -66,7 +53,6 @@ const UNDECLARED: &[&str] = &[
     "store.set",
     "sync.round",
     "sync.status",
-    "tasks.search",
     "ui.leave",
 ];
 
@@ -104,7 +90,7 @@ macro_rules! fake {
         }
 
         impl Call for $name {
-            const NAME: &'static str = "docs.read";
+            const NAME: &'static str = "docs.get";
             type Value = String;
         }
 
@@ -220,7 +206,7 @@ fn the_coverage_check_names_a_method_left_out_and_one_listed_in_vain() {
 }
 
 #[test]
-fn nine_methods_of_the_tasks_area_are_declared() {
+fn ten_methods_of_the_tasks_area_are_declared() {
     let document = document();
     let tasks: BTreeSet<&str> = declared_names(&document)
         .into_iter()
@@ -234,6 +220,7 @@ fn nine_methods_of_the_tasks_area_are_declared() {
         "tasks.listLists",
         "tasks.listNotes",
         "tasks.listRecords",
+        "tasks.search",
         "tasks.update",
         "tasks.updateSteps",
     ]);
@@ -258,6 +245,27 @@ fn reading_the_journal_asks_for_its_own_permission_and_for_reading_tasks() {
                 assert_eq!(asked["needs"], "all", "{name}");
             }
             _ => assert!(ids.len() <= 1 || asked["needs"] == "any", "{name}"),
+        }
+    }
+}
+
+#[test]
+fn listing_blocks_asks_for_reading_documents_one_way_or_another_and_for_drawing_blocks_too() {
+    let document = document();
+    let methods = document["methods"].as_array().unwrap();
+    let ids = |of: &Value| -> Vec<String> {
+        let all = of.as_array().unwrap().iter();
+        all.map(|one| one["id"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    for method in methods {
+        let asked = &method["x-tisty-permissions"];
+        if method["name"] == "docs.listBlocks" {
+            assert_eq!(asked["needs"], "any");
+            assert_eq!(ids(&asked["of"]), ["docs.read", "docs.private"]);
+            assert_eq!(ids(&asked["also"]), ["ui.blocks"]);
+        } else {
+            assert_eq!(asked.get("also"), None, "{}", method["name"]);
         }
     }
 }
@@ -418,7 +426,7 @@ fn an_invalid_call_names_a_field_and_a_lacking_one_says_what_lacks() {
     let words: BTreeSet<&str> = data.keys().map(String::as_str).collect();
     assert_eq!(
         words,
-        BTreeSet::from(["absent", "barred", "denied", "invalid"])
+        BTreeSet::from(["absent", "barred", "changed", "denied", "invalid"])
     );
     let shape = |word: &str| {
         let reference = data[word]["$ref"].as_str().unwrap();
@@ -426,6 +434,7 @@ fn an_invalid_call_names_a_field_and_a_lacking_one_says_what_lacks() {
         &document["components"]["schemas"][name]
     };
     assert_eq!(shape("invalid")["properties"]["field"]["type"], "string");
+    assert_eq!(shape("changed")["properties"]["print"]["type"], "string");
     for word in ["absent", "barred", "denied"] {
         assert!(shape(word)["properties"]["lacks"].is_object(), "{word}");
     }
@@ -508,7 +517,7 @@ fn every_param_has_a_description_and_the_required_ones_come_first() {
         let params = method["params"].as_array().unwrap();
         assert_eq!(
             params.is_empty(),
-            method["name"] == "tasks.listLists",
+            method["name"] == "tasks.listLists" || method["name"] == "docs.listFolders",
             "{}",
             method["name"]
         );
@@ -582,7 +591,7 @@ fn a_well_told_fake_method_is_accepted() {
 #[test]
 fn the_limits_name_the_wait_and_the_concurrency_of_a_tisty_method_only() {
     let document = document();
-    for name in ["docs.read", "tasks.create"] {
+    for name in ["docs.get", "tasks.create"] {
         let limits = &method_of(&document, name)["x-tisty-limits"];
         assert_eq!(limits["timeoutMs"], LONGEST_WAIT_MS);
         assert_eq!(limits["runningAtOnce"], MOST_RUNNING_EACH);

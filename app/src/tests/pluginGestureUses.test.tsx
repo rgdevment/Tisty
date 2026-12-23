@@ -19,13 +19,18 @@ const tauri = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: tauri.invoke }));
 const copied = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock("../api/app", () => ({ copied }));
+vi.mock("../api/events", async (original) => ({
+  ...(await original<typeof import("../api/events")>()),
+  onTold: async () => () => {},
+}));
 
-import { t } from "../locales";
+import { fill, t } from "../locales";
 import { GESTURE_MS } from "../plugins/gesture";
 import { setOpen } from "../plugins/host";
 import { forgetDeclined } from "../plugins/linkedAsking";
 import { forgetNoes } from "../plugins/noes";
 import { setOpener } from "../plugins/opening";
+import PluginRunning from "../plugins/PluginRunning";
 import PluginStage from "../plugins/PluginStage";
 import { asksPermissions, forgetRequests } from "../plugins/permissions";
 import PluginAsking from "../ui/PluginAsking";
@@ -72,8 +77,20 @@ const LOOKED: Record<string, unknown> = {
   "processes.run": SCRIPT,
 };
 
+class Watching {
+  private readonly tell: (all: object[]) => void;
+  constructor(tell: (all: object[]) => void) {
+    this.tell = tell;
+  }
+  observe() {
+    this.tell([{ isIntersecting: true, intersectionRatio: 1 }]);
+  }
+  disconnect() {}
+}
+
 let slow = 0;
 beforeEach(() => {
+  vi.stubGlobal("IntersectionObserver", Watching);
   slow = 0;
   mounts.length = 0;
   copied.mockClear();
@@ -98,6 +115,7 @@ afterEach(() => {
   setOpen(null);
   setOpener(null);
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 function shown() {
@@ -291,6 +309,35 @@ describe("a person who says no, or takes their time", () => {
     const first = call("processes.run");
     await screen.findByRole("dialog");
     await say("pluginRunYes");
+    await expect(first).resolves.toMatchObject({ answer: "ran", code: null });
+
+    await expect(call("processes.run")).rejects.toMatchObject({ code: "denied" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("brings no question after a script the person stopped", async () => {
+    const { call, press } = shown();
+    let cut = () => {};
+    tauri.invoke.mockImplementation(async (cmd: string, args?: { method?: string }) => {
+      if (cmd === "plugin_call") return LOOKED[args?.method ?? ""] ?? {};
+      if (cmd === "plugin_runs")
+        return [{ run: "R1", plugin: "acme", name: "Acme", script: "a.sh" }];
+      if (cmd === "plugin_run_stop") return cut();
+      if (cmd !== "plugin_process_yes") return null;
+      await new Promise<void>((done) => {
+        cut = done;
+      });
+      return { code: null, said: "", timedOut: false, tookMs: 10 };
+    });
+    press();
+    const first = call("processes.run");
+    await screen.findByRole("dialog");
+    await say("pluginRunYes");
+    render(<PluginRunning />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: fill("pluginRunningStopThis", "a.sh", "Acme") }),
+    );
+    expect(tauri.invoke).toHaveBeenCalledWith("plugin_run_stop", { run: "R1" });
     await expect(first).resolves.toMatchObject({ answer: "ran", code: null });
 
     await expect(call("processes.run")).rejects.toMatchObject({ code: "denied" });

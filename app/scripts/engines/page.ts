@@ -120,8 +120,24 @@ let redrawsHeld = false;
 // A slow machine types past the wait after which the page gives a drawing up, so a case may stop that clock while it holds one.
 let patient = false;
 const clock = window.setTimeout.bind(window) as (...asked: unknown[]) => number;
-window.setTimeout = ((run: unknown, ms?: number, ...rest: unknown[]) =>
-  patient && ms === NEAR_PATIENCE_MS ? 0 : clock(run, ms, ...rest)) as typeof window.setTimeout;
+// The keys that wait for the page are taken a moment later each, and a slow page is not done while one of those moments is due.
+const SOON_MS = 50;
+const due = new Set<number>();
+window.setTimeout = ((run: (...given: unknown[]) => void, ms = 0, ...rest: unknown[]) => {
+  if (patient && ms === NEAR_PATIENCE_MS) return 0;
+  if (ms > SOON_MS) return clock(run, ms, ...rest);
+  const one = clock(() => {
+    due.delete(one);
+    run(...rest);
+  }, ms);
+  due.add(one);
+  return one;
+}) as typeof window.setTimeout;
+const unclocked = window.clearTimeout.bind(window);
+window.clearTimeout = (one) => {
+  due.delete(Number(one));
+  unclocked(one);
+};
 const heldBack = <T>(answer: Promise<T>): Promise<T> => {
   const waiting = answersHeld;
   if (!waiting) return answer;
@@ -302,7 +318,7 @@ Object.assign(window, {
     consistent,
     colonsDrawn,
     drawn: () => awaited === 0,
-    settled: () => awaited === 0 && piecesAsked === 0,
+    settled: () => awaited === 0 && piecesAsked === 0 && due.size === 0,
     text: () => text,
     caret: () => writer?.caretAt() ?? null,
     shown: () => frame?.contentDocument?.querySelector<HTMLElement>(".page")?.innerText ?? "",

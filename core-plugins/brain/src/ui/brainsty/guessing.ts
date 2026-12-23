@@ -34,10 +34,10 @@ const FAINTEST = 0.3;
 const BOLDEST = 0.95;
 
 export function curvesOf(guesses: readonly Guess[]): Curve[] {
-  const scores = guesses.map(([, , score]) => score);
+  const scores = guesses.map(({ score }) => score);
   const low = Math.min(...scores);
   const high = Math.max(...scores);
-  return guesses.map(([from, to, score]) => ({
+  return guesses.map(({ from, to, score }) => ({
     from,
     to,
     strength: high > low ? (score - low) / (high - low) : 1,
@@ -60,10 +60,10 @@ export function curvesShown(curves: readonly Curve[], showing: Showing): Shown[]
 }
 
 export function alikeOf(network: Network, node: number, hidden: readonly boolean[]): Alike[] {
-  const guesses = network.alike ?? [];
+  const guesses = network.alike;
   const curves = curvesOf(guesses);
   return guesses
-    .flatMap(([from, to, , shared], n) => {
+    .flatMap(({ from, to, shared }, n) => {
       if (from !== node && to !== node) return [];
       const other = from === node ? to : from;
       if (hidden[other]) return [];
@@ -75,11 +75,8 @@ export function alikeOf(network: Network, node: number, hidden: readonly boolean
 
 const SOUNDS_I = /^h?i(?![aeiouáéíóú])/i;
 
-const wordsOf = (shared: string): string[] =>
-  shared
-    .split(" ")
-    .filter(Boolean)
-    .map((word) => word.split("≈").join(" ≈ "));
+const wordsOf = (shared: readonly string[]): string[] =>
+  shared.map((word) => word.split("≈").join(" ≈ "));
 
 export function wordsSaid(words: readonly string[], and: string, andBeforeI = and): Part[] {
   return words.flatMap((word, n) => {

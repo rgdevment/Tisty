@@ -17,16 +17,16 @@ use tisty_plugin::api::SERVED;
 use tisty_plugin::bridge::{
     Kind, Method, Seen, Target, holds, holds_linked, reaches, reaches_root,
 };
-use tisty_plugin::calls::Mark;
 pub use tisty_plugin::calls::docs::{Body, DocCard, DocRead, LONGEST_BODY};
-use tisty_plugin::calls::docs::{DocsRead, IdeaMark, MarkedIdea};
+use tisty_plugin::calls::docs::{DocsGet, DocsList, DocsListFolders, IdeaMark, MarkedIdea};
+use tisty_plugin::calls::links::{LinksGetCard, LinksGetNetwork};
 use tisty_plugin::calls::tasks::{
     StepCard, TaskCard, TaskRead, TasksGet, TasksList, TasksListLists,
 };
 pub use tisty_plugin::calls::{Fault, Listed, MOST_RUNNING_EACH, Refused};
+use tisty_plugin::calls::{Mark, Text};
 use tisty_plugin::manifest::Root;
 use tisty_plugin::record::{Installed, Standing};
-use ulid::Ulid;
 
 use crate::{Session, held};
 
@@ -39,11 +39,13 @@ pub mod cards;
 #[path = "plugin_bridge_files.rs"]
 mod files;
 #[path = "plugin_bridge_lacks.rs"]
-mod lacks;
+pub(crate) mod lacks;
 #[path = "plugin_bridge_led.rs"]
 mod led;
 #[path = "plugin_bridge_linked.rs"]
 mod linked;
+#[path = "plugin_bridge_links.rs"]
+mod links;
 // What a plugin sends off this computer, kept here so only the bridge can call it.
 #[path = "plugin_bridge_net.rs"]
 mod net;
@@ -140,7 +142,9 @@ impl Approved {
     pub fn stands(&self, record: &Installed, method: Method) -> bool {
         let of = |one: &Installed| {
             let its = one.granted.iter().filter(|it| {
-                it.id == method.permission() || method.beside() == Some(it.id.as_str())
+                it.id == method.permission()
+                    || method.beside() == Some(it.id.as_str())
+                    || (method == Method::DocsMoveEntry && it.id == crate::plugin_tasks::PERMISSION)
             });
             its.cloned().collect::<Vec<_>>()
         };
@@ -312,12 +316,6 @@ fn listed<T, C>(
     Listed { items, next }
 }
 
-fn after(args: &Value) -> Result<Option<Ulid>, Refused> {
-    text_arg(args, "after")?
-        .map(|said| said.parse().map_err(|_| Refused::Invalid))
-        .transpose()
-}
-
 pub(crate) fn list_of(task: &Task) -> Option<String> {
     task.list.map(|list| list.to_string())
 }
@@ -467,8 +465,8 @@ fn doc_card(state: &State, record: &Installed, kept: &Kept) -> DocCard {
         kind: cards::kind(state, record, kept),
         tags: kept.tags.iter().map(ToString::to_string).collect(),
         lang: kept.lang.clone(),
-        made: kept.made.map(|at| at.to_string()),
-        wrote: kept.wrote.map(|at| at.to_string()),
+        made_at: kept.made.map(|at| at.to_string()),
+        wrote_at: kept.wrote.map(|at| at.to_string()),
         locked: state.shut(kept.id),
         archived: state.held_away(kept),
         flagged: kept.flagged.is_some(),
@@ -688,19 +686,21 @@ fn planned(
             Ok(Planned::Sessions(asked))
         }
         Method::DocsList => {
-            let folder = text_arg(args, "folder")?;
-            let after = after(args)?;
+            let DocsList { folder, after } = tisty_plugin::calls::read(args)?;
+            let folder = folder.0.map(|one| one.0.to_string());
+            let after = after
+                .0
+                .map(|one| one.as_str().parse().map_err(|_| Fault::invalid("after")))
+                .transpose()?;
             let found = state
                 .papers()
                 .take_while(|_| !stopped())
                 .filter(|kept| after.is_none_or(|at| kept.id > at))
                 .filter(|kept| doc_reached(state, record, kept))
                 .filter(|kept| {
-                    folder.is_none_or(|asked| {
-                        folders_up(state, kept.folder)
-                            .iter()
-                            .any(|one| one == asked)
-                    })
+                    folder
+                        .as_ref()
+                        .is_none_or(|asked| folders_up(state, kept.folder).contains(asked))
                 });
             let cards = listed(
                 found,
@@ -709,8 +709,8 @@ fn planned(
             );
             Ok(Planned::Ready(json(&cards)?))
         }
-        Method::DocsRead => {
-            let DocsRead { id, after } = tisty_plugin::calls::read(args)?;
+        Method::DocsGet => {
+            let DocsGet { id, after } = tisty_plugin::calls::read(args)?;
             let kept = doc_named(state, id.as_str())
                 .filter(|kept| doc_reached(state, record, kept))
                 .ok_or(Refused::Denied)?;
@@ -725,12 +725,13 @@ fn planned(
             let asked = search::asked(state, record, method, args, stopped)?;
             Ok(Planned::Search(Box::new(asked)))
         }
-        Method::DocsBlocks => {
+        Method::DocsListBlocks => {
             let asked = blocks::asked(state, record, args, stopped)?;
             Ok(Planned::Blocks(Box::new(asked)))
         }
-        Method::LinksNetwork => {
-            let near = text_arg(args, "near")?.map(str::to_owned);
+        Method::LinksGetNetwork => {
+            let LinksGetNetwork { near } = tisty_plugin::calls::read(args)?;
+            let near = near.0.map(Text::into_string);
             let sight = sight(state, record);
             // As the person's own view does, it starts beside what was touched last, among what the plugin sees.
             let unseen: HashSet<String> = sight.known.difference(&sight.shown).cloned().collect();
@@ -745,9 +746,13 @@ fn planned(
             let TasksListLists {} = tisty_plugin::calls::read(args)?;
             Ok(Planned::Ready(json(&cards::lists(state, record))?))
         }
-        Method::DocsListFolders => Ok(Planned::Ready(json(&cards::folders(state, record))?)),
-        Method::LinksCard => {
-            let id = text_arg(args, "id")?.ok_or(Refused::Invalid)?.to_owned();
+        Method::DocsListFolders => {
+            let DocsListFolders {} = tisty_plugin::calls::read(args)?;
+            Ok(Planned::Ready(json(&cards::folders(state, record))?))
+        }
+        Method::LinksGetCard => {
+            let LinksGetCard { id } = tisty_plugin::calls::read(args)?;
+            let id = id.into_string();
             if let Some(tag) = id.strip_prefix('#')
                 && !cards::tag_reached(state, record, tag)
             {
@@ -793,9 +798,10 @@ fn planned(
         Method::WslList => Ok(Planned::Distros),
         Method::NetworkFetch => Ok(Planned::Fetch(net::asked(record, args)?)),
         // Told from the session's settings and places, which a plan on the state does not hold.
-        Method::SyncStatus | Method::FilesFacts | Method::FilesThumb | Method::NoticesShow => {
-            Err(Refused::Unknown.into())
-        }
+        Method::SyncStatus
+        | Method::LinksGetFile
+        | Method::LinksGetPreview
+        | Method::NoticesShow => Err(Refused::Unknown.into()),
         Method::AgentsState
         | Method::AgentsRows
         | Method::AgentsWaiting
@@ -810,7 +816,8 @@ fn planned(
         | Method::DocsAddEntry
         | Method::DocsAppend
         | Method::DocsCreate
-        | Method::DocsUnflag => Err(Refused::Unknown.into()),
+        | Method::DocsUnflag
+        | Method::DocsMoveEntry => Err(Refused::Unknown.into()),
     }
 }
 
@@ -844,9 +851,9 @@ fn drawn(
     let Drawn { sight, near, dates } = asked;
     let network =
         brain.and_then(|paths| brainsty::network(paths, |id| !stopped() && sight.shows(id), &near));
-    json(&network.map(|mut network| {
+    json(&network.and_then(|mut network| {
         network.dated(&dates);
-        network
+        links::network(network)
     }))
 }
 
@@ -895,7 +902,7 @@ fn finished(
             let card = brain.and_then(|paths| {
                 brainsty::card_of(paths, &id, today, |one| !stopped() && sight.shows(one))
             });
-            json(&card)
+            json(&card.and_then(links::card))
         }
         // Its file is read and written only here, after the state's snapshot was let go.
         Planned::Own(id, asked) => {
@@ -1056,7 +1063,7 @@ pub fn call_until(
         return Ok(json(&said)?);
     }
     if files::answers(method) {
-        return Ok(files::call(session, record, method, args, stopped)?);
+        return files::call(session, record, method, args, stopped);
     }
     if crate::plugin_agents::answers(method) {
         return Ok(crate::plugin_agents::call(
@@ -1115,7 +1122,7 @@ pub async fn plugin_call(
         }
         if crate::plugin_docs::answers(method) {
             let written = crate::plugin_docs::call(&session, &record, method, &args, &stopped)
-                .map_err(|why| ended(why.into()))?;
+                .map_err(ended)?;
             return Ok(crate::plugin_docs::said(&app, &record, written));
         }
         if crate::plugin_tasks::answers(method) {
@@ -1150,7 +1157,7 @@ pub async fn plugin_standing(
             lacks::standing(&record, method, path.as_deref(), &doors, bases)
         })?;
         Ok::<_, Refused>(said.or_else(|| match method {
-            Method::FilesThumb => files::shared_shut(&private, shared.as_deref()),
+            Method::LinksGetPreview => files::shared_shut(&private, shared.as_deref()),
             _ if notices::answers(method) => notices::lacking_now(&app),
             _ => None,
         }))
@@ -1175,7 +1182,7 @@ pub fn folders_kept(
     method: Option<&str>,
     path: Option<&str>,
 ) -> Result<Vec<FolderKept>, Refused> {
-    if method.and_then(Method::named) == Some(Method::FilesThumb) {
+    if method.and_then(Method::named) == Some(Method::LinksGetPreview) {
         let shut = files::shared_shut(private, shared).zip(shared);
         return Ok(shut
             .map(|(lacks, at)| FolderKept {
@@ -1244,6 +1251,9 @@ pub async fn plugin_linked_yes(
     Ok(())
 }
 
+#[cfg(test)]
+#[path = "plugin_bridge_linking_test.rs"]
+mod linking;
 #[cfg(test)]
 #[path = "plugin_bridge_test.rs"]
 mod tests;

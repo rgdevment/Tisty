@@ -36,6 +36,8 @@ export function typeOf(schema, at) {
     .map((kind) => {
       if (kind === "array" && schema.items) {
         const inner = typeOf(schema.items, at);
+        const { minItems, maxItems } = schema;
+        if (minItems > 0 && minItems === maxItems) return `readonly [${Array(minItems).fill(inner).join(", ")}]`;
         return `readonly ${/ /.test(inner) ? `(${inner})` : inner}[]`;
       }
       if (!PLAIN[kind]) throw new Error(`${at} has a type this does not write: ${JSON.stringify(schema)}`);
@@ -82,10 +84,11 @@ function declared(name, schema) {
 }
 
 const permissionsOf = (method) => {
-  const { needs, of } = method["x-tisty-permissions"];
+  const { needs, of, also = [] } = method["x-tisty-permissions"];
   if (of.length === 0) return "No permission.";
-  const each = of.map(({ id, risk }) => `\`${id}\` (${risk})`).join(needs === "any" ? " or " : " and ");
-  return `Permission ${each}.`;
+  const each = (some, by) => some.map(({ id, risk }) => `\`${id}\` (${risk})`).join(by);
+  const besides = also.length > 0 ? `, and also ${each(also, " and ")}` : "";
+  return `Permission ${each(of, needs === "any" ? " or " : " and ")}${besides}.`;
 };
 
 const byPlugin = (method) => method["x-implemented-by"].includes("plugin");
@@ -157,7 +160,8 @@ export function indexOf(contract) {
 
 export function pageOf(method, contract, words) {
   const capital = (said) => said[0].toUpperCase() + said.slice(1);
-  const permissions = method["x-tisty-permissions"].of.flatMap(({ id, risk }) =>
+  const { of, also = [] } = method["x-tisty-permissions"];
+  const permissions = [...of, ...also].flatMap(({ id, risk }) =>
     Object.entries(LANGUAGES).map(([tongue, name]) => {
       const can = words[tongue]?.[`pluginCan${id.split(".").map(capital).join("")}`];
       const risky = words[tongue]?.[`pluginClass${capital(risk)}`];

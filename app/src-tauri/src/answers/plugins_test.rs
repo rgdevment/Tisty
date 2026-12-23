@@ -1684,6 +1684,132 @@ fn a_new_ask_narrowed_to_a_place_that_does_not_exist_refuses_with_scope_gone() {
     assert_eq!(refusal.code, "scopeGone");
 }
 
+fn asking_twice(list: &str) -> (Installed, String, String) {
+    let (all, work) = (Reach::Everything, Reach::List("Work".to_owned()));
+    let mut kept = record(ID, "1.0.0", Provenance::Loose);
+    kept.declared = vec![
+        grant("tasks.read", all.clone()),
+        grant("tasks.read", work.clone()),
+        grant("docs.read", all.clone()),
+        grant("links.read", all.clone()),
+    ];
+    let mut narrowed = grant("tasks.read", work.clone());
+    narrowed.within = Some(list.to_owned());
+    kept.granted = vec![narrowed, grant("links.read", all.clone())];
+    (
+        kept,
+        key_of("tasks.read", &all),
+        key_of("tasks.read", &work),
+    )
+}
+
+#[test]
+fn turning_a_permission_on_gives_that_reach_alone_and_leaves_the_rest_as_it_was() {
+    let (state, list, _) = world();
+    let (before, all, _) = asking_twice(&list);
+
+    let after = switched(before.clone(), &all, true, false, None, &state).unwrap();
+
+    let mut expected = before;
+    expected
+        .granted
+        .push(grant("tasks.read", Reach::Everything));
+    assert_eq!(after, expected);
+}
+
+#[test]
+fn turning_a_permission_off_takes_that_reach_alone_and_leaves_the_rest_as_it_was() {
+    let (state, list, _) = world();
+    let (mut before, all, work) = asking_twice(&list);
+    before.granted.push(grant("tasks.read", Reach::Everything));
+
+    let without_all = switched(before.clone(), &all, false, false, None, &state).unwrap();
+    let without_work = switched(before.clone(), &work, false, false, None, &state).unwrap();
+
+    let mut expected = before.clone();
+    expected.granted.remove(2);
+    assert_eq!(without_all, expected);
+    let mut expected = before;
+    expected.granted.remove(0);
+    assert_eq!(without_work, expected);
+}
+
+#[test]
+fn a_permission_turned_on_keeps_only_a_place_that_is_there() {
+    let (mut state, list, folder) = world();
+    let shelved = ulid::Ulid::generate();
+    let mut old = List::new(shelved, "Old", "a1");
+    old.archived = true;
+    state.lists.insert(shelved, old);
+    let (before, all, _) = asking_twice(&list);
+    let on = |within: &str| {
+        let within = within.to_owned();
+        switched(before.clone(), &all, true, false, Some(&within), &state)
+    };
+
+    let after = on(&list).unwrap();
+    assert_eq!(after.granted.last().unwrap().within, Some(list));
+
+    let gone = ulid::Ulid::generate().to_string();
+    for within in [gone, folder, shelved.to_string(), "not-an-id".to_owned()] {
+        assert_eq!(on(&within).unwrap_err().code, "scopeGone", "{within}");
+    }
+}
+
+#[test]
+fn a_permission_for_one_place_is_not_turned_on_until_the_place_is_told() {
+    let (state, list, _) = world();
+    let (mut before, _, work) = asking_twice(&list);
+    before.granted.clear();
+
+    let refusal = switched(before.clone(), &work, true, false, None, &state).unwrap_err();
+    assert_eq!(refusal.code, "scopeMissing");
+
+    let after = switched(before, &work, true, false, Some(&list), &state).unwrap();
+    assert_eq!(after.granted.len(), 1);
+    assert_eq!(after.granted[0].within, Some(list));
+}
+
+#[test]
+fn only_what_is_asked_and_off_turns_on_and_only_what_is_on_turns_off() {
+    let (state, list, _) = world();
+    let (before, all, work) = asking_twice(&list);
+    let undeclared = key_of("tasks.write", &Reach::Everything);
+    let elsewhere = key_of("docs.read", &Reach::Folder("Notes".to_owned()));
+
+    for (key, on) in [
+        (&work, true),
+        (&undeclared, true),
+        (&elsewhere, true),
+        (&"tasks.read".to_owned(), true),
+        (&all, false),
+        (&undeclared, false),
+        (&"tasks.read".to_owned(), false),
+    ] {
+        let refusal = switched(before.clone(), key, on, true, Some(&list), &state).unwrap_err();
+        assert_eq!(refusal.code, "notOffered", "{key} {on}");
+    }
+}
+
+#[test]
+fn a_critical_permission_turns_on_only_within_the_ceiling_and_once_its_warning_was_read() {
+    let (state, _, _) = world();
+    let key = key_of("linked.read", &Reach::Everything);
+    let switch = |provenance, read| {
+        let mut kept = record(ID, "1.0.0", provenance);
+        kept.declared = vec![grant("linked.read", Reach::Everything)];
+        switched(kept, &key, true, read, None, &state)
+    };
+
+    for provenance in [Provenance::Loose, Provenance::Listed] {
+        assert_eq!(switch(provenance, true).unwrap_err().code, "notOffered");
+    }
+    let unread = switch(Provenance::Reviewed, false).unwrap_err();
+    assert_eq!(unread.code, "warningUnread");
+    let after = switch(Provenance::Reviewed, true).unwrap();
+    assert_eq!(granted_ids(&after), ["linked.read"]);
+}
+
 #[test]
 fn a_paused_update_is_shown_with_its_id_version_print_and_the_keys_of_what_it_asks() {
     let inbox = Reach::List("Inbox".to_owned());

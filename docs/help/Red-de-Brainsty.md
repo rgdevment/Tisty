@@ -223,7 +223,7 @@ Así se abre, con la red entera a la vista, o con la rueda hacia atrás.
 En cuanto te acercas un poco:
 
 - Llevan título solo los nodos más conectados.
-- Con **Girar** apagado en la [leyenda](#la-leyenda), cada carpeta y cada lista tiñen su zona.
+- Con **Girar** apagado en la [leyenda](#la-leyenda), cada carpeta y cada lista con seis nodos o más tiñe su zona.
 - Con **Girar** encendido, como viene, las zonas no se ven, ni siquiera mientras el globo está quieto.
 
 **De cerca**
@@ -238,7 +238,7 @@ En cuanto te acercas un poco:
 | Página de un libro | unas líneas de texto |
 | Tarea | una casilla; una terminada, un tic |
 | Etiqueta | un `#` |
-| Imagen o archivo | un clip |
+| Imagen o archivo | un clip; de cerca, la imagen muestra su miniatura |
 
 Así, de cerca, la tarea «Vacuna anual de Rina» es una casilla del color de la lista **Casa**. «Comprar el antiparasitario de Rina», que terminaste la semana pasada, es un tic del mismo color.
 
@@ -315,7 +315,7 @@ Al pie, **Abrir**.
 **Si es una imagen o un archivo**
 
 - **Una imagen o un archivo** no tienen **Enlace**.
-- Su **Abrir** lo abre con el programa de tu sistema, fuera de Tisty.
+- Su **Abrir** lo abre con el programa de tu sistema, fuera de Tisty. `Enter` y el doble clic no lo abren.
 - **Mostrar en la carpeta** te lleva a él en el explorador de archivos.
 
 Por ejemplo, eliges el clip de «presupuesto-techo.pdf». Su ficha dice **Tipo** PDF, **Tamaño** 240 kB, **Modificado** el martes, y en **Se usa en**, la tarea «Pedir presupuesto del techo» y el documento «Arreglos de la casa».

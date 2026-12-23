@@ -2,9 +2,15 @@ use schemars::generate::SchemaSettings;
 use schemars::{JsonSchema, SchemaGenerator};
 use serde_json::{Map, Value, json};
 
-use super::docs::DocsRead;
+use super::blocks::DocsListBlocks;
+use super::docs::{
+    DocsAddEntry, DocsAppend, DocsCreate, DocsGet, DocsList, DocsListFolders, DocsMoveEntry,
+    DocsUnflag, DocsUpdate,
+};
 use super::events::EventsChanged;
-use super::fault::InvalidData;
+use super::fault::{ChangedData, InvalidData};
+use super::links::{LinksGetCard, LinksGetFile, LinksGetNetwork, LinksGetPreview};
+use super::search::{DocsSearch, TasksSearch};
 use super::tasks::{
     TasksAddNote, TasksCreate, TasksGet, TasksList, TasksListLists, TasksListNotes,
     TasksListRecords, TasksUpdate, TasksUpdateSteps,
@@ -71,6 +77,10 @@ const DATA: &[(Refused, Schema)] = &[
         SchemaGenerator::subschema_for::<InvalidData>,
     ),
     (Refused::Denied, SchemaGenerator::subschema_for::<LacksData>),
+    (
+        Refused::Changed,
+        SchemaGenerator::subschema_for::<ChangedData>,
+    ),
     (Refused::Barred, SchemaGenerator::subschema_for::<LacksData>),
     (Refused::Absent, SchemaGenerator::subschema_for::<LacksData>),
 ];
@@ -244,13 +254,18 @@ impl Made {
         let beside = Method::named(name)
             .and_then(Method::beside)
             .and_then(rule_of);
-        if beside.is_some() && !C::ALSO.is_empty() {
-            return Err(format!(
-                "{name} asks for all of its permissions and for any of them"
-            ));
+        let mut also = also.collect::<Result<Vec<_>, String>>()?;
+        let mut of = Vec::from_iter(permission(name)?);
+        match beside {
+            Some(beside) => of.push(beside),
+            None => of.append(&mut also),
         }
-        let own = permission(name)?.into_iter().map(Ok);
-        let rules = own.chain(also).collect::<Result<Vec<_>, String>>()?;
+        let said = |rules: Vec<&'static Rule>| rules.into_iter().map(asked_for).collect::<Value>();
+        let needs = if beside.is_some() { "any" } else { "all" };
+        let mut permissions = json!({ "needs": needs, "of": said(of) });
+        if !also.is_empty() {
+            permissions["also"] = said(also);
+        }
         told(name, text.summary)?;
         let type_name = C::schema_name();
         self.asked.subschema_for::<C>();
@@ -306,10 +321,7 @@ impl Made {
                 Who::Plugin => "plugin",
             }],
             "x-tisty-args": { "$ref": format!("#{SCHEMAS}/{args}") },
-            "x-tisty-permissions": {
-                "needs": if beside.is_some() { "any" } else { "all" },
-                "of": rules.into_iter().chain(beside).map(asked_for).collect::<Vec<_>>(),
-            },
+            "x-tisty-permissions": permissions,
             "x-tisty-limits": limits(&text),
             "x-tisty-since": text.since,
             "x-tisty-errors": whens,
@@ -368,8 +380,22 @@ pub fn openrpc() -> Result<Value, String> {
     for (why, schema) in DATA {
         made.data(*why, *schema);
     }
-    made.method::<DocsRead>()?;
+    made.method::<DocsList>()?;
+    made.method::<DocsGet>()?;
+    made.method::<DocsListFolders>()?;
+    made.method::<DocsUpdate>()?;
+    made.method::<DocsAppend>()?;
+    made.method::<DocsAddEntry>()?;
+    made.method::<DocsCreate>()?;
+    made.method::<DocsUnflag>()?;
+    made.method::<DocsMoveEntry>()?;
+    made.method::<DocsSearch>()?;
+    made.method::<DocsListBlocks>()?;
     made.method::<EventsChanged>()?;
+    made.method::<LinksGetNetwork>()?;
+    made.method::<LinksGetCard>()?;
+    made.method::<LinksGetFile>()?;
+    made.method::<LinksGetPreview>()?;
     made.method::<TasksList>()?;
     made.method::<TasksGet>()?;
     made.method::<TasksListLists>()?;
@@ -379,6 +405,7 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<TasksAddNote>()?;
     made.method::<TasksListNotes>()?;
     made.method::<TasksListRecords>()?;
+    made.method::<TasksSearch>()?;
     made.method::<UiCopy>()?;
     made.method::<UiOpen>()?;
     made.whole()

@@ -4,6 +4,7 @@ import type { NoticeOpens } from "tisty-api";
 import type { CaptureHanded } from "../plugins/captures";
 import type { Changes } from "../plugins/events";
 import type { Freeing } from "./attachments";
+import type { PluginRun } from "./plugins";
 import type { SealTold } from "./sync";
 import type { Priority } from "./tasks";
 
@@ -58,6 +59,7 @@ export interface Told {
   pluginCapture: CaptureHanded;
   pluginDoc: { plugin: string; doc: string };
   pluginTask: { plugin: string; task: string };
+  pluginRuns: readonly PluginRun[];
   pluginSettings: string;
   pluginsChanged: { plugin: string | null; taken: string | null };
   pluginNotice: { plugin: string; open: NoticeOpens | null };
@@ -99,6 +101,7 @@ export interface Told {
 // Said by one window to the others, never by the core.
 export interface FromWindow {
   captured: null;
+  capturing: string;
   jotted: null;
   stirred: null;
 }
@@ -118,4 +121,7 @@ export const onToldHere = <W extends keyof Heard>(
 // The page's own focus event is not enough: it never comes when the focus lands inside a plugin's frame.
 export const onFocused = (then: () => void): Promise<UnlistenFn> => listen("tauri://focus", then);
 
-export const tellWindows = (word: keyof FromWindow): Promise<void> => emit(word);
+export const tellWindows = <W extends keyof FromWindow>(
+  word: W,
+  said?: FromWindow[W],
+): Promise<void> => emit(word, said);

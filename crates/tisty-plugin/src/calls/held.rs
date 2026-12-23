@@ -36,6 +36,38 @@ impl<'de, const MOST: usize> Deserialize<'de> for Text<MOST> {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Sought<const MOST: usize>(String);
+
+impl<const MOST: usize> Sought<MOST> {
+    pub fn into_string(self) -> String {
+        self.0
+    }
+}
+
+impl<'de, const MOST: usize> Deserialize<'de> for Sought<MOST> {
+    fn deserialize<D: Deserializer<'de>>(from: D) -> Result<Self, D::Error> {
+        let said = String::deserialize(from)?;
+        match said.chars().count() <= MOST {
+            true => Ok(Self(said)),
+            false => Err(D::Error::custom("long")),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Count<const MOST: usize>(pub usize);
+
+impl<'de, const MOST: usize> Deserialize<'de> for Count<MOST> {
+    fn deserialize<D: Deserializer<'de>>(from: D) -> Result<Self, D::Error> {
+        let said = usize::deserialize(from)?;
+        match (1..=MOST).contains(&said) {
+            true => Ok(Self(said)),
+            false => Err(D::Error::custom("count")),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Few<T, const MOST: usize>(Vec<T>);
 
 impl<T, const MOST: usize> Default for Few<T, MOST> {
@@ -146,7 +178,7 @@ mod schema {
 
     use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 
-    use super::{Day, Few, Id, Mark, Text, WholeDay};
+    use super::{Count, Day, Few, Id, Mark, Sought, Text, WholeDay};
 
     impl<const MOST: usize> JsonSchema for Text<MOST> {
         fn inline_schema() -> bool {
@@ -159,6 +191,34 @@ mod schema {
 
         fn json_schema(_: &mut SchemaGenerator) -> Schema {
             json_schema!({ "type": "string", "minLength": 1, "maxLength": MOST })
+        }
+    }
+
+    impl<const MOST: usize> JsonSchema for Sought<MOST> {
+        fn inline_schema() -> bool {
+            true
+        }
+
+        fn schema_name() -> Cow<'static, str> {
+            format!("SoughtUpTo{MOST}").into()
+        }
+
+        fn json_schema(_: &mut SchemaGenerator) -> Schema {
+            json_schema!({ "type": "string", "maxLength": MOST })
+        }
+    }
+
+    impl<const MOST: usize> JsonSchema for Count<MOST> {
+        fn inline_schema() -> bool {
+            true
+        }
+
+        fn schema_name() -> Cow<'static, str> {
+            format!("CountUpTo{MOST}").into()
+        }
+
+        fn json_schema(_: &mut SchemaGenerator) -> Schema {
+            json_schema!({ "type": "integer", "minimum": 1, "maximum": MOST })
         }
     }
 

@@ -253,20 +253,23 @@
     "docs.append": [
       "docs.write"
     ],
-    "docs.blocks": [
-      "docs.read"
-    ],
     "docs.create": [
       "docs.write"
     ],
+    "docs.get": [
+      "docs.read"
+    ],
     "docs.list": [
+      "docs.read"
+    ],
+    "docs.listBlocks": [
       "docs.read"
     ],
     "docs.listFolders": [
       "docs.read"
     ],
-    "docs.read": [
-      "docs.read"
+    "docs.moveEntry": [
+      "docs.write"
     ],
     "docs.search": [
       "docs.read"
@@ -276,12 +279,6 @@
     ],
     "docs.update": [
       "docs.write"
-    ],
-    "files.facts": [
-      "links.read"
-    ],
-    "files.thumb": [
-      "links.read"
     ],
     "linked.ask": [
       "linked.status",
@@ -307,10 +304,16 @@
       "linked.write",
       "linked.resolve"
     ],
-    "links.card": [
+    "links.getCard": [
       "links.read"
     ],
-    "links.network": [
+    "links.getFile": [
+      "links.read"
+    ],
+    "links.getNetwork": [
+      "links.read"
+    ],
+    "links.getPreview": [
       "links.read"
     ],
     "network.fetch": [

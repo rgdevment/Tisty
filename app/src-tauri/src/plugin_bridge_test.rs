@@ -219,7 +219,7 @@ fn a_task_put_out_of_sight_is_neither_listed_nor_read_nor_shown_and_nor_is_its_p
         Err(Refused::Denied)
     );
     assert_eq!(
-        read(Method::DocsRead, seen_file(&state, page)),
+        read(Method::DocsGet, seen_file(&state, page)),
         Err(Refused::Denied)
     );
 
@@ -505,12 +505,12 @@ fn a_page_of_a_locked_doc_is_hidden_without_docs_locked() {
             &state,
             tmp.path(),
             &everything(),
-            Method::DocsRead,
+            Method::DocsGet,
             args.clone()
         ),
         Err(Refused::Denied)
     );
-    assert!(ask(&state, tmp.path(), &unlocked(), Method::DocsRead, args).is_ok());
+    assert!(ask(&state, tmp.path(), &unlocked(), Method::DocsGet, args).is_ok());
 }
 
 #[test]
@@ -536,12 +536,12 @@ fn a_doc_in_an_archived_folder_is_hidden_without_docs_locked() {
             &state,
             tmp.path(),
             &everything(),
-            Method::DocsRead,
+            Method::DocsGet,
             args.clone()
         ),
         Err(Refused::Denied)
     );
-    let with = ask(&state, tmp.path(), &unlocked(), Method::DocsRead, args).unwrap();
+    let with = ask(&state, tmp.path(), &unlocked(), Method::DocsGet, args).unwrap();
     assert_eq!(with["body"]["text"], "inside");
 }
 
@@ -556,7 +556,7 @@ fn docs_read_returns_the_body_and_the_card() {
         &state,
         tmp.path(),
         &everything(),
-        Method::DocsRead,
+        Method::DocsGet,
         json!({"id": seen_file(&state, id)}),
     )
     .unwrap();
@@ -581,18 +581,18 @@ fn a_document_is_named_by_one_id_in_the_list_the_read_and_the_links_and_never_by
     assert_eq!(ids(&listed), vec![plans.clone()]);
     let found = listed["items"][0]["id"].clone();
 
-    let read = call(Method::DocsRead, json!({"id": found})).unwrap();
+    let read = call(Method::DocsGet, json!({"id": found})).unwrap();
     assert_eq!(read["id"], found);
     assert_eq!(read["body"]["text"], "# Plans\n");
 
-    let network = call(Method::LinksNetwork, json!({})).unwrap();
+    let network = call(Method::LinksGetNetwork, json!({})).unwrap();
     let nodes = network["nodes"].as_array().unwrap();
     assert!(nodes.iter().any(|one| one["id"] == found), "{network}");
-    let card = call(Method::LinksCard, json!({"id": found})).unwrap();
+    let card = call(Method::LinksGetCard, json!({"id": found})).unwrap();
     assert_eq!(card["id"], found, "{card}");
 
     assert_eq!(
-        call(Method::DocsRead, json!({"id": ulid.to_string()})),
+        call(Method::DocsGet, json!({"id": ulid.to_string()})),
         Err(Refused::Denied)
     );
 }
@@ -608,7 +608,7 @@ fn docs_read_cuts_a_body_past_the_longest() {
         &state,
         tmp.path(),
         &everything(),
-        Method::DocsRead,
+        Method::DocsGet,
         json!({"id": seen_file(&state, exact)}),
     )
     .unwrap();
@@ -618,7 +618,7 @@ fn docs_read_cuts_a_body_past_the_longest() {
         &state,
         tmp.path(),
         &everything(),
-        Method::DocsRead,
+        Method::DocsGet,
         json!({"id": seen_file(&state, over)}),
     )
     .unwrap();
@@ -643,7 +643,7 @@ fn docs_read_outside_the_reach_or_unknown_is_denied_and_a_missing_id_invalid() {
             &state,
             tmp.path(),
             &only_top,
-            Method::DocsRead,
+            Method::DocsGet,
             json!({"id": seen_file(&state, id)})
         ),
         Err(Refused::Denied)
@@ -653,7 +653,7 @@ fn docs_read_outside_the_reach_or_unknown_is_denied_and_a_missing_id_invalid() {
             &state,
             tmp.path(),
             &everything(),
-            Method::DocsRead,
+            Method::DocsGet,
             json!({"id": Ulid::generate().to_string()})
         ),
         Err(Refused::Denied)
@@ -663,7 +663,7 @@ fn docs_read_outside_the_reach_or_unknown_is_denied_and_a_missing_id_invalid() {
             &state,
             tmp.path(),
             &everything(),
-            Method::DocsRead,
+            Method::DocsGet,
             json!({"id": "nope"})
         ),
         Err(Refused::Denied)
@@ -675,7 +675,7 @@ fn docs_read_outside_the_reach_or_unknown_is_denied_and_a_missing_id_invalid() {
         json!({"id": null}),
     ] {
         assert_eq!(
-            ask(&state, tmp.path(), &everything(), Method::DocsRead, args),
+            ask(&state, tmp.path(), &everything(), Method::DocsGet, args),
             Err(Refused::Invalid)
         );
     }
@@ -727,7 +727,7 @@ fn a_permission_turned_off_is_denied_on_the_very_next_call() {
             &state,
             tmp.path(),
             &held,
-            Method::DocsRead,
+            Method::DocsGet,
             json!({"id": seen_file(&state, page)}),
         )
     };
@@ -782,7 +782,7 @@ fn taking_back_what_a_plugin_needs_closes_it_and_ends_its_running_call() {
     whole.declared[0].required = true;
     whole.granted[0].required = true;
     assert!(approved.open(whole.clone()));
-    assert!(approved.stands(&whole, Method::DocsRead));
+    assert!(approved.stands(&whole, Method::DocsGet));
 
     let mut short = whole.clone();
     short.granted.remove(0);
@@ -790,7 +790,7 @@ fn taking_back_what_a_plugin_needs_closes_it_and_ends_its_running_call() {
 
     assert!(approved.record("kanban-board").is_none());
     assert!(
-        !approved.stands(&whole, Method::DocsRead),
+        !approved.stands(&whole, Method::DocsGet),
         "a call under another permission ends too"
     );
 }
@@ -959,7 +959,7 @@ fn links_network_with_a_near_that_is_not_text_is_invalid() {
         &state,
         tmp.path(),
         &links_only(),
-        Method::LinksNetwork,
+        Method::LinksGetNetwork,
         json!({"near": 7}),
     );
 
@@ -975,7 +975,7 @@ fn links_network_without_a_brain_index_is_null() {
         &state,
         tmp.path(),
         &links_only(),
-        Method::LinksNetwork,
+        Method::LinksGetNetwork,
         json!({}),
     )
     .unwrap();
@@ -1037,7 +1037,7 @@ fn a_real_network_never_shows_a_node_outside_the_reach_and_keeps_the_tag_of_one_
         grant("tasks.read", Reach::List(home.to_string())),
     ]);
 
-    let got = answer_in(&state, &paths, &record, Method::LinksNetwork, &json!({})).unwrap();
+    let got = answer_in(&state, &paths, &record, Method::LinksGetNetwork, &json!({})).unwrap();
 
     let named: Vec<&str> = got["nodes"]
         .as_array()
@@ -1060,7 +1060,7 @@ fn a_real_network_starts_beside_what_was_touched_last_among_what_the_plugin_sees
         grant("tasks.read", Reach::List(home.to_string())),
     ]);
 
-    let got = answer_in(&state, &paths, &record, Method::LinksNetwork, &json!({})).unwrap();
+    let got = answer_in(&state, &paths, &record, Method::LinksGetNetwork, &json!({})).unwrap();
 
     let near =
         usize::try_from(got["near"].as_u64().expect("a network starts near a node")).unwrap();
@@ -1178,9 +1178,81 @@ fn card(w: &Walled, id: &str) -> Result<Value, Refused> {
         &w.state,
         &w.paths,
         &w.record,
-        Method::LinksCard,
+        Method::LinksGetCard,
         &json!({"id": id}),
     )
+}
+
+fn keys_of(said: &Value) -> Vec<&str> {
+    let mut all: Vec<&str> = said
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect();
+    all.sort_unstable();
+    all
+}
+
+fn no_key_with_an_underscore(said: &Value) {
+    match said {
+        Value::Object(all) => {
+            for (key, one) in all {
+                assert!(!key.contains('_'), "{key}");
+                no_key_with_an_underscore(one);
+            }
+        }
+        Value::Array(all) => all.iter().for_each(no_key_with_an_underscore),
+        _ => {}
+    }
+}
+
+#[test]
+fn a_real_network_and_a_real_card_say_exactly_what_their_types_declare() {
+    let tmp = room();
+    let (paths, state, _, _, _, home) = lived_in(tmp.path());
+    let record = holding(vec![
+        grant("links.read", Reach::Everything),
+        grant("docs.read", Reach::Everything),
+        grant("tasks.read", Reach::List(home.to_string())),
+    ]);
+    let network = answer_in(&state, &paths, &record, Method::LinksGetNetwork, &json!({})).unwrap();
+    let tmp = room();
+    let w = walled(tmp.path());
+    let said = card(&w, &w.notes).unwrap();
+
+    let empty = tisty_plugin::calls::links::Network {
+        nodes: Vec::new(),
+        edges: Vec::new(),
+        near: None,
+        left_out: None,
+        alike: Vec::new(),
+        groups: Vec::new(),
+    };
+    let bare = tisty_plugin::calls::links::LinkCard::bare(
+        String::new(),
+        tisty_plugin::calls::links::cards::NodeKind::Doc,
+        String::new(),
+        tisty_plugin::calls::links::cards::NodeState::Open,
+    );
+    assert_eq!(
+        keys_of(&network),
+        keys_of(&serde_json::to_value(empty).unwrap())
+    );
+    assert_eq!(
+        keys_of(&said),
+        keys_of(&serde_json::to_value(bare).unwrap())
+    );
+    assert!(!network["nodes"].as_array().unwrap().is_empty());
+    for node in network["nodes"].as_array().unwrap() {
+        assert_eq!(
+            keys_of(node),
+            ["day", "group", "id", "kind", "state", "title"]
+        );
+    }
+    assert!(!said["cites"].as_array().unwrap().is_empty(), "{said}");
+    no_key_with_an_underscore(&network);
+    no_key_with_an_underscore(&said);
 }
 
 #[test]
@@ -1189,7 +1261,13 @@ fn links_card_without_an_id_or_with_one_that_is_not_text_is_invalid() {
     let state = State::default();
 
     for args in [json!({}), json!({"id": 7}), json!({"id": null})] {
-        let got = ask(&state, tmp.path(), &links_only(), Method::LinksCard, args);
+        let got = ask(
+            &state,
+            tmp.path(),
+            &links_only(),
+            Method::LinksGetCard,
+            args,
+        );
         assert!(matches!(got, Err(Refused::Invalid)));
     }
 }
@@ -1229,7 +1307,7 @@ fn links_card_without_a_brain_index_is_null() {
         &state,
         tmp.path(),
         &record,
-        Method::LinksCard,
+        Method::LinksGetCard,
         json!({"id": one.to_string()}),
     )
     .unwrap();
@@ -1350,7 +1428,7 @@ fn the_agents_root_reach_reads_what_is_in_the_agents_folder_and_denies_the_rest(
             &state,
             tmp.path(),
             &agents_only(),
-            Method::DocsRead,
+            Method::DocsGet,
             json!({"id": seen_file(&state, id)}),
         )
     };
@@ -1449,7 +1527,7 @@ fn the_diary_is_out_of_docs_read_for_everything_in_list_read_and_sight() {
                 &state,
                 tmp.path(),
                 &everything(),
-                Method::DocsRead,
+                Method::DocsGet,
                 json!({"id": seen_file(&state, hidden)})
             ),
             Err(Refused::Denied)
@@ -1487,7 +1565,7 @@ fn the_type_of_the_diary_brings_only_the_diary_book_and_its_pages() {
                 &state,
                 tmp.path(),
                 &diary_only(),
-                Method::DocsRead,
+                Method::DocsGet,
                 json!({"id": seen_file(&state, shown)})
             )
             .is_ok()
@@ -1498,7 +1576,7 @@ fn the_type_of_the_diary_brings_only_the_diary_book_and_its_pages() {
             &state,
             tmp.path(),
             &diary_only(),
-            Method::DocsRead,
+            Method::DocsGet,
             json!({"id": seen_file(&state, ordinary)})
         ),
         Err(Refused::Denied)
@@ -1534,7 +1612,7 @@ fn a_folder_reach_of_the_folder_holding_the_diary_does_not_see_it() {
                 &state,
                 tmp.path(),
                 &by_folder,
-                Method::DocsRead,
+                Method::DocsGet,
                 json!({"id": seen_file(&state, hidden)})
             ),
             Err(Refused::Denied)
@@ -1621,7 +1699,7 @@ fn a_real_card_of_the_diary_book_or_its_page_is_denied_under_a_broad_reach() {
             &d.state,
             &d.paths,
             &broad(),
-            Method::LinksCard,
+            Method::LinksGetCard,
             &json!({"id": id}),
         );
         assert!(matches!(got, Err(Refused::Denied)), "{id}");
@@ -1637,7 +1715,7 @@ fn a_real_card_of_a_document_citing_the_diary_does_not_name_it_under_a_broad_rea
         &d.state,
         &d.paths,
         &broad(),
-        Method::LinksCard,
+        Method::LinksGetCard,
         &json!({"id": d.notes}),
     )
     .unwrap();
@@ -1666,7 +1744,7 @@ fn a_real_card_names_the_diary_page_it_cites_once_the_diary_is_in_reach() {
         &d.state,
         &d.paths,
         &with_diary,
-        Method::LinksCard,
+        Method::LinksGetCard,
         &json!({"id": d.page}),
     )
     .unwrap();
@@ -1675,7 +1753,7 @@ fn a_real_card_names_the_diary_page_it_cites_once_the_diary_is_in_reach() {
         &d.state,
         &d.paths,
         &with_diary,
-        Method::LinksCard,
+        Method::LinksGetCard,
         &json!({"id": d.notes}),
     )
     .unwrap()
@@ -1952,7 +2030,7 @@ fn the_ideas_sheet_is_in_docs_read_for_everything_in_list_read_and_sight() {
         &state,
         tmp.path(),
         &everything(),
-        Method::DocsRead,
+        Method::DocsGet,
         json!({"id": seen_file(&state, sheet)}),
     )
     .unwrap();
@@ -1963,7 +2041,7 @@ fn the_ideas_sheet_is_in_docs_read_for_everything_in_list_read_and_sight() {
             &state,
             tmp.path(),
             &diary_only(),
-            Method::DocsRead,
+            Method::DocsGet,
             json!({"id": seen_file(&state, sheet)})
         )
         .is_err(),
@@ -1985,7 +2063,7 @@ fn the_diary_opened_to_agents_stays_out_of_a_broad_reach() {
             &state,
             tmp.path(),
             &everything(),
-            Method::DocsRead,
+            Method::DocsGet,
             json!({"id": seen_file(&state, book)})
         ),
         Err(Refused::Denied)
@@ -2509,7 +2587,7 @@ fn ideas_the_policy_hides_from_plugins_is_out_of_every_reach() {
             &state,
             tmp.path(),
             &everything(),
-            Method::DocsRead,
+            Method::DocsGet,
             json!({"id": seen_file(&state, sheet)})
         ),
         Err(Refused::Denied)
@@ -2568,6 +2646,23 @@ fn a_call_under_way_stands_only_while_what_let_it_in_is_as_it_was() {
     assert!(stands());
     approved.close(&record.id);
     assert!(!stands());
+}
+
+#[test]
+fn a_move_under_way_ends_when_the_tasks_are_taken_back() {
+    let record = holding(vec![
+        grant("docs.write", Reach::Everything),
+        grant("tasks.write", Reach::Everything),
+    ]);
+    let approved = Approved::default();
+    assert!(approved.open(record.clone()));
+    let mut without = record.clone();
+    without.granted.retain(|one| one.id != "tasks.write");
+
+    approved.renew(without);
+
+    assert!(!approved.stands(&record, Method::DocsMoveEntry));
+    assert!(approved.stands(&record, Method::DocsAppend));
 }
 
 #[test]
@@ -2665,7 +2760,7 @@ fn read_by(state: &State, docs: &Path, record: &Installed, id: Ulid) -> Result<V
         state,
         docs,
         record,
-        Method::DocsRead,
+        Method::DocsGet,
         json!({"id": seen_file(state, id)}),
     )
 }
@@ -2677,7 +2772,7 @@ fn card_of(state: &State, docs: &Path, record: &Installed, id: Ulid) -> Result<V
         state,
         docs,
         &linking,
-        Method::LinksCard,
+        Method::LinksGetCard,
         json!({"id": seen_file(state, id)}),
     )
 }
@@ -2840,13 +2935,13 @@ fn a_call_let_in_by_the_private_type_ends_once_that_is_taken_back() {
     let approved = Approved::default();
     let whole = diary_only();
     assert!(approved.open(whole.clone()));
-    assert!(approved.stands(&whole, Method::DocsRead));
+    assert!(approved.stands(&whole, Method::DocsGet));
 
     let mut without = whole.clone();
     without.granted.clear();
     approved.renew(without);
 
-    assert!(!approved.stands(&whole, Method::DocsRead));
+    assert!(!approved.stands(&whole, Method::DocsGet));
 }
 
 #[test]
