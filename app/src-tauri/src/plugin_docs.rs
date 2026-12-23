@@ -618,7 +618,7 @@ fn refused(why: Refusal) -> Refused {
         "diaryBehind" => Refused::Behind,
         "documentMoved" => Refused::Changed,
         "documentTooLong" => Refused::TooBig,
-        "documentBeingWritten" | "documentHeldOpen" => Refused::Busy,
+        "documentBeingWritten" | "documentHeldOpen" | "storeBusy" => Refused::Busy,
         "untitled" | "ideaTooLong" => Refused::Invalid,
         "noSuchDoc" | "inTrash" | "noSuchFolder" => Refused::Denied,
         _ => Refused::Failed,

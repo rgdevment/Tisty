@@ -1163,6 +1163,17 @@ impl Session {
         Ok(())
     }
 
+    /// The document `file` was just made for: a busy store wrote nothing of it, so its file goes and none is left loose.
+    pub fn commit_new(&mut self, file: &str, op: Op) -> tisty_core::Result<()> {
+        self.commit(op).inspect_err(|e| {
+            if matches!(e, tisty_core::Error::AlreadyRunning)
+                && docs::remove(&self.paths.docs(), file).is_ok()
+            {
+                history::forget(self.paths.data(), file);
+            }
+        })
+    }
+
     pub fn commit_all(&mut self, ops: Vec<Op>) -> tisty_core::Result<()> {
         self.behind |= self.stale();
         let ops = ops.into_iter().map(|op| self.signed(op)).collect();

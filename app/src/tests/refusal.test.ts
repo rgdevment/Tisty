@@ -86,3 +86,17 @@ describe("a document another program holds open", () => {
     expect(said).not.toMatch(/os error|Something went wrong/);
   });
 });
+
+describe("a store that is busy with something else", () => {
+  it.each(["en", "es", "fr"] as const)("is said in %s without the words of the core", (lang) => {
+    adopt(lang);
+
+    const said = saidPlainly({ code: "storeBusy" });
+    const failed = t("internal");
+
+    adopt("en");
+    expect(said).toMatch(/^Tisty /);
+    expect(said).not.toContain(failed);
+    expect(said).not.toMatch(/process|device|store\b/);
+  });
+});

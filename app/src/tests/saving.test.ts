@@ -4,6 +4,7 @@ import {
   allUnanswered,
   busy,
   cut,
+  handsOver,
   holds,
   kept,
   landedWords,
@@ -272,6 +273,27 @@ describe("words a save left behind", () => {
     await vi.waitFor(() => expect(ended).toBe(true));
     expect(said).toEqual(["resent"]);
     off();
+  });
+
+  it("are sent with the words of a field still open, when the computer shuts down", async () => {
+    let words = "uno";
+    const said: string[] = [];
+    const off = holds(() => {}, { resend: () => said.push(words) });
+    const closed = handsOver({
+      open: () => true,
+      handed: async () => {
+        words = "uno más";
+        return true;
+      },
+    });
+    let ended = false;
+    resentThen(async () => {
+      ended = true;
+    })();
+    await vi.waitFor(() => expect(ended).toBe(true));
+    expect(said).toEqual(["uno", "uno más"]);
+    off();
+    closed();
   });
 });
 

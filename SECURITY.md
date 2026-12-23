@@ -93,11 +93,11 @@ earlier release does not receive them. Always use the
   on a document; then that document reaches Folio sealed, so nothing readable
   sits on our side to breach. On its own, Tisty checks for a newer version, when
   it opens and through the day, with a GET for a version manifest and one for
-  its signature, carrying nothing but the version you are running; syncing and a
-  document that has a link add checks of their own. The rest waits for you:
-  updating (or, once you turn on automatic updates, the download that follows a
-  newer version by itself), the guide, the help's pictures, a link's preview,
-  the pictures from the internet in the viewer of a file from outside,
+  each of its two signatures, carrying nothing but the version you are running;
+  syncing and a document that has a link add checks of their own. The rest waits
+  for you: updating (or, once you turn on automatic updates, the download that
+  follows a newer version by itself), the guide, the help's pictures, a link's
+  preview, the pictures from the internet in the viewer of a file from outside,
   connecting a cloud, and sharing. A copy from the Microsoft Store asks Windows
   what the Store has for it and reads the Store's catalog, and the manifest only
   if the catalog does not answer. Each one is written out in
