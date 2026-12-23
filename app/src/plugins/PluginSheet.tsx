@@ -8,7 +8,7 @@ import { mountPlugin } from "./frame";
 import { handWhile, oneGesture } from "./gesture";
 import { PING_METHOD } from "./health";
 import { grantsOf, useHosted } from "./host";
-import { DRAFTS, reads } from "./methods";
+import { reads } from "./methods";
 import { copies, opens, wentBy } from "./opening";
 import { holdOn } from "./sheetHold";
 import { keepsFocus, outOfSight } from "./sheetLeaving";
@@ -34,24 +34,17 @@ const sizedAsLast = (framed: () => HTMLIFrameElement, page: string): Method["run
   };
 };
 
-// The writes of a sheet still under way, so leaving it waits for them instead of taking them back.
-const writesOf = (methods: Record<string, Method>) => {
+// What a sheet asked in line and has not ended, so leaving it waits for that instead of taking it back.
+const underWay = () => {
   const going = new Set<Promise<unknown>>();
-  for (const name of Object.keys(DRAFTS)) {
-    const method = methods[name];
-    if (!method) continue;
-    methods[name] = {
-      ...method,
-      run: (...asked) => {
-        const work = method.run(...asked);
-        going.add(work);
-        const over = () => going.delete(work);
-        work.then(over, over);
-        return work;
-      },
-    };
-  }
-  return () => Promise.allSettled([...going]);
+  return {
+    add: (work: Promise<unknown>) => {
+      going.add(work);
+      const over = () => going.delete(work);
+      work.then(over, over);
+    },
+    ended: () => Promise.allSettled([...going]),
+  };
 };
 
 const useOwner = (id: string) => useHosted().plugins.find((one) => one.id === id);
@@ -134,7 +127,7 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
             methods,
           );
     if (hold) methods[SHEET_HOLD] = { permission, run: hold.say };
-    const written = writesOf(methods);
+    const going = underWay();
     const tall = `${owner.id}/${entry}`;
     if (layout === "days")
       methods[SHEET_RESIZE] = { permission, run: sizedAsLast(() => mount.frame, tall) };
@@ -148,6 +141,7 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
         acting: () => here && gesture.recent(),
         hand,
         onActed: gesture.made,
+        onLined: going.add,
         onStopped: (fault) => {
           if (here && fault) gone.current(owner.name);
         },
@@ -169,7 +163,7 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
       // Each wait ends by itself: the bridge's own stands still while a question of the plugin is open.
       const lastWords = within(mount.bridge.call(PING_METHOD, {}, patience), patience)
         .catch(() => undefined)
-        .then(() => within(written(), CALL_TIMEOUT_MS))
+        .then(() => within(going.ended(), CALL_TIMEOUT_MS))
         .catch(() => undefined)
         .finally(() => {
           away();
