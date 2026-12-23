@@ -19,6 +19,7 @@ export interface Up {
 export interface Saved {
   kinds: string[];
   tasks: Record<string, Changes>;
+  docs: string[];
 }
 
 export interface Bringing {
