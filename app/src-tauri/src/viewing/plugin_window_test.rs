@@ -15,6 +15,7 @@ fn plugin(granted: &[&str], window: Option<&str>) -> Opened {
         id: "probe".into(),
         print: String::new(),
         name: "Probe".into(),
+        provenance: "reviewed",
         contributes: Contributes {
             blocks: vec![Block {
                 language: "probe:chart".into(),

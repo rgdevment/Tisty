@@ -139,9 +139,9 @@ export default function HookAsking({ asked, question }: Asking<HookAsked>) {
         {asked.distro && asked.does === "registers" && (
           <p className="mt-1 text-[12.5px] text-ink">{fill("agentHookInDistro", asked.distro)}</p>
         )}
-        {asked.from && (
+        {asked.source && (
           <p className="mt-1 text-[12.5px] text-ink">
-            <PathSaid at={asked.from} />
+            <PathSaid at={asked.source} />
           </p>
         )}
         {warningsOf(asked, minute).map((said) => (

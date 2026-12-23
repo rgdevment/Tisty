@@ -523,6 +523,66 @@ fn a_plugin_whose_own_id_is_mermaid_is_under_the_same_rule() {
     assert!(admitted_drawing("mermaid", "mermaid", Provenance::Reviewed).is_ok());
 }
 
+fn admitted_called(
+    id: &str,
+    name: &str,
+    said: &str,
+    seal: Provenance,
+) -> Result<Admission, Refusal> {
+    let mut all = contents(id, "");
+    let mut manifest: serde_json::Value = serde_json::from_slice(&manifest_bytes(id, "")).unwrap();
+    manifest["name"] = name.into();
+    all.insert(
+        "manifest.json".to_owned(),
+        serde_json::to_vec(&manifest).unwrap(),
+    );
+    let words = serde_json::json!({ "name": said });
+    all.insert(
+        "locales/es.json".to_owned(),
+        serde_json::to_vec(&words).unwrap(),
+    );
+    admit(&Package::from_contents(all).unwrap(), seal)
+}
+
+#[test]
+fn a_name_that_passes_for_tistys_is_refused_in_the_manifest_and_in_a_translation() {
+    for provenance in [Provenance::Loose, Provenance::Listed, Provenance::Reviewed] {
+        for (name, said, taken) in [("Tisty", "Tablero", "Tisty"), ("Board", "Diario", "Diario")] {
+            assert_eq!(
+                admitted_called("kanban-board", name, said, provenance).map(|one| one.provenance()),
+                Err(Refusal::TistysName(taken.to_owned()))
+            );
+        }
+    }
+}
+
+#[test]
+fn an_official_goes_by_its_own_name() {
+    let own = Provenance::ReviewedToChangeTisty;
+
+    assert!(admitted_called("diary", "Diary", "Diario", own).is_ok());
+}
+
+#[test]
+fn a_plugin_named_after_a_language_tisty_colours_is_refused_whatever_its_review() {
+    for id in ["json", "python", "toml", "shell"] {
+        for language in [id, "mermaid"] {
+            assert_eq!(
+                manifest::read(&drawing(id, language)).map(|one| one.id),
+                Err(Refusal::LanguageId(id.to_owned()))
+            );
+        }
+    }
+}
+
+#[test]
+fn a_plugin_never_draws_the_blocks_of_a_language_tisty_colours() {
+    for language in ["json", "py", "kanban-board:json"] {
+        let read = manifest::read(&drawing("kanban-board", language));
+        assert_eq!(read.is_ok(), language.contains(':'), "{language}");
+    }
+}
+
 #[test]
 fn the_fences_tisty_keeps_are_refused_to_a_plugin_whatever_its_review_or_id() {
     for language in ["mmd", "widget", "math"] {

@@ -55,7 +55,7 @@ async function changed(
   let failed = false;
   const yes = await waiting(
     askPerson(
-      { ...shown, kind: "write", plugin: plugin.name },
+      { ...shown, kind: "write", plugin: plugin.name, from: plugin },
       () =>
         write(plugin.id, ticket).catch((problem) => {
           failed = true;
@@ -101,6 +101,7 @@ async function several(
         {
           kind: "together",
           plugin: plugin.name,
+          from: plugin,
           files: asks.map(({ path: _path, kind: _kind, print: _print, ...shown }) => shown),
         },
         async (marked) => {

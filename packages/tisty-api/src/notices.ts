@@ -1,13 +1,3 @@
-export interface NoticeOpens {
-  readonly kind: "task" | "doc" | "view";
-  readonly id: string;
-}
+import type { TistyMethods } from "./contract";
 
-export interface Notice {
-  readonly text: string;
-  readonly open?: NoticeOpens;
-}
-
-export interface NoticeMethods {
-  "notices.show": { args: Notice; value: { shown: boolean } };
-}
+export type NoticeMethods = Pick<TistyMethods, "notices.show">;

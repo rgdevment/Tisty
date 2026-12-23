@@ -7,7 +7,7 @@ export async function recalled(keys: readonly string[]): Promise<void> {
   await Promise.all(
     keys.map((key) =>
       call("store.get", { key }).then(
-        (value) => {
+        ({ value }) => {
           if (typeof value === "string") held.set(key, value);
         },
         () => undefined,

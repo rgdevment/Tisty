@@ -73,8 +73,15 @@ fn spelled_out_leaves_a_plugin_that_does_not_claim_it_as_it_was() {
 }
 
 #[test]
-fn the_only_claimant_draws_when_nobody_chose() {
-    assert_eq!(drawer(&["a"], None, |_| true), Some("a"));
+fn with_nobody_chosen_only_tistys_own_draws() {
+    assert_eq!(drawer(&["a"], None, |_| true), None);
+    assert_eq!(drawer(&["diagrams"], None, |_| true), Some("diagrams"));
+    assert_eq!(drawer(&["a", "diagrams"], None, |_| true), Some("diagrams"));
+}
+
+#[test]
+fn one_the_person_chose_draws_instead_of_tistys_own() {
+    assert_eq!(drawer(&["a", "diagrams"], Some("a"), |_| true), Some("a"));
 }
 
 #[test]
@@ -100,8 +107,12 @@ fn the_chosen_one_installed_but_closed_leaves_the_fence_as_code() {
 }
 
 #[test]
-fn a_chosen_one_that_is_gone_hands_the_fence_to_the_only_one_left() {
-    assert_eq!(drawer(&["b"], Some("a"), |_| false), Some("b"));
+fn a_chosen_one_that_is_gone_hands_the_fence_back_to_tisty() {
+    assert_eq!(drawer(&["b"], Some("a"), |_| false), None);
+    assert_eq!(
+        drawer(&["b", "diagrams"], Some("a"), |_| false),
+        Some("diagrams")
+    );
     assert_eq!(drawer(&["b", "c"], Some("a"), |_| false), None);
 }
 

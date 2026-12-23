@@ -12,7 +12,7 @@ import { type ListHands, listChoices } from "./listMenus";
 import { t } from "./locales";
 import { docPlace, placeOf } from "./places";
 import type { Shown } from "./plugins/host";
-import { viewChoices, withBars } from "./plugins/pluginChoices";
+import { sheetChoices, viewChoices, withBars } from "./plugins/pluginChoices";
 import { saidPlainly } from "./refusal";
 import { taskChoices } from "./taskMenus";
 import type { Choice } from "./ui/Menu";
@@ -186,17 +186,20 @@ export function deskOf(state: State, data: Snapshot) {
       label: t("diary"),
       choices: [
         { key: "today", icon: "♡", label: t("diaryOpenToday"), onPick: () => void toDiary() },
+        ...sheetChoices("diary", setError),
         hideChoice(DIARY),
       ],
     });
 
-  const ideasMenu = (at: { x: number; y: number }) =>
+  const ideasMenu = (at: { x: number; y: number }) => {
+    const own = sheetChoices("ideas", setError);
     setMenu({
       at,
       on: BRAINSTORM,
       label: t("brainstorm"),
-      choices: [{ ...hideChoice(BRAINSTORM), apart: false }],
+      choices: [...own, { ...hideChoice(BRAINSTORM), apart: own.length > 0 }],
     });
+  };
 
   const pluginViewMenu = ({ plugin, item }: Shown<PluginView>, at: { x: number; y: number }) =>
     setMenu({

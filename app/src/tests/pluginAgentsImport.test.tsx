@@ -20,7 +20,12 @@ import { forgetNoes, NOES_IN_A_ROW } from "../plugins/noes";
 import PluginAsking from "../ui/PluginAsking";
 
 const call = vi.mocked(pluginCall);
-const plugin = { id: "acme", name: "Acme", granted: ["agents.import"] } as unknown as OpenPlugin;
+const plugin = {
+  id: "acme",
+  name: "Acme",
+  provenance: "reviewed",
+  granted: ["agents.import"],
+} as unknown as OpenPlugin;
 
 const RULE = {
   at: "/home/me/.claude/rules/secret-name.md",

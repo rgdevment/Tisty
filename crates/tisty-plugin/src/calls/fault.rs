@@ -52,6 +52,22 @@ pub struct ChangedData {
     pub print: String,
 }
 
+#[derive(Debug, Serialize)]
+#[cfg_attr(
+    feature = "contract",
+    derive(schemars::JsonSchema),
+    schemars(description = "What a plugin says with words it did not keep.")
+)]
+pub struct UnfitData {
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "Why, on one line of up to 200 characters. Only a plugin sends it, in answer to capture.keep."
+        )
+    )]
+    pub reason: String,
+}
+
 impl Fault {
     pub fn invalid(field: &str) -> Self {
         Self::from(Wrong::at(field))

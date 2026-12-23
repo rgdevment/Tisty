@@ -35,7 +35,7 @@ const looked = (over: Record<string, unknown> = {}) => ({
   tools: "shell",
   seconds: 20,
   agents: ["Claude Code"],
-  from: null,
+  source: null,
   distro: null,
   came: null,
   needs: null,
@@ -49,7 +49,12 @@ const looked = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-const plugin = { id: "acme", name: "Acme", granted: ["agents.hooks"] } as unknown as OpenPlugin;
+const plugin = {
+  id: "acme",
+  name: "Acme",
+  provenance: "reviewed",
+  granted: ["agents.hooks"],
+} as unknown as OpenPlugin;
 
 const ask = (method: Method = "agents.setHook", allowed = () => true) =>
   writesHooks(
@@ -209,13 +214,14 @@ describe("a plugin asks for any other step of a hook", () => {
     await up(
       {
         does: "brings",
-        from: "/home/me/.claude/hooks/guard.sh",
+        source: "/home/me/.claude/hooks/guard.sh",
         warns: ["third-party", "speaks", "beside"],
         files: [{ agent: "", at: "/home/me/settings.json", does: "stays", raw: null }],
       },
       "agents.createHook",
     );
     const said = screen.getByRole("dialog").textContent ?? "";
+    expect(said).toContain("guard.sh");
     expect(said).toContain(fill("agentHookBringTwice", "/home/me/settings.json"));
     for (const word of [
       "agentHookFoundThirdParty",

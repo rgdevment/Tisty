@@ -2,6 +2,7 @@
 export type * from "./agentDocs";
 export type * from "./agentHooks";
 export type * from "./agents";
+export type * from "./args";
 export type * from "./contract";
 export type * from "./contributes";
 export type * from "./linkedBridge";
@@ -13,4 +14,5 @@ export type * from "./permissions";
 export type * from "./platform";
 export type * from "./plugins";
 export type * from "./processBridge";
+export type * from "./shapes";
 export type * from "./sharing";

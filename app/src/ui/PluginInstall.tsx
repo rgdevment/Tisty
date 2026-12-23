@@ -12,13 +12,14 @@ import {
   FROM_WORD,
   firstPick,
   kept,
+  mayLeave,
   placed,
   taken,
   troubleOf,
   warningFor,
 } from "../plugins/keeping";
 import Modal from "./Modal";
-import PluginAsked, { PluginWarned } from "./PluginAsked";
+import PluginAsked, { PluginMayLeave, PluginWarned } from "./PluginAsked";
 import { mild, strong } from "./Rows";
 
 interface Props {
@@ -256,6 +257,7 @@ export default function PluginInstall({ card, places, onClose, onInstalled }: Pr
         </>
       )}
 
+      {mayLeave(asked) && <PluginMayLeave />}
       {warning && <PluginWarned warning={warning} read={read} onRead={setRead} named />}
 
       {trouble && (

@@ -126,9 +126,9 @@ test("a method is found in any quotes and only when it is one of Tisty's", () =>
 });
 
 test("a method named with a capital inside is found, so its permission is not told as asked for nothing", () => {
-  const methods = { "docs.addEntry": ["docs.write"], "platform.wsl.list": ["platform.wsl"] };
-  const found = named([`call("docs.addEntry", {}); call("platform.wsl.list", {});`], methods);
-  assert.deepEqual([...found].sort(), ["docs.addEntry", "platform.wsl.list"]);
+  const methods = { "docs.addEntry": ["docs.write"], "platform.listWsl": ["platform.wsl"] };
+  const found = named([`call("docs.addEntry", {}); call("platform.listWsl", {});`], methods);
+  assert.deepEqual([...found].sort(), ["docs.addEntry", "platform.listWsl"]);
 });
 
 test("a name that only contains a method or has mixed quotes is not one", () => {
@@ -392,6 +392,8 @@ const BLOCK = { language: "demo-plugin", title: "Chess", entry: "block.html", wi
 const HEARS = { id: "events.hear", required: true, why, on: "tasks" };
 const COMMAND = { id: "add", title: "Add" };
 const CAPTURE = { id: "idea", title: "Idea", icon: "leaf", hint: "What came to mind", to: "Your ideas" };
+const SHEET = { kind: "diary", entry: "sheet.html", layout: "days" };
+const SHOWS = { ...asks("ui.sheets.others")[0], type: "diary" };
 const START = { id: "blank", title: "Blank", source: "starts/x.mmd" };
 const CREATE = { id: "chart", title: "New chart", language: BLOCK.language, starts: [START] };
 const creating = (create, files = { "starts/x.mmd": "a\n" }) => ({ manifest: { permissions: asks("ui.blocks"), contributes: { blocks: [BLOCK], create } }, files });
@@ -402,12 +404,13 @@ const PACKAGES = {
     files: { "a/b.JS": "1", "c.svg": "<svg/>", "d.unknown": "x", LICENSE: "MIT", "e.woff2": "f", ".hidden": "x", "with space.js": "x" },
   },
   "a mode of the quick capture": { manifest: { permissions: asks("ui.capture"), contributes: { captures: [CAPTURE] } } },
+  "a sheet of another's type": { manifest: { permissions: [SHOWS], contributes: { sheets: [SHEET] } } },
   "a block with its window and its picture": { manifest: { permissions: asks("ui.blocks"), contributes: { blocks: [BLOCK] } } },
   "what only hears": { manifest: { permissions: [HEARS], contributes: {} } },
   "a start of its block and its translation": creating([CREATE], { "starts/x.mmd": "a\n", "starts/x.es.mmd": "uno\n" }),
   "a view that hears too": { manifest: { permissions: [...asks("ui.views"), HEARS] } },
 };
-const PAGES = ["index.html", "view.html", "block.html", "board.html", "paper.html"];
+const PAGES = ["index.html", "view.html", "block.html", "board.html", "paper.html", "sheet.html"];
 const packageOf = (name, { manifest = {}, files = {}, without = [] } = {}) => {
   const all = { ...Object.fromEntries(PAGES.map((one) => [one, "<!doctype html>"])), ...files, "manifest.json": JSON.stringify({ ...MANIFEST, ...manifest }) };
   for (const one of without) delete all[one];
@@ -429,8 +432,11 @@ for (const [name, one, text] of [
   ["a page that is not there", { without: ["view.html"] }, /has no view\.html, which Tisty opens/],
   ["a permission Tisty does not have", { manifest: { permissions: asks("ui.views", "tasks.burn") } }, /tasks\.burn/],
   ["an id of Tisty's", { manifest: { id: RULES.reserved[0] } }, /belongs to a plugin of Tisty/],
+  ["a code language for an id", { manifest: { id: "python" } }, /is a code language Tisty colours/],
   ["a view it does not ask to add", { manifest: { permissions: asks("tasks.read") } }, /contributes views and does not ask for ui\.views/],
   ["a mode of the capture it does not ask to add", { manifest: { contributes: { captures: [CAPTURE] } } }, /contributes captures and does not ask for ui\.capture/],
+  ["a sheet whose page is not there", { manifest: { permissions: [SHOWS], contributes: { sheets: [SHEET] } }, without: ["sheet.html"] }, /has no sheet\.html, which Tisty opens/],
+  ["a sheet it does not ask to show", { manifest: { contributes: { sheets: [SHEET] } } }, /ui\.sheets\.others/],
   ["a library it does not ask to bring", { manifest: { bundles: [{ name: "sigma", version: "4.0.6", license: "MIT" }] } }, /bundles and libraries\.bundled go together/],
   ["a permission to bring libraries and none brought", { manifest: { permissions: asks("ui.views", "libraries.bundled") } }, /bundles and libraries\.bundled go together/],
   ["a create of a block it does not declare", creating([{ ...CREATE, language: "demo-plugin:other" }]), /a block manifest\.json does not declare/],
@@ -531,7 +537,7 @@ test("a permission taken away denies its calls, and each other refusal says its 
   const { frame, ask } = await mine.open("view.html");
   await frame.getByText("[1] 1:denied 8:missing -32601:unknown").waitFor({ timeout: 5000 });
   assert.deepEqual(await ask("block.picture", { width: 9 }), { ok: true, value: { width: 9 } });
-  assert.equal((await ask("command", {})).ok, false);
+  assert.equal((await ask("command.run", {})).ok, false);
   assert.deepEqual(
     mine.calls.map(({ method, refused }) => [method, refused]),
     [["tasks.list", null], ["tasks.create", "denied"], ["docs.get", "missing"], ["tasks.burn", "unknown"]],
@@ -560,9 +566,9 @@ test("a call that takes long holds back no other, a broken one is invalid, and a
   const world = { ...told, permissions: [{ id: "tasks.read" }], methods };
   const mine = await simulated({ built, told: world, answers: { "tasks.list": () => slow }, measured: true });
   const { frame, page: opened } = await mine.open("view.html");
-  await frame.getByText("2:invalid 3:null").waitFor({ timeout: 5000 });
+  await frame.getByText('2:invalid 3:{"value":null}').waitFor({ timeout: 5000 });
   answer([]);
-  await frame.getByText("2:invalid 3:null 1:[]").waitFor({ timeout: 5000 });
+  await frame.getByText('2:invalid 3:{"value":null} 1:[]').waitFor({ timeout: 5000 });
   await opened.close();
   await mine.close();
   assert.deepEqual(mine.scripts, []);

@@ -45,7 +45,7 @@ pub fn nowhere(method: Method) -> Option<Lacks> {
 }
 
 fn nowhere_on(method: Method, os: Os) -> Option<Lacks> {
-    (method == Method::WslList && os != Os::Windows).then_some(Lacks {
+    (method == Method::PlatformListWsl && os != Os::Windows).then_some(Lacks {
         by: By::Nowhere,
         permission: method.permission(),
         ask: Ask::Never,

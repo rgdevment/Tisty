@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { HookEvent, HookTools, Lacks } from "tisty-api";
+import type { HookEvent, HookTools, Lacks, OpenPlugin } from "tisty-api";
 import type { Line } from "../api/linkedFiles";
 import { BridgeRefusal } from "./bridge";
 
@@ -94,7 +94,7 @@ export interface HookAsked {
   readonly seconds: number;
   readonly agents: readonly string[];
   // Where the script it brings is.
-  readonly from: string | null;
+  readonly source: string | null;
   readonly distro: string | null;
   readonly came: { readonly via: string | null; readonly at: string } | null;
   // The kind of script nothing here runs.
@@ -132,15 +132,22 @@ export interface PermissionAsked {
   readonly folders: readonly string[];
 }
 
-export type Asked =
-  | TargetsAsked
-  | WriteAsked
-  | ProcessAsked
-  | TogetherAsked
-  | PermissionAsked
-  | AgentsAsked
-  | HookAsked
-  | ImportAsked;
+// Which plugin asks and who answers for it: its name alone could be any other's.
+export interface AskedBy {
+  readonly from: Pick<OpenPlugin, "id" | "provenance">;
+}
+
+export type Asked = AskedBy &
+  (
+    | TargetsAsked
+    | WriteAsked
+    | ProcessAsked
+    | TogetherAsked
+    | PermissionAsked
+    | AgentsAsked
+    | HookAsked
+    | ImportAsked
+  );
 
 // What the person left marked; null when they said no or the plugin went away first.
 export type Answer = readonly string[] | null;

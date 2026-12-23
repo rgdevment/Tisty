@@ -86,6 +86,8 @@ mod plugin_sessions;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_settings;
 #[cfg(tisty_flag = "plugins")]
+mod plugin_sheets;
+#[cfg(tisty_flag = "plugins")]
 mod plugin_tasks;
 mod queued;
 mod quick_keys;
@@ -993,6 +995,10 @@ mod going_back;
 #[cfg(test)]
 #[path = "lib_deleting.rs"]
 mod deleting;
+
+#[cfg(test)]
+#[path = "lib_making_links_test.rs"]
+mod making_links;
 
 #[cfg(test)]
 #[path = "lib_test.rs"]

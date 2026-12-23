@@ -31,6 +31,7 @@ async function imported(
   const asked = {
     kind: "import",
     plugin: plugin.name,
+    from: plugin,
     brought: (more: number) => {
       many += more;
     },

@@ -53,7 +53,7 @@ fn kept(session: &Mutex<Session>) -> Option<String> {
 }
 
 fn chosen(session: &Mutex<Session>, id: &str) -> Answer<()> {
-    mermaid_chosen(session, id.to_owned(), &|_, _| true)
+    mermaid_chosen(session, Some(id.to_owned()), &|_, _| true)
 }
 
 #[test]
@@ -62,7 +62,8 @@ fn a_level_nothing_backs_is_refused_as_gone() {
     let cache = held(&session).paths.plugins();
     install(&cache, "diagrams-a", Provenance::Reviewed, true);
 
-    let refusal = mermaid_chosen(&session, "diagrams-a".to_owned(), &backs_at(&cache)).unwrap_err();
+    let refusal =
+        mermaid_chosen(&session, Some("diagrams-a".to_owned()), &backs_at(&cache)).unwrap_err();
 
     assert_eq!(refusal.code, "gone");
     assert_eq!(kept(&session), None);
@@ -126,4 +127,16 @@ fn a_plugin_installed_but_not_open_may_still_be_chosen() {
         .unwrap();
 
     assert!(chosen(&session, "diagrams-a").is_ok());
+}
+
+#[test]
+fn choosing_none_leaves_the_diagrams_to_tisty_again() {
+    let (_room, session) = room();
+    let cache = held(&session).paths.plugins();
+    install(&cache, "diagrams-a", Provenance::Reviewed, true);
+    chosen(&session, "diagrams-a").unwrap();
+
+    mermaid_chosen(&session, None, &|_, _| true).unwrap();
+
+    assert_eq!(kept(&session), None);
 }
