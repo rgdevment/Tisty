@@ -419,7 +419,7 @@ fn the_list_the_person_chose_narrows_a_wider_reach() {
 }
 
 #[test]
-fn an_archived_list_is_denied_and_an_unknown_one_is_invalid() {
+fn an_archived_list_and_an_unknown_one_are_denied_and_what_is_no_id_is_invalid() {
     let mut state = seated();
     let old = list(&mut state, "Old");
     put(&mut state, &person(), Op::ListArchive { id: old });
@@ -433,7 +433,10 @@ fn an_archived_list_is_denied_and_an_unknown_one_is_invalid() {
         ),
         Some(Refused::Denied)
     );
-    for said in [Ulid::generate().to_string(), "not a list".to_owned()] {
+    for (said, why) in [
+        (Ulid::generate().to_string(), Refused::Denied),
+        ("not a list".to_owned(), Refused::Invalid),
+    ] {
         assert_eq!(
             refused(
                 &state,
@@ -441,7 +444,7 @@ fn an_archived_list_is_denied_and_an_unknown_one_is_invalid() {
                 Method::TasksCreate,
                 json!({"title": "x", "list": said})
             ),
-            Some(Refused::Invalid)
+            Some(why)
         );
     }
 }
@@ -1254,7 +1257,7 @@ fn a_step_that_is_not_in_the_task_names_tick_or_untick() {
 }
 
 #[test]
-fn a_list_that_does_not_exist_names_list_and_one_out_of_reach_is_denied() {
+fn a_list_that_does_not_exist_and_one_out_of_reach_are_refused_alike() {
     let mut state = seated();
     let home = list(&mut state, "Home");
     let work = list(&mut state, "Work");
@@ -1266,16 +1269,13 @@ fn a_list_that_does_not_exist_names_list_and_one_out_of_reach_is_denied() {
         (Method::TasksCreate, json!({"title": "x"})),
         (Method::TasksUpdate, json!({"id": id})),
     ] {
-        args["list"] = json!(nowhere);
-        assert_eq!(
-            fault_of(&state, &record, method, args.clone()),
-            Fault::invalid("list")
-        );
-        args["list"] = json!(work.to_string());
-        assert_eq!(
-            fault_of(&state, &record, method, args),
-            Fault::from(Refused::Denied)
-        );
+        for list in [&nowhere, &work.to_string()] {
+            args["list"] = json!(list);
+            assert_eq!(
+                fault_of(&state, &record, method, args.clone()),
+                Fault::from(Refused::Denied)
+            );
+        }
     }
 }
 

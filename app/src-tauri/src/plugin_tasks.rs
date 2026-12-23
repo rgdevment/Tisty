@@ -112,8 +112,7 @@ fn list_named(
     };
     match state.lists.get(&id) {
         Some(list) if !list.archived && reached(record, Some(id)) => Ok(Some(id)),
-        Some(_) => Err(Refused::Denied.into()),
-        None => Err(Fault::invalid("list")),
+        _ => Err(Refused::Denied.into()),
     }
 }
 
