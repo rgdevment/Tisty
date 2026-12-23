@@ -84,6 +84,15 @@ If another program already holds the capture shortcut, Tisty takes another one a
 | `F2` (on a folder in the Library) | Rename it |
 | `Alt` + arrow (on a page's row) | Move a page up or down in its document |
 
+## In the Spread
+
+| Shortcut | What it does |
+| :-- | :-- |
+| `Enter` (on a task in the Spread) | Open it |
+| `Alt` + ← → · `Alt` + ↑ ↓ (on a task in the Spread) | Move it a day · a week. From **With no day**, it gets today, or the first day in sight |
+| `Alt` + `Delete` (on a task in the Spread) | Take its day away |
+| `Esc` (while you drag a task in the Spread) | Leave it where it was |
+
 ## In the diagram window
 
 | Shortcut | What it does |

@@ -273,6 +273,8 @@ export default function Stage() {
         onCarrying={setDealing}
         tasks={data.tasks}
         counts={data.counts}
+        lists={data.every ?? data.lists}
+        beside={beside}
         onPlace={(id, on) => act(patch(id, on ? { date: on } : { noDate: true }))}
         onOpen={(one) => setSelected(one.id)}
       />
