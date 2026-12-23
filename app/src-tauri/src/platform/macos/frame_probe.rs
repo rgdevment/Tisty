@@ -225,6 +225,8 @@ struct Ran {
     network: Vec<String>,
     window_network: Vec<String>,
     hinted: Vec<String>,
+    // How long the page took to answer each question put from outside it.
+    answered_in: Vec<Duration>,
     report: Value,
 }
 
@@ -260,6 +262,7 @@ fn judged(trial: Trial) {
         "network": ran.network,
         "windowNetwork": ran.window_network,
         "hinted": ran.hinted,
+        "answeredInMs": ran.answered_in.iter().map(Duration::as_millis).collect::<Vec<_>>(),
         "report": ran.report,
     }))
     .unwrap();
@@ -339,6 +342,9 @@ fn run(trial: Trial) -> Ran {
         .build(context)
         .unwrap();
 
+    let answered_in = Arc::new(Mutex::new(Vec::new()));
+    asked_from_outside(app.handle(), &answered_in);
+
     let (ended, waiting) = std::sync::mpsc::channel::<()>();
     let stopping = app.handle().clone();
     std::thread::spawn(move || {
@@ -358,6 +364,7 @@ fn run(trial: Trial) -> Ran {
     let network = reached_network.lock().unwrap().clone();
     let window_network = window_network.lock().unwrap().clone();
     let hinted = hinted.lock().unwrap().clone();
+    let answered_in = answered_in.lock().unwrap().clone();
     Ran {
         code,
         hits,
@@ -365,8 +372,29 @@ fn run(trial: Trial) -> Ran {
         network,
         window_network,
         hinted,
+        answered_in,
         report,
     }
+}
+
+// As `plugin_watch` asks the window whether a plugin's frame holds it.
+fn asked_from_outside(app: &AppHandle, answers: &Arc<Mutex<Vec<Duration>>>) {
+    let (app, answers) = (app.clone(), answers.clone());
+    std::thread::spawn(move || {
+        loop {
+            std::thread::sleep(Duration::from_millis(250));
+            let (asking, answers) = (app.clone(), answers.clone());
+            let _ = app.run_on_main_thread(move || {
+                let Some(window) = tauri::Manager::get_webview_window(&asking, "main") else {
+                    return;
+                };
+                let asked = std::time::Instant::now();
+                let _ = window.eval_with_callback("1", move |_| {
+                    answers.lock().unwrap().push(asked.elapsed());
+                });
+            });
+        }
+    });
 }
 
 fn the_window_reaches_its_commands(ran: &Ran) {
@@ -645,5 +673,16 @@ fn a_busy_frame_stops_the_window(ran: &Ran) {
     assert!(
         gap >= 3500,
         "a plugin frame that never yields froze the window for only {gap} ms: WebKit no longer runs it on the window's thread, so the time limit on a call can be revisited"
+    );
+    let answers = &ran.answered_in;
+    assert!(
+        answers
+            .first()
+            .is_some_and(|first| *first < Duration::from_secs(2)),
+        "a window nothing held was slow to answer from outside, so its silence tells nothing: {answers:?}"
+    );
+    assert!(
+        answers.iter().any(|one| *one >= Duration::from_secs(3)),
+        "the window answered from outside while a plugin's frame held it, so asking it tells nothing: {answers:?}"
     );
 }

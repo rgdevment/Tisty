@@ -8,6 +8,9 @@ pub trait PluginFrames {
     /// The same scheme served at an address nothing else shares, so what loads there hangs alone; where the engine has no
     /// such thing, the one address there is.
     fn scheme_origin_at(&self, scheme: &str, place: &str) -> String;
+    /// Whether a frame runs on the window's own thread, so that one that never yields stops the whole window.
+    #[cfg_attr(not(tisty_flag = "plugins"), allow(dead_code))]
+    fn frames_hold_the_window(&self) -> bool;
     /// Keeps a frame opened at the scheme on its first page: from there it goes nowhere, not even to Tisty's own pages.
     fn frames_stay(&self, webview: &tauri::webview::PlatformWebview, scheme: &str);
 }

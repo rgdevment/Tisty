@@ -154,3 +154,43 @@ fn before_a_start_begins_nothing_is_spared_and_nothing_is_written() {
 
     assert_eq!(launch.spared(), Spared::default());
 }
+
+fn ended_held(home: &Path) {
+    let launch = Launch::default();
+    launch.begin(home, true);
+    launch.loading("kanban-board").unwrap();
+    launch.loaded().unwrap();
+    launch.opened().unwrap();
+    launch.held(Some("kanban-board".to_owned())).unwrap();
+    launch.left();
+}
+
+#[test]
+fn a_window_held_after_it_opened_twice_in_a_row_leaves_community_plugins_out() {
+    let home = tempfile::tempdir().unwrap();
+    ended_held(home.path());
+    ended_held(home.path());
+
+    let launch = Launch::default();
+    launch.begin(home.path(), true);
+
+    assert!(launch.spared().safe);
+    assert!(read(home.path()).failed("kanban-board"));
+}
+
+#[test]
+fn runs_cut_short_while_the_window_answered_never_leave_a_plugin_out() {
+    let home = tempfile::tempdir().unwrap();
+    for _ in 0..4 {
+        let launch = Launch::default();
+        launch.begin(home.path(), true);
+        launch.opened().unwrap();
+        launch.held(None).unwrap();
+        launch.answers().unwrap();
+    }
+
+    let launch = Launch::default();
+    launch.begin(home.path(), true);
+
+    assert_eq!(launch.spared(), Spared::default());
+}

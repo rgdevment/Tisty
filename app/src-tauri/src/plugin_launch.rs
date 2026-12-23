@@ -8,7 +8,7 @@ use crate::viewing::plugin_setup::{self, Changed};
 use crate::{Answer, Refusal};
 
 // Past what the window waits for one plugin: one still loading by then holds the window, and leaving is the way out of it.
-const LOADS_WITHIN: Duration = Duration::from_secs(8);
+pub const LOADS_WITHIN: Duration = Duration::from_secs(8);
 
 struct Start {
     at: PathBuf,
@@ -100,6 +100,14 @@ impl Launch {
         })
     }
 
+    pub fn held(&self, suspect: Option<String>) -> std::io::Result<()> {
+        self.change(|start| start.launches.held(suspect))
+    }
+
+    pub fn answers(&self) -> std::io::Result<()> {
+        self.change(|start| start.launches.answers())
+    }
+
     pub fn resume(&self) -> std::io::Result<()> {
         self.change(|start| start.launches.resume())
     }
@@ -150,7 +158,8 @@ pub fn plugin_loaded(launch: tauri::State<'_, Launch>) -> Answer<()> {
 
 /// The window finished opening its plugins, or found none to open.
 #[tauri::command]
-pub fn plugins_opened(launch: tauri::State<'_, Launch>) -> Answer<()> {
+pub fn plugins_opened(app: tauri::AppHandle, launch: tauri::State<'_, Launch>) -> Answer<()> {
+    crate::plugin_watch::begin(&app);
     launch.opened().map_err(|_| Refusal::of("unwritable"))
 }
 
