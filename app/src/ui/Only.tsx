@@ -115,9 +115,7 @@ export default function Only({ lists, chosen, onChange, words = LISTS }: Props) 
         }`}
       >
         <span className="max-w-[16rem] truncate">{said(lists, chosen, words)}</span>
-        <span aria-hidden="true" className="opacity-70">
-          ▾
-        </span>
+        <span aria-hidden="true">▾</span>
       </button>
       {some && words.drop && (
         <button
