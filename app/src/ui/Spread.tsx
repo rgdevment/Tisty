@@ -234,20 +234,15 @@ export default function Spread({
     <section
       ref={root}
       className={`flex min-h-0 flex-1 flex-col gap-3 px-5 pb-4 ${held ? "cursor-grabbing select-none" : ""} ${
-        beside ? "@min-[1264px]:pr-[404px]" : ""
+        beside ? "pr-[404px]" : ""
       }`}
     >
       <div data-tauri-drag-region className="h-9 shrink-0" />
-      <header
-        className={`-mt-3 flex shrink-0 items-center gap-3 ${beside ? "@max-[1264px]:pr-[384px]" : ""}`}
-      >
+      <header className="-mt-3 flex shrink-0 items-center gap-3">
         <h2 className="text-[27px] leading-tight font-semibold -tracking-[0.02em]">
           {t("spread")}
         </h2>
-        <p
-          aria-live="polite"
-          className={`min-w-0 truncate pt-1 text-[13px] text-soft ${beside ? "@max-[1264px]:sr-only" : ""}`}
-        >
+        <p aria-live="polite" className="min-w-0 truncate pt-1 text-[13px] text-soft">
           {range}
         </p>
         <div className="ml-auto flex shrink-0 items-center gap-0.5">

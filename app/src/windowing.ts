@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useAcross } from "./breadth";
 import type { carrying } from "./carrying";
 import {
   type Afoot,
@@ -53,6 +54,7 @@ const modeKept = (): Mode => {
 export function useWindow() {
   const { ready, lookAgain, underway, setUnderway, behind, setBehind } = useUpdates();
   const tight = useTight();
+  const across = useAcross();
   const { aloud, say } = useAloud();
   const [error, setError] = useState<string | null>(null);
   const [loss, setLoss] = useState<string | null>(null);
@@ -234,6 +236,7 @@ export function useWindow() {
     behind,
     setBehind,
     tight,
+    across,
     side,
     upcomingHidden,
     aloud,

@@ -70,6 +70,12 @@ const current = (): Breadth => seen(kept.current(), sway());
 
 export const useBreadth = (): Breadth => seen(useStored(kept), useSyncExternalStore(watch, sway));
 
+export const useAcross = (): number => {
+  const breadth = useBreadth();
+  const wide = useSyncExternalStore(watch, () => window.innerWidth);
+  return wide - sideWidth(breadth, wide >= WIDE_WINDOW) - GUTTER;
+};
+
 export const useChosenBreadth = (): Breadth => useStored(kept);
 
 export const useRoomFor = (need: number) =>

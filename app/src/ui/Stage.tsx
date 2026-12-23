@@ -84,7 +84,7 @@ export default function Stage() {
     standing,
     strip,
     task,
-    tight,
+    whole,
     told,
     hush,
     setLoss,
@@ -318,7 +318,7 @@ export default function Stage() {
       key={task.id}
       {...detailing(task)}
       from={title(chosen, data.lists)}
-      onCollapse={() => (tight ? shut() : remember("columns"))}
+      onCollapse={() => (whole ? shut() : remember("columns"))}
     />
   ) : (
     <Board />

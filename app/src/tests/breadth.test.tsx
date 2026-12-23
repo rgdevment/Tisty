@@ -16,7 +16,7 @@ import {
   WIDEST,
 } from "../breadth";
 import { toldAside } from "../coming";
-import { asideRoom, DOC_ASIDE_FROM, DOC_FROM, layoutOf } from "../layout";
+import { asideRoom, DOC_ASIDE_FROM, DOC_FROM, layoutOf, SPREAD_ROOM } from "../layout";
 import { t } from "../locales";
 import Sidebar from "../ui/Sidebar";
 import type { Chosen } from "../views";
@@ -266,6 +266,29 @@ describe("what each view needs on its right", () => {
     });
     expect(asked.room).toBe(928);
     expect(room({ named: "spread" })).toBe(0);
+  });
+});
+
+describe("an open task beside the spread", () => {
+  const spread = (across: number, open = true) =>
+    layoutOf({
+      chosen: { named: "spread" },
+      open,
+      mode: "columns",
+      tight: false,
+      calm: true,
+      across,
+    });
+
+  it("asks the window for room for the days and the detail together", () => {
+    expect(spread(1100).room).toBe(SPREAD_ROOM);
+    expect(spread(1100, false).room).toBe(0);
+  });
+
+  it("stands beside only where both fit whole, and takes the whole page where they do not", () => {
+    expect(spread(SPREAD_ROOM)).toMatchObject({ beside: true, sheet: false, whole: false });
+    expect(spread(SPREAD_ROOM - 1)).toMatchObject({ beside: false, sheet: true, whole: true });
+    expect(spread(SPREAD_ROOM - 1, false)).toMatchObject({ sheet: false, whole: false });
   });
 });
 
