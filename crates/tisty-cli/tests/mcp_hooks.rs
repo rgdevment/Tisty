@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 use tisty_core::agents::{Event, Tools, Trigger, hook_doc};
 
-mod person;
+use crate::person;
 
 const SCRIPT: &str = "echo hello\nexit 0\n";
 

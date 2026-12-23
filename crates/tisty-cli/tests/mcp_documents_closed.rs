@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 use tisty_core::policy;
 
-mod person;
+use crate::person;
 
 const RULE: &str =
     "---\nagent: Claude Code\nkind: rule\nname: prose\n---\n\n# Prose\n\nOne line per paragraph.\n";
