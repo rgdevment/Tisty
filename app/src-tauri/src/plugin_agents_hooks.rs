@@ -18,6 +18,7 @@ use crate::answers::hooks_found::{self, Bringing, FoundHook};
 use crate::answers::hooks_original;
 use crate::answers::user_hooks::{self, Came, DistroHook, NewHook};
 use crate::plugin_bridge::process::ends_a_line_unseen;
+use crate::plugin_bridge::proposed::plain_to_see;
 use crate::plugin_bridge::{Refused, admitted, doc_reached, json as said};
 use crate::wiring::hooks::Kind as Agent;
 use crate::wiring::places::Place;
@@ -593,7 +594,7 @@ fn brought(
             does: "brings",
             warns: warned(&one),
             name: script.name,
-            script: Some(script.text),
+            script: Some(seen(&script.text)),
             event: trigger.event.word().to_owned(),
             tools: trigger.tools.word().to_owned(),
             seconds: trigger.timeout,
@@ -653,7 +654,7 @@ fn turned(wish: Wish, on: bool, distro: Option<String>, coming: Coming) -> Chang
         agent: called(&one.agent),
         at: one.at,
         does: "returns",
-        raw: Some(one.raw),
+        raw: Some(seen(&one.raw)),
     }));
     Change {
         wish,
@@ -661,7 +662,7 @@ fn turned(wish: Wish, on: bool, distro: Option<String>, coming: Coming) -> Chang
         shown: Shown {
             does: if on { "registers" } else { "unregisters" },
             name: look.name,
-            script: on.then_some(look.script),
+            script: on.then(|| seen(&look.script)),
             event: look.event,
             tools: look.tools,
             seconds: look.timeout,
@@ -684,6 +685,11 @@ fn turned(wish: Wish, on: bool, distro: Option<String>, coming: Coming) -> Chang
                 .collect(),
         },
     }
+}
+
+// What hides or reorders itself is spelled out, so the script reads as it runs.
+fn seen(text: &str) -> String {
+    String::from_utf8_lossy(&plain_to_see(text.as_bytes())).into_owned()
 }
 
 fn called(id: &str) -> String {
@@ -751,7 +757,7 @@ fn done(
         Wish::New(asked) => made(user_hooks::made(session, asked).map_err(failed)?.id),
         Wish::Bring(key) => {
             let one = hooks_found::bringing(session, place, key).map_err(refused)?;
-            if shown.shown.script.as_ref() != Some(&one.script.text) {
+            if shown.print != files::printed(one.script.text.as_bytes()) {
                 return Err(Refused::Changed);
             }
             made(hooks_found::brought_as(session, &one).map_err(failed)?.id)

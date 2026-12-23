@@ -638,3 +638,29 @@ fn a_copilot_home_that_lost_its_shape_is_still_named_when_its_file_is_cleaned() 
     let still = std::fs::read_to_string(&file).unwrap_or_default();
     assert!(!still.contains("run-hook"));
 }
+
+#[test]
+fn a_character_that_hides_or_reorders_text_is_spelled_out_in_the_question() {
+    let mut set = set();
+    let script = "#!/bin/sh\n# \u{202e}fine\u{200b}\nexit 0\n";
+    written(&mut set, &body(GUARD, &[CLAUDE], script));
+    let lab = lab_of("hooks-reordered", set);
+    let asked = lab.turns(true).unwrap();
+    let shown = asked["script"].as_str().unwrap();
+    assert!(shown.contains("\u{27e8}U+202E\u{27e9}fine\u{27e8}U+200B\u{27e9}"));
+    assert_eq!(lab.yes(&asked).unwrap(), Written::default());
+
+    let loose = loose_lab("hooks-reordered-found");
+    let at = loose.place.home.join(".claude/hooks/guard.sh");
+    std::fs::write(at, script).unwrap();
+    let key = loose.found()[0]["key"].clone();
+    let args = json!({ "kind": "found", "key": key });
+    let asked = loose.asks(Method::AgentsCreateHook, args).unwrap();
+    assert!(asked["script"].as_str().unwrap().contains("U+202E"));
+    let id = loose.yes(&asked).unwrap().id.unwrap();
+    let kept = tisty_core::docs::read(&held(&loose.lent.session).paths.docs(), &id).unwrap();
+    assert!(
+        kept.contains('\u{202e}'),
+        "what is kept is the script as it was"
+    );
+}
