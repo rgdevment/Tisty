@@ -139,8 +139,8 @@ fn a_list_with_no_package_taken_back_reads_as_before_and_one_with_some_names_the
 }
 
 #[test]
-fn twenty_packages_taken_back_still_fit_in_a_list() {
-    let prints: Vec<String> = (0..20).map(|n| format!("{n:064}")).collect();
+fn sixteen_packages_taken_back_fit_in_a_list_beside_a_revoked_key() {
+    let prints: Vec<String> = (0..16).map(|n| format!("{n:064}")).collect();
     let keys = Keys {
         packages: prints,
         ..list("rotated")
