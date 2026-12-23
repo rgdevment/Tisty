@@ -1,6 +1,6 @@
 import type { DocRead, DocWritten, TistyMethods } from "tisty-api";
-import { setAside } from "../keptAside";
-import { holds, queued, within } from "../saving";
+import { asideWords, letAsideGo, setAside } from "../keptAside";
+import { holds, PATIENCE, queued, within } from "../saving";
 import { BridgeRefusal, type Method } from "./bridge";
 import { called } from "./methods";
 import { keepsWords, landedIn } from "./writing";
@@ -110,6 +110,23 @@ export function holdOn(shown: Shown, methods: Record<string, Method>): Hold {
     letGo();
     forgotten();
   };
+  // A write that never ends holds the line for good: the words are kept aside meanwhile, until they land.
+  const keptMeanwhile = () => {
+    let copy: string | undefined;
+    let before: string | undefined;
+    const late = setTimeout(() => {
+      if (text === null) return;
+      before = asideWords(file);
+      copy = text;
+      setAside(file, copy);
+    }, PATIENCE);
+    return () => {
+      clearTimeout(late);
+      if (copy === undefined || landed !== copy || asideWords(file) !== copy) return;
+      if (before === undefined) letAsideGo(file);
+      else setAside(file, before);
+    };
+  };
 
   return {
     say: async (args) => {
@@ -122,7 +139,11 @@ export function holdOn(shown: Shown, methods: Record<string, Method>): Hold {
     // In line from now, so whoever opens the document next, or closes Tisty, waits for these words too.
     close: (lastWords) => {
       closed = true;
-      void queued(file, () => lastWords.then(land)).finally(gone);
+      const ended = keptMeanwhile();
+      void queued(file, () => lastWords.then(land)).finally(() => {
+        ended();
+        gone();
+      });
     },
   };
 }
