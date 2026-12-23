@@ -106,7 +106,12 @@ export const ROWS = {
   support: row("about", "supportTitle", "supportWhy"),
   tools: row("about", "otherTools"),
   pluginsCommunity: row("plugins", "pluginsCommunity", "pluginsCommunityWhy"),
-  pluginsInstalled: row("plugins", "pluginsInstalled", "pluginsInstallWhy", ["pluginsInstall"]),
+  pluginsAdd: row("plugins", "pluginsAdd", "pluginsInstallWhy", [
+    "pluginsExplore",
+    "pluginsInstall",
+    "pluginsInstallZip",
+  ]),
+  pluginsInstalled: row("plugins", "pluginsInstalled"),
   pluginSheets: row("plugins", "pluginSheets", "pluginSheetsWhy"),
   docTypes: row("plugins", "docTypes", "docTypesWhy"),
 } satisfies Record<string, Row>;

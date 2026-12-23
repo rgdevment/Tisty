@@ -60,7 +60,7 @@ export function SheetBorder({ plugin, plain, onTurn }: BorderProps) {
   return (
     <div
       data-sheet-border
-      className="flex shrink-0 items-center justify-end gap-3 px-4 pb-1 text-[12px] text-faint"
+      className="flex shrink-0 items-center justify-end gap-3 px-4 pb-1 text-[11.5px] text-faint"
     >
       {!plain && <span className="min-w-0 truncate">{fill("pluginSheetBy", name)}</span>}
       <button

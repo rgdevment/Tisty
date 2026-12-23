@@ -20,6 +20,7 @@ import AgentsDropping from "./ui/AgentsDropping";
 import AgentsKeeper from "./ui/AgentsKeeper";
 import { WEEK } from "./ui/Ahead";
 import Calendars from "./ui/Calendars";
+import CornerStack from "./ui/CornerStack";
 import DropUndo from "./ui/DropUndo";
 import { FocusSaid } from "./ui/Focusing";
 import FolderDropping from "./ui/FolderDropping";
@@ -186,17 +187,19 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
           {!filled && <WindowChrome />}
           <FocusSaid />
 
-          <Layers parcels={desk.parcels.shown} />
-          <News />
-          {AGENTS_PLUGIN && <AgentsKeeper />}
-          {AGENTS_PLUGIN && <AgentsDropping />}
-          {PLUGINS && (
-            <PluginHost
-              onOpen={findAsked}
-              onView={(plugin, view) => choose({ named: "plugin", plugin, view })}
-              groups={() => brainGroups(papers.folders, data.every ?? data.lists)}
-            />
-          )}
+          <CornerStack>
+            <Layers parcels={desk.parcels.shown} />
+            <News />
+            {AGENTS_PLUGIN && <AgentsKeeper />}
+            {AGENTS_PLUGIN && <AgentsDropping />}
+            {PLUGINS && (
+              <PluginHost
+                onOpen={findAsked}
+                onView={(plugin, view) => choose({ named: "plugin", plugin, view })}
+                groups={() => brainGroups(papers.folders, data.every ?? data.lists)}
+              />
+            )}
+          </CornerStack>
           <FolderDropping folders={papers.folders} />
           <DropUndo />
           <Trash onChanged={papersChanged} onTrouble={setError} />
