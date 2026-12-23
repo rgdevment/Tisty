@@ -244,6 +244,11 @@ export const inPlaceOn = (
     });
   };
 
+  // The field tells of the keys leaving it once, and they may go on from a block's frame to the rest of the page.
+  const wentOn = (event: FocusEvent) => {
+    if (open && event.target !== open.area) left();
+  };
+
   // The keys left the open words for the block's own frame, or a menu gave them back elsewhere.
   const leftOpen = (one: Open | null): one is Open =>
     one !== null && page.activeElement !== one.area;
@@ -516,11 +521,13 @@ export const inPlaceOn = (
   };
 
   page.addEventListener(BLOCK_PRESSED, pressedInside);
+  page.addEventListener("focusin", wentOn);
   page.defaultView?.addEventListener("focus", cameBack);
 
   const stop = () => {
     live = false;
     page.removeEventListener(BLOCK_PRESSED, pressedInside);
+    page.removeEventListener("focusin", wentOn);
     page.defaultView?.removeEventListener("focus", cameBack);
     walking = null;
     clearTimeout(looking);
