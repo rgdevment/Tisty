@@ -151,27 +151,20 @@ fn score_words(name: &str) -> Vec<String> {
         .collect()
 }
 
+fn all_declared<T: DeserializeOwned>(name: &str) {
+    let words = score_words(name);
+    assert!(words.len() > 2, "{name}");
+    for word in words {
+        declared::<T>(&word);
+    }
+}
+
 #[test]
 fn every_word_of_a_score_is_one_the_contract_declares() {
-    let checks: [(&str, fn(String)); 4] = [
-        ("Kind", |word| {
-            declared::<MeterPartKind>(&word);
-        }),
-        ("Why", |word| {
-            declared::<MeterWhy>(&word);
-        }),
-        ("Advice", |word| {
-            declared::<MeterAdvice>(&word);
-        }),
-        ("Cap", |word| {
-            declared::<MeterCap>(&word);
-        }),
-    ];
-    for (name, check) in checks {
-        let words = score_words(name);
-        assert!(words.len() > 2, "{name}");
-        words.into_iter().for_each(check);
-    }
+    all_declared::<MeterPartKind>("Kind");
+    all_declared::<MeterWhy>("Why");
+    all_declared::<MeterAdvice>("Advice");
+    all_declared::<MeterCap>("Cap");
 }
 
 #[test]
