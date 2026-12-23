@@ -735,8 +735,12 @@ impl State {
             // An older version kept a blank title as it was, which no row could show.
             kept.title = Some(crate::text::title_said(&d.title));
             kept.bytes = d.bytes;
+            // A note that reads the same body again is not a hand writing it.
+            if d.print.is_none() || kept.print != d.print {
+                kept.wrote = Some(event.timestamp);
+                kept.wrote_by = Some(event.device.clone());
+            }
             if let Some(print) = &d.print {
-                // A note that reads the same body again is not a hand writing it.
                 if kept.print.as_ref() != Some(print) {
                     kept.wrote_via = event.via.clone();
                 }
@@ -755,8 +759,6 @@ impl State {
             }
             kept.brainstorm |= d.brainstorm;
             kept.diary |= d.diary;
-            kept.wrote = Some(event.timestamp);
-            kept.wrote_by = Some(event.device.clone());
             // A note with no hand on it says nothing about whose it was, which is not
             // the same as saying nobody's: settling a body read from disk must not wipe
             // the name the machine that wrote it put there.

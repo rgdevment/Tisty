@@ -252,7 +252,10 @@ fn a_document_tells_the_client_its_body_was_last_written_through() {
     };
     state.apply(&through(3, "dev_here", None, rewritten));
 
-    assert_eq!(state.docs[&id].wrote_via, None, "the person wrote over it");
+    let kept = &state.docs[&id];
+    assert_eq!(kept.wrote_via, None, "the person wrote over it");
+    assert_eq!(kept.wrote, Some(at(3)));
+    assert_eq!(kept.wrote_by, Some(DeviceId("dev_here".into())));
 }
 
 #[test]
@@ -266,5 +269,8 @@ fn a_note_that_reads_the_same_body_again_does_not_take_it_from_whoever_wrote_it(
     };
     state.apply(&through(3, "dev_here", None, read_again));
 
-    assert_eq!(state.docs[&id].wrote_via.as_deref(), Some("claude-code"));
+    let kept = &state.docs[&id];
+    assert_eq!(kept.wrote_via.as_deref(), Some("claude-code"));
+    assert_eq!(kept.wrote, Some(at(2)));
+    assert_eq!(kept.wrote_by, Some(DeviceId("dev_agent".into())));
 }
