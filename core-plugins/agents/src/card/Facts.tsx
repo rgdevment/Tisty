@@ -53,6 +53,8 @@ interface Props {
   readonly read: Read;
   readonly rights: Rights;
   readonly hands: Hands;
+  // Tisty's own rows lie right above, in the same box.
+  readonly goesOn?: boolean;
 }
 
 function CopyPath({ at, hands }: Readonly<{ at: string; hands: Hands }>) {
@@ -265,13 +267,13 @@ function SkillFoot({ id, read, rights, hands }: Props) {
 }
 
 export default function Facts(props: Props) {
-  const { read, rights, hands } = props;
+  const { read, rights, hands, goesOn } = props;
   const { doc, body } = read;
   const wrote = wroteOf(doc.places);
   return (
     <dl
       aria-label={t("agentFileTitle")}
-      className="m-0 rounded-[10px] bg-desk px-3.5 py-1 text-[12.5px]"
+      className={`m-0 bg-desk px-3.5 text-[12.5px] ${goesOn ? "rounded-b-[10px] pb-1" : "rounded-[10px] py-1"}`}
     >
       {doc.kind === "skill" ? (
         <SkillRows {...props} />

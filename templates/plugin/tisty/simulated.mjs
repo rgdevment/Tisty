@@ -115,7 +115,7 @@ export const BY_NAME = ["tasks.get", "docs.get", "links.getFile", "linked.get", 
 const TOKENS = ["bg", "panel", "rail", "desk", "sheet", "ink", "soft", "faint", "accent", "line", "hair", "hover", "active", "accent-soft"];
 const HUES = ["red", "orange", "amber", "green", "teal", "blue", "indigo", "purple", "pink", "brown", "gray", "coral"];
 const SHEET = { doc: "2026-01-01-sheet.md", title: "Sheet", book: null, today: "2026-01-01", writable: true };
-const CARD = { doc: "2026-01-01-card.md", locked: false, editing: false };
+const CARD = { doc: "2026-01-01-card.md", locked: false, editing: false, rowsAbove: false };
 export const helloIn = (language, page = "view", permissions = []) => ({
   tisty: 1,
   kind: "hello",

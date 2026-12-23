@@ -28,6 +28,8 @@ interface Props {
   readonly mounted: MountedCard;
   readonly locked: boolean;
   readonly editing: boolean;
+  // Rows of Tisty's own lie right above, in the box the card goes on with.
+  readonly rowsAbove: boolean;
   // How the files of the document stand: another one, and the card is told to look again.
   readonly stands: string;
   // Keeps the words not saved yet, before a call of the card that writes.
@@ -60,14 +62,14 @@ const pointIn = (frame: HTMLElement, x: number, y: number): Anchor => {
 };
 
 export default function PluginCard(props: Props) {
-  const { file, mounted, locked, editing, stands } = props;
+  const { file, mounted, locked, editing, rowsAbove, stands } = props;
   const into = useRef<HTMLDivElement>(null);
   const owner = useHosted().plugins.find((one) => one.id === mounted.plugin);
   const card = owner && offered(owner).cards?.find((one) => one.id === mounted.card);
   const now = useRef(props);
   now.current = props;
-  const told = useRef<CardTold>({ doc: file, locked, editing });
-  told.current = { doc: file, locked, editing };
+  const told = useRef<CardTold>({ doc: file, locked, editing, rowsAbove });
+  told.current = { doc: file, locked, editing, rowsAbove };
   const bridge = useRef<Bridge | null>(null);
   const runsAs =
     owner && JSON.stringify([owner.id, owner.print, owner.granted, owner.off, owner.hears]);
@@ -187,7 +189,7 @@ export default function PluginCard(props: Props) {
       return;
     }
     tell(bridge.current, told.current);
-  }, [locked, editing, stands]);
+  }, [locked, editing, rowsAbove, stands]);
 
   useEffect(() => {
     const again = () => tell(bridge.current, told.current);
@@ -206,7 +208,12 @@ export default function PluginCard(props: Props) {
           {fill("pluginSheetBy", owner.name)}
         </p>
       )}
-      <div ref={into} data-card={mounted.card} className="mt-3 data-[empty]:mt-0" />
+      <div
+        ref={into}
+        data-card={mounted.card}
+        data-empty=""
+        className={rowsAbove ? "" : "mt-3 data-[empty]:mt-0"}
+      />
     </div>
   );
 }
