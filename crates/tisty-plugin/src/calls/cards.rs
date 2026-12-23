@@ -7,6 +7,7 @@ use super::{Call, Refused};
 use crate::cards::TALLEST;
 
 const TOLD_WITHIN_MS: u64 = 2_000;
+const LONGEST_PLACE: usize = 1_024;
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -15,6 +16,22 @@ pub struct CardResize {
         description = "How tall what the card says is, in pixels. With 0 it takes no room, as when it has nothing to say."
     )]
     pub height: f64,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CardOpenMenu {
+    #[schemars(
+        description = "The place of the document the menu is of, as agents.get tells it in at.",
+        length(min = 1, max = LONGEST_PLACE)
+    )]
+    pub at: String,
+    #[schemars(
+        description = "How far from the left of the page it opens, in pixels, such as where the button pressed is."
+    )]
+    pub x: f64,
+    #[schemars(description = "How far from the top of the page it opens, in pixels.")]
+    pub y: f64,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -32,6 +49,11 @@ pub struct CardChanged {
 
 impl Call for CardResize {
     const NAME: &'static str = "card.resize";
+    type Value = ();
+}
+
+impl Call for CardOpenMenu {
+    const NAME: &'static str = "card.openMenu";
     type Value = ();
 }
 
@@ -70,6 +92,33 @@ impl Described for CardResize {
                 value: (),
             },
         ]
+    }
+}
+
+impl Described for CardOpenMenu {
+    const TEXT: Text = Text {
+        summary: "Opens Tisty's own menu of one place of the document, to pause or resume it.",
+        description: "It opens once for a click or a key in the card, within a second, and never out of the card. Tisty draws it, names the place and does what the person chooses. It answers the same whatever they choose, or if there is nothing to choose there.",
+        who: Who::Window,
+        since: "1.0",
+        result: "nothing",
+        refusals: &[
+            (
+                Refused::Denied,
+                "The plugin may not show a card, or no click or key of the person is behind the call.",
+            ),
+            (Refused::Missing, "The document has no such place."),
+            (Refused::Invalid, "x or y is not a number."),
+        ],
+        limits: &[],
+    };
+
+    fn examples() -> Vec<Example<()>> {
+        vec![Example {
+            name: "The button of a folder was pressed",
+            args: json!({ "at": "~/.claude/skills/review/SKILL.md", "x": 640, "y": 58 }),
+            value: (),
+        }]
     }
 }
 

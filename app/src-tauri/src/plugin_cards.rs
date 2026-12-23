@@ -8,8 +8,11 @@ use tisty_plugin::cards::{Card, may_show};
 use tisty_plugin::manifest::Root;
 use tisty_plugin::record::Installed;
 
+use crate::answers::agents_sync;
+use crate::plugin_agents::from_home;
 use crate::plugin_bridge::{Approved, doc_reached};
 use crate::plugin_open::Opened;
+use crate::wiring::agents::Homes;
 use crate::{Session, held};
 
 #[derive(Default)]
@@ -80,6 +83,16 @@ pub fn plugin_card(
     let state = std::sync::Arc::clone(&held(&session).state);
     let kept = state.papers().find(|kept| kept.file == file)?;
     cards.for_doc(&approved, &state, kept)
+}
+
+// A plugin knows each place from the home folder, and the window by its whole path.
+#[tauri::command(async)]
+pub fn plugin_card_place(at: String, among: Vec<String>) -> Option<String> {
+    place_told(&agents_sync::homes().ok()?, &at, among)
+}
+
+fn place_told(homes: &Homes, at: &str, among: Vec<String>) -> Option<String> {
+    among.into_iter().find(|one| from_home(homes, one) == at)
 }
 
 #[cfg(test)]

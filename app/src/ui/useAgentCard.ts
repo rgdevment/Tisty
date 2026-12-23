@@ -79,16 +79,12 @@ type Kept<T> = { file: string; one: T } | null;
 // Held above the card and the buttons under the words, and dropped as soon as another file opens.
 export function useAgentShelf(file: string | null) {
   const [shown, setShown] = useState<Kept<Shown>>(null);
-  const [lent, setLent] = useState<string | null>(null);
   useEffect(() => {
     setShown(null);
   }, [file]);
   return {
     shown: shown && shown.file === file ? shown.one : null,
     setShown: (one: Shown | null) => setShown(one && file ? { file, one } : null),
-    /** Whether a plugin draws the rows of the files, so what they let the person do goes under the words. */
-    lent: lent !== null && lent === file,
-    setLent,
   };
 }
 

@@ -93,6 +93,7 @@ export const ANSWERS = {
   "sheet.hold": null,
   "sheet.resize": null,
   "card.resize": null,
+  "card.openMenu": null,
 };
 export const BY_NAME = ["tasks.get", "docs.get", "links.getFile", "linked.get", "agents.getCopy"];
 

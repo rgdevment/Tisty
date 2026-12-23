@@ -1,8 +1,9 @@
 import { useEffect, useRef } from "react";
 import type { CardTold } from "tisty-api";
 import { AGENTS_CHANGED } from "../agentsSync";
-import type { MountedCard } from "../api/pluginCards";
+import { type MountedCard, pluginCardPlace } from "../api/pluginCards";
 import { fill } from "../locales";
+import type { Anchor } from "../ui/menuKeys";
 import { writesAgents } from "./agentsProposing";
 import { sized } from "./blocks";
 import { type Bridge, BridgeRefusal, type Method } from "./bridge";
@@ -16,8 +17,10 @@ import { copies, opens } from "./opening";
 
 export const CARD_CHANGED = "card.changed";
 export const CARD_RESIZE = "card.resize";
+export const CARD_OPEN_MENU = "card.openMenu";
 const CARDS = "ui.cards";
 const TOLD_TIMEOUT_MS = 2_000;
+const MENU_GAP = 4;
 
 interface Props {
   readonly file: string;
@@ -29,11 +32,29 @@ interface Props {
   // Keeps the words not saved yet, before a call of the card that writes.
   readonly onBefore: () => Promise<unknown>;
   readonly onWritten: () => void;
+  // Every place of the document, by its whole path.
+  readonly places: readonly string[];
+  readonly onMenu: (place: string, at: Anchor) => void;
   readonly onFailed: () => void;
 }
 
 const declined = (said: unknown): boolean =>
   (said as { answer?: unknown } | null)?.answer === "declined";
+
+const menuAsked = (args: unknown) => {
+  const { at, x, y } = (args ?? {}) as { at?: unknown; x?: unknown; y?: unknown };
+  if (typeof at !== "string" || !Number.isFinite(x) || !Number.isFinite(y))
+    throw new BridgeRefusal("invalid");
+  return { at, x: x as number, y: y as number };
+};
+
+// Kept within the card, so a page never puts a menu of Tisty over something else of the window.
+const pointIn = (frame: HTMLElement, x: number, y: number): Anchor => {
+  const box = frame.getBoundingClientRect();
+  const within = (n: number, most: number) => Math.min(Math.max(n, 0), most);
+  const [left, top] = [box.left + within(x, box.width), box.top + within(y, box.height)];
+  return { x: left, y: top + MENU_GAP, top, right: left };
+};
 
 export default function PluginCard(props: Props) {
   const { file, mounted, locked, editing, stands } = props;
@@ -102,6 +123,19 @@ export default function PluginCard(props: Props) {
         stood(height);
         keepHeight(whose, file, height);
         return done;
+      },
+    };
+    methods[CARD_OPEN_MENU] = {
+      permission: CARDS,
+      run: async (args) => {
+        const { at, x, y } = menuAsked(args);
+        const claim = await hand.claim();
+        if (!claim) throw new BridgeRefusal("denied");
+        const place = await pluginCardPlace(at, now.current.places);
+        if (place === null) throw new BridgeRefusal("missing");
+        if (!claim()) throw new BridgeRefusal("denied");
+        now.current.onMenu(place, pointIn(mount.frame, x, y));
+        return null;
       },
     };
     const mount = mountPlugin(

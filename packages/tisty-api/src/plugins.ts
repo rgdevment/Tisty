@@ -92,7 +92,7 @@ export interface SheetMethods {
   "sheet.hold": { args: { text: string | null }; value: null };
 }
 
-export type CardMethods = Pick<TistyMethods, "card.resize">;
+export type CardMethods = Pick<TistyMethods, "card.resize" | "card.openMenu">;
 
 // What the window of a block may ask: to write the fence on its own needs blocks.write; a proposal only says
 // it was heard, and the person's decision comes later as a `block.decided` call. One change at a time, "busy" past it.

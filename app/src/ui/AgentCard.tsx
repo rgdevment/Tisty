@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { type AgentDoc, type Place, type Said, tistyMemory, touched } from "../agentDocs";
 import { skillLacks, skillOf, withHeaderIn } from "../agentFronts";
 import { folderShown } from "../agentsSync";
@@ -14,7 +14,7 @@ import {
   HereNote,
   Link,
   LinkedFact,
-  PauseSome,
+  PauseMenu,
   Pill,
   STATE,
   WhenFact,
@@ -28,6 +28,7 @@ import FileChoice, { bringWord, reachesOthers } from "./FileChoice";
 import Glyph from "./Glyph";
 import { askHookRegister, HookSeatFacts } from "./HookSeats";
 import HookWhenAsk from "./HookWhenAsk";
+import type { Anchor } from "./menuKeys";
 import OriginalEntries from "./OriginalEntries";
 import RuleCopies from "./RuleCopies";
 import SkillHeadAsk from "./SkillHeadAsk";
@@ -300,6 +301,7 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
   const [whomAsked, setWhomAsked] = useState<{ toAll: boolean } | null>(null);
   const [whenAsked, setWhenAsked] = useState(false);
   const [headAsked, setHeadAsked] = useState(false);
+  const [menu, setMenu] = useState<{ place: Place; point: Anchor } | null>(null);
   const seated = !hands.own && card.doc.here !== "otherComputer";
   const writable = seated && !card.locked && onRewrite !== undefined;
   const timed = card.doc.kind === "hook" && writable;
@@ -311,8 +313,6 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
   const lent = useCardHere(card.file, JSON.stringify([card.locked, doc.here]));
   const official = lent.mounted?.official ?? false;
   const whole = !lent.waiting && !official;
-  const { setLent } = shelf;
-  useEffect(() => setLent(official ? card.file : null), [official, card.file, setLent]);
   const head = skill && skill.trouble === null && (
     <LinkedFact label={t("skillHead")} value={skill.header.name}>
       {headed && <Link label={t("skillHeadChange")} onClick={() => setHeadAsked(true)} />}
@@ -320,6 +320,23 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
   );
   const onWhen = timed ? () => setWhenAsked(true) : undefined;
   const runs = doc.kind === "hook" && <WhenFact row={whenRow(body)} onWhen={onWhen} />;
+  const lentCard = lent.mounted && (
+    <PluginCard
+      file={card.file}
+      mounted={lent.mounted}
+      locked={card.locked}
+      editing={card.editing}
+      stands={JSON.stringify(doc)}
+      onBefore={hands.before}
+      onWritten={hands.written}
+      places={doc.places.map((one) => one.at)}
+      onMenu={(at, point) => {
+        const place = doc.places.find((one) => one.at === at);
+        if (place && hands.turnable(place)) setMenu({ place, point });
+      }}
+      onFailed={lent.failed}
+    />
+  );
   return (
     <section
       className="agent-card mx-auto w-full max-w-[760px] border-x border-line bg-sheet px-4 pt-1 pb-3"
@@ -397,6 +414,14 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
           <SharedFact shared={shared} />
         </AgentFacts>
       )}
+      {!whole && (head || runs || (shared.shared && shared.panel?.kind === "held")) && (
+        <dl className="mt-3 rounded-[10px] bg-desk px-3.5 py-1 text-[12.5px]">
+          {runs}
+          {head}
+          <SharedFact shared={shared} />
+        </dl>
+      )}
+      {official && lentCard}
       <Notices
         hands={hands}
         body={body}
@@ -405,23 +430,14 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
       />
       {whole && skill && <SkillChecks doc={doc} body={body} />}
       {whole && <RuleCopies doc={doc} file={card.file} body={body} failed={hands.failed} />}
-      {!whole && (head || runs || (shared.shared && shared.panel?.kind === "held")) && (
-        <dl className="mt-3 rounded-[10px] bg-desk px-3.5 py-1 text-[12.5px]">
-          {runs}
-          {head}
-          <SharedFact shared={shared} />
-        </dl>
-      )}
-      {lent.mounted && (
-        <PluginCard
-          file={card.file}
-          mounted={lent.mounted}
-          locked={card.locked}
-          editing={card.editing}
-          stands={JSON.stringify(doc)}
-          onBefore={hands.before}
-          onWritten={hands.written}
-          onFailed={lent.failed}
+      {!official && lentCard}
+      {menu && (
+        <PauseMenu
+          at={menu.point}
+          place={menu.place}
+          turn={hands.turn}
+          named={menu.place.folder || menu.place.at}
+          onClose={() => setMenu(null)}
         />
       )}
       <SharedWindows shared={shared} id={card.id} title={doc.label} onError={hands.failed} />
@@ -468,21 +484,12 @@ interface Buttons {
   readonly onEarlier?: () => void;
 }
 
-// The rows of a skill pause each folder beside it. A pause is the assistant's, so without those rows one is enough for each.
-const pausable = (doc: AgentDoc, lent: boolean): readonly Place[] => {
-  if (doc.kind !== "skill") return doc.places;
-  const first = (one: Place, at: number) =>
-    doc.places.findIndex((other) => other.assistant === one.assistant) === at;
-  return lent ? doc.places.filter(first) : [];
-};
-
 // Under the words, so they stay at hand however long the file is.
 export function AgentButtons({ card, shelf, onEarlier }: Buttons) {
   const hands = useAgentCard(card, shelf);
   const { doc, editing, locked, onEdit } = card;
   const single = hands.single;
-  const turnable = pausable(doc, shelf.lent).filter(hands.turnable);
-  const grouped = doc.kind === "skill" && turnable.length > 1;
+  const turnable = doc.kind === "skill" ? [] : doc.places.filter(hands.turnable);
   const pauses = (place: Place) => place.said.state !== "off";
   // Where the edit would be, a quiet word on why there is none.
   const readOnly = hands.own
@@ -516,22 +523,18 @@ export function AgentButtons({ card, shelf, onEarlier }: Buttons) {
         label={t("copyLink")}
         onClick={() => void asLink(card.file).catch(hands.failed)}
       />
-      {grouped ? (
-        <PauseSome places={turnable} turn={hands.turn} />
-      ) : (
-        turnable.map((place) => (
-          <Action
-            key={place.at}
-            glyph={pauses(place) ? "pause" : "refresh"}
-            label={
-              single
-                ? fill(pauses(place) ? "agentPauseSync" : "agentResumeSync", place.named)
-                : fill(pauses(place) ? "agentPause" : "agentResume", place.named)
-            }
-            onClick={() => hands.turn(place)}
-          />
-        ))
-      )}
+      {turnable.map((place) => (
+        <Action
+          key={place.at}
+          glyph={pauses(place) ? "pause" : "refresh"}
+          label={
+            single
+              ? fill(pauses(place) ? "agentPauseSync" : "agentResumeSync", place.named)
+              : fill(pauses(place) ? "agentPause" : "agentResume", place.named)
+          }
+          onClick={() => hands.turn(place)}
+        />
+      ))}
     </nav>
   );
 }

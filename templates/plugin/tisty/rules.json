@@ -307,6 +307,9 @@
     "block.write": [
       "blocks.write"
     ],
+    "card.openMenu": [
+      "ui.cards"
+    ],
     "card.resize": [
       "ui.cards"
     ],

@@ -232,7 +232,7 @@ fn hooks_told(
     hooks
 }
 
-fn from_home(homes: &Homes, at: &str) -> String {
+pub(crate) fn from_home(homes: &Homes, at: &str) -> String {
     shown_home(homes, Path::new(at))
 }
 

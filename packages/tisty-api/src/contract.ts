@@ -2,6 +2,7 @@
 import type {
   CaptureKeepArgs,
   CardChangedArgs,
+  CardOpenMenuArgs,
   CardResizeArgs,
   CommandRunArgs,
   DocsAddEntryArgs,
@@ -180,6 +181,13 @@ export interface TistyMethods {
    * picture, or is not on this computer. Permission `links.read` (minimal). Since 1.0.
    */
   "links.getPreview": { args: LinksGetPreviewArgs; value: Preview | null };
+  /**
+   * Opens Tisty's own menu of one place of the document, to pause or resume it. It opens once for a
+   * click or a key in the card, within a second, and never out of the card. Tisty draws it, names
+   * the place and does what the person chooses. It answers the same whatever they choose, or if
+   * there is nothing to choose there. Permission `ui.cards` (minimal). Since 1.0.
+   */
+  "card.openMenu": { args: CardOpenMenuArgs; value: null };
   /**
    * Says how tall the plugin's card over a document is. Say it once the card is drawn and after
    * each card.changed. A page with no height is one the browser slows down, so measure it there and

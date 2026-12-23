@@ -195,3 +195,21 @@ fn the_official_one_wins_over_any_other_in_whatever_order_they_open() {
     let mounted = over(&room, &rule, &[shut, community("board")]).unwrap();
     assert_eq!(mounted.plugin, "board");
 }
+
+#[test]
+fn a_place_is_found_by_how_the_plugin_was_told_it_and_only_among_those_of_the_document() {
+    let room = room();
+    let at = |rest: &str| room.home.join(rest).to_string_lossy().into_owned();
+    let (skill, rule) = (at(".claude/skills/review/SKILL.md"), at(".codex/AGENTS.md"));
+    let named = |at: &str| {
+        let all = vec![rule.clone(), skill.clone()];
+        place_told(&room.homes, at, all)
+    };
+
+    assert_eq!(named(&from_home(&room.homes, &skill)), Some(skill.clone()));
+    assert_eq!(
+        named(&from_home(&room.homes, &at(".gemini/GEMINI.md"))),
+        None
+    );
+    assert_eq!(named("~"), None);
+}

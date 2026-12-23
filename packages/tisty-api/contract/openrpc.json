@@ -288,6 +288,33 @@
         ],
         "type": "object"
       },
+      "CardOpenMenuArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "description": "The place of the document the menu is of, as agents.get tells it in at.",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "x": {
+            "description": "How far from the left of the page it opens, in pixels, such as where the button pressed is.",
+            "format": "double",
+            "type": "number"
+          },
+          "y": {
+            "description": "How far from the top of the page it opens, in pixels.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "at",
+          "x",
+          "y"
+        ],
+        "type": "object"
+      },
       "CardResizeArgs": {
         "additionalProperties": false,
         "properties": {
@@ -6476,6 +6503,111 @@
       "x-tisty-errors": {},
       "x-tisty-limits": {
         "timeoutMs": 2000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
+          {
+            "id": "ui.cards",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It opens once for a click or a key in the card, within a second, and never out of the card. Tisty draws it, names the place and does what the person chooses. It answers the same whatever they choose, or if there is nothing to choose there.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/missing"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        }
+      ],
+      "examples": [
+        {
+          "name": "The button of a folder was pressed",
+          "params": [
+            {
+              "name": "at",
+              "value": "~/.claude/skills/review/SKILL.md"
+            },
+            {
+              "name": "x",
+              "value": 640
+            },
+            {
+              "name": "y",
+              "value": 58
+            }
+          ],
+          "result": {
+            "name": "nothing",
+            "value": null
+          }
+        }
+      ],
+      "name": "card.openMenu",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The place of the document the menu is of, as agents.get tells it in at.",
+          "name": "at",
+          "required": true,
+          "schema": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "How far from the left of the page it opens, in pixels, such as where the button pressed is.",
+          "name": "x",
+          "required": true,
+          "schema": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        {
+          "description": "How far from the top of the page it opens, in pixels.",
+          "name": "y",
+          "required": true,
+          "schema": {
+            "format": "double",
+            "type": "number"
+          }
+        }
+      ],
+      "result": {
+        "name": "nothing",
+        "schema": {
+          "type": "null"
+        }
+      },
+      "summary": "Opens Tisty's own menu of one place of the document, to pause or resume it.",
+      "tags": [
+        {
+          "name": "card"
+        }
+      ],
+      "x-implemented-by": [
+        "window"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/CardOpenMenuArgs"
+      },
+      "x-tisty-errors": {
+        "denied": "The plugin may not show a card, or no click or key of the person is behind the call.",
+        "invalid": "x or y is not a number.",
+        "missing": "The document has no such place."
+      },
+      "x-tisty-limits": {
+        "timeoutMs": 10000
       },
       "x-tisty-permissions": {
         "needs": "all",

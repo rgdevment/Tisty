@@ -10,3 +10,7 @@ export interface MountedCard {
 
 export const pluginCard = (file: string): Promise<MountedCard | null> =>
   invoke("plugin_card", { file });
+
+/** The one of these places of a document that the plugin names, as it was told of it. */
+export const pluginCardPlace = (at: string, among: readonly string[]): Promise<string | null> =>
+  invoke("plugin_card_place", { at, among });

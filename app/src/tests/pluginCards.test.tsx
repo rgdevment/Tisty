@@ -17,12 +17,16 @@ const made = vi.hoisted(() => [] as Made[]);
 const ipc = vi.hoisted(() => ({
   calls: [] as string[],
   card: null as unknown,
+  // Rust tells each place from the home folder.
+  told: (at: string) => at.replace("/home/me", "~"),
   hold: undefined as Promise<void> | undefined,
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
-  invoke: async (cmd: string) => {
+  invoke: async (cmd: string, args?: { at: string; among: string[] }) => {
     ipc.calls.push(cmd);
+    if (cmd === "plugin_card_place")
+      return args?.among.find((one) => ipc.told(one) === args.at) ?? null;
     if (cmd !== "plugin_card") return null;
     await ipc.hold;
     return ipc.card;
@@ -87,6 +91,7 @@ import { heightOf, keepHeight } from "../plugins/cards";
 import { setOpen } from "../plugins/host";
 import AgentCard, { AgentButtons } from "../ui/AgentCard";
 import { whenRow } from "../ui/agentFile";
+import * as keys from "../ui/menuKeys";
 import { useAgentShelf } from "../ui/useAgentCard";
 
 const FILE = "claude-rule.md";
@@ -249,41 +254,7 @@ describe("the card of a plugin over an agents document", () => {
     expect(screen.getByText(t("agentHereWaiting"))).toBeTruthy();
     const approve = screen.getByRole("button", { name: t("agentApproveChange") });
     const card = container.querySelector("[data-card]") as HTMLElement;
-    expect(approve.compareDocumentPosition(card)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-  });
-
-  const folder = (assistant: string, named: string, state = "synced", at = assistant) =>
-    ({ ...outside, assistant, named, said: { state }, at }) as Place;
-  const skillIn = (...places: Place[]) => doc({ kind: "skill", name: "review", places });
-  const button = (name: string) => screen.queryByRole("button", { name });
-
-  it("keeps the pause of a skill under the words, once for each assistant, while an official draws its folders", async () => {
-    await opened({
-      one: skillIn(folder("claude", "Claude"), folder("claude", "Claude", "synced", "other")),
-    });
-    await waitFor(() => expect(button(fill("agentPause", "Claude"))).not.toBeNull());
-
-    act(() => last().stopped(true));
-    expect(button(fill("agentPause", "Claude"))).toBeNull();
-  });
-
-  it("puts the pauses of several assistants behind one button", async () => {
-    const view = await opened({
-      one: skillIn(folder("claude", "Claude"), folder("codex", "Codex", "off")),
-    });
-    const some = await screen.findByRole("button", { name: t("agentPauseSome") });
-    expect(button(fill("agentPause", "Claude"))).toBeNull();
-
-    act(() => some.click());
-    const rows = screen.getAllByRole("menuitem").map((one) => one.textContent?.trim());
-    expect(rows).toEqual([fill("agentPause", "Claude"), fill("agentResume", "Codex")]);
-    act(() => screen.getByText(fill("agentResume", "Codex")).click());
-    await waitFor(() => expect(ipc.calls).toContain("agents_turn"));
-
-    view.rerender(
-      <Shown one={skillIn(folder("claude", "Claude", "off"), folder("codex", "Codex", "off"))} />,
-    );
-    expect(button(t("agentResumeSome"))).not.toBeNull();
+    expect(card.compareDocumentPosition(approve)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it("still says when a hook runs, and changes it, since no call of a plugin does", async () => {
@@ -392,6 +363,94 @@ describe("the card of a plugin over an agents document", () => {
     expect(last().frame.title).toBe("Files");
     act(() => adopt("es"));
     expect(last().frame.title).toBe("Archivos");
+  });
+});
+
+describe("the menu of a folder a card asks Tisty to open", () => {
+  const folder = "/home/me/.claude/skills/review";
+  const place: Place = {
+    ...outside,
+    at: `${folder}/SKILL.md`,
+    folder,
+    said: { state: "synced", writable: true } as unknown as Place["said"],
+  };
+  const skill = (more: Partial<Place> = {}) =>
+    doc({ kind: "skill", name: "review", places: [{ ...place, ...more }] });
+  const at = "~/.claude/skills/review/SKILL.md";
+  const ask = (args: object) => last().methods["card.openMenu"].run({ at, x: 0, y: 0, ...args });
+  const menu = () => screen.queryByRole("menu");
+  const pressed = (args: object = {}) =>
+    act(async () => {
+      last().acted();
+      expect(await ask(args)).toBeNull();
+    });
+
+  it("is Tisty's own, says which folder it is of, and pauses it", async () => {
+    await opened({ one: skill() });
+    expect(last().methods["card.openMenu"].permission).toBe("ui.cards");
+    await pressed();
+
+    expect(menu()?.textContent).toContain(folder);
+    act(() => screen.getByRole("menuitem").click());
+    expect(menu()).toBeNull();
+    await waitFor(() => expect(ipc.calls).toContain("agents_turn"));
+  });
+
+  it("resumes the folder when it is paused", async () => {
+    await opened({ one: skill({ said: { state: "off" } }) });
+    await pressed();
+
+    expect(screen.getByRole("menuitem").textContent).toContain(fill("agentResume", "Claude"));
+  });
+
+  it("opens only for a click or a key of the person, once for each", async () => {
+    await opened({ one: skill() });
+    await expect(ask({})).rejects.toMatchObject({ code: "denied" });
+    expect(menu()).toBeNull();
+
+    await pressed();
+    await act(async () => void (await expect(ask({})).rejects.toMatchObject({ code: "denied" })));
+  });
+
+  it("answers that a place of no part of the document is missing, and leaves the click unspent", async () => {
+    await opened({ one: skill() });
+    last().acted();
+    await expect(ask({ at: "~/.codex/hooks.json" })).rejects.toMatchObject({ code: "missing" });
+    expect(menu()).toBeNull();
+
+    await act(async () => void (await ask({})));
+    expect(menu()).not.toBeNull();
+  });
+
+  it.each([
+    ["past its right and its foot", { x: 9_000, y: 9_000 }, { x: 700, top: 260 }],
+    ["before its left and its top", { x: -50, y: -9 }, { x: 100, top: 60 }],
+  ])("keeps a point %s within the card", async (_, asked, kept) => {
+    await opened({ one: skill() });
+    last().frame.getBoundingClientRect = () => new DOMRect(100, 60, 600, 200);
+    const placed = vi.spyOn(keys, "placement");
+    await pressed(asked);
+
+    expect(placed.mock.calls[0][0]).toEqual({ ...kept, y: kept.top + 4, right: kept.x });
+    placed.mockRestore();
+  });
+
+  it("answers the same and opens nothing where there is nothing to pause", async () => {
+    await opened({ one: skill({ said: { state: "noConsent" } }) });
+    await pressed();
+    expect(menu()).toBeNull();
+  });
+
+  it.each([{ at: 3 }, { x: "1" }, { y: Number.NaN }])("refuses %o", async (wrong) => {
+    await opened({ one: skill() });
+    last().acted();
+    await expect(ask(wrong)).rejects.toMatchObject({ code: "invalid" });
+  });
+
+  it("leaves the buttons under the words as they are without a plugin", async () => {
+    await opened({ one: skill() });
+    const under = screen.getByRole("navigation", { name: t("agentCardActions") });
+    expect(under.textContent).not.toContain(fill("agentPause", "Claude"));
   });
 });
 

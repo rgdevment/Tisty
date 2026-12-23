@@ -29,6 +29,15 @@ export interface CardChangedArgs {
   readonly locked: boolean;
 }
 
+export interface CardOpenMenuArgs {
+  /** The place of the document the menu is of, as agents.get tells it in at. */
+  readonly at: string;
+  /** How far from the left of the page it opens, in pixels, such as where the button pressed is. */
+  readonly x: number;
+  /** How far from the top of the page it opens, in pixels. */
+  readonly y: number;
+}
+
 export interface CardResizeArgs {
   /**
    * How tall what the card says is, in pixels. With 0 it takes no room, as when it has nothing to

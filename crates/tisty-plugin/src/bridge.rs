@@ -146,6 +146,7 @@ pub const WINDOW_METHODS: &[(&str, &str)] = &[
     ("sheet.hold", crate::sheets::OWN),
     ("sheet.resize", crate::sheets::OWN),
     ("card.resize", "ui.cards"),
+    ("card.openMenu", "ui.cards"),
 ];
 
 pub const FREE: &[&str] = &["permissions.check", "permissions.ask"];

@@ -191,6 +191,8 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         #[cfg(tisty_flag = "plugins")]
         plugin_cards::plugin_card,
         #[cfg(tisty_flag = "plugins")]
+        plugin_cards::plugin_card_place,
+        #[cfg(tisty_flag = "plugins")]
         plugin_sheets::plugin_sheet,
         #[cfg(tisty_flag = "plugins")]
         plugin_sheets::plugin_sheet_ways,

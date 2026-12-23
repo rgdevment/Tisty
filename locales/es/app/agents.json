@@ -559,8 +559,6 @@
   "agentResume": "Reanudar {{name}}",
   "agentPauseSync": "Pausar la sincronización con {{name}}",
   "agentResumeSync": "Reanudar la sincronización con {{name}}",
-  "agentPauseSome": "Pausar…",
-  "agentResumeSome": "Reanudar…",
   "agentOutsideSaid": "El archivo cambió por fuera de Tisty",
   "agentBothSaid": "Cambiaron el archivo y este documento",
   "agentSideTisty": "En Tisty: {{name}}",
