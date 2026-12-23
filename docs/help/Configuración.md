@@ -236,7 +236,11 @@ Lo que se ve y se oye en el equipo que tienes delante.
 **Aspecto**
 
 - **Idioma**: en qué idioma te habla Tisty, español, inglés o francés. Si no eliges, Tisty habla el idioma de tu equipo.
-- **Aspecto**: claro u oscuro. Eliges **Claro**, **Oscuro** o **Seguir al equipo**.
+- **Aspecto**: claro u oscuro. Eliges **Claro**, **Oscuro** o **Equipo**, que sigue al de tu equipo.
+- **Tema**: cómo se reparte la ventana, con **Armonía** (así viene), **Sereno** o **Simetría**. Armonía y Sereno separan los laterales en bloques; Simetría los une con líneas finas.
+- **Tono del fondo**: el color de los laterales, **Frío**, **Neutro** o **Cálido**. Mientras no elijas uno, cada tema trae el suyo: Armonía el frío, Sereno el cálido y Simetría el neutro. Con los colores de un complemento puestos, mandan esos y el tono queda apagado.
+- **Barra derecha**: cómo se ordena la columna que acompaña a una tarea o a un documento. **Pestañas** (así viene) muestra una parte a la vez, **Una pieza** las muestra todas seguidas y **Riel** deja solo sus iconos y abre la que tocas. Para quitarla o traerla, usa el botón **Ocultar el panel** o **Mostrar el panel** de la barra de arriba.
+- **Transparencia**, solo en Windows 11: deja pasar un poco del fondo de escritorio por los laterales. Viene encendida; apágala si prefieres un color liso.
 - **Tamaño del texto**: qué tan grandes se leen los documentos y las tareas en este equipo, de 80 a 175 %. `Ctrl`/`⌘` + `+` y `-` también lo cambian, y `Ctrl`/`⌘` + `0` lo devuelve a su tamaño.
 - **Que Tisto se asome**: el castor que se asoma sobre la barra mientras escribes una tarea.
 

@@ -174,7 +174,7 @@ No hay premios por vaciar la lista.
 
 - La ventana tiene tres columnas como máximo: lo que estás mirando, la lista y la tarea que abriste.
 - La lista se queda donde está. No se corre al centro del espacio que sobra, así que abrir una tarea no mueve nada.
-- Si la ventana es lo bastante ancha, una columna te cuenta el resto del día: lo que viene en la semana, los cuatro cuadrantes con sus cuentas y las listas en uso. Cuenta todo tu almacén. Lo que viene, los cuadrantes y las listas se abren con un clic.
+- Si la ventana es lo bastante ancha, una columna te cuenta el resto del día: lo que viene en la semana, los cuatro cuadrantes con sus cuentas y las listas en uso, en tres partes: **Próximo**, **Listas** y **Prioridades**. Cuenta todo tu almacén. Lo que viene, los cuadrantes y las listas se abren con un clic.
 - Si estrechas la ventana, esa columna se aparta. Una tarea siempre le gana el espacio.
 - Las cuatro cuentas del día quedan arriba en la barra lateral.
 

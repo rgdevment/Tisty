@@ -395,7 +395,7 @@ The link points at the document, not at its name. Rename it and the link still g
 
 - **To a section**: follow the title with `#` (`[[Trips#hot`) and pick one of its headings. The link opens the document right there. If that section is gone, it opens at the top.
 - **Preview**: rest the pointer on a link to another document. You see its first lines, or the section it points at, without leaving where you are.
-- **Who links to it**: the panel beside the document has a **Linked from** row. It holds every document and task that cites or mentions it and, for a document, the sections where it does. A click opens it at that section. Tisty builds this list in the background, so a link you just wrote shows up a few seconds later.
+- **Who links to it**: the panel beside the document has a **Linked from** row, under **Info** (with the right bar as a Rail, under **Links**). It holds every document and task that cites or mentions it and, for a document, the sections where it does. A click opens it at that section. Tisty builds this list in the background, so a link you just wrote shows up a few seconds later.
 - `[[#2]]` still names the second step, as always.
 
 ## Citing a task
@@ -547,7 +547,7 @@ The viewer reads up to 1 MB, about a million characters. When a file is heavier,
 **The bar**
 
 - **Find in the text** (`Ctrl`/`⌘` + `F`).
-- The theme.
+- Light or dark.
 - **More**, which also holds larger and smaller text, **Copy Markdown**, **Print** and **Show in folder**.
 
 The theme and your place in the file are remembered.
@@ -685,7 +685,7 @@ I made it for the day a change, yours or an agent's, took away something you sti
 
 ### Seeing a version and going back to it
 
-1. Open the document. In the panel beside it, the **History** row says **on this computer**.
+1. Open the document. In the panel beside it, under **Info**, the **History** row says **on this computer**.
 2. Click **See the history**. On a task's page the button is **Versions of this page**.
 3. The list sits on the left, newest first. Each row says:
    - when that version was written (only the time if it was today),
@@ -914,7 +914,7 @@ Sharing goes through Folio, a service apart from Tisty.
 
 **Sharing a document**
 
-1. In the panel beside the document, find the **Shared** row and click **Share…**.
+1. In the panel beside the document, under **Info** (as a Rail, under **Share**), find the **Shared** row and click **Share…**.
 2. Tisty reads a small signed file to learn whether Folio has opened.
 
 **If Folio has not opened yet**

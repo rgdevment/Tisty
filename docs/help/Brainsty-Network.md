@@ -40,7 +40,7 @@ The document or task you were on stays as the starting point for the arrows. If 
 - **It fits the panel.** When the panel changes width, for instance when you fold the sidebar, the network is drawn again to its size.
 - **While you look at it, it does not rebuild itself.** If something new arrives, like a step your agent ticks or a sync round, the network keeps the view, the layout and your switches. What is new shows the next time you come in.
 - Only a change in your folders or lists (a new one, another name) draws it again. A new colour shows at once.
-- **It follows Tisty**, like any view: the light or dark theme and the language. In dark, the network takes the dark colours.
+- **It follows Tisty**, like any view: light or dark, and in your language. In dark, the network takes the dark colours.
 
 **To leave**
 

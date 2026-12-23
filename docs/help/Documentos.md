@@ -395,7 +395,7 @@ El enlace apunta al documento, no a su nombre. Si lo renombras, el enlace sigue 
 
 - **A una sección**: sigue el título con `#` (`[[Viajes#hot`) y elige uno de sus encabezados. El enlace abre el documento justo ahí. Si esa sección ya no existe, lo abre al comienzo.
 - **Vista previa**: deja el puntero sobre un enlace a otro documento. Ves sus primeras líneas, o la sección a la que apunta, sin moverte de donde estás.
-- **Quién lo enlaza**: el panel junto al documento tiene la fila **Enlazado desde**. Ahí está cada documento y cada tarea que lo cita o lo menciona y, en un documento, las secciones donde lo hace. Un clic lo abre en esa sección. Tisty arma esta lista en segundo plano, así que un enlace recién escrito aparece a los pocos segundos.
+- **Quién lo enlaza**: el panel junto al documento tiene la fila **Enlazado desde**, en **Datos** (con la barra derecha en Riel, en **Enlaces**). Ahí está cada documento y cada tarea que lo cita o lo menciona y, en un documento, las secciones donde lo hace. Un clic lo abre en esa sección. Tisty arma esta lista en segundo plano, así que un enlace recién escrito aparece a los pocos segundos.
 - `[[#2]]` sigue nombrando el segundo paso, como siempre.
 
 ## Citar una tarea
@@ -547,7 +547,7 @@ El visor lee hasta 1 MB, cerca de un millón de caracteres. Si un archivo pesa m
 **La barra**
 
 - **Buscar en el texto** (`Ctrl`/`⌘` + `F`).
-- El tema.
+- Claro u oscuro.
 - **Más**, que además trae texto más grande y más pequeño, **Copiar el Markdown**, **Imprimir** y **Mostrar en la carpeta**.
 
 El tema y tu lugar en el archivo se recuerdan.
@@ -685,7 +685,7 @@ Lo hice para el día en que un cambio, tuyo o de un agente, se llevó algo que t
 
 ### Ver una versión y volver a ella
 
-1. Abre el documento. En el panel junto a él, la fila **Historial** dice **en este equipo**.
+1. Abre el documento. En el panel junto a él, en **Datos**, la fila **Historial** dice **en este equipo**.
 2. Presiona **Ver el historial**. En la página de una tarea, el botón es **Versiones de esta página**.
 3. A la izquierda queda la lista, la más nueva primero. Cada fila dice:
    - cuándo se escribió esa versión (solo la hora si fue hoy),
@@ -914,7 +914,7 @@ Compartir pasa por Folio, un servicio aparte de Tisty.
 
 **Compartir un documento**
 
-1. En el panel junto al documento, busca la fila **Compartido** y presiona **Compartir…**.
+1. En el panel junto al documento, en **Datos** (en Riel, en **Compartir**), busca la fila **Compartido** y presiona **Compartir…**.
 2. Tisty lee un archivo firmado pequeño para saber si Folio ya abrió.
 
 **Si Folio todavía no abrió**

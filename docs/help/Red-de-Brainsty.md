@@ -40,7 +40,7 @@ El documento o la tarea en que estabas queda como punto de partida de las flecha
 - **Se ajusta al panel.** Si el panel cambia de ancho, por ejemplo al plegar la barra lateral, la red se vuelve a dibujar a su medida.
 - **Mientras la miras, no se rehace sola.** Si llega algo nuevo, como un paso que marca tu agente o una ronda de sincronización, la red conserva la vista, el acomodo y tus interruptores. Lo nuevo aparece la próxima vez que entras.
 - Solo un cambio en tus carpetas o listas (una nueva, otro nombre) la dibuja de nuevo. Un color nuevo se ve al momento.
-- **Sigue a Tisty**, como cualquier vista: el tema claro u oscuro y el idioma. En oscuro, la red toma los colores oscuros.
+- **Sigue a Tisty**, como cualquier vista: en claro u oscuro y en tu idioma. En oscuro, la red toma los colores oscuros.
 
 **Para salir**
 

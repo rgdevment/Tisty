@@ -21,7 +21,7 @@ Puedes leerla de tres maneras:
 
 Esta hoja empieza con un bloque de propiedades entre dos líneas `---`, antes del título.
 La página no lo dibuja.
-Lo encuentras en el panel de al lado, en **Detalles**.
+Lo encuentras en el panel de al lado, en **Datos**.
 Ahí, **Editar**, junto a **Propiedades**, lo abre en su propia ventana, tal como está escrito.
 
 ```yaml title="Las primeras líneas de esta hoja"
@@ -41,7 +41,7 @@ Cualquier otra, como `fuente:`, se guarda tal cual.
 
 Un diseño cambia cómo se ve un documento, con todas sus páginas, sin tocar una palabra.
 Esta hoja es una página de la guía, así que lleva el diseño de la guía.
-Para probar otro, presiona una de las líneas de color del panel de su portada, o presiona un nombre en su sección **Diseños de documento**.
+Para probar otro, presiona uno de los colores de **Diseño** en el panel de su portada, o presiona un nombre en su sección **Diseños de documento**.
 Luego vuelve a mirar esta hoja.
 En un documento tuyo, un enlace como este le pone ese diseño cuando lo presionas.
 

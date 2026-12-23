@@ -143,7 +143,7 @@ A [file opened from outside](Documents#opening-a-markdown-file-from-outside) has
 | `Ctrl`/`⌘` + `F` | Find in the text |
 | `Ctrl`/`⌘` + `\` | Open or close the column beside the page |
 | `Ctrl`/`⌘` + `Shift` + `M` | Switch between the page and its Markdown |
-| `Ctrl`/`⌘` + `Shift` + `L` | Change the theme |
+| `Ctrl`/`⌘` + `Shift` + `L` | Switch between light and dark |
 | `Ctrl`/`⌘` + `=` · `-` · `0` | Larger text, smaller text, normal size |
 | `Alt` + ↑ ↓ | Go to the previous or the next heading |
 | `Alt` + ← | Go back after following a link |

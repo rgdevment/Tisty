@@ -143,7 +143,7 @@ Un [archivo abierto desde afuera](Documentos#abrir-un-archivo-markdown-de-afuera
 | `Ctrl`/`⌘` + `F` | Buscar en el texto |
 | `Ctrl`/`⌘` + `\` | Abrir o cerrar la columna junto a la página |
 | `Ctrl`/`⌘` + `Shift` + `M` | Cambiar entre la página y su Markdown |
-| `Ctrl`/`⌘` + `Shift` + `L` | Cambiar el tema |
+| `Ctrl`/`⌘` + `Shift` + `L` | Cambiar entre claro y oscuro |
 | `Ctrl`/`⌘` + `=` · `-` · `0` | Texto más grande, más pequeño, tamaño normal |
 | `Alt` + ↑ ↓ | Ir al título anterior o al siguiente |
 | `Alt` + ← | Volver después de seguir un enlace |

@@ -174,7 +174,7 @@ There is no prize for emptying the list.
 
 - The window has three columns at most: what you are looking at, the list, and the task you opened.
 - The list stands where it stands. It does not drift to the middle of whatever room is left, so opening a task moves nothing.
-- Where the window is wide enough, a column tells you the rest of the day: what is coming this week, the four quadrants with their counts and the lists in use. It counts your whole store. What is coming, the quadrants and the lists open with a click.
+- Where the window is wide enough, a column tells you the rest of the day: what is coming this week, the four quadrants with their counts and the lists in use, in three parts: **Upcoming**, **Lists** and **Priorities**. It counts your whole store. What is coming, the quadrants and the lists open with a click.
 - Narrow the window and that column steps aside. A task always wins the room over it.
 - The day's four counts stay at the top of the sidebar.
 

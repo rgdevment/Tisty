@@ -236,7 +236,11 @@ What you see and hear on the computer in front of you.
 **Look**
 
 - **Language**: the language Tisty speaks to you, English, Spanish or French. If you do not choose, Tisty speaks your computer's language.
-- **Look**: light or dark. You choose **Light**, **Dark** or **Follow the computer**.
+- **Look**: light or dark. You choose **Light**, **Dark** or **Computer**, which follows your computer's.
+- **Theme**: how the window is laid out, with **Harmony** (the one it starts with), **Serene** or **Symmetry**. Harmony and Serene split the side columns into blocks; Symmetry joins them with thin lines.
+- **Background tone**: the color of the side columns, **Cool**, **Neutral** or **Warm**. Until you pick one, each theme brings its own: Harmony the cool one, Serene the warm one and Symmetry the neutral one. With a plugin's colors on, those rule and the tone is switched off.
+- **Right bar**: how the column beside a task or a document is laid out. **Tabs** (the one it starts with) shows one part at a time, **One piece** shows them all one after another and **Rail** leaves only their icons and opens the one you press. To put it away or bring it back, use the **Hide the panel** or **Show the panel** button in the top bar.
+- **Transparency**, on Windows 11 only: lets a little of the desktop background through the side columns. It starts on; turn it off for a plain color.
 - **Text size**: how large documents and tasks read on this computer, from 80 to 175 %. `Ctrl`/`⌘` + `+` and `-` change it too, and `Ctrl`/`⌘` + `0` puts it back.
 - **Let Tisto peek in**: the beaver that peeks over the bar while you type a task.
 

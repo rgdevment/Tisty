@@ -289,6 +289,19 @@ If you gave it a day and nothing more, it runs late, but it's never overdue.
 And nobody chases you: Tisty keeps no streaks or points for emptying the list.
 What you didn't get to today is still there tomorrow.
 
+### The window your way
+
+In **Settings › Look and window** you choose how Tisty looks on this computer.
+
+| Option | What it changes | Choices |
+| --- | --- | --- |
+| **Theme** | How the window is laid out | Harmony, Serene, Symmetry |
+| **Background tone** | The color of the side columns | Cool, Neutral, Warm |
+| **Right bar** | The shape of the column beside a task or a document | Tabs, One piece, Rail |
+| **Transparency** | On Windows 11 only: lets a little of the desktop background through the side columns | On or off |
+
+Tisty starts with Harmony, the cool tone and Tabs. Light or dark is chosen apart, under **Look**.
+
 ### The Spread and reminders
 
 **Spread**, the calendar icon under the day's counts in the sidebar, is your work calendar.
@@ -298,7 +311,7 @@ It's where you calmly decide what you do each day.
 2. Drag it to the day it belongs to.
 3. If that day already carries two, Tisty tells you and offers the next free one.
 
-**Month** shows the same as a grid.
+At the top right you choose how to see it: **Week**, **Agenda** or **Month**.
 
 A reminder is a time you choose on the task.
 It rings as a system notification on each computer that holds your Tisty, even with it closed.
@@ -496,7 +509,7 @@ Folders start folded; open them on the arrow.
 
 The first line of the document is its title: there's no name to fill in anywhere else.
 Under it goes the day it speaks of, the day it was made until you choose one: click it and pick another in the calendar. It goes to the PDF too, unless **Sheets** is on.
-Its properties show in the panel beside it: the paper it prints on, next to **Sheets**; its tags and the rest, under **Details**.
+Its properties show in the panel beside it: the paper it prints on, next to **Sheets**, under **Design**; its tags and the rest, under **Info**.
 
 To write:
 
@@ -539,7 +552,7 @@ Tisty makes a copy of its text and its pages, ready for you to translate section
 
 Ideas and the Diary are one each: they aren't translated or joined with another language.
 
-The switch sits in the title panel and takes you to the same section in the other language.
+The switch sits in the document's panel, under **Outline**, and takes you to the same section in the other language.
 **Try it:** pick Español in this guide and you land right here, in Spanish. Come back with English.
 Moving, archiving or deleting acts on every language at once.
 
@@ -579,7 +592,7 @@ If a document will end up printed or as a PDF, you decide where each sheet start
 A line with only `---` cuts it: what follows goes on the next sheet.
 `Ctrl`/`⌘` + `Enter` writes it for you.
 
-Turn on **Sheets** in the document's panel to see it on real sheets (A4, Letter or Folio, portrait or landscape).
+Turn on **Sheets** in the document's panel, under **Design**, to see it on real sheets (A4, Letter or Folio, portrait or landscape).
 A sheet that fills up turns to the next on its own.
 Exporting to PDF gives those same sheets.
 
@@ -596,8 +609,8 @@ This paragraph starts on a new sheet, because of the rule above.
 ### Document designs
 
 A recipe you cook from and the minutes of a meeting don't have to look alike.
-The colored lines in the panel on the right, under the paper, change how this document looks without touching a word of it.
-Rest the pointer on one, or reach it with `Tab`, to read its name.
+The colors under **Design**, in the panel on the right, change how this document looks without touching a word of it.
+Each has its name beside it, and the one with a ring is the one the document wears.
 Each has its light version and its dark one, and notes, code and diagrams keep their own colors.
 
 **Try it:** press a name and watch this very guide change, and the panel on the right with it.
@@ -611,7 +624,7 @@ Each has its light version and its dark one, and notes, code and diagrams keep t
 | [Your own](tisty:design/own/arena/vino/cafe/lora) | You make it: background, headings, text and font |
 | [Default](tisty:design/tisty) | The one it always had: press it to go back |
 
-With **Your own**, the last line, the panel shows its colors and its fonts.
+With **Your own**, the last one, the panel shows its colors and its fonts.
 The sheet changes with each one you press.
 Each color brings its light one and its dark one, and all those offered read well together.
 Sizes don't change.
@@ -797,7 +810,7 @@ Each document keeps, on this computer, what it said before.
 It's for the day a change takes away something you still need.
 Say you ask your agent to tidy «Rina's walks» and it leaves out the times:
 
-1. In the panel beside the document, the **History** row has **See the history**.
+1. In the panel beside the document, under **Info**, the **History** row has **See the history**.
 2. Its versions sit on the left, newest first, with the time, who wrote each (**you**, **an agent** or its program's name, like **Claude Code**) and its size. Click the one from before your agent's change and read it on the right. **What changed**, above it, shows in red what your agent took out and in green what it put in. **Compare**, on another row, compares two versions with each other.
 3. **Go back to this version** brings it back. What it said is kept, and **Put back what it said before**, on the document's bar, undoes the go-back.
 
@@ -918,7 +931,7 @@ A new one waits until you confirm it's yours:
 
 ### Sharing a document
 
-The panel beside a document has a **Shared** row with **Share…**.
+The panel beside a document has, under **Info**, a **Shared** row with **Share…**.
 Sharing goes through Folio, a service separate from Tisty.
 It creates an end-to-end encrypted link, to read or to edit, and you choose how long it lasts.
 Whoever opens it needs no account.

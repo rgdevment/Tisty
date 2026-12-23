@@ -393,7 +393,7 @@ The paper look is for Sheets and print.
 It reaches everything read on a page: documents, tasks and help.
 You can also pick it in **Settings › Look and window › Text size**, from 80 % to 175 %.
 It is kept on this computer and does not change the document.
-When the window is wide enough, a column opens beside it. It shows what the document is, its tags, its outline and the way to its PDF.
+When the window is wide enough, a column opens beside it. It shows what the document is, its tags, its outline and the way to its PDF. It comes in three parts, **Outline**, **Design** and **Info**, and you choose its shape in [Right bar](Settings#look-and-window).
 
 ## Tables
 

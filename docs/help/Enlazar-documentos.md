@@ -102,7 +102,7 @@ Basta un clic.
 ## Quién lo enlaza: Enlazado desde
 
 1. Abre el documento.
-2. En el panel de al lado, busca la fila **Enlazado desde**.
+2. En el panel de al lado, en **Datos** (en Riel, en **Enlaces**), busca la fila **Enlazado desde**.
 3. Ves cada documento y cada tarea que lo cita o lo menciona.
 4. En un documento, ves también bajo qué sección lo hace («En: Vacunas»).
 5. Un clic abre ese documento en esa sección.
