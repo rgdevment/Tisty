@@ -1809,7 +1809,14 @@ export interface SheetTold {
 // The document a card is over. It comes again as `card.changed`.
 export type CardTold = CardChangedArgs;
 
-export type PageKind = "main" | "view" | "block" | "block-window" | "block-picture" | "sheet" | "card";
+export type PageKind =
+  | "main"
+  | "view"
+  | "block"
+  | "block-window"
+  | "block-picture"
+  | "sheet"
+  | "card";
 
 export interface Hello {
   readonly tisty: number;
