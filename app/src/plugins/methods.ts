@@ -92,6 +92,10 @@ const KEPT_BY_HAND: readonly string[] = ["store.set", "store.delete"];
 const writes = (name: string): boolean =>
   name in WRITES || name in DRAFTS || KEPT_BY_HAND.includes(name);
 
+// Rust answers calls side by side, so two sent together could end with the older one written last.
+const lineOf = (plugin: string, name: string): string | undefined =>
+  writes(name) || name in KEEPS ? `plugin ${plugin} ${name.split(".")[0]}` : undefined;
+
 const isRefusal = (word: unknown): word is Refusal =>
   typeof word === "string" && Object.prototype.hasOwnProperty.call(NUMBERS, word);
 
@@ -131,6 +135,7 @@ export function reads(plugin: string): Methods {
     methods[name] = {
       permission,
       beside: BESIDE[name],
+      line: lineOf(plugin, name),
       run: (args, signal) => called(plugin, name, args, signal),
     };
   }

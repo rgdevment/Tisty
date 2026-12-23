@@ -1,4 +1,5 @@
 import type { Lacks, Refusal, RefusalData } from "tisty-api";
+import { queued } from "../saving";
 import { NUMBERS } from "./api";
 import type { Hand } from "./gesture";
 
@@ -6,6 +7,7 @@ export const BRIDGE_VERSION = 1;
 // Why a call is let go when its page is, against one that took too long.
 export const PAGE_GONE = "page gone";
 export const CALL_TIMEOUT_MS = 10_000;
+export const TURN_TIMEOUT_MS = 20_000;
 export const MOST_PENDING = 32;
 export const MOST_PER_SECOND = 200;
 const LONGEST_METHOD = 64;
@@ -53,6 +55,8 @@ export interface Method {
   free?: true;
   // Waits on the person, so no clock runs: it ends when they answer or the bridge stops.
   patient?: true;
+  // Calls of one line run one at a time, in the order they were sent; the clock of each starts at its turn.
+  line?: string | undefined;
   // Aborted when the call runs out of time or the bridge stops, so the work behind it can stop too. What is run
   // through `waiting` holds the clock of whatever Tisty awaits from the plugin: only a question on screen does.
   run(args: unknown, signal?: AbortSignal, waiting?: Waiting): Promise<unknown>;
@@ -71,6 +75,7 @@ export interface Wiring {
   onActed?: () => void;
   onLacking?: (method: string, args: unknown, lacks: Lacks, acting: boolean) => void;
   timeoutMs?: number;
+  turnMs?: number;
   mostPending?: number;
   mostPerSecond?: number;
   // With the fault when the plugin broke the bridge; without one when the window let it go.
@@ -183,6 +188,7 @@ function cutOff<T>(work: Promise<T>, ms: number): Promise<T> {
 
 export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
   const timeoutMs = wiring.timeoutMs ?? CALL_TIMEOUT_MS;
+  const turnMs = wiring.turnMs ?? TURN_TIMEOUT_MS;
   const mostPending = wiring.mostPending ?? MOST_PENDING;
   const mostPerSecond = wiring.mostPerSecond ?? MOST_PER_SECOND;
   let second = 0;
@@ -217,8 +223,10 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     work: Promise<unknown>,
     halt: AbortController,
     patient?: true,
+    turn?: Promise<void>,
   ): Promise<Reply> => {
     try {
+      if (turn) await cutOff(Promise.race([turn, work]), turnMs);
       const result = await (patient ? work : cutOff(work, timeoutMs));
       return { text: written({ id, result: result ?? null }) };
     } catch (error) {
@@ -274,13 +282,26 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     running += 1;
     const halt = new AbortController();
     halting.add(halt);
-    const work = Promise.resolve().then(() => method.run(params, halt.signal, onPerson));
+    let begun = () => {};
+    const turn = method.line
+      ? new Promise<void>((begin) => {
+          begun = begin;
+        })
+      : undefined;
+    const run = async () => {
+      // Given up while it waited, it was already told so, and is never sent; what the page left behind still is.
+      if (halt.signal.aborted && halt.signal.reason !== PAGE_GONE)
+        throw new BridgeRefusal("stopped");
+      begun();
+      return method.run(params, halt.signal, onPerson);
+    };
+    const work = method.line ? queued(method.line, run) : Promise.resolve().then(run);
     const release = () => {
       running -= 1;
       halting.delete(halt);
     };
     work.then(release, release);
-    reply(await outcome(id, work, halt, method.patient));
+    reply(await outcome(id, work, halt, method.patient, turn));
   };
 
   const settle = ({ id, ...said }: Record<string, unknown>): boolean => {
