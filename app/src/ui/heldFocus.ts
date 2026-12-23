@@ -1,7 +1,7 @@
 import { type RefObject, useEffect } from "react";
 
 export const REACHABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 
 export const tabbedInside = (box: HTMLElement, backwards: boolean): HTMLElement | null => {
   const inside = Array.from(box.querySelectorAll<HTMLElement>(REACHABLE));

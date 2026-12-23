@@ -214,6 +214,31 @@ describe("the install dialog", () => {
     expect(document.querySelector("q strong")).toBeNull();
   });
 
+  it("says why, its name and what it does in the language Tisty speaks, else in English, else as the manifest", () => {
+    const whys = { en: "To show your board, in English.", es: "Para mostrar tu tablero." };
+    const one = card({
+      required: [asking("tasks.read", { why: "To show your board.", whys })],
+      optional: [asking("docs.write", { required: false, why: "To save notes." })],
+      locales: { en: { name: "Tidy" }, es: { name: "Orden", description: "Ordena el tablero." } },
+    });
+    const seen = (tongue: string) => {
+      adopt(tongue);
+      const { unmount } = render(
+        <PluginInstall card={one} places={places} onClose={vi.fn()} onInstalled={vi.fn()} />,
+      );
+      const said = [...document.querySelectorAll("[data-why] q")].map((it) => it.textContent);
+      const titled = screen.queryByText(fill("pluginInstallTitle", NAMES[tongue]));
+      const does = screen.queryByText(tongue === "es" ? "Ordena el tablero." : "Tidies the board.");
+      const found = [titled !== null, does !== null];
+      unmount();
+      return [...said, ...found];
+    };
+    const NAMES: Record<string, string> = { es: "Orden", fr: "Tidy" };
+
+    expect(seen("es")).toEqual(["Para mostrar tu tablero.", "To save notes.", true, true]);
+    expect(seen("fr")).toEqual(["To show your board, in English.", "To save notes.", true, true]);
+  });
+
   it("draws no why when the permission has none", () => {
     mount(card());
 
@@ -225,12 +250,12 @@ describe("the install dialog", () => {
     mount(card({ required: [], optional: [], withheld: [] }));
 
     expect(screen.getByText(t("pluginAsksNothing"))).toBeTruthy();
-    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.queryByRole("button", { name: t("pluginMarkAll") })).toBeNull();
     expect(installButton().hasAttribute("disabled")).toBe(false);
   });
 
   const box = (name: string) => screen.getByRole("checkbox", { name }) as HTMLInputElement;
-  const every = () => userEvent.click(screen.getByRole("radio", { name: t("pluginWayAll") }));
+  const every = () => userEvent.click(screen.getByRole("button", { name: t("pluginMarkAll") }));
   const RUNS = "Run programs on this computer";
   const accepts = () => box(fill("pluginWarnAccept", RUNS));
   const blocked = () => installButton().hasAttribute("disabled");
@@ -259,10 +284,75 @@ describe("the install dialog", () => {
 
     await every();
 
-    expect(screen.getByRole("alert").textContent).toContain(t("pluginWarnTitleCritical"));
+    expect(screen.getByRole("alert").textContent).toContain(t("pluginWarnCritical"));
+    expect(screen.getByRole("alert").closest("[data-permission]")?.textContent).toContain(RUNS);
     expect(box(RUNS).checked).toBe(true);
     expect(blocked()).toBe(true);
     await userEvent.click(accepts());
+    expect(blocked()).toBe(false);
+  });
+
+  it("starts with every box empty, and takes them all back when asked again", async () => {
+    mount();
+    const NOTES = "Create and change your documents";
+    expect([box(RUNS).checked, box(NOTES).checked]).toEqual([false, false]);
+
+    await every();
+    expect([box(RUNS).checked, box(NOTES).checked]).toEqual([true, true]);
+    await userEvent.click(accepts());
+    await userEvent.click(screen.getByRole("button", { name: t("pluginMarkNone") }));
+
+    expect([box(RUNS).checked, box(NOTES).checked]).toEqual([false, false]);
+    await every();
+    expect(accepts().checked).toBe(false);
+  });
+
+  it("keeps the basic ones it needs in one row that names them, closed and able to take the focus", async () => {
+    mount(
+      card({
+        required: [
+          asking("tasks.read", { why: "To count them." }),
+          asking("events.hear", { reach: { event: "tasks" } }),
+          asking("tasks.write", { chosen: "list", reach: { list: "Elsewhere" } }),
+          asking("docs.write", { class: "medium" }),
+        ],
+        optional: [asking("docs.read", { required: false })],
+      }),
+    );
+
+    const row = document.querySelector("details[data-basics]") as HTMLDetailsElement;
+    const names = [...row.querySelectorAll("li")].map((one) => one.dataset.permission);
+    expect(names).toEqual(["tasks.read", "events.hear"]);
+    expect(row.querySelector("summary")?.textContent).toContain(`(${t("pluginHearTasks")})`);
+    expect(row.querySelector("summary")?.textContent).toContain("Read your tasks");
+    expect(row.querySelector("summary")?.textContent).toContain(fill("pluginBasics", "2"));
+    expect(row.open).toBe(false);
+    row.querySelector("summary")?.focus();
+    expect(document.activeElement).toBe(row.querySelector("summary"));
+  });
+
+  it("leaves a basic one that comes alone as any other", () => {
+    mount();
+
+    expect(document.querySelector("[data-basics]")).toBeNull();
+  });
+
+  it("says beside the buttons what is still to do, and opens at its title", async () => {
+    mount(
+      card({
+        required: [asking("tasks.write", { chosen: "list", reach: { list: "Elsewhere" } })],
+      }),
+    );
+    const said = () => screen.getByRole("status").textContent;
+    expect(document.activeElement?.tagName).toBe("H2");
+    expect(said()).toBe(fill("pluginMissingPlace", "Create and change your tasks"));
+
+    await userEvent.click(box(RUNS));
+    expect(said()).toBe(fill("pluginMissingRead", RUNS));
+
+    await userEvent.click(accepts());
+    await userEvent.selectOptions(screen.getAllByRole("combobox")[0], "L1");
+    expect(said()).toBe("");
     expect(blocked()).toBe(false);
   });
 
@@ -337,13 +427,14 @@ describe("the install dialog", () => {
     expect(installs()[0].args.marked).toMatchObject({ taken: [], accepted: [] });
   });
 
-  it("asks once for the risky ones it cannot work without", async () => {
+  it("asks to accept each risky one it cannot work without, under it", async () => {
     const net = asking("network", { class: "risky", reach: { hosts: ["a.com"] } });
     mount(
       card({ required: [net], optional: [], warnedRequired: { class: "risky", ids: ["network"] } }),
     );
     expect(blocked()).toBe(true);
-    await userEvent.click(box(t("pluginWarnRead")));
+    expect(screen.getByRole("alert").closest("[data-permission]")).toBeTruthy();
+    await userEvent.click(box(fill("pluginWarnAccept", "Connect to the internet")));
     await userEvent.click(installButton());
     await waitFor(() => expect(installs()).toHaveLength(1));
     expect(installs()[0].args.marked).toMatchObject({ taken: [], accepted: [net.key] });
@@ -395,10 +486,10 @@ describe("the install dialog", () => {
     expect(fill("pluginInstallTitle", "Tidy Helper")).toBe("Instalar Tidy Helper");
   });
 
-  it("closes without sending anything on Don't install", async () => {
+  it("closes without sending anything on Cancel", async () => {
     const { onClose } = mount();
 
-    await userEvent.click(screen.getByRole("button", { name: t("pluginDontInstall") }));
+    await userEvent.click(screen.getByRole("button", { name: t("cancel") }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(ipc.calls).toEqual([]);

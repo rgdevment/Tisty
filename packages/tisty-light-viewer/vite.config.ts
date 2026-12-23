@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import solid from "@solidjs/vite-plugin";
 import { defineConfig } from "vitest/config";
+import { fromShared } from "../../app/scripts/sharedLibraries";
 
 const here = dirname(fileURLToPath(import.meta.url));
 // Found by walking up, so a copy in a mutation sandbox still reads the repository's languages.
@@ -16,7 +17,7 @@ const locales = (function up(from: string): string {
 export default defineConfig(({ command }) => ({
   root: here,
   base: command === "serve" ? "/viewer/" : "./",
-  plugins: [solid()],
+  plugins: [solid(), fromShared()],
   resolve: { alias: { "@locales": locales } },
   build: {
     outDir: join(here, "../../app/dist/viewer"),

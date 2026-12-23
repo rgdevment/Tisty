@@ -13,6 +13,8 @@ import type { Left } from "./sheetCaret";
 export type SheetProps = {
   readonly file?: string;
   readonly fileNow?: () => string | null | undefined;
+  /** The file a page opened with none took since, by which its blocks are lent; the sheet itself stays the one it was. */
+  readonly lentFile?: string;
   readonly seat?: Seat;
   readonly value: string;
   readonly label: string;

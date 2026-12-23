@@ -1,14 +1,18 @@
 import type { OpenPlugin, PluginBlock } from "tisty-api";
+import { undrawn as asWritten } from "tisty-sheet";
 import { placeCopied, placeOf, placeTakenBack } from "../ui/pagePlaces";
 import type { Lending } from "../ui/widgeting";
 import { argued } from "./argued";
-import { BridgeRefusal, type Method } from "./bridge";
+import { addressOf, grounded, wordsIn } from "./blockPicture";
+import { type Bridge, BridgeRefusal, type Method } from "./bridge";
+import { type Marks, marksOn, type Spot } from "./drawnWords";
 import { mountPlugin } from "./frame";
 import { handWhile, oneGesture } from "./gesture";
-import { blocksOf, grantsOf, openPlugins, type Shown } from "./host";
+import { blocksOf, grantsOf, MERMAID, openPlugins, type Shown } from "./host";
 import { checks, reads } from "./methods";
 import { copies, opens } from "./opening";
-import { pictured } from "./pictures";
+import { type Live, pictureBlock, type Told } from "./pictureBlock";
+import { type Picture, pages, pictured } from "./pictures";
 import { namedAfter, saves } from "./saving";
 
 export const BLOCK_GET = "block.get";
@@ -19,8 +23,7 @@ export const BLOCK_CHANGED = "block.changed";
 export const BLOCK_DRAWN = "tisty:block-drawn";
 export const BLOCK_PRESSED = "tisty:block-pressed";
 const BLOCKS = "ui.blocks";
-const DRAWING = "data:image/svg+xml;charset=utf-8,";
-const LABELS = "text, foreignObject";
+const FENCES = "figure.code > pre > code, figure.diagram > pre > code";
 const SHORTEST = 40;
 const TALLEST = 12_000;
 const CLIMBS_AT_MOST = 3;
@@ -48,23 +51,43 @@ type Lent = {
   words: readonly string[] | null;
   readonly stopped: () => boolean;
   readonly undrawn: () => void;
+  readonly mark: (spots: readonly Spot[]) => void;
+  readonly reveal: () => boolean;
 };
 
 const lentTo = new WeakMap<Element, Lent>();
 
 // Another plugin, another version of it or another page of its own draws the block otherwise.
 const drawerOf = ({ plugin, item }: Shown<PluginBlock>) =>
-  JSON.stringify([plugin.id, plugin.print ?? "", item.entry, item.window ?? ""]);
+  JSON.stringify([
+    plugin.id,
+    plugin.print ?? "",
+    item.entry,
+    item.window ?? "",
+    item.picture ?? "",
+  ]);
+
+type SpotAt = Omit<Spot, "here">;
+
+const outlined = (drawn: HTMLElement, spots: readonly Spot[]) => {
+  if (spots.length === 0) delete drawn.dataset.sought;
+  else drawn.dataset.sought = spots.some(({ here }) => here) ? "here" : "found";
+};
+
+/** Marks the words found in what a block draws, each where it lies, or the whole block when that cannot be told. */
+export const blockMarked = (drawn: HTMLElement, spots: readonly SpotAt[], here?: SpotAt) => {
+  const lent = lentTo.get(drawn);
+  const all = spots.map((one) => ({ ...one, here: one === here }));
+  if (lent) lent.mark(all);
+  else outlined(drawn, all);
+};
+
+/** Brings into view the word the person is at. */
+export const blockRevealed = (drawn: HTMLElement) => {
+  if (!lentTo.get(drawn)?.reveal()) drawn.scrollIntoView({ block: "center" });
+};
 
 export const blockShot = (drawn: Element): string | null => lentTo.get(drawn)?.shot ?? null;
-
-const wordsIn = (shot: string): readonly string[] => {
-  const svg = decodeURIComponent(shot.slice(DRAWING.length));
-  const read = new DOMParser().parseFromString(svg, "image/svg+xml");
-  return Array.from(read.querySelectorAll(LABELS))
-    .filter((one) => one.localName !== "text" || !one.matches("switch > foreignObject ~ *"))
-    .map((one) => one.textContent ?? "");
-};
 
 export const blockWords = (drawn: Element): readonly string[] => {
   const lent = lentTo.get(drawn);
@@ -94,7 +117,7 @@ export const holdsPluginBlock = (one: Element, plugins = openPlugins()): boolean
 };
 
 // A frame says how tall it wants to be; one that keeps climbing stops where it got to.
-export const sized = (framed: () => HTMLIFrameElement) => {
+export const sized = (framed: () => HTMLIFrameElement, heard?: (height: number) => void) => {
   const climbs: number[] = [];
   return async (args: unknown) => {
     const frame = framed();
@@ -102,6 +125,8 @@ export const sized = (framed: () => HTMLIFrameElement) => {
     if (typeof height !== "number" || !Number.isFinite(height)) throw new BridgeRefusal("invalid");
     const now = Math.min(TALLEST, Math.max(SHORTEST, Math.ceil(height)));
     const was = Number.parseFloat(frame.style.height) || SHORTEST;
+    heard?.(now);
+    if (Math.ceil(was) === now) return null;
     if (now > was) {
       const at = Date.now();
       while (climbs.length && at - climbs[0] > CLIMBING_MS) climbs.shift();
@@ -122,6 +147,8 @@ export type BlockOpener = (
 ) => void;
 
 export interface BlockReach {
+  /** The page is only read, so a block its plugin draws a picture of stays that picture, with no frame to press. */
+  readonly still?: boolean;
   readonly open?: BlockOpener;
   readonly title?: () => string;
 }
@@ -148,15 +175,29 @@ const whereOf = (drawn: HTMLElement, language: string) => {
   return { at: at ?? 0, nth: Math.max(0, alike.indexOf(drawn as HTMLElement)) };
 };
 
-// The fence is drawn by the plugin that declares its language; without it the page keeps the code.
+// The sheet skips what is far from view, and a plugin that draws there would find that nothing has a size.
+const laidOut = (drawn: Element) => {
+  const top = drawn.closest<HTMLElement>(".page > *");
+  if (top) top.style.contentVisibility = "visible";
+};
+
+const sheetOf = (page: Document) =>
+  (page.defaultView ?? window)
+    .getComputedStyle(page.documentElement)
+    .getPropertyValue("--tisty-sheet")
+    .trim();
+
+// The fence is drawn by the plugin that declares its language, among those the page is lent to; without it the page
+// keeps the code, or the drawing Tisty makes of a diagram.
 export function pluginBlocks(
   page: Document,
-  plugins = openPlugins(),
+  plugins: readonly OpenPlugin[],
   reach: BlockReach = {},
 ): Lending[] {
   const known = languages(plugins);
   if (known.size === 0) return [];
-  return Array.from(page.querySelectorAll("figure.code > pre > code")).flatMap((code) => {
+  const drawers = pages(plugins);
+  return Array.from(page.querySelectorAll(FENCES)).flatMap((code) => {
     const language = languageOf(code);
     const shown = language === undefined ? undefined : known.get(language);
     const figure = code.closest("figure");
@@ -164,14 +205,12 @@ export function pluginBlocks(
     const { plugin, item } = shown;
     const source = code.textContent ?? "";
     const drawn = page.createElement("figure");
-    drawn.className = figure.className.replace(/\bcode\b/, "plugin-block");
+    drawn.className = figure.className.replace(/\b(?:code|diagram)\b/, "plugin-block");
     placeCopied(figure, drawn);
     drawn.dataset.language = language;
     written.set(drawn, { language, source });
     figure.replaceWith(drawn);
     let here = true;
-    const gesture = oneGesture();
-    const hand = handWhile(() => here, gesture);
     const orderOf = () =>
       Array.from(page.querySelectorAll<HTMLElement>("figure.plugin-block"))
         .filter((one) => known.get(one.dataset.language ?? "")?.plugin.id === plugin.id)
@@ -184,102 +223,178 @@ export function pluginBlocks(
             open(plugin.id, language, at, nth, source);
           }
         : undefined;
-    const methods: Record<string, Method> = {
-      ...reads(plugin.id),
-      ...checks(plugin),
-      ...opens(plugin.id, () => here, hand),
-      ...copies(plugin.id, () => here, hand),
-      ...saves(
-        plugin.id,
-        () => here,
-        hand,
-        () => namedAfter(title?.() ?? "", orderOf()),
-      ),
-      [BLOCK_GET]: {
-        permission: BLOCKS,
-        run: async (args) => {
-          argued(args, []);
-          return { language, source, opens: opened !== undefined };
-        },
-      },
-      [BLOCK_RESIZE]: { permission: BLOCKS, run: sized(() => mounted.frame) },
-      [BLOCK_SET_DRAWING]: {
-        permission: BLOCKS,
-        run: async (args) => {
-          const { svg } = argued(args, ["svg"]);
-          const shot = svg === null ? null : pictured({ svg });
-          lent.shot = shot && `${DRAWING}${encodeURIComponent(shot)}`;
-          lent.words = null;
-          drawn.classList.add("shows");
-          drawn.classList.toggle("drawn", shot !== null);
-          drawn.dispatchEvent(new Event(BLOCK_DRAWN, { bubbles: true }));
-          if (svg !== null && !shot) throw new BridgeRefusal("invalid");
-          return null;
-        },
-      },
-      [BLOCK_OPEN]: {
-        permission: BLOCKS,
-        run: async (args) => {
-          const { clicks } = argued(args, ["clicks"]);
-          if (clicks !== undefined && clicks !== 1 && clicks !== 2)
-            throw new BridgeRefusal("invalid");
-          if (!here) throw new BridgeRefusal("stopped");
-          if (clicks === undefined && !opened) throw new BridgeRefusal("missing");
-          if (!(await hand.claim())?.()) throw new BridgeRefusal("denied");
-          if (clicks === undefined) opened?.();
-          else pressedOn(drawn, clicks);
-          return null;
-        },
-      },
+    const shows = (shot: string | null) => {
+      lent.shot = shot && addressOf(shot);
+      lent.words = null;
+      drawn.classList.add("shows");
+      drawn.classList.toggle("drawn", shot !== null);
+      drawn.dispatchEvent(new Event(BLOCK_DRAWN, { bubbles: true }));
     };
-    const mounted = mountPlugin(
-      drawn,
-      { id: plugin.id, page: "block", entry: item.entry },
-      {
-        methods,
-        grants: grantsOf(plugin),
-        off: plugin.off,
-        acting: () => here && gesture.recent(),
-        hand,
-        onActed: () => {
-          gesture.made();
-          drawn.dispatchEvent(new Event(BLOCK_PRESSED, { bubbles: true }));
+    const start = (told?: Told, now = source): Live & { readonly bridge: Bridge } => {
+      const gesture = oneGesture();
+      const hand = handWhile(() => here, gesture);
+      let words = now;
+      let acts = 0;
+      let moved = false;
+      const methods: Record<string, Method> = {
+        ...reads(plugin.id),
+        ...checks(plugin),
+        ...opens(plugin.id, () => here, hand),
+        ...copies(plugin.id, () => here, hand),
+        ...saves(
+          plugin.id,
+          () => here,
+          hand,
+          () => namedAfter(title?.() ?? "", orderOf()),
+        ),
+        [BLOCK_GET]: {
+          permission: BLOCKS,
+          run: async (args) => {
+            argued(args, []);
+            return { language, source: words, opens: opened !== undefined };
+          },
         },
-      },
-      page.documentElement,
-    );
-    mounted.frame.className = "plugin-block-frame";
-    mounted.frame.setAttribute("aria-label", item.title);
-    mounted.frame.style.cssText = `display:block;width:100%;border:0;height:${SHORTEST}px`;
-    const drop = () => {
-      here = false;
-      mounted.stop();
+        [BLOCK_RESIZE]: { permission: BLOCKS, run: sized(() => mounted.frame, told?.resized) },
+        [BLOCK_SET_DRAWING]: {
+          permission: BLOCKS,
+          run: async (args) => {
+            const { svg } = argued(args, ["svg"]);
+            const shot = svg === null ? null : pictured({ svg });
+            shows(shot);
+            told?.drawn();
+            if (svg !== null && !shot) throw new BridgeRefusal("invalid");
+            return null;
+          },
+        },
+        [BLOCK_OPEN]: {
+          permission: BLOCKS,
+          run: async (args) => {
+            const { clicks } = argued(args, ["clicks"]);
+            if (clicks !== undefined && clicks !== 1 && clicks !== 2)
+              throw new BridgeRefusal("invalid");
+            if (!here) throw new BridgeRefusal("stopped");
+            if (clicks === undefined && !opened) throw new BridgeRefusal("missing");
+            if (!(await hand.claim())?.()) throw new BridgeRefusal("denied");
+            acts = Math.max(0, acts - 1);
+            if (clicks === undefined) opened?.();
+            else pressedOn(drawn, clicks);
+            return null;
+          },
+        },
+      };
+      laidOut(drawn);
+      const mounted = mountPlugin(
+        drawn,
+        { id: plugin.id, page: "block", entry: item.entry },
+        {
+          methods,
+          grants: grantsOf(plugin),
+          off: plugin.off,
+          acting: () => here && gesture.recent(),
+          hand,
+          onActed: (walking) => {
+            if (walking) told?.walked();
+            else acts += 1;
+            gesture.made();
+            drawn.dispatchEvent(new Event(BLOCK_PRESSED, { bubbles: true }));
+          },
+          onMoved: () => {
+            moved = true;
+            told?.moved();
+          },
+          onStopped: told?.stopped,
+        },
+        page.documentElement,
+      );
+      mounted.frame.className = "plugin-block-frame";
+      mounted.frame.setAttribute("aria-label", item.title);
+      mounted.frame.style.cssText = `display:block;width:100%;border:0;height:${SHORTEST}px`;
+      return {
+        frame: mounted.frame,
+        bridge: mounted.bridge,
+        changed: (next) => {
+          words = next;
+          void mounted.bridge
+            .call(BLOCK_CHANGED, { source: next }, CHANGED_WITHIN_MS)
+            .catch(() => {});
+        },
+        used: () => moved || acts > 0,
+        stop: mounted.stop,
+      };
     };
+    const by = drawers.get(language);
+    const showsPicture = (picture: Picture | null) => {
+      const dark = page.documentElement.classList.contains("dark");
+      shows(picture && (dark ? grounded(picture.svg, sheetOf(page)) : picture.svg));
+    };
+    let spots: readonly Spot[] = [];
+    let marking: { reveal: boolean } | undefined;
     const lent: Lent = {
       by: drawerOf(shown),
       open: opened,
-      changed: (now) =>
-        void mounted.bridge.call(BLOCK_CHANGED, { source: now }, CHANGED_WITHIN_MS).catch(() => {}),
+      changed: (now) => (standing ?? live)?.changed(now),
       shot: null,
       words: null,
-      stopped: () => mounted.bridge.stopped,
+      stopped: () => standing?.unanswered() ?? live?.bridge.stopped ?? false,
       undrawn: () => {
         drop();
         placeTakenBack(figure, drawn);
         drawn.replaceWith(figure);
       },
+      mark: (now) => {
+        spots = now;
+        const { shot } = lent;
+        const mine = { reveal: !!marking?.reveal && now.some((one) => one.here) };
+        marking = undefined;
+        const lay = (marks: Marks | null) => {
+          if (!marks) outlined(drawn, spots);
+          standing?.mark(marks);
+        };
+        if (!standing || !shot || spots.length === 0) return lay(null);
+        marking = mine;
+        const wanted = () => marking === mine && lent.shot === shot;
+        void marksOn(shot, spots, wanted).then((marks) => {
+          if (marking !== mine) return;
+          marking = undefined;
+          lay(lent.shot === shot ? marks : null);
+          if (mine.reveal) blockRevealed(drawn);
+        });
+      },
+      reveal: () => {
+        if (!marking) return standing?.reveal() ?? false;
+        marking.reveal = true;
+        return true;
+      },
     };
     lentTo.set(drawn, lent);
+    const standing =
+      by &&
+      pictureBlock({
+        drawn,
+        language,
+        source,
+        by,
+        open: reach.still ? undefined : start,
+        shows: showsPicture,
+        marked: (are) => outlined(drawn, are ? [] : spots),
+      });
+    const live = standing ? undefined : start();
+    const drop = () => {
+      here = false;
+      marking = undefined;
+      standing?.drop();
+      live?.stop();
+    };
     return [{ retheme: () => {}, shade: () => {}, drop }];
   });
 }
 
-// The plugins open changed under a page already drawn: a block whose plugin is gone, or is another now, reads as
-// its code again, and one that a plugin draws now is drawn. A block its plugin still draws is left as it stands,
+// The plugins a page is lent to changed once it was drawn: a block whose plugin is gone, or is another now, reads as
+// before any plugin took it, and one that a plugin draws now is drawn. A block its plugin still draws is left as it stands,
 // unless its frame stopped, as when a plugin that failed is put back.
 export function pluginBlocksAgain(
   page: Document,
-  plugins = openPlugins(),
+  plugins: readonly OpenPlugin[],
   reach: BlockReach = {},
 ): Lending[] {
   const known = languages(plugins);
@@ -288,5 +403,6 @@ export function pluginBlocksAgain(
     const now = known.get(written.get(drawn)?.language ?? "");
     if (lent && (!now || drawerOf(now) !== lent.by || lent.stopped())) lent.undrawn();
   }
+  if (known.has(MERMAID)) for (const one of page.querySelectorAll("figure.diagram")) asWritten(one);
   return pluginBlocks(page, plugins, reach);
 }

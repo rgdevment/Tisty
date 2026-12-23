@@ -1,0 +1,35 @@
+{
+  "name": "Diagramas",
+  "description": "Dibuja los diagramas Mermaid de tus documentos, con una ventana para trabajarlos.",
+  "blocks": {
+    "mermaid": "Diagrama"
+  },
+  "create": {
+    "diagram": {
+      "title": "Diagrama nuevo",
+      "folder": "Diagramas",
+      "starts": {
+        "mindmap": "Mapa mental",
+        "schema": "Esquema de base de datos",
+        "flowchart": "Diagrama libre",
+        "classes": "Diagrama de clases",
+        "bars": "Gráfico de barras",
+        "pie": "Torta",
+        "gantt": "Gantt",
+        "other": "Otro (texto Mermaid)"
+      }
+    }
+  },
+  "bars": {
+    "kind-mindmap": "Mapa mental",
+    "kind-erdiagram": "Esquema de base de datos",
+    "kind-flowchart": "Diagrama libre",
+    "kind-classdiagram": "Diagrama de clases",
+    "kind-other": "Diagrama Mermaid",
+    "export": "Exportar",
+    "save": "Guardar en «{document}»"
+  },
+  "reasons": {
+    "save": "No hay nada nuevo que guardar"
+  }
+}

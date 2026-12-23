@@ -809,6 +809,7 @@ fn an_approval_withdrawn_between_the_look_and_the_write_is_unapproved_and_writes
     withdrawn.linked.clear();
 
     assert_eq!(room.write(&withdrawn, &waiting), Err(Refused::Unapproved));
+    assert_eq!(room.write(&who, &waiting), Err(Refused::Missing));
 
     assert!(!room.at("a.md").exists());
 }
@@ -823,6 +824,7 @@ fn a_permission_withdrawn_between_the_look_and_the_write_is_denied() {
     revoked.granted.retain(|one| one.id != "linked.write");
 
     assert_eq!(room.write(&revoked, &waiting), Err(Refused::Denied));
+    assert_eq!(room.write(&who, &waiting), Err(Refused::Missing));
 
     assert!(!room.at("a.md").exists());
 }

@@ -249,7 +249,7 @@ fn the_repository_carries_each_package_with_the_flag_and_nothing_without_it() {
         return;
     }
     let mut wanted = Vec::new();
-    for id in ["brain", "diary", "ideas"] {
+    for id in ["brain", "diagrams", "diary", "ideas"] {
         let package = manifest.join("../../core-plugins").join(id).join("package");
         for one in names(&package) {
             wanted.push((format!("{id}/{one}"), package.join(one)));

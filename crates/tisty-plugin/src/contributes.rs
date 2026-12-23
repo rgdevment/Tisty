@@ -253,6 +253,10 @@ pub(crate) fn read(
         ))
     })?;
     let sheets = sheets::read(said.sheets, plugin, documents, permissions, &commands)?;
+    let windowless = blocks.iter().all(|one| one.window.is_none());
+    if let Some(bar) = bars.iter().find(|one| one.at == Bar::Block && windowless) {
+        return Err(bad("bars", &bar.id, "no block of the plugin has a window"));
+    }
     let create = create::read(said.create, &blocks)?;
     Ok(Contributes {
         commands,

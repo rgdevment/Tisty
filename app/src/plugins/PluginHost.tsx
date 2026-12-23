@@ -18,8 +18,9 @@ import {
 import { kindsOf } from "./events";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { type Gesture, handOf, oneGesture } from "./gesture";
-import { answered, failed, faultOf, reopened, worked } from "./health";
+import { reopened } from "./health";
 import {
+  awaitPlugins,
   COMMAND_METHOD,
   grantsOf,
   offered,
@@ -45,6 +46,7 @@ import { mayShare, setProviders } from "./providing";
 import { rounds } from "./rounds";
 import { seeWays } from "./sheets";
 import { started } from "./starting";
+import { tended } from "./tended";
 import { useThemeChosen, wearTheme } from "./theming";
 import { told, toldDoc } from "./wrote";
 
@@ -71,21 +73,6 @@ interface Kept {
   readonly made: string;
   readonly gesture: Gesture;
 }
-
-// A call answered in time shows the plugin works; silence or garbage counts against it.
-const tended = (plugin: string, asked: Promise<unknown>): Promise<unknown> =>
-  asked.then(
-    (value) => {
-      worked(plugin);
-      return value;
-    },
-    (error: unknown) => {
-      const fault = faultOf(error);
-      if (fault) void failed(plugin, fault);
-      else if (answered(error)) worked(plugin);
-      throw error;
-    },
-  );
 
 // Cut off without an answer: the plugin may have done what it was asked, so nobody says it did not.
 const unanswered = (error: unknown): boolean =>
@@ -215,20 +202,20 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
   }, []);
 
   useEffect(() => {
-    const heard = onTold("pluginItems", () => void readItems());
-    return () => void heard.then((off) => off()).catch(() => undefined);
-  }, []);
-
-  // A plugin that left the list takes with it what it changed of its own entries.
-  useEffect(() => void readItems(), [plugins]);
-
-  useEffect(() => {
     const heard = onTold("pluginsChanged", ({ payload: { plugin, taken } }) => {
       if (plugin && taken) takenBack(plugin, taken);
       void reopened().catch(() => undefined);
     });
     return () => void heard.then((off) => off()).catch(() => undefined);
   }, []);
+
+  useEffect(() => {
+    const heard = onTold("pluginItems", () => void readItems());
+    return () => void heard.then((off) => off()).catch(() => undefined);
+  }, []);
+
+  // A plugin that left the list takes with it what it changed of its own entries.
+  useEffect(() => void readItems(), [plugins]);
 
   useEffect(() => {
     let live = true;
@@ -245,6 +232,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
         await noted(pluginLoaded());
       }
     };
+    awaitPlugins();
     setTurns(new Set());
     void load()
       .catch((): readonly OpenPlugin[] => [])

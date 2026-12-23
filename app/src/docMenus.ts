@@ -39,6 +39,7 @@ import { measureChoice, widens } from "./measureMenu";
 import { AGENTS_PLUGIN } from "./officialPlugins";
 import { folderPlace, type Place, placeOf, type Rule, rulesOf } from "./places";
 import { askedAs, type Creating } from "./plugins/creating";
+import { tistyDrawsMermaid } from "./plugins/handed";
 import { createsOf, isTistysDiagram, openPlugins } from "./plugins/host";
 import { plainly } from "./refusal";
 import { tongueChoices } from "./tongueMenus";
@@ -93,16 +94,17 @@ const placeWhy = (place: Place, rule: Rule): string | null => {
 
 const creates = (h: Hands, folder?: string): Choice[] => {
   const all = createsOf(openPlugins());
-  const own = all.some(isTistysDiagram)
-    ? []
-    : [
-        {
-          key: "newDiagram",
-          icon: "+",
-          label: t("newDiagram"),
-          onPick: () => h.newDiagram(folder),
-        },
-      ];
+  const own =
+    !tistyDrawsMermaid() || all.some(isTistysDiagram)
+      ? []
+      : [
+          {
+            key: "newDiagram",
+            icon: "+",
+            label: t("newDiagram"),
+            onPick: () => h.newDiagram(folder),
+          },
+        ];
   return [
     ...own,
     ...all.map((one) => ({

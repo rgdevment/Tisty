@@ -22,10 +22,23 @@ const drawings = new Map<string, string>();
 const refused = new Set<string>();
 const sources = new WeakMap<Element, string>();
 const wanted = new WeakMap<Element, boolean>();
+const fences = new WeakMap<Element, Element>();
 
 // What a figure was drawn from; before its drawing lands, the code the page carries.
 export const sourceOf = (figure: Element): string =>
   sources.get(figure) ?? figure.querySelector("pre > code")?.textContent ?? "";
+
+/** Puts back the code a diagram was drawn from, so another may draw it. */
+export const undrawn = (figure: Element) => {
+  const code = fences.get(figure);
+  const pre = figure.ownerDocument.createElement("pre");
+  if (!code || figure.querySelector("pre > code")) return;
+  code.textContent = sourceOf(figure);
+  pre.append(code);
+  figure.replaceChildren(pre);
+  figure.classList.remove("drawn", "unreadable");
+  figure.removeAttribute("data-theme");
+};
 
 const keyOf = (source: string, dark: boolean) => `${dark ? "dark" : "light"}\n${source}`;
 
@@ -228,6 +241,7 @@ export const diagrams = (within: ParentNode, dark: boolean, live: () => boolean)
     const figure = code.closest("figure.diagram");
     if (!figure) continue;
     sources.set(figure, code.textContent ?? "");
+    fences.set(figure, code);
     asked.add(figure);
   }
   for (const figure of within.querySelectorAll("figure.diagram.drawn")) asked.add(figure);

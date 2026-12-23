@@ -907,7 +907,7 @@ fn a_plugin_that_does_not_draw_it_sends_no_draws_mermaid_field() {
 }
 
 fn forced(cache: &Path, approved: &Approved, drawer: Option<&str>) -> Vec<String> {
-    in_force(cache, approved, drawer, &as_it_says)
+    in_force(cache, approved, drawer, true, &as_it_says)
         .into_iter()
         .map(|one| one.id)
         .collect()
@@ -948,7 +948,7 @@ fn what_is_in_force_leaves_the_mermaid_fence_to_its_one_drawer() {
         assert!(approved.open(record));
     }
     let blocks = |chosen: Option<&str>| -> Vec<(String, usize)> {
-        in_force(tmp.path(), &approved, chosen, &as_it_says)
+        in_force(tmp.path(), &approved, chosen, true, &as_it_says)
             .into_iter()
             .map(|one| (one.id, one.contributes.blocks.len()))
             .collect()
@@ -962,6 +962,39 @@ fn what_is_in_force_leaves_the_mermaid_fence_to_its_one_drawer() {
         blocks(Some("diagrams-b")),
         [("diagrams-a".into(), 0), ("diagrams-b".into(), 2)]
     );
+}
+
+#[test]
+fn while_the_window_draws_mermaid_no_plugin_claims_it_nor_is_kept_for_it() {
+    let tmp = tempfile::tempdir().unwrap();
+    install_drawing(tmp.path(), "diagrams", Provenance::ReviewedToChangeTisty);
+    let others = |all: &[(Installed, Opened)]| all[0].1.contributes.views.len();
+    let mut all = opened_ones(tmp.path());
+    let before = others(&all);
+
+    shared_out(
+        tmp.path(),
+        &mut all,
+        Some("diagrams"),
+        false,
+        &as_it_says,
+        |_| panic!("kept one"),
+    );
+
+    assert!(!all[0].1.draws_mermaid);
+    assert!(languages_of(&all[0].1).is_empty());
+    assert!(all[0].1.contributes.create.is_empty());
+    assert_eq!(others(&all), before);
+
+    let mut kept = None;
+    let mut all = opened_ones(tmp.path());
+    shared_out(tmp.path(), &mut all, None, true, &as_it_says, |first| {
+        kept = Some(first.to_owned());
+        true
+    });
+
+    assert_eq!(kept.as_deref(), Some("diagrams"));
+    assert_eq!(languages_of(&all[0].1), ["mermaid", "mmd"]);
 }
 
 #[test]

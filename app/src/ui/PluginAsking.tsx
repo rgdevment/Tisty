@@ -17,6 +17,7 @@ import {
 import { canOf } from "../plugins/keeping";
 import AgentsFirst from "./AgentsFirst";
 import {
+  Answers,
   type Asking,
   type Change,
   Changes,
@@ -57,13 +58,18 @@ const WRITE_YES = {
 } as const;
 
 function Write({ asked, question }: Asking<WriteAsked>) {
+  const answer = useAnswer(question);
   const why = useId();
   const [seen, setSeen] = useState<WriteAsked | Change>();
-  const { ready, busy, trouble, no, yes } = useAnswer(question);
   const whole = asked.whole !== undefined;
   const takes = asked.does === "takes";
   return (
-    <Modal title={fill(WRITE_TITLE[asked.does], asked.plugin)} wide="page" uncalled onClose={no}>
+    <Modal
+      title={fill(WRITE_TITLE[asked.does], asked.plugin)}
+      wide={asked.does === "adopts" || asked.onlyEndings ? true : "page"}
+      uncalled
+      onClose={answer.no}
+    >
       <p className="text-[12.5px] text-ink">
         <PathSaid at={asked.at} />
       </p>
@@ -77,21 +83,13 @@ function Write({ asked, question }: Asking<WriteAsked>) {
       ) : (
         <Changes asked={asked} tall />
       )}
-      <Trouble said={trouble} />
-      <div className="mt-5 flex justify-end gap-2">
-        <button type="button" className={mild} disabled={busy} onClick={no}>
-          {t("pluginWriteNo")}
-        </button>
-        <button
-          type="button"
-          className={strong}
-          disabled={!ready || (whole && seen !== asked)}
-          aria-describedby={whole ? why : undefined}
-          onClick={() => yes([])}
-        >
-          {t(WRITE_YES[asked.does])}
-        </button>
-      </div>
+      <Trouble said={answer.trouble} />
+      <Answers
+        answer={answer}
+        yes={t(WRITE_YES[asked.does])}
+        reads={whole ? why : undefined}
+        unread={whole && seen !== asked}
+      />
     </Modal>
   );
 }

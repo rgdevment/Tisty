@@ -245,11 +245,10 @@ describe("what a way of installing takes", () => {
     warnedRequired: null,
   } as unknown as Card;
 
-  it("takes beside the required only what was marked, or every one", () => {
+  it("takes beside the required only what was marked", () => {
     const [docs] = card.optional;
-    expect(taken(card, "chosen", [])).toEqual([]);
-    expect(taken(card, "chosen", [docs.key])).toEqual([docs]);
-    expect(taken(card, "all", [])).toEqual([docs]);
+    expect(taken(card, [])).toEqual([]);
+    expect(taken(card, [docs.key])).toEqual([docs]);
   });
 });
 

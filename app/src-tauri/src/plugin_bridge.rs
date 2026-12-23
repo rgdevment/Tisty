@@ -1145,7 +1145,7 @@ pub fn call_until(
 
 #[tauri::command]
 pub async fn plugin_call(
-    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
     approved: tauri::State<'_, Approved>,
     calls: tauri::State<'_, Calls>,
     id: String,
@@ -1160,6 +1160,7 @@ pub async fn plugin_call(
         return Err(Refused::Lacks(lacks).into());
     }
     let ticket = calls.begin(&id, &call)?;
+    let app = window.app_handle().clone();
     // Off the async runtime: a plugin keeping its calls busy never holds a thread the window needs.
     tauri::async_runtime::spawn_blocking(move || {
         let session = app.state::<Mutex<Session>>();
@@ -1176,7 +1177,8 @@ pub async fn plugin_call(
             return notices::call(&app, &record, &args, &stopped).map_err(ended);
         }
         if method == Method::UiSetItems {
-            return crate::plugin_items::call(&app, &record, &args, &stopped).map_err(ended);
+            let label = window.label();
+            return crate::plugin_items::call(&app, label, &record, &args, &stopped).map_err(ended);
         }
         if crate::plugin_docs::answers(method) {
             let written = crate::plugin_docs::call(&session, &record, method, &args, &stopped)
@@ -1319,6 +1321,14 @@ pub async fn plugin_agents_write(
     .await
 }
 
+fn undone(why: Refused) -> &'static str {
+    match why {
+        Refused::Failed => "notWritten",
+        Refused::Changed | Refused::Missing => "changed",
+        _ => "notDone",
+    }
+}
+
 #[tauri::command]
 pub async fn plugin_agents_hook(
     app: tauri::AppHandle,
@@ -1383,12 +1393,7 @@ async fn said_yes<T: Send + 'static>(
         write(&session, &record)
     })
     .await?
-    .map_err(|why| {
-        crate::Refusal::of(match why {
-            Refused::Changed | Refused::Missing => "changed",
-            _ => "notWritten",
-        })
-    })?;
+    .map_err(|why| crate::Refusal::of(undone(why)))?;
     if moved {
         let _ = crate::to_window::ToWindow::Stirred(None).everywhere(&window);
     }

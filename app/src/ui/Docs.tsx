@@ -782,7 +782,7 @@ export default function Docs({
     ...{ open, known, told, body, drawn, leaf, landscape, design, dateline, called, onError },
   });
 
-  useLeaving({ book: pdf.bodies, called: called || t("untitledDoc"), design, dateline, onError });
+  useLeaving({ book: pdf.leaves, called: called || t("untitledDoc"), design, dateline, onError });
 
   // How a document is laid out is the same in all its languages, so a change goes to each.
   const dressAlike = (now: string, design?: Design) =>

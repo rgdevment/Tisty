@@ -756,6 +756,34 @@ fn a_diagram_nobody_drew_or_with_unreadable_bytes_stays_as_its_code() {
 }
 
 #[test]
+fn a_diagram_a_plugin_drew_under_its_own_language_leaves_as_a_picture_and_not_as_code() {
+    for language in ["mermaid", "mmd"] {
+        let body = format!("```{language}\n{GRAPH}\n```");
+        let bytes = word_drawn(&body, &|asked, _| {
+            (asked == Some(language)).then(|| png_of(10, 10))
+        });
+        let doc = part(&bytes, "word/document.xml");
+        assert!(doc.contains("<w:drawing>"), "{language}: {doc}");
+        assert!(!doc.contains("A--&gt;B"), "{language}: {doc}");
+    }
+}
+
+#[test]
+fn a_diagram_tisty_drew_wins_over_the_one_a_plugin_drew() {
+    let body = format!("```mermaid\n{GRAPH}\n```");
+    let bytes = word_drawn(&body, &|asked, _| match asked {
+        None => Some(png_of(40, 20)),
+        Some(_) => Some(png_of(10, 10)),
+    });
+    let doc = part(&bytes, "word/document.xml");
+    assert!(doc.contains(&format!(r#"cx="{}""#, 40 * 9525 / 2)), "{doc}");
+    assert!(
+        !doc.contains(&format!(r#"cx="{}""#, 10 * 9525 / 2)),
+        "{doc}"
+    );
+}
+
+#[test]
 fn a_widget_stays_as_code_even_if_bytes_are_given_for_it() {
     let body = "```widget\nhello\n```";
     let bytes = word_drawn(body, &|_, _| Some(png_of(10, 10)));
@@ -765,7 +793,7 @@ fn a_widget_stays_as_code_even_if_bytes_are_given_for_it() {
 }
 
 #[test]
-fn a_block_of_a_plugin_is_asked_with_its_language_and_a_diagram_with_none() {
+fn a_block_of_a_plugin_is_asked_with_its_language_and_a_diagram_first_with_none() {
     let body = format!(
         "```mermaid\n{GRAPH}\n```\n\n```probe:chart\n{GRAPH}\n```\n\n```rust\nfn a() {{}}\n```\n\n```\nplain\n```"
     );
@@ -782,6 +810,7 @@ fn a_block_of_a_plugin_is_asked_with_its_language_and_a_diagram_with_none() {
         asked.into_inner(),
         [
             (None, GRAPH.to_owned()),
+            (Some("mermaid".to_owned()), GRAPH.to_owned()),
             (Some("probe:chart".to_owned()), GRAPH.to_owned()),
             (Some("rust".to_owned()), "fn a() {}".to_owned()),
         ]

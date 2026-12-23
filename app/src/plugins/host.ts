@@ -33,7 +33,9 @@ export function offered(plugin: OpenPlugin): Contributes {
   return {
     commands: has("ui.commands") ? commands : [],
     views: has("ui.views") ? views : [],
-    bars: has("ui.bars") && has("ui.commands") ? bars : [],
+    bars: has("ui.bars")
+      ? bars.filter((one) => has(one.where === "block" ? "ui.blocks" : "ui.commands"))
+      : [],
     blocks: has("ui.blocks") ? blocks : [],
     settings: has("settings.own") ? settings : [],
     captures: has("ui.capture") ? captures : [],
@@ -194,6 +196,7 @@ export interface Hosted {
 
 let hosted: Hosted = { plugins: [], loaded: false };
 let opened: readonly OpenPlugin[] | null = null;
+let coming = false;
 let runner: Runner | null = null;
 const listeners = new Set<() => void>();
 
@@ -202,8 +205,16 @@ const told = () => {
   for (const one of listeners) one();
 };
 
+/** Whether this window has still to hear which plugins are open. One with no host of theirs never waits. */
+export const pluginsComing = (): boolean => coming;
+
+export const awaitPlugins = () => {
+  coming = true;
+};
+
 export function setOpen(plugins: readonly OpenPlugin[] | null) {
   opened = plugins;
+  coming = false;
   told();
 }
 

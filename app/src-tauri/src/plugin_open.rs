@@ -3,6 +3,8 @@ use std::path::Path;
 use std::sync::Mutex;
 
 use serde::Serialize;
+use tisty_markdown::diagrams::handed_over;
+use tisty_plugin::Refusal;
 use tisty_plugin::api::SERVED;
 use tisty_plugin::approved;
 use tisty_plugin::backing::Backs;
@@ -40,6 +42,9 @@ pub struct Opened {
     // It may draw the mermaid fences: only the one that does keeps them in `contributes`, the rest are offered to the person.
     #[serde(rename = "drawsMermaid", skip_serializing_if = "std::ops::Not::not")]
     pub draws_mermaid: bool,
+    // Its blocks are drawn in every document, whatever is kept from plugins there: Tisty's own only.
+    #[serde(rename = "lentEverywhere", skip_serializing_if = "std::ops::Not::not")]
+    pub lent_everywhere: bool,
     // The kinds of event the person let it hear: what each events.hear grant names, never what its manifest asks.
     pub hears: Vec<String>,
     // Its colours, already checked: by mode, each token to its #hex. The window applies one plugin's at most.
@@ -118,8 +123,24 @@ pub fn approved_manifest(cache: &Path, record: &Installed) -> Option<Manifest> {
     approved::package(cache, record).map(|(manifest, _)| manifest)
 }
 
+/// What its installed package says in each language: nothing when it is no longer the one approved.
+pub(crate) fn locales_of(cache: &Path, record: &Installed) -> Locales {
+    approved::package(cache, record)
+        .and_then(|(manifest, package)| locale::read(&manifest, &package).ok())
+        .unwrap_or_default()
+}
+
 pub(crate) fn as_said(cache: &Path, record: &Installed, backs: Backs<'_>) -> bool {
     approved::package(cache, record).is_some_and(|(_, package)| backs(record, &package))
+}
+
+// The library it declares as this Tisty no longer brings it: it never opens until its author catches up.
+pub(crate) fn unshared(cache: &Path, record: &Installed) -> Option<String> {
+    let manifest = cache.join(PACKAGES).join(&record.id).join("manifest.json");
+    match tisty_plugin::manifest::read(&std::fs::read(manifest).ok()?) {
+        Err(Refusal::UnknownLibrary(library)) => Some(library),
+        _ => None,
+    }
 }
 
 // One whose level nothing backs is not opened at all: never let down to a lower one, which would hide what happened.
@@ -148,6 +169,7 @@ pub(crate) fn opened(cache: &Path, record: &Installed, backs: Backs<'_>) -> Opti
     Some(Opened {
         locales,
         draws_mermaid,
+        lent_everywhere: crate::plugin_lending::everywhere(record),
         id: record.id.clone(),
         print: record.print.clone(),
         name: record.name.clone(),
@@ -207,6 +229,24 @@ fn drawn_by_one(
         if drawer.as_deref() != Some(one.id.as_str()) {
             fences::withheld(&mut one.contributes);
         }
+    }
+}
+
+// While the window draws the fences itself no plugin claims them, nor is one kept for the day it stops.
+fn shared_out(
+    cache: &Path,
+    all: &mut [(Installed, Opened)],
+    chosen: Option<&str>,
+    handed: bool,
+    backs: Backs<'_>,
+    keep: impl FnOnce(&str) -> bool,
+) {
+    if handed {
+        return drawn_by_one(cache, all, chosen, backs, keep);
+    }
+    for (_, one) in all {
+        one.draws_mermaid = false;
+        fences::withheld(&mut one.contributes);
     }
 }
 
@@ -273,13 +313,14 @@ fn in_force(
     cache: &Path,
     approved: &Approved,
     drawer: Option<&str>,
+    handed: bool,
     backs: Backs<'_>,
 ) -> Vec<Opened> {
     let mut all: Vec<(Installed, Opened)> = listed(cache, backs)
         .into_iter()
         .filter(|(record, _)| approved.record(&record.id).is_some())
         .collect();
-    drawn_by_one(cache, &mut all, drawer, backs, |_| false);
+    shared_out(cache, &mut all, drawer, handed, backs, |_| false);
     all.into_iter().map(|(_, one)| one).collect()
 }
 
@@ -296,6 +337,7 @@ pub fn plugins_in_force(
         &cache,
         &approved,
         drawer.as_deref(),
+        handed_over(),
         &crate::plugin_bundled::backs_at(&cache),
     )
 }
@@ -337,10 +379,17 @@ pub fn plugins_open(
     let community = crate::answers::plugins::community_on(&now);
     let mut all = let_open(all, community, &launch.spared(), &paused);
     let chosen = now.config.plugins_mermaid.clone();
-    drawn_by_one(&cache, &mut all, chosen.as_deref(), &backs, |first| {
-        now.keep(|config| config.plugins_mermaid = Some(first.to_owned()))
-            .is_ok()
-    });
+    shared_out(
+        &cache,
+        &mut all,
+        chosen.as_deref(),
+        handed_over(),
+        &backs,
+        |first| {
+            now.keep(|config| config.plugins_mermaid = Some(first.to_owned()))
+                .is_ok()
+        },
+    );
     approved.keep(all.iter().map(|(record, _)| record.clone()));
     approved.catch_up(|kept| as_written(&cache, kept));
     captures.keep(all.iter().map(|(record, one)| (record, one)));

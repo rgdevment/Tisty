@@ -94,11 +94,7 @@ fn served(
         Some(("strict", file)) => (STRICT, file),
         Some(("open", file)) => (OPEN, file),
         _ => {
-            return crate::plugin_frame::serve(
-                live,
-                &crate::plugin_frame::Shelf::default(),
-                request,
-            );
+            return crate::plugin_frame::serve(live, &crate::plugin_frame::Shelf::EMPTY, request);
         }
     };
     let (body, kind): (&[u8], &str) = match file {

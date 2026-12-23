@@ -608,13 +608,28 @@ describe("what the person said to a change of Agents", () => {
     await answer("pluginAgentsAppliesYes");
 
     expect((await screen.findByRole("alert")).textContent).toBe(t("pluginNoChanged"));
-    expect(screen.getByRole("dialog")).toBeTruthy();
-    await userEvent.click(button("pluginWriteNo"));
+    expect(screen.queryByRole("button", { name: t("pluginAgentsAppliesYes") })).toBeNull();
+    expect(document.activeElement).toBe(button("close"));
+    await userEvent.click(button("close"));
     await expect(answered).resolves.toStrictEqual({ answer: "declined" });
 
     const again = ask();
     await answer("pluginAgentsAppliesYes");
     await expect(again).resolves.toStrictEqual({ answer: "done" });
+  });
+
+  it("lets the person say yes again when only the writing failed", async () => {
+    render(<PluginAsking />);
+    call.mockResolvedValue(looked());
+    write.mockRejectedValueOnce({ code: "notWritten" });
+    const answered = ask();
+    await answer("pluginAgentsAppliesYes");
+    expect((await screen.findByRole("alert")).textContent).toBe(t("pluginNoNotWritten"));
+
+    await userEvent.click(button("pluginAgentsAppliesYes"));
+
+    await expect(answered).resolves.toStrictEqual({ answer: "done" });
+    expect(write).toHaveBeenCalledTimes(2);
   });
 
   it.each([

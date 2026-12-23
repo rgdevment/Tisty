@@ -1,7 +1,6 @@
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
-use crate::diagrams::handed_over;
 use crate::inline::{Told, as_written, escaped, signed_sourced, sourced};
 use crate::{Block, Callout, Column, Doc, Holds, Kind, Lean, values};
 
@@ -16,7 +15,6 @@ pub(crate) struct Drawing<'a> {
     pub(crate) named: bool,
     pub(crate) told: Told<'a>,
     // A diagram's fence is left as its code, for a plugin to draw or for nobody.
-    pub(crate) coded: bool,
 }
 
 // A sibling rule reaching the block past the properties restyles every block of its kind as blocks come and go.
@@ -41,15 +39,15 @@ fn title_class(block: &Block, drawing: &Drawing) -> &'static str {
 }
 
 pub fn html(doc: &Doc) -> String {
-    html_as(doc, false, handed_over())
+    html_as(doc, false)
 }
 
 /// The page an editor writes on: the same html, each piece of words naming the bytes it is written with.
 pub fn html_placed(doc: &Doc) -> String {
-    html_as(doc, true, handed_over())
+    html_as(doc, true)
 }
 
-pub(crate) fn html_as(doc: &Doc, placed: bool, coded: bool) -> String {
+pub(crate) fn html_as(doc: &Doc, placed: bool) -> String {
     let anchors = anchors(doc);
     let signers = crate::signed::signers(doc);
     let drawing = Drawing {
@@ -60,7 +58,6 @@ pub(crate) fn html_as(doc: &Doc, placed: bool, coded: bool) -> String {
         title: titled(doc.blocks()),
         named: true,
         told: Told::default(),
-        coded,
     };
     let mut out = String::new();
     for block in doc.blocks() {
@@ -157,7 +154,6 @@ pub fn placed_near(
         title: titled(blocks),
         named: true,
         told: Told::default(),
-        coded: handed_over(),
     };
     let mut html = String::new();
     for block in again {
@@ -186,7 +182,6 @@ pub fn pieces(doc: &Doc, about: usize) -> Vec<String> {
         title: titled(doc.blocks()),
         named: true,
         told: Told::default(),
-        coded: handed_over(),
     };
     let mut all = Vec::new();
     let mut out = String::new();
@@ -484,8 +479,7 @@ fn code(
         .iter()
         .map(|one| &text[one.at.clone()])
         .collect();
-    let left_as_code = drawing.coded && matches!(tongue, Some("mermaid" | "mmd"));
-    if !left_as_code && drawn(tongue, &said, at, out) {
+    if drawn(tongue, &said, at, out) {
         return;
     }
     let _ = write!(out, "<figure class=\"code\" {at}>");

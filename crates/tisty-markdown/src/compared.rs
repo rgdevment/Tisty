@@ -45,7 +45,6 @@ fn spending(was: &str, now: &str, cells: usize) -> Option<Compared> {
             title,
             named,
             told: Told::default(),
-            coded: crate::diagrams::handed_over(),
         },
     };
     let sides = Sides {

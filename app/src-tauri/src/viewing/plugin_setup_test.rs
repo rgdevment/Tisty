@@ -25,6 +25,7 @@ fn setup(id: &str) -> Shown {
     Shown::Plugin {
         id: id.into(),
         name: id.into(),
+        permission: None,
     }
 }
 

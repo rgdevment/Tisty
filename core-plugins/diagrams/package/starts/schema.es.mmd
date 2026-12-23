@@ -1,0 +1,10 @@
+erDiagram
+  cliente {
+    int id PK
+    string nombre
+  }
+  pedido {
+    int id PK
+    int cliente_id FK
+  }
+  cliente ||--o{ pedido : hace
