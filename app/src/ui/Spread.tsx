@@ -268,7 +268,7 @@ export default function Spread({
             className="-rotate-90"
           />
         </div>
-        <fieldset className="flex shrink-0 gap-0.5 rounded-[10px] bg-hover p-0.5">
+        <fieldset className="side-tabs flex shrink-0 gap-0.5 rounded-[10px] p-0.5">
           <legend className="sr-only">{t("spreadViews")}</legend>
           {VIEWS.map((one) => (
             <button
@@ -279,11 +279,7 @@ export default function Spread({
                 spreadView.put({ view: one });
                 look(one);
               }}
-              className={`min-w-18 rounded-md px-2.5 py-1 text-[12.5px] transition-colors duration-150 ${
-                view === one
-                  ? "bg-sheet font-semibold ring-1 ring-hair"
-                  : "text-soft hover:text-ink"
-              }`}
+              className="min-w-18 rounded-md px-2.5 py-1 text-[12.5px] text-soft transition-colors duration-150 hover:text-ink"
             >
               {t(WORDS[one].name)}
             </button>

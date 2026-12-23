@@ -140,7 +140,7 @@ describe("the week of days", () => {
       />,
     );
 
-    expect(dayAt(4)?.textContent).toContain("Entregar el informe");
+    expect(dayAt(4)?.textContent?.replace(/\u00ad/g, "")).toContain("Entregar el informe");
     expect(dayAt(4)?.textContent).not.toContain(t("spreadFree"));
     expect(document.querySelector("[data-tray]")?.textContent).not.toContain("Entregar el informe");
   });
