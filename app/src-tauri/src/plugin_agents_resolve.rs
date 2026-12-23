@@ -12,7 +12,7 @@ use tisty_plugin::bridge::{LOCKED, Method, unlocks};
 use tisty_plugin::calls::agents::cards::{AgentCopy, AgentLine};
 use tisty_plugin::calls::agents::{AgentKeep, AgentsGetCopy, AgentsGetDiff, AgentsKeep};
 use tisty_plugin::calls::docs::Body;
-use tisty_plugin::calls::{Fault, Partly, read};
+use tisty_plugin::calls::{Cause, Fault, Partly, read};
 use tisty_plugin::record::Installed;
 
 use super::from_home;
@@ -216,7 +216,7 @@ fn differs(
     told(session, record, &from_now(spot, &now))?;
     let wanted = agents::wanted(&spot.target).map_err(|_| Refused::Unfit)?;
     match secret_in(&now) {
-        Some(_) => Err(Refused::Unfit),
+        Some(_) => Err(Refused::For(Cause::Secret)),
         None => Ok((compared(&wanted, &now), too_long(&wanted) || too_long(&now))),
     }
 }
@@ -234,7 +234,9 @@ fn copy(
         Some(n) => {
             agents::read_kept(&spot.data, &spot.target.at, n).map_err(|_| Refused::Missing)?
         }
-        None if files::escapes(&spot.target.root, &spot.target.at) => return Err(Refused::Unfit),
+        None if files::escapes(&spot.target.root, &spot.target.at) => {
+            return Err(Refused::For(Cause::Link));
+        }
         None => files::on_disk(&spot.target.at)
             .map_err(refused)?
             .ok_or(Refused::Missing)?,
@@ -245,7 +247,7 @@ fn copy(
     };
     told(session, record, &from)?;
     match secret_in(&bytes) {
-        Some(_) => Err(Refused::Unfit),
+        Some(_) => Err(Refused::For(Cause::Secret)),
         None => String::from_utf8(bytes).map_err(|_| Refused::Unfit),
     }
 }

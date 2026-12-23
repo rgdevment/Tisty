@@ -1,4 +1,4 @@
-use super::Lacks;
+use super::{Cause, Lacks};
 
 macro_rules! refusals {
     ($($name:ident = $number:literal, $word:literal, $when:literal;)*) => {
@@ -6,6 +6,7 @@ macro_rules! refusals {
         pub enum Refused {
             $($name,)*
             Lacks(Lacks),
+            For(Cause),
         }
 
         impl Refused {
@@ -17,6 +18,7 @@ macro_rules! refusals {
                 match self {
                     $(Self::$name => $word,)*
                     Self::Lacks(lacks) => lacks.why().word(),
+                    Self::For(_) => Self::Unfit.word(),
                 }
             }
 
@@ -24,6 +26,7 @@ macro_rules! refusals {
                 match self {
                     $(Self::$name => $number,)*
                     Self::Lacks(lacks) => lacks.why().number(),
+                    Self::For(_) => Self::Unfit.number(),
                 }
             }
         }
@@ -36,6 +39,7 @@ macro_rules! refusals {
                 match self {
                     $(Self::$name => $when,)*
                     Self::Lacks(lacks) => lacks.why().when(),
+                    Self::For(_) => Self::Unfit.when(),
                 }
             }
         }
@@ -57,7 +61,7 @@ refusals! {
     Unapproved = 7, "unapproved", "The person has not approved that file outside Tisty.";
     Missing = 8, "missing", "What it names is not there, or is out of the reach of the plugin, which Tisty never tells apart.";
     TooBig = 9, "too-big", "It is larger than Tisty takes, or the whole message is.";
-    Unfit = 10, "unfit", "What it names may not take that change.";
+    Unfit = 10, "unfit", "What it names is in reach and does not admit it: data.cause tells why.";
     Changed = 11, "changed", "It changed meanwhile, so nothing was written over it.";
     Locked = 12, "locked", "It is locked, put away or closed.";
     Behind = 13, "behind", "Another computer may hold something newer, or the text has not come down from it yet.";

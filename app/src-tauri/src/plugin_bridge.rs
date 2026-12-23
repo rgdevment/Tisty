@@ -14,9 +14,7 @@ use tisty_core::api::tasks::task_docs;
 use tisty_core::model::{FlaggedIdea, FolderId, Kept};
 use tisty_core::{State, Task, TaskId};
 use tisty_plugin::api::SERVED;
-use tisty_plugin::bridge::{
-    Kind, LINKED, Method, Seen, Target, holds, holds_linked, reaches, reaches_root, unlocks,
-};
+use tisty_plugin::bridge::{Kind, LINKED, Method, Seen, Target, reaches, reaches_root, unlocks};
 use tisty_plugin::calls::computer::{PlatformListWsl, SyncCheck, SyncMode, SyncState};
 pub use tisty_plugin::calls::docs::{Body, DocCard, DocRead, LONGEST_BODY};
 use tisty_plugin::calls::docs::{

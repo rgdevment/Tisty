@@ -21,10 +21,12 @@ const met = new Promise<Met>((done) => {
 
 export class Refused extends Error {
   readonly said: string | null;
+  readonly cause: string | null;
 
-  constructor(code: string, said: string | null = null) {
+  constructor(code: string, said: string | null = null, cause: string | null = null) {
     super(code);
     this.said = said;
+    this.cause = cause;
   }
 }
 
@@ -49,8 +51,9 @@ async function answer(port: MessagePort, id: number, method: string, params: unk
 
 const refusalOf = (error: unknown): Refused => {
   if (!isRecord(error)) return new Refused("failed");
-  const said = isRecord(error.data) ? error.data.said : null;
-  return new Refused(String(error.message ?? "failed"), typeof said === "string" ? said : null);
+  const { said, cause } = isRecord(error.data) ? error.data : {};
+  const word = (one: unknown) => (typeof one === "string" ? one : null);
+  return new Refused(String(error.message ?? "failed"), word(said), word(cause));
 };
 
 function settle(id: number, reply: Record<string, unknown>) {

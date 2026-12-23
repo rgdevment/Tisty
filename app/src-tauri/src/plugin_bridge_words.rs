@@ -10,6 +10,7 @@ use tisty_core::api::syncing::agents::{self, Ledger};
 use tisty_core::model::Kept;
 use tisty_core::{Paths, State};
 use tisty_markdown::front;
+use tisty_plugin::calls::Cause;
 use tisty_plugin::record::Installed;
 
 use super::{Refused, doc_named, doc_reached, doc_writable};
@@ -86,7 +87,7 @@ impl<'a> Words<'a> {
             return Err(Refused::Unfit);
         }
         match secret_in(&bytes) {
-            Some(_) => Err(Refused::Unfit),
+            Some(_) => Err(Refused::For(Cause::Secret)),
             None => Ok(bytes),
         }
     }

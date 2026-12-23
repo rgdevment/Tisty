@@ -5,7 +5,8 @@ use super::{Call, Id, Listed, Mark, Maybe, Text};
 pub mod cards;
 
 pub use cards::{
-    Body, DocCard, DocRead, DocWritten, EntryGoes, EntryMoved, FolderCard, IdeaMark, MarkedIdea,
+    Body, DocCard, DocRead, DocWritten, EntryGoes, EntryMoved, FolderCard, IdeaInstead, IdeaMark,
+    IdeaReason, InsteadKind, MarkedIdea,
 };
 
 pub const LONGEST_BODY: usize = 200_000;

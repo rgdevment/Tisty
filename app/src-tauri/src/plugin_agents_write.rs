@@ -14,7 +14,7 @@ use tisty_plugin::calls::agents::{
     AgentsAddLead, AgentsCopyRule, AgentsCreateRule, AgentsCreateSkill, AgentsMoveSkill,
     AgentsSetHere, LONGEST_ABOUT,
 };
-use tisty_plugin::calls::{Fault, read};
+use tisty_plugin::calls::{Cause, Fault, read};
 use tisty_plugin::manifest::Root;
 use tisty_plugin::record::Installed;
 
@@ -778,8 +778,11 @@ pub(super) fn seeded(
     if !one_line || !agent_skills::name_fits(name) {
         return Err(Refused::Invalid);
     }
-    if own(name) || tisty_core::api::mcp::agent::secret_in(about.as_bytes()).is_some() {
+    if own(name) {
         return Err(Refused::Unfit);
+    }
+    if tisty_core::api::mcp::agent::secret_in(about.as_bytes()).is_some() {
+        return Err(Refused::For(Cause::Secret));
     }
     let me = session.store.device();
     let seed = agent_skills::seeded(session, name, about, to, (!everyone).then_some(me));

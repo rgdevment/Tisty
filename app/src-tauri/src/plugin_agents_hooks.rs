@@ -566,11 +566,11 @@ fn worked_out(
         Wish::New(asked) => made(session, record, wish, &asked).map(Some),
         Wish::Bring(key) => brought(session, record, place, wish, &key).map(Some),
         Wish::On { file, distro } | Wish::Off { file, distro } => {
-            if !reached(session, record, &file) {
-                return Err(Refused::Missing);
-            }
             if !enters(record, distro.as_deref()) {
                 return Err(lacks::of(record, WSL));
+            }
+            if !reached(session, record, &file) {
+                return Err(Refused::Missing);
             }
             let there = distro.is_none().then_some(place);
             let on = matches!(wish, Wish::On { .. });

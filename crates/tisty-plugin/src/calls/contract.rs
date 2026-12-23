@@ -22,7 +22,7 @@ use super::docs::{
     DocsUnflag, DocsUpdate,
 };
 use super::events::EventsChanged;
-use super::fault::{ChangedData, InvalidData, SaidData, UnfitData};
+use super::fault::{CauseData, ChangedData, InvalidData, SaidData, UnfitData};
 use super::heard::{CaptureKeep, CommandRun, LookChanged, Ping, SettingsChanged};
 use super::items::UiSetItems;
 use super::linked::{
@@ -361,8 +361,12 @@ impl Made {
 
     fn worded(&mut self) {
         let said = self.given.subschema_for::<SaidData>().to_value();
+        let cause = self.given.subschema_for::<CauseData>().to_value();
         for why in Refused::ALL {
             let data = match self.data.remove(why.word()) {
+                Some(own) if *why == Refused::Unfit => {
+                    json!({ "anyOf": [{ "allOf": [cause, said] }, own] })
+                }
                 // A plugin sends this data too, and never with Tisty's words.
                 Some(own) if FROM_A_PLUGIN.contains(why) => json!({ "anyOf": [own, said] }),
                 Some(own) if *why == Refused::Denied => json!({ "allOf": [own, said] }),

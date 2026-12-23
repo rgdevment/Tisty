@@ -85,11 +85,11 @@ fn worked_out(
     file: &str,
     distro: Option<String>,
 ) -> Result<Asked, Refused> {
-    if !reached(session, record, file) {
-        return Err(Refused::Missing);
-    }
     if !enters(record, distro.as_deref()) {
         return Err(lacks::of(record, WSL));
+    }
+    if !reached(session, record, file) {
+        return Err(Refused::Missing);
     }
     let look = user_hooks::looked_at(session, file, None).map_err(refused)?;
     let runs = matches!(look.state, "waiting" | "changed" | "registered");

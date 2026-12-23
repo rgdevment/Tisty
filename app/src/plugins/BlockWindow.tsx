@@ -148,7 +148,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
         permission: WRITES,
         run: async (args) => {
           const now = said(args);
-          if (shown.asks) throw new BridgeRefusal("unfit");
+          if (shown.asks) throw new BridgeRefusal("unfit", { data: { cause: "change" } });
           // The diff the person is reading must stay true to the block until they decide.
           if (pending.current !== null || writing.current) throw new BridgeRefusal("busy");
           writing.current = true;

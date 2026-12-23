@@ -7,6 +7,7 @@ use serde_json::Value;
 use tisty_core::api::syncing::agents::invisible;
 use tisty_core::api::syncing::linked::{self as files, Fault};
 use tisty_plugin::bridge::holds;
+use tisty_plugin::calls::Cause;
 use tisty_plugin::calls::linked::{MOST_CHANGES, MOST_THERE_BYTES, MOST_TOGETHER_BYTES};
 use tisty_plugin::manifest::hidden_or_reordering;
 use tisty_plugin::record::Installed;
@@ -580,7 +581,7 @@ fn put(words: &Words<'_>, change: &Change) -> Result<(), Refused> {
 pub fn refused(why: Fault) -> Refused {
     match why {
         Fault::TooBig => Refused::TooBig,
-        Fault::Linked => Refused::Unfit,
+        Fault::Linked => Refused::For(Cause::Link),
         Fault::Changed => Refused::Changed,
         Fault::NoSuchBackup => Refused::Missing,
         Fault::Io(_) => Refused::Failed,

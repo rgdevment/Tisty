@@ -16,6 +16,5 @@ const WHY: Readonly<Record<string, Word>> = {
 export const whyNot = (why: unknown): string =>
   why instanceof Refused ? (why.said ?? t(WHY[why.message] ?? "whyLost")) : t("whyLost");
 
-// A file that cannot be read as it is: Tisty knows a secret in it, or it is not text.
 export const whyUnread = (why: unknown): string =>
-  why instanceof Refused && why.message === "unfit" ? t("whySecret") : whyNot(why);
+  why instanceof Refused && why.cause === "secret" ? t("whySecret") : whyNot(why);
