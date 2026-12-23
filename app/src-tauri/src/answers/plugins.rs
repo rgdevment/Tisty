@@ -169,6 +169,7 @@ pub fn code(refused: &Refused) -> (&'static str, Option<String>) {
         Refused::MissingField(field) => ("missing", Some(field.clone())),
         Refused::BadLicense(license) => ("license", Some(license.clone())),
         Refused::UnknownLibrary(library) => ("library", Some(library.clone())),
+        Refused::OwnFolder(files) => ("ownFolder", Some(files.clone())),
         Refused::NoManifest
         | Refused::BadPath(_)
         | Refused::SamePath(_)
@@ -209,7 +210,8 @@ pub fn code(refused: &Refused) -> (&'static str, Option<String>) {
         Refused::UnknownPermission(id) | Refused::WrongClass { id, .. } => {
             ("unknownPermission", Some(id.clone()))
         }
-        Refused::ReservedId(id) => ("reserved", Some(id.clone())),
+        Refused::ReservedId(name) | Refused::TistysName(name) => ("reserved", Some(name.clone())),
+        Refused::LanguageId(id) => ("languageId", Some(id.clone())),
         Refused::ReviewedFence(language) => ("reviewedFence", Some((*language).to_owned())),
         Refused::WarningUnread(id) => ("warningUnread", Some(id.clone())),
         Refused::AlreadyInstalled(id) => ("alreadyInstalled", Some(id.clone())),
@@ -239,7 +241,7 @@ const fn class_name(class: Class) -> &'static str {
     }
 }
 
-const fn provenance_name(provenance: Provenance) -> &'static str {
+pub(crate) const fn provenance_name(provenance: Provenance) -> &'static str {
     match provenance {
         Provenance::Loose => "loose",
         Provenance::Listed => "listed",
@@ -555,6 +557,9 @@ pub fn judged_from(
             || semver::Version::parse(version).ok().as_ref() != Some(&manifest.version))
     {
         return spoken("notThatOne");
+    }
+    if let Some(own) = crate::plugin_bridge::only_own(&manifest.linked) {
+        return refused(&Refused::OwnFolder(own));
     }
     if installed(at.cache).iter().any(|one| one.id == manifest.id) {
         return refused(&Refused::AlreadyInstalled(manifest.id.clone()));
@@ -1435,19 +1440,23 @@ pub fn plugins_community(
     Ok(closed)
 }
 
-/// The person picks which of their plugins draws the mermaid fences.
+/// The person picks which of their plugins draws the mermaid fences, or none for Tisty to draw them.
 #[tauri::command(async)]
-pub fn plugin_draws_mermaid(id: String, session: tauri::State<'_, Mutex<Session>>) -> Answer<()> {
+pub fn plugin_draws_mermaid(
+    id: Option<String>,
+    session: tauri::State<'_, Mutex<Session>>,
+) -> Answer<()> {
     let cache = held(&session).paths.plugins();
     mermaid_chosen(&session, id, &backs_at(&cache))
 }
 
-fn mermaid_chosen(session: &Mutex<Session>, id: String, backs: Backs<'_>) -> Answer<()> {
+fn mermaid_chosen(session: &Mutex<Session>, id: Option<String>, backs: Backs<'_>) -> Answer<()> {
     let cache = held(session).paths.plugins();
-    if !crate::plugin_open::may_draw_mermaid(&cache, &id, backs) {
+    let may = |id: &String| crate::plugin_open::may_draw_mermaid(&cache, id, backs);
+    if !id.as_ref().is_none_or(may) {
         return Err(Refusal::of("gone"));
     }
-    held(session).keep(|config| config.plugins_mermaid = Some(id))
+    held(session).keep(|config| config.plugins_mermaid = id)
 }
 
 // Turned off, they stop now and not at the next start: what comes back names the ones whose frames the window drops.

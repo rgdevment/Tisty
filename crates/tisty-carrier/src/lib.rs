@@ -8,9 +8,10 @@ use tisty_core::signing::SigningKey;
 
 pub use tisty_core::turned;
 pub use tisty_sync::{
-    Cause, Deferred, Holding, Keep, Kin, LetGo, Moved, NAMED, NEEDS, Reached, Reason, SEALS, SHAPE,
-    STORE, Sealing, Signed, Stage, Stitched, TURNS, Trouble, Turn, Undecided, Way, claim_in,
-    claimed, let_in, phase, raised, raised_told, refuses, seal_word, sealing_in, sealing_of,
+    Cause, Deferred, Holding, Keep, Kin, LAID_OUT, LetGo, Moved, NAMED, NEEDS, Reached, Reason,
+    SEALS, SHAPE, STORE, Sealing, Signed, Stage, Stitched, TURNS, Trouble, Turn, Undecided, Way,
+    claim_in, claimed, let_in, phase, raised, raised_told, refuses, seal_word, sealing_in,
+    sealing_of,
 };
 
 // Folio keeps what Tisty reads on branches of its own repository, so a move there is a move here, in one place.

@@ -8,7 +8,7 @@ use tisty_plugin::targets::Case;
 use tisty_plugin::trust::Provenance;
 
 use super::testing::{
-    MAC, barring, letting, missing, open, refusal, shut_inside, shut_on_top, untouched,
+    MAC, barring, in_tisty, letting, missing, open, refusal, shut_inside, shut_on_top, untouched,
 };
 use super::*;
 
@@ -47,6 +47,7 @@ fn bases<T>(home: &Path, run: impl FnOnce(&Bases<'_>) -> T) -> T {
         home: Some(home),
         wsl: &[],
         env: &env,
+        own: &in_tisty,
         case: Case::Kept,
     })
 }
@@ -89,7 +90,7 @@ fn what_is_lacking_goes_in_the_data_of_the_refusal() {
             "data": { "lacks": { "by": "person", "permission": "linked.read", "ask": "settings" } },
         })
     );
-    let none = nowhere_on(Method::WslList, Os::Macos).unwrap();
+    let none = nowhere_on(Method::PlatformListWsl, Os::Macos).unwrap();
     assert_eq!(
         told(none),
         json!({
@@ -158,8 +159,8 @@ fn reading_documents_lacks_nothing_with_a_private_type_and_names_it_when_only_th
 
 #[test]
 fn wsl_is_there_on_windows_alone() {
-    assert_eq!(nowhere_on(Method::WslList, Os::Windows), None);
-    assert!(nowhere_on(Method::WslList, Os::Macos).is_some());
+    assert_eq!(nowhere_on(Method::PlatformListWsl, Os::Windows), None);
+    assert!(nowhere_on(Method::PlatformListWsl, Os::Macos).is_some());
     assert_eq!(nowhere_on(Method::LinkedRead, Os::Macos), None);
 }
 
@@ -517,5 +518,21 @@ fn a_place_shut_by_its_own_permissions_does_not_shut_the_folder_it_is_in() {
             (home.join("Documents"), None),
             (home.join("Documents").join("shut"), Some(Ask::Never)),
         ]
+    );
+}
+
+#[test]
+fn a_file_of_tisty_is_not_named_though_a_pattern_reaches_it() {
+    let one = record(
+        &["linked.read"],
+        &["linked.read"],
+        &["{home}/.tisty/data/**"],
+    );
+    let home = std::env::temp_dir();
+    let file = "{home}/.tisty/data/docs/a.md";
+
+    assert_eq!(
+        bases(&home, |bases| named(&one, Some(file), bases)),
+        Err(Refused::Unapproved)
     );
 }

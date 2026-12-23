@@ -18,8 +18,8 @@ use super::*;
 const OWN_KIND: &str = "notebook/page";
 
 struct Room {
-    _tmp: tempfile::TempDir,
     session: Mutex<Session>,
+    _tmp: tempfile::TempDir,
 }
 
 fn room() -> Room {
@@ -222,6 +222,7 @@ fn opened(id: &str, sheets: Vec<Sheet>) -> Opened {
         id: id.to_owned(),
         print: "abc".to_owned(),
         name: format!("Name of {id}"),
+        provenance: "reviewed",
         contributes: Contributes {
             sheets,
             ..Contributes::default()

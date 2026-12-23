@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use super::*;
-use crate::plugin_bridge::lacks::testing::{letting, missing, open};
+use crate::plugin_bridge::lacks::testing::{in_tisty, letting, missing, open};
 use serde_json::json;
 use tisty_plugin::targets::Case;
 use tisty_plugin::trust::Provenance;
@@ -35,6 +35,7 @@ fn told(
             home: Some(&home),
             wsl,
             env: &env,
+            own: &in_tisty,
             case: Case::Kept,
         },
         &open(),
@@ -248,6 +249,7 @@ fn shown_inside(linked: &[&str], wsl: &[PathBuf]) -> Vec<Approval> {
             home: Some(&home),
             wsl,
             env: &env,
+            own: &in_tisty,
             case: Case::Kept,
         },
     )
@@ -291,6 +293,7 @@ fn an_approved_name_the_system_was_never_asked_for_is_asked_again() {
         home: Some(room.path()),
         wsl: &[],
         env: &env,
+        own: &in_tisty,
         case: Case::Kept,
     };
     let notes = vec!["{home}/Documents/notes/**".to_owned()];
@@ -305,4 +308,15 @@ fn an_approved_name_the_system_was_never_asked_for_is_asked_again() {
 
     letting(room.path()).knock(Some(room.path()), [room.path().join("Documents/notes")]);
     assert!(approved(&letting(room.path())));
+}
+
+#[test]
+fn a_pattern_that_names_only_what_is_tistys_is_never_asked_about() {
+    let own = "{home}/.tisty/data/**";
+
+    let all = told(&[SKILLS, own], &[], None, &[]).unwrap();
+
+    let names: Vec<&str> = all.iter().map(|one| one.pattern.as_str()).collect();
+    assert_eq!(names, [SKILLS]);
+    assert_eq!(told(&[SKILLS, own], &[], Some(&[own]), &[]), Ok(Vec::new()));
 }

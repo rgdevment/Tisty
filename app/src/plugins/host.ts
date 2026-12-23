@@ -13,7 +13,7 @@ import type {
 import { chainOf, onTongue } from "../locales";
 import type { Grants } from "./bridge";
 
-export const COMMAND_METHOD = "command";
+export const COMMAND_METHOD = "command.run";
 
 const NOTHING: Contributes = { commands: [], views: [], bars: [], blocks: [], settings: [] };
 
@@ -142,11 +142,13 @@ export const blocksOf = (plugins: readonly OpenPlugin[]): Shown<PluginBlock>[] =
 export const createsOf = (plugins: readonly OpenPlugin[]): Shown<PluginCreate>[] =>
   plugins.flatMap((plugin) => offered(plugin).create?.map((item) => ({ plugin, item })) ?? []);
 
-export const createFor = (
-  plugins: readonly OpenPlugin[],
-  language: string,
-): Shown<PluginCreate> | undefined =>
-  createsOf(plugins).find(({ item }) => item.language === language);
+export const MERMAID = "mermaid";
+// The id of Tisty's own, which no other plugin can carry.
+export const DIAGRAMS_PLUGIN = "diagrams";
+
+/** What stands in for Tisty's own «New diagram»: only its own plugin does, and any other is offered beside it. */
+export const isTistysDiagram = ({ plugin, item }: Shown<{ readonly language: string }>) =>
+  plugin.id === DIAGRAMS_PLUGIN && item.language === MERMAID;
 
 export const BRAIN_PLUGIN = "brain";
 

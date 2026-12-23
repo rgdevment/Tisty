@@ -651,9 +651,9 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::StoreGet,
         Method::StoreSet,
         Method::StoreDelete,
-        Method::StoreKeys,
-        Method::WslList,
-        Method::SyncStatus,
+        Method::StoreList,
+        Method::PlatformListWsl,
+        Method::SyncCheck,
         Method::NetworkFetch,
         Method::TasksCreate,
         Method::TasksUpdate,
@@ -704,7 +704,7 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
 
 #[test]
 fn the_store_methods_ask_for_store_own_and_it_is_no_longer_waiting() {
-    for name in ["store.get", "store.set", "store.delete", "store.keys"] {
+    for name in ["store.get", "store.set", "store.delete", "store.list"] {
         let method = Method::named(name).unwrap();
         assert_eq!(method.permission(), "store.own", "{name}");
     }
@@ -735,9 +735,12 @@ fn a_grant_above_what_its_provenance_allows_is_not_held() {
 
 #[test]
 fn the_wsl_list_is_named_served_and_asks_for_platform_wsl() {
-    assert_eq!(Method::named("platform.wsl.list"), Some(Method::WslList));
-    assert!(METHODS.iter().any(|(name, _)| *name == "platform.wsl.list"));
-    assert_eq!(Method::WslList.permission(), "platform.wsl");
+    assert_eq!(
+        Method::named("platform.listWsl"),
+        Some(Method::PlatformListWsl)
+    );
+    assert!(METHODS.iter().any(|(name, _)| *name == "platform.listWsl"));
+    assert_eq!(Method::PlatformListWsl.permission(), "platform.wsl");
 }
 
 #[test]
@@ -796,7 +799,7 @@ fn a_folder_the_person_chose_never_reaches_the_diary_inside_it() {
 
 #[test]
 fn sync_status_and_the_network_are_served_and_wait_no_longer() {
-    for (name, permission) in [("sync.status", "sync.status"), ("network.fetch", "network")] {
+    for (name, permission) in [("sync.check", "sync.status"), ("network.fetch", "network")] {
         assert_eq!(Method::named(name).unwrap().permission(), permission);
         assert!(!NOT_YET.contains(&permission), "{permission}");
     }
