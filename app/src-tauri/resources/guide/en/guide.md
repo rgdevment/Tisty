@@ -295,12 +295,14 @@ In **Settings › Look and window** you choose how Tisty looks on this computer.
 
 | Option | What it changes | Choices |
 | --- | --- | --- |
-| **Theme** | How the window is laid out | Harmony, Serene, Symmetry |
+| **Theme** | How the window is laid out | Harmony, Serene, Symmetry, Classic |
 | **Background tone** | The color of the side columns | Cool, Neutral, Warm |
 | **Right bar** | The shape of the column beside your tasks or a document | Tabs, One piece, Rail |
 | **Transparency** | On Windows 11 only: lets a little of the desktop background through the side columns | On or off |
 
-Tisty starts with Harmony, the cool tone and Tabs. Light or dark is chosen apart, under **Look**.
+Tisty starts with Harmony, the cool tone and Tabs.
+**Classic** is the window as it always was, with its own colors: while you use it, the tone and the transparency do not show.
+Light or dark is chosen apart, under **Look**.
 
 ### The Spread and reminders
 

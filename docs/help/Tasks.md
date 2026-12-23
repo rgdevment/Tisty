@@ -177,7 +177,7 @@ There is no prize for emptying the list.
 - Where the window is wide enough, a column tells you the rest of the day: what is coming this week, the four quadrants with their counts and the lists in use, in three parts: **Upcoming**, **Lists** and **Priorities**. It counts your whole store. What is coming, the quadrants and the lists open with a click.
 - Narrow the window and that column steps aside. The button at the top right also puts it away or brings it back.
 - An open task takes the place of that column. Close it and the column is back.
-- In **Spread**, the task opens beside the days only if they fit whole. To make room, the sidebar folds. If they still do not fit, the task takes the view, and **‹ Spread** brings you back to the days.
+- In **Spread**, the task opens beside the days only if they fit whole. To make room, the sidebar folds. If they still do not fit, the task takes the view, and **‹ Spread** brings you back to the week or month you were in.
 - The day's four counts stay at the top of the sidebar.
 
 ## Priorities: the Eisenhower matrix

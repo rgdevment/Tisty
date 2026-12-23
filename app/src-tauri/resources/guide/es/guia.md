@@ -295,12 +295,14 @@ En **Configuración › Aspecto y ventana** eliges cómo se ve Tisty en este equ
 
 | Opción | Qué cambia | Elecciones |
 | --- | --- | --- |
-| **Tema** | Cómo se reparte la ventana | Armonía, Sereno, Simetría |
+| **Tema** | Cómo se reparte la ventana | Armonía, Sereno, Simetría, Clásico |
 | **Tono del fondo** | El color de los laterales | Frío, Neutro, Cálido |
 | **Barra derecha** | La forma de la columna que va junto a tus tareas o a un documento | Pestañas, Una pieza, Riel |
 | **Transparencia** | Solo en Windows 11: deja pasar un poco del fondo de escritorio por los laterales | Encendida o apagada |
 
-Tisty empieza con Armonía, tono frío y Pestañas. El claro u oscuro se elige aparte, en **Aspecto**.
+Tisty empieza con Armonía, tono frío y Pestañas.
+**Clásico** es la ventana de siempre, con sus propios colores: mientras lo usas, el tono y la transparencia no aparecen.
+El claro u oscuro se elige aparte, en **Aspecto**.
 
 ### El reparto y los recordatorios
 
