@@ -253,8 +253,8 @@ impl Made {
         let said = self.given.subschema_for::<SaidData>().to_value();
         for why in Refused::ALL {
             let data = match self.data.remove(why.word()) {
-                // Only a plugin sends this one, and what a plugin refuses never brings Tisty's words.
-                Some(own) if why == Refused::Unfit => json!({ "anyOf": [own, said] }),
+                // Only a plugin sends this data, and never with Tisty's words.
+                Some(own) if *why == Refused::Unfit => json!({ "anyOf": [own, said] }),
                 Some(own) => json!({ "anyOf": [{ "allOf": [own, said] }, said] }),
                 None => said.clone(),
             };

@@ -68,6 +68,7 @@ import type {
   NoteWritten,
   Preview,
   ProcessEnded,
+  SaidData,
   Shown,
   SomeOfBlockFound,
   SomeOfDocFound,
@@ -80,12 +81,26 @@ import type {
 } from "./shapes";
 
 export interface RefusalData {
-  readonly absent: LacksData;
-  readonly barred: LacksData;
-  readonly changed: ChangedData;
-  readonly denied: LacksData;
-  readonly invalid: InvalidData;
-  readonly unfit: UnfitData;
+  readonly absent: (LacksData & SaidData) | SaidData;
+  readonly barred: (LacksData & SaidData) | SaidData;
+  readonly behind: SaidData;
+  readonly busy: SaidData;
+  readonly changed: (ChangedData & SaidData) | SaidData;
+  readonly closed: SaidData;
+  readonly denied: (LacksData & SaidData) | SaidData;
+  readonly failed: SaidData;
+  readonly full: SaidData;
+  readonly invalid: (InvalidData & SaidData) | SaidData;
+  readonly locked: SaidData;
+  readonly malformed: SaidData;
+  readonly missing: SaidData;
+  readonly stopped: SaidData;
+  readonly timeout: SaidData;
+  readonly "too-big": SaidData;
+  readonly unapproved: SaidData;
+  readonly unfit: UnfitData | SaidData;
+  readonly unknown: SaidData;
+  readonly unreadable: SaidData;
 }
 
 export interface TistyMethods {

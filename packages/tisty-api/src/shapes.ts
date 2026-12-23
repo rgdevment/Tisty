@@ -834,6 +834,15 @@ export type Refusal =
   /** This system has no such thing. */
   | "absent";
 
+/** What comes with every refusal. */
+export interface SaidData {
+  /**
+   * Tisty's own words for it, in the person's language, to be shown as they are. Decide on the
+   * message, never on these: they change with the language and from one version to another.
+   */
+  readonly said: string;
+}
+
 /** A heading and what is under it. */
 export interface Section {
   /** Its first byte, and the one past its last. */
