@@ -704,7 +704,7 @@ fn told_of(
     runs: &Runs,
     stopped: &dyn Fn() -> bool,
 ) -> (Result<Ran, Refused>, Vec<Vec<Going>>) {
-    let args = json!({"name": name, "script": body, "seconds": seconds});
+    let args = json!({"name": name, "script": body, "timeoutMs": seconds * 1_000});
     let ticket = look(who, asked(&args).unwrap()).unwrap().ticket;
     let lists = Mutex::new(Vec::new());
     let tell = |going: Vec<Going>| lists.lock().unwrap().push(going);
