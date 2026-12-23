@@ -781,6 +781,16 @@ describe("a live frame that rests", () => {
     expect(isFront(figure)).toBe(false);
   });
 
+  it("hears the mouse gone as it leaves the sheet straight from the block", async () => {
+    const [figure] = await drawnOn(["a"]);
+    point(figure, "pointerenter");
+    await pass(STAYS_MS);
+    const { frame } = await relay(figure);
+
+    point(document.documentElement, "pointerleave");
+    expect(pointsAt).toHaveBeenLastCalledWith(frame, false);
+  });
+
   it("closes after a press that was handed to Tisty", async () => {
     const View = document.defaultView as Window & typeof globalThis;
     const Real = View.MouseEvent;

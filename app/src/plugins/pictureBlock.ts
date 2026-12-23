@@ -374,6 +374,7 @@ export const pictureBlock = ({
     if (over && !drawn.contains(event.target as Node | null)) parted();
   };
   page.addEventListener("pointermove", beside, true);
+  page.documentElement.addEventListener("pointerleave", parted);
   shown.host.addEventListener("focus", wake);
 
   all.add(reached);
@@ -407,6 +408,7 @@ export const pictureBlock = ({
       for (const one of [dwelling, resting, untold, settling, pressing, resizing])
         clearTimeout(one);
       page.removeEventListener("pointermove", beside, true);
+      page.documentElement.removeEventListener("pointerleave", parted);
       page.removeEventListener("pointerup", released);
       page.removeEventListener("pointercancel", released);
       unwanted();
