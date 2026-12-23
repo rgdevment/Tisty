@@ -4,7 +4,7 @@ use std::process::{Command, Stdio};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-mod person;
+use crate::person;
 use person::in_days;
 
 const NOBODY: &str = "01J00000000000000000000000";

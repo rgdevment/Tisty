@@ -25,7 +25,7 @@ pub struct Library {
 }
 
 /// The ones the installer carries, once, for the window and the plugins alike. Their tables are written by
-/// `npm run libraries` in `app`, and the window does not build with files that say otherwise.
+/// `pnpm run libraries` in `app`, and the window does not build with files that say otherwise.
 pub const SHARED: &[Library] = &[Library {
     named: "mermaid@12",
     table: include_str!("libraries/mermaid@12.sha256"),

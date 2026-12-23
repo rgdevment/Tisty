@@ -12,8 +12,8 @@
     "./side.css": "./src/side.css"
   },
   "dependencies": {
-    "tisty-platform": "file:../tisty-platform",
-    "tisty-sheet": "file:../tisty-sheet"
+    "tisty-platform": "workspace:*",
+    "tisty-sheet": "workspace:*"
   },
   "peerDependencies": {
     "@codemirror/autocomplete": "*",
@@ -27,7 +27,7 @@
     "@lezer/markdown": "^1.8.2"
   },
   "devDependencies": {
-    "@tisty/contracts": "file:../../contracts/dist/typescript",
+    "@tisty/contracts": "workspace:*",
     "jsdom": "*",
     "vitest": "*"
   }

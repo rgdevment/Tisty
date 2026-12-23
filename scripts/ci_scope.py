@@ -340,7 +340,7 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         _mark(scope, "rust", "rust_fmt")
         return True
 
-    # The phone's window is linted, built and tested by the window job, as `npm test` runs it.
+    # The phone's window is linted, built and tested by the window job, as `pnpm test` runs it.
     if path.startswith("app/mobile/"):
         _mark(scope, "window")
         return True
@@ -361,11 +361,11 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         )
         return True
 
-    if path in ("package.json", "package-lock.json", "app/package.json") or (
+    if path in ("package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "app/package.json") or (
         path.startswith("packages/") and path.endswith("/package.json")
     ):
         _mark(scope, "deps_npm", "notices", "window", "engines", "guide_static")
-        if path in ("package.json", "package-lock.json"):
+        if path in ("package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"):
             _mark(scope, "markdown")
         return True
 

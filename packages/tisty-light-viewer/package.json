@@ -21,7 +21,7 @@
     "lowlight": "^3.3.0",
     "mermaid": "^12.4.0",
     "solid-js": "2.0.4",
-    "tisty-sheet": "file:../tisty-sheet"
+    "tisty-sheet": "workspace:*"
   },
   "devDependencies": {
     "@solidjs/testing-library": "1.0.0-rc.2",
