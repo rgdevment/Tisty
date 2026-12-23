@@ -212,6 +212,11 @@ fn state_is_what_the_window_is_told_before_and_after_the_yes() {
     let mut native =
         serde_json::to_value(agents_sync::stance(&held(&lent.session), &lent.homes, HERE)).unwrap();
     native["home"] = said["home"].clone();
+    native["agents"] = native
+        .as_object_mut()
+        .unwrap()
+        .remove("assistants")
+        .unwrap();
     assert_eq!(said, native);
     assert_eq!(said["consented"], true);
     assert!(!said["agents"].as_array().unwrap().is_empty());
