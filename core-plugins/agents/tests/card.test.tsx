@@ -1,5 +1,5 @@
 import { act } from "react";
-import type { AgentDoc, HookLook, Line } from "tisty-api";
+import type { AgentDoc, HookLook, AgentLine as Line } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { doc, hookLook, look, meter, place, skillMeter } from "./made";
 

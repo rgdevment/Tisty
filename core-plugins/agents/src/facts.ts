@@ -1,4 +1,4 @@
-import type { AgentDoc, Here, Place } from "tisty-api";
+import type { AgentDoc, AgentHere as Here, AgentPlace as Place } from "tisty-api";
 import { addressOf } from "./front";
 import { fill, perCount, t, type Word } from "./locales";
 import { weigh } from "./weigh";

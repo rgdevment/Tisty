@@ -1,20 +1,4 @@
-import type {
-  Advice,
-  Counts,
-  Day,
-  HookEvent,
-  HookTools,
-  Meter,
-  Outcome,
-  PartKind,
-  Rest,
-  ScorePart,
-  Signal,
-  SignalKind,
-  Slow,
-  Times,
-  Tool,
-} from "tisty-api";
+import type { MeterAdvice as Advice, MeterCounts as Counts, MeterDay as Day, HookEvent, HookTools, HookMeter as Meter, MeterOutcome as Outcome, MeterPartKind as PartKind, MeterRest as Rest, MeterScorePart as ScorePart, MeterSignal as Signal, MeterSignalKind as SignalKind, MeterSlow as Slow, Times, MeterTool as Tool } from "tisty-api";
 import { hookAgentNamed } from "./assistants";
 import { numbered, stamped } from "./format";
 import { TOOLS_WORD } from "./hookWords";

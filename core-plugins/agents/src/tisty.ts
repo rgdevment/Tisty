@@ -1,14 +1,4 @@
-import type {
-  AgentHook,
-  AgentsHooksMethods,
-  AgentsMethods,
-  AgentsResolveMethods,
-  AgentsWriteMethods,
-  DocCard,
-  DocRead,
-  FolderCard,
-  Whom,
-} from "tisty-api";
+import type { AgentHook, AgentsHooksMethods, AgentsMethods, AgentsResolveMethods, AgentsWriteMethods, DocCard, DocRead, FolderCard, AgentWhom as Whom } from "tisty-api";
 import { call } from "./bridge";
 import { askInTime, callInLine } from "./line";
 import { CARD_OPEN_MENU } from "./provisional";

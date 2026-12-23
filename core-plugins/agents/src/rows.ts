@@ -1,12 +1,4 @@
-import type {
-  AgentHook,
-  AgentRow,
-  AgentsState,
-  DocCard,
-  FolderCard,
-  HookLook,
-  Meter,
-} from "tisty-api";
+import type { AgentHook, AgentRow, AgentsState, DocCard, FolderCard, HookLook, HookMeter as Meter } from "tisty-api";
 import { ASSISTANTS, assistantNamed } from "./assistants";
 import { mends, registrable } from "./hookWords";
 import { t } from "./locales";

@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { AgentsState, Line, Whom } from "tisty-api";
+import type { AgentsState, AgentLine as Line, AgentWhom as Whom } from "tisty-api";
 import type { TistySkills } from "../agentsSync";
 import type { Shadow } from "../wiredHooks";
 import type {
@@ -13,18 +13,7 @@ import type {
 } from "./agentShapes";
 import type { Shelf } from "./documents";
 
-export type {
-  AgentKind,
-  AgentsState,
-  Backup,
-  Hand,
-  Line,
-  NamedDoc,
-  OwnFront,
-  Theirs,
-  Whom,
-  Whose,
-} from "tisty-api";
+export type { AgentKind, AgentsState, AgentBackup as Backup, AgentHand as Hand, AgentLine as Line, AgentNamed as NamedDoc, AgentFront as OwnFront, AgentTheirs as Theirs, AgentWhom as Whom, AgentOf as Whose } from "tisty-api";
 export type {
   AgentDoc,
   AgentRow,
