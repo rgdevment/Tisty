@@ -723,3 +723,65 @@ fn a_name_in_a_distribution_reaches_nothing_yet() {
         assert!(targets::unspelled("{wsl}/mnt/c/a.md", bases).is_none());
     });
 }
+
+#[test]
+fn a_file_of_tisty_is_neither_listed_nor_read_though_a_pattern_reaches_it() {
+    let home = tempfile::tempdir().unwrap();
+    put(home.path(), "apps/kept/.tisty/data/docs/a.md", b"mine");
+    put(home.path(), "apps/kept/notes/b.md", b"theirs");
+    let approved = vec!["{home}/apps/kept/**".to_owned()];
+
+    let (found, read) = bases(home.path(), |bases| {
+        (
+            listed(&approved, bases, &open(), &|| false).unwrap(),
+            read(
+                &approved,
+                "{home}/apps/kept/.tisty/data/docs/a.md",
+                bases,
+                &open(),
+            ),
+        )
+    });
+
+    assert_eq!(paths(&found), ["{home}/apps/kept/notes/b.md"]);
+    assert_eq!(read, Err(Refused::Unapproved));
+}
+
+#[test]
+fn no_pattern_reaches_the_tisty_of_this_computer() {
+    let home = Current.home().unwrap();
+    let own = Current.defaults().unwrap();
+    let kept = [
+        (own.data, "docs/a.md"),
+        (own.config, "private/plugins/addon-records/acme.json"),
+        (own.cache, "a.md"),
+    ];
+    with_bases_here(|bases| {
+        for (folder, file) in kept {
+            let Ok(under) = folder.strip_prefix(&home) else {
+                continue;
+            };
+            let names: Vec<_> = under
+                .components()
+                .map(|one| one.as_os_str().to_string_lossy())
+                .collect();
+            let pattern = format!("{{home}}/{}/**", names.join("/"));
+            assert!(targets::parse(&pattern).is_some(), "{pattern}");
+
+            let at = folder.join(file);
+            assert!(!targets::allows(&[pattern], &at, bases), "{at:?}");
+        }
+    });
+}
+
+// The day a distribution gets a base, its `/mnt/<drive>` reaches this computer's Tisty by a name `own` does not know.
+#[test]
+fn a_name_in_a_distribution_reaches_nothing_yet() {
+    let said = "{wsl}/mnt/c/**";
+    assert!(targets::parse(said).is_some());
+
+    with_bases_here(|bases| {
+        assert!(targets::starts(&[said.to_owned()], bases).is_empty());
+        assert!(targets::unspelled("{wsl}/mnt/c/a.md", bases).is_none());
+    });
+}

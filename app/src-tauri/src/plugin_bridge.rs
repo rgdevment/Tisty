@@ -140,8 +140,11 @@ impl Approved {
             return self.close(&record.id);
         }
         let mut open = self.open.write().unwrap_or_else(PoisonError::into_inner);
-        if let Some(kept) = open.get_mut(&record.id) {
-            *kept = record;
+        match open.get_mut(&record.id) {
+            Some(kept) if record.is_as_judged(kept) => *kept = record,
+            // Another package or level than the one judged when it opened: it waits to be judged again.
+            Some(_) => drop(open.remove(&record.id)),
+            None => {}
         }
     }
 
@@ -178,7 +181,7 @@ impl Approved {
             .write()
             .unwrap_or_else(PoisonError::into_inner)
             .retain(|_, kept| match read(kept) {
-                Some(now) if now.print == kept.print && now.standing(SERVED) == Standing::Ready => {
+                Some(now) if now.is_as_judged(kept) && now.standing(SERVED) == Standing::Ready => {
                     *kept = now;
                     true
                 }
