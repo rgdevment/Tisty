@@ -748,7 +748,7 @@ fn planned(
             let asked = search::asked(state, record, method, args, stopped)?;
             Ok(Planned::Search(Box::new(asked)))
         }
-        Method::DocsBlocks => {
+        Method::DocsListBlocks => {
             let asked = blocks::asked(state, record, args, stopped)?;
             Ok(Planned::Blocks(Box::new(asked)))
         }
@@ -1332,6 +1332,9 @@ async fn said_yes<T: Send + 'static>(
     Ok(done)
 }
 
+#[cfg(test)]
+#[path = "plugin_bridge_linking_test.rs"]
+mod linking;
 #[cfg(test)]
 #[path = "plugin_bridge_test.rs"]
 mod tests;

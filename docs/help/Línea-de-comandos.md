@@ -7,12 +7,12 @@ La ventana es la forma de entrar, para tus tareas y para tus documentos.
 Queda solo lo que usa tu agente:
 
 - **`tisty mcp`**: la puerta por la que entra.
-- **`tisty hook`**: al que llaman los hooks que Tisty le agrega al empezar una sesión, antes y después de algunas herramientas y al terminar un turno (mira [[Agentes y MCP|Agentes-y-MCP]]).
+- **`tisty hook`**: al que llaman los hooks que Tisty le agrega al empezar una sesión, en algunos agentes cuando envías un mensaje, antes y después de algunas herramientas y al terminar un turno (mira [[Agentes y MCP|Agentes-y-MCP]]).
   - Lee lo que manda el agente y responde en la forma que ese agente entiende.
   - Siempre termina sin error, así que nunca detiene un turno.
 - **`tisty run-hook`**: la única línea con la que un agente corre un hook que creaste y registraste en Agentes.
   - Igual que `tisty hook`, nunca hace fallar el turno.
-  - Solo tu script, si termina con 2 antes de una herramienta, la detiene.
+  - Solo tu script, si termina con 2 antes de una herramienta, la detiene. Si termina con 2 al terminar un turno, se lo devuelve al agente una vez.
 - **`tisty hooks <plugin>`**: imprime los hooks que lleva un plugin, para quien arma los plugins.
 - **`tisty --version`** y **`tisty --help`** también responden.
 

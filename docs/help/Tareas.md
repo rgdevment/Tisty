@@ -153,6 +153,12 @@ Las vistas te muestran tus tareas de distintas maneras.
   - Confirmar una tarea madre da por hechas sus partes que el agente ya dijo listas.
   - Los pasos que un agente da por listos no están aquí: esperan en la página de la tarea.
 
+**Para ver menos, o en otro orden**
+
+- **Sólo de**, junto a las vistas, deja las listas que marcas.
+- **Proyecto** deja las partes de las tareas que marcas. Aparece cuando hay una tarea con partes en marcha.
+- **Por tiempo**, arriba de la lista, la agrupa por lista, tema o naturaleza.
+
 **Lo que hace el agente, aparte**
 
 En cada lista, las tareas que un agente anotó para sí van en **Lo hace el agente**, aparte de **Te toca**.
@@ -168,7 +174,7 @@ No hay premios por vaciar la lista.
 
 - La ventana tiene tres columnas como máximo: lo que estás mirando, la lista y la tarea que abriste.
 - La lista se queda donde está. No se corre al centro del espacio que sobra, así que abrir una tarea no mueve nada.
-- Si la ventana es lo bastante ancha, una columna te cuenta el resto del día: lo que viene en la semana, los cuatro cuadrantes con sus cuentas y las listas en uso. Cuenta todo tu almacén, y cada cifra es una entrada.
+- Si la ventana es lo bastante ancha, una columna te cuenta el resto del día: lo que viene en la semana, los cuatro cuadrantes con sus cuentas y las listas en uso. Cuenta todo tu almacén. Lo que viene, los cuadrantes y las listas se abren con un clic.
 - Si estrechas la ventana, esa columna se aparta. Una tarea siempre le gana el espacio.
 - Las cuatro cuentas del día quedan arriba en la barra lateral.
 
@@ -231,7 +237,7 @@ Cada una trae una pista en gris que se va al escribir.
 
 **Para agregar, renombrar o quitar secciones**
 
-1. Presiona **Secciones**. Ahora puedes escribir los títulos.
+1. Presiona **Secciones**, al pie de la tarea. Al lado de la lista, está en **⋯**. Ahora puedes escribir los títulos.
 2. **Agregar una sección** suma una al final.
 3. El botón junto a cada título quita esa sección, sin borrar lo escrito en ella.
 4. Presiona **Listo** para volver a la página.
@@ -322,7 +328,7 @@ Su tarjeta queda donde la escribiste.
 - **Es parte de otra…** busca por nombre la tarea a la que pertenece.
 - **Soltarla** la separa.
 - El trayecto de las dos cuenta cuándo se sumó una parte y cuándo se soltó.
-- Si cierras una tarea con partes abiertas, Tisty te pide soltarlas en el mismo gesto. Deshacer las devuelve.
+- Si cierras una tarea con partes abiertas, el botón dice **Cerrar y descartar las abiertas**: se descartan con ella. Deshacer las devuelve.
 - Junto a la página, **Enlazado desde** dice qué documentos y qué otras tareas citan o mencionan esta. Mira [[Tareas en documentos|Tareas-en-documentos]].
 - Una tarea creada desde un documento, o desde una idea de Ideas, muestra **Nació en** junto a su página. Un clic abre ese documento.
 
@@ -416,6 +422,11 @@ Una rutina tiene una sola página para todas sus vueltas. Sus secciones son **Pa
 
 Lo que escribas en **Esta vez** es de la vuelta que corre.
 
+**Para terminar una rutina**
+
+- Presiona **Terminar la repetición**, donde otra tarea tiene **No lo haré**. No se crean más vueltas, y lo que está en el archivo se queda.
+- Para ponerle un último día, toca **↻** en la fila de arriba y elige **Termina el…**.
+
 ## Revisión semanal
 
 Sin un repaso cada tanto, lo capturado se acumula sin decidir.
@@ -426,7 +437,7 @@ Tiene tres paradas. Cada parada se marca ✓ cuando ya no espera nada:
 
 1. **Por decidir**: las tareas sin lista. Tienes **Abrir**, para darles lista o fecha, **Completar** y **No lo haré**. Si quedan ideas, **Abrir Ideas** te lleva a donde se ordenan.
 2. **Marcados como pasados**: los documentos que un agente marcó, con su motivo. Puedes **Archivar**, **Borrarlo** o **Quitar la marca**.
-3. **Hace tiempo que no abres**: los mismos de la Biblioteca, sin abrir en este equipo ni escribir en 60 días. Puedes **Abrir** o **Archivar**.
+3. **Hace tiempo que no abres**: los mismos de la Biblioteca, sin abrir en este equipo ni escribir en 60 días. Haz clic en su título para abrirlo, o presiona **Archivar**.
 
 **Para que te avise cada semana**
 
@@ -439,7 +450,7 @@ Tiene tres paradas. Cada parada se marca ✓ cuando ya no espera nada:
 
 **Al terminar**
 
-**Terminar la revisión** completa la vuelta de esta semana. La siguiente nace con su aviso.
+**Terminar la revisión**, que aparece desde el día que toca, completa la vuelta de esta semana. La siguiente nace con su aviso.
 
 **Con tu agente**
 
@@ -462,7 +473,7 @@ Mientras escribes en su página, esas mismas teclas ponen un salto de página.
 
 **Para terminarla con un resumen**
 
-1. Toca **Cerrar con resumen**.
+1. Toca **Cerrar con resumen**, al pie de la tarea. Al lado de la lista, está en **⋯**, junto con **No lo haré**.
 2. Escribe dos líneas de cómo salió.
 3. La tarea se termina. Tus líneas van primero en **Al cerrarla**. En una rutina, quedan con su vuelta.
 
@@ -513,6 +524,6 @@ Apaga **Que Tisto se asome** en **Configuración › Aspecto y ventana**.
 
 Al terminar una tarea, o al apartarla con **No lo haré**, un aviso dice que queda en el archivo. Ofrece **Deshacer**, que la reabre.
 
-- Sale con las tareas principales que cierras tú. No sale con sus partes ni con las que se repiten.
+- Sale con las tareas que cierras tú. Completar una parte, o una vuelta de una tarea que se repite, no lo muestra.
 - Sale solo para la última que terminaste.
 - Sale aunque Tisto no se asome.

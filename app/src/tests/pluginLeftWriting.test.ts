@@ -12,10 +12,13 @@ import { reads } from "../plugins/methods";
 
 const GRANTED = ["tasks.read", "docs.write", "tasks.write", "store.own"];
 
+let plugin = "";
+let many = 0;
+
 const asked = async (method: string, timeoutMs?: number) => {
   const { port1, port2 } = new MessageChannel();
   const bridge = openBridge(port1, {
-    methods: reads("acme"),
+    methods: reads(plugin),
     grants: new Map(GRANTED.map((permission) => [permission, { permission }])),
     timeoutMs,
   });
@@ -25,6 +28,8 @@ const asked = async (method: string, timeoutMs?: number) => {
 };
 
 beforeEach(() => {
+  many += 1;
+  plugin = `acme-${many}`;
   ipc.cancel.mockReset().mockResolvedValue(undefined);
   ipc.call.mockReset().mockImplementation(() => new Promise(() => {}));
 });
@@ -46,13 +51,13 @@ describe("what a plugin was writing when the person left its page", () => {
 
     bridge.stop();
 
-    expect(ipc.cancel).toHaveBeenCalledWith("acme", "token");
+    expect(ipc.cancel).toHaveBeenCalledWith(plugin, "token");
   });
 
   it("stops when it took too long, since the plugin was told it was not written", async () => {
     await asked("docs.addEntry", 20);
 
-    await vi.waitFor(() => expect(ipc.cancel).toHaveBeenCalledWith("acme", "token"));
+    await vi.waitFor(() => expect(ipc.cancel).toHaveBeenCalledWith(plugin, "token"));
   });
 
   it("stops when the plugin broke the bridge", async () => {
@@ -60,6 +65,6 @@ describe("what a plugin was writing when the person left its page", () => {
 
     port.postMessage("no JSON at all");
 
-    await vi.waitFor(() => expect(ipc.cancel).toHaveBeenCalledWith("acme", "token"));
+    await vi.waitFor(() => expect(ipc.cancel).toHaveBeenCalledWith(plugin, "token"));
   });
 });

@@ -109,7 +109,7 @@ El agente recibe un resumen de unos 2.000 caracteres. Le llega aunque no llame a
 
 Al empezar no recibe cómo está git ni lo que dejó otro equipo: el **Relevo entre tus equipos**, que hacía eso, está apagado en esta versión.
 
-**Al terminar un turno que editó archivos y no escribió nada en Tisty**
+**Al terminar un turno que editó archivos de un proyecto y no escribió nada en Tisty**
 
 1. Tisty le devuelve el turno una vez.
 2. Si era trabajo de una tarea, le pide que marque ahí los pasos terminados o deje el estado, en una sola llamada.
@@ -120,7 +120,7 @@ Si no la dio por hecha, Tisty le devuelve el turno una vez, para que la informe 
 Nunca lo hace con una tarea tuya.
 
 **Después de un `git push`, un `gh pr create` o un `gh pr merge`**
-Si el agente escribió en una tarea en esa sesión, o el pull request ya está anotado en una, dice cuál pasó y le pide anotar el pull request en su tarea, o la rama mientras no tenga pull request.
+Si el agente escribió en una tarea o leyó una en esa sesión, o el pull request ya está anotado en una, dice cuál pasó y le pide anotar el pull request en su tarea, o la rama mientras no tenga pull request.
 
 - En Claude Code, Devin Desktop y OpenCode pregunta en el acto.
 - En los demás agentes, al terminar el turno, en un solo mensaje para todos.
@@ -146,6 +146,7 @@ Qué miran y qué guardan, en [[Privacidad]].
 
 A veces un agente que tiene Tisty a mano deja el encargo para otro en un `.md`, donde nadie lo va a buscar.
 Este hook le pregunta **antes**, una sola vez. Si insiste, lo deja pasar.
+Al terminar el turno, Tisty le lista los archivos que quedaron fuera, una vez cada uno, para que los traiga.
 
 Según lo que va a dejar, Tisty le dice dónde va:
 
@@ -158,7 +159,8 @@ Según lo que va a dejar, Tisty le dice dónde va:
 **Qué mira.** Solo archivos de texto nuevos:
 
 - los que terminan en `.md`, `.markdown`, `.txt`, `.rst`, `.adoc` u `.org`;
-- los que se llaman `HANDOFF`, `NOTES`, `TODO`, `PLAN`, `PROMPT` o `BRIEF`, sin extensión.
+- los que se llaman `HANDOFF`, `NOTES`, `TODO`, `PLAN`, `PROMPT` o `BRIEF`, sin extensión;
+- los que terminan en `.html`, `.htm` o `.csv`, si su nombre dice `handoff`, `brief` o `prompt`.
 
 Editar uno que ya existe no pregunta.
 En un comando, mira solo dónde escribe lo que el propio comando dice, como `echo … > nota.md`, `cat > nota.md`, `tee` o `Set-Content`, también dentro de `powershell -Command "…"` y en una línea de Python como `python3.12 -Ic`, y qué archivo le pasa a `git` o `gh` como mensaje o cuerpo (`-F`, `--body-file`, `$(cat …)`).
@@ -170,12 +172,12 @@ En un comando, mira solo dónde escribe lo que el propio comando dice, como `ech
 - una bóveda de notas (`.obsidian`, `.logseq`), una carpeta temporal o de configuración, ni `node_modules`;
 - el cuerpo o el título de un pull request, por su nombre (`pr-*`, `*-body.md`, `*.pr.md` o `*-title.txt`), o porque el mismo comando que lo escribe se lo pasa a `git` o `gh`;
 - un `README`, una `LICENSE`, un `AGENTS.md` o un `requirements.txt`;
-- los recordatorios, la lista de pasos del turno ni los subagentes.
+- los recordatorios, la lista de pasos del turno ni lanzar un subagente.
 
 Las notas que las sesiones se dejan entre ellas (`side-session-notes`) sí pregunta, aunque estén en una carpeta de configuración: otra sesión las lee después, y eso va en Tisty.
 Esos cuatro nombres salen de los cuerpos de pull request de un solo equipo. Con otra costumbre, cuesta una pregunta por carpeta.
 
-**Cuántas veces.** Una vez por sesión y carpeta, y en tres carpetas por sesión como mucho.
+**Cuántas veces.** Una vez por sesión y carpeta, y en tres carpetas por sesión como mucho. En Gemini CLI, Cursor, Antigravity CLI y Devin Desktop, una vez por archivo, y por ocho archivos por sesión como mucho.
 Si después el agente le pasa a `git` o `gh` un archivo por el que preguntó, se le devuelve la pregunta de esa carpeta y el archivo sale de la lista del fin del turno.
 
 **En qué agentes.** En todos los que tienen los hooks de Tisty, con estos detalles:
@@ -340,7 +342,7 @@ Si otra mano deja una línea `hook-` que falta, se repite o no se entiende, el h
 
 Un hook tuyo corre solo después de que lo registras.
 
-1. Abre la página del hook. En la fila «Este equipo» están **Registrar** y **Verificar**. Cuando ya corre bien, queda solo **Verificar**.
+1. Abre la página del hook. En la fila «Este equipo» están **Registrar** y **Verificar**. Cuando ya corre bien, quedan **Verificar** y **Quitarlo de los agentes**.
 2. **Registrar** te muestra el script entero y los archivos que va a tocar: «Registrar guard.ps1 en este equipo».
 3. Toca **Sí, registrar**. Entonces:
    - Tisty guarda el script en este equipo, en su carpeta de datos;
@@ -350,9 +352,9 @@ Un hook tuyo corre solo después de que lo registras.
 En la barra lateral, un punto al lado de cada hook te dice cómo está:
 
 - **Verde**: está registrado donde corre.
-- **Amarillo**: falta registrarlo aquí o en una distro de WSL de este equipo.
+- **Amarillo**: falta registrarlo aquí o en una distro de WSL de este equipo, o cambió y la versión nueva espera tu sí.
 - **Aro amarillo**: corre, pero el medidor tiene un aviso: se acerca a su plazo o hubo llamadas sin revisar. Ver [Cómo ha corrido](#cómo-ha-corrido).
-- **Rojo**: algo falló. Por ejemplo, cambió desde que lo registraste.
+- **Rojo**: algo falló. Por ejemplo, su línea ya no está en el archivo de un agente.
 - **Gris**: no corre aquí. Por ejemplo, es de otro equipo o la puerta de los agentes está cerrada.
 
 Lo que conviene saber:
@@ -395,14 +397,14 @@ Según cómo termina:
   - A veces Tisty no puede saber si el agente ya siguió por un hook, porque el agente no lo dice ni nombra su sesión. Entonces deja terminar el turno.
 - **Se le acaba el tiempo**: Tisty lo detiene, deja pasar la llamada y avisa:
   - siempre, con una línea en stderr;
-  - una vez por sesión y por hook, con un aviso corto donde el agente lo pueda leer: antes de una herramienta, en Claude Code; después de una herramienta, en Claude Code y Devin; al empezar una sesión, en todos.
+  - cada vez, con un aviso corto donde el agente lo pueda leer: antes de una herramienta, en Claude Code; después de una herramienta, en Claude Code y Devin; al empezar una sesión, en todos.
 - **Cualquier otra cosa**, como un error o un intérprete que falta: deja pasar la llamada.
 
 **Cuando no corre como está escrito**
-Tisty además lo anota en el registro de este equipo, una vez por sesión y motivo.
+Tisty además lo anota en el registro de este equipo, cada vez.
 
-- Pasa cuando no está registrado, cambió, le falta el intérprete, no arrancó o se le acabó el tiempo.
-- Anota el nombre del hook, el agente, la distro si la hay y el motivo. Nunca el script ni lo que escribió.
+- Pasa cuando no está registrado, no elegiste ese agente, cambió, le falta el intérprete, no arrancó, terminó con error o se le acabó el tiempo.
+- Anota un código corto en vez del nombre del hook, el agente, la herramienta, cuánto tardó, la distro si la hay y el motivo. Nunca el script ni lo que escribió.
 - También anota cuando no logra sacar de sus agentes un hook que eliminaste.
 
 **En Windows**, cada tipo corre con:
@@ -448,13 +450,13 @@ En la página del hook, cada distro de este equipo tiene su propia fila, como «
 
 **Probarlo una vez**
 
-1. Toca **Probarlo una vez**. Corre el script de verdad, con una muestra de lo que mandaría el agente.
+1. Toca **Probarlo una vez** y después **Correrlo**. Corre el script de verdad, con una muestra de lo que mandaría el agente.
 2. Corre en este equipo o, desde la fila de una distro, dentro de ella.
 3. Después te dice cómo terminó y lo que escribió, por ejemplo:
    - «Terminó con 2: detiene la llamada», antes de una herramienta;
    - «Terminó con 2: devuelve el turno una vez», al terminar un turno.
 
-Si todavía no lo has registrado, primero te muestra el script y te pide **Correrlo**.
+Si todavía no lo has registrado, también te muestra el script antes de que digas que sí.
 
 Un agente puede ver otro PATH que Tisty. Por eso, lo que corre en la prueba puede no correr en el agente.
 
@@ -666,7 +668,7 @@ Viven dentro de la app, no en tu almacén:
 
 - La ficha muestra solo las carpetas de los agentes que tienes en este equipo.
 - La fila de la carpeta compartida nombra a cada agente que la lee, como «Codex · Copilot · OpenCode». Encenderlas o apagarlas ahí vale para todos ellos.
-- Esto es solo para las ocho skills de Tisty. Tus propias skills de la carpeta [[Agentes|Carpeta-AGENTS]] se escriben para Claude Code, Codex, GitHub Copilot, Gemini CLI, Cursor y DeepSeek Harness, como cuenta esa página.
+- Esto es solo para las ocho skills de Tisty. Tus propias skills de la carpeta [[Agentes|Carpeta-AGENTS]] se escriben para Claude Code, Codex, GitHub Copilot, Gemini CLI, Cursor y DeepSeek Harness, y otros agentes también pueden leerlas, como cuenta esa página.
 
 **Dentro de WSL.**
 Cada distro que aparece en **Conectados** tiene su propia fila **Skills de Tisty**, con su propio sí.

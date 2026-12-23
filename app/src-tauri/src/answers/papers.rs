@@ -498,7 +498,7 @@ pub(crate) fn made_with(
             .map(|one| one.order.as_str()),
     );
     let signed_as = signing(&session.state);
-    session.commit(Op::DocAdd {
+    let added = Op::DocAdd {
         id: ulid::Ulid::generate(),
         d: tisty_core::event::DocAdd {
             step_of: None,
@@ -515,7 +515,8 @@ pub(crate) fn made_with(
             task_of: None,
             edited: None,
         },
-    })?;
+    };
+    session.commit_new(&made.id, added)?;
     Ok(made)
 }
 

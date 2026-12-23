@@ -15,6 +15,8 @@ use tisty_plugin::record::Grant;
 use tisty_plugin::trust::Provenance;
 use ulid::Ulid;
 
+use crate::housed::Housed;
+
 #[path = "plugin_docs_fields_test.rs"]
 mod fields;
 #[path = "plugin_docs_move_test.rs"]
@@ -24,8 +26,7 @@ const WRITER: &str = "scribe";
 const OLD: &str = "# Notes\n\nold\n";
 
 struct Room {
-    _tmp: tempfile::TempDir,
-    session: Mutex<Session>,
+    session: Housed<Mutex<Session>>,
 }
 
 struct Doc {
@@ -34,15 +35,14 @@ struct Doc {
 }
 
 fn room() -> Room {
-    let tmp = tempfile::tempdir().unwrap();
-    let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
-    std::fs::create_dir_all(paths.docs()).unwrap();
-    let mut session = Session::at(paths).unwrap();
-    session.locale = Some("en-US".to_owned());
-    Room {
-        _tmp: tmp,
-        session: Mutex::new(session),
-    }
+    let session = Housed::new(|at| {
+        let paths = Paths::new(at.join("data"), at.join("config"));
+        std::fs::create_dir_all(paths.docs()).unwrap();
+        let mut session = Session::at(paths).unwrap();
+        session.locale = Some("en-US".to_owned());
+        Mutex::new(session)
+    });
+    Room { session }
 }
 
 impl Room {

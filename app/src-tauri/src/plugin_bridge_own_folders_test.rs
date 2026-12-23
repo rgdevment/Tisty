@@ -1,7 +1,7 @@
 use super::*;
 use crate::plugin_bridge::lacks::testing::open;
 use crate::plugin_bridge::linked::listed;
-use crate::plugin_bridge::linked::tests::link;
+use crate::plugin_bridge::linking::link;
 use tisty_core::Paths;
 use tisty_core::config::{Holds, Sync};
 use tisty_plugin::targets::{self, Bases, Case};
