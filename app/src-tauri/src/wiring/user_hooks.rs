@@ -309,6 +309,54 @@ pub fn verify(place: &Place, hook: &Hook, asked: &[String]) -> Vec<AgentHook> {
         .collect()
 }
 
+/// As `verify`, in every place `unregister` takes a hook out of.
+#[cfg(tisty_flag = "plugins")]
+pub fn verify_left(place: &Place, hook: &Hook, asked: &[String]) -> Vec<AgentHook> {
+    agents_by(place, asked, super::agent_place_left)
+        .iter()
+        .map(|one| looked(one, hook).0)
+        .collect()
+}
+
+/// As `verify`, with why registering would leave the file of an agent as it is.
+#[cfg(tisty_flag = "plugins")]
+pub fn foreseen(place: &Place, hook: &Hook, asked: &[String]) -> Vec<AgentHook> {
+    agents_asked(place, asked)
+        .iter()
+        .map(|one| {
+            let (row, text) = looked(one, hook);
+            let stuck = laying(one, hook, &row, text).err().map(str::to_string);
+            AgentHook { stuck, ..row }
+        })
+        .collect()
+}
+
+// The file of an agent, as it is and as registering writes it, or why it is left as it is.
+fn laying(
+    one: &Asked,
+    hook: &Hook,
+    row: &AgentHook,
+    text: Option<String>,
+) -> Result<(std::path::PathBuf, String, String), &'static str> {
+    if !row.takes {
+        return Err("unsupported");
+    }
+    if !row.installed {
+        return Err("notInstalled");
+    }
+    if super::writable(&one.place).is_err() {
+        return Err("linked");
+    }
+    let (Some(was), Some(at)) = (text, one.kind.file(&one.place)) else {
+        return Err("unread");
+    };
+    match with(one.kind, &was, &one.place, hook) {
+        Some(now) => Ok((at, was, now)),
+        None if row.apart => Err("apart"),
+        None => Err("puzzling"),
+    }
+}
+
 /// Whether any agent asked can take the hook here: one that has its moment and is installed.
 pub fn taken(rows: &[AgentHook]) -> bool {
     rows.iter().any(|one| one.takes && one.installed)
@@ -322,22 +370,15 @@ pub fn register(place: &Place, hook: &Hook, asked: &[String]) -> Result<Vec<Agen
     let mut writes = Writes::default();
     let mut seen = Vec::new();
     for asked_one in &all {
-        let (kind, place) = (asked_one.kind, &asked_one.place);
         let (mut one, text) = looked(asked_one, hook);
-        one.stuck = match (text, kind.file(place)) {
-            _ if !one.takes => Some("unsupported".to_string()),
-            _ if !one.installed => Some("notInstalled".to_string()),
-            _ if super::writable(place).is_err() => Some("linked".to_string()),
-            (Some(was), Some(at)) => match with(kind, &was, place, hook) {
-                Some(now) => writes
-                    .change(&at, &was, &now, place.moved_aside(&at))
-                    .err()
-                    .map(|_| "unwritten".to_string()),
-                None if one.apart => Some("apart".to_string()),
-                None => Some("puzzling".to_string()),
-            },
-            _ => Some("unread".to_string()),
-        };
+        one.stuck = laying(asked_one, hook, &one, text)
+            .and_then(|(at, was, now)| {
+                writes
+                    .change(&at, &was, &now, asked_one.place.moved_aside(&at))
+                    .map_err(|_| "unwritten")
+            })
+            .err()
+            .map(str::to_string);
         seen.push(one);
     }
     Ok(verify(place, hook, asked)

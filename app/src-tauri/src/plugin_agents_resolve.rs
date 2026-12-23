@@ -6,14 +6,14 @@ use serde_json::{Value, json};
 use tisty_core::api::mcp::agent::secret_in;
 use tisty_core::api::syncing::agents::{self, Standing};
 use tisty_core::api::syncing::linked as files;
-use tisty_plugin::bridge::Method;
+use tisty_plugin::bridge::{Method, unlocks};
 use tisty_plugin::record::Installed;
 
 use super::{from_home, named};
 use crate::answers::agent_docs::{self, Brought, Spot, as_brought};
 use crate::answers::agents_sync::{self, Line, compared, too_long};
 use crate::answers::papers::writable;
-use crate::plugin_bridge::proposed::{Looked, asked_for, refused};
+use crate::plugin_bridge::proposed::{Looked, asked_for, asked_in_part, asked_whole, refused};
 use crate::plugin_bridge::{Refused, admitted, doc_reached, json as said};
 use crate::wiring::agents::Homes;
 use crate::{Refusal, Session, held};
@@ -43,9 +43,10 @@ struct Change {
 }
 
 impl Change {
-    const fn does(&self) -> &'static str {
+    fn does(&self) -> &'static str {
         match self.asked.side {
             Side::File => "takes",
+            Side::Tisty if self.was == self.will => "keeps",
             Side::Tisty => "changes",
             Side::Copy(_) => "restores",
         }
@@ -74,9 +75,12 @@ pub fn answered(
         };
         return said(&look(&session, record, homes, here, asked)?);
     }
-    let spot = spot(&session, record, homes, here, file, at)?;
+    let spot = spot(&session, record, homes, here, (file, at), Tells::File)?;
     match method {
-        Method::AgentsGetDiff => said(&json!({ "items": differs(&spot)? })),
+        Method::AgentsGetDiff => {
+            let (items, more) = differs(&spot)?;
+            said(&json!({ "items": items, "more": more }))
+        }
         Method::AgentsGetCopy => {
             let text = copy(&spot, copy_named(args)?)?;
             said(&json!({ "body": { "text": text, "cut": false } }))
@@ -101,13 +105,20 @@ fn side(args: &Value) -> Result<Side, Refused> {
     }
 }
 
+/// What the plugin may come to read: the words of the file, or only whether the person said yes.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Tells {
+    File,
+    Nothing,
+}
+
 fn spot(
     session: &Session,
     record: &Installed,
     homes: &Homes,
     here: &str,
-    file: &str,
-    at: &str,
+    (file, at): (&str, &str),
+    tells: Tells,
 ) -> Result<Spot, Refused> {
     let reached = |file: &str| reached(session, record, file);
     if !reached(file) {
@@ -117,9 +128,11 @@ fn spot(
         from_home(homes, &one.to_string_lossy()) == at
     })
     .map_err(stuck)?;
-    let written = spot.ledger.applied_at(&spot.target.at);
-    let all = spot.target.files().chain(written).all(reached);
-    match all {
+    let past =
+        |file: &str| reached(file) || (tells == Tells::Nothing && gone(session, record, file));
+    let whole =
+        spot.target.files().all(reached) && spot.ledger.applied_at(&spot.target.at).all(past);
+    match whole {
         true => Ok(spot),
         false => Err(Refused::Denied),
     }
@@ -130,6 +143,16 @@ fn reached(session: &Session, record: &Installed, file: &str) -> bool {
     all.any(|kept| kept.file == file && doc_reached(&session.state, record, kept))
 }
 
+// A document no longer there that the plugin could read before, or, once out of the trash too, that nobody can tell.
+fn gone(session: &Session, record: &Installed, file: &str) -> bool {
+    let state = &session.state;
+    let mut trash = state.trash.values().map(|one| &one.kept);
+    match trash.find(|kept| kept.file == file) {
+        Some(kept) => !kept.locked && doc_reached(state, record, kept),
+        None => unlocks(record) && !state.docs.values().any(|kept| kept.file == file),
+    }
+}
+
 fn stuck(why: Refusal) -> Refused {
     match why.code {
         "agentNoCard" | "agentNoPlace" => Refused::Missing,
@@ -137,18 +160,16 @@ fn stuck(why: Refusal) -> Refused {
     }
 }
 
-fn differs(spot: &Spot) -> Result<Vec<Line>, Refused> {
+// Where they differ, and whether either is longer than the lines compared.
+fn differs(spot: &Spot) -> Result<(Vec<Line>, bool), Refused> {
     let now = match agents::standing(&spot.ledger, &spot.target) {
         Standing::Outside { now: Some(now), .. } | Standing::Both { now } => now,
-        _ => return Ok(Vec::new()),
+        _ => return Ok((Vec::new(), false)),
     };
     let wanted = agents::wanted(&spot.target).map_err(|_| Refused::Unfit)?;
-    if too_long(&wanted) || too_long(&now) {
-        return Err(Refused::TooBig);
-    }
     match secret_in(&now) {
         Some(_) => Err(Refused::Denied),
-        None => Ok(compared(&wanted, &now)),
+        None => Ok((compared(&wanted, &now), too_long(&wanted) || too_long(&now))),
     }
 }
 
@@ -179,7 +200,8 @@ fn look(
     asked: Asked,
 ) -> Result<Looked, Refused> {
     let (spot, change) = worked_out(session, record, homes, here, asked)?;
-    if change.was == change.will {
+    // A file that already reads as the document is written by Tisty from the yes on, so the person is asked all the same.
+    if change.was == change.will && change.asked.side != Side::Tisty {
         return Ok(Looked::Settled);
     }
     let title = match change.asked.side {
@@ -193,13 +215,13 @@ fn look(
     };
     let (was, will) = shown.unwrap_or_else(|| (change.was.clone(), change.will.clone()));
     let ticket = ulid::Ulid::generate().to_string();
-    let looked = asked_for(
-        &ticket,
-        change.does(),
-        &spot.target.at,
-        title,
-        (Some(&was), Some(&will)),
-    )?;
+    let (does, at, sides) = (change.does(), &spot.target.at, (Some(&*was), Some(&*will)));
+    // The person sees all that comes in from outside Tisty. What a file loses, its backup keeps.
+    let looked = match change.asked.side {
+        Side::File if !spot.alone => asked_for(&ticket, does, at, title, sides)?,
+        Side::File | Side::Copy(_) => asked_whole(&ticket, does, at, title, sides),
+        Side::Tisty => asked_in_part(&ticket, does, at, title, sides),
+    };
     WAITING
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
@@ -220,12 +242,20 @@ fn worked_out(
     here: &str,
     asked: Asked,
 ) -> Result<(Spot, Change), Refused> {
-    let spot = spot(session, record, homes, here, &asked.file, &asked.at)?;
+    let tells = match asked.side {
+        Side::File => Tells::File,
+        Side::Tisty | Side::Copy(_) => Tells::Nothing,
+    };
+    let place = (asked.file.as_str(), asked.at.as_str());
+    let spot = spot(session, record, homes, here, place, tells)?;
     if writable(&session.state, &asked.file).is_err() {
         return Err(Refused::Unfit);
     }
     let standing = agents::standing(&spot.ledger, &spot.target);
-    let touched = matches!(standing, Standing::Outside { .. } | Standing::Both { .. });
+    let touched = matches!(
+        standing,
+        Standing::Outside { .. } | Standing::Both { .. } | Standing::Unproven
+    );
     let brings = match &standing {
         Standing::Outside { now, piece } => now.is_some() && *piece == Some(spot.piece),
         Standing::Both { .. } => spot.target.pieces.len() == 1,

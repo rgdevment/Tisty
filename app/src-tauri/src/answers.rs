@@ -56,6 +56,8 @@ pub mod git_reading;
 pub mod guiding;
 pub mod helping;
 pub mod hook_signals;
+#[cfg(tisty_flag = "plugins")]
+pub mod hooks_foreseen;
 pub mod hooks_found;
 pub mod hooks_original;
 pub mod joining;

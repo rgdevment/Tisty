@@ -476,3 +476,19 @@ fn what_a_failure_said_loses_the_hook_name() {
     );
     assert_eq!(unnamed("nothing to hide", ""), "nothing to hide");
 }
+
+#[test]
+fn powershell_reads_the_very_text_it_was_given() {
+    let mark = "\u{feff}".as_bytes();
+    assert!(marked("ps1", "'é'".as_bytes()).starts_with(mark));
+    assert_eq!(marked("ps1", b"exit 0"), b"exit 0");
+    assert_eq!(marked("sh", "echo é".as_bytes()), "echo é".as_bytes());
+    let already = "\u{feff}'é'".as_bytes();
+    assert_eq!(marked("ps1", already), already);
+    if interpreter("ps1").is_err() {
+        return;
+    }
+    let script = "$a = '\u{2013}\u{e9}'; exit $a.Length";
+    let ran = run_named("guard.ps1", script, b"", Duration::from_secs(60));
+    assert_eq!(ran.code, Some(2));
+}

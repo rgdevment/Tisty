@@ -519,6 +519,39 @@ fn a_hidden_rule_that_would_wake_with_the_lead_line_denies_it() {
 }
 
 #[test]
+fn a_rule_too_long_to_compare_is_applied_and_copied_once_shown_whole() {
+    let long = "Spanish.\n".repeat(2_005);
+    let mut room = rules_room();
+    let file = made(&mut room, "long.md", &long);
+    let applies = lab("long-applied", room);
+    let asked = applies
+        .asks(Method::AgentsSetHere, here(&file, true))
+        .unwrap();
+    let whole: Vec<&Value> = asked["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|one| one["cut"] == true)
+        .collect();
+    assert!(!whole.is_empty(), "{asked}");
+    for one in whole {
+        assert_eq!(one["lines"], json!([]), "{}", one["at"]);
+        assert!(one["whole"].as_str().unwrap().contains(&long));
+    }
+    applies.yes(&asked).unwrap();
+
+    let (mut room, _) = codex_room(true);
+    let file = made(&mut room, "long.md", &long);
+    let copies = lab("long-copied", room);
+    let asked = copies
+        .asks(Method::AgentsCopyRule, to_codex(&file))
+        .unwrap();
+    assert!(asked["rule"]["whole"].as_str().unwrap().ends_with(&long));
+    let written = copies.yes(&asked).unwrap();
+    assert!(copies.body(&written.id.unwrap()).ends_with(&long));
+}
+
+#[test]
 fn a_document_with_words_not_approved_is_neither_applied_nor_copied_into() {
     let mut room = rules_room();
     let file = global_rule(&mut room);

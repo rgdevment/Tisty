@@ -877,12 +877,12 @@ fn planned(
         | Method::LinksGetFile
         | Method::LinksGetPreview
         | Method::NoticesShow => Err(Refused::Unknown.into()),
-        Method::AgentsState
-        | Method::AgentsRows
-        | Method::AgentsWaiting
-        | Method::AgentsReaders
-        | Method::AgentsPlan
-        | Method::AgentsMeters
+        Method::AgentsCheck
+        | Method::AgentsList
+        | Method::AgentsListWaiting
+        | Method::AgentsListReaders
+        | Method::AgentsPlanSkill
+        | Method::AgentsGetMeters
         | Method::AgentsGet
         | Method::AgentsGetDiff
         | Method::AgentsGetCopy
@@ -892,7 +892,14 @@ fn planned(
         | Method::AgentsCreateRule
         | Method::AgentsCopyRule
         | Method::AgentsCreateSkill
-        | Method::AgentsMoveSkill => Err(Refused::Unknown.into()),
+        | Method::AgentsMoveSkill
+        | Method::AgentsListHooks
+        | Method::AgentsGetHook
+        | Method::AgentsCreateHook
+        | Method::AgentsSetHook
+        | Method::AgentsRunHook
+        | Method::AgentsSetHookEntry
+        | Method::AgentsOpenImport => Err(Refused::Unknown.into()),
         Method::TasksCreate
         | Method::TasksUpdate
         | Method::TasksUpdateSteps
@@ -1358,6 +1365,54 @@ fn undone(why: Refused) -> &'static str {
         Refused::Changed | Refused::Missing => "changed",
         _ => "notDone",
     }
+}
+
+#[tauri::command]
+pub async fn plugin_agents_hook(
+    app: tauri::AppHandle,
+    approved: tauri::State<'_, Approved>,
+    id: String,
+    ticket: String,
+) -> crate::Answer<crate::plugin_agents::write::Written> {
+    said_yes(app, &approved, &id, move |session, record| {
+        crate::plugin_agents::hooks::said_yes(session, record, &ticket).map(|done| (true, done))
+    })
+    .await
+}
+
+/// The person filled in the form that ticket opened: what they saved is made, and its id told if the plugin reads it.
+#[tauri::command]
+pub async fn plugin_agents_form(
+    app: tauri::AppHandle,
+    approved: tauri::State<'_, Approved>,
+    id: String,
+    ticket: String,
+    saved: crate::plugin_agents::form::Saved,
+) -> crate::Answer<crate::plugin_agents::form::Made> {
+    use tauri::Manager;
+    let gone = || crate::Refusal::of("gone");
+    let record = approved.record(&id).ok_or_else(gone)?;
+    let window = app.clone();
+    let made = crate::elsewhere(move || {
+        let session = app.state::<Mutex<Session>>();
+        crate::plugin_agents::form::made(&session, &record, &ticket, &saved)
+    })
+    .await??;
+    let _ = crate::to_window::ToWindow::Stirred(None).everywhere(&window);
+    Ok(made)
+}
+
+#[tauri::command]
+pub async fn plugin_agents_entry(
+    app: tauri::AppHandle,
+    approved: tauri::State<'_, Approved>,
+    id: String,
+    ticket: String,
+) -> crate::Answer<crate::plugin_agents::write::Written> {
+    said_yes(app, &approved, &id, move |session, record| {
+        crate::plugin_agents::entry::said_yes(session, record, &ticket).map(|done| (true, done))
+    })
+    .await
 }
 
 async fn said_yes<T: Send + 'static>(

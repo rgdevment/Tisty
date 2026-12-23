@@ -106,7 +106,7 @@ describe("reads", () => {
     expect(Object.keys(reads("kanban-board"))).not.toContain("linked.check");
   });
 
-  it.each(["state", "rows", "waiting", "readers", "plan", "meters", "get"])(
+  it.each(["check", "list", "listWaiting", "listReaders", "planSkill", "getMeters", "get"])(
     "asks agents.read for agents.%s",
     (name) => {
       expect(READS[`agents.${name}` as keyof typeof READS]).toBe("agents.read");
@@ -134,7 +134,9 @@ describe("reads", () => {
 
   it.each([
     ["agents.get", { id: "doc-1" }, { places: [] }],
-    ["agents.getDiff", { id: "doc-1", at: "~/.claude/CLAUDE.md" }, { items: [] }],
+    ["agents.listHooks", { kind: "tisty" }, { items: [], next: null }],
+    ["agents.getHook", { id: "doc-1" }, null],
+    ["agents.getDiff", { id: "doc-1", at: "~/.claude/CLAUDE.md" }, { items: [], more: false }],
     [
       "agents.getCopy",
       { id: "doc-1", at: "~/.claude/CLAUDE.md", copy: 1 },
@@ -147,12 +149,14 @@ describe("reads", () => {
   });
 
   it("forwards an agents call with its args and returns the answer", async () => {
-    call.mockResolvedValue([{ folder: "~/.claude/skills", readers: [], change: "+" }]);
+    const said = {
+      items: [{ folder: "~/.claude/skills", readers: [], change: "add" }],
+      next: null,
+    };
+    call.mockResolvedValue(said);
     const args = { name: "pdf", to: "global" };
-    await expect(reads("kanban-board")["agents.plan"].run(args)).resolves.toEqual([
-      { folder: "~/.claude/skills", readers: [], change: "+" },
-    ]);
-    expect(call).toHaveBeenCalledWith("kanban-board", "agents.plan", args, expect.any(String));
+    await expect(reads("kanban-board")["agents.planSkill"].run(args)).resolves.toEqual(said);
+    expect(call).toHaveBeenCalledWith("kanban-board", "agents.planSkill", args, expect.any(String));
   });
 
   it.each<Refusal>(["unapproved", "missing", "too-big"])(
