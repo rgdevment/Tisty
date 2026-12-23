@@ -140,7 +140,7 @@ test("data a refusal carries is typed under its word", () => {
 
 test("data that adds to other data is typed as both, and data that may come without it as either", () => {
   const [own, said] = ["Extra", "Said"].map((name) => ({ $ref: `#/components/schemas/${name}` }));
-  const types = typesOf(broken((it) => (it["x-tisty-error-data"] = { denied: { anyOf: [{ allOf: [own, said] }, said] } })));
+  const types = wholeOf(broken((it) => (it["x-tisty-error-data"] = { denied: { anyOf: [{ allOf: [own, said] }, said] } })));
   assert.ok(types.includes("export interface RefusalData {\n  readonly denied: (Extra & Said) | Said;\n}\n"), types);
 });
 
