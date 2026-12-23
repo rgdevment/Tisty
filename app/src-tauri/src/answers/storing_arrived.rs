@@ -2,6 +2,7 @@ use tisty_core::witness::{self, Fact, channel};
 
 use crate::Session;
 use tisty_core::api::documents::docs;
+use tisty_core::api::documents::policy::marked;
 
 /// A file's length and last write, taken before it is read: when they still match, nobody wrote it since.
 type Stamp = Option<(u64, std::time::SystemTime)>;
@@ -88,7 +89,7 @@ fn news_of(
 ) -> Vec<tisty_core::Op> {
     let mut told = state.settling(file, body);
     if let Some(kept) = state.docs.values().find(|one| one.file == file)
-        && said.news_for(kept)
+        && (said.news_for(kept) || marked::settles(state, kept, &said))
     {
         told.push(tisty_core::Op::DocSaid {
             id: kept.id,

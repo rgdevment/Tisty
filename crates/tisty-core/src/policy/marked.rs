@@ -84,6 +84,11 @@ impl Effective {
     }
 }
 
+/// Whether a note settles marks nobody read: once a type is chosen for, a document is held as if it carried them all until then.
+pub fn settles(state: &State, kept: &Kept, said: &Said) -> bool {
+    kept.kinds.is_none() && said.kinds.is_some() && chosen(state).next().is_some()
+}
+
 /// What rules a document that carries these marks: the tightest of what was chosen for each, and a mark nobody chose for counts for nothing.
 pub fn of_marks(state: &State, marks: &[String]) -> Effective {
     ruled(state, marks).unwrap_or_else(|| of(state, DOC))
