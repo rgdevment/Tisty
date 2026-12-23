@@ -2,7 +2,9 @@ use std::io::ErrorKind;
 use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 
+use tisty_plugin::directory::Directory;
 use tisty_plugin::health::{Failed, Fault, HEALTH, Marks, Ward};
+use tisty_plugin::record::Installed;
 
 use crate::plugin_bridge::Approved;
 use crate::plugin_frame::Live;
@@ -71,10 +73,21 @@ pub fn paused(cache: &Path, id: &str, waits: bool) -> std::io::Result<bool> {
 
 /// Taken away by the person, it leaves no mark of any kind.
 pub fn unmarked(cache: &Path, id: &str) -> std::io::Result<bool> {
+    changed(cache, |all| all.forget(id))
+}
+
+/// The installed ones this directory pauses now, already marked: none of them opens again until the person says so.
+pub fn withdrawn(
+    cache: &Path,
+    installed: Vec<Installed>,
+    directory: &Directory,
+) -> std::io::Result<Vec<Installed>> {
+    let mut paused = installed;
     changed(cache, |all| {
-        let was_stopped = all.again(id);
-        all.pause(id, false) || was_stopped
-    })
+        paused.retain(|record| all.withdraw(record, directory));
+        !paused.is_empty()
+    })?;
+    Ok(paused)
 }
 
 fn kept(cache: &Path, all: &Marks) -> std::io::Result<()> {
@@ -86,7 +99,7 @@ fn kept(cache: &Path, all: &Marks) -> std::io::Result<()> {
 
 // Turned on again by the person: its mark goes, so the next list opens it. Nothing written when it had none.
 pub fn cleared(cache: &Path, id: &str) -> std::io::Result<bool> {
-    changed(cache, |all| all.again(id))
+    changed(cache, |all| all.turn_on(id))
 }
 
 // Turned on again by the person: its count starts from no failures, and an official may come back from the installer once more.
@@ -162,7 +175,7 @@ pub fn plugin_failed(
     Ok(now.said())
 }
 
-// The person turns on again a plugin Tisty stopped: it starts from no failures and opens at the next list.
+// The person turns on again a plugin Tisty stopped or paused: it starts from no failures and opens at the next list.
 #[tauri::command]
 pub fn plugin_turn_on(
     app: tauri::AppHandle,

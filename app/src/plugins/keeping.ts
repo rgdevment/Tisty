@@ -160,5 +160,8 @@ export const matching = (entries: Shelved[], asked: string): Shelved[] => {
 export const stoppedNow = (row: Row, paused: PausedUpdate | null): boolean =>
   row.stopped && row.standing === "ready" && !paused;
 
+export const withdrawnNow = (row: Row): Row["withdrawn"] =>
+  row.standing === "ready" ? row.withdrawn : null;
+
 export const leftOutNow = (row: Row, paused: PausedUpdate | null): boolean =>
   row.failed && row.official && row.standing === "ready" && !paused;
