@@ -19,6 +19,7 @@ import { led } from "../leading";
 import { fill, perCount, t } from "../locales";
 import { AGENTS_PLUGIN } from "../officialPlugins";
 import { placeOf, rulesOf, useRuling } from "../places";
+import { nearCard } from "../plugins/cards";
 import { runAdd, useTree } from "../plugins/trees";
 import { compactedBy } from "../tidying";
 import { clientNamed } from "../who";
@@ -828,6 +829,7 @@ export default function Tree({
               ? " after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full after:bg-accent"
               : ""
           }`}
+          onPointerEnter={() => nearCard(doc, papers.folders)}
           onContextMenu={(e) => {
             if (!onDocMenu) return;
             e.preventDefault();
@@ -858,7 +860,10 @@ export default function Tree({
             onPointerDown={(e) => !page && rules.moves && grab(e, doc.id, "doc")}
             data-row={doc.id}
             tabIndex={stops(doc.id) ? 0 : -1}
-            onFocus={() => setReached(doc.id)}
+            onFocus={() => {
+              setReached(doc.id);
+              nearCard(doc, papers.folders);
+            }}
             onKeyDown={(e) => typed(e, { id: doc.id, kind: "doc", name })}
             aria-keyshortcuts={shortcuts(page ? "page" : "doc")}
             onClick={tapped((e) => !picking(e, doc.id) && onOpen(doc))}
