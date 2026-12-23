@@ -252,7 +252,7 @@ En la columna de la tarea, **Ver Markdown** muestra el texto con sus marcas. **V
 
 En la fila de arriba también pones un recordatorio:
 
-1. Toca **⏰ recordatorio**.
+1. Toca **recordatorio**.
 2. Elige cuándo.
 3. Toca **Recuérdamelo**.
 

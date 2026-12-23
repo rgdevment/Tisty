@@ -132,7 +132,7 @@ describe("walking a field's sheet with the keyboard", () => {
     show({
       date: { at: "2099-08-11T10:00:00", tz: "UTC", floating: true, has_time: true },
     } as Partial<Task>);
-    await open(/⏰/);
+    await open(/reminder/);
     const first = here();
 
     await press("{ArrowDown}");
@@ -143,7 +143,7 @@ describe("walking a field's sheet with the keyboard", () => {
 
   it("keeps the focus inside when a reminder goes on to its calendar", async () => {
     show();
-    await open(/⏰/);
+    await open(/reminder/);
 
     await press("{Enter}");
 
@@ -182,7 +182,7 @@ describe("leaving a field's sheet", () => {
     expect(document.activeElement).toBe(screen.getByTitle("the page"));
   });
 
-  it.each([/@ list/, /☀/, /! /, /# tag/, /⏰/])(
+  it.each([/@ list/, /☀/, /! /, /# tag/, /reminder/])(
     "hands the focus back to %s on Escape",
     async (name) => {
       show();
@@ -261,7 +261,7 @@ describe("what a field says it opens", () => {
     [/@ list/, "dialog"],
     [/☀/, "dialog"],
     [/# tag/, "dialog"],
-    [/⏰/, "dialog"],
+    [/reminder/, "dialog"],
   ])("%s opens a %s, and that is what comes", async (name, role) => {
     show();
     expect(chip(name).getAttribute("aria-haspopup")).toBe(role);
