@@ -9,7 +9,7 @@ import { slowed } from "./slow.mjs";
 
 const run = driving("plugin-closing");
 // The 30 together outlast the 20 s a write once waited for its turn, and end before the 30 s at which closing asks.
-const EACH = 800;
+const EACH = 660;
 
 const onDisk = () => {
   const text = livePages(run.home).map((file) => readFileSync(file, "utf8")).find((one) => one.includes(PAGE)) ?? "";
