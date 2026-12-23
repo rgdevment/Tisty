@@ -1,0 +1,112 @@
+import type { HTMLAttributes } from "react";
+import type { Task } from "../core";
+import { clockOf } from "../format";
+import { edge } from "../quadrants";
+import { shortName, wholeDay } from "../spreadDays";
+import { HEAVY } from "./Ahead";
+import { Pip, spokenLabel } from "./Spoke";
+
+export type Look = "card" | "chip" | "line" | "small";
+
+export interface Hand {
+  held: string | null;
+  over: string | null;
+  grip: (task: Task, on?: string) => HTMLAttributes<HTMLButtonElement>;
+}
+
+const LOOKS: Record<Look, string> = {
+  card: "items-start gap-2 rounded-md border border-hair bg-sheet px-2 py-1.5 text-[13px] leading-snug hover:border-line",
+  chip: "h-8 max-w-48 items-center gap-2 rounded-md border border-hair bg-sheet px-2.5 text-[13px] hover:border-line",
+  line: "items-center gap-2 rounded-md px-2 py-1.5 text-[13px] hover:bg-hover",
+  small: "items-center gap-1 rounded-md px-1 text-[11.5px] text-soft hover:bg-hover hover:text-ink",
+};
+
+export const MOVES = "Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown Alt+Delete";
+
+const ringed = (task: Task): string =>
+  task.resolved
+    ? "border-hue-teal"
+    : task.deadline
+      ? "border-hue-amber"
+      : edge(task.priority ?? "unset");
+
+interface Props {
+  task: Task;
+  hand: Hand;
+  look: Look;
+  on?: string;
+  beside?: string;
+}
+
+export default function SpreadCard({ task, hand, look, on, beside }: Props) {
+  const small = look === "small";
+  return (
+    <button
+      type="button"
+      aria-label={spokenLabel(task)}
+      aria-keyshortcuts={MOVES}
+      title={look === "line" ? undefined : task.title}
+      data-task={task.id}
+      {...hand.grip(task, on)}
+      className={`flex w-full min-w-0 touch-none text-left select-none ${LOOKS[look]} ${
+        hand.held === task.id ? "cursor-grabbing opacity-30" : "cursor-grab"
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className={`flex shrink-0 items-center justify-center rounded-full border-[1.5px] ${
+          small ? "size-2" : "size-4"
+        } ${look === "card" ? "mt-px" : ""} ${ringed(task)}`}
+      >
+        {!small && <Pip task={task} />}
+      </span>
+      <span className={`min-w-0 ${look === "card" ? "line-clamp-3 break-words" : "truncate"}`}>
+        {task.date?.has_time && !small && (
+          <span className="mr-1.5 text-[11.5px] text-faint tabular-nums">{clockOf(task.date)}</span>
+        )}
+        {task.title}
+      </span>
+      {beside && (
+        <span className="ml-auto max-w-40 shrink-0 truncate pl-3 text-[11.5px] text-faint">
+          {beside}
+        </span>
+      )}
+    </button>
+  );
+}
+
+export function Load({ many }: { many: number }) {
+  if (!many) return null;
+  return (
+    <span
+      className={`text-[11.5px] tabular-nums ${
+        many >= HEAVY
+          ? "rounded-full bg-hue-amber/10 px-1.5 font-semibold text-hue-amber"
+          : "text-faint"
+      }`}
+    >
+      {many}
+    </span>
+  );
+}
+
+export const lit = (over: boolean): string => (over ? "bg-accent-soft ring-2 ring-accent/40" : "");
+
+export function DayDrops({ days, hand }: { days: string[]; hand: Hand }) {
+  return (
+    <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
+      {days.map((key) => (
+        <span
+          key={key}
+          data-day={key}
+          title={wholeDay(key)}
+          className={`rounded-md border border-dashed px-2 py-1 text-[11.5px] tabular-nums ${
+            hand.over === key ? `border-accent text-accent ${lit(true)}` : "border-line text-soft"
+          }`}
+        >
+          {shortName(key)} {Number(key.slice(8))}
+        </span>
+      ))}
+    </div>
+  );
+}
