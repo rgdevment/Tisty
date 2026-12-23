@@ -43,6 +43,7 @@ fn what_was_left_off_keeps_its_reason_in_each_language_while_its_package_is_the_
     written(cache.path(), &kept, &judged).unwrap();
     let row = || {
         let row = row_of(
+            cache.path(),
             &kept,
             true,
             &tisty_plugin::safe::Launches::default(),
