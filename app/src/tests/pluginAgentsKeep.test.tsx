@@ -102,6 +102,51 @@ describe("a plugin keeps a side of an agent's file", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("says when a file is longer than what is shown, and counts no lines then", async () => {
+    render(<PluginAsking />);
+    call.mockResolvedValue(looked({ does: "changes", cut: true }));
+    const answered = keep({ ...ARGS, keep: "tisty" });
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain(t("pluginWriteCut"));
+    expect(dialog.textContent).not.toContain(fill("pluginWriteCount", "2"));
+    await answer("pluginWriteYes");
+    await expect(answered).resolves.toStrictEqual({ answer: "done" });
+  });
+
+  it("shows all of a file too long to compare and waits for its end", async () => {
+    const watched: ((all: unknown[]) => void)[] = [];
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(tell: (all: unknown[]) => void) {
+          watched.push(tell);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    render(<PluginAsking />);
+    call.mockResolvedValue(looked({ lines: [], cut: true, whole: "first line\nlast line" }));
+    const answered = keep();
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain(t("pluginWriteWhole"));
+    expect(screen.getByRole("region", { name: t("agentChoiceWhole") }).textContent).toContain(
+      "last line",
+    );
+    expect(dialog.textContent).not.toContain(t("pluginWriteCut"));
+    await settle();
+    expect((button("pluginWriteYesTakes") as HTMLButtonElement).disabled).toBe(true);
+    expect(dialog.textContent).toContain(t("pluginWriteWholeUnseen"));
+    act(() => {
+      for (const tell of watched) tell([{ isIntersecting: true, intersectionRatio: 1 }]);
+    });
+    await userEvent.click(button("pluginWriteYesTakes"));
+    await expect(answered).resolves.toStrictEqual({ answer: "done" });
+    vi.unstubAllGlobals();
+  });
+
   it("words the file taking the document's text and a copy put back as the dialog of each", async () => {
     render(<PluginAsking />);
     call.mockResolvedValue(looked({ does: "changes" }));

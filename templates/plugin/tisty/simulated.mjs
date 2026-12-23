@@ -51,13 +51,13 @@ export const ANSWERS = {
   "linked.propose": { answer: "done", items: [] },
   "linked.resolve": { answer: "done", items: [] },
   "processes.run": { answer: "declined", code: null, error: null, timedOut: false, tookMs: null },
-  "agents.state": { folder: null, held: 0, consented: false, allOn: false, assistants: [] },
-  "agents.rows": [],
-  "agents.waiting": { files: null, memories: [] },
-  "agents.readers": { readers: [], short: [] },
-  "agents.plan": [],
+  "agents.check": { folder: null, held: 0, consented: false, allOn: false, assistants: [], home: null },
+  "agents.list": { items: [], next: null },
+  "agents.listWaiting": { files: null, memories: [] },
+  "agents.listReaders": { readers: [], short: [] },
+  "agents.planSkill": { items: [], next: null },
   "agents.get": null,
-  "agents.getDiff": { items: [] },
+  "agents.getDiff": { items: [], more: false },
   "agents.keep": { answer: "done" },
   "agents.setHere": { answer: "done" },
   "agents.addLead": { answer: "done" },
@@ -65,7 +65,20 @@ export const ANSWERS = {
   "agents.copyRule": { answer: "done", id: "simulated" },
   "agents.createSkill": { answer: "done", id: "simulated" },
   "agents.moveSkill": { answer: "done" },
-  "agents.meters": { hooks: [], skills: [], countsSkills: false },
+  "agents.listHooks": { items: [], next: null },
+  "agents.createHook": { answer: "done", id: "simulated" },
+  "agents.setHook": { answer: "done" },
+  "agents.runHook": {
+    answer: "done",
+    code: 0,
+    error: { text: "", cut: false },
+    timedOut: false,
+    tookMs: 1,
+    needs: null,
+  },
+  "agents.setHookEntry": { answer: "done" },
+  "agents.openImport": { answer: "declined", brought: 0 },
+  "agents.getMeters": { hooks: [], skills: [], countsSkills: false },
   "notices.show": { shown: true },
   "ui.open": null,
   "ui.copy": null,
@@ -82,7 +95,7 @@ export const ANSWERS = {
   "sheet.hold": null,
   "sheet.resize": null,
 };
-export const BY_NAME = ["tasks.get", "docs.get", "links.getFile", "linked.get", "agents.getCopy"];
+export const BY_NAME = ["tasks.get", "docs.get", "links.getFile", "linked.get", "agents.getCopy", "agents.getHook"];
 
 const TOKENS = ["bg", "panel", "rail", "desk", "sheet", "ink", "soft", "faint", "accent", "line", "hair", "hover", "active", "accent-soft"];
 const HUES = ["red", "orange", "amber", "green", "teal", "blue", "indigo", "purple", "pink", "brown", "gray", "coral"];

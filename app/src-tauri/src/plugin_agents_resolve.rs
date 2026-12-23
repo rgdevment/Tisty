@@ -13,7 +13,7 @@ use super::{from_home, named};
 use crate::answers::agent_docs::{self, Brought, Spot, as_brought};
 use crate::answers::agents_sync::{self, Line, compared, too_long};
 use crate::answers::papers::writable;
-use crate::plugin_bridge::proposed::{Looked, asked_for, refused};
+use crate::plugin_bridge::proposed::{Looked, asked_for, asked_in_part, asked_whole, refused};
 use crate::plugin_bridge::{Refused, admitted, doc_reached, json as said};
 use crate::wiring::agents::Homes;
 use crate::{Refusal, Session, held};
@@ -76,7 +76,10 @@ pub fn answered(
     }
     let spot = spot(&session, record, homes, here, file, at)?;
     match method {
-        Method::AgentsGetDiff => said(&json!({ "items": differs(&spot)? })),
+        Method::AgentsGetDiff => {
+            let (items, more) = differs(&spot)?;
+            said(&json!({ "items": items, "more": more }))
+        }
         Method::AgentsGetCopy => {
             let text = copy(&spot, copy_named(args)?)?;
             said(&json!({ "body": { "text": text, "cut": false } }))
@@ -137,18 +140,16 @@ fn stuck(why: Refusal) -> Refused {
     }
 }
 
-fn differs(spot: &Spot) -> Result<Vec<Line>, Refused> {
+// Where they differ, and whether either is longer than the lines compared.
+fn differs(spot: &Spot) -> Result<(Vec<Line>, bool), Refused> {
     let now = match agents::standing(&spot.ledger, &spot.target) {
         Standing::Outside { now: Some(now), .. } | Standing::Both { now } => now,
-        _ => return Ok(Vec::new()),
+        _ => return Ok((Vec::new(), false)),
     };
     let wanted = agents::wanted(&spot.target).map_err(|_| Refused::Unfit)?;
-    if too_long(&wanted) || too_long(&now) {
-        return Err(Refused::TooBig);
-    }
     match secret_in(&now) {
         Some(_) => Err(Refused::Denied),
-        None => Ok(compared(&wanted, &now)),
+        None => Ok((compared(&wanted, &now), too_long(&wanted) || too_long(&now))),
     }
 }
 
@@ -193,13 +194,13 @@ fn look(
     };
     let (was, will) = shown.unwrap_or_else(|| (change.was.clone(), change.will.clone()));
     let ticket = ulid::Ulid::generate().to_string();
-    let looked = asked_for(
-        &ticket,
-        change.does(),
-        &spot.target.at,
-        title,
-        (Some(&was), Some(&will)),
-    )?;
+    let (does, at, sides) = (change.does(), &spot.target.at, (Some(&*was), Some(&*will)));
+    // The person sees all that comes in from outside Tisty. What a file loses, its backup keeps.
+    let looked = match change.asked.side {
+        Side::File if !spot.alone => asked_for(&ticket, does, at, title, sides)?,
+        Side::File | Side::Copy(_) => asked_whole(&ticket, does, at, title, sides),
+        Side::Tisty => asked_in_part(&ticket, does, at, title, sides),
+    };
     WAITING
         .lock()
         .unwrap_or_else(PoisonError::into_inner)

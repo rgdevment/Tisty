@@ -309,6 +309,20 @@ pub(crate) fn agent_place_left(place: &Place, id: &str) -> Option<(String, Place
     placed_by(place, id, copilot_homes::home_left)
 }
 
+/// The name a person knows an agent of a hook by; another Copilot home keeps its id beside it.
+#[cfg(tisty_flag = "plugins")]
+pub(crate) fn hook_agent_named(id: &str) -> Option<String> {
+    let (client, home) = id
+        .split_once('@')
+        .map_or((id, None), |(one, _)| (one, Some(id)));
+    let name = catalog::all()
+        .iter()
+        .find(|one| one.id == client)?
+        .name
+        .clone();
+    Some(home.map_or_else(|| name.clone(), |home| format!("{name} · {home}")))
+}
+
 type HomeFinder = fn(&Place, Option<&Path>, &str) -> Option<places::CopilotHome>;
 
 fn placed_by(place: &Place, id: &str, find: HomeFinder) -> Option<(String, Place)> {
