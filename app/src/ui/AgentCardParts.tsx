@@ -244,7 +244,13 @@ export function LinkedFact({
 }
 
 // When a hook runs, with a quiet way to change it beside: its script is edited apart.
-function WhenFact({ row, onWhen }: { row: { label: string; value: string }; onWhen?: () => void }) {
+export function WhenFact({
+  row,
+  onWhen,
+}: {
+  row: { label: string; value: string };
+  onWhen?: () => void;
+}) {
   return (
     <LinkedFact label={row.label} value={row.value}>
       {onWhen && <Link label={t("agentHookRunsChange")} onClick={onWhen} />}

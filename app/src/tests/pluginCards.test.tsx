@@ -86,6 +86,7 @@ import { adopt, fill, t } from "../locales";
 import { heightOf, keepHeight } from "../plugins/cards";
 import { setOpen } from "../plugins/host";
 import AgentCard, { AgentButtons } from "../ui/AgentCard";
+import { whenRow } from "../ui/agentFile";
 import { useAgentShelf } from "../ui/useAgentCard";
 
 const FILE = "claude-rule.md";
@@ -169,7 +170,12 @@ function Shown({ file = FILE, one = doc(), locked = false, editing = false }) {
   const card = { doc: one, file, id: "01R", editing, locked, ...hands };
   return (
     <>
-      <AgentCard card={card} shelf={shelf} body={"---\nagent: claude/rule/CLAUDE.md\n---\n"} />
+      <AgentCard
+        card={card}
+        shelf={shelf}
+        body={"---\nagent: claude/rule/CLAUDE.md\n---\n"}
+        onRewrite={vi.fn()}
+      />
       <AgentButtons card={card} shelf={shelf} />
     </>
   );
@@ -260,6 +266,16 @@ describe("the card of a plugin over an agents document", () => {
 
     act(() => last().stopped(true));
     expect(screen.queryByRole("button", { name: fill("agentPause", "Claude") })).toBeNull();
+  });
+
+  it("still says when a hook runs, and changes it, since no call of a plugin does", async () => {
+    await opened({ one: doc({ kind: "hook", name: "hours.sh" }) });
+    const said = whenRow("");
+    expect(facts()).toBeNull();
+    expect(screen.getByText(said.label).nextSibling?.textContent).toContain(said.value);
+
+    act(() => screen.getByRole("button", { name: t("agentHookRunsChange") }).click());
+    expect(await screen.findByRole("dialog")).toBeTruthy();
   });
 
   it("draws any other plugin after the whole native card, and says whose it is", async () => {

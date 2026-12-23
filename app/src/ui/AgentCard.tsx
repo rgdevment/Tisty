@@ -8,11 +8,20 @@ import { fill, t } from "../locales";
 import { useCardHere } from "../plugins/cards";
 import PluginCard from "../plugins/PluginCard";
 import { useMinute } from "../today";
-import { Action, AgentFacts, HereNote, Link, LinkedFact, Pill, STATE } from "./AgentCardParts";
+import {
+  Action,
+  AgentFacts,
+  HereNote,
+  Link,
+  LinkedFact,
+  Pill,
+  STATE,
+  WhenFact,
+} from "./AgentCardParts";
 import AgentProposal from "./AgentProposal";
 import { SharedFact, SharedWindows } from "./AgentShared";
 import { assistantPill } from "./AssistantMark";
-import { syncsOf } from "./agentFile";
+import { syncsOf, whenRow } from "./agentFile";
 import { fileSide, tistySide } from "./agentSides";
 import FileChoice, { bringWord, reachesOthers } from "./FileChoice";
 import Glyph from "./Glyph";
@@ -308,6 +317,8 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
       {headed && <Link label={t("skillHeadChange")} onClick={() => setHeadAsked(true)} />}
     </LinkedFact>
   );
+  const onWhen = timed ? () => setWhenAsked(true) : undefined;
+  const runs = doc.kind === "hook" && <WhenFact row={whenRow(body)} onWhen={onWhen} />;
   return (
     <section
       className="agent-card mx-auto w-full max-w-[760px] border-x border-line bg-sheet px-4 pt-1 pb-3"
@@ -357,7 +368,7 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
               ? (toAll) => setWhomAsked({ toAll })
               : undefined
           }
-          onWhen={timed ? () => setWhenAsked(true) : undefined}
+          onWhen={onWhen}
         >
           {doc.kind === "hook" && (
             <>
@@ -393,8 +404,9 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
       />
       {whole && skill && <SkillChecks doc={doc} body={body} />}
       {whole && <RuleCopies doc={doc} file={card.file} body={body} failed={hands.failed} />}
-      {!whole && (head || (shared.shared && shared.panel?.kind === "held")) && (
+      {!whole && (head || runs || (shared.shared && shared.panel?.kind === "held")) && (
         <dl className="mt-3 rounded-[10px] bg-desk px-3.5 py-1 text-[12.5px]">
+          {runs}
           {head}
           <SharedFact shared={shared} />
         </dl>
