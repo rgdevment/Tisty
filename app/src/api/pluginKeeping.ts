@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { OpenPlugin } from "tisty-api";
+import type { OpenPlugin, PluginLocale } from "tisty-api";
 
 export type Class = "minimal" | "medium" | "risky" | "critical";
 
@@ -26,6 +26,8 @@ export interface Asked {
   within: string | null;
   /** Why it asks, in its author's own words; none on what the person already gave it. */
   why: string | null;
+  /** The same by language, where its package says it. */
+  whys?: Record<string, string>;
 }
 
 export interface Warning {
@@ -49,6 +51,8 @@ export interface Card {
   warnedRequired: Warning | null;
   linked: string[];
   documents: DocumentType[];
+  /** What its package says of it by language, its name and description among it. */
+  locales?: Record<string, PluginLocale>;
 }
 
 /** A type of document the plugin declares, and what it holds agents to in documents with its mark. */

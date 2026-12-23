@@ -1,5 +1,5 @@
 import type { Asked, Places, Warning } from "../api/pluginKeeping";
-import { fill, t } from "../locales";
+import { fill, inTongue, t } from "../locales";
 import { CLASS_WORD, canOf, mustPick, reachSaid, warnSaid } from "../plugins/keeping";
 
 const TONE: Record<Asked["class"], string> = {
@@ -42,6 +42,7 @@ export default function PluginAsked({
   const choices = asked.chosen === "list" ? places?.lists : places?.folders;
   const gone = asked.within && choices && !choices.some((one) => one.id === asked.within);
   const within = asked.within && choices?.find((one) => one.id === asked.within);
+  const why = inTongue(asked.whys ?? {}) ?? asked.why;
   return (
     <li
       data-permission={asked.id}
@@ -58,9 +59,9 @@ export default function PluginAsked({
           <span className="block text-[13px]">{canOf(asked.id)}</span>
         )}
         {reach && <span className="block text-[11.5px] text-faint">{reach}</span>}
-        {asked.why && (
+        {why && (
           <span data-why className="mt-0.5 block break-words text-[11.5px] text-soft">
-            {t("pluginWhySaid")} <q className="italic">{asked.why}</q>
+            {t("pluginWhySaid")} <q className="italic">{why}</q>
           </span>
         )}
         {within && (
