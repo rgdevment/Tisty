@@ -1,0 +1,12 @@
+{
+  "name": "Tâches ouvertes",
+  "description": "Affiche vos tâches ouvertes et ajoute une tâche pour les revoir.",
+  "permissions": {
+    "tasks.read": "Afficher vos tâches ouvertes.",
+    "tasks.write": "Ajouter une tâche pour revoir celles qui sont ouvertes.",
+    "ui.commands": "Ajouter la commande qui crée la tâche de revue.",
+    "ui.views": "Ajouter la vue de vos tâches ouvertes."
+  },
+  "commands": { "add-review": "Ajouter une tâche pour revoir les tâches ouvertes" },
+  "views": { "open": "Tâches ouvertes" }
+}

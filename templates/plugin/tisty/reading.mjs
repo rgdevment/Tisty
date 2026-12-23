@@ -29,6 +29,23 @@ const CLOSING = 22;
 const STARTS = /^starts\/[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
 const TONGUES = ["es", "en", "fr"];
 
+const TOLD_APART = ["list", "folder", "root", "on", "type"];
+
+// Which reasons have no words in a language Tisty speaks: English is the manifest's own.
+function unsaid(permissions, bytes) {
+  const lacking = TONGUES.filter((one) => one !== "en").map((tongue) => {
+    const said = JSON.parse(bytes.get(`locales/${tongue}.json`)?.toString("utf8") ?? "{}").permissions ?? {};
+    const names = permissions.flatMap((one) => {
+      const by = TOLD_APART.find((field) => one[field] !== undefined);
+      const apart = by ? `${one.id} ${by}:${one[by]}` : one.id;
+      if (Object.hasOwn(said, one.id) || Object.hasOwn(said, apart)) return [];
+      return [permissions.filter(({ id }) => id === one.id).length > 1 ? apart : one.id];
+    });
+    return [tongue, names];
+  });
+  return Object.fromEntries(lacking.filter(([, names]) => names.length > 0));
+}
+
 function unstartable(contributes, bytes, limits) {
   const wrong = [];
   const creates = added(contributes, "create");
@@ -107,6 +124,7 @@ export function read(built) {
       weight,
       most: limits.packed_bytes,
       permissions: said.permissions.map(({ id, required }) => ({ id, required, class: known.get(id).class, not_yet: known.get(id).not_yet })),
+      unsaid: unsaid(said.permissions, bytes),
       contributes,
       entries: [...entries].sort(),
       headers: Object.fromEntries(names.filter((name) => name.split("/").every((one) => SERVED.test(one))).map((name) => [name, headers(name)])),

@@ -892,6 +892,8 @@ export interface PluginCreateWords {
 export interface PluginLocale {
   readonly name?: string;
   readonly description?: string;
+  // Why it asks for each permission, by its id. One asked for twice adds what narrows it, as in "events.hear on:tasks".
+  readonly permissions?: Readonly<Record<string, string>>;
   readonly commands?: Readonly<Record<string, string>>;
   readonly views?: Readonly<Record<string, string>>;
   readonly bars?: Readonly<Record<string, string>>;

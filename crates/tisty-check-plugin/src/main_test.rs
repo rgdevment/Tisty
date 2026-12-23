@@ -379,3 +379,16 @@ fn the_rules_serve_each_file_as_a_package_is_told_to_be() {
         );
     }
 }
+
+#[test]
+fn the_reasons_a_language_lacks_are_told_and_nothing_is_refused_for_it() {
+    let dir = good("open-tasks", &[TASKS, COMMANDS, VIEWS], all_systems());
+    let spanish = r#"{"permissions":{"tasks.read":"Lee.","ui.commands":"Agrega."}}"#;
+    std::fs::create_dir_all(dir.path().join("locales")).unwrap();
+    std::fs::write(dir.path().join("locales/es.json"), spanish).unwrap();
+
+    let said = told(dir.path(), From::Community).unwrap();
+
+    assert_eq!(said.unsaid["es"], ["ui.views"]);
+    assert_eq!(said.unsaid["fr"], ["tasks.read", "ui.commands", "ui.views"]);
+}

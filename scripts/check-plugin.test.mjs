@@ -408,6 +408,16 @@ const PACKAGES = {
   "a block with its window and its picture": { manifest: { permissions: asks("ui.blocks"), contributes: { blocks: [BLOCK] } } },
   "what only hears": { manifest: { permissions: [HEARS], contributes: {} } },
   "a start of its block and its translation": creating([CREATE], { "starts/x.mmd": "a\n", "starts/x.es.mmd": "uno\n" }),
+  "a reason said in Spanish and one left in the manifest's words": {
+    manifest: { permissions: asks("ui.views", "tasks.read") },
+    files: { "locales/es.json": '{"permissions":{"ui.views":"Lo necesita."}}' },
+  },
+  "one permission asked twice, each with its own reason": {
+    manifest: {
+      permissions: [...asks("ui.views"), { ...HEARS }, { ...HEARS, on: "docs" }, { id: "docs.write", folder: "diary", required: false, why: "It needs it." }, { id: "docs.write", root: "agents", required: false, why: "It needs it." }],
+    },
+    files: { "locales/fr.json": '{"permissions":{"events.hear on:docs":"Il en a besoin.","docs.write folder:diary":"Il en a besoin."}}' },
+  },
   "a view that hears too": { manifest: { permissions: [...asks("ui.views"), HEARS] } },
 };
 const PAGES = ["index.html", "view.html", "block.html", "board.html", "paper.html", "sheet.html"];

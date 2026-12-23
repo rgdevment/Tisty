@@ -518,3 +518,122 @@ fn a_reason_is_worded_only_for_an_option_that_gives_one() {
     assert!(worded("plain").is_err());
     assert!(worded("other").is_err());
 }
+
+const ASKING: &str = r#"{"id":"ui.views","why":"It needs it.","required":true},{"id":"ui.commands","why":"It needs it.","required":true}"#;
+const TWICE: &str = r#"{"id":"docs.read","why":"Reads.","required":true},{"id":"docs.read","folder":"diary","why":"Reads one.","required":false},{"id":"docs.read","root":"agents","why":"Reads theirs.","required":false},{"id":"docs.write","folder":"diary","why":"Writes.","required":false},{"id":"docs.write","folder":"agents","why":"Writes.","required":false},{"id":"docs.write","root":"agents","why":"Writes.","required":false},{"id":"tasks.read","list":"Inbox","why":"Lists.","required":false}"#;
+
+fn asking_more(locales: &[(&str, &str)]) -> Result<Admission, Refusal> {
+    let mut all = contents(locales);
+    let text = MANIFEST.replace(ASKING, &format!("{ASKING},{TWICE}"));
+    all.insert("manifest.json".to_owned(), text.into_bytes());
+    admit(&Package::from_contents(all).unwrap(), Provenance::Reviewed)
+}
+
+#[test]
+fn why_it_asks_is_said_in_each_language_that_says_it() {
+    let admission = admitted(&[
+        (
+            "locales/es.json",
+            r#"{"permissions":{"ui.views":"Lo necesita."}}"#,
+        ),
+        ("locales/fr.json", r#"{"name":"Tableau"}"#),
+    ])
+    .unwrap();
+
+    let said = whys(admission.locales(), "ui.views", &Reach::Everything);
+    assert_eq!(
+        said,
+        BTreeMap::from([("es".to_owned(), "Lo necesita.".to_owned())])
+    );
+    assert!(whys(admission.locales(), "ui.commands", &Reach::Everything).is_empty());
+}
+
+#[test]
+fn a_permission_asked_twice_is_told_apart_by_what_narrows_it() {
+    let admission = asking_more(&[(
+        "locales/es.json",
+        r#"{"permissions":{"docs.read":"Lee.","docs.read folder:diary":"Lee una.","tasks.read list:Inbox":"Lista."}}"#,
+    )])
+    .unwrap();
+
+    let said = |id: &str, reach: Reach| whys(admission.locales(), id, &reach).remove("es");
+    assert_eq!(said("docs.read", Reach::Everything).unwrap(), "Lee.");
+    let diary = Reach::Folder("diary".to_owned());
+    assert_eq!(said("docs.read", diary).unwrap(), "Lee una.");
+    assert_eq!(
+        said("docs.read", Reach::Root(Root::Agents)).unwrap(),
+        "Lee."
+    );
+    let inbox = Reach::List("Inbox".to_owned());
+    assert_eq!(said("tasks.read", inbox).unwrap(), "Lista.");
+}
+
+#[test]
+fn no_two_permissions_of_a_manifest_share_their_words() {
+    let admission = asking_more(&[]).unwrap();
+    let asked = &admission.manifest().permissions;
+
+    let names: std::collections::BTreeSet<String> = asked
+        .iter()
+        .map(|one| narrowed(one.rule.id, &one.reach).unwrap_or_else(|| one.rule.id.to_owned()))
+        .collect();
+
+    assert_eq!(names.len(), asked.len());
+}
+
+#[test]
+fn a_reason_for_what_it_does_not_ask_or_that_does_not_fit_is_refused() {
+    let long = "y".repeat(LONGEST_WHY + 1);
+    for (key, text, why) in [
+        (
+            "tasks.read",
+            "Lee.",
+            "it says why of a permission the manifest does not ask for",
+        ),
+        (
+            "ui.views folder:diary",
+            "Lee.",
+            "it says why of a permission the manifest does not ask for",
+        ),
+        (
+            "ui.views",
+            "",
+            "why it asks for a permission is empty, too long or carries control characters",
+        ),
+        (
+            "ui.views",
+            &long,
+            "why it asks for a permission is empty, too long or carries control characters",
+        ),
+        (
+            "ui.views",
+            "Lee\\u202e",
+            "why it asks for a permission is empty, too long or carries control characters",
+        ),
+    ] {
+        let said = format!(r#"{{"permissions":{{"{key}":"{text}"}}}}"#);
+        assert_eq!(refused_why(&[("locales/es.json", &said)]), why, "{said}");
+    }
+}
+
+#[test]
+fn what_a_language_leaves_unsaid_is_named_and_english_is_never_missing() {
+    let nothing = admitted(&[]).unwrap();
+    assert_eq!(
+        unsaid(nothing.manifest(), nothing.locales()),
+        BTreeMap::from([
+            ("es", vec!["ui.views".to_owned(), "ui.commands".to_owned()]),
+            ("fr", vec!["ui.views".to_owned(), "ui.commands".to_owned()]),
+        ])
+    );
+
+    let all = r#"{"permissions":{"ui.views":"Oui.","ui.commands":"Oui."}}"#;
+    let twice = r#"{"permissions":{"ui.views":"Sí.","ui.commands":"Sí.","docs.read folder:diary":"Sí.","docs.write":"Sí."}}"#;
+    let some = asking_more(&[("locales/es.json", twice), ("locales/fr.json", all)]).unwrap();
+    assert_eq!(
+        unsaid(some.manifest(), some.locales())["es"],
+        ["docs.read", "docs.read root:agents", "tasks.read"]
+    );
+    let one = admitted(&[("locales/es.json", all), ("locales/fr.json", all)]).unwrap();
+    assert!(unsaid(one.manifest(), one.locales()).is_empty());
+}

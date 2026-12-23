@@ -19,7 +19,7 @@ use crate::theme::{self, SaidTheme, Theme};
 const LONGEST_ID: usize = 40;
 const LONGEST_NAME: usize = 60;
 const LONGEST_DESCRIPTION: usize = 300;
-const LONGEST_WHY: usize = 200;
+pub(crate) const LONGEST_WHY: usize = 200;
 const LONGEST_RANGE: usize = 60;
 const LONGEST_ADDRESS: usize = 300;
 const LONGEST_PLACE: usize = 200;
