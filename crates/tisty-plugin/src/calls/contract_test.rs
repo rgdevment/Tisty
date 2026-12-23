@@ -683,9 +683,12 @@ fn a_well_told_fake_method_is_accepted() {
 #[test]
 fn the_limits_name_the_wait_and_the_concurrency_of_a_tisty_method_only() {
     let document = document();
-    for name in ["docs.get", "tasks.create"] {
+    for (name, waits) in [
+        ("docs.get", json!(LONGEST_WAIT_MS)),
+        ("tasks.create", json!(null)),
+    ] {
         let limits = &method_of(&document, name)["x-tisty-limits"];
-        assert_eq!(limits["timeoutMs"], LONGEST_WAIT_MS);
+        assert_eq!(limits["timeoutMs"], waits, "{name}");
         assert_eq!(limits["runningAtOnce"], MOST_RUNNING_EACH);
     }
     let window = &method_of(&document, "ui.open")["x-tisty-limits"];
