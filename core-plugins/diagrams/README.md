@@ -2,8 +2,8 @@
 
 Tisty's official plugin for diagrams: it draws the `mermaid` and `mmd` blocks of
 a document, opens each in a window to work on it by hand or in its text, and
-gives the drawing for paper, Word and what is shared. Remove it and those blocks
-read as their code; no document loses a word.
+gives the drawing for paper, Word and what is shared. Without it Tisty still
+draws those blocks, only to be looked at; no document loses a word.
 
 - `src/block.ts` draws a block in its place, `src/window.tsx` is the window where
   it is worked on, and `src/picture.ts` answers with its drawing as an SVG.
