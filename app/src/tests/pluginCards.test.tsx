@@ -204,7 +204,13 @@ const last = () => made[made.length - 1];
 const resize = (height: unknown) =>
   act(async () => void (await last().methods["card.resize"].run({ height })));
 const facts = () => screen.queryByLabelText(t("agentFileTitle"));
-const told = (more = {}) => ({ doc: FILE, locked: false, editing: false, ...more });
+const told = (more = {}) => ({
+  doc: FILE,
+  locked: false,
+  editing: false,
+  rowsAbove: false,
+  ...more,
+});
 
 beforeEach(() => {
   adopt("en");
@@ -279,6 +285,24 @@ describe("the card of a plugin over an agents document", () => {
 
     act(() => screen.getByRole("button", { name: t("agentHookRunsChange") }).click());
     expect(await screen.findByRole("dialog")).toBeTruthy();
+  });
+
+  it("tells the card of the rows Tisty keeps right above, and leaves no gap between both", async () => {
+    await opened({ one: doc({ kind: "hook", name: "hours.sh" }) });
+    const room = last().frame.parentElement as HTMLElement;
+
+    expect(last().plugin.card).toEqual(told({ rowsAbove: true }));
+    expect(room.className).not.toContain("mt-3");
+    expect(room.closest(".group\\/facts")?.firstElementChild?.tagName).toBe("DL");
+  });
+
+  it("tells any other plugin of no rows above, whatever Tisty draws", async () => {
+    ipc.card = mounted();
+    setOpen([plugin()]);
+    await opened({ one: doc({ kind: "hook", name: "hours.sh" }) });
+
+    expect(last().plugin.card).toEqual(told());
+    expect(last().frame.parentElement?.className).toContain("mt-3");
   });
 
   it("draws any other plugin after the whole native card, and says whose it is", async () => {

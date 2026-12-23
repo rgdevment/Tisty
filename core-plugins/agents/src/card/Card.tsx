@@ -72,13 +72,23 @@ export default function Card({ told, turn, permissions, onDrawn }: Props) {
   useLayoutEffect(() => {
     if (settled) onDrawn();
   });
-  if (!read) return trouble ? <p className="py-2 text-[12.5px] text-urgent">{trouble}</p> : null;
+  if (!read) {
+    const boxed = told.rowsAbove ? "rounded-b-[10px] bg-desk px-3.5" : "";
+    return trouble ? <p className={`py-2 text-[12.5px] text-urgent ${boxed}`}>{trouble}</p> : null;
+  }
   const { doc, body, meter } = read;
   const states = (state: Place["said"]["state"]) =>
     doc.places.filter((one) => one.said.state === state);
   return (
     <section aria-label={t("agentCard")} className="flow-root">
-      <Facts key={told.doc} id={told.doc} read={read} rights={rights} hands={hands} />
+      <Facts
+        key={told.doc}
+        id={told.doc}
+        read={read}
+        rights={rights}
+        hands={hands}
+        goesOn={told.rowsAbove}
+      />
       {trouble && (
         <p role="alert" className="mt-3 text-[12.5px] text-urgent">
           {trouble}

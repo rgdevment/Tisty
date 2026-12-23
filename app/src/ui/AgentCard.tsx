@@ -296,6 +296,10 @@ function Choice({ hands }: { hands: CardHands }) {
   );
 }
 
+// Over a card that says something, the box of Tisty's rows stays open below and the card closes it.
+const GOES_ON =
+  "group-has-[[data-card]:not([data-empty])]/facts:rounded-b-none group-has-[[data-card]:not([data-empty])]/facts:pb-0 group-has-[[data-card]:not([data-empty])]/facts:[&>:last-child]:border-b";
+
 export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: Props) {
   const hands = useAgentCard(card, shelf);
   const [whomAsked, setWhomAsked] = useState<{ toAll: boolean } | null>(null);
@@ -320,12 +324,14 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
   );
   const onWhen = timed ? () => setWhenAsked(true) : undefined;
   const runs = doc.kind === "hook" && <WhenFact row={whenRow(body)} onWhen={onWhen} />;
+  const kept = !whole && Boolean(head || runs || (shared.shared && shared.panel?.kind === "held"));
   const lentCard = lent.mounted && (
     <PluginCard
       file={card.file}
       mounted={lent.mounted}
       locked={card.locked}
       editing={card.editing}
+      rowsAbove={official && kept}
       stands={JSON.stringify(doc)}
       onBefore={hands.before}
       onWritten={hands.written}
@@ -414,14 +420,16 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
           <SharedFact shared={shared} />
         </AgentFacts>
       )}
-      {!whole && (head || runs || (shared.shared && shared.panel?.kind === "held")) && (
-        <dl className="mt-3 rounded-[10px] bg-desk px-3.5 py-1 text-[12.5px]">
-          {runs}
-          {head}
-          <SharedFact shared={shared} />
-        </dl>
-      )}
-      {official && lentCard}
+      <div className="group/facts">
+        {kept && (
+          <dl className={`mt-3 rounded-[10px] bg-desk px-3.5 py-1 text-[12.5px] ${GOES_ON}`}>
+            {runs}
+            {head}
+            <SharedFact shared={shared} />
+          </dl>
+        )}
+        {official && lentCard}
+      </div>
       <Notices
         hands={hands}
         body={body}

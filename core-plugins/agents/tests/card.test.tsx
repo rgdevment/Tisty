@@ -85,11 +85,16 @@ const radio = (label: string) =>
     ?.querySelector("input") as HTMLInputElement;
 
 const started = async (
-  over: { locked?: boolean; permissions?: string[]; language?: string } = {},
+  over: { locked?: boolean; rowsAbove?: boolean; permissions?: string[]; language?: string } = {},
 ) => {
   bridge.hello.mockResolvedValue({
     look: look({ language: over.language ?? "en" }),
-    card: { doc: "d1", locked: over.locked ?? false, editing: false },
+    card: {
+      doc: "d1",
+      locked: over.locked ?? false,
+      editing: false,
+      rowsAbove: over.rowsAbove ?? false,
+    },
     permissions: over.permissions ?? ALL_GRANTED,
   });
   into = document.createElement("div");
@@ -682,7 +687,9 @@ describe("the card as time goes by", () => {
     const waiting: ((said: AgentDoc) => void)[] = [];
     getting = () => new Promise((done) => waiting.push(done));
     await started();
-    await act(async () => heard("card.changed")({ doc: "d1", locked: false, editing: false }));
+    await act(async () =>
+      heard("card.changed")({ doc: "d1", locked: false, editing: false, rowsAbove: false }),
+    );
     await rest();
     expect(waiting).toHaveLength(2);
     await act(async () => waiting[1](doc({ missed: ["Newer"] })));
@@ -843,17 +850,31 @@ describe("Escape and closing", () => {
     expect(text()).toContain("took too long");
     getting = null;
     const changed = bridge.hear.mock.calls.find(([one]) => one === "card.changed")?.[1];
-    await act(async () => changed({ doc: "d1", locked: false, editing: false }));
+    await act(async () => changed({ doc: "d1", locked: false, editing: false, rowsAbove: false }));
     await rest();
     expect(text()).not.toContain("took too long");
     expect(text()).toContain("Read by");
+  });
+
+  it("goes on with the box of the rows Tisty drew above, and has its own when there is none", async () => {
+    await started({ rowsAbove: true });
+    const box = () => document.querySelector("dl")?.classList;
+    expect([box()?.contains("rounded-b-[10px]"), box()?.contains("rounded-[10px]")]).toEqual([
+      true,
+      false,
+    ]);
+
+    const changed = bridge.hear.mock.calls.find(([one]) => one === "card.changed")?.[1];
+    await act(async () => changed({ doc: "d1", locked: false, editing: false, rowsAbove: false }));
+    await rest();
+    expect(box()?.contains("rounded-[10px]")).toBe(true);
   });
 
   it("says its height again after each change of the document", async () => {
     await started();
     const before = sent("card.resize").length;
     const changed = bridge.hear.mock.calls.find(([one]) => one === "card.changed")?.[1];
-    await act(async () => changed({ doc: "d1", locked: false, editing: false }));
+    await act(async () => changed({ doc: "d1", locked: false, editing: false, rowsAbove: false }));
     await rest();
     expect(sent("card.resize")).toHaveLength(before + 1);
     expect(sent("card.resize").at(-1)).toEqual({ height: 121 });
