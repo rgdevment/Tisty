@@ -156,7 +156,7 @@ fn allowed(session: &Mutex<Session>, record: &Installed, asked: &Asked) -> Resul
 
 // What the script wrote goes to the plugin, but never a secret Tisty knows.
 fn quiet(mut tried: Tried) -> Tried {
-    if tisty_core::agent::secret_in(tried.said.as_bytes()).is_some() {
+    if tisty_core::api::mcp::agent::secret_in(tried.said.as_bytes()).is_some() {
         tried.said.clear();
     }
     tried
