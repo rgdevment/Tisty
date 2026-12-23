@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { List, Priority, Task } from "../core";
 import { fill, t } from "../locales";
-import { edge, QUADRANTS, said, tint } from "../quadrants";
+import { edge, QUADRANTS, said } from "../quadrants";
 import Only from "./Only";
 import { Pip, spokenLabel } from "./Spoke";
 
@@ -160,7 +160,9 @@ export default function Matrix({
     >
       <div data-tauri-drag-region className="h-9 shrink-0" />
       <header className="-mt-3 flex items-baseline gap-3">
-        <h2 className="text-[21px] font-semibold tracking-[-0.015em]">{t("quadrants")}</h2>
+        <h2 className="text-[27px] leading-tight font-semibold -tracking-[0.02em]">
+          {t("quadrants")}
+        </h2>
         {!asked && !beside && waiting > 0 && (
           <button
             type="button"
@@ -186,7 +188,10 @@ export default function Matrix({
             <Axis label={t("notImportantAxis")} down />
           </div>
 
-          <div className="col-start-2 row-start-2 grid min-h-0 grid-cols-2 grid-rows-2 gap-3">
+          <div
+            data-group=""
+            className="col-start-2 row-start-2 grid min-h-0 grid-cols-2 grid-rows-2 overflow-hidden"
+          >
             {QUADRANTS.map((where) => {
               const mine = placed.get(where) ?? [];
               return (
@@ -194,18 +199,16 @@ export default function Matrix({
                   key={where}
                   data-quadrant={where}
                   aria-label={said(where)}
-                  className={`flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[10px] border transition-colors ${
+                  className={`flex min-h-0 min-w-0 flex-col overflow-hidden border-hair transition-colors odd:border-r nth-[-n+2]:border-b ${
                     over === where
-                      ? "border-accent bg-accent-soft ring-2 ring-accent/40"
+                      ? "bg-accent-soft ring-2 ring-accent/40 ring-inset"
                       : held
-                        ? "border-line border-dashed bg-panel"
-                        : "border-hair bg-panel"
+                        ? "outline outline-line -outline-offset-4 outline-dashed"
+                        : ""
                   }`}
                 >
-                  <header className="flex items-center gap-2 border-b border-hair px-3 py-2">
-                    <span className={`text-[13px] font-semibold ${tint(where)}`}>
-                      {said(where)}
-                    </span>
+                  <header className="flex items-center gap-2 px-4 pt-3 pb-1">
+                    <span className="text-[14.5px] font-semibold">{said(where)}</span>
                     <span className="ml-auto text-[11.5px] text-faint tabular-nums">
                       {(counts[where] ?? mine.length) || ""}
                     </span>
@@ -229,7 +232,7 @@ export default function Matrix({
                       {t("placeItHere")}
                     </p>
                   ) : (
-                    <ul className="scroller flex-1 p-1.5">{mine.map(card)}</ul>
+                    <ul className="scroller flex-1 px-2 py-1.5">{mine.map(card)}</ul>
                   )}
                 </fieldset>
               );
