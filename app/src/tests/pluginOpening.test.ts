@@ -225,6 +225,20 @@ describe("copies", () => {
     expect(copy).toHaveBeenCalledWith("tisty://task?id=t1");
   });
 
+  it("copies no link without a press in its frame, and answers null all the same", async () => {
+    const method = copies(
+      "my-plugin",
+      () => true,
+      handOf(() => false),
+    )[COPY_METHOD];
+
+    await expect(method.run({ task: "t1" })).resolves.toBeNull();
+    await expect(method.run({ doc: "d1" })).resolves.toBeNull();
+    expect(opener).not.toHaveBeenCalled();
+    expect(call).not.toHaveBeenCalled();
+    expect(copy).not.toHaveBeenCalled();
+  });
+
   it("copies the address of a doc", async () => {
     await expect(run(() => true, { doc: "d1" })).resolves.toBeNull();
     expect(copy).toHaveBeenCalledWith("tisty://doc?file=d1");

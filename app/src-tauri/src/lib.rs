@@ -58,6 +58,8 @@ use tisty_plugin as _;
 #[path = "../build/officials.rs"]
 mod officials;
 #[cfg(tisty_flag = "plugins")]
+mod plugin_copy;
+#[cfg(tisty_flag = "plugins")]
 mod plugin_docs;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_events;
@@ -81,6 +83,8 @@ mod plugin_rounds;
 #[cfg(all(test, tisty_flag = "plugins"))]
 #[path = "plugin_samples_test.rs"]
 mod plugin_samples;
+#[cfg(tisty_flag = "plugins")]
+mod plugin_save;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_sessions;
 #[cfg(tisty_flag = "plugins")]

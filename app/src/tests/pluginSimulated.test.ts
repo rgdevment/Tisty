@@ -64,7 +64,7 @@ const mounted = (mount: (into: HTMLElement) => HTMLIFrameElement) => {
   const [hello, target, ports] = post.mock.calls[0] as unknown as [object, string, unknown[]];
   const attributes = Object.fromEntries(
     [...frame.attributes]
-      .filter(({ name }) => !["src", "title"].includes(name))
+      .filter(({ name }) => !["src", "aria-label"].includes(name))
       .map(({ name, value }) => [name, value]),
   );
   return { attributes, hello, target, ports: ports.length };

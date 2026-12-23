@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { indexOf, numbersOf, pageOf, typesOf } from "./plugin-contract.mjs";
+import { indexOf, methodsOf, numbersOf, pageOf, typesOf } from "./plugin-contract.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const API = join(ROOT, "packages", "tisty-api");
@@ -77,10 +77,13 @@ function made() {
   const said = told("--contract");
   const contract = JSON.parse(said);
   const contractTypes = typesOf(contract);
+  const methods = methodsOf(contract);
   files["contract.ts"] = contractTypes;
+  files["methods.ts"] = methods;
   return {
     [join(API, "contract", "openrpc.json")]: said,
     [join(src, "contract.ts")]: contractTypes,
+    [join(src, "methods.ts")]: methods,
     [join(ROOT, "app", "src", "plugins", "api.ts")]: numbersOf(contract),
     [join(KIT, "api.d.ts")]: typesIn(files, license),
     [join(KIT, "rules.json")]: told("--rules"),

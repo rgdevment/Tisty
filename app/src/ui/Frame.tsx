@@ -194,7 +194,7 @@ export default function Frame(props: Readonly<Props>) {
       const page = held.contentDocument;
       if (!page?.documentElement?.hasAttribute("data-wired")) return;
       steady(() => {
-        dressedUp.lent.push(...pluginBlocksAgain(page, undefined, said.current.reach().onBlock));
+        dressedUp.lent.push(...pluginBlocksAgain(page, undefined, said.current.reach().blocks));
       });
       laid.current();
     };

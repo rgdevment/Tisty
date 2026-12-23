@@ -2,6 +2,10 @@ use schemars::generate::SchemaSettings;
 use schemars::{JsonSchema, SchemaGenerator};
 use serde_json::{Map, Value, json};
 
+use super::block::{
+    BlockChanged, BlockDecided, BlockDraw, BlockGet, BlockHold, BlockOpen, BlockPropose,
+    BlockResize, BlockSetDrawing, BlockUpdate,
+};
 use super::blocks::DocsListBlocks;
 use super::docs::{
     DocsAddEntry, DocsAppend, DocsCreate, DocsGet, DocsList, DocsListFolders, DocsMoveEntry,
@@ -16,7 +20,7 @@ use super::tasks::{
     TasksAddNote, TasksCreate, TasksGet, TasksList, TasksListLists, TasksListNotes,
     TasksListRecords, TasksUpdate, TasksUpdateSteps,
 };
-use super::ui::{UiCopy, UiOpen};
+use super::ui::{UiCopy, UiOpen, UiSave};
 use super::{Call, LONGEST_WAIT_MS, LacksData, MOST_RUNNING_EACH, Refused, read};
 use crate::api::SERVED;
 use crate::bridge::{FREE, Method, PLUGIN_METHODS, WINDOW_METHODS};
@@ -381,6 +385,16 @@ pub fn openrpc() -> Result<Value, String> {
     for (why, schema) in DATA {
         made.data(*why, *schema);
     }
+    made.method::<BlockChanged>()?;
+    made.method::<BlockDecided>()?;
+    made.method::<BlockDraw>()?;
+    made.method::<BlockGet>()?;
+    made.method::<BlockHold>()?;
+    made.method::<BlockOpen>()?;
+    made.method::<BlockPropose>()?;
+    made.method::<BlockResize>()?;
+    made.method::<BlockSetDrawing>()?;
+    made.method::<BlockUpdate>()?;
     made.method::<DocsList>()?;
     made.method::<DocsGet>()?;
     made.method::<DocsListFolders>()?;
@@ -409,6 +423,7 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<TasksSearch>()?;
     made.method::<UiCopy>()?;
     made.method::<UiOpen>()?;
+    made.method::<UiSave>()?;
     made.method::<UiSetItems>()?;
     made.whole()
 }

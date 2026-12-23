@@ -390,6 +390,177 @@ fn the_pinned_table_holds_every_refusal() {
     assert_eq!(Refused::ALL, pinned.as_slice());
 }
 
+#[cfg(feature = "contract")]
+fn refused_naming<C: Call + std::fmt::Debug>(args: Value, field: &str) {
+    assert_eq!(read::<C>(&args).unwrap_err(), invalid_at(field), "{args}");
+}
+
+#[cfg(feature = "contract")]
+#[test]
+fn every_call_of_a_block_refuses_an_argument_it_does_not_know() {
+    use super::blocks::*;
+
+    refused_naming::<BlockGet>(json!({ "more": 1 }), "more");
+    refused_naming::<BlockResize>(json!({ "height": 1, "more": 1 }), "more");
+    refused_naming::<BlockOpen>(json!({ "times": 1 }), "times");
+    refused_naming::<BlockSetDrawing>(json!({ "svg": null, "more": 1 }), "more");
+    refused_naming::<BlockHold>(json!({ "source": null, "more": 1 }), "more");
+    refused_naming::<BlockPropose>(json!({ "source": "a", "more": 1 }), "more");
+    refused_naming::<BlockUpdate>(json!({ "source": "a", "over": "b" }), "over");
+    refused_naming::<BlockDecided>(
+        json!({ "accepted": true, "source": "a", "more": 1 }),
+        "more",
+    );
+    refused_naming::<BlockChanged>(json!({ "source": "a", "more": 1 }), "more");
+    refused_naming::<BlockDraw>(
+        json!({ "language": "a", "source": "b", "width": 1, "dark": false, "more": 1 }),
+        "more",
+    );
+}
+
+#[cfg(feature = "contract")]
+#[test]
+fn a_block_is_opened_with_no_clicks_or_with_a_number_and_never_with_null() {
+    use super::blocks::BlockOpen;
+
+    assert_eq!(read::<BlockOpen>(&json!({})).unwrap().clicks.0, None);
+    for clicks in [1, 2] {
+        let told = read::<BlockOpen>(&json!({ "clicks": clicks })).unwrap();
+        assert_eq!(told.clicks.0, Some(clicks));
+    }
+    for wrong in [json!(null), json!("1"), json!(1.5), json!(-1)] {
+        refused_naming::<BlockOpen>(json!({ "clicks": wrong }), "clicks");
+    }
+}
+
+#[cfg(feature = "contract")]
+#[test]
+fn a_drawing_and_what_is_held_take_words_or_null() {
+    use super::blocks::{BlockHold, BlockSetDrawing};
+
+    let drawn = read::<BlockSetDrawing>(&json!({ "svg": "<svg/>" })).unwrap();
+    assert_eq!(drawn.svg, Change::Set("<svg/>".to_owned()));
+    let drawn = read::<BlockSetDrawing>(&json!({ "svg": null })).unwrap();
+    assert_eq!(drawn.svg, Change::Clear);
+    let held = read::<BlockHold>(&json!({ "source": "" })).unwrap();
+    assert_eq!(held.source, Change::Set(String::new()));
+    let held = read::<BlockHold>(&json!({ "source": null })).unwrap();
+    assert_eq!(held.source, Change::Clear);
+    refused_naming::<BlockSetDrawing>(json!({ "svg": 3 }), "svg");
+    refused_naming::<BlockHold>(json!({ "source": 3 }), "source");
+}
+
+#[cfg(feature = "contract")]
+#[test]
+fn a_change_to_a_block_needs_its_words() {
+    use super::blocks::{BlockPropose, BlockResize, BlockUpdate};
+
+    for args in [json!({}), json!({ "source": null }), json!({ "source": 3 })] {
+        refused_naming::<BlockUpdate>(args.clone(), "source");
+        refused_naming::<BlockPropose>(args, "source");
+    }
+    refused_naming::<BlockResize>(json!({}), "height");
+}
+
+#[cfg(feature = "contract")]
+#[test]
+fn a_drawing_left_out_is_refused() {
+    use super::blocks::BlockSetDrawing;
+
+    refused_naming::<BlockSetDrawing>(json!({}), "svg");
+}
+
+#[cfg(feature = "contract")]
+#[test]
+fn what_is_held_left_out_is_refused() {
+    use super::blocks::BlockHold;
+
+    refused_naming::<BlockHold>(json!({}), "source");
+}
+
+#[test]
+fn only_the_closed_kinds_of_file_are_read_and_each_is_its_own_ending() {
+    for (said, kind) in [
+        ("png", SaveKind::Png),
+        ("jpg", SaveKind::Jpg),
+        ("svg", SaveKind::Svg),
+        ("csv", SaveKind::Csv),
+        ("txt", SaveKind::Txt),
+        ("md", SaveKind::Md),
+    ] {
+        assert_eq!(
+            serde_json::from_value::<SaveKind>(json!(said)).unwrap(),
+            kind
+        );
+        assert_eq!(kind.ending(), said);
+    }
+    for bad in [
+        "exe", "html", "svgz", "PNG", "Png", "jpeg", "", " png", "png ", "js", "bat", "lnk",
+        "csv\0",
+    ] {
+        assert!(
+            serde_json::from_value::<SaveKind>(json!(bad)).is_err(),
+            "{bad:?}"
+        );
+    }
+}
+
+#[cfg(feature = "contract")]
+#[test]
+fn a_file_to_save_needs_its_kind_and_text_and_takes_no_other_argument() {
+    use super::ui::UiSave;
+
+    let said = read::<UiSave>(&json!({ "kind": "md", "text": "" })).unwrap();
+    assert_eq!(said.kind, SaveKind::Md);
+    assert!(read::<UiSave>(&json!({ "kind": "md", "name": "n", "text": "x" })).is_ok());
+
+    refused_naming::<UiSave>(json!({ "text": "x" }), "kind");
+    refused_naming::<UiSave>(json!({ "kind": "txt" }), "text");
+    refused_naming::<UiSave>(json!({ "kind": "exe", "text": "x" }), "kind");
+    assert!(read::<UiSave>(&json!({ "kind": "txt", "text": "x", "svg": "x" })).is_err());
+    assert!(read::<UiSave>(&json!({ "kind": "txt", "name": null, "text": "x" })).is_err());
+}
+
+#[cfg(feature = "contract")]
+#[test]
+fn ui_copy_reads_each_of_its_four_shapes_and_refuses_two_together_none_or_an_unknown_one() {
+    use super::ui::UiCopy;
+
+    assert!(matches!(
+        read::<UiCopy>(&json!({ "task": ULID })),
+        Ok(UiCopy::Task { task }) if task == ULID
+    ));
+    assert!(matches!(
+        read::<UiCopy>(&json!({ "doc": DOC })),
+        Ok(UiCopy::Doc { doc }) if doc == DOC
+    ));
+    assert!(matches!(
+        read::<UiCopy>(&json!({ "text": "a" })),
+        Ok(UiCopy::Text { text }) if text == "a"
+    ));
+    assert!(matches!(
+        read::<UiCopy>(&json!({ "png": "<svg/>" })),
+        Ok(UiCopy::Png { png }) if png == "<svg/>"
+    ));
+    for args in [
+        json!({ "task": ULID, "doc": DOC }),
+        json!({ "task": ULID, "text": "a" }),
+        json!({ "text": "a", "png": "<svg/>" }),
+        json!({ "text": "a", "colour": "red" }),
+        json!({ "tag": "home" }),
+        json!({ "html": "<b>a</b>" }),
+        json!({ "text": null }),
+        json!({ "png": 1 }),
+        json!({}),
+    ] {
+        assert_eq!(
+            read::<UiCopy>(&args).unwrap_err(),
+            Refused::Invalid,
+            "{args}"
+        );
+    }
+}
+
 #[test]
 fn an_id_as_the_contract_writes_it_is_one_rust_reads() {
     let id = |said: &str| serde_json::from_value::<Id>(json!(said));

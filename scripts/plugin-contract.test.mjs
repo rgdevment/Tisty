@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
-import { indexOf, numbersOf, pageOf, typeOf, typesOf } from "./plugin-contract.mjs";
+import { indexOf, methodsOf, numbersOf, pageOf, typeOf, typesOf } from "./plugin-contract.mjs";
 import { packageOf } from "./plugin-kit.mjs";
 
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
@@ -42,7 +42,7 @@ test("the official schema refuses a contract that is not one", () => {
 
 test("a method that needs one of two permissions and a third besides says so in its type and on its page", () => {
   const blocks = contract.methods.find((one) => one.name === "docs.listBlocks");
-  const types = typesOf(contract).replaceAll(/\n\s+\* /g, " ");
+  const types = methodsOf(contract).replaceAll(/\n\s+\* /g, " ");
   const said = "Permission `docs.read` (minimal) or `docs.private` (risky), and also `ui.blocks`";
   assert.ok(types.includes(said));
   const page = pageOf(blocks, contract, words);
@@ -85,11 +85,20 @@ test("a type this does not know how to write stops it", () => {
 });
 
 test("the types name every method with its arguments and its answer", () => {
+  const methods = methodsOf(contract);
+  for (const one of contract.methods) assert.ok(methods.includes(`  "${one.name}": { args: `), one.name);
+  assert.match(methods, /"ui\.open": \{ args: UiOpenArgs; value: null \};/);
   const types = typesOf(contract);
-  for (const one of contract.methods) assert.ok(types.includes(`  "${one.name}": { args: `), one.name);
-  assert.match(types, /"ui\.open": \{ args: UiOpenArgs; value: null \};/);
   assert.match(types, /readonly list\?: string;/);
   assert.match(types, /readonly title: string \| null;/);
+});
+
+test("the methods bring every type they name, and no other", () => {
+  const methods = methodsOf(contract);
+  const [brought, maps] = methods.split('} from "./contract";');
+  const names = [...brought.matchAll(/^ {2}(\w+),$/gm)].map(([, name]) => name);
+  const named = [...maps.matchAll(/\{ args: (.*) \};$/gm)].flatMap(([, said]) => said.match(/\b[A-Z]\w+/g));
+  assert.deepEqual([...names].sort(), [...new Set(named)].sort());
 });
 
 test("a page says the permission in the three languages, the errors and an example", () => {
@@ -129,6 +138,11 @@ test("a schema of constants alone becomes a union with one comment per word", ()
   assert.ok(types.includes('/** A colour. */\nexport type Colour =\n  /** Warm. */\n  | "red"\n  /** Cold. */\n  | "blue";\n'), types);
 });
 
+test("a method that takes nothing takes no argument at all", () => {
+  assert.match(typesOf(contract), /^export type BlockGetArgs = Record<string, never>;$/m);
+  assert.doesNotMatch(typesOf(contract), /interface \w+ \{\s*\}/);
+});
+
 test("data a refusal carries is typed under its word", () => {
   const types = typesOf(broken((it) => (it["x-tisty-error-data"] = { denied: { $ref: "#/components/schemas/Extra" } })));
   assert.ok(types.includes("export interface RefusalData {\n  readonly denied: Extra;\n}\n"), types);
@@ -140,7 +154,7 @@ test("data carried by a word with a dash is typed under it in quotes", () => {
 });
 
 test("what the plugin answers is typed apart from what it calls", () => {
-  const [asked, heard] = typesOf(contract).split("export interface PluginMethods {");
+  const [asked, heard] = methodsOf(contract).split("export interface PluginMethods {");
   assert.match(heard, /"events\.changed": \{ args: EventsChangedArgs; value: null \};/);
   assert.ok(!asked.includes('"events.changed"'));
   assert.ok(!heard.includes('"ui.open"'));

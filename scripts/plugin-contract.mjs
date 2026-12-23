@@ -2,6 +2,8 @@ const HEAD = "// Written by scripts/plugin-kit.mjs from what crates/tisty-plugin
 const LONGEST_LINE = 100;
 const LONGEST_PROSE = 80;
 
+const byName = (a, b) => (a.toLowerCase() < b.toLowerCase() ? -1 : 1);
+
 const refName = (ref) => ref.split("/").at(-1);
 
 const wrapped = (text, most) => {
@@ -73,6 +75,7 @@ function declared(name, schema) {
   if (!shapes) {
     if (schema.type === "object" && !schema.properties) return `${text}export type ${name} = Record<string, never>;\n`;
     if (schema.type !== "object") return `${text}export type ${name} = ${typeOf(schema, name)};\n`;
+    if (named(schema).length === 0) return `${text}export type ${name} = Record<string, never>;\n`;
     return `${text}export interface ${name} {\n${fields(schema, name, "  ")}}\n`;
   }
   const every = [...new Set(shapes.flatMap((one) => Object.keys(one.properties ?? {})))];
@@ -97,17 +100,24 @@ export function typesOf(contract) {
   const types = Object.entries(contract.components.schemas)
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([name, schema]) => declared(name, schema));
+  const data = Object.entries(contract["x-tisty-error-data"]).map(([word, schema]) => `  readonly ${/^\w+$/.test(word) ? word : JSON.stringify(word)}: ${typeOf(schema, word)};\n`);
+  if (data.length > 0) types.push(`export interface RefusalData {\n${data.join("")}}\n`);
+  return `${HEAD}\n${types.join("\n")}`;
+}
+
+/** What each side may ask of the other, in a file of its own: the types it names are in `contract.ts`. */
+export function methodsOf(contract) {
   const mapOf = (name, all) => (all.length > 0 ? `\nexport interface ${name} {\n${all.map(entryOf).join("")}}\n` : "");
   const entryOf = (one) => {
     const said = `${one.summary} ${one.description} ${permissionsOf(one)} Since ${one["x-tisty-since"]}.`;
     const value = typeOf(one.result.schema, one.name);
     return `${comment(said, "  ")}  "${one.name}": { args: ${refName(one["x-tisty-args"].$ref)}; value: ${value} };\n`;
   };
-  const data = Object.entries(contract["x-tisty-error-data"]).map(([word, schema]) => `  readonly ${/^\w+$/.test(word) ? word : JSON.stringify(word)}: ${typeOf(schema, word)};\n`);
-  if (data.length > 0) types.push(`export interface RefusalData {\n${data.join("")}}\n`);
   const asked = contract.methods.filter((one) => !byPlugin(one));
   const heard = contract.methods.filter(byPlugin);
-  return `${HEAD}\n${types.join("\n")}${mapOf("TistyMethods", asked)}${mapOf("PluginMethods", heard)}`;
+  const maps = `${mapOf("TistyMethods", asked)}${mapOf("PluginMethods", heard)}`;
+  const names = Object.keys(contract.components.schemas).filter((name) => new RegExp(`(?:args|value): [^\\n]*\\b${name}\\b`).test(maps));
+  return `${HEAD}\nimport type {\n${names.sort(byName).map((name) => `  ${name},\n`).join("")}} from "./contract";\n${maps}`;
 }
 
 const cell = (text) => String(text).replaceAll("|", "\\|");
