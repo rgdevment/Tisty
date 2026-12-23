@@ -15,7 +15,7 @@ import type {
   Times,
   Tool,
 } from "tisty-api";
-import { assistantNamed } from "./assistants";
+import { hookAgentNamed } from "./assistants";
 import { numbered, stamped } from "./format";
 import { TOOLS_WORD } from "./hookWords";
 import { type Counted, fill, locale, perCount, t, type Word } from "./locales";
@@ -163,9 +163,9 @@ export const partSaid = (
     case "narrow":
       return fill("hookFitsNarrow", familyNamed(part.name));
     case "silent":
-      return fill("hookFitsSilent", assistantNamed(part.name ?? ""));
+      return fill("hookFitsSilent", hookAgentNamed(part.name ?? ""));
     case "unasked":
-      return fill("hookFitsUnasked", assistantNamed(part.name ?? ""));
+      return fill("hookFitsUnasked", hookAgentNamed(part.name ?? ""));
     case "deaf":
       return perCount("hookFitsDeaf", count);
     case "mute":

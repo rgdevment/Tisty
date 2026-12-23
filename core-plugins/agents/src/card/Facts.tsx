@@ -14,7 +14,7 @@ import type { Icon } from "../icons";
 import { fill, t, type Word } from "../locales";
 import { skillOf } from "../skillHead";
 import { costSaid, unseenSaid, usesSaid } from "../skillUse";
-import { copyText, openMenu, setHere } from "../tisty";
+import { copyPath, openMenu, setHere } from "../tisty";
 import type { Rights } from "./Card";
 import Glyph from "./Glyph";
 import HookFacts from "./HookFacts";
@@ -63,7 +63,7 @@ function CopyPath({ at, hands }: Readonly<{ at: string; hands: Hands }>) {
       type="button"
       title={t("agentCopyPath")}
       aria-label={t("agentCopyPath")}
-      onClick={() => void copyText(at).catch(hands.failed)}
+      onClick={() => void copyPath(at).catch(hands.failed)}
       className="shrink-0 rounded-md p-0.5 text-faint hover:bg-hover hover:text-ink"
     >
       <Glyph name="copy" className="h-[13px] w-[13px]" />

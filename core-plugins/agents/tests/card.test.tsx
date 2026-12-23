@@ -215,7 +215,8 @@ describe("a rule", () => {
     expect(fact("File copies")).toBe("2 on this computer · See");
     expect(fact("Format")).toBe("Markdown · LF");
     await press("Copy the path");
-    expect(sent("ui.copy")).toEqual([{ text: "~/.claude/CLAUDE.md" }]);
+    expect(sent("card.copyPath")).toEqual([{ at: "~/.claude/CLAUDE.md" }]);
+    expect(sent("ui.copy")).toEqual([]);
   });
 
   it.each([
@@ -577,6 +578,22 @@ describe("a hook", () => {
     expect(sent("agents.getHook")).toContainEqual({ id: "d1", distro: "Ubuntu" });
   });
 
+  it("names the command Tisty looked for when an assistant is not here", async () => {
+    const [seat] = hookLook().places;
+    hooked = hookLook({
+      places: [
+        { ...seat, stands: "not-installed", sought: "claude" },
+        { ...seat, agent: "cursor", name: "Cursor", stands: "not-installed" },
+      ],
+    });
+    await started();
+    await press("Verify");
+    expect(text()).toContain(
+      "Claude Code · Not found here: Tisty looks for its claude command on the PATH",
+    );
+    expect(text()).toContain("Cursor · Not installed here");
+  });
+
   it("shows its score and opens the details", async () => {
     hooked = hookLook({ state: "registered" });
     meters.hooks = [meter()];
@@ -588,6 +605,19 @@ describe("a hook", () => {
     expect(text()).toContain("Every call was checked.");
     await press("Hide details");
     expect(text()).not.toContain("Reliability");
+  });
+
+  it.each([
+    ["gemini-cli", "Gemini CLI"],
+    ["copilot@work", "GitHub Copilot CLI · copilot@work"],
+  ])("names %s in its score as %s", async (name, said) => {
+    hooked = hookLook({ state: "registered" });
+    const { score } = meter();
+    const part = { kind: "fits", grade: 2, why: "unasked", name, advice: null } as const;
+    meters.hooks = [meter({ score: { ...score, parts: [part] } })];
+    await started();
+    await press("Details");
+    expect(text()).toContain(`${said} calls it without your yes.`);
   });
 });
 
@@ -885,15 +915,15 @@ describe("the entry a hook came from", () => {
   const from = (state: HookLook["originals"][number]["state"]) => {
     shown = hookDoc();
     const at = "~/.claude/settings.json";
-    hooked = hookLook({ state: "registered", originals: [{ agent: "claude", at, state }] });
+    hooked = hookLook({ state: "registered", originals: [{ agent: "claude-code", at, state }] });
   };
   const entry = (what: string) => ({
     method: "agents.setHookEntry",
-    args: { id: "d1", agent: "claude", at: "~/.claude/settings.json", do: what },
+    args: { id: "d1", agent: "claude-code", at: "~/.claude/settings.json", do: what },
   });
 
   it.each([
-    ["offer", "Take out Claude's entry", "take"],
+    ["offer", "Take out Claude Code's entry", "take"],
     ["taken", "Put it back", "return"],
     ["put-back", "Yes, put it back", "return"],
     ["put-back", "No, leave it without this script", "forget"],
@@ -915,13 +945,20 @@ describe("the entry a hook came from", () => {
     document.body.replaceChildren();
     from("offer");
     await started({ locked: true });
+    expect(text()).toContain("Claude Code still has this script in ~/.claude/settings.json");
     expect(text()).toContain("so it runs twice");
     expect(offered()).toBe(false);
   });
 });
 
 describe("trying a hook once", () => {
-  const TRIED = { code: 2, error: "no rm", timedOut: false, tookMs: 41, needs: null };
+  const TRIED = {
+    code: 2,
+    error: { text: "no rm", cut: false },
+    timedOut: false,
+    tookMs: 41,
+    needs: null,
+  };
 
   it("runs it from its details and tells how it ended", async () => {
     shown = hookDoc();
@@ -933,6 +970,29 @@ describe("trying a hook once", () => {
     expect(asked).toEqual([{ method: "agents.runHook", args: { id: "d1" } }]);
     expect(text()).toContain("It ended with 2: it stops the call · 41 ms");
     expect(text()).toContain("no rm");
+  });
+
+  it("shows no room for an error the script did not write", async () => {
+    shown = hookDoc();
+    ended = { ...TRIED, error: { text: "", cut: false } };
+    await started();
+    await press("Verify");
+    await press("Try it once");
+    expect(document.querySelector("dd [role=status]")).not.toBeNull();
+    expect(document.querySelector("dd [role=status] pre")).toBeNull();
+  });
+
+  it.each([
+    [true, "no rm"],
+    [true, ""],
+    [false, "no rm"],
+  ])("says there is more than it shows only when it was cut (%s, «%s»)", async (cut, said) => {
+    shown = hookDoc();
+    ended = { ...TRIED, error: { text: said, cut } };
+    await started();
+    await press("Verify");
+    await press("Try it once");
+    expect(text().includes("It wrote more than is shown here.")).toBe(cut);
   });
 
   it("tells nothing of a try the person declined", async () => {

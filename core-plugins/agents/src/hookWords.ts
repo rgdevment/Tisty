@@ -7,7 +7,7 @@ import type {
   HookTools,
   HookTried,
 } from "tisty-api";
-import { assistantNamed } from "./assistants";
+import { hookAgentNamed } from "./assistants";
 import { fill, t, type Word } from "./locales";
 
 export const TOOLS_WORD: Record<HookTools, Word> = {
@@ -36,7 +36,7 @@ export const DISTRO_WORD: Record<HookLook["distros"][number]["state"], Word> = {
   changed: "agentHookChanged",
 };
 
-export const STANDS_WORD: Record<HookPlace["stands"], Word> = {
+const STANDS_WORD: Record<HookPlace["stands"], Word> = {
   there: "agentHookAgentOk",
   missing: "agentHookAgentMissing",
   astray: "agentHookAgentAstray",
@@ -47,6 +47,11 @@ export const STANDS_WORD: Record<HookPlace["stands"], Word> = {
   "no-moment": "agentHookAgentNoMoment",
   "not-installed": "agentHookAgentNotInstalled",
 };
+
+export const standsSaid = ({ stands, sought }: HookPlace): string =>
+  stands === "not-installed" && sought
+    ? fill("agentHookAgentNotFound", sought)
+    : t(STANDS_WORD[stands]);
 
 export const registrable = (state: HookState): boolean =>
   state === "registered" || state === "waiting" || state === "changed";
@@ -104,5 +109,5 @@ const ORIGINAL_WORD: Readonly<Record<HookEntry["state"], Word | null>> = {
 
 export const originalSaid = ({ agent, at, state }: HookEntry): string | null => {
   const word = ORIGINAL_WORD[state];
-  return word ? fill(word, assistantNamed(agent), at) : null;
+  return word ? fill(word, hookAgentNamed(agent), at) : null;
 };

@@ -95,6 +95,11 @@ export interface CardChangedArgs {
   readonly rowsAbove: boolean;
 }
 
+export interface CardCopyPathArgs {
+  /** The place of the document whose path is copied, as agents.get tells it in at. */
+  readonly at: string;
+}
+
 export interface CardOpenMenuArgs {
   /** The place of the document the menu is of, as agents.get tells it in at. */
   readonly at: string;

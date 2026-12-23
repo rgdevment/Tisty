@@ -12,6 +12,7 @@ import type {
   BlockUpdateArgs,
   CaptureKeepArgs,
   CardChangedArgs,
+  CardCopyPathArgs,
   CardOpenMenuArgs,
   CardResizeArgs,
   CommandRunArgs,
@@ -253,6 +254,13 @@ export interface TistyMethods {
    * picture, or is not on this computer. Permission `links.read` (minimal). Since 1.0.
    */
   "links.getPreview": { args: LinksGetPreviewArgs; value: Preview | null };
+  /**
+   * Copies the whole path of one place of the document, for the person to open it. Once for a click
+   * or a key in the card, within a second, and never out of the card. Tisty puts the person's own
+   * folder where the plugin sees ~, and the plugin never receives the whole path. Permission
+   * `ui.cards` (minimal) and `ui.copy` (medium). Since 1.0.
+   */
+  "card.copyPath": { args: CardCopyPathArgs; value: null };
   /**
    * Opens Tisty's own menu of one place of the document, to pause or resume it. It opens once for a
    * click or a key in the card, within a second, and never out of the card. Tisty draws it, names
