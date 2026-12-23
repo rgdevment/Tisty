@@ -20,7 +20,7 @@ const ipc = vi.hoisted(() => ({
   places: { lists: [], folders: [] } as unknown,
   away: [] as unknown,
   stopped: [] as string[],
-  open: null as unknown,
+  open: [] as unknown,
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -107,7 +107,7 @@ beforeEach(() => {
   ipc.places = { lists: [], folders: [] };
   ipc.away = [];
   ipc.stopped = [];
-  ipc.open = null;
+  ipc.open = [];
   sure = [];
   yes = true;
   asksSure((said) => {

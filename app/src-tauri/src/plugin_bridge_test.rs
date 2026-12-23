@@ -931,6 +931,223 @@ fn a_locked_document_and_a_locked_task_page_are_shown_only_with_docs_locked() {
     assert!(with.shows(&seen_file(&state, page)));
 }
 
+// One document of each kind a plugin may be kept from, and one of none.
+fn one_of_each(state: &mut State, docs: &Path) -> Vec<(&'static str, Ulid)> {
+    let plain = doc(state, docs, "plain", None);
+    let locked = doc(state, docs, "locked", None);
+    apply(state, Op::DocLock { id: locked });
+    let archived = doc(state, docs, "archived", None);
+    apply(state, Op::DocArchive { id: archived });
+    let shelf = folder(state, None);
+    let shelved = doc(state, docs, "shelved", Some(shelf));
+    apply(state, Op::FolderArchive { id: shelf });
+
+    let mother = task(state, "Moving", None);
+    let closed = Ulid::generate();
+    let file = format!("dev_a-{}", state.docs.len() + 1);
+    std::fs::write(docs.join(format!("{file}.md")), "closed").unwrap();
+    let d = DocAdd {
+        file,
+        order: "a0".into(),
+        said: Some(tisty_core::event::Said {
+            with_task: Some(Some(mother)),
+            ..Default::default()
+        }),
+        ..DocAdd::default()
+    };
+    apply(state, Op::DocAdd { id: closed, d });
+    state.apply(&Event::new(
+        DeviceId("dev_a".into()),
+        jiff::Timestamp::from_millisecond(2).unwrap(),
+        Op::TaskDone {
+            id: mother,
+            filled: false,
+        },
+    ));
+
+    let words = task(state, "Packing", None);
+    let page = doc_with(state, docs, "page", None, None, Some(words));
+    let diary = diary_book(state, docs, None);
+    let ideas = ideas_sheet(state, docs);
+    told_after_the_cut(state, "ideas", json!({ "plugins": "hidden" }));
+    vec![
+        ("plain", plain),
+        ("locked", locked),
+        ("archived", archived),
+        ("shelved", shelved),
+        ("closed", closed),
+        ("page", page),
+        ("diary", diary),
+        ("ideas", ideas),
+    ]
+}
+
+#[test]
+fn sight_shows_the_same_whether_or_not_it_asks_what_is_put_away() {
+    let tmp = room();
+    let mut state = State::default();
+    let each = one_of_each(&mut state, tmp.path());
+    let asking_always = |record: &Installed, kept: &Kept| match state.of_a_task(kept) {
+        Some(task) => cards::page_reached(&state, record, kept, task),
+        None => doc_judged(&state, record, kept, "docs.read", put_away(&state, kept)),
+    };
+
+    for (record, expected) in [
+        (everything(), vec!["plain", "page"]),
+        (
+            unlocked(),
+            vec!["plain", "locked", "archived", "shelved", "closed", "page"],
+        ),
+        (diary_only(), vec!["diary"]),
+        (links_only(), vec![]),
+    ] {
+        let seen = sight(&state, &record);
+        let shown: Vec<&str> = each
+            .iter()
+            .filter(|(_, id)| seen.shows(&seen_file(&state, *id)))
+            .map(|(name, _)| *name)
+            .collect();
+        let before: Vec<&str> = each
+            .iter()
+            .filter(|(_, id)| asking_always(&record, &state.docs[id]))
+            .map(|(name, _)| *name)
+            .collect();
+        assert_eq!(shown, expected);
+        assert_eq!(shown, before);
+    }
+}
+
+#[test]
+fn sight_asks_what_is_put_away_unless_docs_locked_is_granted_now() {
+    let tmp = room();
+    let mut state = State::default();
+    let each = one_of_each(&mut state, tmp.path());
+    let asked = |record: &Installed| {
+        let times = std::cell::Cell::new(0);
+        sight_telling(&state, record, &|kept| {
+            times.set(times.get() + 1);
+            put_away(&state, kept)
+        });
+        times.get()
+    };
+
+    assert_eq!(asked(&unlocked()), 0);
+    assert_eq!(asked(&everything()), each.len() - 1);
+
+    let only_declared = Installed {
+        declared: unlocked().declared,
+        ..everything()
+    };
+    let approved = Approved::default();
+    approved.keep([unlocked()]);
+    let running = || approved.record("kanban-board").unwrap();
+    assert_eq!(asked(&running()), 0);
+    assert!(sight(&state, &running()).shows(&seen_file(&state, each[4].1)));
+
+    approved.renew(only_declared);
+
+    assert_eq!(asked(&running()), each.len() - 1);
+    assert!(!sight(&state, &running()).shows(&seen_file(&state, each[4].1)));
+}
+
+fn kept_from_the_brain(state: &mut State, kind: &str) {
+    let kept = json!({ "indices": ["alike", "review", "forgotten"] });
+    state.apply(&Event::new(
+        DeviceId("dev_a".into()),
+        policy::POLICY_FROM,
+        Op::DocPolicy(policy::Declared {
+            kind: kind.to_owned(),
+            d: policy::Word::from(kept),
+        }),
+    ));
+}
+
+fn drawn_for(state: &State, docs: &Path) -> Sight {
+    let record = holding(vec![
+        grant("links.read", Reach::Everything),
+        grant("tasks.read", Reach::Everything),
+        grant("docs.read", Reach::Everything),
+    ]);
+    sight(state, &record).in_the_brain(docs, state)
+}
+
+fn as_the_native_view(state: &State, docs: &Path) {
+    let seen = drawn_for(state, docs);
+    let out = brainsty::kept_out(docs, state);
+    for kept in state.docs.values() {
+        assert_eq!(
+            seen.shows(&kept.file),
+            !out.contains(&kept.file),
+            "{}",
+            std::fs::read_to_string(docs.join(format!("{}.md", kept.file))).unwrap()
+        );
+    }
+}
+
+#[test]
+fn the_documents_the_person_keeps_from_the_brain_are_the_ones_its_native_view_leaves_out() {
+    let tmp = room();
+    let mut state = State::default();
+    let agents = top_folder(&mut state, "AGENTS", Some("robot"), None);
+    let owner = task(&mut state, "Moving", None);
+    let common = doc(&mut state, tmp.path(), "common", None);
+    let words = doc_with(&mut state, tmp.path(), "words", None, None, Some(owner));
+    let hung = doc_with(&mut state, tmp.path(), "hung", None, Some(words), None);
+    let shelved = doc(&mut state, tmp.path(), "shelved", Some(agents));
+    let rule = "---\nagent: rule\n---\n\nbe kind\n";
+    let owned = doc(&mut state, tmp.path(), rule, Some(agents));
+    let all = [common, words, hung, shelved, owned];
+    let shown = |state: &State| {
+        let seen = drawn_for(state, tmp.path());
+        all.map(|id| seen.shows(&seen_file(state, id)))
+    };
+    assert_eq!(shown(&state), [true; 5]);
+
+    kept_from_the_brain(&mut state, policy::DOC);
+
+    assert_eq!(shown(&state), [false, true, true, false, true]);
+    as_the_native_view(&state, tmp.path());
+}
+
+#[test]
+fn a_type_kept_from_the_brain_takes_its_documents_and_none_whose_types_were_never_read() {
+    let tmp = room();
+    let mut state = State::default();
+    let agents = top_folder(&mut state, "AGENTS", Some("robot"), None);
+    let loose = marked_doc(&mut state, tmp.path(), Some(&["kanban-board/board"]));
+    let in_agents = marked_doc(&mut state, tmp.path(), Some(&["kanban-board/board"]));
+    state.docs.get_mut(&in_agents).unwrap().folder = Some(agents);
+    let plain = marked_doc(&mut state, tmp.path(), Some(&[]));
+    let unread = marked_doc(&mut state, tmp.path(), None);
+    let all = [loose, in_agents, plain, unread];
+    let shown = |state: &State| {
+        let seen = drawn_for(state, tmp.path());
+        all.map(|id| seen.shows(&seen_file(state, id)))
+    };
+    assert_eq!(shown(&state), [true; 4]);
+
+    kept_from_the_brain(&mut state, "kanban-board/board");
+
+    assert_eq!(shown(&state), [false, false, true, true]);
+    as_the_native_view(&state, tmp.path());
+}
+
+#[test]
+fn the_diary_follows_its_own_permission_even_while_something_is_kept_from_the_brain() {
+    let tmp = room();
+    let mut state = State::default();
+    let common = doc(&mut state, tmp.path(), "common", None);
+    let book = diary_book(&mut state, tmp.path(), None);
+    kept_from_the_brain(&mut state, policy::DOC);
+
+    let without = drawn_for(&state, tmp.path());
+    let with = sight(&state, &diary_only()).in_the_brain(tmp.path(), &state);
+
+    assert!(!without.shows(&seen_file(&state, book)));
+    assert!(with.shows(&seen_file(&state, book)));
+    assert!(!with.shows(&seen_file(&state, common)));
+}
+
 #[test]
 fn an_id_the_state_does_not_know_such_as_a_tag_is_shown_beside_a_shown_node() {
     let state = State::default();
@@ -3337,7 +3554,7 @@ fn no_read_of_the_tasks_area_takes_an_argument_it_does_not_know() {
         );
         args["colour"] = json!("red");
         assert_eq!(
-            plan_until(&state, &record, method, &args, &|| false).err(),
+            plan_until(&state, Path::new(""), &record, method, &args, &|| false).err(),
             Some(Fault::invalid("colour")),
             "{method:?}"
         );
@@ -3414,7 +3631,15 @@ fn a_range_without_the_closed_status_names_from_or_to() {
         (json!({"status": "open", "to": day}), "to"),
     ] {
         assert_eq!(
-            plan_until(&state, &everything(), Method::TasksList, &args, &|| false).err(),
+            plan_until(
+                &state,
+                Path::new(""),
+                &everything(),
+                Method::TasksList,
+                &args,
+                &|| false
+            )
+            .err(),
             Some(Fault::invalid(field)),
             "{args}"
         );
