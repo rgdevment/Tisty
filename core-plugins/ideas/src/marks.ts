@@ -1,8 +1,9 @@
-import type { DocCard, IdeaMark, MarkedIdea } from "tisty-api";
+import type { DocCard, IdeaMark, MarkedIdea, OpenAsked } from "tisty-api";
 import type { Note } from "./board";
 import { filled, type Words } from "./words";
 
-type Key = "wrong" | "obsolete" | "scratch" | "copy" | "moved" | "replaced";
+type Key = "wrong" | "obsolete" | "scratch";
+type Points = "copy" | "moved" | "replaced";
 
 const PLAIN: Readonly<Record<string, Key>> = {
   wrong: "wrong",
@@ -10,7 +11,7 @@ const PLAIN: Readonly<Record<string, Key>> = {
   scratch: "scratch",
 };
 
-const POINTING: Readonly<Record<string, Key>> = {
+const POINTING: Readonly<Record<string, Points>> = {
   duplicate_of: "copy",
   moved: "moved",
   superseded: "replaced",
@@ -49,25 +50,46 @@ export function stamped(iso: string, language: string, now = new Date()): string
   return `${day} ${time}`;
 }
 
-interface Pointed {
-  readonly name: string;
-  // The document to open, when it names one that is there.
-  readonly doc?: string;
+const TASK = /^[0-9A-HJKMNP-TV-Z]{26}$/i;
+
+// A task by its id: its title, or why there is none to say.
+export type Named = { readonly title: string } | "gone" | "unread";
+export type Tasks = ReadonlyMap<string, Named>;
+
+export const tasksIn = (marks: readonly MarkedIdea[]): readonly string[] =>
+  marks
+    .map(({ mark }) => (POINTING[mark.reason ?? ""] && mark.instead) || "")
+    .filter((one, at, all) => TASK.test(one) && all.indexOf(one) === at);
+
+export interface Known {
+  readonly notes: readonly Note[];
+  readonly docs: readonly DocCard[];
+  readonly tasks: Tasks;
 }
 
+interface Pointed {
+  readonly name: string;
+  readonly at?: OpenAsked;
+}
+
+// Nothing when it is a task the person keeps to themself.
 function pointed(
   instead: string,
-  notes: readonly Note[],
-  docs: readonly DocCard[],
+  { notes, docs, tasks }: Known,
   words: Words,
-): Pointed {
+): Pointed | undefined {
   const cut = instead.indexOf("#");
-  if (cut < 0) {
-    const doc = docs.find((one) => one.id === instead);
-    return doc ? { name: doc.title || words.untitled, doc: doc.id } : { name: words.gone };
+  if (cut >= 0) {
+    const heading = instead.slice(cut + 1).trim();
+    return { name: notes.find((one) => one.heading === heading)?.text ?? words.gone };
   }
-  const heading = instead.slice(cut + 1).trim();
-  return { name: notes.find((one) => one.heading === heading)?.text ?? words.gone };
+  const doc = docs.find((one) => one.id === instead);
+  if (doc) return { name: doc.title || words.untitled, at: { doc: doc.id } };
+  if (!TASK.test(instead)) return { name: words.gone };
+  const task = tasks.get(instead);
+  if (task === "unread") return undefined;
+  if (task === "gone") return { name: words.gone };
+  return task ? { name: task.title, at: { task: instead } } : { name: "…" };
 }
 
 export interface Why {
@@ -76,17 +98,14 @@ export interface Why {
   readonly after: string;
 }
 
-export function whyOf(
-  { mark }: MarkedIdea,
-  notes: readonly Note[],
-  docs: readonly DocCard[],
-  words: Words,
-): Why {
+export function whyOf({ mark }: MarkedIdea, known: Known, words: Words): Why {
   const reason = mark.reason ?? "";
   const points = POINTING[reason];
   if (points) {
+    const to = pointed(mark.instead ?? "", known, words);
+    if (!to) return { before: words[`${points}Task`], after: "" };
     const [before, after = ""] = words[points].split("{{n}}");
-    return { before, to: pointed(mark.instead ?? "", notes, docs, words), after };
+    return { before, to, after };
   }
   const plain = PLAIN[reason];
   return { before: plain ? words[plain] : markedBy(mark, words), after: "" };

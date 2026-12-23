@@ -487,7 +487,11 @@ fn ideas_only_writes_in_the_diary_and_never_reads_it() {
 
 #[test]
 fn an_official_starts_with_the_optional_ones_it_already_used_before_being_a_plugin() {
-    for (id, named) in [("agents", "platform.wsl"), ("brain", "docs.locked")] {
+    for (id, named) in [
+        ("agents", "platform.wsl"),
+        ("brain", "docs.locked"),
+        ("ideas", "tasks.read"),
+    ] {
         let admission = admitted(id, Provenance::ReviewedToChangeTisty).unwrap();
         let more = crate::bundled::as_before(&admission);
 

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const bridge = vi.hoisted(() => ({ hello: vi.fn(), hear: vi.fn(), addEntry: vi.fn() }));
 vi.mock("../src/bridge", () => bridge);
 
-import { countSaid, latestOf, markedBy, stamped, type Why, whyOf } from "../src/marks";
+import { countSaid, latestOf, markedBy, stamped, type Tasks, type Why, whyOf } from "../src/marks";
 import { filled, whyNot, wordsIn } from "../src/words";
 
 const words = wordsIn("en");
@@ -63,14 +63,29 @@ describe("an idea an assistant marked", () => {
   it("says why, and names what it points to", () => {
     const notes = [{ heading: "there", text: "Bread" }];
     const docs = [{ id: "d1", title: "Trips" }] as never;
+    const [task, away, kept, asked] = ["1", "2", "3", "4"].map((one) => one.repeat(26));
+    const tasks: Tasks = new Map([
+      [task, { title: "Buy milk" }],
+      [away, "gone"],
+      [kept, "unread"],
+    ]);
     const said = ({ before, to, after }: Why) => `${before}${to?.name ?? ""}${after}`;
-    const why = (over: Partial<MarkedIdea["mark"]>) => said(whyOf(mark(over), notes, docs, words));
+    const why = (over: Partial<MarkedIdea["mark"]>) =>
+      said(whyOf(mark(over), { notes, docs, tasks }, words));
     expect(why({ reason: "wrong" })).toBe("Wrong");
     expect(why({ reason: "duplicate_of", instead: "sheet#there" })).toBe("A copy of «Bread»");
     expect(why({ reason: "moved", instead: "d1" })).toBe("Moved to «Trips»");
     expect(why({ reason: "superseded", instead: "d2" })).toBe(
       "Replaced by «something that no longer exists»",
     );
+    expect(why({ reason: "moved", instead: task })).toBe("Moved to «Buy milk»");
+    expect(why({ reason: "moved", instead: away })).toBe(
+      "Moved to «something that no longer exists»",
+    );
+    expect(why({ reason: "moved", instead: kept })).toBe("Moved to a task");
+    expect(why({ reason: "duplicate_of", instead: kept })).toBe("A copy of a task");
+    expect(why({ reason: "superseded", instead: kept })).toBe("Replaced by a task");
+    expect(why({ reason: "moved", instead: asked })).toBe("Moved to «…»");
     expect(why({ reason: "odd", via: "Robin" })).toBe("Robin says this idea has had its day");
   });
 });

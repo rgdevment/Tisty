@@ -3,7 +3,17 @@ import type { SheetTold } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const bridge = vi.hoisted(() => ({ hello: vi.fn(), hear: vi.fn(), call: vi.fn(), open: vi.fn() }));
-vi.mock("../src/bridge", () => ({ ...bridge, Refused: class Refused extends Error {} }));
+vi.mock("../src/bridge", () => ({
+  ...bridge,
+  Refused: class Refused extends Error {
+    constructor(
+      why: string,
+      readonly lacks = false,
+    ) {
+      super(why);
+    }
+  },
+}));
 
 import { Refused } from "../src/bridge";
 import { PAUSE_MS } from "../src/keeping";
@@ -30,6 +40,7 @@ let docs: object[];
 let cut: boolean;
 let refuse: Record<string, string | undefined>;
 let stays: boolean;
+let lacks: boolean;
 let calls: { method: string; args: Record<string, unknown> }[];
 
 const asked = (method: string) => calls.filter((one) => one.method === method);
@@ -96,13 +107,15 @@ beforeEach(() => {
   cut = false;
   refuse = {};
   stays = false;
+  lacks = false;
   calls = [];
   for (const one of Object.values(bridge)) one.mockReset();
   bridge.open.mockResolvedValue(undefined);
   bridge.call.mockImplementation(async (method: string, args: Record<string, unknown>) => {
     calls.push({ method, args });
     const why = refuse[method];
-    if (why) throw new Refused(why);
+    if (why) throw new Refused(why, lacks);
+    if (method === "tasks.get") return { id: args.id, title: "Buy milk" };
     const print = `print of ${kept}`;
     if (method === "docs.get")
       return { id: "sheet", title: "Ideas", print, body: { text: kept, cut }, ideasFlagged: marks };
@@ -474,6 +487,47 @@ describe("ideas an assistant marked", () => {
     expect(note("Milk").textContent).toContain("A copy of «Shopping»");
     await press(button("Shopping", note("Milk")));
     expect(bridge.open).toHaveBeenCalledWith({ doc: "Shopping" });
+  });
+
+  describe("as gone to a task", () => {
+    const TASK = "01MA57TQTN3JM9HTCWR4A3HF8N";
+    beforeEach(() => {
+      const [one] = marks as ReturnType<typeof marked>[];
+      marks = [{ ...one, mark: { ...one.mark, reason: "moved", instead: TASK } }];
+    });
+
+    it("name it and open it, and read no other task", async () => {
+      await started();
+      expect(note("Milk").textContent).toContain("Moved to «Buy milk»");
+      await press(button("Buy milk", note("Milk")));
+      expect(bridge.open).toHaveBeenCalledWith({ task: TASK });
+      expect(calls.filter(({ method }) => method.startsWith("tasks."))).toEqual([
+        { method: "tasks.get", args: { id: TASK } },
+      ]);
+    });
+
+    it("say it is a task, and all else goes on, when the person does not let it read them", async () => {
+      refuse["tasks.get"] = "denied";
+      lacks = true;
+      await started();
+      expect(note("Milk").textContent).toContain("Moved to a task");
+      expect(document.querySelector('[role="alert"]')).toBeNull();
+      await press(button("Remove the mark", note("Milk")));
+      expect(document.querySelector(".bar")).toBeNull();
+      expect(words()).toEqual(["Milk", "Bread"]);
+    });
+
+    it("say so when that task is gone", async () => {
+      refuse["tasks.get"] = "denied";
+      await started();
+      expect(note("Milk").textContent).toContain("Moved to «something that no longer exists»");
+    });
+
+    it("read no task when none is pointed at", async () => {
+      marks = [marked("2026-12-21 09:30 · coral", "Milk")];
+      await started();
+      expect(asked("tasks.get")).toHaveLength(0);
+    });
   });
 
   it("lose the rest when one was already gone", async () => {

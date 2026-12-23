@@ -21,6 +21,7 @@ import Sticky from "./Sticky";
 import { useLift } from "./useLift";
 import { useSent } from "./useSent";
 import { useSlides } from "./useSlides";
+import { useTasks } from "./useTasks";
 import { filled, type Words, whyNot } from "./words";
 
 async function everyDoc(): Promise<readonly DocCard[]> {
@@ -40,12 +41,12 @@ const unlessGone = (why: unknown) => {
 };
 
 function Reason({ why: { before, to, after } }: { readonly why: Why }) {
-  const doc = to?.doc;
+  const at = to?.at;
   return (
     <p className="why">
       ◆ {before}
-      {doc ? (
-        <button type="button" onClick={() => void open({ doc })}>
+      {at ? (
+        <button type="button" onClick={() => void open(at)}>
           {to.name}
         </button>
       ) : (
@@ -108,6 +109,7 @@ export default function Ideas({ sheet, turn, words, language }: Props) {
     if (!wantsDocs) return;
     everyDoc().then(setDocs, () => setDocs([]));
   }, [wantsDocs]);
+  const tasks = useTasks(marks);
 
   const change = useCallback((made: Change) => {
     setTrouble(null);
@@ -252,7 +254,7 @@ export default function Ideas({ sheet, turn, words, language }: Props) {
                 strip={
                   mark && (
                     <div className="mark">
-                      <Reason why={whyOf(mark, notes, docs, words)} />
+                      <Reason why={whyOf(mark, { notes, docs, tasks }, words)} />
                       {mark.mark.said && <p className="said">{mark.mark.said}</p>}
                       {!reading && (
                         <span>

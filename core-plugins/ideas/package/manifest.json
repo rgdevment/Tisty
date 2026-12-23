@@ -41,6 +41,11 @@
       "why": "Turn an idea into a task."
     },
     {
+      "id": "tasks.read",
+      "required": false,
+      "why": "Name and open the task an idea went to. It reads that one, never your list."
+    },
+    {
       "id": "ui.open",
       "required": true,
       "why": "Open the task or the document an idea went to."
