@@ -69,7 +69,8 @@ Terminar, descartar y borrar siempre es tuyo.
 - Escribir en [Agentes](Carpeta-AGENTS#una-propuesta-de-tu-agente).
   - Un cambio a una regla o una skill queda como propuesta, aparte, hasta que lo apruebas en la ficha. Algo nuevo espera igual, en **Propuestas nuevas**.
   - Aprobado, llega a los archivos de tus agentes solo en cada equipo donde Agentes sincroniza y lo aplicaste. En otro equipo, aprobarlo cambia el texto pero no lo aplica ahí.
-  - Cualquier otra herramienta que nombre esos documentos o la carpeta `AGENTS` se rechaza. No los mueve, archiva ni marca. No propone sobre la memoria propia del agente. No mete un documento ni crea una carpeta ahí. No mueve, renombra ni archiva Agentes.
+  - Cualquier otra herramienta que nombre un documento de ahí con una línea `agent:`, o la carpeta `AGENTS`, se rechaza. No los mueve, archiva ni marca. No propone sobre la memoria propia del agente. No mete un documento ni crea una carpeta ahí. No mueve, renombra ni archiva Agentes.
+  - Un documento de ahí sin línea `agent:` es común, y un agente puede editarlo como cualquier otro.
   - Tampoco agrega ni cambia una línea `agent:` en ningún documento de ninguna carpeta, `doc_edit` incluida, ni escribe un documento nuevo con esa línea.
 - Vaciar el historial de un documento, ni leer o recuperar una versión que guarda otro de tus equipos.
 - Sacar una idea de Ideas de otra forma, marcar la hoja entera, archivarla ni moverla a una carpeta.

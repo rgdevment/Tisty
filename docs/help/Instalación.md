@@ -74,7 +74,7 @@ Tisty te pregunta hasta cuatro cosas:
 3. **¿Cómo quieres que Tisty te llame?**: un alias opcional para firmar lo que compartes. **Ahora no** lo salta. No te lo pregunta si el Tisty al que te unes ya tiene uno.
 4. **¿Usas agentes de IA?**: **Sí, actívalos** activa la escucha, las skills y los hooks de los agentes que encuentra en este equipo. **No, gracias** los deja como están. Puedes cambiarlo cuando quieras en **Configuración › Agentes**.
 
-Después, **te escribe una guía y la abre**.
+Después, **te escribe una guía**. Cuando está, un aviso abajo a la derecha dice **La guía está lista**: presiona **Abrirla** para leerla.
 Hay una excepción: si el lugar que elegiste ya guarda tu Tisty, trae eso en su lugar.
 La guía es un documento normal en tu propio almacén, en una carpeta propia. Es tuya: la lees, la editas o la tiras.
 Te muestra desde dentro lo que cabe en un documento.
@@ -91,7 +91,8 @@ Sus diez páginas, en cuatro grupos, se describen una por una en [[Configuració
 ## Actualizaciones
 
 **Cuándo revisa**
-- Tisty revisa si hay una versión más nueva al abrirse, y después una vez al día. No envía nada para preguntar.
+- Tisty revisa si hay una versión más nueva al abrirse, y después una vez al día. Solo dice qué versión usa.
+- Para que no lo haga, apaga **Buscar actualizaciones automáticamente**, en **Configuración › Ayuda y acerca de**.
 - Una copia de la Microsoft Store le pregunta a la Store al abrirse y cada seis horas.
 
 **Si hay una versión nueva**
@@ -140,8 +141,8 @@ Eso suma unos milisegundos a cada escritura. En un equipo de prueba, cerca de 6,
 Casi no se nota. Tisty funciona bien así.
 
 Si escribes mucho, o varios agentes escriben a la vez, puedes dejar la carpeta de datos de Tisty fuera de la revisión:
-- En **Seguridad de Windows › Protección antivirus y contra amenazas › Administrar la configuración › Agregar o quitar exclusiones**, agrega la carpeta `.tisty` de tu carpeta de usuario, o la que muestra **Configuración › Almacenamiento** si la moviste.
-- O en PowerShell, como administrador: `Add-MpPreference -ExclusionPath "$env:USERPROFILE\.tisty"`. Si moviste la carpeta, pon su ruta.
+- En **Seguridad de Windows › Protección antivirus y contra amenazas › Administrar la configuración › Agregar o quitar exclusiones**, agrega la carpeta `.tisty` de tu carpeta de usuario: **Configuración › Almacenamiento** muestra dónde está.
+- O en PowerShell, como administrador: `Add-MpPreference -ExclusionPath "$env:USERPROFILE\.tisty"`.
 
 Es opcional y tiene una contra: el antivirus deja de mirar esa carpeta y, con ella, los archivos que adjuntas o recibes en Tisty, que también viven ahí.
 Con otro antivirus, busca sus exclusiones.

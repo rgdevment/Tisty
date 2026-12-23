@@ -3,7 +3,6 @@ use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use serde::Serialize;
 use serde_json::Value;
 use tisty_core::api::documents::docs::{Corpus, SAID_AT_MOST, cut_around};
 use tisty_core::api::links::search::{Asked as Query, Listed, Order, search};
@@ -11,16 +10,13 @@ use tisty_core::api::tasks::view::{Scope, mentioned_where};
 use tisty_core::model::{Kept, Step};
 use tisty_core::{State, Task, TaskId};
 use tisty_plugin::bridge::Method;
+use tisty_plugin::calls::search::{DocFound, DocsSearch, FOUND, TaskFound, TasksSearch};
+use tisty_plugin::calls::{Fault, Partly, read};
 use tisty_plugin::record::Installed;
 
 use super::cards::page_reached;
-use super::{
-    DocCard, Refused, TaskCard, doc_card, doc_reached, json, task_card, task_reached, text_arg,
-};
+use super::{DocCard, Refused, TaskCard, doc_card, doc_reached, json, task_card, task_reached};
 
-const LONGEST_QUERY: usize = 200;
-const FOUND: usize = 20;
-const MOST_FOUND: usize = 50;
 // Enough to search as someone types, far too few to learn anything by timing one call after another.
 const MOST_AT_A_TIME: usize = 20;
 const A_WHILE: Duration = Duration::from_secs(10);
@@ -30,13 +26,13 @@ const ROOM: usize = 16 * 1024 * 1024;
 pub const fn paced(method: Method) -> bool {
     matches!(
         method,
-        Method::TasksSearch | Method::DocsSearch | Method::DocsBlocks
+        Method::TasksSearch | Method::DocsSearch | Method::DocsListBlocks
     )
 }
 
 const fn kind(method: Method) -> &'static str {
     match method {
-        Method::DocsBlocks => "docs.blocks",
+        Method::DocsListBlocks => "docs.listBlocks",
         _ => method.permission(),
     }
 }
@@ -58,36 +54,22 @@ enum Cards {
     Docs(BTreeMap<String, DocCard>),
 }
 
-#[derive(Debug, Serialize, PartialEq, Eq)]
-pub struct Hit<T> {
-    #[serde(flatten)]
-    card: T,
-    line: Option<String>,
-}
-
-#[derive(Debug, Serialize, PartialEq, Eq)]
-pub struct Found<T> {
-    found: Vec<Hit<T>>,
-    more: bool,
-}
-
 pub fn asked(
     state: &State,
     record: &Installed,
     method: Method,
     args: &Value,
     stopped: &dyn Fn() -> bool,
-) -> Result<Asked, Refused> {
-    let query = text_arg(args, "query")?
-        .filter(|said| said.chars().count() <= LONGEST_QUERY)
-        .ok_or(Refused::Invalid)?;
-    let most = match &args["limit"] {
-        Value::Null => FOUND,
-        said => said
-            .as_u64()
-            .and_then(|said| usize::try_from(said).ok())
-            .filter(|said| (1..=MOST_FOUND).contains(said))
-            .ok_or(Refused::Invalid)?,
+) -> Result<Asked, Fault> {
+    let (query, limit) = match method {
+        Method::DocsSearch => {
+            let DocsSearch { query, limit } = read(args)?;
+            (query, limit)
+        }
+        _ => {
+            let TasksSearch { query, limit } = read(args)?;
+            (query, limit)
+        }
     };
     let (readable, cards) = match method {
         Method::DocsSearch => {
@@ -108,8 +90,8 @@ pub fn asked(
     Ok(Asked {
         plugin: record.id.clone(),
         method,
-        query: query.to_owned(),
-        most,
+        query: query.into_string(),
+        most: limit.0.map_or(FOUND, |limit| limit.0),
         readable,
         cards,
     })
@@ -211,11 +193,11 @@ pub fn found(asked: &Asked, docs: &Path, stopped: &dyn Fn() -> bool) -> Result<V
     let terms = tisty_core::text::terms(query);
     let told = |line: String| (!line.is_empty()).then(|| cut_around(line, &terms, SAID_AT_MOST));
     let said = match cards {
-        Cards::Docs(cards) => json(&first(*most, sought.papers.into_iter(), |one| Hit {
+        Cards::Docs(cards) => json(&first(*most, sought.papers.into_iter(), |one| DocFound {
             card: cards[&one.id].clone(),
             line: told(one.line),
         })),
-        Cards::Tasks(cards) => json(&first(*most, sought.tasks.iter(), |task| Hit {
+        Cards::Tasks(cards) => json(&first(*most, sought.tasks.iter(), |task| TaskFound {
             card: cards[&task.id].clone(),
             line: sought
                 .lined
@@ -229,11 +211,11 @@ pub fn found(asked: &Asked, docs: &Path, stopped: &dyn Fn() -> bool) -> Result<V
     said
 }
 
-fn first<A, T>(most: usize, all: impl Iterator<Item = A>, hit: impl Fn(A) -> Hit<T>) -> Found<T> {
+fn first<A, T>(most: usize, all: impl Iterator<Item = A>, hit: impl Fn(A) -> T) -> Partly<T> {
     let mut all = all;
-    let found = all.by_ref().take(most).map(hit).collect();
-    Found {
-        found,
+    let items = all.by_ref().take(most).map(hit).collect();
+    Partly {
+        items,
         more: all.next().is_some(),
     }
 }

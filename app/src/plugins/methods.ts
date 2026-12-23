@@ -13,7 +13,7 @@ export const READS = {
   "docs.get": "docs.read",
   "tasks.search": "tasks.read",
   "docs.search": "docs.read",
-  "docs.blocks": "docs.read",
+  "docs.listBlocks": "docs.read",
   "links.getNetwork": "links.read",
   "links.getCard": "links.read",
   "links.getFile": "links.read",
@@ -39,7 +39,7 @@ const BESIDE: Readonly<Record<string, string>> = {
   "docs.list": "docs.private",
   "docs.get": "docs.private",
   "docs.search": "docs.private",
-  "docs.blocks": "docs.private",
+  "docs.listBlocks": "docs.private",
   "ui.setItems": "ui.views",
 };
 
