@@ -457,6 +457,28 @@ export interface InvalidData {
   readonly field: string;
 }
 
+/** What changes of one of the plugin's own entries. What is left out stays as it was. */
+export interface ItemChange {
+  /** Its id in the manifest. */
+  readonly id: string;
+  /** view for its entry in the sidebar, bar for its option in a menu. */
+  readonly kind: ItemKind;
+  /** Whether the option is marked as on. Only for a bar. */
+  readonly active?: boolean;
+  /** The number beside it. 0 or null shows none. */
+  readonly count?: number | null;
+  /**
+   * Whether the option stays in its place and only says the reason the manifest gives. Only for a
+   * bar that declares a reason.
+   */
+  readonly disabled?: boolean;
+  /** Whether it is out of sight. The person can hide it too, and theirs wins. */
+  readonly hidden?: boolean;
+}
+
+/** Where the plugin declares it: contributes.views or contributes.bars. */
+export type ItemKind = "view" | "bar";
+
 /** What a refused call lacks. Tisty asks for it, never the plugin. */
 export interface Lacks {
   /** Whether it can still be given. */
@@ -1249,6 +1271,11 @@ export type UiOpenArgs =
       readonly tag?: never;
     };
 
+export interface UiSetItemsArgs {
+  /** The entries that change, each named once. All of them change, or none. */
+  readonly items: readonly ItemChange[];
+}
+
 /** A file it uses. */
 export interface UsedFile {
   /** The id of the file. */
@@ -1421,6 +1448,13 @@ export interface TistyMethods {
    * Permission `ui.open` (minimal). Since 1.0.
    */
   "ui.open": { args: UiOpenArgs; value: null };
+  /**
+   * Shows, hides, disables, marks or counts the plugin's own entries. Only what its manifest
+   * declares, and never its words: titles and reasons come from the manifest. It lasts while the
+   * plugin is on, so a plugin says it again when it starts. Permission `ui.bars` (minimal) or
+   * `ui.views` (minimal). Since 1.0.
+   */
+  "ui.setItems": { args: UiSetItemsArgs; value: null };
 }
 
 export interface PluginMethods {

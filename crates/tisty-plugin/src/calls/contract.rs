@@ -9,6 +9,7 @@ use super::docs::{
 };
 use super::events::EventsChanged;
 use super::fault::{ChangedData, InvalidData};
+use super::items::UiSetItems;
 use super::links::{LinksGetCard, LinksGetFile, LinksGetNetwork, LinksGetPreview};
 use super::search::{DocsSearch, TasksSearch};
 use super::tasks::{
@@ -408,6 +409,7 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<TasksSearch>()?;
     made.method::<UiCopy>()?;
     made.method::<UiOpen>()?;
+    made.method::<UiSetItems>()?;
     made.whole()
 }
 
