@@ -3,7 +3,9 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 use tisty_plugin::calls::agents::cards::AgentDoc;
 use tisty_plugin::calls::agents::meters::{HookMeter, SkillMeter};
-use tisty_plugin::calls::agents::rows::{AgentRow, SkillFolder, SkillReader, SkillShort};
+use tisty_plugin::calls::agents::rows::{
+    AgentRow, AgentsState, SkillFolder, SkillReader, SkillShort,
+};
 
 use super::hooks::kebab;
 use crate::answers::{agent_docs, agent_rows, agent_skills, agents_readers, user_hooks};
@@ -59,6 +61,12 @@ pub fn plan(all: &[agent_skills::PlanRow]) -> Result<Vec<SkillFolder>, Refused> 
         };
         one["change"] = change.into();
     })
+}
+
+pub fn state(all: &impl Serialize) -> Result<AgentsState, Refused> {
+    let mut all = said(all)?;
+    renamed(&mut all, &[("assistants", "agents")]);
+    as_declared(&all)
 }
 
 pub fn readers(all: &[agents_readers::ReaderSaid]) -> Result<Vec<SkillReader>, Refused> {

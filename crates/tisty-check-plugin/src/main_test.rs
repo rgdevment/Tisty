@@ -117,6 +117,24 @@ fn the_methods_are_told_with_the_permissions_that_open_them() {
 }
 
 #[test]
+fn a_call_that_needs_a_second_permission_is_told_with_it() {
+    let dir = good("open-tasks", &[TASKS, COMMANDS, VIEWS], all_systems());
+    let said = told(dir.path(), From::Community).unwrap();
+
+    let expected = [
+        ("agents.listSessions", "tasks.read"),
+        ("card.copyPath", "ui.copy"),
+        ("docs.listBlocks", "ui.blocks"),
+        ("tasks.listNotes", "tasks.read"),
+        ("tasks.listRecords", "tasks.read"),
+    ];
+    for (name, id) in expected {
+        assert_eq!(said.also[name], [id], "{name}");
+    }
+    assert_eq!(said.also.len(), expected.len());
+}
+
+#[test]
 fn any_linked_permission_opens_check_and_ask_with_the_least_first() {
     let dir = good("open-tasks", &[COMMANDS, VIEWS], all_systems());
     let said = told(dir.path(), From::Community).unwrap();
@@ -308,7 +326,7 @@ fn a_file_no_page_can_be_given_comes_with_no_headers() {
 #[test]
 fn the_page_behind_the_window_is_opened_for_what_shares_or_only_hears() {
     const SHARES: &str = r#"{"id":"share.provider","required":true,"why":"Share."}"#;
-    const HEARS: &str = r#"{"id":"events.hear","required":true,"why":"Hear.","on":"tasks"}"#;
+    const HEARS: &str = r#"{"id":"events.hear","required":true,"why":"Hear.","event":"tasks"}"#;
     for asked in [SHARES, HEARS] {
         let said = manifest("open-tasks", &[asked], all_systems(), "{}");
         let whole = folder(&[("manifest.json", &said), ("index.html", b"x")]);
@@ -323,7 +341,7 @@ fn the_page_behind_the_window_is_opened_for_what_shares_or_only_hears() {
 
 #[test]
 fn a_view_that_hears_needs_no_page_behind_the_window() {
-    const HEARS: &str = r#"{"id":"events.hear","required":true,"why":"Hear.","on":"tasks"}"#;
+    const HEARS: &str = r#"{"id":"events.hear","required":true,"why":"Hear.","event":"tasks"}"#;
     let views = r#"{"views":[{"id":"open","title":"Open","icon":"list","entry":"view.html"}]}"#;
     let said = manifest("open-tasks", &[VIEWS, HEARS], all_systems(), views);
     let dir = folder(&[("manifest.json", &said), ("view.html", b"x")]);
@@ -335,7 +353,7 @@ fn a_view_that_hears_needs_no_page_behind_the_window() {
 
 #[test]
 fn the_rules_tell_what_is_known_of_any_package() {
-    let said = rules();
+    let said = rules().unwrap();
 
     assert_eq!(said.permissions.len(), permission::TABLE.len());
     assert_eq!(said.methods, methods());
@@ -361,7 +379,7 @@ fn the_rules_serve_each_file_as_a_package_is_told_to_be() {
         "f.woff2",
     ];
     let policy = frame::policy(OWN);
-    let said = rules();
+    let said = rules().unwrap();
 
     for name in names {
         let ending = name

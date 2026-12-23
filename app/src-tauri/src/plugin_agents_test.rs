@@ -271,16 +271,20 @@ fn readers_are_the_ones_the_window_lists_with_their_folder_told_from_home() {
         for one in &mut readers {
             one.folder = from_home(&lent.homes, &one.folder);
         }
+        let mut readers = serde_json::to_value(&readers).unwrap();
+        for one in readers.as_array_mut().unwrap() {
+            one["name"] = one.as_object_mut().unwrap().remove("named").unwrap();
+        }
         (
             readers,
             agent_skills::short_here(&session, &lent.homes, HERE),
         )
     };
-    assert_eq!(readers.len(), 1);
+    assert_eq!(readers.as_array().unwrap().len(), 1);
     assert_eq!(
         said,
         json!({
-            "readers": serde_json::to_value(&readers).unwrap(),
+            "readers": readers,
             "short": serde_json::to_value(&short).unwrap(),
         })
     );
@@ -777,7 +781,7 @@ fn a_card_says_what_the_window_says_but_no_place_holds_lines_or_the_print_of_its
         .as_array()
         .unwrap()
         .iter()
-        .find(|one| one["state"]["kind"] == "outside")
+        .find(|one| one["said"]["state"] == "outside")
         .unwrap_or_else(|| panic!("{native}"));
     assert!(!outside["lines"].as_array().unwrap().is_empty());
     assert!(outside["filePrint"].is_string());
@@ -962,7 +966,10 @@ fn rivals_name_only_documents_the_plugin_may_read() {
     let (lent, standing) = rivalled(false, true);
     let native = native_card(&lent, &standing);
     assert_eq!(native["rivals"].as_array().unwrap().len(), 1, "{native}");
-    assert_eq!(card_of_file(&lent, &standing)["rivals"], native["rivals"]);
+    assert_eq!(
+        card_of_file(&lent, &standing)["rivals"],
+        json!([{ "title": native["rivals"][0]["title"], "of": { "kind": native["rivals"][0]["of"]["is"] } }])
+    );
 
     let (lent, standing) = rivalled(true, true);
     assert_eq!(

@@ -248,7 +248,7 @@ fn tasks_list_narrows_to_the_list_asked_for() {
     .unwrap();
     assert_eq!(ids(&found), vec![in_home.to_string()]);
     assert_eq!(found["items"][0]["title"], "Home");
-    assert_eq!(found["items"][0]["done"], false);
+    assert_eq!(found["items"][0]["closed"], false);
     assert_eq!(found["items"][0]["list"], home.to_string());
 }
 
@@ -3570,7 +3570,7 @@ fn a_task_and_its_list_are_told_field_by_field() {
     let card = json!({
         "id": EXAMPLE_TASK,
         "title": "Vaccinate Rina",
-        "done": false,
+        "closed": false,
         "list": EXAMPLE_LIST,
         "day": null,
         "deadline": null,

@@ -370,7 +370,9 @@ export interface LinkedMove {
   readonly keep: LinkedKeep;
   /** The file, under a name the person approved. */
   readonly path: string;
-  /** The number of the copy, as n of linked.check. Only to put one back, and then it is needed. */
+  /**
+   * The number of the copy, as linked.check tells it. Only to put one back, and then it is needed.
+   */
   readonly copy?: number;
 }
 

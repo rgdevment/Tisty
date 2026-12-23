@@ -13,7 +13,7 @@ fn ev(ms: i64, op: Op) -> Event {
 
 const SAID: Said = Said {
     one: "1 tarea cerrada",
-    many: "{name} tareas cerradas",
+    many: "{{name}} tareas cerradas",
     empty: "Lo que escribas hoy aparece aquí",
     writing: "Las palabras de este día",
     keep: "Guardar",
@@ -239,4 +239,38 @@ fn the_day_opened_is_a_box_with_its_words_its_notes_still_drawn_as_notes() {
     assert!(box_at < bar && bar < keep && keep < note && note < strip && strip < saturday);
     assert_eq!(laid.matches("textarea").count(), 2);
     assert!(laid.contains("<p data-at=\"0-5\">Cena.</p>"), "{laid}");
+}
+
+#[test]
+fn the_count_of_closed_tasks_fills_the_text_each_language_ships() {
+    let room = tempfile::tempdir().unwrap();
+    let mut state = State::default();
+    let page = diary(&mut state, room.path());
+    closed(&mut state, "Pagar la luz", "2026-11-14");
+    closed(&mut state, "Regar", "2026-11-14");
+    let days = days(MONTH);
+    let strips = strips(&days, &seen(room.path(), &state, &page));
+
+    for (shipped, expected) in [
+        (
+            include_str!("../../../locales/es/app/app.json"),
+            "<summary>2 tareas cerradas</summary>",
+        ),
+        (
+            include_str!("../../../locales/en/app/app.json"),
+            "<summary>2 tasks closed</summary>",
+        ),
+    ] {
+        let texts: serde_json::Value = serde_json::from_str(shipped).unwrap();
+        let text = |key: &str| texts[key].as_str().unwrap();
+        let said = Said {
+            one: text("diaryClosedOne"),
+            many: text("diaryClosedMany"),
+            ..SAID
+        };
+
+        let laid = laid(&days, &strips, &SPANISH, &said, None);
+
+        assert!(laid.contains(expected), "{laid}");
+    }
 }

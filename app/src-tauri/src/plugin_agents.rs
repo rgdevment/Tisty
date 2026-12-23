@@ -8,7 +8,7 @@ use tisty_core::api::syncing::agents::{self, Ledger};
 use tisty_plugin::bridge::{Method, holds};
 use tisty_plugin::calls::agents::cards::AgentDoc;
 use tisty_plugin::calls::agents::meters::AgentsMeters;
-use tisty_plugin::calls::agents::rows::{AgentWhom, AgentsReaders, AgentsState, AgentsWaiting};
+use tisty_plugin::calls::agents::rows::{AgentWhom, AgentsReaders, AgentsWaiting};
 use tisty_plugin::calls::agents::{
     AgentsCheck, AgentsGet, AgentsGetMeters, AgentsGetReaders, AgentsGetWaiting, AgentsList,
     AgentsOpenImport, AgentsPlanSkill,
@@ -116,7 +116,7 @@ fn answered(
         Method::AgentsCheck => {
             let AgentsCheck {} = read(args)?;
             let session = held(session);
-            json(&told::as_declared::<AgentsState>(&Stands {
+            json(&told::state(&Stands {
                 stance: agents_sync::stance(&session, homes, here),
                 home: own_folder(&session),
             })?)?
