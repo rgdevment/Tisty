@@ -1,0 +1,56 @@
+/* The system's material shows under the sides alone, through a veil of the colour they have without it.
+   A plugin's theme brings colours nobody has measured, so under one the window stays opaque. */
+:root[data-material="mica"] {
+  --veil: 0.7;
+}
+/* Nothing bounds what vibrancy lets through, and over pure black or white only a whole veil keeps every grey at 4.5. */
+:root[data-material="vibrancy"] {
+  --veil: 1;
+}
+
+@media screen and (forced-colors: none) {
+  :root[data-material]:not([data-plugin-theme]) {
+    & #root {
+      background: none;
+    }
+    & [data-shell] > aside {
+      background: none;
+    }
+    & [data-shell] > aside::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: var(--look-sides);
+      opacity: var(--veil);
+    }
+    /* Rows slide under this one, so they are blurred rather than read twice. */
+    & [data-shell] > aside .pinned-head {
+      background: color-mix(in srgb, var(--tisty-rail) 88%, transparent);
+      backdrop-filter: blur(16px);
+    }
+  }
+
+  /* Serene's column is a card on the ground: the ground is what gets the veil, and the middle keeps a whole one. */
+  :root[data-material][data-look="serene"]:not([data-plugin-theme]) {
+    & #root::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      border-radius: 10px;
+      background: var(--look-ground);
+      opacity: var(--veil);
+    }
+    & [data-shell] > aside {
+      background: var(--look-sides);
+    }
+    & [data-shell] > aside::before {
+      content: none;
+    }
+    & [data-pane] {
+      background: var(--look-ground);
+      background-attachment: fixed;
+    }
+  }
+}
