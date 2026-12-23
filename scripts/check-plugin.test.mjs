@@ -524,6 +524,7 @@ const given = Object.fromEntries(Object.entries(ANSWERED).map(([name, one]) => [
 
 test("what the simulated Tisty answers and says is what the types of the API say", () => {
   assert.deepEqual(againstApi(given), []);
+  assert.match(againstApi({ ...given, "tasks.burn": null }).join("\n"), /tasks\.burn/);
   assert.match(againstApi({ ...given, "tasks.list": [] }).join("\n"), /next/);
   assert.match(againstApi({ ...given, "sync.run": { carried: "off", more: 1 } }).join("\n"), /more/);
   assert.match(againstApi(given, { ...helloIn("en"), look: { ...helloIn("en").look, lift: 0 } }).join("\n"), /number/);

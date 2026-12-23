@@ -10,7 +10,10 @@ import {
   rewritten,
   shifted,
 } from "../src/board";
+import { markOf } from "../src/marks";
 import { HUES, hueOf, shapeOf, stampOf, whenOf } from "../src/note";
+import said from "./sheet.json";
+import sheet from "./sheet.md?raw";
 
 const ONE = { heading: "2026-12-20 09:30 · teal", text: "Bread" };
 const TWO = { heading: "2026-12-21 09:30 · coral", text: "Milk\nand eggs" };
@@ -115,4 +118,24 @@ describe("the sheet as notes", () => {
     expect(shapeOf(ONE.heading)).toEqual(shapeOf(ONE.heading));
     expect(shapeOf(ONE.heading, 1)).not.toEqual(shapeOf(ONE.heading));
   });
+});
+
+describe("the sheet Tisty reads too", () => {
+  for (const [ending, body] of [
+    ["a line feed", sheet],
+    ["a carriage return and a line feed", sheet.replaceAll("\n", "\r\n")],
+  ]) {
+    it(`reads the same ideas and keeps the same marks, lines ending in ${ending}`, () => {
+      const notes = notesOf(body);
+      expect(notes).toEqual(said.ideas);
+      const marks = said.marks.map(({ heading, text }) => ({
+        heading,
+        text,
+        mark: { at: "1970-01-01T00:00:00Z", body: "" },
+      }));
+      expect(marks.map((one) => notes.some((note) => markOf([one], note)))).toEqual(
+        said.marks.map((one) => one.stands),
+      );
+    });
+  }
 });

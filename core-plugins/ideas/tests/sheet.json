@@ -1,0 +1,79 @@
+{
+  "ideas": [
+    {
+      "heading": "2026-12-02 09:40 · yellow",
+      "text": "sourdough bread"
+    },
+    {
+      "heading": "2026-12-02 09:41 · pink",
+      "text": "tickets for the concert   \n\nin July"
+    },
+    {
+      "heading": "2026-12-02 09:42 · teal",
+      "text": "indented marks"
+    },
+    {
+      "heading": "2026-12-02 09:43 · blue · right",
+      "text": "no space after the mark"
+    },
+    {
+      "heading": "2026-12-03 · coral",
+      "text": "```md\n> [!IDEA] inside a fence\n```"
+    },
+    {
+      "heading": "2026-12-04 08:00 · lime",
+      "text": "```"
+    },
+    {
+      "heading": "2026-12-04 08:01 · green",
+      "text": "after a fence left open\n[!IDEA] 2026-12-04 08:02 · cyan\nstays in the one above"
+    },
+    {
+      "heading": "2026-12-05 10:00 · lavender",
+      "text": ""
+    },
+    {
+      "heading": "",
+      "text": "without a heading"
+    },
+    {
+      "heading": "2026-12-06 11:00 · violet",
+      "text": "a lazy line\ngoes on without the mark"
+    },
+    {
+      "heading": "2026-12-07 12:00 · magenta",
+      "text": "ñandú, canción y 🚀"
+    },
+    {
+      "heading": "2026-12-07 12:00 · magenta",
+      "text": "ñandú, canción y 🚀"
+    }
+  ],
+  "marks": [
+    {
+      "heading": "2026-12-02 09:41 · pink",
+      "text": "tickets for the concert   \n\nin July",
+      "stands": true
+    },
+    {
+      "heading": "2026-12-02 09:40 · yellow",
+      "text": "sourdough bread, reworded since",
+      "stands": false
+    },
+    {
+      "heading": "2026-12-02 09:42 · teal",
+      "text": "sourdough bread",
+      "stands": false
+    },
+    {
+      "heading": "2026-12-01 09:00 · pink",
+      "text": "quoted as code, not an idea",
+      "stands": false
+    },
+    {
+      "heading": "2026-12-07 12:00 · magenta",
+      "text": "ñandú, canción y 🚀",
+      "stands": true
+    }
+  ]
+}
