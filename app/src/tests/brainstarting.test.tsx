@@ -104,6 +104,7 @@ function answer(cmd: string): Promise<unknown> {
     case "settings":
       return Promise.resolve({ quiet: [], holds: {}, shares: false, onlySharedAbove: 0 });
     case "owed":
+    case "plugin_runs":
     case "help_pages":
       return Promise.resolve([]);
     case "brain_network":
