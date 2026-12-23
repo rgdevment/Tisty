@@ -10523,10 +10523,10 @@
         "changed": "Something moved while the person looked, so nothing was written.",
         "closed": "Agents, or the assistant it is for, is off on this computer.",
         "denied": "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
-        "invalid": "The name is not one a skill can have, or what it does is too long, takes more than a line or holds a password or a key Tisty knows.",
+        "invalid": "The name is not one a skill can have, or what it does is too long or takes more than a line.",
         "locked": "A document it would change is locked or put away.",
         "missing": "The person has no AGENTS folder.",
-        "unfit": "The name is taken in Agents or on this computer, or is one Tisty keeps for its own."
+        "unfit": "The name is taken in Agents or on this computer, or is one Tisty keeps for its own. Also when what it does holds a password or a key Tisty knows, or characters that hide."
       },
       "x-tisty-limits": {
         "aboutCharacters": 1000
