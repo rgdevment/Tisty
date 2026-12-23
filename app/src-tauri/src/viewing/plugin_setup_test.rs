@@ -54,6 +54,14 @@ fn views(shown: impl IntoIterator<Item = (&'static str, Shown)>) -> Views {
     views
 }
 
+fn body_of(command: &str, source: &'static str) -> &'static str {
+    let after = source
+        .split_once(&format!("fn {command}("))
+        .unwrap_or_else(|| panic!("{command} is not where it was"))
+        .1;
+    after.split_once("\n}\n").map_or(after, |(body, _)| body)
+}
+
 #[test]
 fn the_main_window_keeps_any_plugin_and_a_setup_window_only_its_own() {
     let views = views([("view-1", setup("probe")), ("view-2", setup("other"))]);
@@ -145,15 +153,34 @@ fn what_changed_says_whether_the_plugin_stopped() {
 }
 
 #[test]
+fn what_takes_a_plugin_out_tells_the_windows_of_its_blocks_too() {
+    for (command, source) in [
+        ("plugin_failed", include_str!("../plugin_health.rs")),
+        ("directory_refresh", include_str!("../answers/directory.rs")),
+    ] {
+        assert!(
+            body_of(command, source).contains("plugin_setup::tell_stopped("),
+            "{command} leaves the windows of its blocks with a frame of it"
+        );
+    }
+}
+
+#[test]
+fn a_plugin_put_back_from_the_installer_lets_no_healthy_window_go() {
+    let body = body_of("plugin_failed", include_str!("../plugin_health.rs"));
+    assert!(
+        body.contains(
+            "Told::Restored => plugin_setup::tell(&app, window.label(), Changed::of(&id))"
+        )
+    );
+    assert!(body.contains("Told::Stopped => plugin_setup::tell_stopped(&app, &id)"));
+}
+
+#[test]
 fn every_command_that_keeps_a_plugin_asks_first_which_window_calls_it() {
     for (command, source) in JUDGED {
-        let after = source
-            .split_once(&format!("pub fn {command}("))
-            .unwrap_or_else(|| panic!("{command} is not where it was"))
-            .1;
-        let body = after.split_once("\n}\n").map_or(after, |(body, _)| body);
         assert!(
-            body.contains("plugin_setup::main_or_"),
+            body_of(command, source).contains("plugin_setup::main_or_"),
             "{command} answers any window"
         );
     }

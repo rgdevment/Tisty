@@ -176,6 +176,27 @@ describe("where a plugin's frames load", () => {
   );
 });
 
+describe("two windows that move the same plugin out", () => {
+  it("never land at the same place, however many each moved before", async () => {
+    vi.setSystemTime(1_000_000);
+    const main = await on("windows");
+    main.health.stopAll("charts");
+    main.health.stopAll("kanban");
+    const hung = main.frame.pluginAddress("kanban");
+
+    vi.setSystemTime(1_060_000);
+    const block = await on("windows");
+    const opened: string[] = [];
+    for (let times = 0; times < 5; times += 1) {
+      block.health.stopAll("kanban");
+      opened.push(block.frame.pluginAddress("kanban"));
+    }
+
+    expect(hung).toMatch(movedTo("kanban"));
+    expect(opened).not.toContain(hung);
+  });
+});
+
 describe("a silence while Tisty's own share a process", () => {
   const listed = () => [community("kanban"), own("brain"), own("agents")];
 

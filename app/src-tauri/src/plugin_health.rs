@@ -155,6 +155,7 @@ fn not_open(cache: &Path, id: &str) -> Result<Told, String> {
 #[tauri::command]
 pub fn plugin_failed(
     app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
     session: tauri::State<'_, Mutex<Session>>,
     approved: tauri::State<'_, Approved>,
     warding: tauri::State<'_, Warding>,
@@ -169,8 +170,11 @@ pub fn plugin_failed(
     }
     let live = app.try_state::<Live>();
     let now = told(&warding, &cache, &approved, live.as_deref(), &id, fault);
-    if now != Told::Again {
-        plugin_setup::tell_stopped(&app, &id);
+    match now {
+        Told::Stopped => plugin_setup::tell_stopped(&app, &id),
+        // Put back, it stays open: a window that answers well keeps its frame, and what it has not saved.
+        Told::Restored => plugin_setup::tell(&app, window.label(), Changed::of(&id)),
+        Told::Again => {}
     }
     Ok(now.said())
 }
