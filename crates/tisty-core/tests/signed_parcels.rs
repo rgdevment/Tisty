@@ -7,7 +7,7 @@ use tisty_core::signed_parcel::Signer;
 use tisty_core::{DeviceId, DeviceKind, Error, Event, Op, Paths, State, docs, person};
 use tisty_share_proto::seed::Seed;
 
-mod common;
+use crate::common;
 use common::rewritten;
 
 const ME: u8 = 7;

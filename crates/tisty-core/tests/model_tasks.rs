@@ -4,7 +4,7 @@
 //! Closing a task that is already closed is valid here: the store lets the last word stand, and
 //! the callers are the ones that ask the person first.
 
-mod rig;
+use crate::rig;
 
 use std::collections::BTreeMap;
 
