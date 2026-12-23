@@ -9,6 +9,7 @@ import { pointed } from "./pointed";
 import { drawsHeic } from "./previews";
 import Standing, { fell } from "./Standing";
 import { unnavigated } from "./unnavigated";
+import { followLook, translucencyMatched } from "./windowLook";
 import "tisty-editor/tokens.css";
 import "tisty-editor/side.css";
 import "./index.css";
@@ -27,6 +28,7 @@ document.documentElement.lang = locale();
   paint();
   dark.addEventListener("change", paint);
 }
+followLook();
 
 pointed();
 window.addEventListener("keydown", unnavigated);
@@ -35,6 +37,7 @@ window.addEventListener("unhandledrejection", rejected);
 
 const label = getCurrentWindow().label;
 const quick = label === "quick";
+if (label === "main") void translucencyMatched();
 if (quick) document.documentElement.classList.add("quick");
 
 const drawn = () =>

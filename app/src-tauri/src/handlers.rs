@@ -293,6 +293,7 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         answers::settings::keep_locale,
         answers::settings::keep_closing,
         answers::settings::keep_theme,
+        answers::settings::keep_translucent,
         answers::tasks::erase,
         answers::papers::read_as,
         answers::settings::guide,
