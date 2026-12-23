@@ -23,6 +23,7 @@ describe("what each system can do", () => {
       appleCalendar: true,
       hookExt: "sh",
       dropInCss: true,
+      clickWaitsForFrame: false,
       startupSettings: null,
       schemeOrigin: expect.any(Function),
     });
@@ -36,6 +37,7 @@ describe("what each system can do", () => {
       appleCalendar: false,
       hookExt: "ps1",
       dropInCss: false,
+      clickWaitsForFrame: true,
       startupSettings: "ms-settings:startupapps",
       schemeOrigin: expect.any(Function),
     });

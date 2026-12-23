@@ -226,6 +226,7 @@ fn opened(id: &str, sheets: Vec<Sheet>) -> Opened {
             sheets,
             ..Contributes::default()
         },
+        files: BTreeMap::new(),
         draws_mermaid: false,
         granted: vec![],
         off: vec![],

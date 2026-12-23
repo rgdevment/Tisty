@@ -231,7 +231,8 @@ describe("the last words of a page the person leaves at once", () => {
     it("lets its frame go though a write of its own never ends, and sets the words aside", async () => {
       const { view, its } = await opened();
       await act(async () => void (await its.call("sheet.hold", { text: "zeta" })));
-      ipc.call.mockImplementation(() => new Promise(() => {}));
+      const unanswered: ((said: unknown) => void)[] = [];
+      ipc.call.mockImplementation(() => new Promise((done) => unanswered.push(done)));
       void its.call("docs.update", { id: DOC, print: disk.print, text: "zeta" });
       await passed(0);
       silent();
@@ -244,6 +245,8 @@ describe("the last words of a page the person leaves at once", () => {
       await passed(30_100);
 
       expect(asideWords(FILE)).toBe("zeta");
+      for (const done of unanswered) done(null);
+      await passed(0);
     });
   });
 

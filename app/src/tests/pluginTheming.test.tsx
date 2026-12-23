@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { THEME_TOKENS } from "../plugins/look";
 
 vi.mock("../api/plugins", () => ({
+  pluginItems: () => Promise.resolve([]),
+  pluginItemsForget: () => Promise.resolve(),
   pluginRuns: vi.fn(async () => []),
   pluginCall: vi.fn().mockResolvedValue({}),
   pluginsOpen: vi.fn(),

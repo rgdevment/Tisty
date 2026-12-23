@@ -144,6 +144,30 @@ fn each_place_refuses_with_its_own_code() {
 }
 
 #[test]
+fn each_rule_that_says_no_carries_its_code_to_the_window() {
+    let says = |place: Place| place.rules().says.into_iter().collect::<Vec<_>>();
+    assert_eq!(
+        says(Place::Ideas),
+        [
+            ("copies", "ideasAreOne"),
+            ("goes", "ideasStay"),
+            ("moves", "ideasStayPut"),
+            ("pages", "ideasHoldNoPages"),
+        ]
+    );
+    assert_eq!(
+        says(Place::Diary),
+        [
+            ("copies", "diaryIsOne"),
+            ("moves", "diaryStaysPut"),
+            ("pages", "diaryHoldsOnlyDays"),
+        ]
+    );
+    assert!(says(Place::Plain).is_empty());
+    assert!(says(Place::Agents).is_empty());
+}
+
+#[test]
 fn a_page_takes_the_place_of_its_book() {
     let world = world();
     let places = places_of(&world);

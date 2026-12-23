@@ -10,7 +10,7 @@ import type {
 
 export type Methods = ReadMethods & WriteMethods;
 
-const LATEST_ANSWER_MS = 12_000;
+const LATEST_ANSWER_MS = 35_000;
 
 export class Refused extends Error {
   readonly why: Refusal;

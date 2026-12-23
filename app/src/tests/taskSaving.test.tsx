@@ -127,7 +127,7 @@ afterEach(() => {
 });
 
 describe("a task page whose save failed", () => {
-  it.each(["internal", "documentHeldOpen"])(
+  it.each(["internal", "documentHeldOpen", "storeBusy"])(
     "is owed and kept as a draft when the write is refused as %s",
     async (code) => {
       await open("mine\n");

@@ -22,6 +22,7 @@ import {
   unmark,
 } from "./core";
 import { fill } from "./locales";
+import { type AsksBars, withBars } from "./plugins/pluginChoices";
 import { queued } from "./saving";
 import { sure } from "./sure";
 import { copyTaskLink } from "./taskMenus";
@@ -41,6 +42,7 @@ export interface Hands {
   say: (words: string) => void;
   noted: (text: string) => void;
   fail: (problem: unknown) => void;
+  failWith: (text: string) => void;
   papers?: readonly Filed[];
 }
 
@@ -104,6 +106,7 @@ export const detailOf = (one: Task, h: Hands) => ({
   onHang: (whole: string | null) => h.act(hang(one.id, whole)),
   onWentBack: () => h.act(taskOf(one.id)),
   onCopyLink: () => void copyTaskLink(one, h),
+  bars: ((open) => withBars("tasks", one.id, { task: one.id }, h.failWith, open)) as AsksBars,
   onSettle: (before: string, now: string, renamed?: readonly [string, string][]) =>
     queued(`settle:${one.id}`, () => taskDocSettled(one.id, before, now, renamed)).then(
       (changed): string | null => {

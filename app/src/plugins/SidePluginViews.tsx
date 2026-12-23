@@ -2,7 +2,8 @@ import type { PluginView } from "tisty-api";
 import { pluginViewKey, useHidden } from "../hiding";
 import Glyph from "../ui/Glyph";
 import type { Chosen } from "../views";
-import { listedViewsOf, type Shown, useHosted } from "./host";
+import { type Shown, useHosted } from "./host";
+import { countSaid, itemOf, shownViewsOf, useItems } from "./items";
 
 type At = { x: number; y: number };
 
@@ -30,7 +31,8 @@ const menuOn = (asked: ((at: At) => void) | undefined) =>
 
 export default function SidePluginViews({ chosen, onChoose, onMenu, rail = false }: Props) {
   const hidden = useHidden();
-  const views = listedViewsOf(useHosted().plugins).filter(
+  const items = useItems();
+  const views = shownViewsOf(useHosted().plugins, items).filter(
     ({ plugin, item }) => !hidden.includes(pluginViewKey(plugin.id, item.id)),
   );
   if (views.length === 0) return null;
@@ -42,7 +44,8 @@ export default function SidePluginViews({ chosen, onChoose, onMenu, rail = false
         const on =
           chosen.named === "plugin" && chosen.plugin === plugin.id && chosen.view === item.id;
         const open = () => onChoose({ named: "plugin", plugin: plugin.id, view: item.id });
-        const said = `${item.title} · ${plugin.name}`;
+        const count = countSaid(itemOf(plugin.id, "view", item.id, items)?.count);
+        const said = [item.title, plugin.name, count].filter(Boolean).join(" · ");
         return rail ? (
           <button
             key={`${plugin.id}:${item.id}`}
@@ -71,7 +74,10 @@ export default function SidePluginViews({ chosen, onChoose, onMenu, rail = false
             }`}
           >
             <Glyph name={item.icon} />
-            {item.title}
+            <span className="truncate">{item.title}</span>
+            {count && (
+              <span className="ml-auto pl-2 text-[11.5px] tabular-nums text-faint">{count}</span>
+            )}
           </button>
         );
       })}

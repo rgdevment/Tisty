@@ -26,6 +26,12 @@ fn card() -> TaskCard {
     }
 }
 
+impl TaskCard {
+    pub(crate) fn example() -> Self {
+        card()
+    }
+}
+
 fn written() -> TaskWritten {
     TaskWritten {
         id: TASK.to_owned(),

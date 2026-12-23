@@ -169,12 +169,7 @@ fn paths_in(tmp: &Path) -> Paths {
     paths
 }
 
-fn found_in(
-    state: &State,
-    paths: &Paths,
-    record: &Installed,
-    args: Value,
-) -> Result<Value, Refused> {
+fn found_in(state: &State, paths: &Paths, record: &Installed, args: Value) -> Result<Value, Fault> {
     drawn_by(state, paths, record, None, args)
 }
 
@@ -184,13 +179,13 @@ fn drawn_by(
     record: &Installed,
     drawer: Option<&str>,
     args: Value,
-) -> Result<Value, Refused> {
+) -> Result<Value, Fault> {
     let asked = asked(state, record, &args, &|| false)?;
-    found(asked, paths, drawer, &|| false)
+    Ok(found(asked, paths, drawer, &|| false)?)
 }
 
 fn sources(said: &Value) -> Vec<(String, u64, String)> {
-    said["found"]
+    said["items"]
         .as_array()
         .unwrap()
         .iter()
@@ -205,7 +200,7 @@ fn sources(said: &Value) -> Vec<(String, u64, String)> {
 }
 
 fn doc_ids(said: &Value) -> Vec<String> {
-    let mut all: Vec<String> = said["found"]
+    let mut all: Vec<String> = said["items"]
         .as_array()
         .unwrap()
         .iter()
@@ -226,7 +221,7 @@ fn a_call_without_docs_read_or_without_ui_blocks_is_denied() {
 
     for record in [&no_blocks, &no_docs, &nothing] {
         let said = asked(&state, record, &json!({}), &|| false);
-        assert_eq!(said.err(), Some(Refused::Denied), "{}", record.id);
+        assert_eq!(said.err(), Some(Refused::Denied.into()), "{}", record.id);
     }
     assert!(asked(&state, &drawer("both"), &json!({}), &|| false).is_ok());
 }
@@ -239,7 +234,8 @@ fn a_language_that_is_not_text_is_invalid() {
         false
     });
 
-    assert_eq!(said.err(), Some(Refused::Invalid));
+    let named = Fault::with(Refused::Invalid, json!({ "field": "language" }));
+    assert_eq!(said.err(), Some(named));
 }
 
 #[test]
@@ -422,7 +418,7 @@ fn a_block_names_the_heading_above_it_and_none_when_there_is_none_or_only_the_ti
         .unwrap()
     };
 
-    let sections: Vec<&Value> = said["found"]
+    let sections: Vec<&Value> = said["items"]
         .as_array()
         .unwrap()
         .iter()
@@ -445,7 +441,7 @@ fn a_block_that_is_too_long_is_cut_and_says_so() {
 
     let said = gather(&state, tmp.path(), &drawer("cut"), &["demo"]);
 
-    let all = said["found"].as_array().unwrap();
+    let all = said["items"].as_array().unwrap();
     assert_eq!(all[0]["cut"], true);
     assert_eq!(all[0]["source"].as_str().unwrap().chars().count(), 200_000);
     assert_eq!(all[1]["cut"], false);
@@ -466,9 +462,9 @@ fn two_hundred_blocks_make_no_more_and_one_beyond_them_does() {
     doc(&mut state, tmp.path(), &many(1));
     let over = gather(&state, tmp.path(), &drawer("over-200"), &["demo"]);
 
-    assert_eq!(exact["found"].as_array().unwrap().len(), 200);
+    assert_eq!(exact["items"].as_array().unwrap().len(), 200);
     assert_eq!(exact["more"], false);
-    assert_eq!(over["found"].as_array().unwrap().len(), 200);
+    assert_eq!(over["items"].as_array().unwrap().len(), 200);
     assert_eq!(over["more"], true);
 }
 
@@ -481,7 +477,7 @@ fn the_limit_of_blocks_runs_across_documents() {
 
     let said = gather(&state, tmp.path(), &drawer("across"), &["demo"]);
 
-    assert_eq!(said["found"].as_array().unwrap().len(), 200);
+    assert_eq!(said["items"].as_array().unwrap().len(), 200);
     assert_eq!(said["more"], true);
 }
 
@@ -510,9 +506,9 @@ fn the_limit_of_characters_gives_more_and_exactly_the_limit_does_not() {
     doc(&mut state, tmp.path(), &block(1));
     let over = gather(&state, tmp.path(), &drawer("chars-over"), &["demo"]);
 
-    assert_eq!(exact["found"].as_array().unwrap().len(), 2);
+    assert_eq!(exact["items"].as_array().unwrap().len(), 2);
     assert_eq!(exact["more"], false);
-    assert_eq!(over["found"].as_array().unwrap().len(), 2);
+    assert_eq!(over["items"].as_array().unwrap().len(), 2);
     assert_eq!(over["more"], true);
 }
 
@@ -531,7 +527,7 @@ fn a_call_told_to_stop_gives_what_it_has() {
         .unwrap()
         .within;
     let all = gathered(within, &langs(&["demo"]), &|| true, read_from(tmp.path()));
-    assert_eq!(all, Found::default());
+    assert!(all.items.is_empty() && !all.more);
 }
 
 #[test]
@@ -553,8 +549,8 @@ fn the_languages_are_those_of_the_approved_manifest_and_a_language_not_declared_
     let languages: Vec<String> = sources(&all).into_iter().map(|one| one.0).collect();
     assert_eq!(languages, ["demo", "demo:x"]);
     assert_eq!(sources(&one).len(), 1);
-    assert_eq!(one["found"][0]["language"], "demo:x");
-    assert_eq!(undeclared.err(), Some(Refused::Denied));
+    assert_eq!(one["items"][0]["language"], "demo:x");
+    assert_eq!(undeclared.err(), Some(Refused::Denied.into()));
 }
 
 #[test]
@@ -584,7 +580,7 @@ fn the_mermaid_blocks_are_found_only_by_the_reviewed_plugin_that_draws_them() {
     assert_eq!(told(&loose, Some("draws")), ["draws"]);
     let named = json!({"language": "mermaid"});
     let refused = drawn_by(&state, &paths, &reviewed, Some("another"), named);
-    assert_eq!(refused.err(), Some(Refused::Denied));
+    assert_eq!(refused.err(), Some(Refused::Denied.into()));
 }
 
 #[test]
@@ -599,33 +595,33 @@ fn without_an_approved_package_the_call_fails() {
     let missing = found_in(&state, &paths, &drawer("never-installed"), json!({}));
     let altered = found_in(&state, &paths, &changed, json!({}));
 
-    assert_eq!(missing.err(), Some(Refused::Failed));
-    assert_eq!(altered.err(), Some(Refused::Failed));
+    assert_eq!(missing.err(), Some(Refused::Failed.into()));
+    assert_eq!(altered.err(), Some(Refused::Failed.into()));
 }
 
 #[test]
 fn docs_blocks_is_paced_and_keeps_its_own_turns_apart_from_docs_search() {
     let now = Instant::now();
-    assert!(super::super::search::paced(Method::DocsBlocks));
-    let first = super::super::search::turn("blocks-turns", Method::DocsBlocks, now).unwrap();
+    assert!(super::super::search::paced(Method::DocsListBlocks));
+    let first = super::super::search::turn("blocks-turns", Method::DocsListBlocks, now).unwrap();
 
-    let again = super::super::search::turn("blocks-turns", Method::DocsBlocks, now);
+    let again = super::super::search::turn("blocks-turns", Method::DocsListBlocks, now);
     let search = super::super::search::turn("blocks-turns", Method::DocsSearch, now);
 
     assert_eq!(again.err(), Some(Refused::Busy));
     assert!(search.is_ok());
     drop(first);
-    assert!(super::super::search::turn("blocks-turns", Method::DocsBlocks, now).is_ok());
+    assert!(super::super::search::turn("blocks-turns", Method::DocsListBlocks, now).is_ok());
 }
 
 #[test]
 fn the_twenty_first_blocks_call_in_ten_seconds_is_busy() {
     let now = Instant::now();
     for _ in 0..20 {
-        super::super::search::turn("twenty-blocks", Method::DocsBlocks, now).unwrap();
+        super::super::search::turn("twenty-blocks", Method::DocsListBlocks, now).unwrap();
     }
 
-    let soon = super::super::search::turn("twenty-blocks", Method::DocsBlocks, now);
+    let soon = super::super::search::turn("twenty-blocks", Method::DocsListBlocks, now);
     let search = super::super::search::turn("twenty-blocks", Method::DocsSearch, now);
 
     assert_eq!(soon.err(), Some(Refused::Busy));

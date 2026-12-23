@@ -85,7 +85,7 @@ Una hoja que se llena pasa sola a la siguiente. En pantalla, igual que en papel.
 - Las hojas vienen apagadas hasta que las enciendes.
 - Al apagarlas, el papel sigue elegido, y su PDF sale en él.
 - Lo que eliges viaja con el archivo en sus [propiedades](https://markdown.tisty.app/es/propiedades).
-- En una ventana de solo lectura, **Hojas** cambia solo cómo lo ves y su PDF. El archivo queda como estaba.
+- En un documento que solo se lee, **Hojas** no aparece. El papel que elijas ahí cambia solo cómo lo ves y su PDF. El archivo queda como estaba.
 
 **Para cortar la hoja tú**
 
@@ -110,7 +110,7 @@ Un diseño cambia cómo se ve ese documento, sin tocar ni una palabra.
 
 | Diseño | Cómo se ve |
 | --- | --- |
-| **Default** | El que trae todo documento al nacer |
+| **Predeterminado** | El que trae todo documento al nacer |
 | **Bosque** | Verdes, con una línea bajo el título |
 | **Coral** | Cálido, con una barra bajo el título |
 | **Fiordo** | Azules y grises |
@@ -126,7 +126,7 @@ Cambia la letra, el título, los encabezados y la cabecera de las tablas. Los di
 1. Abre **Vacunas de Rina**.
 2. Presiona la línea de **Bosque**.
 3. Pon la ventana en oscuro. El papel queda verde oscuro y los títulos, verde claro.
-4. Presiona **Default**, la primera. Vuelve a como estaba.
+4. Presiona **Predeterminado**, la primera. Vuelve a como estaba.
 
 **Para armar el tuyo: Propio**
 
@@ -149,8 +149,8 @@ Las letras vienen con Tisty, así que no se descarga nada.
 - **En varios idiomas**, el diseño es el mismo en todos. Elegir uno, o unir un idioma, se lo pone a los demás. Una propiedad tuya llamada `design` queda como la escribiste.
 - **En su propia ventana**, la que solo lee, la hoja también lleva el diseño. Ahí no hay nada que elegir.
 - **En el archivo** es una línea de sus [propiedades](https://markdown.tisty.app/es/propiedades): `design: bosque` o `design: own/arena/vino/cafe/lora`.
-  - Con la primera línea del panel, **Default**, no hay ninguna.
-  - Un nombre que Tisty no conoce queda escrito, y el documento se ve como **Default**.
+  - Con la primera línea del panel, **Predeterminado**, no hay ninguna.
+  - Un nombre que Tisty no conoce queda escrito, y el documento se ve como **Predeterminado**.
   - Si un documento tuyo ya tenía una propiedad propia con uno de esos cuatro nombres, como `design: coral`, ahora surte efecto. Para quitarlo, presiona la primera línea del panel o ponle otro nombre a la propiedad.
   - Una propiedad tuya con cualquier otro valor queda como está, hasta que elijas otro diseño en ese documento.
 
@@ -170,5 +170,5 @@ Tisty hace su propio PDF y te lo muestra antes de exportarlo.
 - Sus imágenes van dentro. Cualquier otro adjunto queda nombrado donde está.
 - Si quieres, **Portada con autor, versión y fechas**: una primera página con el título, quién lo escribió, su versión y cuándo se creó y se escribió por última vez. Un PDF sale de Tisty para siempre, así que lo que va dentro lo decides tú.
 - Si quieres, **Pie discreto «Generado con Tisty»**: una línea pequeña en gris, al final, que enlaza al sitio de Tisty.
-- La página con todo lo que dibuja en pantalla: el color del código, los avisos, los diagramas, las fórmulas y los iconos.
+- La página con todo lo que dibuja en pantalla: el color del código, los avisos, los diagramas, los widgets, las fórmulas y los iconos.
 - La letra que tiene con **Hojas** encendido.

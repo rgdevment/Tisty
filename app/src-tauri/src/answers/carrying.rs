@@ -368,7 +368,7 @@ pub(crate) fn imported_as(
             .map(|one| one.order.as_str()),
     );
     let id = ulid::Ulid::generate();
-    session.commit(Op::DocAdd {
+    let added = Op::DocAdd {
         id,
         d: tisty_core::event::DocAdd {
             step_of: None,
@@ -385,7 +385,8 @@ pub(crate) fn imported_as(
             task_of: None,
             edited: None,
         },
-    })?;
+    };
+    session.commit_new(&made.id, added)?;
     // A language brought back joins the group its key names.
     if let Some(anchor) = session.state.keyed_to(body, id) {
         session.commit(Op::DocTongue {

@@ -40,6 +40,16 @@ test("the official schema refuses a contract that is not one", () => {
   assert.notDeepEqual(judged(broken((it) => (it.methods[0].permission = "docs.read"))), []);
 });
 
+test("a method that needs one of two permissions and a third besides says so in its type and on its page", () => {
+  const blocks = contract.methods.find((one) => one.name === "docs.listBlocks");
+  const types = typesOf(contract).replaceAll(/\n\s+\* /g, " ");
+  const said = "Permission `docs.read` (minimal) or `docs.private` (risky), and also `ui.blocks`";
+  assert.ok(types.includes(said));
+  const page = pageOf(blocks, contract, words);
+  assert.ok(page.includes(said));
+  for (const id of ["docs.read", "docs.private", "ui.blocks"]) assert.ok(page.includes(`| \`${id}\` | English |`), id);
+});
+
 test("every example is what its own schemas say", () => {
   const ajv = new Ajv({ strict: false, allErrors: true });
   ajv.addSchema({ $id: "contract", components: contract.components });
