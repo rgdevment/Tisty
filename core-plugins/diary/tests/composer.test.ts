@@ -7,8 +7,8 @@ let keep: ReturnType<typeof vi.fn<(written: Written) => Promise<unknown>>>;
 let made: ReturnType<typeof composer>;
 
 const text = () => made.box.querySelector("textarea") as HTMLTextAreaElement;
-const stick = () => made.box.querySelector(".button") as HTMLButtonElement;
-const send = () => made.box.querySelector(".submit") as HTMLButtonElement;
+const stick = () => made.box.querySelector(".stick") as HTMLButtonElement;
+const send = () => made.box.querySelector(".send") as HTMLButtonElement;
 const trouble = () => made.box.querySelector("p") as HTMLParagraphElement;
 const write = (said: string) => {
   text().value = said;
@@ -43,9 +43,13 @@ describe("the box to write today", () => {
     expect(send().disabled).toBe(true);
   });
 
+  it("asks nothing of a form, which the frame of a plugin never sends", () => {
+    expect(document.querySelector("form, [type=submit]")).toBeNull();
+  });
+
   it("keeps nothing when only blanks were written", () => {
     write("   ");
-    made.box.requestSubmit();
+    send().click();
     expect(keep).not.toHaveBeenCalled();
   });
 
@@ -112,8 +116,8 @@ describe("the box to write today", () => {
       }),
     );
     write("One");
-    made.box.requestSubmit();
-    made.box.requestSubmit();
+    send().click();
+    send().click();
     expect(send().disabled).toBe(true);
     end();
     await vi.waitFor(() => expect(text().value).toBe(""));
@@ -128,7 +132,7 @@ describe("the box to write today", () => {
       }),
     );
     write("One");
-    made.box.requestSubmit();
+    send().click();
     write("One\nTwo");
     end();
     await vi.waitFor(() => expect(text().value).toBe("Two"));
@@ -143,7 +147,7 @@ describe("the box to write today", () => {
       }),
     );
     write("It rained");
-    made.box.requestSubmit();
+    send().click();
     write("Today: It rained");
     end();
     await vi.waitFor(() => expect(send().disabled).toBe(false));
@@ -153,13 +157,13 @@ describe("the box to write today", () => {
   it("says why it could not be kept and leaves the words where they were", async () => {
     keep.mockRejectedValueOnce(new Error("locked"));
     write("One");
-    made.box.requestSubmit();
+    send().click();
     await vi.waitFor(() => expect(trouble().hidden).toBe(false));
     expect(trouble().textContent).toBe(words.reasons.locked);
     expect(trouble().getAttribute("role")).toBe("alert");
     expect(text().value).toBe("One");
 
-    made.box.requestSubmit();
+    send().click();
     await vi.waitFor(() => expect(text().value).toBe(""));
     expect(trouble().hidden).toBe(true);
   });
