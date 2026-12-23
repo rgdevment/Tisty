@@ -48,11 +48,13 @@ const menuAsked = (args: unknown) => {
   return { at, x: x as number, y: y as number };
 };
 
-// Kept within the card, so a page never puts a menu of Tisty over something else of the window.
+// Kept within what is seen of the card, so a page never puts a menu of Tisty over something else, or out of sight.
 const pointIn = (frame: HTMLElement, x: number, y: number): Anchor => {
   const box = frame.getBoundingClientRect();
-  const within = (n: number, most: number) => Math.min(Math.max(n, 0), most);
-  const [left, top] = [box.left + within(x, box.width), box.top + within(y, box.height)];
+  const within = (n: number, from: number, to: number, seen: number) =>
+    Math.max(Math.max(from, 0), Math.min(n, to, seen));
+  const left = within(box.left + x, box.left, box.right, window.innerWidth);
+  const top = within(box.top + y, box.top, box.bottom, window.innerHeight);
   return { x: left, y: top + MENU_GAP, top, right: left };
 };
 

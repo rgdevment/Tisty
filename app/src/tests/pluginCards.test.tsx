@@ -422,12 +422,25 @@ describe("the menu of a folder a card asks Tisty to open", () => {
     expect(menu()).not.toBeNull();
   });
 
+  const whole = { top: 60, tall: 200 };
   it.each([
-    ["past its right and its foot", { x: 9_000, y: 9_000 }, { x: 700, top: 260 }],
-    ["before its left and its top", { x: -50, y: -9 }, { x: 100, top: 60 }],
-  ])("keeps a point %s within the card", async (_, asked, kept) => {
+    ["past its right and its foot", whole, { x: 9_000, y: 9_000 }, { x: 700, top: 260 }],
+    ["before its left and its top", whole, { x: -50, y: -9 }, { x: 100, top: 60 }],
+    [
+      "in the part scrolled off above",
+      { top: -900, tall: 2_000 },
+      { x: 10, y: 0 },
+      { x: 110, top: 0 },
+    ],
+    [
+      "in the part below the window",
+      { top: 60, tall: 2_000 },
+      { x: 10, y: 1_900 },
+      { x: 110, top: window.innerHeight },
+    ],
+  ])("keeps a point %s within what is seen of the card", async (_, card, asked, kept) => {
     await opened({ one: skill() });
-    last().frame.getBoundingClientRect = () => new DOMRect(100, 60, 600, 200);
+    last().frame.getBoundingClientRect = () => new DOMRect(100, card.top, 600, card.tall);
     const placed = vi.spyOn(keys, "placement");
     await pressed(asked);
 

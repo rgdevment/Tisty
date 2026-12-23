@@ -8,6 +8,7 @@ import ComparedLines from "./ComparedLines";
 import Glyph from "./Glyph";
 import Menu from "./Menu";
 import type { Anchor } from "./menuKeys";
+import PathSaid from "./PathSaid";
 
 export type Shown = { place: Place; text: string };
 
@@ -279,6 +280,9 @@ function WhomFact({
   );
 }
 
+// Room for a folder in two or three lines, however long it is.
+const MENU_WIDE = 260;
+
 export function PauseMenu({
   at,
   place,
@@ -298,7 +302,14 @@ export function PauseMenu({
     <Menu
       at={at}
       label={named ?? t("agentCopyMore")}
-      foot={named}
+      foot={
+        named && (
+          <span className="text-[11.5px]">
+            <PathSaid at={named} />
+          </span>
+        )
+      }
+      wide={named ? MENU_WIDE : undefined}
       choices={[
         {
           key: "turn",
