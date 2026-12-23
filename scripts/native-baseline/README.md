@@ -66,8 +66,8 @@ compare one pass with another and are not what a person's computer shows.
 
 ## The build
 
-The release installer: `npx tauri build --bundles nsis` from `app/`, with no
-`TISTY_FLAGS`, so with the flags `features.toml` ships. Both passes use this
+The release installer: `pnpm exec tauri build --bundles nsis` from `app/`, with
+no `TISTY_FLAGS`, so with the flags `features.toml` ships. Both passes use this
 profile, and never a debug build.
 
 For the plugin pass that build changes in one way: `TISTY_FLAGS=plugins`, as

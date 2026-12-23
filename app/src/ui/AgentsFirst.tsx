@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   type AgentsLook,
   type AssistantSeen,
@@ -205,6 +205,9 @@ interface Props {
   rescan?: boolean;
   /** The files the person let stay with their agents, asked about because they opened them. */
   stayed?: boolean;
+  /** The plugin that opened it, named to the person. */
+  by?: string;
+  onBrought?: (made: number) => void;
   onClose: () => void;
   onChanged: () => void;
 }
@@ -213,7 +216,9 @@ export default function AgentsFirst({
   more = false,
   rescan = false,
   stayed = false,
-  onClose,
+  by,
+  onBrought,
+  onClose: closed,
   onChanged,
 }: Readonly<Props>) {
   const [look, setLook] = useState<AgentsLook>();
@@ -224,6 +229,11 @@ export default function AgentsFirst({
   const [brought, setBrought] = useState<Brought>();
   const [waiting, setWaiting] = useState<Waiting[]>([]);
   const [reviewing, setReviewing] = useState(false);
+  // Closed while it brings, a plugin would be told that nothing came in.
+  const held = by !== undefined && busy;
+  const onClose = useCallback(() => {
+    if (!held) closed();
+  }, [held, closed]);
 
   useEffect(() => {
     (rescan ? agentsRescan() : agentsLook())
@@ -275,6 +285,7 @@ export default function AgentsFirst({
   const bringOne = (at: string) =>
     agentsBring([at], null).then((done) => {
       if (done.refused.length > 0) throw reasonSaid(done.refused[0]);
+      onBrought?.(done.made);
       return done;
     });
 
@@ -285,6 +296,7 @@ export default function AgentsFirst({
     agentsBring([...chosen], sync)
       .then((done) => {
         setBrought(done);
+        onBrought?.(done.made);
         setWaiting(waitingOf(done.round));
         onChanged();
       })
@@ -381,8 +393,12 @@ export default function AgentsFirst({
       title={t(adding ? "agentsMoreTitle" : "agentsFirstTitle")}
       wide
       closable={!adding}
+      uncalled={by !== undefined}
       onClose={onClose}
     >
+      {by !== undefined && (
+        <p className="mb-3 text-[12.5px] text-soft">{fill("pluginImportBy", by)}</p>
+      )}
       {!adding && (
         <>
           <p className="text-[13px] leading-relaxed text-soft">{t("agentsFirstLead")}</p>

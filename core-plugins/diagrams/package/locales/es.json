@@ -31,5 +31,13 @@
   },
   "reasons": {
     "save": "No hay nada nuevo que guardar"
+  },
+  "permissions": {
+    "ui.blocks": "Dibujar cada diagrama Mermaid en su lugar, en papel, en Word y en lo que compartes.",
+    "ui.bars": "Poner Exportar y Guardar en el encabezado de la ventana de un diagrama.",
+    "blocks.write": "Escribir un diagrama en su documento cuando presionas Guardar en su ventana.",
+    "ui.copy": "Copiar un diagrama como imagen o como texto.",
+    "ui.save": "Guardar un diagrama como PNG, JPG o SVG donde elijas.",
+    "libraries.bundled": "Trabajar un diagrama a mano con React Flow, sobre React."
   }
 }

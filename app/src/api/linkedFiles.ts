@@ -1,43 +1,43 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { AgentsState, Line, Whom } from "tisty-api";
+import type { TistySkills } from "../agentsSync";
+import type { Shadow } from "../wiredHooks";
 import type {
   AgentDoc,
   AgentRow,
-  AgentsState,
-  Line,
   Meter,
   PlanRow,
   Short,
   SkillMeter,
   SkillReader,
-  Whom,
-} from "tisty-api";
-import type { TistySkills } from "../agentsSync";
-import type { Shadow } from "../wiredHooks";
+} from "./agentShapes";
 import type { Shelf } from "./documents";
 
 export type {
-  AgentDoc,
   AgentKind,
-  AgentRow,
   AgentsState,
-  Agreeing,
   Backup,
   Hand,
-  Here,
   Line,
   NamedDoc,
   OwnFront,
+  Theirs,
+  Whom,
+  Whose,
+} from "tisty-api";
+export type {
+  AgentDoc,
+  AgentRow,
+  Agreeing,
+  Here,
   Place,
   PlanRow,
   Proposal,
   Said,
   Short,
   SkillReader,
-  Theirs,
-  Whom,
-  Whose,
   Wrote,
-} from "tisty-api";
+} from "./agentShapes";
 
 export interface DraftFile {
   readonly path: string;

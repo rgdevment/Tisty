@@ -26,15 +26,17 @@ export const READS = {
   "tasks.listRecords": "tasks.journal",
   "tasks.listNotes": "tasks.journal",
   "agents.listSessions": "agents.sessions",
-  "agents.state": "agents.read",
-  "agents.rows": "agents.read",
-  "agents.waiting": "agents.read",
-  "agents.readers": "agents.read",
-  "agents.plan": "agents.read",
-  "agents.meters": "agents.read",
+  "agents.check": "agents.read",
+  "agents.list": "agents.read",
+  "agents.listWaiting": "agents.read",
+  "agents.listReaders": "agents.read",
+  "agents.planSkill": "agents.read",
+  "agents.getMeters": "agents.read",
   "agents.get": "agents.read",
   "agents.getDiff": "agents.resolve",
   "agents.getCopy": "agents.resolve",
+  "agents.listHooks": "agents.hooks",
+  "agents.getHook": "agents.hooks",
 } as const;
 
 const LONGEST_BOUNDED_IN_RUST = 32_000_000;

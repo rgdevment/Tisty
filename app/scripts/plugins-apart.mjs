@@ -45,21 +45,17 @@ const INSIDE_A_PLUGIN = {
   "ui/EarlierCopies.tsx": 2,
   "ui/FileChoice.tsx": 3,
   "ui/Folder.tsx": 3,
-  "ui/FolderDropping.tsx": 1,
   "ui/Keeping.tsx": 1,
   "ui/KeepingPages.tsx": 1,
   "ui/Layers.tsx": 1,
   "ui/MendAsk.tsx": 1,
-  "ui/OriginalEntries.tsx": 2,
+  "ui/OriginalEntries.tsx": 1,
   "ui/Picking.tsx": 2,
   "ui/RuleCopies.tsx": 2,
   "ui/Sheet.tsx": 2,
-  "ui/SideLibrary.tsx": 3,
   "ui/SideRail.tsx": 1,
   "ui/Sidebar.tsx": 2,
   "ui/Sparkline.tsx": 1,
-  "ui/TistyOwn.tsx": 1,
-  "ui/TistySkills.tsx": 1,
   "ui/Tree.tsx": 6,
   "ui/TreeSection.tsx": 1,
   "ui/TreeTrace.tsx": 1,
@@ -69,7 +65,7 @@ const INSIDE_A_PLUGIN = {
   "ui/paging.ts": 1,
   "ui/tableChart.ts": 1,
   "ui/useRestrips.ts": 1,
-  "usePapers.ts": 3,
+  "usePapers.ts": 2,
   "usePinned.ts": 1,
 };
 
@@ -88,8 +84,10 @@ export const pastApiIn = (code) =>
   [...code.matchAll(FROM)].filter(([, from]) => /^@tauri-apps\//.test(from) || /^(\.\.?\/)+core$/.test(from))
     .length;
 
-// The core's, whatever their names say: the protected AGENTS folder, connecting MCP clients and Tisty's own skills.
+// The core's, whatever their names say: the protected AGENTS folder, connecting MCP clients, Tisty's own skills, and the
+// forms and the import Tisty itself opens for a plugin.
 export const STAYS_IN_THE_CORE = new Set([
+  "agentsDropping.ts",
   "agentsSync.ts",
   "agentsMoving.ts",
   "agentsOffered.ts",
@@ -97,8 +95,19 @@ export const STAYS_IN_THE_CORE = new Set([
   "agentsMending.ts",
   "agentsWelcome.ts",
   "hookBringers.ts",
+  "hookWords.ts",
   "knownAgents.ts",
+  "skillFolders.ts",
+  "skillMaking.ts",
+  "userHooks.ts",
   "ui/AgentWord.tsx",
+  "ui/AgentsFirst.tsx",
+  "ui/AgentsReview.tsx",
+  "ui/BringHooks.tsx",
+  "ui/HookTriggerFields.tsx",
+  "ui/NewHookAsk.tsx",
+  "ui/SkillNew.tsx",
+  "ui/SkillWhom.tsx",
   "ui/TistySkills.tsx",
   "ui/WelcomeAgents.tsx",
 ]);

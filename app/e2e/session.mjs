@@ -149,7 +149,7 @@ const inTheMainWindow = async (browser) => {
 const TOLD_AT = 165_000;
 
 export const starting = async (env, home) => {
-  if (!existsSync(APP)) throw new Error(`there is no debug build at ${APP}: run npx tauri build --debug --no-bundle`);
+  if (!existsSync(APP)) throw new Error(`there is no debug build at ${APP}: run pnpm exec tauri build --debug --no-bundle`);
   const version = await webview2Version();
   const edge = await driverFor(version);
   console.log(`# WebView2 runtime ${version}, driver ${edge}`);

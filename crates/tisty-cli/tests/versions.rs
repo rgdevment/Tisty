@@ -5,7 +5,7 @@ use std::process::{Command, Stdio};
 use tempfile::TempDir;
 use tisty_core::event::SCHEMA_VERSION;
 
-mod person;
+use crate::person;
 
 struct Cli {
     home: TempDir,

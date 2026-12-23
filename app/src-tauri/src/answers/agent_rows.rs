@@ -22,10 +22,10 @@ pub struct Row {
 pub(crate) fn listed(session: &Session) -> (PathBuf, Vec<String>) {
     let files = root_of(&session.state)
         .map(|root| {
-            docs_in(&session.state, &tree(&session.state, root))
-                .into_iter()
-                .map(|one| one.file.clone())
-                .collect()
+            let mut all = docs_in(&session.state, &tree(&session.state, root));
+            // As the person left them in the sidebar.
+            all.sort_by(|a, b| a.order.cmp(&b.order).then(a.id.cmp(&b.id)));
+            all.into_iter().map(|one| one.file.clone()).collect()
         })
         .unwrap_or_default();
     (session.paths.docs(), files)

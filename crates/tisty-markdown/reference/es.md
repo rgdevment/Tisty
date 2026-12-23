@@ -464,7 +464,7 @@ SELECT nombre, fecha FROM vacunas WHERE mascota = 'Rina' ORDER BY fecha DESC;
 Dentro de una frase, el código va entre comillas invertidas:
 
 ```markdown
-Corre `npm run guide` y abre `target/guide`.
+Corre `pnpm run guide` y abre `target/guide`.
 ```
 
 - El nombre va en `title="…"`; una `"` dentro se escribe `\"`. Los demás lectores lo ignoran.

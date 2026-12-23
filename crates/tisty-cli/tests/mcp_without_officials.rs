@@ -12,8 +12,8 @@ use tisty_plugin::health::{Fault, HEALTH, Marks};
 use tisty_plugin::record::{Grant, PACKAGES, RECORDS, REMOVED};
 use tisty_plugin::trust::Provenance;
 
-mod person;
-mod plugged;
+use crate::person;
+use crate::plugged;
 
 use plugged::Plugged;
 

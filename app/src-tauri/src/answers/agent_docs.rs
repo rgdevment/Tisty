@@ -405,6 +405,8 @@ pub(crate) struct Spot {
     pub(crate) memory: bool,
     pub(crate) twins: BTreeSet<String>,
     pub(crate) taken_into: String,
+    /// Written to no other place, nor to every assistant.
+    pub(crate) alone: bool,
 }
 
 #[cfg(tisty_flag = "plugins")]
@@ -417,6 +419,7 @@ pub(crate) fn spot(
 ) -> Answer<Spot> {
     let opened =
         opened(session, Some(homes), machine, file)?.ok_or_else(|| Refusal::of("agentNoCard"))?;
+    let alone = opened.card.level != agents::GLOBAL && opened.places.len() == 1;
     let (target, piece) = opened
         .places
         .into_iter()
@@ -449,6 +452,7 @@ pub(crate) fn spot(
         memory: opened.card.kind == agents::Kind::Memory,
         twins,
         taken_into,
+        alone,
         title,
         data: opened.data,
         ledger: opened.ledger,
