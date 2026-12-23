@@ -40,6 +40,20 @@ export interface CaptureMode extends PluginCapture {
   readonly official: boolean;
 }
 
+export type OwnMode = "task" | "idea" | "diary";
+
+export const STANDS_FOR: Readonly<Record<ModeKey, OwnMode>> = {
+  "plugin:ideas/idea": "idea",
+  "plugin:diary/day": "diary",
+};
+
+export const standing = (added: readonly CaptureMode[]): ReadonlyMap<OwnMode, ModeKey> =>
+  new Map(
+    added
+      .filter((one) => one.official && one.key in STANDS_FOR)
+      .map((one) => [STANDS_FOR[one.key], one.key]),
+  );
+
 export const isPluginMode = (mode: string): mode is ModeKey => mode.startsWith("plugin:");
 
 // In the spoken language, then in English, then the manifest's own words, as the rest of what a plugin shows.
