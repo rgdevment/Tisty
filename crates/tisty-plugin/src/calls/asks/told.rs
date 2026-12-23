@@ -80,7 +80,10 @@ impl Described for ProcessesRun {
                 value: ProcessEnded {
                     answer: Answer::Done,
                     code: Some(0),
-                    error: Some(String::new()),
+                    error: Some(Body {
+                        text: String::new(),
+                        cut: false,
+                    }),
                     timed_out: false,
                     took_ms: Some(8_412),
                 },

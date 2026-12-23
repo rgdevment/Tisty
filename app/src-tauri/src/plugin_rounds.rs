@@ -3,12 +3,12 @@ use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use tisty_plugin::bridge::holds;
+use tisty_plugin::calls::{ROUNDS_A_DAY, ROUNDS_APART_MS};
 
 use crate::plugin_bridge::Approved;
 
 pub const PERMISSION: &str = "sync.round";
-const EVERY: Duration = Duration::from_secs(60);
-const A_DAY: u32 = 30;
+const EVERY: Duration = Duration::from_millis(ROUNDS_APART_MS);
 const DAY: u64 = 24 * 60 * 60;
 
 #[derive(Default)]
@@ -34,7 +34,7 @@ impl Rounds {
         if spent.day != day {
             (spent.day, spent.rounds) = (day, 0);
         }
-        if spent.rounds >= A_DAY {
+        if spent.rounds >= ROUNDS_A_DAY {
             return Err("full");
         }
         spent.last = Some(now);

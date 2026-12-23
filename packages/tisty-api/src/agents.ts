@@ -101,8 +101,51 @@ export interface AgentsResolveMethods {
   };
   // Tisty shows the person what would change, and only their yes does it: the document takes what the file says, the
   // file takes what the document says, or a kept copy goes back over the file.
+  // Only within a second of a click or a key in the view that asks, or while one of its commands runs, and "denied"
+  // otherwise. Each click or key brings one question, and a yes makes room for one more.
   "agents.keep": {
     args: { id: string; at: string; keep: "file" | "tisty" | "copy"; copy?: number };
+    value: { readonly answer: "done" | "declined" };
+  };
+}
+
+// Under "agents.write". Each shows the person every document and file that would change, and only their yes does it,
+// for what was shown alone. "docs.read" has to reach every document it touches. A document with words the person has
+// not approved is "unfit", a locked one "locked", and with Agents or that assistant off here the call is "closed".
+// Only within a second of a click or a key in the view that asks, or while one of its commands runs, and "denied"
+// otherwise. Each click or key brings one question, and a yes makes room for one more.
+export interface AgentsWriteMethods {
+  // Whether a rule or a skill applies on this computer. With `here` false its file is left as it is, not deleted.
+  "agents.setHere": {
+    args: { id: string; here: boolean };
+    value: { readonly answer: "done" | "declined" };
+  };
+  // Puts back the line Gemini reads the shared rules through, and writes the files that waited for it.
+  "agents.addLead": {
+    args: Record<string, never>;
+    value: { readonly answer: "done" | "declined" };
+  };
+  // An empty rule: `to` is an assistant's id, or "global" for all of them. `id` is null unless it was made.
+  "agents.createRule": {
+    args: { to: string };
+    value: { readonly answer: "done" | "declined"; readonly id: string | null };
+  };
+  // Adds the words of a shared rule at the end of that assistant's own rule. `id` is the rule they went into.
+  "agents.copyRule": {
+    args: { id: string; to: string };
+    value: { readonly answer: "done" | "declined"; readonly id: string | null };
+  };
+  // A skill for all the person's computers, with its name and one line of up to 1,000 characters for what it does.
+  // "unfit" for a name taken in Agents or on this disk, and for "tisty" and the names Tisty ships.
+  "agents.createSkill": {
+    args: { name: string; about: string; to: Whom };
+    value: { readonly answer: "done" | "declined"; readonly id: string | null };
+  };
+  // Changes whom a skill is for, all its files at once or none of them. `ids` holds one document of it: one skill for
+  // each call. The copies in the folders it leaves stay there, and so does a file already in its new place with other
+  // words: the person is told of both.
+  "agents.moveSkill": {
+    args: { ids: readonly [string]; to: Whom };
     value: { readonly answer: "done" | "declined" };
   };
 }

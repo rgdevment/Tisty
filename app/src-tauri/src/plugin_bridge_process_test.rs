@@ -299,7 +299,7 @@ fn what_runs_is_the_true_text_and_not_the_one_spelled_for_the_person() {
 
     let ran = quick(&who, "t.sh", "echo 'a\u{200b}b' >&2\n", scratch.path()).unwrap();
 
-    assert_eq!(ran.said, "a\u{200b}b");
+    assert_eq!(ran.error.text, "a\u{200b}b");
 }
 
 #[test]
@@ -355,13 +355,16 @@ fn what_the_window_is_told_has_exactly_these_fields() {
     );
     let ran = Ran {
         code: Some(0),
-        said: String::new(),
+        error: Body {
+            text: String::new(),
+            cut: false,
+        },
         timed_out: false,
         took_ms: 1,
     };
     assert_eq!(
         serde_json::to_value(ran).unwrap(),
-        json!({"code": 0, "said": "", "timedOut": false, "tookMs": 1})
+        json!({"code": 0, "error": {"text": "", "cut": false}, "timedOut": false, "tookMs": 1})
     );
 }
 
@@ -444,7 +447,7 @@ fn the_exit_code_and_what_went_to_stderr_come_back() {
         let ran = quick(&who, name, body, scratch.path()).unwrap();
 
         assert_eq!(ran.code, Some(3), "{name}");
-        assert_eq!(ran.said, "oops", "{name}");
+        assert_eq!(ran.error.text, "oops", "{name}");
         assert!(!ran.timed_out, "{name}");
     }
 }
@@ -460,7 +463,7 @@ fn it_starts_in_an_empty_folder_holding_only_itself_and_leaves_nothing_behind() 
 
         let ran = quick(&who, name, body, scratch.path()).unwrap();
 
-        assert_eq!(ran.said, name);
+        assert_eq!(ran.error.text, name);
         assert_eq!(left_in(scratch.path()), 0, "{name}");
     }
 }
@@ -476,7 +479,7 @@ fn it_gets_no_input_so_reading_ends_at_once() {
 
         let ran = quick(&who, name, body, scratch.path()).unwrap();
 
-        assert_eq!(ran.said, "eof[]", "{name}");
+        assert_eq!(ran.error.text, "eof[]", "{name}");
         assert_eq!(ran.code, Some(0), "{name}");
     }
 }
@@ -493,7 +496,7 @@ fn it_is_told_which_plugin_runs_it() {
 
         let ran = quick(&who, name, body, scratch.path()).unwrap();
 
-        assert_eq!(ran.said, id);
+        assert_eq!(ran.error.text, id);
     }
 }
 
@@ -596,7 +599,7 @@ fn what_a_dash_or_an_accent_says_is_what_runs() {
     let windows = "$m = \"done — ; exit 9 #\"\nif ($m.Length -ne 17) { exit 8 }\nexit 3\n";
     for (name, body) in shells(posix, windows) {
         let ran = quick(&who, name, body, scratch.path()).unwrap();
-        assert_eq!(ran.code, Some(3), "{name}: {}", ran.said);
+        assert_eq!(ran.code, Some(3), "{name}: {}", ran.error.text);
     }
 }
 
@@ -704,7 +707,7 @@ fn what_a_script_started_ends_with_it() {
     );
     for (name, body) in shells(&posix, &windows) {
         let ran = quick(&who, name, body, scratch.path()).unwrap();
-        assert_eq!(ran.code, Some(0), "{name}: {}", ran.said);
+        assert_eq!(ran.code, Some(0), "{name}: {}", ran.error.text);
         assert_eq!(left_in(scratch.path()), 0, "{name}");
         std::thread::sleep(Duration::from_secs(6));
         assert!(!mark.exists(), "{name}: what it started outlived it");

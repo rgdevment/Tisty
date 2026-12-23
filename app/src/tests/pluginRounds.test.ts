@@ -34,7 +34,7 @@ beforeEach(() => {
 });
 afterEach(() => setRounder(null));
 
-describe("sync.round", () => {
+describe("sync.run", () => {
   it("is held to its own permission", () => {
     expect(rounds("kanban-board", () => true)[ROUND_METHOD].permission).toBe("sync.round");
   });

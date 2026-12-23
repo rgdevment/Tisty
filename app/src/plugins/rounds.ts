@@ -5,7 +5,8 @@ import { footNow } from "../footNow";
 import { BridgeRefusal, type Methods } from "./bridge";
 import { refused } from "./methods";
 
-export const ROUND_METHOD = "sync.round";
+export const ROUND_METHOD = "sync.run";
+const PERMISSION = "sync.round";
 
 // How a round a plugin asked for ended: what moved, never which documents or tasks. "off": this computer syncs
 // through nothing. "held": Tisty does not sync right now, for the person paused it, it is offline, a choice or a
@@ -30,7 +31,7 @@ const empty = (args: unknown) =>
 export function rounds(plugin: string, allowed: () => boolean): Methods {
   return {
     [ROUND_METHOD]: {
-      permission: ROUND_METHOD,
+      permission: PERMISSION,
       run: async (args) => {
         if (!empty(args)) throw new BridgeRefusal("invalid");
         if (!allowed()) throw new BridgeRefusal("denied");

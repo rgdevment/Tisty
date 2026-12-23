@@ -13,6 +13,27 @@ pub fn gated_on(here: (&State, &Paths, &DeviceId), ledger: &Ledger) -> Gate {
     gate_of(here, ledger, &BTreeSet::new(), bundled)
 }
 
+/// The same, over a state that was already told words no document on the disk says yet.
+#[cfg(tisty_flag = "plugins")]
+pub(super) fn gated_saying(
+    (state, paths, me): (&State, &Paths, &DeviceId),
+    ledger: &Ledger,
+    words: &std::collections::BTreeMap<String, String>,
+) -> Gate {
+    let asked = agents::Asked {
+        state,
+        docs: &paths.docs(),
+        root: root_of(state),
+        ledger,
+        me,
+    };
+    let mut gate = agents::gate_saying(&asked, words);
+    if ledger.tisty_skills() {
+        gate.admit_builtins(ledger, &super::tisty_skills::bundled_here());
+    }
+    gate
+}
+
 pub(super) fn gate_of(
     (state, paths, me): (&State, &Paths, &DeviceId),
     ledger: &Ledger,

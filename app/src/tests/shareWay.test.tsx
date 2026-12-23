@@ -4,6 +4,7 @@ import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copied } from "../core";
 import { adopt, fill, t } from "../locales";
+import { BridgeRefusal } from "../plugins/bridge";
 import { setOpen } from "../plugins/host";
 import { setProviders } from "../plugins/providing";
 import { SHARE_METHODS } from "../plugins/sharing";
@@ -35,6 +36,7 @@ const HELD = { plugin: "sender-plugin", share: "s1", link: LINK };
 const NONE = { plugins: [], usual: null, withFolio: false, keptFromPlugins: false, held: null };
 const ONE = { ...NONE, plugins: ["sender-plugin"] };
 const PARCEL = {
+  doc: "4nnctnme-0341",
   plugin: "sender-plugin",
   hosts: ["a.example.com"],
   title: "Trip",
@@ -115,7 +117,7 @@ describe("choosing what to share with", () => {
   });
 
   it("can stop what a plugin holds once plugins may not take it, but never send it again", async () => {
-    plugged({});
+    plugged(null);
     answering({ doc_share_ways: { ...ONE, keptFromPlugins: true, held: HELD } });
     shown();
     await found(t("shareStop"));
@@ -179,8 +181,8 @@ describe("sharing through a plugin", () => {
 
     expect(await screen.findByText(fill("shareWayHeld", "Sender"))).toBeTruthy();
     expect(call.mock.calls[0].slice(0, 2)).toEqual([
-      SHARE_METHODS.send,
-      { doc: "d1", title: "Trip", text: PARCEL.text, ttlDays: 30 },
+      SHARE_METHODS.create,
+      { doc: "4nnctnme-0341", title: "Trip", text: PARCEL.text, ttlDays: 30 },
     ]);
     expect(asked("doc_shared_by_plugin")).toEqual([
       ["doc_shared_by_plugin", { id: "d1", ...HELD }],
@@ -203,7 +205,7 @@ describe("sharing through a plugin", () => {
   });
 
   it("says in Tisty's words why the plugin would not, and lets it be tried again", async () => {
-    plugged({ refused: "quota" });
+    plugged(new BridgeRefusal("failed", { theirs: { message: "full", data: { kind: "quota" } } }));
     await picked();
     await found(t("shareGo"));
     await press(t("shareGo"));
@@ -230,8 +232,8 @@ describe("sharing through a plugin", () => {
     await press(t("shareGo"));
     await waitFor(() => expect(onError).toHaveBeenCalledWith({ code: "shareWayUnwritten" }));
     expect(call.mock.calls.map(([method]) => method)).toEqual([
-      SHARE_METHODS.send,
-      SHARE_METHODS.stop,
+      SHARE_METHODS.create,
+      SHARE_METHODS.delete,
     ]);
   });
 
@@ -271,11 +273,11 @@ describe("a document a plugin holds", () => {
     await found(t("shareGo"));
     await press(t("shareGo"));
     expect(await screen.findByText("https://a.example.com/s2")).toBeTruthy();
-    expect(call.mock.calls[1].slice(0, 2)).toEqual([SHARE_METHODS.stop, { share: "s1" }]);
+    expect(call.mock.calls[1].slice(0, 2)).toEqual([SHARE_METHODS.delete, { share: "s1" }]);
   });
 
   it("can be stopped, but not sent again, once Folio holds the document too", async () => {
-    plugged({});
+    plugged(null);
     answering({ doc_share_ways: { ...ONE, withFolio: true, held: HELD }, doc_share_let_go: null });
     const { onClose } = shown();
     await found(t("shareStop"));
@@ -287,7 +289,7 @@ describe("a document a plugin holds", () => {
   });
 
   it("is let go only after the plugin stopped it", async () => {
-    const call = plugged({});
+    const call = plugged(null);
     held();
     const { onClose } = shown();
     await found(t("shareStop"));
@@ -295,7 +297,7 @@ describe("a document a plugin holds", () => {
     expect(call).not.toHaveBeenCalled();
     await press(t("shareStop"));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(call.mock.calls[0].slice(0, 2)).toEqual([SHARE_METHODS.stop, { share: "s1" }]);
+    expect(call.mock.calls[0].slice(0, 2)).toEqual([SHARE_METHODS.delete, { share: "s1" }]);
     expect(asked("doc_share_let_go")).toHaveLength(1);
   });
 

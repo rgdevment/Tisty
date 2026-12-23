@@ -96,6 +96,7 @@ pub const TABLE: &[Rule] = &[
     rule(crate::sheets::OWN, Class::Medium, Narrowing::RequiredType),
     rule(crate::sheets::OTHERS, Class::Risky, Narrowing::RequiredType),
     rule("ui.copy", Class::Medium, Narrowing::Nothing),
+    rule("ui.save", Class::Medium, Narrowing::Nothing),
     // Handed the words the person confirmed in its own mode of the quick capture; the keys and the field stay Tisty's.
     rule("ui.capture", Class::Risky, Narrowing::Nothing),
     Rule {
@@ -117,6 +118,7 @@ pub const TABLE: &[Rule] = &[
     rule("linked.resolve", Class::Critical, Narrowing::Nothing),
     rule("agents.read", Class::Medium, Narrowing::Nothing),
     rule("agents.resolve", Class::Critical, Narrowing::Nothing),
+    rule("agents.write", Class::Critical, Narrowing::Nothing),
     Rule {
         optional_only: true,
         ..rule("agents.sessions", Class::Medium, Narrowing::Nothing)

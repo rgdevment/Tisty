@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import type { LinkGroup, OpenAsked, OpenPlugin } from "tisty-api";
+import type { LinkGroup, OpenPlugin } from "tisty-api";
 import { onFocused, onTold } from "../api/events";
 import { pluginLoaded, pluginLoading, pluginsOpened } from "../api/pluginStart";
 import { pluginCaptured, pluginsOpen } from "../api/plugins";
 import PluginAsking from "../ui/PluginAsking";
 import { PluginSheetAsk } from "../ui/PluginSheets";
+import { writesAgents } from "./agentsProposing";
 import { BridgeRefusal, CALL_TIMEOUT_MS } from "./bridge";
 import {
   CAPTURE_METHOD,
@@ -35,7 +36,7 @@ import { setGroups } from "./linksSeen";
 import { reads } from "./methods";
 import { notices, onPressed, openPressed } from "./noticing";
 import { OPENING_MS, takesCaptures, useOnDemand } from "./onDemand";
-import { type Found, opens, setOpener, withinReach } from "./opening";
+import { type Found, opens, setOpener, type Thing, withinReach } from "./opening";
 import PluginRunning from "./PluginRunning";
 import PluginWrote from "./PluginWrote";
 import { runs } from "./processAsking";
@@ -48,7 +49,7 @@ import { told, toldDoc } from "./wrote";
 
 interface Props {
   readonly load?: () => Promise<readonly OpenPlugin[]>;
-  readonly onOpen?: (asked: OpenAsked) => Found | undefined;
+  readonly onOpen?: (asked: Thing) => Found | undefined;
   readonly onView?: (plugin: string, view: string) => void;
   readonly groups?: () => readonly LinkGroup[];
 }
@@ -298,6 +299,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
             ...opens(plugin.id, commanded, gesture),
             ...asksTargets(plugin, hand),
             ...proposes(plugin, hand),
+            ...writesAgents(plugin, hand),
             ...runs(plugin, hand),
             ...rounds(plugin.id, commanded),
             ...notices(plugin.id),

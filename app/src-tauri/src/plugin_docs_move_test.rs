@@ -243,6 +243,25 @@ fn an_idea_moved_to_the_diary_arrives_today_with_its_day_and_colour() {
 }
 
 #[test]
+fn an_official_that_does_not_show_the_ideas_is_told_as_any_other_plugin() {
+    let mut who = shower();
+    who.granted.retain(|one| one.id != "ui.sheets.others");
+    for kind in ["task", "doc", "diary"] {
+        let room = seated();
+        let sheet = room.sheet(SHEET);
+        let there = room.doc(HELD);
+        let at = match kind {
+            "doc" => to(&there),
+            _ => None,
+        };
+
+        let written = room.shift(&who, &sheet, SECOND, kind, at).unwrap();
+
+        assert!(written.told, "{kind}");
+    }
+}
+
+#[test]
 fn what_an_official_moves_is_the_persons_own_and_not_told() {
     for kind in ["task", "doc", "diary"] {
         let room = seated();

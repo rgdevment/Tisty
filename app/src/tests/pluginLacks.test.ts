@@ -42,7 +42,7 @@ const failed = (code: number, message: string, data?: unknown) => ({
   error: data === undefined ? { code, message } : { code, message, data },
 });
 
-const inWindow: Methods = { "sync.round": { permission: "sync.round", run: async () => null } };
+const inWindow: Methods = { "sync.run": { permission: "sync.round", run: async () => null } };
 
 beforeEach(() => {
   call.mockReset();
@@ -124,8 +124,8 @@ describe("permissions.check", () => {
 
   it("answers for the methods only the window knows", async () => {
     standing.mockRejectedValue({ code: -32601, message: "unknown" });
-    expect(await asked({ method: "sync.round" }, ["sync.round"])).toEqual({ lacks: null });
-    expect(await asked({ method: "sync.round" }, [], ["sync.round"])).toEqual({
+    expect(await asked({ method: "sync.run" }, ["sync.round"])).toEqual({ lacks: null });
+    expect(await asked({ method: "sync.run" }, [], ["sync.round"])).toEqual({
       lacks: { by: "person", permission: "sync.round", ask: "settings" },
     });
   });

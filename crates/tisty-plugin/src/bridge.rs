@@ -45,6 +45,12 @@ pub enum Method {
     AgentsGetDiff,
     AgentsGetCopy,
     AgentsKeep,
+    AgentsSetHere,
+    AgentsAddLead,
+    AgentsCreateRule,
+    AgentsCopyRule,
+    AgentsCreateSkill,
+    AgentsMoveSkill,
     DocsUpdate,
     DocsAppend,
     DocsAddEntry,
@@ -101,6 +107,12 @@ pub const METHODS: &[(&str, Method)] = &[
     ("agents.getDiff", Method::AgentsGetDiff),
     ("agents.getCopy", Method::AgentsGetCopy),
     ("agents.keep", Method::AgentsKeep),
+    ("agents.setHere", Method::AgentsSetHere),
+    ("agents.addLead", Method::AgentsAddLead),
+    ("agents.createRule", Method::AgentsCreateRule),
+    ("agents.copyRule", Method::AgentsCopyRule),
+    ("agents.createSkill", Method::AgentsCreateSkill),
+    ("agents.moveSkill", Method::AgentsMoveSkill),
     ("docs.update", Method::DocsUpdate),
     ("docs.append", Method::DocsAppend),
     ("docs.addEntry", Method::DocsAddEntry),
@@ -118,14 +130,16 @@ pub const METHODS: &[(&str, Method)] = &[
 pub const WINDOW_METHODS: &[(&str, &str)] = &[
     ("ui.open", "ui.open"),
     ("ui.copy", "ui.copy"),
+    ("ui.save", "ui.save"),
     ("ui.leave", "ui.views"),
-    ("sync.round", "sync.round"),
-    ("block.read", "ui.blocks"),
-    ("block.size", "ui.blocks"),
+    ("sync.run", "sync.round"),
+    ("block.get", "ui.blocks"),
+    ("block.resize", "ui.blocks"),
     ("block.open", "ui.blocks"),
+    ("block.setDrawing", "ui.blocks"),
     ("block.propose", "ui.blocks"),
     ("block.hold", "ui.blocks"),
-    ("block.write", "blocks.write"),
+    ("block.update", "blocks.write"),
     ("sheet.hold", crate::sheets::OWN),
     ("sheet.resize", crate::sheets::OWN),
 ];
@@ -140,13 +154,14 @@ pub const PLUGIN_METHODS: &[(&str, Option<&str>)] = &[
     ("capture.keep", Some("ui.capture")),
     ("events.changed", Some("events.hear")),
     ("permissions.changed", None),
+    ("block.changed", Some("ui.blocks")),
     ("block.decided", Some("ui.blocks")),
-    ("block.picture", Some("ui.blocks")),
+    ("block.draw", Some("ui.blocks")),
     ("sheet.changed", Some(crate::sheets::OWN)),
-    ("share.send", Some("share.provider")),
+    ("share.create", Some("share.provider")),
     ("share.renew", Some("share.provider")),
-    ("share.stop", Some("share.provider")),
-    ("share.status", Some("share.provider")),
+    ("share.delete", Some("share.provider")),
+    ("share.check", Some("share.provider")),
 ];
 
 // Any of them may ask the person for the files it needs: none does anything before that yes.
@@ -174,12 +189,13 @@ pub const IN_WINDOW: &[&str] = &[
 ];
 
 // Served outside the bridge too: the window tells a plugin the saves it may hear and asks it to share what the person
-// sends through it, the MCP reads its guide to agents, and a block's own window writes its fence back through a command
-// that judges the grant itself.
+// sends through it, the MCP reads its guide to agents, a block's own window writes its fence back and a frame saves
+// a file, through commands that judge the grant themselves.
 pub const ELSEWHERE: &[&str] = &[
     "events.hear",
     "mcp.guide",
     "blocks.write",
+    "ui.save",
     "share.provider",
     // Judged where the capture hands the words over, before any frame sees them.
     crate::capture::PERMISSION,
@@ -252,6 +268,12 @@ impl Method {
             | Self::AgentsMeters
             | Self::AgentsGet => "agents.read",
             Self::AgentsGetDiff | Self::AgentsGetCopy | Self::AgentsKeep => "agents.resolve",
+            Self::AgentsSetHere
+            | Self::AgentsAddLead
+            | Self::AgentsCreateRule
+            | Self::AgentsCopyRule
+            | Self::AgentsCreateSkill
+            | Self::AgentsMoveSkill => "agents.write",
             Self::DocsUpdate
             | Self::DocsAddEntry
             | Self::DocsAppend

@@ -14,6 +14,7 @@ const FELL_WITHIN: Duration = Duration::from_millis(700);
 pub struct Ran {
     pub code: Option<i32>,
     pub said: String,
+    pub said_more: bool,
     pub timed_out: bool,
     pub took: Duration,
 }
@@ -81,7 +82,7 @@ fn ran(started: Started, held: Option<Held<'_>>) -> std::io::Result<Ran> {
             while let Ok(read @ 1..) = from.read(&mut chunk) {
                 // Read to its end past what is kept: a program whose pipe closes under it breaks off midway.
                 if let Ok(mut said) = into.lock() {
-                    let room = SAID_AT_MOST.saturating_sub(said.len());
+                    let room = (SAID_AT_MOST + 1).saturating_sub(said.len());
                     said.extend_from_slice(&chunk[..read.min(room)]);
                 }
             }
@@ -125,10 +126,13 @@ fn ran(started: Started, held: Option<Held<'_>>) -> std::io::Result<Ran> {
         let left = timeout.saturating_sub(asked_at.elapsed()) + AFTER_END;
         let _ = ended.recv_timeout(SAID_AFTER.min(left));
     }
-    let said = kept.lock().map(|said| said.clone()).unwrap_or_default();
+    let mut said = kept.lock().map(|said| said.clone()).unwrap_or_default();
+    let said_more = said.len() > SAID_AT_MOST;
+    said.truncate(SAID_AT_MOST);
     Ok(Ran {
         code: status.and_then(|it| it.code()),
         said: String::from_utf8_lossy(&said).trim().to_string(),
+        said_more,
         timed_out,
         took: began.elapsed(),
     })

@@ -107,6 +107,11 @@
       "not_yet": false
     },
     {
+      "id": "ui.save",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
       "id": "ui.capture",
       "class": "risky",
       "not_yet": false
@@ -192,6 +197,11 @@
       "not_yet": false
     },
     {
+      "id": "agents.write",
+      "class": "critical",
+      "not_yet": false
+    },
+    {
       "id": "agents.sessions",
       "class": "medium",
       "not_yet": false
@@ -223,6 +233,18 @@
     }
   ],
   "methods": {
+    "agents.addLead": [
+      "agents.write"
+    ],
+    "agents.copyRule": [
+      "agents.write"
+    ],
+    "agents.createRule": [
+      "agents.write"
+    ],
+    "agents.createSkill": [
+      "agents.write"
+    ],
     "agents.get": [
       "agents.read"
     ],
@@ -241,6 +263,9 @@
     "agents.meters": [
       "agents.read"
     ],
+    "agents.moveSkill": [
+      "agents.write"
+    ],
     "agents.plan": [
       "agents.read"
     ],
@@ -250,11 +275,17 @@
     "agents.rows": [
       "agents.read"
     ],
+    "agents.setHere": [
+      "agents.write"
+    ],
     "agents.state": [
       "agents.read"
     ],
     "agents.waiting": [
       "agents.read"
+    ],
+    "block.get": [
+      "ui.blocks"
     ],
     "block.hold": [
       "ui.blocks"
@@ -265,13 +296,13 @@
     "block.propose": [
       "ui.blocks"
     ],
-    "block.read": [
+    "block.resize": [
       "ui.blocks"
     ],
-    "block.size": [
+    "block.setDrawing": [
       "ui.blocks"
     ],
-    "block.write": [
+    "block.update": [
       "blocks.write"
     ],
     "docs.addEntry": [
@@ -383,7 +414,7 @@
     "sync.check": [
       "sync.status"
     ],
-    "sync.round": [
+    "sync.run": [
       "sync.round"
     ],
     "tasks.addNote": [
@@ -424,6 +455,9 @@
     ],
     "ui.open": [
       "ui.open"
+    ],
+    "ui.save": [
+      "ui.save"
     ],
     "ui.setItems": [
       "ui.bars",

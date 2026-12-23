@@ -3,7 +3,7 @@ import { useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { t } from "../locales";
 import { usePageFinder } from "../ui/PageFinder";
-import { pageSeeker, rangesIn, spansIn } from "../ui/pageSeeking";
+import { hitsIn, pageSeeker, spansIn } from "../ui/pageSeeking";
 import { findAsked } from "../ui/wholeKeys";
 
 afterEach(() => {
@@ -45,14 +45,14 @@ describe("words sought in a text", () => {
 describe("words sought on a page", () => {
   it("are found across bold and plain within a block", () => {
     const sheet = sheetOf("<p>Hola <b>mun</b>do</p>");
-    const [range] = rangesIn(sheet, "hola mundo");
+    const [range] = hitsIn(sheet, "hola mundo");
     expect(range.toString()).toBe("Hola mundo");
   });
 
   it("are never found across two blocks", () => {
     const sheet = sheetOf("<p>Hola</p><p>mundo</p>");
-    expect(rangesIn(sheet, "holamundo")).toHaveLength(0);
-    expect(rangesIn(sheet, "mundo")).toHaveLength(1);
+    expect(hitsIn(sheet, "holamundo")).toHaveLength(0);
+    expect(hitsIn(sheet, "mundo")).toHaveLength(1);
   });
 
   it("step round from the last find to the first, and the shown one becomes the choice", () => {
