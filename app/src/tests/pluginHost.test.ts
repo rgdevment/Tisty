@@ -8,7 +8,6 @@ import {
   commandsOf,
   drawsTheBrain,
   grantsOf,
-  listedViewsOf,
   offered,
   openPlugins,
   runCommand,
@@ -215,11 +214,12 @@ describe("the lists the window shows", () => {
     expect(viewOf([brain], BRAIN_PLUGIN, "main")?.plugin).toBe(brain);
   });
 
-  it("gives the brain plugin's view no entry of its own, since it takes Brainsty's", () => {
+  it("lists the brain plugin's view among the others, by the entry it declares", () => {
     const brain = plugin(["ui.views"], BRAIN_PLUGIN);
-    expect(listedViewsOf([...plugins, brain]).map((one) => one.plugin.id)).toEqual([
+    expect(viewsOf([...plugins, brain]).map((one) => one.plugin.id)).toEqual([
       "first-one",
       "second-one",
+      BRAIN_PLUGIN,
     ]);
   });
 

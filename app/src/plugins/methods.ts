@@ -39,6 +39,12 @@ export const READS = {
   "agents.getHook": "agents.hooks",
 } as const;
 
+const LONGEST_BOUNDED_IN_RUST = 32_000_000;
+const LONGEST_ANSWER: Readonly<Record<string, number>> = {
+  "links.getNetwork": LONGEST_BOUNDED_IN_RUST,
+  "links.getPreview": LONGEST_BOUNDED_IN_RUST,
+};
+
 const BESIDE: Readonly<Record<string, string>> = {
   "docs.list": "docs.private",
   "docs.get": "docs.private",
@@ -138,6 +144,7 @@ export function reads(plugin: string): Methods {
       permission,
       beside: BESIDE[name],
       line: lineOf(plugin, name),
+      longestAnswer: LONGEST_ANSWER[name],
       run: (args, signal) => called(plugin, name, args, signal),
     };
   }
