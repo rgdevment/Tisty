@@ -7,7 +7,7 @@ vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: vi.fn() }));
 import { copied } from "../api/app";
 import { pluginConfigure } from "../api/pluginKeeping";
 import { pluginCall, pluginSees } from "../api/plugins";
-import { BridgeRefusal } from "../plugins/bridge";
+import { BridgeRefusal, type Method } from "../plugins/bridge";
 import { handOf } from "../plugins/gesture";
 import {
   askedOf,
@@ -21,6 +21,7 @@ import {
   opens,
   setOpener,
   type Thing,
+  wentBy,
   withinReach,
 } from "../plugins/opening";
 
@@ -462,5 +463,49 @@ describe("withinReach", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("what a move just made", () => {
+  const moving = (said: Promise<unknown>) => {
+    const methods: Record<string, Method> = {
+      "docs.moveEntry": { permission: "docs.write", run: () => said },
+    };
+    const went = wentBy(methods);
+    const move = (kind: string) =>
+      Promise.resolve(methods["docs.moveEntry"].run({ kind }, new AbortController().signal));
+    const { [OPEN_METHOD]: open } = opens(
+      "ideas",
+      () => true,
+      handOf(() => true),
+      went,
+    );
+    return { move, open: (at: object) => open.run(at, new AbortController().signal) };
+  };
+  beforeEach(() => {
+    call.mockRejectedValue("denied");
+  });
+
+  it.each([
+    ["task", { kind: "task", id: "made" }, { kind: "doc", id: "made" }],
+    ["diary", { kind: "doc", id: "made" }, { kind: "task", id: "made" }],
+    ["doc", { kind: "doc", id: "made" }, { kind: "task", id: "made" }],
+  ])("opens for a page that cannot read it: %s", async (kind, at, other) => {
+    const { move, open } = moving(Promise.resolve({ id: "made", removed: true, title: null }));
+    await open(at);
+    expect(opened).not.toHaveBeenCalled();
+
+    expect(await move(kind)).toEqual({ id: "made", removed: true, title: null });
+    await open(other);
+    expect(opened).not.toHaveBeenCalled();
+    await open(at);
+    expect(opened).toHaveBeenCalledWith(at);
+  });
+
+  it("opens nothing when the move was refused", async () => {
+    const { move, open } = moving(Promise.reject(new BridgeRefusal("busy")));
+    await expect(move("task")).rejects.toThrow("busy");
+    await open({ kind: "task", id: "made" });
+    expect(opened).not.toHaveBeenCalled();
   });
 });

@@ -1,0 +1,11 @@
+{
+  "name": "Idées",
+  "description": "Des idées en vrac sur une seule feuille : note-les, trie-les et fais de chacune une tâche ou range-la dans son document.",
+  "captures": {
+    "idea": {
+      "title": "Idée",
+      "hint": "Noter une idée en vrac",
+      "to": "Idées"
+    }
+  }
+}

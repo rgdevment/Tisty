@@ -1,0 +1,17 @@
+{
+  "name": "tisty-plugin-diary",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Tisty's official diary, built as a plugin package.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "check": "tsc -p .",
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "tisty-api": "file:../../packages/tisty-api",
+    "typescript": "7.0.2",
+    "vite": "8.4.1"
+  }
+}
