@@ -20,7 +20,7 @@ export interface Answered {
 
 /** Whether it can still be given. */
 export type Ask =
-  /** Tisty can still ask for it. */
+  /** Tisty can still ask for it. A gesture, the person gives by pressing something. */
   | "now"
   /** It was said no to, and changes only in Tisty's settings or in the system's own. */
   | "settings"
@@ -95,6 +95,24 @@ export type Carried =
    * could not finish.
    */
   | "held";
+
+/** Why what a call names does not admit it. */
+export type Cause =
+  /** Its text holds a password or a key Tisty knows. */
+  | "secret"
+  /** A link lies on the way to the file. */
+  | "link"
+  /**
+   * By what it is, or as it stands, it does not take it. Of a file outside Tisty that the plugin
+   * may not read, nothing else is told.
+   */
+  | "change";
+
+/** What comes with a call Tisty finds unfit. */
+export interface CauseData {
+  /** Which of them it is. */
+  readonly cause: Cause;
+}
 
 /** What comes with a write on a document that says something else by now. */
 export interface ChangedData {
@@ -234,9 +252,10 @@ export interface Lacks {
   /** Whose yes is missing. */
   readonly by: By;
   /**
-   * The permission as the manifest names it or one of two others: folders, the files outside Tisty
-   * the system keeps to the person, and notifications, the notices of Tisty, turned off by the
-   * system or by the person.
+   * The permission as the manifest names it or one of four others: hosts, a site the person did not
+   * approve for the plugin; gesture, a click or a key of the person or a command they ran, right
+   * before the call; folders, the files outside Tisty the system keeps to the person; and
+   * notifications, the notices of Tisty, turned off by the system or by the person.
    */
   readonly permission: string;
 }
@@ -267,9 +286,10 @@ export type LinkedAnswer =
   /** It could not be written. It is told only of one asked for among others. */
   | "failed"
   /**
-   * It was not asked for: the document may not go there, the plugin never wrote the file it would
-   * take away or settle, or something is wrong with the file there, without saying what. Among
-   * others, also a file past eachFileTogetherBytes, which may still be asked for alone.
+   * It was not asked for: the document may not go there or holds a password or a key Tisty knows,
+   * the plugin never wrote the file it would take away or settle, or something is wrong with the
+   * file there, without saying what. Among others, also a file past eachFileTogetherBytes, which
+   * may still be asked for alone.
    */
   | "unfit"
   /**
@@ -278,14 +298,13 @@ export type LinkedAnswer =
    * for alone.
    */
   | "too-big"
-  /** It was not asked for: the document or the copy is not there. */
+  /**
+   * It was not asked for: the document or the copy is not there, or is out of the plugin's reach.
+   */
   | "missing"
   /** It was not asked for: the system does not let Tisty through. */
   | "barred"
-  /**
-   * It was not asked for: the document is out of the plugin's reach, or holds a password or a key
-   * Tisty knows.
-   */
+  /** It was not asked for: the plugin lacks the permission for what it would do there. */
   | "denied";
 
 /** The names of files the plugin may use from now on. */
@@ -528,6 +547,23 @@ export type OpenKind =
    */
   | "settings";
 
+/** Which page of the plugin this is. */
+export type PageKind =
+  /** The one that runs out of sight and hears the commands. */
+  | "main"
+  /** A view of the sidebar. */
+  | "view"
+  /** A block inside a document. */
+  | "block"
+  /** The window of its own of a block. */
+  | "block-window"
+  /** A block drawn as an image, out of sight. */
+  | "block-picture"
+  /** A document of a type the plugin shows whole. */
+  | "sheet"
+  /** A card beside a document. */
+  | "card";
+
 /** How a script ended. */
 export interface ProcessEnded {
   /**
@@ -552,7 +588,7 @@ export interface ProcessEnded {
 
 /** Why a call was refused. None of them counts against the plugin. */
 export type Refusal =
-  /** The message is not JSON, or weighs more than fits. Tisty lets the page go. */
+  /** The message is not JSON. Tisty lets the page go. */
   | "unreadable"
   /** The message is JSON, but no call: it has no method, or no id that serves. */
   | "malformed"
@@ -562,13 +598,16 @@ export type Refusal =
   | "invalid"
   /** Tisty could not do it. */
   | "failed"
-  /** The plugin lacks the permission, or what it asks for is out of its reach. */
+  /** A permission is missing, or a click of the person is: data.lacks tells which. */
   | "denied"
   /** Too many calls of the plugin are running, or it asks again too soon. */
   | "busy"
   /** The call took longer than its limit. */
   | "timeout"
-  /** The page that called was let go before the answer came. */
+  /**
+   * The call was let go before its answer came: its page, its plugin or a permission it ran on is
+   * gone.
+   */
   | "stopped"
   /** The person turned assistants off in Settings, Agents, so no plugin writes tasks either. */
   | "agents-off"
@@ -576,17 +615,20 @@ export type Refusal =
   | "full"
   /** The person has not approved that file outside Tisty. */
   | "unapproved"
-  /** What it names is not there. */
+  /**
+   * What it names is not there, or is out of the reach of the plugin, which Tisty never tells
+   * apart.
+   */
   | "missing"
-  /** It is larger than Tisty takes. */
+  /** It is larger than Tisty takes, or the whole message is. */
   | "too-big"
-  /** What it names may not take that change. */
+  /** What it names is in reach and does not admit it: data.cause tells why. */
   | "unfit"
   /** It changed meanwhile, so nothing was written over it. */
   | "changed"
-  /** It is locked or put away. */
+  /** It is locked, put away or closed. */
   | "locked"
-  /** Another computer may hold something newer. */
+  /** Another computer may hold something newer, or the text has not come down from it yet. */
   | "behind"
   /** The system does not let Tisty through. */
   | "barred"

@@ -32,7 +32,7 @@
     {
       "id": "docs.write",
       "required": true,
-      "folder": "diary",
+      "type": "diary",
       "why": "Carry an idea to today's page of your diary."
     },
     {

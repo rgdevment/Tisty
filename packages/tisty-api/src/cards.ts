@@ -268,19 +268,51 @@ export type GuessedBy =
   /** Words that mean the same. */
   | "dictionary";
 
+/** What holds now what an idea said. */
+export interface IdeaInstead {
+  /** The heading of the idea in that document, or null for all of it. */
+  readonly heading: string | null;
+  /** Its id, as tasks.get or docs.get takes it. It may be gone, or out of reach. */
+  readonly id: string;
+  /** What it is. */
+  readonly kind: InsteadKind;
+}
+
 /** Why an assistant left a mark, waiting for the person. */
 export interface IdeaMark {
   /** When it was left. */
   readonly at: string;
-  /** What it points to in its place, or null. */
-  readonly instead: string | null;
-  /** Why it asks for a look, or null. */
-  readonly reason: string | null;
+  /** What holds it now, for one that is duplicate, moved or superseded, or null. */
+  readonly instead: IdeaInstead | null;
+  /** Why it should go, or null when the assistant did not say. */
+  readonly reason: IdeaReason | null;
   /** What the assistant said. */
   readonly said: string;
   /** The name of the assistant that left it, as the person reads it, or null. */
   readonly via: string | null;
 }
+
+/** Why an idea should go. */
+export type IdeaReason =
+  /** It says the same as another. */
+  | "duplicate"
+  /** It is somewhere else now. */
+  | "moved"
+  /** Another took its place. */
+  | "superseded"
+  /** What it says is not so. */
+  | "wrong"
+  /** Its time has passed. */
+  | "obsolete"
+  /** It was only a jotting. */
+  | "scratch";
+
+/** What a mark points to. */
+export type InsteadKind =
+  /** A task. */
+  | "task"
+  /** A document. */
+  | "doc";
 
 /** How much did not fit. */
 export interface LeftOut {
@@ -478,11 +510,12 @@ export interface Network {
   /** What Tisty guesses goes together. */
   readonly alike: readonly Guess[];
   /**
-   * The links, each as three numbers: the places in nodes of what links and of what is linked, and
-   * the kind, which is 0 for a citation, 1 for a mention, 2 for what holds what, 3 for a tag and 4
-   * for a file it uses.
+   * The links, each as numbers. The first three are the places in nodes of what links and of what
+   * is linked, and the kind, which is 0 for a citation, 1 for a mention, 2 for what holds what, 3
+   * for a tag and 4 for a file it uses. More numbers may follow them in a later version, and a kind
+   * you do not know may come: leave them.
    */
-  readonly edges: readonly (readonly [number, number, number])[];
+  readonly edges: readonly (readonly [number, number, number, ...number[]])[];
   /** The folders and the lists the nodes are in. */
   readonly groups: readonly LinkGroup[];
   /** How much did not fit, or null when all did. */

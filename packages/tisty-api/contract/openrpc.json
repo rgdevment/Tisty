@@ -1974,7 +1974,7 @@
         "oneOf": [
           {
             "const": "now",
-            "description": "Tisty can still ask for it.",
+            "description": "Tisty can still ask for it. A gesture, the person gives by pressing something.",
             "type": "string"
           },
           {
@@ -2451,6 +2451,43 @@
             "type": "string"
           }
         ]
+      },
+      "Cause": {
+        "description": "Why what a call names does not admit it.",
+        "oneOf": [
+          {
+            "const": "secret",
+            "description": "Its text holds a password or a key Tisty knows.",
+            "type": "string"
+          },
+          {
+            "const": "link",
+            "description": "A link lies on the way to the file.",
+            "type": "string"
+          },
+          {
+            "const": "change",
+            "description": "By what it is, or as it stands, it does not take it. Of a file outside Tisty that the plugin may not read, nothing else is told.",
+            "type": "string"
+          }
+        ]
+      },
+      "CauseData": {
+        "description": "What comes with a call Tisty finds unfit.",
+        "properties": {
+          "cause": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Cause"
+              }
+            ],
+            "description": "Which of them it is."
+          }
+        },
+        "required": [
+          "cause"
+        ],
+        "type": "object"
       },
       "ChangedData": {
         "description": "What comes with a write on a document that says something else by now.",
@@ -3531,6 +3568,76 @@
             "type": "string"
           }
         ]
+      },
+      "Hello": {
+        "description": "What Tisty says once to a page as it loads, by postMessage, with the only port it ever gives. Every call goes through that port, as a text in JSON-RPC 2.0.",
+        "properties": {
+          "api": {
+            "description": "The version of the API Tisty serves, as major.minor.",
+            "type": "string"
+          },
+          "card": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CardChangedArgs"
+              }
+            ],
+            "description": "The document a card is beside. Only in a card."
+          },
+          "kind": {
+            "const": "hello",
+            "description": "It is always hello.",
+            "type": "string"
+          },
+          "look": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LookChangedArgs"
+              }
+            ],
+            "description": "How Tisty looks now. look.changed tells the next one."
+          },
+          "near": {
+            "description": "The task, the document or the tag a view was opened to show, as links.getCard takes it. Left out in any other page.",
+            "type": "string"
+          },
+          "page": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PageKind"
+              }
+            ],
+            "description": "Which page of the plugin this is."
+          },
+          "permissions": {
+            "description": "The permissions the person gave the plugin.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "sheet": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SheetChangedArgs"
+              }
+            ],
+            "description": "The document a sheet shows. Only in a sheet."
+          },
+          "tisty": {
+            "description": "The version of this greeting.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tisty",
+          "kind",
+          "api",
+          "page",
+          "permissions",
+          "look"
+        ],
+        "type": "object"
       },
       "HookCame": {
         "description": "The proposal the words of a hook came from.",
@@ -4646,6 +4753,36 @@
         ],
         "type": "object"
       },
+      "IdeaInstead": {
+        "description": "What holds now what an idea said.",
+        "properties": {
+          "heading": {
+            "description": "The heading of the idea in that document, or null for all of it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Its id, as tasks.get or docs.get takes it. It may be gone, or out of reach.",
+            "type": "string"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InsteadKind"
+              }
+            ],
+            "description": "What it is."
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "heading"
+        ],
+        "type": "object"
+      },
       "IdeaMark": {
         "description": "Why an assistant left a mark, waiting for the person.",
         "properties": {
@@ -4654,18 +4791,26 @@
             "type": "string"
           },
           "instead": {
-            "description": "What it points to in its place, or null.",
-            "type": [
-              "string",
-              "null"
-            ]
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IdeaInstead"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What holds it now, for one that is duplicate, moved or superseded, or null."
           },
           "reason": {
-            "description": "Why it asks for a look, or null.",
-            "type": [
-              "string",
-              "null"
-            ]
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IdeaReason"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it should go, or null when the assistant did not say."
           },
           "said": {
             "description": "What the assistant said.",
@@ -4687,6 +4832,56 @@
           "instead"
         ],
         "type": "object"
+      },
+      "IdeaReason": {
+        "description": "Why an idea should go.",
+        "oneOf": [
+          {
+            "const": "duplicate",
+            "description": "It says the same as another.",
+            "type": "string"
+          },
+          {
+            "const": "moved",
+            "description": "It is somewhere else now.",
+            "type": "string"
+          },
+          {
+            "const": "superseded",
+            "description": "Another took its place.",
+            "type": "string"
+          },
+          {
+            "const": "wrong",
+            "description": "What it says is not so.",
+            "type": "string"
+          },
+          {
+            "const": "obsolete",
+            "description": "Its time has passed.",
+            "type": "string"
+          },
+          {
+            "const": "scratch",
+            "description": "It was only a jotting.",
+            "type": "string"
+          }
+        ]
+      },
+      "InsteadKind": {
+        "description": "What a mark points to.",
+        "oneOf": [
+          {
+            "const": "task",
+            "description": "A task.",
+            "type": "string"
+          },
+          {
+            "const": "doc",
+            "description": "A document.",
+            "type": "string"
+          }
+        ]
       },
       "InvalidData": {
         "description": "What comes with an invalid call.",
@@ -4796,7 +4991,7 @@
             "description": "Whose yes is missing."
           },
           "permission": {
-            "description": "The permission as the manifest names it or one of two others: folders, the files outside Tisty the system keeps to the person, and notifications, the notices of Tisty, turned off by the system or by the person.",
+            "description": "The permission as the manifest names it or one of four others: hosts, a site the person did not approve for the plugin; gesture, a click or a key of the person or a command they ran, right before the call; folders, the files outside Tisty the system keeps to the person; and notifications, the notices of Tisty, turned off by the system or by the person.",
             "type": "string"
           }
         },
@@ -5253,7 +5448,7 @@
           },
           {
             "const": "unfit",
-            "description": "It was not asked for: the document may not go there, the plugin never wrote the file it would take away or settle, or something is wrong with the file there, without saying what. Among others, also a file past eachFileTogetherBytes, which may still be asked for alone.",
+            "description": "It was not asked for: the document may not go there or holds a password or a key Tisty knows, the plugin never wrote the file it would take away or settle, or something is wrong with the file there, without saying what. Among others, also a file past eachFileTogetherBytes, which may still be asked for alone.",
             "type": "string"
           },
           {
@@ -5263,7 +5458,7 @@
           },
           {
             "const": "missing",
-            "description": "It was not asked for: the document or the copy is not there.",
+            "description": "It was not asked for: the document or the copy is not there, or is out of the plugin's reach.",
             "type": "string"
           },
           {
@@ -5273,7 +5468,7 @@
           },
           {
             "const": "denied",
-            "description": "It was not asked for: the document is out of the plugin's reach, or holds a password or a key Tisty knows.",
+            "description": "It was not asked for: the plugin lacks the permission for what it would do there.",
             "type": "string"
           }
         ]
@@ -7116,14 +7311,13 @@
             "type": "array"
           },
           "edges": {
-            "description": "The links, each as three numbers: the places in nodes of what links and of what is linked, and the kind, which is 0 for a citation, 1 for a mention, 2 for what holds what, 3 for a tag and 4 for a file it uses.",
+            "description": "The links, each as numbers. The first three are the places in nodes of what links and of what is linked, and the kind, which is 0 for a citation, 1 for a mention, 2 for what holds what, 3 for a tag and 4 for a file it uses. More numbers may follow them in a later version, and a kind you do not know may come: leave them.",
             "items": {
               "items": {
                 "format": "uint32",
                 "minimum": 0,
                 "type": "integer"
               },
-              "maxItems": 3,
               "minItems": 3,
               "type": "array"
             },
@@ -7446,6 +7640,39 @@
           }
         ]
       },
+      "PageKind": {
+        "description": "Which page of the plugin this is.",
+        "oneOf": [
+          {
+            "const": "main",
+            "description": "The one that runs out of sight and hears the commands."
+          },
+          {
+            "const": "view",
+            "description": "A view of the sidebar."
+          },
+          {
+            "const": "block",
+            "description": "A block inside a document."
+          },
+          {
+            "const": "block-window",
+            "description": "The window of its own of a block."
+          },
+          {
+            "const": "block-picture",
+            "description": "A block drawn as an image, out of sight."
+          },
+          {
+            "const": "sheet",
+            "description": "A document of a type the plugin shows whole."
+          },
+          {
+            "const": "card",
+            "description": "A card beside a document."
+          }
+        ]
+      },
       "PermissionsAskArgs": {
         "additionalProperties": false,
         "properties": {
@@ -7672,7 +7899,7 @@
         "oneOf": [
           {
             "const": "unreadable",
-            "description": "The message is not JSON, or weighs more than fits. Tisty lets the page go."
+            "description": "The message is not JSON. Tisty lets the page go."
           },
           {
             "const": "malformed",
@@ -7692,7 +7919,7 @@
           },
           {
             "const": "denied",
-            "description": "The plugin lacks the permission, or what it asks for is out of its reach."
+            "description": "A permission is missing, or a click of the person is: data.lacks tells which."
           },
           {
             "const": "busy",
@@ -7704,7 +7931,7 @@
           },
           {
             "const": "stopped",
-            "description": "The page that called was let go before the answer came."
+            "description": "The call was let go before its answer came: its page, its plugin or a permission it ran on is gone."
           },
           {
             "const": "agents-off",
@@ -7720,15 +7947,15 @@
           },
           {
             "const": "missing",
-            "description": "What it names is not there."
+            "description": "What it names is not there, or is out of the reach of the plugin, which Tisty never tells apart."
           },
           {
             "const": "too-big",
-            "description": "It is larger than Tisty takes."
+            "description": "It is larger than Tisty takes, or the whole message is."
           },
           {
             "const": "unfit",
-            "description": "What it names may not take that change."
+            "description": "What it names is in reach and does not admit it: data.cause tells why."
           },
           {
             "const": "changed",
@@ -7736,11 +7963,11 @@
           },
           {
             "const": "locked",
-            "description": "It is locked or put away."
+            "description": "It is locked, put away or closed."
           },
           {
             "const": "behind",
-            "description": "Another computer may hold something newer."
+            "description": "Another computer may hold something newer, or the text has not come down from it yet."
           },
           {
             "const": "barred",
@@ -9835,7 +10062,7 @@
     }
   },
   "info": {
-    "description": "This API lives in Tisty: Rust and the window answer every call. The tisty-api package holds only its types and this contract, with nothing to run.",
+    "description": "This API lives in Tisty: Rust and the window answer every call. The tisty-api package holds only its types and this contract, with nothing to run. An answer, or what Tisty tells a plugin, may bring more in a later version of the same major number: another field, or another value in a list of words. Read what you know and leave the rest. A message longer than messageCharacters is refused as too-big; one eight times as long, or more than messagesPerSecond in one second, and Tisty lets the page go.",
     "license": {
       "name": "AGPL-3.0-only"
     },
@@ -9902,9 +10129,9 @@
       "x-tisty-errors": {
         "agents-off": "Agents, or the assistant it is for, is off on this computer.",
         "changed": "Something moved while the person looked, so nothing was written.",
-        "denied": "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
+        "denied": "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call.",
         "locked": "A document it would change is locked or put away.",
-        "missing": "The person has no AGENTS folder.",
+        "missing": "The person has no AGENTS folder, or docs.read does not reach every document it touches.",
         "unfit": "It holds words the person has not approved, or it carries something else than the call is for."
       },
       "x-tisty-limits": {},
@@ -10086,10 +10313,10 @@
       "x-tisty-errors": {
         "agents-off": "Agents, or the assistant it is for, is off on this computer.",
         "changed": "Something moved while the person looked, so nothing was written.",
-        "denied": "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
+        "denied": "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call.",
         "invalid": "The id or the assistant is missing, or that assistant takes no copy.",
         "locked": "A document it would change is locked or put away.",
-        "missing": "There is no such document.",
+        "missing": "There is no such document, or docs.read does not reach every document it touches.",
         "unfit": "It holds words the person has not approved, or it carries something else than the call is for."
       },
       "x-tisty-limits": {},
@@ -10270,10 +10497,10 @@
       "x-tisty-errors": {
         "agents-off": "Agents, or the assistant it is for, is off on this computer.",
         "changed": "Something moved while the person looked, so nothing was written.",
-        "denied": "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
+        "denied": "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call.",
         "invalid": "What it says of the hook does not fit together, or comes with a kind that does not take it.",
         "locked": "A document it would change is locked or put away.",
-        "missing": "The person has no AGENTS folder, or there is no such hook to bring.",
+        "missing": "The person has no AGENTS folder, there is no such hook to bring, or docs.read does not reach every document it touches.",
         "unfit": "There is a hook with that name, or the one found cannot be brought."
       },
       "x-tisty-limits": {
@@ -10370,10 +10597,10 @@
       "x-tisty-errors": {
         "agents-off": "Agents, or the assistant it is for, is off on this computer.",
         "changed": "Something moved while the person looked, so nothing was written.",
-        "denied": "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
+        "denied": "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call.",
         "invalid": "Nobody goes by that id.",
         "locked": "A document it would change is locked or put away.",
-        "missing": "The person has no AGENTS folder.",
+        "missing": "The person has no AGENTS folder, or docs.read does not reach every document it touches.",
         "unfit": "That assistant takes one rule alone and has it."
       },
       "x-tisty-limits": {},
@@ -10515,10 +10742,10 @@
       "x-tisty-errors": {
         "agents-off": "Agents, or the assistant it is for, is off on this computer.",
         "changed": "Something moved while the person looked, so nothing was written.",
-        "denied": "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
+        "denied": "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call.",
         "invalid": "The name is not one a skill can have, or what it does is too long or takes more than a line.",
         "locked": "A document it would change is locked or put away.",
-        "missing": "The person has no AGENTS folder.",
+        "missing": "The person has no AGENTS folder, or docs.read does not reach every document it touches.",
         "unfit": "The name is taken in Agents or on this computer, or is one Tisty keeps for its own. Also when what it does holds a password or a key Tisty knows, or characters that hide."
       },
       "x-tisty-limits": {
@@ -10540,6 +10767,9 @@
       "errors": [
         {
           "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/missing"
         },
         {
           "$ref": "#/components/errors/invalid"
@@ -10659,8 +10889,9 @@
         "$ref": "#/components/schemas/AgentsGetArgs"
       },
       "x-tisty-errors": {
-        "denied": "The plugin lacks the permission, or docs.read does not reach the document.",
-        "invalid": "The id is missing."
+        "denied": "The plugin lacks the permission.",
+        "invalid": "The id is missing.",
+        "missing": "There is no such document, or docs.read does not reach it."
       },
       "x-tisty-limits": {
         "runningAtOnce": 4,
@@ -10682,6 +10913,9 @@
       "errors": [
         {
           "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/agents-off"
         },
         {
           "$ref": "#/components/errors/invalid"
@@ -10776,12 +11010,13 @@
         "$ref": "#/components/schemas/AgentsGetCopyArgs"
       },
       "x-tisty-errors": {
+        "agents-off": "The person has not said yes to Agents on this computer.",
         "barred": "The system does not let Tisty through to it.",
-        "denied": "The plugin lacks the permission, docs.read does not reach every document in the file or behind its words, the person has not said yes to Agents here, or the text holds a password or a key Tisty knows.",
+        "denied": "The plugin lacks the permission, or docs.locked for words that nobody can tell where they came from.",
         "invalid": "The id or the file is missing.",
-        "missing": "The document is not written there, or there is no such file or copy.",
+        "missing": "The document is not written there, there is no such file or copy, or docs.read does not reach every document in the file or behind its words.",
         "too-big": "The file is larger than Tisty takes.",
-        "unfit": "It is not text, or lies behind a link."
+        "unfit": "It is not text, lies behind a link, or holds a password or a key Tisty knows."
       },
       "x-tisty-limits": {
         "runningAtOnce": 4,
@@ -10888,10 +11123,10 @@
         "$ref": "#/components/schemas/AgentsGetDiffArgs"
       },
       "x-tisty-errors": {
-        "denied": "The plugin lacks the permission, docs.read does not reach every document in the file or behind its words, or the file holds a password or a key Tisty knows.",
+        "denied": "The plugin lacks the permission, or docs.locked for words that nobody can tell where they came from.",
         "invalid": "The id or the file is missing.",
-        "missing": "The document is not written there.",
-        "unfit": "The document cannot be written as a file."
+        "missing": "The document is not written there, or docs.read does not reach every document in the file or behind its words.",
+        "unfit": "The document cannot be written as a file, or the file holds a password or a key Tisty knows."
       },
       "x-tisty-limits": {
         "lines": 2000,
@@ -11010,9 +11245,9 @@
         "$ref": "#/components/schemas/AgentsGetHookArgs"
       },
       "x-tisty-errors": {
-        "denied": "The plugin lacks the permission, or platform.wsl for a distribution, or docs.read does not reach the document.",
+        "denied": "The plugin lacks the permission, or platform.wsl for a distribution.",
         "invalid": "The id is missing.",
-        "missing": "It is no hook, or there is no such distribution.",
+        "missing": "It is no hook, there is no such distribution, or docs.read does not reach the document.",
         "not-running": "That distribution is not running."
       },
       "x-tisty-limits": {
@@ -11296,9 +11531,9 @@
       "x-tisty-errors": {
         "barred": "The system does not let Tisty through to it.",
         "changed": "Something moved while the person looked, so nothing was written.",
-        "denied": "The plugin lacks the permission, docs.read does not reach every document in the file or behind the words it would take, or no click or key of the person, nor a command they ran, is behind the call.",
+        "denied": "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call.",
         "invalid": "The id or the file is missing, or a copy is named for a side that takes none.",
-        "missing": "The document is not written there, or there is no such copy.",
+        "missing": "The document is not written there, there is no such copy, or docs.read does not reach every document in the file or behind the words it would take.",
         "too-big": "The file is larger than Tisty takes.",
         "unfit": "That side cannot stay: there is nothing to take, or the document or the file may not take it."
       },
@@ -11317,7 +11552,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "They come in the order the person gave them in the sidebar, all at once, so next is always null. A document docs.read does not reach is left out.",
+      "description": "They come in the order the person gave them in the sidebar, all at once. A document docs.read does not reach is left out.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -11404,7 +11639,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "They come all at once, so next is always null. One of Tisty whose document docs.read does not reach is left out.",
+      "description": "They come all at once. One of Tisty whose document docs.read does not reach is left out.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -11611,6 +11846,9 @@
           "$ref": "#/components/errors/denied"
         },
         {
+          "$ref": "#/components/errors/missing"
+        },
+        {
           "$ref": "#/components/errors/invalid"
         }
       ],
@@ -11677,8 +11915,9 @@
         "$ref": "#/components/schemas/AgentsListSessionsArgs"
       },
       "x-tisty-errors": {
-        "denied": "The plugin lacks either permission, or tasks.read reaches no such task.",
-        "invalid": "The id is missing or is no id."
+        "denied": "The plugin lacks either permission.",
+        "invalid": "The id is missing or is no id.",
+        "missing": "There is no such task, or tasks.read does not reach it."
       },
       "x-tisty-limits": {
         "runningAtOnce": 4,
@@ -11858,10 +12097,10 @@
       "x-tisty-errors": {
         "agents-off": "Agents, or the assistant it is for, is off on this computer.",
         "changed": "Something moved while the person looked, so nothing was written.",
-        "denied": "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
+        "denied": "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call.",
         "invalid": "It names no document, or more than one, or nobody it can be for.",
         "locked": "A document it would change is locked or put away.",
-        "missing": "There is no such document.",
+        "missing": "There is no such document, or docs.read does not reach every document it touches.",
         "unfit": "It holds words the person has not approved, or it carries something else than the call is for."
       },
       "x-tisty-limits": {},
@@ -11938,7 +12177,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It writes nothing. They come all at once, so next is always null.",
+      "description": "It writes nothing. They come all at once.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -12153,9 +12392,9 @@
       "x-tisty-asks-the-person": true,
       "x-tisty-errors": {
         "changed": "Something moved while the person looked, so nothing was written.",
-        "denied": "The plugin lacks the permission, or platform.wsl for a distribution, docs.read does not reach the document, or no click or key of the person, nor a command they ran, is behind the call.",
+        "denied": "The plugin lacks the permission, or platform.wsl for a distribution, or no click or key of the person, nor a command they ran, is behind the call.",
         "invalid": "The id is missing.",
-        "missing": "It is no hook, there is no such distribution, or nothing here runs its kind of script.",
+        "missing": "It is no hook, there is no such distribution, nothing here runs its kind of script, or docs.read does not reach the document.",
         "unfit": "It has words the person has not approved, is of another computer, or ends a line in a way they would not see."
       },
       "x-tisty-limits": {},
@@ -12260,10 +12499,10 @@
       "x-tisty-errors": {
         "agents-off": "Agents, or the assistant it is for, is off on this computer.",
         "changed": "Something moved while the person looked, so nothing was written.",
-        "denied": "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
+        "denied": "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call.",
         "invalid": "The id is missing, or whether it applies.",
         "locked": "A document it would change is locked or put away.",
-        "missing": "There is no such document.",
+        "missing": "There is no such document, or docs.read does not reach every document it touches.",
         "unfit": "It holds words the person has not approved, or it carries something else than the call is for."
       },
       "x-tisty-limits": {},
@@ -12371,9 +12610,9 @@
       "x-tisty-asks-the-person": true,
       "x-tisty-errors": {
         "changed": "Something moved while the person looked, so nothing was written.",
-        "denied": "The plugin lacks the permission, or platform.wsl for a distribution, docs.read does not reach the document, or no click or key of the person, nor a command they ran, is behind the call.",
+        "denied": "The plugin lacks the permission, or platform.wsl for a distribution, or no click or key of the person, nor a command they ran, is behind the call.",
         "invalid": "The id is missing, or whether it is registered.",
-        "missing": "It is no hook, or there is no such distribution.",
+        "missing": "It is no hook, there is no such distribution, or docs.read does not reach the document.",
         "unfit": "It has words the person has not approved, is of another computer, or ends a line in a way they would not see."
       },
       "x-tisty-limits": {},
@@ -12499,9 +12738,9 @@
       "x-tisty-asks-the-person": true,
       "x-tisty-errors": {
         "changed": "Something moved while the person looked, so nothing was written.",
-        "denied": "The plugin lacks the permission, docs.read does not reach every document it touches, or no click or key of the person, nor a command they ran, is behind the call.",
+        "denied": "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call.",
         "invalid": "Something of the entry is missing.",
-        "missing": "It is no hook, or it was not brought from there.",
+        "missing": "It is no hook, it was not brought from there, or docs.read does not reach every document it touches.",
         "unfit": "The entry does not allow it as it stands."
       },
       "x-tisty-limits": {},
@@ -13243,6 +13482,9 @@
           "$ref": "#/components/errors/denied"
         },
         {
+          "$ref": "#/components/errors/unfit"
+        },
+        {
           "$ref": "#/components/errors/invalid"
         },
         {
@@ -13304,9 +13546,10 @@
       "x-tisty-errors": {
         "busy": "Another change waits for the person, or is being written.",
         "changed": "The block says something else now, and nothing was written.",
-        "denied": "The plugin lacks the permission, or this block takes only a proposal.",
+        "denied": "The plugin lacks the permission.",
         "failed": "Tisty could not write it, as when its document was locked or let go. The person reads why in the window.",
-        "invalid": "It is not a text that fits."
+        "invalid": "It is not a text that fits.",
+        "unfit": "This block takes only a proposal."
       },
       "x-tisty-limits": {
         "sourceCharacters": 200000,
@@ -13442,6 +13685,9 @@
           "$ref": "#/components/errors/denied"
         },
         {
+          "$ref": "#/components/errors/behind"
+        },
+        {
           "$ref": "#/components/errors/invalid"
         },
         {
@@ -13530,9 +13776,10 @@
         "$ref": "#/components/schemas/DocsGetArgs"
       },
       "x-tisty-errors": {
-        "denied": "The plugin lacks the permission, there is no such document, or it is out of its reach.",
+        "behind": "The words of the document have not come down to this computer yet.",
+        "denied": "The plugin lacks the permission.",
         "invalid": "The id is missing, empty or too long, or after is not what next said.",
-        "missing": "The words of the document are not on this computer, or have not come down yet.",
+        "missing": "There is no such document, it is out of the reach of the plugin, or its words are not on this computer.",
         "too-big": "The document is larger than Tisty opens."
       },
       "x-tisty-limits": {
@@ -13558,7 +13805,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "In the person's order. They come all at once.",
+      "description": "In the person's order, all at once. With docs.private alone, the ones that hold a document of its type.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -13614,12 +13861,17 @@
         "timeoutMs": 10000
       },
       "x-tisty-permissions": {
-        "needs": "all",
+        "needs": "any",
         "of": [
           {
             "id": "docs.read",
             "reach": "folder",
             "risk": "minimal"
+          },
+          {
+            "id": "docs.private",
+            "reach": "type",
+            "risk": "risky"
           }
         ]
       },
@@ -13630,6 +13882,9 @@
       "errors": [
         {
           "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/missing"
         },
         {
           "$ref": "#/components/errors/invalid"
@@ -13732,9 +13987,10 @@
         "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
         "busy": "The document is being written by someone else right now.",
         "changed": "The document says something else than print names. What it says now is in data.print.",
-        "denied": "The plugin lacks the permission, or the document is out of its reach or not there.",
+        "denied": "The plugin lacks the permission.",
         "invalid": "The text is empty or has control characters, or an entry in it is too long.",
         "locked": "The document, or what holds it, is locked or archived.",
+        "missing": "There is no such document, or it is out of the reach of the plugin.",
         "too-big": "The document would pass 500 KB.",
         "unfit": "The document also lives outside Tisty, waits for the person to keep a shorter version, takes only entries, or would turn into another type."
       },
@@ -13759,6 +14015,9 @@
       "errors": [
         {
           "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/missing"
         },
         {
           "$ref": "#/components/errors/invalid"
@@ -13845,9 +14104,10 @@
       "x-tisty-errors": {
         "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
         "busy": "The document is being written by someone else right now.",
-        "denied": "The plugin lacks the permission, or the document is out of its reach or not there.",
+        "denied": "The plugin lacks the permission.",
         "invalid": "The text is empty or has control characters.",
         "locked": "The document, or what holds it, is locked or archived.",
+        "missing": "There is no such document, or it is out of the reach of the plugin.",
         "too-big": "The document would pass 500 KB.",
         "unfit": "The document also lives outside Tisty, waits for the person to keep a shorter version, takes only entries, or would turn into another type."
       },
@@ -13872,6 +14132,9 @@
       "errors": [
         {
           "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/missing"
         },
         {
           "$ref": "#/components/errors/invalid"
@@ -13977,9 +14240,10 @@
       "x-tisty-errors": {
         "behind": "Another of the person's computers may hold something newer of this type.",
         "busy": "The document is being written by someone else right now.",
-        "denied": "The plugin lacks the permission, or the type is out of its reach.",
+        "denied": "The plugin lacks the permission.",
         "invalid": "There is no such type, the text is empty or too long, title is missing where the type asks for it, or note goes with a type not written by days.",
         "locked": "The document, or what holds it, is locked or archived.",
+        "missing": "There is no such type, or it is out of the reach of the plugin.",
         "unfit": "The type takes no entries, or its document also lives outside Tisty or cannot grow more."
       },
       "x-tisty-limits": {
@@ -14002,6 +14266,9 @@
       "errors": [
         {
           "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/missing"
         },
         {
           "$ref": "#/components/errors/invalid"
@@ -14079,9 +14346,10 @@
       },
       "x-tisty-errors": {
         "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
-        "denied": "The plugin lacks the permission, or the folder is out of its reach or not there.",
+        "denied": "The plugin lacks the permission.",
         "invalid": "The text is empty or has control characters, or the folder is not an id.",
         "locked": "The folder is locked or archived.",
+        "missing": "There is no such folder, or it is out of the reach of the plugin.",
         "too-big": "The document would pass 500 KB.",
         "unfit": "The text claims a type that is not the plugin's own, or the folder takes no such document."
       },
@@ -14196,10 +14464,10 @@
       },
       "x-tisty-errors": {
         "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
-        "denied": "The plugin lacks the permission, or the document is out of its reach or not there.",
+        "denied": "The plugin lacks the permission.",
         "invalid": "The heading or the text is missing.",
         "locked": "The document, or what holds it, is locked or archived.",
-        "missing": "There is no such mark on it."
+        "missing": "There is no such mark on it, no such document, or it is out of the reach of the plugin."
       },
       "x-tisty-limits": {
         "runningAtOnce": 4
@@ -14364,10 +14632,10 @@
         "behind": "Another of the person's computers may hold something newer of the diary.",
         "busy": "One of the documents is being written by someone else right now.",
         "changed": "The document says something else than print names. What it says now is in data.print.",
-        "denied": "The plugin lacks the permission, tasks.write for a task among them, or one of the two is out of its reach or not there.",
+        "denied": "The plugin lacks the permission, or tasks.write for a task.",
         "invalid": "kind is none of the three, or to is missing, not wanted, or not the id of a list.",
         "locked": "One of the two documents, or what holds it, is locked or archived.",
-        "missing": "There is no entry with that heading on it.",
+        "missing": "There is no entry with that heading on it, or one of the two is not there or out of the reach of the plugin.",
         "too-big": "The other document would pass 500 KB.",
         "unfit": "The document is not written by entries, several entries have that heading and text is none of theirs, the entry is empty, or where it goes is a diary, a sheet of ideas or another that does not take the change."
       },
@@ -14515,6 +14783,9 @@
           "$ref": "#/components/errors/denied"
         },
         {
+          "$ref": "#/components/errors/missing"
+        },
+        {
           "$ref": "#/components/errors/invalid"
         },
         {
@@ -14597,8 +14868,9 @@
       },
       "x-tisty-errors": {
         "busy": "Another call of this method is under way, or there were 20 in the last 10 seconds.",
-        "denied": "The plugin lacks one of the two permissions, or the language is not its own.",
-        "invalid": "The language is empty or not a text."
+        "denied": "The plugin lacks one of the two permissions.",
+        "invalid": "The language is empty or not a text.",
+        "missing": "The language is not the plugin's own."
       },
       "x-tisty-limits": {
         "blocks": 200,
@@ -14846,7 +15118,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It never says a word, a size or a print of what the file holds now. A file the person no longer approves is left out. They come all at once, so next is always null.",
+      "description": "It never says a word, a size or a print of what the file holds now. A file the person no longer approves is left out. They come all at once.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -14963,6 +15235,12 @@
           "$ref": "#/components/errors/denied"
         },
         {
+          "$ref": "#/components/errors/changed"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
+        },
+        {
           "$ref": "#/components/errors/invalid"
         },
         {
@@ -15031,11 +15309,13 @@
       },
       "x-tisty-errors": {
         "barred": "The system does not let Tisty through to it.",
-        "denied": "The plugin lacks the permission, a link lies on the way, the file changed while it was read, or it holds a password or a key Tisty knows.",
+        "changed": "The file changed while it was read.",
+        "denied": "The plugin lacks the permission.",
         "invalid": "The path is missing or names no base Tisty knows, or the file is not UTF-8 text.",
         "missing": "There is no such file.",
         "too-big": "The file passes the limit.",
-        "unapproved": "The person has not approved a name that reaches the file."
+        "unapproved": "The person has not approved a name that reaches the file.",
+        "unfit": "A link lies on the way, or it holds a password or a key Tisty knows."
       },
       "x-tisty-limits": {
         "fileBytes": 512000,
@@ -15226,12 +15506,12 @@
       "x-tisty-asks-the-person": true,
       "x-tisty-errors": {
         "barred": "Of one file alone: the system does not let Tisty through to it.",
-        "denied": "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call. Of one file alone, also when its document is out of the plugin's reach, or holds a password or a key Tisty knows.",
+        "denied": "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call.",
         "invalid": "The changes are none, too many or not well formed, or two name the same file.",
-        "missing": "Of one file alone: its document cannot be read.",
+        "missing": "Of one file alone: its document cannot be read, or is out of the reach of the plugin.",
         "too-big": "Of one file alone: its document is too large to show or to write.",
         "unapproved": "The person has not approved a name that reaches the file.",
-        "unfit": "Of one file alone: something is wrong with the file there, without saying what, its document may not go there, or the plugin never wrote the file it would take away."
+        "unfit": "Of one file alone: something is wrong with the file there, without saying what, its document may not go there, the document holds a password or a key Tisty knows, or the plugin never wrote the file it would take away."
       },
       "x-tisty-limits": {
         "documentBytes": 512000,
@@ -15341,9 +15621,9 @@
       "x-tisty-asks-the-person": true,
       "x-tisty-errors": {
         "barred": "Of one file alone: the system does not let Tisty through to it.",
-        "denied": "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call. Of one file alone, also when docs.write does not reach the document its words would go into.",
+        "denied": "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call.",
         "invalid": "The changes are none, too many or not well formed, or two name the same file.",
-        "missing": "Of one file alone: there is no copy with that number, or its document cannot be read.",
+        "missing": "Of one file alone: there is no copy with that number, or the document its words would go into cannot be read, or is out of the reach of docs.write.",
         "too-big": "Of one file alone: the copy passes the limit.",
         "unapproved": "The person has not approved a name that reaches the file.",
         "unfit": "Of one file alone: the plugin never wrote it, or something is wrong with the file there or its document may not take it, without saying which."
@@ -15498,6 +15778,9 @@
           "$ref": "#/components/errors/denied"
         },
         {
+          "$ref": "#/components/errors/missing"
+        },
+        {
           "$ref": "#/components/errors/invalid"
         }
       ],
@@ -15607,8 +15890,9 @@
         "$ref": "#/components/schemas/LinksGetCardArgs"
       },
       "x-tisty-errors": {
-        "denied": "The plugin lacks the permission, or there is no such thing within its reach.",
-        "invalid": "The id is missing, empty or too long."
+        "denied": "The plugin lacks the permission.",
+        "invalid": "The id is missing, empty or too long.",
+        "missing": "There is no such thing, or it is out of the reach of the plugin."
       },
       "x-tisty-limits": {
         "decisions": 60,
@@ -15631,6 +15915,9 @@
       "errors": [
         {
           "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/missing"
         },
         {
           "$ref": "#/components/errors/invalid"
@@ -15687,8 +15974,9 @@
         "$ref": "#/components/schemas/LinksGetFileArgs"
       },
       "x-tisty-errors": {
-        "denied": "The plugin lacks the permission, or there is no such thing within its reach.",
-        "invalid": "The id is missing, empty or too long."
+        "denied": "The plugin lacks the permission.",
+        "invalid": "The id is missing, empty or too long.",
+        "missing": "There is no such thing, or it is out of the reach of the plugin."
       },
       "x-tisty-limits": {
         "runningAtOnce": 4,
@@ -15710,6 +15998,9 @@
       "errors": [
         {
           "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/missing"
         },
         {
           "$ref": "#/components/errors/invalid"
@@ -15774,8 +16065,9 @@
       },
       "x-tisty-errors": {
         "barred": "The system does not let Tisty into the folder that holds it.",
-        "denied": "The plugin lacks the permission, or there is no such thing within its reach.",
-        "invalid": "The id is missing, empty or too long."
+        "denied": "The plugin lacks the permission.",
+        "invalid": "The id is missing, empty or too long.",
+        "missing": "There is no such thing, or it is out of the reach of the plugin."
       },
       "x-tisty-limits": {
         "runningAtOnce": 4,
@@ -17916,6 +18208,9 @@
           "$ref": "#/components/errors/denied"
         },
         {
+          "$ref": "#/components/errors/locked"
+        },
+        {
           "$ref": "#/components/errors/invalid"
         }
       ],
@@ -17969,8 +18264,9 @@
         "$ref": "#/components/schemas/SheetHoldArgs"
       },
       "x-tisty-errors": {
-        "denied": "The plugin may not show this sheet, or may not write in the document now.",
-        "invalid": "The text is missing or too long."
+        "denied": "The plugin may not show this sheet.",
+        "invalid": "The text is missing or too long.",
+        "locked": "Nobody may write in the document now."
       },
       "x-tisty-limits": {
         "textCharacters": 500000,
@@ -18701,6 +18997,9 @@
           "$ref": "#/components/errors/denied"
         },
         {
+          "$ref": "#/components/errors/missing"
+        },
+        {
           "$ref": "#/components/errors/invalid"
         }
       ],
@@ -18777,8 +19076,9 @@
         "$ref": "#/components/schemas/TasksGetArgs"
       },
       "x-tisty-errors": {
-        "denied": "The plugin lacks the permission, there is no such task, or it is out of its reach.",
-        "invalid": "The id is missing or is not one."
+        "denied": "The plugin lacks the permission.",
+        "invalid": "The id is missing or is not one.",
+        "missing": "There is no such task, or it is out of the reach of the plugin."
       },
       "x-tisty-limits": {
         "pageCharacters": 200000,
@@ -18869,6 +19169,9 @@
       "errors": [
         {
           "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/missing"
         },
         {
           "$ref": "#/components/errors/invalid"
@@ -18984,8 +19287,9 @@
       "x-tisty-errors": {
         "agents-off": "The person turned assistants off in Settings, Agents.",
         "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
-        "denied": "The plugin lacks the permission, or the list is out of its reach.",
-        "invalid": "The title is missing, a limit is passed, there is no such list, or no list is named by a plugin kept to one."
+        "denied": "The plugin lacks the permission.",
+        "invalid": "The title is missing, a limit is passed, there is no such list, or no list is named by a plugin kept to one.",
+        "missing": "There is no such list, or it is out of the reach of the plugin."
       },
       "x-tisty-limits": {
         "runningAtOnce": 4
@@ -19007,6 +19311,15 @@
       "errors": [
         {
           "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
+        },
+        {
+          "$ref": "#/components/errors/locked"
+        },
+        {
+          "$ref": "#/components/errors/missing"
         },
         {
           "$ref": "#/components/errors/invalid"
@@ -19120,8 +19433,11 @@
       "x-tisty-errors": {
         "agents-off": "The person turned assistants off in Settings, Agents.",
         "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
-        "denied": "The plugin lacks the permission, the task is closed, out of its reach or not there, or it is the person's, where a plugin only leaves notes.",
-        "invalid": "Nothing is asked to change, a limit is passed, or there is no such list."
+        "denied": "The plugin lacks the permission.",
+        "invalid": "Nothing is asked to change, a limit is passed, or there is no such list.",
+        "locked": "The task is closed.",
+        "missing": "There is no such task, or it is out of the reach of the plugin.",
+        "unfit": "The task is the person's, where a plugin only leaves notes."
       },
       "x-tisty-limits": {
         "runningAtOnce": 4
@@ -19143,6 +19459,15 @@
       "errors": [
         {
           "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
+        },
+        {
+          "$ref": "#/components/errors/locked"
+        },
+        {
+          "$ref": "#/components/errors/missing"
         },
         {
           "$ref": "#/components/errors/invalid"
@@ -19257,8 +19582,11 @@
       "x-tisty-errors": {
         "agents-off": "The person turned assistants off in Settings, Agents.",
         "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
-        "denied": "The plugin lacks the permission, the task is closed, out of its reach or not there, or it is the person's, where a plugin only leaves notes.",
-        "invalid": "Nothing is asked, a limit is passed, or a step is not in the task."
+        "denied": "The plugin lacks the permission.",
+        "invalid": "Nothing is asked, a limit is passed, or a step is not in the task.",
+        "locked": "The task is closed.",
+        "missing": "There is no such task, or it is out of the reach of the plugin.",
+        "unfit": "The task is the person's, where a plugin only leaves notes."
       },
       "x-tisty-limits": {
         "runningAtOnce": 4
@@ -19280,6 +19608,12 @@
       "errors": [
         {
           "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/locked"
+        },
+        {
+          "$ref": "#/components/errors/missing"
         },
         {
           "$ref": "#/components/errors/invalid"
@@ -19356,8 +19690,10 @@
       "x-tisty-errors": {
         "agents-off": "The person turned assistants off in Settings, Agents.",
         "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
-        "denied": "The plugin lacks the permission, or the task is closed, out of its reach or not there.",
-        "invalid": "The text is missing or passes its limit."
+        "denied": "The plugin lacks the permission.",
+        "invalid": "The text is missing or passes its limit.",
+        "locked": "The task is closed.",
+        "missing": "There is no such task, or it is out of the reach of the plugin."
       },
       "x-tisty-limits": {
         "runningAtOnce": 4
@@ -19379,6 +19715,9 @@
       "errors": [
         {
           "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/missing"
         },
         {
           "$ref": "#/components/errors/invalid"
@@ -19456,8 +19795,9 @@
         "$ref": "#/components/schemas/TasksListNotesArgs"
       },
       "x-tisty-errors": {
-        "denied": "The plugin lacks the permission, there is no such task, or it is out of its reach.",
-        "invalid": "The id is not one, or after is not a note of that task."
+        "denied": "The plugin lacks the permission.",
+        "invalid": "The id is not one, or after is not a note of that task.",
+        "missing": "There is no such task, or it is out of the reach of the plugin."
       },
       "x-tisty-limits": {
         "itemsAtOnce": 50,
@@ -19487,6 +19827,9 @@
       "errors": [
         {
           "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/missing"
         },
         {
           "$ref": "#/components/errors/invalid"
@@ -19558,8 +19901,9 @@
         "$ref": "#/components/schemas/TasksListRecordsArgs"
       },
       "x-tisty-errors": {
-        "denied": "The plugin lacks the permission, there is no such task, or it is out of its reach.",
-        "invalid": "The id is not one."
+        "denied": "The plugin lacks the permission.",
+        "invalid": "The id is not one.",
+        "missing": "There is no such task, or it is out of the reach of the plugin."
       },
       "x-tisty-limits": {
         "runningAtOnce": 4,
@@ -20499,16 +20843,9 @@
       ]
     },
     "denied": {
-      "anyOf": [
+      "allOf": [
         {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/LacksData"
-            },
-            {
-              "$ref": "#/components/schemas/SaidData"
-            }
-          ]
+          "$ref": "#/components/schemas/LacksData"
         },
         {
           "$ref": "#/components/schemas/SaidData"
@@ -20572,10 +20909,17 @@
     "unfit": {
       "anyOf": [
         {
-          "$ref": "#/components/schemas/UnfitData"
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/CauseData"
+            },
+            {
+              "$ref": "#/components/schemas/SaidData"
+            }
+          ]
         },
         {
-          "$ref": "#/components/schemas/SaidData"
+          "$ref": "#/components/schemas/UnfitData"
         }
       ]
     },
@@ -20588,10 +20932,19 @@
   },
   "x-tisty-errors": {
     "busy": "Too many calls of the plugin are running, or it asks again too soon.",
-    "denied": "The plugin lacks the permission, or what it asks for is out of its reach.",
+    "denied": "A permission is missing, or a click of the person is: data.lacks tells which.",
     "failed": "Tisty could not do it.",
     "invalid": "The arguments are not what the method takes.",
+    "stopped": "The call was let go before its answer came: its page, its plugin or a permission it ran on is gone.",
     "timeout": "The call took longer than its limit.",
     "unknown": "Tisty has no such method."
+  },
+  "x-tisty-hello": {
+    "$ref": "#/components/schemas/Hello"
+  },
+  "x-tisty-limits": {
+    "callsAtOnce": 32,
+    "messageCharacters": 1000000,
+    "messagesPerSecond": 200
   }
 }

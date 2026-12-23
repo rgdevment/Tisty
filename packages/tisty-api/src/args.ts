@@ -17,6 +17,7 @@ import type {
   LinkedWrite,
   NoticeOpens,
   OpenKind,
+  PageKind,
   SaveKind,
   TaskChange,
   Theme,
@@ -434,6 +435,34 @@ export interface EventsChangedArgs {
   readonly kind: EventKind;
   /** Whether more changed than is named: read again what you show. */
   readonly more: boolean;
+}
+
+/**
+ * What Tisty says once to a page as it loads, by postMessage, with the only port it ever gives.
+ * Every call goes through that port, as a text in JSON-RPC 2.0.
+ */
+export interface Hello {
+  /** The version of the API Tisty serves, as major.minor. */
+  readonly api: string;
+  /** It is always hello. */
+  readonly kind: "hello";
+  /** How Tisty looks now. look.changed tells the next one. */
+  readonly look: LookChangedArgs;
+  /** Which page of the plugin this is. */
+  readonly page: PageKind;
+  /** The permissions the person gave the plugin. */
+  readonly permissions: readonly string[];
+  /** The version of this greeting. */
+  readonly tisty: number;
+  /** The document a card is beside. Only in a card. */
+  readonly card?: CardChangedArgs;
+  /**
+   * The task, the document or the tag a view was opened to show, as links.getCard takes it. Left
+   * out in any other page.
+   */
+  readonly near?: string;
+  /** The document a sheet shows. Only in a sheet. */
+  readonly sheet?: SheetChangedArgs;
 }
 
 export interface LinkedAskArgs {

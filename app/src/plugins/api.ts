@@ -28,7 +28,7 @@ export const NUMBERS: Readonly<Record<Refusal, number>> = {
 };
 
 export const LIMITS = {
+  callsAtOnce: 32,
   messageCharacters: 1_000_000,
   messagesPerSecond: 200,
-  callsAtOnce: 32,
 } as const;

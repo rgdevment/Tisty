@@ -43,6 +43,8 @@ export function typeOf(schema, at) {
         const inner = typeOf(schema.items, at);
         const { minItems, maxItems } = schema;
         if (minItems > 0 && minItems === maxItems) return `readonly [${Array(minItems).fill(inner).join(", ")}]`;
+        // As many as it says at least, and room for the ones a later version adds.
+        if (minItems > 1 && maxItems === undefined) return `readonly [${Array(minItems).fill(inner).join(", ")}, ...${inner}[]]`;
         return `readonly ${/ /.test(inner) ? `(${inner})` : inner}[]`;
       }
       if (kind === "object" && !schema.properties && schema.additionalProperties)
@@ -145,7 +147,8 @@ function onlyOf(areas, { methods, components: { schemas } }) {
  * Agents, what the rest share, and the calls. */
 export function typesOf(contract) {
   const all = Object.entries(contract.components.schemas).sort(([a], [b]) => (a < b ? -1 : 1));
-  const isArgs = ([name]) => name.endsWith("Args");
+  const greeting = contract["x-tisty-hello"];
+  const isArgs = ([name]) => name.endsWith("Args") || (greeting && name === refName(greeting.$ref));
   const sent = all.filter(isArgs);
   const apart = Object.entries(APART).map(([file, areas]) => {
     const own = onlyOf(areas, contract);

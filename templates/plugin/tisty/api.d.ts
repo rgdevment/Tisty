@@ -1,5 +1,6 @@
 // What a plugin may know of Tisty, types alone. Written by scripts/plugin-kit.mjs from packages/tisty-api: do not edit.
 // SPDX-License-Identifier: AGPL-3.0-only
+// An answer may bring more in a later version of the same major number, another field or another word: leave what you do not know.
 
 // Written by scripts/plugin-kit.mjs from what crates/tisty-plugin/src/calls declares: do not edit.
 
@@ -1692,6 +1693,34 @@ export interface EventsChangedArgs {
   readonly more: boolean;
 }
 
+/**
+ * What Tisty says once to a page as it loads, by postMessage, with the only port it ever gives.
+ * Every call goes through that port, as a text in JSON-RPC 2.0.
+ */
+export interface Hello {
+  /** The version of the API Tisty serves, as major.minor. */
+  readonly api: string;
+  /** It is always hello. */
+  readonly kind: "hello";
+  /** How Tisty looks now. look.changed tells the next one. */
+  readonly look: LookChangedArgs;
+  /** Which page of the plugin this is. */
+  readonly page: PageKind;
+  /** The permissions the person gave the plugin. */
+  readonly permissions: readonly string[];
+  /** The version of this greeting. */
+  readonly tisty: number;
+  /** The document a card is beside. Only in a card. */
+  readonly card?: CardChangedArgs;
+  /**
+   * The task, the document or the tag a view was opened to show, as links.getCard takes it. Left
+   * out in any other page.
+   */
+  readonly near?: string;
+  /** The document a sheet shows. Only in a sheet. */
+  readonly sheet?: SheetChangedArgs;
+}
+
 export interface LinkedAskArgs {
   /** The names to ask for, each as the manifest gives it. Left out, all of them. */
   readonly patterns?: readonly string[];
@@ -2324,19 +2353,51 @@ export type GuessedBy =
   /** Words that mean the same. */
   | "dictionary";
 
+/** What holds now what an idea said. */
+export interface IdeaInstead {
+  /** The heading of the idea in that document, or null for all of it. */
+  readonly heading: string | null;
+  /** Its id, as tasks.get or docs.get takes it. It may be gone, or out of reach. */
+  readonly id: string;
+  /** What it is. */
+  readonly kind: InsteadKind;
+}
+
 /** Why an assistant left a mark, waiting for the person. */
 export interface IdeaMark {
   /** When it was left. */
   readonly at: string;
-  /** What it points to in its place, or null. */
-  readonly instead: string | null;
-  /** Why it asks for a look, or null. */
-  readonly reason: string | null;
+  /** What holds it now, for one that is duplicate, moved or superseded, or null. */
+  readonly instead: IdeaInstead | null;
+  /** Why it should go, or null when the assistant did not say. */
+  readonly reason: IdeaReason | null;
   /** What the assistant said. */
   readonly said: string;
   /** The name of the assistant that left it, as the person reads it, or null. */
   readonly via: string | null;
 }
+
+/** Why an idea should go. */
+export type IdeaReason =
+  /** It says the same as another. */
+  | "duplicate"
+  /** It is somewhere else now. */
+  | "moved"
+  /** Another took its place. */
+  | "superseded"
+  /** What it says is not so. */
+  | "wrong"
+  /** Its time has passed. */
+  | "obsolete"
+  /** It was only a jotting. */
+  | "scratch";
+
+/** What a mark points to. */
+export type InsteadKind =
+  /** A task. */
+  | "task"
+  /** A document. */
+  | "doc";
 
 /** How much did not fit. */
 export interface LeftOut {
@@ -2534,11 +2595,12 @@ export interface Network {
   /** What Tisty guesses goes together. */
   readonly alike: readonly Guess[];
   /**
-   * The links, each as three numbers: the places in nodes of what links and of what is linked, and
-   * the kind, which is 0 for a citation, 1 for a mention, 2 for what holds what, 3 for a tag and 4
-   * for a file it uses.
+   * The links, each as numbers. The first three are the places in nodes of what links and of what
+   * is linked, and the kind, which is 0 for a citation, 1 for a mention, 2 for what holds what, 3
+   * for a tag and 4 for a file it uses. More numbers may follow them in a later version, and a kind
+   * you do not know may come: leave them.
    */
-  readonly edges: readonly (readonly [number, number, number])[];
+  readonly edges: readonly (readonly [number, number, number, ...number[]])[];
   /** The folders and the lists the nodes are in. */
   readonly groups: readonly LinkGroup[];
   /** How much did not fit, or null when all did. */
@@ -2902,7 +2964,7 @@ export interface RefusalData {
   readonly behind: SaidData;
   readonly busy: LaterData | SaidData;
   readonly changed: (ChangedData & SaidData) | SaidData;
-  readonly denied: (LacksData & SaidData) | SaidData;
+  readonly denied: LacksData & SaidData;
   readonly failed: SaidData;
   readonly full: FullData | SaidData;
   readonly invalid: (InvalidData & SaidData) | SaidData;
@@ -2914,7 +2976,7 @@ export interface RefusalData {
   readonly timeout: SaidData;
   readonly "too-big": SaidData;
   readonly unapproved: SaidData;
-  readonly unfit: UnfitData | SaidData;
+  readonly unfit: (CauseData & SaidData) | UnfitData;
   readonly unknown: SaidData;
   readonly unreadable: SaidData;
 }
@@ -3008,14 +3070,14 @@ export interface TistyMethods {
   "agents.keep": { args: AgentsKeepArgs; value: Answered };
   /**
    * Lists the documents of the AGENTS folder that carry something of an assistant. They come in the
-   * order the person gave them in the sidebar, all at once, so next is always null. A document
-   * docs.read does not reach is left out. Permission `agents.read` (medium). Since 1.0.
+   * order the person gave them in the sidebar, all at once. A document docs.read does not reach is
+   * left out. Permission `agents.read` (medium). Since 1.0.
    */
   "agents.list": { args: AgentsListArgs; value: ListOfAgentRow };
   /**
    * Lists the hooks of Tisty, or the ones found in the files of the assistants. They come all at
-   * once, so next is always null. One of Tisty whose document docs.read does not reach is left out.
-   * Permission `agents.hooks` (critical). Since 1.0.
+   * once. One of Tisty whose document docs.read does not reach is left out. Permission
+   * `agents.hooks` (critical). Since 1.0.
    */
   "agents.listHooks": { args: AgentsListHooksArgs; value: ListOfHookListed };
   /**
@@ -3053,7 +3115,7 @@ export interface TistyMethods {
   "agents.openImport": { args: AgentsOpenImportArgs; value: AgentsImported };
   /**
    * Tells the folders a skill would be written to, against where it is now. It writes nothing. They
-   * come all at once, so next is always null. Permission `agents.read` (medium). Since 1.0.
+   * come all at once. Permission `agents.read` (medium). Since 1.0.
    */
   "agents.planSkill": { args: AgentsPlanSkillArgs; value: ListOfSkillFolder };
   /**
@@ -3143,8 +3205,9 @@ export interface TistyMethods {
    */
   "docs.get": { args: DocsGetArgs; value: DocRead };
   /**
-   * Lists the folders the plugin reaches. In the person's order. They come all at once. Permission
-   * `docs.read` (minimal). Since 1.0.
+   * Lists the folders the plugin reaches. In the person's order, all at once. With docs.private
+   * alone, the ones that hold a document of its type. Permission `docs.read` (minimal) or
+   * `docs.private` (risky). Since 1.0.
    */
   "docs.listFolders": { args: DocsListFoldersArgs; value: ListOfFolderCard };
   /**
@@ -3210,8 +3273,8 @@ export interface TistyMethods {
   /**
    * Tells how the files the plugin wrote outside Tisty stand. It never says a word, a size or a
    * print of what the file holds now. A file the person no longer approves is left out. They come
-   * all at once, so next is always null. Permission `linked.status` (medium) or `linked.read`
-   * (critical) or `linked.write` (critical) or `linked.resolve` (critical). Since 1.0.
+   * all at once. Permission `linked.status` (medium) or `linked.read` (critical) or `linked.write`
+   * (critical) or `linked.resolve` (critical). Since 1.0.
    */
   "linked.check": { args: LinkedCheckArgs; value: ListOfLinkedStatus };
   /**
@@ -3789,30 +3852,6 @@ export interface PluginTheme {
 export type ThemeToken = keyof Theme;
 export type Look = LookChangedArgs;
 
-export type PageKind =
-  | "main"
-  | "view"
-  | "block"
-  | "block-window"
-  | "block-picture"
-  | "sheet"
-  | "card";
-
-export interface Hello {
-  readonly tisty: number;
-  readonly kind: "hello";
-  readonly api: string;
-  readonly page: PageKind;
-  readonly permissions: readonly string[];
-  readonly look: Look;
-  // The task, document or tag a view was opened to show, as links.* names it.
-  readonly near?: string;
-  // Only in a page declared as a sheet.
-  readonly sheet?: SheetChangedArgs;
-  // Only in a page declared as a card.
-  readonly card?: CardChangedArgs;
-}
-
 // The licences a plugin and each library it bundles may be under, as SPDX writes them.
 export type PluginLicense =
   | "MIT"
@@ -3832,15 +3871,15 @@ export interface PluginPermission {
   readonly why: string;
   readonly class?: "minimal" | "medium" | "risky" | "critical";
   readonly list?: string;
-  // The name of a folder to suggest: the person picks the real one. "diary" with `docs.write` is
-  // the diary itself; to read it, `docs.private`.
+  // The name of a folder to suggest: the person picks the real one.
   readonly folder?: string;
   // A folder Tisty itself knows, in place of `folder` and with nothing to pick: "agents" is the AGENTS folder, on
   // every computer, and never another one someone gives that name.
   readonly root?: "agents";
   readonly hosts?: readonly string[];
   readonly event?: "tasks" | "docs" | "links" | "sync";
-  // The one type of document `docs.private` reads, `diary` or a plugin's `id/name`, or `ui.sheets` shows. Required there.
+  // The one type of document `docs.private` reads or `ui.sheets` shows, `diary` or a plugin's `id/name`. Required there.
+  // `diary` with `docs.write` writes in the diary, and in nothing else.
   readonly type?: string;
 }
 
@@ -3851,6 +3890,35 @@ export interface BundledLibrary {
   readonly license: PluginLicense;
   // Changed by the plugin's own build. Only then may it be one Tisty brings, which is otherwise declared in `uses`.
   readonly modified?: boolean;
+}
+
+// A type of document of the plugin's own. The person decides over its `policy`, which rules nothing until they do.
+export interface PluginDocument {
+  // The id of the plugin, a slash and a name.
+  readonly kind: string;
+  // What Settings calls it.
+  readonly title?: string;
+  // The line that marks a document of this type: `kind`, with that same kind.
+  readonly marker: { readonly field: "kind"; readonly value: string };
+  // Whose hand makes the first one.
+  readonly madeBy: "person" | "agents" | "plugin";
+  readonly write: {
+    // What an assistant may do in one: write as it likes, or nothing.
+    readonly mode: "free" | "none";
+    readonly signed: false;
+    // Whether an assistant may change the words already there. "no" when nothing is written.
+    readonly rewrite: "yes" | "no";
+    readonly attach: boolean;
+  };
+  readonly policy?: {
+    readonly agents?: "closed" | "ask" | "open";
+    readonly share?: "never" | "yes";
+    // Whether other plugins see them.
+    readonly plugins?: "hidden" | "own" | "visible";
+    // What counts them; each once.
+    readonly indices?: readonly ("brain" | "alike" | "review" | "forgotten")[];
+    readonly notes?: boolean;
+  };
 }
 
 // The `manifest.json` of a plugin. One that leaves out a field without a `?` is refused, and so is a field not here.
@@ -3887,7 +3955,7 @@ export interface PluginManifest {
   readonly linked?: readonly string[];
   readonly theme?: Partial<PluginTheme>;
   // The types of document it declares, which Tisty checks field by field.
-  readonly documents?: readonly object[];
+  readonly documents?: readonly PluginDocument[];
 }
 
 // Up to 500 at a time, oldest first. While `next` is not null there are more: send it back as `after` for those that follow.
@@ -3918,7 +3986,7 @@ export interface Answered {
 
 /** Whether it can still be given. */
 export type Ask =
-  /** Tisty can still ask for it. */
+  /** Tisty can still ask for it. A gesture, the person gives by pressing something. */
   | "now"
   /** It was said no to, and changes only in Tisty's settings or in the system's own. */
   | "settings"
@@ -3993,6 +4061,24 @@ export type Carried =
    * could not finish.
    */
   | "held";
+
+/** Why what a call names does not admit it. */
+export type Cause =
+  /** Its text holds a password or a key Tisty knows. */
+  | "secret"
+  /** A link lies on the way to the file. */
+  | "link"
+  /**
+   * By what it is, or as it stands, it does not take it. Of a file outside Tisty that the plugin
+   * may not read, nothing else is told.
+   */
+  | "change";
+
+/** What comes with a call Tisty finds unfit. */
+export interface CauseData {
+  /** Which of them it is. */
+  readonly cause: Cause;
+}
 
 /** What comes with a write on a document that says something else by now. */
 export interface ChangedData {
@@ -4132,9 +4218,10 @@ export interface Lacks {
   /** Whose yes is missing. */
   readonly by: By;
   /**
-   * The permission as the manifest names it or one of two others: folders, the files outside Tisty
-   * the system keeps to the person, and notifications, the notices of Tisty, turned off by the
-   * system or by the person.
+   * The permission as the manifest names it or one of four others: hosts, a site the person did not
+   * approve for the plugin; gesture, a click or a key of the person or a command they ran, right
+   * before the call; folders, the files outside Tisty the system keeps to the person; and
+   * notifications, the notices of Tisty, turned off by the system or by the person.
    */
   readonly permission: string;
 }
@@ -4165,9 +4252,10 @@ export type LinkedAnswer =
   /** It could not be written. It is told only of one asked for among others. */
   | "failed"
   /**
-   * It was not asked for: the document may not go there, the plugin never wrote the file it would
-   * take away or settle, or something is wrong with the file there, without saying what. Among
-   * others, also a file past eachFileTogetherBytes, which may still be asked for alone.
+   * It was not asked for: the document may not go there or holds a password or a key Tisty knows,
+   * the plugin never wrote the file it would take away or settle, or something is wrong with the
+   * file there, without saying what. Among others, also a file past eachFileTogetherBytes, which
+   * may still be asked for alone.
    */
   | "unfit"
   /**
@@ -4176,14 +4264,13 @@ export type LinkedAnswer =
    * for alone.
    */
   | "too-big"
-  /** It was not asked for: the document or the copy is not there. */
+  /**
+   * It was not asked for: the document or the copy is not there, or is out of the plugin's reach.
+   */
   | "missing"
   /** It was not asked for: the system does not let Tisty through. */
   | "barred"
-  /**
-   * It was not asked for: the document is out of the plugin's reach, or holds a password or a key
-   * Tisty knows.
-   */
+  /** It was not asked for: the plugin lacks the permission for what it would do there. */
   | "denied";
 
 /** The names of files the plugin may use from now on. */
@@ -4426,6 +4513,23 @@ export type OpenKind =
    */
   | "settings";
 
+/** Which page of the plugin this is. */
+export type PageKind =
+  /** The one that runs out of sight and hears the commands. */
+  | "main"
+  /** A view of the sidebar. */
+  | "view"
+  /** A block inside a document. */
+  | "block"
+  /** The window of its own of a block. */
+  | "block-window"
+  /** A block drawn as an image, out of sight. */
+  | "block-picture"
+  /** A document of a type the plugin shows whole. */
+  | "sheet"
+  /** A card beside a document. */
+  | "card";
+
 /** How a script ended. */
 export interface ProcessEnded {
   /**
@@ -4450,7 +4554,7 @@ export interface ProcessEnded {
 
 /** Why a call was refused. None of them counts against the plugin. */
 export type Refusal =
-  /** The message is not JSON, or weighs more than fits. Tisty lets the page go. */
+  /** The message is not JSON. Tisty lets the page go. */
   | "unreadable"
   /** The message is JSON, but no call: it has no method, or no id that serves. */
   | "malformed"
@@ -4460,13 +4564,16 @@ export type Refusal =
   | "invalid"
   /** Tisty could not do it. */
   | "failed"
-  /** The plugin lacks the permission, or what it asks for is out of its reach. */
+  /** A permission is missing, or a click of the person is: data.lacks tells which. */
   | "denied"
   /** Too many calls of the plugin are running, or it asks again too soon. */
   | "busy"
   /** The call took longer than its limit. */
   | "timeout"
-  /** The page that called was let go before the answer came. */
+  /**
+   * The call was let go before its answer came: its page, its plugin or a permission it ran on is
+   * gone.
+   */
   | "stopped"
   /** The person turned assistants off in Settings, Agents, so no plugin writes tasks either. */
   | "agents-off"
@@ -4474,17 +4581,20 @@ export type Refusal =
   | "full"
   /** The person has not approved that file outside Tisty. */
   | "unapproved"
-  /** What it names is not there. */
+  /**
+   * What it names is not there, or is out of the reach of the plugin, which Tisty never tells
+   * apart.
+   */
   | "missing"
-  /** It is larger than Tisty takes. */
+  /** It is larger than Tisty takes, or the whole message is. */
   | "too-big"
-  /** What it names may not take that change. */
+  /** What it names is in reach and does not admit it: data.cause tells why. */
   | "unfit"
   /** It changed meanwhile, so nothing was written over it. */
   | "changed"
-  /** It is locked or put away. */
+  /** It is locked, put away or closed. */
   | "locked"
-  /** Another computer may hold something newer. */
+  /** Another computer may hold something newer, or the text has not come down from it yet. */
   | "behind"
   /** The system does not let Tisty through. */
   | "barred"

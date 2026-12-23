@@ -145,6 +145,7 @@ import type {
   AbsentData,
   Answered,
   BlockSaid,
+  CauseData,
   ChangedData,
   Deleted,
   Drawing,
@@ -180,7 +181,7 @@ export interface RefusalData {
   readonly behind: SaidData;
   readonly busy: LaterData | SaidData;
   readonly changed: (ChangedData & SaidData) | SaidData;
-  readonly denied: (LacksData & SaidData) | SaidData;
+  readonly denied: LacksData & SaidData;
   readonly failed: SaidData;
   readonly full: FullData | SaidData;
   readonly invalid: (InvalidData & SaidData) | SaidData;
@@ -192,7 +193,7 @@ export interface RefusalData {
   readonly timeout: SaidData;
   readonly "too-big": SaidData;
   readonly unapproved: SaidData;
-  readonly unfit: UnfitData | SaidData;
+  readonly unfit: (CauseData & SaidData) | UnfitData;
   readonly unknown: SaidData;
   readonly unreadable: SaidData;
 }
@@ -286,14 +287,14 @@ export interface TistyMethods {
   "agents.keep": { args: AgentsKeepArgs; value: Answered };
   /**
    * Lists the documents of the AGENTS folder that carry something of an assistant. They come in the
-   * order the person gave them in the sidebar, all at once, so next is always null. A document
-   * docs.read does not reach is left out. Permission `agents.read` (medium). Since 1.0.
+   * order the person gave them in the sidebar, all at once. A document docs.read does not reach is
+   * left out. Permission `agents.read` (medium). Since 1.0.
    */
   "agents.list": { args: AgentsListArgs; value: ListOfAgentRow };
   /**
    * Lists the hooks of Tisty, or the ones found in the files of the assistants. They come all at
-   * once, so next is always null. One of Tisty whose document docs.read does not reach is left out.
-   * Permission `agents.hooks` (critical). Since 1.0.
+   * once. One of Tisty whose document docs.read does not reach is left out. Permission
+   * `agents.hooks` (critical). Since 1.0.
    */
   "agents.listHooks": { args: AgentsListHooksArgs; value: ListOfHookListed };
   /**
@@ -331,7 +332,7 @@ export interface TistyMethods {
   "agents.openImport": { args: AgentsOpenImportArgs; value: AgentsImported };
   /**
    * Tells the folders a skill would be written to, against where it is now. It writes nothing. They
-   * come all at once, so next is always null. Permission `agents.read` (medium). Since 1.0.
+   * come all at once. Permission `agents.read` (medium). Since 1.0.
    */
   "agents.planSkill": { args: AgentsPlanSkillArgs; value: ListOfSkillFolder };
   /**
@@ -421,8 +422,9 @@ export interface TistyMethods {
    */
   "docs.get": { args: DocsGetArgs; value: DocRead };
   /**
-   * Lists the folders the plugin reaches. In the person's order. They come all at once. Permission
-   * `docs.read` (minimal). Since 1.0.
+   * Lists the folders the plugin reaches. In the person's order, all at once. With docs.private
+   * alone, the ones that hold a document of its type. Permission `docs.read` (minimal) or
+   * `docs.private` (risky). Since 1.0.
    */
   "docs.listFolders": { args: DocsListFoldersArgs; value: ListOfFolderCard };
   /**
@@ -488,8 +490,8 @@ export interface TistyMethods {
   /**
    * Tells how the files the plugin wrote outside Tisty stand. It never says a word, a size or a
    * print of what the file holds now. A file the person no longer approves is left out. They come
-   * all at once, so next is always null. Permission `linked.status` (medium) or `linked.read`
-   * (critical) or `linked.write` (critical) or `linked.resolve` (critical). Since 1.0.
+   * all at once. Permission `linked.status` (medium) or `linked.read` (critical) or `linked.write`
+   * (critical) or `linked.resolve` (critical). Since 1.0.
    */
   "linked.check": { args: LinkedCheckArgs; value: ListOfLinkedStatus };
   /**
