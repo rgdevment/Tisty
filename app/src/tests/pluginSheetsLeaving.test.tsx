@@ -27,6 +27,7 @@ vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({
     isMaximized: () => Promise.resolve(false),
     onResized: () => Promise.resolve(() => {}),
+    onCloseRequested: () => Promise.resolve(() => {}),
   }),
 }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({

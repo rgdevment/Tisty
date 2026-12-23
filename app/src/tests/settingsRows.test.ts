@@ -78,15 +78,17 @@ describe("the rows", () => {
     });
   });
 
-  it("offer every row, except relay, the plugins page, the diary's card and the folder shelf while their flags are off", () => {
+  it("offer every row, except the sheets with none to choose, and relay, the plugins page, the diary's card and the folder shelf while their flags are off", () => {
     for (const id of ROW_IDS) {
       const { page, shelf } = ROWS[id];
       const expected =
         id === "relay"
           ? PICK_UP_AND_RELAY
-          : page === "plugins" || id === "diaryReach"
-            ? PLUGINS
-            : shelf === undefined || shelfOffered(shelf);
+          : id === "pluginSheets"
+            ? false
+            : page === "plugins" || id === "diaryReach"
+              ? PLUGINS
+              : shelf === undefined || shelfOffered(shelf);
       expect(offered(id)).toBe(expected);
     }
   });

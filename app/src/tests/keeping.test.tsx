@@ -1,11 +1,14 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
+import type { OpenPlugin } from "tisty-api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { heard, toldAside } from "../coming";
 import { credit } from "../crediting";
 import { PICK_UP_AND_RELAY, PLUGINS } from "../featureFlags";
 import { adopt, fill, perCount, t } from "../locales";
+import { setOpen } from "../plugins/host";
+import { seeWays } from "../plugins/sheets";
 import {
   offered,
   ROW_IDS,
@@ -4003,7 +4006,32 @@ describe("the settings search index", () => {
     return seen;
   };
 
+  const opensDiary = async () => {
+    const scribe: OpenPlugin = {
+      id: "scribe",
+      name: "Scribe",
+      contributes: {
+        commands: [],
+        views: [],
+        bars: [],
+        blocks: [],
+        sheets: [{ kind: "diary", entry: "sheet.html", layout: "days", menu: [] }],
+      },
+      granted: ["ui.sheets.others"],
+    };
+    const prior = ipc.answer;
+    ipc.answer = (cmd, args) =>
+      cmd === "plugin_sheet_ways"
+        ? Promise.resolve([
+            { kind: "diary", plugin: "scribe", plain: false, others: [], fresh: [] },
+          ])
+        : prior(cmd, args);
+    setOpen([scribe]);
+    await seeWays([scribe]);
+  };
+
   it("holds every row a page draws, alone and synced, the door shut and open", async () => {
+    if (PLUGINS) await opensDiary();
     const alone = await visit();
     carrying.chosen = "C:/Users/someone/OneDrive/Tisty";
     Object.assign(serving, { on: true, called: "espino 3" });
@@ -4016,6 +4044,9 @@ describe("the settings search index", () => {
       (id) => offered(id) && ROWS[id].page !== "about" && !seen.has(id),
     );
     expect(unseen).toEqual([]);
+    expect(seen.has("pluginSheets")).toBe(PLUGINS);
+    setOpen(null);
+    await act(() => seeWays([]));
   });
 
   it("holds every row the about page draws", async () => {
