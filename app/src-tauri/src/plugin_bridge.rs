@@ -1381,3 +1381,7 @@ async fn said_yes<T: Send + 'static>(
 #[cfg(test)]
 #[path = "plugin_bridge_test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "plugin_bridge_brain_test.rs"]
+mod brain_tests;
