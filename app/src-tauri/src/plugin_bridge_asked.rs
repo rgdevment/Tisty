@@ -58,6 +58,7 @@ pub fn targets(
     Ok(named
         .iter()
         .filter(wanted)
+        .filter(|pattern| !targets::only_own(pattern, bases))
         .filter_map(|pattern| {
             let at = targets::shown(pattern, bases)?;
             Some(Target {
