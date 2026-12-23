@@ -13,6 +13,8 @@ const SEAL: &str = concat!(
     include_str!("plugin_seal.js"),
     include_str!("plugin_keys.js")
 );
+// Where the script names the origin of Tisty's window, the only page its port may go to.
+const WINDOW: &str = "{{window}}";
 const LONGEST_PATH: usize = 512;
 // Among what the window is served from, a folder for each library Tisty brings: the very files the window loads.
 const LIBRARIES: &str = "libraries";
@@ -209,21 +211,25 @@ fn answered(id: &str, file: &Path, body: Vec<u8>) -> Response<Vec<u8>> {
         .unwrap_or_else(|_| refused(StatusCode::INTERNAL_SERVER_ERROR))
 }
 
+fn seal(window: &str) -> String {
+    SEAL.replace(WINDOW, window)
+}
+
 // connect-src does not govern WebRTC, so a plugin's frames, and any frame they make, never get its constructors.
-pub fn sealing<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+pub fn sealing<R: tauri::Runtime>(window: &str) -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::new("plugin-seal")
-        .js_init_script_on_all_frames(SEAL)
+        .js_init_script_on_all_frames(seal(window))
         .build()
 }
 
-pub fn served<R: tauri::Runtime>(building: tauri::Builder<R>) -> tauri::Builder<R> {
+pub fn served<R: tauri::Runtime>(building: tauri::Builder<R>, window: &str) -> tauri::Builder<R> {
     use crate::platform::{Current, PluginFrames};
     use tauri::Manager;
     if !cfg!(tisty_flag = "plugins") || !Current.frames_held_apart() {
         return building;
     }
     building
-        .plugin(sealing())
+        .plugin(sealing(window))
         .manage(Live::default())
         .register_asynchronous_uri_scheme_protocol(SCHEME, |context, request, responder| {
             let app = context.app_handle().clone();

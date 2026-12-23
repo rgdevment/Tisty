@@ -20,6 +20,7 @@ import { forgetItems, readItems } from "./items";
 import { checks, reads } from "./methods";
 import { copies } from "./opening";
 import { namedAfter, saves } from "./saving";
+import { nameless } from "./saying";
 import { tellsDone } from "./tellsDone";
 import { tended } from "./tended";
 
@@ -162,7 +163,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
           } catch (e) {
             if (e instanceof BridgeRefusal) throw e;
             setNote(saidPlainly(e));
-            throw new BridgeRefusal("failed");
+            throw new BridgeRefusal("failed", { reason: nameless(e) });
           } finally {
             writing.current = false;
             setSaving(false);

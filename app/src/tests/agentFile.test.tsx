@@ -226,6 +226,7 @@ describe("any other document's column", () => {
   it("keeps the paper and the outline", async () => {
     render(
       <Beside
+        shape="tabs"
         title="Notas"
         paper="dev_a-0001"
         doc="01D"
@@ -239,7 +240,6 @@ describe("any other document's column", () => {
         making={false}
         onCopy={() => {}}
         onTakeOut={() => {}}
-        onShut={() => {}}
         onApart={() => {}}
       />,
     );

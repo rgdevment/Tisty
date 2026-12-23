@@ -324,15 +324,15 @@ describe("the document being written", () => {
     store.bodies["a3f1-0001"] = "# Compras\n\nleche y pan";
     show("a3f1-0001");
     await screen.findByLabelText("editor");
-    expect(screen.getByRole("button", { name: t("beside") })).toBeTruthy();
+    expect(screen.getByRole("button", { name: t("asideShow") })).toBeTruthy();
     expect(document.querySelector("[data-focus-count]")).toBeNull();
 
     act(() => focusTo(true));
-    expect(screen.queryByRole("button", { name: t("beside") })).toBeNull();
+    expect(screen.queryByRole("button", { name: t("asideShow") })).toBeNull();
     expect(document.querySelector("[data-focus-count]")?.textContent).toBe("4 words");
 
     act(() => focusTo(false));
-    expect(screen.getByRole("button", { name: t("beside") })).toBeTruthy();
+    expect(screen.getByRole("button", { name: t("asideShow") })).toBeTruthy();
   });
 
   it("leaves focus mode when the open document is closed", async () => {
@@ -1760,7 +1760,7 @@ describe("an agent's document", () => {
     expect(trail.closest(".ribbon")?.classList.contains("agent-ribbon")).toBe(true);
     expect(trail.closest(".ribbon-title")).toBeNull();
     expect(document.querySelector("[data-beside]")).toBeNull();
-    expect(screen.queryByRole("button", { name: t("beside") })).toBeNull();
+    expect(document.querySelector("[data-side-turn]")).toBeNull();
   });
 
   it("edits an agent document without its Tisty block and writes the block back in front", async () => {

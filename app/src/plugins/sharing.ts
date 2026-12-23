@@ -1,4 +1,4 @@
-import type { FullData, PluginMethods, RefusalData } from "tisty-api";
+import type { FullData, PluginMethods } from "tisty-api";
 import { type Bridge, BridgeRefusal, type Theirs } from "./bridge";
 
 export const SHARE_METHODS = {
@@ -65,7 +65,7 @@ function instant(said: unknown): string | undefined {
 
 function refusedBy({ message, data }: Theirs): ShareRefusal {
   if (!SAID_BY_PLUGIN.includes(message)) return new ShareRefusal("garbled");
-  const said: Partial<Record<keyof RefusalData["full"], unknown>> = isRecord(data) ? data : {};
+  const said: Partial<Record<keyof FullData, unknown>> = isRecord(data) ? data : {};
   const code = message === "full" && said.kind === QUOTA ? "quota" : (message as SaidByPlugin);
   return new ShareRefusal(code, instant(said.untilAt));
 }

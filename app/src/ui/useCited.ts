@@ -62,7 +62,7 @@ export const citedPanel = (
         {
           kind: "cited",
           label: t("citedBy"),
-          gist: citing?.length ? `${citing.length}` : "",
+          gist: citing?.length ? `${citing.length}` : citing ? t("citedNone") : "",
           none: t(citing ? "citedNobody" : "citedNotReady"),
           citers: (citing ?? []).map((one) => citerOf(one, onPick)),
           open: Boolean(citing?.length),

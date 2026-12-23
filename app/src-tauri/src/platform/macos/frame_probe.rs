@@ -130,6 +130,10 @@ fn served(
             include_bytes!("../../../tests/isolation/page/empty.wasm"),
             "application/wasm",
         ),
+        "made.html" => (
+            include_bytes!("../../../tests/isolation/page/made.html"),
+            "text/html",
+        ),
         "keyed.html" => (
             include_bytes!("../../../tests/isolation/page/keyed.html"),
             "text/html",
@@ -312,9 +316,12 @@ fn run(trial: Trial) -> Ran {
     let addons = std::env::temp_dir().join(format!("tisty-isolation-{}", std::process::id()));
     let live = packaged(&addons);
 
+    let context = tauri::generate_context!("tests/isolation/tauri.conf.json", test = true);
     let app = tauri::Builder::default()
         .plugin(kept_home)
-        .plugin(crate::plugin_frame::sealing())
+        .plugin(crate::plugin_frame::sealing(&crate::engine::origin(
+            context.config(),
+        )))
         .manage(heard.clone())
         .register_uri_scheme_protocol("tisty-plugin", move |_, request| served(&live, &request))
         .invoke_handler(tauri::generate_handler![probe_hit, probe_done])
@@ -329,10 +336,7 @@ fn run(trial: Trial) -> Ran {
                 .build()?;
             Ok(())
         })
-        .build(tauri::generate_context!(
-            "tests/isolation/tauri.conf.json",
-            test = true
-        ))
+        .build(context)
         .unwrap();
 
     let (ended, waiting) = std::sync::mpsc::channel::<()>();
@@ -447,6 +451,10 @@ fn what_webkit_holds_by_itself(ran: &Ran) {
     );
     assert_eq!(report["windowRtc"], "function");
 
+    assert_eq!(
+        frames["plugin-open"]["madeKeys"], "ok \"kept\"",
+        "a frame a plugin made handed the plugin the port meant for Tisty's window"
+    );
     let packaged = &frames["plugin-packaged"];
     assert_eq!(
         packaged["inline"], false,
