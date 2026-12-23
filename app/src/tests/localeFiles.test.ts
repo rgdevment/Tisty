@@ -333,3 +333,18 @@ describe("falling back", () => {
     expect(t("tongue")).toBe(english.tongue);
   });
 });
+
+describe("the French of Tisty", () => {
+  const TO_MORE_THAN_ONE = new Set(["clashFront", "identityPrint", "leadAgents"]);
+  const FORMAL =
+    /(?<![\p{L}-])(vous|votre|vos|vôtres?|êtes|(?:faites|dites)(?=-)|(?!(?:ch|ass|rend|emmen)ez)\p{L}+ez)(?!\p{L})/iu;
+
+  it("speaks to one person as «tu»", () => {
+    const formal = Object.values(folders.fr.groups).flatMap((group) =>
+      Object.entries(group)
+        .filter(([key, text]) => !TO_MORE_THAN_ONE.has(key) && FORMAL.test(String(text)))
+        .map(([key]) => key),
+    );
+    expect(formal).toEqual([]);
+  });
+});
