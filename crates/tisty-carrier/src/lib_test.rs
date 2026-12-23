@@ -183,3 +183,62 @@ fn a_folder_being_considered_answers_for_its_place_without_being_chosen() {
     assert_eq!(carrier.place(), Some(desk.shared.as_path()));
     assert_eq!(carrier.unclaimed(), Holding::Whole);
 }
+
+#[test]
+fn a_folder_synced_through_and_then_left_holds_what_the_list_names_and_nothing_else() {
+    let desk = desk();
+    let folder = Folder::at(desk.shared.clone());
+    let whose = DeviceId(desk.here.device.clone());
+    let paths = tisty_core::Paths::new(&desk.here.data, desk.here.data.join("config"));
+    let key = tisty_core::signing::mine(&paths, &whose).unwrap();
+    tisty_core::vouched::confirm(&desk.here.data, &whose, &tisty_core::signing::shown(&key));
+    let paper = desk.here.data.with_file_name("contrato.pdf");
+    std::fs::write(&paper, b"el contrato").unwrap();
+    let kept = tisty_core::attach::keep(&paper, &desk.here.data, tisty_core::attach::COPIED_IN_DOC)
+        .unwrap();
+    let body = format!("# Kit\n\n[contrato]({})", kept.at);
+    tisty_core::docs::write(&desk.here.data.join("docs"), "dev_a-0001", &body).unwrap();
+    tisty_core::Store::open(desk.here.data.join(STORE), whose.clone())
+        .unwrap()
+        .signing_with(tisty_core::signing::mine(&paths, &whose))
+        .append(Op::DocAdd {
+            id: ulid::Ulid::generate(),
+            d: tisty_core::event::DocAdd {
+                step_of: None,
+                wrote: None,
+                guest: false,
+                sown: false,
+                made: None,
+                by: None,
+                said: None,
+                file: "dev_a-0001".to_string(),
+                order: "a0".into(),
+                folder: None,
+                page_of: None,
+                task_of: None,
+                edited: None,
+            },
+        })
+        .unwrap();
+
+    folder
+        .carry(&desk.here, round(Way::Both, &mut |_| {}))
+        .unwrap();
+    let left = tisty_core::moved::said(
+        &key,
+        tisty_core::moved::Leaving {
+            by: &whose,
+            to: "local",
+            at: 1,
+            store: &tisty_core::moved::store_of(&desk.here.data),
+            place: &tisty_core::moved::place_of(&Sync::Folder(desk.shared.clone())),
+        },
+    );
+    folder.leave_word(&left).unwrap();
+
+    let there: std::collections::BTreeSet<String> = std::fs::read_dir(&desk.shared)
+        .unwrap()
+        .map(|one| one.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(there, LAID_OUT.map(str::to_owned).into_iter().collect());
+}

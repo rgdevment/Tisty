@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use super::System;
-use crate::contracts::folders::{local_roots, project};
+use crate::contracts::folders::{local_roots, project, window_homes_of_the_user};
 use crate::{Folders, Roots, STORE_PACKAGE, STORE_PACKAGE_PREFIX, under_windows_apps};
 
 impl Folders for System {
@@ -39,6 +39,18 @@ impl Folders for System {
             })
             .map(|one| inside(one.path()))
             .find(|at| at.is_dir())
+    }
+
+    fn window_homes(&self, id: &str) -> Vec<PathBuf> {
+        let mut all = window_homes_of_the_user(id);
+        // The Store gives the window its own copy of `AppData`, inside the package.
+        if let Some(home) = self.home() {
+            let package = home.join(r"AppData\Local\Packages").join(STORE_PACKAGE);
+            all.extend(
+                ["Local", "Roaming"].map(|one| package.join("LocalCache").join(one).join(id)),
+            );
+        }
+        all
     }
 
     fn from_the_store(&self, running: &Path) -> bool {

@@ -131,6 +131,7 @@
   "pluginNoUnknownPermission": "Elle demande une autorisation que Tisty ne connaît pas : {{name}}.",
   "pluginNoReserved": "Elle utilise un nom réservé aux extensions de Tisty : {{name}}.",
   "pluginNoReviewedFence": "Elle veut dessiner les blocs {{name}}, ce que seule une extension vérifiée par Tisty peut faire. Elle ne s'installe pas.",
+  "pluginNoOwnFolder": "Elle demande des fichiers des dossiers de Tisty ({{name}}), et aucune extension n'y accède ainsi. Elle ne s'installe pas.",
   "pluginMermaid": "Diagrammes Mermaid",
   "pluginMermaidWhy": "Plusieurs extensions peuvent les dessiner. Choisissez laquelle le fait.",
   "pluginMermaidNone": "Choisissez une extension",

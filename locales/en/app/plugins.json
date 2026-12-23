@@ -131,6 +131,7 @@
   "pluginNoUnknownPermission": "It asks for a permission Tisty does not know: {{name}}.",
   "pluginNoReserved": "It uses a name reserved for Tisty's own plugins: {{name}}.",
   "pluginNoReviewedFence": "It wants to draw the {{name}} blocks, and only a plugin Tisty reviewed may. It does not install.",
+  "pluginNoOwnFolder": "It asks for files in Tisty's own folders ({{name}}), and no plugin reaches them that way. It does not install.",
   "pluginMermaid": "Mermaid diagrams",
   "pluginMermaidWhy": "More than one plugin can draw them. Choose which one does.",
   "pluginMermaidNone": "Choose a plugin",
