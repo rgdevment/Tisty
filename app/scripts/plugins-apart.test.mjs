@@ -61,9 +61,9 @@ test("the files of Brainsty belong to it", () => {
 });
 
 test("the files of Agents belong to it", () => {
-  assert.equal(pluginOf("agentGroups.ts"), "agents");
+  assert.equal(pluginOf("ui/AgentCard.tsx"), "agents");
   assert.equal(pluginOf("ui/Agents.tsx"), "agents");
-  assert.equal(pluginOf("ui/HomeSkills.tsx"), "agents");
+  assert.equal(pluginOf("skillMeter.ts"), "agents");
   assert.equal(pluginOf("ui/UserHooks.tsx"), "agents");
 });
 
@@ -74,6 +74,13 @@ test("the AGENTS folder, connecting an agent and Tisty's own skills stay in the 
   assert.equal(pluginOf("agentsWelcome.ts"), undefined);
   assert.equal(pluginOf("ui/WelcomeAgents.tsx"), undefined);
   assert.equal(pluginOf("ui/TistySkills.tsx"), undefined);
+});
+
+test("the pieces Tisty draws the rows of a plugin with stay in the core", () => {
+  assert.equal(pluginOf("agentGroups.ts"), undefined);
+  assert.equal(pluginOf("ui/agentRows.ts"), undefined);
+  assert.equal(pluginOf("ui/AgentGroupRows.tsx"), undefined);
+  assert.equal(pluginOf("ui/HomeSkills.tsx"), undefined);
 });
 
 test("a file of the core belongs to no plugin", () => {

@@ -63,34 +63,31 @@ export function AddButton({
 
 const REOPENS_MS = 200;
 
-/// The one «+» of Rules: straight to the rule when a single agent can take one, else a menu of agents.
-function NewRuleButton({
-  targets,
+/// A «+» with options: straight to the only one there is, else a menu of them.
+export function AddMenu({
+  label,
+  rowKey,
   rowOf,
-  onNewRule,
-}: Readonly<{ targets: readonly RuleTarget[]; rowOf: RowOf; onNewRule: (level: string) => void }>) {
+  choices,
+  onAdd,
+}: Readonly<{
+  label: string;
+  rowKey: string;
+  rowOf: RowOf;
+  choices: Choice[];
+  onAdd?: () => void;
+}>) {
   const [at, setAt] = useState<Anchor | null>(null);
   const shutAt = useRef(Number.NEGATIVE_INFINITY);
-  const only = targets.length === 1 ? targets[0] : null;
-  const label = !only
-    ? t("agentGroupNewRule")
-    : only.level === "global"
-      ? t("agentGroupNewRuleForAll")
-      : fill("agentGroupNewRuleOf", only.named);
   const open = (button: HTMLElement) => {
-    if (only) return onNewRule(only.level);
+    if (choices.length < 2) return (choices[0]?.onPick ?? onAdd)?.();
     if (performance.now() - shutAt.current < REOPENS_MS) return;
     const box = button.getBoundingClientRect();
     setAt((was) => (was ? null : { x: box.left, y: box.bottom + 4, top: box.top }));
   };
-  const choices: Choice[] = targets.map((one) => ({
-    key: one.level,
-    label: one.named,
-    onPick: () => onNewRule(one.level),
-  }));
   return (
     <>
-      <AddButton label={label} rowKey="rules:new" rowOf={rowOf} onAdd={open} />
+      <AddButton label={label} rowKey={rowKey} rowOf={rowOf} onAdd={open} />
       {at && (
         <Menu
           at={at}
@@ -106,7 +103,26 @@ function NewRuleButton({
   );
 }
 
-function AgentHeading({
+function NewRuleButton({
+  targets,
+  rowOf,
+  onNewRule,
+}: Readonly<{ targets: readonly RuleTarget[]; rowOf: RowOf; onNewRule: (level: string) => void }>) {
+  const only = targets.length === 1 ? targets[0] : null;
+  const label = !only
+    ? t("agentGroupNewRule")
+    : only.level === "global"
+      ? t("agentGroupNewRuleForAll")
+      : fill("agentGroupNewRuleOf", only.named);
+  const choices = targets.map((one) => ({
+    key: one.level,
+    label: one.named,
+    onPick: () => onNewRule(one.level),
+  }));
+  return <AddMenu label={label} rowKey="rules:new" rowOf={rowOf} choices={choices} />;
+}
+
+export function AgentHeading({
   named,
   depth,
   step,
@@ -118,6 +134,53 @@ function AgentHeading({
     >
       {named}
     </li>
+  );
+}
+
+export interface TistySeeing {
+  tistySkills: boolean;
+  agents: readonly Wired[] | null;
+  known?: KnownAgents;
+  onHooks?: () => void;
+}
+
+/// What Tisty brings, in a section of its own: nothing when it brings nothing here.
+export function TistySection({
+  tistySkills,
+  agents,
+  known,
+  onHooks,
+  id,
+  depth,
+  step,
+  rowOf,
+  sections,
+}: Readonly<
+  TistySeeing & { id: string; depth: number; step: number; rowOf: RowOf; sections: Sections }
+>) {
+  if (!tistySkills && !(tistyHookLines(agents).length > 0 && onHooks)) return null;
+  return (
+    <TistyOwnRow
+      depth={depth + 1}
+      step={step}
+      rowOf={rowOf}
+      known={known}
+      agents={agents}
+      skillsShown={tistySkills}
+      onHooks={onHooks}
+      within={(rows) => (
+        <TreeSection
+          id={id}
+          label="agentGroupTisty"
+          depth={depth}
+          step={step}
+          rowOf={rowOf}
+          sections={sections}
+        >
+          {rows}
+        </TreeSection>
+      )}
+    />
   );
 }
 
@@ -155,7 +218,6 @@ export default function AgentGroupRows({
 }: Readonly<Props>) {
   const showsRules = groups.rules.length > 0 || (!!onNewRule && groups.ruleTargets.length > 0);
   const showsHooks = groups.hooks.length > 0 || !!onNewHook;
-  const tistyHooks = tistyHookLines(agents).length > 0 && !!onHooks;
   const inner = depth + 1;
   const section = { depth, step, rowOf, sections };
   return (
@@ -224,22 +286,14 @@ export default function AgentGroupRows({
           <UserHookRows hooks={groups.hooks} depth={inner} paper={paper} />
         </TreeSection>
       )}
-      {(tistySkills || tistyHooks) && (
-        <TistyOwnRow
-          depth={inner}
-          step={step}
-          rowOf={rowOf}
-          known={known}
-          agents={agents}
-          skillsShown={tistySkills}
-          onHooks={onHooks}
-          within={(rows) => (
-            <TreeSection id={sectionKey(scope, "tisty")} label="agentGroupTisty" {...section}>
-              {rows}
-            </TreeSection>
-          )}
-        />
-      )}
+      <TistySection
+        id={sectionKey(scope, "tisty")}
+        tistySkills={tistySkills}
+        agents={agents}
+        known={known}
+        onHooks={onHooks}
+        {...section}
+      />
     </>
   );
 }

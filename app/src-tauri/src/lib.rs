@@ -50,6 +50,8 @@ mod plugin_bundled;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_capture;
 #[cfg(tisty_flag = "plugins")]
+mod plugin_cards;
+#[cfg(tisty_flag = "plugins")]
 mod plugin_create;
 // Only the bridge reads it, and the bridge is built with the plugins flag alone.
 #[cfg(not(tisty_flag = "plugins"))]
@@ -95,6 +97,8 @@ mod plugin_settings;
 mod plugin_sheets;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_tasks;
+#[cfg(tisty_flag = "plugins")]
+mod plugin_trees;
 mod queued;
 mod quick_keys;
 mod reaching;

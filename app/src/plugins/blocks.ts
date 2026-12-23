@@ -117,14 +117,18 @@ export const holdsPluginBlock = (one: Element, plugins = openPlugins()): boolean
 };
 
 // A frame says how tall it wants to be; one that keeps climbing stops where it got to.
-export const sized = (framed: () => HTMLIFrameElement, heard?: (height: number) => void) => {
+export const sized = (
+  framed: () => HTMLIFrameElement,
+  heard?: (height: number) => void,
+  shortest = SHORTEST,
+) => {
   const climbs: number[] = [];
   return async (args: unknown) => {
     const frame = framed();
     const { height } = argued(args, ["height"]);
     if (typeof height !== "number" || !Number.isFinite(height)) throw new BridgeRefusal("invalid");
-    const now = Math.min(TALLEST, Math.max(SHORTEST, Math.ceil(height)));
-    const was = Number.parseFloat(frame.style.height) || SHORTEST;
+    const now = Math.min(TALLEST, Math.max(shortest, Math.ceil(height)));
+    const was = Number.parseFloat(frame.style.height) || shortest;
     heard?.(now);
     if (Math.ceil(was) === now) return null;
     if (now > was) {

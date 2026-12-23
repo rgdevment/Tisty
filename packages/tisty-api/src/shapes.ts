@@ -1283,6 +1283,13 @@ export interface Theme {
   readonly soft: string;
 }
 
+/**
+ * What Tisty draws by itself in Agents: skill-readers, whether an agent may read another's skills;
+ * skills-short, the skills some agents do not reach; skills-unused, the line that narrows its
+ * section to the skills nobody used; and tisty-own, the section of Tisty's own skills and hooks.
+ */
+export type TistyRow = "skill-readers" | "skills-short" | "skills-unused" | "tisty-own";
+
 /** The same document in another language. */
 export interface Tongue {
   /** The id of that document. */
@@ -1290,6 +1297,111 @@ export interface Tongue {
   /** The language. */
   readonly lang: string;
 }
+
+/** The + of a section, which runs one of the plugin's commands. */
+export interface TreeAdd {
+  /** The id of an action of the tree in the manifest. */
+  readonly action: string;
+  /** What the menu of the + offers, each value once. With one, the + takes it with no menu. */
+  readonly choices?: readonly TreeChoice[];
+}
+
+/** One of the options the + of a section offers. */
+export interface TreeChoice {
+  /** What the person reads. */
+  readonly name: string;
+  /** What the command gets as choice. */
+  readonly value: string;
+}
+
+/** The few words at the right of a document. */
+export interface TreeNote {
+  /** The id of a note of the tree in the manifest. */
+  readonly id: string;
+  /** What goes where the note says {name}: there when it says it, and only then. */
+  readonly name?: string;
+}
+
+/**
+ * A row of the sidebar, drawn by Tisty: a section, a folder, a name over some documents, a
+ * document, or one Tisty draws by itself.
+ */
+export type TreeRow =
+  | {
+      /** What it holds. */
+      readonly rows: readonly TreeRow[];
+      /** The id of a section of the tree in the manifest, once in each place. */
+      readonly section: string;
+      /** The + beside it. */
+      readonly add?: TreeAdd;
+      readonly folder?: never;
+      readonly name?: never;
+      readonly doc?: never;
+      readonly note?: never;
+      readonly state?: never;
+      readonly tisty?: never;
+    }
+  | {
+      /** The id of a folder under the root, once in the whole tree. */
+      readonly folder: string;
+      /** What it holds. Whatever else is in it goes after, drawn as Tisty would. */
+      readonly rows: readonly TreeRow[];
+      readonly add?: never;
+      readonly section?: never;
+      readonly name?: never;
+      readonly doc?: never;
+      readonly note?: never;
+      readonly state?: never;
+      readonly tisty?: never;
+    }
+  | {
+      /**
+       * The name of an agent or a skill, on one line. Over the files of one skill it folds, as a
+       * skill does.
+       */
+      readonly name: string;
+      /** What goes under it. */
+      readonly rows: readonly TreeRow[];
+      readonly add?: never;
+      readonly section?: never;
+      readonly folder?: never;
+      readonly doc?: never;
+      readonly note?: never;
+      readonly state?: never;
+      readonly tisty?: never;
+    }
+  | {
+      /**
+       * The id of a document under the root, once in the whole tree. Its name, its menu and what
+       * opens it are Tisty's.
+       */
+      readonly doc: string;
+      /** The few words at its right. */
+      readonly note?: TreeNote;
+      /**
+       * The id of a state of the tree in the manifest. Once the document changes, Tisty shows it as
+       * not confirmed until the tree is said again.
+       */
+      readonly state?: string;
+      readonly add?: never;
+      readonly rows?: never;
+      readonly section?: never;
+      readonly folder?: never;
+      readonly name?: never;
+      readonly tisty?: never;
+    }
+  | {
+      /** Which one, once in each place. */
+      readonly tisty: TistyRow;
+      readonly add?: never;
+      readonly rows?: never;
+      readonly section?: never;
+      readonly folder?: never;
+      readonly name?: never;
+      readonly doc?: never;
+      readonly note?: never;
+      readonly state?: never;
+    };
 
 /** What a plugin says with words it did not keep. */
 export interface UnfitData {
