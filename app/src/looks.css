@@ -334,7 +334,7 @@
 [data-list] [data-row] {
   position: relative;
 }
-:root:not([data-look="serene"]) [data-list] [data-row]::after {
+:root:not([data-look="serene"]) [data-list] [data-row]:not(.bg-active)::after {
   content: "";
   position: absolute;
   inset: auto 10px 0 40px;
