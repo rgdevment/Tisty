@@ -6,7 +6,8 @@ const TAG = /<form(?=[\s/>])|<(?:button|input)\b[^>]*\stype\s*=\s*["']?submit\b/
 const COMMENT = /<!--[\s\S]*?-->/g;
 // Only those that start a line: inside a line it may be the words of a string.
 const REMARK = /^[ \t]*(?:\/\*[\s\S]*?\*\/|\/\/.*$)/gm;
-const MADE = /\bcreateElement(?:NS)?\(\s*(?:[^(),]+,\s*)?(["'`])form\1|<form(?=[\s/>])/g;
+const MADE = /\bcreateElement(?:NS)?\(\s*(?:[^(),]+,\s*)?(["'`])form\1/g;
+const MARKUP = /<form(?=[\s/>])/gi;
 // What a tag becomes once compiled, which any call may look like: the line it came from tells.
 const CALLED = /[\w$)]\(\s*(["'`])form\1\s*,\s*(?:\{|null\b|void 0\b)/g;
 const WRITTEN = /<form\b|\b(?:h|jsxs?|jsxDEV|createElement)\(/;
@@ -29,21 +30,27 @@ function inPage(folder, page) {
 
 function inCode(folder, built, path, map) {
   const code = without(readFileSync(join(built, path), "utf8"), REMARK);
+  const found = (what, written) => [...code.matchAll(what)].map(({ index }) => ({ index, written }));
   const hits = [
-    ...[...code.matchAll(MADE)].map(({ index }) => ({ index, sure: true })),
-    ...[...code.matchAll(CALLED)].map(({ index }) => ({ index, sure: false })),
+    ...found(MADE, () => true),
+    // Words that only name the tag never close it.
+    ...found(MARKUP, (lines) => lines.some((one) => /<\/form/i.test(one))),
+    ...found(CALLED, (lines, line) => WRITTEN.test(lines[line] ?? "")),
   ];
   if (hits.length === 0) return [];
   const own = ownOf(folder, built, path, map);
   const pieces = tied(map.mappings);
-  return hits.flatMap(({ index, sure }) => {
+  return hits.flatMap(({ index, written }) => {
     const line = lineAt(code, index);
     const column = index - (code.lastIndexOf("\n", index - 1) + 1);
-    const from = pieces.findLast((one) => one.builtLine === line && one.builtColumn <= column + 1);
+    const from = pieces.findLast((one) => one.builtLine < line || (one.builtLine === line && one.builtColumn <= column + 1));
     const name = from && own[from.source];
     if (!name) return [];
-    const said = readFileSync(join(folder, name), "utf8").split("\n")[from.line] ?? "";
-    return sure || WRITTEN.test(said) ? [{ name, line: from.line + 1 }] : [];
+    const lines = readFileSync(join(folder, name), "utf8").split("\n");
+    if (!written(lines, from.line)) return [];
+    // A text of several lines has its place only where it starts, and keeps its lines.
+    const inside = from.line + line - from.builtLine;
+    return [{ name, line: (/<form/i.test(lines[inside] ?? "") ? inside : from.line) + 1 }];
   });
 }
 

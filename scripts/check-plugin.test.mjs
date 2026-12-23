@@ -665,6 +665,10 @@ export const page = () => (
   </form>
 );
 document.body.innerHTML = list("a") + made().tagName + page();
+document.body.append(\`
+  <main>
+    <form action="x"></form>
+  </main>\`);
 `;
   const said = await builtWith("forms-own", {
     "src/view.html": loads(`<!-- a <form> here is only told of -->\n<form>\n<p>one</p></form>\n<button class="go" type=submit>Go</button>\n`),
@@ -672,7 +676,7 @@ document.body.innerHTML = list("a") + made().tagName + page();
     "src/list.ts": "export const list = (one: string) => `<form class=\"${one}\"><p></p></form>`;\n",
     "src/made.ts": 'export const made = () =>\n  document.createElement("form");\n',
   });
-  assert.deepEqual(said, ["src/list.ts:1", "src/made.ts:2", "src/view.html:4", "src/view.html:6", "src/view.tsx:4"]);
+  assert.deepEqual(said, ["src/list.ts:1", "src/made.ts:2", "src/view.html:4", "src/view.html:6", "src/view.tsx:11", "src/view.tsx:4"]);
 });
 
 test("a form is not told when a library makes it, when it is only a word, or when a button does the work by hand", async () => {
@@ -683,6 +687,7 @@ test("a form is not told when a library makes it, when it is only a word, or whe
 const tell = (kind: string, more: object | null) => document.title = kind + JSON.stringify(more);
 tell("form", { type: "submit" });
 tell("form", null);
+tell("Use no <form> here, it does nothing", document.querySelector("form"));
 document.body.append(clean("form"));
 `,
     "node_modules/library/package.json": '{ "name": "library", "version": "1.0.0", "main": "index.js", "type": "module" }',
