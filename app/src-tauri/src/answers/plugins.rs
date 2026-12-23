@@ -1231,7 +1231,7 @@ pub fn plugin_grant(
     let now = held(&session);
     let record = record_of(&cache, &id)?;
     if !record.is_as_judged(&judged) {
-        return Err(Refusal::of("changed"));
+        return Err(Refusal::of("lookAgain"));
     }
     let changed = switched(
         record,
