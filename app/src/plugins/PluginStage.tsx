@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { writesAgents } from "./agentsProposing";
+import { importsAgents } from "./agentsImporting";
+import { writesAgents, writesHooks } from "./agentsProposing";
 import { askedAhead } from "./ahead";
 import { mountPlugin } from "./frame";
 import { handWhile, oneGesture } from "./gesture";
@@ -90,6 +91,8 @@ export default function PluginStage({
           ...asksTargets(owner, hand),
           ...proposes(owner, hand),
           ...writesAgents(owner, hand),
+          ...writesHooks(owner, hand),
+          ...importsAgents(owner, hand),
           ...runs(owner, hand),
           ...rounds(owner.id, () => here),
           ...notices(owner.id),

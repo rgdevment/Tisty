@@ -4,30 +4,34 @@ use std::sync::{Mutex, PoisonError};
 
 use serde::Serialize;
 use serde_json::Value;
-use tisty_core::Op;
 use tisty_core::api::documents::docs;
 use tisty_core::api::syncing::agents::{self, Card, Gate, Kind, Ledger, Seen};
 use tisty_core::api::syncing::linked as files;
 use tisty_core::model::FolderId;
+use tisty_core::{Op, State};
 use tisty_plugin::bridge::{Kind as DocKind, Method, Target, reaches};
 use tisty_plugin::manifest::Root;
 use tisty_plugin::record::Installed;
 
+use super::form::Blank;
 use super::named;
 use crate::answers::agent_docs::{global_folder, rule_for_all, rule_made};
 use crate::answers::agent_rule_copy::{self, copying};
 use crate::answers::agent_skills::{self, Moving};
 use crate::answers::agents_draft::{Drafts, UNMADE};
+use crate::answers::agents_drop;
 use crate::answers::agents_foreseen::{self as foreseeing, Aside, Expected, Left, Touched};
+use crate::answers::agents_homes::Rooms;
 use crate::answers::agents_sync::{self, bodies, gated};
 use crate::answers::papers::writable;
-use crate::plugin_bridge::proposed::{Looked, asked_for};
+use crate::plugin_bridge::proposed::{Looked, asked_in_part, asked_whole};
 use crate::plugin_bridge::{Refused, admitted, doc_reached, folders_up, json as said};
-use crate::wiring::agents::{self as places, Homes};
+use crate::wiring::agents::{self as places, Homes, Stance};
 use crate::{Refusal, Session, held};
 
 const DOCS: &str = "docs.read";
 const OWN: &str = "tisty";
+const SKILL: [&str; 3] = ["name", "about", "to"];
 const ABOUT_AT_MOST: usize = 1_000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -48,6 +52,7 @@ enum Wish {
         name: String,
         about: String,
         to: String,
+        everyone: bool,
     },
     Move {
         file: String,
@@ -74,6 +79,8 @@ struct Change {
     wish: Wish,
     title: Option<String>,
     to: Option<String>,
+    /// Every document of a skill that leaves this computer, whose copies go with it.
+    quits: BTreeSet<String>,
     prints: BTreeMap<String, String>,
     loses: Vec<String>,
     touched: Vec<Touched>,
@@ -167,9 +174,17 @@ pub fn answered(
     method: Method,
     args: &Value,
 ) -> Result<Value, Refused> {
-    let wish = wished(method, args)?;
+    let blank = blank(method, args)?;
     let mut session = held(session);
     session.reload().map_err(|_| Refused::Failed)?;
+    if let Some(blank) = blank {
+        let ledger = Ledger::open(session.paths.data(), here);
+        return match ledger.consented() {
+            true => super::form::asked(&session, record, blank),
+            false => Err(Refused::Closed),
+        };
+    }
+    let wish = wished(method, args)?;
     let desk = Desk::over(&session, record, homes, here);
     let Some(change) = desk.worked_out(wish)? else {
         return said(&Looked::Settled);
@@ -180,13 +195,43 @@ pub fn answered(
     said(&question)
 }
 
+// A skill told in part: the person fills in the rest.
+fn blank(method: Method, args: &Value) -> Result<Option<Blank>, Refused> {
+    let whole = SKILL.iter().all(|key| args.get(key).is_some());
+    if method != Method::AgentsCreateSkill || whole {
+        return Ok(None);
+    }
+    let mut all = args.clone();
+    let told = all.as_object_mut().ok_or(Refused::Invalid)?;
+    let free = || ulid::Ulid::generate().to_string().to_lowercase();
+    told.entry("name").or_insert_with(|| free().into());
+    told.entry("about").or_insert("-".into());
+    told.entry("to").or_insert(agents::GLOBAL.into());
+    let Wish::Skill {
+        name,
+        about,
+        to,
+        everyone,
+    } = wished(method, &all)?
+    else {
+        return Err(Refused::Invalid);
+    };
+    Ok(Some(Blank::Skill {
+        told: args.clone(),
+        name,
+        about,
+        to,
+        everyone,
+    }))
+}
+
 fn wished(method: Method, args: &Value) -> Result<Wish, Refused> {
     let known: &[&str] = match method {
         Method::AgentsSetHere => &["id", "here"],
         Method::AgentsAddLead => &[],
         Method::AgentsCreateRule => &["to"],
         Method::AgentsCopyRule => &["id", "to"],
-        Method::AgentsCreateSkill => &["name", "about", "to"],
+        Method::AgentsCreateSkill => &["name", "about", "to", "everyone"],
         Method::AgentsMoveSkill => &["ids", "to"],
         _ => return Err(Refused::Unknown),
     };
@@ -209,6 +254,10 @@ fn wished(method: Method, args: &Value) -> Result<Wish, Refused> {
             name: text("name")?,
             about: args["about"].as_str().ok_or(Refused::Invalid)?.to_owned(),
             to: text("to")?,
+            everyone: match args.get("everyone") {
+                None => true,
+                Some(said) => said.as_bool().ok_or(Refused::Invalid)?,
+            },
         },
         // One at a time: the person reads what moves of a skill, and a list would hide the second behind the first.
         Method::AgentsMoveSkill => match args["ids"].as_array().map(Vec::as_slice) {
@@ -230,15 +279,15 @@ fn question(ticket: &str, homes: &Homes, change: &Change) -> Result<Question, Re
             (Some(_), Some(_)) => "changes",
             (Some(_), None) => "removes",
         };
+        let sides = (one.was.as_deref(), one.will.as_deref());
+        // A copy as Tisty wrote it, kept as a backup: its length is no reason to refuse to take it away.
+        let looked = match one.will {
+            None => asked_in_part(ticket, does, &one.at, None, sides),
+            Some(_) => asked_whole(ticket, does, &one.at, None, sides),
+        };
         files.push(Reached {
             assistant: called(&one.assistant),
-            looked: asked_for(
-                ticket,
-                does,
-                &one.at,
-                None,
-                (one.was.as_deref(), one.will.as_deref()),
-            )?,
+            looked,
         });
     }
     let rule = match &change.rule {
@@ -246,7 +295,7 @@ fn question(ticket: &str, homes: &Homes, change: &Change) -> Result<Question, Re
             let words = |body: &str| agents::rendered(body).map_err(|_| Refused::Unfit);
             let (was, now) = (words(&rule.was)?, words(&rule.now)?);
             let sides = (Some(was.as_slice()), Some(now.as_slice()));
-            Some(asked_for(ticket, "takes", Path::new(""), None, sides)?)
+            Some(asked_whole(ticket, "takes", Path::new(""), None, sides))
         }
         None => None,
     };
@@ -254,7 +303,10 @@ fn question(ticket: &str, homes: &Homes, change: &Change) -> Result<Question, Re
     Ok(Question {
         ticket: ticket.to_owned(),
         print,
-        does: change.wish.does(),
+        does: match change.quits.is_empty() {
+            true => change.wish.does(),
+            false => "quits",
+        },
         title: change.title.clone(),
         to: change.to.clone(),
         loses: change.loses.clone(),
@@ -308,7 +360,12 @@ impl<'a> Desk<'a> {
             Wish::Lead => self.lead(wish),
             Wish::Rule { to } => self.made(wish, &to).map(Some),
             Wish::Copy { file, to } => self.copy(wish, &file, &to).map(Some),
-            Wish::Skill { name, about, to } => self.skill(wish, &name, &about, &to).map(Some),
+            Wish::Skill {
+                name,
+                about,
+                to,
+                everyone,
+            } => self.skill(wish, &name, &about, &to, everyone).map(Some),
             Wish::Move { file, to } => self.moved(wish, &file, &to),
         }
     }
@@ -322,6 +379,10 @@ impl<'a> Desk<'a> {
         let seen = self.gate.seen(file).ok_or(Refused::Missing)?;
         if !stands_here(seen) {
             return Err(Refused::Unfit);
+        }
+        let goes = || places::stance(self.homes, &self.gate, &self.ledger, file) == Stance::Goes;
+        if !here && card.kind == Kind::Skill && seen == Seen::Admitted && goes() {
+            return self.quits(wish, file, &card).map(Some);
         }
         let one = foreseeing::here(self.session, self.homes, &self.ledger, file, here);
         if here && one.held.contains(file) {
@@ -345,6 +406,51 @@ impl<'a> Desk<'a> {
         Ok(Some(change))
     }
 
+    // An applied skill leaves whole, and the copies nobody changed go with it.
+    fn quits(&self, wish: Wish, file: &str, card: &Card) -> Result<Change, Refused> {
+        let (session, homes) = (self.session, self.homes);
+        let mine = places::sides(homes, &self.gate, file).mine;
+        for doc in &mine {
+            self.carried(doc)?;
+        }
+        let one = foreseeing::without(session, homes, &self.ledger, &mine);
+        let after = one.after().clone();
+        let freed = agents_drop::freed_by(session, homes, &after, &mine);
+        let stays = agents_drop::staying(session, homes, &after, &mine, &freed);
+        let title = Some(agents::skill_of(&card.name).to_owned());
+        let mut change = self.over_files(wish, title, None, one.into())?;
+        for doc in &mine {
+            change.prints.insert(doc.clone(), self.print_of(doc)?);
+        }
+        for (one, target) in freed {
+            if one.changed {
+                change.untouched.push(self.stays(&target.at, Left::Changed));
+                continue;
+            }
+            change.touched.push(Touched {
+                was: Some(std::fs::read(&target.at).map_err(|_| Refused::Failed)?),
+                will: None,
+                assistant: target.assistant,
+                at: target.at,
+            });
+        }
+        for (at, paused) in stays {
+            match paused {
+                true => change.untouched.push(self.stays(&at, Left::Paused)),
+                false => change.loose.push(places::shown_home(homes, &at)),
+            }
+        }
+        change.quits = mine;
+        Ok(change)
+    }
+
+    fn stays(&self, at: &Path, why: Left) -> Untouched {
+        Untouched {
+            at: places::shown_home(self.homes, at),
+            why,
+        }
+    }
+
     fn lead(&self, wish: Wish) -> Result<Option<Change>, Refused> {
         let one = foreseeing::led_again(self.session, self.homes, &self.ledger);
         match one.touched.is_empty() {
@@ -363,6 +469,7 @@ impl<'a> Desk<'a> {
             wish,
             title: None,
             to: level,
+            quits: BTreeSet::new(),
             prints: BTreeMap::new(),
             loses: Vec::new(),
             touched: Vec::new(),
@@ -408,24 +515,25 @@ impl<'a> Desk<'a> {
         Ok(change)
     }
 
-    fn skill(&self, wish: Wish, name: &str, about: &str, to: &str) -> Result<Change, Refused> {
+    fn skill(
+        &self,
+        wish: Wish,
+        name: &str,
+        about: &str,
+        to: &str,
+        everyone: bool,
+    ) -> Result<Change, Refused> {
         let level = self.rules_of(to)?;
-        let global = self.globals_reached()?;
-        let one_line = !about.contains(['\n', '\r']) && about.chars().count() <= ABOUT_AT_MOST;
-        if !one_line || !agent_skills::name_fits(name) {
-            return Err(Refused::Invalid);
-        }
-        if own(name) || tisty_core::api::mcp::agent::secret_in(about.as_bytes()).is_some() {
-            return Err(Refused::Unfit);
-        }
-        let seed = agent_skills::seeded(self.session, name, about, to, None).map_err(|why| {
-            match why.code {
-                "agentSkillTaken" => Refused::Unfit,
-                "cannotWrite" => Refused::Failed,
-                _ => Refused::Invalid,
+        let seed = seeded(self.session, name, about, to, everyone)?;
+        let drafts = Drafts::over(self.session);
+        let drafts = match everyone {
+            true => drafts.made(&seed, self.globals_reached()?),
+            false => {
+                let (into, ops) = self.room_here(to)?;
+                drafts.told(ops).made(&seed, into)
             }
-        })?;
-        let one = self.expected(&Drafts::over(self.session).made(&seed, global));
+        };
+        let one = self.expected(&drafts);
         // Where other words stand under that name, they would stay and the skill would start apart from them.
         let of_it = |one: &&Aside| one.files.iter().any(|file| file == UNMADE);
         let mut places = one.aside.iter().filter(of_it);
@@ -435,8 +543,20 @@ impl<'a> Desk<'a> {
         let untouched = self.untouched(&one, &[UNMADE]);
         let mut change = self.over_files(wish, Some(name.to_owned()), level, one)?;
         change.untouched = untouched;
-        change.everywhere = true;
+        change.everywhere = everyone;
         Ok(change)
+    }
+
+    // Where a skill for this computer alone goes, and what is made on the way there.
+    fn room_here(&self, to: &str) -> Result<(FolderId, Vec<Op>), Refused> {
+        let state = &self.session.state;
+        let root = agents_sync::root_of(state).ok_or(Refused::Missing)?;
+        let mut rooms = Rooms::of(state, root, self.session.store.device());
+        let into = rooms.of_assistant(state, to);
+        let there = |at: &FolderId| state.folders.contains_key(at);
+        let nearest = [into, rooms.own].into_iter().find(there).unwrap_or(root);
+        made_in(state, self.record, nearest)?;
+        Ok((into, rooms.ops))
     }
 
     fn moved(&self, wish: Wish, file: &str, to: &str) -> Result<Option<Change>, Refused> {
@@ -551,6 +671,7 @@ impl<'a> Desk<'a> {
             wish,
             title,
             to,
+            quits: BTreeSet::new(),
             prints,
             loses: one
                 .loses
@@ -615,21 +736,8 @@ impl<'a> Desk<'a> {
     fn globals_reached(&self) -> Result<FolderId, Refused> {
         let state = &self.session.state;
         let root = agents_sync::root_of(state).ok_or(Refused::Missing)?;
-        let global = global_folder(state, root);
-        if global.is_some_and(|at| crate::folder_open(state, at, true).is_err()) {
-            return Err(Refused::Locked);
-        }
-        let folders = folders_up(state, Some(global.unwrap_or(root)));
-        let target = Target::Doc {
-            folders: &folders,
-            root: Some(Root::Agents),
-            held_back: false,
-            kind: DocKind::DOC,
-        };
-        match reaches(self.record, DOCS, target) {
-            true => Ok(global.unwrap_or(root)),
-            false => Err(Refused::Denied),
-        }
+        let at = global_folder(state, root).unwrap_or(root);
+        made_in(state, self.record, at).map(|()| at)
     }
 
     fn print_of(&self, file: &str) -> Result<String, Refused> {
@@ -640,6 +748,54 @@ impl<'a> Desk<'a> {
 
     fn titled(&self, file: &str) -> String {
         crate::answers::agent_docs::titled(&self.session.state, file)
+    }
+}
+
+/// Whether the plugin may make a document in that folder of AGENTS. The root itself is closed to nobody: what is made
+/// goes to a folder of its own under it.
+pub(super) fn made_in(state: &State, record: &Installed, at: FolderId) -> Result<(), Refused> {
+    let own = agents_sync::root_of(state) != Some(at);
+    if own && crate::folder_open(state, at, true).is_err() {
+        return Err(Refused::Locked);
+    }
+    let folders = folders_up(state, Some(at));
+    let target = Target::Doc {
+        folders: &folders,
+        root: Some(Root::Agents),
+        held_back: false,
+        kind: DocKind::DOC,
+    };
+    match reaches(record, DOCS, target) {
+        true => Ok(()),
+        false => Err(Refused::Denied),
+    }
+}
+
+/// The document a new skill starts as, refused for a plugin where its name or its line do not fit.
+pub(super) fn seeded(
+    session: &Session,
+    name: &str,
+    about: &str,
+    to: &str,
+    everyone: bool,
+) -> Result<String, Refused> {
+    let one_line = !about.contains(['\n', '\r']) && about.chars().count() <= ABOUT_AT_MOST;
+    if !one_line || !agent_skills::name_fits(name) {
+        return Err(Refused::Invalid);
+    }
+    if own(name) || tisty_core::api::mcp::agent::secret_in(about.as_bytes()).is_some() {
+        return Err(Refused::Unfit);
+    }
+    let me = session.store.device();
+    let seed = agent_skills::seeded(session, name, about, to, (!everyone).then_some(me));
+    let seed = seed.map_err(|why| match why.code {
+        "agentSkillTaken" => Refused::Unfit,
+        "cannotWrite" => Refused::Failed,
+        _ => Refused::Invalid,
+    })?;
+    match everyone {
+        true => Ok(seed),
+        false => agents::meant_for(&seed, Some(me)).ok_or(Refused::Invalid),
     }
 }
 
@@ -711,6 +867,26 @@ fn done(
     }
     let ledger = Ledger::open(session.paths.data(), here);
     let (id, left) = match &shown.wish {
+        Wish::Here { .. } if !shown.quits.is_empty() => {
+            let one = foreseeing::without(session, homes, &ledger, &shown.quits);
+            let mut left = foreseeing::done(session, homes, here, one).map_err(failed)?;
+            let data = session.paths.data();
+            let mut ledger = Ledger::open(data, here);
+            let going = |at: &Path| {
+                let mut all = shown.touched.iter().filter(|one| one.will.is_none());
+                all.any(|one| agents::same_file(&one.at, at))
+            };
+            for (one, target) in agents_drop::freed_by(session, homes, &ledger, &shown.quits) {
+                if !going(&target.at) {
+                    continue;
+                }
+                let taken = agents_drop::taken_away(data, &mut ledger, &one, &target);
+                if taken.is_err() || std::fs::symlink_metadata(&target.at).is_ok() {
+                    left.push(target.at);
+                }
+            }
+            (None, left)
+        }
         Wish::Here { file, here: on } => {
             let one = foreseeing::here(session, homes, &ledger, file, *on);
             (
@@ -738,8 +914,14 @@ fn done(
             let left = foreseeing::caught_up(session, homes, here, &shown.touched);
             (Some(made.id), left)
         }
-        Wish::Skill { name, about, to } => {
-            let made = agent_skills::skill_made(session, name, about, to, false).map_err(failed)?;
+        Wish::Skill {
+            name,
+            about,
+            to,
+            everyone,
+        } => {
+            let made =
+                agent_skills::skill_made(session, name, about, to, !everyone).map_err(failed)?;
             let left = foreseeing::caught_up(session, homes, here, &shown.touched);
             (Some(made.id), left)
         }

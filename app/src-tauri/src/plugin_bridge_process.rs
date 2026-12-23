@@ -21,6 +21,7 @@ use tisty_plugin::record::Installed;
 use super::proposed::plain_to_see;
 use super::{Approved, Calls, Fault, Refused, admitted};
 use crate::platform::{Current, Tether};
+use crate::plugin_agents::trying::Ended;
 use crate::plugin_capture::only;
 use crate::to_window::ToWindow;
 use crate::{Answer, Session, held};
@@ -103,9 +104,35 @@ pub fn asked(args: &Value) -> Result<Asked, Fault> {
 // Some programs end a line at these and the dialog does not: what follows would run while it reads as a comment.
 fn breaks_unseen(name: &str, script: &str) -> bool {
     let shell = tisty_core::api::syncing::agents::extension(name) == Some("sh");
-    let bare = |(at, _): (usize, &str)| shell || !script[at + 1..].starts_with('\n');
+    (shell && script.contains('\r')) || ends_a_line_unseen(script)
+}
+
+/// Whether some line of it ends where no dialog would show it end.
+pub(crate) fn ends_a_line_unseen(script: &str) -> bool {
+    let bare = |(at, _): (usize, &str)| !script[at + 1..].starts_with('\n');
     script.match_indices('\r').any(bare)
         || script.contains(['\u{b}', '\u{c}', '\u{85}', '\u{2028}', '\u{2029}'])
+}
+
+/// Whether Python would read it in another encoding than the one it is shown in, where a comment can hold code.
+pub(crate) fn read_as_other_words(name: &str, script: &str) -> bool {
+    let python = tisty_core::api::syncing::agents::extension(name) == Some("py");
+    // As Python looks for it: only spaces and tabs may stand before the name, and one with no name is passed over.
+    let named = |rest: &str| {
+        let name = rest
+            .strip_prefix([':', '='])?
+            .trim_start_matches([' ', '\t']);
+        let end = name.find(|c: char| !c.is_ascii_alphanumeric() && !"-_.".contains(c));
+        let name = &name[..end.unwrap_or(name.len())];
+        (!name.is_empty()).then(|| name.to_ascii_lowercase().replace('_', "-"))
+    };
+    let other = |line: &str| {
+        let said = line.split_once('#').map_or("", |(_, said)| said);
+        let mut after = said.match_indices("coding").map(|(at, _)| &said[at + 6..]);
+        let name = after.find_map(named);
+        name.is_some_and(|name| !matches!(&*name, "utf-8" | "utf8"))
+    };
+    python && script.lines().take(2).any(other)
 }
 
 /// What the window shows the person before it runs. Nothing is remembered: each run is asked for.
@@ -262,21 +289,64 @@ pub async fn plugin_process_yes(
     ticket: String,
     call: String,
 ) -> Result<Ran, Fault> {
-    use tauri::Manager;
     let record = approved.record(&id).ok_or(Refused::Denied)?;
     let place = calls.begin(&id, &call)?;
+    held_run(app, record, place, Method::ProcessesRun, move |run| {
+        let scratch = held(run.session).paths.plugin_runs();
+        self::run(run.record, &ticket, &scratch, run.shown, run.stopped)
+    })
+    .await
+}
+
+/// The person said yes to trying the hook that ticket showed them: it runs as a script of the plugin does.
+#[tauri::command]
+pub async fn plugin_agents_try(
+    app: tauri::AppHandle,
+    approved: tauri::State<'_, Approved>,
+    calls: tauri::State<'_, Calls>,
+    id: String,
+    ticket: String,
+    call: String,
+) -> Result<Ended, Fault> {
+    let record = approved.record(&id).ok_or(Refused::Denied)?;
+    let place = calls.begin(&id, &call)?;
+    held_run(app, record, place, Method::AgentsRunHook, move |run| {
+        crate::plugin_agents::trying::run(run.session, run.record, &ticket, run.shown, run.stopped)
+    })
+    .await
+}
+
+struct Run<'a> {
+    session: &'a Mutex<Session>,
+    record: &'a Installed,
+    shown: Shown<'a>,
+    stopped: &'a dyn Fn() -> bool,
+}
+
+async fn held_run<T: Send + 'static>(
+    app: tauri::AppHandle,
+    record: Installed,
+    place: super::Ticket,
+    method: Method,
+    run: impl FnOnce(Run<'_>) -> Result<T, Refused> + Send + 'static,
+) -> Result<T, Fault> {
+    use tauri::Manager;
     tauri::async_runtime::spawn_blocking(move || {
-        let scratch = held(&app.state::<Mutex<Session>>()).paths.plugin_runs();
         let open = app.state::<Approved>();
         // Whatever ends the call ends what it runs: the window stopping it, the plugin gone or its permission taken back.
-        let stopped = || place.stopped() || !open.stands(&record, Method::ProcessesRun);
+        let stopped = || place.stopped() || !open.stands(&record, method);
         let shown = Shown {
             runs: &app.state::<Runs>(),
             tell: &|going| {
                 let _ = ToWindow::PluginRuns(going).to(&app, TOLD_IN);
             },
         };
-        Ok(run(&record, &ticket, &scratch, shown, &stopped)?)
+        Ok(run(Run {
+            session: &app.state::<Mutex<Session>>(),
+            record: &record,
+            shown,
+            stopped: &stopped,
+        })?)
     })
     .await
     .map_err(|_| Refused::Failed)?
