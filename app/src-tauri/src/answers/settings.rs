@@ -521,10 +521,18 @@ pub fn keep_theme(
 }
 
 #[tauri::command]
-pub fn keep_translucent(session: tauri::State<'_, Mutex<Session>>, on: bool) -> Answer<bool> {
-    let mut session = held(&session);
-    session.keep(|config| config.translucent = (!on).then_some(false))?;
-    Ok(session.config.translucent())
+pub fn keep_translucent(
+    app: tauri::AppHandle,
+    session: tauri::State<'_, Mutex<Session>>,
+    on: bool,
+) -> Answer<bool> {
+    let kept = {
+        let mut session = held(&session);
+        session.keep(|config| config.translucent = (!on).then_some(false))?;
+        session.config.translucent()
+    };
+    crate::material::settle(&app);
+    Ok(kept)
 }
 
 pub(crate) fn window_theme(theme: Option<tisty_core::config::Theme>) -> Option<tauri::Theme> {

@@ -2,6 +2,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { finishingAnswered } from "./api/app";
+import { backed } from "./backing";
 import { rejected, thrown } from "./broke";
 import { drawsHeicHere } from "./core";
 import { locale } from "./locales";
@@ -40,6 +41,7 @@ const label = getCurrentWindow().label;
 const quick = label === "quick";
 if (label === "main") void translucencyMatched();
 if (quick) document.documentElement.classList.add("quick");
+if (label === "main" || label.startsWith("view-")) void backed();
 
 const drawn = () =>
   drawsHeicHere()

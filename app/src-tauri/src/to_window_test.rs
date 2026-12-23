@@ -276,7 +276,7 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
     here.push("pluginNotice".to_string());
     here.extend(
         [
-            "bringing", "carrying", "freeing", "moving", "updating", "wiping",
+            "bringing", "carrying", "freeing", "material", "moving", "updating", "wiping",
         ]
         .map(String::from),
     );
@@ -284,7 +284,7 @@ fn the_names_here_are_the_keys_of_told_in_the_window() {
     let mut there = told_keys_in_the_window();
     there.sort();
     assert_eq!(here, there);
-    assert_eq!(here.len(), 46);
+    assert_eq!(here.len(), 47);
 }
 
 fn sources(dir: &Path, found: &mut Vec<std::path::PathBuf>) {

@@ -751,6 +751,9 @@ pub(crate) fn open(app: &AppHandle, shown: Shown) {
     match made {
         Ok(window) => {
             shown_late(&window);
+            if look.clear {
+                crate::material::joined(&window);
+            }
             Current.docked(app, true);
             let gone = app.clone();
             let named = label.clone();

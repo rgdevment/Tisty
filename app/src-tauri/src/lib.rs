@@ -32,6 +32,7 @@ mod identity;
 mod leaving;
 mod light_view;
 mod linking;
+mod material;
 mod moving;
 mod native;
 mod news;
@@ -878,6 +879,7 @@ pub(crate) fn opened(
             Current.undock_unless_seen(app, "main");
         }
         Current.window_made(&window);
+        material::begun(&window);
     }
     Ok(())
 }
@@ -956,6 +958,7 @@ pub fn run() {
         .manage(answers::cards::Glimpses::default())
         .manage(answers::clouding::Consenting::default())
         .manage(viewing::Views::default())
+        .manage(material::Laid::default())
         .manage(finishing::Finishers::default())
         .manage(Packing::default())
         .manage(Erasing::default())

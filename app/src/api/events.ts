@@ -82,6 +82,7 @@ export interface Told {
   whole: null;
   jotted: null;
   linkquestion: null;
+  material: boolean;
   moving: Along;
   parting: null;
   rung: null;
