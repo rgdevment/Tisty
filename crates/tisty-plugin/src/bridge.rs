@@ -118,6 +118,8 @@ pub const WINDOW_METHODS: &[(&str, &str)] = &[
     ("block.propose", "ui.blocks"),
     ("block.hold", "ui.blocks"),
     ("block.write", "blocks.write"),
+    ("sheet.hold", crate::sheets::OWN),
+    ("sheet.resize", crate::sheets::OWN),
 ];
 
 pub const FREE: &[&str] = &["permissions.check", "permissions.ask"];
@@ -132,6 +134,7 @@ pub const PLUGIN_METHODS: &[(&str, Option<&str>)] = &[
     ("permissions.changed", None),
     ("block.decided", Some("ui.blocks")),
     ("block.picture", Some("ui.blocks")),
+    ("sheet.changed", Some(crate::sheets::OWN)),
     ("share.send", Some("share.provider")),
     ("share.renew", Some("share.provider")),
     ("share.stop", Some("share.provider")),
@@ -172,6 +175,8 @@ pub const ELSEWHERE: &[&str] = &[
     "share.provider",
     // Judged where the capture hands the words over, before any frame sees them.
     crate::capture::PERMISSION,
+    crate::sheets::OWN,
+    crate::sheets::OTHERS,
     // Opens no call: it only tells the person what the package brings.
     "libraries.bundled",
 ];

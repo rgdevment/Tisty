@@ -141,6 +141,11 @@ impl Folders for System {
         self.said.store_home.clone()
     }
 
+    fn window_homes(&self, id: &str) -> Vec<PathBuf> {
+        self.ask(format!("folders.window_homes {id}"));
+        self.said.home.iter().map(|home| home.join(id)).collect()
+    }
+
     fn from_the_store(&self, running: &Path) -> bool {
         self.ask(format!("folders.from_the_store {}", running.display()));
         self.said.from_the_store

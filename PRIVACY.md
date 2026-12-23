@@ -1321,17 +1321,19 @@ the ones that will come, and for Tisty's own.
   if you approved the diary itself. A notice in Tisty's window says which plugin
   did it and opens the document, and the text it replaces stays in the
   document's history. An entry it adds to your diary or your ideas is signed as
-  yours, and one of Tisty's own plugins writes there with no notice. An idea that
-  such a plugin moves out of your ideas, to a document or a task, stays signed as
-  yours, also with no such notice. A locked or archived document is never
-  changed.
+  yours, and one of Tisty's own plugins that shows you that document writes
+  there with no notice. An idea that such a plugin moves out of your ideas, to a
+  document or a task, stays signed as yours, also with no such notice. A locked
+  or archived document is never changed.
 - **Files outside Tisty.** A plugin may name, behind its `linked`
   permissions, the files outside Tisty it would reach: each one by name, or a
   folder well inside one app's own, never your whole home or an app's whole
   folder. No name reaches a file that says what runs, such as
   `settings.json`, `hooks.json`, `mcp.json` or a shell profile, nor a
-  credential, a private key or folders like `.ssh` and `.aws`. A folder such a
-  name reaches may still hold scripts, like an assistant's skills. With
+  credential, a private key or folders like `.ssh` and `.aws`, nor anything in
+  the folders where Tisty keeps its own data, settings and cache, nor what it
+  writes in the folder you sync through. A folder such a name reaches may still
+  hold scripts, like an assistant's skills. With
   `linked.read`, a plugin lists and reads only the names you approved on this
   computer, the first time it needs them and never at install. Tisty asks in a
   dialog of its own that shows where each one is here; the plugin learns only
@@ -1404,6 +1406,13 @@ the ones that will come, and for Tisty's own.
   and where they go. Until the plugin answers that it wrote them, Tisty holds
   them on this computer, in the window's own storage and never synced, and
   shows them to you again if it did not.
+- **Showing your documents its way.** With `ui.sheets`, a plugin shows the
+  documents of a type it declares, and with `ui.sheets.others`, those of another
+  type, such as your ideas or your diary. Only a document it may read is handed
+  to it, and Tisty always says who shows it and lets you open it as Markdown.
+  What you wrote there and it had not saved is written when you leave, or kept
+  in the window's own storage on this computer if it cannot be. Which plugin
+  shows each type stays in `private/addon-sheets.json`, never synced.
 - **Sharing through a plugin.** Folio stays the way a document is shared
   unless you choose otherwise. A plugin may offer another way, with its own
   servers, only with both `share.provider` and `network` to those hosts
