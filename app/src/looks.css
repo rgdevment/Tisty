@@ -150,7 +150,7 @@
   --tisty-own-active: rgb(60 50 40 / 0.07);
 }
 :root[data-look="serene"][data-tone="cool"][data-theme="dark"] {
-  --tisty-own-rail: #282b30;
+  --tisty-own-rail: #242629;
   --tisty-own-desk: #1c1e21;
   --tisty-own-bg: #1c1e21;
   --tisty-own-sheet: #25282e;
@@ -165,7 +165,7 @@
   --tisty-own-accent: #66aeff;
 }
 :root[data-look="serene"][data-tone="neutral"][data-theme="dark"] {
-  --tisty-own-rail: #29292a;
+  --tisty-own-rail: #262627;
   --tisty-own-desk: #1d1d1e;
   --tisty-own-bg: #1d1d1e;
   --tisty-own-sheet: #272729;
@@ -180,7 +180,7 @@
   --tisty-own-accent: #66aeff;
 }
 :root[data-look="serene"][data-tone="warm"][data-theme="dark"] {
-  --tisty-own-rail: #2a2725;
+  --tisty-own-rail: #272523;
   --tisty-own-desk: #1e1c1b;
   --tisty-own-bg: #1e1c1b;
   --tisty-own-sheet: #282624;
@@ -281,6 +281,11 @@
     linear-gradient(120deg, #1e1e1f, #1c1b1a);
 }
 
+/* Nothing is painted before the root says what it wears, or the window would open in another colour. */
+:root:not([data-look]) #root {
+  background: none;
+}
+
 [data-shell] > aside {
   background: var(--look-sides);
   box-shadow: inset -1px 0 0 var(--tisty-hair);
@@ -292,7 +297,7 @@
 }
 /* Serene's ground is one wash behind the whole window, so what fills the middle lets it through. */
 [data-look="serene"]:not([data-plugin-theme]) [data-pane],
-[data-look="serene"]:not([data-plugin-theme]) [data-pane] main.bg-desk {
+[data-look="serene"]:not([data-plugin-theme]) [data-pane] main:is(.bg-desk, .bg-bg) {
   background: none;
 }
 
@@ -316,12 +321,20 @@
 [data-look="serene"] [data-list] {
   padding: 5px;
 }
+main .tisty-sheet:not(.border-x, .on-sheets *, .shadow-lift *) {
+  box-shadow: var(--look-shade);
+}
+/* What floats over the window lies on the sheet's colour, lighter than the ground in the dark. */
+.bg-bg:is(.shadow-lift, .shadow-lift-tall, .shadow-lift-tall .sticky) {
+  background: var(--tisty-sheet);
+}
+/* Opaque, for Tisto waits behind it. */
 [data-field] {
-  background: var(--look-field);
+  background: linear-gradient(var(--look-field), var(--look-field)), var(--tisty-bg);
 }
 
 /* A page of settings gathers each run of lines on one card. */
-#settings-page div:has(> [data-line]) {
+#settings-page div:has(> [data-line]):not(:has(> [data-line]) div) {
   padding-inline: 16px;
   border: 0;
   border-radius: 10px;
@@ -330,4 +343,93 @@
 }
 #settings-page [data-line]:last-child {
   border-bottom: 0;
+}
+
+/* The small drawings Settings offers. */
+.mini-window {
+  background: var(--tisty-bg);
+  box-shadow: 0 0 0 1px var(--tisty-line);
+}
+.mini-window > i {
+  position: absolute;
+  background: var(--tisty-faint);
+  opacity: 0.35;
+}
+.mini-window > i:nth-child(1) {
+  inset: 0 auto 0 0;
+  width: 17px;
+}
+.mini-window > i:nth-child(2) {
+  inset: 5px 4px 27px auto;
+  width: 15px;
+  border-radius: 2px;
+}
+.mini-window > i:nth-child(3) {
+  inset: 23px 4px 5px auto;
+  width: 15px;
+  border-radius: 2px;
+}
+.mini-window > i:nth-child(4) {
+  inset: 9px 23px auto 22px;
+  height: 14px;
+  background: repeating-linear-gradient(var(--tisty-ink) 0 2px, transparent 2px 6px);
+}
+.mini-window[data-mini="serene"] > i:nth-child(1) {
+  inset: 4px auto 4px 4px;
+  border-radius: 3px;
+}
+.mini-window[data-mini="serene"] > i:nth-child(4) {
+  left: 25px;
+}
+.mini-window[data-mini="symmetry"] > i:nth-child(2) {
+  inset: 5px 4px 24px auto;
+  border-radius: 2px 2px 0 0;
+}
+.mini-window[data-mini="symmetry"] > i:nth-child(3) {
+  inset: 25px 4px 5px auto;
+  border-radius: 0 0 2px 2px;
+}
+.mini-window[data-shade] {
+  background: var(--mini-ground);
+}
+.mini-window[data-shade] > i {
+  background: var(--mini-side);
+  opacity: 1;
+}
+.mini-window[data-shade] > :is(i:nth-child(2), i:nth-child(4)) {
+  display: none;
+}
+.mini-window[data-shade] > i:nth-child(3) {
+  inset: 9px 8px 0 27px;
+  width: auto;
+  border-radius: 3px 3px 0 0;
+  background: var(--mini-sheet);
+  box-shadow: 0 0 2px rgb(0 0 0 / 0.25);
+}
+.mini-window[data-shade="light"] {
+  --mini-ground: #f7f7f6;
+  --mini-side: #e4e6ea;
+  --mini-sheet: #ffffff;
+}
+.mini-window[data-shade="dark"] {
+  --mini-ground: #1a1a1b;
+  --mini-side: #2c2d30;
+  --mini-sheet: #38383b;
+}
+.mini-window[data-shade="computer"] {
+  --mini-ground: linear-gradient(90deg, #f7f7f6 50%, #1a1a1b 50%);
+  --mini-side: #e4e6ea;
+  --mini-sheet: linear-gradient(90deg, #ffffff 25%, #38383b 25%);
+}
+[data-swatch] {
+  box-shadow: inset 0 0 0 1px var(--tisty-line);
+}
+[data-swatch="cool"] {
+  background: #d3dfef;
+}
+[data-swatch="neutral"] {
+  background: #e2e2e4;
+}
+[data-swatch="warm"] {
+  background: #ecdccb;
 }
