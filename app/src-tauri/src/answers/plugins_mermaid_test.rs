@@ -52,6 +52,23 @@ fn kept(session: &Mutex<Session>) -> Option<String> {
     held(session).config.plugins_mermaid.clone()
 }
 
+fn chosen(session: &Mutex<Session>, id: &str) -> Answer<()> {
+    mermaid_chosen(session, Some(id.to_owned()), &|_, _| true)
+}
+
+#[test]
+fn a_level_nothing_backs_is_refused_as_gone() {
+    let (_room, session) = room();
+    let cache = held(&session).paths.plugins();
+    install(&cache, "diagrams-a", Provenance::Reviewed, true);
+
+    let refusal =
+        mermaid_chosen(&session, Some("diagrams-a".to_owned()), &backs_at(&cache)).unwrap_err();
+
+    assert_eq!(refusal.code, "gone");
+    assert_eq!(kept(&session), None);
+}
+
 #[test]
 fn the_person_s_choice_of_a_plugin_that_can_draw_it_is_kept() {
     let (_room, session) = room();
@@ -62,7 +79,7 @@ fn the_person_s_choice_of_a_plugin_that_can_draw_it_is_kept() {
         true,
     );
 
-    mermaid_chosen(&session, Some("diagrams-a".to_owned())).unwrap();
+    chosen(&session, "diagrams-a").unwrap();
 
     assert_eq!(kept(&session).as_deref(), Some("diagrams-a"));
 }
@@ -74,8 +91,8 @@ fn a_choice_can_move_from_one_plugin_to_another() {
     install(&cache, "diagrams-a", Provenance::Reviewed, true);
     install(&cache, "diagrams-b", Provenance::Reviewed, true);
 
-    mermaid_chosen(&session, Some("diagrams-a".to_owned())).unwrap();
-    mermaid_chosen(&session, Some("diagrams-b".to_owned())).unwrap();
+    chosen(&session, "diagrams-a").unwrap();
+    chosen(&session, "diagrams-b").unwrap();
 
     assert_eq!(kept(&session).as_deref(), Some("diagrams-b"));
 }
@@ -87,10 +104,10 @@ fn a_plugin_that_cannot_draw_it_is_refused_as_gone_and_the_choice_stays() {
     install(&cache, "diagrams-a", Provenance::Reviewed, true);
     install(&cache, "diagrams-low", Provenance::Loose, true);
     install(&cache, "diagrams-own", Provenance::Reviewed, false);
-    mermaid_chosen(&session, Some("diagrams-a".to_owned())).unwrap();
+    chosen(&session, "diagrams-a").unwrap();
 
     for id in ["diagrams-low", "diagrams-own", "absent"] {
-        let refusal = mermaid_chosen(&session, Some(id.to_owned())).unwrap_err();
+        let refusal = chosen(&session, id).unwrap_err();
         assert_eq!(refusal.code, "gone", "{id}");
     }
     assert_eq!(kept(&session).as_deref(), Some("diagrams-a"));
@@ -109,7 +126,7 @@ fn a_plugin_installed_but_not_open_may_still_be_chosen() {
         .keep(|config| config.plugins_community = Some(false))
         .unwrap();
 
-    assert!(mermaid_chosen(&session, Some("diagrams-a".to_owned())).is_ok());
+    assert!(chosen(&session, "diagrams-a").is_ok());
 }
 
 #[test]
@@ -117,9 +134,9 @@ fn choosing_none_leaves_the_diagrams_to_tisty_again() {
     let (_room, session) = room();
     let cache = held(&session).paths.plugins();
     install(&cache, "diagrams-a", Provenance::Reviewed, true);
-    mermaid_chosen(&session, Some("diagrams-a".to_owned())).unwrap();
+    chosen(&session, "diagrams-a").unwrap();
 
-    mermaid_chosen(&session, None).unwrap();
+    mermaid_chosen(&session, None, &|_, _| true).unwrap();
 
     assert_eq!(kept(&session), None);
 }
