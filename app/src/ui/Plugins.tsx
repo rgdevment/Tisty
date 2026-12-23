@@ -162,7 +162,7 @@ export default function Plugins({ tell, fail }: Props) {
       )}
 
       {listed?.safe && (
-        <div role="status" className="mb-3">
+        <div role="status" className="my-4">
           <Note
             kind="warn"
             title={t("pluginsSafe")}
