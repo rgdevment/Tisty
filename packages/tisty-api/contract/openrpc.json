@@ -153,6 +153,53 @@
           }
         ]
       },
+      "BlockFound": {
+        "description": "One block of the plugin's own in a document it reads.",
+        "properties": {
+          "cut": {
+            "description": "Whether its source was longer than fits.",
+            "type": "boolean"
+          },
+          "doc": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DocCard"
+              }
+            ],
+            "description": "The document it is in."
+          },
+          "language": {
+            "description": "The language it is written with, which may be mmd for mermaid.",
+            "type": "string"
+          },
+          "nth": {
+            "description": "Its place among the document's blocks of that language, from 0.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "section": {
+            "description": "The heading it sits under, or null when there is none but the document's own title.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "description": "What the block holds.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "doc",
+          "language",
+          "section",
+          "nth",
+          "source",
+          "cut"
+        ],
+        "type": "object"
+      },
       "Body": {
         "description": "Words that may be cut.",
         "properties": {
@@ -316,6 +363,103 @@
           "locked",
           "archived",
           "flagged"
+        ],
+        "type": "object"
+      },
+      "DocFound": {
+        "description": "A document that holds the words.",
+        "properties": {
+          "archived": {
+            "description": "Whether it is archived, by itself or by what holds it.",
+            "type": "boolean"
+          },
+          "flagged": {
+            "description": "Whether an assistant left a mark on it that waits for the person.",
+            "type": "boolean"
+          },
+          "folder": {
+            "description": "The id of the folder it is in, or null when it is loose.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The id of the document, the same the links and the other calls name it by.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "One of doc, diary and ideas, or the plugin's own type as it declared it. Another plugin's reads doc.",
+            "type": "string"
+          },
+          "lang": {
+            "description": "The language it is written in, or null when it says none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "line": {
+            "description": "A line that holds at least one of the words, or null when there is none to show, as when the title holds them all.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locked": {
+            "description": "Whether it is locked, by itself or by what holds it.",
+            "type": "boolean"
+          },
+          "madeAt": {
+            "description": "When it was made, or null when that is not known.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pageOf": {
+            "description": "The id of the document it is a page of, or null: it is none's, or the plugin may not read that one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tags": {
+            "description": "Its tags.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "description": "Its title, or null when it has none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "wroteAt": {
+            "description": "When it was last written, or null when that is not known.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "folder",
+          "pageOf",
+          "kind",
+          "tags",
+          "lang",
+          "madeAt",
+          "wroteAt",
+          "locked",
+          "archived",
+          "flagged",
+          "line"
         ],
         "type": "object"
       },
@@ -567,6 +711,18 @@
         },
         "type": "object"
       },
+      "DocsListBlocksArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "language": {
+            "description": "One of the plugin's own languages. Left out, all those its manifest declares.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "DocsListFoldersArgs": {
         "additionalProperties": false,
         "type": "object"
@@ -608,6 +764,26 @@
           "print",
           "entry",
           "kind"
+        ],
+        "type": "object"
+      },
+      "DocsSearchArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "description": "How many to tell at most. Left out, 20.",
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "description": "The words to find, every one of them, with a \"quoted phrase\" whole. Blank, it finds nothing.",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
         ],
         "type": "object"
       },
@@ -2271,6 +2447,69 @@
         ],
         "type": "object"
       },
+      "SomeOfBlockFound": {
+        "description": "What fits of a list that is not read to its end.",
+        "properties": {
+          "items": {
+            "description": "What fits.",
+            "items": {
+              "$ref": "#/components/schemas/BlockFound"
+            },
+            "type": "array"
+          },
+          "more": {
+            "description": "Whether there was more than fits; never how much.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "more"
+        ],
+        "type": "object"
+      },
+      "SomeOfDocFound": {
+        "description": "What fits of a list that is not read to its end.",
+        "properties": {
+          "items": {
+            "description": "What fits.",
+            "items": {
+              "$ref": "#/components/schemas/DocFound"
+            },
+            "type": "array"
+          },
+          "more": {
+            "description": "Whether there was more than fits; never how much.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "more"
+        ],
+        "type": "object"
+      },
+      "SomeOfTaskFound": {
+        "description": "What fits of a list that is not read to its end.",
+        "properties": {
+          "items": {
+            "description": "What fits.",
+            "items": {
+              "$ref": "#/components/schemas/TaskFound"
+            },
+            "type": "array"
+          },
+          "more": {
+            "description": "Whether there was more than fits; never how much.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "more"
+        ],
+        "type": "object"
+      },
       "Span": {
         "description": "From one place to another.",
         "properties": {
@@ -2456,6 +2695,106 @@
         "required": [
           "id",
           "change"
+        ],
+        "type": "object"
+      },
+      "TaskFound": {
+        "description": "A task that holds the words.",
+        "properties": {
+          "closedAt": {
+            "description": "When it was done, or null while it is open.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "day": {
+            "description": "The day it is for, or null. With an hour, it is in this computer's zone.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "deadline": {
+            "description": "The day it is due by, or null, written as day is.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "done": {
+            "description": "Whether it is done.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The id of the task.",
+            "type": "string"
+          },
+          "line": {
+            "description": "A line that holds at least one of the words, or null when there is none to show, as when the title holds them all.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "list": {
+            "description": "The id of its list, or null when it is in none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "owner": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Owner"
+              }
+            ],
+            "description": "Whose task it is."
+          },
+          "partOf": {
+            "description": "The id of the task it is a part of, or null. Null too when the plugin does not reach that one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Priority"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its priority, or null when the person gave it none."
+          },
+          "tags": {
+            "description": "Its tags, without their #.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "description": "What the task says.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "done",
+          "list",
+          "day",
+          "deadline",
+          "priority",
+          "tags",
+          "partOf",
+          "closedAt",
+          "owner",
+          "line"
         ],
         "type": "object"
       },
@@ -2912,6 +3251,26 @@
         },
         "required": [
           "task"
+        ],
+        "type": "object"
+      },
+      "TasksSearchArgs": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "description": "How many to tell at most. Left out, 20.",
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "description": "The words to find, every one of them, with a \"quoted phrase\" whole. Blank, it finds nothing.",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
         ],
         "type": "object"
       },
@@ -4220,6 +4579,251 @@
             "id": "docs.write",
             "reach": "folder",
             "risk": "medium"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It looks in titles and words with Tisty's own search, and never says that something out of reach matched. A locked or archived document is found only with docs.locked.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A phrase found in one document",
+          "params": [
+            {
+              "name": "limit",
+              "value": 5
+            },
+            {
+              "name": "query",
+              "value": "\"leaves at nine\""
+            }
+          ],
+          "result": {
+            "name": "found",
+            "value": {
+              "items": [
+                {
+                  "archived": false,
+                  "flagged": false,
+                  "folder": null,
+                  "id": "4nnctnme-0354",
+                  "kind": "doc",
+                  "lang": "en",
+                  "line": "The bus leaves at nine.",
+                  "locked": false,
+                  "madeAt": "2026-12-01T12:00:00Z",
+                  "pageOf": null,
+                  "tags": [
+                    "travel"
+                  ],
+                  "title": "Trip to Valdivia",
+                  "wroteAt": "2026-12-21T18:08:00Z"
+                }
+              ],
+              "more": false
+            }
+          }
+        }
+      ],
+      "name": "docs.search",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The words to find, every one of them, with a \"quoted phrase\" whole. Blank, it finds nothing.",
+          "name": "query",
+          "required": true,
+          "schema": {
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        {
+          "description": "How many to tell at most. Left out, 20.",
+          "name": "limit",
+          "required": false,
+          "schema": {
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          }
+        }
+      ],
+      "result": {
+        "name": "found",
+        "schema": {
+          "$ref": "#/components/schemas/SomeOfDocFound"
+        }
+      },
+      "summary": "Searches the documents the plugin reads, best match first.",
+      "tags": [
+        {
+          "name": "docs"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/DocsSearchArgs"
+      },
+      "x-tisty-errors": {
+        "busy": "Another search of documents is under way, or there were 20 in the last 10 seconds.",
+        "denied": "The plugin lacks the permission.",
+        "invalid": "The query is missing or too long, or the limit is not from 1 to 50."
+      },
+      "x-tisty-limits": {
+        "every10Seconds": 20,
+        "runningAtATime": 1,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "any",
+        "of": [
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          },
+          {
+            "id": "docs.private",
+            "reach": "type",
+            "risk": "risky"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "The mermaid and mmd blocks are the plugin's own only while it draws them. An archived document is never looked at, and a locked one only with docs.locked.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        }
+      ],
+      "examples": [
+        {
+          "name": "The boards of a plugin",
+          "params": [
+            {
+              "name": "language",
+              "value": "kanban-board"
+            }
+          ],
+          "result": {
+            "name": "blocks",
+            "value": {
+              "items": [
+                {
+                  "cut": false,
+                  "doc": {
+                    "archived": false,
+                    "flagged": false,
+                    "folder": null,
+                    "id": "4nnctnme-0354",
+                    "kind": "doc",
+                    "lang": "en",
+                    "locked": false,
+                    "madeAt": "2026-12-01T12:00:00Z",
+                    "pageOf": null,
+                    "tags": [
+                      "travel"
+                    ],
+                    "title": "Trip to Valdivia",
+                    "wroteAt": "2026-12-21T18:08:00Z"
+                  },
+                  "language": "kanban-board",
+                  "nth": 0,
+                  "section": "Before we go",
+                  "source": "todo: tickets"
+                }
+              ],
+              "more": false
+            }
+          }
+        }
+      ],
+      "name": "docs.listBlocks",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "One of the plugin's own languages. Left out, all those its manifest declares.",
+          "name": "language",
+          "required": false,
+          "schema": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "blocks",
+        "schema": {
+          "$ref": "#/components/schemas/SomeOfBlockFound"
+        }
+      },
+      "summary": "Finds the plugin's own blocks in the documents it reads.",
+      "tags": [
+        {
+          "name": "docs"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/DocsListBlocksArgs"
+      },
+      "x-tisty-errors": {
+        "busy": "Another call of this method is under way, or there were 20 in the last 10 seconds.",
+        "denied": "The plugin lacks one of the two permissions, or the language is not its own.",
+        "invalid": "The language is empty or not a text."
+      },
+      "x-tisty-limits": {
+        "blocks": 200,
+        "every10Seconds": 20,
+        "runningAtATime": 1,
+        "runningAtOnce": 4,
+        "sourceCharacters": 400000,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "also": [
+          {
+            "id": "ui.blocks",
+            "risk": "minimal"
+          }
+        ],
+        "needs": "any",
+        "of": [
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          },
+          {
+            "id": "docs.private",
+            "reach": "type",
+            "risk": "risky"
           }
         ]
       },
@@ -5792,6 +6396,118 @@
             "reach": "list",
             "risk": "medium"
           },
+          {
+            "id": "tasks.read",
+            "reach": "list",
+            "risk": "minimal"
+          }
+        ]
+      },
+      "x-tisty-since": "1.0"
+    },
+    {
+      "description": "It finds a task by what tasks.get tells of it: its title, description, tags, steps and, where docs.read reaches it, its page. It never says that something out of reach matched.",
+      "errors": [
+        {
+          "$ref": "#/components/errors/denied"
+        },
+        {
+          "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/busy"
+        }
+      ],
+      "examples": [
+        {
+          "name": "A task found by one of its steps",
+          "params": [
+            {
+              "name": "query",
+              "value": "vaccination card"
+            }
+          ],
+          "result": {
+            "name": "found",
+            "value": {
+              "items": [
+                {
+                  "closedAt": null,
+                  "day": "2026-12-21T09:30",
+                  "deadline": null,
+                  "done": false,
+                  "id": "01JH2Z8Q4W3N7RV5KX0M9TCDEF",
+                  "line": "Bring the vaccination card",
+                  "list": "01JH2ZB7E5T8QH3MWK6XVN4D0R",
+                  "owner": "agent",
+                  "partOf": null,
+                  "priority": "do",
+                  "tags": [
+                    "pets"
+                  ],
+                  "title": "Vaccinate Rina"
+                }
+              ],
+              "more": false
+            }
+          }
+        }
+      ],
+      "name": "tasks.search",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "The words to find, every one of them, with a \"quoted phrase\" whole. Blank, it finds nothing.",
+          "name": "query",
+          "required": true,
+          "schema": {
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        {
+          "description": "How many to tell at most. Left out, 20.",
+          "name": "limit",
+          "required": false,
+          "schema": {
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          }
+        }
+      ],
+      "result": {
+        "name": "found",
+        "schema": {
+          "$ref": "#/components/schemas/SomeOfTaskFound"
+        }
+      },
+      "summary": "Searches the tasks the plugin reads, open and done, in the order the window shows them.",
+      "tags": [
+        {
+          "name": "tasks"
+        }
+      ],
+      "x-implemented-by": [
+        "tisty"
+      ],
+      "x-tisty-args": {
+        "$ref": "#/components/schemas/TasksSearchArgs"
+      },
+      "x-tisty-errors": {
+        "busy": "Another search of tasks is under way, or there were 20 in the last 10 seconds.",
+        "denied": "The plugin lacks the permission.",
+        "invalid": "The query is missing or too long, or the limit is not from 1 to 50."
+      },
+      "x-tisty-limits": {
+        "every10Seconds": 20,
+        "runningAtATime": 1,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "x-tisty-permissions": {
+        "needs": "all",
+        "of": [
           {
             "id": "tasks.read",
             "reach": "list",

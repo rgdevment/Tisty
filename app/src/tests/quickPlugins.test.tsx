@@ -387,6 +387,7 @@ describe("keeping words in a plugin's mode", () => {
     await userEvent.keyboard("{Tab}{Tab}");
     expect(pressed()).toEqual(["Task"]);
     const left = await screen.findByRole("button", { name: fill("captureLeft", "Jot") });
+    expect(screen.queryByText(t("hintDates"))).toBeNull();
     await userEvent.click(left);
 
     expect(pressed()).toEqual(["Jot"]);

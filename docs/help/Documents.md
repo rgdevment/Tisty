@@ -48,7 +48,7 @@ The arrow beside **+ New** has **New diagram**, **New folder** and the rest.
 **Deleting**
 
 - A deleted document comes back with **Undo** for 10 seconds. Then it waits 30 days in the **Trash**, on every computer: open it from the Library's **+** menu or the palette, and restore it or delete it now.
-- After the 30 days, each computer waits to hear from the others on the list before deleting it, so a restore made offline is never lost; remove a computer you no longer use from the list in **Keeping**.
+- After the 30 days, each computer waits to hear from the others on the list before deleting it, so a restore made offline is never lost; remove a computer you no longer use from the list in **Settings › Security › Your computers**.
 - If you delete a folder that holds something, Tisty asks what happens to it:
   - **Move it to «…»**: to the folder above.
   - **Move it to Unfiled**.
@@ -490,13 +490,13 @@ Each language is a document of its own, but Tisty shows them as one, in the lang
 
 **Translating**
 
-1. In the document's menu, choose **Translate into…**.
+1. In the document's menu, open **Languages** and choose **Translate into…**.
 2. If the document does not say its language yet, Tisty asks.
 3. Pick the language. Tisty writes a copy of its words and pages in that language, ready to translate section by section.
 
 **Joining two documents you already have**
 
-1. Use **Join with its other language…**. It works in either order.
+1. In that same menu, use **Join with its other language…**. It works in either order, and offers the documents in the same folder or the one above it.
 2. Tisty asks each one's language by its name.
 
 **Take out of its languages** parts them again.
@@ -518,7 +518,7 @@ Each language is a document of its own, but Tisty shows them as one, in the lang
 - A colour becomes the nearest pen of the palette.
 - A Word document's pictures come in with it, as attachments.
 - A web page or Word file Tisty exported brings its date back: the line under the title returns to its properties as `date:`.
-- A `.tistyx` from another Tisty unpacks whole.
+- A `.tistyx` from another Tisty unpacks whole, with **Import from Tisty…**, in the Library's **+**.
 
 Word, HTML, Google Docs, rich text, plain text and Obsidian notes all come in as Markdown, with their pictures and files.
 [Convert to and from Markdown](Convert-to-and-from-Markdown) tells each way in.
@@ -541,9 +541,8 @@ The viewer reads up to 1 MB, about a million characters. When a file is heavier,
 
 - It holds **Edit**, **See Markdown** (`Ctrl`/`⌘` + `Shift` + `M`), the file's headings and its details: its folder, size, date and properties.
 - From **See Markdown**, **See the document** takes you back.
-- While the column is open, the page moves aside for it and narrows if it has to. That way the column never covers the text.
-- In a narrow window, the sidebar folds to its icons first, so the column keeps its place.
-- Only when even that is not enough does the column fold away. Its button in the bar (`Ctrl`/`⌘` + `\`) opens it.
+- In a wide window the column stays beside the page.
+- In a narrow one it folds away. Its button in the bar (`Ctrl`/`⌘` + `\`) opens it over the page.
 
 **The bar**
 

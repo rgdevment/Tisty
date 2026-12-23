@@ -77,12 +77,12 @@ The agents it knows are Claude Code, Claude Desktop, Codex, GitHub Copilot CLI, 
 
 **What each row can say**
 
-- **Connected**: it starts this Tisty.
-  - **Remove** asks you first: «Remove Tisty from Claude Code», with the files it will write under **It writes in:**.
+- **Connected**: it starts this Tisty. Its row shows the parts it has on, such as «Listening · Hooks · Skills».
+  - To disconnect it, open its row and turn **Listening** off. It asks you first: «Remove Tisty from Claude Code», with the files it will write under **It writes in:**.
   - With **Yes, remove** it takes out its entry and the hooks Tisty put there.
-- **Not connected**: **Connect** writes Tisty into its settings, in the shape that agent reads.
+- **Not connected**: **Connect to Tisty** writes Tisty into its settings, in the shape that agent reads.
   - If the agent runs hooks, it shows you the files first and includes them.
-  - A tick lets you leave them out.
+  - **Choose by parts** lets you leave them out.
 - **Points at another Tisty**: it points at a copy that is gone, as after moving from the Microsoft Store to winget.
   - The row says which: «Points at `C:\…\tisty.exe`, which is no longer there».
   - **Fix** shows you what it will write. With **Yes, fix**, it points it here.
@@ -92,7 +92,7 @@ The agents it knows are Claude Code, Claude Desktop, Codex, GitHub Copilot CLI, 
 - **May be here**: only its folder is left. It may have been uninstalled.
 - **Set up your own way**: it already holds a Tisty entry that Tisty cannot check, such as `npx`, a script of yours or a path with a variable.
   - It says: «Its Tisty entry says npx. Tisty leaves it as you wrote it.».
-  - If you want to change it, **Remove** takes it out, with the same question.
+  - If you want to change it, **Disconnect** takes it out, with the same question.
 - **Could not be read**: Tisty could not read its file, so it does not touch it.
 - **By hand**: agents whose file Tisty does not write.
   - Goose and Continue keep their settings in YAML. OpenClaw and Crush, in files of their own shape.
@@ -196,7 +196,7 @@ With them, your agent knows what to do when you ask in your own words.
 The cases, one by one, in [[Hooks and skills|Hooks-and-Skills]].
 
 **Connecting it yourself**
-The **By hand** button, on every row, shows how to connect that agent yourself: its own command when it has one, and the exact lines for its file.
+The **By hand** button, on the row of each agent not connected to this Tisty, shows how to connect that agent yourself: its own command when it has one, and the exact lines for its file.
 
 - On the ones that only go by hand, the ones set up your own way and the ones that could not be read, that button says **How to connect it**.
 - The search box below the list does the same for an agent Tisty knows but did not find.

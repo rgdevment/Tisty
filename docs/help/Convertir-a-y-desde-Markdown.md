@@ -113,7 +113,7 @@ Bajo el título va [la fecha del documento](Documentos#la-fecha-del-documento), 
 ## De Markdown a HTML
 
 En el menú del documento, elige **Exportar** y luego **Exportar como HTML…**.
-Hace una sola página web que viaja sola: el documento y sus páginas en orden, con el aspecto de la página y sus imágenes dentro.
+Hace una sola página web que viaja sola: el documento y sus páginas en orden, con el aspecto de la página y sus imágenes dentro. Sus widgets van como su código.
 Bajo el título va la fecha del documento, salvo con **Hojas** activado.
 
 ## De Markdown a PDF

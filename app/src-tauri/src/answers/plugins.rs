@@ -1108,6 +1108,38 @@ pub fn plugin_remove(
     Ok(())
 }
 
+fn switched(
+    mut record: Installed,
+    key: &str,
+    on: bool,
+    warning_read: bool,
+    within: Option<&String>,
+    state: &tisty_core::State,
+) -> Answer<Installed> {
+    if on {
+        let grant = record
+            .off()
+            .into_iter()
+            .find(|one| key_of(&one.id, &one.reach) == key)
+            .cloned()
+            .ok_or_else(|| Refusal::of("notOffered"))?;
+        let mut record =
+            tisty_plugin::update::allow(record, &grant, warning_read).map_err(|why| told(&why))?;
+        if let Some(taken) = record.granted.last_mut() {
+            narrow(taken, within, state)?;
+        }
+        return Ok(record);
+    }
+    let before = record.granted.len();
+    record
+        .granted
+        .retain(|one| key_of(&one.id, &one.reach) != key);
+    match record.granted.len() == before {
+        true => Err(Refusal::of("notOffered")),
+        false => Ok(record),
+    }
+}
+
 #[tauri::command]
 pub fn plugin_grant(
     id: String,
@@ -1124,30 +1156,14 @@ pub fn plugin_grant(
     let now = held(&session);
     let cache = now.paths.plugins();
     let record = record_of(&cache, &id)?;
-    let changed = if on {
-        let grant = record
-            .off()
-            .into_iter()
-            .find(|one| key_of(&one.id, &one.reach) == permission)
-            .cloned()
-            .ok_or_else(|| Refusal::of("notOffered"))?;
-        let mut record =
-            tisty_plugin::update::allow(record, &grant, warning_read).map_err(|why| told(&why))?;
-        if let Some(taken) = record.granted.last_mut() {
-            narrow(taken, within.as_ref(), &now.state)?;
-        }
-        record
-    } else {
-        let mut record = record;
-        let before = record.granted.len();
-        record
-            .granted
-            .retain(|one| key_of(&one.id, &one.reach) != permission);
-        if record.granted.len() == before {
-            return Err(Refusal::of("notOffered"));
-        }
-        record
-    };
+    let changed = switched(
+        record,
+        &permission,
+        on,
+        warning_read,
+        within.as_ref(),
+        &now.state,
+    )?;
     // What the person turns on or off holds for the very next call, not only once the plugins open again.
     let record = recorded(&cache, changed)?;
     if record.standing(SERVED) != Standing::Ready

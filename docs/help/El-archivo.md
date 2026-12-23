@@ -79,7 +79,7 @@ Por qué una tarea guarda todo eso, y cuándo algo va mejor en un documento, est
 > Una tarea con partes, y una rutina, tampoco se borran.
 > Al borrar desaparece de este equipo, y de tus otros equipos en la siguiente sincronización. No hay deshacer.
 
-Borrar y ocultar se hace de una tarea a la vez, desde su detalle o su fila.
+Las dos se hacen de una tarea a la vez. Se borra desde su detalle, en **⋯**. Se oculta desde su detalle o su fila: **Ocultas**, arriba del Archivo, muestra lo que ocultaste, y **Mostrar de nuevo** lo trae de vuelta.
 
 **Los adjuntos se quedan**
 
@@ -108,6 +108,7 @@ Ninguna de las dos cambia nada por su cuenta.
 
 - Están en **Adjuntos que nada usa**.
 - Van a la papelera, con treinta días para arrepentirte.
+- Uno que está solo en la carpeta compartida se borra de ella y no espera aquí: Tisty te lo dice antes. Tu nube puede guardarlo en su propia papelera.
 - Desde la 1.33, cada uno dice al lado cómo llegó: agregado en la ventana, traído por un agente, con un documento importado, en un paquete o como parte de la guía.
 - También dice en qué equipo y cuándo, para que sepas qué estás soltando.
 - Lo mismo vale para las copias de un archivo guardado dos veces.
