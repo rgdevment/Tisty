@@ -81,14 +81,25 @@ impl World {
     fn app(&self) -> String {
         std::fs::read_to_string(self.cache().join(PACKAGES).join(ID).join("app.js")).unwrap()
     }
+
+    fn is_as_it_was(&self) {
+        let incoming = self.cache().join(PACKAGES).join(format!(".{ID}.incoming"));
+        assert_eq!(self.app(), "1.0.0");
+        assert_eq!(self.record().version, "1.0.0");
+        assert_eq!(self.approved.records().len(), 1);
+        assert!(!incoming.exists());
+    }
 }
 
+#[cfg(tisty_flag = "community_plugins")]
 fn net() -> String {
     r#"{"id":"network.fetch","why":"It needs it.","required":true,"hosts":["a.com"]}"#.to_owned()
 }
 
+#[cfg(tisty_flag = "community_plugins")]
 const NET: &str = r#"network.fetch {"hosts":["a.com"]}"#;
 
+#[cfg(tisty_flag = "community_plugins")]
 #[test]
 fn a_newer_version_that_asks_the_same_goes_in_with_nothing_to_answer_and_keeps_everything() {
     let mut world = World::with(&[perm("store.own", true), perm("tasks.read", false)]);
@@ -120,6 +131,7 @@ fn a_newer_version_that_asks_the_same_goes_in_with_nothing_to_answer_and_keeps_e
     assert!(world.approved.records().is_empty());
 }
 
+#[cfg(tisty_flag = "community_plugins")]
 #[test]
 fn what_is_new_is_shown_alone_and_has_to_be_answered_as_when_installing() {
     let mut world = World::with(&[perm("store.own", true)]);
@@ -198,6 +210,7 @@ fn one_whose_files_changed_is_not_updated_as_nobody_can_tell_whose_it_is() {
     assert_eq!(said(&looked)["code"], "unbacked");
 }
 
+#[cfg(tisty_flag = "community_plugins")]
 #[test]
 fn a_permission_taken_back_after_looking_stays_taken_back() {
     let both = [perm("store.own", true), perm("tasks.read", false)];
@@ -225,18 +238,38 @@ fn a_folder_that_changed_since_it_was_looked_at_leaves_the_one_before() {
         .unwrap_err();
 
     assert_eq!(why.code, "lookAgain");
-    assert_eq!(world.app(), "1.0.0");
-    assert_eq!(world.record().version, "1.0.0");
-    assert_eq!(world.approved.records().len(), 1);
-    assert!(
-        !world
-            .cache()
-            .join(PACKAGES)
-            .join(format!(".{ID}.incoming"))
-            .exists()
-    );
+    world.is_as_it_was();
 }
 
+#[test]
+fn turning_community_plugins_off_after_looking_leaves_the_one_before() {
+    let mut world = World::with(&[perm("store.own", true)]);
+    let (_, judged) = world.look("1.1.0", "Ana", &[perm("store.own", true)]);
+    held(&world.session).config.plugins_community = Some(false);
+
+    let why = world
+        .update(&judged.unwrap(), &answers(&[], false))
+        .unwrap_err();
+
+    assert_eq!(why.code, "communityOff");
+    world.is_as_it_was();
+}
+
+#[cfg(not(tisty_flag = "community_plugins"))]
+#[test]
+fn a_build_that_takes_no_community_plugins_updates_none_and_leaves_the_one_before() {
+    let mut world = World::with(&[perm("store.own", true)]);
+    let (_, judged) = world.look("1.1.0", "Ana", &[perm("store.own", true)]);
+
+    let why = world
+        .update(&judged.unwrap(), &answers(&[], false))
+        .unwrap_err();
+
+    assert_eq!(why.code, "communityOff");
+    world.is_as_it_was();
+}
+
+#[cfg(tisty_flag = "community_plugins")]
 #[test]
 fn one_removed_or_replaced_after_looking_is_looked_at_again() {
     let mut world = World::with(&[perm("store.own", true)]);
