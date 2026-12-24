@@ -144,6 +144,41 @@ fn what_cannot_be_made_anew_has_no_picture_and_its_file_never_goes_out() {
 }
 
 #[test]
+fn a_real_webp_and_a_gif_that_moves_are_drawn_anew() {
+    let tmp = tempfile::tempdir().unwrap();
+    let picture = image::DynamicImage::ImageRgb8(image::RgbImage::from_pixel(
+        1_200,
+        600,
+        image::Rgb([200, 120, 40]),
+    ));
+    let mut webp = std::io::Cursor::new(Vec::new());
+    picture
+        .write_to(&mut webp, image::ImageFormat::WebP)
+        .unwrap();
+    let mut gif = Vec::new();
+    let mut frames = image::codecs::gif::GifEncoder::new(&mut gif);
+    for _ in 0..2 {
+        frames
+            .encode_frame(image::Frame::new(picture.to_rgba8()))
+            .unwrap();
+    }
+    drop(frames);
+    for (id, holds) in [
+        ("attachments/trip-1a2b3c4d.webp", webp.into_inner()),
+        ("attachments/wave-1a2b3c4d.gif", gif),
+    ] {
+        laid(tmp.path(), id, &holds);
+        let said = thumb(id, tmp.path(), None).unwrap();
+        let made = image::load_from_memory(&decoded(&said, "image/jpeg")).unwrap();
+        assert_eq!(
+            (made.width(), made.height()),
+            (THUMB_LONGEST, THUMB_LONGEST / 2),
+            "{id}"
+        );
+    }
+}
+
+#[test]
 fn a_heic_is_drawn_by_the_system_first_and_has_no_picture_where_it_cannot() {
     let tmp = tempfile::tempdir().unwrap();
     laid(

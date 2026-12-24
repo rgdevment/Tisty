@@ -172,6 +172,8 @@ fn a_page_with_a_password_or_a_key_is_none_and_one_with_a_weak_name_is_kept() {
         "https://app.example.com/cb#access_token=Abc123XyZ987&state=/home?tab=1",
         "https://app.example.com/#/callback?x=1#access_token=Abc123XyZ987",
         "https://e.com/x?auth=/login?token=Abc123XyZ987",
+        "https://e.com/x?token=Abc123XyZ987?next=${HOST}",
+        "https://e.com/x?a=1&amp;token=Abc123XyZ987",
         "https://e.com/login?next=https%3A%2F%2Fe.com%2Fcb%3Ftoken%3DAbc123XyZ987",
         "https://e.com/login?next=https%253A%252F%252Fe.com%253Ftoken%253DAbc123XyZ987",
         "https://app.example.com/x?session=9fA2kLm83QzXc71VbN40pTrY",
