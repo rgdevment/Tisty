@@ -16,6 +16,8 @@ export interface Block {
 export function useSaving(source: string, asks: boolean, block: Block) {
   const [text, setText] = useState(source);
   const [kept, setKept] = useState(() => asRead(source));
+  // Words in a field of the studio, which reach the text only once the field is left.
+  const [typing, setTyping] = useState(false);
   const [saving, setSaving] = useState(false);
   // Tisty says in its header what went well, so only what did not is said here.
   const [notSaved, setNotSaved] = useState(false);
@@ -23,7 +25,7 @@ export function useSaving(source: string, asks: boolean, block: Block) {
   // What the document says now, when the block changed there since this window last knew it.
   const [theirs, setTheirs] = useState<string | null>(null);
   const unsaved = asRead(text) !== kept;
-  const held = unsaved ? text : null;
+  const held = unsaved || typing ? text : null;
 
   const write = async () => {
     if ((await block.write(text)) === "changed") return setTheirs(await block.read());
@@ -81,5 +83,17 @@ export function useSaving(source: string, asks: boolean, block: Block) {
     setNotSaved(false);
   };
 
-  return { text, setText, saving, notSaved, notHeld, theirs, still, save, saveAnyway, takeTheirs };
+  return {
+    text,
+    setText,
+    setTyping,
+    saving,
+    notSaved,
+    notHeld,
+    theirs,
+    still,
+    save,
+    saveAnyway,
+    takeTheirs,
+  };
 }

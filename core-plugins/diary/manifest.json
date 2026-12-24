@@ -28,6 +28,11 @@
       "kind": "diary",
       "why": "Add what you write to today's page."
     },
+    {
+      "id": "store.own",
+      "required": true,
+      "why": "Keep on this computer what you write and have not sent yet."
+    },
     { "id": "ui.capture", "required": true, "why": "Add the Diary mode to the quick capture." },
     { "id": "ui.open", "required": false, "why": "Take you to today's page after you write on it." }
   ],
