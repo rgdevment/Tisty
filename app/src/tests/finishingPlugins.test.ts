@@ -147,7 +147,7 @@ describe("finishing what is asked with what the plugins draw", () => {
     expect(answers).toHaveLength(1);
     expect(answers[0].html).toContain("a=1");
     expect(answers[0].html).not.toContain("<svg");
-    expect(answers[0].notDrawn).toBe(0);
+    expect(answers[0].notDrawn).toBe(1);
   });
 
   it("shares anyway as code when the plugins in force cannot be read", async () => {
@@ -179,10 +179,13 @@ describe("finishing what is asked with what the plugins draw", () => {
       ...official,
       contributes: {
         ...charts.contributes,
-        blocks: [{ language: "mermaid", title: "Diagram", entry: "b.html" }],
+        blocks: [{ language: "mermaid", title: "Diagram", entry: "b.html", picture: "p.html" }],
       },
     };
     held.asked = asked;
+    const look = (said: string) =>
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><text>${said}</text></svg>`;
+    held.looks = async () => () => ({ light: look("day"), dark: look("night") });
     held.inForce = async () => [drawer];
     await finishWhatIsAsked();
     held.inForce = async () => [];

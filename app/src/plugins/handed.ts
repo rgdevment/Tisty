@@ -6,6 +6,7 @@ import {
   DIAGRAMS_PLUGIN,
   type Hosted,
   hostedNow,
+  isMermaid,
   isTistysDiagram,
   MERMAID,
   useHosted,
@@ -28,6 +29,20 @@ export const tistyDrawsMermaid = (
     !went.includes(DIAGRAMS_PLUGIN) &&
     !plugins.some(({ id }) => id === DIAGRAMS_PLUGIN) &&
     !drawnByOne(plugins));
+
+/** Whether Tisty draws the diagrams of a page that leaves. Any other page asks the plugin for them. */
+export const tistyDrawsIn = (
+  file?: string,
+  hosted: Known = hostedNow(),
+  went: readonly Official[] = wentNow(),
+): boolean => (file !== undefined && guides.has(file)) || tistyDrawsMermaid(hosted, went);
+
+/** Whether a fence left as its code was meant to be drawn, which the person is told. */
+export const meantDrawn = (
+  language: string,
+  drawers: ReadonlyMap<string, unknown>,
+  went: readonly Official[] = wentNow(),
+): boolean => drawers.has(language) || (isMermaid(language) && !went.includes(DIAGRAMS_PLUGIN));
 
 export const useTistyDrawsMermaid = (): boolean => tistyDrawsMermaid(useHosted(), useAllWent());
 

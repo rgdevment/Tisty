@@ -1335,6 +1335,8 @@
   "toldPictureAsWords": "In {{other}}, the picture {{name}} goes as its words, because it is no longer here or is too large to travel",
   "toldPictureAsLink": "In {{other}}, the picture at {{name}} goes as a link to it",
   "toldFileAsWords": "In {{other}}, the file {{name}} goes as its words, because it is no longer here or is too large to travel",
+  "leftNotDrawn_one": "One diagram could not be drawn and goes as code",
+  "leftNotDrawn_other": "{{count}} diagrams could not be drawn and go as code",
   "toldNotDrawn": "In {{other}}, {{name}} diagrams could not be drawn and go as code",
   "toldOneNotDrawn": "One diagram in {{name}} could not be drawn and goes as code",
   "toldPictureNotKept": "In {{other}}, the picture {{name}} goes as its words, because it is not kept in Tisty",

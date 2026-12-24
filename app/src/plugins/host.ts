@@ -174,6 +174,7 @@ export const createsOf = (plugins: readonly OpenPlugin[]): Shown<PluginCreate>[]
   plugins.flatMap((plugin) => offered(plugin).create?.map((item) => ({ plugin, item })) ?? []);
 
 export const MERMAID = "mermaid";
+export const isMermaid = (language: string): boolean => language === MERMAID || language === "mmd";
 // The id of Tisty's own, which no other plugin can carry.
 export const DIAGRAMS_PLUGIN = "diagrams";
 

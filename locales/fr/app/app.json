@@ -1335,6 +1335,8 @@
   "toldPictureAsWords": "Dans {{other}}, l'image {{name}} part sous forme de texte, car elle n'est plus là ou elle est trop grande pour voyager",
   "toldPictureAsLink": "Dans {{other}}, l'image à {{name}} part sous forme de lien vers elle",
   "toldFileAsWords": "Dans {{other}}, le fichier {{name}} part sous forme de texte, car il n'est plus là ou il est trop grand pour voyager",
+  "leftNotDrawn_one": "Un diagramme n'a pas pu être dessiné et part sous forme de code",
+  "leftNotDrawn_other": "{{count}} diagrammes n'ont pas pu être dessinés et partent sous forme de code",
   "toldNotDrawn": "Dans {{other}}, {{name}} diagrammes n'ont pas pu être dessinés et partent sous forme de code",
   "toldOneNotDrawn": "Un diagramme de {{name}} n'a pas pu être dessiné et part sous forme de code",
   "toldPictureNotKept": "Dans {{other}}, l'image {{name}} part sous forme de texte, car elle n'est pas gardée dans Tisty",

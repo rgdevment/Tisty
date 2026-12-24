@@ -1,9 +1,9 @@
-import { drawing, sourceOf } from "tisty-editor/read";
+import { asCode, drawing, sourceOf } from "tisty-editor/read";
 import type { OpenPlugin } from "../api/pluginOpened";
 import { docDrawn } from "../core";
 import { PLUGINS } from "../featureFlags";
 import { languageOf } from "../plugins/blocks";
-import { drawsMermaid } from "../plugins/handed";
+import { meantDrawn, tistyDrawsIn } from "../plugins/handed";
 import { type LentPages, lentAnywhere } from "../plugins/lending";
 import {
   type BlockSource,
@@ -15,6 +15,9 @@ import {
 
 /** A block as Word shows it, with its language only when a plugin drew it. */
 export type Drawing = { readonly language?: string; readonly source: string; readonly png: string };
+
+/** What Word shows drawn, and how many blocks go as their code though somebody was to draw them. */
+export type Drawings = { readonly drawings: Drawing[]; readonly notDrawn: number };
 
 export type Raster = (svg: string) => Promise<string | null>;
 
@@ -84,7 +87,8 @@ const ACROSS = 576;
 const fencedOn = (page: Document): BlockSource[] =>
   Array.from(page.querySelectorAll("figure.code > pre > code")).flatMap((code) => {
     const language = languageOf(code);
-    return language ? [{ language, source: code.textContent ?? "" }] : [];
+    const source = code.textContent ?? "";
+    return language && source.trim() ? [{ language, source }] : [];
   });
 
 export const drawingsForWord = async (
@@ -98,29 +102,33 @@ export const drawingsForWord = async (
     lent = [],
     file,
   }: Ways = {},
-): Promise<Drawing[]> => {
+): Promise<Drawings> => {
   const out: Drawing[] = [];
+  const own = tistyDrawsIn(file);
+  let notDrawn = 0;
   const seen = new Set<string>();
   const fenced: BlockSource[] = [];
   const lenders = new Set<OpenPlugin>();
   for (const [at, body] of bodies.entries()) {
     const html = await drawn(body).catch(() => "");
     const page = new DOMParser().parseFromString(html, "text/html");
-    for (const figure of drawsMermaid(file) ? page.querySelectorAll("figure.diagram") : []) {
+    if (!own) asCode(page);
+    for (const figure of page.querySelectorAll("figure.diagram")) {
       const source = drawnKey(sourceOf(figure));
       if (!source || seen.has(source)) continue;
       seen.add(source);
       const svg = await draw(source).catch(() => null);
       const png = svg ? await raster(svg).catch(() => null) : null;
       if (png) out.push({ source, png });
+      else notDrawn += 1;
     }
     if (!pictures) continue;
     const to = lent[at] ?? lentAnywhere();
     const drawers = drawersOf(to);
-    fenced.push(...fencedOn(page).filter(({ language }) => drawers.has(language)));
+    fenced.push(...fencedOn(page).filter(({ language }) => meantDrawn(language, drawers)));
     for (const one of to) lenders.add(one);
   }
-  if (!pictures || !fenced.length) return out;
+  if (!pictures || !fenced.length) return { drawings: out, notDrawn };
   const found = await pictures(fenced, ACROSS, [...lenders]).catch(
     () => new Map<string, Picture>(),
   );
@@ -130,6 +138,7 @@ export const drawingsForWord = async (
     const picture = found.get(pictureKey({ language, source }));
     const png = picture ? await shot(picture.svg).catch(() => null) : null;
     if (png) out.push({ language, source: drawnKey(source), png });
+    else notDrawn += 1;
   }
-  return out;
+  return { drawings: out, notDrawn };
 };

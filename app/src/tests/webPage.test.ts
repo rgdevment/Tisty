@@ -17,9 +17,11 @@ vi.mock("../core", async (original) => ({
 
 import { webPage } from "../ui/webPage";
 
+const htmlOf = async (...asked: Parameters<typeof webPage>) => (await webPage(...asked)).html;
+
 describe("a document as one web page that travels alone", () => {
   it("carries its pictures inside and leaves the window's own links as words", async () => {
-    const made = await webPage(["Plan", "Anexo"], "Plan & más");
+    const made = await htmlOf(["Plan", "Anexo"], "Plan & más");
 
     expect(made.startsWith("<!doctype html>")).toBe(true);
     expect(made).toContain("<title>Plan &amp; más</title>");
@@ -37,7 +39,7 @@ describe("a document as one web page that travels alone", () => {
 
   it("says the day it is handed right under the title, with no sheet", async () => {
     drawn.refused = false;
-    const made = await webPage(["Plan"], "Plan", undefined, undefined, {
+    const made = await htmlOf(["Plan"], "Plan", undefined, undefined, {
       said: "6 de diciembre de 2026",
       day: "2026-12-06",
     });
@@ -46,12 +48,12 @@ describe("a document as one web page that travels alone", () => {
     expect(title?.nextElementSibling?.className).toBe("dateline");
     expect(title?.nextElementSibling?.getAttribute("data-day")).toBe("2026-12-06");
     expect(title?.nextElementSibling?.textContent).toContain("6 de diciembre de 2026");
-    expect(await webPage(["Plan"], "Plan")).not.toContain("dateline");
+    expect(await htmlOf(["Plan"], "Plan")).not.toContain("dateline");
   });
 
   it("names a picture it cannot read instead of pointing at nothing", async () => {
     drawn.refused = true;
-    const made = await webPage(["Plan"], "Plan");
+    const made = await htmlOf(["Plan"], "Plan");
 
     expect(made).not.toContain("foto-0006bf09.png");
     expect(made).toContain("foto");
@@ -64,7 +66,7 @@ describe("a document as a page on paper", () => {
     const light = document.createElement("style");
     light.textContent = ":root{--tisty-ink:#123456}";
     document.head.append(light);
-    const made = await webPage(["Plan<details><summary>Más</summary>x</details>"], "Plan", {
+    const made = await htmlOf(["Plan<details><summary>Más</summary>x</details>"], "Plan", {
       leaf: "a4",
       stamp: { card: [{ label: "Autor", said: "Ana Pérez" }], credited: true },
     });
@@ -81,7 +83,7 @@ describe("a document as a page on paper", () => {
   });
 
   it("turns the paper where the screen's sheets turn, and only in the first body", async () => {
-    const made = await webPage(["Plan", "Anexo"], "Plan", { leaf: "a4", turns: ["7-40"] });
+    const made = await htmlOf(["Plan", "Anexo"], "Plan", { leaf: "a4", turns: ["7-40"] });
     const sheet = new DOMParser().parseFromString(made, "text/html").querySelector("article.page");
     const turned = sheet?.querySelectorAll(".turned");
 
@@ -94,7 +96,7 @@ describe("a document as a page on paper", () => {
     drawn.html =
       '<details data-at="0-60"><summary>a</summary><details data-at="10-30"><summary>b</summary>x</details><blockquote data-at="31-59"><details data-at="35-50"><summary>c</summary>y</details></blockquote></details><details data-at="61-80"><summary>d</summary>z</details>';
     try {
-      const made = await webPage(["Plan"], "Plan", {
+      const made = await htmlOf(["Plan"], "Plan", {
         leaf: "a4",
         opened: ["0-60", "10-30", "35-50"],
       });
@@ -111,7 +113,7 @@ describe("a document as a page on paper", () => {
   });
 
   it("marks a table too wide for the paper, only in the first body, so it alone breaks its words", async () => {
-    const made = await webPage(["Plan", "Anexo"], "Plan", { leaf: "a4", wide: ["7-40"] });
+    const made = await htmlOf(["Plan", "Anexo"], "Plan", { leaf: "a4", wide: ["7-40"] });
     const sheet = new DOMParser().parseFromString(made, "text/html").querySelector("article.page");
 
     expect(sheet?.querySelectorAll(".wide")).toHaveLength(1);
@@ -120,7 +122,7 @@ describe("a document as a page on paper", () => {
   it("wears the design of its cover in its light colors, over white paper, even in a dark window", async () => {
     document.documentElement.dataset.theme = "dark";
     const cover = "---\ndesign: coral\n---\nPlan";
-    const made = await webPage([cover, "---\ndesign: fiordo\n---\nAnexo"], "Plan", { leaf: "a4" });
+    const made = await htmlOf([cover, "---\ndesign: fiordo\n---\nAnexo"], "Plan", { leaf: "a4" });
     delete document.documentElement.dataset.theme;
     expect(made).toContain("--tisty-heading: #b5391a");
     expect(made).not.toContain("#2f5d62");
@@ -128,18 +130,18 @@ describe("a document as a page on paper", () => {
     expect(made).toContain(
       "html:not(.tall) .page{max-width:none;margin:0;padding:0;border-radius:0;box-shadow:none;background:none}",
     );
-    expect(await webPage(["Plan"], "Plan", { leaf: "a4" })).not.toContain("--tisty-heading:");
+    expect(await htmlOf(["Plan"], "Plan", { leaf: "a4" })).not.toContain("--tisty-heading:");
   });
 
   it("wears the design it is handed, as a page wears its document's", async () => {
     const page = "---\ndesign: coral\n---\nEnero";
-    const made = await webPage([page], "Enero", { leaf: "a4", design: "fiordo" });
+    const made = await htmlOf([page], "Enero", { leaf: "a4", design: "fiordo" });
     expect(made).toContain("--tisty-heading: #2f5d62");
-    expect(await webPage([page], "Enero", undefined, "tisty")).not.toContain("--tisty-heading:");
+    expect(await htmlOf([page], "Enero", undefined, "tisty")).not.toContain("--tisty-heading:");
   });
 
   it("leaves the card and the credit out unless asked for", async () => {
-    const made = await webPage(["Plan"], "Plan", { leaf: "a4", stamp: { credited: false } });
+    const made = await htmlOf(["Plan"], "Plan", { leaf: "a4", stamp: { credited: false } });
 
     expect(made).not.toContain('class="cover"');
     expect(made).not.toContain('class="credit"');
@@ -189,7 +191,7 @@ describe("a widget on paper", () => {
   it("is drawn as a frame of the height the laid page gave it, kept with its name and its sheet turn", async () => {
     drawn.html = WIDGET_FIGURE("<div>hola</div>", "code turned");
     const { frames } = laying([120.2]);
-    const made = figuresOf(await webPage(["Plan"], "Plan", { leaf: "a4" }));
+    const made = figuresOf(await htmlOf(["Plan"], "Plan", { leaf: "a4" }));
     const figure = made.querySelector("figure.widget");
     const frame = figure?.querySelector("iframe.lit-widget");
 
@@ -207,7 +209,7 @@ describe("a widget on paper", () => {
   it("gives each widget its own height, in order", async () => {
     drawn.html = WIDGET_FIGURE("<div>a</div>") + WIDGET_FIGURE("<div>b</div>");
     laying([100, 200]);
-    const frames = figuresOf(await webPage(["Plan"], "Plan", { leaf: "a4" })).querySelectorAll(
+    const frames = figuresOf(await htmlOf(["Plan"], "Plan", { leaf: "a4" })).querySelectorAll(
       "figure.widget iframe.lit-widget",
     );
 
@@ -220,7 +222,7 @@ describe("a widget on paper", () => {
   it("stays as its code on a web page, where there is no sheet, and lays nothing out", async () => {
     drawn.html = WIDGET_FIGURE("<div>hola</div>");
     const { spy } = laying([100]);
-    staysCode(figuresOf(await webPage(["Plan"], "Plan")));
+    staysCode(figuresOf(await htmlOf(["Plan"], "Plan")));
 
     expect(spy).not.toHaveBeenCalled();
   });
@@ -228,7 +230,7 @@ describe("a widget on paper", () => {
   it("stays as its code when the page refuses it, and lays nothing out", async () => {
     drawn.html = WIDGET_FIGURE("<script>alert(1)</script>");
     const { spy } = laying([100]);
-    staysCode(figuresOf(await webPage(["Plan"], "Plan", { leaf: "a4" })));
+    staysCode(figuresOf(await htmlOf(["Plan"], "Plan", { leaf: "a4" })));
 
     expect(spy).not.toHaveBeenCalled();
   });
@@ -237,7 +239,7 @@ describe("a widget on paper", () => {
     drawn.html = WIDGET_FIGURE("<div>hola</div>");
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const { spy, frames } = laying("never");
-    const asked = webPage(["Plan"], "Plan", { leaf: "a4" });
+    const asked = htmlOf(["Plan"], "Plan", { leaf: "a4" });
     while (!spy.mock.calls.length) await new Promise((next) => setImmediate(next));
     vi.advanceTimersByTime(8000);
     staysCode(figuresOf(await asked));
@@ -248,19 +250,19 @@ describe("a widget on paper", () => {
   it("stays as its code when its height does not fit a sheet", async () => {
     drawn.html = WIDGET_FIGURE("<div>alto</div>");
     laying([2400]);
-    staysCode(figuresOf(await webPage(["Plan"], "Plan", { leaf: "a4" })));
+    staysCode(figuresOf(await htmlOf(["Plan"], "Plan", { leaf: "a4" })));
   });
 
   it("stays as its code when it could not be measured", async () => {
     drawn.html = WIDGET_FIGURE("<div>hola</div>");
     laying([null]);
-    staysCode(figuresOf(await webPage(["Plan"], "Plan", { leaf: "a4" })));
+    staysCode(figuresOf(await htmlOf(["Plan"], "Plan", { leaf: "a4" })));
   });
 
   it("turns every widget back to its code when the laid page shows another count", async () => {
     drawn.html = WIDGET_FIGURE("<div>a</div>") + WIDGET_FIGURE("<div>b</div>");
     laying([100]);
-    const made = figuresOf(await webPage(["Plan"], "Plan", { leaf: "a4" }));
+    const made = figuresOf(await htmlOf(["Plan"], "Plan", { leaf: "a4" }));
 
     expect(made.querySelector("figure.widget")).toBeNull();
     expect(made.querySelectorAll("figure.code code.language-widget")).toHaveLength(2);
@@ -269,7 +271,7 @@ describe("a widget on paper", () => {
   it("keeps the ones that fit and returns only the one too tall for a sheet", async () => {
     drawn.html = WIDGET_FIGURE("<div>a</div>") + WIDGET_FIGURE("<div>b</div>");
     laying([100, 2400]);
-    const made = figuresOf(await webPage(["Plan"], "Plan", { leaf: "a4" }));
+    const made = figuresOf(await htmlOf(["Plan"], "Plan", { leaf: "a4" }));
 
     expect(made.querySelectorAll("figure.widget")).toHaveLength(1);
     expect(made.querySelectorAll("figure.code code.language-widget")).toHaveLength(1);
@@ -278,7 +280,7 @@ describe("a widget on paper", () => {
   it("always takes the hidden frame out of the page", async () => {
     drawn.html = WIDGET_FIGURE("<div>hola</div>");
     const { frames } = laying([100]);
-    await webPage(["Plan"], "Plan", { leaf: "a4" });
+    await htmlOf(["Plan"], "Plan", { leaf: "a4" });
 
     expect(frames).toHaveLength(1);
     expect(frames[0].isConnected).toBe(false);

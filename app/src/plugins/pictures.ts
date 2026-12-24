@@ -9,8 +9,9 @@ export type BlockSource = Pick<BlockDrawArgs, "language" | "source">;
 
 export const BLOCK_DRAW = "block.draw";
 export const PICTURE_WITHIN_MS = 8_000;
-// However many blocks a document holds, a plugin keeps the person waiting no longer than this.
+// A document of many blocks takes longer, but a plugin never keeps the person waiting past its share for each.
 export const PICTURES_WITHIN_MS = 20_000;
+export const EACH_PICTURE_MS = 1_000;
 export const WEB_ACROSS = 740;
 const LONGEST = 900_000;
 // On its longest side: past what a sheet or a Word page shows, and what a canvas draws at twice its size.
@@ -214,7 +215,7 @@ const drawnBy = async (
   dark: boolean,
   found: Map<string, Picture>,
 ) => {
-  const until = Date.now() + PICTURES_WITHIN_MS;
+  const until = Date.now() + PICTURES_WITHIN_MS + asked.length * EACH_PICTURE_MS;
   let one: Drawer | undefined;
   try {
     one = drawer(by, width, dark);

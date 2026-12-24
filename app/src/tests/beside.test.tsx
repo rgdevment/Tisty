@@ -66,7 +66,10 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({
 }));
 
 vi.mock("../ui/printing", () => ({
-  pdfOf: () => Promise.resolve(new Blob(["%PDF"], { type: "application/pdf" })),
+  pdfOf: async () => ({
+    blob: new Blob(["%PDF"], { type: "application/pdf" }),
+    notDrawn: 0,
+  }),
   STAMPING: { covered: false, credited: false },
   stampOf: (_: string, __: string, chosen: { covered: boolean; credited: boolean }) => {
     store.stamped.push(chosen.credited);

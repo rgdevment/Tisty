@@ -21,7 +21,7 @@ import { attached, docDrawn, type Paper } from "../core";
 import { PLUGINS } from "../featureFlags";
 import { t } from "../locales";
 import { languageOf } from "../plugins/blocks";
-import { drawsMermaid } from "../plugins/handed";
+import { meantDrawn, tistyDrawsIn } from "../plugins/handed";
 import { type LentPages, lentAnywhere } from "../plugins/lending";
 import { blockPictures, pages as drawersOf, pictureKey, WEB_ACROSS } from "../plugins/pictures";
 import { named, pictured } from "../previews";
@@ -193,35 +193,50 @@ const FENCES = "figure.code > pre > code[class*='language-']";
 
 // Each block of the book, in order, goes to the plugins its own page is lent to; where they cannot be told apart, only
 // to those lent every page.
-const lendersOf = (drawn: readonly string[], lent: LentPages, blocks: number): LentPages => {
+const lendersOf = ({ drawn, lent, own }: Leaves, blocks: number): LentPages => {
   const each = drawn.flatMap((html, at) => {
     const page = new DOMParser().parseFromString(html, "text/html");
+    if (!own) asCode(page);
     const to = lent[at] ?? lentAnywhere();
     return Array.from(page.querySelectorAll(FENCES), () => to);
   });
   return each.length === blocks ? each : Array.from({ length: blocks }, () => lentAnywhere());
 };
 
+type Leaves = {
+  readonly drawn: readonly string[];
+  readonly lent: LentPages;
+  /** Whether Tisty draws its diagrams itself. */
+  readonly own: boolean;
+};
+
+/** Answers how many blocks were left as their code though somebody was to draw them. */
 const blocksDrawn = async (
   page: Document,
-  { drawn, lent }: { readonly drawn: readonly string[]; readonly lent: LentPages },
+  book: Leaves,
   across: number,
   highest?: number,
-) => {
+): Promise<number> => {
   const fences = Array.from(page.querySelectorAll(FENCES));
-  if (fences.length === 0) return;
-  const lenders = lendersOf(drawn, lent, fences.length);
+  if (fences.length === 0) return 0;
+  const lenders = lendersOf(book, fences.length);
   const blocks = fences
     .map((code) => ({
       figure: code.closest("figure"),
       language: languageOf(code) ?? "",
       source: code.textContent ?? "",
     }))
-    .filter(({ language }, at) => drawersOf(lenders[at]).has(language));
+    .filter(
+      ({ language, source }, at) => source.trim() && meantDrawn(language, drawersOf(lenders[at])),
+    );
+  let left = 0;
   const pictures = await blockPictures(blocks, across, [...new Set(lenders.flat())]);
   for (const { figure, language, source } of blocks) {
     const picture = pictures.get(pictureKey({ language, source }));
-    if (!figure || !picture) continue;
+    if (!figure || !picture) {
+      left += 1;
+      continue;
+    }
     const drawn = page.createElement("figure");
     drawn.className = figure.className.replace(/\bcode\b/, "plugin-block");
     const image = page.createElement("img");
@@ -243,6 +258,7 @@ const blocksDrawn = async (
   }
   if (highest === undefined && page.querySelector("figure.plugin-block"))
     page.head.insertAdjacentHTML("beforeend", PRINTED_FROM_WEB);
+  return left;
 };
 
 // The page laid out here at the paper's width, so each widget is measured in the very box it prints in.
@@ -300,6 +316,9 @@ const papered = (page: Document, { leaf, landscape, stamp }: PaperSheet) => {
   if (stamp?.credited) creditOn(page);
 };
 
+/** A page that travels alone, and how many of its blocks could not be drawn, which the person is told. */
+export type Travelling = { readonly html: string; readonly notDrawn: number };
+
 export const webPage = async (
   bodies: string[],
   title: string,
@@ -308,7 +327,7 @@ export const webPage = async (
   dateline = sheet?.dateline,
   lent: LentPages = [],
   file?: string,
-): Promise<string> => {
+): Promise<Travelling> => {
   const drawn = await Promise.all(bodies.map(docDrawn));
   if (drawn.length && sheet) drawn[0] = asSeen(drawn[0], sheet);
   const page = new DOMParser().parseFromString(shell(drawn.join("<hr>"), false, task), "text/html");
@@ -328,15 +347,17 @@ export const webPage = async (
   const leaf = sheet && sheetFor(sheet.leaf, landscape, "");
   const across = sheet ? writtenAcrossOf(sheet.leaf, landscape) : 0;
   const highest = leaf ? leaf.tall - 2 * leaf.y - NAMED_ROOM : 0;
-  if (PLUGINS) {
-    const book = { drawn, lent };
-    await (sheet ? blocksDrawn(page, book, across, highest) : blocksDrawn(page, book, WEB_ACROSS));
-  }
+  const own = tistyDrawsIn(file);
+  if (!own) asCode(page);
+  const book = { drawn, lent, own };
+  const left = PLUGINS
+    ? await (sheet ? blocksDrawn(page, book, across, highest) : blocksDrawn(page, book, WEB_ACROSS))
+    : 0;
   saidKinds(page, (kind) => t(`said${kind}` as Parameters<typeof t>[0]));
   await iconed(page);
-  if (!drawsMermaid(file)) asCode(page);
   await coloredAll(page);
   await diagrams(page, false, () => true);
+  const unread = page.querySelectorAll("figure.diagram.unreadable").length;
   const widgets = sheet ? widgetsOnPaper(page) : [];
   unlinked(page);
   // Before the cover, which takes the title's place as the page's first block.
@@ -344,5 +365,6 @@ export const webPage = async (
   if (sheet) papered(page, sheet);
   await carried(page);
   if (sheet) await sizedOnPaper(page, widgets, across, highest);
-  return `<!doctype html>${page.documentElement.outerHTML}`;
+  const html = `<!doctype html>${page.documentElement.outerHTML}`;
+  return { html, notDrawn: left + unread };
 };

@@ -242,7 +242,7 @@ describe("a diagram of the page and the plugin of diagrams", () => {
     });
 
     expect(draw).not.toHaveBeenCalled();
-    expect(drawings).toEqual([]);
+    expect(drawings).toEqual({ drawings: [], notDrawn: 0 });
   });
 
   it("is drawn by Tisty on the page and in Word where its plugin stopped or cannot run", async () => {
