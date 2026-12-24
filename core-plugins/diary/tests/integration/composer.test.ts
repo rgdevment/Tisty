@@ -3,8 +3,9 @@ import { test } from "node:test";
 import { lookIn, refuses } from "../../sdk/simulated.mjs";
 import { NOTE_AT_MOST } from "../../src/core/entry.ts";
 import { wordsIn } from "../../src/words/index.ts";
-import { asked, on, saidOf, sheet, written } from "../diary.ts";
+import { asked, eventually, on, saidOf, sheet, written } from "../diary.ts";
 
+type Page = Awaited<ReturnType<typeof sheet>>;
 const words = wordsIn("en");
 const entries = (mine: Parameters<typeof asked>[0]) =>
   asked(mine, "docs.addEntry").map((one) => one.args);
@@ -206,4 +207,71 @@ test("the box and its buttons are named in the language Tisty turns to", async (
   assert.equal(await text.getAttribute("placeholder"), "¿Qué pasó hoy?");
   assert.equal(await stick.getAttribute("aria-label"), "Pegar nota");
   assert.equal(await send.getAttribute("title"), "Guardar");
+});
+
+for (const [how, change] of [
+  ["the note button", (page: Page) => page.stick.evaluate((one: HTMLElement) => one.click())],
+  ["Escape", (page: Page) => page.text.press("Escape")],
+] as const)
+  test(`${how} changes nothing while a note is being kept`, async (t) => {
+    const tisty = held();
+    const page = await sheet(t, { answers: tisty.answers });
+    await page.text.fill("one\n two");
+    await page.stick.click();
+    await page.text.press("Enter");
+    await eventually(() => entries(page.mine).length === 1, "the note is being kept");
+
+    await change(page);
+    assert.equal(await page.stick.getAttribute("aria-pressed"), "true");
+    assert.equal(await page.text.inputValue(), "one two");
+    tisty.end();
+
+    await page.frame.locator('.stick[aria-disabled="false"]').waitFor();
+    assert.equal(await page.text.inputValue(), "");
+    assert.deepEqual(entries(page.mine), [{ kind: "diary", text: "one two", note: true }]);
+  });
+
+test("Enter and Escape that end a composed word, as Safari tells them, keep nothing and leave no note", async (t) => {
+  const { mine, frame, text, stick } = await sheet(t);
+  await stick.click();
+  await text.fill("か");
+  for (const key of ["Enter", "Escape"])
+    await text.evaluate((box, name) => {
+      const event = new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true });
+      Object.defineProperty(event, "keyCode", { get: () => 229 });
+      box.dispatchEvent(event);
+    }, key);
+  await frame.waitForTimeout(200);
+
+  assert.equal(await stick.getAttribute("aria-pressed"), "true");
+  assert.equal(await text.inputValue(), "か");
+  assert.deepEqual(entries(mine), []);
+});
+
+for (const [what, said, told] of [
+  ["a note of 141 characters", "x".repeat(141), words.tooLong],
+  ["a note of 140 emojis", "😀".repeat(140), words.lost],
+] as const)
+  test(`${what} that Tisty calls invalid is told as ${told === words.lost ? "not kept" : "too long"}`, async (t) => {
+    const { text, stick, trouble } = await sheet(t, {
+      answers: { "docs.addEntry": refuses("invalid") },
+    });
+    await stick.click();
+    await text.fill(said);
+    await text.press("Enter");
+
+    await trouble.waitFor();
+    assert.equal(await trouble.textContent(), told);
+    assert.equal(await text.inputValue(), said);
+  });
+
+test("an entry of the day that Tisty calls invalid is not said to be too long", async (t) => {
+  const { text, send, trouble } = await sheet(t, {
+    answers: { "docs.addEntry": refuses("invalid") },
+  });
+  await text.fill("x".repeat(141));
+  await send.click();
+
+  await trouble.waitFor();
+  assert.equal(await trouble.textContent(), words.lost);
 });

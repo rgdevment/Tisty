@@ -1,3 +1,5 @@
+import { made, name, say } from "../../sdk/draw.ts";
+import { modKey } from "../../sdk/keys.ts";
 import { type Entry, leftAfter, NOTE_AT_MOST, onOneLine } from "../core/entry.ts";
 import type { Words } from "../words/index.ts";
 import { noteIcon, sendIcon } from "./icons.ts";
@@ -12,37 +14,18 @@ interface Actions {
   keep(entry: Entry): Promise<string | null>;
 }
 
-function button(look: "stick" | "send", icon: SVGSVGElement): HTMLButtonElement {
-  const made = document.createElement("button");
-  made.type = "button";
-  made.className = look;
-  made.append(icon);
-  return made;
-}
-
-function name(one: HTMLElement, said: string) {
-  one.title = said;
-  one.setAttribute("aria-label", said);
-}
-
 function parts() {
+  const text = made("textarea", { rows: 1 });
+  const stick = made("button", { type: "button", className: "stick" }, noteIcon());
+  const send = made("button", { type: "button", className: "send" }, sendIcon());
+  const trouble = made("p", { role: "alert", hidden: true });
   // Not a form: Tisty shows a plugin in a frame that may send none, so its button would do nothing.
-  const box = document.createElement("div");
-  const row = document.createElement("div");
-  const text = document.createElement("textarea");
-  const stick = button("stick", noteIcon());
-  const send = button("send", sendIcon());
-  const trouble = document.createElement("p");
-  row.className = "row";
-  text.rows = 1;
-  trouble.setAttribute("role", "alert");
-  trouble.hidden = true;
-  row.append(text, stick, send);
-  box.append(row, trouble);
+  const box = made("div", {}, made("div", { className: "row" }, text, stick, send), trouble);
   return { box, text, stick, send, trouble };
 }
 
-const onMac = (): boolean => /mac/i.test(navigator.userAgent);
+// A word chosen with Enter or Escape on a Mac comes once composed, and only this old code tells it.
+const isComposed = (event: KeyboardEvent): boolean => event.isComposing || event.keyCode === 229;
 
 /** The place to write today: empty, written, being kept, or not kept and saying why. */
 export function composer(first: Words, { keep }: Actions): Composer {
@@ -54,14 +37,17 @@ export function composer(first: Words, { keep }: Actions): Composer {
 
   const draw = () => {
     text.placeholder = note ? words.note(NOTE_AT_MOST) : words.writing;
-    text.setAttribute("aria-label", note ? words.stick : words.writing);
-    stick.setAttribute("aria-pressed", String(note));
+    text.ariaLabel = note ? words.stick : words.writing;
+    stick.ariaPressed = String(note);
     name(stick, words.stick);
     name(send, words.keep);
+    stick.ariaDisabled = String(keeping);
     send.disabled = keeping || !text.value.trim();
   };
 
   const writeNote = (on: boolean) => {
+    // The words being kept would come back to the box, to be kept twice.
+    if (keeping) return;
     note = on;
     if (note) {
       before = { whole: text.value, flat: onOneLine(text.value) };
@@ -82,7 +68,7 @@ export function composer(first: Words, { keep }: Actions): Composer {
       text.value = leftAfter(sent, text.value);
       note = false;
     }
-    trouble.textContent = whyNot;
+    say(trouble, whyNot ?? "");
     trouble.hidden = whyNot === null;
     keeping = false;
     draw();
@@ -92,9 +78,9 @@ export function composer(first: Words, { keep }: Actions): Composer {
   stick.addEventListener("click", () => writeNote(!note));
   text.addEventListener("input", draw);
   text.addEventListener("keydown", (event) => {
+    if (isComposed(event)) return;
     if (event.key === "Escape" && note) writeNote(false);
-    if (event.key !== "Enter" || event.isComposing) return;
-    if (!note && !(onMac() ? event.metaKey : event.ctrlKey)) return;
+    if (event.key !== "Enter" || !(note || modKey(event))) return;
     event.preventDefault();
     void keepIt();
   });

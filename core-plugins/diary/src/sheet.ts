@@ -16,7 +16,7 @@ async function keep(entry: Entry): Promise<string | null> {
     if (id !== shown) openPage(id);
     return null;
   } catch (problem) {
-    return whyNot(problem, words());
+    return whyNot(problem, entry, words());
   }
 }
 

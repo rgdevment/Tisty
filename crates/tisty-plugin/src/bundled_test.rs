@@ -213,3 +213,48 @@ fn the_same_files_installed_before_change_who_answers_for_them_and_nothing_else(
     };
     assert_eq!(again, Settled::Updated(expected));
 }
+
+fn diary(version: &str, open_required: bool) -> Package {
+    let manifest = format!(
+        r#"{{"id":"diary","name":"Diary","version":"{version}","api":"1.0.0","description":"A diary.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/diary","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],"permissions":[{{"id":"links.read","why":"It needs it.","required":true}},{{"id":"ui.open","why":"It needs it.","required":{open_required}}}],"contributes":{{}}}}"#
+    );
+    let mut all = contents(version, version);
+    all.insert("manifest.json".to_owned(), manifest.into_bytes());
+    Package::from_contents(all).unwrap()
+}
+
+fn diary_settled(package: &Package, current: Option<&Installed>) -> Installed {
+    let print = package.print();
+    match settle(package, &[("diary", &print)], before(current, false)) {
+        Settled::Installed(record) | Settled::Updated(record) => record,
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn a_first_diary_may_open_todays_page_without_asking() {
+    let record = diary_settled(&diary("1.0.0", false), None);
+
+    assert_eq!(granted(&record), vec!["links.read", "ui.open"]);
+}
+
+#[test]
+fn who_had_the_diary_open_pages_when_it_had_to_keeps_it_once_it_is_optional() {
+    let was = diary_settled(&diary("1.0.0", true), None);
+
+    let record = diary_settled(&diary("1.1.0", false), Some(&was));
+
+    assert_eq!(record.version, "1.1.0");
+    assert_eq!(granted(&record), vec!["links.read", "ui.open"]);
+}
+
+#[test]
+fn who_turned_off_the_diary_opening_pages_finds_it_off_after_an_update() {
+    let mut was = diary_settled(&diary("1.0.0", false), None);
+    was.granted.retain(|one| one.id != "ui.open");
+
+    let record = diary_settled(&diary("1.1.0", false), Some(&was));
+
+    assert_eq!(record.version, "1.1.0");
+    assert_eq!(granted(&record), vec!["links.read"]);
+}

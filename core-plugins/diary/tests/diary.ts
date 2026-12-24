@@ -1,26 +1,21 @@
-import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
 import { tisty } from "../sdk/simulated.mjs";
 
+export { eventually } from "../sdk/simulated.mjs";
+
 export const SHOWN = "2026-01-01-sheet.md";
 export const written = (id = SHOWN) => ({ id, print: "0".repeat(64) });
 
-export const asked = (mine: Awaited<ReturnType<typeof tisty>>, method: string) =>
-  mine.calls.filter((one) => one.method === method);
+type Mine = Awaited<ReturnType<typeof tisty>>;
+
+export const asked = (mine: Mine, method: Parameters<Mine["asked"]>[0]) => mine.asked(method);
 
 /** What the simulated Tisty says of a refusal, as the real one does in the language of the person. */
 export const saidOf = (why: string) => `What Tisty says of ${why}, in the language of the person.`;
 
 export const reasonOf = (said: { readonly refused: { readonly data: unknown } | null }) =>
   (said.refused?.data as { readonly reason?: string } | undefined)?.reason;
-
-/** What a page asks of Tisty comes a moment after what set it off: it is looked at again until it is so. */
-export async function eventually(isSo: () => boolean, what: string) {
-  const until = Date.now() + 5_000;
-  while (!isSo() && Date.now() < until) await new Promise((done) => setTimeout(done, 20));
-  assert.ok(isSo(), what);
-}
 
 export function pageOf(frame: Frame) {
   return {
