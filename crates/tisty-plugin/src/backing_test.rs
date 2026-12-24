@@ -410,7 +410,18 @@ fn a_judge_asks_the_kept_seal_only_of_an_official_this_tisty_was_not_built_with(
     )
     .unwrap();
     assert!(judge().backs(&own, &brain));
-    let revoked = serde_json::to_vec(sample("officials-rotated")).unwrap();
-    std::fs::write(home.path().join(keys::KEPT_LIST), revoked).unwrap();
+    let list = home.path().join(keys::KEPT_LIST);
+    std::fs::create_dir(&list).unwrap();
+    assert!(judge().backs(&own, &brain), "a list that does not open");
+    std::fs::remove_dir(&list).unwrap();
+    for damaged in ["", "{", "{}"] {
+        std::fs::write(&list, damaged).unwrap();
+        assert!(judge().backs(&own, &brain), "a damaged list: {damaged}");
+    }
+    std::fs::write(
+        &list,
+        serde_json::to_vec(sample("officials-rotated")).unwrap(),
+    )
+    .unwrap();
     assert!(!judge().backs(&own, &brain));
 }

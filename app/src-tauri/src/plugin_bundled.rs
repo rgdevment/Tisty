@@ -129,7 +129,9 @@ fn weighed(carried: &Path, cache: &Path, id: &str, prints: Prints<'_>) -> Result
 
 fn opens(cache: &Path, record: &Installed, backs: Backs<'_>) -> bool {
     !matches!(record.standing(SERVED), Standing::Disabled(_))
-        && approved::package(cache, record).is_some_and(|(_, package)| backs(record, &package))
+        && approved::package(cache, record).is_some_and(|(_, package)| {
+            backing::unread(cache, &record.id) || backs(record, &package)
+        })
 }
 
 fn weighed_by(
@@ -179,12 +181,22 @@ pub fn settle_one(
     id: &str,
     prints: Prints<'_>,
 ) -> Result<Settled, String> {
+    settle_one_by(carried, cache, id, prints, &backing::judging(cache, prints))
+}
+
+fn settle_one_by(
+    carried: &Path,
+    cache: &Path,
+    id: &str,
+    prints: Prints<'_>,
+    backs: Backs<'_>,
+) -> Result<Settled, String> {
     let Weighed {
         contents,
         package,
         current,
         settled,
-    } = weighed(carried, cache, id, prints)?;
+    } = weighed_by(carried, cache, id, prints, backs)?;
     match (&settled, current.as_ref()) {
         (Settled::Installed(record) | Settled::Updated(record), _) => {
             place(cache, record, &contents).map_err(|why| why.to_string())?;

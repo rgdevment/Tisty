@@ -151,6 +151,11 @@ pub fn kept(home: &Path, id: &str) -> Option<Backing> {
     serde_json::from_slice(&bytes).ok()
 }
 
+/// There is a seal and it could not be read now, which says nothing of what it holds.
+pub fn unread(home: &Path, id: &str) -> bool {
+    std::fs::read(at(home, id)).is_err_and(|why| why.kind() != io::ErrorKind::NotFound)
+}
+
 pub fn keep(home: &Path, id: &str, backing: Option<&Backing>) -> io::Result<()> {
     let to = at(home, id);
     let Some(backing) = backing else {
