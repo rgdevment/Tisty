@@ -7,7 +7,7 @@ import type { Snapshot } from "../core";
 import { t } from "../locales";
 import { BRAINSTY_PLUGIN } from "../officialPlugins";
 import { setOpen } from "../plugins/host";
-import { PLUGINS_WITHIN_MS } from "../plugins/nativeBrain";
+import { PLUGINS_WITHIN_MS, QUIET_WAIT_MS } from "../plugins/nativeBrain";
 import { OPENS_WITHIN_MS } from "../plugins/PluginStage";
 
 Object.defineProperty(window, "innerWidth", { configurable: true, value: 1440 });
@@ -182,6 +182,20 @@ describe.skipIf(!BRAINSTY_PLUGIN)("Brainsty opened before the plugins are known"
 
     expect(screen.queryByText(t("viewOpening"))).toBeNull();
     expect(frames()).toBe(1);
+  });
+
+  it("draws the wait over the plugin's page only when it is long enough to be noticed", async () => {
+    render(<App />);
+    await screen.findByText("buy bread");
+    await loads([brain]);
+    vi.useFakeTimers({ shouldAdvanceTime: false });
+    act(() => screen.getByRole("button", { name: "Brainsty" }).click());
+    expect(screen.getByRole("heading", { name: "Brainsty" })).toBeTruthy();
+
+    await act(() => vi.advanceTimersByTimeAsync(QUIET_WAIT_MS - 1));
+    expect(screen.queryByText(t("viewOpening"))).toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(screen.getByText(t("viewOpening"))).toBeTruthy();
   });
 
   it("opens Tisty's own as soon as no plugin draws it, or none can be read", async () => {

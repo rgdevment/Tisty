@@ -1,0 +1,4 @@
+body { margin: 0; background: var(--bg); color: var(--ink); font: 13px system-ui, sans-serif; }
+header { height: 43px; line-height: 43px; padding: 0 16px; border-bottom: 1px solid var(--hair); font-weight: 600; }
+[data-view="plain"] header { display: none; }
+p { padding: 0 24px; }
