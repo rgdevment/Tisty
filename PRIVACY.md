@@ -1508,7 +1508,8 @@ the ones that will come, and for Tisty's own.
   - **Install** reads the package at the address the signed directory gives for
     that plugin, which may be its author's own server, and its signature at that
     same address with `.seal.json` added. What it asks to do is shown after that,
-    and nothing is installed until you approve it.
+    and nothing is installed until you approve it. One of Tisty's own is installed
+    from the copy that came with Tisty, and asks nothing of the network.
 
   Whoever answers sees this computer's network address and `tisty/<version>`,
   and for a package, which plugin was asked for. GitHub hands a release's files

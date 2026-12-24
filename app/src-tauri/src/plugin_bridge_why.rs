@@ -6,7 +6,7 @@ use crate::Refusal;
 const FOR_ANY: [&str; 3] = ["storeNewer", "docComing", "noSuchDoc"];
 
 fn may_know(record: &Installed, reason: &Reason) -> bool {
-    record.is_official() || FOR_ANY.contains(&reason.code)
+    record.came_with_tisty() || FOR_ANY.contains(&reason.code)
 }
 
 pub fn told_to(record: &Installed, fault: Fault) -> Fault {

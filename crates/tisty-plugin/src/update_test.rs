@@ -53,7 +53,7 @@ fn perm(id: &str, required: bool) -> String {
     format!(r#"{{"id":"{id}","why":"It needs it.","required":{required}}}"#)
 }
 
-use crate::install::choose;
+use crate::install::{Path, choose};
 
 fn ids(grants: &[Grant]) -> Vec<&str> {
     grants.iter().map(|one| one.id.as_str()).collect()
@@ -100,21 +100,15 @@ fn the_same_permissions_update_straight_away_keeping_what_was_granted() {
 }
 
 #[test]
-fn a_new_optional_permission_stays_off_without_pausing() {
+fn a_new_optional_permission_pauses_with_that_ask() {
     let (a, b) = (perm("store.own", true), perm("tasks.write", false));
     let was = installed(&loose("1.0.0", &[&a]), Path::All);
 
-    let record = ready(update(&was, &loose("1.1.0", &[&a, &b])));
+    let paused = paused(update(&was, &loose("1.1.0", &[&a, &b])));
 
-    assert_eq!(ids(&record.granted), ["store.own"]);
-    assert_eq!(
-        record
-            .off()
-            .iter()
-            .map(|one| one.id.as_str())
-            .collect::<Vec<_>>(),
-        ["tasks.write"]
-    );
+    assert_eq!(ids(&paused.asks), ["tasks.write"]);
+    assert!(!paused.asks[0].required);
+    assert_eq!(ids(&paused.record.granted), ["store.own"]);
 }
 
 #[test]
@@ -162,15 +156,15 @@ fn a_folder_widened_to_the_whole_workspace_is_asked() {
 }
 
 #[test]
-fn an_optional_folder_widened_is_turned_off_not_asked() {
+fn an_optional_folder_widened_to_the_whole_workspace_is_asked_too() {
     let narrow = r#"{"id":"docs.read","why":"It needs it.","required":false,"folder":"A"}"#;
     let wide = perm("docs.read", false);
     let was = installed(&loose("1.0.0", &[narrow]), Path::All);
 
-    let record = ready(update(&was, &loose("1.1.0", &[&wide])));
+    let paused = paused(update(&was, &loose("1.1.0", &[&wide])));
 
-    assert!(record.granted.is_empty());
-    assert_eq!(record.off().len(), 1);
+    assert_eq!(ids(&paused.asks), ["docs.read"]);
+    assert!(paused.record.granted.is_empty());
 }
 
 #[test]
@@ -252,41 +246,15 @@ fn a_loose_update_over_a_listed_install_is_refused() {
     );
 }
 
-fn two_asks() -> Paused {
-    let (a, b, c) = (
-        perm("store.own", true),
-        perm("tasks.write", false),
-        perm("sync.run", true),
-    );
-    let was = installed(&listed_at("1.0.0", &[&a]), Path::All);
-    paused(update(&was, &listed_at("1.1.0", &[&a, &b, &c])))
-}
-
-#[test]
-fn approving_all_grants_every_ask() {
-    let record = approve(two_asks(), Path::All, true).unwrap().unwrap();
-    assert_eq!(ids(&record.granted), ["store.own", "sync.run"]);
-    assert_eq!(
-        record
-            .off()
-            .iter()
-            .map(|one| one.id.as_str())
-            .collect::<Vec<_>>(),
-        ["tasks.write"]
-    );
-}
-
 #[test]
 fn an_optional_left_off_can_be_allowed_later_within_the_ceiling() {
-    let record = approve(two_asks(), Path::All, true).unwrap().unwrap();
+    let (a, b) = (perm("store.own", true), perm("tasks.write", false));
+    let record = installed(&listed_at("1.0.0", &[&a, &b]), Path::RequiredOnly);
     let off = record.off()[0].clone();
 
     let record = allow(record, &off, false).unwrap();
 
-    assert_eq!(
-        ids(&record.granted),
-        ["store.own", "sync.run", "tasks.write"]
-    );
+    assert_eq!(ids(&record.granted), ["store.own", "tasks.write"]);
     assert!(record.off().is_empty());
     assert_eq!(
         allow(record, &off, false),
@@ -321,27 +289,6 @@ fn allowing_a_risky_optional_needs_the_warning() {
         Err(Refusal::WarningUnread("sync.run".to_owned()))
     );
     assert!(allow(record, &off, true).is_ok());
-}
-
-#[test]
-fn approving_required_only_grants_just_the_required_asks() {
-    let record = approve(two_asks(), Path::RequiredOnly, true)
-        .unwrap()
-        .unwrap();
-    assert_eq!(ids(&record.granted), ["store.own", "sync.run"]);
-}
-
-#[test]
-fn declining_the_asks_installs_nothing() {
-    assert_eq!(approve(two_asks(), Path::DontInstall, true), Ok(None));
-}
-
-#[test]
-fn a_risky_ask_without_the_warning_is_refused() {
-    assert_eq!(
-        approve(two_asks(), Path::All, false),
-        Err(Refusal::WarningUnread("sync.run".to_owned()))
-    );
 }
 
 fn changing_tisty(version: &str, permissions: &[&str]) -> Admission {

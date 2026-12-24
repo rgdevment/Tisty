@@ -48,7 +48,7 @@ vi.mock("@tauri-apps/api/core", () => ({
     if (cmd === "plugins_listed") return Promise.resolve(ipc.listed);
     if (cmd === "plugin_places") return Promise.resolve(ipc.places);
     if (cmd === "plugins_away") return Promise.resolve(ipc.away);
-    if (cmd === "plugin_look") return Promise.resolve(ipc.looked);
+    if (cmd === "plugin_look" || cmd === "plugin_look_own") return Promise.resolve(ipc.looked);
     if (cmd === "plugins_community") return Promise.resolve(ipc.stopped);
     if (cmd === "plugins_open") return Promise.resolve(ipc.open);
     if (cmd === "plugins_ahead") return Promise.resolve(ipc.ahead);
@@ -156,7 +156,7 @@ describe("Settings > Plugins", () => {
     expect(screen.getByText(t("pluginsNone"))).toBeTruthy();
   });
 
-  it("puts Tisty's own above and the community's below, each with its switch and its menu", async () => {
+  it("draws one list by name, Tisty's own among the others, each with its switch and its menu", async () => {
     const says = { description: "Keeps the board tidy.", author: "Ana Rojas", icon: "kanban" };
     await mount(
       listing([
@@ -171,25 +171,25 @@ describe("Settings > Plugins", () => {
         }),
       ]),
     );
-    const others = document.querySelector("[data-community]");
+    const rows = [...document.querySelectorAll<HTMLElement>("[data-plugin]")];
+    expect(rows.map((one) => one.dataset.plugin)).toEqual(["acme.signed", "ideas", "acme.tidy"]);
 
-    for (const [id, name, below] of [
-      ["ideas", "Ideas", false],
-      ["acme.tidy", "Tidy Helper", true],
-      ["acme.signed", "Board", true],
+    for (const [id, name] of [
+      ["ideas", "Ideas"],
+      ["acme.tidy", "Tidy Helper"],
+      ["acme.signed", "Board"],
     ] as const) {
       const one = plugin(id);
       expect(one.getByText(name)).toBeTruthy();
       expect(one.getByRole("switch", { name }).getAttribute("aria-checked")).toBe("true");
       expect(one.getByRole("button", { name: fill("pluginMore", name) })).toBeTruthy();
-      expect(others?.contains(document.querySelector(`[data-plugin="${id}"]`))).toBe(below);
     }
     expect(plugin("acme.tidy").getByText(t("pluginUnverified"))).toBeTruthy();
-    expect(plugin("acme.signed").getByText(t("pluginSigned"))).toBeTruthy();
+    expect(document.querySelector('[data-plugin="acme.signed"] [data-mark]')).toBeNull();
     expect(plugin("acme.signed").getByText("Keeps the board tidy. By Ana Rojas.")).toBeTruthy();
-    expect(plugin("ideas").queryByText(t("pluginSigned"))).toBeNull();
+    expect(plugin("ideas").getByText(t("pluginOfficial"))).toBeTruthy();
     expect(plugin("ideas").getByText(t("welcomePluginIdeasWhy"))).toBeTruthy();
-    expect(screen.getByText(fill("pluginsCount", "2", "2"))).toBeTruthy();
+    expect(screen.getByText(fill("pluginsCount", "3", "3"))).toBeTruthy();
   });
 
   it("turns one off and on again with its switch", async () => {
@@ -207,60 +207,38 @@ describe("Settings > Plugins", () => {
     expect(called("plugin_turn_on")[0].args).toEqual({ id: "acme.off" });
   });
 
-  it("hides one of Tisty's own and removes any other, each from its menu", async () => {
+  it("removes any of them from its menu, and says that one of Tisty's own can be installed again", async () => {
     const own = { official: true, provenance: "reviewedToChangeTisty" } as const;
     const { tell } = await mount(listing([row(), row({ id: "ideas", name: "Ideas", ...own })]));
-    const pick = async (id: string, name: string, word: "pluginHideOff" | "pluginRemove") => {
+    const remove = async (id: string, name: string) => {
       const more = plugin(id).getByRole("button", { name: fill("pluginMore", name) });
       await waitFor(() => expect(more.hasAttribute("disabled")).toBe(false));
       await userEvent.click(more);
-      const other = word === "pluginHideOff" ? "pluginRemove" : "pluginHideOff";
-      expect(screen.queryByRole("menuitem", { name: t(other) })).toBeNull();
-      await userEvent.click(screen.getByRole("menuitem", { name: t(word) }));
+      await userEvent.click(screen.getByRole("menuitem", { name: t("pluginRemove") }));
     };
 
-    await pick("ideas", "Ideas", "pluginHideOff");
-    await waitFor(() => expect(called("plugin_hide")).toHaveLength(1));
-    expect(called("plugin_turn_off")[0].args).toEqual({ id: "ideas" });
-    expect(called("plugin_hide")[0].args).toEqual({ id: "ideas", on: true });
-    await waitFor(() =>
-      expect(tell).toHaveBeenCalledWith({ card: "plugins", text: fill("pluginHidOff", "Ideas") }),
-    );
-
     yes = false;
-    await pick("acme.tidy", "Tidy Helper", "pluginRemove");
-    await waitFor(() => expect(sure).toEqual([fill("pluginRemoveSure", "Tidy Helper")]));
+    await remove("ideas", "Ideas");
+    await waitFor(() =>
+      expect(sure).toEqual([`${fill("pluginRemoveSure", "Ideas")} ${t("pluginRemoveBack")}`]),
+    );
     expect(called("plugin_remove")).toEqual([]);
     yes = true;
-    await pick("acme.tidy", "Tidy Helper", "pluginRemove");
+    await remove("ideas", "Ideas");
     await waitFor(() => expect(called("plugin_remove")).toHaveLength(1));
-    expect(called("plugin_remove")[0].args).toEqual({ id: "acme.tidy" });
+    await remove("acme.tidy", "Tidy Helper");
+    await waitFor(() => expect(called("plugin_remove")).toHaveLength(2));
+    expect(sure[sure.length - 1]).toBe(fill("pluginRemoveSure", "Tidy Helper"));
+    expect(called("plugin_remove").map((one) => one.args)).toEqual([
+      { id: "ideas" },
+      { id: "acme.tidy" },
+    ]);
     await waitFor(() =>
       expect(tell).toHaveBeenCalledWith({
-        card: "pluginsCommunity",
+        card: "plugins",
         text: fill("pluginRemoved", "Tidy Helper"),
       }),
     );
-  });
-
-  it("keeps a hidden one out of the list and shows it again, still off", async () => {
-    const hidden = row({
-      id: "brainsty",
-      name: "Brainsty",
-      official: true,
-      turnedOff: true,
-      hidden: true,
-    });
-    await mount(listing([hidden]));
-
-    const show = await screen.findByRole("button", { name: fill("pluginShowNamed", "Brainsty") });
-    expect(document.querySelector('[data-plugin="brainsty"]')).toBeNull();
-    await userEvent.click(show);
-
-    await waitFor(() => expect(called("plugin_hide")).toHaveLength(1));
-    expect(called("plugin_hide")[0].args).toEqual({ id: "brainsty", on: false });
-    expect(called("plugin_turn_on")).toEqual([]);
-    expect(called("plugin_restore")).toEqual([]);
   });
 
   it("folds the ones turned off when there are many, and never one that stopped", async () => {
@@ -520,7 +498,7 @@ describe("Settings > Plugins", () => {
     await waitFor(() => expect(called("plugins_open")).toHaveLength(PLUGINS ? 1 : 0));
     await waitFor(() =>
       expect(tell).toHaveBeenCalledWith({
-        card: "pluginsCommunity",
+        card: "plugins",
         text: fill("pluginInstalled", "Tidy Helper"),
       }),
     );
@@ -673,39 +651,25 @@ describe("Settings > Plugins", () => {
     expect(called("plugin_look")).toEqual([]);
   });
 
-  it("shows an official that was removed before among the hidden ones", async () => {
+  it("installs a removed official again from this page, in the card of any other, with community plugins off", async () => {
     ipc.away = [{ id: "brainsty", name: "Cerebro" }];
+    ipc.looked = { kind: "refused", code: "reserved", about: "brainsty" } satisfies Looked;
+    await mount(listing([], false));
 
-    await mount(listing([]));
-
-    await screen.findByText(t("pluginsHidden"));
-    expect(screen.getByRole("button", { name: fill("pluginShowNamed", "Cerebro") })).toBeTruthy();
-  });
-
-  it("says nothing of hidden ones when there are none", async () => {
-    await mount(listing([]));
-
-    expect(screen.queryByText(t("pluginsHidden"))).toBeNull();
-  });
-
-  it("brings a removed official back turned off and says so", async () => {
-    ipc.away = [{ id: "brainsty", name: "Cerebro" }];
-    const { tell } = await mount(listing([]));
-
+    expect(await screen.findByText(t("pluginsMissing"))).toBeTruthy();
+    expect(screen.queryByRole("button", { name: t("pluginsExplore") })).toBeNull();
     await userEvent.click(
-      await screen.findByRole("button", { name: fill("pluginShowNamed", "Cerebro") }),
+      screen.getByRole("button", { name: fill("pluginInstallTitle", "Cerebro") }),
     );
 
-    await waitFor(() => expect(called("plugin_restore")).toHaveLength(1));
-    expect(called("plugin_restore")[0].args).toEqual({ id: "brainsty" });
-    // Back in the window without a restart; with the flag off no list is ever asked for.
-    await waitFor(() => expect(called("plugins_open")).toHaveLength(PLUGINS ? 1 : 0));
-    await waitFor(() =>
-      expect(tell).toHaveBeenCalledWith({
-        card: "plugins",
-        text: fill("pluginShown", "Cerebro"),
-      }),
-    );
+    expect(await screen.findByText(refusedAs("reserved", "brainsty"))).toBeTruthy();
+    expect(called("plugin_look_own")[0].args).toEqual({ id: "brainsty" });
+  });
+
+  it("says nothing of missing ones while all of Tisty's own are installed", async () => {
+    await mount(listing([]));
+
+    expect(screen.queryByText(t("pluginsMissing"))).toBeNull();
   });
 });
 
@@ -810,7 +774,7 @@ describe("a newer version of one of the community", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     await waitFor(() =>
       expect(tell).toHaveBeenCalledWith({
-        card: "pluginsCommunity",
+        card: "plugins",
         text: fill("pluginUpdated", "Tidy Helper", "1.3.0"),
       }),
     );
@@ -827,7 +791,9 @@ describe("a newer version of one of the community", () => {
     const dialog = within(await screen.findByRole("dialog", { name: updating }));
     expect(dialog.getByText(t("pluginUpdateNeeds"))).toBeTruthy();
     expect(dialog.getByText(canOf("tasks.write"))).toBeTruthy();
-    expect(dialog.queryByText(canOf("tasks.read"))).toBeNull();
+    const before = document.querySelector("[data-folded=pluginUpdateHas]");
+    expect(before?.hasAttribute("open")).toBe(false);
+    expect(before?.contains(dialog.getAllByText(canOf("tasks.read"))[0])).toBe(true);
     expect(dialog.getByText(fill("pluginUpdateCancelled", "1.2.0"))).toBeTruthy();
     await userEvent.click(dialog.getByRole("button", { name: t("cancel") }));
     expect(called("plugin_update")).toHaveLength(0);
@@ -931,7 +897,7 @@ describe("a newer version of one of the community", () => {
 
     await waitFor(() =>
       expect(fail).toHaveBeenCalledWith({
-        card: "pluginsCommunity",
+        card: "plugins",
         text: refusedAs("unwritable"),
       }),
     );

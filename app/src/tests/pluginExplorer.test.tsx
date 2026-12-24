@@ -21,7 +21,8 @@ vi.mock("@tauri-apps/api/core", () => ({
     if (cmd === "directory_refresh") {
       return ipc.refusal ? Promise.reject(ipc.refusal) : Promise.resolve(ipc.refresh);
     }
-    if (cmd === "directory_install") return Promise.resolve(ipc.install);
+    if (cmd === "directory_install" || cmd === "plugin_look_own")
+      return Promise.resolve(ipc.install);
     return Promise.resolve(null);
   },
 }));
@@ -32,6 +33,7 @@ const entry = (over: Partial<Shelved> = {}): Shelved => ({
   version: "1.0.0",
   description: "Columns for your tasks",
   tags: ["boards", "Productividad"],
+  official: false,
   permissions: [
     { id: "store.own", required: true, class: "minimal" },
     { id: "docs.read", required: false, class: "medium" },
@@ -130,6 +132,21 @@ describe("The plugin explorer", () => {
 
     expect(screen.queryByText("Kanban Board")).toBeNull();
     expect(screen.getByText("Mood")).toBeTruthy();
+  });
+
+  it("offers Tisty's own before there is any directory, installed from the copy that came with it", async () => {
+    ipc.install = card;
+    const own = entry({ id: "ideas", name: "Ideas", tags: [], official: true });
+    const { onCard } = await mount(shelf([own], "noDirectory"));
+
+    expect(await screen.findByText(t("pluginOfficial"))).toBeTruthy();
+    expect(screen.getByRole("searchbox").hasAttribute("disabled")).toBe(false);
+    await choose("Ideas");
+    await userEvent.click(screen.getByRole("button", { name: t("explorerInstall") }));
+
+    await waitFor(() => expect(onCard).toHaveBeenCalledWith(card));
+    expect(called("plugin_look_own")[0].args).toEqual({ id: "ideas" });
+    expect(called("directory_install")).toEqual([]);
   });
 
   it("says nothing matches when the search finds nothing", async () => {

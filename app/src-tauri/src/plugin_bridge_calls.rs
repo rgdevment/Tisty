@@ -160,7 +160,7 @@ pub fn waits(method: Method) -> bool {
 // One past the pace of the tasks waits that while out too: given up sooner, those sent after it would land without it.
 pub fn patience(record: &Installed, method: Method) -> Option<Instant> {
     let paced = crate::plugin_tasks::answers(method) || method == Method::DocsMoveEntry;
-    let pace = (paced && !record.is_official()).then_some(crate::plugin_tasks::A_WHILE);
+    let pace = (paced && !record.came_with_tisty()).then_some(crate::plugin_tasks::A_WHILE);
     waits(method).then(|| Instant::now() + PATIENCE + pace.unwrap_or_default())
 }
 

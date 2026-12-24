@@ -271,6 +271,10 @@ impl Admission {
         is_official(&self.manifest.id, self.provenance)
     }
 
+    pub fn came_with_tisty(&self) -> bool {
+        came_with_tisty(&self.manifest.id, self.provenance)
+    }
+
     pub fn required(&self) -> impl Iterator<Item = &Permission> {
         self.offered.iter().filter(|one| one.required)
     }
@@ -284,7 +288,13 @@ impl Admission {
     }
 }
 
+/// Made by Tisty: it wears the mark and needs no switch for the community's, and nothing else follows from it.
 pub(crate) fn is_official(id: &str, provenance: Provenance) -> bool {
+    came_with_tisty(id, provenance)
+}
+
+/// One of those the installer carries, which alone share Tisty's process and are told apart when something fails.
+pub(crate) fn came_with_tisty(id: &str, provenance: Provenance) -> bool {
     reserved(id) && provenance == Provenance::ReviewedToChangeTisty
 }
 

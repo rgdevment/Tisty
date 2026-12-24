@@ -11,6 +11,7 @@ use tisty_plugin::directory::{
     Back, Directory, Entry, Fault, MOST_BYTES, Newer, Offer, Release, delivered, read, seal_of,
     served_from,
 };
+use tisty_plugin::locale;
 use tisty_plugin::permission::rule_of;
 use tisty_plugin::record::Installed;
 use tisty_plugin::runs::Here;
@@ -19,6 +20,7 @@ use tisty_plugin::update;
 
 use super::plugins::{Looked, Looking, LookingAt, judged_from};
 use crate::plugin_bridge::Approved;
+use crate::plugin_bundled::OFFICIALS;
 use crate::plugin_frame::Live;
 use crate::plugin_keys::Keyring;
 use crate::viewing::plugin_setup;
@@ -51,6 +53,7 @@ pub struct Shelved {
     version: String,
     description: Option<String>,
     tags: Vec<String>,
+    official: bool,
     permissions: Vec<Shown>,
     installed: Option<String>,
     opens: bool,
@@ -119,6 +122,7 @@ fn shelved(
         version: release.version.clone(),
         description: entry.description.clone(),
         tags: entry.tags.clone(),
+        official: false,
         permissions: release
             .permissions
             .iter()
@@ -132,6 +136,61 @@ fn shelved(
         opens,
         newest: newest.map(kept_back),
     })
+}
+
+// Tisty's own are offered from the copy that came with it, so they are there before any directory is.
+fn own(resources: &Path, tongue: &str, cache: &Path) -> Vec<Shelved> {
+    let installed = super::plugins::installed_versions(cache);
+    let one = |id: &'static str| {
+        let (manifest, locales) = crate::plugin_bundled::carried(resources, id)?;
+        let described = [tongue, locale::FALLBACK]
+            .into_iter()
+            .find_map(|one| locales.get(one)?.description.clone());
+        Some(Shelved {
+            id: id.to_owned(),
+            name: locale::named(&locales, &manifest.name, tongue).to_owned(),
+            version: manifest.version.to_string(),
+            description: described.or_else(|| Some(manifest.description.clone())),
+            tags: Vec::new(),
+            official: true,
+            permissions: manifest
+                .permissions
+                .iter()
+                .map(|one| Shown {
+                    id: one.rule.id.to_owned(),
+                    required: one.required,
+                    class: class_of(one.rule.id),
+                })
+                .collect(),
+            installed: installed.get(id).cloned(),
+            opens: true,
+            newest: None,
+        })
+    };
+    OFFICIALS.into_iter().filter_map(one).collect()
+}
+
+async fn with_own(
+    mut shelf: Shelf,
+    app: &tauri::AppHandle,
+    session: &Mutex<Session>,
+) -> Answer<Shelf> {
+    use tauri::Manager;
+    let resources = app
+        .path()
+        .resource_dir()
+        .map_err(|_| Refusal::of("unreadable"))?;
+    let (tongue, cache) = {
+        let now = held(session);
+        (
+            crate::native::lang(now.locale.as_deref()),
+            now.paths.plugins(),
+        )
+    };
+    let mut entries = elsewhere(move || own(&resources, tongue, &cache)).await?;
+    entries.append(&mut shelf.entries);
+    shelf.entries = entries;
+    Ok(shelf)
 }
 
 pub fn shelf(
@@ -189,6 +248,7 @@ fn kept(browsing: &Browsing, directory: Option<Directory>) {
 
 #[tauri::command]
 pub async fn directory_open(
+    app: tauri::AppHandle,
     session: tauri::State<'_, Mutex<Session>>,
     browsing: tauri::State<'_, Browsing>,
 ) -> Answer<Shelf> {
@@ -197,7 +257,8 @@ pub async fn directory_open(
         (now.config.community_plugins(), now.paths.plugins())
     };
     if !COMMUNITY_PLUGINS || !Keyring::at(&cache).has_roots() {
-        return Ok(shelf("noDirectory", None, community, &cache));
+        let bare = shelf("noDirectory", None, community, &cache);
+        return with_own(bare, &app, &session).await;
     }
     let (directory, cache) = elsewhere(move || (cached(&cache), cache)).await?;
     let standing = if directory.is_some() {
@@ -207,7 +268,7 @@ pub async fn directory_open(
     };
     let shown = shelf(standing, directory.as_ref(), community, &cache);
     kept(&browsing, directory);
-    Ok(shown)
+    with_own(shown, &app, &session).await
 }
 
 fn fetched(url: &str, most: u64, patience: Duration) -> Result<Vec<u8>, &'static str> {
@@ -270,7 +331,8 @@ pub async fn directory_refresh(
         )
     };
     if !COMMUNITY_PLUGINS || !Keyring::at(&cache).has_roots() {
-        return Ok(shelf("noDirectory", None, community, &cache));
+        let bare = shelf("noDirectory", None, community, &cache);
+        return with_own(bare, &app, &session).await;
     }
     let url = url.unwrap_or_else(|| DIRECTORY_URL.to_owned());
     let (taken, cache) = elsewhere(move || {
@@ -295,7 +357,7 @@ pub async fn directory_refresh(
         ..shelf("ready", Some(&directory), community, &cache)
     };
     kept(&browsing, Some(directory));
-    Ok(shown)
+    with_own(shown, &app, &session).await
 }
 
 /// One installed from the directory that has a newer version there, one this Tisty can open.

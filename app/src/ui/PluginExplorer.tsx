@@ -4,12 +4,14 @@ import {
   directoryInstall,
   directoryOpen,
   directoryRefresh,
+  pluginLookOwn,
   type Shelf,
   type Shelved,
 } from "../api/pluginKeeping";
 import { fill, t, type Word } from "../locales";
 import { CLASS_WORD, canOf, matching, refusedAs, troubleOf } from "../plugins/keeping";
 import Modal from "./Modal";
+import PluginMark from "./PluginMark";
 import { Note } from "./RowNotes";
 import { mild, off, strong } from "./Rows";
 
@@ -74,7 +76,7 @@ export default function PluginExplorer({ onClose, onCard, onPaused }: Props) {
   const install = (entry: Shelved) => {
     setBusy(true);
     setTrouble(undefined);
-    directoryInstall(entry.id)
+    (entry.official ? pluginLookOwn : directoryInstall)(entry.id)
       .then((looked) =>
         looked.kind === "card" ? onCard(looked) : setTrouble(refusedAs(looked.code, looked.about)),
       )
@@ -107,7 +109,7 @@ export default function PluginExplorer({ onClose, onCard, onPaused }: Props) {
               onChange={(event) => setAsked(event.target.value)}
               placeholder={t("explorerSearch")}
               aria-label={t("explorerSearch")}
-              disabled={shelf?.standing !== "ready"}
+              disabled={!shelf?.entries.length}
               className={`min-w-0 flex-1 rounded-[10px] border border-line bg-bg px-3 py-1.5 text-[13px] ${off}`}
             />
             <button
@@ -130,7 +132,7 @@ export default function PluginExplorer({ onClose, onCard, onPaused }: Props) {
               </Note>
             </div>
           ) : null}
-          {shelf?.standing === "ready" && shelf.community && found.length === 0 && (
+          {asked.trim() && found.length === 0 && (
             <p className="mt-4 text-[13px] text-faint">{t("explorerNone")}</p>
           )}
           <Entries entries={found} onChoose={setChosen} />
@@ -202,7 +204,10 @@ function Chosen({ entry, busy, onBack, onInstall, trouble }: ChosenProps) {
       >
         ← {t("explorerBack")}
       </button>
-      <h3 className="mt-3 text-[13px] font-semibold">{entry.name}</h3>
+      <div className="mt-3 flex items-center gap-2">
+        <h3 className="text-[13px] font-semibold">{entry.name}</h3>
+        {entry.official && <PluginMark official from="reviewedToChangeTisty" />}
+      </div>
       <p className="text-[12.5px] text-faint">
         {fill("pluginVersion", entry.version)} · {entry.id}
       </p>
@@ -266,11 +271,10 @@ function Entries({ entries, onChoose }: EntriesProps) {
             className="flex h-full w-full flex-col rounded-[10px] border border-hair px-3 py-2.5 text-left hover:bg-hover"
           >
             <span className="flex items-baseline gap-2">
-              <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">
-                {entry.name}
-              </span>
+              <span className="min-w-0 truncate text-[13px] font-semibold">{entry.name}</span>
+              {entry.official && <PluginMark official from="reviewedToChangeTisty" />}
               {entry.installed !== null && (
-                <span className="shrink-0 text-[11.5px] text-faint">
+                <span className="ml-auto shrink-0 text-[11.5px] text-faint">
                   {fill("explorerInstalledAt", entry.installed)}
                 </span>
               )}

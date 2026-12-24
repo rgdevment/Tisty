@@ -685,3 +685,31 @@ fn one_sealed_with_another_key_or_by_another_author_takes_nobodys_place() {
     assert_eq!(other["code"], "otherAuthor");
     assert_eq!(other["about"], "Ana");
 }
+
+#[test]
+fn tistys_own_are_offered_with_no_directory_in_the_language_of_the_person() {
+    use crate::plugin_bundled::{CARRIED, backed_by, settle_one, tests::carried};
+
+    let (resources, cache) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    std::fs::rename(carried(), resources.path().join(CARRIED)).unwrap();
+    settle_one(
+        &resources.path().join(CARRIED),
+        cache.path(),
+        "diary",
+        backed_by(),
+    )
+    .unwrap();
+
+    let all = serde_json::to_value(own(resources.path(), "es", cache.path())).unwrap();
+
+    let all = all.as_array().unwrap();
+    let ids: Vec<&str> = all.iter().map(|one| one["id"].as_str().unwrap()).collect();
+    assert_eq!(ids, OFFICIALS);
+    let diary = all.iter().find(|one| one["id"] == "diary").unwrap();
+    assert_eq!(diary["name"], "Diario");
+    assert_eq!(diary["official"], true);
+    assert_eq!(diary["installed"], diary["version"]);
+    let brainsty = all.iter().find(|one| one["id"] == "brainsty").unwrap();
+    assert!(brainsty["installed"].is_null());
+    assert!(!brainsty["permissions"].as_array().unwrap().is_empty());
+}

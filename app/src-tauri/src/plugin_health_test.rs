@@ -603,22 +603,3 @@ fn an_id_no_plugin_can_have_never_reaches_a_file() {
     assert!(kept.iter().all(|file| file.exists()));
     assert_eq!(std::fs::read_dir(&marks).unwrap().count(), 1);
 }
-
-#[test]
-fn what_is_hidden_is_still_hidden_at_the_next_start_until_it_is_shown() {
-    let kept = tempfile::tempdir().unwrap();
-    let paths = tisty_core::Paths::new(kept.path().join("data"), kept.path().join("config"));
-    let mut config = Config::load_or_init(&paths).unwrap();
-    hide(&mut config, "brainsty", true);
-    hide(&mut config, "brainsty", true);
-    hide(&mut config, "ideas", true);
-    assert_eq!(config.plugins_hidden.as_ref().unwrap().len(), 2);
-    config.save(&paths).unwrap();
-    let mut config = Config::load_or_init(&paths).unwrap();
-    assert!(hidden(&config, "brainsty") && !hidden(&config, "diary"));
-
-    hide(&mut config, "brainsty", false);
-    assert!(!hidden(&config, "brainsty") && hidden(&config, "ideas"));
-    hide(&mut config, "ideas", false);
-    assert_eq!(config.plugins_hidden, None);
-}

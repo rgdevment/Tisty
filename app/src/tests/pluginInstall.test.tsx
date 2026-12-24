@@ -327,7 +327,7 @@ describe("the install dialog", () => {
       }),
     );
 
-    const row = document.querySelector("details[data-basics]") as HTMLDetailsElement;
+    const row = document.querySelector("details[data-folded=pluginBasics]") as HTMLDetailsElement;
     const names = [...row.querySelectorAll("li")].map((one) => one.dataset.permission);
     expect(names).toEqual(["tasks.read", "events.hear"]);
     expect(row.querySelector("summary")?.textContent).toContain(`(${t("pluginHearTasks")})`);
@@ -522,7 +522,8 @@ describe("the install dialog", () => {
       }),
     );
 
-    expect(screen.getByText(t("pluginSigned"))).toBeTruthy();
+    expect(document.querySelector("[data-mark]")).toBeNull();
+    expect(screen.getByText(t("pluginFromListed"))).toBeTruthy();
     expect(screen.getByText("Version 1.2.0 · By Ana Rojas · acme.tidy")).toBeTruthy();
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.getByRole("status").textContent).toBe(t("pluginInstallGives"));

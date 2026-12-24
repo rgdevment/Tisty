@@ -14,8 +14,6 @@ use tisty_plugin::record::{Installed, PACKAGES, RECORDS, REMOVED};
 use tisty_plugin::safe::LAUNCHES;
 use tisty_plugin::update::Paused;
 
-use crate::{Answer, Refusal};
-
 // The officials the installer carries, each under `plugins/<id>/` among its resources.
 pub const OFFICIALS: [&str; 5] = ["agents", "brainsty", "diagrams", "diary", "ideas"];
 pub const CARRIED: &str = "plugins";
@@ -109,8 +107,8 @@ struct Weighed {
 }
 
 // An official once here whose record is gone or unreadable is not new: what the person turned off is not known.
-fn before<'a>(cache: &Path, id: &str, current: Option<&'a Installed>, back: bool) -> Before<'a> {
-    if !back && is_removed(cache, id) {
+fn before<'a>(cache: &Path, id: &str, current: Option<&'a Installed>) -> Before<'a> {
+    if is_removed(cache, id) {
         return Before::Removed;
     }
     let left = [
@@ -119,23 +117,17 @@ fn before<'a>(cache: &Path, id: &str, current: Option<&'a Installed>, back: bool
     ];
     match current {
         Some(was) => Before::Installed(was),
-        None if back || left.iter().any(|one| one.exists()) => Before::Lost,
+        None if left.iter().any(|one| one.exists()) => Before::Lost,
         None => Before::Never,
     }
 }
 
-fn weighed(
-    carried: &Path,
-    cache: &Path,
-    id: &str,
-    prints: Prints<'_>,
-    back: bool,
-) -> Result<Weighed, String> {
+fn weighed(carried: &Path, cache: &Path, id: &str, prints: Prints<'_>) -> Result<Weighed, String> {
     let mut contents = BTreeMap::new();
     read(&carried.join(id), "", &mut contents).ok_or("the installer carries no readable copy")?;
     let package = Package::from_contents(contents.clone()).map_err(|why| why.to_string())?;
     let current = record_in(cache, id);
-    let settled = bundled::settle(&package, prints, before(cache, id, current.as_ref(), back));
+    let settled = bundled::settle(&package, prints, before(cache, id, current.as_ref()));
     Ok(Weighed {
         contents,
         package,
@@ -166,22 +158,12 @@ pub fn settle_one(
     id: &str,
     prints: Prints<'_>,
 ) -> Result<Settled, String> {
-    laid_down(carried, cache, id, prints, false)
-}
-
-fn laid_down(
-    carried: &Path,
-    cache: &Path,
-    id: &str,
-    prints: Prints<'_>,
-    back: bool,
-) -> Result<Settled, String> {
     let Weighed {
         contents,
         package,
         current,
         settled,
-    } = weighed(carried, cache, id, prints, back)?;
+    } = weighed(carried, cache, id, prints)?;
     match (&settled, current.as_ref()) {
         (Settled::Installed(record) | Settled::Updated(record), _) => {
             place(cache, record, &contents).map_err(|why| why.to_string())?;
@@ -207,48 +189,10 @@ pub fn paused(resources: &Path, cache: &Path) -> Vec<Paused> {
 }
 
 fn paused_one(carried: &Path, cache: &Path, id: &str, prints: Prints<'_>) -> Option<Paused> {
-    match weighed(carried, cache, id, prints, false).ok()?.settled {
+    match weighed(carried, cache, id, prints).ok()?.settled {
         Settled::Paused(paused) => Some(paused),
         _ => None,
     }
-}
-
-/// The person answered what the new version asks for: it is laid down with what `choose` granted, and only if
-/// it is still the version they were shown.
-pub fn approved(
-    resources: &Path,
-    cache: &Path,
-    id: &str,
-    print: &str,
-    choose: impl FnOnce(Paused) -> Answer<Installed>,
-) -> Answer<()> {
-    let _alone = alone();
-    if !OFFICIALS.contains(&id) {
-        return Err(Refusal::of("notAnUpdate"));
-    }
-    approved_one(&resources.join(CARRIED), cache, id, PRINTS, print, choose)
-}
-
-fn approved_one(
-    carried: &Path,
-    cache: &Path,
-    id: &str,
-    prints: Prints<'_>,
-    print: &str,
-    choose: impl FnOnce(Paused) -> Answer<Installed>,
-) -> Answer<()> {
-    let found =
-        weighed(carried, cache, id, prints, false).map_err(|_| Refusal::of("unreadable"))?;
-    let Settled::Paused(paused) = found.settled else {
-        return Err(Refusal::of("notAnUpdate"));
-    };
-    if paused.record.print != print {
-        return Err(Refusal::of("notAnUpdate"));
-    }
-    let record = choose(paused)?;
-    place(cache, &record, &found.contents).map_err(|_| Refusal::of("unwritable"))?;
-    let _ = crate::plugin_health::paused(cache, id, false);
-    Ok(())
 }
 
 // What a Tisty before this one kept of its plugins in the cache, moved in the order a cut leaves whole:
@@ -352,20 +296,23 @@ pub fn away(resources: &Path, cache: &Path, tongue: &str) -> Vec<(&'static str, 
         .collect()
 }
 
-fn carried(resources: &Path, id: &str) -> Option<(Manifest, Locales)> {
+/// The files of the copy the installer carries of one of Tisty's own, read with no network.
+pub fn copy_of(resources: &Path, id: &str) -> Option<BTreeMap<String, Vec<u8>>> {
+    let id = OFFICIALS.into_iter().find(|one| *one == id)?;
     let mut contents = BTreeMap::new();
     read(&resources.join(CARRIED).join(id), "", &mut contents)?;
-    let package = Package::from_contents(contents).ok()?;
+    Some(contents)
+}
+
+pub fn backed_by() -> Prints<'static> {
+    PRINTS
+}
+
+pub fn carried(resources: &Path, id: &str) -> Option<(Manifest, Locales)> {
+    let package = Package::from_contents(copy_of(resources, id)?).ok()?;
     let manifest = tisty_plugin::manifest::read(package.manifest()).ok()?;
     let locales = locale::read(&manifest, &package).unwrap_or_default();
     Some((manifest, locales))
-}
-
-/// What the copy the installer carries of an official says in each language.
-pub fn carried_locales(resources: &Path, id: &str) -> Locales {
-    carried(resources, id)
-        .map(|(_, said)| said)
-        .unwrap_or_default()
 }
 
 fn carried_name(resources: &Path, id: &str, tongue: &str) -> Option<String> {
@@ -380,32 +327,6 @@ pub fn named(resources: &Path, record: &Installed, tongue: &str) -> String {
         .then(|| carried_name(resources, &record.id, tongue))
         .flatten()
         .unwrap_or_else(|| record.name.clone())
-}
-
-// The person asked for it back: the mark goes, and the installer's copy is laid down with only what it requires.
-// It comes back turned off, and is marked so first: Agents, on for an instant, could write in the files of an agent.
-pub fn restored(resources: &Path, cache: &Path, id: &str) -> Result<Settled, String> {
-    let _alone = alone();
-    if !OFFICIALS.contains(&id) {
-        return Err("not an official the installer carries".to_owned());
-    }
-    if !resources.join(CARRIED).join(id).is_dir() {
-        return Err("the installer carries no copy to lay down".to_owned());
-    }
-    if is_removed(cache, id) {
-        crate::plugin_health::marked_off(cache, id).map_err(|why| why.to_string())?;
-    }
-    unmark_removed(cache, id).map_err(|why| why.to_string())?;
-    let settled = laid_down(&resources.join(CARRIED), cache, id, PRINTS, true)
-        .inspect(|settled| pause_told(cache, id, settled));
-    // A copy that would not lay down leaves it as it was: still away, and offered again.
-    if !matches!(
-        settled,
-        Ok(Settled::Installed(_) | Settled::Updated(_) | Settled::Current)
-    ) {
-        let _ = marked(cache, id);
-    }
-    settled
 }
 
 // Each official the installer carries: installed once, kept up to date, never back after the person removed it.
@@ -425,4 +346,4 @@ pub fn settle_officials(
 
 #[cfg(test)]
 #[path = "plugin_bundled_test.rs"]
-mod tests;
+pub(crate) mod tests;

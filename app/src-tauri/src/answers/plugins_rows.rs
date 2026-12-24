@@ -24,7 +24,6 @@ pub struct Row {
     pub(super) failed: bool,
     pub(super) stopped: bool,
     pub(super) turned_off: bool,
-    pub(super) hidden: bool,
     pub(super) withdrawn: Option<Withdrawn>,
     /// What its package says of it; none when the package is no longer the one approved.
     pub(super) says: Option<Says>,
@@ -63,7 +62,7 @@ pub(super) fn standing(
     if !record.is_official() && !community {
         return ("off", Some("communityOff"), None);
     }
-    if safe && !record.is_official() {
+    if safe && !record.came_with_tisty() {
         return ("safe", Some("safeStart"), None);
     }
     if let Standing::Short(_) = own {
@@ -108,7 +107,6 @@ pub(super) fn row_of(
         failed: launches.failed(&record.id),
         stopped: health.stopped(&record.id).is_some(),
         turned_off: is_turned_off(cache, &record.id),
-        hidden: false,
         says: None,
         withdrawn: health.withdrawn(record).map(|one| Withdrawn {
             reason: one.reason,

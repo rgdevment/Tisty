@@ -26,8 +26,6 @@ const EXCEPTIONS: Readonly<Record<string, string>> = {
   "app/src/plugins/MermaidPicker.tsx":
     "offers Tisty's own drawing beside a community one; leaves with the native drawing of diagrams",
   "app/src-tauri/src/plugin_bundled.rs": "the installer carries, updates and puts back these",
-  "crates/tisty-plugin/src/bundled.rs":
-    "what each did in 1.60.0 before it was a plugin, kept on as it moves",
   "crates/tisty-plugin/src/lib.rs": "no other plugin may take their ids",
 };
 

@@ -118,7 +118,7 @@ export const ROWS = {
     "pluginsInstall",
     "pluginsInstallZip",
   ]),
-  pluginsOfficial: row("plugins", "pluginsOfficial"),
+  pluginsInstalled: row("plugins", "pluginsInstalled"),
   pluginSheets: row("plugins", "pluginSheets", "pluginSheetsWhy"),
   docTypes: row("plugins", "docTypes", "docTypesWhy"),
 } satisfies Record<string, Row>;

@@ -1,13 +1,14 @@
 use semver::Version;
 
 use crate::directory::{Directory, Offer, Release};
-use crate::install::{Path, warned_about};
+use crate::install::warned_about;
 use crate::manifest::Reach;
 use crate::record::{Grant, Installed};
 use crate::runs::{Here, Stated};
 use crate::trust::Provenance;
 use crate::{Admission, Refusal};
 
+/// What a new version asks for and was never asked before, needed or not: each waits for the person's answer.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Paused {
     pub record: Installed,
@@ -36,9 +37,10 @@ pub fn update(installed: &Installed, incoming: &Admission) -> Result<Update, Ref
             incoming: incoming.provenance(),
         });
     }
-    let taken_back = |grant: &Grant| {
+    // Asked for before and off now is what the person said no to, unless it has just become needed.
+    let answered = |grant: &Grant| {
         let mut before = installed.declared.iter();
-        before.any(|one| one.required && one.covers(grant))
+        before.any(|one| (one.required || !grant.required) && one.covers(grant))
     };
     let mut kept = Vec::new();
     let mut asks = Vec::new();
@@ -49,7 +51,7 @@ pub fn update(installed: &Installed, incoming: &Admission) -> Result<Update, Ref
                 within: was.within.clone(),
                 ..grant
             }),
-            None if grant.required && !taken_back(&grant) => asks.push(grant),
+            None if !answered(&grant) => asks.push(grant),
             None => {}
         }
     }
@@ -79,7 +81,7 @@ pub fn update(installed: &Installed, incoming: &Admission) -> Result<Update, Ref
     }
 }
 
-/// An update of a plugin of the community: what it needs that was never approved, and what else it asks for the first time.
+/// An update the person is to answer: what it needs that was never approved, and what else it asks for the first time.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Incoming {
     pub record: Installed,
@@ -103,7 +105,7 @@ impl Incoming {
             return Err(Refusal::NotOffered(strange.id.clone()));
         }
         let unread = taken.iter().filter(|one| !among(accepted, one));
-        if let Some(grant) = warned_about(self.record.is_official(), unread) {
+        if let Some(grant) = warned_about(self.record.came_with_tisty(), unread) {
             return Err(Refusal::WarningUnread(grant.id.clone()));
         }
         let mut record = self.record;
@@ -126,11 +128,7 @@ pub fn incoming(
         Update::Ready(record) => (record, Vec::new()),
         Update::Paused(Paused { record, asks }) => (record, asks),
     };
-    let offers = incoming
-        .optional()
-        .map(Grant::of)
-        .filter(|grant| !installed.declared.iter().any(|one| one.covers(grant)))
-        .collect();
+    let (asks, offers) = asks.into_iter().partition(|one| one.required);
     Ok(Incoming {
         record,
         asks,
@@ -197,29 +195,11 @@ pub fn allow(
     if !record.off().iter().any(|one| one.same_reach(grant)) {
         return Err(Refusal::NotOffered(grant.id.clone()));
     }
-    if !warning_read && warned_about(record.is_official(), [grant]).is_some() {
+    if !warning_read && warned_about(record.came_with_tisty(), [grant]).is_some() {
         return Err(Refusal::WarningUnread(grant.id.clone()));
     }
     record.granted.push(grant.clone());
     Ok(record)
-}
-
-pub fn approve(
-    paused: Paused,
-    path: Path,
-    warning_read: bool,
-) -> Result<Option<Installed>, Refusal> {
-    let taken: Vec<Grant> = match path {
-        Path::All => paused.asks,
-        Path::RequiredOnly => paused.asks.into_iter().filter(|one| one.required).collect(),
-        Path::DontInstall => return Ok(None),
-    };
-    if !warning_read && let Some(grant) = warned_about(paused.record.is_official(), &taken) {
-        return Err(Refusal::WarningUnread(grant.id.clone()));
-    }
-    let mut record = paused.record;
-    record.granted.extend(taken);
-    Ok(Some(record))
 }
 
 #[cfg(test)]

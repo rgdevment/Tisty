@@ -91,8 +91,6 @@ export interface Row {
   stopped: boolean;
   /** The person turned it off, and it stays off until they turn it on. */
   turnedOff?: boolean;
-  /** One of Tisty's own that the person took out of the list. */
-  hidden?: boolean;
   /** What its package says of it; none when the package is no longer the one approved. */
   says?: { description: string; author: string; icon: string | null } | null;
   /** Set while a version the directory withdrew waits for the person to turn it on or remove it. */
@@ -154,8 +152,6 @@ export const pluginRemove = (id: string): Promise<void> => invoke("plugin_remove
 export interface PausedUpdate {
   id: string;
   version: string;
-  print: string;
-  asks: Asked[];
 }
 
 export interface Kept {
@@ -171,16 +167,8 @@ export const pluginConfigure = (id: string, permission?: string): Promise<void> 
 
 export const pluginsPaused = (): Promise<PausedUpdate[]> => invoke("plugins_paused");
 
-export const pluginUpdateApprove = (
-  id: string,
-  print: string,
-  within: Record<string, string>,
-): Promise<void> => invoke("plugin_update_approve", { id, print, within });
-
 export const pluginTurnOff = (id: string): Promise<void> => invoke("plugin_turn_off", { id });
 /** Out of the list of Settings, or back in it, for Tisty's own; what is on stays on. */
-export const pluginHide = (id: string, on: boolean): Promise<void> =>
-  invoke("plugin_hide", { id, on });
 
 export const pluginTurnOn = (id: string): Promise<void> => invoke("plugin_turn_on", { id });
 
@@ -214,6 +202,7 @@ export interface Shelved {
   version: string;
   description: string | null;
   tags: string[];
+  official: boolean;
   permissions: { id: string; required: boolean; class: Class }[];
   installed: string | null;
   /** Whether any version runs here: `version` is the newest that does, or the newest of all when none does. */
@@ -247,4 +236,5 @@ export interface Away {
 
 export const pluginsAway = (): Promise<Away[]> => invoke("plugins_away");
 
-export const pluginRestore = (id: string): Promise<void> => invoke("plugin_restore", { id });
+/** One of Tisty's own, from the copy that came with this version: to install it again or answer what its new version asks. */
+export const pluginLookOwn = (id: string): Promise<Looked> => invoke("plugin_look_own", { id });

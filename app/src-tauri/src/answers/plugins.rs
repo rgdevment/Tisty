@@ -7,8 +7,9 @@ use tisty_core::config::COMMUNITY_PLUGINS;
 use tisty_plugin::approved::is_turned_off;
 use tisty_plugin::archive::{self, LIMITS, weighed};
 use tisty_plugin::backing::{self, Against, Backing, Backs, backs};
+use tisty_plugin::bundled::{Prints, carried};
 use tisty_plugin::documents::{DocumentType, Maker, Mode, Rewrite};
-use tisty_plugin::install::{self, Path as Way};
+use tisty_plugin::install;
 use tisty_plugin::locale::Locales;
 use tisty_plugin::manifest::{Permission, Reach};
 use tisty_plugin::package::Package;
@@ -20,7 +21,7 @@ use tisty_plugin::update::Paused;
 use tisty_plugin::{Admission, Refusal as Refused, admit, api::SERVED};
 
 use crate::platform::{Current, PluginFrames};
-use crate::plugin_bundled::{backs_at, carried_locales};
+use crate::plugin_bundled::{backed_by, backs_at, copy_of};
 use crate::plugin_keys::Keyring;
 use crate::plugin_open::{as_said, locales_of};
 use crate::viewing::plugin_setup::{self, Changed};
@@ -29,7 +30,7 @@ use crate::{Answer, Refusal, Session, elsewhere, held};
 #[path = "plugins_asked.rs"]
 mod asked;
 pub use asked::{Asked, key_of};
-use asked::{asked, chosen_as, offered};
+use asked::{asked, chosen_as};
 #[path = "plugins_rows.rs"]
 mod rows;
 pub use rows::Row;
@@ -462,6 +463,7 @@ pub struct LookingAt<'a> {
 fn card_of(admission: &Admission) -> Card {
     let manifest = admission.manifest();
     let official = admission.is_official();
+    let ours = admission.came_with_tisty();
     let locales = admission.locales();
     let asked = |one: &Permission| asked(one, manifest, locales);
     Card {
@@ -476,7 +478,7 @@ fn card_of(admission: &Admission) -> Card {
         required: admission.required().map(asked).collect(),
         optional: admission.optional().map(asked).collect(),
         withheld: admission.withheld().iter().map(asked).collect(),
-        warned_required: warning(official, admission.required()),
+        warned_required: warning(ours, admission.required()),
         linked: manifest.linked.clone(),
         documents: manifest.documents.iter().map(typed).collect(),
         locales: locales.clone(),
@@ -513,36 +515,92 @@ pub fn judged_from(
     if let Some(own) = crate::plugin_bridge::only_own(&manifest.linked) {
         return refused(&Refused::OwnFolder(own));
     }
-    let mut all = installed(at.cache).into_iter();
-    let was = all.find(|one| one.id == manifest.id);
-    if let Some(own) = was.as_ref().filter(|one| one.is_official()) {
-        return refused(&Refused::AlreadyInstalled(own.id.clone()));
-    }
     if !admission.is_official() && !at.community {
         return spoken("communityOff");
     }
-    let card = match &was {
-        Some(was) => match updates::card(at.cache, was, &admission) {
-            Ok(card) => card,
-            Err(looked) => return looked,
-        },
-        None => card_of(&admission),
-    };
-    let card = Looked::Card(Box::new(card));
     let backing = at.seal.zip(at.list).and_then(|(seal, keys)| {
         Some(Backing {
             keys: keys.clone(),
             seal: serde_json::from_slice(seal).ok()?,
         })
     });
-    *judged = Some(Judged {
+    let found = Judged {
         admission,
         package,
         source,
         backing,
-        replaces: was.map(|one| one.print),
-    });
-    card
+        replaces: None,
+    };
+    carded(found, at.cache, judged)
+}
+
+// What it shows is only what is new when it takes the place of one already here.
+fn carded(mut found: Judged, cache: &Path, judged: &mut Option<Judged>) -> Looked {
+    let id = &found.admission.manifest().id;
+    let was = installed(cache).into_iter().find(|one| one.id == *id);
+    let card = match &was {
+        Some(was) => match updates::card(cache, was, &found.admission) {
+            Ok(card) => card,
+            Err(looked) => return looked,
+        },
+        None => card_of(&found.admission),
+    };
+    found.replaces = was.map(|one| one.print);
+    *judged = Some(found);
+    Looked::Card(Box::new(card))
+}
+
+fn judged_own(
+    contents: BTreeMap<String, Vec<u8>>,
+    prints: Prints<'_>,
+    cache: &Path,
+    judged: &mut Option<Judged>,
+) -> Looked {
+    let package = match Package::from_contents(contents.clone()) {
+        Ok(package) => package,
+        Err(why) => return refused(&why),
+    };
+    let admission = match carried(&package, prints) {
+        Ok(admission) => admission,
+        Err(why) => return refused(&why),
+    };
+    let found = Judged {
+        admission,
+        package,
+        source: Source::Held(contents),
+        backing: None,
+        replaces: None,
+    };
+    carded(found, cache, judged)
+}
+
+/// One of Tisty's own, from the copy the installer carries: to install it again, or to answer what its new version asks.
+#[tauri::command]
+pub async fn plugin_look_own(
+    id: String,
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    session: tauri::State<'_, Mutex<Session>>,
+    looking: tauri::State<'_, Looking>,
+) -> Answer<Looked> {
+    use tauri::Manager;
+    plugin_setup::main_or_its_own(&window, &id)?;
+    let resources = app
+        .path()
+        .resource_dir()
+        .map_err(|_| Refusal::of("unreadable"))?;
+    let cache = held(&session).paths.plugins();
+    let (looked, judged) = elsewhere(move || {
+        let mut judged = None;
+        let looked = match copy_of(&resources, &id) {
+            Some(contents) => judged_own(contents, backed_by(), &cache, &mut judged),
+            None => spoken("unreadable"),
+        };
+        (looked, judged)
+    })
+    .await?;
+    looking.hold(judged);
+    Ok(looked)
 }
 
 #[tauri::command]
@@ -675,7 +733,7 @@ fn taken_back(record: &Installed, judged: &Judged, keyring: &Keyring) -> bool {
     let against = Against {
         roots: held.roots,
         keys: held.keys,
-        prints: &[],
+        prints: backed_by(),
     };
     !backs(record, &judged.package, judged.backing.as_ref(), &against)
 }
@@ -789,48 +847,17 @@ pub fn plugins_away(app: tauri::AppHandle, session: tauri::State<'_, Mutex<Sessi
         .collect()
 }
 
-#[tauri::command(async)]
-pub fn plugin_restore(
-    id: String,
-    app: tauri::AppHandle,
-    session: tauri::State<'_, Mutex<Session>>,
-) -> Answer<()> {
-    use tauri::Manager;
-    let resources = app
-        .path()
-        .resource_dir()
-        .map_err(|_| Refusal::of("unreadable"))?;
-    let cache = held(&session).paths.plugins();
-    match crate::plugin_bundled::restored(&resources, &cache, &id) {
-        Ok(
-            tisty_plugin::bundled::Settled::Installed(_)
-            | tisty_plugin::bundled::Settled::Updated(_),
-        )
-        | Ok(tisty_plugin::bundled::Settled::Current) => Ok(()),
-        Ok(_) | Err(_) => Err(Refusal::of("unreadable")),
-    }
-}
-
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PausedUpdate {
     id: String,
     version: String,
-    print: String,
-    asks: Vec<Asked>,
 }
 
-fn paused_update(paused: &Paused, locales: &Locales) -> PausedUpdate {
-    let record = &paused.record;
+fn paused_update(paused: &Paused) -> PausedUpdate {
     PausedUpdate {
-        id: record.id.clone(),
-        version: record.version.clone(),
-        print: record.print.clone(),
-        asks: paused
-            .asks
-            .iter()
-            .map(|one| offered(one, &record.stated, locales))
-            .collect(),
+        id: paused.record.id.clone(),
+        version: paused.record.version.clone(),
     }
 }
 
@@ -847,53 +874,8 @@ pub fn plugins_paused(
     let cache = held(&session).paths.plugins();
     crate::plugin_bundled::paused(&resources, &cache)
         .iter()
-        .map(|one| paused_update(one, &carried_locales(&resources, &one.record.id)))
+        .map(paused_update)
         .collect()
-}
-
-/// The person approved what the new version asks for, the one whose `print` they were shown.
-#[tauri::command(async)]
-pub fn plugin_update_approve(
-    id: String,
-    print: String,
-    within: BTreeMap<String, String>,
-    app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
-    session: tauri::State<'_, Mutex<Session>>,
-) -> Answer<()> {
-    use tauri::Manager;
-    plugin_setup::main_or_its_own(&window, &id)?;
-    let resources = app
-        .path()
-        .resource_dir()
-        .map_err(|_| Refusal::of("unreadable"))?;
-    let (cache, state) = {
-        let now = held(&session);
-        (now.paths.plugins(), std::sync::Arc::clone(&now.state))
-    };
-    crate::plugin_bundled::approved(&resources, &cache, &id, &print, |paused| {
-        taken(paused, &within, &state)
-    })?;
-    plugin_setup::tell(&app, window.label(), Changed::of(&id));
-    Ok(())
-}
-
-// Only Tisty's own pause, and they show no warning: any other that came this way would be refused for not reading it.
-// Only what is new is chosen here: what the person had narrowed before comes through the update as it was.
-fn taken(
-    paused: Paused,
-    within: &BTreeMap<String, String>,
-    state: &tisty_core::State,
-) -> Answer<Installed> {
-    let before = paused.record.granted.len();
-    let mut record = tisty_plugin::update::approve(paused, Way::All, false)
-        .map_err(|why| told(&why))?
-        .ok_or_else(|| Refusal::of("invalid"))?;
-    for grant in &mut record.granted[before..] {
-        let picked = within.get(&key_of(&grant.id, &grant.reach));
-        narrow(grant, picked, state)?;
-    }
-    Ok(record)
 }
 
 // A refusal here leaves the judged package in place, so the dialog can fix its choice without looking again.
@@ -950,7 +932,7 @@ pub fn plugin_kept(
         crate::plugin_bundled::paused(&resources, &cache)
             .iter()
             .find(|one| one.record.id == id)
-            .map(|one| paused_update(one, &carried_locales(&resources, &id)))
+            .map(paused_update)
     });
     let backs = backs_at(&cache);
     let (record, backed) = judged_now(&cache, record, &backs, |_| paused.is_some())?;
@@ -981,13 +963,7 @@ pub fn plugins_listed(
         let now = held(&session);
         (now.paths.plugins(), community_on(&now))
     };
-    let (tongue, config) = {
-        let now = held(&session);
-        (
-            crate::native::lang(now.locale.as_deref()),
-            now.config.clone(),
-        )
-    };
+    let tongue = crate::native::lang(held(&session).locale.as_deref());
     let launches = crate::plugin_launch::read(&cache);
     let safe = launches.safe();
     let health = crate::plugin_health::marks(&cache);
@@ -999,7 +975,6 @@ pub fn plugins_listed(
             let (record, backed) = judged_now(&cache, record, &backs, waits).ok()?;
             Some(Row {
                 name: name_of(&app, &session, &record),
-                hidden: crate::plugin_health::hidden(&config, &record.id),
                 says: backed.then(|| says_of(&cache, &record, tongue)).flatten(),
                 ..row_of(
                     &cache,
@@ -1013,7 +988,7 @@ pub fn plugins_listed(
             })
         })
         .collect();
-    plugins.sort_by(|a, b| b.official.cmp(&a.official).then(a.name.cmp(&b.name)));
+    plugins.sort_by_cached_key(|row| row.name.to_lowercase());
     let safe = safe.map(|safe| SafeStart {
         suspect: safe
             .suspect

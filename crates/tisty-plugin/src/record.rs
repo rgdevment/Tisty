@@ -8,7 +8,7 @@ use crate::manifest::{Permission, Reach};
 use crate::permission::rule_of;
 use crate::runs::{Here, Stated};
 use crate::trust::Provenance;
-use crate::{Refusal, api, is_official};
+use crate::{Refusal, api, came_with_tisty, is_official};
 
 // In this computer's plugins folder: each package in `addons/<id>/`, and what the person approved apart, in `addon-records/<id>.json`,
 // so a package never brings its own approval.
@@ -91,6 +91,10 @@ pub enum Standing {
 impl Installed {
     pub fn is_official(&self) -> bool {
         is_official(&self.id, self.provenance)
+    }
+
+    pub fn came_with_tisty(&self) -> bool {
+        came_with_tisty(&self.id, self.provenance)
     }
 
     pub fn is_as_judged(&self, judged: &Self) -> bool {
