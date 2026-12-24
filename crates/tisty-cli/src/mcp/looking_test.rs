@@ -174,13 +174,18 @@ fn a_note_for_the_page_of_a_task_deleted_meanwhile_is_refused_and_leaves_no_page
         .append_batch_tagged(delete, false, false)
         .unwrap();
 
-    for replace in [false, true] {
+    let long = "the date moved ".repeat(320);
+    for (replace, body) in [
+        (false, "the date moved"),
+        (true, "the date moved"),
+        (false, &long),
+    ] {
         let said = super::super::task_notes::noted_on_page(
             &paths,
             &before,
             &mut agent,
             gone,
-            "the date moved",
+            body,
             None,
             (replace, None),
         );

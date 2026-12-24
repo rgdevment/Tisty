@@ -138,6 +138,12 @@ pub(super) fn noted_on_page(
         };
         return Ok(told(said, kept));
     }
+    if written.is_ok() {
+        let now = State::replay(&store.read_all().map_err(hitch)?);
+        if !now.tasks.contains_key(&id) {
+            return Err(super::looking::gone(&now, &id.to_string()));
+        }
+    }
     // A page that cannot take it right now leaves the note in the History, never nowhere.
     let length = note_length(body);
     if length > NOTE_AT_MOST {
