@@ -75,27 +75,23 @@ export function copyAskedOf(args: unknown): UiCopyArgs | undefined {
   return isId(doc) ? { doc } : undefined;
 }
 
-// Rust judges the reach, so a plugin opens only what it may already read.
-const readable = (plugin: string, [method, id]: Found["read"]): Promise<boolean> =>
-  pluginCall(plugin, method, { id }).then(
-    () => true,
-    () => false,
-  );
-
 const sees = (plugin: string, at: "doc" | "folder" | "list", id: string): Promise<boolean> =>
   pluginSees(at, id).then(
     ({ by }) => plugin in by,
     () => false,
   );
 
-// One within its reach may have no words to hand over: the window opens it and tells the person itself.
-const openable = (plugin: string, [method, id]: Found["read"]): Promise<boolean> =>
+// Its words are not there yet, were lost or could not be read, and none of it says whether the plugin reaches it.
+const WORDLESS: ReadonlySet<string> = new Set(["missing", "behind", "failed"]);
+
+// Rust judges the reach. A document within it may have no words to hand over, and still opens and has a link.
+const reached = (plugin: string, [method, id]: Found["read"]): Promise<boolean> =>
   pluginCall(plugin, method, { id }).then(
     () => true,
     (error: unknown) => {
       const { code } = refusalOf(error);
       if (code === "too-big") return true;
-      return code === "missing" && method === "docs.get" && sees(plugin, "doc", id);
+      return WORDLESS.has(code) && method === "docs.get" && sees(plugin, "doc", id);
     },
   );
 
@@ -173,7 +169,7 @@ export function opens(
         const pressed = asked.kind !== "file" || (await hand.claim())?.();
         const found = pressed && allowed() ? finder?.(asked) : undefined;
         const within =
-          found && (went?.has(nameOf(found.read)) || (await openable(plugin, found.read)));
+          found && (went?.has(nameOf(found.read)) || (await reached(plugin, found.read)));
         if (within && allowed()) found.open();
         return null;
       },
@@ -193,7 +189,7 @@ const linked = ({ task, doc }: UiCopyArgs): Thing[] => [
   ...(doc === undefined ? [] : [{ kind: "doc", id: doc } as const]),
 ];
 
-// A link only of what the plugin could already read, and anything only right after the person pressed something in its frame.
+// A link only of what is within the plugin's reach, and anything only right after the person pressed something in its frame.
 export function copies(plugin: string, allowed: () => boolean, hand: Hand): Methods {
   return {
     [COPY_METHOD]: {
@@ -212,7 +208,7 @@ export function copies(plugin: string, allowed: () => boolean, hand: Hand): Meth
         }
         const [thing] = linked(asked);
         const found = pressed && thing ? finder?.(thing) : undefined;
-        if (found?.address && (await readable(plugin, found.read)) && allowed())
+        if (found?.address && (await reached(plugin, found.read)) && allowed())
           await copied(await found.address());
         return null;
       },

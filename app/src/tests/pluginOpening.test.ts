@@ -236,6 +236,26 @@ describe("copies", () => {
     expect(copy).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { message: "too-big", by: [], copies: 1 },
+    { message: "behind", by: ["my-plugin"], copies: 1 },
+    { message: "failed", by: ["my-plugin"], copies: 1 },
+    { message: "failed", by: ["another"], copies: 0 },
+    { message: "denied", by: ["my-plugin"], copies: 0 },
+  ])(
+    "copies the link of a doc with no words to hand over only when in reach: $message, $by",
+    async ({ message, by, copies: times }) => {
+      call.mockRejectedValue({ code: 8, message });
+      vi.mocked(pluginSees).mockResolvedValue({
+        locked: false,
+        archived: false,
+        by: Object.fromEntries(by.map((one) => [one, null])),
+      });
+      await expect(run(() => true, { doc: "d1" })).resolves.toBeNull();
+      expect(copy).toHaveBeenCalledTimes(times);
+    },
+  );
+
   it("does not look anything up or read when not allowed", async () => {
     await expect(run(() => false, { task: "t1" })).resolves.toBeNull();
     expect(opener).not.toHaveBeenCalled();
@@ -368,7 +388,7 @@ describe("opens", () => {
     expect(opened).toHaveBeenCalledOnce();
 
     hand.made();
-    call.mockRejectedValueOnce(new Error("denied"));
+    call.mockRejectedValueOnce({ code: 8, message: "denied" });
     await expect(open.run(file)).resolves.toBeNull();
     await open.run(file);
     expect(opened).toHaveBeenCalledOnce();
@@ -384,6 +404,8 @@ describe("opens", () => {
     { message: "missing", by: ["my-plugin"], opens: 1 },
     { message: "missing", by: ["another"], opens: 0 },
     { message: "too-big", by: [], opens: 1 },
+    { message: "behind", by: ["my-plugin"], opens: 1 },
+    { message: "behind", by: ["another"], opens: 0 },
     { message: "denied", by: ["my-plugin"], opens: 0 },
   ])(
     "lets the window tell the person of a doc with no words here only when in reach: $message, $by",
