@@ -7,10 +7,12 @@ use serde::Serialize;
 use tisty_core::api::documents::guide_seal::DIRECTORY_URL;
 use tisty_plugin::archive::{self, LIMITS};
 use tisty_plugin::directory::{
-    Directory, Entry, Fault, MOST_BYTES, delivered, read, seal_of, served_from,
+    Back, Directory, Entry, Fault, MOST_BYTES, Newer, Offer, Release, delivered, read, seal_of,
+    served_from,
 };
 use tisty_plugin::permission::rule_of;
 use tisty_plugin::record::Installed;
+use tisty_plugin::runs::Here;
 use tisty_plugin::trust::SEAL_AT_MOST;
 
 use super::plugins::{Looked, Looking, LookingAt, judged_from};
@@ -49,6 +51,29 @@ pub struct Shelved {
     tags: Vec<String>,
     permissions: Vec<Shown>,
     installed: Option<String>,
+    opens: bool,
+    newest: Option<KeptBack>,
+}
+
+/// The newest version of all, when it is not the one offered, and why.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KeptBack {
+    version: String,
+    code: &'static str,
+    about: Option<String>,
+}
+
+fn kept_back(newer: Newer) -> KeptBack {
+    let (code, about) = match &newer.why {
+        Back::Refused(why) => super::plugins::code(why),
+        Back::Withdrawn => ("withdrawn", None),
+    };
+    KeptBack {
+        version: newer.version,
+        code,
+        about,
+    }
 }
 
 #[derive(Serialize)]
@@ -70,14 +95,29 @@ fn class_of(id: &str) -> &'static str {
     }
 }
 
-fn shelved(entry: &Entry, installed: &BTreeMap<String, String>) -> Shelved {
-    Shelved {
+fn shelved(
+    directory: &Directory,
+    entry: &Entry,
+    installed: &BTreeMap<String, String>,
+    here: &Here,
+) -> Option<Shelved> {
+    let (release, opens, newest) = match directory.offer(entry, here)? {
+        Offer::Release { release, newer } => (release, true, newer),
+        Offer::None { newest, why } => {
+            let newer = Newer {
+                version: newest.version.clone(),
+                why: Back::Refused(why),
+            };
+            (newest, false, Some(newer))
+        }
+    };
+    Some(Shelved {
         id: entry.id.clone(),
         name: entry.name.clone(),
-        version: entry.version.clone(),
+        version: release.version.clone(),
         description: entry.description.clone(),
         tags: entry.tags.clone(),
-        permissions: entry
+        permissions: release
             .permissions
             .iter()
             .map(|one| Shown {
@@ -87,7 +127,9 @@ fn shelved(entry: &Entry, installed: &BTreeMap<String, String>) -> Shelved {
             })
             .collect(),
         installed: installed.get(&entry.id).cloned(),
-    }
+        opens,
+        newest: newest.map(kept_back),
+    })
 }
 
 pub fn shelf(
@@ -97,6 +139,7 @@ pub fn shelf(
     cache: &Path,
 ) -> Shelf {
     let installed = super::plugins::installed_versions(cache);
+    let here = Here::now();
     Shelf {
         standing,
         community,
@@ -106,7 +149,7 @@ pub fn shelf(
             .map(|one| {
                 one.entries
                     .iter()
-                    .map(|entry| shelved(entry, &installed))
+                    .filter_map(|entry| shelved(one, entry, &installed, &here))
                     .collect()
             })
             .unwrap_or_default(),
@@ -261,14 +304,15 @@ fn spoken(code: &'static str) -> Looked {
 }
 
 fn installing(
-    entry: &Entry,
+    id: &str,
+    release: &Release,
     bytes: &[u8],
     seal: &[u8],
     keyring: &Keyring,
     community: bool,
     cache: &Path,
 ) -> (Looked, Option<super::plugins::Judged>) {
-    if !delivered(entry, bytes) {
+    if !delivered(release, bytes) {
         return (spoken("notDelivered"), None);
     }
     let contents = match archive::contents(bytes, LIMITS) {
@@ -282,13 +326,25 @@ fn installing(
         seal: Some(seal),
         list: keyring.list(),
         trust: keyring.trust(),
-        expected: Some((&entry.id, &entry.version)),
+        expected: Some((id, &release.version)),
         community,
         cache,
     };
     let mut judged = None;
     let looked = judged_from(contents, None, &at, &mut judged);
     (looked, judged)
+}
+
+// The very version the shelf showed: it is chosen again here, never taken from what the window says.
+fn offered(directory: &Directory, id: &str, here: &Here) -> Option<Result<Release, Looked>> {
+    let entry = directory.entries.iter().find(|one| one.id == id)?;
+    Some(match directory.offer(entry, here)? {
+        Offer::Release { release, .. } => Ok(release.clone()),
+        Offer::None { why, .. } => {
+            let (code, about) = super::plugins::code(&why);
+            Err(Looked::Refused { code, about })
+        }
+    })
 }
 
 #[tauri::command]
@@ -308,21 +364,25 @@ pub async fn directory_install(
     if !community {
         return Ok(spoken("communityOff"));
     }
-    let entry = browsing
+    let release = browsing
         .0
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .as_ref()
-        .and_then(|directory| directory.entries.iter().find(|one| one.id == id).cloned())
+        .and_then(|directory| offered(directory, &id, &Here::now()))
         .ok_or_else(|| Refusal::of("lookAgain"))?;
+    let release = match release {
+        Ok(release) => release,
+        Err(refused) => return Ok(refused),
+    };
     let (looked, judged) = elsewhere(move || {
-        let both = fetched(&entry.zip, entry.size, PATIENCE_FOR_A_PACKAGE).and_then(|bytes| {
-            fetched(&seal_of(&entry.zip), SEAL_AT_MOST as u64, PATIENCE).map(|seal| (bytes, seal))
+        let both = fetched(&release.zip, release.size, PATIENCE_FOR_A_PACKAGE).and_then(|bytes| {
+            fetched(&seal_of(&release.zip), SEAL_AT_MOST as u64, PATIENCE).map(|seal| (bytes, seal))
         });
         match both {
             Ok((bytes, seal)) => {
                 let keyring = Keyring::at(&cache);
-                installing(&entry, &bytes, &seal, &keyring, community, &cache)
+                installing(&id, &release, &bytes, &seal, &keyring, community, &cache)
             }
             Err("offline") => (spoken("notDownloaded"), None),
             Err(code) => (spoken(code), None),

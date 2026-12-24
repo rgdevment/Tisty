@@ -2,6 +2,7 @@ use super::*;
 use crate::plugin_samples::{Samples, samples};
 use tisty_plugin::directory::Shown as Asking;
 use tisty_plugin::package::sha256;
+use tisty_plugin::runs::Platform;
 
 fn crc32(bytes: &[u8]) -> u32 {
     let mut crc = u32::MAX;
@@ -73,13 +74,12 @@ fn package(id: &str, version: &str) -> Vec<u8> {
     zipped(&[("manifest.json", manifest.as_bytes()), ("app.js", b"x")])
 }
 
-fn entry_for(bytes: &[u8]) -> Entry {
-    Entry {
-        id: "kanban-board".to_owned(),
-        name: "Kanban".to_owned(),
+fn release_for(bytes: &[u8]) -> Release {
+    Release {
         version: "1.0.0".to_owned(),
-        description: None,
-        tags: Vec::new(),
+        api: "1.0.0".to_owned(),
+        tisty: ">=1.0.0".to_owned(),
+        platforms: ["windows", "macos", "linux"].map(str::to_owned).to_vec(),
         permissions: vec![Asking {
             id: "store.own".to_owned(),
             required: true,
@@ -87,7 +87,32 @@ fn entry_for(bytes: &[u8]) -> Entry {
         zip: "https://example.com/kanban.zip".to_owned(),
         sha256: sha256(bytes),
         size: bytes.len() as u64,
-        prints: vec!["b".repeat(64)],
+        print: "b".repeat(64),
+    }
+}
+
+fn entry_of(id: &str, versions: Vec<Release>) -> Entry {
+    Entry {
+        id: id.to_owned(),
+        name: "Kanban".to_owned(),
+        description: None,
+        tags: Vec::new(),
+        versions,
+    }
+}
+
+fn directory_of(entries: Vec<Entry>) -> Directory {
+    Directory {
+        issued: 5,
+        entries,
+        withdrawn: Vec::new(),
+    }
+}
+
+fn mac(version: &str) -> Here {
+    Here {
+        version: version.parse().unwrap(),
+        system: Some(Platform::Macos),
     }
 }
 
@@ -125,11 +150,19 @@ fn a_cached_file_that_is_not_a_directory_shows_nothing() {
 #[test]
 fn a_package_with_the_wrong_hash_is_not_delivered() {
     let bytes = package("kanban-board", "1.0.0");
-    let mut entry = entry_for(&bytes);
-    entry.sha256 = "0".repeat(64);
+    let mut release = release_for(&bytes);
+    release.sha256 = "0".repeat(64);
     let cache = tempfile::tempdir().unwrap();
 
-    let (looked, judged) = installing(&entry, &bytes, b"{}", &nobody(), true, cache.path());
+    let (looked, judged) = installing(
+        "kanban-board",
+        &release,
+        &bytes,
+        b"{}",
+        &nobody(),
+        true,
+        cache.path(),
+    );
 
     assert_eq!(said(&looked)["code"], "notDelivered");
     assert!(judged.is_none());
@@ -138,11 +171,19 @@ fn a_package_with_the_wrong_hash_is_not_delivered() {
 #[test]
 fn a_package_of_another_size_is_not_delivered() {
     let bytes = package("kanban-board", "1.0.0");
-    let mut entry = entry_for(&bytes);
-    entry.size += 1;
+    let mut release = release_for(&bytes);
+    release.size += 1;
     let cache = tempfile::tempdir().unwrap();
 
-    let (looked, judged) = installing(&entry, &bytes, b"{}", &nobody(), true, cache.path());
+    let (looked, judged) = installing(
+        "kanban-board",
+        &release,
+        &bytes,
+        b"{}",
+        &nobody(),
+        true,
+        cache.path(),
+    );
 
     assert_eq!(said(&looked)["code"], "notDelivered");
     assert!(judged.is_none());
@@ -154,7 +195,8 @@ fn bytes_that_are_not_a_zip_are_refused_after_the_hash_holds() {
     let cache = tempfile::tempdir().unwrap();
 
     let (looked, judged) = installing(
-        &entry_for(&bytes),
+        "kanban-board",
+        &release_for(&bytes),
         &bytes,
         b"{}",
         &nobody(),
@@ -172,7 +214,8 @@ fn a_package_is_refused_while_community_plugins_are_off() {
     let cache = tempfile::tempdir().unwrap();
 
     let (looked, judged) = installing(
-        &entry_for(&bytes),
+        "kanban-board",
+        &release_for(&bytes),
         &bytes,
         b"{}",
         &nobody(),
@@ -186,12 +229,14 @@ fn a_package_is_refused_while_community_plugins_are_off() {
 
 #[test]
 fn the_shelf_marks_what_is_installed() {
-    let bytes = package("kanban-board", "1.0.0");
-    let entry = entry_for(&bytes);
+    let all = directory_of(vec![entry_of("kanban-board", vec![release_for(b"x")])]);
+    let shown_with = |held| shelved(&all, &all.entries[0], &held, &mac("1.61.0")).unwrap();
 
-    let held = BTreeMap::from([("kanban-board".to_owned(), "0.9.0".to_owned())]);
-    let shown = shelved(&entry, &held);
-    let other = shelved(&entry, &BTreeMap::new());
+    let shown = shown_with(BTreeMap::from([(
+        "kanban-board".to_owned(),
+        "0.9.0".to_owned(),
+    )]));
+    let other = shown_with(BTreeMap::new());
 
     assert_eq!(shown.installed.as_deref(), Some("0.9.0"));
     assert_eq!(other.installed, None);
@@ -216,18 +261,99 @@ fn each_fault_has_a_code_the_window_knows() {
 }
 
 fn entry_named(id: &str) -> Entry {
-    let mut one = entry_for(b"x");
-    one.id = id.to_owned();
-    one
+    entry_of(id, vec![release_for(b"x")])
+}
+
+fn two_versions(changed: fn(&mut Release)) -> Directory {
+    let mut newest = Release {
+        version: "2.0.0".to_owned(),
+        zip: "https://example.com/kanban-2.zip".to_owned(),
+        ..release_for(b"y")
+    };
+    changed(&mut newest);
+    directory_of(vec![entry_of(
+        "kanban-board",
+        vec![release_for(b"x"), newest],
+    )])
+}
+
+fn shown_and_taken(directory: &Directory) -> (serde_json::Value, serde_json::Value) {
+    let here = mac("1.61.0");
+    let shown = shelved(directory, &directory.entries[0], &BTreeMap::new(), &here);
+    let taken = match offered(directory, "kanban-board", &here).unwrap() {
+        Ok(release) => release.version.into(),
+        Err(refused) => said(&refused)["code"].clone(),
+    };
+    (serde_json::to_value(shown).unwrap(), taken)
+}
+
+#[test]
+fn the_shelf_shows_the_version_that_installs_and_what_kept_the_newest_back() {
+    let (shown, taken) = shown_and_taken(&two_versions(|_| ()));
+    assert_eq!(
+        (&shown["version"], &shown["opens"]),
+        (&"2.0.0".into(), &true.into())
+    );
+    assert_eq!(shown["newest"], serde_json::Value::Null);
+    assert_eq!(taken, "2.0.0");
+
+    let (shown, taken) = shown_and_taken(&two_versions(|one| one.tisty = ">=1.62.0".to_owned()));
+    assert_eq!(
+        (&shown["version"], &shown["opens"]),
+        (&"1.0.0".into(), &true.into())
+    );
+    assert_eq!(
+        shown["newest"],
+        serde_json::json!({ "version": "2.0.0", "code": "tistyOther", "about": "1.62.0" })
+    );
+    assert_eq!(taken, "1.0.0");
+}
+
+#[test]
+fn one_with_no_version_for_this_computer_is_still_shown_with_its_newest_and_why() {
+    let mut all = two_versions(|one| one.api = "2.0.0".to_owned());
+    all.entries[0].versions[0].platforms = vec!["windows".to_owned()];
+
+    let (shown, taken) = shown_and_taken(&all);
+
+    assert_eq!(
+        (&shown["version"], &shown["opens"]),
+        (&"2.0.0".into(), &false.into())
+    );
+    assert_eq!(
+        shown["newest"],
+        serde_json::json!({ "version": "2.0.0", "code": "apiAhead", "about": "2.0.0" })
+    );
+    assert_eq!(taken, "apiAhead");
+}
+
+#[test]
+fn a_newest_version_that_was_withdrawn_says_so_beside_the_one_before() {
+    let mut all = two_versions(|_| ());
+    all.entries[0].versions.truncate(1);
+    all.withdrawn = serde_json::from_value(serde_json::json!([{
+        "id": "kanban-board", "versions": ["2.0.0"], "reason": "author",
+        "why": "It lost what was written.", "on": "2026-12-21"
+    }]))
+    .unwrap();
+
+    let (shown, taken) = shown_and_taken(&all);
+
+    assert_eq!(
+        shown["newest"],
+        serde_json::json!({ "version": "2.0.0", "code": "withdrawn", "about": null })
+    );
+    assert_eq!(taken, "1.0.0");
+}
+
+#[test]
+fn what_the_directory_no_longer_names_is_not_installed() {
+    assert!(offered(&directory_of(Vec::new()), "kanban-board", &mac("1.61.0")).is_none());
 }
 
 fn shelf_of(community: bool) -> serde_json::Value {
     let cache = tempfile::tempdir().unwrap();
-    let made = Directory {
-        issued: 5,
-        entries: vec![entry_named("ana-board"), entry_named("kanban-board")],
-        withdrawn: Vec::new(),
-    };
+    let made = directory_of(vec![entry_named("ana-board"), entry_named("kanban-board")]);
     serde_json::to_value(shelf("ready", Some(&made), community, cache.path())).unwrap()
 }
 
@@ -245,7 +371,8 @@ fn refused_manifest(manifest: &str) -> (serde_json::Value, bool) {
     let cache = tempfile::tempdir().unwrap();
 
     let (looked, judged) = installing(
-        &entry_for(&bytes),
+        "kanban-board",
+        &release_for(&bytes),
         &bytes,
         b"{}",
         &nobody(),
@@ -303,7 +430,8 @@ fn a_delivered_package_over_the_packed_limit_is_too_much() {
     let cache = tempfile::tempdir().unwrap();
 
     let (looked, judged) = installing(
-        &entry_for(&bytes),
+        "kanban-board",
+        &release_for(&bytes),
         &bytes,
         b"{}",
         &nobody(),
@@ -391,20 +519,21 @@ fn a_leaked_key_is_dropped_even_when_the_index_beside_the_news_is_its_own() {
 }
 
 fn installed_with(seal: &str) -> (Looked, Option<crate::answers::plugins::Judged>) {
-    installed_as(seal, |_| ())
+    installed_as(seal, |_, _| ())
 }
 
 fn installed_as(
     seal: &str,
-    named: impl FnOnce(&mut Entry),
+    named: impl FnOnce(&mut String, &mut Release),
 ) -> (Looked, Option<crate::answers::plugins::Judged>) {
     let (samples, home) = (samples(), tempfile::tempdir().unwrap());
     let manifest = manifest_text("kanban-board", "1.0.0");
     let bytes = zipped(&[("manifest.json", manifest.as_bytes()), ("app.js", b"x")]);
-    let mut entry = entry_for(&bytes);
-    named(&mut entry);
+    let (mut id, mut release) = ("kanban-board".to_owned(), release_for(&bytes));
+    named(&mut id, &mut release);
     installing(
-        &entry,
+        &id,
+        &release,
         &bytes,
         &samples.seal(seal),
         &samples.keyring(home.path()),
@@ -429,9 +558,9 @@ fn a_package_installs_as_its_seal_says() {
 
 #[test]
 fn a_package_of_another_id_or_version_is_not_the_one_named_however_well_it_is_sealed() {
-    let another: [fn(&mut Entry); 2] = [
-        |entry| entry.id = "other-board".to_owned(),
-        |entry| entry.version = "2.0.0".to_owned(),
+    let another: [fn(&mut String, &mut Release); 2] = [
+        |id, _| *id = "other-board".to_owned(),
+        |_, release| release.version = "2.0.0".to_owned(),
     ];
     for named in another {
         let (looked, judged) = installed_as("listed", named);

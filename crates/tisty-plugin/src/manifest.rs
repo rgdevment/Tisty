@@ -313,7 +313,7 @@ fn address(said: String, field: &'static str) -> Result<String, Refusal> {
 }
 
 // From when, never until when: any end would turn the plugin off as Tisty updates, with the API it was made for still served.
-fn tisty(said: &str) -> Result<VersionReq, Refusal> {
+pub(crate) fn tisty(said: &str) -> Result<VersionReq, Refusal> {
     let asked = VersionReq::parse(said)
         .ok()
         .filter(|_| said.len() <= LONGEST_RANGE)
