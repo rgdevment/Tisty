@@ -18,9 +18,11 @@ add, how it talks to Tisty and how to test it. You do not need Tisty's code.
 First, see `npm run check` pass.
 
 1. Publish the plugin in a public repository of yours on GitHub.
-2. Set its `version`, commit, and push a tag named after it: `v1.0.0` for
-   `1.0.0`.
-3. Open a pull request here that adds or changes two files in
+2. Set its `version`, commit it to `main`, and wait for the *Check* of the
+   template to end well there. Nobody runs your tests again: what counts is that
+   every check of that commit is green in your repository.
+3. Push a tag on that commit, named after the version: `v1.0.0` for `1.0.0`.
+4. Open a pull request here that adds or changes two files in
    `community-plugins/<account>/<your-id>/`, and touches nothing else. The account
    is the one that owns the repository, yours or an organization's, in lowercase.
    - `manifest.json`, byte for byte the one of that commit.
@@ -32,8 +34,9 @@ First, see `npm run check` pass.
 
      `gh api repos/<owner>/<name> --jq '.id, .owner.id'` tells both numbers, the
      one of the repository and the one of its account.
-4. Add `?template=plugin.md` to the address of the page where you open it, and
-   fill in what it asks.
+5. Add `?template=plugin.md` to the address of the page where you open it, and
+   fill in what it asks. Under **Evidence** go images, or a video: of the plugin
+   working in its first version, and of what changed in the next ones.
 
 Title it `chore(plugins): add <your-id> 1.0.0`, and write each commit the same
 way, in one line. One pull request is for one plugin.
@@ -45,7 +48,9 @@ a [question](https://github.com/rgment-dev/Tisty/issues/new?template=question.ym
 
 | The state **Community plugin** says | What to do |
 | :-- | :-- |
-| It is being built and checked | Wait. It takes some minutes |
+| A moderator has to let its first version run | Wait. Nothing of it is built or checked before |
+| Its description has to show it | Add images or a video under **Evidence** |
+| It is being built and checked | Wait. They go one at a time, from 01:00 to 07:00 in Chile |
 | It did not pass | Open its details, correct the plugin, and bring the new commit and tag to the pull request |
 | A moderator has to approve | Wait. The reason is there |
 | It passed, and the checks of the pull request have yet to | A maintainer starts them |
@@ -55,17 +60,27 @@ Of each author, only the five oldest plugins open are looked at. A sixth shows n
 state until one of them goes in or is closed, so close what you no longer propose.
 
 [tisty-plugins](https://github.com/rgment-dev/tisty-plugins) builds the plugin
-from that commit and checks it. Its code never runs in this repository.
+from that commit and checks it, without running its tests. Its code never runs in
+this repository.
 
-- **With minimal and medium permissions only**, it goes in once everything passes.
-- **With a risky or a critical one**, a moderator also approves the last commit
-  of the pull request. A new commit needs a new approval.
-- **From another repository or another account than before**, a moderator approves
-  too, whatever it asks for.
-- **Proposed by someone who is not the owner of its repository**, a moderator
-  approves too. A repository of an organization is always such a case.
+| What it asks for | Its first version | The next ones |
+| :-- | :-- | :-- |
+| Minimal and medium permissions only | Goes in once everything passes | Go in once everything passes |
+| A risky one | A moderator installs it and approves | Go in once everything passes |
+| A critical one | A moderator installs it and approves | A moderator approves each one |
 
-A new version is the same, with a higher `version` and its own tag.
+- **The first version** also waits for a moderator to let it run, whoever made it.
+  That holds for the whole pull request, with the commits you add to it.
+- **A new version that asks for a permission it did not have**, or for one that
+  reaches further, waits for a moderator. So does one from another repository or
+  another account than before.
+- **Proposed by someone who does not own its repository,** as with any of an
+  organization, the first version waits for a moderator. The next ones do not when
+  the same account proposes them.
+- **When a check finds a risk,** a moderator looks at it, in any version.
+- **An approval is of one commit.** A new commit needs a new one.
+
+A new version is proposed the same way, with a higher `version` and its own tag.
 
 If your account changes its name, your plugins stay in the folder they are in.
 With the next version, write the new address in `repository`, in `manifest.json`:
@@ -107,10 +122,23 @@ What it holds to:
   result counts only for the repository and the account it was made for.
 - An id Tisty keeps for its own plugins, as `agents` or any that starts with
   `tisty-`, goes in only from a repository of Tisty's account, by its number.
-- What Tisty's account proposes under one of those ids waits here for no other
-  moderator, whatever it asks for: it is approved when `tisty-plugins` signs it.
+- A first version waits for the label `plugin: run`. It counts while the last one
+  to put it or take it off is a moderator who put it, and `tisty-plugins` starts
+  nothing without it.
+- What Tisty's account itself proposes under one of its kept ids goes through
+  all of this too. Only its permissions wait here for no moderator: they are
+  approved when `tisty-plugins` signs it.
+- Who proposed the last version is whoever opened the pull request that left its
+  folder on `main` as it is, by the number of their account. When GitHub does not
+  say, a moderator approves.
+- `tisty-plugins` can ask for a moderator too, with the reasons in `moderator`,
+  in its result. One without that list, or with a reason not known here, waits for
+  one.
 - The class of each permission is the one of `templates/plugin/sdk/rules.json`
   on `main`, or the one `tisty-plugins` found when that is higher.
+- A permission is new when none of the version on `main` covers it, as Tisty
+  decides on the computer of a person: the same id, narrowed to the same, and for
+  `network.fetch` no host it did not have.
 - The moderators are those of `moderators.json` in `tisty-plugins`, by the number
   of their account. Nobody approves their own.
 - A version that `withdrawn.json` of `tisty-plugins` names never goes in.

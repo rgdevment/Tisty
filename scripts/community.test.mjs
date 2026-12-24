@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { load } from "js-yaml";
 import { read as linked } from "./issue-first.mjs";
-import { aboutPlugins, amiss, compared, look, misplaced, proposing, reviewed, risk, round, TISTY_ACCOUNT, whyAPerson } from "./community.mjs";
+import { aboutPlugins, amiss, asksMore, compared, isShown, look, MAY_RUN, mayRun, misplaced, proposing, reviewed, risk, round, TISTY_ACCOUNT, whyAPerson } from "./community.mjs";
 
 const RULES = {
   permissions: [
@@ -22,9 +22,13 @@ const HEAD = "a".repeat(40);
 const MAIN = "b".repeat(40);
 const BASE = "c".repeat(40);
 const COMMIT = "d".repeat(40);
+const LAST = "e".repeat(40);
 const TODAY = "e".repeat(40);
 const [AUTHOR, MODERATOR, SOMEONE] = [1, 2, 3];
 const RUN = "https://github.com/rgment-dev/tisty-plugins/actions/runs/1";
+const PICTURE = "![the board](https://example.com/board.png)";
+const SHOWN = `## Evidence\n\n${PICTURE}\n`;
+const labeled = (id = MODERATOR, event = "labeled", name = MAY_RUN) => ({ event, label: { name }, actor: id === null ? null : { id } });
 
 const manifestOf = (more = {}) => ({
   id: "chess-board",
@@ -60,6 +64,10 @@ function github({
   withdrawn = [],
   keptAs,
   author = AUTHOR,
+  body = SHOWN,
+  events = [labeled()],
+  lastBy = AUTHOR,
+  lastPulls = [{ user: lastBy === null ? null : { id: lastBy }, merged_at: "2026-12-24T12:00:00Z", merge_commit_sha: LAST, base: { ref: "main" } }],
   others = {},
   truncated = false,
 } = {}) {
@@ -68,13 +76,16 @@ function github({
   const print = sha256(head["manifest.json"]?.text ?? "");
   const { repositoryId, accountId } = JSON.parse(head["source.json"]?.text ?? "{}") ?? {};
   const kept = keptAs ?? `${print}-${COMMIT}-${repositoryId}-${accountId}`;
-  const passed = { v: 1, id: "chess-board", version: "1.1.0", manifest: print, commit: COMMIT, repositoryId, accountId, tisty: TODAY, verdict: "passed", owner: "new", class: "minimal", run: RUN, ...result };
+  const passed = { v: 1, id: "chess-board", version: "1.1.0", manifest: print, commit: COMMIT, repositoryId, accountId, tisty: TODAY, verdict: "passed", owner: "new", class: "minimal", moderator: [], run: RUN, ...result };
   const blobs = [...Object.values(trees), ...Object.values(others)].flatMap((one) => Object.values(one));
   const listed = (at, held) => Object.entries(held).map(([path, { mode, size, sha }]) => ({ path: `${at}${path}`, mode, size, sha, type: "blob" }));
   const inMain = Object.entries({ ...others, ...(Object.keys(main).length > 0 && { "ana/chess-board": main }) });
   const whole = () => ({ tree: inMain.flatMap(([at, held]) => [{ path: at.split("/")[0], type: "tree" }, { path: at, type: "tree" }, ...listed(`${at}/`, held)]), truncated });
+  const user = author === null ? null : { id: author };
   const answers = [
-    [/pulls\/9$/, () => ({ number: 9, head: { sha: HEAD }, base: { ref: into }, user: { id: author }, mergeable_state: checks })],
+    [/pulls\/9$/, () => ({ number: 9, head: { sha: HEAD }, base: { ref: into }, user, mergeable_state: checks })],
+    [/commits\?sha=/, () => (lastBy === false ? [] : [{ sha: LAST, author: { id: SOMEONE } }])],
+    [new RegExp(`commits/${LAST}/pulls\\?per_page=100$`), () => lastPulls],
     [/^repositories\/7$/, () => owner && { full_name: fullName, owner }],
     [/tisty-plugins\/contents\/tisty\.commit\?ref=main$/, () => `${today}\n`],
     [/commits\/main$/, () => ({ sha: MAIN })],
@@ -106,7 +117,8 @@ function github({
     get,
     every: (path) => {
       asked.push(path);
-      return path.includes("/reviews") ? reviews : [{ number: 9, draft, head: { sha: HEAD }, user: { id: author } }];
+      if (path.includes("/reviews")) return reviews;
+      return path.includes("/events") ? events : [{ number: 9, draft, body, head: { sha: HEAD }, user }];
     },
     post: (path, body) => did.posted.push({ path, ...body }),
     merge: (number, commit, subject) => did.merged.push({ number, commit, subject }),
@@ -218,12 +230,14 @@ test("only the last word of a moderator counts, on the last commit, and never th
 
 test("a person is asked for by either side's class, and by a change of repository", () => {
   const now = { manifest: manifestOf(), source: sourceOf() };
-  const why = (more) => whyAPerson({ now, before: null, ours: 0, result: { class: "minimal", owner: "new" }, author: AUTHOR, ...more });
+  const why = ({ result, ...more }) => whyAPerson({ now, before: null, ours: 0, result: { class: "minimal", owner: "new", moderator: [], ...result }, author: AUTHOR, isTistys: false, lastBy: () => AUTHOR, ...more });
   assert.equal(why({}), null);
   assert.equal(why({ ours: 1, before: now }), null);
   assert.match(why({ ours: 2 }), /risky or critical/);
   assert.match(why({ author: SOMEONE }), /not the owner/);
   assert.match(why({ result: { class: "critical", owner: "same" } }), /risky or critical/);
+  assert.equal(why({ ours: 3, isTistys: true }), null);
+  assert.match(why({ before: now, author: SOMEONE, isTistys: true, lastBy: () => AUTHOR }), /neither the owner/);
   assert.match(why({ result: { class: "minimal", owner: "changed" } }), /another repository/);
   assert.match(why({ before: { ...now, source: sourceOf({ repositoryId: 8 }) } }), /another repository/);
   assert.match(why({ before: { ...now, manifest: manifestOf({ repository: "https://github.com/eva/chess" }) } }), /another repository/);
@@ -262,7 +276,7 @@ for (const [name, world, state, said] of [
   ["a critical one the result does not tell", { head: asking("processes.run") }, "pending", /moderator has to approve/],
   ["an approval of an older commit", { head: asking("ui.capture"), reviews: [review(MODERATOR, "APPROVED", BASE)] }, "pending", /moderator has to approve/],
   ["changes a moderator asked for, whatever it asks", { reviews: [review(MODERATOR, "CHANGES_REQUESTED")] }, "failure", /asked for changes/],
-  ["a new version somebody else proposes", { main: folder(manifestOf({ version: "1.0.0" }), sourceOf({ commit: BASE, accountId: SOMEONE })), ...ofSomeone, result: { owner: "same" } }, "pending", /not the owner/],
+  ["a new version somebody else proposes", { main: folder(manifestOf({ version: "1.0.0" }), sourceOf({ commit: BASE, accountId: SOMEONE })), ...ofSomeone, lastBy: SOMEONE, result: { owner: "same" } }, "pending", /neither the owner of its repository nor who proposed the last one/],
   ["a repository that went to another account", { main: folder(manifestOf({ version: "1.0.0" }), sourceOf({ commit: BASE, accountId: SOMEONE })), result: { owner: "same" } }, "pending", /of another account than before/],
   ["a repository GitHub does not show", { owner: null }, "failure", /not the number of a public repository/],
   ["the number of an account that does not own it", { owner: { id: SOMEONE, login: "ana" } }, "failure", /account that owns the repository/],
@@ -410,7 +424,7 @@ test("what Tisty's account proposes under a kept id waits for no moderator, what
 
 for (const [name, world, rules, state, said] of [
   ["a critical kept id of Tisty's account that another proposes", critical({ author: AUTHOR }), KEPT, "pending", /moderator has to approve/],
-  ["a critical plugin of Tisty's account under an id it does not keep", critical(), RULES, "pending", /moderator has to approve/],
+  ["a critical plugin of Tisty's account under an id it does not keep", critical(), RULES, "pending", /risky or critical/],
   [
     "a critical kept id a moderator asked to change",
     critical({ reviews: [review(MODERATOR, "CHANGES_REQUESTED")] }),
@@ -466,20 +480,25 @@ test("the same state is not told twice, and a link elsewhere is not passed on", 
 
 test("one GitHub does not answer for is told, stops no other, and does not fail the round", () => {
   const hub = github();
-  hub.every = (path) => (path.includes("/reviews") ? [] : [8, 9].map((number) => ({ number, head: { sha: number === 9 ? HEAD : "f".repeat(40) }, user: { id: AUTHOR } })));
+  listing(hub, [8, 9].map((number) => pull(number, AUTHOR, number === 9 ? HEAD : "f".repeat(40))));
   const { gave, lines } = logged(() => round(hub, RULES));
   assert.deepEqual([gave, hub.did.merged.length, warned(lines).length], [true, 1, 1]);
   assert.match(warned(lines)[0], /pull request 8: /);
 });
 
 const OTHER = "f".repeat(40);
-const opened = (many, author, sha = HEAD, from = 100) => Array.from({ length: many }, (_, at) => ({ number: from + at, head: { sha }, user: { id: author } }));
+const pull = (number, author = AUTHOR, sha = HEAD) => ({ number, body: SHOWN, head: { sha }, user: { id: author } });
+const listing = (hub, pulls) => {
+  const { every } = hub;
+  hub.every = (path) => (path.includes("?state=open") ? pulls : every(path));
+};
+const opened = (many, author, sha = HEAD, from = 100) => Array.from({ length: many }, (_, at) => pull(from + at, author, sha));
 const comparisons = (hub) => hub.asked.filter((path) => path.includes("/compare/")).length;
 
 const crowded = (pulls) => {
   const hub = github({ result: null });
   const { get } = hub;
-  hub.every = () => pulls;
+  listing(hub, pulls);
   hub.get = (path) => {
     if (!path.endsWith(OTHER)) return get(path);
     hub.asked.push(path);
@@ -505,7 +524,7 @@ test("thirty pull requests of one author are read in a round, and those of anoth
 
 test("two of one round never take the same id, though GitHub still tells of main as it was", () => {
   const hub = github();
-  hub.every = (path) => (path.includes("/reviews") ? [] : [9, 9].map((number) => ({ number, head: { sha: HEAD }, user: { id: AUTHOR } })));
+  listing(hub, [9, 9].map((number) => pull(number)));
   round(hub, RULES);
   assert.deepEqual([hub.did.merged.length, hub.did.posted.map((one) => one.state)], [1, ["success", "pending"]]);
 });
@@ -525,7 +544,246 @@ test("one that waits for a moderator asks GitHub for little, as it is asked agai
   round(hub, RULES);
   const shared = hub.asked.filter((path) => /commits\/main$|recursive=1$|moderators|withdrawn|tisty\.commit|pulls\?/.test(path)).length;
   assert.equal(shared, 6);
-  assert.ok(hub.asked.length - shared <= 8, hub.asked.join("\n"));
+  assert.ok(hub.asked.length - shared <= 9, hub.asked.join("\n"));
+});
+
+const TEMPLATE = readFileSync(new URL("../.github/PULL_REQUEST_TEMPLATE/plugin.md", import.meta.url), "utf8");
+const under = (said) => `## Evidence\n\n${said}\n`;
+
+test("a description shows the plugin with an image or a video under Evidence", () => {
+  for (const body of [
+    SHOWN,
+    under('<img width="600" alt="board" src="https://example.com/board.png">'),
+    under('<video controls src="https://example.com/board.mp4"></video>'),
+    under("https://github.com/user-attachments/assets/0f8fad5b-d9cb-469f-a165-70867728950e"),
+    SHOWN.replaceAll("\n", "\r\n"),
+    under(`### The board\n\n${PICTURE}`),
+    under(`<!-- what changed -->\n${PICTURE}`),
+    TEMPLATE.replace("## Where you tried it", `${PICTURE}\n\n## Where you tried it`),
+  ]) {
+    assert.equal(isShown(body), true, body);
+  }
+  for (const body of [
+    null,
+    undefined,
+    "",
+    TEMPLATE,
+    PICTURE,
+    under(`<!-- ${PICTURE} -->`),
+    under(`<!--\n${PICTURE}`),
+    `## What it does\n\n${PICTURE}\n\n## Evidence\n\nSoon.\n`,
+    `${PICTURE}\n\n## Evidence\n`,
+    `## Evidence\n\n## Where you tried it\n\n${PICTURE}\n`,
+    under("[the board](https://example.com/board.png)"),
+    under("![the board](http://example.com/board.png)"),
+    under('<img src="http://example.com/board.png">'),
+  ]) {
+    assert.equal(isShown(body), false, String(body));
+  }
+});
+
+const update = (was, is, more = {}) => ({
+  main: folder(manifestOf({ version: "1.0.0", permissions: was.map((id) => ({ id })) }), sourceOf({ commit: BASE })),
+  head: asking(...is),
+  events: [],
+  ...more,
+  result: { owner: "same", ...more.result },
+});
+
+for (const [name, world] of [
+  ["a first version", {}],
+  ["an update", update(["tasks.read"], ["tasks.read"])],
+  ["a first version of Tisty's own", { ...ofTisty, author: TISTY_ACCOUNT }],
+]) {
+  test(`${name} that shows nothing is stopped`, () => {
+    for (const body of [null, TEMPLATE]) {
+      const did = rounded({ ...world, body, reviews: approval }, name.includes("Tisty") ? KEPT : RULES);
+      assert.deepEqual([did.merged, did.state], [[], "failure"]);
+      assert.match(did.said, /its description has to show it/);
+    }
+  });
+}
+
+test("only the last time the label was put or taken off counts, and only when a moderator put it", () => {
+  const off = (id) => labeled(id, "unlabeled");
+  for (const [events, may] of [
+    [[], false],
+    [[labeled()], true],
+    [[labeled(SOMEONE)], false],
+    [[labeled(), off(MODERATOR)], false],
+    [[labeled(), off(MODERATOR), labeled(SOMEONE)], false],
+    [[labeled(SOMEONE), off(SOMEONE), labeled()], true],
+    [[labeled(), labeled(SOMEONE, "labeled", "bug"), labeled(SOMEONE, "unlabeled", "bug")], true],
+    [[labeled(), labeled(SOMEONE)], false],
+    [[{ event: "labeled", actor: { id: MODERATOR } }], false],
+    [[labeled(null)], false],
+    [[labeled(MODERATOR, "labeled", "bug")], false],
+    [[{ event: "closed" }, labeled(), { event: "renamed", actor: { id: SOMEONE } }, { event: "reopened" }], true],
+  ]) {
+    assert.equal(mayRun(events, [MODERATOR]), may, JSON.stringify(events));
+  }
+});
+
+test("a first version waits for a moderator's label before anything is said of its result", () => {
+  for (const world of [{ events: [] }, { events: [labeled(SOMEONE)], result: { verdict: "failed", class: null } }, { events: [], result: null }]) {
+    const did = rounded(world);
+    assert.deepEqual([did.merged, did.ok, did.state], [[], true, "pending"]);
+    assert.match(did.said, /a moderator has to let its first version run/);
+  }
+  assert.ok(rounded().asked.includes("repos/rgdevment/Tisty/issues/9/events?per_page=100"));
+});
+
+test("an update needs no label, and GitHub is not asked for one", () => {
+  const did = rounded(update(["tasks.read"], ["tasks.read"]));
+  assert.equal(did.merged.length, 1);
+  assert.deepEqual(did.asked.filter((path) => path.includes("/events")), []);
+});
+
+test("in a first version a moderator approves what is risky or critical, and the rest goes in alone", () => {
+  for (const [id, level, merged] of [["tasks.read", "minimal", 1], ["tasks.write", "medium", 1], ["ui.capture", "risky", 0], ["processes.run", "critical", 0]]) {
+    const did = rounded({ head: asking(id), result: { class: level } });
+    assert.equal(did.merged.length, merged, id);
+    if (!merged) assert.match(did.said, /it asks for a risky or critical permission/);
+  }
+});
+
+for (const [name, was, is, level, said] of [
+  ["a critical permission it already had", ["processes.run"], ["processes.run"], "critical", /it asks for a critical permission/],
+  ["a critical one only the result tells", ["tasks.read"], ["tasks.read"], "critical", /it asks for a critical permission/],
+  ["a risky permission it did not have", ["tasks.read"], ["tasks.read", "ui.capture"], "risky", /it asks for a permission it did not have/],
+  ["a minimal permission it did not have", ["tasks.write"], ["tasks.write", "tasks.read"], "medium", /it asks for a permission it did not have/],
+]) {
+  test(`an update with ${name} waits for a moderator`, () => {
+    const world = update(was, is, { result: { class: level } });
+    const did = rounded(world);
+    assert.deepEqual([did.merged, did.state], [[], "pending"]);
+    assert.match(did.said, said);
+    assert.equal(rounded({ ...world, reviews: approval }).merged.length, 1);
+  });
+}
+
+test("an update with a risky permission it already had goes in alone", () => {
+  assert.equal(rounded(update(["ui.capture"], ["ui.capture"], { result: { class: "risky" } })).merged.length, 1);
+});
+
+test("a permission asks for more by what it is, what narrows it and the hosts it may reach", () => {
+  const fetching = (...hosts) => ({ id: "network.fetch", hosts });
+  const more = (before, now) => asksMore({ permissions: now }, { permissions: before });
+  const read = { id: "tasks.read" };
+  for (const [before, now, asks] of [
+    [[read], [read], false],
+    [[read], [{ id: "tasks.write" }], true],
+    [[read, { id: "tasks.write" }], [read], false],
+    [[{ ...read, required: true, why: "a" }], [{ ...read, required: false, why: "b" }], false],
+    [[fetching("a.com", "b.com")], [fetching("b.com", "a.com")], false],
+    [[fetching("a.com", "b.com")], [fetching("a.com")], false],
+    [[fetching("a.com")], [fetching("a.com", "b.com")], true],
+    [[fetching("a.com")], [fetching("b.com")], true],
+    ...["list", "folder", "root", "event", "kind"].flatMap((key) => [
+      [[{ ...read, [key]: "one" }], [{ ...read, [key]: "one" }], false],
+      [[{ ...read, [key]: "one" }], [{ ...read, [key]: "two" }], true],
+      [[{ ...read, [key]: "one" }], [read], true],
+      [[read], [{ ...read, [key]: "one" }], true],
+    ]),
+  ]) {
+    assert.equal(more(before, now), asks, JSON.stringify([before, now]));
+  }
+});
+
+test("a first version somebody other than the owner of its repository proposes waits, whoever proposed before", () => {
+  const did = rounded({ author: SOMEONE, lastBy: SOMEONE });
+  assert.deepEqual([did.merged, did.state], [[], "pending"]);
+  assert.match(did.said, /who proposes it is not the owner of its repository/);
+});
+
+const asksWho = (did) => did.asked.filter((path) => path.includes("/commits?") || path.includes("/pulls?per_page"));
+const WHO = [`repos/rgdevment/Tisty/commits?sha=${MAIN}&path=community-plugins/ana/chess-board&per_page=1`, `repos/rgdevment/Tisty/commits/${LAST}/pulls?per_page=100`];
+
+test("an update the owner of its repository proposes goes in, and GitHub is not asked who proposed the last one", () => {
+  const did = rounded(update(["tasks.read"], ["tasks.read"], { lastBy: SOMEONE }));
+  assert.equal(did.merged.length, 1);
+  assert.deepEqual(asksWho(did), []);
+});
+
+test("an update whoever proposed the last one proposes goes in alone", () => {
+  const did = rounded(update(["tasks.read"], ["tasks.read"], { author: SOMEONE, lastBy: SOMEONE }));
+  assert.equal(did.merged.length, 1);
+  assert.deepEqual(asksWho(did), WHO);
+});
+
+const WENT_IN = { user: { id: SOMEONE }, merged_at: "2026-12-24T12:00:00Z", merge_commit_sha: LAST, base: { ref: "main" } };
+
+for (const [name, lastPulls] of [
+  ["no pull request", []],
+  ["one of another commit", [{ ...WENT_IN, merge_commit_sha: BASE }]],
+  ["one that went into another branch", [{ ...WENT_IN, base: { ref: "release" } }]],
+  ["one that never went in", [{ ...WENT_IN, merged_at: null }]],
+]) {
+  test(`the author of the last commit is not taken for who proposed it when GitHub gives ${name}`, () => {
+    const did = rounded(update(["tasks.read"], ["tasks.read"], { author: SOMEONE, lastPulls }));
+    assert.deepEqual([did.merged, did.state], [[], "pending"]);
+    assert.match(did.said, /neither the owner/);
+  });
+}
+
+for (const [name, author, lastBy] of [
+  ["another account", SOMEONE, AUTHOR],
+  ["an account when main has no commit of it", SOMEONE, false],
+  ["an account when GitHub does not say who proposed the last one", SOMEONE, null],
+  ["nobody GitHub knows, with no commit", null, false],
+  ["nobody GitHub knows, with nobody known before", null, null],
+]) {
+  test(`an update proposed by ${name} waits for a moderator`, () => {
+    const did = rounded(update(["tasks.read"], ["tasks.read"], { author, lastBy }));
+    assert.deepEqual([did.merged, did.ok, did.state], [[], true, "pending"]);
+    assert.match(did.said, /neither the owner of its repository nor who proposed the last one/);
+  });
+}
+
+test("what Tisty's account proposes under a kept id needs the label and the evidence as any other", () => {
+  const unlabeled = rounded(critical({ events: [] }), KEPT);
+  assert.deepEqual([unlabeled.merged, unlabeled.state], [[], "pending"]);
+  assert.match(unlabeled.said, /first version run/);
+  const unseen = rounded(critical({ body: null }), KEPT);
+  assert.deepEqual([unseen.merged, unseen.state], [[], "failure"]);
+  assert.match(unseen.said, /has to show it/);
+});
+
+test("a new permission under a kept id waits for no moderator only when Tisty's account proposes it", () => {
+  const world = critical({ main: had(), events: [], result: { class: "critical", owner: "same" } });
+  assert.equal(rounded(world, KEPT).merged.length, 1);
+  const did = rounded({ ...world, author: SOMEONE, lastBy: SOMEONE }, KEPT);
+  assert.deepEqual([did.merged, did.state], [[], "pending"]);
+  assert.match(did.said, /it asks for a critical permission/);
+});
+
+for (const [name, moderator, said] of [
+  ["a risky or critical permission", ["permission"], /risky or critical/],
+  ["a new permission", ["new-permission"], /did not have/],
+  ["another owner", ["owner"], /another repository or account/],
+  ["who proposes it", ["proposer"], /neither the owner/],
+  ["a risk", ["risk"], /a check found a risk, and the details say which/],
+  ["a reason not known here", ["mood"], /its result asks for one/],
+  ["the name of what every object has", ["constructor"], /its result asks for one/],
+  ["a reason that is no text", [null], /its result asks for one/],
+  ["no list at all", undefined, /does not say whether it needs one/],
+  ["a text for a list", "risk", /does not say whether it needs one/],
+]) {
+  test(`a result that asks for a moderator by ${name} waits for one, in any version`, () => {
+    for (const world of [{ result: { moderator } }, update(["tasks.read"], ["tasks.read"], { result: { owner: "same", moderator } })]) {
+      const did = rounded(world);
+      assert.deepEqual([did.merged, did.ok, did.state], [[], true, "pending"]);
+      assert.match(did.said, said);
+      assert.equal(rounded({ ...world, reviews: approval }).merged.length, 1);
+    }
+  });
+}
+
+test("of the reasons of a result, those about permissions are settled at the signature when Tisty's account proposes it", () => {
+  const did = (moderator) => rounded(critical({ result: { class: "critical", moderator } }), KEPT);
+  assert.equal(did(["permission", "new-permission"]).merged.length, 1);
+  assert.match(did(["permission", "risk"]).said, /found a risk/);
+  assert.match(did(undefined).said, /does not say whether it needs one/);
 });
 
 const WORKFLOWS = new URL("../.github/workflows/", import.meta.url);
@@ -543,9 +801,8 @@ test("nothing runs while the switch is off, and what runs with it on is only for
 });
 
 test("the text it is proposed with asks for no issue, and closes none", () => {
-  const text = readFileSync(new URL("../.github/PULL_REQUEST_TEMPLATE/plugin.md", import.meta.url), "utf8");
-  assert.doesNotMatch(text, /\brefs?\b|\bissue\b/i);
-  assert.deepEqual(linked(text, "rgment-dev/Tisty").closes, []);
+  assert.doesNotMatch(TEMPLATE, /\brefs?\b|\bissue\b/i);
+  assert.deepEqual(linked(TEMPLATE, "rgment-dev/Tisty").closes, []);
 });
 
 test("both jobs check out only Tisty's own code", () => {

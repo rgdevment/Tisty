@@ -27,7 +27,22 @@ const GITHUB = /^https:\/\/github\.com\/[A-Za-z0-9-]+\/[A-Za-z0-9._-]+\/?$/;
 const VERSION = /^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}(?:-[0-9A-Za-z.-]{1,40})?$/;
 
 const RISKS = ["minimal", "medium", "risky", "critical"];
-const ASKS_A_PERSON = RISKS.indexOf("risky");
+const [RISKY, CRITICAL] = ["risky", "critical"].map((one) => RISKS.indexOf(one));
+// Why `tisty-plugins` may ask for a person, in the words of the state. What a check wrote is never repeated here.
+const ASKED = new Map([
+  ["permission", "it asks for a risky or critical permission"],
+  ["new-permission", "it asks for a permission it did not have"],
+  ["owner", "it comes from another repository or account than before"],
+  ["proposer", "who proposes it is neither the owner of its repository nor who proposed the last one"],
+  ["risk", "a check found a risk, and the details say which"],
+]);
+const APPROVED_BY_SIGNING = new Set(["permission", "new-permission"]);
+// What a moderator puts on the pull request of a first version, so that its checks may start.
+export const MAY_RUN = "plugin: run";
+// An image, or what GitHub leaves when one or a video is dropped on the description.
+const PICTURED = [/!\[[^\]\n]{0,300}\]\(https:\/\/[^\s)]/, /<(?:img|video)\s[^>\n]{0,500}src="https:\/\//i, /https:\/\/github\.com\/user-attachments\/assets\/[0-9a-f-]{36}/];
+// What narrows a permission, besides the hosts it may reach.
+const NARROWS = ["list", "folder", "root", "event", "kind"];
 const KNOWN_OWNERS = ["new", "same", "changed"];
 const VERDICTS = new Set(["APPROVED", "CHANGES_REQUESTED", "DISMISSED"]);
 const READY = new Set(["clean", "unstable", "has_hooks"]);
@@ -136,14 +151,53 @@ export function reviewed(reviews, moderators, { author, head }) {
   };
 }
 
-export function whyAPerson({ now, before, ours, result, author, official }) {
-  // Nobody approves their own, so what Tisty makes is approved when `tisty-plugins` signs it.
-  if (!official && Math.max(ours, RISKS.indexOf(result.class)) >= ASKS_A_PERSON) return "it asks for a risky or critical permission";
+const uncommented = (text) => text.split("<!--").map((one, at) => (at === 0 ? one : one.split("-->").slice(1).join("-->"))).join("");
+
+/// Whether the description shows the plugin: an image or a video under `Evidence`, once the comments of the template are out.
+export function isShown(body) {
+  const [, ...after] = uncommented(body ?? "").split(/^##[ \t]+Evidence[ \t]*\r?$/im);
+  const section = (after[0] ?? "").split(/^##?[ \t]/m)[0];
+  return PICTURED.some((one) => one.test(section));
+}
+
+/// Whether the last word on that label is a moderator's: anyone else who can label counts for nothing.
+export function mayRun(events, moderators) {
+  const last = events.filter((one) => ["labeled", "unlabeled"].includes(one.event) && one.label?.name === MAY_RUN).at(-1);
+  return last?.event === "labeled" && moderators.includes(last.actor?.id);
+}
+
+// As Tisty decides it on an update, in `Grant::covers`.
+const covers = (had, asked) =>
+  had.id === asked.id && NARROWS.every((one) => had[one] === asked[one]) && (asked.hosts ?? []).every((host) => had.hosts?.includes(host));
+
+export const asksMore = (now, before) => now.permissions.some((asked) => !before.permissions.some((had) => covers(had, asked)));
+
+function whyItsPermissions({ now, before, ours, result }) {
+  const riskiest = Math.max(ours, RISKS.indexOf(result.class));
+  if (!before) return riskiest >= RISKY ? "it asks for a risky or critical permission" : null;
+  if (riskiest >= CRITICAL) return "it asks for a critical permission";
+  return asksMore(now.manifest, before.manifest) ? "it asks for a permission it did not have" : null;
+}
+
+// A result that does not say it, or says what is not known here, asks for a person.
+function whyItsResult({ moderator }, isTistys) {
+  if (!Array.isArray(moderator)) return "its result does not say whether it needs one";
+  const [first] = moderator.filter((one) => !(isTistys && APPROVED_BY_SIGNING.has(one)));
+  return first === undefined ? null : (ASKED.get(first) ?? "its result asks for one");
+}
+
+function whyItsOrigin({ now, before, result, author, lastBy }) {
   const moved = before && (before.source.repositoryId !== now.source.repositoryId || before.manifest.repository !== now.manifest.repository);
   if (moved || result.owner === "changed") return "it comes from another repository than before";
   if (before && before.source.accountId !== now.source.accountId) return "its repository is of another account than before";
-  if (now.source.accountId !== author) return "who proposes it is not the owner of its repository";
-  return null;
+  if (now.source.accountId === author) return null;
+  if (!before) return "who proposes it is not the owner of its repository";
+  return isNumber(author) && lastBy() === author ? null : ASKED.get("proposer");
+}
+
+export function whyAPerson({ isTistys, ...one }) {
+  // Nobody approves their own, so what Tisty makes is approved when `tisty-plugins` signs it.
+  return (isTistys ? null : whyItsPermissions(one)) ?? whyItsOrigin(one) ?? whyItsResult(one.result, isTistys);
 }
 
 const isWithdrawn = ({ id, version }, withdrawn) => withdrawn.some((one) => one.id === id && ["*", version].some((it) => one.versions.includes(it)));
@@ -155,8 +209,11 @@ const isAbout = (result, { print, now: { manifest, source } }) =>
   result.manifest === print &&
   ["commit", "repositoryId", "accountId"].every((one) => result[one] === source[one]);
 
-export function decided({ now, before, ours, print, result, today, withdrawn, moderators, reviews, author, head, checks, official }) {
+export function decided({ now, before, ours, print, result, today, withdrawn, moderators, body, events, lastBy, reviews, author, head, checks, official }) {
   if (before && compared(now.manifest.version, before.manifest.version) <= 0) return stop("its version has to be higher than the one Tisty already has");
+  if (!isShown(body)) return stop("its description has to show it: add images or a video under Evidence");
+  if (!moderators) return wait("the list of moderators could not be read");
+  if (!before && !mayRun(events(), moderators)) return wait("a moderator has to let its first version run");
   if (!result) return wait("it is being built and checked");
   if (!isAbout(result, { print, now })) return wait("its result is not about this version");
   if (!today || result.tisty !== today) return wait("it is being checked again by the rules of today");
@@ -164,10 +221,9 @@ export function decided({ now, before, ours, print, result, today, withdrawn, mo
   if (result.verdict !== "passed" || !RISKS.includes(result.class) || !KNOWN_OWNERS.includes(result.owner)) return wait("a check did not answer, and it is tried again");
   if (!withdrawn) return wait("the list of what was withdrawn could not be read");
   if (isWithdrawn(now.manifest, withdrawn)) return stop("that version was withdrawn: a change needs a new one");
-  if (!moderators) return wait("the list of moderators could not be read");
   const { refused, approved } = reviewed(reviews(), moderators, { author, head });
   if (refused) return stop("a moderator asked for changes");
-  const why = whyAPerson({ now, before, ours, result, author, official });
+  const why = whyAPerson({ now, before, ours, result, author, isTistys: official && author === TISTY_ACCOUNT, lastBy });
   if (why && !approved) return wait(`a moderator has to approve its last commit: ${why}`);
   const going = checks();
   if (going === "elsewhere") return stop("it has to go into main");
@@ -261,6 +317,13 @@ function read(hub, head, main, rules) {
   };
 }
 
+// Who opened the pull request that left its folder as it is. The author of the commit is not it: that comes from an address anyone writes.
+function proposedBy(hub, sha, { account, id }) {
+  const last = hub.get(tisty(`commits?sha=${sha}&path=${FOLDER}/${account}/${id}&per_page=1`))[0]?.sha;
+  const pulls = last ? hub.get(tisty(`commits/${last}/pulls?per_page=100`)) : [];
+  return pulls.find((one) => one.merged_at && one.base.ref === "main" && one.merge_commit_sha === last)?.user?.id;
+}
+
 function theirs(hub, { id, print, now: { source: { commit, repositoryId, accountId } } }) {
   const said = hub.get(`repos/${TECHNICAL}/contents/${id}/${print}-${commit}-${repositoryId}-${accountId}.json?ref=results`, { raw: true, missing: null });
   return said === null ? null : parsed(said);
@@ -317,7 +380,7 @@ export function round(hub, rules) {
   let main = null;
   const [taken, turns] = [new Set(), new Map()];
   const pulls = hub.every(tisty("pulls?state=open&base=main&sort=created&direction=asc&per_page=100")).filter((one) => !one.draft);
-  for (const { number, user, head: { sha: head } } of pulls) {
+  for (const { number, user, body, head: { sha: head } } of pulls) {
     const turn = turns.get(user?.id) ?? { read: 0, proposed: 0 };
     turns.set(user?.id, turn);
     if (turn.read === MOST_READ || turn.proposed === MOST_PROPOSED) {
@@ -340,6 +403,9 @@ export function round(hub, rules) {
           today,
           withdrawn,
           moderators,
+          body,
+          lastBy: () => proposedBy(hub, main.sha, one),
+          events: () => hub.every(tisty(`issues/${number}/events?per_page=100`)),
           reviews: () => hub.every(tisty(`pulls/${number}/reviews?per_page=100`)),
           author: user?.id,
           head,

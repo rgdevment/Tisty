@@ -14,7 +14,8 @@ computer" when that is so. -->
 ## Its permissions
 
 <!-- One line for each, with what the plugin does with it. A risky or a critical
-one waits for a moderator, who decides on what you write here. -->
+one waits for a moderator, who decides on what you write here. In a new version,
+say which ones are new. -->
 
 - `permission.id`:
 
@@ -22,9 +23,13 @@ one waits for a moderator, who decides on what you write here. -->
 
 - Repository:
 - Version, and its tag:
-- Commit of that tag:
+- Commit of that tag, with every check green in that repository:
+
+## Evidence
+
+<!-- Images or a video, with no personal data in them. In a first version, of the
+plugin working. In the next ones, of what changed. -->
 
 ## Where you tried it
 
-<!-- Windows, macOS, and the version of Tisty. A screenshot of each page
-helps. -->
+<!-- Windows, macOS, and the version of Tisty. -->
