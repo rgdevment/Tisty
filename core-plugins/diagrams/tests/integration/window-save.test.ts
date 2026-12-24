@@ -11,6 +11,7 @@ import {
   held,
   quiet,
   SEQUENCE,
+  said,
 } from "../diagrams.ts";
 
 const MINE = `${SEQUENCE}  B->>A: adios\n`;
@@ -153,10 +154,10 @@ test("a refused write is said, stays unsaved and can be tried again", async (t) 
 
   await page.save();
   await eventually(() => write.all.length === 1, "not written");
-  write.all[0].refuse("failed");
+  write.all[0].refuse("denied");
 
   await page.alert.waitFor();
-  assert.equal(await page.alert.textContent(), en.notSaved);
+  assert.equal(await page.alert.textContent(), `${en.notSaved} ${said("denied")}`);
   await page.saveable(true);
   assert.equal(page.holds(), MINE);
 
@@ -301,7 +302,7 @@ test("a refused write for being busy says it could not be saved", async (t) => {
   await page.save();
 
   await page.alert.waitFor();
-  assert.equal(await page.alert.textContent(), en.notSaved);
+  assert.equal(await page.alert.textContent(), `${en.notSaved} ${said("busy")}`);
   assert.equal(await page.button(en.keepMine).count(), 0);
   assert.deepEqual(asked(page.mine, "block.get").length, 1);
 });

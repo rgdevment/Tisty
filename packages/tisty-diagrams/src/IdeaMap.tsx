@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import Board from "./Board";
-import { useSay, useTyping } from "./handing";
+import { leftToSave, useSay, useTyping } from "./handing";
 import { MindSketch } from "./MindSketch";
 import { letterOf, modKey } from "./macKeys";
 import {
@@ -271,6 +271,7 @@ export default function IdeaMap({
               height: editing.tall,
             }}
             onKeyDown={(e) => {
+              if (leftToSave(e)) return;
               if (e.key === "Enter") settle(e.currentTarget.value);
               if (e.key === "Escape") renameOld(null);
               e.stopPropagation();

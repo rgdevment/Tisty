@@ -3,7 +3,7 @@ import { type TestContext, test } from "node:test";
 import type { BlockDecidedArgs } from "tisty-api";
 import { refuses } from "../../sdk/simulated.mjs";
 import { en } from "../../src/words/en.ts";
-import { diagramWindow, eventually, quiet, SEQUENCE } from "../diagrams.ts";
+import { diagramWindow, eventually, quiet, SEQUENCE, said } from "../diagrams.ts";
 
 const MINE = `${SEQUENCE}  B->>A: mine\n`;
 const THEIRS = `${SEQUENCE}  B->>A: theirs\n`;
@@ -113,17 +113,19 @@ test("Control and S propose", async (t) => {
   assert.deepEqual(page.writes(), []);
 });
 
-test("a refused proposal is said, and stays unsaved", async (t) => {
-  const page = await asking(t, { answers: { "block.propose": refuses("denied") } });
-  await page.text.fill(MINE);
-  await page.saveable(true);
+for (const why of ["denied", "failed"] as const)
+  test(`a proposal refused as ${why} is said by the page, and stays unsaved`, async (t) => {
+    const page = await asking(t, { answers: { "block.propose": refuses(why) } });
+    await page.text.fill(MINE);
+    await page.saveable(true);
 
-  await page.save();
+    await page.save();
 
-  await page.alert.waitFor();
-  assert.equal(await page.alert.textContent(), en.notSaved);
-  await page.saveable(true);
-});
+    await page.alert.waitFor();
+    assert.equal(await page.alert.textContent(), `${en.notSaved} ${said(why)}`);
+    await page.saveable(true);
+    assert.equal(page.holds(), MINE);
+  });
 
 test("where Tisty asks nothing first, it writes and never proposes", async (t) => {
   const page = await diagramWindow(t);

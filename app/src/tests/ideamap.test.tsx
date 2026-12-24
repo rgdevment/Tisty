@@ -193,6 +193,19 @@ describe("a mind map in the diagram window", () => {
     expect(chosenWords()).toBe("Share");
   });
 
+  it("puts the words being typed for an idea in the text on Ctrl+S", () => {
+    opened();
+    fireEvent.doubleClick(idea("Servidor"));
+    const field = screen.getByDisplayValue("Servidor", { selector: "input" }) as HTMLInputElement;
+    field.focus();
+    fireEvent.change(field, { target: { value: "Worker" } });
+    expect(text()).toBe(MAP);
+
+    fireEvent.keyDown(field, { key: "s", code: "KeyS", ctrlKey: true });
+
+    expect(text()).toBe(MAP.replace("Servidor", "Worker"));
+  });
+
   it("renames with a double press, and Escape leaves the words as they were", () => {
     opened();
 
