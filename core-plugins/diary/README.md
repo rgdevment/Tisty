@@ -8,8 +8,57 @@ on; turn it off and your days stay where they are, as Markdown.
 
 Tisty keeps the days, draws them, dates what you write and decides who reads
 them: the plugin only hands over your words. It reaches the diary and nothing
-else, and never the network.
+else, and never the network. It brings no libraries.
 
-`src/index.ts` answers the quick capture, `src/sheet.ts` is the page above the
-days, `tests/` holds their tests, and `npm run build` writes `package/`, the
-bytes the installer carries and Tisty serves.
+## What is where
+
+Read `manifest.json` first: what the plugin is, what it adds to Tisty and each
+permission it asks for, with its reason.
+
+```text
+manifest.json     what it is, what it adds and what it asks for
+locales/          what Tisty says of it without opening it, by language
+src/
+  index.ts        behind the window: gives the quick capture to its handler
+  handlers/       behind the window: one file for each thing Tisty asks
+  sheet.ts        above the days: joins what Tisty says with what is drawn
+  sheet.css       how the place to write looks, over what sdk/look.css gives
+  ui/             above the days: draws, and never calls Tisty
+  api/            the calls to Tisty, by name
+  core/           what an entry is, with no screen and no Tisty
+  words/          what its pages say, by language
+tests/            unit, integration and e2e
+sdk/            what comes from Tisty: do not edit it
+package/          what the build leaves, byte by byte what the installer carries
+```
+
+## How it acts
+
+1. You write above the days. `src/ui/composer.ts` hands the entry to
+   `src/sheet.ts`, which adds it to today through `src/api/diary.ts`.
+2. If today is not the page on screen, Tisty takes you to it.
+3. If Tisty says no, the box says why and your words stay in it. If Tisty is
+   busy, the entry waits its turn there, even once you leave the page.
+
+The quick capture goes by `src/index.ts` and `src/handlers/keep-capture.ts`, and
+Tisty shows the reason when it was not kept.
+
+The box is always in one of four states: empty, written, being kept, or not kept
+and saying why. It reads nothing, so there is no loading to show.
+
+## Work on it
+
+```sh
+npm ci
+npm run build    # leaves the plugin in package/, which is committed with the code
+npm run check    # everything a plugin has to pass, with its tests
+```
+
+`sdk/` is written by `node scripts/plugin-kit.mjs`, from the root of the
+repository, and is the same as in `templates/plugin`.
+
+## License
+
+[MIT](LICENSE), `sdk/` included. Some of its styles and pieces began in Tisty's
+own window, which is AGPL-3.0-only; its author gives these copies under MIT. The
+icons are Lucide's, under the ISC License: [icons-notice.txt](icons-notice.txt).

@@ -3,11 +3,12 @@ import { join, posix } from "node:path";
 import { importsIn } from "./deps.mjs";
 import { filesIn } from "./reading.mjs";
 
+// What of sdk/ knows nothing of Tisty.
+const FOR_UI = ["sdk/draw.ts", "sdk/keys.ts"];
 // Who may take from whom. A page joins them all, and nobody takes from a page.
-const DRAW = "sdk/draw.ts";
 const TAKES = {
   handlers: ["handlers", "api", "core", "words", "sdk"],
-  ui: ["ui", "core", "words", DRAW],
+  ui: ["ui", "core", "words", ...FOR_UI],
   api: ["api", "core", "sdk"],
   core: ["core"],
   words: ["words"],
@@ -16,10 +17,11 @@ const LAYERS = Object.keys(TAKES);
 const PAGE = [...LAYERS, "sdk"];
 const CODE = /\.[cm]?[jt]sx?$/;
 const FROM_BRIDGE = /import\s*\{([^}]*)\}\s*from\s*["'][^"']*sdk\/bridge(?:\.ts)?["']/g;
-const listed = (names) => names.map((one) => (one === DRAW ? one : `${one}/`)).join(", ");
+const listed = (names) => names.map((one) => (FOR_UI.includes(one) ? one : `${one}/`)).join(", ");
 
 const layerOf = (path) => {
-  if (path === DRAW || `${path}.ts` === DRAW) return DRAW;
+  const forUi = FOR_UI.find((one) => one === path || one === `${path}.ts`);
+  if (forUi) return forUi;
   const [root, layer, ...rest] = path.split("/");
   if (root !== "src") return root;
   return rest.length > 0 || LAYERS.includes(layer) ? layer : "page";
@@ -35,7 +37,7 @@ function crossed(folder, name) {
   const mayTake = (one) => {
     const to = layerOf(posix.join(posix.dirname(name), one));
     // A page has its own look and pictures beside it.
-    return takes.includes(to) || (to === DRAW && takes.includes("sdk")) || (from === "page" && to === "page" && /\.\w+$/.test(one) && !CODE.test(one));
+    return takes.includes(to) || (FOR_UI.includes(to) && takes.includes("sdk")) || (from === "page" && to === "page" && /\.\w+$/.test(one) && !CODE.test(one));
   };
   const asks = from !== "api" && takes.includes("sdk") && calls(code) ? [`${name} takes call from sdk/, which only src/api/ may: give the call a name there`] : [];
   const taken = importsIn(code)

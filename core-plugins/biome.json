@@ -104,7 +104,6 @@
                       "!../**",
                       "!@xyflow/react",
                       "!@xyflow/react/**",
-                      "!@xyflow/system",
                       "!react",
                       "!react/**",
                       "!react-dom",

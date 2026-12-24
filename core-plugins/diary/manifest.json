@@ -1,7 +1,7 @@
 {
   "id": "diary",
   "name": "Diary",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "api": "1.0.0",
   "description": "Your diary: write what happened today, stick short notes on the day, and keep it all as Markdown.",
   "author": { "name": "Mario Hidalgo", "url": "https://github.com/rgdevment" },
@@ -16,7 +16,12 @@
       "kind": "diary",
       "why": "Show your diary with the place to write today."
     },
-    { "id": "docs.private", "required": true, "kind": "diary", "why": "Open your diary." },
+    {
+      "id": "docs.private",
+      "required": true,
+      "kind": "diary",
+      "why": "Open your diary. It never reads your days."
+    },
     {
       "id": "docs.write",
       "required": true,
@@ -24,7 +29,7 @@
       "why": "Add what you write to today's page."
     },
     { "id": "ui.capture", "required": true, "why": "Add the Diary mode to the quick capture." },
-    { "id": "ui.open", "required": true, "why": "Take you to today's page after you write on it." }
+    { "id": "ui.open", "required": false, "why": "Take you to today's page after you write on it." }
   ],
   "contributes": {
     "sheets": [{ "kind": "diary", "entry": "sheet.html", "layout": "days" }],

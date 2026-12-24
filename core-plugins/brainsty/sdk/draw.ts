@@ -28,9 +28,23 @@ export function drawn<K extends keyof SVGElementTagNameMap>(
   return one;
 }
 
+/** An icon, from the `d` of each line and whatever else `drawn` made: `icon("M20 6 9 17l-5-5")`. It is as tall as the words. */
+export const icon = (...pieces: readonly (string | SVGElement)[]): SVGSVGElement =>
+  drawn(
+    "svg",
+    { viewBox: "0 0 24 24", "aria-hidden": "true", class: "glyph" },
+    ...pieces.map((one) => (typeof one === "string" ? drawn("path", { d: one }) : one)),
+  );
+
 /** Says these words in it, and touches nothing when it says them already. */
 export function say(one: Element, words: string): void {
   if (one.textContent !== words) one.textContent = words;
+}
+
+/** Names what shows no words, as a button with only an icon: under the pointer, and for who hears the page. */
+export function name(one: HTMLElement, words: string): void {
+  one.title = words;
+  one.ariaLabel = words;
 }
 
 /**

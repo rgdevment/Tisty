@@ -26,9 +26,15 @@ export class Refused extends Error {
   }
 }
 
-/** Tisty's own words for a refusal, in the person's language, or none when it sent none. */
-export const saidOf = (error: unknown): string | undefined =>
-  error instanceof Refused && error.data && "said" in error.data ? error.data.said : undefined;
+/** Why it was not done, as a person reads it: in the words the plugin has for that reason, or else in Tisty's. None when neither has. */
+export function saidOf(
+  error: unknown,
+  reasons: Readonly<Partial<Record<Refusal, string>>> = {},
+): string | undefined {
+  if (!(error instanceof Refused)) return undefined;
+  const { why, data } = error;
+  return reasons[why] ?? (data && "said" in data ? data.said : undefined);
+}
 
 const MAY_SAY = { busy: 2, full: 6, "too-big": 9, unfit: 10, absent: 15 } as const;
 type MaySay = keyof typeof MAY_SAY;
@@ -206,3 +212,7 @@ export const call: TistyCall = <M extends keyof TistyMethods>(
   method: M,
   args: TistyMethods[M]["args"],
 ) => inLine(method, () => send(method, args)) as Promise<TistyMethods[M]["value"]>;
+
+/** Lets a refusal go, and leaves it in the console: for what Tisty tells the person itself, or what loses nothing. Never for what holds their work. */
+export const unminded = (asked: Promise<unknown>): void =>
+  void asked.catch((why: unknown) => console.warn("Tisty did not do it", why));

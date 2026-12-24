@@ -1,12 +1,5 @@
-import { addEntry, hear, hello, Unkept } from "./bridge";
-import { whyNot, wordsIn } from "./words";
+import { onAsked } from "../sdk/bridge.ts";
+import { keepCapture } from "./handlers/keep-capture.ts";
+import { wordsIn } from "./words/index.ts";
 
-hear("capture.keep", async ({ text }) => {
-  try {
-    await addEntry({ kind: "diary", text });
-    return null;
-  } catch (problem) {
-    const { look } = await hello();
-    throw new Unkept(whyNot(wordsIn(look.language), problem));
-  }
-});
+onAsked("capture.keep", ({ text }) => keepCapture(text, wordsIn(document.documentElement.lang)));

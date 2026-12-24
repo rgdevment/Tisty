@@ -36,6 +36,7 @@ pub fn prints_under(plugins: &Folder) -> io::Result<Vec<(String, String)>> {
 const AS_BEFORE: &[(&str, &[&str])] = &[
     ("agents", &["docs.locked", "platform.wsl"]),
     ("brainsty", &["docs.locked"]),
+    ("diary", &["ui.open"]),
     ("ideas", &["tasks.read"]),
 ];
 
