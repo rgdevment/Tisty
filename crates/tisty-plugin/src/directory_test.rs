@@ -1124,7 +1124,9 @@ fn one_of_tistys_own_is_looked_for_in_the_index_like_any_other() {
         versions: ["1.2.0", "1.3.0"].map(release).to_vec(),
         ..entry("brainsty")
     };
-    let directory = opened_without(vec![all], vec![gone("brainsty", &["1.3.0"])]).unwrap();
+    let without = |gone| opened_without(vec![all.clone()], vec![gone]).unwrap();
+    let directory = without(gone("brainsty", &["1.3.0"]));
+    assert!(without(gone("brainsty", &["*"])).entries.is_empty());
     let ahead = |version: &str| {
         crate::update::ahead(&own(version), &directory, &windows()).map(|one| one.version)
     };

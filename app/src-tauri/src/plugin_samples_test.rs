@@ -10,6 +10,7 @@ const KEPT: &str = include_str!("../../../crates/tisty-plugin/src/samples_test.j
 pub struct Samples {
     pub roots: Roots,
     pub community: Key,
+    pub officials: Key,
     pub signed: BTreeMap<String, Sealed>,
 }
 

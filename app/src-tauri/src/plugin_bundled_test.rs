@@ -765,6 +765,68 @@ fn a_start_leaves_the_newer_one_of_the_index_while_it_opens_and_puts_its_own_bac
     assert_eq!(ids_open(cache.path()), ["brainsty"]);
 }
 
+#[test]
+fn the_seal_kept_with_one_of_the_index_holds_it_at_every_start_until_its_key_or_its_package_is_taken_back()
+ {
+    use tisty_plugin::backing::{Against, Backing, backs, keep, kept};
+    use tisty_plugin::keys::Keys;
+
+    let samples = crate::plugin_samples::samples();
+    let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
+    let at = cache.path().join(PACKAGES).join("brainsty");
+    std::fs::create_dir_all(&at).unwrap();
+    let manifest = r#"{"id":"brainsty","name":"Kanban","version":"99.0.0","api":"1.0.0","description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],"permissions":[],"contributes":{}}"#;
+    std::fs::write(at.join("manifest.json"), manifest).unwrap();
+    std::fs::write(at.join("app.js"), b"x").unwrap();
+    let print = approved::laid(&at).unwrap().print();
+    let record: Installed = serde_json::from_value(serde_json::json!({
+        "id": "brainsty", "name": "Kanban", "version": "99.0.0", "api": "1.0.0", "print": print,
+        "provenance": tisty_plugin::trust::Provenance::ReviewedToChangeTisty,
+        "sealed_by": samples.officials.print(), "declared": [], "granted": []
+    }))
+    .unwrap();
+    std::fs::create_dir_all(cache.path().join(RECORDS)).unwrap();
+    std::fs::write(
+        cache.path().join(RECORDS).join("brainsty.json"),
+        serde_json::to_vec(&record).unwrap(),
+    )
+    .unwrap();
+    let backing = Backing {
+        keys: samples.signed["naming-officials"].clone(),
+        seal: samples.signed["own-far-ahead"].clone(),
+    };
+    keep(cache.path(), "brainsty", Some(&backing)).unwrap();
+    let stays = |keys: &Keys| {
+        let judge = |record: &Installed, package: &Package| {
+            let against = Against {
+                roots: Some(&samples.roots),
+                keys: Some(keys),
+                prints: PRINTS,
+            };
+            backs(
+                record,
+                package,
+                kept(cache.path(), &record.id).as_ref(),
+                &against,
+            )
+        };
+        weighed_by(&carried, cache.path(), "brainsty", PRINTS, &judge)
+            .unwrap()
+            .settled
+            == Settled::Current
+    };
+
+    let now = samples.list("naming-officials");
+    assert!(stays(&now) && stays(&now));
+    assert!(!stays(&samples.list("officials-rotated")));
+    assert!(!stays(&Keys {
+        packages: vec![print.clone()],
+        ..now.clone()
+    }));
+    keep(cache.path(), "brainsty", None).unwrap();
+    assert!(!stays(&now));
+}
+
 pub(crate) fn waits(cache: &Path) -> bool {
     crate::plugin_health::marks(cache).is_paused("brainsty")
 }

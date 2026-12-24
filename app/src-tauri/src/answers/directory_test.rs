@@ -863,7 +863,7 @@ fn installed_own(cache: &Path, id: &str, version: &str) {
     std::fs::create_dir_all(&records).unwrap();
     let record = serde_json::json!({
         "id": id, "name": id, "version": version, "api": "1.0.0", "print": "abc",
-        "provenance": "reviewedToChangeTisty", "declared": [], "granted": []
+        "provenance": tisty_plugin::trust::Provenance::ReviewedToChangeTisty, "declared": [], "granted": []
     });
     std::fs::write(records.join(format!("{id}.json")), record.to_string()).unwrap();
 }
@@ -950,7 +950,7 @@ fn one_of_tistys_own_is_shown_once_and_from_wherever_it_is_newer() {
 }
 
 #[test]
-fn one_of_tistys_own_withdrawn_from_the_index_is_no_longer_offered_and_waits_for_the_person() {
+fn one_of_tistys_own_withdrawn_from_the_index_waits_for_the_person_and_is_paused_once() {
     let cache = tempfile::tempdir().unwrap();
     installed_own(cache.path(), "brainsty", "1.0.0");
     let mut made = directory_of(vec![entry_named("brainsty")]);
@@ -969,8 +969,4 @@ fn one_of_tistys_own_withdrawn_from_the_index_is_no_longer_offered_and_waits_for
     assert!(crate::plugin_health::cleared(cache.path(), "brainsty").unwrap());
     assert!(!keeps_out());
     assert!(withdrawn(cache.path(), &made).unwrap().is_empty());
-    assert!(
-        ids(&serde_json::to_value(shelf("ready", Some(&made), true, cache.path(), "en")).unwrap())
-            .is_empty()
-    );
 }
