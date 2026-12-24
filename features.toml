@@ -20,8 +20,8 @@ brainsty_plugin = true
 agents_plugin = true
 
 # The plugin API and the five official plugins the installer carries: agents, brainsty, diagrams, diary and ideas, with Settings › Plugins to keep them.
-# Off until the five take the place of what Tisty does without them today; community plugins need `community_plugins` too.
-plugins = false
+# On because the five take the place of what Tisty did without them; community plugins need `community_plugins` too.
+plugins = true
 
 # Plugins other people make: the switch that lets them in, exploring and installing them, and their themes. It needs `plugins`.
 # With it off, the person can still look in the signed directory for newer versions of the five official ones, and of nothing else.

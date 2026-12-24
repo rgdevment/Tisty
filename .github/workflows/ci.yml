@@ -110,7 +110,7 @@ jobs:
         run: cargo test --manifest-path contracts/dist/rust/Cargo.toml
       - if: matrix.part != 'clippy' && matrix.part != 'flags'
         run: cargo nextest run --workspace --no-tests=pass ${{ matrix.part && format('--partition count:{0}', matrix.part) || '' }}
-      # features.toml keeps relay, phone and both plugin flags off in every shipped build; TISTY_FLAGS turns them on here so they do not rot while off.
+      # features.toml keeps relay, phone and community_plugins off in every shipped build; TISTY_FLAGS turns them on here so they do not rot while off.
       - name: The build with every flag on still builds
         if: matrix.part == 'flags'
         env:
