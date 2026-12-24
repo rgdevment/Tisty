@@ -6,7 +6,6 @@ export interface Route {
   readonly path: string;
   readonly labelX: number;
   readonly labelY: number;
-  // Where it leaves and where it arrives, and by which sides, for words written at its ends.
   readonly from: { readonly x: number; readonly y: number };
   readonly to: { readonly x: number; readonly y: number };
   readonly fromSide: Position;
@@ -26,7 +25,6 @@ export interface Joint {
   readonly toKey?: string;
 }
 
-/** Where words at an end of a line go: beside it, just off the shape, never over the line or the shape. */
 export const endWordAt = (
   at: { readonly x: number; readonly y: number },
   side: Position,
@@ -37,7 +35,6 @@ export const endWordAt = (
   return { x: at.x + 6, y: at.y + 10, anchor: "start" };
 };
 
-/** The middle of one side of a shape, where its dot sits and its arrows meet it. */
 export const sideMiddle = (rect: Rect, side: Position) => {
   if (side === Position.Top) return { x: rect.x + rect.wide / 2, y: rect.y };
   if (side === Position.Bottom) return { x: rect.x + rect.wide / 2, y: rect.y + rect.tall };
@@ -45,7 +42,6 @@ export const sideMiddle = (rect: Rect, side: Position) => {
   return { x: rect.x + rect.wide, y: rect.y + rect.tall / 2 };
 };
 
-/** The sides an arrow leaves and enters by: the ones facing each other across the wider gap, when that gap leaves room for a turn. */
 export const sidesOf = (from: Rect, to: Rect): readonly [Position, Position] => {
   const dx = to.x + to.wide / 2 - (from.x + from.wide / 2);
   const dy = to.y + to.tall / 2 - (from.y + from.tall / 2);
@@ -290,7 +286,6 @@ const spotsAlong = (
   return [{ x: route.labelX, y: route.labelY }, ...along, ...beside];
 };
 
-/** The room a drawing keeps round its shapes, which its arrows and their words stay inside. */
 export const drawnWithin = (shapes: readonly Rect[]): Rect | null => {
   if (!shapes.length) return null;
   const left = Math.min(...shapes.map((one) => one.x)) - MARGIN;
@@ -420,7 +415,6 @@ const crossingsIn = (routes: readonly Route[]) => {
   );
 };
 
-/** Every arrow of a drawing, each word where it covers no shape, no end word, no other arrow's word or line and stays in the drawing, or as near as can be. */
 export const routesOf = (joints: readonly Joint[], shapes: readonly Rect[]): Route[] => {
   const within = drawnWithin(shapes);
   const first = joints.map((joint) => routeOf(joint.from, joint.to, shapes, within));

@@ -10,22 +10,18 @@ export const GROUP = "group:";
 
 type Point = { readonly x: number; readonly y: number };
 
-/** What a diagram does when its shapes and lanes are let go, chosen or sized. */
 export interface MovingHands {
   readonly still: ReadonlyMap<string, Rect>;
   readonly lanes: ReadonlyMap<string, Lane>;
   readonly groupOf: (id: string) => string | null;
   readonly chosen: readonly string[];
   readonly choose: (choice: { several: readonly string[] } | { one: string }) => void;
-  // Lanes are keyed `group:` and their id, shapes by their own.
   readonly settle: (spots: ReadonlyMap<string, Spot>, laid: ReadonlyMap<string, Rect>) => void;
   readonly resize: (lane: string, box: Rect, laid: ReadonlyMap<string, Rect>) => void;
 }
 
-/** Shapes and lanes as they are dragged and sized on a canvas, handed on once let go. */
 export const useMoving = (hands: MovingHands) => {
   const { still, lanes, groupOf } = hands;
-  // While a shape or a lane moves it is drawn from here; letting go writes it into the text.
   const [moving, setMoving] = useState<ReadonlyMap<string, Spot>>(new Map());
   const resizing = useRef(false);
   // A node rebuilt without `measured` is new to React Flow, which then drags it as if never drawn.
@@ -40,7 +36,6 @@ export const useMoving = (hands: MovingHands) => {
     return at;
   }, [still, moving]);
 
-  // A shape in a lane is placed inside it, so it moves with the lane while the lane is dragged.
   const laneOf = (id: string): Rect | undefined => {
     const group = groupOf(id);
     return group ? lanes.get(group)?.rect : undefined;
@@ -50,7 +45,6 @@ export const useMoving = (hands: MovingHands) => {
     return lane ? { x: at.x - lane.x, y: at.y - lane.y } : at;
   };
 
-  // A drag, a nudge with the arrow keys or a lane's new size is written once it ends.
   const moved = (batch: Iterable<NodeChange>) => {
     const changes = [...batch];
     const choice = choiceAfter(hands.chosen, changes, (id) => id.startsWith(GROUP));
@@ -95,7 +89,6 @@ export const useMoving = (hands: MovingHands) => {
     hands.resize(lane, box, laid);
   };
 
-  // A node's size as drawn, with what React Flow last measured of it, or the drawn size until it has.
   const measuredAs = useCallback(
     (id: string, wide: number, tall: number) => ({
       width: wide,

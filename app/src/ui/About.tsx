@@ -30,8 +30,8 @@ import { useCards } from "./useCards";
 import Written from "./Written";
 
 const COFFEE = "https://buymeacoffee.com/rgdevment";
-const SPONSOR = "https://github.com/sponsors/rgdevment";
-const STARS = "https://github.com/rgdevment/Tisty";
+const SPONSOR = "https://github.com/sponsors/rgment-dev";
+const STARS = "https://github.com/rgment-dev/Tisty";
 const ALTERNATIVE = "https://alternativeto.net/software/tisty/about/";
 const RATING = "ms-windows-store://review/?ProductId=9PGVWXD8X93N";
 const SHELF = "ms-windows-store://downloadsandupdates";
@@ -463,7 +463,7 @@ export default function About({
                 <Gives
                   wide={!build?.keptByTheStore}
                   said={t("supportStar")}
-                  where="github.com/rgdevment/Tisty"
+                  where="github.com/rgment-dev/Tisty"
                   onPick={() => openLink(STARS).catch(onError)}
                 >
                   <path

@@ -102,7 +102,7 @@ const NET: &str = r#"network.fetch {"hosts":["a.com"]}"#;
 
 #[cfg(tisty_flag = "community_plugins")]
 #[test]
-fn a_newer_version_that_asks_the_same_goes_in_with_nothing_to_answer_and_keeps_everything() {
+fn a_newer_version_that_asks_the_same_goes_in_on_a_yes_and_keeps_everything() {
     let mut world = World::with(&[perm("store.own", true), perm("tasks.read", false)]);
     let (cache, private) = (world.cache(), held(&world.session).paths.private());
     let own = crate::plugin_own::file(&private, ID);
@@ -119,9 +119,11 @@ fn a_newer_version_that_asks_the_same_goes_in_with_nothing_to_answer_and_keeps_e
     assert_eq!(card["replaces"], "1.0.0");
     assert_eq!(card["required"], serde_json::json!([]));
     assert_eq!(card["optional"], serde_json::json!([]));
-    world
-        .update(&judged.unwrap(), &answers(&[], false))
-        .unwrap();
+    let judged = judged.unwrap();
+    let unseen = world.update(&judged, &answers(&[], false)).unwrap_err();
+    assert_eq!(unseen.code, "unverified");
+    assert_eq!(world.app(), "1.0.0");
+    world.update(&judged, &answers(&[], true)).unwrap();
 
     let now = world.record();
     assert_eq!(now.version, "1.1.0");
@@ -221,9 +223,7 @@ fn a_permission_taken_back_after_looking_stays_taken_back() {
     without.granted.retain(|one| one.id != "tasks.read");
     recorded(&world.cache(), without).unwrap();
 
-    world
-        .update(&judged.unwrap(), &answers(&[], false))
-        .unwrap();
+    world.update(&judged.unwrap(), &answers(&[], true)).unwrap();
 
     assert_eq!(granted_ids(&world.record()), ["store.own"]);
 }
@@ -321,9 +321,7 @@ fn a_newer_version_keeps_the_secrets_it_still_asks_for_and_lets_go_of_the_rest()
     std::fs::write(&at, manifest.to_string()).unwrap();
     let (_, judged) = looked_at(folder.path(), true, &world.cache());
     world.folders.push(folder);
-    world
-        .update(&judged.unwrap(), &answers(&[], false))
-        .unwrap();
+    world.update(&judged.unwrap(), &answers(&[], true)).unwrap();
 
     assert_eq!(world.record().version, "1.1.0");
     let kept: Vec<_> = crate::plugin_secrets::saved(&private, ID)

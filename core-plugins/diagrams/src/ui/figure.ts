@@ -2,7 +2,6 @@ import { drawn, made } from "../../sdk/draw.ts";
 
 export interface Figure {
   readonly box: HTMLElement;
-  /** Shows the drawing, or the code of words that draw none. */
   show(svg: string | null, source: string): void;
   /** What it shows, for Tisty to show large, or null when it shows code. */
   shot(dark: boolean): string | null;
@@ -26,7 +25,6 @@ function shotOf(svg: SVGSVGElement, dark: boolean): string {
   return new XMLSerializer().serializeToString(shot);
 }
 
-/** A diagram in its place, under the bar of its buttons. */
 export function figureWith(bar: HTMLElement, { press }: Actions): Figure {
   const sheet = made("div", { className: "diagram-sheet" });
   const box = made("figure", { className: "diagram fresh" }, sheet, bar);

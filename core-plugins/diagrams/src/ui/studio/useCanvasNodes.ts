@@ -17,7 +17,6 @@ export type Naming = { kind: "node"; id: string } | { kind: "edge"; index: numbe
 
 type Point = { readonly x: number; readonly y: number };
 
-/** What React Flow draws: lanes behind, the shapes in and over them, and the arrows. */
 export const useCanvasNodes = ({
   editing,
   still,

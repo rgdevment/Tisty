@@ -12,7 +12,7 @@ network, see [PRIVACY.md](PRIVACY.md).
 **Do not open a public issue or pull request.** Use either private channel:
 
 1. **A private advisory on GitHub**, the preferred one:
-   [open it here](https://github.com/rgdevment/Tisty/security/advisories/new).
+   [open it here](https://github.com/rgment-dev/Tisty/security/advisories/new).
    Only you and the maintainer see it.
 2. **Email** <rgdevment@tisty.app>, subject `[SECURITY] short description`.
 
@@ -20,7 +20,7 @@ If you are not sure that something is a security problem, report it this way
 too.
 
 A vulnerability in Folio by Tisty, the separate service for sharing by link,
-goes by the security policy in [its own repository](https://github.com/rgdevment/Folio-by-Tisty).
+goes by the security policy in [its own repository](https://github.com/rgment-dev/Folio-by-Tisty).
 
 ### What to include
 
@@ -61,7 +61,7 @@ Please give a reasonable time to fix the problem before you publish it.
 
 Fixes, security ones included, land on `main` and ship in the next release; an
 earlier release does not receive them. Always use the
-[latest version](https://github.com/rgdevment/Tisty/releases/latest).
+[latest version](https://github.com/rgment-dev/Tisty/releases/latest).
 
 ## What counts as a vulnerability
 
@@ -80,7 +80,7 @@ earlier release does not receive them. Always use the
 **Out of scope:**
 
 - Ideas and bugs with no effect on security. Open
-  [an issue](https://github.com/rgdevment/Tisty/issues/new/choose) for those.
+  [an issue](https://github.com/rgment-dev/Tisty/issues/new/choose) for those.
 - A flaw in a dependency that Tisty does not expose. Report it to its project.
 - What the section
   [What it deliberately does not protect](#what-it-deliberately-does-not-protect)
@@ -336,7 +336,11 @@ earlier release does not receive them. Always use the
   like any other: its own signature, its manifest and what it asks for. One you
   install from a folder or a `.zip` of your own carries no such backing: nobody
   reviewed it. You accept each of its risky and critical permissions on its own,
-  and it is not installed until you accept every one it cannot do without. It is
+  and it is not installed until you accept every one it cannot do without. A
+  newer version from a file always waits for your yes, even if it asks for
+  nothing new: with no signature, its author is only a name anyone can write, and
+  it would get the permissions and the data of the one you have. The directory
+  never installs a plugin over one that came from a file under the same id. It is
   never let change Tisty's settings or protect documents.
 - **`unsafe` is forbidden** at the workspace level, not merely discouraged. The
   window's crate is the one exception, and a narrow one: it denies `unsafe`
@@ -818,4 +822,4 @@ between it and you, and it is why closing the door is one click.
 
 - **About security:** <rgdevment@tisty.app>.
 - **About anything else:**
-  [an issue](https://github.com/rgdevment/Tisty/issues/new/choose).
+  [an issue](https://github.com/rgment-dev/Tisty/issues/new/choose).

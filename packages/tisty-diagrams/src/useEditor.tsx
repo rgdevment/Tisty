@@ -25,7 +25,6 @@ const scrolled = (panel: ReactNode) => (
   </div>
 );
 
-/** The canvas and panel for the kind the text is, while the window can keep it; `null` leaves Mermaid's drawing. */
 export const useEditor = (
   text: string,
   setText: (text: string) => void,

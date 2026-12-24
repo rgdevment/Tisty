@@ -45,7 +45,7 @@ jobs:
             `Sonar quality gate` stays pending until CI passes and SonarCloud has read the change.
             Meanwhile, please leave **Allow edits by maintainers** ticked in the sidebar so a
             maintainer can add a test or minor fix on top without rewriting your history.
-            [CONTRIBUTING](https://github.com/rgdevment/Tisty/blob/main/CONTRIBUTING.md) lists what
+            [CONTRIBUTING](https://github.com/rgment-dev/Tisty/blob/main/CONTRIBUTING.md) lists what
             CI runs and how to run it on your machine, and the CLA check asks you to sign once.
         run: |
           set -euo pipefail

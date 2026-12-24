@@ -1388,6 +1388,7 @@
   "documentMoved": "Something wrote in this document while you had it open here",
   "diagramMoved": "This diagram changed in «{{name}}» since you opened it. Close this window and open it again from the document",
   "pieceMoved": "This changed in «{{name}}» since you opened it. Close this window and open it again from the document",
+  "blockGone": "Tisty no longer recognizes this block in «{{name}}», so it changed nothing there. Copy what you wrote before you close the window",
   "pieceUnread": "Written like this it would no longer read as what you opened, so it was not saved to «{{name}}». Mend it and it saves again",
   "blockDenied": "The plugin no longer has permission to change this block, so it was not saved. You can give it in Settings › Plugins",
   "blockKept": "A plugin cannot change a block in this document",

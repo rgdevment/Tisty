@@ -14,6 +14,8 @@
     "ui.open": "Ouvrir ce qui est choisi dans le graphe.",
     "ui.copy": "Copier le lien de ce qui est choisi dans le graphe.",
     "store.own": "Retenir si le graphe tourne, si ses voyageurs et les fichiers des agents sont visibles, et si sa légende est ouverte.",
+    "events.hear event:docs": "Repeindre un dossier quand tu changes sa couleur ou son nom.",
+    "events.hear event:tasks": "Repeindre une liste quand tu changes sa couleur ou son nom.",
     "mcp.guide": "Expliquer aux assistants ce que montre le graphe."
   }
 }

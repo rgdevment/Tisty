@@ -12,7 +12,7 @@ const ABOUT: &str = "tisty.guide.v1";
 pub const MAKER_ROOT: &str = "AfnGoRnNecrr5RMnprcTbdZdk7_LABXtpqchY-L0b0s";
 // Until a setting names another, the index is read from the community directory's latest release.
 pub const DIRECTORY_URL: &str =
-    "https://github.com/rgdevment/tisty-plugins/releases/latest/download/directory.json";
+    "https://github.com/rgment-dev/tisty-plugins/releases/latest/download/directory.json";
 pub const SEAL: &str = "seal.json";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

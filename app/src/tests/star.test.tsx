@@ -51,7 +51,7 @@ describe("the card that asks for a star", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /star on github/i }));
 
-    expect(opened.urls).toEqual(["https://github.com/rgdevment/Tisty"]);
+    expect(opened.urls).toEqual(["https://github.com/rgment-dev/Tisty"]);
     expect(ipc.sent).toEqual(["star_done"]);
     expect(said.settled).toBe(1);
   });

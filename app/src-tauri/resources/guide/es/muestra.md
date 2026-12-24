@@ -7,7 +7,7 @@ fuente: la guía de Tisty
 Esta hoja es el muestrario de la guía.
 Tiene uno de todo lo que cabe en un documento: su ejemplo vivo, cómo se escribe y con qué se combina.
 Está para que la mires, la edites y la imprimas.
-Si algo en esta hoja se ve mal, cuéntalo en [Issues](https://github.com/rgdevment/Tisty/issues).
+Si algo en esta hoja se ve mal, cuéntalo en [Issues](https://github.com/rgment-dev/Tisty/issues).
 
 Puedes leerla de tres maneras:
 
@@ -965,7 +965,7 @@ Y en la página de una tarea, cada parte es una tarjeta igual, con sus pasos hec
 Un enlace solo en su párrafo se ve con la letra y el color de su sitio.
 **Traer la vista previa** le pone el título y la imagen que el sitio ofrece.
 
-[Tisty en GitHub](https://github.com/rgdevment/Tisty)
+[Tisty en GitHub](https://github.com/rgment-dev/Tisty)
 
 Una dirección sola hace lo mismo:
 

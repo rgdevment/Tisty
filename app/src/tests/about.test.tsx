@@ -28,7 +28,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 const build = {
   version: "0.1.0",
   license: "AGPL-3.0",
-  repository: "https://github.com/rgdevment/tisty",
+  repository: "https://github.com/rgment-dev/tisty",
   store: "C:/Users/x/AppData/Roaming/tisty",
 };
 
@@ -96,7 +96,7 @@ describe("the other tools", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /code on github/i }));
 
-    expect(opened.urls).toContain("https://github.com/rgdevment/tisty");
+    expect(opened.urls).toContain("https://github.com/rgment-dev/tisty");
   });
 
   it("opens Tisty's own site as a url", async () => {
@@ -438,7 +438,7 @@ describe("a copy the Store keeps", () => {
 
     expect(opened.urls).toEqual([
       "ms-windows-store://review/?ProductId=9PGVWXD8X93N",
-      "https://github.com/rgdevment/Tisty",
+      "https://github.com/rgment-dev/Tisty",
     ]);
   });
 

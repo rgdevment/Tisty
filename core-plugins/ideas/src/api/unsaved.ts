@@ -11,7 +11,6 @@ export interface Sheet {
   readonly body: string;
 }
 
-/** What a keeper does with its sheet by itself. */
 export type Doing = "read" | "write";
 
 /** Told each time one ends: with why it failed, or with null. */

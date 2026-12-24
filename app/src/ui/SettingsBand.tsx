@@ -8,13 +8,14 @@ import { Band } from "./Rows";
 interface Props {
   readonly row: RowId;
   readonly which: Which;
+  readonly tag?: ReactNode;
   readonly children: ReactNode;
 }
 
-export default function SettingsBand({ row, which, children }: Props) {
+export default function SettingsBand({ row, which, tag, children }: Props) {
   return (
     <section {...settingAt(row)}>
-      <Band label={t(ROWS[row].title)} />
+      <Band label={t(ROWS[row].title)} tag={tag} />
       {children}
       <Heeded row={row} />
       <Feedback which={which} />

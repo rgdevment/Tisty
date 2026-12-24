@@ -682,7 +682,7 @@ Or see it all together, one of each, on its own page, where Roger shows up too:
 
 #### The usual
 
-**Bold**, *italic*, ~~struck through~~, ++underlined++, `loose code` and a [link to a website](https://github.com/rgdevment/Tisty). Bulleted lists, numbered ones, and quotes:
+**Bold**, *italic*, ~~struck through~~, ++underlined++, `loose code` and a [link to a website](https://github.com/rgment-dev/Tisty). Bulleted lists, numbered ones, and quotes:
 
 > What is not written down did not happen.
 
@@ -785,7 +785,7 @@ A video still in your cloud downloads only when you press play, and an attached 
 A link that takes a whole paragraph is drawn as a card; the same link inside a sentence stays a link.
 If you want the site's title and picture, ask for them with **Bring the preview**.
 
-[Tisty on GitHub](https://github.com/rgdevment/Tisty)
+[Tisty on GitHub](https://github.com/rgment-dev/Tisty)
 
 #### Code, with a name and a colour
 
@@ -1009,10 +1009,10 @@ The rest is in [keyboard shortcuts](https://www.tisty.app/docs/keyboard-shortcut
 Everything Tisty does is explained in [the Tisty docs](https://www.tisty.app/docs/), with [frequently asked questions](https://www.tisty.app/docs/faq/).
 Every form a document can hold is in [the Markdown guide](https://markdown.tisty.app).
 
-Questions, ideas and bugs go to [Issues](https://github.com/rgdevment/Tisty/issues/new/choose).
+Questions, ideas and bugs go to [Issues](https://github.com/rgment-dev/Tisty/issues/new/choose).
 
 This guide is written and signed by rgdevment, who makes Tisty.
-[rgdevment's GitHub profile](https://github.com/rgdevment) holds two more tools, with the same idea: free, open, no ads, no telemetry, all on your computer.
+[rgdevment's GitHub profile](https://github.com/rgment-dev) holds two more tools, with the same idea: free, open, no ads, no telemetry, all on your computer.
 
 - [**CoPanda**](https://copanda.app) — a clipboard manager for Windows and macOS.
 - [**TaBear**](https://www.tabear.app/) — a browser picker for Windows and macOS: it asks which one should open a link instead of assuming. If it's installed, the links you open from Tisty go through it.

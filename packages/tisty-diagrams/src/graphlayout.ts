@@ -59,7 +59,6 @@ export interface Room {
 
 const NO_ROOM: Room = { aside: new Map(), along: [] };
 
-/** Layers along the direction the diagram says, nodes side by side in the order they were written. */
 export const layered = (
   ids: readonly string[],
   edges: readonly (readonly [string, string])[],
@@ -118,7 +117,6 @@ export const layered = (
   return { at, size: { wide, tall } };
 };
 
-/** The box around some others, with room on top for a title. */
 export const around = (rects: readonly Rect[], pad = 18, title = 22): Rect | null => {
   if (!rects.length) return null;
   const left = Math.min(...rects.map((one) => one.x)) - pad;

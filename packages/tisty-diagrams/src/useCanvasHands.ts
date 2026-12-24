@@ -11,7 +11,6 @@ const elsewhere = (e: KeyboardEvent) =>
     "input, textarea, select, [contenteditable], [role=toolbar], .react-flow__panel",
   ) !== null;
 
-/** Where a canvas puts what its palette brings, and the keys it answers for what is chosen. */
 export const useCanvasHands = (acts: {
   readonly remove: Act;
   readonly undo: Act;
@@ -27,7 +26,6 @@ export const useCanvasHands = (acts: {
       y: (box?.top ?? 0) + (box?.height ?? 0) / 2,
     });
   };
-  // A piece let go outside the canvas, over the palette say, is put nowhere.
   const droppedAt = (at: Point): Point | null =>
     pane.current?.contains(document.elementFromPoint(at.x, at.y)) ? screenToFlowPosition(at) : null;
   const keyed = (e: KeyboardEvent) => {

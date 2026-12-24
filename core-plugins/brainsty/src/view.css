@@ -44,10 +44,6 @@ body {
 :where(button:hover, button:active, button[aria-pressed="true"]) {
   background: none;
 }
-:where(:focus-visible) {
-  outline: revert;
-  outline-offset: revert;
-}
 :where(h1, h2, h3) {
   font-size: inherit;
   font-weight: 600;
@@ -244,6 +240,10 @@ body {
 }
 .search button.on {
   color: var(--tisty-accent);
+}
+.search:has(input:focus-visible) {
+  outline: 2px solid var(--tisty-accent);
+  outline-offset: -2px;
 }
 .search input {
   flex: 1;
@@ -507,6 +507,7 @@ body {
   border-radius: 4px;
   color: var(--tisty-faint);
 }
+.left-out,
 .plain-tone {
   color: var(--tisty-faint);
 }

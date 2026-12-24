@@ -1,4 +1,4 @@
-import { each, made, name, place, say } from "../../sdk/draw.ts";
+import { each, made, name, place, say, searchField } from "../../sdk/draw.ts";
 import type { Network } from "../core/network.ts";
 import { type Sift, sifting } from "../core/sifting.ts";
 import { t } from "../words/index.ts";
@@ -29,12 +29,10 @@ function hitRow(node: number, choose: Actions["choose"]) {
   };
 }
 
-/** The search and the filters, over the network. */
 export function finderPanel(network: Network, tags: readonly number[], actions: Actions) {
   let drawn: Finder | null = null;
   let isOpen = false;
-  const box = made("input", {
-    type: "search",
+  const box = searchField({
     oninput: () => actions.ask(box.value),
     onkeydown: (event) => {
       const [first] = drawn?.hits ?? [];

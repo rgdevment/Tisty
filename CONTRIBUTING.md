@@ -58,7 +58,7 @@ Tisty is built on Windows or macOS. You need:
 Working from a fork, start each branch from this repository's `main`:
 
 ```sh
-git remote add upstream https://github.com/rgdevment/Tisty.git
+git remote add upstream https://github.com/rgment-dev/Tisty.git
 git fetch upstream
 git switch --no-track -c fix/what-it-fixes upstream/main
 ```
@@ -212,9 +212,9 @@ already here.
 ## Translations
 
 You can translate Tisty from the browser, with nothing to install and no code.
-Open a [New translation](https://github.com/rgdevment/Tisty/issues/new?template=translation_new.yml)
+Open a [New translation](https://github.com/rgment-dev/Tisty/issues/new?template=translation_new.yml)
 issue first, or a
-[Translation fix](https://github.com/rgdevment/Tisty/issues/new?template=translation_fix.yml)
+[Translation fix](https://github.com/rgment-dev/Tisty/issues/new?template=translation_fix.yml)
 one for a text that reads wrong.
 
 - [Translate Tisty](docs/help/Translate-Tisty.md)
@@ -274,7 +274,7 @@ into this repository requires the agreement.
 - Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 - Do not open a public issue for a vulnerability: see [SECURITY.md](SECURITY.md).
 - Questions, ideas and bugs all go in the
-  [issues](https://github.com/rgdevment/Tisty/issues/new/choose).
+  [issues](https://github.com/rgment-dev/Tisty/issues/new/choose).
 - For sensitive matters, write to <rgdevment@tisty.app>.
 
 ## What Tisty leaves out

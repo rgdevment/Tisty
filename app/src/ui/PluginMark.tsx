@@ -3,8 +3,24 @@ import { t } from "../locales";
 import { FROM_WORD } from "../plugins/keeping";
 import Glyph from "./Glyph";
 
-/** Who looked at a plugin of the community, beside its name wherever Tisty shows it. */
-export default function PluginMark({ from }: { readonly from: Provenance }) {
+interface Props {
+  readonly official: boolean;
+  readonly from: Provenance;
+}
+
+/** Beside a plugin's name: that Tisty makes it, or that nobody verified it. Nothing for one of the directory. */
+export default function PluginMark({ official, from }: Props) {
+  if (official)
+    return (
+      <span
+        data-mark="official"
+        title={t(FROM_WORD.reviewedToChangeTisty)}
+        className="flex items-center gap-1 text-[10.5px] font-medium text-accent"
+      >
+        <Glyph name="verified" className="size-3" />
+        {t("pluginOfficial")}
+      </span>
+    );
   if (from === "loose")
     return (
       <span
@@ -15,14 +31,5 @@ export default function PluginMark({ from }: { readonly from: Provenance }) {
         {t("pluginUnverified")}
       </span>
     );
-  return (
-    <span
-      data-mark="signed"
-      title={t(FROM_WORD[from])}
-      className="flex items-center gap-1 text-[10.5px] font-normal text-faint"
-    >
-      <Glyph name="shield" className="size-3" />
-      {t(from === "listed" ? "pluginSigned" : "pluginReviewed")}
-    </span>
-  );
+  return null;
 }

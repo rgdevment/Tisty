@@ -2,7 +2,7 @@ import { act, cleanup, render, screen, waitFor, within } from "@testing-library/
 import userEvent from "@testing-library/user-event";
 import type { PluginSetting } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Asked, Kept, PausedUpdate, Row } from "../api/pluginKeeping";
+import type { Asked, Card, Kept, Row } from "../api/pluginKeeping";
 import type { OpenPlugin } from "../api/pluginOpened";
 import { adopt, fill, t } from "../locales";
 import { refusedAs } from "../plugins/keeping";
@@ -12,6 +12,7 @@ import { asksSure } from "../sure";
 const ipc = vi.hoisted(() => ({
   calls: [] as { cmd: string; args: Record<string, unknown> }[],
   kept: null as unknown,
+  looked: null as unknown,
   slow: null as Promise<unknown> | null,
   places: { lists: [], folders: [] } as unknown,
   held: {} as Record<string, unknown>,
@@ -31,6 +32,7 @@ vi.mock("@tauri-apps/api/core", () => ({
       return slow;
     }
     if (cmd === "plugin_kept") return Promise.resolve(structuredClone(ipc.kept));
+    if (cmd === "plugin_look_own") return Promise.resolve(ipc.looked);
     if (cmd === "plugin_places") return Promise.resolve(ipc.places);
     if (cmd === "plugin_setting_set") return ipc.slowSetting ?? Promise.resolve(ipc.held);
     if (cmd === "plugin_settings") return Promise.resolve(ipc.held);
@@ -75,6 +77,25 @@ const asking = (id: string, over: Partial<Asked> = {}): Asked => {
   };
   return { key: `${made.id} ${JSON.stringify(made.reach)}`, ...made };
 };
+
+const newer = (asks: Asked[]): Card => ({
+  kind: "card",
+  print: "print-1.1.0",
+  id: "brainsty",
+  name: "Cerebro",
+  version: "1.1.0",
+  description: "",
+  author: "Tisty",
+  provenance: "reviewedToChangeTisty",
+  official: true,
+  required: asks.filter((one) => one.required),
+  optional: asks.filter((one) => !one.required),
+  withheld: [],
+  warnedRequired: null,
+  linked: [],
+  documents: [],
+  replaces: "1.0.0",
+});
 
 const row = (over: Partial<Row> = {}): Row => ({
   id: "acme.tidy",
@@ -235,7 +256,7 @@ describe("a plugin's own window", () => {
   it("says an official comes from Tisty and not who reviewed it", async () => {
     await mount(row({ id: "brainsty", official: true, provenance: "reviewed" }));
 
-    expect(plugin("brainsty").getByText(/From Tisty/)).toBeTruthy();
+    expect(plugin("brainsty").getByText(new RegExp(t("pluginOfficial")))).toBeTruthy();
     expect(plugin("brainsty").queryByText(t("pluginFromReviewed"))).toBeNull();
   });
 
@@ -243,9 +264,8 @@ describe("a plugin's own window", () => {
     adopt("es");
     const off = asking("tasks.read", { why: "To list.", whys: { es: "Para listarlas." } });
     const asks = [asking("links.read", { why: "To map.", whys: { es: "Para el mapa." } })];
-    await mount(row({ off: [off] }), {
-      paused: { id: "acme.tidy", version: "1.3.0", print: "new", asks },
-    });
+    ipc.looked = newer(asks);
+    await mount(row({ off: [off] }), { paused: { id: "acme.tidy", version: "1.3.0" } });
 
     expect(document.querySelector("[data-why] q")?.textContent).toBe("Para listarlas.");
     await userEvent.click(screen.getByRole("button", { name: t("pluginPausedLook") }));
@@ -670,10 +690,10 @@ describe("a plugin's own window", () => {
 
 describe("a plugin's own window, paused for what its new version asks", () => {
   const paused = (asks: Asked[]) => {
-    const update: PausedUpdate = { id: "brainsty", version: "1.1.0", print: "print-1.1.0", asks };
+    ipc.looked = newer(asks);
     return mount(
       row({ id: "brainsty", name: "Cerebro", official: true, provenance: "reviewedToChangeTisty" }),
-      { paused: update },
+      { paused: { id: "brainsty", version: "1.1.0" } },
     );
   };
   const look = async () => {
@@ -686,8 +706,8 @@ describe("a plugin's own window, paused for what its new version asks", () => {
 
     const dialog = await look();
 
-    expect(within(dialog).getByText(fill("pluginPausedTitle", "Cerebro"))).toBeTruthy();
-    expect(within(dialog).getByText(fill("pluginVersion", "1.1.0"))).toBeTruthy();
+    expect(within(dialog).getByText(fill("pluginUpdateNamed", "Cerebro"))).toBeTruthy();
+    expect(within(dialog).getByText(new RegExp(fill("pluginVersion", "1.1.0")))).toBeTruthy();
     expect(dialog.querySelectorAll("[data-permission]")).toHaveLength(2);
     expect(dialog.querySelector('[data-permission="links.read"]')).toBeTruthy();
     expect(dialog.querySelector('[data-permission="docs.read"]')).toBeTruthy();
@@ -705,39 +725,41 @@ describe("a plugin's own window, paused for what its new version asks", () => {
     expect(dialog.querySelector("b")).toBeNull();
   });
 
-  it("approves the version it showed", async () => {
-    await paused([asking("links.read")]);
+  it("gives the version it showed what is required and only what the person ticked", async () => {
+    const needed = asking("links.read", { required: true });
+    const [wanted, left] = [asking("docs.read"), asking("tasks.read")];
+    await paused([needed, wanted, left]);
     const dialog = await look();
+    const ticks = within(dialog).getAllByRole<HTMLInputElement>("checkbox");
+    expect(ticks.map((one) => one.checked)).toEqual([false, false]);
 
-    await userEvent.click(within(dialog).getByRole("button", { name: t("pluginPausedAllow") }));
+    await userEvent.click(ticks[0]);
+    await userEvent.click(within(dialog).getByRole("button", { name: t("pluginUpdate") }));
 
-    await waitFor(() => expect(called("plugin_update_approve")).toHaveLength(1));
-    expect(called("plugin_update_approve")[0].args).toEqual({
-      id: "brainsty",
+    await waitFor(() => expect(called("plugin_update")).toHaveLength(1));
+    expect(called("plugin_update")[0].args).toEqual({
       print: "print-1.1.0",
-      within: {},
+      marked: {
+        taken: [needed.key, wanted.key],
+        accepted: [],
+        within: {},
+        unverified: false,
+      },
     });
   });
 
-  it("keeps allow disabled until a place is picked for what must be narrowed", async () => {
-    ipc.places = { lists: [{ id: "L1", name: "Launch" }], folders: [] };
-    const narrow = asking("tasks.read", { chosen: "list", reach: { list: "Work" } });
-    await paused([asking("links.read"), narrow]);
-    await waitFor(() => expect(called("plugin_places")).toHaveLength(1));
-    const dialog = await look();
-    const allow = within(dialog).getByRole("button", { name: t("pluginPausedAllow") });
-    expect(allow.hasAttribute("disabled")).toBe(true);
-
-    await userEvent.selectOptions(within(dialog).getByRole("combobox"), "L1");
-    expect(allow.hasAttribute("disabled")).toBe(false);
-    await userEvent.click(allow);
-
-    await waitFor(() => expect(called("plugin_update_approve")).toHaveLength(1));
-    expect(called("plugin_update_approve")[0].args).toEqual({
-      id: "brainsty",
-      print: "print-1.1.0",
-      within: { [narrow.key]: "L1" },
+  it("keeps update disabled until a place is picked for what must be narrowed", async () => {
+    ipc.places = { lists: [], folders: [] };
+    const narrow = asking("tasks.read", {
+      required: true,
+      chosen: "list",
+      reach: { list: "Work" },
     });
+    await paused([narrow]);
+    const dialog = await look();
+
+    const go = within(dialog).getByRole("button", { name: t("pluginUpdate") });
+    expect(go.hasAttribute("disabled")).toBe(true);
   });
 
   it("calls nothing when the dialog is cancelled", async () => {
@@ -747,6 +769,6 @@ describe("a plugin's own window, paused for what its new version asks", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: t("cancel") }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(called("plugin_update_approve")).toHaveLength(0);
+    expect(called("plugin_update")).toHaveLength(0);
   });
 });

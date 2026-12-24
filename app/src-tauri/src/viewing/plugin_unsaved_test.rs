@@ -12,6 +12,7 @@ fn fenced(plugin: &str) -> Shown {
         },
         place: Place { at: 0, nth: 0 },
         was: "a=1".into(),
+        knew: "".into(),
         language: "charts".into(),
         plugin: plugin.into(),
     })

@@ -30,7 +30,6 @@ const ONLY_A_PLUGIN = "brainsty";
 
 export const ALLOWED = [
   { file: "crates/tisty-plugin/src/lib.rs", has: "RESERVED_IDS", why: "Trust: no other plugin may carry the id of an official." },
-  { file: "crates/tisty-plugin/src/bundled.rs", has: "AS_BEFORE", why: "Trust: an official is granted what 1.60.0 already did without asking." },
   { file: "app/src/ui/WelcomePlugins.tsx", has: "const FIVE", why: "Welcome: the officials it introduces, each with its own words." },
   { file: "app/src-tauri/src/plugin_bundled.rs", has: "OFFICIALS", why: "The installer's package: which copies it carries." },
   { file: "crates/tisty-core/src/tips.rs", has: '"brainsty" =>', why: "Native: the tip for Tisty's brain view, named as a tip and not as a plugin." },
@@ -39,6 +38,8 @@ export const ALLOWED = [
   { file: "app/src/plugins/host.ts", has: 'DIAGRAMS_PLUGIN = "diagrams"', why: "Native: names the plugin that stands in for Tisty's own diagrams." },
   { file: "app/src/plugins/host.ts", has: "plugin.id === DIAGRAMS_PLUGIN", why: "Native: stands in for Tisty's own «New diagram» until that is removed." },
   { file: "app/src/plugins/MermaidPicker.tsx", has: "one.id === DIAGRAMS_PLUGIN", why: "Native: Tisty's own drawing is a choice only while the official is not open." },
+  { file: "app/src/plugins/handed.ts", has: "went.includes(DIAGRAMS_PLUGIN)", why: "Native: Tisty's own drawing does not take the place of one the person turned off." },
+  { file: "app/src/plugins/handed.ts", has: "id === DIAGRAMS_PLUGIN", why: "Native: Tisty's own drawing goes on only while the official is not open." },
   { file: "app/src/plugins/host.ts", has: 'BRAIN_PLUGIN = "brainsty"', why: "Native: names the plugin that lives beside Tisty's own brain view." },
   { file: "app/src/plugins/host.ts", has: "plugin.id !== BRAIN_PLUGIN", why: "Native: its view stays out of sight until it does all the native one does." },
   { file: "app/src/plugins/host.ts", has: "one.plugin.id === BRAIN_PLUGIN", why: "Native: finds which view takes the place of Tisty's own brain." },

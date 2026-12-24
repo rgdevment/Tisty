@@ -18,7 +18,6 @@ interface Actions {
   unmark(): void;
 }
 
-/** What an assistant said of an idea, under its words. */
 export function markStrip(actions: Actions) {
   const why = made("p", { className: "why" });
   const said = made("p", { className: "said" });

@@ -13,7 +13,6 @@ export interface Asked extends Spots {
   weights?: Float32Array;
 }
 
-// What a person or an agent wrote pulls hardest; a tag barely, and guesses stay out of the layout.
 export const PULL: Readonly<Record<Tie, number>> = {
   cite: 3,
   mention: 3,
@@ -112,7 +111,6 @@ const widthOf = ({ x, y }: Spots): number => {
   return Math.max(right - left, bottom - top, 1);
 };
 
-// How far the nodes moved in one batch, measured against the width of the whole network.
 export function movedBy(before: Spots, after: Spots): number {
   if (after.x.length === 0) return 0;
   let sum = 0;

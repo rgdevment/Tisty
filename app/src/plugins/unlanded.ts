@@ -84,6 +84,19 @@ export function unlanded(
   else void stoppedByTisty(plugin).then((so) => (so ? tell() : undefined));
 }
 
+// What a page held and never asked to write, with that page stopped: only Tisty still has it. False when there was no room to keep it.
+export const leftHeld = (
+  { id: plugin, name }: { readonly id: string; readonly name: string },
+  words: string,
+): boolean => kept.put({ all: [...kept.current().all, { plugin, name, words, over: null }] });
+
+// A write already on its way when its page stopped may still land the very words that were left.
+export const leftLanded = (plugin: string, words: string): void => {
+  const { all } = kept.current();
+  const left = all.filter((one) => one.plugin !== plugin || one.words !== words);
+  if (left.length !== all.length) kept.put({ all: left });
+};
+
 export function landed(plugin: string, method: string, args: unknown): void {
   const over = overWhat(method, argsOf(args));
   const left = replaced(plugin, over);

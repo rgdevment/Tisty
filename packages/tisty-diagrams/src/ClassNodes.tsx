@@ -19,7 +19,6 @@ export type ClassData = {
 
 export type ClassNode = Node<ClassData, "class">;
 
-/** The id of the marker each head is drawn with on the canvas. */
 export const headId = (head: Head) => `tisty-head-${head}`;
 
 // A hollow head is filled with the panel so the line does not show through it.
@@ -31,7 +30,6 @@ const HEADS: readonly (readonly [Head, string, string])[] = [
   ["solidDiamond", "M 0 5 L 5 0 L 10 5 L 5 10 z", "var(--color-accent)"],
 ];
 
-/** The heads relations end in, once for the whole canvas. */
 export function HeadMarkers() {
   return (
     <svg aria-hidden="true" width="0" height="0" className="absolute">
@@ -55,7 +53,6 @@ export function HeadMarkers() {
   );
 }
 
-/** A class as a card: its kind and name on top, its members below, a dot on each side to relate it. */
 export function ClassCard({ id, data, selected }: NodeProps<ClassNode>) {
   const { box, look } = data;
   const top = CLASS_HEAD + (box.note ? 14 : 0);

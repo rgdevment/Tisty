@@ -9,9 +9,9 @@
   "about": "A wall for loose ideas: jot each one as a short note, sort them and remove those that no longer serve.\n\nWhen an idea grows, turn it into a task, or file it in a document or in today's diary, and open where it went. From the quick capture, the Idea mode leaves one without opening the wall.\n\nIf you turn it off, your ideas stay in their document, as Markdown. It never connects to the internet.",
   "author": {
     "name": "Mario Hidalgo",
-    "url": "https://github.com/rgdevment"
+    "url": "https://github.com/rgment-dev"
   },
-  "repository": "https://github.com/rgdevment/Tisty",
+  "repository": "https://github.com/rgment-dev/Tisty",
   "license": "MIT AND LicenseRef-ART-1.0",
   "tisty": ">=1.61.0",
   "platforms": ["windows", "macos"],

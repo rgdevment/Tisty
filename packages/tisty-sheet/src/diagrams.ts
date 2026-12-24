@@ -23,6 +23,7 @@ const refused = new Set<string>();
 const sources = new WeakMap<Element, string>();
 const wanted = new WeakMap<Element, boolean>();
 const fences = new WeakMap<Element, Element>();
+const leftAsCode = new WeakSet<Element>();
 
 // What a figure was drawn from; before its drawing lands, the code the page carries.
 export const sourceOf = (figure: Element): string =>
@@ -46,6 +47,19 @@ export const asCode = (within: ParentNode) => {
     undrawn(figure);
     figure.classList.remove("diagram", "drawn", "unreadable");
     figure.classList.add("code");
+    leftAsCode.add(figure);
+    for (const bar of figure.querySelectorAll(":scope > .diagram-bar")) bar.remove();
+  }
+};
+
+/** Takes back what `asCode` left as code, for when there is somebody to draw it again. */
+export const asDiagrams = (within: ParentNode) => {
+  for (const figure of within.querySelectorAll("figure.code")) {
+    const code = figure.querySelector(":scope > pre > code");
+    if (!code || !leftAsCode.delete(figure)) continue;
+    code.textContent = code.textContent ?? "";
+    figure.classList.replace("code", "diagram");
+    for (const button of figure.querySelectorAll(":scope > .code-lang")) button.remove();
   }
 };
 

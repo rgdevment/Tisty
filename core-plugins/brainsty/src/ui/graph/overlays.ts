@@ -87,6 +87,7 @@ export function overlaysOn(
     },
     retheme: (next) => {
       hues = next.hues;
+      zoned();
     },
     stop: () => {
       unhook();

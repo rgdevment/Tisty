@@ -11,6 +11,7 @@ import {
   type Looks,
   WEB_ACROSS,
 } from "./plugins/pictures";
+import { askWent } from "./plugins/went";
 
 type Fenced = (block: BlockSource) => Looks | undefined;
 
@@ -37,12 +38,18 @@ const fencedBy = async (asked: readonly Unfinished[]) => {
       drawers[at].has(block.language) ? looks(block) : undefined;
 };
 
+// This window hosts no plugin, so it asks which are in force, and which the person turned off, rather than which are open.
+const asCode = async (): Promise<boolean> => {
+  if (!PLUGINS) return false;
+  const [plugins, went] = await Promise.all([pluginsInForce().catch(() => null), askWent()]);
+  return !drawsMermaid(undefined, { plugins: plugins ?? [], loaded: plugins !== null }, went);
+};
+
 export const finishWhatIsAsked = async (): Promise<void> => {
   try {
     const asked = await finishingAsked();
     const fenced = await fencedBy(asked).catch(() => undefined);
-    // This window hosts no plugin, so it asks which are in force rather than which are open.
-    const asWords = !drawsMermaid(undefined, PLUGINS ? await pluginsInForce().catch(() => []) : []);
+    const asWords = await asCode();
     const answers = [];
     for (const [at, { name, html }] of asked.entries())
       answers.push({ name, ...(await finished(html, undefined, fenced?.(at), asWords)) });

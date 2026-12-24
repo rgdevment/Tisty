@@ -42,7 +42,7 @@ way, in one line. One pull request is for one plugin.
 | A moderator has to approve | Wait. The reason is there |
 | It passed, and the checks of the pull request have yet to | A maintainer starts them |
 
-[tisty-plugins](https://github.com/rgdevment/tisty-plugins) builds the plugin
+[tisty-plugins](https://github.com/rgment-dev/tisty-plugins) builds the plugin
 from that commit and checks it. Its code never runs in this repository.
 
 - **With minimal and medium permissions only**, it goes in once everything passes.

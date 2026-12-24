@@ -1,4 +1,3 @@
-/** Does it again only when it is told something new, and gives back meanwhile what it gave last. */
 export function remembered<A extends readonly unknown[], T>(
   run: (...told: A) => T,
 ): (...told: A) => T {

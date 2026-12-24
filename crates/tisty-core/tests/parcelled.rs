@@ -2394,7 +2394,7 @@ fn a_parcel_says_what_it_is_to_somebody_who_has_never_heard_of_tisty() {
     assert!(said.contains("ordinary zip"), "{said}");
     assert!(said.contains("docs/"), "{said}");
     assert!(
-        said.contains("https://github.com/rgdevment/Tisty"),
+        said.contains("https://github.com/rgment-dev/Tisty"),
         "{said}"
     );
     assert!(said.contains("zip corriente"), "{said}");

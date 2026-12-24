@@ -67,7 +67,7 @@ There is no form to fill in.
 2. As you type, Tisty pulls out the day, the list and the priority.
 3. It shows you what it understood as chips, **before** anything is saved. You correct any of them with one click.
 
-![Tasks for today, in dark: the Add a task bar with its hints, tag, list, priority, dates as you say them, every tuesday and / to pick; Overdue, Due soon and Late, each task with its date, priority, list and tags; and Installer: test the update from the previous version open beside the list](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-tasks-today-dark.webp)
+![Tasks for today, in dark: the Add a task bar with its hints, tag, list, priority, dates as you say them, every tuesday and / to pick; Overdue, Due soon and Late, each task with its date, priority, list and tags; and Installer: test the update from the previous version open beside the list](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/en-tasks-today-dark.webp)
 
 | You write | It understands |
 | :-- | :-- |
@@ -186,7 +186,7 @@ Two questions, four boxes: is it pressing? Does it matter?
 It is the method President Dwight D. Eisenhower is credited with, popularised by Stephen Covey in *The 7 Habits of Highly Effective People*.
 You sort what you have by urgent against important. Each quadrant tells you what to do with it.
 
-![Priorities: Do, Schedule, Delegate and Minor, with Urgent and Not urgent across the top and Important and Not important down the side, each box with its count and its tasks, and What is left to classify · 61 beside the title](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-priorities-light.webp)
+![Priorities: Do, Schedule, Delegate and Minor, with Urgent and Not urgent across the top and Important and Not important down the side, each box with its count and its tasks, and What is left to classify · 61 beside the title](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/en-priorities-light.webp)
 
 | Quadrant | Meaning | Type |
 | :-- | :-- | :-- |
@@ -226,7 +226,7 @@ A task opens beside the list, not on top of it.
 - At the top you see its dates, its list, its tags and its priority.
 - Below is **its page**: a Markdown document like any other.
 
-![The page of Installer: test the update from the previous version: its list, date, deadline, priority and tags on top; Description, Done when and Steps with three of seven ticked; and on the right Parts, What it carries and The trail, from Born to each step done](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-task-page-light.webp)
+![The page of Installer: test the update from the previous version: its list, date, deadline, priority and tags on top; Description, Done when and Steps with three of seven ticked; and on the right Parts, What it carries and The trail, from Born to each step done](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/en-task-page-light.webp)
 
 **The page**
 
@@ -461,7 +461,7 @@ On the day it is due, your agent learns of it when it catches up and can offer t
 - It only counts what waits at each stop, and helps with what you ask.
 - It never archives, deletes or closes anything on its own.
 
-![Weekly review and its three stops: To decide, 38, with Open Ideas, 38 waiting; Marked as past, with its ✓ and Nothing waits here; and Not opened in a while, 14 documents not opened nor written in 60 days, each with Archive](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-weekly-review-light.webp)
+![Weekly review and its three stops: To decide, 38, with Open Ideas, 38 waiting; Marked as past, with its ✓ and Nothing waits here; and Not opened in a while, 14 documents not opened nor written in 60 days, each with Archive](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/en-weekly-review-light.webp)
 
 ## Completing and dropping
 

@@ -19,3 +19,5 @@ export const TIES = ["cite", "mention", "structure", "tag", "uses"] as const;
 export type Tie = (typeof TIES)[number];
 
 export type Group = LinkGroup;
+
+export type Named = Pick<Group, "id" | "name" | "color">;

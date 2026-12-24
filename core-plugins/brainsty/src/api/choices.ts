@@ -13,7 +13,7 @@ const ALL = Object.keys(HELD) as readonly Choice[];
 let left: Choices = AT_FIRST;
 
 // Read once before the view draws, so it starts as the person left it; each change goes back to Tisty.
-// One at a time and only what is there: Tisty refuses a fifth call at once, and the network is being read meanwhile.
+// One at a time and only what is there: reads take turns, and the network is being read meanwhile.
 export async function recalled(): Promise<void> {
   left = AT_FIRST;
   try {

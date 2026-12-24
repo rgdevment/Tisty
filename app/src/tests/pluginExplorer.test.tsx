@@ -1,9 +1,9 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Card, Looked, Shelf, Shelved } from "../api/pluginKeeping";
 import { adopt, fill, t } from "../locales";
-import { matching } from "../plugins/keeping";
+import { matching, refusedAs } from "../plugins/keeping";
 import PluginExplorer from "../ui/PluginExplorer";
 
 const ipc = vi.hoisted(() => ({
@@ -21,7 +21,8 @@ vi.mock("@tauri-apps/api/core", () => ({
     if (cmd === "directory_refresh") {
       return ipc.refusal ? Promise.reject(ipc.refusal) : Promise.resolve(ipc.refresh);
     }
-    if (cmd === "directory_install") return Promise.resolve(ipc.install);
+    if (cmd === "directory_install" || cmd === "plugin_look_own")
+      return Promise.resolve(ipc.install);
     return Promise.resolve(null);
   },
 }));
@@ -32,11 +33,13 @@ const entry = (over: Partial<Shelved> = {}): Shelved => ({
   version: "1.0.0",
   description: "Columns for your tasks",
   tags: ["boards", "Productividad"],
+  official: false,
   permissions: [
     { id: "store.own", required: true, class: "minimal" },
     { id: "docs.read", required: false, class: "medium" },
   ],
   installed: null,
+  another: null,
   opens: true,
   newest: null,
   ...over,
@@ -130,6 +133,57 @@ describe("The plugin explorer", () => {
 
     expect(screen.queryByText("Kanban Board")).toBeNull();
     expect(screen.getByText("Mood")).toBeTruthy();
+  });
+
+  it("offers Tisty's own before there is any directory, installed from the copy that came with it", async () => {
+    ipc.install = card;
+    const own = entry({ id: "ideas", name: "Ideas", tags: [], official: true });
+    const { onCard } = await mount(shelf([own], "noDirectory"));
+
+    expect(await screen.findByText(t("pluginOfficial"))).toBeTruthy();
+    expect(screen.getByRole("searchbox").hasAttribute("disabled")).toBe(false);
+    await choose("Ideas");
+    await userEvent.click(screen.getByRole("button", { name: t("pluginInstallGo") }));
+
+    await waitFor(() => expect(onCard).toHaveBeenCalledWith(card));
+    expect(called("plugin_look_own")[0].args).toEqual({ id: "ideas" });
+    expect(called("directory_install")).toEqual([]);
+  });
+
+  it("says on each card whether it is there or can be installed, and nothing on one that cannot", async () => {
+    const newest = { version: "1.0.0", code: "apiAhead", about: "2.0.0" };
+    await mount(
+      shelf([
+        entry(),
+        entry({ id: "mood", name: "Mood", installed: "0.9.0" }),
+        entry({ id: "ahead", name: "Ahead", opens: false, newest }),
+      ]),
+    );
+
+    await screen.findByText("Kanban Board");
+    const card = (id: string) =>
+      within(document.querySelector<HTMLElement>(`[data-entry="${id}"]`) as HTMLElement);
+    expect(card("kanban-board").getByText(t("pluginInstallGo"))).toBeTruthy();
+    expect(card("mood").getByText(fill("explorerInstalledAt", "0.9.0"))).toBeTruthy();
+    expect(card("mood").queryByText(t("pluginInstallGo"))).toBeNull();
+    expect(card("ahead").queryByText(t("pluginInstallGo"))).toBeNull();
+    await choose("Kanban Board");
+    expect(screen.getByRole("button", { name: t("pluginInstallGo") })).toBeTruthy();
+    expect(called("directory_install")).toEqual([]);
+  });
+
+  it("does not take another with the same id for this one, and says to remove it first", async () => {
+    await mount(shelf([entry({ another: "My board" })]));
+
+    const card = (await screen.findByText("Kanban Board")).closest("button") as HTMLElement;
+    expect(within(card).queryByText(t("pluginInstallGo"))).toBeNull();
+    expect(within(card).queryByText(fill("explorerInstalledAt", "1.0.0"))).toBeNull();
+    await choose("Kanban Board");
+
+    expect(screen.getByText(t("explorerAnother"))).toBeTruthy();
+    expect(screen.getByText(refusedAs("anotherHere", "My board"))).toBeTruthy();
+    const go = screen.getByRole("button", { name: t("pluginInstallGo") }) as HTMLButtonElement;
+    expect(go.disabled).toBe(true);
   });
 
   it("says nothing matches when the search finds nothing", async () => {
@@ -248,7 +302,7 @@ describe("The plugin explorer", () => {
     const { onCard } = await mount(shelf([entry()]));
     await choose("Kanban Board");
 
-    await userEvent.click(screen.getByRole("button", { name: t("explorerInstall") }));
+    await userEvent.click(screen.getByRole("button", { name: t("pluginInstallGo") }));
 
     await waitFor(() => expect(onCard).toHaveBeenCalledWith(card));
     expect(called("directory_install")[0].args).toEqual({ id: "kanban-board" });
@@ -259,11 +313,11 @@ describe("The plugin explorer", () => {
     const { onCard } = await mount(shelf([entry()]));
     await choose("Kanban Board");
 
-    await userEvent.click(screen.getByRole("button", { name: t("explorerInstall") }));
+    await userEvent.click(screen.getByRole("button", { name: t("pluginInstallGo") }));
 
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe(t("pluginNoNotDelivered"));
-    const go = screen.getByRole("button", { name: t("explorerInstall") });
+    const go = screen.getByRole("button", { name: t("pluginInstallGo") });
     expect(alert.compareDocumentPosition(go)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(onCard).not.toHaveBeenCalled();
   });
@@ -287,7 +341,7 @@ describe("The plugin explorer", () => {
     const { onCard } = await mount(shelf([entry()]));
     await choose("Kanban Board");
 
-    await userEvent.click(screen.getByRole("button", { name: t("explorerInstall") }));
+    await userEvent.click(screen.getByRole("button", { name: t("pluginInstallGo") }));
 
     const alert = (await screen.findByRole("alert")).textContent;
     expect(alert).toBe(said);
@@ -315,7 +369,7 @@ describe("The plugin explorer", () => {
       const note = document.querySelector("[data-note]")?.textContent;
       expect(note).toContain(fill(title, "2.0.0"));
       expect(note).toContain(why);
-      await userEvent.click(screen.getByRole("button", { name: t("explorerInstall") }));
+      await userEvent.click(screen.getByRole("button", { name: t("pluginInstallGo") }));
       await waitFor(() => expect(onCard).toHaveBeenCalledWith(card));
     },
   );
@@ -328,7 +382,7 @@ describe("The plugin explorer", () => {
     const note = document.querySelector("[data-note]")?.textContent;
     expect(note).toContain(t("explorerNoneRuns"));
     expect(note).toContain(fill("pluginNoApiAhead", "2.0.0"));
-    const go = screen.getByRole("button", { name: t("explorerInstall") }) as HTMLButtonElement;
+    const go = screen.getByRole("button", { name: t("pluginInstallGo") }) as HTMLButtonElement;
     expect(go.disabled).toBe(true);
     await userEvent.click(go);
     expect(called("directory_install")).toHaveLength(0);

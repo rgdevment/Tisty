@@ -11,7 +11,6 @@ interface Drawn {
   size: Size;
 }
 
-/** What Mermaid draws from the text, for every kind the window cannot edit by hand yet. */
 export default function Canvas({ source, dark }: Readonly<{ source: string; dark: boolean }>) {
   const t = useSay();
   const { draw } = useHands();

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# These releases were signed under the former name, and only it verifies them.
 repo="rgdevment/Tisty"
 here=$(cd "$(dirname "$0")/.." && pwd)
 into="$here/fixtures/stores"
@@ -78,7 +79,7 @@ fetch() {
   mkdir -p "$dir/unpacked"
   gh release download "v$version" --repo "$repo" --pattern "$file" --dir "$dir" \
     || fail "$file could not be downloaded"
-  gh attestation verify "$dir/$file" --owner "${repo%%/*}" \
+  gh attestation verify "$dir/$file" --repo "$repo" \
     --signer-workflow "$repo/.github/workflows/release.yml" > /dev/null \
     || fail "$file is not what $repo built, so nothing was run"
   case $file in

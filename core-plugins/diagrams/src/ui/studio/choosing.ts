@@ -1,6 +1,5 @@
 import type { NodeChange } from "@xyflow/react";
 
-/** What React Flow's select changes leave chosen: several together, one newly chosen alone, or no news. */
 export const choiceAfter = (
   chosen: readonly string[],
   changes: readonly NodeChange[],

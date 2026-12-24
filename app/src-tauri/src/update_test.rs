@@ -1043,7 +1043,7 @@ fn the_sources_go_own_first_then_ours_then_what_was_announced_without_repeats() 
     assert_eq!(
         standing.sources(),
         say("https://own.example/update/ https://www.tisty.app/update/ \
-             https://rgment.dev/update/tisty/ https://raw.githubusercontent.com/rgdevment/Tisty/manifest/ \
+             https://rgment.dev/update/tisty/ https://raw.githubusercontent.com/rgment-dev/Tisty/manifest/ \
              https://a.example/u/")
     );
 }
@@ -1081,7 +1081,7 @@ fn the_policy_asks_the_raw_address_first_and_once() {
     assert_eq!(
         policy,
         say(
-            "https://raw.githubusercontent.com/rgdevment/Tisty/manifest/ https://own.example/p/ \
+            "https://raw.githubusercontent.com/rgment-dev/Tisty/manifest/ https://own.example/p/ \
              https://www.tisty.app/update/ https://rgment.dev/update/tisty/ https://a.example/u/"
         )
     );

@@ -72,7 +72,9 @@ export function globed(source: string): string {
     counted(source, OPACITY),
   ];
   if (found.join() !== "1,1,2")
-    throw new Error(`sigma's shaders changed (found ${found.join()} of 1,1,2): see globeShader.ts`);
+    throw new Error(
+      `sigma's shaders changed (found ${found.join()} of 1,1,2): see globe-shader.ts`,
+    );
   return source
     .replace(
       READ_NODE_DATA,
@@ -94,7 +96,7 @@ export function globeShaders({ mustSew = false }: { mustSew?: boolean } = {}) {
     },
     buildEnd(error?: Error) {
       if (mustSew && !sewn && !error)
-        throw new Error("sigma's factory never reached the bundle to be sewn: see globeShader.ts");
+        throw new Error("sigma's factory never reached the bundle to be sewn: see globe-shader.ts");
     },
   };
 }

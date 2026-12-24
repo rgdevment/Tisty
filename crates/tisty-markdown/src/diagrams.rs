@@ -10,8 +10,8 @@ pub struct Diagram {
     inside: Option<Range<usize>>,
 }
 
-/// Whether a plugin takes the diagrams of the page over, with their window. Without one, Tisty only draws them.
-/// `tistyDrawsMermaid` in `app/src/plugins/handed.ts` answers to the same flag.
+/// Whether a plugin may take the diagrams of the page over, with their window. Where it may but cannot run, the window
+/// stands in for it: `tistyDrawsMermaid` in `app/src/plugins/handed.ts` says when.
 pub const fn handed_over() -> bool {
     cfg!(tisty_flag = "plugins")
 }

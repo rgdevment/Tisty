@@ -3,7 +3,6 @@ import { type Known, type Named, tasksIn } from "../core/marks.ts";
 import { everyDoc, taskNamed } from "./places.ts";
 
 export interface Pointers extends Pick<Known, "docs" | "tasks"> {
-  /** The last time they were asked for, the documents did not come. */
   readonly docsFailed: boolean;
 }
 

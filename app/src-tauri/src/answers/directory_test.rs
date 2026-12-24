@@ -227,19 +227,29 @@ fn a_package_is_refused_while_community_plugins_are_off() {
     assert!(judged.is_none());
 }
 
+fn recorded_as(provenance: &str) -> Installed {
+    serde_json::from_value(serde_json::json!({
+        "id": "kanban-board", "name": "Mine", "version": "0.9.0", "api": "1.0.0", "print": "abc",
+        "provenance": provenance, "declared": [], "granted": []
+    }))
+    .unwrap()
+}
+
 #[test]
 fn the_shelf_marks_what_is_installed() {
     let all = directory_of(vec![entry_of("kanban-board", vec![release_for(b"x")])]);
-    let shown_with = |held| shelved(&all, &all.entries[0], &held, &mac("1.61.0")).unwrap();
+    let shown_with =
+        |held: Vec<Installed>| shelved(&all, &all.entries[0], &held, &mac("1.61.0")).unwrap();
 
-    let shown = shown_with(BTreeMap::from([(
-        "kanban-board".to_owned(),
-        "0.9.0".to_owned(),
-    )]));
-    let other = shown_with(BTreeMap::new());
+    let here = |provenance| vec![recorded_as(provenance)];
+    let shown = shown_with(here("listed"));
+    let from_a_file = shown_with(here("loose"));
+    let none = shown_with(Vec::new());
 
-    assert_eq!(shown.installed.as_deref(), Some("0.9.0"));
-    assert_eq!(other.installed, None);
+    let told = |one: &Shelved| (one.installed.clone(), one.another.clone());
+    assert_eq!(told(&shown), (Some("0.9.0".to_owned()), None));
+    assert_eq!(told(&from_a_file), (None, Some("Mine".to_owned())));
+    assert_eq!(told(&none), (None, None));
     assert_eq!(shown.permissions[0].class, "minimal");
 }
 
@@ -279,7 +289,7 @@ fn two_versions(changed: fn(&mut Release)) -> Directory {
 
 fn shown_and_taken(directory: &Directory) -> (serde_json::Value, serde_json::Value) {
     let here = mac("1.61.0");
-    let shown = shelved(directory, &directory.entries[0], &BTreeMap::new(), &here);
+    let shown = shelved(directory, &directory.entries[0], &[], &here);
     let taken = match offered(directory, "kanban-board", &here).unwrap() {
         Ok(release) => release.version.into(),
         Err(refused) => said(&refused)["code"].clone(),
@@ -672,6 +682,20 @@ fn a_newer_one_from_the_directory_is_told_and_takes_the_place_of_the_one_install
 }
 
 #[test]
+fn one_from_the_directory_never_takes_the_place_of_one_from_a_file_with_the_same_id() {
+    let cache = tempfile::tempdir().unwrap();
+    let records = cache.path().join(tisty_plugin::record::RECORDS);
+    std::fs::create_dir_all(&records).unwrap();
+    let mine = serde_json::to_vec(&recorded_as("loose")).unwrap();
+    std::fs::write(records.join("kanban-board.json"), mine).unwrap();
+
+    let told = said(&delivered_over(cache.path(), "listed"));
+
+    assert_eq!(told["code"], "anotherHere");
+    assert_eq!(told["about"], "Mine");
+}
+
+#[test]
 fn one_sealed_with_another_key_or_by_another_author_takes_nobodys_place() {
     let cache = tempfile::tempdir().unwrap();
     laid_here(cache.path(), "0.9.0", "Ana");
@@ -684,4 +708,32 @@ fn one_sealed_with_another_key_or_by_another_author_takes_nobodys_place() {
     let other = said(&delivered_over(cache.path(), "listed"));
     assert_eq!(other["code"], "otherAuthor");
     assert_eq!(other["about"], "Ana");
+}
+
+#[test]
+fn tistys_own_are_offered_with_no_directory_in_the_language_of_the_person() {
+    use crate::plugin_bundled::{CARRIED, backed_by, settle_one, tests::carried};
+
+    let (resources, cache) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    std::fs::rename(carried(), resources.path().join(CARRIED)).unwrap();
+    settle_one(
+        &resources.path().join(CARRIED),
+        cache.path(),
+        "diary",
+        backed_by(),
+    )
+    .unwrap();
+
+    let all = serde_json::to_value(own(resources.path(), "es", cache.path())).unwrap();
+
+    let all = all.as_array().unwrap();
+    let ids: Vec<&str> = all.iter().map(|one| one["id"].as_str().unwrap()).collect();
+    assert_eq!(ids, OFFICIALS);
+    let diary = all.iter().find(|one| one["id"] == "diary").unwrap();
+    assert_eq!(diary["name"], "Diario");
+    assert_eq!(diary["official"], true);
+    assert_eq!(diary["installed"], diary["version"]);
+    let brainsty = all.iter().find(|one| one["id"] == "brainsty").unwrap();
+    assert!(brainsty["installed"].is_null());
+    assert!(!brainsty["permissions"].as_array().unwrap().is_empty());
 }

@@ -552,7 +552,7 @@ impl Asked<'_> {
     }
 
     fn persons(&self, class: &str) -> bool {
-        self.record.is_official()
+        self.record.came_with_tisty()
             && may_show(self.record, class)
             && kinds::declared(class).is_some_and(|one| one.write.persons)
     }

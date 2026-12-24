@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/icons/tisty-256.png" width="110" height="110" alt="Tisty"/>
+  <img src="https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/icons/tisty-256.png" width="110" height="110" alt="Tisty"/>
 </p>
 
 <h1 align="center">Tisty's help</h1>
@@ -131,5 +131,5 @@ Brainsty helps you with those ties:
 ---
 
 Tisty is free and open source, under the AGPL-3.0.
-The source, the issues and the releases are in the [main repository](https://github.com/rgdevment/Tisty). Its site is [www.tisty.app](https://www.tisty.app/).
-If you take part, in issues or pull requests, you follow the [Code of Conduct](https://github.com/rgdevment/Tisty/blob/main/CODE_OF_CONDUCT.md).
+The source, the issues and the releases are in the [main repository](https://github.com/rgment-dev/Tisty). Its site is [www.tisty.app](https://www.tisty.app/).
+If you take part, in issues or pull requests, you follow the [Code of Conduct](https://github.com/rgment-dev/Tisty/blob/main/CODE_OF_CONDUCT.md).

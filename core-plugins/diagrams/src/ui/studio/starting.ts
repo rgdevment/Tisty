@@ -58,7 +58,6 @@ const KIND_WORDS: Record<DiagramKind, Word> = {
 export const kindName = (kind: DiagramKind, locale: string): string =>
   sayIn(dictionaryOf(locale))(KIND_WORDS[kind]);
 
-// Its own title, from the front matter or the `title` line many kinds take, names it best in a list.
 export const titleOf = (source: string): string => {
   const front = /^\s*---[ \t]*\r?\n([\s\S]*?)\n[ \t]*---/.exec(source);
   const said = front && /^title:[ \t]*(\S.*)$/m.exec(front[1]);
@@ -66,7 +65,6 @@ export const titleOf = (source: string): string => {
   return /^[^\S\r\n\u2028\u2029]*(?:pie[ \t]+)?title[ \t]+(\S.*)$/m.exec(source)?.[1].trim() ?? "";
 };
 
-// The line after the header tells two diagrams of one kind apart in a list.
 export const firstWords = (source: string): string => {
   const lines = source.split("\n");
   const header = headerAt(lines, /^\s*[^\s%]/);

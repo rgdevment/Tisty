@@ -158,7 +158,7 @@ fn prose_and_paths_that_merely_look_long_are_left_alone() {
     for plain in [
         r#"Descarga el instalador desde https://ejemplo.cl/descargas/tisty-1.4.1-x64.msi"#,
         r#"El fichero vive en /home/mario/proyectos/tisty/crates/tisty-core/src/agent.rs"#,
-        r#"git clone https://github.com/rgdevment/tisty.git"#,
+        r#"git clone https://github.com/rgment-dev/tisty.git"#,
     ] {
         assert_eq!(told(plain), None, "lo tomo por secreto: {plain}");
     }

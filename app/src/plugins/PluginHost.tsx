@@ -53,6 +53,7 @@ import { tended } from "./tended";
 import { useThemeChosen, wearTheme } from "./theming";
 import { readTrees } from "./trees";
 import { useSleepers } from "./useSleepers";
+import { wentSeen } from "./went";
 import { told, toldDoc } from "./wrote";
 
 interface Props {
@@ -269,7 +270,11 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
     setTurns(new Set());
     void openedWith(load)
       .catch((): readonly OpenPlugin[] => [])
-      .then(inTurn)
+      .then(async (open) => {
+        // So once the list is in it is known whether what is missing from it was turned off by the person.
+        await wentSeen();
+        return inTurn(open);
+      })
       .finally(() => {
         if (!live) return;
         setTurns(null);

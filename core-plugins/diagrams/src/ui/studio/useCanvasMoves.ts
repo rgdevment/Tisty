@@ -14,7 +14,6 @@ export const chosenOf = (picked: FlowPicked): readonly string[] => {
   return picked?.kind === "nodes" ? picked.ids : [];
 };
 
-/** The flowchart's shapes and lanes as they are dragged and sized, written into the text once let go. */
 export const useCanvasMoves = (
   editing: Flowing,
   still: ReadonlyMap<string, Rect>,
@@ -32,8 +31,7 @@ export const useCanvasMoves = (
           ? { kind: "nodes", ids: choice.several }
           : { kind: "node", id: choice.one },
       ),
-    // Lanes first, then the shapes dropped in them, which may join or leave a lane on the way.
-    // A shape moved by hand ends laying out by itself.
+    // Lanes first, as the shapes dropped with them may join or leave one; moving by hand ends auto layout.
     settle: (spots, laid) => {
       let now = pinned({ ...flow, body: manual(flow.body) }, laid);
       const shifted: { id: string; x: number; y: number }[] = [];

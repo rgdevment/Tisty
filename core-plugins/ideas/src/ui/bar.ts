@@ -6,7 +6,6 @@ import { button } from "./dom.ts";
 import { countSaid } from "./saying.ts";
 import type { Shared } from "./sticky.ts";
 
-/** How many ideas an assistant marked, with what to do about them all. */
 export function marksBar(actions: { drop(): void; unmark(): void }) {
   const said = new Text();
   const who = made("span", { className: "who" }, made("span", { ariaHidden: "true" }, "◆ "), said);

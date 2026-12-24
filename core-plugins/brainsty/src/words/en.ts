@@ -36,7 +36,7 @@ export const en = {
   brainstyFactTags: "Tags",
   brainstyFactWords: "{{name}} · {{other}}",
   brainstyFactWrote: "Last written",
-  brainstyFailed: "The brain could not be read.",
+  brainstyFailed: "Brainsty could not be read.",
   brainstyFilters: "Filters",
   brainstyKeys:
     "Arrows move between nodes, Enter opens, / searches, Esc lets go, right drag or Shift turns",

@@ -2,15 +2,12 @@
 const SETTLED_MS = 250;
 
 export interface Room {
-  /** Looks again at how tall the figure is, and asks for that. */
   measure(): void;
   /** Waits until the figure lies somewhere: Mermaid measures its words there, and with no room they all measure nothing. */
   given(): Promise<void>;
-  /** Asks for at least this height, whatever the figure needs. */
   atLeast(height: number): void;
 }
 
-/** Keeps the page as tall as its figure, asking `fit` for it each time that changes. */
 export function roomFor(figure: HTMLElement, fit: (height: number) => Promise<void>): Room {
   let least = 0;
   let wanted = 0;

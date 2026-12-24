@@ -47,7 +47,7 @@ describe("the plugins page behind its flag", () => {
 
     expect(shown("plugins")).toBe(false);
     expect(offered("pluginsCommunity")).toBe(false);
-    expect(offered("pluginsOfficial")).toBe(false);
+    expect(offered("pluginsInstalled")).toBe(false);
     expect(TABS).not.toContain("plugins");
     expect(GROUPS.flatMap((one) => one.pages)).not.toContain("plugins");
     expect(found("community").map((one) => one.id)).not.toContain("pluginsCommunity");
@@ -68,7 +68,7 @@ describe("the plugins page behind its flag", () => {
     const { shown, found, offered } = await loaded(true, false);
 
     expect(shown("plugins")).toBe(true);
-    expect(offered("pluginsOfficial")).toBe(true);
+    expect(offered("pluginsInstalled")).toBe(true);
     expect(offered("pluginsCommunity")).toBe(false);
     expect(found("community").map((one) => one.id)).not.toContain("pluginsCommunity");
     expect(found("install it from its folder")).toEqual([]);

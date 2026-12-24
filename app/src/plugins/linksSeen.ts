@@ -38,9 +38,14 @@ export async function withAddress(value: unknown): Promise<unknown> {
   );
 }
 
+// Only what the window names its own way, the agents' folders: of the rest its copy may be older than this answer.
 export function withNames(value: unknown): unknown {
   if (!isRecord(value) || !Array.isArray(value.items)) return value;
-  const known = new Map(groupsNow().map((one) => [one.id, one]));
+  const known = new Map(
+    groupsNow()
+      .filter((one) => one.agents)
+      .map((one) => [one.id, one]),
+  );
   const items = value.items.map((one: unknown) => {
     const group = isRecord(one) && typeof one.id === "string" ? known.get(one.id) : undefined;
     return isRecord(one) && group ? { ...one, name: group.name, color: group.color || null } : one;

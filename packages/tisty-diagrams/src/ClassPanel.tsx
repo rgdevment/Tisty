@@ -19,7 +19,6 @@ import { useHands, useSay } from "./handing";
 import { Chosen, Said, Section } from "./panelbits";
 import type { Classing } from "./useClasses";
 
-/** The chosen class with its members, or the chosen relation with its kind, ends and words. */
 export default function ClassPanel({ editing }: Readonly<{ editing: Classing }>) {
   const t = useSay();
   const { button } = useHands().looks;

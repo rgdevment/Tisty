@@ -8,7 +8,7 @@ export type Official = "agents" | "brainsty" | "diagrams" | "diary" | "ideas";
 let went: readonly Official[] = [];
 const listeners = new Set<() => void>();
 
-const now = (): readonly Official[] => went;
+export const wentNow = (): readonly Official[] => went;
 
 export const tellWent = (next: readonly Official[]): void => {
   if (next.join() === went.join()) return;
@@ -19,11 +19,23 @@ export const tellWent = (next: readonly Official[]): void => {
 // Unanswered, what was known stands.
 export const askWent = (): Promise<readonly Official[]> =>
   Promise.resolve()
-    .then(officialsWent)
+    .then(() => officialsWent())
     .then((said) => said ?? went)
     .catch(() => went);
 
-export const seeWent = (): Promise<void> => askWent().then(tellWent);
+let seen: Promise<void> = Promise.resolve();
+
+export const seeWent = (): Promise<void> => {
+  seen = askWent().then(tellWent);
+  return seen;
+};
+
+// The plugins never wait for this answer longer than it: one that is lost must not keep them from opening.
+export const WENT_WITHIN_MS = 1_000;
+
+/** Settles once the last answer asked for is known, or is late. It asks for nothing. */
+export const wentSeen = (): Promise<void> =>
+  Promise.race([seen, new Promise<void>((done) => setTimeout(done, WENT_WITHIN_MS))]);
 
 export const useAllWent = (): readonly Official[] =>
   useSyncExternalStore(
@@ -31,8 +43,8 @@ export const useAllWent = (): readonly Official[] =>
       listeners.add(changed);
       return () => listeners.delete(changed);
     },
-    now,
-    now,
+    wentNow,
+    wentNow,
   );
 
 export const hasWent = (official: Official): boolean => went.includes(official);

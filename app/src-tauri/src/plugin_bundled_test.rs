@@ -9,7 +9,7 @@ fn listed(cache: &Path) -> Vec<(Installed, Opened)> {
     crate::plugin_open::listed(cache, &backs_at(cache))
 }
 
-fn carried() -> PathBuf {
+pub(crate) fn carried() -> PathBuf {
     let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let room = tempfile::tempdir().unwrap().keep();
     for id in OFFICIALS {
@@ -62,7 +62,7 @@ fn what_the_person_turned_off_stays_off_when_the_copy_is_repaired_or_brought_bac
     let repaired = |cache: &Path| {
         settle_one(&carried, cache, "brainsty", PRINTS).unwrap();
     };
-    let after: [&dyn Fn(&Path); 5] = [
+    let after: [&dyn Fn(&Path); 4] = [
         &|cache| {
             std::fs::write(package(cache).join("view.js"), b"x").unwrap();
             repaired(cache);
@@ -78,13 +78,6 @@ fn what_the_person_turned_off_stays_off_when_the_copy_is_repaired_or_brought_bac
         &|cache| {
             std::fs::remove_file(record(cache)).unwrap();
             repaired(cache);
-        },
-        &|cache| {
-            mark_removed(cache, "brainsty").unwrap();
-            std::fs::remove_file(record(cache)).unwrap();
-            std::fs::remove_dir_all(package(cache)).unwrap();
-            restored(&resources, cache, "brainsty").unwrap();
-            crate::plugin_health::cleared(cache, "brainsty").unwrap();
         },
     ];
 
@@ -540,64 +533,6 @@ fn marking_an_official_removed_keeps_it_from_coming_back_at_the_next_settle() {
 }
 
 #[test]
-fn restoring_a_removed_official_installs_it_turned_off_and_clears_the_mark() {
-    let cache = tempfile::tempdir().unwrap();
-    let resources = resources_with(carried());
-    mark_removed(cache.path(), "brainsty").unwrap();
-
-    let settled = restored(&resources, cache.path(), "brainsty").unwrap();
-
-    assert!(matches!(settled, Settled::Installed(_)), "{settled:?}");
-    assert!(!cache.path().join(REMOVED).join("brainsty").exists());
-    assert!(tisty_plugin::approved::is_turned_off(
-        cache.path(),
-        "brainsty"
-    ));
-    assert!(listed(cache.path()).is_empty());
-
-    crate::plugin_health::cleared(cache.path(), "brainsty").unwrap();
-    assert_eq!(listed(cache.path()).len(), 1);
-    assert_eq!(
-        settle_one(&resources.join(CARRIED), cache.path(), "brainsty", PRINTS).unwrap(),
-        Settled::Current
-    );
-}
-
-#[test]
-fn restoring_an_id_that_is_not_an_official_is_refused_and_writes_nothing() {
-    let cache = tempfile::tempdir().unwrap();
-    let resources = resources_with(carried());
-    mark_removed(cache.path(), "other").unwrap();
-
-    let refused = restored(&resources, cache.path(), "other");
-
-    assert!(refused.is_err());
-    assert!(cache.path().join(REMOVED).join("other").exists());
-    assert!(!cache.path().join(PACKAGES).exists());
-    assert!(!cache.path().join(RECORDS).exists());
-}
-
-#[test]
-fn restoring_an_official_nobody_removed_still_installs_it() {
-    let cache = tempfile::tempdir().unwrap();
-    let resources = resources_with(carried());
-
-    let settled = restored(&resources, cache.path(), "brainsty").unwrap();
-
-    assert!(matches!(settled, Settled::Installed(_)), "{settled:?}");
-}
-
-#[test]
-fn restoring_without_the_carried_copy_fails_and_keeps_the_mark() {
-    let (resources, cache) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
-    mark_removed(cache.path(), "brainsty").unwrap();
-
-    assert!(restored(resources.path(), cache.path(), "brainsty").is_err());
-    assert!(listed(cache.path()).is_empty());
-    assert!(cache.path().join(REMOVED).join("brainsty").exists());
-}
-
-#[test]
 fn a_removed_official_that_is_carried_is_listed_away_named_in_the_persons_language() {
     let cache = tempfile::tempdir().unwrap();
     let resources = resources_with(carried());
@@ -633,13 +568,16 @@ fn an_official_goes_by_the_name_tisty_gave_it_whatever_its_record_says() {
 }
 
 #[test]
-fn the_copy_the_installer_carries_says_an_official_in_each_language() {
+fn only_a_copy_of_one_of_tistys_own_is_read_from_the_installer() {
     let resources = resources_with(carried());
 
-    let said = carried_locales(&resources, "diary");
-
-    assert_eq!(said["es"].name.as_deref(), Some("Diario"));
-    assert!(carried_locales(&resources, "kanban-board").is_empty());
+    assert!(
+        copy_of(&resources, "diary")
+            .unwrap()
+            .contains_key("manifest.json")
+    );
+    assert!(copy_of(&resources, "kanban-board").is_none());
+    assert!(copy_of(&resources, "../plugins/diary").is_none());
 }
 
 #[test]
@@ -680,19 +618,6 @@ fn clearing_the_mark_of_an_id_never_marked_is_fine() {
 }
 
 #[test]
-fn a_restore_whose_copy_will_not_lay_down_keeps_the_official_away() {
-    let carried = tempfile::tempdir().unwrap();
-    std::fs::create_dir_all(carried.path().join("brainsty")).unwrap();
-    std::fs::write(carried.path().join("brainsty").join("app.js"), b"x").unwrap();
-    let resources = resources_with(carried.path().to_path_buf());
-    let cache = tempfile::tempdir().unwrap();
-    mark_removed(cache.path(), "brainsty").unwrap();
-
-    assert!(restored(&resources, cache.path(), "brainsty").is_err());
-    assert!(cache.path().join(REMOVED).join("brainsty").exists());
-}
-
-#[test]
 fn the_carried_copy_opens_with_its_words_in_each_language_in_the_shape_the_window_reads() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
     settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
@@ -709,7 +634,7 @@ fn the_carried_copy_opens_with_its_words_in_each_language_in_the_shape_the_windo
 const ASKED: &str = "ui.open";
 
 // An older version of brainsty installed, from before it asked for `ui.open`.
-fn kept_back(carried: &Path, cache: &Path) -> Installed {
+pub(crate) fn kept_back(carried: &Path, cache: &Path) -> Installed {
     let Settled::Installed(mut record) = settle_one(carried, cache, "brainsty", PRINTS).unwrap()
     else {
         panic!("not installed");
@@ -732,12 +657,6 @@ fn disk_of(cache: &Path) -> (Vec<u8>, Vec<u8>) {
         std::fs::read(cache.join(RECORDS).join("brainsty.json")).unwrap(),
         std::fs::read(cache.join(PACKAGES).join("brainsty/view.js")).unwrap(),
     )
-}
-
-fn taken_whole(paused: Paused) -> Answer<Installed> {
-    tisty_plugin::update::approve(paused, tisty_plugin::install::Path::All, false)
-        .map(|record| record.unwrap())
-        .map_err(|_| Refusal::of("invalid"))
 }
 
 #[test]
@@ -773,62 +692,41 @@ fn nothing_is_given_as_paused_when_the_official_is_current() {
     assert!(paused_one(&carried, cache.path(), "brainsty", PRINTS).is_none());
 }
 
-#[test]
-fn approving_the_print_that_was_shown_lays_the_new_version_down() {
-    let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
-    kept_back(&carried, cache.path());
-    let shown = paused_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
-
-    approved_one(
-        &carried,
-        cache.path(),
-        "brainsty",
-        PRINTS,
-        &shown.record.print,
-        taken_whole,
-    )
-    .unwrap();
-
-    let record = record_in(cache.path(), "brainsty").unwrap();
-    assert_eq!(record.version, shown.record.version);
-    assert_eq!(record.print, shown.record.print);
-    assert!(record.granted.iter().any(|one| one.id == ASKED));
-    assert_eq!(
-        settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap(),
-        Settled::Current
-    );
-    assert_eq!(listed(cache.path()).len(), 1);
-}
-
-fn waits(cache: &Path) -> bool {
+pub(crate) fn waits(cache: &Path) -> bool {
     crate::plugin_health::marks(cache).is_paused("brainsty")
 }
 
 #[test]
-fn a_paused_official_is_marked_for_the_agents_until_the_person_allows_it() {
+fn an_official_a_later_tisty_brought_opens_again_after_going_back_with_its_permissions_and_its_data()
+ {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
-    kept_back(&carried, cache.path());
-    assert!(!waits(cache.path()));
-
-    settled_and_told(&carried, cache.path(), "brainsty", PRINTS).unwrap();
-    assert!(waits(cache.path()));
-
-    let shown = paused_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
-    let print = &shown.record.print;
-    let refuse = |_| Err(Refusal::of("scopeMissing"));
-    approved_one(&carried, cache.path(), "brainsty", PRINTS, print, refuse).unwrap_err();
-    assert!(waits(cache.path()));
-
-    approved_one(
-        &carried,
-        cache.path(),
-        "brainsty",
-        PRINTS,
-        print,
-        taken_whole,
+    let Settled::Installed(mut later) =
+        settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap()
+    else {
+        panic!("not installed");
+    };
+    later.version = "99.0.0".to_owned();
+    later.print = "later".to_owned();
+    later.granted.retain(|one| one.id != "docs.locked");
+    let kept = later.granted.clone();
+    std::fs::write(
+        cache.path().join(RECORDS).join("brainsty.json"),
+        serde_json::to_vec(&later).unwrap(),
     )
     .unwrap();
-    assert!(!waits(cache.path()));
+    std::fs::write(
+        cache.path().join(PACKAGES).join("brainsty/view.js"),
+        b"later",
+    )
+    .unwrap();
+
+    let settled = settled_and_told(&carried, cache.path(), "brainsty", PRINTS).unwrap();
+
+    assert!(matches!(settled, Settled::Updated(_)), "{settled:?}");
+    let now = record_in(cache.path(), "brainsty").unwrap();
+    assert_ne!(now.version, "99.0.0");
+    assert_eq!(now.granted, kept);
+    assert_eq!(ids_open(cache.path()), ["brainsty"]);
 }
 
 #[test]
@@ -850,69 +748,6 @@ fn an_installer_copy_that_does_not_read_leaves_the_mark_as_it_was() {
     settled_and_told(nothing.path(), cache.path(), "brainsty", PRINTS).unwrap_err();
 
     assert!(waits(cache.path()));
-}
-
-#[test]
-fn approving_another_print_than_the_one_shown_changes_nothing() {
-    let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
-    kept_back(&carried, cache.path());
-    let before = disk_of(cache.path());
-
-    let refusal = approved_one(
-        &carried,
-        cache.path(),
-        "brainsty",
-        PRINTS,
-        "another",
-        taken_whole,
-    )
-    .unwrap_err();
-
-    assert_eq!(refusal.code, "notAnUpdate");
-    assert_eq!(disk_of(cache.path()), before);
-}
-
-#[test]
-fn approving_when_nothing_is_paused_is_not_an_update() {
-    let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
-    settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
-    let before = disk_of(cache.path());
-    let print = record_in(cache.path(), "brainsty").unwrap().print;
-
-    let refusal = approved_one(
-        &carried,
-        cache.path(),
-        "brainsty",
-        PRINTS,
-        &print,
-        taken_whole,
-    )
-    .unwrap_err();
-
-    assert_eq!(refusal.code, "notAnUpdate");
-    assert_eq!(disk_of(cache.path()), before);
-}
-
-#[test]
-fn a_choice_that_is_refused_leaves_the_paused_official_as_it_was() {
-    let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
-    kept_back(&carried, cache.path());
-    let shown = paused_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
-    let before = disk_of(cache.path());
-
-    let refusal = approved_one(
-        &carried,
-        cache.path(),
-        "brainsty",
-        PRINTS,
-        &shown.record.print,
-        |_| Err(Refusal::of("scopeMissing")),
-    )
-    .unwrap_err();
-
-    assert_eq!(refusal.code, "scopeMissing");
-    assert_eq!(disk_of(cache.path()), before);
-    assert!(paused_one(&carried, cache.path(), "brainsty", PRINTS).is_some());
 }
 
 #[test]

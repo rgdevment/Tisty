@@ -88,7 +88,7 @@ Anótala así, sin abrir la ventana ni elegir una carpeta:
 - El atajo de la idea queda apagado hasta que lo elijas, porque `Ctrl` + `Alt` es AltGr en muchos teclados.
 - Sin teclado, toca el **+** al final de la fila de vistas. Abre la misma captura.
 
-![Ideas como notas adhesivas de colores, cada una con su fecha y su minuto, escritas a mano: Fotos del viaje a la Patagonia en el diario, Calendario de Rina con colores por tipo de visita, Medir el costo de cada herramienta del MCP en tokens](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/es-ideas-light.webp)
+![Ideas como notas adhesivas de colores, cada una con su fecha y su minuto, escritas a mano: Fotos del viaje a la Patagonia en el diario, Calendario de Rina con colores por tipo de visita, Medir el costo de cada herramienta del MCP en tokens](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/es-ideas-light.webp)
 
 **Se ve como notas pegadas en una hoja**
 
@@ -153,7 +153,7 @@ No es una nota por día, que serían 365 documentos al año. Es un libro por añ
 Hoy va arriba.
 Un día en el que no escribiste nunca aparece.
 
-![El Diario el viernes 20: arriba el recuadro ¿Qué pasó hoy? y, debajo, la línea de días, 19, 17, 15, 12, 8 y 3, cada uno con lo escrito y las tareas cerradas ese día plegadas, como 2 tareas cerradas; en la barra, Diario 2026 con una página por mes](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/es-diario-light.webp)
+![El Diario el viernes 20: arriba el recuadro ¿Qué pasó hoy? y, debajo, la línea de días, 19, 17, 15, 12, 8 y 3, cada uno con lo escrito y las tareas cerradas ese día plegadas, como 2 tareas cerradas; en la barra, Diario 2026 con una página por mes](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/es-diario-light.webp)
 
 **Escribir hoy**
 
@@ -907,7 +907,7 @@ Más en [Un día con tu agente](Agentes-y-MCP#un-día-con-tu-agente).
 
 ## Compartir
 
-![Comparte lo que sabes, cifrado: se cifra en tu equipo antes de salir y va firmado por ti, se abre en cualquier navegador sin cuenta y se va solo tras los días sin uso que elijas](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/web/es-08-folio.png)
+![Comparte lo que sabes, cifrado: se cifra en tu equipo antes de salir y va firmado por ti, se abre en cualquier navegador sin cuenta y se va solo tras los días sin uso que elijas](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/web/es-08-folio.png)
 
 Cuando otra persona necesita lo que sabes (tu PO, el QA que llega al proyecto, otro equipo), le entregas el documento.
 Compartir pasa por Folio, un servicio aparte de Tisty.

@@ -13,7 +13,6 @@ export interface Scheming {
   readonly redo: (() => void) | null;
 }
 
-// What makes a choice that one, whatever place it has: a table's name, a column's, a relation's ends and words.
 const signOf = (schema: Schema, picked: Picked): string | null => {
   if (!picked) return null;
   if (picked.kind === "table") return tableOf(schema, picked.name) ? picked.name : null;
@@ -54,7 +53,6 @@ const foundAgain = (schema: Schema, picked: Picked, sign: string | null): Picked
   return index >= 0 ? { kind: "relation", index } : null;
 };
 
-/** The text read as a schema, while it is one the window can keep; every change is written back into the text. */
 export const useSchema = (text: string, setText: (text: string) => void): Scheming | null => {
   const schema = useMemo(() => (kindOf(text) === "erDiagram" ? readSchema(text) : null), [text]);
   const [chosen, setChosen] = useState<{ picked: Picked; sign: string | null }>({

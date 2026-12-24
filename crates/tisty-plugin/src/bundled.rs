@@ -32,14 +32,6 @@ pub fn prints_under(plugins: &Folder) -> io::Result<Vec<(String, String)>> {
     Ok(all)
 }
 
-// What each official did in 1.60.0, before it was a plugin, without asking: named here one by one, so a new optional is asked for.
-const AS_BEFORE: &[(&str, &[&str])] = &[
-    ("agents", &["docs.locked", "platform.wsl"]),
-    ("brainsty", &["docs.locked"]),
-    ("diary", &["ui.open"]),
-    ("ideas", &["tasks.read"]),
-];
-
 /// What this computer knows of an official before its copy is laid down.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Before<'a> {
@@ -59,14 +51,17 @@ pub enum Settled {
     Refused(Refusal),
 }
 
-fn answered_for(package: &Package, prints: Prints<'_>) -> Result<Provenance, Refusal> {
+/// The copy the installer carries, let in as Tisty's own only when it is the very one this Tisty was built with.
+pub fn carried(package: &Package, prints: Prints<'_>) -> Result<Admission, Refusal> {
     let (id, print) = (manifest::read(package.manifest())?.id, package.print());
-    let built_with = prints.contains(&(id.as_str(), print.as_str()));
-    Ok(if built_with {
-        Provenance::ReviewedToChangeTisty
-    } else {
-        Provenance::Loose
-    })
+    if !prints.contains(&(id.as_str(), print.as_str())) {
+        return Err(Refusal::ReservedId(id));
+    }
+    let admission = admit(package, Provenance::ReviewedToChangeTisty)?;
+    match admission.came_with_tisty() {
+        true => Ok(admission),
+        false => Err(Refusal::ReservedId(id)),
+    }
 }
 
 // The installer's copy of an official plugin: installed once, brought up to date, never back after the person removed it.
@@ -74,16 +69,13 @@ pub fn settle(package: &Package, prints: Prints<'_>, before: Before<'_>) -> Sett
     if before == Before::Removed {
         return Settled::Declined;
     }
-    let admission = match answered_for(package, prints).and_then(|by| admit(package, by)) {
+    let admission = match carried(package, prints) {
         Ok(admission) => admission,
         Err(why) => return Settled::Refused(why),
     };
-    if !admission.is_official() {
-        return Settled::Refused(Refusal::ReservedId(admission.manifest().id.clone()));
-    }
     match before {
         Before::Installed(was) if was.print == admission.print() => {
-            if was.is_official() {
+            if was.came_with_tisty() {
                 return Settled::Current;
             }
             Settled::Updated(Installed {
@@ -105,23 +97,14 @@ pub fn settle(package: &Package, prints: Prints<'_>, before: Before<'_>) -> Sett
             Err(Refusal::NotNewer(_)) => Settled::Current,
             Err(why) => Settled::Refused(why),
         },
-        Before::Never => laid_down(&admission, &as_before(&admission)),
+        Before::Never => {
+            let all: Vec<Grant> = admission.optional().map(Grant::of).collect();
+            laid_down(&admission, &all)
+        }
+        // What the person had turned off is not known, so nothing they could have turned off comes back on.
         Before::Lost => laid_down(&admission, &[]),
         Before::Removed => Settled::Declined,
     }
-}
-
-pub(crate) fn as_before(admission: &Admission) -> Vec<Grant> {
-    let id = admission.manifest().id.as_str();
-    let named = AS_BEFORE
-        .iter()
-        .find(|(official, _)| *official == id)
-        .map_or(&[][..], |(_, all)| *all);
-    admission
-        .optional()
-        .filter(|one| named.contains(&one.rule.id))
-        .map(Grant::of)
-        .collect()
 }
 
 fn laid_down(admission: &Admission, more: &[Grant]) -> Settled {

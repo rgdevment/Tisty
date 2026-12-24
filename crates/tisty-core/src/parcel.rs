@@ -32,7 +32,7 @@ plain Markdown you can read in any editor. Nothing here needs Tisty to be read.
 Tisty opens it whole, with the folders, the titles and the attachments back in
 place: File > Open a parcel. It is free and open source, for Windows and macOS.
 
-  https://github.com/rgdevment/Tisty
+  https://github.com/rgment-dev/Tisty
 
 ---
 
@@ -44,7 +44,7 @@ que puedes leer en cualquier editor. Nada de aqui necesita Tisty para leerse.
 Tisty lo abre entero, con las carpetas, los titulos y los adjuntos en su sitio:
 Archivo > Abrir un paquete. Es gratis y de codigo abierto, para Windows y macOS.
 
-  https://github.com/rgdevment/Tisty
+  https://github.com/rgment-dev/Tisty
 ";
 const CARRIED: [&str; 2] = ["docs", "attachments"];
 const AT_MOST: u64 = 8 * 1024 * 1024 * 1024;

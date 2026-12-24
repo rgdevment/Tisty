@@ -13,7 +13,6 @@ export interface Flowing {
   readonly redo: (() => void) | null;
 }
 
-// An edge is what joins two nodes, told apart from a twin by which of them it is.
 const edgeSigns = (flow: Flow) => {
   const seen = new Map<string, number>();
   return flow.edges.map((one) => {
@@ -47,7 +46,6 @@ const foundAgain = (flow: Flow, picked: FlowPicked, sign: string | null): FlowPi
   return index >= 0 ? { kind: "edge", index } : null;
 };
 
-/** The text read as a flowchart, while it is one the window can keep; every change is written back into the text. */
 export const useFlow = (text: string, setText: (text: string) => void): Flowing | null => {
   const flow = useMemo(() => (kindOf(text) === "flowchart" ? readFlow(text) : null), [text]);
   const [chosen, setChosen] = useState<{ picked: FlowPicked; sign: string | null }>({
@@ -63,7 +61,6 @@ export const useFlow = (text: string, setText: (text: string) => void): Flowing 
     picked: foundAgain(flow, chosen.picked, chosen.sign),
     change: (made) => {
       if (!made) return;
-      // While it lays itself out, no place is kept.
       const written = writeFlow({
         ...flow,
         head: made.head ?? flow.head,

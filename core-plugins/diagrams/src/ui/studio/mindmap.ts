@@ -19,7 +19,6 @@ export interface Idea {
   // The line and its indent as read, written back as is while the idea is untouched.
   readonly line?: string;
   readonly indent?: string;
-  // Icons, classes, comments and blank lines under it, kept as written.
   readonly after: readonly string[];
 }
 
@@ -89,7 +88,7 @@ type Reading = Omit<Idea, "children" | "after"> & { children: Reading[]; after: 
 
 const MIND = /^\s*mindmap\b/;
 
-/** The map a `mindmap` diagram draws, or `null` when it holds something the window cannot keep. */
+/** Null when it holds something the window cannot keep. */
 export const readMind = (source: string): Mind | null => {
   const lines = source.replace(/\r/g, "").split("\n");
   const opening = headerAt(lines, MIND);

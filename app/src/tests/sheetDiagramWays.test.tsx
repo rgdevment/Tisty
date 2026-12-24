@@ -6,7 +6,7 @@ const given = vi.hoisted(() => [] as { onDiagram?: unknown; onDiagramExport?: un
 
 vi.mock("../plugins/handed", async (whole) => ({
   ...(await whole<typeof import("../plugins/handed")>()),
-  tistyDrawsMermaid: () => side.own,
+  useTistyDrawsMermaid: () => side.own,
 }));
 vi.mock("../ui/Page", () => ({
   default: (props: (typeof given)[number]) => {

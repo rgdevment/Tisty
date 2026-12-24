@@ -209,7 +209,6 @@ const framedPicture = (scene: Scene, picture: Picture): Picture => {
   };
 };
 
-// Groups behind, then lines, then their words, then the boxes over the ends of the lines.
 const graph = (scene: Scene, palette: Palette, box: (id: string, rect: Rect) => string) => {
   const { at } = scene.laid;
   const joined = joinedIn(scene);
@@ -235,7 +234,6 @@ const graph = (scene: Scene, palette: Palette, box: (id: string, rect: Rect) => 
     ...joined.flatMap(({ one, way }) =>
       one.label ? [pill(way.labelX, way.labelY, one.label, palette, palette.accent)] : [],
     ),
-    // A relation's cardinalities sit just off its ends, as on the canvas.
     ...joined.flatMap(({ one, way }) =>
       [
         { said: one.startLabel, end: endWordAt(way.from, way.fromSide) },
@@ -248,7 +246,6 @@ const graph = (scene: Scene, palette: Palette, box: (id: string, rect: Rect) => 
   ].join("");
 };
 
-// The window draws each shape from this same outline, so the picture matches it.
 const node = (
   shape: FlowShape,
   rect: Rect,

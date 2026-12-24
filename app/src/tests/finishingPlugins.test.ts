@@ -7,6 +7,7 @@ const held = vi.hoisted(() => ({
   looks: undefined as undefined | (() => Promise<unknown>),
   blocks: [] as unknown[],
   inForce: undefined as undefined | (() => Promise<unknown[]>),
+  went: [] as string[],
 }));
 
 vi.mock("../featureFlags", async (original) => ({
@@ -24,6 +25,7 @@ vi.mock("../api/app", () => ({
 }));
 vi.mock("../api/plugins", () => ({
   pluginsInForce: () => (held.inForce ? held.inForce() : Promise.resolve([])),
+  officialsWent: async () => held.went,
 }));
 vi.mock("../plugins/pictures", async (original) => ({
   ...(await original<typeof import("../plugins/pictures")>()),
@@ -166,7 +168,7 @@ describe("finishing what is asked with what the plugins draw", () => {
     expect(answers[0].html).toContain("a=1");
   });
 
-  it("draws a shared diagram only while a plugin in force draws its fence", async () => {
+  it("draws a shared diagram unless the person turned its plugin off or the plugins cannot be read", async () => {
     const asked = [
       {
         name: "a",
@@ -181,15 +183,20 @@ describe("finishing what is asked with what the plugins draw", () => {
       },
     };
     held.asked = asked;
-    held.inForce = async () => [];
-    await finishWhatIsAsked();
     held.inForce = async () => [drawer];
     await finishWhatIsAsked();
+    held.inForce = async () => [];
+    await finishWhatIsAsked();
+    held.went = ["diagrams"];
+    await finishWhatIsAsked();
+    held.went = [];
+    held.inForce = () => Promise.reject(new Error("no"));
+    await finishWhatIsAsked();
 
-    const [[without], [with_]] = held.answered as [Answer[], Answer[]];
-    expect(without.html).toContain('<figure class="code">');
-    expect(without.notDrawn).toBe(0);
-    expect(with_.html).toContain('<figure class="diagram">');
+    const kinds = (held.answered as Answer[][]).map(
+      ([one]) => /<figure class="(\w+)">/.exec(one.html)?.[1],
+    );
+    expect(kinds).toEqual(["diagram", "diagram", "code", "code"]);
   });
 
   it("answers null when what is asked cannot be read", async () => {

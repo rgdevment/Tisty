@@ -67,7 +67,6 @@ export const STEP = 1.2;
 
 const held = (scale: number) => Math.min(MOST, Math.max(LEAST, scale));
 
-/** Zooms keeping still the point under the pointer, so the eye does not lose its place. */
 export const zoomedAt = (view: View, by: number, point: { x: number; y: number }): View => {
   const scale = held(view.scale * by);
   const grown = scale / view.scale;
@@ -78,7 +77,6 @@ export const zoomedAt = (view: View, by: number, point: { x: number; y: number }
   };
 };
 
-// A small diagram is shown at its own size rather than blown up to fill the room.
 export const fitted = (drawn: Size, room: Size, margin = 32): View => {
   if (drawn.wide <= 0 || drawn.tall <= 0) return { scale: 1, x: margin, y: margin };
   const scale = held(
@@ -91,7 +89,6 @@ export const fitted = (drawn: Size, room: Size, margin = 32): View => {
   };
 };
 
-/** The size Mermaid drew at, read from the SVG's own `viewBox`. */
 export const sizeOf = (svg: string): Size | null => {
   const box = /viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)\s*"/.exec(svg);
   if (!box) return null;

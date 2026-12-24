@@ -33,7 +33,7 @@ import { DOC, taskCard } from "../markdown";
 import { type Held, type PiecePlace, viewPiece } from "../pieceWindow";
 import { docPlaced, docPlacedNear } from "../placing";
 import type { BlockOpener, BlockReach } from "../plugins/blocks";
-import { tistyDrawsMermaid } from "../plugins/handed";
+import { useTistyDrawsMermaid } from "../plugins/handed";
 import { named } from "../previews";
 import { handsOver, settled as savedAll } from "../saving";
 import { inEditor, reanchored, touches } from "./anchoring";
@@ -252,6 +252,7 @@ export default function Sheet(props: Readonly<Props>) {
   const [arrived, setArrived] = useState(0);
   // A page asked to be drawn anew with the same words is drawn all the same: the page it shows may not match them.
   const [redrawn, setRedrawn] = useState(0);
+  const tistyDraws = useTistyDrawsMermaid();
   const shownFile = useRef<string | null | undefined>(null);
   const shownBody = useRef<string | null>(null);
   // Drawn another way, the same words are drawn again over the page, so the Markdown view waits for that page.
@@ -1297,11 +1298,9 @@ export default function Sheet(props: Readonly<Props>) {
           onTaskDone={props.onTaskDone && ((id, title) => said.current.onTaskDone?.(id, title))}
           onTaskStep={props.onTaskStep && ((...asked) => said.current.onTaskStep?.(...asked))}
           again={`${arrived}:${redrawn}:${props.again ?? ""}`}
-          onDiagram={
-            reading || fixed || !props.wholeable || !tistyDrawsMermaid() ? undefined : diagram
-          }
+          onDiagram={reading || fixed || !props.wholeable || !tistyDraws ? undefined : diagram}
           blocks={blocks}
-          onDiagramExport={fixed || !tistyDrawsMermaid() ? undefined : diagramOut}
+          onDiagramExport={fixed || !tistyDraws ? undefined : diagramOut}
           onPiece={piece}
           onOutline={(heads) => said.current.onOutline?.(heads)}
           onShown={(page, body, failed, drawnWith) => {

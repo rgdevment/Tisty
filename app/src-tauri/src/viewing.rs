@@ -17,6 +17,8 @@ use tisty_core::api::documents::address;
 use tisty_core::api::documents::docs;
 
 #[cfg(tisty_flag = "plugins")]
+mod known_block;
+#[cfg(tisty_flag = "plugins")]
 pub(crate) mod plugin_setup;
 #[cfg(tisty_flag = "plugins")]
 pub(crate) mod plugin_unsaved;
@@ -81,6 +83,8 @@ pub struct Fenced {
     pub paper: Paper,
     pub place: tisty_markdown::diagrams::Place,
     pub was: String,
+    /// The whole document as it was when `place` and `was` were read from it.
+    pub knew: std::sync::Arc<str>,
     pub language: String,
     pub plugin: String,
 }

@@ -1,6 +1,7 @@
 import { drawn, made, place, say } from "../../sdk/draw.ts";
 import type { Group, Network } from "../core/network.ts";
 import { remembered } from "../core/remembered.ts";
+import { counted, NODES, TIES } from "../words/format.ts";
 import { fill, t } from "../words/index.ts";
 import type { Motions } from "./graph/living.ts";
 import { type Palette, paletteNow, type Shape } from "./graph/looks.ts";
@@ -13,8 +14,7 @@ const FEW = 6;
 export interface Key {
   readonly network: Network;
   readonly groups: readonly Group[];
-  /** Null where nothing moves, so there is nothing to turn. */
-  readonly motions: Motions | null;
+  readonly motions: Motions;
 }
 
 function dot(shape: Shape, size: number, color: string): HTMLElement {
@@ -100,7 +100,19 @@ function linesPart({ lines, alike }: Legend): HTMLElement {
   ]);
 }
 
-const partsOf = (legend: Legend, more: HTMLElement, all: boolean): HTMLElement[] => [
+// The header says how many, and nothing in it can be hovered: Tisty's strip to drag the window lies over it.
+const leftOutPart = (leftOut: NonNullable<Network["leftOut"]>): HTMLElement =>
+  part(fill("brainstyLeftOut", counted(leftOut.nodes, NODES), counted(leftOut.edges, TIES)), [
+    made("p", { className: "left-out" }, t("brainstyLeftOutWhy")),
+  ]);
+
+const partsOf = (
+  legend: Legend,
+  leftOut: Network["leftOut"],
+  more: HTMLElement,
+  all: boolean,
+): HTMLElement[] => [
+  ...(leftOut ? [leftOutPart(leftOut)] : []),
   part(
     t("brainstyLegendKinds"),
     legend.kinds.map((one) =>
@@ -117,7 +129,6 @@ const partsOf = (legend: Legend, more: HTMLElement, all: boolean): HTMLElement[]
   ...(legend.lines.length > 0 || legend.alike ? [linesPart(legend)] : []),
 ];
 
-/** What each shape, colour and line of the network means, folded until the person opens it. */
 export function legendPanel(hands: Pick<Hands, "kept" | "keep">, turn: (motions: Motions) => void) {
   let drawnAs: Key | null = null;
   let isOpen = hands.kept("legend");
@@ -167,7 +178,7 @@ export function legendPanel(hands: Pick<Hands, "kept" | "keep">, turn: (motions:
     const rest = legend.groups.length - FEW;
     say(more, all ? t("brainstyLegendFewer") : fill("brainstyLegendMore", String(rest)));
     const now = JSON.stringify([legend, all, t("brainstyLegend"), t("brainstyLegendColours")]);
-    if (now !== was) parts = partsOf(legend, more, all);
+    if (now !== was) parts = partsOf(legend, network.leftOut, more, all);
     was = now;
     return parts;
   };
@@ -180,13 +191,11 @@ export function legendPanel(hands: Pick<Hands, "kept" | "keep">, turn: (motions:
     say(name, t("brainstyLegend"));
     head.ariaExpanded = String(isOpen);
     if (isOpen) {
-      if (motions) {
-        place(motion, [
-          travel(t("brainstyTravellers"), motions.travel),
-          spin(t("brainstyTurning"), motions.spin),
-        ]);
-      }
-      place(inside, [motions && motion, ...partsNow(key)]);
+      place(motion, [
+        travel(t("brainstyTravellers"), motions.travel),
+        spin(t("brainstyTurning"), motions.spin),
+      ]);
+      place(inside, [motion, ...partsNow(key)]);
     }
     place(element, [head, isOpen ? inside : null]);
     return element;

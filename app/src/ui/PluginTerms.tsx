@@ -1,7 +1,7 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { t } from "../locales";
 
-const TERMS = "https://github.com/rgdevment/Tisty/blob/main/TERMS.md";
+const TERMS = "https://github.com/rgment-dev/Tisty/blob/main/TERMS.md";
 
 export default function PluginTerms() {
   return (

@@ -12,7 +12,6 @@ const EDGE = 8;
 // What opens a menu may lie outside the page, where a second press of it is not heard here.
 let closing = () => {};
 
-/** A menu under what opened it, walked with the arrows and gone with Escape or a press outside. */
 export function menu(
   under: HTMLElement | number,
   label: string,

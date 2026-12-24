@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Filed } from "../core";
+import { setOpen } from "../plugins/host";
 import { tellWent } from "../plugins/went";
 import Docs from "../ui/Docs";
 
@@ -47,7 +48,10 @@ const shown = (visit: object) => (
   <Docs open={MONTH} visit={visit} known={known} onKept={vi.fn()} onError={vi.fn()} />
 );
 
-afterEach(() => tellWent([]));
+afterEach(() => {
+  tellWent([]);
+  setOpen(null);
+});
 
 describe("a diary month written as a document", () => {
   it("opens as any document once the person turned the diary off, and as the diary when it is back", async () => {
@@ -61,6 +65,13 @@ describe("a diary month written as a document", () => {
     act(() => tellWent([]));
     expect(await screen.findByTestId("days")).toBeTruthy();
     expect(screen.queryByTestId("sheet")).toBeNull();
+  });
+
+  it("goes on as the diary when its plugin only stopped or cannot run", async () => {
+    setOpen([]);
+    render(shown({ named: "docs", doc: MONTH }));
+
+    expect(await screen.findByTestId("days")).toBeTruthy();
   });
 
   it("heads this month with today as the core names it", async () => {

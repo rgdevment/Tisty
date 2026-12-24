@@ -12,7 +12,6 @@ interface Writing {
   leave(text: string): void;
 }
 
-/** Where the words of an idea are written, and how many more fit once few do. */
 export function writing(first: string, { typed, write, leave }: Writing) {
   let was = first;
   let told = first;

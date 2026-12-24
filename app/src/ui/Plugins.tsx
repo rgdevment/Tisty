@@ -13,11 +13,10 @@ import {
   pluginConfigure,
   pluginDrawsMermaid,
   pluginForget,
-  pluginHide,
   pluginLook,
+  pluginLookOwn,
   pluginPlaces,
   pluginRemove,
-  pluginRestore,
   pluginsAhead,
   pluginsAway,
   pluginsCommunity,
@@ -29,7 +28,7 @@ import {
 } from "../api/pluginKeeping";
 import { pluginsResume } from "../api/pluginStart";
 import { COMMUNITY_PLUGINS } from "../featureFlags";
-import { fill, t } from "../locales";
+import { fill, locale, t } from "../locales";
 import { letGo, reopened } from "../plugins/health";
 import { useHosted } from "../plugins/host";
 import { isOn, refusedAs, saidOf, troubleOf } from "../plugins/keeping";
@@ -40,9 +39,9 @@ import type { Word } from "./Card";
 import Modal from "./Modal";
 import PluginExplorer from "./PluginExplorer";
 import PluginInstall from "./PluginInstall";
-import PluginRows, { PluginsFolded } from "./PluginRows";
+import { PluginsFolded } from "./PluginRows";
 import { Feedback, Note, NoteButton } from "./RowNotes";
-import { Band, Knob, Line, mild, strong } from "./Rows";
+import { Knob, Line, mild, strong } from "./Rows";
 import SettingsBand from "./SettingsBand";
 
 interface Props {
@@ -51,10 +50,6 @@ interface Props {
 }
 
 type PluginCard = "plugins" | "pluginsAdd" | "pluginsCommunity";
-
-// What is said of one goes where it is listed.
-const OTHERS: PluginCard = COMMUNITY_PLUGINS ? "pluginsCommunity" : "plugins";
-const cardOf = (row: Row): PluginCard => (row.official ? "plugins" : OTHERS);
 
 interface Refusal {
   code: string;
@@ -136,17 +131,23 @@ export default function Plugins({ tell, fail }: Props) {
     if (looked.kind !== "card") return setRefused({ ...looked, keeps });
     if (!(looked.replaces && nothingToTell(looked))) return setCard(looked);
     const said = fill("pluginUpdated", saidOf(looked, "name"), looked.version);
-    return done(OTHERS, updated(looked, NOTHING_NEW), said);
+    return done("plugins", updated(looked, NOTHING_NEW), said);
   };
 
-  const update = (row: Row) => {
+  const looking = (look: Promise<Judged>, keeps?: string) => {
     setWorking(true);
-    setBringing(row.id);
-    directoryInstall(row.id)
-      .finally(() => setBringing(null))
-      .then((looked) => taken(looked, row.version))
-      .catch((problem) => fail({ card: OTHERS, text: troubleOf(problem) }))
+    look
+      .then((looked) => taken(looked, keeps))
+      .catch((problem) => fail({ card: "plugins", text: troubleOf(problem) }))
       .finally(() => setWorking(false));
+  };
+  const update = (row: Row) => {
+    if (row.official) return looking(pluginLookOwn(row.id), row.version);
+    setBringing(row.id);
+    looking(
+      directoryInstall(row.id).finally(() => setBringing(null)),
+      row.version,
+    );
   };
 
   const resume = (said: string) => doing("pluginsAdd", pluginsResume().then(reopened), said);
@@ -169,43 +170,32 @@ export default function Plugins({ tell, fail }: Props) {
       .then(reopened);
   const turn = (row: Row, on: boolean) => {
     const start = () => (row.failed ? pluginsResume() : pluginTurnOn(row.id)).then(reopened);
-    doing(cardOf(row), on ? start() : stop(row.id));
+    doing("plugins", on ? start() : stop(row.id));
   };
   const remove = async (row: Row) => {
     const said = fill("pluginRemoveSure", row.name);
-    if (!(await sure(said, { yes: t("pluginRemove"), no: t("cancel") }))) return;
-    doing(OTHERS, pluginRemove(row.id).then(reopened), fill("pluginRemoved", row.name));
+    const back = row.official ? `${said} ${t("pluginRemoveBack")}` : said;
+    if (!(await sure(back, { yes: t("pluginRemove"), no: t("cancel") }))) return;
+    letGo(row.id);
+    doing("plugins", pluginRemove(row.id).then(reopened), fill("pluginRemoved", row.name));
   };
-  const setAside = (row: Row) =>
-    row.official
-      ? doing(
-          "plugins",
-          stop(row.id).then(() => pluginHide(row.id, true)),
-          fill(row.turnedOff ? "pluginHid" : "pluginHidOff", row.name),
-        )
-      : void remove(row);
-  // Either way it comes back off, until the person turns it on.
-  const show = (one: Row | Away) =>
-    doing(
-      "plugins",
-      "hidden" in one ? pluginHide(one.id, false) : pluginRestore(one.id).then(reopened),
-      fill("pluginShown", one.name),
-    );
 
   const community = listed?.community ?? false;
-  const rows = listed?.plugins.map(spoken) ?? [];
-  const officials = rows.filter((row) => row.official);
-  const others = rows.filter((row) => !row.official);
+  const rows = (listed?.plugins ?? [])
+    .map(spoken)
+    .sort((one, other) => one.name.localeCompare(other.name, locale()));
   const running = (row: Row) =>
-    community && isOn(row, paused.find((one) => one.id === row.id) ?? null);
+    (community || row.official) && isOn(row, paused.find((one) => one.id === row.id) ?? null);
+  const replaced = card?.replaces ? rows.find((one) => one.id === card.id) : undefined;
   const each = {
     paused,
     ahead,
     bringing,
     working,
+    community,
     onTurn: turn,
     onConfigure: configure,
-    onAway: setAside,
+    onRemove: (row: Row) => void remove(row),
     onUpdate: update,
   };
   // What a plugin may do is asked here, so a plugin's theme never dresses this page or its dialogs.
@@ -232,7 +222,8 @@ export default function Plugins({ tell, fail }: Props) {
         <PluginInstall
           card={card}
           places={places}
-          has={card.replaces ? rows.find((one) => one.id === card.id)?.granted : undefined}
+          has={replaced?.granted}
+          over={replaced?.name}
           onClose={() => {
             setCard(null);
             void pluginForget().catch(() => {});
@@ -242,7 +233,7 @@ export default function Plugins({ tell, fail }: Props) {
             const said = card.replaces
               ? fill("pluginUpdated", name, card.version)
               : fill("pluginInstalled", name);
-            doing(OTHERS, reopened(), said);
+            doing("plugins", reopened(), said);
           }}
         />
       )}
@@ -284,57 +275,43 @@ export default function Plugins({ tell, fail }: Props) {
           </Note>
         </div>
       )}
-      <SettingsBand row="pluginsOfficial" which="plugins">
-        <PluginRows rows={officials.filter((row) => !row.hidden)} {...each} />
-        <Hidden
-          all={[...officials.filter((row) => row.hidden), ...away]}
-          working={working}
-          onShow={show}
-        />
-      </SettingsBand>
-
-      {(COMMUNITY_PLUGINS || others.length > 0) && (
-        <section data-community>
-          <Band
-            label={t("pluginsOthers")}
-            tag={
-              others.length > 0 &&
-              fill("pluginsCount", String(others.length), String(others.filter(running).length))
-            }
-          />
-          {COMMUNITY_PLUGINS && (
-            <>
-              <div className="border-t border-hair">
-                <Line
-                  row="pluginsCommunity"
-                  why={t(community ? "pluginsCommunityWhy" : "pluginsCommunityOff")}
-                  which="pluginsCommunity"
-                >
-                  <Knob
-                    on={community}
-                    label={t("pluginsCommunity")}
-                    disabled={!listed || working}
-                    onPress={() => doing("pluginsCommunity", allow(!community))}
-                  />
-                </Line>
-              </div>
-              {community && (
-                <Adding
-                  disabled={working}
-                  onExplore={() => setExploring(true)}
-                  onInstall={(from) => void install(from)}
-                />
-              )}
-            </>
-          )}
-          {listed && community && others.length === 0 && (
-            <p className="mt-3 ml-1 text-[12.5px] text-faint">{t("pluginsNone")}</p>
-          )}
-          <div className="mt-3">
-            <PluginsFolded rows={others} still={!community} {...each} />
-          </div>
-        </section>
+      {COMMUNITY_PLUGINS && (
+        <div className="border-t border-hair">
+          <Line
+            row="pluginsCommunity"
+            why={t(community ? "pluginsCommunityWhy" : "pluginsCommunityOff")}
+            which="pluginsCommunity"
+          >
+            <Knob
+              on={community}
+              label={t("pluginsCommunity")}
+              disabled={!listed || working}
+              onPress={() => doing("pluginsCommunity", allow(!community))}
+            />
+          </Line>
+        </div>
       )}
+      {COMMUNITY_PLUGINS && community && (
+        <Adding
+          disabled={working}
+          onExplore={() => setExploring(true)}
+          onInstall={(from) => void install(from)}
+        />
+      )}
+      <SettingsBand
+        row="pluginsInstalled"
+        which="plugins"
+        tag={
+          rows.length > 0 &&
+          fill("pluginsCount", String(rows.filter(running).length), String(rows.length))
+        }
+      >
+        {listed && rows.length === 0 && (
+          <p className="ml-1 text-[12.5px] text-faint">{t("pluginsNone")}</p>
+        )}
+        <PluginsFolded rows={rows} {...each} />
+        <Missing all={away} working={working} onInstall={(one) => looking(pluginLookOwn(one.id))} />
+      </SettingsBand>
       <MermaidPicker
         plugins={opened}
         working={working}
@@ -344,29 +321,29 @@ export default function Plugins({ tell, fail }: Props) {
   );
 }
 
-interface HiddenProps {
-  readonly all: readonly (Row | Away)[];
+interface MissingProps {
+  readonly all: readonly Away[];
   readonly working: boolean;
-  readonly onShow: (one: Row | Away) => void;
+  readonly onInstall: (one: Away) => void;
 }
 
-// One the person removed before hiding was there comes back the same way.
-function Hidden({ all, working, onShow }: HiddenProps) {
+// The explorer is closed while the community's are, and one of Tisty's own needs neither: it is brought back from here.
+function Missing({ all, working, onInstall }: MissingProps) {
   if (all.length === 0) return null;
   return (
     <p className="mt-2.5 ml-1 flex flex-wrap gap-x-3 text-[12.5px] text-faint">
-      {t("pluginsHidden")}
+      {t("pluginsMissing")}
       {all.map((one) => (
         <span key={one.id} data-away={one.id}>
           {one.name}{" "}
           <button
             type="button"
-            aria-label={fill("pluginShowNamed", one.name)}
-            onClick={() => onShow(one)}
+            aria-label={fill("pluginInstallTitle", one.name)}
+            onClick={() => onInstall(one)}
             disabled={working}
             className="rounded-md text-accent hover:underline disabled:text-faint disabled:no-underline"
           >
-            {t("pluginShow")}
+            {t("pluginInstallGo")}
           </button>
         </span>
       ))}

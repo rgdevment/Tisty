@@ -589,7 +589,7 @@ This page can wait: the open door does nothing while no agent calls. Everything 
 
 **If something goes wrong**
 
-**Report a problem**, with **Prepare…**: puts together one text file with what it takes to understand a fault: the version, the system, counts, what went wrong grouped, and the latest lines of the log that are not routine. It is short enough to paste into the [Bug report](https://github.com/rgdevment/Tisty/issues/new?template=bug_report.yml) form on GitHub. **See the report that would come out** shows it; **Copy it** and **Save the report…** take that same text, saved as `tisty-report-<date>.txt`. It never carries what you wrote, the names of your lists or tags, or real paths. You read it before you share it. Nothing is sent.
+**Report a problem**, with **Prepare…**: puts together one text file with what it takes to understand a fault: the version, the system, counts, what went wrong grouped, and the latest lines of the log that are not routine. It is short enough to paste into the [Bug report](https://github.com/rgment-dev/Tisty/issues/new?template=bug_report.yml) form on GitHub. **See the report that would come out** shows it; **Copy it** and **Save the report…** take that same text, saved as `tisty-report-<date>.txt`. It never carries what you wrote, the names of your lists or tags, or real paths. You read it before you share it. Nothing is sent.
 
 ### Help and about
 
@@ -693,7 +693,7 @@ What can be undone, or is a step inside a guided dialog, keeps a simple question
 - moving a single attachment to the trash;
 - and deleting the old cloud's copies when you move.
 
-![The Restore from a file window, with its three lines, the I understand this can't be undone box unticked and the Restore button still grey](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/help/settings/en-02-restore.png)
+![The Restore from a file window, with its three lines, the I understand this can't be undone box unticked and the Restore button still grey](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/help/settings/en-02-restore.png)
 
 **Example: Lucas wants Friday back**
 
@@ -726,7 +726,7 @@ If you use a screen reader, it announces it as soon as it appears.
 
 It always has the note below that says why and, when it can, the button that frees it.
 
-![The Tasks and reminders page, with Important reminders grey and below it the Missing note asking to turn on A notification from the system, with the Turn it on button](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/help/settings/en-01-notes.png)
+![The Tasks and reminders page, with Important reminders grey and below it the Missing note asking to turn on A notification from the system, with the Turn it on button](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/help/settings/en-01-notes.png)
 
 **Each note, row by row**
 

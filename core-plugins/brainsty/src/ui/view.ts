@@ -1,5 +1,5 @@
 import { made, place, say } from "../../sdk/draw.ts";
-import type { Network } from "../core/network.ts";
+import type { Named, Network } from "../core/network.ts";
 import { counted, NODES, TIES } from "../words/format.ts";
 import { fill, t } from "../words/index.ts";
 import type { Hands } from "./hands.ts";
@@ -16,6 +16,7 @@ export interface View {
   show(read: Read): void;
   /** Draws again what depends on how Tisty looks and speaks. */
   redraw(): void;
+  regroup(now: readonly Named[]): void;
   close(): void;
 }
 
@@ -36,7 +37,6 @@ function counting() {
         out,
         fill("brainstyLeftOut", counted(leftOut.nodes, NODES), counted(leftOut.edges, TIES)),
       );
-      out.title = t("brainstyLeftOutWhy");
     }
     place(one, [all, leftOut ? out : null]);
     return one;
@@ -57,7 +57,6 @@ function watchingWidth(view: Element): () => void {
   };
 }
 
-/** The whole view: its header, and under it the wait, the network, or why there is none. */
 export function brainstyView(into: Element, hands: Hands, retry: () => void): View {
   const name = made("span");
   const title = made("h1", {}, icon("network", "of-title"), name);
@@ -120,6 +119,7 @@ export function brainstyView(into: Element, hands: Hands, retry: () => void): Vi
       panel.focus();
     },
     redraw: draw,
+    regroup: (now) => panel?.regroup(now),
     close() {
       window.removeEventListener("keydown", leave);
       unwatch();

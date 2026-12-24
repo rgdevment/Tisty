@@ -17,7 +17,6 @@ import {
 import type { Flowing } from "./useFlow";
 import type { Word } from "./words";
 
-// The ways a flowchart can run, each a way to lay it out again.
 const DIRECTIONS: readonly (readonly [Direction, Word])[] = [
   ["TB", "flowDown"],
   ["LR", "flowRight"],
@@ -25,7 +24,6 @@ const DIRECTIONS: readonly (readonly [Direction, Word])[] = [
   ["RL", "flowLeft"],
 ];
 
-/** What can be done to the flowchart and to what is chosen in it, above the canvas. */
 export default function FlowToolbar({
   editing,
   laid,

@@ -12,7 +12,6 @@ export interface Answers {
   dropAllMarked(notes: readonly Note[]): void;
 }
 
-/** The questions over the wall: where an idea goes, and whether many are deleted. */
 export function questions(answers: Answers, changed: () => void) {
   let filed: ReturnType<typeof filing> | null = null;
   let asked: ReturnType<typeof asking> | null = null;

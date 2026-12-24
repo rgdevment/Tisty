@@ -30,9 +30,9 @@ describe("previewOf nunca trata como interno lo que sale de la máquina", () => 
   });
 
   it("el nombre del sitio sale de la direccion, no de lo que diga el texto", () => {
-    expect(previewOf("https://www.github.com/rgdevment/Tisty")).toEqual({
+    expect(previewOf("https://www.github.com/rgment-dev/Tisty")).toEqual({
       as: "web",
-      at: "https://www.github.com/rgdevment/Tisty",
+      at: "https://www.github.com/rgment-dev/Tisty",
       host: "github.com",
     });
   });

@@ -34,7 +34,6 @@ function row() {
   };
 }
 
-/** What of the network is shown: by kind, by state, by when it was touched and by tag. */
 export function filtersPanel(network: Network, tags: readonly number[], actions: Filters) {
   let now = EVERYTHING;
   let agents = false;

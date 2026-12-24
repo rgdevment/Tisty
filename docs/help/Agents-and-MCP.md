@@ -27,7 +27,7 @@ Nothing stays buried in a chat. Every stage lands in Tisty, on your computer.
 You can follow it as it happens and audit it later.
 When the agent says a task is done, you are the one who closes it.
 
-![No more blank chats, open the MCP door: your agent files tasks, writes dated journal entries, documents what it learns and picks up where it left off, while the context stays on your disk](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/web/en-05-agent.png)
+![No more blank chats, open the MCP door: your agent files tasks, writes dated journal entries, documents what it learns and picks up where it left off, while the context stays on your disk](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/web/en-05-agent.png)
 
 ## How the door works
 
@@ -267,7 +267,7 @@ The launcher needs Node.js.
 In Claude Code:
 
 ```console
-/plugin install tisty --marketplace rgdevment/mcp-plugins
+/plugin install tisty --marketplace rgment-dev/mcp-plugins
 ```
 
 Any other agent that starts a server by command, such as Cursor, Cline or Claude Desktop, takes the same launcher from npm:
@@ -298,7 +298,7 @@ What else the plugin brings depends on its version:
 The plugin or **Settings › Agents**, not both.
 Otherwise it runs Tisty's server twice and sees every tool twice.
 
-The plugin's source and its issues are in [mcp-plugins](https://github.com/rgdevment/mcp-plugins).
+The plugin's source and its issues are in [mcp-plugins](https://github.com/rgment-dev/mcp-plugins).
 
 Tisty is also listed where agents look for servers: the official MCP Registry as `io.github.rgment-dev/tisty`, the [GitHub MCP Registry](https://github.com/mcp/rgdevment/tisty), [npm](https://www.npmjs.com/package/tisty-mcp), [Glama](https://glama.ai/mcp/servers/rgment-dev/Tisty) and [MCP Market](https://mcpmarket.com/server/tisty).
 

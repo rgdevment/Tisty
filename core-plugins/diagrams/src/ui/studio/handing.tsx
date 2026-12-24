@@ -3,14 +3,12 @@ import type { Draw } from "./exporting";
 import { letterOf, modKey } from "./macKeys";
 import { dictionaryOf, type Say, sayIn } from "./words";
 
-/** What the app the studio lives in hands it: its words, Mermaid's drawing, the clipboard and its looks. */
 export interface Hands {
   readonly say: Say;
   readonly draw: Draw;
   readonly copy: (text: string) => Promise<void>;
   /** Told whether a field holds words the diagram does not have yet. */
   readonly onTyping: (typing: boolean) => void;
-  // The app's own classes, so the studio's buttons look like the rest of it.
   readonly looks: Looks;
 }
 

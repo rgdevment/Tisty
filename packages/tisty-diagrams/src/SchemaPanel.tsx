@@ -38,7 +38,6 @@ const TYPES = [
   "decimal(10,2)",
 ];
 
-/** What is chosen on the board, to rename and reshape, and the schema to copy as SQL or DBML. */
 export default function SchemaPanel({
   schema,
   picked,

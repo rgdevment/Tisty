@@ -21,7 +21,6 @@ function nearest(x: number, y: number, from: number): number | null {
   return best?.at ?? null;
 }
 
-/** Follows the pointer from where it took a note until it lets go of it. */
 export function lifting(
   shown: (lifted: Lifted | null) => void,
   moved: (from: number, to: number) => void,

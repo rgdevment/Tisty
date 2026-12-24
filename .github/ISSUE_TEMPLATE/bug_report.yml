@@ -9,9 +9,9 @@ body:
         be reproduced gets fixed first, so the steps below matter more than anything else here.
 
         Before you start: check that you are on the latest version (**Settings → Help and
-        about**), and search the [open issues](https://github.com/rgdevment/Tisty/issues) in case
+        about**), and search the [open issues](https://github.com/rgment-dev/Tisty/issues) in case
         it is already known. A security problem goes to a
-        [private advisory](https://github.com/rgdevment/Tisty/security/advisories/new),
+        [private advisory](https://github.com/rgment-dev/Tisty/security/advisories/new),
         never here.
   - type: input
     id: version

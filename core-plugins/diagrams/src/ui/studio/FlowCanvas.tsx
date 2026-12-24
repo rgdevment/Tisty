@@ -31,7 +31,6 @@ import type { Flowing } from "./useFlow";
 
 const NODE_TYPES = { shape: ShapeBox, lane: LaneBox };
 const EDGE_TYPES = { wire: Wire };
-// A small diagram is shown at its own size, not blown up to fill the window.
 const FITTED = { maxZoom: 1 };
 
 type Point = { readonly x: number; readonly y: number };
@@ -41,7 +40,6 @@ const centered = (shape: Shape, text: string, middle: Point): Point => {
   return { x: middle.x - size.wide / 2, y: middle.y - size.tall / 2 };
 };
 
-/** The flowchart to draw by hand: shapes stay where they are left, arrows follow them, a palette beside. */
 export default function FlowCanvas({
   editing,
   dark,
@@ -84,7 +82,6 @@ function Drawing({ editing, dark }: Readonly<{ editing: Flowing; dark: boolean }
     measuredAs,
   });
 
-  // A shape put down where a lane is becomes part of it, and its words are typed at once.
   const joinedIn = (base: Flow, made: FlowAltered, rect: Rect) => {
     const id = made.picked?.kind === "node" ? made.picked.id : "";
     change(settledInto(regrouped(reread(base, made), new Map([[id, rect]])), made.picked));
@@ -122,7 +119,6 @@ function Drawing({ editing, dark }: Readonly<{ editing: Flowing; dark: boolean }
     // A dot let go back on its own shape is a change of mind, not a loop.
     if (from !== to) change(linked(pinned(flow, laid), from, to));
   };
-  // An arrow let go on a shape joins it; let go where nothing is, it makes a new shape there.
   const ended = (e: MouseEvent | TouchEvent, state: FinalConnectionState) => {
     if (state.isValid || !state.fromNode) return;
     const at = "changedTouches" in e ? e.changedTouches[0] : e;

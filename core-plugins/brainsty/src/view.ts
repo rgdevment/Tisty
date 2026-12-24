@@ -1,6 +1,6 @@
 import { hello, onAsked, saidOf } from "../sdk/bridge.ts";
 import { keep, kept, recalled } from "./api/choices.ts";
-import { cardOf, fileOf, networkNear } from "./api/network.ts";
+import { cardOf, fileOf, groupsNow, networkNear } from "./api/network.ts";
 import { pictureOf } from "./api/pictures.ts";
 import { copyLink, leave, openFile, openThere, showInFolder } from "./api/places.ts";
 import { readyWorker } from "./core/laying-out.ts";
@@ -10,7 +10,6 @@ import { painted } from "./ui/painted.ts";
 import { brainstyView } from "./ui/view.ts";
 import { t, type Word } from "./words/index.ts";
 
-/** What Tisty says of a refusal, or these words of the view when it said none. */
 export const why = (error: unknown, instead: Word): string => saidOf(error) ?? t(instead);
 
 const HANDS: Hands = {
@@ -35,7 +34,6 @@ interface How {
   readonly hands?: Partial<Hands>;
 }
 
-/** Opens the view and reads the network into it. */
 export function open(into: Element, { near, choices, hands }: How = {}) {
   performance.mark(OPENED);
   let isOpen = true;
@@ -59,6 +57,7 @@ export function open(into: Element, { near, choices, hands }: How = {}) {
   read();
   return {
     redraw: view.redraw,
+    regroup: view.regroup,
     close() {
       isOpen = false;
       view.close();
@@ -70,11 +69,24 @@ const withoutBrowserMenu = (event: Event) => {
   if (!(event.target as Element).closest("input, textarea")) event.preventDefault();
 };
 
+// Several changes come together, as when a whole folder is brought in, and one reading tells them all.
+const SETTLED_MS = 400;
+
 export async function start(into: Element) {
   let view: ReturnType<typeof open> | null = null;
+  let settling: ReturnType<typeof setTimeout> | undefined;
   document.addEventListener("contextmenu", withoutBrowserMenu);
   // Heard before anything is awaited: Tisty tells each look once, also while the view still starts.
   onAsked("look.changed", () => view?.redraw());
+  onAsked("events.changed", () => {
+    clearTimeout(settling);
+    settling = setTimeout(() => {
+      groupsNow().then(
+        (now) => view?.regroup(now),
+        (error: unknown) => console.warn("the folders could not be read again", error),
+      );
+    }, SETTLED_MS);
+  });
   readyWorker();
   const { near } = await hello;
   view = open(into, { near, choices: recalled() });
