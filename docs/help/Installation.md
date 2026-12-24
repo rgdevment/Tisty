@@ -60,7 +60,7 @@ Not sure which chip you have? Go to the Apple menu › *About This Mac*. Homebre
 
 Yes.
 - The macOS disk images are signed and notarised by Apple.
-- The Windows installer is signed too.
+- The Windows `.exe` is signed with a certificate of my own, which Windows does not know. SmartScreen may say *Windows protected your PC*: choose **More info › Run anyway**. The Microsoft Store copy opens without that warning.
 - Tisty also refuses to install an update that is not signed with a key compiled into the copy you are running.
 
 Which licence applies to which build is explained in [DISTRIBUTION.md](https://github.com/rgdevment/Tisty/blob/main/docs/DISTRIBUTION.md).

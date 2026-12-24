@@ -1,15 +1,14 @@
 # Privacy
 
-Tisty collects nothing. It keeps nothing of yours on a server either.
+Today Tisty sends no usage statistics, and if that ever changes it will ask you first. It keeps nothing of yours on a server either.
 
 There is one exception, and it is yours to make: a document you share by link goes, sealed, to [Folio](https://github.com/rgdevment/Folio-by-Tisty), a separate service.
 
 - No account.
-- No telemetry.
-- No analytics.
+- No ads.
 - No crash reports.
 
-That is not a promise you have to take on trust — it is a property of the code, which is [public](https://github.com/rgdevment/Tisty). Run a network monitor against it if you like.
+What it does today is not a promise you have to take on trust — it is a property of the code, which is [public](https://github.com/rgdevment/Tisty). Run a network monitor against it if you like.
 
 This page is a summary. Every detail, including the parts that are not reassuring, is in [PRIVACY.md](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md), the one place it is kept. The security reasoning is in [SECURITY.md](https://github.com/rgdevment/Tisty/blob/main/SECURITY.md).
 

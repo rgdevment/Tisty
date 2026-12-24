@@ -4,7 +4,7 @@
 
 **¿Tisty es gratis?**
 Sí. Tisty es gratis y lo seguirá siendo, bajo la licencia AGPL-3.0.
-No tiene cuentas ni telemetría, y sigue en desarrollo y mejora constante.
+No tiene cuentas ni anuncios, y sigue en desarrollo y mejora constante.
 Los [términos comerciales](https://github.com/rgdevment/Tisty/blob/main/docs/COMMERCIAL.md) existen solo para organizaciones que no pueden cumplir la AGPL.
 
 **¿Necesita cuenta o conexión?**

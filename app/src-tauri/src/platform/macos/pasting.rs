@@ -1,3 +1,5 @@
+use objc2::runtime::{AnyObject, Sel};
+use objc2::{class, msg_send, sel};
 use tauri::AppHandle;
 use tisty_core::witness::{self, Fact, channel};
 
@@ -27,18 +29,20 @@ impl Pasting for Current {
     }
 }
 
-#[allow(unsafe_code)]
 fn pasted_here() {
-    use objc2::runtime::AnyObject;
-    use objc2::{class, msg_send, sel};
+    asked_of_the_focus(sel!(paste:));
+}
 
-    // The responder chain holds the page that has the focus, so the paste lands there with every type the clipboard has.
+/// On the main thread, with one of AppKit's own editing actions.
+#[allow(unsafe_code)]
+pub(super) fn asked_of_the_focus(action: Sel) {
+    // The responder chain holds the page that has the focus, so the action lands there: a paste, with every type the clipboard has.
     unsafe {
         let shared: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
         if shared.is_null() {
             return;
         }
         let nobody: *mut AnyObject = std::ptr::null_mut();
-        let _: bool = msg_send![shared, sendAction: sel!(paste:), to: nobody, from: nobody];
+        let _: bool = msg_send![shared, sendAction: action, to: nobody, from: nobody];
     }
 }
