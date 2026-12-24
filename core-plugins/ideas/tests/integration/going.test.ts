@@ -1,14 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { Locator } from "playwright-core";
 import { refuses } from "../../sdk/simulated.mjs";
 import { wordsIn } from "../../src/words/index.ts";
 import {
   args,
   asked,
+  BREAD,
   doc,
   eventually,
+  focused,
   kept,
   MILK,
+  mark,
   nap,
   opened,
   reads,
@@ -156,4 +160,66 @@ test("stays where it was when it could not go, and says why", async (t) => {
   await nap();
   await reads(frame, ["Milk", "Bread"]);
   assert.equal(await frame.getByRole("status").count(), 0);
+});
+
+for (const [how, close] of [
+  ["Escape", (box: Locator) => box.press("Escape")],
+  [
+    "Escape with something looked for",
+    async (box: Locator) => {
+      const query = box.getByRole("textbox");
+      if (await query.count()) await query.fill("Tri");
+      await box.press("Escape");
+    },
+  ],
+  ["Cancel", (box: Locator) => box.getByRole("button", { name: words.cancel }).press("Enter")],
+] as const) {
+  test(`${how} closes the documents and goes back to the note they were opened from`, async (t) => {
+    const { frame, boxes, tool } = await opened(t, kept(TWO));
+    await boxes.nth(1).waitFor();
+    await tool(1, words.file).focus();
+    await tool(1, words.file).press("Enter");
+    const box = frame.getByRole("dialog");
+    await box.waitFor();
+    await close(box);
+    await box.waitFor({ state: "detached" });
+    assert.equal(await focused(tool(1, words.file)), true);
+  });
+
+  test(`${how} deletes none of the marked and goes back to the button that asked`, async (t) => {
+    const ideas = kept(TWO, [mark(BREAD, "Bread"), mark(MILK, "Milk")]);
+    const { mine, frame } = await opened(t, ideas);
+    const all = frame.getByRole("button", { name: "Delete all 2" });
+    await all.focus();
+    await all.press("Enter");
+    const box = frame.getByRole("dialog");
+    await box.waitFor();
+    await close(box);
+    await box.waitFor({ state: "detached" });
+    assert.equal(await focused(all), true);
+    assert.equal(asked(mine, "docs.update").length, 0);
+  });
+}
+
+test("Enter that ends a composed word files nothing", async (t) => {
+  const { mine, frame, tool } = await opened(t, kept(TWO));
+  await tool(0, words.file).click();
+  const query = frame.getByRole("textbox", { name: words.find });
+  await query.fill("Tri");
+  for (const [composing, code] of [
+    [true, 0],
+    [false, 229],
+  ] as const)
+    await query.evaluate(
+      (box, [isComposing, keyCode]) => {
+        const event = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, isComposing });
+        Object.defineProperty(event, "keyCode", { get: () => keyCode });
+        box.dispatchEvent(event);
+      },
+      [composing, code] as const,
+    );
+  await nap();
+  assert.equal(asked(mine, "docs.moveEntry").length, 0);
+  await query.press("Enter");
+  await eventually(() => asked(mine, "docs.moveEntry").length === 1, "it is filed");
 });

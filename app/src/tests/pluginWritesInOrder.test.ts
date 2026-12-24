@@ -234,6 +234,23 @@ describe("what a plugin writes, one call right after another", () => {
     }
   });
 
+  it("has no time limit in the contract for any call whose permission is to write", () => {
+    const contract: {
+      methods: {
+        name: string;
+        "x-tisty-limits": object;
+        "x-tisty-permissions": { of: { id: string }[] };
+      }[];
+    } = JSON.parse(readFileSync("../packages/tisty-api/contract/openrpc.json", "utf8"));
+    const writing = contract.methods.filter(
+      ({ "x-tisty-permissions": { of } }) =>
+        of.length > 0 && of.every(({ id }) => id.endsWith(".write")),
+    );
+    expect(writing.map((one) => one.name)).toContain("block.update");
+    const cut = writing.filter((one) => "timeoutMs" in one["x-tisty-limits"]);
+    expect(cut.map((one) => one.name)).toEqual([]);
+  });
+
   it("has Tisty wait for them as it closes", async () => {
     expect(unsettled()).toBe(false);
     page().ask("store.set", 1);

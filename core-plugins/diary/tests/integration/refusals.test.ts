@@ -18,7 +18,7 @@ const busyTimes = (times: number) => {
 const outcomes = (mine: Parameters<typeof asked>[0]) =>
   asked(mine, "docs.addEntry").map(({ refused }) => refused);
 
-for (const why of ["too-big", "behind", "unfit", "timeout"] as const) {
+for (const why of ["behind", "unfit", "timeout"] as const) {
   test(`an entry refused as ${why} is told in Tisty's own words`, async (t) => {
     const { text, send, trouble } = await sheet(t, { answers: { "docs.addEntry": refuses(why) } });
     await text.fill("It rained");
@@ -111,7 +111,7 @@ test("while Tisty stays busy the box says so and keeps the words", async (t) => 
   await send.click();
 
   await trouble.waitFor();
-  assert.equal(await trouble.textContent(), words.busy);
+  assert.equal(await trouble.textContent(), words.reasons.busy);
   assert.equal(await text.inputValue(), "It rained");
   assert.deepEqual(outcomes(mine), ["busy"]);
 });
@@ -123,7 +123,7 @@ test("a capture made while Tisty stays busy says so", async (t) => {
   const said = await mine.ask(page, "capture.keep", { capture: "day", text: "It rained" });
 
   assert.equal(said.refused?.message, "unfit");
-  assert.equal(reasonOf(said), words.busy);
+  assert.equal(reasonOf(said), words.reasons.busy);
   assert.deepEqual(outcomes(mine), ["busy"]);
 });
 
@@ -137,6 +137,6 @@ test("a capture too long for Tisty to read says so, and Tisty is never asked", a
   });
 
   assert.equal(said.refused?.message, "unfit");
-  assert.equal(reasonOf(said), words.tooLong);
+  assert.equal(reasonOf(said), words.reasons["too-big"]);
   assert.deepEqual(mine.calls, []);
 });

@@ -114,6 +114,26 @@ fn a_title_for_something_the_manifest_does_not_add_is_refused() {
 }
 
 #[test]
+fn a_language_words_what_it_is_found_by_and_what_it_is_about_under_the_same_rules() {
+    let said = r#"{"keywords":["tablero"],"about":"Uno.\n\nDos."}"#;
+    let admission = admitted(&[("locales/es.json", said)]).unwrap();
+    let es = &admission.locales()["es"];
+    assert_eq!(es.keywords, ["tablero"]);
+    assert_eq!(es.about.as_deref(), Some("Uno.\n\nDos."));
+
+    for said in [
+        r#"{"keywords":["Tablero","tablero"]}"#,
+        r#"{"about":"Uno.\tDos."}"#,
+        r#"{"about":""}"#,
+    ] {
+        let read = admitted(&[("locales/es.json", said)]);
+        assert!(matches!(read, Err(Refusal::BadLocale { .. })), "{said}");
+    }
+    let filed = refused_why(&[("locales/es.json", r#"{"categories":["agents"]}"#)]);
+    assert_eq!(filed, "not the JSON Tisty reads");
+}
+
+#[test]
 fn an_empty_long_or_hidden_text_is_refused() {
     let long = "x".repeat(61);
     for said in [

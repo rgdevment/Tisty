@@ -270,7 +270,7 @@ impl Described for LookChanged {
 impl Described for CommandRun {
     const TEXT: Text = Text {
         summary: "Runs one of the plugin's commands, which the person chose.",
-        description: "Answer when it is done, with null unless it opened a menu. If it fails, Tisty tells the person that the plugin did not do it, without the reason. Until then the plugin may open and ask what a click of the person lets it.",
+        description: "Answer when it is done, with null unless it opened a menu. If it fails, Tisty tells the person that the plugin did not do it. When it failed because Tisty refused one of its calls meanwhile, answer with the code and the message of that refusal, and Tisty tells them why in its own words; it shows no words of the plugin. Until then the plugin may open and ask what a click of the person lets it.",
         who: Who::Plugin,
         since: "1.0",
         result: "done",

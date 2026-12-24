@@ -50,12 +50,27 @@ pub struct Partly<T> {
 #[cfg_attr(
     feature = "contract",
     derive(schemars::JsonSchema),
-    schemars(description = "What the person said when Tisty asked them.")
+    schemars(description = "How what Tisty asked the person ended.")
 )]
 #[serde(rename_all = "kebab-case")]
 pub enum Answer {
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "The person said yes, and it was done.")
+    )]
     Done,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "The person said no, which is no error.")
+    )]
     Declined,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "The person said yes, and it could not be done. Tisty has already told them why."
+        )
+    )]
+    Failed,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
@@ -68,7 +83,7 @@ pub struct Answered {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "Done when they said yes and it was done; declined when they said no, which is no error. Of a change in Agents, declined too when it could not be done, which Tisty has already told them."
+            description = "Done when they said yes and it was done, declined when they said no, and failed when they said yes and it could not be done."
         )
     )]
     pub answer: Answer,

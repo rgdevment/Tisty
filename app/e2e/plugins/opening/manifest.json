@@ -7,7 +7,7 @@
   "author": { "name": "Mario Hidalgo", "url": "https://github.com/rgment-dev" },
   "repository": "https://github.com/rgment-dev/Tisty",
   "license": "AGPL-3.0-only",
-  "tisty": ">=1.60.0",
+  "tisty": ">=1.61.0",
   "platforms": ["windows", "macos", "linux"],
   "permissions": [
     { "id": "ui.views", "required": true, "why": "Check that its views open." },

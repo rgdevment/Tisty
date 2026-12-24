@@ -34,12 +34,14 @@ vi.mock("../plugins/frame", async (original) => {
 vi.mock("../api/app", () => ({ copied: vi.fn(async () => undefined) }));
 const pluginSave = vi.fn();
 const pluginCopy = vi.fn();
+const pluginSees = vi.fn();
 vi.mock("../api/plugins", () => ({
   callToken: () => "one",
   pluginCall: vi.fn().mockResolvedValue({}),
   pluginCancel: vi.fn().mockResolvedValue(undefined),
   pluginSave: (...asked: unknown[]) => pluginSave(...asked),
   pluginCopy: (...asked: unknown[]) => pluginCopy(...asked),
+  pluginSees: (...asked: unknown[]) => pluginSees(...asked),
 }));
 const configure = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: configure }));
@@ -68,6 +70,7 @@ beforeEach(() => {
   mounts.length = 0;
   pluginSave.mockReset().mockResolvedValue({ answer: "done" });
   pluginCopy.mockReset().mockResolvedValue(null);
+  pluginSees.mockReset().mockResolvedValue({ by: { viewer: null } });
   setOpen([viewer]);
 });
 afterEach(() => {
@@ -170,14 +173,30 @@ describe("PluginStage hands", () => {
     expect(configure).toHaveBeenCalledExactlyOnceWith("viewer");
   });
 
-  it("passes near in the hello", () => {
-    render(<PluginStage plugin="viewer" view="main" near="task-1" onGone={() => {}} />);
-    expect(last()?.plugin.near).toBe("task-1");
+  it.each(["task", "doc"])("passes near in the hello when its plugin reads that %s", async (at) => {
+    pluginSees.mockImplementation(async (asked: string) => ({
+      by: asked === at ? { viewer: null } : {},
+    }));
+    render(<PluginStage plugin="viewer" view="main" near="one" onGone={() => {}} />);
+    await act(async () => {});
+    expect(mounts.map((one) => one.plugin.near)).toEqual(["one"]);
   });
 
-  it("mounts again when near changes", () => {
+  it("opens with no near what its plugin may not read, or what nobody could tell", async () => {
+    const answers = [async () => ({ by: { other: null } }), () => Promise.reject(new Error("no"))];
+    for (const [at, answer] of answers.entries()) {
+      pluginSees.mockImplementation(answer);
+      render(<PluginStage plugin="viewer" view="main" near={`n${at}`} onGone={() => {}} />);
+      await act(async () => {});
+    }
+    expect(mounts.map((one) => one.plugin.near)).toEqual([undefined, undefined]);
+  });
+
+  it("mounts again when near changes", async () => {
     const view = render(<PluginStage plugin="viewer" view="main" near="a" onGone={() => {}} />);
+    await act(async () => {});
     view.rerender(<PluginStage plugin="viewer" view="main" near="b" onGone={() => {}} />);
+    await act(async () => {});
     expect(mounts.map((one) => one.plugin.near)).toEqual(["a", "b"]);
   });
 
@@ -244,6 +263,7 @@ describe("PluginStage hands", () => {
     vi.mocked(pluginCall).mockResolvedValueOnce(network);
     setOpen([asking({ ahead: [{ method: "links.getNetwork" }] })]);
     render(<PluginStage plugin="viewer" view="main" near="task-1" onGone={() => {}} />);
+    await act(async () => {});
     const asked = ["viewer", "links.getNetwork", { near: "task-1" }, "one"];
     expect(vi.mocked(pluginCall).mock.calls).toEqual([asked]);
 

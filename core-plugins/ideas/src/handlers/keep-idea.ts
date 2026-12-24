@@ -7,6 +7,8 @@ export async function keepIdea(text: string, words: Words): Promise<void> {
   try {
     await addIdea(text, words.ideas);
   } catch (problem) {
-    decline("unfit", { reason: saidOf(problem, words.reasons) ?? words.lost });
+    // An idea with no document chosen can only find its own sheet closed to more.
+    const reasons = { ...words.reasons, unfit: words.takesNoMore };
+    decline("unfit", { reason: saidOf(problem, reasons) ?? words.lost });
   }
 }

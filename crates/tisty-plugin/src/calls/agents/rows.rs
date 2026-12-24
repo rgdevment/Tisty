@@ -108,6 +108,13 @@ pub struct AgentsState {
         schemars(description = "Whether Agents is on for the assistants as a whole.")
     )]
     pub all_on: bool,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "Whether the person lets AI assistants in Tisty. While it is false no hook runs, even a registered one."
+        )
+    )]
+    pub door_open: bool,
     #[cfg_attr(feature = "contract", schemars(description = "The assistants found."))]
     pub agents: Vec<AgentFound>,
     #[cfg_attr(
@@ -299,7 +306,7 @@ pub struct AgentMade {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "Done when the person said yes and it was made. Declined when they said no, or when it could not be made, which Tisty has already told them."
+            description = "Done when the person said yes and it was made, declined when they said no, and failed when they said yes and it could not be made."
         )
     )]
     pub answer: Answer,
@@ -321,7 +328,9 @@ pub struct AgentMade {
 pub struct AgentsImported {
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "Done when something came in, however the dialog was closed.")
+        schemars(
+            description = "Done when something came in, however the dialog was closed, and failed when they chose something and none of it came in."
+        )
     )]
     pub answer: Answer,
     #[cfg_attr(

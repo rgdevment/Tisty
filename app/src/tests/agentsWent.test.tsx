@@ -1,10 +1,11 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { movingAllowed } from "../agentsMoving";
 import type { Filed, Folded, Papers } from "../core";
 import { folderChoices, type Hands, hereChoices } from "../docMenus";
 import { showAll } from "../hiding";
-import { adopt, t } from "../locales";
+import { adopt, fill, t } from "../locales";
 import { tellWent } from "../plugins/went";
 import { offered } from "../settingsRows";
 import Agents from "../ui/Agents";
@@ -14,16 +15,27 @@ import Tree from "../ui/Tree";
 import { IDLE } from "../ui/working";
 import { knownFor } from "./knownFor";
 
-const ipc = vi.hoisted(() => ({ calls: [] as string[], state: null as unknown }));
+const ipc = vi.hoisted(() => ({
+  calls: [] as string[],
+  state: null as unknown,
+  drafts: [] as unknown[],
+  discarded: [] as unknown[],
+}));
 
 vi.mock("../officialPlugins", () => ({ BRAINSTY_PLUGIN: true, AGENTS_PLUGIN: true }));
+vi.mock("@tauri-apps/plugin-dialog", () => ({ ask: () => Promise.resolve(true) }));
 vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (cmd: string) => {
+  invoke: (cmd: string, args?: unknown) => {
     ipc.calls.push(cmd);
     if (cmd === "agents_state") return Promise.resolve(ipc.state);
     if (cmd === "agents_memory_waiting") return Promise.resolve(["G"]);
     if (cmd === "places_rules") return Promise.resolve(null);
     if (cmd === "agents_rows") return Promise.resolve([]);
+    if (cmd === "agents_drafts") return Promise.resolve(ipc.drafts);
+    if (cmd === "agent_draft_discard") {
+      ipc.discarded.push(args);
+      ipc.drafts = [];
+    }
     return Promise.resolve(null);
   },
 }));
@@ -46,6 +58,27 @@ const root = folded("A", "AGENTS", { icon: "robot" });
 const inside = folded("C", "Claude", { parent: "A" });
 const waiting = folded("G", "Gemini", { parent: "A", agents: { mine: true, room: true } });
 const plain = folded("W", "Casa");
+const draft = {
+  id: "d1",
+  kind: "rule",
+  name: "style",
+  print: "p1",
+  at: "2026-12-17T10:00:00Z",
+  via: "claude-code",
+  fits: true,
+  files: [{ path: "style", text: "Spanish.\n" }],
+  hook: null,
+  whoms: [
+    {
+      here: true,
+      assistant: "claude",
+      suggested: true,
+      files: [{ path: "rules/style.md", text: "Spanish.\n" }],
+      lands: [],
+      blocked: null,
+    },
+  ],
+};
 const filed = (id: string, at: string): Filed => ({
   id,
   file: `f-${id}`,
@@ -87,6 +120,8 @@ beforeEach(() => {
   tellWent(["agents"]);
   ipc.calls = [];
   ipc.state = syncing;
+  ipc.drafts = [];
+  ipc.discarded = [];
 });
 
 afterEach(() => tellWent([]));
@@ -129,11 +164,26 @@ describe("AGENTS while the person has its plugin off", () => {
     expect(screen.getByText("Doc D1")).toBeTruthy();
     expect(screen.queryByText(new RegExp(t("agentsNotSynced")))).toBeNull();
     expect(ipc.calls).not.toContain("agents_memory_waiting");
-    expect(ipc.calls).not.toContain("agents_drafts");
+    expect(ipc.calls).toContain("agents_drafts");
+    expect(screen.queryByText(t("agentProposalsOff"))).toBeNull();
 
     await act(async () => tellWent([]));
     await settle();
     expect(screen.getByText(new RegExp(t("agentsNotSynced")))).toBeTruthy();
+  });
+
+  it("still lists the new proposals that wait, says Agents is off and discards them", async () => {
+    ipc.drafts = [draft];
+    render(
+      <Folder folder={root} folders={[root, inside]} docs={[]} onOpen={vi.fn()} onHere={vi.fn()} />,
+    );
+    expect(await screen.findByText(fill("agentDraftsTitle", "1"))).toBeTruthy();
+    expect(screen.getByText(t("agentProposalsOff"))).toBeTruthy();
+
+    await userEvent.click(screen.getByRole("button", { name: t("agentDiscardChange") }));
+    await waitFor(() => expect(screen.queryByText(t("agentProposalsOff"))).toBeNull());
+    expect(ipc.discarded).toEqual([{ id: "d1", print: "p1" }]);
+    expect(screen.queryByText(fill("agentDraftsTitle", "1"))).toBeNull();
   });
 
   it("draws its folder in the tree like any other", async () => {

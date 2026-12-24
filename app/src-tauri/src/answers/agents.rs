@@ -183,7 +183,11 @@ pub fn agent_hooks(session: tauri::State<'_, Mutex<Session>>, on: bool) -> Answe
 /// Registering is the person's act. Nothing an assistant can say over the wire reaches here,
 /// which is what stops one granting itself a voice by connecting.
 #[tauri::command]
-pub fn agent_turn(session: tauri::State<'_, Mutex<Session>>, on: bool) -> Answer<Agent> {
+pub fn agent_turn(
+    app: tauri::AppHandle,
+    session: tauri::State<'_, Mutex<Session>>,
+    on: bool,
+) -> Answer<Agent> {
     {
         let mut session = held(&session);
         session.reload()?;
@@ -206,6 +210,7 @@ pub fn agent_turn(session: tauri::State<'_, Mutex<Session>>, on: bool) -> Answer
             let _ = session.keep(|c| c.knock_heard = Some(jiff::Timestamp::now()));
         }
     }
+    let _ = crate::to_window::ToWindow::AgentsDoor.everywhere(&app);
     agent(session)
 }
 

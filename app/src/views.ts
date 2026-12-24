@@ -76,6 +76,8 @@ export interface Chosen {
   doc?: string;
   near?: string;
   besideTask?: string;
+  /// Where the person was before a view of a plugin, or the brain, which goes back there.
+  before?: Chosen;
   tab?: Tab;
   shelf?: Shelf;
   row?: RowId;

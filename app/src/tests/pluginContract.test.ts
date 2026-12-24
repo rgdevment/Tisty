@@ -60,8 +60,9 @@ describe("the plugin API contract against the window", () => {
     expect(asking.length).toBeGreaterThan(0);
     expect(answered.length).toBeGreaterThan(asking.length);
     for (const method of answered) {
-      const waits =
-        method["x-tisty-asks-the-person"] || writes(method.name) ? undefined : CALL_TIMEOUT_MS;
+      // The window of a block writes this one itself, apart from the ones Tisty does.
+      const written = writes(method.name) || method.name === "block.update";
+      const waits = method["x-tisty-asks-the-person"] || written ? undefined : CALL_TIMEOUT_MS;
       expect(method["x-tisty-limits"].timeoutMs, method.name).toBe(waits);
     }
   });

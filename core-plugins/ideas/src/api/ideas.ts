@@ -6,7 +6,23 @@ type Move = TistyMethods["docs.moveEntry"];
 export type To = Pick<Move["args"], "kind" | "to">;
 export type Moved = Move["value"];
 
-export const readSheet = (id: string): Promise<DocRead> => call("docs.get", { id });
+const TRIES = 3;
+
+/** The whole sheet, however long. Past what comes in one answer it has no print, so it cannot be written. */
+export async function readSheet(id: string): Promise<DocRead> {
+  for (let left = TRIES; left > 0; left -= 1) {
+    const first = await call("docs.get", { id });
+    let text = first.body.text;
+    let part = first;
+    while (part.next !== null && part.changedAt === first.changedAt) {
+      part = await call("docs.get", { id, after: part.next });
+      text += part.body.text;
+    }
+    // Written between two parts, they are not of the same sheet.
+    if (part.changedAt === first.changedAt) return { ...first, body: { text, cut: false } };
+  }
+  throw new Refused("changed");
+}
 
 export const writeSheet = (id: string, print: string, text: string): Promise<DocWritten> =>
   call("docs.update", { id, print, text });
