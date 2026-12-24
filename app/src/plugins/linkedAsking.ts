@@ -52,6 +52,7 @@ async function askedOnce(
   if (targets.length === 0) return { answer: had.length > 0 ? "done" : "declined", approved: had };
   if (refusing.has(plugin.id)) return { answer: "declined", approved: had };
   if (!(await claimed)?.()) throw handless();
+  let failed = false;
   const marked = await waiting(
     askPerson(
       {
@@ -61,16 +62,20 @@ async function askedOnce(
         granted: plugin.granted,
         targets: [...targets].sort(widestFirst),
       },
-      (marked) => pluginLinkedApprove(plugin.id, marked),
+      (marked) =>
+        pluginLinkedApprove(plugin.id, marked).catch((problem) => {
+          failed = true;
+          throw problem;
+        }),
       signal,
     ),
   );
   if (!marked) {
     if (!signal?.aborted) {
-      refusing.add(plugin.id);
+      if (!failed) refusing.add(plugin.id);
       hand.refused();
     }
-    return { answer: "declined", approved: had };
+    return { answer: failed ? "failed" : "declined", approved: had };
   }
   hand.agreed();
   const given = targets.filter((one) => reached(one, marked)).map((one) => one.pattern);

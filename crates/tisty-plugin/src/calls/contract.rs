@@ -353,7 +353,7 @@ fn hello() -> Value {
             },
             "look": of("LookChangedArgs", "How Tisty looks now. look.changed tells the next one."),
             "near": {
-                "description": "The task, the document or the tag to start beside, as links.getCard takes it. Only the official view of the brain gets it: no other view is opened from a document.",
+                "description": "The task or the document the person had open, named as links.getCard takes it. Only in a view, and only when the plugin may read it.",
                 "type": "string",
             },
             "sheet": of("SheetChangedArgs", "The document a sheet shows. Only in a sheet."),

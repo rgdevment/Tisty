@@ -110,7 +110,7 @@ describe("the rows", () => {
     });
   });
 
-  it("offer every row, except the sheets with none to choose, the types of document with none declared, transparency with no material, and relay, the plugins page, its two rows for community plugins, the diary's card and the folder shelf while their flags are off", () => {
+  it("offer every row, except the sheets with none to choose, the types of document with none declared, transparency with no material, and relay, the plugins page, its row for community plugins, the diary's card and the folder shelf while their flags are off", () => {
     for (const id of ROW_IDS) {
       const { page, shelf } = ROWS[id];
       const expected =
@@ -120,7 +120,7 @@ describe("the rows", () => {
             ? false
             : id === "rightBar"
               ? OFFERED.rightBar
-              : id === "pluginsCommunity" || id === "pluginsAdd"
+              : id === "pluginsCommunity"
                 ? COMMUNITY_PLUGINS
                 : page === "plugins" || id === "diaryReach"
                   ? PLUGINS

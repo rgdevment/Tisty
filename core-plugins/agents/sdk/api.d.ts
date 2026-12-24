@@ -220,8 +220,8 @@ export interface AgentLine {
 /** How making something of Agents ended. */
 export interface AgentMade {
   /**
-   * Done when the person said yes and it was made. Declined when they said no, or when it could not
-   * be made, which Tisty has already told them.
+   * Done when the person said yes and it was made, declined when they said no, and failed when they
+   * said yes and it could not be made.
    */
   readonly answer: Answer;
   /**
@@ -529,7 +529,10 @@ export interface AgentWrote {
 
 /** How bringing in what the assistants already had ended. */
 export interface AgentsImported {
-  /** Done when something came in, however the dialog was closed. */
+  /**
+   * Done when something came in, however the dialog was closed, and failed when they chose
+   * something and none of it came in.
+   */
   readonly answer: Answer;
   /** How many documents came in. */
   readonly brought: number;
@@ -561,6 +564,11 @@ export interface AgentsState {
   readonly allOn: boolean;
   /** Whether the person said yes to Agents on this computer. */
   readonly consented: boolean;
+  /**
+   * Whether the person lets AI assistants in Tisty. While it is false no hook runs, even a
+   * registered one.
+   */
+  readonly doorOpen: boolean;
   /** The id of the AGENTS folder, or null when there is none. */
   readonly folder: string | null;
   /** How many documents that folder holds. */
@@ -738,6 +746,11 @@ export interface HookLook {
   readonly came: HookCame | null;
   /** The WSL distributions. Empty without platform.wsl. */
   readonly distros: readonly HookDistro[];
+  /**
+   * Whether the person lets AI assistants in Tisty. While it is false no hook runs, even a
+   * registered one: each lets its call through.
+   */
+  readonly doorOpen: boolean;
   /** When it runs. */
   readonly event: HookEvent;
   /** The id of its document. */
@@ -819,6 +832,29 @@ export interface HookMeter {
   readonly warning: MeterWarning | null;
 }
 
+/** What a hook of Tisty would override in an assistant. */
+export interface HookOverride {
+  /** The moment as the assistant names it, as PreToolUse, or null when it is the whole file. */
+  readonly event: string | null;
+  /** What it is. */
+  readonly why: HookOverrideWhy;
+}
+
+/** What a hook of Tisty would override in an assistant. */
+export type HookOverrideWhy =
+  /**
+   * The person has hooks for the same moment in the assistant's settings, which it stops reading
+   * once its file of hooks has that moment.
+   */
+  | "settings"
+  /**
+   * The assistant still reads the person's hooks from its old file, and would stop once the new one
+   * exists.
+   */
+  | "legacy"
+  /** The person left that moment as an empty list. */
+  | "emptied";
+
 /** How a hook stands in the file of one assistant. */
 export interface HookPlace {
   /** The id of the assistant. */
@@ -833,6 +869,8 @@ export interface HookPlace {
   readonly state: HookPlaceState;
   /** Whether the assistant runs it only once the person approves it there too. */
   readonly trustedByHand: boolean;
+  /** What it would override when state is would-override, or null. */
+  readonly wouldOverride: HookOverride | null;
 }
 
 /** How a hook stands in the file of one assistant. */
@@ -845,6 +883,11 @@ export type HookPlaceState =
   | "astray"
   /** The person wrote it their own way, and Tisty leaves it as it is. */
   | "apart"
+  /**
+   * Tisty leaves it out, because it would override what the person has there.
+   * HookPlace.wouldOverride says what.
+   */
+  | "would-override"
   /** Tisty could not read the file. */
   | "unread"
   /** The file is written in a way Tisty would spoil. */
@@ -1816,8 +1859,8 @@ export interface Hello {
   /** The document a card is over. Only in a card. */
   readonly card?: CardChangedArgs;
   /**
-   * The task, the document or the tag to start beside, as links.getCard takes it. Only the official
-   * view of the brain gets it: no other view is opened from a document.
+   * The task or the document the person had open, named as links.getCard takes it. Only in a view,
+   * and only when the plugin may read it.
    */
   readonly near?: string;
   /** The document a sheet shows. Only in a sheet. */
@@ -3370,8 +3413,9 @@ export interface TistyMethods {
    * document or the diary. It is written there first and taken off here next, so it may be in both
    * places, never in none: removed says which. A task also needs tasks.write, and is the person's.
    * Through an official plugin it stays the person's own word; through any other it is told as the
-   * plugin's. Another plugin may take it only to a document that already has ideas. Permission
-   * `docs.write` (medium). Part of it needs `tasks.write` (medium) too. Since 1.0.
+   * plugin's. In a task, its words are read as Tisty reads the ones a person captures: a date, a
+   * tag or the name of a list there is becomes the task's. Permission `docs.write` (medium). Part
+   * of it needs `tasks.write` (medium) too. Since 1.0.
    */
   "docs.moveEntry": { args: DocsMoveEntryArgs; value: EntryMoved };
   /**
@@ -3711,9 +3755,11 @@ export interface PluginMethods {
   "card.changed": { args: CardChangedArgs; value: null };
   /**
    * Runs one of the plugin's commands, which the person chose. Answer when it is done, with null
-   * unless it opened a menu. If it fails, Tisty tells the person that the plugin did not do it,
-   * without the reason. Until then the plugin may open and ask what a click of the person lets it.
-   * Permission `ui.commands` (minimal). Since 1.0.
+   * unless it opened a menu. If it fails, Tisty tells the person that the plugin did not do it.
+   * When it failed because Tisty refused one of its calls meanwhile, answer with the code and the
+   * message of that refusal, and Tisty tells them why in its own words; it shows no words of the
+   * plugin. Until then the plugin may open and ask what a click of the person lets it. Permission
+   * `ui.commands` (minimal). Since 1.0.
    */
   "command.run": { args: CommandRunArgs; value: CommandDone | null };
   /**
@@ -4014,6 +4060,9 @@ export interface PluginTreeWords {
 export interface PluginLocale {
   readonly name?: string;
   readonly description?: string;
+  // In place of the manifest's, under the same rules.
+  readonly keywords?: readonly string[];
+  readonly about?: string;
   // Why it asks for each permission, by its id. One asked for twice adds what narrows it, as in "events.hear event:tasks".
   readonly permissions?: Readonly<Record<string, string>>;
   readonly commands?: Readonly<Record<string, string>>;
@@ -4042,10 +4091,7 @@ export type Look = LookChangedArgs;
 
 // The licences a plugin and each library it bundles may be under, as SPDX writes them.
 export type PluginLicense =
-  | "MIT"
-  | "ISC"
-  | "BSD-2-Clause"
-  | "BSD-3-Clause"
+  | `${"MIT" | "ISC" | "BSD-2-Clause" | "BSD-3-Clause"}${"" | " AND LicenseRef-ART-1.0"}`
   | "Apache-2.0"
   | "MPL-2.0"
   | `${"LGPL" | "GPL" | "AGPL"}-3.0${"" | "-only" | "-or-later"}`;
@@ -4119,6 +4165,13 @@ export interface PluginManifest {
   readonly name: string;
   readonly version: string;
   readonly description: string;
+  // What it is filed under in Community: one or two of those `categories` lists in `sdk/rules.json`. Tisty passes over
+  // one it does not know.
+  readonly categories?: readonly string[];
+  // The words it is found by: up to 8, of up to 30 characters each.
+  readonly keywords?: readonly string[];
+  // What it does, at length: up to 1000 characters of plain text, where "\n" breaks a line.
+  readonly about?: string;
   readonly author: { readonly name: string; readonly url: string };
   readonly repository: string;
   readonly license: PluginLicense;
@@ -4171,14 +4224,20 @@ export interface AbsentData {
   readonly untilAt?: string;
 }
 
-/** What the person said when Tisty asked them. */
-export type Answer = "done" | "declined";
+/** How what Tisty asked the person ended. */
+export type Answer =
+  /** The person said yes, and it was done. */
+  | "done"
+  /** The person said no, which is no error. */
+  | "declined"
+  /** The person said yes, and it could not be done. Tisty has already told them why. */
+  | "failed";
 
 /** How a question to the person ended. */
 export interface Answered {
   /**
-   * Done when they said yes and it was done; declined when they said no, which is no error. Of a
-   * change in Agents, declined too when it could not be done, which Tisty has already told them.
+   * Done when they said yes and it was done, declined when they said no, and failed when they said
+   * yes and it could not be done.
    */
   readonly answer: Answer;
 }
@@ -4348,7 +4407,10 @@ export type EventKind =
   | "docs"
   /** What links what. */
   | "links"
-  /** A round of the sync brought something. */
+  /**
+   * A round of the sync brought something, or the person let AI assistants in Tisty or shut them
+   * out, as doorOpen tells in agents.check.
+   */
   | "sync";
 
 /** What a server answered. */
@@ -4497,8 +4559,9 @@ export type LinkedAnswer =
 /** The names of files the plugin may use from now on. */
 export interface LinkedApproved {
   /**
-   * Declined when the person said no to the question, now or before, and also with nobody asked,
-   * when none is approved and none is left to ask for: this computer may have no such place.
+   * Failed when they said yes and Tisty could not keep it. Declined when the person said no to the
+   * question, now or before, and also with nobody asked, when none is approved and none is left to
+   * ask for: this computer may have no such place.
    */
   readonly answer: Answer;
   /** The approved ones, each as the manifest gives it. */

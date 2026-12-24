@@ -31,6 +31,8 @@ export interface Told {
   readonly data?: object | undefined;
   readonly theirs?: Theirs | undefined;
   readonly reason?: Reason | undefined;
+  /** When the plugin failed at what it was asked for a refusal Tisty gave it meanwhile: that one, in Tisty's words. */
+  readonly said?: string | undefined;
 }
 
 export class BridgeRefusal extends Error {
@@ -38,6 +40,7 @@ export class BridgeRefusal extends Error {
   readonly data?: object;
   readonly theirs?: Theirs;
   readonly reason?: Reason;
+  readonly said?: string;
 
   constructor(code: Refusal, told: Told = {}) {
     super(code);
@@ -45,6 +48,7 @@ export class BridgeRefusal extends Error {
     if (told.data !== undefined) this.data = told.data;
     if (told.theirs !== undefined) this.theirs = told.theirs;
     if (told.reason !== undefined) this.reason = told.reason;
+    if (told.said !== undefined) this.said = told.said;
   }
 }
 
@@ -114,11 +118,12 @@ export interface Bridge {
 interface RpcError {
   readonly code: number;
   readonly message: Refusal;
-  readonly data: RefusalData[keyof RefusalData];
+  readonly data: RefusalData[keyof RefusalData] & { readonly said: string };
 }
 
 interface Reply {
   readonly text: string;
+  readonly refused?: RpcError;
   readonly lacks?: Lacks | undefined;
 }
 
@@ -168,6 +173,7 @@ function written(message: Record<string, unknown>, longest = LARGEST_MESSAGE): s
 
 const refusing = (id: number, error: RpcError): Reply => ({
   text: written({ id, error }),
+  refused: error,
   lacks: lacksOf(error.data),
 });
 
@@ -223,8 +229,11 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
       done: (value: unknown) => void;
       refuse: (why: BridgeRefusal) => void;
       timer: ReturnType<typeof setTimeout>;
+      since: number;
     }
   >();
+  let refusals = 0;
+  const gave = new Map<string, { readonly turn: number; readonly said: string }>();
   // While the person answers a question of this plugin, what Tisty awaits from it waits too: the plugin may be
   // waiting for that answer itself, and their reading time is no silence of its own.
   let withPerson = 0;
@@ -282,9 +291,13 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     const atIt = () => wiring.acting?.() ?? false;
     const acting = atIt();
     unanswered.add(id);
-    const reply = ({ text, lacks }: Reply) => {
+    const reply = ({ text, refused, lacks }: Reply) => {
       unanswered.delete(id);
       lastUsed = performance.now();
+      if (refused) {
+        refusals += 1;
+        gave.set(refused.message, { turn: refusals, said: refused.data.said });
+      }
       send(text);
       if (lacks) wiring.onLacking?.(name, params, lacks, acting || atIt());
     };
@@ -350,9 +363,12 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
     if (!pending || !usable(id)) return false;
     waiting.delete(id);
     clearTimeout(pending.timer);
-    if ("error" in said)
-      pending.refuse(new BridgeRefusal("failed", { theirs: theirsOf(said.error) }));
-    else if ("result" in said) pending.done(said.result);
+    if ("error" in said) {
+      const theirs = theirsOf(said.error);
+      const same = theirs && gave.get(theirs.message);
+      const ours = same && same.turn > pending.since ? same.said : undefined;
+      pending.refuse(new BridgeRefusal("failed", { theirs, said: ours }));
+    } else if ("result" in said) pending.done(said.result);
     else pending.refuse(new BridgeRefusal("invalid"));
     return true;
   };
@@ -415,7 +431,7 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
           const pending = waiting.get(id);
           if (pending) pending.timer = setTimeout(late, withinMs);
         };
-        waiting.set(id, { done, refuse, timer: setTimeout(late, withinMs) });
+        waiting.set(id, { done, refuse, timer: setTimeout(late, withinMs), since: refusals });
         send(text);
       });
     },

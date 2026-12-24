@@ -363,6 +363,13 @@ pub enum HookPlaceState {
     Apart,
     #[cfg_attr(
         feature = "contract",
+        schemars(
+            description = "Tisty leaves it out, because it would override what the person has there. HookPlace.wouldOverride says what."
+        )
+    )]
+    WouldOverride,
+    #[cfg_attr(
+        feature = "contract",
         schemars(description = "Tisty could not read the file.")
     )]
     Unread,
@@ -386,6 +393,53 @@ pub enum HookPlaceState {
         schemars(description = "The assistant is not on this computer.")
     )]
     NotInstalled,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "contract",
+    derive(schemars::JsonSchema),
+    schemars(description = "What a hook of Tisty would override in an assistant.")
+)]
+#[serde(rename_all = "kebab-case")]
+pub enum HookOverrideWhy {
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "The person has hooks for the same moment in the assistant's settings, which it stops reading once its file of hooks has that moment."
+        )
+    )]
+    Settings,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "The assistant still reads the person's hooks from its old file, and would stop once the new one exists."
+        )
+    )]
+    Legacy,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "The person left that moment as an empty list.")
+    )]
+    Emptied,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "contract",
+    derive(schemars::JsonSchema),
+    schemars(description = "What a hook of Tisty would override in an assistant.")
+)]
+pub struct HookOverride {
+    #[cfg_attr(feature = "contract", schemars(description = "What it is."))]
+    pub why: HookOverrideWhy,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "The moment as the assistant names it, as PreToolUse, or null when it is the whole file."
+        )
+    )]
+    pub event: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -412,6 +466,11 @@ pub struct HookPlace {
     pub path: Option<String>,
     #[cfg_attr(feature = "contract", schemars(description = "How it stands."))]
     pub state: HookPlaceState,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "What it would override when state is would-override, or null.")
+    )]
+    pub would_override: Option<HookOverride>,
     #[cfg_attr(
         feature = "contract",
         schemars(
@@ -612,6 +671,13 @@ pub struct HookLook {
         schemars(description = "Whether it is registered.")
     )]
     pub state: HookState,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "Whether the person lets AI assistants in Tisty. While it is false no hook runs, even a registered one: each lets its call through."
+        )
+    )]
+    pub door_open: bool,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "Whether the copy that runs is still in Tisty's folder.")

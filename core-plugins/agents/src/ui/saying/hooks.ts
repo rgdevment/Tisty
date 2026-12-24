@@ -44,6 +44,7 @@ const STANDS_WORD: Record<HookPlace["state"], Word> = {
   missing: "agentHookAgentMissing",
   astray: "agentHookAgentAstray",
   apart: "agentHookAgentApart",
+  "would-override": "agentHookAgentApart",
   unread: "agentHookAgentUnread",
   puzzling: "agentHookAgentPuzzling",
   linked: "agentHookAgentLinked",

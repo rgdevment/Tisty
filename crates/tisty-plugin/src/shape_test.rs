@@ -89,6 +89,21 @@ fn every_word_it_lists_is_one_a_manifest_takes() {
 }
 
 #[test]
+fn what_a_page_may_say_of_how_it_opens_is_told_with_every_word_it_takes() {
+    let told = told();
+    assert_eq!(told["words"]["viewHeaders"], json!(["tisty", "own"]));
+    assert_eq!(
+        told["words"]["viewOpenings"],
+        json!(["tisty", "own", "until-asked"])
+    );
+    for (kind, one) in [("viewAhead", "tasks.list"), ("cardAhead", "docs.get")] {
+        let all = told["words"][kind].as_array().unwrap();
+        assert!(all.contains(&json!(one)), "{kind}");
+    }
+    assert_eq!(told["limits"]["aheadMost"], json!(3));
+}
+
+#[test]
 fn what_goes_away_is_told_by_the_list_it_is_in_and_is_there_to_go() {
     let gone = |name, instead| Going {
         name,
@@ -163,4 +178,21 @@ fn the_icons_and_hues_of_a_folder_are_published() {
 
     assert_eq!(words["folderIcons"], json!(tisty_markdown::vocab::ICONS));
     assert_eq!(words["folderHues"], json!(tisty_markdown::vocab::HUES));
+}
+
+#[test]
+fn how_much_a_plugin_says_to_be_found_is_frozen_and_the_list_of_categories_is_not() {
+    let told = told();
+    for (limit, most) in [
+        ("aboutCharacters", 1000),
+        ("categoriesMost", 2),
+        ("keywordCharacters", 30),
+        ("keywordsMost", 8),
+    ] {
+        assert_eq!(told["limits"][limit], json!(most), "{limit}");
+    }
+    for field in ["about", "categories", "keywords"] {
+        assert!(told["fields"]["properties"].get(field).is_some(), "{field}");
+    }
+    assert!(told["words"].get("categories").is_none());
 }

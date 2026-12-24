@@ -22,7 +22,7 @@ import { givesTheKeys } from "./keysKept";
 import { checks, reads } from "./methods";
 import { copies } from "./opening";
 import { namedAfter, saves } from "./saving";
-import { nameless } from "./saying";
+import { nameless, notDone } from "./saying";
 import { tellsDone } from "./tellsDone";
 import { tended } from "./tended";
 import { writesEnded } from "./writing";
@@ -302,8 +302,8 @@ export default function BlockWindow({ shown, onAgain }: Props) {
   }, [shown.plugin.id, onAgain]);
 
   const press: Pressed = (item, left) =>
-    (runs.current?.(item, left) ?? Promise.resolve(false)).catch(() => {
-      if (mounted.current) setNote(fill("pluginNoAnswer", plugin.name));
+    (runs.current?.(item, left) ?? Promise.resolve(false)).catch((problem) => {
+      if (mounted.current) setNote(notDone(plugin.name, problem));
       return false;
     });
   const standing = () => {

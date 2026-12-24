@@ -688,7 +688,7 @@
                 "$ref": "#/components/schemas/Answer"
               }
             ],
-            "description": "Done when the person said yes and it was made. Declined when they said no, or when it could not be made, which Tisty has already told them."
+            "description": "Done when the person said yes and it was made, declined when they said no, and failed when they said yes and it could not be made."
           },
           "id": {
             "description": "The id of the document it went into. Null when nothing was made, or when docs.read does not reach it.",
@@ -1650,7 +1650,7 @@
                 "$ref": "#/components/schemas/Answer"
               }
             ],
-            "description": "Done when something came in, however the dialog was closed."
+            "description": "Done when something came in, however the dialog was closed, and failed when they chose something and none of it came in."
           },
           "brought": {
             "description": "How many documents came in.",
@@ -1959,6 +1959,10 @@
             "description": "Whether the person said yes to Agents on this computer.",
             "type": "boolean"
           },
+          "doorOpen": {
+            "description": "Whether the person lets AI assistants in Tisty. While it is false no hook runs, even a registered one.",
+            "type": "boolean"
+          },
           "folder": {
             "description": "The id of the AGENTS folder, or null when there is none.",
             "type": [
@@ -1985,6 +1989,7 @@
           "held",
           "consented",
           "allOn",
+          "doorOpen",
           "agents",
           "home"
         ],
@@ -2018,12 +2023,24 @@
         "type": "object"
       },
       "Answer": {
-        "description": "What the person said when Tisty asked them.",
-        "enum": [
-          "done",
-          "declined"
-        ],
-        "type": "string"
+        "description": "How what Tisty asked the person ended.",
+        "oneOf": [
+          {
+            "const": "done",
+            "description": "The person said yes, and it was done.",
+            "type": "string"
+          },
+          {
+            "const": "declined",
+            "description": "The person said no, which is no error.",
+            "type": "string"
+          },
+          {
+            "const": "failed",
+            "description": "The person said yes, and it could not be done. Tisty has already told them why.",
+            "type": "string"
+          }
+        ]
       },
       "Answered": {
         "description": "How a question to the person ended.",
@@ -2034,7 +2051,7 @@
                 "$ref": "#/components/schemas/Answer"
               }
             ],
-            "description": "Done when they said yes and it was done; declined when they said no, which is no error. Of a change in Agents, declined too when it could not be done, which Tisty has already told them."
+            "description": "Done when they said yes and it was done, declined when they said no, and failed when they said yes and it could not be done."
           }
         },
         "required": [
@@ -3405,7 +3422,7 @@
           },
           {
             "const": "sync",
-            "description": "A round of the sync brought something.",
+            "description": "A round of the sync brought something, or the person let AI assistants in Tisty or shut them out, as doorOpen tells in agents.check.",
             "type": "string"
           }
         ]
@@ -3716,7 +3733,7 @@
             "description": "How Tisty looks now. look.changed tells the next one."
           },
           "near": {
-            "description": "The task, the document or the tag to start beside, as links.getCard takes it. Only the official view of the brain gets it: no other view is opened from a document.",
+            "description": "The task or the document the person had open, named as links.getCard takes it. Only in a view, and only when the plugin may read it.",
             "type": "string"
           },
           "page": {
@@ -4178,6 +4195,10 @@
             },
             "type": "array"
           },
+          "doorOpen": {
+            "description": "Whether the person lets AI assistants in Tisty. While it is false no hook runs, even a registered one: each lets its call through.",
+            "type": "boolean"
+          },
           "event": {
             "allOf": [
               {
@@ -4265,6 +4286,7 @@
           "agents",
           "script",
           "state",
+          "doorOpen",
           "kept",
           "version",
           "needs",
@@ -4480,6 +4502,51 @@
         ],
         "type": "object"
       },
+      "HookOverride": {
+        "description": "What a hook of Tisty would override in an assistant.",
+        "properties": {
+          "event": {
+            "description": "The moment as the assistant names it, as PreToolUse, or null when it is the whole file.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "why": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HookOverrideWhy"
+              }
+            ],
+            "description": "What it is."
+          }
+        },
+        "required": [
+          "why",
+          "event"
+        ],
+        "type": "object"
+      },
+      "HookOverrideWhy": {
+        "description": "What a hook of Tisty would override in an assistant.",
+        "oneOf": [
+          {
+            "const": "settings",
+            "description": "The person has hooks for the same moment in the assistant's settings, which it stops reading once its file of hooks has that moment.",
+            "type": "string"
+          },
+          {
+            "const": "legacy",
+            "description": "The assistant still reads the person's hooks from its old file, and would stop once the new one exists.",
+            "type": "string"
+          },
+          {
+            "const": "emptied",
+            "description": "The person left that moment as an empty list.",
+            "type": "string"
+          }
+        ]
+      },
       "HookPlace": {
         "description": "How a hook stands in the file of one assistant.",
         "properties": {
@@ -4516,6 +4583,17 @@
           "trustedByHand": {
             "description": "Whether the assistant runs it only once the person approves it there too.",
             "type": "boolean"
+          },
+          "wouldOverride": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HookOverride"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What it would override when state is would-override, or null."
           }
         },
         "required": [
@@ -4523,6 +4601,7 @@
           "name",
           "path",
           "state",
+          "wouldOverride",
           "sought",
           "trustedByHand"
         ],
@@ -4549,6 +4628,11 @@
           {
             "const": "apart",
             "description": "The person wrote it their own way, and Tisty leaves it as it is.",
+            "type": "string"
+          },
+          {
+            "const": "would-override",
+            "description": "Tisty leaves it out, because it would override what the person has there. HookPlace.wouldOverride says what.",
             "type": "string"
           },
           {
@@ -5600,7 +5684,7 @@
                 "$ref": "#/components/schemas/Answer"
               }
             ],
-            "description": "Declined when the person said no to the question, now or before, and also with nobody asked, when none is approved and none is left to ask for: this computer may have no such place."
+            "description": "Failed when they said yes and Tisty could not keep it. Declined when the person said no to the question, now or before, and also with nobody asked, when none is approved and none is left to ask for: this computer may have no such place."
           },
           "approved": {
             "description": "The approved ones, each as the manifest gives it.",
@@ -10354,6 +10438,7 @@
               ],
               "allOn": true,
               "consented": true,
+              "doorOpen": true,
               "folder": "01MA3F81190CDZEWHHNPBFQJR8",
               "held": 12,
               "home": null
@@ -11415,6 +11500,7 @@
               ],
               "came": null,
               "distros": [],
+              "doorOpen": true,
               "event": "before-tool",
               "id": "2026-12-03-guard.md",
               "kept": true,
@@ -11428,7 +11514,8 @@
                   "path": "{home}/.claude/settings.json",
                   "sought": null,
                   "state": "there",
-                  "trustedByHand": false
+                  "trustedByHand": false,
+                  "wouldOverride": null
                 }
               ],
               "script": "exit 0\n",
@@ -14827,7 +14914,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write, and is the person's. Through an official plugin it stays the person's own word; through any other it is told as the plugin's. Another plugin may take it only to a document that already has ideas.",
+      "description": "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write, and is the person's. Through an official plugin it stays the person's own word; through any other it is told as the plugin's. In a task, its words are read as Tisty reads the ones a person captures: a date, a tag or the name of a list there is becomes the task's.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -14979,7 +15066,7 @@
         "locked": "One of the two documents, or what holds it, is locked or archived.",
         "missing": "There is no entry with that heading on it, or one of the two is not there or out of the reach of the plugin.",
         "too-big": "The other document would pass 500 KB.",
-        "unfit": "The document is not written by entries, several entries have that heading and text is none of theirs, the entry is empty, or where it goes is a diary, a sheet of ideas or another that does not take the change."
+        "unfit": "The document is not written by entries, several entries have that heading and text is none of theirs, the entry is empty, its words set the task a deadline or an end already past, one of the two waits for the person to keep a shorter version, or where it goes is a diary, a sheet of ideas or another that does not take the change."
       },
       "x-tisty-limits": {
         "runningAtOnce": 4
@@ -16952,7 +17039,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Answer when it is done, with null unless it opened a menu. If it fails, Tisty tells the person that the plugin did not do it, without the reason. Until then the plugin may open and ask what a click of the person lets it.",
+      "description": "Answer when it is done, with null unless it opened a menu. If it fails, Tisty tells the person that the plugin did not do it. When it failed because Tisty refused one of its calls meanwhile, answer with the code and the message of that refusal, and Tisty tells them why in its own words; it shows no words of the plugin. Until then the plugin may open and ask what a click of the person lets it.",
       "errors": [
         {
           "$ref": "#/components/errors/failed"
@@ -21202,6 +21289,13 @@
     "fields": {
       "additionalProperties": false,
       "properties": {
+        "about": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "api": {
           "type": "string"
         },
@@ -21249,6 +21343,13 @@
               "license"
             ],
             "type": "object"
+          },
+          "type": "array"
+        },
+        "categories": {
+          "default": [],
+          "items": {
+            "type": "string"
           },
           "type": "array"
         },
@@ -21997,6 +22098,13 @@
         "id": {
           "type": "string"
         },
+        "keywords": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "license": {
           "type": "string"
         },
@@ -22146,8 +22254,10 @@
     },
     "going": {},
     "limits": {
+      "aboutCharacters": 1000,
       "actionsMost": 10,
       "addressCharacters": 300,
+      "aheadMost": 3,
       "barsMost": 20,
       "blocksMost": 10,
       "bundlesMost": 200,
@@ -22155,6 +22265,8 @@
       "captureCharacters": 100000,
       "capturesMost": 5,
       "cardsMost": 5,
+      "categoriesMost": 2,
+      "categoryCharacters": 30,
       "commandsMost": 30,
       "createMost": 3,
       "descriptionCharacters": 300,
@@ -22165,6 +22277,8 @@
       "folderCharacters": 40,
       "idCharacters": 40,
       "keyCharacters": 40,
+      "keywordCharacters": 30,
+      "keywordsMost": 8,
       "kindsMost": 10,
       "linkedMost": 128,
       "nameCharacters": 60,
@@ -22620,6 +22734,11 @@
       ]
     },
     "words": {
+      "cardAhead": [
+        "docs.get",
+        "links.getCard",
+        "agents.get"
+      ],
       "events": [
         "tasks",
         "docs",
@@ -24072,7 +24191,11 @@
         "GPL-3.0-only",
         "GPL-3.0-or-later",
         "AGPL-3.0-only",
-        "AGPL-3.0-or-later"
+        "AGPL-3.0-or-later",
+        "MIT AND LicenseRef-ART-1.0",
+        "ISC AND LicenseRef-ART-1.0",
+        "BSD-2-Clause AND LicenseRef-ART-1.0",
+        "BSD-3-Clause AND LicenseRef-ART-1.0"
       ],
       "locales": [
         "es",
@@ -24109,6 +24232,30 @@
         "hover",
         "active",
         "accent-soft"
+      ],
+      "viewAhead": [
+        "tasks.list",
+        "tasks.listLists",
+        "docs.list",
+        "docs.listFolders",
+        "links.getNetwork",
+        "store.get",
+        "store.list",
+        "settings.get",
+        "sync.check",
+        "agents.check",
+        "agents.list",
+        "agents.getWaiting",
+        "agents.getMeters"
+      ],
+      "viewHeaders": [
+        "tisty",
+        "own"
+      ],
+      "viewOpenings": [
+        "tisty",
+        "own",
+        "until-asked"
       ]
     }
   }

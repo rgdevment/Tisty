@@ -184,7 +184,7 @@ describe("a plugin asks to make a skill or a hook without telling all of it", ()
     expect(tauri.invoke).not.toHaveBeenCalledWith("agent_hook_bring", expect.anything());
   });
 
-  it("stays open with its reason when it could not be made, and closing it is a no", async () => {
+  it("stays open with its reason when it could not be made, and closing it answers failed", async () => {
     saves.mockRejectedValue({ code: "agentSkillTaken", name: "pdf" });
     const { promise } = await open("skill", { name: "pdf", about: "Reads PDF files." });
     await settle();
@@ -192,6 +192,6 @@ describe("a plugin asks to make a skill or a hook without telling all of it", ()
     await vi.waitFor(() => expect(saves).toHaveBeenCalled());
     expect(await screen.findByText(fill("agentSkillTaken", "pdf"))).toBeTruthy();
     await userEvent.click(button("cancel"));
-    await expect(promise).resolves.toStrictEqual({ answer: "declined", id: null });
+    await expect(promise).resolves.toStrictEqual({ answer: "failed", id: null });
   });
 });

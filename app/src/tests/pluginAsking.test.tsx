@@ -324,10 +324,13 @@ describe("a plugin asks for files outside Tisty", () => {
     await userEvent.click(yesButton(1));
     expect((await screen.findByRole("alert")).textContent).toBe(t("pluginNoUnwritable"));
     await userEvent.click(noButton());
-    await expect(answered).resolves.toStrictEqual({ answer: "declined", approved: [] });
+    await expect(answered).resolves.toStrictEqual({ answer: "failed", approved: [] });
 
-    await expect(ask()).resolves.toStrictEqual({ answer: "declined", approved: [] });
-    expect(screen.queryByRole("dialog")).toBeNull();
+    const again = ask();
+    await screen.findByRole("dialog");
+    await settle();
+    await userEvent.click(noButton());
+    await expect(again).resolves.toStrictEqual({ answer: "declined", approved: [] });
   });
 
   it("shows a file inside a marked folder as given with it, and tells the plugin so", async () => {

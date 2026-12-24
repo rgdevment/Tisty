@@ -12,8 +12,11 @@ use tisty_plugin::trust::Provenance;
 use super::*;
 use crate::answers::agents_sync::tests::put;
 use crate::answers::hooks_original::tests::{SCRIPT, Set, body, rewritten, set, written};
-use crate::plugin_agents::tests::{Lent, grant, hide_from_plugins, holding, lend, ordered};
+use crate::plugin_agents::tests::{
+    Lent, grant, hide_from_plugins, holding, lend, opens_the_door, ordered,
+};
 use crate::wiring::found_hooks::Unfit;
+use crate::wiring::hooks::Shadow;
 use crate::wiring::places::Os;
 
 pub(crate) const GUARD: &str = "guard.sh";
@@ -895,6 +898,68 @@ fn every_state_of_a_hook_is_declared() {
 }
 
 #[test]
+fn a_registered_hook_says_that_it_does_not_run_while_the_door_is_closed() {
+    let lab = lab("agents");
+    lab.registered();
+    let look = lab.look();
+    assert_eq!(look["state"], "registered");
+    assert_eq!(look["doorOpen"], false);
+
+    opens_the_door(&lab.lent);
+    assert_eq!(lab.look()["doorOpen"], true);
+}
+
+const DROID: &str = "factory";
+
+fn droid_lab() -> Lab {
+    let mut set = set();
+    written(&mut set, &body(GUARD, &[CLAUDE, DROID], SCRIPT));
+    let lab = lab_of("agents", set);
+    put(&lab.place.home.join("bin").join("droid"), "");
+    lab
+}
+
+fn in_droid(lab: &Lab) -> Value {
+    let look = lab.look();
+    let places = look["places"].as_array().unwrap();
+    let droid = places.iter().find(|one| one["agent"] == DROID);
+    droid.unwrap().clone()
+}
+
+#[test]
+fn what_a_hook_would_override_in_droid_is_told_apart_from_one_written_their_own_way() {
+    let mine = r#"[{ "matcher": "Execute", "hooks": [{ "type": "command", "command": "mine" }] }]"#;
+    let lab = droid_lab();
+    let factory = lab.place.home.join(".factory");
+    assert_eq!(in_droid(&lab)["state"], "missing");
+    assert_eq!(in_droid(&lab)["wouldOverride"], Value::Null);
+
+    put(
+        &factory.join("settings.json"),
+        &format!(r#"{{ "hooks": {{ "PreToolUse": {mine} }} }}"#),
+    );
+    let droid = in_droid(&lab);
+    assert_eq!(droid["state"], "would-override");
+    assert_eq!(
+        droid["wouldOverride"],
+        json!({ "why": "settings", "event": "PreToolUse" })
+    );
+
+    put(&factory.join("hooks.json"), r#"{ "PreToolUse": [] }"#);
+    assert_eq!(
+        in_droid(&lab)["wouldOverride"],
+        json!({ "why": "emptied", "event": "PreToolUse" })
+    );
+
+    std::fs::remove_file(factory.join("hooks.json")).unwrap();
+    put(&factory.join("hooks").join("hooks.json"), "{}");
+    assert_eq!(
+        in_droid(&lab)["wouldOverride"],
+        json!({ "why": "legacy", "event": null })
+    );
+}
+
+#[test]
 fn every_way_a_hook_stands_with_an_agent_is_declared() {
     let row = AgentHook {
         agent: CLAUDE.to_owned(),
@@ -925,6 +990,16 @@ fn every_way_a_hook_stands_with_an_agent_is_declared() {
         Ok(HookPlaceState::Unread)
     );
     assert_eq!(with_row(|one| one.apart = true), Ok(HookPlaceState::Apart));
+    assert_eq!(
+        with_row(|one| {
+            one.apart = true;
+            one.shadow = Some(Shadow {
+                why: Why::Legacy,
+                event: String::new(),
+            });
+        }),
+        Ok(HookPlaceState::WouldOverride)
+    );
     assert_eq!(
         with_row(|one| one.stuck = Some("puzzling".to_owned())),
         Ok(HookPlaceState::Puzzling)
