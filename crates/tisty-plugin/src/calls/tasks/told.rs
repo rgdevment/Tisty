@@ -159,7 +159,7 @@ impl Described for TasksCreate {
             ),
             (
                 Refused::Invalid,
-                "The title is missing, a limit is passed, there is no such list, or no list is named by a plugin kept to one.",
+                "The title is missing, a limit is passed, or no list is named by a plugin kept to one.",
             ),
             (
                 Refused::AgentsOff,
@@ -193,7 +193,7 @@ impl Described for TasksUpdate {
             (Refused::Denied, "The plugin lacks the permission."),
             (
                 Refused::Unfit,
-                "The task is the person's, where a plugin only leaves notes.",
+                "The task is the person's, where a plugin only leaves notes, or it was said done and waits for their answer.",
             ),
             (Refused::Locked, "The task is closed."),
             (
@@ -202,7 +202,7 @@ impl Described for TasksUpdate {
             ),
             (
                 Refused::Invalid,
-                "Nothing is asked to change, a limit is passed, or there is no such list.",
+                "Nothing is asked to change, or a limit is passed.",
             ),
             (
                 Refused::AgentsOff,
@@ -236,7 +236,7 @@ impl Described for TasksUpdateSteps {
             (Refused::Denied, "The plugin lacks the permission."),
             (
                 Refused::Unfit,
-                "The task is the person's, where a plugin only leaves notes.",
+                "The task is the person's, where a plugin only leaves notes, or it was said done and waits for their answer.",
             ),
             (Refused::Locked, "The task is closed."),
             (
@@ -315,7 +315,7 @@ impl Described for TasksListNotes {
         since: "1.0",
         result: "notes",
         refusals: &[
-            (Refused::Denied, "The plugin lacks the permission."),
+            (Refused::Denied, "The plugin lacks either permission."),
             (
                 Refused::Missing,
                 "There is no such task, or it is out of the reach of the plugin.",
@@ -357,7 +357,7 @@ impl Described for TasksListRecords {
         since: "1.0",
         result: "records",
         refusals: &[
-            (Refused::Denied, "The plugin lacks the permission."),
+            (Refused::Denied, "The plugin lacks either permission."),
             (
                 Refused::Missing,
                 "There is no such task, or it is out of the reach of the plugin.",

@@ -8,7 +8,7 @@ import type { Anchor } from "../ui/menuKeys";
 import { writesAgents, writesHooks } from "./agentsProposing";
 import { type Ahead, allAhead } from "./ahead";
 import { sized } from "./blocks";
-import { type Bridge, BridgeRefusal, type Method } from "./bridge";
+import { type Bridge, BridgeRefusal, type Method, ungranted } from "./bridge";
 import { heightOf, keepHeight } from "./cards";
 import { mountPlugin } from "./frame";
 import { type Hand, handless, handWhile, oneGesture } from "./gesture";
@@ -16,7 +16,7 @@ import { ownPlace } from "./homes";
 import { grantsOf, offered, useHosted } from "./host";
 import { proposes } from "./linkedProposing";
 import { DRAFTS, reads } from "./methods";
-import { copies, opens } from "./opening";
+import { COPY_METHOD, copies, opens } from "./opening";
 import { saidBy } from "./painting";
 import { runs, TRY_METHOD } from "./processAsking";
 
@@ -170,7 +170,10 @@ export default function PluginCard(props: Props) {
     methods[CARD_COPY_PATH] = {
       permission: CARDS,
       run: async (args) => {
-        const place = await pressed(pathAsked(args));
+        const asked = pathAsked(args);
+        if (!grants.has(COPY_METHOD))
+          throw new BridgeRefusal("denied", { data: { lacks: ungranted(COPY_METHOD, owner.off) } });
+        const place = await pressed(asked);
         await pluginCopy(owner.id, { text: place }).catch((error: unknown) => {
           throw saidBy(error);
         });

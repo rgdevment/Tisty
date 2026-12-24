@@ -419,6 +419,11 @@ export const compared = (was, now) => {
     all.adds.push(`${name}: it is new`);
     all.fresh.push({ what: name, since: one["x-tisty-since"] });
   }
+  under("a message", (changes) => limits(was["x-tisty-limits"] ?? {}, now["x-tisty-limits"] ?? {}, changes));
+  const [greeted, greets] = [was["x-tisty-hello"], now["x-tisty-hello"]];
+  if (greeted && !greets) all.breaks.push("the greeting: it is gone");
+  if (greeted && greets) under("the greeting", (changes) => changes.value(greeted, greets, "what it says", false));
+  if (!greeted && greets) all.adds.push("the greeting: it is new");
   const [words, known] = [now.components.errors, was.components.errors];
   for (const [word, one] of Object.entries(known)) {
     if (!same(one, words[word])) all.breaks.push(`the refusal ${word}: ${words[word] ? "its number or its word changes" : "it is gone"}`);

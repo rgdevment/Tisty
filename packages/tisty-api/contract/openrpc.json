@@ -14243,7 +14243,7 @@
         "denied": "The plugin lacks the permission.",
         "invalid": "There is no such type, the text is empty or too long, title is missing where the type asks for it, or note goes with a type not written by days.",
         "locked": "The document, or what holds it, is locked or archived.",
-        "missing": "There is no such type, or it is out of the reach of the plugin.",
+        "missing": "The type is out of the reach of the plugin.",
         "unfit": "The type takes no entries, or its document also lives outside Tisty or cannot grow more."
       },
       "x-tisty-limits": {
@@ -19288,7 +19288,7 @@
         "agents-off": "The person turned assistants off in Settings, Agents.",
         "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
         "denied": "The plugin lacks the permission.",
-        "invalid": "The title is missing, a limit is passed, there is no such list, or no list is named by a plugin kept to one.",
+        "invalid": "The title is missing, a limit is passed, or no list is named by a plugin kept to one.",
         "missing": "There is no such list, or it is out of the reach of the plugin."
       },
       "x-tisty-limits": {
@@ -19434,10 +19434,10 @@
         "agents-off": "The person turned assistants off in Settings, Agents.",
         "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
         "denied": "The plugin lacks the permission.",
-        "invalid": "Nothing is asked to change, a limit is passed, or there is no such list.",
+        "invalid": "Nothing is asked to change, or a limit is passed.",
         "locked": "The task is closed.",
         "missing": "There is no such task, or it is out of the reach of the plugin.",
-        "unfit": "The task is the person's, where a plugin only leaves notes."
+        "unfit": "The task is the person's, where a plugin only leaves notes, or it was said done and waits for their answer."
       },
       "x-tisty-limits": {
         "runningAtOnce": 4
@@ -19586,7 +19586,7 @@
         "invalid": "Nothing is asked, a limit is passed, or a step is not in the task.",
         "locked": "The task is closed.",
         "missing": "There is no such task, or it is out of the reach of the plugin.",
-        "unfit": "The task is the person's, where a plugin only leaves notes."
+        "unfit": "The task is the person's, where a plugin only leaves notes, or it was said done and waits for their answer."
       },
       "x-tisty-limits": {
         "runningAtOnce": 4
@@ -19795,7 +19795,7 @@
         "$ref": "#/components/schemas/TasksListNotesArgs"
       },
       "x-tisty-errors": {
-        "denied": "The plugin lacks the permission.",
+        "denied": "The plugin lacks either permission.",
         "invalid": "The id is not one, or after is not a note of that task.",
         "missing": "There is no such task, or it is out of the reach of the plugin."
       },
@@ -19901,7 +19901,7 @@
         "$ref": "#/components/schemas/TasksListRecordsArgs"
       },
       "x-tisty-errors": {
-        "denied": "The plugin lacks the permission.",
+        "denied": "The plugin lacks either permission.",
         "invalid": "The id is not one.",
         "missing": "There is no such task, or it is out of the reach of the plugin."
       },

@@ -246,7 +246,7 @@ impl Described for DocsAddEntry {
             (Refused::Denied, "The plugin lacks the permission."),
             (
                 Refused::Missing,
-                "There is no such type, or it is out of the reach of the plugin.",
+                "The type is out of the reach of the plugin.",
             ),
             (
                 Refused::Invalid,

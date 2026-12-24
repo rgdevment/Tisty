@@ -145,9 +145,18 @@ const lookIn = (language) => ({
   size: 16,
 });
 
-class Refused extends Error {}
-export const refuses = (why) => () => {
-  throw new Refused(why);
+const COMES_WITH = {
+  denied: { lacks: { by: "person", permission: "gesture", ask: "now" } },
+  unfit: { cause: "change" },
+};
+class Refused extends Error {
+  constructor(why, data) {
+    super(why);
+    this.data = data;
+  }
+}
+export const refuses = (why, data = COMES_WITH[why]) => () => {
+  throw new Refused(why, data);
 };
 
 export function held({ address, hello, inDocument }) {
@@ -262,7 +271,7 @@ export const answering = ({ told, granted, answers = {}, broken = [] }) => async
     return { ok: true, value: value ?? null };
   } catch (error) {
     if (!(error instanceof Refused)) broken.push(error);
-    return no(error instanceof Refused ? error.message : "failed");
+    return error instanceof Refused ? { ...no(error.message), data: error.data } : no("failed");
   }
 };
 
