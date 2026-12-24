@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { load } from "js-yaml";
 import { read as linked } from "./issue-first.mjs";
-import { aboutPlugins, amiss, compared, look, misplaced, proposing, reviewed, risk, round, whyAPerson } from "./community.mjs";
+import { aboutPlugins, amiss, compared, look, misplaced, proposing, reviewed, risk, round, TISTY_ACCOUNT, whyAPerson } from "./community.mjs";
 
 const RULES = {
   permissions: [
@@ -55,6 +55,7 @@ function github({
   draft = false,
   today = TODAY,
   owner = { id: AUTHOR, login: "Ana" },
+  author = AUTHOR,
   others = {},
   truncated = false,
 } = {}) {
@@ -67,7 +68,7 @@ function github({
   const inMain = Object.entries({ ...others, ...(Object.keys(main).length > 0 && { "ana/chess-board": main }) });
   const whole = () => ({ tree: inMain.flatMap(([at, held]) => [{ path: at.split("/")[0], type: "tree" }, { path: at, type: "tree" }, ...listed(`${at}/`, held)]), truncated });
   const answers = [
-    [/pulls\/9$/, () => ({ number: 9, head: { sha: HEAD }, user: { id: AUTHOR }, mergeable_state: checks })],
+    [/pulls\/9$/, () => ({ number: 9, head: { sha: HEAD }, user: { id: author }, mergeable_state: checks })],
     [/^repositories\/7$/, () => owner && { owner }],
     [/tisty-plugins\/contents\/tisty\.commit\?ref=main$/, () => `${today}\n`],
     [/commits\/main$/, () => ({ sha: MAIN })],
@@ -94,16 +95,16 @@ function github({
     get,
     every: (path) => {
       asked.push(path);
-      return path.includes("/reviews") ? reviews : [{ number: 9, draft, head: { sha: HEAD }, user: { id: AUTHOR } }];
+      return path.includes("/reviews") ? reviews : [{ number: 9, draft, head: { sha: HEAD }, user: { id: author } }];
     },
     post: (path, body) => did.posted.push({ path, ...body }),
     merge: (number, commit, subject) => did.merged.push({ number, commit, subject }),
   };
 }
 
-const rounded = (world) => {
+const rounded = (world, rules = RULES) => {
   const hub = github(world);
-  const failed = round(hub, RULES);
+  const failed = round(hub, rules);
   return { ...hub.did, failed, state: hub.did.posted[0]?.state, said: hub.did.posted[0]?.description };
 };
 const review = (id, state, commit = HEAD) => ({ user: { id }, state, commit_id: commit });
@@ -278,6 +279,87 @@ test("an account that changed its name keeps the folder it had, for a new versio
 test("a folder stays of its author when one of its plugins went to another account", () => {
   const others = { "ana/alarm": folder(manifestOf({ id: "alarm" }), sourceOf({ accountId: SOMEONE })), "ana/clock": folder(manifestOf({ id: "clock" }), sourceOf()) };
   assert.equal(rounded({ others }).merged.length, 1);
+});
+
+const KEPT = { ...RULES, reserved: ["chess-board"] };
+const ofTisty = { head: folder(manifestOf(), sourceOf({ accountId: TISTY_ACCOUNT })), owner: { id: TISTY_ACCOUNT, login: "Ana" } };
+const approval = [review(MODERATOR, "APPROVED")];
+
+test("a kept id goes in from a repository of Tisty's account once a moderator approves it", () => {
+  const did = rounded({ ...ofTisty, reviews: approval }, KEPT);
+  assert.deepEqual([did.merged.length, did.failed, did.state], [1, 0, "success"]);
+});
+
+test("a kept id of Tisty's account that somebody else proposes waits for a moderator", () => {
+  const did = rounded(ofTisty, KEPT);
+  assert.deepEqual([did.merged, did.failed, did.state], [[], 0, "pending"]);
+  assert.match(did.said, /moderator has to approve/);
+});
+
+for (const [name, owner, said] of [
+  ["GitHub gives the repository to another account", { id: SOMEONE, login: "Ana" }, /account that owns the repository/],
+  ["GitHub shows no repository", null, /not the number of a public repository/],
+]) {
+  test(`a kept id stays out when source.json says Tisty's account and ${name}`, () => {
+    const did = rounded({ ...ofTisty, owner, reviews: approval }, KEPT);
+    assert.deepEqual([did.merged, did.failed, did.state], [[], 0, "failure"]);
+    assert.match(did.said, said);
+  });
+}
+
+for (const login of ["Ana", "rgdevment", "rgment-dev"]) {
+  test(`a kept id stays out for another account that owns its repository and is called ${login}`, () => {
+    const world = { head: folder(manifestOf(), sourceOf({ accountId: SOMEONE })), owner: { id: SOMEONE, login }, reviews: approval };
+    const did = rounded(world, KEPT);
+    assert.deepEqual([did.merged, did.failed, did.state], [[], 0, "failure"]);
+    assert.match(did.said, /belongs to a plugin of Tisty/);
+  });
+}
+
+const critical = ({ accountId = TISTY_ACCOUNT, ...more } = {}) => ({
+  head: folder(manifestOf({ permissions: [{ id: "processes.run" }] }), sourceOf({ accountId })),
+  owner: { id: accountId, login: "Ana" },
+  author: accountId,
+  result: { class: "critical" },
+  ...more,
+});
+const had = (source) => folder(manifestOf({ version: "1.0.0" }), sourceOf({ commit: BASE, accountId: TISTY_ACCOUNT, ...source }));
+
+test("what Tisty's account proposes under a kept id waits for no moderator, whatever it asks", () => {
+  const did = rounded(critical(), KEPT);
+  assert.deepEqual([did.merged.length, did.failed, did.state], [1, 0, "success"]);
+});
+
+for (const [name, world, rules, state, said] of [
+  ["a critical kept id of Tisty's account that another proposes", critical({ author: AUTHOR }), KEPT, "pending", /moderator has to approve/],
+  ["a critical plugin of Tisty's account under an id it does not keep", critical(), RULES, "pending", /moderator has to approve/],
+  [
+    "a critical kept id a moderator asked to change",
+    critical({ reviews: [review(MODERATOR, "CHANGES_REQUESTED")] }),
+    KEPT,
+    "failure",
+    /asked for changes/,
+  ],
+  ["a kept id that comes from another repository", critical({ main: had({ repositoryId: 8 }), result: { class: "critical", owner: "same" } }), KEPT, "pending", /another repository/],
+  ["a kept id that was of another account", critical({ main: had({ accountId: SOMEONE }), result: { class: "critical", owner: "same" } }), KEPT, "pending", /another account/],
+  ["a kept id that did not pass", critical({ result: { class: null, verdict: "failed" } }), KEPT, "failure", /did not pass/],
+  ["a kept id checked by older rules", critical({ result: { class: "critical", tisty: BASE } }), KEPT, "pending", /rules of today/],
+  ["a kept id with the result of another commit", critical({ result: { class: "critical", commit: BASE } }), KEPT, "pending", /not about this version/],
+  ["a kept id with the result of another manifest", critical({ result: { class: "critical", manifest: "f".repeat(64) } }), KEPT, "pending", /not about this version/],
+  ["a kept id with a version that is not higher", critical({ main: folder(manifestOf(), sourceOf({ commit: BASE, accountId: TISTY_ACCOUNT })), result: { class: "critical", owner: "same" } }), KEPT, "failure", /has to be higher/],
+]) {
+  test(`${name} is not merged`, () => {
+    const did = rounded(world, rules);
+    assert.deepEqual([did.merged, did.failed, did.state], [[], 0, state]);
+    assert.match(did.said, said);
+  });
+}
+
+test("Tisty's account takes an id that starts as the ones Tisty keeps", () => {
+  const entries = [{ path: "manifest.json", mode: "100644", size: 9 }, { path: "source.json", mode: "100644", size: 9 }];
+  const manifest = JSON.stringify(manifestOf({ id: "tisty-notes" }));
+  const source = JSON.stringify(sourceOf({ accountId: TISTY_ACCOUNT }));
+  assert.deepEqual(amiss({ id: "tisty-notes", entries, manifest, source }, RULES), []);
 });
 
 test("nothing is taken in by a name Windows gives to a device", () => {

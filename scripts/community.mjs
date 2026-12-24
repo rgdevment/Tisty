@@ -8,6 +8,8 @@ const TISTY = "rgdevment/Tisty";
 const TECHNICAL = "rgdevment/tisty-plugins";
 const FOLDER = "community-plugins";
 const FILES = ["manifest.json", "source.json"];
+// By its number: the name of an account is free again once it is changed.
+export const TISTY_ACCOUNT = 10289498;
 const TERMS = "PLUGIN_TERMS.md";
 const CONTEXT = "Community plugin";
 const LONGEST_SAID = 140;
@@ -52,6 +54,8 @@ const parsed = (text) => {
   }
 };
 
+const isReserved = (id, { reserved, reserved_prefix: prefix }) => reserved.includes(id) || id.startsWith(prefix);
+
 export function amiss({ id, entries, manifest, source }, rules) {
   const plain = entries.length === FILES.length && FILES.every((name) => entries.some((one) => one.path === name && one.mode === "100644" && one.size <= HEAVIEST));
   if (!plain) return [`its folder has to hold ${FILES.join(" and ")}, two plain files, and nothing else`];
@@ -65,7 +69,8 @@ export function amiss({ id, entries, manifest, source }, rules) {
   if (from && !isNumber(from.accountId)) wrong.push("the accountId in source.json is not the number of an account");
   if (!said) return wrong;
   if (said.id !== id) wrong.push("the id in manifest.json is not the name of its folder");
-  if (rules.reserved.includes(id) || id.startsWith(rules.reserved_prefix)) wrong.push("that id belongs to a plugin of Tisty");
+  // What it says here of its account counts only because `misplaced` holds it to what GitHub says.
+  if (isReserved(id, rules) && from?.accountId !== TISTY_ACCOUNT) wrong.push("that id belongs to a plugin of Tisty");
   if (!isText(VERSION, said.version)) wrong.push("the version in manifest.json is not one like 1.2.3");
   if (!isText(GITHUB, said.repository)) wrong.push("the repository in manifest.json is not a public one on GitHub");
   if (!filed(said.categories, rules.categories, rules.manifest.limits.categoriesMost)) wrong.push("manifest.json has to say one or two of the categories of Tisty");
@@ -125,8 +130,9 @@ export function reviewed(reviews, moderators, { author, head }) {
   };
 }
 
-export function whyAPerson({ now, before, ours, result, author }) {
-  if (Math.max(ours, RISKS.indexOf(result.class)) >= ASKS_A_PERSON) return "it asks for a risky or critical permission";
+export function whyAPerson({ now, before, ours, result, author, official }) {
+  // Nobody approves their own, so what Tisty makes is approved when `tisty-plugins` signs it.
+  if (!official && Math.max(ours, RISKS.indexOf(result.class)) >= ASKS_A_PERSON) return "it asks for a risky or critical permission";
   const moved = before && (before.source.repositoryId !== now.source.repositoryId || before.manifest.repository !== now.manifest.repository);
   if (moved || result.owner === "changed") return "it comes from another repository than before";
   if (before && before.source.accountId !== now.source.accountId) return "its repository is of another account than before";
@@ -134,7 +140,7 @@ export function whyAPerson({ now, before, ours, result, author }) {
   return null;
 }
 
-export function decided({ now, before, ours, print, result, today, moderators, reviews, author, head, checks }) {
+export function decided({ now, before, ours, print, result, today, moderators, reviews, author, head, checks, official }) {
   if (before && compared(now.manifest.version, before.manifest.version) <= 0) return stop("its version has to be higher than the one Tisty already has");
   if (!result) return wait("it is being built and checked");
   const same = result.v === 1 && result.id === now.manifest.id && result.version === now.manifest.version && result.manifest === print && result.commit === now.source.commit;
@@ -145,7 +151,7 @@ export function decided({ now, before, ours, print, result, today, moderators, r
   if (!moderators) return wait("the list of moderators could not be read");
   const { refused, approved } = reviewed(reviews(), moderators, { author, head });
   if (refused) return stop("a moderator asked for changes");
-  const why = whyAPerson({ now, before, ours, result, author });
+  const why = whyAPerson({ now, before, ours, result, author, official });
   if (why && !approved) return wait(`a moderator has to approve its last commit: ${why}`);
   const going = checks();
   if (going === "dirty") return stop("it conflicts with main: bring main into it");
@@ -234,6 +240,7 @@ function read(hub, head, main, rules) {
     now,
     before: there.length > 0 ? { manifest: was, source: from } : null,
     print: createHash("sha256").update(manifest).digest("hex"),
+    official: isReserved(id, rules),
   };
 }
 

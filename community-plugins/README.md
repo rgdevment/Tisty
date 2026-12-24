@@ -97,6 +97,10 @@ What it holds to:
   it, and never its name, which another account can take later. A new folder is
   named after the account, and from then on takes a new plugin only from a number
   it already has.
+- An id Tisty keeps for its own plugins, as `agents` or any that starts with
+  `tisty-`, goes in only from a repository of Tisty's account, by its number.
+- What Tisty's account proposes under one of those ids waits here for no other
+  moderator, whatever it asks for: it is approved when `tisty-plugins` signs it.
 - The class of each permission is the one of `templates/plugin/sdk/rules.json`
   on `main`, or the one `tisty-plugins` found when that is higher.
 - The moderators are those of `moderators.json` in `tisty-plugins`, by the number
