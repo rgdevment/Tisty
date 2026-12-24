@@ -13,9 +13,11 @@ export interface StudioProps {
   readonly draw: Draw;
   readonly copy: (text: string) => Promise<void>;
   /** Told whether a field holds words the text does not have yet. One function for its life. */
-  readonly onTyping: (typing: boolean) => void;
+  readonly onTyping?: (typing: boolean) => void;
   readonly looks: Looks;
 }
+
+const unheard = () => {};
 
 function Sides({ text, onText, dark }: Readonly<Pick<StudioProps, "text" | "onText" | "dark">>) {
   const t = useSay();
@@ -55,7 +57,7 @@ export function DiagramStudio({
   locale,
   draw,
   copy,
-  onTyping,
+  onTyping = unheard,
   looks,
 }: Readonly<StudioProps>) {
   const hands = useMemo(

@@ -112,8 +112,8 @@ export const ROWS = {
   site: row("about", "helpOnSite", "helpOnSiteWhy"),
   support: row("about", "supportTitle", "supportWhy"),
   tools: row("about", "otherTools"),
-  pluginsCommunity: row("plugins", "pluginsCommunity", "pluginsCommunityWhy"),
-  pluginsAdd: row("plugins", "pluginsAdd", "pluginsInstallWhy", [
+  // What is under its switch is drawn only while it is on, so looking for that leads to the switch.
+  pluginsCommunity: row("plugins", "pluginsCommunity", "pluginsCommunityWhy", [
     "pluginsExplore",
     "pluginsInstall",
     "pluginsInstallZip",
@@ -134,7 +134,7 @@ export const shelfOffered = (shelf: Shelf): boolean => shelf !== "folder" || age
 export const offered = (id: RowId, types = anyDocumentType()): boolean => {
   if (id === "relay" && !PICK_UP_AND_RELAY) return false;
   if (id === "diaryReach" && !PLUGINS) return false;
-  if ((id === "pluginsCommunity" || id === "pluginsAdd") && !COMMUNITY_PLUGINS) return false;
+  if (id === "pluginsCommunity" && !COMMUNITY_PLUGINS) return false;
   if (id === "translucent" && !(materialHere() && letsThrough(dressNow().look))) return false;
   if (id === "windowTone" && !toneOf(dressNow())) return false;
   if (id === "pluginSheets" && !anySheetWay()) return false;
