@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
-import type { OpenPlugin, PluginSetting } from "tisty-api";
+import type { PluginSetting } from "tisty-api";
 import type { Places } from "../api/pluginKeeping";
+import type { OpenPlugin } from "../api/pluginOpened";
 import {
   pluginSettingSet,
   pluginSettings,
   type SettingsHeld,
   type SettingValue,
 } from "../api/plugins";
-import { t } from "../locales";
-import { offered } from "../plugins/host";
+import { fill, t } from "../locales";
+import { offered, official } from "../plugins/host";
 import { queued } from "../saving";
 import { Group, Knob } from "./Rows";
 
@@ -65,6 +66,11 @@ export default function PluginSettings({
   return (
     <>
       <Group as="h4" label={t("pluginSettings")} />
+      {plugin && !official(plugin) && settings.some((one) => one.kind === "text") && (
+        <p className="m-0 py-2 text-[11.5px] text-faint">
+          {fill("pluginSettingsTheirs", plugin.name)}
+        </p>
+      )}
       <ul data-settings={id}>
         {settings.map((one) => (
           <li key={one.id} className="flex items-center gap-3 border-b border-hair py-2">
@@ -95,7 +101,7 @@ interface ControlProps {
 }
 
 function Control({ setting, value, places, disabled, onChoose }: ControlProps) {
-  switch (setting.type) {
+  switch (setting.kind) {
     case "toggle":
       return (
         <Knob

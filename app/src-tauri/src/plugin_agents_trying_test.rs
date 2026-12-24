@@ -1,14 +1,17 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::Path;
+use std::time::{Duration, Instant};
 
 use serde_json::json;
 
 use super::*;
-use crate::answers::hooks_original::tests::{body, set, written};
+use crate::answers::hooks_original::tests::{body, body_within, set, written};
 use crate::plugin_agents::hooks::tests::{CLAUDE, Lab, lab_of, plugin};
 use crate::plugin_bridge::process::going::Runs;
 
 const NAME: &str = "guard.js";
+// A crowded computer can take twenty seconds and more to start a program at all.
+const SECONDS: u32 = 120;
 
 fn script(marker: &Path, rest: &str) -> String {
     let at = marker.display().to_string().replace('\\', "/");
@@ -20,12 +23,14 @@ fn lab(id: &str, rest: &str) -> Option<(Lab, std::path::PathBuf)> {
     hook_run::interpreter("js").ok()?;
     let mut set = set();
     let marker = set.place.home.join("marker.txt");
-    written(&mut set, &body(NAME, &[CLAUDE], &script(&marker, rest)));
+    let words = body_within(SECONDS, NAME, &[CLAUDE], &script(&marker, rest));
+    written(&mut set, &words);
     Some((lab_of(id, set), marker))
 }
 
 fn asks(lab: &Lab) -> Result<Value, Refused> {
-    answered(&lab.lent.session, &lab.record, &json!({ "id": lab.file }))
+    let said = answered(&lab.lent.session, &lab.record, &json!({ "id": lab.file }));
+    said.map_err(|fault| fault.why)
 }
 
 fn runs(lab: &Lab, asked: &Value, stopped: &dyn Fn() -> bool) -> (Result<Ended, Refused>, usize) {
@@ -82,7 +87,8 @@ fn a_yes_never_runs_a_script_that_changed_since_it_was_shown() {
     let asked = asks(&lab).unwrap();
     {
         let mut session = held(&lab.lent.session);
-        let words = body(NAME, &[CLAUDE], &script(&marker, "process.exit(1);"));
+        let changed = script(&marker, "process.exit(1);");
+        let words = body_within(SECONDS, NAME, &[CLAUDE], &changed);
         crate::answers::agents_sync::rewritten(&mut session, &lab.file, &words).unwrap();
     }
     let (ran, _) = runs(&lab, &asked, &|| false);
@@ -92,14 +98,23 @@ fn a_yes_never_runs_a_script_that_changed_since_it_was_shown() {
 
 #[test]
 fn a_stop_ends_what_was_running() {
-    let Some((lab, marker)) = lab("try-stops", "setTimeout(() => {}, 15000);") else {
+    let Some((lab, marker)) = lab("try-stops", "setTimeout(() => {}, 600000);") else {
         return;
     };
     let asked = asks(&lab).unwrap();
-    let began = std::time::Instant::now();
-    let (ran, _) = runs(&lab, &asked, &|| marker.exists());
+    let stopped_at = Cell::new(None);
+    let (ran, _) = runs(&lab, &asked, &|| {
+        if stopped_at.get().is_none() && marker.exists() {
+            stopped_at.set(Some(Instant::now()));
+        }
+        stopped_at.get().is_some()
+    });
     assert_eq!(ran, Err(Refused::Cancelled));
-    assert!(began.elapsed() < std::time::Duration::from_secs(12));
+    let took = stopped_at.get().unwrap().elapsed();
+    assert!(
+        took < Duration::from_secs(u64::from(SECONDS) / 2),
+        "the stop ended it, not its time: {took:?}"
+    );
 }
 
 #[test]
@@ -140,7 +155,9 @@ fn what_it_wrote_is_told_but_never_a_secret() {
     };
     let asked = asks(&lab).unwrap();
     let (ran, _) = runs(&lab, &asked, &|| false);
-    assert_eq!(ran.unwrap().error.text, "");
+    let ran = ran.unwrap();
+    assert_eq!(ran.code, Some(0), "it ran to its end");
+    assert_eq!(ran.error.text, "");
 }
 
 #[test]
@@ -158,18 +175,22 @@ fn what_may_not_run_is_never_asked_about() {
     blind.granted.retain(|one| one.id != "docs.read");
     assert_eq!(
         answered(&lab.lent.session, &blind, &args),
-        Err(Refused::Denied)
+        Err(Refused::Missing.into())
     );
-    for bad in [json!({}), json!({ "id": lab.file, "script": "x" })] {
+    for (bad, field) in [
+        (json!({}), "id"),
+        (json!({ "id": lab.file, "script": "x" }), "script"),
+    ] {
         assert_eq!(
             answered(&lab.lent.session, &lab.record, &bad),
-            Err(Refused::Invalid)
+            Err(Fault::invalid(field))
         );
     }
     let inside = json!({ "id": lab.file, "distro": "Ubuntu" });
+    let said = answered(&lab.lent.session, &lab.record, &inside);
     assert_eq!(
-        answered(&lab.lent.session, &lab.record, &inside),
-        Err(Refused::Denied)
+        said,
+        Err(lacking("platform.wsl", tisty_plugin::calls::Ask::Never).into())
     );
 }
 
@@ -203,6 +224,20 @@ fn a_yes_enters_no_distribution_once_its_permission_is_gone() {
     asked.distro = Some("Ubuntu".into());
     let ticket = WAITING.put(&lab.record.id, asked);
     let (ran, told) = runs(&lab, &json!({ "ticket": ticket }), &|| false);
-    assert_eq!((ran, told), (Err(Refused::Denied), 0));
+    assert_eq!(
+        (ran, told),
+        (
+            Err(lacking("platform.wsl", tisty_plugin::calls::Ask::Never)),
+            0
+        )
+    );
     assert!(!marker.exists());
+}
+
+fn lacking(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
+    Refused::Lacks(tisty_plugin::calls::Lacks {
+        by: tisty_plugin::calls::By::Person,
+        permission,
+        ask,
+    })
 }

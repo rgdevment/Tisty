@@ -1,8 +1,10 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentDoc, Place } from "../agentDocs";
 import type { MountedCard } from "../api/pluginCards";
+import type { OpenPlugin } from "../api/pluginOpened";
 
 interface Made {
   plugin: { id: string; page: string; entry?: string; card?: unknown };
@@ -20,7 +22,7 @@ const ipc = vi.hoisted(() => ({
   refusal: null as unknown,
   card: null as unknown,
   // Rust tells each place from the home folder.
-  told: (at: string) => at.replace("/home/me", "~"),
+  told: (at: string) => at.replace("/home/me", "{home}"),
   hold: undefined as Promise<void> | undefined,
   held: [] as string[],
   asked: [] as {
@@ -57,7 +59,8 @@ vi.mock("@tauri-apps/api/core", () => ({
     return ipc.card;
   },
 }));
-vi.mock("../featureFlags", () => ({
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
   PICK_UP_AND_RELAY: false,
   PHONE_JOINING: false,
   PLUGINS: true,
@@ -124,6 +127,7 @@ vi.mock("../plugins/frame", async (original) => ({
   ),
 }));
 
+import type { PluginCardAhead } from "tisty-api";
 import { AGENTS_CHANGED } from "../agentsSync";
 import { adopt, fill, t } from "../locales";
 import { heightOf, keepHeight } from "../plugins/cards";
@@ -394,6 +398,20 @@ describe("the card of a plugin over an agents document", () => {
     await expect(last().methods["card.resize"].run({ height: "tall" })).rejects.toThrow();
   });
 
+  it("stands no taller than the contract lets a card ask", async () => {
+    const { methods } = JSON.parse(
+      readFileSync(resolve(process.cwd(), "../packages/tisty-api/contract/openrpc.json"), "utf8"),
+    ) as { methods: { name: string; "x-tisty-limits"?: { heightMost: number } }[] };
+    const tallest = methods.find((one) => one.name === "card.resize")?.["x-tisty-limits"]
+      ?.heightMost;
+    await opened();
+
+    await resize(12_000);
+
+    expect(tallest).toBe(2_400);
+    expect(last().frame.style.height).toBe(`${tallest}px`);
+  });
+
   it("opens each document as tall as its card last was", async () => {
     const view = await opened();
     await resize(180);
@@ -444,8 +462,9 @@ describe("the menu of a folder a card asks Tisty to open", () => {
   };
   const skill = (more: Partial<Place> = {}) =>
     doc({ kind: "skill", name: "review", places: [{ ...place, ...more }] });
-  const at = "~/.claude/skills/review/SKILL.md";
-  const ask = (args: object) => last().methods["card.openMenu"].run({ at, x: 0, y: 0, ...args });
+  const at = "{home}/.claude/skills/review/SKILL.md";
+  const ask = (args: object) =>
+    last().methods["card.openMenu"].run({ kind: "agent-place", path: at, x: 0, y: 0, ...args });
   const menu = () => screen.queryByRole("menu");
   const pressed = (args: object = {}) =>
     act(async () => {
@@ -473,7 +492,10 @@ describe("the menu of a folder a card asks Tisty to open", () => {
 
   it("opens only for a click or a key of the person, once for each", async () => {
     await opened({ one: skill() });
-    await expect(ask({})).rejects.toMatchObject({ code: "denied" });
+    await expect(ask({})).rejects.toMatchObject({
+      code: "denied",
+      data: { lacks: { by: "person", permission: "gesture", ask: "now" } },
+    });
     expect(menu()).toBeNull();
 
     await pressed();
@@ -483,7 +505,9 @@ describe("the menu of a folder a card asks Tisty to open", () => {
   it("answers that a place of no part of the document is missing, and leaves the click unspent", async () => {
     await opened({ one: skill() });
     last().acted();
-    await expect(ask({ at: "~/.codex/hooks.json" })).rejects.toMatchObject({ code: "missing" });
+    await expect(ask({ path: "{home}/.codex/hooks.json" })).rejects.toMatchObject({
+      code: "missing",
+    });
     expect(menu()).toBeNull();
 
     await act(async () => void (await ask({})));
@@ -522,11 +546,14 @@ describe("the menu of a folder a card asks Tisty to open", () => {
     expect(menu()).toBeNull();
   });
 
-  it.each([{ at: 3 }, { x: "1" }, { y: Number.NaN }])("refuses %o", async (wrong) => {
-    await opened({ one: skill() });
-    last().acted();
-    await expect(ask(wrong)).rejects.toMatchObject({ code: "invalid" });
-  });
+  it.each([{ kind: undefined }, { kind: "doc" }, { path: 3 }, { x: "1" }, { y: Number.NaN }])(
+    "refuses %o",
+    async (wrong) => {
+      await opened({ one: skill() });
+      last().acted();
+      await expect(ask(wrong)).rejects.toMatchObject({ code: "invalid" });
+    },
+  );
 
   it("leaves the buttons under the words as they are without a plugin", async () => {
     await opened({ one: skill() });
@@ -538,38 +565,73 @@ describe("the menu of a folder a card asks Tisty to open", () => {
 describe("the path of a place a card asks Tisty to copy", () => {
   const other = "/home/me/.codex/AGENTS.md";
   const both = () => doc({ places: [outside, { ...outside, at: other }] });
-  const copy = (args: unknown) => last().methods["card.copyPath"].run(args);
-  const code = async (args: unknown) =>
+  const copy = (args: object) =>
+    last().methods["card.copyPath"].run({ kind: "agent-place", ...args });
+  const code = async (args: object) =>
     ((await copy(args).catch((error) => error)) as { code?: string } | null)?.code;
+  const given = (over: Partial<OpenPlugin> = {}) =>
+    plugin({
+      id: "agents",
+      name: "Agents",
+      provenance: "reviewedToChangeTisty",
+      granted: ["ui.cards", "docs.read", "ui.copy"],
+      ...over,
+    });
+  beforeEach(() => setOpen([given()]));
 
   it.each([
-    ["~/.claude/CLAUDE.md", AT],
-    ["~/.codex/AGENTS.md", other],
+    ["never", {}],
+    ["settings", { off: ["ui.copy"] }],
+  ])("is denied without ui.copy, asked %s, and spends no press", async (ask, over) => {
+    setOpen([given({ granted: ["ui.cards", "docs.read"], ...over })]);
+    await opened({ one: both() });
+    const at = "{home}/.claude/CLAUDE.md";
+    last().acted();
+
+    await expect(copy({ path: at })).rejects.toMatchObject({
+      code: "denied",
+      data: { lacks: { by: "person", permission: "ui.copy", ask } },
+    });
+    expect(ipc.copied).toEqual([]);
+    await act(async () => {
+      expect(
+        await last().methods["card.openMenu"].run({ kind: "agent-place", path: at, x: 0, y: 0 }),
+      ).toBeNull();
+    });
+  });
+
+  it.each([
+    ["{home}/.claude/CLAUDE.md", AT],
+    ["{home}/.codex/AGENTS.md", other],
   ])("is the whole one of %s, which the page is never told", async (at, text) => {
     await opened({ one: both() });
     expect(last().methods["card.copyPath"].permission).toBe("ui.cards");
     last().acted();
 
-    expect(await copy({ at })).toBeNull();
+    expect(await copy({ path: at })).toBeNull();
     expect(ipc.copied).toEqual([{ id: "agents", content: { text } }]);
   });
 
   it("is copied only for a click or a key of the person, once for each", async () => {
     await opened({ one: both() });
-    const at = "~/.claude/CLAUDE.md";
-    expect(await code({ at })).toBe("denied");
+    const at = "{home}/.claude/CLAUDE.md";
+    await expect(copy({ path: at })).rejects.toMatchObject({
+      code: "denied",
+      data: { lacks: { by: "person", permission: "gesture", ask: "now" } },
+    });
 
     last().acted();
-    const answers = await Promise.all([code({ at }), code({ at })]);
+    const answers = await Promise.all([code({ path: at }), code({ path: at })]);
     expect(answers.filter((one) => one === "denied")).toHaveLength(1);
     expect(ipc.copied).toHaveLength(1);
   });
 
   it.each([
-    ["missing", { at: "~/.codex/hooks.json" }],
-    ["missing", { at: AT }],
-    ["invalid", { at: 3 }],
-    ["invalid", null],
+    ["missing", { path: "{home}/.codex/hooks.json" }],
+    ["missing", { path: AT }],
+    ["invalid", { path: 3 }],
+    ["invalid", { kind: undefined, path: "{home}/.claude/CLAUDE.md" }],
+    ["invalid", { kind: "doc", path: "{home}/.claude/CLAUDE.md" }],
   ])("is refused as %s for %o, and nothing is copied", async (why, args) => {
     await opened({ one: both() });
     last().acted();
@@ -577,11 +639,25 @@ describe("the path of a place a card asks Tisty to copy", () => {
     expect(ipc.copied).toEqual([]);
   });
 
-  it.each(["failed", "denied"])("says it was %s, as Tisty told when it copied", async (why) => {
-    ipc.refusal = { code: why };
+  it("is refused as invalid with no arguments at all", async () => {
     await opened({ one: both() });
     last().acted();
-    expect(await code({ at: "~/.claude/CLAUDE.md" })).toBe(why);
+
+    await expect(last().methods["card.copyPath"].run(null)).rejects.toMatchObject({
+      code: "invalid",
+    });
+    expect(ipc.copied).toEqual([]);
+  });
+
+  it.each([
+    ["failed", "failed"],
+    ["stopped", "stopped"],
+    ["denied", "failed"],
+  ])("passes on %s from the copy as %s", async (told, why) => {
+    ipc.refusal = { code: told };
+    await opened({ one: both() });
+    last().acted();
+    expect(await code({ path: "{home}/.claude/CLAUDE.md" })).toBe(why);
   });
 });
 
@@ -622,14 +698,17 @@ describe("what a card asks to write", () => {
     expect(last().methods["processes.run"]).toBeUndefined();
   });
 
-  it("leaves the person writing when they say no", async () => {
-    asks.answer = { answer: "declined" };
-    await opened({ editing: true });
-    await keep();
+  it.each(["declined", "failed"])(
+    "leaves the person writing when it ends as %s",
+    async (answer) => {
+      asks.answer = { answer };
+      await opened({ editing: true });
+      await keep();
 
-    expect(hands.onEdit).not.toHaveBeenCalled();
-    expect(hands.onTaken).not.toHaveBeenCalled();
-  });
+      expect(hands.onEdit).not.toHaveBeenCalled();
+      expect(hands.onTaken).not.toHaveBeenCalled();
+    },
+  );
 
   it("asks nothing when the words could not be saved, and the person is told", async () => {
     hands.onSettle.mockRejectedValueOnce({ code: "unsavedStays" });
@@ -642,10 +721,15 @@ describe("what a card asks to write", () => {
   });
 });
 
-describe("what Tisty asks ahead for its own card of Agents", () => {
+describe("what a card asks ahead", () => {
   const READ = ["agents.get", "docs.get"];
   const GRANTED = ["ui.cards", "docs.read", "agents.read"];
-  const reader = (granted = GRANTED) => ({ ...official(), granted });
+  const AHEAD = [{ method: "agents.get" }, { method: "docs.get" }] as const;
+  const reader = (granted = GRANTED, ahead: readonly PluginCardAhead[] = AHEAD) => {
+    const { contributes } = plugin();
+    const cards = contributes.cards?.map((one) => ({ ...one, ahead }));
+    return plugin({ granted, contributes: { ...contributes, cards } });
+  };
   const without = (lacked: string) => reader(GRANTED.filter((one) => one !== lacked));
   const ask = (method: string, id = FILE) => last().methods[method].run({ id });
   const askedFor = () => ipc.asked.map(({ method, args }) => ({ method, args }));
@@ -664,6 +748,7 @@ describe("what Tisty asks ahead for its own card of Agents", () => {
 
   beforeEach(() => {
     ipc.held = READ;
+    ipc.card = mounted();
     setOpen([reader()]);
   });
 
@@ -697,19 +782,34 @@ describe("what Tisty asks ahead for its own card of Agents", () => {
     },
   );
 
-  it("asks nothing ahead for a plugin that is not official", async () => {
-    ipc.card = mounted();
-    setOpen([plugin({ granted: GRANTED })]);
+  it("asks nothing ahead for a card that did not say so, an official's too", async () => {
+    ipc.card = officials();
+    setOpen([{ ...official(), granted: GRANTED }]);
     await opened();
 
     expect(ipc.asked).toEqual([]);
   });
 
-  it.each(["agents.read", "docs.read"])("asks nothing ahead without %s", async (lacked) => {
+  it("asks only for what the card said, in its order", async () => {
+    setOpen([reader(GRANTED, [...AHEAD].reverse())]);
+    const view = await opened();
+    expect(askedFor()).toEqual(both().reverse());
+
+    view.unmount();
+    ipc.asked.length = 0;
+    setOpen([reader(GRANTED, [{ method: "docs.get" }])]);
+    render(<Shown />);
+    await waitFor(() => expect(askedFor()).toEqual([{ method: "docs.get", args: { id: FILE } }]));
+  });
+
+  it.each([
+    ["agents.read", "docs.get"],
+    ["docs.read", "agents.get"],
+  ])("without %s asks ahead only %s", async (lacked, left) => {
     setOpen([without(lacked)]);
     await opened();
 
-    expect(ipc.asked).toEqual([]);
+    expect(askedFor()).toEqual([{ method: left, args: { id: FILE } }]);
   });
 
   it("never hands the card of another document what was asked for the one before", async () => {
@@ -764,18 +864,20 @@ describe("what Tisty asks ahead for its own card of Agents", () => {
     await askedAnew();
   });
 
-  it.each(["agents.read", "docs.read"])(
-    "drops what was asked while the plugin still had %s",
-    async (taken) => {
-      await opened();
-      act(() => setOpen([without(taken)]));
-      await waitFor(() => expect(made).toHaveLength(2));
-      expect(ipc.cancelled).toEqual(tokens());
-      expect(ipc.asked).toHaveLength(2);
+  it.each([
+    ["agents.read", "docs.get"],
+    ["docs.read", "agents.get"],
+  ])("drops what was asked while the plugin still had %s", async (taken, left) => {
+    await opened();
+    act(() => setOpen([without(taken)]));
+    await waitFor(() => expect(made).toHaveLength(2));
+    expect(ipc.cancelled).toEqual(tokens());
+    expect(askedFor()).toEqual([...both(), { method: left, args: { id: FILE } }]);
+    answered(0, "old");
+    answered(2, "new");
 
-      await askedAnew();
-    },
-  );
+    expect(await ask(left)).toBe(`new ${left}`);
+  });
 
   it("asks again after the card writes and before it takes what was asked ahead", async () => {
     await opened();

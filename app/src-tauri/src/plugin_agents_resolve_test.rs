@@ -8,8 +8,10 @@ use crate::answers::agents_sync::tests::{
     put, room,
 };
 use crate::answers::laying;
+use crate::plugin_agents::named_places::place_named;
 use crate::plugin_agents::tests::hide_from_plugins;
 use crate::plugin_agents::tests::{Lent, grant, holding, lend};
+use serde_json::json;
 use tisty_core::Op;
 use tisty_core::agents::{Kind, Ledger};
 use tisty_core::model::DocId;
@@ -45,7 +47,7 @@ fn plugin(id: &str) -> Installed {
 fn desk(id: &str, room: Room, name: &str, on: &str) -> Desk {
     Desk {
         file: file_brought_from(&room, name),
-        at: from_home(&room.homes, &room.at(on)),
+        at: place_named(&room.homes, &room.at(on)),
         on_disk: PathBuf::from(room.at(on)),
         record: plugin(id),
         lent: lend(room),
@@ -103,7 +105,7 @@ fn has(lines: &Value, side: &str, text: &str) -> bool {
 
 impl Desk {
     fn args(&self, keep: &str) -> Value {
-        json!({ "id": self.file, "at": self.at, "keep": keep })
+        json!({ "id": self.file, "path": self.at, "keep": keep })
     }
 
     fn ask(&self, method: Method, args: Value) -> Result<Value, Refused> {
@@ -113,12 +115,12 @@ impl Desk {
     fn diff(&self) -> Result<Value, Refused> {
         self.ask(
             Method::AgentsGetDiff,
-            json!({ "id": self.file, "at": self.at }),
+            json!({ "id": self.file, "path": self.at }),
         )
     }
 
     fn copy(&self, copy: Value) -> Result<Value, Refused> {
-        let mut args = json!({ "id": self.file, "at": self.at });
+        let mut args = json!({ "id": self.file, "path": self.at });
         if !copy.is_null() {
             args["copy"] = copy;
         }
@@ -227,16 +229,17 @@ fn a_file_taken_away_has_nothing_to_tell_and_nothing_to_copy() {
 fn a_file_holding_a_secret_is_told_to_nobody() {
     let desk = outside("diff-secret");
     put(&desk.on_disk, &format!("# Claude\n{}", fake_key()));
-    assert_eq!(desk.diff(), Err(Refused::Denied));
-    assert_eq!(desk.copy(Value::Null), Err(Refused::Denied));
+    assert_eq!(desk.diff(), Err(Refused::Unfit));
+    assert_eq!(desk.copy(Value::Null), Err(Refused::Unfit));
 }
 
 #[test]
 fn a_place_the_card_does_not_name_is_never_read() {
     let desk = outside("diff-place");
     let bare = desk.on_disk.to_string_lossy().into_owned();
-    for at in ["~/.claude/other.md", "~", &bare] {
-        let args = json!({ "id": desk.file, "at": at });
+    let tilde = format!("~/{CLAUDE}");
+    for at in ["{home}/.claude/other.md", "{home}", &tilde, &bare] {
+        let args = json!({ "id": desk.file, "path": at });
         for method in [Method::AgentsGetDiff, Method::AgentsGetCopy] {
             assert_eq!(
                 desk.ask(method, args.clone()),
@@ -244,7 +247,7 @@ fn a_place_the_card_does_not_name_is_never_read() {
                 "{method:?} {at}"
             );
         }
-        let keep = json!({ "id": desk.file, "at": at, "keep": "file" });
+        let keep = json!({ "id": desk.file, "path": at, "keep": "file" });
         assert_eq!(desk.ask(Method::AgentsKeep, keep), Err(Refused::Missing));
     }
 }
@@ -269,22 +272,23 @@ fn a_document_out_of_reach_is_denied_to_all_three() {
         record.granted = vec![grant(PERMISSION, Reach::Everything)];
         record
     };
+    let seen = json!({ "id": desk.file, "path": desk.at });
     for record in [&docs_elsewhere, &no_docs] {
         for (method, args) in [
-            (Method::AgentsGetDiff, desk.args("file")),
-            (Method::AgentsGetCopy, desk.args("file")),
+            (Method::AgentsGetDiff, seen.clone()),
+            (Method::AgentsGetCopy, seen.clone()),
             (Method::AgentsKeep, desk.args("file")),
         ] {
             assert_eq!(
                 desk.lent.ask(record, method, args),
-                Err(Refused::Denied),
+                Err(Refused::Missing),
                 "{method:?}"
             );
         }
     }
-    let unknown = json!({ "id": "not-a-file", "at": desk.at });
+    let unknown = json!({ "id": "not-a-file", "path": desk.at });
     for method in [Method::AgentsGetDiff, Method::AgentsGetCopy] {
-        assert_eq!(desk.ask(method, unknown.clone()), Err(Refused::Denied));
+        assert_eq!(desk.ask(method, unknown.clone()), Err(Refused::Missing));
     }
 }
 
@@ -293,26 +297,23 @@ fn without_agents_resolve_the_three_are_denied_before_anything_is_looked_at() {
     let desk = outside("diff-permission");
     let mut reads = plugin("diff-permission");
     reads.granted.retain(|one| one.id != PERMISSION);
-    let mut loose = plugin("diff-permission");
-    loose.provenance = Provenance::Loose;
-    for record in [&reads, &loose] {
-        for method in [
-            Method::AgentsGetDiff,
-            Method::AgentsGetCopy,
-            Method::AgentsKeep,
-        ] {
-            assert_eq!(
-                crate::plugin_bridge::call_until(
-                    &desk.lent.session,
-                    record,
-                    method,
-                    &desk.args("file"),
-                    &|| false
-                ),
-                Err(Refused::Denied.into()),
-                "{method:?}"
-            );
-        }
+    for method in [
+        Method::AgentsGetDiff,
+        Method::AgentsGetCopy,
+        Method::AgentsKeep,
+    ] {
+        let said = crate::plugin_bridge::call_until(
+            &desk.lent.session,
+            &reads,
+            method,
+            &desk.args("file"),
+            &|| false,
+        );
+        assert_eq!(
+            said.map_err(|fault| fault.why),
+            Err(Refused::Denied),
+            "{method:?}"
+        );
     }
 }
 
@@ -323,11 +324,11 @@ fn a_call_without_a_file_or_a_place_is_invalid() {
     for args in [
         json!({}),
         json!({ "id": desk.file }),
-        json!({ "at": desk.at }),
-        json!({ "id": "", "at": desk.at }),
-        json!({ "id": desk.file, "at": "" }),
-        json!({ "id": 1, "at": desk.at }),
-        json!({ "id": desk.file, "at": long }),
+        json!({ "path": desk.at }),
+        json!({ "id": "", "path": desk.at }),
+        json!({ "id": desk.file, "path": "" }),
+        json!({ "id": 1, "path": desk.at }),
+        json!({ "id": desk.file, "path": long }),
     ] {
         for method in [Method::AgentsGetDiff, Method::AgentsGetCopy] {
             assert_eq!(desk.ask(method, args.clone()), Err(Refused::Invalid));
@@ -335,6 +336,33 @@ fn a_call_without_a_file_or_a_place_is_invalid() {
         let mut keep = args.clone();
         keep["keep"] = json!("file");
         assert_eq!(desk.ask(Method::AgentsKeep, keep), Err(Refused::Invalid));
+    }
+}
+
+#[test]
+fn a_null_copy_is_named_as_what_does_not_fit() {
+    let desk = outside("copy-null");
+    let args = json!({ "id": desk.file, "path": desk.at, "copy": null });
+    let keeping = |keep: &str| {
+        let mut all = args.clone();
+        all["keep"] = json!(keep);
+        (Method::AgentsKeep, all)
+    };
+    for (method, args) in [
+        (Method::AgentsGetCopy, args.clone()),
+        keeping("file"),
+        keeping("copy"),
+    ] {
+        let lent = &desk.lent;
+        let said = answered(
+            &lent.session,
+            &desk.record,
+            &lent.homes,
+            HERE,
+            method,
+            &args,
+        );
+        assert_eq!(said, Err(Fault::invalid("copy")), "{args}");
     }
 }
 
@@ -378,7 +406,7 @@ fn a_kept_copy_with_a_secret_is_told_to_nobody() {
         desk.copy(Value::Null),
         Ok(json!({ "body": { "text": MINE, "cut": false } }))
     );
-    assert_eq!(desk.copy(json!(1)), Err(Refused::Denied));
+    assert_eq!(desk.copy(json!(1)), Err(Refused::Unfit));
 }
 
 #[test]
@@ -389,10 +417,7 @@ fn a_computer_that_never_said_yes_to_agents_has_no_file_copied() {
     put(&room.home.join(CLAUDE), THEIRS);
     let desk = desk("copy-consent", room, "CLAUDE.md", CLAUDE);
     let said = desk.copy(Value::Null);
-    assert!(
-        matches!(said, Err(Refused::Denied | Refused::Missing)),
-        "{said:?}"
-    );
+    assert!(matches!(said, Err(Refused::AgentsOff)), "{said:?}");
 }
 
 #[test]
@@ -434,7 +459,7 @@ fn a_file_too_long_to_compare_is_told_in_part_written_over_and_put_back_once_sho
     assert_eq!(desk.yes(changes["ticket"].as_str().unwrap()), Ok(false));
     assert_eq!(desk.file_now(), MINE);
 
-    let restores = json!({ "id": desk.file, "at": desk.at, "keep": "copy", "copy": 1 });
+    let restores = json!({ "id": desk.file, "path": desk.at, "keep": "copy", "copy": 1 });
     let asked = desk.ask(Method::AgentsKeep, restores).unwrap();
     assert_eq!(asked["does"], "restores");
     assert_eq!(asked["whole"], json!(long));
@@ -476,7 +501,7 @@ fn a_file_too_long_to_compare_never_comes_into_a_document_that_reaches_others() 
     put(&room.home.join(on), "Changed.\n");
     let desk = Desk {
         file,
-        at: from_home(&room.homes, &room.at(on)),
+        at: place_named(&room.homes, &room.at(on)),
         on_disk: PathBuf::from(room.at(on)),
         record: plugin("keep-long-shared"),
         lent: lend(room),
@@ -498,7 +523,7 @@ fn a_kept_copy_shown_whole_goes_back_over_a_file_too_long_to_show() {
     desk.yes(&desk.ticket("tisty")).unwrap();
     put(&desk.on_disk, &"Tests never.\n".repeat(2_005));
 
-    let restores = json!({ "id": desk.file, "at": desk.at, "keep": "copy", "copy": 1 });
+    let restores = json!({ "id": desk.file, "path": desk.at, "keep": "copy", "copy": 1 });
     let asked = desk.ask(Method::AgentsKeep, restores).unwrap();
 
     assert_eq!(asked["cut"], true);
@@ -533,7 +558,7 @@ fn a_kept_copy_asks_what_restoring_it_does_and_names_no_document() {
     let said = desk
         .ask(
             Method::AgentsKeep,
-            json!({ "id": desk.file, "at": desk.at, "keep": "copy", "copy": 1 }),
+            json!({ "id": desk.file, "path": desk.at, "keep": "copy", "copy": 1 }),
         )
         .unwrap();
     assert_eq!(said["does"], "restores");
@@ -554,7 +579,7 @@ fn the_same_words_on_both_sides_answer_settled_with_no_question() {
     let desk = outside("keep-settled");
     desk.yes(&desk.ticket("tisty")).unwrap();
     put(&desk.on_disk, THEIRS);
-    let same = json!({ "id": desk.file, "at": desk.at, "keep": "copy", "copy": 1 });
+    let same = json!({ "id": desk.file, "path": desk.at, "keep": "copy", "copy": 1 });
 
     assert_eq!(
         desk.ask(Method::AgentsKeep, same),
@@ -638,7 +663,7 @@ fn a_locked_document_is_out_of_reach_until_the_plugin_may_read_those_and_then_no
     for keep in ["file", "tisty"] {
         assert_eq!(
             desk.ask(Method::AgentsKeep, desk.args(keep)),
-            Err(Refused::Denied),
+            Err(Refused::Missing),
             "{keep}"
         );
     }
@@ -660,7 +685,7 @@ fn a_locked_document_is_out_of_reach_until_the_plugin_may_read_those_and_then_no
 fn odd_arguments_for_a_side_are_invalid() {
     let desk = outside("keep-odd");
     let with = |keep: Value, copy: Value| {
-        let mut args = json!({ "id": desk.file, "at": desk.at });
+        let mut args = json!({ "id": desk.file, "path": desk.at });
         if !keep.is_null() {
             args["keep"] = keep;
         }
@@ -691,7 +716,7 @@ fn odd_arguments_for_a_side_are_invalid() {
 #[test]
 fn a_copy_that_is_not_there_is_missing_and_asks_nothing() {
     let desk = outside("keep-no-copy");
-    let args = json!({ "id": desk.file, "at": desk.at, "keep": "copy", "copy": 4 });
+    let args = json!({ "id": desk.file, "path": desk.at, "keep": "copy", "copy": 4 });
     assert_eq!(desk.ask(Method::AgentsKeep, args), Err(Refused::Missing));
 }
 
@@ -765,7 +790,7 @@ fn the_yes_to_a_kept_copy_puts_it_back_and_keeps_what_it_covers() {
 
 impl Desk {
     fn ticket_of_copy(&self, copy: u64) -> String {
-        let args = json!({ "id": self.file, "at": self.at, "keep": "copy", "copy": copy });
+        let args = json!({ "id": self.file, "path": self.at, "keep": "copy", "copy": copy });
         let said = self.ask(Method::AgentsKeep, args).unwrap();
         said["ticket"].as_str().unwrap().to_owned()
     }
@@ -928,7 +953,13 @@ fn the_permission_withdrawn_between_the_question_and_the_yes_refuses_it() {
     let mut withdrawn = plugin("ticket-withdrawn");
     withdrawn.granted.retain(|one| one.id != PERMISSION);
 
-    assert_eq!(desk.yes_as(&withdrawn, &ticket), Err(Refused::Denied));
+    assert_eq!(
+        desk.yes_as(&withdrawn, &ticket),
+        Err(lacking(
+            "agents.resolve",
+            tisty_plugin::calls::Ask::Settings
+        ))
+    );
 
     assert_eq!(desk.file_now(), THEIRS);
     assert_eq!(desk.backups(), 0);
@@ -972,13 +1003,13 @@ fn a_file_two_documents_contend_for_is_kept_for_neither_side() {
     let rival = doc_here(&mut room, "claude", Kind::Rule, "CLAUDE.md", "Spanish.\n");
     round_here(&mut room.session, &room.homes, HERE).unwrap();
     put(&room.home.join(CLAUDE), THEIRS);
-    let at = from_home(&room.homes, &room.at(CLAUDE));
+    let at = place_named(&room.homes, &room.at(CLAUDE));
     let lent = lend(room);
     let record = plugin("keep-contended");
 
     for file in [&standing, &rival] {
         for keep in ["file", "tisty"] {
-            let args = json!({ "id": file, "at": at, "keep": keep });
+            let args = json!({ "id": file, "path": at, "keep": keep });
             assert_eq!(
                 lent.ask(&record, Method::AgentsKeep, args),
                 Err(Refused::Unfit),
@@ -1021,8 +1052,12 @@ fn several(hide: bool, id: &str) -> (Lent, Installed, Value) {
     if hide {
         hide_from_plugins(&mut room, &rival);
     }
-    let at = from_home(&room.homes, &room.at(CLAUDE));
-    (lend(room), plugin(id), json!({ "id": standing, "at": at }))
+    let at = place_named(&room.homes, &room.at(CLAUDE));
+    (
+        lend(room),
+        plugin(id),
+        json!({ "id": standing, "path": at }),
+    )
 }
 
 #[test]
@@ -1036,7 +1071,7 @@ fn a_place_made_of_several_documents_is_denied_when_one_of_them_is_out_of_reach(
     let (open, record, args) = several(false, "several-open");
     for method in [Method::AgentsGetDiff, Method::AgentsGetCopy] {
         let said = open.ask(&record, method, asked(method, args.clone()));
-        assert_ne!(said, Err(Refused::Denied), "{method:?}");
+        assert_ne!(said, Err(Refused::Missing), "{method:?}");
     }
 
     let (lent, record, args) = several(true, "several-hidden");
@@ -1046,7 +1081,7 @@ fn a_place_made_of_several_documents_is_denied_when_one_of_them_is_out_of_reach(
         Method::AgentsKeep,
     ] {
         let said = lent.ask(&record, method, asked(method, args.clone()));
-        assert_eq!(said, Err(Refused::Denied), "{method:?}");
+        assert_eq!(said, Err(Refused::Missing), "{method:?}");
     }
     assert!(!waiting("several-hidden"));
 }
@@ -1059,7 +1094,7 @@ fn a_file_last_written_from_a_document_out_of_reach_is_denied_to_all_three() {
     let newer = doc_here(&mut room, "claude", Kind::Rule, "CLAUDE.md", "Spanish.\n");
     moved_out(&mut room, &writer);
     put(&room.home.join(CLAUDE), THEIRS);
-    let at = from_home(&room.homes, &room.at(CLAUDE));
+    let at = place_named(&room.homes, &room.at(CLAUDE));
     let on_disk = PathBuf::from(room.at(CLAUDE));
     let data = room.session.paths.data().to_path_buf();
     let applied: Vec<String> = agents::Ledger::open(&data, HERE)
@@ -1075,13 +1110,13 @@ fn a_file_last_written_from_a_document_out_of_reach_is_denied_to_all_three() {
         Method::AgentsGetCopy,
         Method::AgentsKeep,
     ] {
-        let mut args = json!({ "id": newer, "at": at });
+        let mut args = json!({ "id": newer, "path": at });
         if method == Method::AgentsKeep {
             args["keep"] = json!("tisty");
         }
         assert_eq!(
             lent.ask(&record, method, args),
-            Err(Refused::Denied),
+            Err(Refused::Missing),
             "{method:?}"
         );
     }
@@ -1118,10 +1153,10 @@ fn mixed_with_one_gone(id: &str, hide: bool) -> Desk {
 #[test]
 fn a_file_made_with_a_document_thrown_away_is_written_over_and_its_words_told_to_nobody() {
     let desk = mixed_with_one_gone("mixed-gone", false);
-    assert_eq!(desk.diff(), Err(Refused::Denied));
-    assert_eq!(desk.copy(Value::Null), Err(Refused::Denied));
+    assert_eq!(desk.diff(), Err(Refused::Missing));
+    assert_eq!(desk.copy(Value::Null), Err(Refused::Missing));
     let takes = desk.ask(Method::AgentsKeep, desk.args("file"));
-    assert_eq!(takes, Err(Refused::Denied));
+    assert_eq!(takes, Err(Refused::Missing));
 
     let asked = desk.question("tisty");
     assert_eq!(asked["does"], "changes");
@@ -1130,7 +1165,7 @@ fn a_file_made_with_a_document_thrown_away_is_written_over_and_its_words_told_to
     assert_eq!(desk.file_now(), MINE);
     assert_eq!(desk.backups(), 1);
     assert_eq!(desk.noted(), (Some(files::printed(MINE.as_bytes())), true));
-    assert_eq!(desk.copy(json!(1)), Err(Refused::Denied));
+    assert_eq!(desk.copy(json!(1)), Err(Refused::Missing));
     assert_eq!(desk.unlocking().copy(json!(1)), whole(THEIRS));
 }
 
@@ -1148,14 +1183,14 @@ fn a_file_made_with_a_document_gone_for_good_is_written_over_only_for_who_reads_
         assert!(session.state.trash.is_empty());
     }
     let keep = desk.ask(Method::AgentsKeep, desk.args("tisty"));
-    assert_eq!(keep, Err(Refused::Denied));
+    assert_eq!(keep, Err(Refused::Missing));
 
     let may_not = desk.record.clone();
     desk = desk.unlocking();
     desk.yes(&desk.ticket("tisty")).unwrap();
     assert_eq!(desk.copy(json!(1)), whole(THEIRS));
     desk.record = may_not;
-    assert_eq!(desk.copy(json!(1)), Err(Refused::Denied));
+    assert_eq!(desk.copy(json!(1)), Err(Refused::Missing));
     assert_eq!(desk.copy(Value::Null), whole(MINE));
 }
 
@@ -1184,7 +1219,7 @@ fn a_page_thrown_away_is_as_locked_or_archived_as_the_document_it_belongs_to() {
                 }
             }
             let keep = desk.ask(Method::AgentsKeep, desk.args("tisty"));
-            assert_eq!(keep, Err(Refused::Denied), "{id} {thrown}");
+            assert_eq!(keep, Err(Refused::Missing), "{id} {thrown}");
             assert_eq!(desk.unlocking().question("tisty")["does"], "changes");
         }
     }
@@ -1208,7 +1243,7 @@ fn covered(desk: &Desk) {
 fn a_copy_made_with_a_document_hidden_from_plugins_is_told_to_none_and_put_back_all_the_same() {
     let desk = mixed_with_one_gone("copy-hidden", true).unlocking();
     covered(&desk);
-    assert_eq!(desk.copy(json!(1)), Err(Refused::Denied));
+    assert_eq!(desk.copy(json!(1)), Err(Refused::Missing));
     assert_eq!(desk.copy(Value::Null), whole(MINE));
 
     let mut args = desk.args("copy");
@@ -1218,15 +1253,15 @@ fn a_copy_made_with_a_document_hidden_from_plugins_is_told_to_none_and_put_back_
     desk.yes(asked["ticket"].as_str().unwrap()).unwrap();
     assert_eq!(desk.file_now(), THEIRS);
 
-    assert_eq!(desk.copy(Value::Null), Err(Refused::Denied));
-    assert_eq!(desk.diff(), Err(Refused::Denied));
+    assert_eq!(desk.copy(Value::Null), Err(Refused::Missing));
+    assert_eq!(desk.diff(), Err(Refused::Missing));
     let takes = desk.ask(Method::AgentsKeep, desk.args("file"));
-    assert_eq!(takes, Err(Refused::Denied));
+    assert_eq!(takes, Err(Refused::Missing));
     assert_eq!(desk.copy(json!(2)), whole(MINE));
 
     desk.yes(&desk.ticket("tisty")).unwrap();
     assert_eq!(desk.copy(Value::Null), whole(MINE));
-    assert_eq!(desk.copy(json!(3)), Err(Refused::Denied));
+    assert_eq!(desk.copy(json!(3)), Err(Refused::Missing));
 }
 
 #[test]
@@ -1250,11 +1285,11 @@ fn a_file_left_with_its_agent_is_told_to_none_who_may_not_read_the_document_that
     let desk = desk("left-with-agent", room, "CLAUDE.md", CLAUDE);
     assert_ne!(desk.file, writer);
 
-    assert_eq!(desk.copy(Value::Null), Err(Refused::Denied));
-    assert_eq!(desk.diff(), Err(Refused::Denied));
+    assert_eq!(desk.copy(Value::Null), Err(Refused::Missing));
+    assert_eq!(desk.diff(), Err(Refused::Missing));
     let desk = desk.unlocking();
-    assert_eq!(desk.copy(Value::Null), Err(Refused::Denied));
-    assert_eq!(desk.diff(), Err(Refused::Denied));
+    assert_eq!(desk.copy(Value::Null), Err(Refused::Missing));
+    assert_eq!(desk.diff(), Err(Refused::Missing));
 }
 
 #[test]
@@ -1345,8 +1380,8 @@ fn a_file_with_copies_and_neither_record_nor_note_is_told_only_to_who_reads_lock
     let card = desk
         .ask(Method::AgentsGet, json!({ "id": desk.file }))
         .unwrap();
-    let copies = &card["places"][0]["kept"];
-    assert_eq!(copies[0]["n"], 1, "{card}");
+    let copies = &card["places"][0]["copies"];
+    assert_eq!(copies[0]["copy"], 1, "{card}");
     assert_eq!(copies[0]["bytes"], MINE.len(), "{card}");
     let mut args = desk.args("copy");
     args["copy"] = json!(1);
@@ -1372,7 +1407,7 @@ fn a_file_made_with_a_document_the_plugin_could_not_read_stays_denied_once_that_
     let desk = mixed_with_one_gone("mixed-gone-hidden", true);
     for keep in ["file", "tisty"] {
         let said = desk.ask(Method::AgentsKeep, desk.args(keep));
-        assert_eq!(said, Err(Refused::Denied), "{keep}");
+        assert_eq!(said, Err(Refused::Missing), "{keep}");
     }
     assert!(!waiting("mixed-gone-hidden"));
 }
@@ -1396,7 +1431,7 @@ fn a_place_that_is_a_link_out_of_the_folder_gives_none_of_its_text() {
 #[test]
 fn a_refused_question_leaves_no_ticket_waiting() {
     let desk = outside("keep-no-ticket");
-    let args = json!({ "id": desk.file, "at": desk.at, "keep": "copy", "copy": 9 });
+    let args = json!({ "id": desk.file, "path": desk.at, "keep": "copy", "copy": 9 });
     assert!(desk.ask(Method::AgentsKeep, args).is_err());
     assert!(!waiting("keep-no-ticket"));
     desk.ticket("tisty");
@@ -1412,7 +1447,7 @@ fn a_copy_is_not_restored_while_its_assistant_is_paused() {
         agents_sync::turned(&session, &desk.lent.homes, HERE, Some("claude"), on).unwrap();
     };
     turn(false);
-    let args = json!({ "id": desk.file, "at": desk.at, "keep": "copy", "copy": 1 });
+    let args = json!({ "id": desk.file, "path": desk.at, "keep": "copy", "copy": 1 });
 
     assert_eq!(
         desk.ask(Method::AgentsKeep, args.clone()),
@@ -1443,7 +1478,7 @@ fn a_copy_is_not_restored_over_a_memory() {
     );
     assert_eq!(agents::kept(&desk.data(), &desk.on_disk).len(), 1);
 
-    let args = json!({ "id": desk.file, "at": desk.at, "keep": "copy", "copy": 1 });
+    let args = json!({ "id": desk.file, "path": desk.at, "keep": "copy", "copy": 1 });
     assert_eq!(desk.ask(Method::AgentsKeep, args), Err(Refused::Unfit));
     assert!(!waiting("keep-memory-copy"));
     assert_eq!(desk.file_now(), "- other\n");
@@ -1456,7 +1491,7 @@ fn a_copy_of_only_blanks_is_not_restored() {
     desk.yes(&desk.ticket("tisty")).unwrap();
     assert_eq!(desk.file_now(), MINE);
 
-    let args = json!({ "id": desk.file, "at": desk.at, "keep": "copy", "copy": 1 });
+    let args = json!({ "id": desk.file, "path": desk.at, "keep": "copy", "copy": 1 });
     assert_eq!(desk.ask(Method::AgentsKeep, args), Err(Refused::Unfit));
     assert!(!waiting("keep-blank-copy"));
 }
@@ -1491,7 +1526,7 @@ fn twins(id: &str, before_lending: impl FnOnce(&mut Room, &str)) -> (Desk, Strin
     before_lending(&mut room, &twin);
     let desk = Desk {
         file: first,
-        at: from_home(&room.homes, &room.at(SHARED)),
+        at: place_named(&room.homes, &room.at(SHARED)),
         on_disk: PathBuf::from(room.at(SHARED)),
         record: plugin(id),
         lent: lend(room),
@@ -1528,7 +1563,7 @@ fn the_file_of_a_twin_skill_is_not_taken_when_the_twin_is_out_of_reach() {
 
     assert_eq!(
         desk.ask(Method::AgentsKeep, desk.args("file")),
-        Err(Refused::Denied)
+        Err(Refused::Missing)
     );
     assert!(!waiting("twins-hidden"));
     assert!(words_of(&desk, &twin).contains("Body."));
@@ -1542,7 +1577,7 @@ fn the_file_of_a_twin_skill_is_not_taken_when_the_twin_is_locked() {
     });
     assert_eq!(
         desk.ask(Method::AgentsKeep, desk.args("file")),
-        Err(Refused::Denied)
+        Err(Refused::Missing)
     );
 
     desk.record
@@ -1573,4 +1608,12 @@ fn a_twin_changed_after_the_question_refuses_the_yes_and_writes_nothing() {
     assert_eq!(desk.yes(&ticket), Err(Refused::Unfit));
     assert!(desk.doc_now().contains("Body."));
     assert_eq!(words_of(&desk, &twin), own);
+}
+
+fn lacking(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
+    Refused::Lacks(tisty_plugin::calls::Lacks {
+        by: tisty_plugin::calls::By::Person,
+        permission,
+        ask,
+    })
 }

@@ -36,7 +36,7 @@ afterEach(() => setRounder(null));
 
 describe("sync.run", () => {
   it("is held to its own permission", () => {
-    expect(rounds("kanban-board", () => true)[ROUND_METHOD].permission).toBe("sync.round");
+    expect(rounds("kanban-board", () => true)[ROUND_METHOD].permission).toBe("sync.run");
   });
 
   it("is counted in Rust before it sets out, and tells only how it ended", async () => {
@@ -79,7 +79,10 @@ describe("sync.run", () => {
 
   it("sets out nothing while the plugin does not act for the person", async () => {
     acting = false;
-    await expect(asked()).rejects.toEqual(new BridgeRefusal("denied"));
+    await expect(asked()).rejects.toMatchObject({
+      code: "denied",
+      data: { lacks: { by: "person", permission: "gesture", ask: "now" } },
+    });
     expect(counted).not.toHaveBeenCalled();
   });
 });

@@ -20,9 +20,7 @@ const declared = new Map(
 
 // Where a plugin starts from: what it calls and answers, its two files and what its pages are sent.
 const STARTS =
-  /(?:Methods|Changed|Args|Asked|Answer|Data)$|^(?:PluginManifest|PluginLocale|Hello|Look|Refusal|BlockDecided|BlockPicture)$/;
-// Still the window's, and here until the package takes its new name.
-const LEAVING = ["Contributes", "OpenPlugin"];
+  /(?:Methods|Changed|Args|Answer|Data)$|^(?:PluginManifest|PluginLocale|TistyCall|Hello|Look|Refusal|BlockDecided|BlockPicture)$/;
 
 describe("the public API", () => {
   it("carries no value a plugin could run, only types", async () => {
@@ -48,7 +46,7 @@ describe("the public API", () => {
       }
     }
 
-    expect([...declared.keys()].filter((one) => !reached.has(one)).sort()).toEqual(LEAVING);
+    expect([...declared.keys()].filter((one) => !reached.has(one)).sort()).toEqual([]);
   });
 
   it("names every file in its index", () => {

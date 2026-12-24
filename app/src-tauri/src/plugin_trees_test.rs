@@ -163,7 +163,7 @@ impl Stage {
 #[test]
 fn what_a_plugin_shows_is_kept_and_told_as_it_said_it() {
     let stage = stage();
-    let rows = json!([{ "section": "rules", "rows": [{ "doc": stage.rule, "state": "synced" }] }]);
+    let rows = json!([{ "kind": "section", "id": "rules", "rows": [{ "kind": "doc", "id": stage.rule, "state": "synced" }] }]);
     assert_eq!(stage.show(&rows), Ok(true));
     let now = stage.now();
     assert_eq!(
@@ -177,7 +177,7 @@ fn what_a_plugin_shows_is_kept_and_told_as_it_said_it() {
 #[test]
 fn the_same_tree_again_writes_nothing_and_another_takes_its_place() {
     let stage = stage();
-    let rows = json!([{ "doc": stage.rule }]);
+    let rows = json!([{ "kind": "doc", "id": stage.rule }]);
     assert_eq!(stage.show(&rows), Ok(true));
     assert_eq!(stage.show(&rows), Ok(false));
     assert_eq!(stage.show(&json!([])), Ok(true));
@@ -188,10 +188,9 @@ fn the_same_tree_again_writes_nothing_and_another_takes_its_place() {
 fn a_row_the_plugin_may_not_read_is_left_out_and_it_is_not_told() {
     let mut stage = stage();
     hide_from_plugins(&mut stage.room, &stage.rule.clone());
-    let rows =
-        json!([{ "doc": stage.rule }, { "doc": "nothing-of-the-sort" }, { "doc": stage.skill }]);
+    let rows = json!([{ "kind": "doc", "id": stage.rule }, { "kind": "doc", "id": "nothing-of-the-sort" }, { "kind": "doc", "id": stage.skill }]);
     assert_eq!(stage.show(&rows), Ok(true));
-    assert_eq!(stage.rows(), json!([{ "doc": stage.skill }]));
+    assert_eq!(stage.rows(), json!([{ "kind": "doc", "id": stage.skill }]));
     let kept = std::fs::read_to_string(stage.private().join(FILE)).unwrap();
     assert!(!kept.contains(&stage.rule), "{kept}");
 }
@@ -200,19 +199,22 @@ fn a_row_the_plugin_may_not_read_is_left_out_and_it_is_not_told() {
 fn without_the_right_to_read_documents_every_document_and_folder_is_left_out() {
     let mut stage = reaching(None);
     let [folder, _] = stage.folders();
-    let rows = json!([{ "doc": stage.rule }, { "folder": folder, "rows": [] }, { "section": "rules", "rows": [] }]);
+    let rows = json!([{ "kind": "doc", "id": stage.rule }, { "kind": "folder", "id": folder, "rows": [] }, { "kind": "section", "id": "rules", "rows": [] }]);
     stage.show(&rows).unwrap();
-    assert_eq!(stage.rows(), json!([{ "section": "rules", "rows": [] }]));
+    assert_eq!(
+        stage.rows(),
+        json!([{ "kind": "section", "id": "rules", "rows": [] }])
+    );
 }
 
 #[test]
 fn what_stops_being_readable_leaves_what_was_kept() {
     let mut stage = stage();
     stage
-        .show(&json!([{ "doc": stage.rule }, { "doc": stage.skill }]))
+        .show(&json!([{ "kind": "doc", "id": stage.rule }, { "kind": "doc", "id": stage.skill }]))
         .unwrap();
     hide_from_plugins(&mut stage.room, &stage.rule.clone());
-    assert_eq!(stage.rows(), json!([{ "doc": stage.skill }]));
+    assert_eq!(stage.rows(), json!([{ "kind": "doc", "id": stage.skill }]));
 }
 
 #[test]
@@ -220,19 +222,22 @@ fn the_folder_itself_and_one_outside_it_are_no_rows_of_it() {
     let mut stage = reaching(Some(Reach::Everything));
     let [folder, outside] = stage.folders();
     let rows = json!([
-        { "folder": stage.root(), "rows": [] },
-        { "folder": folder, "rows": [] },
-        { "folder": outside, "rows": [] },
-        { "folder": "not an id", "rows": [] },
+        { "kind": "folder", "id": stage.root(), "rows": [] },
+        { "kind": "folder", "id": folder, "rows": [] },
+        { "kind": "folder", "id": outside, "rows": [] },
+        { "kind": "folder", "id": "not an id", "rows": [] },
     ]);
     stage.show(&rows).unwrap();
-    assert_eq!(stage.rows(), json!([{ "folder": folder, "rows": [] }]));
+    assert_eq!(
+        stage.rows(),
+        json!([{ "kind": "folder", "id": folder, "rows": [] }])
+    );
 }
 
 #[test]
 fn a_document_that_changed_is_unsure_until_the_plugin_speaks_again() {
     let mut stage = stage();
-    let rows = json!([{ "doc": stage.rule, "state": "synced" }, { "doc": stage.skill }]);
+    let rows = json!([{ "kind": "doc", "id": stage.rule, "state": "synced" }, { "kind": "doc", "id": stage.skill }]);
     stage.show(&rows).unwrap();
     let (rule, skill) = (stage.rule.clone(), stage.skill.clone());
     stage.write(&rule);
@@ -297,7 +302,9 @@ fn a_call_let_go_meanwhile_keeps_nothing() {
 #[test]
 fn a_plugin_not_open_yet_shows_nothing_and_loses_nothing() {
     let stage = stage();
-    stage.show(&json!([{ "doc": stage.rule }])).unwrap();
+    stage
+        .show(&json!([{ "kind": "doc", "id": stage.rule }]))
+        .unwrap();
     let waiting = Approved::default();
     assert!(standing(&stage.private(), &waiting, &stage.room.session.state).is_empty());
     assert_eq!(stage.now().len(), 1);
@@ -306,7 +313,7 @@ fn a_plugin_not_open_yet_shows_nothing_and_loses_nothing() {
 #[test]
 fn turned_off_removed_or_updated_a_plugin_takes_its_rows_with_it() {
     let stage = stage();
-    let rows = json!([{ "doc": stage.rule }]);
+    let rows = json!([{ "kind": "doc", "id": stage.rule }]);
     let kept = || Shelf::read(&stage.private()).0.len();
 
     stage.show(&rows).unwrap();

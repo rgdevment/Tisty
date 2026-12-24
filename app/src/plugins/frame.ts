@@ -1,14 +1,17 @@
-import type { CardTold, Hello, PageKind, SheetTold } from "tisty-api";
+import type { CardChangedArgs, Hello, PageKind, SheetChangedArgs } from "tisty-api";
 import { platform } from "tisty-platform";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { API_VERSION } from "./api";
-import { BRIDGE_VERSION, type Bridge, openBridge, type Wiring } from "./bridge";
+import { type Bridge, openBridge, type Wiring } from "./bridge";
 import { kindsOf } from "./events";
 import { failed, held, watched } from "./health";
 import { theHall } from "./hearing";
 import { holdsClicks } from "./heldClick";
-import { ownPlace } from "./homes";
+import { isTistys, ownPlace } from "./homes";
+import { openPlugins } from "./host";
 import { hearsKeys } from "./keyed";
-import { follows, onChange, tellsLacking } from "./lacking";
+import { keysKept, walks } from "./keysKept";
+import { follows, GESTURE, onChange, tellsLacking } from "./lacking";
 import { LOOK_METHOD, LOOK_TIMEOUT_MS, lookNow, onLook } from "./look";
 import { writes } from "./methods";
 import { asksPermissions } from "./permissions";
@@ -18,6 +21,7 @@ import {
   SETTINGS_PERMISSION,
   SETTINGS_TIMEOUT_MS,
 } from "./settingsTold";
+import { landed, unlanded } from "./unlanded";
 import { fullOf, writing } from "./writing";
 
 const originAt = (place?: string) => platform.abilities.schemeOrigin("tisty-plugin", place);
@@ -53,8 +57,10 @@ export function mountPlugin(
     entry?: string;
     hears?: readonly string[];
     near?: string;
-    sheet?: SheetTold;
-    card?: CardTold;
+    sheet?: SheetChangedArgs;
+    card?: CardChangedArgs;
+    /** Who it is, in a window that holds no list of the open ones. */
+    from?: OpenPlugin;
   },
   wiring: Wiring,
   lookFrom: HTMLElement = document.documentElement,
@@ -65,9 +71,13 @@ export function mountPlugin(
   frame.setAttribute("allow", "");
   frame.referrerPolicy = "no-referrer";
   frame.setAttribute("aria-label", plugin.id);
+  // With another scheme than its page, the browser paints the frame opaque.
+  const wears = (dark: boolean) => {
+    frame.style.colorScheme = dark ? "dark" : "light";
+  };
+  wears(lookNow(lookFrom).dark);
 
   const channel = new MessageChannel();
-  let mounted: PluginFrame | undefined;
   let unwatch = () => {};
   let letGo = () => {};
   let unpinged = () => {};
@@ -76,15 +86,25 @@ export function mountPlugin(
   let unkeyed = () => {};
   let unfollowed = () => {};
   let unheld = () => {};
+  let unkept = () => {};
   const bridge = openBridge(channel.port1, {
     ...wiring,
     methods: { ...wiring.methods, ...asksPermissions(plugin.id, wiring) },
     full: () => fullOf(plugin.id),
     onLined: (work, method, args) => {
-      if (writes(method)) writing(plugin.id, method, args, work);
+      if (writes(method)) {
+        writing(plugin.id, method, args, work);
+        work.then(
+          () => landed(plugin.id, method, args),
+          (why) => {
+            if (bridge.stopped || wiring.away?.()) unlanded(plugin.id, method, args, why);
+          },
+        );
+      }
       wiring.onLined?.(work, method, args);
     },
     onLacking: (method, args, lacks, acting) => {
+      if (lacks.permission === GESTURE) return;
       const said = (args as { path?: unknown } | null)?.path;
       const path = typeof said === "string" ? said : undefined;
       follows(plugin.id, method, path, lacks);
@@ -100,6 +120,7 @@ export function mountPlugin(
       unkeyed();
       unfollowed();
       unheld();
+      unkept();
       frame.remove();
       if (fault) void failed(plugin.id, fault);
       wiring.onStopped?.(fault);
@@ -124,6 +145,7 @@ export function mountPlugin(
   });
   // A plugin that does not answer a change of look keeps the one it had; it is told again at the next.
   unwatch = onLook((look) => {
+    wears(look.dark);
     if (!bridge.stopped) void bridge.call(LOOK_METHOD, look, LOOK_TIMEOUT_MS).catch(() => {});
   }, lookFrom);
 
@@ -131,13 +153,9 @@ export function mountPlugin(
   frame.addEventListener("load", () => {
     loads += 1;
     // A later load means the frame navigated: it never gets another port, and the first one carries only this plugin's grants.
-    if (loads > 1) {
-      void failed(plugin.id, "navigated");
-      return mounted?.stop();
-    }
+    if (loads > 1) return bridge.stop("navigated");
     // A frame held to scripts alone has an opaque origin, so "*" is the only target that reaches it; the hello carries only the look and its port.
     const hello: Hello = {
-      tisty: BRIDGE_VERSION,
       kind: "hello",
       api: API_VERSION,
       page: plugin.page,
@@ -150,10 +168,21 @@ export function mountPlugin(
     frame.contentWindow?.postMessage(hello, "*", [channel.port2]); // NOSONAR
   });
 
-  unkeyed = hearsKeys(frame, plugin.page, wiring);
+  const from = plugin.from ?? openPlugins().find((one) => one.id === plugin.id);
+  const keys = keysKept(frame, isTistys(from), () => bridge.stop("flooded"));
+  unkept = keys.stop;
+  unkeyed = hearsKeys(frame, plugin.page, {
+    ...wiring,
+    onActed: (walking) => {
+      if (walking) walks();
+      wiring.onActed?.(walking);
+    },
+    onPressed: keys.pressed,
+    onTurned: keys.turned,
+  });
   frame.src = address;
   into.append(frame);
-  mounted = {
+  return {
     frame,
     bridge,
     get loaded() {
@@ -161,5 +190,4 @@ export function mountPlugin(
     },
     stop: () => bridge.stop(),
   };
-  return mounted;
 }

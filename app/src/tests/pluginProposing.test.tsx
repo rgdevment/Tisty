@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { NUMBERS } from "../plugins/api";
 
 vi.mock("../api/plugins", () => ({
@@ -29,7 +29,10 @@ const AT = "C:/Users/me/.claude/skills/a.md";
 const PATH = "{home}/.claude/skills/a.md";
 const ARGS = { changes: [{ path: PATH, do: "write", doc: "doc-1" }] };
 const DELETE = { changes: [{ path: PATH, do: "delete" }] };
-const ended = (answer: "done" | "declined") => ({ answer, items: [{ path: PATH, answer }] });
+const ended = (answer: "done" | "declined" | "changed" | "failed") => ({
+  answer,
+  items: [{ path: PATH, answer }],
+});
 
 const looked = (over: Record<string, unknown> = {}) => ({
   kind: "ask",
@@ -292,7 +295,7 @@ describe("a plugin proposes a file outside Tisty", () => {
     expect(within(screen.getByRole("dialog")).getAllByRole("button")).toEqual([button("close")]);
     expect(document.activeElement).toBe(button("close"));
     await userEvent.click(button("close"));
-    await expect(answered).resolves.toEqual(ended("declined"));
+    await expect(answered).resolves.toEqual({ ...ended("changed"), answer: "failed" });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -305,7 +308,7 @@ describe("a plugin proposes a file outside Tisty", () => {
 
     expect((await screen.findByRole("alert")).textContent).toBe(t("pluginNoNotDone"));
     await userEvent.keyboard("{Escape}");
-    await expect(answered).resolves.toEqual(ended("declined"));
+    await expect(answered).resolves.toEqual(ended("failed"));
   });
 
   it("does not silence the change of a yes that failed, but counts the no after it", async () => {

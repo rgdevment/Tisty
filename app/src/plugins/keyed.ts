@@ -6,6 +6,8 @@ export const ACTED = "acted";
 export const MENU = "menu";
 export const STEPPED = "stepped";
 export const MOVED = "moved";
+export const PRESSED = "pressed";
+export const TURNED = "turned";
 export const OVER = "over";
 export const AWAY = "away";
 const POINTED = "tisty:frame-pointed";
@@ -101,12 +103,16 @@ export interface Heard {
   onActed?(walking?: boolean): void;
   /** They scrolled something in the frame. */
   onMoved?(): void;
+  /** They pressed inside the frame, with no word yet on what the press did. */
+  onPressed?(): void;
+  /** The keys came to the frame, or left it. */
+  onTurned?(): void;
 }
 
 export function hearsKeys(
   frame: HTMLIFrameElement,
   kind: PageKind = "view",
-  { onActed, onMoved }: Heard = {},
+  { onActed, onMoved, onPressed, onTurned }: Heard = {},
 ): () => void {
   const page = frame.ownerDocument;
   const window = page.defaultView;
@@ -122,6 +128,8 @@ export function hearsKeys(
     port.onmessage = ({ data }) => {
       if (data === ACTED || data === STEPPED) return onActed?.(data === STEPPED);
       if (data === MOVED) return onMoved?.();
+      if (data === PRESSED) return onPressed?.();
+      if (data === TURNED) return onTurned?.();
       if (Array.isArray(data) && data[0] === MENU)
         return menus ? asksMenu(frame, data[1], data[2]) : undefined;
       const one = heard.find(({ name }) => name === data);

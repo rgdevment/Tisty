@@ -4,7 +4,7 @@
 
 **¿Tisty es gratis?**
 Sí. Tisty es gratis y lo seguirá siendo, bajo la licencia AGPL-3.0.
-No tiene cuentas ni telemetría, y sigue en desarrollo y mejora constante.
+No tiene cuentas ni anuncios, y sigue en desarrollo y mejora constante.
 Los [términos comerciales](https://github.com/rgdevment/Tisty/blob/main/docs/COMMERCIAL.md) existen solo para organizaciones que no pueden cumplir la AGPL.
 
 **¿Necesita cuenta o conexión?**
@@ -212,7 +212,7 @@ Mira [tablas](https://markdown.tisty.app/es/tablas) en la guía de Markdown de T
 
 **¿Puedo volver a lo que decía un documento hace unos días?**
 Sí, en el equipo donde se cambió.
-1. En el panel junto al documento, busca la fila **Historial** y toca **Ver el historial**. Ahí ves sus versiones anteriores.
+1. En el panel junto al documento, en **Datos**, busca la fila **Historial** y toca **Ver el historial**. Ahí ves sus versiones anteriores.
 2. **Qué cambió** te muestra en rojo y verde lo que es distinto de lo de ahora.
 3. **Volver a esta versión** la recupera.
 

@@ -71,7 +71,7 @@ fn installed(cache: &Path, language: &str, granted: &[&str]) -> Installed {
 #[test]
 fn a_start_is_given_as_its_source_and_as_the_block_that_holds_it() {
     let cache = tempfile::tempdir().unwrap();
-    let record = installed(cache.path(), "demo", &[BLOCKS]);
+    let record = installed(cache.path(), "demo:a", &[BLOCKS]);
 
     let said = started(cache.path(), &record, false, ("chart", "blank"), "en");
     let spoken = started(cache.path(), &record, false, ("chart", "blank"), "es");
@@ -80,7 +80,7 @@ fn a_start_is_given_as_its_source_and_as_the_block_that_holds_it() {
         said,
         Some(Started {
             source: SOURCE.to_owned(),
-            fence: format!("```demo\n{SOURCE}```"),
+            fence: format!("```demo:a\n{SOURCE}```"),
         })
     );
     assert_eq!(spoken.unwrap().source, "uno\n");
@@ -89,7 +89,7 @@ fn a_start_is_given_as_its_source_and_as_the_block_that_holds_it() {
 #[test]
 fn nothing_starts_without_ui_blocks_or_for_what_the_plugin_does_not_offer() {
     let cache = tempfile::tempdir().unwrap();
-    let record = installed(cache.path(), "demo", &[BLOCKS]);
+    let record = installed(cache.path(), "demo:a", &[BLOCKS]);
 
     for asked in [("other", "blank"), ("chart", "other")] {
         assert_eq!(
@@ -98,7 +98,7 @@ fn nothing_starts_without_ui_blocks_or_for_what_the_plugin_does_not_offer() {
             "{asked:?}"
         );
     }
-    let without = installed(cache.path(), "demo", &["docs.read"]);
+    let without = installed(cache.path(), "demo:a", &["docs.read"]);
     assert_eq!(
         started(cache.path(), &without, false, ("chart", "blank"), "en"),
         None
@@ -108,7 +108,7 @@ fn nothing_starts_without_ui_blocks_or_for_what_the_plugin_does_not_offer() {
 #[test]
 fn a_package_that_changed_since_it_was_approved_starts_nothing() {
     let cache = tempfile::tempdir().unwrap();
-    let record = installed(cache.path(), "demo", &[BLOCKS]);
+    let record = installed(cache.path(), "demo:a", &[BLOCKS]);
     std::fs::write(cache.path().join(PACKAGES).join("demo/starts/x.mmd"), "z\n").unwrap();
 
     assert_eq!(

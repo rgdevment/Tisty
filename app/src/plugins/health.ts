@@ -3,6 +3,7 @@ import type { Bridge, Fault } from "./bridge";
 import { openedWith } from "./carrying";
 import { movesOut, partsOnSilence } from "./homes";
 import { openPlugins, setOpen } from "./host";
+import { askWent, tellWent } from "./went";
 
 // The watch asks each frame that talks to Tisty whether it is still there; any answer will do.
 export const PING_METHOD = "ping";
@@ -24,7 +25,7 @@ export function held(id: string, stop: () => void): () => void {
   };
 }
 
-function stopAll(id: string) {
+export function stopAll(id: string): void {
   for (const stop of [...(frames.get(id) ?? [])]) stop();
   movesOut(id);
 }
@@ -38,10 +39,11 @@ export function letGo(id: string): void {
 // What the person just changed holds at once, without a restart: the open list is asked for anew,
 // and a plugin no longer in it stops wherever it still has a frame.
 export async function reopened(): Promise<void> {
-  const open = await openedWith(pluginsOpen);
+  const [open, went] = await Promise.all([openedWith(pluginsOpen), askWent()]);
   // One with no frame here may have hung in another window, so it moves out too.
   const were = new Set([...frames.keys(), ...openPlugins().map((one) => one.id)]);
   for (const id of were) if (!open.some((one) => one.id === id)) stopAll(id);
+  tellWent(went);
   setOpen(open);
 }
 
@@ -68,7 +70,7 @@ export function worked(id: string): void {
 // What counts against a plugin from a call of Tisty's: only a frame that talks to Tisty is expected to answer,
 // and a wait far past its limit means the computer slept with the timer, so no frame could have answered.
 export function counted(
-  bridge: Bridge,
+  bridge: Pick<Bridge, "stopped" | "heard">,
   error: unknown,
   asked: number,
   withinMs: number,

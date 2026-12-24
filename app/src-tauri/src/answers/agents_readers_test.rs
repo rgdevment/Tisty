@@ -442,3 +442,26 @@ fn writing_over_is_refused_when_the_folder_holds_a_link_and_nothing_is_touched()
     let ledger = Ledger::open(room.session.paths.data(), HERE);
     assert_eq!(ledger.kept_theirs(&room.home.join(".kiro/skills/x")), None);
 }
+
+#[test]
+fn writing_over_theirs_is_refused_while_agents_is_gone_and_leaves_their_files() {
+    let mut room = kiro_room();
+    the_persons_skill(&mut room);
+    by_hand(&room);
+    reader_let(&room.session, &room.homes, HERE, "kiro", true).unwrap();
+    let at = room.at(".kiro/skills/x/SKILL.md");
+    let gone = room
+        .session
+        .paths
+        .plugins()
+        .join(tisty_plugin::record::REMOVED);
+    std::fs::create_dir_all(&gone).unwrap();
+    std::fs::write(gone.join(crate::plugin_native::AGENTS), b"").unwrap();
+
+    let refused = theirs_chosen(&room.session, &room.homes, HERE, Path::new(&at), false);
+
+    if crate::plugin_native::plugins_run_here() {
+        assert_eq!(refused.unwrap_err().code, "pluginWentAgents");
+        untouched_by_hand(&room);
+    }
+}

@@ -3,9 +3,9 @@ use serde::{Deserialize, Serialize};
 use crate::keys::{Keys, NoKey};
 use crate::manifest::{self, Manifest};
 use crate::package::Package;
-use crate::permission::{Class, Rule};
+use crate::permission::Rule;
 use crate::sealed::{Broken, Key, Sealed, worded};
-use crate::{RESERVED_IDS, Refusal};
+use crate::{Refusal, reserved};
 
 const SEAL: &str = "tisty.plugin.seal.v1";
 pub const SEAL_AT_MOST: usize = 32 << 10;
@@ -37,12 +37,8 @@ pub enum Provenance {
 
 impl Provenance {
     pub fn allows(self, rule: &Rule) -> bool {
-        match self {
-            Self::Loose => rule.class <= Class::Medium,
-            Self::Listed => rule.class <= Class::Risky,
-            Self::Reviewed => !rule.changes_tisty,
-            Self::ReviewedToChangeTisty => true,
-        }
+        // Below that review, what holds a plugin back is the person, who is shown each risk before taking it.
+        self == Self::ReviewedToChangeTisty || !rule.changes_tisty
     }
 }
 
@@ -68,6 +64,7 @@ pub enum SealFault {
     Another,
     Reserved,
     Revoked,
+    TakenBack,
     Expired,
     NoKey,
 }
@@ -97,7 +94,12 @@ pub fn vouched(
     trust: Trust<'_>,
 ) -> Result<Vouched, Refusal> {
     let Some(seal) = seal else {
-        return Ok(Provenance::Loose.into());
+        return match trust.keys {
+            Some(keys) if keys.has_taken_back(&package.print()) => {
+                Err(Refusal::Seal(SealFault::TakenBack))
+            }
+            _ => Ok(Provenance::Loose.into()),
+        };
     };
     let manifest = manifest::read(package.manifest())?;
     sealed(&manifest, package, seal, trust).map_err(Refusal::Seal)
@@ -113,7 +115,7 @@ fn sealed(
         return Err(SealFault::Unreadable);
     }
     let seal: Sealed = serde_json::from_slice(seal).map_err(|_| SealFault::Unreadable)?;
-    if RESERVED_IDS.contains(&manifest.id.as_str()) {
+    if reserved(&manifest.id) {
         return Err(SealFault::Reserved);
     }
     let keys = trust.keys.ok_or(SealFault::NoKey)?;
@@ -125,6 +127,9 @@ fn sealed(
         SealFault::Broken if was_revoked(&seal, keys) => SealFault::Revoked,
         why => why,
     })?;
+    if keys.has_taken_back(&package.print()) {
+        return Err(SealFault::TakenBack);
+    }
     Ok(Vouched {
         provenance,
         by: key.print(),

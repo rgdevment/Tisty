@@ -63,6 +63,7 @@ fn it_goes_on_backing_once_the_key_was_changed_or_ran_out() {
         until: 1,
         community: Some(SAMPLES.next.clone()),
         revoked: Vec::new(),
+        packages: Vec::new(),
     };
 
     assert!(holds(
@@ -134,7 +135,7 @@ fn a_name_its_manifest_does_not_say_is_backed_by_nothing() {
 fn a_loose_plugin_claims_no_seal_and_one_of_tistys_own_needs_its_print() {
     assert!(holds(Provenance::Loose, None, &list("list")));
 
-    let brain = package("brain", "1.0.0", b"x");
+    let brain = package("brainsty", "1.0.0", b"x");
     let print = brain.print();
     let own = |provenance, prints: Prints<'_>, kept: Option<&Backing>| {
         let against = Against {
@@ -142,13 +143,18 @@ fn a_loose_plugin_claims_no_seal_and_one_of_tistys_own_needs_its_print() {
             keys: None,
             prints,
         };
-        backs(&record("brain", &brain, provenance), &brain, kept, &against)
+        backs(
+            &record("brainsty", &brain, provenance),
+            &brain,
+            kept,
+            &against,
+        )
     };
     let posing = backing("list", "posing");
 
     assert!(own(
         Provenance::ReviewedToChangeTisty,
-        &[("brain", &print)],
+        &[("brainsty", &print)],
         None
     ));
     assert!(!own(
@@ -158,7 +164,7 @@ fn a_loose_plugin_claims_no_seal_and_one_of_tistys_own_needs_its_print() {
     ));
     assert!(!own(Provenance::ReviewedToChangeTisty, &[], Some(&posing)));
     for provenance in [Provenance::Loose, Provenance::Listed, Provenance::Reviewed] {
-        assert!(!own(provenance, &[("brain", &print)], Some(&posing)));
+        assert!(!own(provenance, &[("brainsty", &print)], Some(&posing)));
     }
     let kanban = kanban();
     let against = Against {
@@ -168,6 +174,55 @@ fn a_loose_plugin_claims_no_seal_and_one_of_tistys_own_needs_its_print() {
     };
     let claiming = record("kanban-board", &kanban, Provenance::ReviewedToChangeTisty);
     assert!(!backs(&claiming, &kanban, None, &against));
+}
+
+#[test]
+fn an_id_that_starts_as_tisty_s_own_is_not_backed_as_loose() {
+    let later = package("tisty-notes", "1.0.0", b"x");
+    let print = later.print();
+    let held = |provenance, prints: Prints<'_>| {
+        let against = Against {
+            roots: None,
+            keys: None,
+            prints,
+        };
+        backs(
+            &record("tisty-notes", &later, provenance),
+            &later,
+            None,
+            &against,
+        )
+    };
+
+    assert!(!held(Provenance::Loose, &[("tisty-notes", &print)]));
+    assert!(held(
+        Provenance::ReviewedToChangeTisty,
+        &[("tisty-notes", &print)]
+    ));
+}
+
+#[test]
+fn a_theme_that_lost_its_contrast_does_not_unback_what_was_approved() {
+    let faded = Package::from_contents(BTreeMap::from([(
+        "manifest.json".to_owned(),
+        String::from_utf8(kanban().manifest().to_vec())
+            .unwrap()
+            .replacen('{', r##"{"theme":{"light":{"bg":"#ffffff","panel":"#ffffff","rail":"#ffffff","desk":"#ffffff","sheet":"#ffffff","ink":"#ffffff","soft":"#57575c","faint":"#67676b","accent":"#0060e3"}},"##, 1)
+            .into_bytes(),
+    )]))
+    .unwrap();
+    let against = Against {
+        roots: None,
+        keys: None,
+        prints: &[],
+    };
+
+    assert!(backs(
+        &record("kanban-board", &faded, Provenance::Loose),
+        &faded,
+        None,
+        &against
+    ));
 }
 
 #[test]
@@ -216,11 +271,11 @@ fn the_list_in_force_is_the_newest_a_root_signed() {
 }
 
 #[test]
-fn a_judge_opens_the_keys_once_and_only_for_a_seal() {
+fn a_judge_opens_the_keys_once_and_never_for_tistys_own() {
     let home = tempfile::tempdir().unwrap();
-    let (kanban, brain) = (kanban(), package("brain", "1.0.0", b"x"));
+    let (kanban, brain) = (kanban(), package("brainsty", "1.0.0", b"x"));
     let print = brain.print();
-    let prints = [("brain", print.as_str())];
+    let prints = [("brainsty", print.as_str())];
     keep(
         home.path(),
         "kanban-board",
@@ -234,14 +289,29 @@ fn a_judge_opens_the_keys_once_and_only_for_a_seal() {
         Some(sample("list")),
     );
 
-    let official = record("brain", &brain, Provenance::ReviewedToChangeTisty);
+    let official = record("brainsty", &brain, Provenance::ReviewedToChangeTisty);
     assert!(judge.backs(&official, &brain));
-    assert!(judge.backs(&record("kanban-board", &kanban, Provenance::Loose), &kanban));
     assert!(judge.keys.get().is_none());
+    assert!(judge.backs(&record("kanban-board", &kanban, Provenance::Loose), &kanban));
 
     let listed = record("kanban-board", &kanban, Provenance::Listed);
     let raised = record("kanban-board", &kanban, Provenance::Reviewed);
     assert!(judge.backs(&listed, &kanban));
     assert!(!judge.backs(&raised, &kanban));
     assert!(judge.keys.get().is_some());
+}
+
+#[test]
+fn a_package_taken_back_is_backed_no_more_and_another_of_the_same_key_goes_on() {
+    let kept = backing("list", "listed");
+    let taking = |print: String| Keys {
+        packages: vec![print],
+        ..list("list")
+    };
+
+    let another = package("kanban-board", "1.0.1", b"x").print();
+    for (provenance, kept) in [(Provenance::Listed, Some(&kept)), (Provenance::Loose, None)] {
+        assert!(!holds(provenance, kept, &taking(kanban().print())));
+        assert!(holds(provenance, kept, &taking(another.clone())));
+    }
 }

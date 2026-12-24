@@ -89,6 +89,23 @@ fn an_intact_package_gives_its_manifest() {
 }
 
 #[test]
+fn an_installed_theme_that_lost_its_contrast_opens_without_it() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut files = files();
+    let themed = MANIFEST.replacen('{', r##"{"theme":{"light":{"bg":"#ffffff","panel":"#ffffff","rail":"#ffffff","desk":"#ffffff","sheet":"#ffffff","ink":"#ffffff","soft":"#57575c","faint":"#67676b","accent":"#0060e3"}},"##, 1);
+    files.insert("manifest.json".to_owned(), themed.into_bytes());
+    for (name, bytes) in &files {
+        let at = tmp.path().join(PACKAGES).join("kanban-board").join(name);
+        std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+        std::fs::write(at, bytes).unwrap();
+    }
+
+    let (manifest, _) = package(tmp.path(), &record_for("kanban-board", &files)).unwrap();
+
+    assert_eq!(manifest.theme, None);
+}
+
+#[test]
 fn a_package_with_one_byte_changed_is_none() {
     let tmp = tempfile::tempdir().unwrap();
     let installed = install(tmp.path());
@@ -162,4 +179,57 @@ fn a_plugin_let_in_is_backed_or_shut_and_one_that_is_not_is_absent() {
     marks.stop("kanban-board", crate::health::Fault::Silent);
     std::fs::write(tmp.path().join(HEALTH), marks.written()).unwrap();
     assert_eq!(how(tmp.path(), true, true), "absent");
+}
+
+#[test]
+fn one_the_directory_withdrew_is_not_let_in_until_the_person_turns_it_on() {
+    let tmp = tempfile::tempdir().unwrap();
+    let installed = install(tmp.path());
+    let directory = crate::directory::Directory {
+        issued: 5,
+        entries: Vec::new(),
+        withdrawn: vec![crate::directory::Withdrawn {
+            id: "kanban-board".to_owned(),
+            versions: vec!["*".to_owned()],
+            reason: crate::directory::Reason::Security,
+            why: "It sent the titles of tasks away.".to_owned(),
+            on: "2026-12-21".to_owned(),
+        }],
+    };
+    let mut marks = Marks::default();
+    assert!(marks.withdraw(&installed, &directory));
+    let how_with = |marks: &Marks| {
+        std::fs::write(tmp.path().join(HEALTH), marks.written()).unwrap();
+        how(tmp.path(), true, true)
+    };
+
+    assert_eq!(how_with(&marks), "shut");
+    assert!(let_in(tmp.path(), "kanban-board", SERVED, true, |_, _| true).is_none());
+    marks.stop("kanban-board", crate::health::Fault::Silent);
+    assert_eq!(how_with(&marks), "shut");
+    assert!(marks.turn_on("kanban-board"));
+    assert_eq!(how_with(&marks), "backed");
+}
+
+#[test]
+fn one_made_for_an_api_no_longer_served_still_says_where_its_author_keeps_it() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut files = files();
+    let old = MANIFEST.replace(r#""api":"1.0.0""#, r#""api":"0.9.0","gone":true"#);
+    files.insert("manifest.json".to_owned(), old.into_bytes());
+    let at = tmp.path().join(PACKAGES).join("kanban-board");
+    std::fs::create_dir_all(at.join("notes")).unwrap();
+    for (name, bytes) in &files {
+        std::fs::write(at.join(name), bytes).unwrap();
+    }
+    let record = record_for("kanban-board", &files);
+
+    assert!(package(tmp.path(), &record).is_none());
+    assert_eq!(
+        repository(tmp.path(), &record).as_deref(),
+        Some("https://example.com/kanban")
+    );
+
+    std::fs::write(at.join("notes/about.txt"), b"changed").unwrap();
+    assert_eq!(repository(tmp.path(), &record), None);
 }

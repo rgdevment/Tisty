@@ -140,6 +140,7 @@ fn makes_the_samples() {
         until: UNTIL,
         community: Some(community.clone()),
         revoked: Vec::new(),
+        packages: Vec::new(),
     };
     let rotated = Keys {
         serial: 2,
@@ -204,7 +205,7 @@ fn makes_the_samples() {
     keep(
         "posing",
         "community",
-        sealing(&community, Level::Reviewed, "brain"),
+        sealing(&community, Level::Reviewed, "brainsty"),
     );
     keep(
         "listed-ed25519",

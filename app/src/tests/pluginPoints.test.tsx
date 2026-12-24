@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { Contributes, OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Contributes, OpenPlugin } from "../api/pluginOpened";
 
 const mounted: {
   id: string;
@@ -29,7 +29,11 @@ vi.mock("../api/plugins", async (original) => ({
   ...(await original<typeof import("../api/plugins")>()),
   pluginCall: vi.fn().mockResolvedValue({}),
 }));
-vi.mock("../featureFlags", () => ({ PICK_UP_AND_RELAY: true, PLUGINS: true }));
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
+  PICK_UP_AND_RELAY: true,
+  PLUGINS: true,
+}));
 vi.mock("../plugins/health", async (original) => ({
   ...(await original<typeof import("../plugins/health")>()),
   failed: vi.fn(async () => undefined),
@@ -224,6 +228,12 @@ describe("PluginStage", () => {
     expect(screen.getByText("Name views-only")).toBeTruthy();
   });
 
+  it("says once in its header a view called as its plugin", () => {
+    setOpen([{ ...viewsOnly, name: "View views-only" }]);
+    render(<PluginStage plugin="views-only" view="main" onGone={() => {}} />);
+    expect(screen.getAllByText("View views-only")).toHaveLength(1);
+  });
+
   it("does not call onGone before the plugins have loaded", () => {
     const onGone = vi.fn();
     const { container } = render(<PluginStage plugin="views-only" view="main" onGone={onGone} />);
@@ -347,7 +357,10 @@ describe("the palette", () => {
     const all = actions(a);
     const view = all.find((one) => one.key === "plugin:both-kinds:main");
     const command = all.find((one) => one.key === "plugin:both-kinds:both-kinds-cmd");
-    expect(view).toMatchObject({ label: "View both-kinds", words: "Name both-kinds" });
+    expect(view).toMatchObject({
+      label: "View both-kinds · Name both-kinds",
+      words: "Name both-kinds",
+    });
     expect(command).toMatchObject({ label: "Command both-kinds" });
     expect(command?.group).toBe("Plugins");
     expect(view?.group).toBe(all.find((one) => one.key === "today")?.group);

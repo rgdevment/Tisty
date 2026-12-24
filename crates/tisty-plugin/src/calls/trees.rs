@@ -113,10 +113,10 @@ pub struct TreeNote {
     feature = "contract",
     derive(schemars::JsonSchema),
     schemars(
-        description = "A row of the sidebar, drawn by Tisty: a section, a folder, a name over some documents, a document, or one Tisty draws by itself."
+        description = "A row of the sidebar, drawn by Tisty: a section, a folder, a group of documents under a name, a document, or one Tisty draws by itself."
     )
 )]
-#[serde(untagged, deny_unknown_fields)]
+#[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
 pub enum TreeRow {
     Section {
         #[cfg_attr(
@@ -125,7 +125,7 @@ pub enum TreeRow {
                 description = "The id of a section of the tree in the manifest, once in each place."
             )
         )]
-        section: String,
+        id: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(
             feature = "contract",
@@ -140,7 +140,7 @@ pub enum TreeRow {
             feature = "contract",
             schemars(description = "The id of a folder under the root, once in the whole tree.")
         )]
-        folder: String,
+        id: String,
         #[cfg_attr(
             feature = "contract",
             schemars(
@@ -149,7 +149,7 @@ pub enum TreeRow {
         )]
         rows: Vec<TreeRow>,
     },
-    Name {
+    Group {
         #[cfg_attr(
             feature = "contract",
             schemars(
@@ -168,7 +168,7 @@ pub enum TreeRow {
                 description = "The id of a document under the root, once in the whole tree. Its name, its menu and what opens it are Tisty's."
             )
         )]
-        doc: String,
+        id: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(
             feature = "contract",
@@ -190,14 +190,14 @@ pub enum TreeRow {
             feature = "contract",
             schemars(description = "Which one, once in each place.")
         )]
-        tisty: TistyRow,
+        row: TistyRow,
     },
 }
 
 impl TreeRow {
     pub fn rows(&self) -> &[Self] {
         match self {
-            Self::Section { rows, .. } | Self::Folder { rows, .. } | Self::Name { rows, .. } => {
+            Self::Section { rows, .. } | Self::Folder { rows, .. } | Self::Group { rows, .. } => {
                 rows
             }
             Self::Doc { .. } | Self::Tisty { .. } => &[],
@@ -285,23 +285,23 @@ impl Seen {
         let mut tistys = BTreeSet::new();
         rows.iter().all(|row| {
             let own = match row {
-                TreeRow::Section { section, add, .. } => {
-                    tree.sections.iter().any(|one| one.id == *section)
-                        && sections.insert(section.as_str())
+                TreeRow::Section { id, add, .. } => {
+                    tree.sections.iter().any(|one| one.id == *id)
+                        && sections.insert(id.as_str())
                         && add.as_ref().is_none_or(|add| adds(tree, add))
                 }
-                TreeRow::Folder { folder, .. } => {
-                    folder.len() <= LONGEST_ID && self.folders.insert(folder.clone())
+                TreeRow::Folder { id, .. } => {
+                    id.len() <= LONGEST_ID && self.folders.insert(id.clone())
                 }
-                TreeRow::Name { name, .. } => line(name, LONGEST_NAME),
-                TreeRow::Doc { doc, state, note } => {
+                TreeRow::Group { name, .. } => line(name, LONGEST_NAME),
+                TreeRow::Doc { id, state, note } => {
                     let stated = |id: &String| tree.states.iter().any(|one| one.id == *id);
-                    doc.len() <= LONGEST_ID
-                        && self.docs.insert(doc.clone())
+                    id.len() <= LONGEST_ID
+                        && self.docs.insert(id.clone())
                         && state.as_ref().is_none_or(stated)
                         && note.as_ref().is_none_or(|note| noted(tree, note))
                 }
-                TreeRow::Tisty { tisty } => tistys.insert(*tisty),
+                TreeRow::Tisty { row } => tistys.insert(*row),
             };
             own && self.fit(tree, row.rows())
         })
@@ -362,7 +362,8 @@ mod told {
                 ("rows", MOST_ROWS as u64),
                 ("levels", MOST_LEVELS as u64),
                 ("bytes", MOST_BYTES as u64),
-                ("callsInASecond", MOST_IN_A_SECOND as u64),
+                ("callsInAWhile", MOST_IN_A_SECOND as u64),
+                ("whileMs", 1_000),
             ],
         };
 
@@ -373,10 +374,10 @@ mod told {
                     args: json!({
                         "tree": "agents",
                         "rows": [{
-                            "section": "skills",
+                            "kind": "section", "id": "skills",
                             "add": { "action": "new-skill" },
                             "rows": [{
-                                "doc": "2026-01-01-review.md",
+                                "kind": "doc", "id": "2026-01-01-review.md",
                                 "state": "synced",
                                 "note": { "id": "only", "name": "Claude" }
                             }]
@@ -389,7 +390,7 @@ mod told {
                     args: json!({
                         "tree": "agents",
                         "rows": [{
-                            "section": "rules",
+                            "kind": "section", "id": "rules",
                             "add": {
                                 "action": "new-rule",
                                 "choices": [
@@ -397,7 +398,7 @@ mod told {
                                     { "name": "Claude", "value": "claude" }
                                 ]
                             },
-                            "rows": [{ "name": "Claude", "rows": [{ "doc": "2026-01-02-tests.md" }] }]
+                            "rows": [{ "kind": "group", "name": "Claude", "rows": [{ "kind": "doc", "id": "2026-01-02-tests.md" }] }]
                         }]
                     }),
                     value: (),

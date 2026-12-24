@@ -46,13 +46,14 @@ fn an_empty_directory_opens() {
 }
 
 #[test]
-fn an_entry_that_goes_by_a_language_or_by_a_name_of_tistys_is_left_out() {
+fn an_entry_under_a_reserved_id_or_a_name_of_tistys_is_left_out_and_a_language_stays() {
     let named = |id: &str, name: &str| Entry {
         name: name.to_owned(),
         ..entry(id)
     };
     let all = vec![
         named("python", "Snakes"),
+        named("tisty-notes", "Notes"),
         named("notes-daily", "Diary"),
         named("kanban-board", "Board"),
     ];
@@ -60,7 +61,7 @@ fn an_entry_that_goes_by_a_language_or_by_a_name_of_tistys_is_left_out() {
     let left = opened_with(all).unwrap().entries;
 
     let ids: Vec<&str> = left.iter().map(|one| one.id.as_str()).collect();
-    assert_eq!(ids, ["kanban-board"]);
+    assert_eq!(ids, ["python", "kanban-board"]);
 }
 
 #[test]
@@ -189,7 +190,7 @@ fn what_was_withdrawn_says_why_for_the_versions_it_reaches() {
     )
     .unwrap();
 
-    let why = |id, version| opened.withdrawal(id, version).map(|one| one.reason);
+    let why = |id, version| opened.pauses(id, version).map(|one| one.reason);
     assert_eq!(why("kanban-board", "0.9.1"), Some(Reason::Security));
     assert_eq!(why("kanban-board", "1.0.0"), None);
     assert_eq!(why("daily-notes", "7.0.0"), Some(Reason::Security));
@@ -222,8 +223,29 @@ fn a_reason_of_a_later_index_is_read_and_never_loses_the_withdrawal() {
 
     let opened = opened_body(body).unwrap();
 
-    let one = opened.withdrawal("kanban-board", "1.0.0").unwrap();
-    assert_eq!(one.reason, Reason::Other);
+    assert_eq!(opened.withdrawn[0].reason, Reason::Other);
+}
+
+#[test]
+fn only_security_and_broken_terms_pause_and_no_other_reason_hides_them() {
+    let of = |reason| Withdrawn {
+        reason,
+        ..gone("kanban-board", &["*"])
+    };
+    let paused_by = |withdrawn| {
+        let opened = opened_without(Vec::new(), withdrawn).unwrap();
+        opened.pauses("kanban-board", "1.0.0").map(|one| one.reason)
+    };
+
+    for reason in [Reason::Reports, Reason::Author, Reason::Other] {
+        assert_eq!(paused_by(vec![of(reason)]), None, "{reason:?}");
+    }
+    for reason in [Reason::Security, Reason::Terms] {
+        assert_eq!(
+            paused_by(vec![of(Reason::Author), of(reason)]),
+            Some(reason)
+        );
+    }
 }
 
 #[test]
@@ -521,7 +543,7 @@ fn a_key_past_its_time_signs_no_index_and_a_clock_put_back_does_not_help_it() {
 
 #[test]
 fn an_index_never_offers_one_of_tistys_own() {
-    let opened = opened_with(vec![entry("brain"), entry("kanban-board")]).unwrap();
+    let opened = opened_with(vec![entry("brainsty"), entry("kanban-board")]).unwrap();
 
     assert_eq!(opened.entries, vec![entry("kanban-board")]);
 }

@@ -88,9 +88,6 @@ importers:
       '@xyflow/react':
         specifier: ^13.0.3
         version: 13.0.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@xyflow/system':
-        specifier: ^1.0.0
-        version: 1.0.1
       dompurify:
         specifier: ^3.5.0
         version: 3.5.1
@@ -185,6 +182,9 @@ importers:
       '@vitest/coverage-v8':
         specifier: ^4.1.12
         version: 4.1.12(vitest@4.1.12)
+      '@xyflow/system':
+        specifier: ^1.0.0
+        version: 1.0.1
       axe-core:
         specifier: ^4.14.1
         version: 4.14.1
@@ -229,9 +229,6 @@ importers:
       '@xyflow/react':
         specifier: ^13.0.3
         version: 13.0.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@xyflow/system':
-        specifier: '*'
-        version: 1.0.1
       react:
         specifier: '*'
         version: 19.3.1

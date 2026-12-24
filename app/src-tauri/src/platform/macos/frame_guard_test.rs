@@ -60,7 +60,7 @@ define_class!(
 define_class!(
     #[unsafe(super(NSObject))]
     #[name = "TistyTestAction"]
-    #[ivars = (String, Option<Retained<Frame>>, bool)]
+    #[ivars = (String, Option<Retained<Frame>>, bool, Option<Retained<Frame>>)]
     struct Action;
 
     impl Action {
@@ -73,6 +73,11 @@ define_class!(
         #[unsafe(method_id(targetFrame))]
         fn target(&self) -> Option<Retained<Frame>> {
             self.ivars().1.clone()
+        }
+
+        #[unsafe(method_id(sourceFrame))]
+        fn source(&self) -> Option<Retained<Frame>> {
+            self.ivars().3.clone()
         }
 
         #[unsafe(method(shouldPerformDownload))]
@@ -170,13 +175,23 @@ fn let_in(_view: Any, answer: Answer) {
     answer.call((WKNavigationActionPolicy::Allow,));
 }
 
+fn asked(url: &str, target: Option<bool>, downloads: bool) -> (u32, Vec<WKNavigationActionPolicy>) {
+    asked_from(url, target, downloads, Some("tauri"))
+}
+
 // Who answered, and what: the window's rule counts the times it was asked.
 #[allow(unsafe_code)]
-fn asked(url: &str, target: Option<bool>, downloads: bool) -> (u32, Vec<WKNavigationActionPolicy>) {
+fn asked_from(
+    url: &str,
+    target: Option<bool>,
+    downloads: bool,
+    from: Option<&str>,
+) -> (u32, Vec<WKNavigationActionPolicy>) {
     assert!(heard_apart(Handler::class()) && decided_apart(Delegate::class(), let_in));
     let delegate = made::<Delegate>(Cell::new(0));
     let target = target.map(|main| frame(main, "tauri"));
-    let action = made::<Action>((url.to_string(), target, downloads));
+    let source = from.map(|protocol| frame(false, protocol));
+    let action = made::<Action>((url.to_string(), target, downloads, source));
     let view = NSObject::new();
     let answers = std::rc::Rc::new(RefCell::new(Vec::new()));
     let noting = answers.clone();
@@ -225,6 +240,41 @@ fn a_frame_that_goes_anywhere_else_asks_the_windows_rule() {
         "data:text/html,hi",
     ] {
         assert_eq!(asked(url, Some(false), false).0, 1, "{url}");
+    }
+}
+
+const WRITTEN: [&str; 4] = [
+    "about:srcdoc",
+    "ABOUT:srcdoc",
+    "blob:tauri://localhost/1",
+    "blob:null/1",
+];
+
+#[test]
+fn a_page_tisty_writes_in_a_frame_is_left_to_the_windows_rule() {
+    for url in WRITTEN {
+        for from in ["tauri", "http", "file"] {
+            assert_eq!(
+                asked_from(url, Some(false), false, Some(from)).0,
+                1,
+                "{url} from {from}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_page_a_plugin_writes_never_loads_nor_reaches_the_windows_rule() {
+    for url in WRITTEN {
+        for from in [Some(""), Some("tisty-plugin"), Some("Tisty-Plugin"), None] {
+            for target in [Some(false), Some(true), None] {
+                assert_eq!(
+                    asked_from(url, target, false, from),
+                    (0, vec![WKNavigationActionPolicy::Cancel]),
+                    "{url} from {from:?} into {target:?}"
+                );
+            }
+        }
     }
 }
 

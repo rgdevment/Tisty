@@ -22,7 +22,7 @@ const SHEET_TIMEOUT_MS = 2_000;
 const ON_THEIR_WAY_MS = 150;
 
 const sheetPermission = (plugin: string, kind: string): string =>
-  kind.startsWith(`${plugin}/`) ? "ui.sheets" : "ui.sheets.others";
+  kind.startsWith(`${plugin}/`) ? "ui.sheets" : "ui.sheets-others";
 
 const lastTall = new Map<string, string>();
 
@@ -148,6 +148,7 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
         grants: grantsOf(owner),
         off: owner.off,
         acting: () => here && gesture.recent(),
+        away: () => !here,
         hand,
         onActed: gesture.made,
         onLined: going.add,

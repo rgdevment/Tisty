@@ -3,9 +3,11 @@ import { adopt } from "../locales";
 import { mountPlugin } from "../plugins/frame";
 
 const wiring = () => ({ methods: {}, grants: new Map() });
+const stops: (() => void)[] = [];
 const flush = () => new Promise<void>((done) => setTimeout(done, 0));
 
 afterEach(() => {
+  for (const stop of stops.splice(0)) stop();
   document.body.replaceChildren();
   document.documentElement.removeAttribute("data-theme");
   document.documentElement.removeAttribute("style");
@@ -16,6 +18,7 @@ function mounted(near?: string) {
   const into = document.createElement("div");
   document.body.append(into);
   const plugin = mountPlugin(into, { id: "abc", page: "view", near }, wiring());
+  stops.push(plugin.stop);
   const post = vi
     .spyOn(plugin.frame.contentWindow as Window, "postMessage")
     .mockImplementation(() => {});
@@ -36,6 +39,16 @@ describe("mountPlugin look", () => {
     expect(message.look.dark).toBe(true);
     expect(message.look.theme.bg).toBe("#222");
     expect(message.look.language).toBe("en");
+  });
+
+  it("wears on the frame the scheme of the look, and keeps to it when it changes", async () => {
+    document.documentElement.dataset.theme = "dark";
+    const { plugin } = mounted();
+    expect(plugin.frame.style.colorScheme).toBe("dark");
+
+    document.documentElement.dataset.theme = "light";
+    await flush();
+    expect(plugin.frame.style.colorScheme).toBe("light");
   });
 
   it("sends the size of the words in the hello", () => {

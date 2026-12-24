@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { OpenPlugin, PluginCreate } from "tisty-api";
+import type { PluginCreate } from "tisty-api";
 import { nameOf } from "tisty-diagrams/read";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { t } from "../locales";
 import { setOpen } from "../plugins/host";
 import DiagramFinder from "../ui/DiagramFinder";

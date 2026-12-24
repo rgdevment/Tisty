@@ -24,6 +24,7 @@ const later = (ms: number) => new Date(NOW.getTime() + ms);
 const carrying = (over: Partial<Carrying> = {}): Carrying => ({
   asked: true,
   greets: false,
+  meetsPlugins: false,
   open: 3,
   archived: 1,
   lists: 1,

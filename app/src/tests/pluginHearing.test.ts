@@ -25,7 +25,8 @@ vi.mock("../api/plugins", () => ({
   pluginsOpen: vi.fn(async () => []),
 }));
 
-vi.mock("../featureFlags", () => ({
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
   get PLUGINS() {
     return mocks.flags.plugins;
   },
@@ -75,7 +76,11 @@ function plugin(hears: EventKind[]) {
 const told = (word: string, payload?: unknown) => mocks.handlers.get(word)?.({ payload });
 const kindsSeen = (one: { seen: Asked[] }) => one.seen.map((message) => message.params.kind);
 const CHANGES = { items: [{ id: "t1", change: "created" }], more: false };
-const saved = (...kinds: unknown[]) => ({ kinds, tasks: { "hearing-plugin": CHANGES } });
+const saved = (...kinds: unknown[]) => ({
+  kinds,
+  tasks: { "hearing-plugin": CHANGES },
+  docs: ["hearing-plugin"],
+});
 
 describe("hearing the core", () => {
   it("subscribes to nothing until a plugin joins", async () => {
@@ -140,6 +145,17 @@ describe("hearing the core", () => {
     hall.join("one", one.listener);
     await nap(20);
     told("saved", { kinds: ["tasks"], tasks: { "another-plugin": CHANGES } });
+    await nap(30);
+    expect(one.seen).toEqual([]);
+  });
+
+  it("tells nothing of documents to a plugin that reaches none of those saved", async () => {
+    const hall = hearTheCore();
+    const one = plugin(["docs"]);
+    hall.join("one", one.listener);
+    await nap(20);
+    told("saved", { kinds: ["docs"], tasks: {}, docs: ["another-plugin"] });
+    told("saved", { kinds: ["docs"], tasks: {}, docs: [] });
     await nap(30);
     expect(one.seen).toEqual([]);
   });

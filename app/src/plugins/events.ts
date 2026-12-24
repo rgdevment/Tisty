@@ -11,7 +11,7 @@ export const EVENTS_METHOD = "events.changed";
 const MOST_CHANGES = 200;
 
 export type Changes = Pick<EventsChangedArgs, "items" | "more">;
-const UNSAID: Changes = { items: [], more: true };
+export const UNSAID: Changes = { items: [], more: true };
 
 const ownOf = (all: Readonly<Record<string, Changes>>, plugin: string): Changes | undefined =>
   Object.prototype.hasOwnProperty.call(all, plugin) ? all[plugin] : undefined;
@@ -54,7 +54,7 @@ export function kindsOf(hears: readonly string[] | undefined): ReadonlySet<Event
 // One per frame: a plugin has a hidden page and its views, and each hears on its own; its health is the plugin's.
 export interface Listener {
   plugin: string;
-  bridge: Bridge;
+  bridge: Pick<Bridge, "call" | "stopped" | "heard">;
   hears: ReadonlySet<EventKind>;
 }
 

@@ -69,7 +69,7 @@ export const grouped = (docs: readonly Filed[], rows: ReadonlyMap<string, AgentR
   });
 };
 
-const NONE: ReadonlyMap<string, AgentRow> = new Map();
+export const NO_ROWS: ReadonlyMap<string, AgentRow> = new Map();
 
 /// A skill inside a category folder belongs to the folder of its SKILL.md, not to the category.
 export const nested = (rows: ReadonlyMap<string, AgentRow>): ReadonlyMap<string, AgentRow> => {
@@ -110,7 +110,7 @@ export function useAgentRows(papers: Papers): ReadonlyMap<string, AgentRow> {
   const hereNow = useRef(here);
   hereNow.current = here;
   const asked = useRef(new Map<string, string>());
-  const [held, setHeld] = useState<ReadonlyMap<string, AgentRow>>(NONE);
+  const [held, setHeld] = useState<ReadonlyMap<string, AgentRow>>(NO_ROWS);
   useEffect(() => {
     if (!print) return;
     const now = hereNow.current;
@@ -134,7 +134,8 @@ export function useAgentRows(papers: Papers): ReadonlyMap<string, AgentRow> {
     };
   }, [print]);
   return useMemo(
-    () => (here.size === 0 ? NONE : nested(new Map([...held].filter(([file]) => here.has(file))))),
+    () =>
+      here.size === 0 ? NO_ROWS : nested(new Map([...held].filter(([file]) => here.has(file)))),
     [held, here],
   );
 }

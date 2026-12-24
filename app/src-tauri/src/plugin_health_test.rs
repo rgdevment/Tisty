@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use tisty_plugin::approved::is_turned_off;
 use tisty_plugin::health::FAILURES_BEFORE_STOP;
 use tisty_plugin::manifest::Reach;
 use tisty_plugin::record::{Grant, Installed};
@@ -96,7 +97,7 @@ fn a_mark_names_the_fault_that_stopped_it_and_keeps_the_others() {
 #[test]
 fn an_official_comes_back_once_from_the_installer_before_it_is_stopped() {
     let cache = tempfile::tempdir().unwrap();
-    let (approved, live) = opened("brain");
+    let (approved, live) = opened("brainsty");
     let warding = Warding::default();
     let mut said = Vec::new();
 
@@ -106,7 +107,7 @@ fn an_official_comes_back_once_from_the_installer_before_it_is_stopped() {
             cache.path(),
             &approved,
             Some(&live),
-            "brain",
+            "brainsty",
             Fault::Silent,
         ));
     }
@@ -243,6 +244,70 @@ fn a_stopped_plugin_the_person_turns_on_loses_its_mark_and_is_not_stopped_by_one
 }
 
 #[test]
+fn a_stopped_plugin_turned_on_again_needs_three_new_failures_to_stop() {
+    let cache = tempfile::tempdir().unwrap();
+    let warding = Warding::default();
+    let (approved, live) = opened("kanban-board");
+    for _ in 0..FAILURES_BEFORE_STOP {
+        told(
+            &warding,
+            cache.path(),
+            &approved,
+            Some(&live),
+            "kanban-board",
+            Fault::Silent,
+        );
+    }
+    assert!(cleared(cache.path(), "kanban-board").unwrap());
+    forgotten(&warding, "kanban-board");
+    let (approved, live) = opened("kanban-board");
+
+    for _ in 1..FAILURES_BEFORE_STOP {
+        let said = told(
+            &warding,
+            cache.path(),
+            &approved,
+            Some(&live),
+            "kanban-board",
+            Fault::Silent,
+        );
+        assert_eq!(said, Told::Again);
+    }
+    let said = told(
+        &warding,
+        cache.path(),
+        &approved,
+        Some(&live),
+        "kanban-board",
+        Fault::Silent,
+    );
+
+    assert_eq!(said, Told::Stopped);
+}
+
+#[test]
+fn a_window_that_missed_the_stop_is_told_to_let_go_until_the_person_turns_it_on() {
+    let cache = tempfile::tempdir().unwrap();
+    let records = cache.path().join(tisty_plugin::record::RECORDS);
+    std::fs::create_dir_all(&records).unwrap();
+    std::fs::write(
+        records.join("kanban-board.json"),
+        serde_json::to_vec(&record("kanban-board")).unwrap(),
+    )
+    .unwrap();
+    marked(cache.path(), "kanban-board", Fault::Silent).unwrap();
+
+    assert_eq!(not_open(cache.path(), "kanban-board"), Ok(Told::Stopped));
+    assert_eq!(not_open(cache.path(), "never-installed"), Ok(Told::Stopped));
+
+    assert!(cleared(cache.path(), "kanban-board").unwrap());
+    assert_eq!(
+        not_open(cache.path(), "kanban-board"),
+        Err("denied".to_owned())
+    );
+}
+
+#[test]
 fn clearing_a_cache_with_no_marks_writes_nothing() {
     let cache = tempfile::tempdir().unwrap();
 
@@ -254,14 +319,14 @@ fn clearing_a_cache_with_no_marks_writes_nothing() {
 fn a_forgotten_official_comes_back_from_the_installer_once_more() {
     let cache = tempfile::tempdir().unwrap();
     let warding = Warding::default();
-    let (approved, live) = opened("brain");
+    let (approved, live) = opened("brainsty");
     for _ in 1..FAILURES_BEFORE_STOP {
         told(
             &warding,
             cache.path(),
             &approved,
             Some(&live),
-            "brain",
+            "brainsty",
             Fault::Silent,
         );
     }
@@ -270,19 +335,19 @@ fn a_forgotten_official_comes_back_from_the_installer_once_more() {
         cache.path(),
         &approved,
         Some(&live),
-        "brain",
+        "brainsty",
         Fault::Silent,
     );
     assert_eq!(said, Told::Restored);
 
-    forgotten(&warding, "brain");
+    forgotten(&warding, "brainsty");
     for _ in 1..FAILURES_BEFORE_STOP {
         told(
             &warding,
             cache.path(),
             &approved,
             Some(&live),
-            "brain",
+            "brainsty",
             Fault::Silent,
         );
     }
@@ -291,7 +356,7 @@ fn a_forgotten_official_comes_back_from_the_installer_once_more() {
         cache.path(),
         &approved,
         Some(&live),
-        "brain",
+        "brainsty",
         Fault::Silent,
     );
 
@@ -378,7 +443,7 @@ fn a_mark_file_that_does_not_read_is_replaced_by_the_next_stop() {
 #[test]
 fn an_official_stopped_after_its_installer_copy_is_marked_and_leaves_the_bridge() {
     let cache = tempfile::tempdir().unwrap();
-    let (approved, live) = opened("brain");
+    let (approved, live) = opened("brainsty");
     let warding = Warding::default();
     let mut all = Vec::new();
 
@@ -388,39 +453,39 @@ fn an_official_stopped_after_its_installer_copy_is_marked_and_leaves_the_bridge(
             cache.path(),
             &approved,
             Some(&live),
-            "brain",
+            "brainsty",
             Fault::Silent,
         ));
     }
 
     assert_eq!(all.iter().filter(|one| **one == Told::Restored).count(), 1);
     assert_eq!(all.last(), Some(&Told::Stopped));
-    assert!(approved.record("brain").is_none());
-    assert_eq!(marks(cache.path()).stopped("brain"), Some(Fault::Silent));
+    assert!(approved.record("brainsty").is_none());
+    assert_eq!(marks(cache.path()).stopped("brainsty"), Some(Fault::Silent));
 }
 
 #[test]
 fn a_pause_and_a_stop_leave_each_other_be_and_a_removal_takes_both() {
     let cache = tempfile::tempdir().unwrap();
-    marked(cache.path(), "brain", Fault::Silent).unwrap();
+    marked(cache.path(), "brainsty", Fault::Silent).unwrap();
     marked(cache.path(), "kanban-board", Fault::Flooded).unwrap();
-    assert!(paused(cache.path(), "brain", true).unwrap());
-    assert!(!paused(cache.path(), "brain", true).unwrap());
+    assert!(paused(cache.path(), "brainsty", true).unwrap());
+    assert!(!paused(cache.path(), "brainsty", true).unwrap());
 
-    assert!(cleared(cache.path(), "brain").unwrap());
-    assert!(marks(cache.path()).is_paused("brain"));
+    assert!(cleared(cache.path(), "brainsty").unwrap());
+    assert!(marks(cache.path()).is_paused("brainsty"));
 
-    marked(cache.path(), "brain", Fault::Silent).unwrap();
-    assert!(unmarked(cache.path(), "brain").unwrap());
+    marked(cache.path(), "brainsty", Fault::Silent).unwrap();
+    assert!(unmarked(cache.path(), "brainsty").unwrap());
     let left = marks(cache.path());
-    assert!(left.stopped("brain").is_none() && !left.is_paused("brain"));
+    assert!(left.stopped("brainsty").is_none() && !left.is_paused("brainsty"));
     assert_eq!(left.stopped("kanban-board"), Some(Fault::Flooded));
 }
 
 #[test]
 fn nothing_is_written_for_an_official_that_never_waited() {
     let cache = tempfile::tempdir().unwrap();
-    assert!(!paused(cache.path(), "brain", false).unwrap());
+    assert!(!paused(cache.path(), "brainsty", false).unwrap());
     assert!(!cache.path().join(HEALTH).exists());
 }
 
@@ -449,7 +514,7 @@ fn marks_that_do_not_read_are_written_anew_at_the_next_start() {
     std::fs::write(cache.path().join(HEALTH), b"cut sho").unwrap();
     assert_eq!(Marks::under(cache.path()), None);
 
-    assert!(!paused(cache.path(), "brain", false).unwrap());
+    assert!(!paused(cache.path(), "brainsty", false).unwrap());
 
     assert_eq!(Marks::under(cache.path()), Some(Marks::default()));
 }
@@ -459,7 +524,101 @@ fn marks_that_cannot_be_opened_are_left_as_they_are() {
     let cache = tempfile::tempdir().unwrap();
     std::fs::create_dir(cache.path().join(HEALTH)).unwrap();
 
-    assert!(paused(cache.path(), "brain", true).is_err());
+    assert!(paused(cache.path(), "brainsty", true).is_err());
 
     assert!(cache.path().join(HEALTH).is_dir());
+}
+
+#[test]
+fn a_plugin_the_person_turns_off_leaves_the_bridge_and_the_frames_at_once_and_the_rest_stay() {
+    let cache = tempfile::tempdir().unwrap();
+    let (approved, live) = opened("kanban-board");
+    assert!(approved.open(record("clock")));
+    assert!(live.open("clock", std::path::PathBuf::from("y")));
+
+    turned_off(cache.path(), &approved, Some(&live), "kanban-board").unwrap();
+
+    assert!(approved.record("kanban-board").is_none());
+    assert!(live.folder("kanban-board").is_none());
+    assert!(approved.record("clock").is_some());
+    assert!(live.folder("clock").is_some());
+    assert!(is_turned_off(cache.path(), "kanban-board"));
+    assert!(!is_turned_off(cache.path(), "clock"));
+
+    cleared(cache.path(), "kanban-board").unwrap();
+    assert!(!is_turned_off(cache.path(), "kanban-board"));
+}
+
+#[test]
+fn a_plugin_turned_off_stays_off_when_the_health_marks_are_lost_and_a_removal_forgets_it() {
+    let cache = tempfile::tempdir().unwrap();
+    let (approved, _) = opened("kanban-board");
+    turned_off(cache.path(), &approved, None, "kanban-board").unwrap();
+    std::fs::write(cache.path().join(HEALTH), b"{").unwrap();
+
+    paused(cache.path(), "agents", false).unwrap();
+
+    let read = marks(cache.path());
+    assert!(tisty_plugin::approved::keeps_shut(
+        cache.path(),
+        &read,
+        &record("kanban-board")
+    ));
+
+    unmarked(cache.path(), "kanban-board").unwrap();
+    assert!(!is_turned_off(cache.path(), "kanban-board"));
+}
+
+#[test]
+fn an_id_no_plugin_can_have_never_reaches_a_file() {
+    let cache = tempfile::tempdir().unwrap();
+    let marks = cache.path().join(TURNED_OFF);
+    let inside = marks.join("deeper");
+    std::fs::create_dir_all(&inside).unwrap();
+    let kept = [cache.path().join("kept"), inside.join("kept")];
+    for file in &kept {
+        std::fs::write(file, b"").unwrap();
+    }
+    let whole = kept[0].to_str().unwrap();
+    let (approved, _) = opened("clock");
+
+    for id in [
+        "../kept",
+        "..\\kept",
+        "deeper/kept",
+        "deeper\\kept",
+        whole,
+        "",
+        "nul",
+    ] {
+        assert!(!is_turned_off(cache.path(), id), "{id}");
+        cleared(cache.path(), id).unwrap();
+        unmarked(cache.path(), id).unwrap();
+        assert!(
+            turned_off(cache.path(), &approved, None, id).is_err(),
+            "{id}"
+        );
+    }
+
+    assert!(kept.iter().all(|file| file.exists()));
+    assert_eq!(std::fs::read_dir(&marks).unwrap().count(), 1);
+}
+
+#[test]
+fn what_is_hidden_is_still_hidden_at_the_next_start_until_it_is_shown() {
+    let kept = tempfile::tempdir().unwrap();
+    let paths = tisty_core::Paths::new(kept.path().join("data"), kept.path().join("config"));
+    let mut config = Config::load_or_init(&paths).unwrap();
+    hide(&mut config, "brainsty", true);
+    hide(&mut config, "brainsty", true);
+    hide(&mut config, "ideas", true);
+    assert_eq!(config.plugins_hidden.as_ref().unwrap().len(), 2);
+    config.save(&paths).unwrap();
+    let mut config = Config::load_or_init(&paths).unwrap();
+    assert!(hidden(&config, "brainsty") && !hidden(&config, "diary"));
+
+    hide(&mut config, "brainsty", false);
+    assert!(!hidden(&config, "brainsty") && hidden(&config, "ideas"));
+    hide(&mut config, "ideas", false);
+    assert_eq!(config.plugins_hidden, None);
 }

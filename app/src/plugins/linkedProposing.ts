@@ -1,8 +1,9 @@
-import type { LinkedAnswer, OpenPlugin } from "tisty-api";
+import type { LinkedAnswer, LinkedOutcome } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginAgentsYes, pluginLinkedYes } from "../api/plugins";
 import { askPerson, LeftOut, oneAtATime, type TogetherAsked, type WriteAsked } from "./asking";
 import { BridgeRefusal, type Methods, type Waiting } from "./bridge";
-import type { Claim, Hand } from "./gesture";
+import { type Claim, type Hand, handless } from "./gesture";
 import { called } from "./methods";
 import { saidEnough, saidNo, saidNoTo, saidYes, turnedDown } from "./noes";
 
@@ -43,36 +44,36 @@ async function changed(
   ended: (answer: LinkedAnswer) => Said = (answer) => endedAll(args, answer),
 ): Promise<Said> {
   const claim = await hand.claimToAsk();
-  if (!claim) throw new BridgeRefusal("denied");
-  if (saidEnough(plugin.id)) return ended("declined");
+  if (!claim) throw handless();
+  if (saidEnough(plugin)) return ended("declined");
   const looked = (await called(plugin.id, method, args, signal)) as Looked | Together;
   if (looked.kind === "settled") return ended("done");
   if (looked.kind === "together")
     return several(plugin, hand, claim, looked.files, signal, waiting);
   const { ticket, print, ...shown } = looked;
-  if (saidNoTo(plugin.id, print)) return ended("declined");
+  if (saidNoTo(plugin, print)) return ended("declined");
   // A command may have ended while Rust looked, or the gesture gone to another call.
-  if (!claim()) throw new BridgeRefusal("denied");
-  let failed = false;
+  if (!claim()) throw handless();
+  let failed: LinkedAnswer | null = null;
   const yes = await waiting(
     askPerson(
       { ...shown, kind: "write", plugin: plugin.name, from: plugin },
       () =>
         write(plugin.id, ticket).catch((problem) => {
-          failed = true;
+          failed = triedAs(problem);
           throw problem;
         }),
       signal,
     ),
   );
   if (yes) {
-    saidYes(plugin.id);
+    saidYes(plugin);
     hand.agreed();
   } else if (!signal?.aborted) {
-    saidNo(plugin.id, print, failed);
+    saidNo(plugin, print, failed !== null);
     hand.refused();
   }
-  return ended(yes === null ? "declined" : "done");
+  return ended(yes === null ? (failed ?? "declined") : "done");
 }
 
 async function several(
@@ -84,8 +85,7 @@ async function several(
   waiting: Waiting,
 ): Promise<Said> {
   const asks = files.filter(
-    (one): one is { path: string } & AskAmong =>
-      one.kind === "ask" && !saidNoTo(plugin.id, one.print),
+    (one): one is { path: string } & AskAmong => one.kind === "ask" && !saidNoTo(plugin, one.print),
   );
   const tried = new Map<string, LinkedAnswer>();
   const write = async (ticket: string) => {
@@ -97,7 +97,7 @@ async function several(
     }
   };
   if (asks.length > 0) {
-    if (!claim()) throw new BridgeRefusal("denied");
+    if (!claim()) throw handless();
     await waiting(
       askPerson(
         {
@@ -115,12 +115,12 @@ async function several(
       ),
     );
     if (tried.size > 0) {
-      saidYes(plugin.id);
+      saidYes(plugin);
       hand.agreed();
-      for (const one of asks) if (!tried.has(one.ticket)) turnedDown(plugin.id, one.print);
+      for (const one of asks) if (!tried.has(one.ticket)) turnedDown(plugin, one.print);
     } else if (!signal?.aborted) {
       saidNo(
-        plugin.id,
+        plugin,
         asks.map((one) => one.print),
       );
       hand.refused();
@@ -135,6 +135,13 @@ function endedAs(one: Among, tried: ReadonlyMap<string, LinkedAnswer>): LinkedAn
   return tried.get(one.ticket) ?? "declined";
 }
 
+const outcomeOf = (items: Said): LinkedOutcome => {
+  const ends = (["done", "declined"] as const).find((end) =>
+    items.some((one) => one.answer === end),
+  );
+  return ends ?? "failed";
+};
+
 export function proposes(plugin: OpenPlugin, hand: Hand): Methods {
   const asks = (method: string, permission: string): Methods => ({
     [method]: {
@@ -143,8 +150,7 @@ export function proposes(plugin: OpenPlugin, hand: Hand): Methods {
       run: (args, signal, waiting) =>
         oneAtATime(plugin.id, async () => {
           const items = await changed(plugin, hand, method, args, signal, waiting);
-          const done = items.some((one) => one.answer === "done");
-          return { answer: done ? "done" : "declined", items };
+          return { answer: outcomeOf(items), items };
         }),
     },
   });

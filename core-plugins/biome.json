@@ -3,7 +3,7 @@
   "extends": ["../app/biome.json"],
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true, "root": ".." },
   "files": {
-    "includes": ["**/*.ts", "**/*.tsx", "**/*.css", "**/*.json", "!*/package"]
+    "includes": ["**/*.ts", "**/*.tsx", "**/*.css", "**/*.json", "!*/package", "!*/sdk"]
   },
   "overrides": [
     {
@@ -19,6 +19,7 @@
                     "group": [
                       "**",
                       "!tisty-api",
+                      "!tisty-api/patience",
                       "!./**",
                       "!../**",
                       "!react",
@@ -46,7 +47,7 @@
       }
     },
     {
-      "includes": ["brain/src/**"],
+      "includes": ["brainsty/src/**"],
       "linter": {
         "rules": {
           "style": {
@@ -58,18 +59,15 @@
                     "group": [
                       "**",
                       "!tisty-api",
+                      "!tisty-api/patience",
                       "!./**",
                       "!../**",
                       "!graphology",
                       "!graphology-layout-forceatlas2",
-                      "!react",
-                      "!react/**",
-                      "!react-dom",
-                      "!react-dom/**",
                       "!sigma",
                       "!sigma/**"
                     ],
-                    "message": "Cerebro takes only tisty-api, its own files and the packages its package.json names."
+                    "message": "Brainsty takes only tisty-api, its own files and the packages its package.json names."
                   },
                   {
                     "group": [
@@ -101,11 +99,11 @@
                     "group": [
                       "**",
                       "!tisty-api",
+                      "!tisty-api/patience",
                       "!./**",
                       "!../**",
                       "!@xyflow/react",
                       "!@xyflow/react/**",
-                      "!@xyflow/system",
                       "!react",
                       "!react/**",
                       "!react-dom",
@@ -143,6 +141,7 @@
                     "group": [
                       "**",
                       "!tisty-api",
+                      "!tisty-api/patience",
                       "!./**",
                       "!../**",
                       "!react",
@@ -182,7 +181,7 @@
           "options": {
             "patterns": [
               {
-                "group": ["**", "!tisty-api", "!./**", "!../**"],
+                "group": ["**", "!tisty-api", "!tisty-api/patience", "!./**", "!../**"],
                 "message": "A plugin takes from Tisty only tisty-api, and its own files."
               },
               {

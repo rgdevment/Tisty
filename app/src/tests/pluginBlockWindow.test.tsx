@@ -5,7 +5,8 @@ import { t } from "../locales";
 import { NUMBERS } from "../plugins/api";
 import BlockWindow, { linesBetween } from "../plugins/BlockWindow";
 import { pluginBlocks } from "../plugins/blocks";
-import { BridgeRefusal } from "../plugins/bridge";
+import { type Bridge, BridgeRefusal } from "../plugins/bridge";
+import { held } from "../plugins/health";
 import {
   framing,
   mounts,
@@ -15,6 +16,7 @@ import {
   pluginCopy,
   pluginSave,
   reset,
+  tells,
 } from "./blockWindowStubs";
 
 vi.mock("../api/plugins", async () => (await import("./blockWindowStubs")).apiPlugins);
@@ -182,6 +184,7 @@ describe("BlockWindow", () => {
       id: "charts",
       page: "block-window",
       entry: "window.html",
+      from: expect.objectContaining({ id: "charts" }),
     });
     expect([...mounts[0].wiring.grants.keys()]).toEqual(["ui.blocks", "blocks.write"]);
   });
@@ -281,7 +284,7 @@ describe("BlockWindow", () => {
       over: "one\ntwo",
     });
     expect(mounts[0].call).toHaveBeenCalledWith("block.decided", {
-      accepted: true,
+      answer: "done",
       source: "one\nthree",
     });
     expect(container.querySelector(".tisty-own")).toBeNull();
@@ -291,7 +294,7 @@ describe("BlockWindow", () => {
     });
   });
 
-  it("refusing tells the plugin accepted:false with the unchanged source, and writes nothing", async () => {
+  it("refusing tells the plugin declined with the unchanged source, and writes nothing", async () => {
     const { container } = render(<BlockWindow shown={shown()} />);
     await act(async () => {
       await methods()["block.propose"].run({ source: "one\nthree" });
@@ -300,13 +303,13 @@ describe("BlockWindow", () => {
     await act(async () => refuse?.click());
     expect(pluginBlock).not.toHaveBeenCalled();
     expect(mounts[0].call).toHaveBeenCalledWith("block.decided", {
-      accepted: false,
+      answer: "declined",
       source: "one\ntwo",
     });
     expect(container.querySelector(".tisty-own")).toBeNull();
   });
 
-  it("an accept that Rust refuses tells the plugin accepted:false, keeps the source and shows a note", async () => {
+  it("an accept that Rust refuses tells the plugin it failed, keeps the source and shows a note", async () => {
     pluginBlock.mockRejectedValueOnce(new Error("moved"));
     const { container } = render(<BlockWindow shown={shown()} />);
     await act(async () => {
@@ -314,7 +317,7 @@ describe("BlockWindow", () => {
     });
     await accepted(container);
     expect(mounts[0].call).toHaveBeenCalledWith("block.decided", {
-      accepted: false,
+      answer: "failed",
       source: "one\ntwo",
     });
     expect(await methods()["block.get"].run(undefined)).toEqual({
@@ -345,7 +348,7 @@ describe("BlockWindow", () => {
     expect(mounts[0].call).not.toHaveBeenCalled();
     await act(async () => finish());
     expect(mounts[0].call).toHaveBeenCalledTimes(1);
-    expect(mounts[0].call).toHaveBeenCalledWith("block.decided", { accepted: true, source: "q" });
+    expect(mounts[0].call).toHaveBeenCalledWith("block.decided", { answer: "done", source: "q" });
   });
 
   it("one write at a time: a write or a proposal asked meanwhile is refused as busy", async () => {
@@ -572,13 +575,13 @@ describe("BlockWindow", () => {
         over: "fresh",
       });
       expect(mounts[0].call).toHaveBeenCalledWith("block.decided", {
-        accepted: true,
+        answer: "done",
         source: "fresh\nmore",
       });
       expect(await read()).toEqual({ language: "chart", source: "fresh\nmore", asks: false });
     });
 
-    it("tells the plugin it was not accepted when Rust refuses the accept as moved, and keeps its words", async () => {
+    it("tells the plugin it failed when Rust refuses the accept as moved, and keeps its words", async () => {
       pluginBlock.mockRejectedValueOnce(new Error("pieceMoved"));
       const { container } = render(<BlockWindow shown={shown()} />);
       await act(async () => {
@@ -589,7 +592,7 @@ describe("BlockWindow", () => {
 
       expect(pluginBlock).toHaveBeenCalledWith({ kind: "accept", now: "q", over: "one\ntwo" });
       expect(mounts[0].call).toHaveBeenCalledWith("block.decided", {
-        accepted: false,
+        answer: "failed",
         source: "one\ntwo",
       });
       expect(await read()).toEqual({ language: "chart", source: "one\ntwo", asks: false });
@@ -857,10 +860,13 @@ describe("BlockWindow over an agent's own file", () => {
     expect(await methods()["block.get"].run(undefined)).toMatchObject({ asks: false });
   });
 
-  it("refuses block.update as denied without calling Rust", async () => {
+  it("refuses block.update as unfit by what the block is, without calling Rust", async () => {
     render(<BlockWindow shown={shown()} />);
     const write = methods()["block.update"];
-    await expect(write.run({ source: "new" })).rejects.toMatchObject({ code: "denied" });
+    await expect(write.run({ source: "new" })).rejects.toMatchObject({
+      code: "unfit",
+      data: { cause: "change" },
+    });
     await expect(write.run({ source: "new", over: "one\ntwo" })).rejects.toMatchObject({
       code: "invalid",
     });
@@ -898,7 +904,7 @@ describe("BlockWindow over an agent's own file", () => {
       expect(refuse(container).disabled).toBe(false);
       await act(async () => refuse(container).click());
       expect(mounts[0].call).toHaveBeenCalledExactlyOnceWith("block.decided", {
-        accepted: false,
+        answer: "declined",
         source: "one\ntwo",
       });
     } finally {
@@ -925,7 +931,7 @@ describe("BlockWindow over an agent's own file", () => {
       over: "one\ntwo",
     });
     expect(mounts[0].call).toHaveBeenCalledWith("block.decided", {
-      accepted: true,
+      answer: "done",
       source: "one\nthree",
     });
   });
@@ -1002,7 +1008,7 @@ describe("BlockWindow over an agent's own file", () => {
         over: MOVED,
       });
       expect(mounts[0].call).toHaveBeenCalledExactlyOnceWith("block.decided", {
-        accepted: true,
+        answer: "done",
         source: "one\nthree",
       });
       expect(container.querySelector(".tisty-own")).toBeNull();
@@ -1021,7 +1027,7 @@ describe("BlockWindow over an agent's own file", () => {
 
       expect(pluginBlock).toHaveBeenCalledTimes(1);
       expect(mounts[0].call).toHaveBeenCalledExactlyOnceWith("block.decided", {
-        accepted: false,
+        answer: "declined",
         source: MOVED,
       });
       expect(container.querySelector(".tisty-own")).toBeNull();
@@ -1044,7 +1050,7 @@ describe("BlockWindow over an agent's own file", () => {
         over: "one\nagain",
       });
       expect(mounts[0].call).toHaveBeenCalledWith("block.decided", {
-        accepted: true,
+        answer: "done",
         source: "one\nthree",
       });
     });
@@ -1058,7 +1064,7 @@ describe("BlockWindow over an agent's own file", () => {
         message: expect.stringContaining("busy"),
       });
       await expect(methods()["block.update"].run({ source: "x" })).rejects.toMatchObject({
-        code: "denied",
+        code: "unfit",
       });
       await act(async () => refuse(container).click());
       expect(screen.queryByRole("alert")).toBeNull();
@@ -1075,6 +1081,102 @@ describe("BlockWindow over an agent's own file", () => {
       await accepted(container);
       expect(screen.queryByRole("alert")).toBeNull();
     });
+  });
+});
+
+describe("BlockWindow when its plugin stops and runs again", () => {
+  const shown = (source = "one"): BlockShowing => ({
+    kind: "block",
+    paper: { id: "", file: "f.md", title: "Doc", place: "" },
+    source,
+    language: "chart",
+    window: "window.html",
+    plugin: plugin(["ui.blocks"], "window.html"),
+    asks: false,
+  });
+  const releases: (() => void)[] = [];
+  const heldAsFrameDoes = () => {
+    const { bridge } = mounts[mounts.length - 1];
+    releases.push(held("charts", () => (bridge as Bridge).stop()));
+    return bridge;
+  };
+  const changed = (id: string, stopped: boolean) =>
+    act(async () => tells("pluginsChanged", { plugin: id, taken: null, stopped }));
+  const alerts = () => screen.queryAllByRole("alert").map((one) => one.textContent);
+
+  beforeEach(() => {
+    framing.overAPort = true;
+  });
+  afterEach(() => {
+    for (const release of releases.splice(0)) release();
+  });
+
+  it("lets go of its frame and says so when its own plugin stops", async () => {
+    render(<BlockWindow shown={shown()} />);
+    const bridge = heldAsFrameDoes();
+
+    await changed("charts", true);
+
+    expect(bridge.stopped).toBe(true);
+    expect(alerts()).toEqual([expect.stringMatching(/stopped, so this window no longer answers/)]);
+  });
+
+  it("does nothing when another plugin stops", async () => {
+    render(<BlockWindow shown={shown()} />);
+    const bridge = heldAsFrameDoes();
+
+    await changed("other", true);
+
+    expect(bridge.stopped).toBe(false);
+    expect(alerts()).toEqual([]);
+  });
+
+  it("leaves a running frame alone when its plugin only changes", async () => {
+    const onAgain = vi.fn();
+    render(<BlockWindow shown={shown()} onAgain={onAgain} />);
+    const bridge = heldAsFrameDoes();
+
+    await changed("charts", false);
+
+    expect(bridge.stopped).toBe(false);
+    expect(onAgain).not.toHaveBeenCalled();
+    expect(mounts).toHaveLength(1);
+  });
+
+  it("asks for what it shows anew once its plugin runs again, and mounts it", async () => {
+    const onAgain = vi.fn();
+    const { rerender } = render(<BlockWindow shown={shown()} onAgain={onAgain} />);
+    heldAsFrameDoes();
+    await changed("charts", true);
+
+    await changed("other", false);
+    expect(onAgain).not.toHaveBeenCalled();
+    await changed("charts", false);
+    expect(onAgain).toHaveBeenCalledTimes(1);
+
+    rerender(<BlockWindow shown={shown("two")} onAgain={onAgain} />);
+    expect(mounts).toHaveLength(2);
+    expect(mounts[1].bridge.stopped).toBe(false);
+    expect(alerts()).toEqual([]);
+    await expect(mounts[1].wiring.methods["block.get"].run(undefined)).resolves.toMatchObject({
+      source: "two",
+    });
+  });
+
+  it("keeps saying what was lost after its plugin runs again", async () => {
+    const onAgain = vi.fn();
+    const { rerender } = render(<BlockWindow shown={shown()} onAgain={onAgain} />);
+    heldAsFrameDoes();
+    await act(async () => {
+      await mounts[0].wiring.methods["block.hold"].run({ source: "words" });
+    });
+    await changed("charts", true);
+    await changed("charts", false);
+
+    rerender(<BlockWindow shown={shown("two")} onAgain={onAgain} />);
+
+    expect(mounts).toHaveLength(2);
+    expect(alerts()).toEqual([expect.stringMatching(/stopped, and what you had not saved/)]);
   });
 });
 

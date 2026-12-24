@@ -1,12 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { SheetTold } from "tisty-api";
+import type { SheetChangedArgs } from "tisty-api";
 
 export interface Mounted {
   readonly plugin: string;
   readonly kind: string;
   readonly entry: string;
   readonly layout: "own" | "days";
-  readonly sheet: SheetTold;
+  readonly sheet: SheetChangedArgs;
 }
 
 export interface SheetWay {

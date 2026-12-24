@@ -1,13 +1,16 @@
-import type { OpenPlugin } from "tisty-api";
+import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
+import { BRAINSTY_PLUGIN } from "../officialPlugins";
 
 vi.mock("../api/plugins", () => ({
   pluginFailed: vi.fn(),
   pluginWorked: vi.fn(async () => undefined),
   pluginsOpen: vi.fn(async () => []),
+  officialsWent: vi.fn(async () => []),
 }));
 
-import { pluginFailed, pluginsOpen, pluginWorked } from "../api/plugins";
+import { officialsWent, pluginFailed, pluginsOpen, pluginWorked } from "../api/plugins";
 import { type Bridge, BridgeRefusal } from "../plugins/bridge";
 import {
   counted,
@@ -20,6 +23,8 @@ import {
   worked,
 } from "../plugins/health";
 import { openPlugins, setOpen } from "../plugins/host";
+import { useNativeBrain } from "../plugins/nativeBrain";
+import { tellWent } from "../plugins/went";
 
 const plugin = (id: string): OpenPlugin => ({
   id,
@@ -38,6 +43,7 @@ beforeEach(() => {
 
 afterEach(() => {
   setOpen(null);
+  tellWent([]);
   vi.useRealTimers();
 });
 
@@ -72,14 +78,14 @@ describe("failed", () => {
 
   it("opens a restored official again from what Rust lists", async () => {
     told.mockResolvedValue("restored");
-    vi.mocked(pluginsOpen).mockResolvedValueOnce([plugin("brain")]);
+    vi.mocked(pluginsOpen).mockResolvedValueOnce([plugin("brainsty")]);
     const stop = vi.fn();
-    held("brain", stop);
+    held("brainsty", stop);
 
-    await failed("brain", "silent");
+    await failed("brainsty", "silent");
 
     expect(stop).toHaveBeenCalledTimes(1);
-    expect(openPlugins().map((one) => one.id)).toEqual(["brain"]);
+    expect(openPlugins().map((one) => one.id)).toEqual(["brainsty"]);
   });
 
   it("does not stop a frame that was let go", async () => {
@@ -120,6 +126,23 @@ describe("reopened", () => {
     for (const done of letGo) done();
   });
 
+  it("hears with the list which officials the person turned off, and that they are back, with no restart", async () => {
+    const { result } = renderHook(() => useNativeBrain());
+    vi.mocked(officialsWent).mockResolvedValueOnce(["brainsty"]);
+    await act(reopened);
+    expect(result.current).toBe(false);
+
+    await act(reopened);
+    expect(result.current).toBe(BRAINSTY_PLUGIN);
+  });
+
+  it("keeps what it knew of them when Rust does not answer", async () => {
+    tellWent(["brainsty"]);
+    vi.mocked(officialsWent).mockRejectedValueOnce(new Error("no"));
+    await reopened();
+    expect(renderHook(() => useNativeBrain()).result.current).toBe(false);
+  });
+
   it("stops nothing when every plugin with a frame is still listed", async () => {
     vi.mocked(pluginsOpen).mockResolvedValueOnce([plugin("kanban-board"), plugin("calendar-view")]);
     const stop = vi.fn();
@@ -157,7 +180,13 @@ describe("worked", () => {
 describe("watched", () => {
   function bridgeThat(answer: () => Promise<unknown>, heard = true) {
     const call = vi.fn(answer);
-    const bridge: Bridge = { call, stop: vi.fn(), stopped: false, heard };
+    const bridge: Bridge = {
+      call,
+      stop: vi.fn(),
+      stopped: false,
+      heard,
+      usedAt: Number.NEGATIVE_INFINITY,
+    };
     return { bridge, call };
   }
 
@@ -247,6 +276,7 @@ describe("counted", () => {
     stop: vi.fn(),
     stopped,
     heard,
+    usedAt: Number.NEGATIVE_INFINITY,
   });
 
   it("counts silence and garbage from a frame that talks", () => {
@@ -294,7 +324,13 @@ describe("watched answered", () => {
       .fn()
       .mockRejectedValueOnce(new BridgeRefusal("invalid"))
       .mockResolvedValue(null);
-    const bridge: Bridge = { call, stop: vi.fn(), stopped: false, heard: true };
+    const bridge: Bridge = {
+      call,
+      stop: vi.fn(),
+      stopped: false,
+      heard: true,
+      usedAt: Number.NEGATIVE_INFINITY,
+    };
     const stop = watched("kanban-board", bridge, 1_000, 500);
 
     await vi.advanceTimersByTimeAsync(3_000);
@@ -308,7 +344,13 @@ describe("watched answered", () => {
   it("does not count a ping that finds the bridge already stopped", async () => {
     vi.useFakeTimers();
     const call = vi.fn().mockRejectedValue(new BridgeRefusal("stopped"));
-    const bridge: Bridge = { call, stop: vi.fn(), stopped: true, heard: true };
+    const bridge: Bridge = {
+      call,
+      stop: vi.fn(),
+      stopped: true,
+      heard: true,
+      usedAt: Number.NEGATIVE_INFINITY,
+    };
     const stop = watched("kanban-board", bridge, 1_000, 500);
 
     await vi.advanceTimersByTimeAsync(3_000);

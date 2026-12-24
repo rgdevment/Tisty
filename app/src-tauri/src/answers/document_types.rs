@@ -104,7 +104,7 @@ fn declared(cache: &Path, community: bool, backs: Backs<'_>) -> BTreeMap<String,
             approved::let_in(cache, id, SERVED, community, backs)
         })
         .flat_map(|(record, manifest, package)| {
-            let locales = locale::read(&manifest, &package).unwrap_or_default();
+            let locales = locale::readable(&manifest, &package);
             manifest.documents.into_iter().map(move |one| {
                 let titles = locales
                     .iter()
@@ -157,7 +157,7 @@ pub(crate) fn read(session: &Session, now: Timestamp) -> DocumentTypes {
 }
 
 fn read_by(session: &Session, now: Timestamp, backs: Backs<'_>) -> DocumentTypes {
-    let community = session.config.plugins_community.unwrap_or(false);
+    let community = session.config.community_plugins();
     DocumentTypes {
         types: rows(
             &session.state,
@@ -239,6 +239,7 @@ pub fn document_type_decide(
     Ok(told)
 }
 
-#[cfg(test)]
+// Their types come from a plugin Tisty did not make.
+#[cfg(all(test, tisty_flag = "community_plugins"))]
 #[path = "document_types_test.rs"]
 mod tests;

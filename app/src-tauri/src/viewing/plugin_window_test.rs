@@ -31,6 +31,7 @@ fn plugin(granted: &[&str], window: Option<&str>) -> Opened {
         locales: Default::default(),
         draws_mermaid: false,
         lent_everywhere: false,
+        sleeps: false,
         together: false,
         off: Vec::new(),
         hears: Vec::new(),
@@ -536,7 +537,7 @@ fn drawing_manifest(id: &str) -> String {
     format!(
         r#"{{"id":"{id}","name":"Diagrams","version":"1.0.0","api":"1.0.0","description":"Draws.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/d","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],
         "permissions":[{{"id":"ui.blocks","why":"It needs it.","required":true}}],
-        "contributes":{{"blocks":[{{"language":"mermaid","title":"Diagram","entry":"board.html"}},{{"language":"{id}","title":"Own","entry":"board.html"}}]}}}}"#
+        "contributes":{{"blocks":[{{"language":"mermaid","title":"Diagram","entry":"board.html"}},{{"language":"{id}:own","title":"Own","entry":"board.html"}}]}}}}"#
     )
 }
 
@@ -596,7 +597,7 @@ fn the_plugin_that_draws_the_fence_opens_its_window_with_the_fence() {
 
     let open = open_as_said(&session, "diagrams-a").unwrap();
 
-    assert_eq!(languages(&open), ["mermaid", "diagrams-a", "mmd"]);
+    assert_eq!(languages(&open), ["mermaid", "diagrams-a:own", "mmd"]);
 }
 
 #[test]
@@ -605,7 +606,7 @@ fn a_plugin_that_is_not_the_drawer_opens_without_the_fence_and_keeps_its_own_blo
 
     let open = open_as_said(&session, "diagrams-b").unwrap();
 
-    assert_eq!(languages(&open), ["diagrams-b"]);
+    assert_eq!(languages(&open), ["diagrams-b:own"]);
 }
 
 #[test]
@@ -614,7 +615,7 @@ fn with_nobody_drawing_no_plugin_opens_with_the_fence() {
 
     let open = open_as_said(&session, "diagrams-a").unwrap();
 
-    assert_eq!(languages(&open), ["diagrams-a"]);
+    assert_eq!(languages(&open), ["diagrams-a:own"]);
 }
 
 #[test]

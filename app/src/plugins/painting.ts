@@ -2,7 +2,7 @@ import type { Refusal } from "tisty-api";
 import { BridgeRefusal } from "./bridge";
 
 export const LONGEST_TEXT = 900_000;
-const SAID_BY_TISTY: readonly Refusal[] = ["denied", "invalid", "busy", "too-big"];
+const SAID_BY_TISTY: readonly Refusal[] = ["stopped", "invalid", "busy", "too-big"];
 const SCALE = 2;
 const MOST_SIDE = 16_384;
 const MOST_AREA = 16_000_000;

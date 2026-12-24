@@ -1,8 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { Answered, BarPlace, Body, Lacks, OpenPlugin, SaveKind } from "tisty-api";
+import type { Answered, BarPlace, Body, Lacks, SaveKind } from "tisty-api";
 import { PLUGINS } from "../featureFlags";
 import type { CaptureEnded, CaptureModes } from "../plugins/captures";
+import type { Official } from "../plugins/went";
 import type { NewHook, Whom } from "./linkedFiles";
+import type { OpenPlugin } from "./pluginOpened";
 
 export interface ProcessRan {
   readonly code: number | null;
@@ -182,6 +184,10 @@ export const pluginStart = (
 // With the plugins flag off the command is not built, so nothing is open.
 export const pluginsOpen = (): Promise<OpenPlugin[]> =>
   PLUGINS ? invoke<OpenPlugin[]>("plugins_open") : Promise.resolve([]);
+
+// The officials the person turned off or removed, where plugins can run: none with the flag off.
+export const officialsWent = (): Promise<readonly Official[]> =>
+  PLUGINS ? invoke<readonly Official[]>("officials_went") : Promise.resolve([]);
 
 // What the open plugins add to the quick capture: nothing with the flag off, as with every plugin.
 export const pluginCaptures = (): Promise<readonly CaptureModes[]> =>

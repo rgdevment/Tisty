@@ -1,18 +1,203 @@
 // Written by scripts/plugin-kit.mjs from what crates/tisty-plugin/src/calls declares: do not edit.
 import type {
-  EntryGoes,
+  AgentKeep,
+  AgentWhom,
+  HookEntryDo,
+  HookEvent,
+  HookKind,
+  HookSource,
+  HookTools,
+} from "./agentCards";
+import type { EntryGoes, TaskStatus } from "./cards";
+import type {
+  BlockAnswer,
+  CardThing,
   EventKind,
   Hues,
   ItemChange,
+  LinkedMove,
+  LinkedWrite,
   NoticeOpens,
   OpenKind,
+  PageKind,
   SaveKind,
   TaskChange,
-  TaskStatus,
   Theme,
   TreeRow,
   Verb,
 } from "./shapes";
+
+export type AgentsAddLeadArgs = Record<string, never>;
+
+export type AgentsCheckArgs = Record<string, never>;
+
+export interface AgentsCopyRuleArgs {
+  /** The id of the shared rule, as agents.list gives it. */
+  readonly id: string;
+  /** The id of the assistant, one of those copyTo tells in agents.get. */
+  readonly to: string;
+}
+
+export interface AgentsCreateHookArgs {
+  /** Whether it is made anew or brought. */
+  readonly kind: HookSource;
+  /** The ids of the assistants it is for. */
+  readonly agents?: readonly string[];
+  /** When it runs. */
+  readonly event?: HookEvent;
+  /** Whether it is for all the person's computers. */
+  readonly everyone?: boolean;
+  /**
+   * What names the one to bring, as agents.listHooks gives it. Only with found, and then it is
+   * needed.
+   */
+  readonly key?: string;
+  /** Its name, as a file. Only with new, as every other but kind and key. */
+  readonly name?: string;
+  /** How many seconds it may take. */
+  readonly timeoutSeconds?: number;
+  /** Which tools it runs around. */
+  readonly tools?: HookTools;
+}
+
+export interface AgentsCreateRuleArgs {
+  /** The id of an assistant, or global for all of them. */
+  readonly to: string;
+}
+
+export interface AgentsCreateSkillArgs {
+  /** What it does, on one line. */
+  readonly about?: string;
+  /** Whether it is for all the person's computers. Left out, it is. */
+  readonly everyone?: boolean;
+  /** Its name: lowercase letters, digits and dashes. */
+  readonly name?: string;
+  /** Whom it is for. */
+  readonly to?: AgentWhom;
+}
+
+export interface AgentsGetArgs {
+  /** The id of the document, as agents.list or agents.listHooks gives it. */
+  readonly id: string;
+}
+
+export interface AgentsGetCopyArgs {
+  /** The id of the document, as agents.list or agents.listHooks gives it. */
+  readonly id: string;
+  /** The file, as path in AgentPlace names it. */
+  readonly path: string;
+  /** The number of a copy kept of it, as agents.get tells it. Left out, the file as it is now. */
+  readonly copy?: number;
+}
+
+export interface AgentsGetDiffArgs {
+  /** The id of the document, as agents.list or agents.listHooks gives it. */
+  readonly id: string;
+  /** The file, as path in AgentPlace names it. */
+  readonly path: string;
+}
+
+export interface AgentsGetHookArgs {
+  /** The id of its document. */
+  readonly id: string;
+  /**
+   * The id of the WSL distribution to do it in, as platform.listWsl gives it. It takes
+   * platform.wsl. Left out, this computer.
+   */
+  readonly distro?: string;
+}
+
+export type AgentsGetMetersArgs = Record<string, never>;
+
+export type AgentsGetReadersArgs = Record<string, never>;
+
+export type AgentsGetWaitingArgs = Record<string, never>;
+
+export interface AgentsKeepArgs {
+  /** The id of the document, as agents.list or agents.listHooks gives it. */
+  readonly id: string;
+  /** Which side stays. */
+  readonly keep: AgentKeep;
+  /** The file, as path in AgentPlace names it. */
+  readonly path: string;
+  /**
+   * The number of the copy, as agents.get tells it. Only to put one back, and then it is needed.
+   */
+  readonly copy?: number;
+}
+
+export interface AgentsListArgs {
+  /** The ids of the documents to tell. Left out, all of them. */
+  readonly only?: readonly string[];
+}
+
+export interface AgentsListHooksArgs {
+  /** Which hooks to list. */
+  readonly kind: HookKind;
+}
+
+export interface AgentsListSessionsArgs {
+  /** The id of the task. */
+  readonly task: string;
+}
+
+export interface AgentsMoveSkillArgs {
+  /** The id of one document of the skill. One skill for each call. */
+  readonly id: string;
+  /** Whom it is for from now on. */
+  readonly to: AgentWhom;
+}
+
+export type AgentsOpenImportArgs = Record<string, never>;
+
+export interface AgentsPlanSkillArgs {
+  /** The name of the skill. */
+  readonly name: string;
+  /** Whom it would be for. */
+  readonly to: AgentWhom;
+  /** Whom it is for now. Left out, it is a new one. */
+  readonly from?: AgentWhom;
+}
+
+export interface AgentsRunHookArgs {
+  /** The id of its document. */
+  readonly id: string;
+  /**
+   * The id of the WSL distribution to do it in, as platform.listWsl gives it. It takes
+   * platform.wsl. Left out, this computer.
+   */
+  readonly distro?: string;
+}
+
+export interface AgentsSetHereArgs {
+  /** Whether it applies on this computer. */
+  readonly here: boolean;
+  /** The id of the document, as agents.list or agents.listHooks gives it. */
+  readonly id: string;
+}
+
+export interface AgentsSetHookArgs {
+  /** The id of its document. */
+  readonly id: string;
+  /** Whether it is registered. */
+  readonly on: boolean;
+  /**
+   * The id of the WSL distribution to do it in, as platform.listWsl gives it. It takes
+   * platform.wsl. Left out, this computer.
+   */
+  readonly distro?: string;
+}
+
+export interface AgentsSetHookEntryArgs {
+  /** The id of the assistant, as agents.getHook tells it. */
+  readonly agent: string;
+  /** What to do with the entry. */
+  readonly do: HookEntryDo;
+  /** The id of the document of the hook. */
+  readonly id: string;
+  /** The file, as agents.getHook tells it. */
+  readonly path: string;
+}
 
 export interface BlockChangedArgs {
   /** What the block would say, not saved yet. */
@@ -20,8 +205,8 @@ export interface BlockChangedArgs {
 }
 
 export interface BlockDecidedArgs {
-  /** Whether the person accepted the change and it was written. */
-  readonly accepted: boolean;
+  /** How it ended. */
+  readonly answer: BlockAnswer;
   /** What the fence says from now on. */
   readonly source: string;
 }
@@ -74,8 +259,8 @@ export interface BlockUpdateArgs {
 }
 
 export interface CaptureKeepArgs {
-  /** The id of the mode, as the manifest names it. */
-  readonly mode: string;
+  /** The id of the mode, as captures names it in the manifest. */
+  readonly capture: string;
   /** What the person wrote. */
   readonly text: string;
 }
@@ -89,20 +274,24 @@ export interface CardChangedArgs {
   readonly locked: boolean;
   /**
    * Whether Tisty drew rows of its own right above the card, in a box left open below. The card
-   * closes that box: its first box goes with no gap above, nor round corners at its top. It is only
-   * true for a plugin of Tisty's own.
+   * closes that box: its first box goes with no gap above, nor round corners at its top. Left out,
+   * there are none.
    */
-  readonly rowsAbove: boolean;
+  readonly rowsAbove?: boolean;
 }
 
 export interface CardCopyPathArgs {
-  /** The place of the document whose path is copied, as agents.get tells it in at. */
-  readonly at: string;
+  /** What the path is of. */
+  readonly kind: CardThing;
+  /** The place of the document whose path is copied, as agents.get tells it in path. */
+  readonly path: string;
 }
 
 export interface CardOpenMenuArgs {
-  /** The place of the document the menu is of, as agents.get tells it in at. */
-  readonly at: string;
+  /** What the menu is of. */
+  readonly kind: CardThing;
+  /** The place of the document the menu is of, as agents.get tells it in path. */
+  readonly path: string;
   /** How far from the left of the page it opens, in pixels, such as where the button pressed is. */
   readonly x: number;
   /** How far from the top of the page it opens, in pixels. */
@@ -122,7 +311,10 @@ export interface CommandRunArgs {
   readonly command: string;
   /** The value of the option the person took in the + of a section of tree.show. */
   readonly choice?: string;
-  /** The id of the document it was run on. It comes only when the plugin may read it. */
+  /**
+   * The id of the document it was run on, or of the one the person was reading when they chose it
+   * in the palette. It comes only when the plugin may read it.
+   */
   readonly doc?: string;
   /** The id of the folder it was run on. It comes only when the plugin may read it. */
   readonly folder?: string;
@@ -140,10 +332,10 @@ export interface CommandRunArgs {
 }
 
 export interface DocsAddEntryArgs {
+  /** The type that takes the entry, such as diary or ideas. */
+  readonly kind: string;
   /** What the entry says. */
   readonly text: string;
-  /** The type that takes the entry, such as diary or ideas. */
-  readonly type: string;
   /**
    * In a type written by days, whether it is a short note stuck beside the day and not words of the
    * day.
@@ -192,10 +384,10 @@ export interface DocsListBlocksArgs {
 export type DocsListFoldersArgs = Record<string, never>;
 
 export interface DocsMoveEntryArgs {
-  /** The heading of the entry, as the document writes it. */
-  readonly entry: string;
   /** The id of the document the entry is on, as docs.list gives it. */
-  readonly id: string;
+  readonly doc: string;
+  /** The heading of the entry, as the document writes it. */
+  readonly heading: string;
   /** What it becomes. */
   readonly kind: EntryGoes;
   /**
@@ -225,10 +417,10 @@ export interface DocsSearchArgs {
 }
 
 export interface DocsUnflagArgs {
+  /** The id of the document, as docs.list gives it. */
+  readonly doc: string;
   /** The heading of the idea, as ideasFlagged gives it. */
   readonly heading: string;
-  /** The id of the document, as docs.list gives it. */
-  readonly id: string;
   /** What the idea says, as ideasFlagged gives it. */
   readonly text: string;
 }
@@ -246,12 +438,68 @@ export interface DocsUpdateArgs {
 }
 
 export interface EventsChangedArgs {
-  /** The tasks that changed, of those the plugin may read. Empty for any other kind. */
+  /**
+   * What changed, of what the plugin may read. With kind tasks they are tasks; with any other kind
+   * it comes empty, and a later version may name there what changed of that kind.
+   */
   readonly items: readonly TaskChange[];
   /** What kind of thing changed. */
   readonly kind: EventKind;
   /** Whether more changed than is named: read again what you show. */
   readonly more: boolean;
+}
+
+/**
+ * What Tisty says once to a page as it loads, by postMessage, with the only port it ever gives.
+ * Every call goes through that port, as a text in JSON-RPC 2.0.
+ */
+export interface Hello {
+  /** The version of the API Tisty serves, as major.minor. */
+  readonly api: string;
+  /** It is always hello. */
+  readonly kind: "hello";
+  /** How Tisty looks now. look.changed tells the next one. */
+  readonly look: LookChangedArgs;
+  /** Which page of the plugin this is. */
+  readonly page: PageKind;
+  /** The permissions the person gave the plugin. */
+  readonly permissions: readonly string[];
+  /** The document a card is over. Only in a card. */
+  readonly card?: CardChangedArgs;
+  /**
+   * The task, the document or the tag to start beside, as links.getCard takes it. Only the official
+   * view of the brain gets it: no other view is opened from a document.
+   */
+  readonly near?: string;
+  /** The document a sheet shows. Only in a sheet. */
+  readonly sheet?: SheetChangedArgs;
+}
+
+export interface LinkedAskArgs {
+  /** The names to ask for, each as the manifest gives it. Left out, all of them. */
+  readonly patterns?: readonly string[];
+}
+
+export interface LinkedCheckArgs {
+  /** The one file to look at. Left out, every file the plugin wrote. */
+  readonly path?: string;
+}
+
+export interface LinkedGetArgs {
+  /** The file, as linked.list names it. */
+  readonly path: string;
+}
+
+export type LinkedListArgs = Record<string, never>;
+
+export interface LinkedProposeArgs {
+  /** The files, each named once. */
+  readonly changes: readonly LinkedWrite[];
+}
+
+export interface LinkedResolveArgs {
+  /** The files, each named once. */
+  readonly changes: readonly LinkedMove[];
 }
 
 export interface LinksGetCardArgs {
@@ -275,7 +523,12 @@ export interface LinksGetPreviewArgs {
 }
 
 export interface LookChangedArgs {
-  /** Whether it is dark. */
+  /** Behind a block at the side. It may let what is under it show. No theme sets it. */
+  readonly block: string;
+  /**
+   * Whether it is dark. The frame wears that color scheme: a page that wears it too shows what is
+   * behind it, and one that names none is given a white ground in the dark.
+   */
   readonly dark: boolean;
   /** The colors a folder or a list can wear. */
   readonly hues: Hues;
@@ -283,6 +536,10 @@ export interface LookChangedArgs {
   readonly language: string;
   /** The shadow of what floats, as CSS writes it. */
   readonly lift: string;
+  /** The words written over the accent. No theme sets it. */
+  readonly onAccent: string;
+  /** The shadow of what rests on the page, as CSS writes it. */
+  readonly shade: string;
   /** The colors Tisty wears now. */
   readonly theme: Theme;
   /** The color of what is late. */
@@ -309,10 +566,35 @@ export interface NetworkFetchArgs {
 }
 
 export interface NoticesShowArgs {
-  /** What it says, shown on one line. The heading is the plugin's name, which Tisty writes. */
+  /**
+   * What it says, up to 120 characters and shown on one line. The heading is the plugin's name,
+   * which Tisty writes.
+   */
   readonly text: string;
   /** Where it takes the person when it is pressed. Left out, it brings Tisty to the front. */
   readonly open?: NoticeOpens;
+}
+
+export interface PermissionsAskArgs {
+  /** The method the plugin wants to call. */
+  readonly method: string;
+  /**
+   * For a linked method: a file as linked.list names it, or a name as it says it is barred. Left
+   * out, it is enough that any approved place is within reach.
+   */
+  readonly path?: string;
+}
+
+export type PermissionsChangedArgs = Record<string, never>;
+
+export interface PermissionsCheckArgs {
+  /** The method to look at. */
+  readonly method: string;
+  /**
+   * For a linked method: a file as linked.list names it, or a name as it says it is barred. Left
+   * out, it is enough that any approved place is within reach.
+   */
+  readonly path?: string;
 }
 
 export type PingArgs = Record<string, never>;
@@ -360,6 +642,35 @@ export interface ShareRenewArgs {
   readonly share: string;
 }
 
+export interface SheetChangedArgs {
+  /**
+   * The id of the document, or null for a day the person closed: Tisty shows it under the page,
+   * which only takes today's words.
+   */
+  readonly doc: string | null;
+  /** The title of the document it is a page of, or null when it is of none the plugin reads. */
+  readonly pageOfTitle: string | null;
+  /** Its title, or null when it has none or doc is null. */
+  readonly title: string | null;
+  /** Today, as the person's computer has it, such as 2026-10-04. */
+  readonly today: string;
+  /**
+   * Whether the plugin may write in it now. For a sheet laid out by days, whether today takes an
+   * entry, whatever page is on the screen.
+   */
+  readonly writable: boolean;
+}
+
+export interface SheetHoldArgs {
+  /** The whole text as the plugin would write it, or null once nothing is left. */
+  readonly text: string | null;
+}
+
+export interface SheetResizeArgs {
+  /** How tall the sheet is, in pixels. */
+  readonly height: number;
+}
+
 export interface StoreDeleteArgs {
   /** The name it was kept under. */
   readonly key: string;
@@ -391,7 +702,7 @@ export interface TasksAddNoteArgs {
 }
 
 export interface TasksCreateArgs {
-  /** What the task says, with no control characters. */
+  /** What the task says, up to 500 characters and with no control ones. */
   readonly title: string;
   /** The day it is for, as 2026-12-21, or 2026-12-21T09:30 with an hour in this computer's zone. */
   readonly day?: string;
@@ -399,7 +710,7 @@ export interface TasksCreateArgs {
   readonly deadline?: string;
   /** The id of the list it goes in. Left out, the task goes in no list. */
   readonly list?: string;
-  /** Its first steps, in order. */
+  /** Its first steps, in order: up to 50, each up to 500 characters. */
   readonly steps?: readonly string[];
 }
 
@@ -442,33 +753,6 @@ export interface TasksSearchArgs {
   readonly query: string;
   /** How many to tell at most. Left out, 20. */
   readonly limit?: number;
-}
-
-export interface TasksUpdateArgs {
-  /** The id of the task. */
-  readonly id: string;
-  /**
-   * The day it is for, as 2026-12-21, or 2026-12-21T09:30 with an hour in this computer's zone.
-   * Null takes it off.
-   */
-  readonly day?: string | null;
-  /** The day it is due by, written as day is. Null takes it off. */
-  readonly deadline?: string | null;
-  /** The id of the list to move it to. */
-  readonly list?: string;
-  /** What the task is to say. */
-  readonly title?: string;
-}
-
-export interface TasksUpdateStepsArgs {
-  /** The id of the task. */
-  readonly task: string;
-  /** Steps to add at the end, in order. */
-  readonly add?: readonly string[];
-  /** The ids of the steps to tick. */
-  readonly tick?: readonly string[];
-  /** The ids of the steps to open again. */
-  readonly untick?: readonly string[];
 }
 
 export interface TreeShowArgs {

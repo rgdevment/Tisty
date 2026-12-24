@@ -165,6 +165,9 @@ jobs:
       - name: The conventions the script keeps
         run: bash scripts/rules.sh
 
+      - name: No official plugin is treated by its name
+        run: node --test scripts/officials-by-name.test.mjs
+
       - name: The contract's version says what its package holds
         if: github.event_name == 'pull_request'
         env:

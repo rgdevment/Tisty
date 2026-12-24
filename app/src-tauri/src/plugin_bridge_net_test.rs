@@ -11,7 +11,7 @@ use super::*;
 
 fn holding(hosts: &[&str]) -> Installed {
     let granted = vec![Grant {
-        id: "network".to_owned(),
+        id: "network.fetch".to_owned(),
         required: false,
         reach: Reach::Hosts(hosts.iter().map(|one| (*one).to_owned()).collect()),
         within: None,
@@ -68,10 +68,13 @@ fn without_the_grant_or_any_host_in_it_nothing_is_asked() {
     let args = json!({"url": "https://api.example.com/"});
     let mut none = holding(&["api.example.com"]);
     none.granted.clear();
-    assert_eq!(asked(&none, &args).err(), Some(Refused::Denied.into()));
+    assert_eq!(
+        asked(&none, &args).err(),
+        Some(lacking("network.fetch", tisty_plugin::calls::Ask::Settings).into())
+    );
     assert_eq!(
         asked(&holding(&[]), &args).err(),
-        Some(Refused::Denied.into())
+        Some(lacking("hosts", tisty_plugin::calls::Ask::Never).into())
     );
 }
 
@@ -79,7 +82,10 @@ fn without_the_grant_or_any_host_in_it_nothing_is_asked() {
 fn a_name_for_this_computer_written_into_the_record_is_not_reached() {
     let record = holding(&["ipc.localhost"]);
     let args = json!({"url": "https://ipc.localhost/"});
-    assert_eq!(asked(&record, &args).err(), Some(Refused::Denied.into()));
+    assert_eq!(
+        asked(&record, &args).err(),
+        Some(lacking("hosts", tisty_plugin::calls::Ask::Never).into())
+    );
 }
 
 #[test]
@@ -130,7 +136,6 @@ fn odd_arguments_are_invalid() {
         json!({"url": at, "method": "get"}),
         json!({"url": at, "body": "x"}),
         json!({"url": at, "method": "POST", "body": {"a": 1}}),
-        json!({"url": at, "method": "POST", "body": "x".repeat(LONGEST_SENT + 1)}),
         json!({"url": at, "headers": ["a"]}),
         json!({"url": at, "headers": {"x-a": 1}}),
         json!({"url": at, "headers": many}),
@@ -138,6 +143,9 @@ fn odd_arguments_are_invalid() {
     ] {
         assert_eq!(refused(args.clone()), Some(Refused::Invalid), "{args:.80}");
     }
+    let long = "x".repeat(LONGEST_SENT + 1);
+    let sent = json!({"url": at, "method": "POST", "body": long});
+    assert_eq!(refused(sent), Some(Refused::TooBig));
 }
 
 // Answers one request and gives back what it heard.
@@ -343,4 +351,12 @@ fn what_is_wrong_in_a_request_is_named() {
         let said = asked(&holding(&["api.example.com"]), &args).err();
         assert_eq!(said, Some(Fault::invalid(field)), "{args}");
     }
+}
+
+fn lacking(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
+    Refused::Lacks(tisty_plugin::calls::Lacks {
+        by: tisty_plugin::calls::By::Person,
+        permission,
+        ask,
+    })
 }

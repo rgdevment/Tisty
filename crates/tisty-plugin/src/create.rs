@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
+use tisty_markdown::vocab;
 
 use crate::Refusal;
 use crate::contributes::{Block, bad, key_well_formed, keyed, title};
@@ -15,7 +16,7 @@ pub const LONGEST_START: usize = 16 * 1024;
 
 const KIND: &str = "create";
 const LONGEST_PATH: usize = 120;
-const LONGEST_FOLDER: usize = 40;
+pub(crate) const LONGEST_FOLDER: usize = 40;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Create {
@@ -44,6 +45,7 @@ pub struct Start {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub(crate) struct SaidCreate {
     id: String,
@@ -55,6 +57,7 @@ pub(crate) struct SaidCreate {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 struct SaidHome {
     title: String,
@@ -65,6 +68,7 @@ struct SaidHome {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 struct SaidStart {
     id: String,
@@ -116,9 +120,13 @@ pub(crate) fn read(said: Vec<SaidCreate>, blocks: &[Block]) -> Result<Vec<Create
 }
 
 fn homed(said: SaidHome, key: &str) -> Result<Home, Refusal> {
-    let named = |one: &Option<String>| one.as_deref().is_none_or(key_well_formed);
-    if !named(&said.icon) || !named(&said.hue) {
-        return Err(bad(KIND, key, "its folder's icon or hue is not a name"));
+    if !said.icon.as_deref().is_none_or(vocab::icon) || !said.hue.as_deref().is_none_or(vocab::hue)
+    {
+        return Err(bad(
+            KIND,
+            key,
+            "its folder's icon or hue is not one of Tisty's",
+        ));
     }
     if !names_a_folder(&said.title) {
         return Err(bad(

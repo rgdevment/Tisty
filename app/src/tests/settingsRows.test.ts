@@ -4,7 +4,7 @@ const material = vi.hoisted(() => ({ here: false }));
 vi.mock("../backing", () => ({ materialHere: () => material.here }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: () => Promise.resolve(null) }));
 
-import { PICK_UP_AND_RELAY, PLUGINS } from "../featureFlags";
+import { COMMUNITY_PLUGINS, PICK_UP_AND_RELAY, PLUGINS } from "../featureFlags";
 import { adopt, t } from "../locales";
 import { found, landedOn, offered, ROW_IDS, ROWS, settingAt, shelfOffered } from "../settingsRows";
 import { chooseLook, OFFERED } from "../windowLook";
@@ -68,7 +68,7 @@ describe("searching a setting", () => {
 
     await chooseLook("classic");
     expect(hits()).toEqual([]);
-    expect(both.map(offered)).toEqual([false, false]);
+    expect(both.map((id) => offered(id))).toEqual([false, false]);
 
     await chooseLook("harmony");
     expect(hits()).toEqual(both);
@@ -110,19 +110,21 @@ describe("the rows", () => {
     });
   });
 
-  it("offer every row, except the sheets with none to choose, transparency with no material, and relay, the plugins page, the diary's card and the folder shelf while their flags are off", () => {
+  it("offer every row, except the sheets with none to choose, the types of document with none declared, transparency with no material, and relay, the plugins page, its row for community plugins, the diary's card and the folder shelf while their flags are off", () => {
     for (const id of ROW_IDS) {
       const { page, shelf } = ROWS[id];
       const expected =
         id === "relay"
           ? PICK_UP_AND_RELAY
-          : id === "pluginSheets" || id === "translucent"
+          : id === "pluginSheets" || id === "docTypes" || id === "translucent"
             ? false
             : id === "rightBar"
               ? OFFERED.rightBar
-              : page === "plugins" || id === "diaryReach"
-                ? PLUGINS
-                : shelf === undefined || shelfOffered(shelf);
+              : id === "pluginsCommunity"
+                ? COMMUNITY_PLUGINS
+                : page === "plugins" || id === "diaryReach"
+                  ? PLUGINS
+                  : shelf === undefined || shelfOffered(shelf);
       expect(offered(id)).toBe(expected);
     }
   });

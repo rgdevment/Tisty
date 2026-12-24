@@ -7,6 +7,7 @@ use crate::calls::contract::{Described, Example, Text as Words, Who};
 const SCRIPT: &str = "npm run build\n";
 
 impl Described for NoticesShow {
+    const MAY: &'static [&'static str] = &["ui.open", "ui.views"];
     const TEXT: Words = Words {
         summary: "Shows a notice of the system under the plugin's own name.",
         description: "None goes out while the person writes in focus mode. A newer one of the plugin takes the place of the last.",
@@ -28,7 +29,7 @@ impl Described for NoticesShow {
             ),
             (Refused::Full, "The plugin showed 30 today."),
         ],
-        limits: &[("apartMs", 30_000), ("perDay", 30)],
+        limits: &[("apartMs", 30_000), ("callsADay", 30)],
     };
 
     fn examples() -> Vec<Example<<Self as Call>::Value>> {
@@ -41,6 +42,7 @@ impl Described for NoticesShow {
 }
 
 impl Described for ProcessesRun {
+    const ASKS_THE_PERSON: bool = true;
     const TEXT: Words = Words {
         summary: "Asks the person to run a script once on this computer.",
         description: "They read it whole every time, and a yes is never remembered. It reads no input and runs in an empty folder of its own. When it ends, or the plugin or Tisty does, Tisty ends what it started too, but for what steps out on purpose.",

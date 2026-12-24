@@ -53,7 +53,7 @@ impl Call for UiOpen {
 impl Described for UiOpen {
     const TEXT: Text = Text {
         summary: "Opens a task, a document, a tag, a file or the plugin's own settings in Tisty.",
-        description: "It answers the same whether or not there is such a thing, so a plugin learns nothing it could not read.",
+        description: "It answers the same whether or not there is such a thing, so a plugin learns nothing it could not read. A file and the plugin's own settings open only right after the person presses something in the page.",
         who: Who::Window,
         since: "1.0",
         result: "nothing",
@@ -196,6 +196,7 @@ impl Call for UiSave {
 }
 
 impl Described for UiSave {
+    const ASKS_THE_PERSON: bool = true;
     const TEXT: Text = Text {
         summary: "Saves a file the plugin made where the person says, in Tisty's own dialog.",
         description: "Once for a click or a key in the frame that asks, within a second. Tisty paints a png or a jpg from the SVG, at twice its size where that fits and a jpg on white; an svg is saved without what it could run or fetch. The plugin is never told where it was saved.",

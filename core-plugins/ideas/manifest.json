@@ -1,7 +1,7 @@
 {
   "id": "ideas",
   "name": "Ideas",
-  "version": "0.1.0",
+  "version": "0.1.5",
   "api": "1.0.0",
   "description": "Loose ideas on one sheet: jot them, sort them, and turn each into a task or file it where it belongs.",
   "author": {
@@ -9,14 +9,14 @@
     "url": "https://github.com/rgdevment"
   },
   "repository": "https://github.com/rgdevment/Tisty",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "tisty": ">=1.61.0",
   "platforms": ["windows", "macos"],
   "permissions": [
     {
-      "id": "ui.sheets.others",
+      "id": "ui.sheets-others",
       "required": true,
-      "type": "ideas",
+      "kind": "ideas",
       "why": "Show your ideas as notes on a wall."
     },
     {
@@ -32,7 +32,7 @@
     {
       "id": "docs.write",
       "required": true,
-      "folder": "diary",
+      "kind": "diary",
       "why": "Carry an idea to today's page of your diary."
     },
     {
@@ -54,28 +54,6 @@
       "id": "ui.capture",
       "required": true,
       "why": "Add the Idea mode to the quick capture."
-    },
-    {
-      "id": "libraries.bundled",
-      "required": true,
-      "why": "Draw the wall with React."
-    }
-  ],
-  "bundles": [
-    {
-      "name": "react",
-      "version": "19.3.1",
-      "license": "MIT"
-    },
-    {
-      "name": "react-dom",
-      "version": "19.3.1",
-      "license": "MIT"
-    },
-    {
-      "name": "scheduler",
-      "version": "0.28.0",
-      "license": "MIT"
     }
   ],
   "contributes": {

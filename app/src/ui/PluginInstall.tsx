@@ -11,7 +11,6 @@ import { fill, t, type Word } from "../locales";
 import {
   basic,
   canOf,
-  FROM_WORD,
   firstPick,
   kept,
   mayLeave,
@@ -25,6 +24,9 @@ import {
 import Glyph from "./Glyph";
 import Modal from "./Modal";
 import PluginAsked, { Badge, PluginMayLeave, PluginWarned } from "./PluginAsked";
+import PluginLastWarning from "./PluginLastWarning";
+import PluginMark from "./PluginMark";
+import PluginTerms from "./PluginTerms";
 import { mild, strong } from "./Rows";
 
 interface Props {
@@ -55,15 +57,14 @@ function Taken({
 }: {
   label: string;
   on: boolean;
-  onTake?: (on: boolean) => void;
+  onTake: (on: boolean) => void;
 }) {
   return (
     <input
       type="checkbox"
       aria-label={label}
       checked={on}
-      disabled={!onTake}
-      onChange={(event) => onTake?.(event.target.checked)}
+      onChange={(event) => onTake(event.target.checked)}
       className="mt-0.5 shrink-0"
     />
   );
@@ -123,6 +124,9 @@ export default function PluginInstall({ card, places, onClose, onInstalled }: Pr
   const [busy, setBusy] = useState(false);
   const [trouble, setTrouble] = useState<string>();
   const [stale, setStale] = useState(false);
+  const [asking, setAsking] = useState(false);
+  // One nobody reviewed has each risk accepted on its own; a signed one shows them once and takes them together.
+  const loose = card.provenance === "loose";
   const name = saidOf(card, "name");
   const description = saidOf(card, "description");
   const beside = taken(card, marked);
@@ -132,7 +136,8 @@ export default function PluginInstall({ card, places, onClose, onInstalled }: Pr
     card.warnedRequired?.ids.includes(one.id) && one.required
       ? { class: one.class, ids: [one.id] }
       : warningFor(card.official, one);
-  const unread = asked.filter((one) => riskOf(one) && !accepted.includes(one.key));
+  const risks = asked.filter(riskOf);
+  const unread = loose ? risks.filter((one) => !accepted.includes(one.key)) : [];
   const unplaced = asked.filter((one) => mustPick(one) && !within[one.key]);
   const ready = unread.length === 0 && unplaced.length === 0 && !busy && !stale;
   const lacking = stale ? undefined : missing(unread, unplaced);
@@ -151,12 +156,12 @@ export default function PluginInstall({ card, places, onClose, onInstalled }: Pr
 
   const below = (one: Asked) => {
     const risk = riskOf(one);
-    const out = leaves && one.id === "ui.sheets.others";
-    if (!risk && !out) return null;
+    const out = leaves && one.id === "ui.sheets-others";
+    if (!(risk && loose) && !out) return null;
     return (
       <>
         {out && <PluginMayLeave />}
-        {risk && (
+        {risk && loose && (
           <PluginWarned
             warning={risk}
             read={accepted.includes(one.key)}
@@ -169,15 +174,18 @@ export default function PluginInstall({ card, places, onClose, onInstalled }: Pr
   };
 
   const folded = card.required.filter((one) => basic(one) && !below(one));
+  const gives = card.optional.length > 0 ? "pluginInstallGivesMarked" : "pluginInstallGives";
   const basics = folded.length > 1 ? folded : [];
 
   const install = () => {
+    setAsking(false);
     setBusy(true);
     setTrouble(undefined);
     pluginInstall(card.print, {
       taken: beside.map((one) => one.key),
-      accepted,
+      accepted: loose ? accepted : risks.map((one) => one.key),
       within: kept(asked, within),
+      unverified: loose,
     })
       .then(() => onInstalled(name))
       .catch((problem) => {
@@ -196,145 +204,152 @@ export default function PluginInstall({ card, places, onClose, onInstalled }: Pr
       )}
       <div className="flex items-center justify-end gap-2">
         <p role="status" className="min-w-0 flex-1 text-[12.5px] leading-snug text-soft">
-          {lacking}
+          {lacking ?? (risks.length > 0 && !loose && !stale ? t(gives) : null)}
         </p>
         <button type="button" onClick={onClose} className={`shrink-0 ${mild}`}>
           {t("cancel")}
         </button>
-        <button type="button" onClick={install} disabled={!ready} className={`shrink-0 ${strong}`}>
-          {t("pluginInstallGo")}
+        <button
+          type="button"
+          onClick={loose ? () => setAsking(true) : install}
+          disabled={!ready}
+          className={`shrink-0 ${strong}`}
+        >
+          {t(risks.length > 0 && !loose ? "pluginInstallGive" : "pluginInstallGo")}
         </button>
       </div>
     </>
   );
 
   return (
-    <Modal title={fill("pluginInstallTitle", name)} wide uncalled onClose={onClose} foot={foot}>
-      <p className="text-[12.5px] text-faint">
-        {fill("pluginVersion", card.version)} · {card.id}
-      </p>
-      {description && (
-        <p className="mt-2 text-[13px] leading-relaxed whitespace-pre-line">{description}</p>
-      )}
-      <p
-        className={`mt-2 text-[12.5px] ${card.provenance === "loose" ? "text-hue-amber" : "text-soft"}`}
-      >
-        {t(FROM_WORD[card.provenance])}
-      </p>
+    <>
+      <Modal title={fill("pluginInstallTitle", name)} wide uncalled onClose={onClose} foot={foot}>
+        <p className="flex flex-wrap items-center gap-x-2 text-[12.5px] text-faint">
+          <span className="[overflow-wrap:anywhere]">
+            {[
+              fill("pluginVersion", card.version),
+              ...(loose ? [] : [fill("pluginBy", card.author)]),
+              card.id,
+            ].join(" · ")}
+          </span>
+          <PluginMark from={card.provenance} />
+        </p>
+        {description && (
+          <p className="mt-2 text-[13px] leading-relaxed whitespace-pre-line">{description}</p>
+        )}
 
-      <h3 className="mt-4 text-[12.5px] font-semibold text-soft">{t("pluginAsksRequired")}</h3>
-      {card.required.length === 0 ? (
-        <p className="py-2 text-[13px] text-faint">{t("pluginAsksNothing")}</p>
-      ) : (
-        <>
-          <p className="text-[11.5px] text-faint">{t("pluginAsksRequiredWhy")}</p>
-          <ul>
-            {card.required
-              .filter((one) => !basics.includes(one))
-              .map((one) => (
-                <PluginAsked
-                  key={one.key}
-                  asked={one}
-                  places={places}
-                  picked={within[one.key]}
-                  onPick={pick(one.key)}
-                  below={below(one)}
+        <h3 className="mt-4 text-[12.5px] font-semibold text-soft">{t("pluginAsksRequired")}</h3>
+        {card.required.length === 0 ? (
+          <p className="py-2 text-[13px] text-faint">{t("pluginAsksNothing")}</p>
+        ) : (
+          <>
+            <p className="text-[11.5px] text-faint">{t("pluginAsksRequiredWhy")}</p>
+            <ul>
+              {card.required
+                .filter((one) => !basics.includes(one))
+                .map((one) => (
+                  <PluginAsked
+                    key={one.key}
+                    asked={one}
+                    places={places}
+                    picked={within[one.key]}
+                    onPick={pick(one.key)}
+                    below={below(one)}
+                  />
+                ))}
+            </ul>
+            {basics.length > 0 && <Basics all={basics} />}
+          </>
+        )}
+
+        {card.optional.length > 0 && (
+          <>
+            <div className="mt-4 flex items-baseline gap-3">
+              <h3 className="flex-1 text-[12.5px] font-semibold text-soft">
+                {t("pluginAsksOptional")}
+              </h3>
+              {card.optional.length > 1 && (
+                <button
+                  type="button"
+                  onClick={markAll}
+                  className="rounded-md text-[12.5px] text-accent hover:underline"
                 >
-                  <Taken label={canOf(one.id)} on />
-                </PluginAsked>
-              ))}
-          </ul>
-          {basics.length > 0 && <Basics all={basics} />}
-        </>
-      )}
+                  {t(every ? "pluginMarkNone" : "pluginMarkAll")}
+                </button>
+              )}
+            </div>
+            <p className="text-[11.5px] text-faint">{t("pluginAsksOptionalWhy")}</p>
+            <ul>
+              {card.optional.map((one) => {
+                const on = beside.includes(one);
+                return (
+                  <PluginAsked
+                    key={one.key}
+                    asked={one}
+                    places={places}
+                    picked={within[one.key]}
+                    onPick={on ? pick(one.key) : undefined}
+                    below={on && below(one)}
+                  >
+                    <Taken label={canOf(one.id)} on={on} onTake={mark(one.key)} />
+                  </PluginAsked>
+                );
+              })}
+            </ul>
+          </>
+        )}
 
-      {card.optional.length > 0 && (
-        <>
-          <div className="mt-4 flex items-baseline gap-3">
-            <h3 className="flex-1 text-[12.5px] font-semibold text-soft">
-              {t("pluginAsksOptional")}
+        {risks.length > 0 && (
+          <p className="mt-2">
+            <PluginTerms />
+          </p>
+        )}
+
+        {card.withheld.length > 0 && (
+          <>
+            <h3 className="mt-4 text-[12.5px] font-semibold text-faint">
+              {t(loose ? "pluginWithheld" : "pluginWithheldOthers")}
             </h3>
-            {card.optional.length > 1 && (
-              <button
-                type="button"
-                onClick={markAll}
-                className="rounded-md text-[12.5px] text-accent hover:underline"
-              >
-                {t(every ? "pluginMarkNone" : "pluginMarkAll")}
-              </button>
-            )}
-          </div>
-          <p className="text-[11.5px] text-faint">{t("pluginAsksOptionalWhy")}</p>
-          <ul>
-            {card.optional.map((one) => {
-              const on = beside.includes(one);
-              return (
-                <PluginAsked
-                  key={one.key}
-                  asked={one}
-                  places={places}
-                  picked={within[one.key]}
-                  onPick={on ? pick(one.key) : undefined}
-                  below={on && below(one)}
-                >
-                  <Taken label={canOf(one.id)} on={on} onTake={mark(one.key)} />
-                </PluginAsked>
-              );
-            })}
-          </ul>
-        </>
-      )}
+            <ul>
+              {card.withheld.map((one) => (
+                <PluginAsked key={one.key} asked={one} />
+              ))}
+            </ul>
+          </>
+        )}
 
-      {card.withheld.length > 0 && (
-        <>
-          <h3 className="mt-4 text-[12.5px] font-semibold text-faint">{t("pluginWithheld")}</h3>
-          <ul>
-            {card.withheld.map((one) => (
-              <PluginAsked key={one.key} asked={one} />
-            ))}
-          </ul>
-        </>
-      )}
+        {card.linked.length > 0 && (
+          <>
+            <h3 className="mt-4 text-[12.5px] font-semibold text-soft">{t("pluginLinked")}</h3>
+            <ul data-linked>
+              {card.linked.map((one) => (
+                <li key={one} className="break-all font-mono text-[11.5px] leading-relaxed">
+                  {one}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1 text-[11.5px] text-faint">{t("pluginLinkedAsked")}</p>
+          </>
+        )}
 
-      {card.waiting.length > 0 && (
-        <>
-          <h3 className="mt-4 text-[12.5px] font-semibold text-faint">{t("pluginWaiting")}</h3>
-          <ul>
-            {card.waiting.map((one) => (
-              <PluginAsked key={one.key} asked={one} />
-            ))}
-          </ul>
-        </>
+        {card.documents.length > 0 && (
+          <>
+            <h3 className="mt-4 text-[12.5px] font-semibold text-soft">{t("pluginDocuments")}</h3>
+            <ul data-documents>
+              {card.documents.map((one) => (
+                <li key={one.kind} className="py-1 text-[13px] leading-relaxed">
+                  <span className="break-all font-mono text-[11.5px]">{one.kind}</span>
+                  <span className="block">{limitsOf(one).map(t).join(" ")}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1 text-[11.5px] text-faint">{t("pluginDocumentsWhy")}</p>
+          </>
+        )}
+      </Modal>
+      {asking && (
+        <PluginLastWarning name={name} onClose={() => setAsking(false)} onInstall={install} />
       )}
-
-      {card.linked.length > 0 && (
-        <>
-          <h3 className="mt-4 text-[12.5px] font-semibold text-soft">{t("pluginLinked")}</h3>
-          <ul data-linked>
-            {card.linked.map((one) => (
-              <li key={one} className="break-all font-mono text-[11.5px] leading-relaxed">
-                {one}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-1 text-[11.5px] text-faint">{t("pluginLinkedAsked")}</p>
-        </>
-      )}
-
-      {card.documents.length > 0 && (
-        <>
-          <h3 className="mt-4 text-[12.5px] font-semibold text-soft">{t("pluginDocuments")}</h3>
-          <ul data-documents>
-            {card.documents.map((one) => (
-              <li key={one.kind} className="py-1 text-[13px] leading-relaxed">
-                <span className="break-all font-mono text-[11.5px]">{one.kind}</span>
-                <span className="block">{limitsOf(one).map(t).join(" ")}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-1 text-[11.5px] text-faint">{t("pluginDocumentsWhy")}</p>
-        </>
-      )}
-    </Modal>
+    </>
   );
 }

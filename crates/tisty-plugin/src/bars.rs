@@ -7,17 +7,18 @@ use crate::documents::DocumentType;
 
 const KIND: &str = "bars";
 pub const MOST: usize = 20;
-const MOST_TYPES: usize = 10;
-const MOST_BUTTONS: usize = 3;
+pub(crate) const MOST_TYPES: usize = 10;
+pub(crate) const MOST_BUTTONS: usize = 3;
 /// Where a title of a block's window says the name of the document, which Tisty writes and the plugin never learns.
 const DOCUMENT: &str = "{document}";
 const OF_TISTY: [&str; 3] = ["doc", "diary", "ideas"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum Bar {
     Doc,
-    Tasks,
+    Task,
     Folder,
     List,
     View,
@@ -26,9 +27,11 @@ pub enum Bar {
 
 /// What must hold for an option to show, judged by Tisty without asking the plugin.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
+#[cfg_attr(feature = "contract", schemars(deny_unknown_fields))]
 pub struct When {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub types: Vec<String>,
+    pub kinds: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub locked: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -57,6 +60,7 @@ pub struct BarItem {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub(crate) struct SaidBar {
     id: String,
@@ -70,6 +74,7 @@ pub(crate) struct SaidBar {
     #[serde(default)]
     icon: Option<String>,
     #[serde(default)]
+    #[cfg_attr(feature = "contract", schemars(with = "Option<When>"))]
     when: Option<Map<String, Value>>,
     #[serde(default)]
     reason: Option<String>,
@@ -164,7 +169,7 @@ fn when(said: &Map<String, Value>, at: Bar, plugin: &str) -> Result<When, &'stat
     let mut when = When::default();
     for (name, value) in said {
         let goes = match name.as_str() {
-            "types" | "locked" => at == Bar::Doc,
+            "kinds" | "locked" => at == Bar::Doc,
             "archived" => matches!(at, Bar::Doc | Bar::Folder | Bar::List),
             _ => return Err("its `when` names a condition Tisty does not know"),
         };
@@ -177,7 +182,7 @@ fn when(said: &Map<String, Value>, at: Bar, plugin: &str) -> Result<When, &'stat
                 .ok_or("its `when` takes true or false for locked and archived")
         };
         match name.as_str() {
-            "types" => when.types = types(value, plugin)?,
+            "kinds" => when.kinds = kinds(value, plugin)?,
             "locked" => when.locked = Some(yes_or_no()?),
             _ => when.archived = Some(yes_or_no()?),
         }
@@ -185,8 +190,8 @@ fn when(said: &Map<String, Value>, at: Bar, plugin: &str) -> Result<When, &'stat
     Ok(when)
 }
 
-fn types(said: &Value, plugin: &str) -> Result<Vec<String>, &'static str> {
-    const WHY: &str = "its `when` takes 1 to 10 types: doc, diary, ideas or the plugin's own";
+fn kinds(said: &Value, plugin: &str) -> Result<Vec<String>, &'static str> {
+    const WHY: &str = "its `when` takes 1 to 10 kinds: doc, diary, ideas or the plugin's own";
     let own = |kind: &str| {
         kind.split_once('/')
             .is_some_and(|(owner, name)| owner == plugin && key_well_formed(name))
@@ -214,7 +219,7 @@ pub(crate) fn typeless<'a>(bars: &'a [BarItem], documents: &[DocumentType]) -> O
         .find(|one| {
             one.when
                 .as_ref()
-                .is_some_and(|when| !when.types.iter().all(declared))
+                .is_some_and(|when| !when.kinds.iter().all(declared))
         })
         .map(|one| one.id.as_str())
 }

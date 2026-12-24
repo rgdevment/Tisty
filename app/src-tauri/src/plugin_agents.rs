@@ -1,20 +1,29 @@
 use std::collections::BTreeSet;
-use std::path::Path;
 use std::sync::Mutex;
 
 use serde::Serialize;
 use serde_json::Value;
 use tisty_core::api::syncing::agents::{self, Ledger};
-use tisty_plugin::bridge::{Method, holds};
+use tisty_plugin::bridge::{Kind, Method, Target, holds, reaches};
+use tisty_plugin::calls::agents::cards::AgentDoc;
+use tisty_plugin::calls::agents::meters::AgentsMeters;
+use tisty_plugin::calls::agents::rows::{AgentWhom, AgentsReaders, AgentsWaiting};
+use tisty_plugin::calls::agents::{
+    AgentsCheck, AgentsGet, AgentsGetMeters, AgentsGetReaders, AgentsGetWaiting, AgentsList,
+    AgentsOpenImport, AgentsPlanSkill,
+};
+use tisty_plugin::calls::{Fault, Listed, read};
+use tisty_plugin::manifest::Root;
 use tisty_plugin::record::Installed;
 
 use crate::answers::{
     agent_docs, agent_rows, agent_skills, agents_readers, agents_sync, agents_takeable,
     skill_meter, user_hooks,
 };
-use crate::plugin_bridge::{Refused, doc_reached, json, text_arg};
-use crate::wiring::agents::{Homes, shown_home};
+use crate::plugin_bridge::{Refused, doc_reached, json, lacks};
+use crate::wiring::agents::Homes;
 use crate::{Session, held};
+use named_places::place_named;
 
 #[path = "plugin_agents_entry.rs"]
 pub mod entry;
@@ -22,6 +31,8 @@ pub mod entry;
 pub mod form;
 #[path = "plugin_agents_hooks.rs"]
 pub mod hooks;
+#[path = "plugin_agents_places.rs"]
+pub(crate) mod named_places;
 #[path = "plugin_agents_resolve.rs"]
 pub mod resolve;
 #[path = "plugin_agents_tickets.rs"]
@@ -33,9 +44,6 @@ pub mod trying;
 #[path = "plugin_agents_write.rs"]
 pub mod write;
 
-const LONGEST_NAME: usize = 1024;
-const MOST_FILES: usize = 500;
-
 pub const fn answers(method: Method) -> bool {
     write::answers(method)
         || hooks::answers(method)
@@ -43,8 +51,8 @@ pub const fn answers(method: Method) -> bool {
             method,
             Method::AgentsCheck
                 | Method::AgentsList
-                | Method::AgentsListWaiting
-                | Method::AgentsListReaders
+                | Method::AgentsGetWaiting
+                | Method::AgentsGetReaders
                 | Method::AgentsPlanSkill
                 | Method::AgentsGetMeters
                 | Method::AgentsGet
@@ -62,26 +70,6 @@ struct Stands {
     home: Option<String>,
 }
 
-#[derive(Debug, Serialize)]
-struct Waiting {
-    files: Option<Vec<String>>,
-    memories: Vec<String>,
-}
-
-#[derive(Debug, Serialize)]
-struct Readers {
-    readers: Vec<Value>,
-    short: Vec<Value>,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Meters {
-    hooks: Vec<Value>,
-    skills: Vec<Value>,
-    counts_skills: bool,
-}
-
 // This computer's own folder in AGENTS, once it is there.
 fn own_folder(session: &Session) -> Option<String> {
     let root = agents_sync::root_of(&session.state)?;
@@ -95,7 +83,7 @@ pub fn call(
     method: Method,
     args: &Value,
     stopped: &dyn Fn() -> bool,
-) -> Result<Value, Refused> {
+) -> Result<Value, Fault> {
     if hooks::answers(method) {
         return unless_stopped(stopped, || hooks::call(session, record, method, args));
     }
@@ -107,14 +95,14 @@ pub fn call(
 
 fn unless_stopped(
     stopped: &dyn Fn() -> bool,
-    work: impl FnOnce() -> Result<Value, Refused>,
-) -> Result<Value, Refused> {
+    work: impl FnOnce() -> Result<Value, Fault>,
+) -> Result<Value, Fault> {
     if stopped() {
-        return Err(Refused::Cancelled);
+        return Err(Refused::Cancelled.into());
     }
     let said = work()?;
     match stopped() {
-        true => Err(Refused::Cancelled),
+        true => Err(Refused::Cancelled.into()),
         false => Ok(said),
     }
 }
@@ -126,53 +114,67 @@ fn answered(
     here: &str,
     method: Method,
     args: &Value,
-) -> Result<Value, Refused> {
-    match method {
+) -> Result<Value, Fault> {
+    Ok(match method {
         Method::AgentsCheck => {
+            let AgentsCheck {} = read(args)?;
             let session = held(session);
-            json(&Stands {
+            files_told(&session, record)?;
+            json(&told::state(&Stands {
                 stance: agents_sync::stance(&session, homes, here),
                 home: own_folder(&session),
-            })
+            })?)?
         }
-        Method::AgentsList => told::rows(&rows(session, record, only(args)?)),
-        Method::AgentsListWaiting => {
+        Method::AgentsList => {
+            let AgentsList { only } = read(args)?;
+            let only = only.0.map(|all| all.into_iter().collect());
+            json(&Listed::whole(told::rows(&rows(session, record, only))?))?
+        }
+        Method::AgentsGetWaiting => {
+            let AgentsGetWaiting {} = read(args)?;
             let session = held(session);
-            json(&Waiting {
+            files_told(&session, record)?;
+            json(&AgentsWaiting {
                 files: agents_takeable::takeable(&session, homes, here)
-                    .map(|all| all.iter().map(|at| from_home(homes, at)).collect()),
+                    .map(|all| all.iter().map(|at| place_named(homes, at)).collect()),
                 memories: agents_takeable::memory_waiting(&session, homes, here)
                     .iter()
                     .map(ToString::to_string)
                     .collect(),
-            })
+            })?
         }
-        Method::AgentsListReaders => {
+        Method::AgentsGetReaders => {
+            let AgentsGetReaders {} = read(args)?;
+            files_told(&held(session), record)?;
             let named = Named::of(&rows(session, record, None));
             let session = held(session);
             let mut readers = agents_readers::readers_said(&session, homes, here);
             for one in &mut readers {
-                one.folder = from_home(homes, &one.folder);
+                one.folder = place_named(homes, &one.folder);
                 one.clashes.retain(|skill| named.skills.contains(skill));
             }
             let mut short = agent_skills::short_here(&session, homes, here);
             short.retain(|one| named.files.contains(&one.file));
-            json(&Readers {
+            json(&AgentsReaders {
                 readers: told::readers(&readers)?,
                 short: told::short(&short)?,
-            })
+            })?
         }
         Method::AgentsPlanSkill => {
-            let name = named(args, "name")?.ok_or(Refused::Invalid)?;
-            let to = named(args, "to")?.ok_or(Refused::Invalid)?;
-            let from = named(args, "from")?;
-            told::plan(&agent_skills::planned(session, homes, name, from, to))
+            let AgentsPlanSkill { name, from, to } = read(args)?;
+            files_told(&held(session), record)?;
+            let from = from.0.map(level);
+            let plan = agent_skills::planned(session, homes, name.as_str(), from, level(to));
+            json(&Listed::whole(told::plan(&plan, |at| {
+                place_named(homes, at)
+            })?))?
         }
         Method::AgentsGetMeters => {
+            let AgentsGetMeters {} = read(args)?;
             let named = Named::of(&rows(session, record, None));
             let mut skills = skill_meter::skill_meters(session, homes, here);
             skills.retain(|one| named.skills.contains(&one.skill));
-            json(&Meters {
+            json(&AgentsMeters {
                 hooks: told::hook_meters(&hooks_told(
                     user_hooks::hook_meters(session),
                     record,
@@ -180,30 +182,51 @@ fn answered(
                 ))?,
                 skills: told::skill_meters(&skills)?,
                 counts_skills: held(session).config.skill_use(),
-            })
+            })?
         }
         Method::AgentsGet => {
-            let file = named(args, "id")?.ok_or(Refused::Invalid)?;
-            card(session, record, homes, here, file)
+            let AgentsGet { id } = read(args)?;
+            json(&card(session, record, homes, here, id.as_str())?)?
         }
         Method::AgentsGetDiff | Method::AgentsGetCopy | Method::AgentsKeep => {
-            resolve::answered(session, record, homes, here, method, args)
+            resolve::answered(session, record, homes, here, method, args)?
         }
-        Method::AgentsOpenImport => importing(&held(session), here, args),
-        one if write::answers(one) => write::answered(session, record, homes, here, one, args),
-        _ => Err(Refused::Unknown),
+        Method::AgentsOpenImport => importing(&held(session), here, args)?,
+        one if write::answers(one) => write::answered(session, record, homes, here, one, args)?,
+        _ => return Err(Refused::Unknown.into()),
+    })
+}
+
+const fn level(whom: AgentWhom) -> &'static str {
+    match whom {
+        AgentWhom::Global => agents::GLOBAL,
+        AgentWhom::Claude => "claude",
+        AgentWhom::Shared => "codex",
+    }
+}
+
+// Where the assistants keep their files is let known only to who reads AGENTS.
+fn files_told(session: &Session, record: &Installed) -> Result<(), Refused> {
+    let folder = agents_sync::root_of(&session.state).map(|at| at.to_string());
+    let target = Target::Doc {
+        folders: folder.as_slice(),
+        root: Some(Root::Agents),
+        held_back: false,
+        kind: Kind::DOC,
+    };
+    match reaches(record, "docs.read", target) {
+        true => Ok(()),
+        false => Err(lacks::of(record, "docs.read")),
     }
 }
 
 // The first yes to Agents is Tisty's own to ask for: a plugin only opens the dialog that comes after it.
-fn importing(session: &Session, here: &str, args: &Value) -> Result<Value, Refused> {
-    if !args.as_object().is_some_and(serde_json::Map::is_empty) {
-        return Err(Refused::Invalid);
-    }
+fn importing(session: &Session, here: &str, args: &Value) -> Result<Value, Fault> {
+    let AgentsOpenImport {} = read(args)?;
     let ledger = Ledger::open(session.paths.data(), here);
     match agents_sync::root_of(&session.state).is_some() && ledger.consented() {
         true => Ok(Value::Null),
-        false => Err(Refused::Closed),
+        false => Err(Refused::AgentsOff.into()),
     }
 }
 
@@ -213,7 +236,7 @@ fn card(
     homes: &Homes,
     here: &str,
     file: &str,
-) -> Result<Value, Refused> {
+) -> Result<Option<AgentDoc>, Refused> {
     let mut session = held(session);
     session.reload().map_err(|_| Refused::Failed)?;
     let may = |file: &str| {
@@ -221,18 +244,13 @@ fn card(
         all.any(|kept| kept.file == file && doc_reached(&session.state, record, kept))
     };
     if !may(file) {
-        return Err(Refused::Denied);
+        return Err(Refused::Missing);
     }
     let card = agent_docs::card_naming(&session, Some(homes), here, file, &may);
     let Some(card) = card.map_err(|_| Refused::Failed)? else {
-        return Ok(Value::Null);
+        return Ok(None);
     };
-    told::card(&card, |at| home_of(homes, at))
-}
-
-fn home_of(homes: &Homes, at: &Value) -> Value {
-    at.as_str()
-        .map_or(Value::Null, |at| Value::String(from_home(homes, at)))
+    told::card(&card, |at| place_named(homes, at)).map(Some)
 }
 
 #[derive(Debug, Default)]
@@ -271,10 +289,6 @@ fn hooks_told(
     hooks
 }
 
-pub(crate) fn from_home(homes: &Homes, at: &str) -> String {
-    shown_home(homes, Path::new(at))
-}
-
 fn rows(
     session: &Mutex<Session>,
     record: &Installed,
@@ -294,26 +308,6 @@ fn rows(
         ((docs, files), agent_rows::shared(&session))
     };
     agent_rows::rows(&docs, &agent_rows::asked_for(files, only), &shared)
-}
-
-fn only(args: &Value) -> Result<Option<Vec<String>>, Refused> {
-    match &args["only"] {
-        Value::Null => Ok(None),
-        Value::Array(all) if all.len() <= MOST_FILES => all
-            .iter()
-            .map(|one| one.as_str().map(str::to_owned).ok_or(Refused::Invalid))
-            .collect::<Result<_, _>>()
-            .map(Some),
-        _ => Err(Refused::Invalid),
-    }
-}
-
-fn named<'a>(args: &'a Value, key: &str) -> Result<Option<&'a str>, Refused> {
-    let said = text_arg(args, key)?;
-    match said {
-        Some(said) if said.is_empty() || said.len() > LONGEST_NAME => Err(Refused::Invalid),
-        said => Ok(said),
-    }
 }
 
 #[cfg(test)]

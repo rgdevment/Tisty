@@ -2,6 +2,10 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use serde_json::json;
+use tisty_core::api::syncing::agents::{HookYes, Seen};
+use tisty_plugin::calls::agents::hooks::{
+    HookDistroState, HookEntryState, HookPlaceState, HookState, HookUnfit,
+};
 use tisty_plugin::manifest::{Reach, Root};
 use tisty_plugin::trust::Provenance;
 
@@ -9,6 +13,7 @@ use super::*;
 use crate::answers::agents_sync::tests::put;
 use crate::answers::hooks_original::tests::{SCRIPT, Set, body, rewritten, set, written};
 use crate::plugin_agents::tests::{Lent, grant, hide_from_plugins, holding, lend, ordered};
+use crate::wiring::found_hooks::Unfit;
 use crate::wiring::places::Os;
 
 pub(crate) const GUARD: &str = "guard.sh";
@@ -64,7 +69,8 @@ impl Lab {
     }
 
     fn asks_as(&self, by: &Installed, method: Method, args: Value) -> Result<Value, Refused> {
-        answered(&self.lent.session, by, &self.place, method, &args)
+        let said = answered(&self.lent.session, by, &self.place, method, &args);
+        said.map_err(|fault| fault.why)
     }
 
     pub(crate) fn turns(&self, on: bool) -> Result<Value, Refused> {
@@ -168,22 +174,56 @@ fn registering_shows_the_whole_script_and_every_file_and_writes_nothing_until_th
 
     assert_eq!(lab.yes(&asked).unwrap(), Written::default());
     assert_eq!(lab.look()["state"], "registered");
-    assert_eq!(lab.look()["places"][0]["stands"], "there");
+    assert_eq!(lab.look()["places"][0]["state"], "there");
     assert!(lab.agents_file().contains("\"run-hook\""));
+}
+
+#[test]
+fn taking_agents_away_leaves_the_hook_it_registered_and_its_script_as_they_were() {
+    let lab = lab("agents");
+    lab.registered();
+    assert!(lab.agents_file().contains("\"run-hook\""));
+    let before = lab.everything();
+    let paths = held(&lab.lent.session).paths.clone();
+
+    crate::answers::plugins::tests::installed_and_removed(&paths, &lab.record);
+
+    assert_eq!(lab.everything(), before);
+    assert_eq!(lab.look()["state"], "registered");
+
+    if crate::plugin_native::plugins_run_here() {
+        let mut ledger = Ledger::open(paths.data(), crate::answers::agents_sync::tests::HERE);
+        agents_sync::round_now(&held(&lab.lent.session), &lab.lent.homes, &mut ledger);
+        assert_eq!(lab.everything(), before);
+    }
 }
 
 #[test]
 fn an_agent_that_is_not_here_is_told_with_the_command_tisty_looked_for() {
     let mut lab = lab("hooks-sought");
-    assert_eq!(lab.look()["places"][0]["stands"], "missing");
+    assert_eq!(lab.look()["places"][0]["state"], "missing");
     assert_eq!(lab.look()["places"][0]["sought"], Value::Null);
 
     lab.place.bins.clear();
     lab.place.os = Os::Windows;
     lab.place.local = Some(lab.place.home.join("AppData/Local"));
 
-    assert_eq!(lab.look()["places"][0]["stands"], "not-installed");
+    assert_eq!(lab.look()["places"][0]["state"], "not-installed");
     assert_eq!(lab.look()["places"][0]["sought"], "claude");
+
+    let args = json!({ "id": lab.file, "on": true });
+    let refused = answered(
+        &lab.lent.session,
+        &lab.record,
+        &lab.place,
+        Method::AgentsSetHook,
+        &args,
+    )
+    .unwrap_err();
+    assert_eq!(refused, Refused::Unfit);
+    let reason = refused.reason.unwrap();
+    assert_eq!(reason.code, "agentHookNotFound");
+    assert_eq!(reason.name.as_deref(), Some("claude"));
 }
 
 #[test]
@@ -214,7 +254,7 @@ fn a_file_tisty_would_spoil_is_named_as_left_and_never_as_written() {
     assert_eq!(asked["files"], json!(NONE));
     assert_eq!(asked["idle"][0]["agent"], "Claude Code");
     assert_eq!(asked["idle"][0]["why"], "puzzling");
-    assert_eq!(lab.look()["places"][0]["stands"], "puzzling");
+    assert_eq!(lab.look()["places"][0]["state"], "puzzling");
     assert_eq!(lab.yes(&asked).unwrap(), Written::default());
     assert_eq!(lab.agents_file(), "not json");
 }
@@ -243,7 +283,7 @@ fn a_ticket_is_of_the_plugin_that_asked_and_dies_with_its_permission() {
     without.granted.retain(|one| one.id != "agents.hooks");
     assert_eq!(
         write(&lab.lent.session, &without, &lab.place, ticket),
-        Err(Refused::Denied)
+        Err(lacking("agents.hooks", tisty_plugin::calls::Ask::Settings))
     );
     assert_eq!(lab.yes(&asked), Err(Refused::Missing));
     assert_eq!(lab.look()["state"], "waiting");
@@ -266,12 +306,12 @@ fn an_entry_somebody_took_out_by_hand_is_registered_again() {
     let lab = lab("hooks-mends");
     lab.registered();
     std::fs::write(&lab.settings, "{}\n").unwrap();
-    assert_eq!(lab.look()["places"][0]["stands"], "missing");
+    assert_eq!(lab.look()["places"][0]["state"], "missing");
 
     let asked = lab.turns(true).unwrap();
     lab.yes(&asked).unwrap();
 
-    assert_eq!(lab.look()["places"][0]["stands"], "there");
+    assert_eq!(lab.look()["places"][0]["state"], "there");
 }
 
 #[test]
@@ -339,7 +379,7 @@ fn told_nothing_of(lab: &Lab, by: &Installed) {
         (Method::AgentsSetHook, with(one.clone(), "on", json!(true))),
         (Method::AgentsSetHook, with(one, "on", json!(false))),
     ] {
-        assert_eq!(lab.asks_as(by, method, args), Err(Refused::Denied));
+        assert_eq!(lab.asks_as(by, method, args), Err(Refused::Missing));
     }
     let listed = lab
         .asks_as(by, Method::AgentsListHooks, json!({ "kind": "tisty" }))
@@ -392,6 +432,7 @@ fn the_hooks_tisty_holds_are_listed_with_their_moment_and_state() {
         listed,
         json!({
             "items": [{
+                "kind": "tisty",
                 "id": lab.file,
                 "name": GUARD,
                 "event": "before-tool",
@@ -411,6 +452,7 @@ fn a_hook_found_in_an_agents_file_is_told_without_the_folder_of_the_person() {
     let lab = loose_lab("hooks-found");
     let found = lab.found();
     assert_eq!(found.as_array().unwrap().len(), 1);
+    assert_eq!(found[0]["kind"], "found");
     assert_eq!(found[0]["name"], GUARD);
     assert_eq!(found[0]["unfit"], Value::Null);
     assert_eq!(found[0]["command"], "bash ~/.claude/hooks/guard.sh");
@@ -724,6 +766,243 @@ fn a_distribution_is_closed_to_the_yes_once_its_permission_is_gone() {
     for on in [true, false] {
         let session = held(&lab.lent.session);
         let refused = worked_out(&session, &lab.record, &lab.place, wish(on));
-        assert_eq!(refused.err(), Some(Refused::Denied));
+        assert_eq!(
+            refused.err(),
+            Some(lacking("platform.wsl", tisty_plugin::calls::Ask::Never).into())
+        );
     }
+}
+
+#[test]
+fn an_argument_no_hook_method_takes_is_named() {
+    let lab = loose_lab("hooks-unknown");
+    let args = json!({ "more": 1 });
+    for method in [
+        Method::AgentsListHooks,
+        Method::AgentsGetHook,
+        Method::AgentsCreateHook,
+        Method::AgentsSetHook,
+    ] {
+        let said = answered(&lab.lent.session, &lab.record, &lab.place, method, &args);
+        assert_eq!(said, Err(Fault::invalid("more")), "{method:?}");
+    }
+    for method in [Method::AgentsRunHook, Method::AgentsSetHookEntry] {
+        let said = call(&lab.lent.session, &lab.record, method, &args);
+        assert_eq!(said, Err(Fault::invalid("more")), "{method:?}");
+    }
+}
+
+#[test]
+fn what_does_not_go_with_the_source_of_a_hook_is_named() {
+    let lab = loose_lab("hooks-mixed");
+    let creating = |args: &Value| {
+        let method = Method::AgentsCreateHook;
+        answered(&lab.lent.session, &lab.record, &lab.place, method, args)
+    };
+    let found = json!({ "kind": "found", "key": "x" });
+    for (field, value) in [
+        ("name", json!("fresh.sh")),
+        ("event", json!("stop")),
+        ("tools", json!("any")),
+        ("timeoutSeconds", json!(10)),
+        ("agents", json!([CLAUDE])),
+        ("everyone", json!(true)),
+    ] {
+        let args = with(found.clone(), field, value);
+        assert_eq!(creating(&args), Err(Fault::invalid(field)), "{args}");
+    }
+    for args in [
+        json!({ "kind": "found" }),
+        json!({ "kind": "new", "key": "x" }),
+        with(new_hook(), "key", json!("x")),
+    ] {
+        assert_eq!(creating(&args), Err(Fault::invalid("key")), "{args}");
+    }
+}
+
+#[test]
+fn every_moment_and_reach_of_tools_is_declared() {
+    for event in Event::ALL {
+        let same = match event {
+            Event::Start => HookEvent::Start,
+            Event::Prompt => HookEvent::Prompt,
+            Event::BeforeTool => HookEvent::BeforeTool,
+            Event::AfterTool => HookEvent::AfterTool,
+            Event::Stop => HookEvent::Stop,
+        };
+        assert_eq!(worded_as::<HookEvent>(event.word()), Ok(same));
+    }
+    for tools in Tools::ALL {
+        let same = match tools {
+            Tools::Any => HookTools::Any,
+            Tools::Shell => HookTools::Shell,
+            Tools::Write => HookTools::Write,
+            Tools::Mcp => HookTools::Mcp,
+        };
+        assert_eq!(worded_as::<HookTools>(tools.word()), Ok(same));
+    }
+}
+
+#[test]
+fn every_state_of_a_hook_is_declared() {
+    let yes = HookYes {
+        print: String::new(),
+        name: String::new(),
+        script: String::new(),
+        event: String::new(),
+        tools: String::new(),
+        timeout: 1,
+        agents: Vec::new(),
+    };
+    for seen in [
+        Seen::Admitted,
+        Seen::WaitingHere,
+        Seen::DeclinedHere,
+        Seen::NotAgreed,
+        Seen::PlacedByAgent,
+        Seen::OtherComputersMemory,
+        Seen::OtherComputer,
+        Seen::Apart,
+        Seen::Away,
+        Seen::Plain,
+        Seen::Unread,
+        Seen::HookWaiting,
+        Seen::HookRegistered,
+    ] {
+        for said in [None, Some(&yes)] {
+            let same = match seen {
+                Seen::HookRegistered => HookState::Registered,
+                Seen::HookWaiting if said.is_some() => HookState::Changed,
+                Seen::HookWaiting => HookState::Waiting,
+                Seen::NotAgreed => HookState::NotAgreed,
+                Seen::PlacedByAgent => HookState::PlacedByAgent,
+                Seen::OtherComputer | Seen::Apart => HookState::Elsewhere,
+                Seen::Admitted
+                | Seen::WaitingHere
+                | Seen::DeclinedHere
+                | Seen::OtherComputersMemory
+                | Seen::Away
+                | Seen::Plain
+                | Seen::Unread => HookState::Away,
+            };
+            let told = worded_as::<HookState>(user_hooks::state_of(seen, said));
+            assert_eq!(told, Ok(same), "{seen:?}");
+        }
+    }
+    for word in ["registered", "changed", "waiting"] {
+        assert!(as_declared::<HookDistroState>(&word).is_ok(), "{word}");
+    }
+}
+
+#[test]
+fn every_way_a_hook_stands_with_an_agent_is_declared() {
+    let row = AgentHook {
+        agent: CLAUDE.to_owned(),
+        name: "Claude Code".to_owned(),
+        at: String::new(),
+        takes: true,
+        installed: true,
+        sought: None,
+        present: false,
+        here: false,
+        apart: false,
+        unread: false,
+        trusted_by_hand: false,
+        stuck: None,
+        shadow: None,
+    };
+    let with_row = |change: fn(&mut AgentHook)| {
+        let mut one = row.clone();
+        change(&mut one);
+        worded_as::<HookPlaceState>(stands(&one))
+    };
+    assert_eq!(
+        with_row(|one| one.takes = false),
+        Ok(HookPlaceState::NoMoment)
+    );
+    assert_eq!(
+        with_row(|one| one.unread = true),
+        Ok(HookPlaceState::Unread)
+    );
+    assert_eq!(with_row(|one| one.apart = true), Ok(HookPlaceState::Apart));
+    assert_eq!(
+        with_row(|one| one.stuck = Some("puzzling".to_owned())),
+        Ok(HookPlaceState::Puzzling)
+    );
+    assert_eq!(
+        with_row(|one| one.stuck = Some("linked".to_owned())),
+        Ok(HookPlaceState::Linked)
+    );
+    assert_eq!(
+        with_row(|one| one.present = true),
+        Ok(HookPlaceState::Astray)
+    );
+    assert_eq!(
+        with_row(|one| (one.present, one.here) = (true, true)),
+        Ok(HookPlaceState::There)
+    );
+    assert_eq!(with_row(|_| {}), Ok(HookPlaceState::Missing));
+    assert_eq!(
+        with_row(|one| one.installed = false),
+        Ok(HookPlaceState::NotInstalled)
+    );
+}
+
+#[test]
+fn every_word_of_a_found_hook_and_of_its_entry_is_declared() {
+    for why in [
+        Unfit::Moment,
+        Unfit::Inline,
+        Unfit::Variable,
+        Unfit::Arguments,
+        Unfit::Extension,
+    ] {
+        let (word, same) = match why {
+            Unfit::Moment => ("moment", HookUnfit::Moment),
+            Unfit::Inline => ("inline", HookUnfit::Inline),
+            Unfit::Variable => ("variable", HookUnfit::Variable),
+            Unfit::Arguments => ("arguments", HookUnfit::Arguments),
+            Unfit::Extension => ("extension", HookUnfit::Extension),
+        };
+        assert_eq!(worded_as::<HookUnfit>(word), Ok(same));
+    }
+    for word in [
+        "matcher",
+        "narrower",
+        "missing",
+        "outside",
+        "tooBig",
+        "notText",
+        "secret",
+        "nameBad",
+        "nameTaken",
+    ] {
+        assert!(worded_as::<HookUnfit>(word).is_ok(), "{word}");
+    }
+    for word in ["third-party", "speaks", "beside"] {
+        assert!(as_declared::<HookWarning>(&word).is_ok(), "{word}");
+    }
+    for word in [
+        "taken",
+        "left-out",
+        "changed",
+        "waiting",
+        "twice",
+        "otherMoment",
+        "scriptChanged",
+        "speaks",
+        "beside",
+        "link",
+        "offer",
+    ] {
+        assert!(worded_as::<HookEntryState>(word).is_ok(), "{word}");
+    }
+}
+
+fn lacking(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
+    Refused::Lacks(tisty_plugin::calls::Lacks {
+        by: tisty_plugin::calls::By::Person,
+        permission,
+        ask,
+    })
 }

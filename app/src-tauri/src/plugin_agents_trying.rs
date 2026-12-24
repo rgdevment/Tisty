@@ -6,14 +6,16 @@ use tisty_core::api::syncing::agents::{self, hook_run};
 use tisty_core::api::syncing::linked as files;
 use tisty_core::processes::Held;
 use tisty_plugin::bridge::Method;
+use tisty_plugin::calls::agents::AgentsRunHook;
 use tisty_plugin::calls::docs::Body;
+use tisty_plugin::calls::{Fault, read};
 use tisty_plugin::record::Installed;
 
-use super::hooks::{distro, enters, misread, only, reached, refused, seen};
-use super::named;
+use super::hooks::{WSL, distro, enters, misread, reached, refused, seen};
 use super::tickets::Tickets;
 use crate::answers::user_hooks::{self, Trial, Tried};
 use crate::platform::{Current, Tether};
+use crate::plugin_bridge::lacks;
 use crate::plugin_bridge::process::Shown as Running;
 use crate::plugin_bridge::{Refused, admitted, json as said};
 use crate::{Session, held};
@@ -64,18 +66,17 @@ pub fn answered(
     session: &Mutex<Session>,
     record: &Installed,
     args: &Value,
-) -> Result<Value, Refused> {
-    only(args, &["id", "distro"])?;
-    let file = named(args, "id")?.ok_or(Refused::Invalid)?;
-    let distro = distro(record, args)?;
+) -> Result<Value, Fault> {
+    let asked: AgentsRunHook = read(args)?;
+    let distro = distro(record, asked.distro)?;
     let mut session = held(session);
     session.reload().map_err(|_| Refused::Failed)?;
-    let asked = worked_out(&session, record, file, distro)?;
-    said(&Question {
+    let asked = worked_out(&session, record, asked.id.as_str(), distro)?;
+    Ok(said(&Question {
         print: printed(&asked),
         shown: asked.shown.clone(),
         ticket: WAITING.put(&record.id, asked),
-    })
+    })?)
 }
 
 fn worked_out(
@@ -84,8 +85,11 @@ fn worked_out(
     file: &str,
     distro: Option<String>,
 ) -> Result<Asked, Refused> {
-    if !reached(session, record, file) || !enters(record, distro.as_deref()) {
-        return Err(Refused::Denied);
+    if !enters(record, distro.as_deref()) {
+        return Err(lacks::of(record, WSL));
+    }
+    if !reached(session, record, file) {
+        return Err(Refused::Missing);
     }
     let look = user_hooks::looked_at(session, file, None).map_err(refused)?;
     let runs = matches!(look.state, "waiting" | "changed" | "registered");
@@ -168,26 +172,10 @@ fn allowed(session: &Mutex<Session>, record: &Installed, asked: &Asked) -> Resul
     })
 }
 
-// What the script wrote goes to the plugin, but never a secret Tisty knows.
-fn told(mut tried: Tried) -> Ended {
-    // The word a cut splits could be most of a secret, no longer in the shape it is known by.
-    if tried.said_more {
-        let whole = tried.said.rfind(char::is_whitespace).unwrap_or(0);
-        tried.said.truncate(whole);
-    }
-    let hides = tisty_core::api::mcp::agent::secret_in(tried.said.as_bytes()).is_some();
+fn told(tried: Tried) -> Ended {
     Ended {
         code: tried.code,
-        error: match hides {
-            true => Body {
-                text: String::new(),
-                cut: false,
-            },
-            false => Body {
-                text: tried.said,
-                cut: tried.said_more,
-            },
-        },
+        error: crate::plugin_bridge::process::told(tried.said, tried.said_more),
         timed_out: tried.timed_out,
         took_ms: tried.took_ms,
         needs: tried.missing,

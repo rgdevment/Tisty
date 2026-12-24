@@ -141,6 +141,41 @@ fn every_question_has_its_words_in_every_language_with_the_plugin_named() {
 }
 
 #[test]
+fn enter_stays_since_it_presses_the_first_button() {
+    let MessageButtons::OkCancelCustom(first, second) = choices("Stay", "Leave") else {
+        panic!("the question has two buttons");
+    };
+
+    assert_eq!((first.as_str(), second.as_str()), ("Stay", "Leave"));
+}
+
+#[test]
+fn only_the_button_that_leaves_leaves_and_escape_or_closing_the_question_stays() {
+    let pressed = |words: &str| MessageDialogResult::Custom(words.to_owned());
+
+    assert!(leaves(&pressed("Leave"), "Leave"));
+    for stays in [
+        pressed("Stay"),
+        MessageDialogResult::Cancel,
+        MessageDialogResult::No,
+        MessageDialogResult::Ok,
+        MessageDialogResult::Yes,
+    ] {
+        assert!(!leaves(&stays, "Leave"), "{stays:?}");
+    }
+}
+
+#[test]
+fn staying_and_leaving_never_say_the_same_in_any_language() {
+    for lang in ["en", "es", "fr"] {
+        let stay = native::text(lang, "pluginUnsavedStay");
+        for yes in ["pluginUnsavedCloseYes", "pluginUnsavedQuitYes"] {
+            assert_ne!(stay, native::text(lang, yes), "{lang} {yes}");
+        }
+    }
+}
+
+#[test]
 fn one_round_is_awaited_at_a_time_and_each_window_apart() {
     let views = Views::default();
     let first = awaits(&views, "block-1", Leaving::Window);

@@ -98,7 +98,7 @@ fn as_installed() -> Installed {
         .map(|(id, print)| (id.as_str(), print.as_str()))
         .collect();
     let mut files = BTreeMap::new();
-    contents(&plugins.join("brain/package"), "", &mut files);
+    contents(&plugins.join("brainsty/package"), "", &mut files);
     let package = Package::from_contents(files).unwrap();
     match bundled::settle(&package, &prints, Before::Never) {
         Settled::Installed(record) => record,
@@ -139,7 +139,7 @@ fn as_told(own: &Value) -> Value {
         .collect();
     json!({
         "nodes": nodes, "edges": own["edges"], "near": own["near"],
-        "leftOut": own["left_out"], "alike": alike, "groups": [],
+        "leftOut": own["left_out"], "guessed": alike, "groups": [],
     })
 }
 

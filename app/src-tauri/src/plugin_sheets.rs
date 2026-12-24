@@ -8,6 +8,7 @@ use tisty_core::api::documents::diary;
 use tisty_core::api::documents::kinds::{self, Mode};
 use tisty_core::api::documents::policy;
 use tisty_core::model::Kept;
+use tisty_plugin::calls::sheets::SheetChanged as Told;
 use tisty_plugin::record::Installed;
 use tisty_plugin::sheets::{Layout, Sheet, may_show, owner_of};
 
@@ -99,15 +100,6 @@ pub struct Mounted {
     entry: String,
     layout: Layout,
     sheet: Told,
-}
-
-#[derive(Debug, PartialEq, Eq, Serialize)]
-pub struct Told {
-    doc: Option<String>,
-    title: Option<String>,
-    book: Option<String>,
-    today: String,
-    writable: bool,
 }
 
 impl Sheets {
@@ -225,7 +217,7 @@ impl Sheets {
             sheet: Told {
                 doc: seen.then(|| kept.file.clone()),
                 title: kept.title.clone().filter(|_| seen),
-                book: book.and_then(|up| up.title.clone()),
+                page_of_title: book.and_then(|up| up.title.clone()),
                 today: today.to_string(),
                 writable,
             },

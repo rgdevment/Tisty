@@ -1,9 +1,10 @@
-import type { CommandAsked, CopyAsked, DocWriteMethods } from "tisty-api";
+import type { CommandRunArgs, TistyMethods, UiCopyArgs } from "tisty-api";
 import { copied } from "../api/app";
 import { pluginConfigure } from "../api/pluginKeeping";
 import { pluginCall, pluginCopy, pluginSees } from "../api/plugins";
+import { argued } from "./argued";
 import { BridgeRefusal, type Method, type Methods } from "./bridge";
-import type { Hand } from "./gesture";
+import { type Hand, handless } from "./gesture";
 import { refusalOf } from "./methods";
 import { LONGEST_TEXT, painted, saidBy } from "./painting";
 import { pictured } from "./pictures";
@@ -11,7 +12,7 @@ import { pictured } from "./pictures";
 export const OPEN_METHOD = "ui.open";
 export const COPY_METHOD = "ui.copy";
 export const LEAVE_METHOD = "ui.leave";
-const MOVE = "docs.moveEntry" satisfies keyof DocWriteMethods;
+const MOVE = "docs.moveEntry" satisfies keyof TistyMethods;
 const LONGEST_ID = 200;
 
 // What the window found for an id: the read Rust judges it by, how to open it and, for a task or a document, its link.
@@ -54,7 +55,7 @@ export function askedOf(args: unknown): Thing | { readonly kind: "settings" } | 
 
 const CONTENTS = ["text", "png"] as const;
 
-const contentOf = (args: unknown): CopyAsked | undefined => {
+const contentOf = (args: unknown): UiCopyArgs | undefined => {
   if (typeof args !== "object" || args === null) return undefined;
   const [[key, said] = [], ...rest] = Object.entries(args);
   const kind = CONTENTS.find((one) => one === key);
@@ -63,7 +64,7 @@ const contentOf = (args: unknown): CopyAsked | undefined => {
   return kind === "text" ? { text: said } : { png: said };
 };
 
-export function copyAskedOf(args: unknown): CopyAsked | undefined {
+export function copyAskedOf(args: unknown): UiCopyArgs | undefined {
   const content = contentOf(args);
   if (content) return content;
   if (typeof args !== "object" || args === null) return undefined;
@@ -74,18 +75,28 @@ export function copyAskedOf(args: unknown): CopyAsked | undefined {
   return isId(doc) ? { doc } : undefined;
 }
 
-// Within its reach, but with no words to hand over: the window opens it and tells the person itself.
-const WORDLESS: ReadonlySet<string> = new Set(["missing", "too-big"]);
-
 // Rust judges the reach, so a plugin opens only what it may already read.
-const readable = (
-  plugin: string,
-  [method, id]: Found["read"],
-  besides?: ReadonlySet<string>,
-): Promise<boolean> =>
+const readable = (plugin: string, [method, id]: Found["read"]): Promise<boolean> =>
   pluginCall(plugin, method, { id }).then(
     () => true,
-    (error: unknown) => besides?.has(refusalOf(error).code) ?? false,
+    () => false,
+  );
+
+const sees = (plugin: string, at: "doc" | "folder" | "list", id: string): Promise<boolean> =>
+  pluginSees(at, id).then(
+    ({ by }) => plugin in by,
+    () => false,
+  );
+
+// One within its reach may have no words to hand over: the window opens it and tells the person itself.
+const openable = (plugin: string, [method, id]: Found["read"]): Promise<boolean> =>
+  pluginCall(plugin, method, { id }).then(
+    () => true,
+    (error: unknown) => {
+      const { code } = refusalOf(error);
+      if (code === "too-big") return true;
+      return code === "missing" && method === "docs.get" && sees(plugin, "doc", id);
+    },
   );
 
 const BUSY_TRIES = 30;
@@ -103,18 +114,13 @@ async function surelyReadable(plugin: string, [method, id]: Found["read"]): Prom
   throw new BridgeRefusal("busy");
 }
 
-export async function withinReach(plugin: string, asked: CommandAsked): Promise<CommandAsked> {
+export async function withinReach(plugin: string, asked: CommandRunArgs): Promise<CommandRunArgs> {
   const { command, doc, task, folder, list, view, choice } = asked;
-  const seen = (at: "folder" | "list", id: string) =>
-    pluginSees(at, id).then(
-      ({ by }) => plugin in by,
-      () => false,
-    );
   const [seenDoc, seenTask, seenFolder, seenList] = await Promise.all([
     doc !== undefined && surelyReadable(plugin, ["docs.get", doc]),
     task !== undefined && surelyReadable(plugin, ["tasks.get", task]),
-    folder !== undefined && seen("folder", folder),
-    list !== undefined && seen("list", list),
+    folder !== undefined && sees(plugin, "folder", folder),
+    list !== undefined && sees(plugin, "list", list),
   ]);
   return {
     command,
@@ -136,8 +142,8 @@ export function wentBy(methods: Record<string, Method>): ReadonlySet<string> {
   methods[MOVE] = {
     ...move,
     run: async (args, ...rest) => {
-      const said = (await move.run(args, ...rest)) as DocWriteMethods[typeof MOVE]["value"];
-      const { kind } = args as DocWriteMethods[typeof MOVE]["args"];
+      const said = (await move.run(args, ...rest)) as TistyMethods[typeof MOVE]["value"];
+      const { kind } = args as TistyMethods[typeof MOVE]["args"];
       went.add(nameOf([kind === "task" ? "tasks.get" : "docs.get", said.id]));
       return said;
     },
@@ -163,10 +169,11 @@ export function opens(
             await pluginConfigure(plugin).catch(() => undefined);
           return null;
         }
-        const found = allowed() ? finder?.(asked) : undefined;
+        // A file leaves Tisty for an app of the computer, so only right after a press; read or not, it is spent.
+        const pressed = asked.kind !== "file" || (await hand.claim())?.();
+        const found = pressed && allowed() ? finder?.(asked) : undefined;
         const within =
-          found &&
-          (went?.has(nameOf(found.read)) || (await readable(plugin, found.read, WORDLESS)));
+          found && (went?.has(nameOf(found.read)) || (await openable(plugin, found.read)));
         if (within && allowed()) found.open();
         return null;
       },
@@ -181,7 +188,7 @@ const copiesContent = async (plugin: string, content: { text: string } | { png: 
   return pluginCopy(plugin, { png: Array.from(await painted(svg, "image/png")) });
 };
 
-const linked = ({ task, doc }: CopyAsked): Thing[] => [
+const linked = ({ task, doc }: UiCopyArgs): Thing[] => [
   ...(task === undefined ? [] : [{ kind: "task", id: task } as const]),
   ...(doc === undefined ? [] : [{ kind: "doc", id: doc } as const]),
 ];
@@ -197,7 +204,7 @@ export function copies(plugin: string, allowed: () => boolean, hand: Hand): Meth
         // Spent whether or not it could be read, which the plugin would learn otherwise.
         const pressed = (await hand.claim())?.() && allowed();
         if (asked.text !== undefined || asked.png !== undefined) {
-          if (!pressed) throw new BridgeRefusal("denied");
+          if (!pressed) throw handless();
           await copiesContent(plugin, asked).catch((error: unknown) => {
             throw error instanceof BridgeRefusal ? error : saidBy(error);
           });
@@ -218,7 +225,8 @@ export function leaves(leave: (() => void) | undefined, allowed: () => boolean):
   return {
     [LEAVE_METHOD]: {
       permission: "ui.views",
-      run: async () => {
+      run: async (args) => {
+        argued(args, []);
         if (allowed()) leave?.();
         return null;
       },

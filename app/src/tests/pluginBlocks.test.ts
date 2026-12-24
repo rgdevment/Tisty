@@ -1,6 +1,6 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 
 vi.mock("../api/plugins", () => ({
   pluginCall: vi.fn().mockResolvedValue({}),
@@ -50,6 +50,7 @@ vi.mock("../plugins/frame", async (original) => {
 });
 
 import { pluginCopy, pluginSave } from "../api/plugins";
+import { fill } from "../locales";
 import {
   BLOCK_DRAWN,
   blockChanged,
@@ -60,6 +61,7 @@ import {
   blockWords,
   holdsPluginBlock,
   languageOf,
+  MOST_LIVE,
   pluginBlocks,
   pluginBlocksAgain,
 } from "../plugins/blocks";
@@ -1189,5 +1191,76 @@ describe("the words of a plugin's block", () => {
     await expect(run("no")).rejects.toMatchObject({ code: "invalid" });
     expect(heard).toHaveBeenCalledTimes(3);
     expect(heard.mock.calls[0][0].target).toBe(drawn);
+  });
+});
+
+describe("a document with more blocks than a page draws at once", () => {
+  const many = (count: number, lang = "chart") =>
+    Array.from({ length: count }, () => FENCE(lang)).join("");
+  const left = (doc: Document) => doc.querySelectorAll("figure.code[data-too-many]");
+  const drawn = (doc: Document) => doc.querySelectorAll("figure.plugin-block");
+
+  it("frames fifty and leaves the rest as written, saying why", () => {
+    const doc = pageDoc(many(MOST_LIVE + 3));
+
+    expect(pluginBlocks(doc, [good])).toHaveLength(50);
+
+    expect(mounts).toHaveLength(50);
+    expect(drawn(doc)).toHaveLength(50);
+    expect(left(doc)).toHaveLength(3);
+    expect((left(doc)[0] as HTMLElement).dataset.tooMany).toBe(
+      fill("pluginBlocksMany", "charts", "50"),
+    );
+  });
+
+  it("frames no more when drawn again, and takes others in as some are taken away", () => {
+    const doc = pageDoc(many(MOST_LIVE + 3));
+    pluginBlocks(doc, [good]);
+
+    expect(pluginBlocksAgain(doc, [good])).toEqual([]);
+    expect(mounts).toHaveLength(50);
+    expect(left(doc)).toHaveLength(3);
+
+    for (const one of Array.from(drawn(doc)).slice(0, 2)) one.remove();
+
+    expect(pluginBlocksAgain(doc, [good])).toHaveLength(2);
+    expect(drawn(doc)).toHaveLength(50);
+    expect(left(doc)).toHaveLength(1);
+  });
+
+  it("does not count the blocks that have a picture", () => {
+    const bare = plugin("pictures", ["ui.blocks"], "pic");
+    const pictured: OpenPlugin = {
+      ...bare,
+      contributes: {
+        commands: [],
+        views: [],
+        bars: [],
+        blocks: [{ language: "pic", title: "Pictured", entry: "b.html", picture: "p.html" }],
+      },
+    };
+    const doc = pageDoc(many(60, "pic") + many(MOST_LIVE + 1));
+
+    pluginBlocks(doc, [pictured, good]);
+    pluginBlocksAgain(doc, [pictured, good]);
+
+    expect(drawn(doc)).toHaveLength(60 + 50);
+    expect(left(doc)).toHaveLength(1);
+    expect(left(doc)[0].querySelector("code.language-chart")).not.toBeNull();
+
+    doc.querySelector('figure.plugin-block[data-language="chart"]')?.remove();
+    expect(pluginBlocksAgain(doc, [pictured, good])).toHaveLength(1);
+    expect(left(doc)).toHaveLength(0);
+    pluginBlocksAgain(doc, []);
+  });
+
+  it("drops what it said once the plugin is gone", () => {
+    const doc = pageDoc(many(MOST_LIVE + 3));
+    pluginBlocks(doc, [good]);
+
+    pluginBlocksAgain(doc, []);
+
+    expect(doc.querySelectorAll("[data-too-many]")).toHaveLength(0);
+    expect(doc.querySelectorAll("figure.code")).toHaveLength(53);
   });
 });

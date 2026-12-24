@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { compared, judged, newestTag } from "./plugin-contract-version.mjs";
+import { compared, judged, kitJudged, newestTag } from "./plugin-contract-version.mjs";
 
 const TEXT = { type: "string" };
 const NIL = { type: "null" };
@@ -118,7 +118,7 @@ test("a first limit on size breaks alone and is an addition when it comes with a
 });
 
 test("a first limit on how often or how long breaks whatever else is new", () => {
-  for (const name of ["timeoutMs", "perDay", "callsADay", "apartMs", "runningAtOnce", "every10Seconds"]) {
+  for (const name of ["timeoutMs", "callsADay", "apartMs", "runningAtOnce", "callsInAWhile", "whileMs"]) {
     breaks({}, { limits: { [name]: 50 }, ...args({ v: TEXT }) });
   }
 });
@@ -174,6 +174,18 @@ test("required, tags, words and types in another order are free", () => {
   free({ tags: [{ name: "a" }, { name: "b" }] }, { tags: [{ name: "b" }, { name: "a" }] });
   free(gives(list("a", "b")), gives(list("b", "a")));
   free(takes({ type: ["string", "null"] }), takes({ type: ["null", "string"] }));
+});
+
+test("a permission only part of a call needs comes with a new part, and is never asked for the whole of it", () => {
+  const partly = { ...allow("all", "x"), may: allow("all", "y").of };
+  const whole = { ...allow("all", "x"), also: allow("all", "y").of };
+  breaks({}, { needs: partly });
+  breaks({ limits: { runningAtOnce: 4 } }, { limits: { runningAtOnce: 99 }, needs: partly });
+  breaks({ needs: allow("any", "x", "y") }, { needs: { ...allow("any", "x", "y"), may: allow("all", "y").of } });
+  adds(args({ v: TEXT }, ["v"]), { ...args({ v: TEXT, w: TEXT }, ["v"]), needs: partly });
+  breaks({ needs: partly }, { needs: whole });
+  adds({ needs: whole }, { needs: partly });
+  adds({ needs: partly }, {});
 });
 
 test("permissions listed in another order are free", () => {
@@ -302,4 +314,150 @@ test("removing any answer field of the real contract breaks", () => {
 
 test("who implements a method, listed in another order, is free", () => {
   free({ by: ["tisty", "window"] }, { by: ["window", "tisty"] });
+});
+
+const LIMITS = { messageCharacters: 1_000_000, messagesASecond: 200, callsAtOnce: 32 };
+const HELLO = { $ref: "#/components/schemas/Hello" };
+const greeting = (properties, required = Object.keys(properties), { limits = LIMITS, hello = HELLO } = {}) => ({
+  ...contract({ schemas: { Hello: obj(properties, required) } }),
+  "x-tisty-hello": hello,
+  "x-tisty-limits": limits,
+});
+
+test("a shorter longest message breaks and a longer one is an addition", () => {
+  const at = (messageCharacters) => greeting({ api: TEXT }, ["api"], { limits: { ...LIMITS, messageCharacters } });
+  assert.notDeepEqual(compared(at(1_000_000), at(999_999)).breaks, []);
+  const longer = compared(at(1_000_000), at(1_000_001));
+  assert.deepEqual(longer.breaks, []);
+  assert.notDeepEqual(longer.adds, []);
+});
+
+test("a field the greeting loses breaks and a new one is an addition", () => {
+  const was = greeting({ api: TEXT, page: TEXT });
+  assert.notDeepEqual(compared(was, greeting({ api: TEXT })).breaks, []);
+  const more = compared(was, greeting({ api: TEXT, page: TEXT, near: TEXT }, ["api", "page"]));
+  assert.deepEqual(more.breaks, []);
+  assert.notDeepEqual(more.adds, []);
+});
+
+test("a published contract without a greeting does not fail, and one that loses it does", () => {
+  const without = { ...contract(), "x-tisty-limits": LIMITS };
+  const greeted = greeting({ api: TEXT });
+  assert.deepEqual(compared(without, greeted).breaks, []);
+  assert.notDeepEqual(compared(greeted, without).breaks, []);
+});
+
+test("what a plugin carries of Tisty changes only with a new version, whatever its number", () => {
+  const was = { api: "1.2.9", files: { "bridge.ts": "a" } };
+  assert.deepEqual(kitJudged(was, was), []);
+  assert.equal(kitJudged(was, { api: "1.2.9", files: { "bridge.ts": "b" } }).length, 1);
+  assert.deepEqual(kitJudged(was, { api: "1.2.10", files: { "bridge.ts": "b" } }), []);
+});
+
+const manifest = (change = () => {}) => {
+  const said = structuredClone(real["x-tisty-manifest"]);
+  change(said);
+  return { ...real, "x-tisty-manifest": said };
+};
+const bars = (said) => said.fields.properties.contributes.properties.bars.items;
+const found = (was, now) => compared(manifest(was), manifest(now));
+const same = () => {};
+
+test("the real manifest compared with itself gives nothing", () => {
+  assert.deepEqual(found(same, same), { breaks: [], adds: [], fresh: [], unannounced: [] });
+});
+
+test("the manifest takes no less than it did: each field, word, limit and permission", () => {
+  for (const [name, now] of [
+    ["a field is gone", (it) => delete it.fields.properties.awake],
+    ["a field deep inside is gone", (it) => delete bars(it).properties.reason],
+    ["a field is now needed", (it) => it.fields.required.push("uses")],
+    ["a place of an option is gone", (it) => bars(it).properties.where.enum.pop()],
+    ["an icon is gone", (it) => it.words.icons.pop()],
+    ["a licence is gone", (it) => it.words.licenses.shift()],
+    ["a library Tisty lends is gone", (it) => (it.words.libraries = ["mermaid@13"])],
+    ["a list of words is gone", (it) => delete it.words.theme],
+    ["fewer views", (it) => (it.limits.viewsMost -= 1)],
+    ["a shorter why", (it) => (it.limits.whyCharacters -= 1)],
+    ["a permission is gone", (it) => delete it.permissions["tasks.read"]],
+    ["a permission is riskier", (it) => (it.permissions["tasks.read"].risk = "medium")],
+    ["a permission now has to be narrowed", (it) => (it.permissions["tasks.read"].reach.needed = true)],
+    ["a permission is no longer narrowed", (it) => delete it.permissions["tasks.read"].reach],
+    ["a permission is only optional", (it) => (it.permissions["tasks.read"].optionalOnly = true)],
+    ["a permission is Tisty's alone", (it) => (it.permissions["tasks.read"].changesTisty = true)],
+    ["one more id is refused", (it) => it.refuses.ids.push("notes")],
+    ["one more ending is refused", (it) => it.refuses.linkedEndings.push("zzz")],
+    ["the manifest is not told", null],
+  ]) {
+    const { breaks } = now ? found(same, now) : compared(real, { ...real, "x-tisty-manifest": undefined });
+    assert.ok(breaks.length > 0, name);
+    for (const one of breaks) assert.match(one, /^the manifest: /, name);
+  }
+});
+
+test("what a manifest may say besides is an addition, and says since when", () => {
+  const more = (since) => (it) => {
+    it.fields.properties.brandNew = { type: "boolean", "x-tisty-since": since };
+    it.words.icons.push("rocket");
+    it.words.libraries.push("mermaid@13");
+    it.permissions["brand.new"] = { risk: "minimal" };
+    it.limits.brandNewMost = 5;
+  };
+  const { breaks, adds } = found(same, more("1.1"));
+  assert.deepEqual(breaks, []);
+  assert.equal(adds.length, 5, `${adds}`);
+  const next = (change) => {
+    const now = manifest(change);
+    return { ...now, info: { ...now.info, version: "1.1.0" } };
+  };
+  assert.deepEqual(judged(real, next(more("1.1"))), []);
+  assert.equal(judged(real, next(more(undefined))).length, 1);
+  assert.equal(judged(real, manifest(more("1.1"))).length, 5);
+});
+
+test("a permission that asks less of whoever gives it is an addition", () => {
+  const tight = (it) => Object.assign(it.permissions["tasks.read"], { risk: "risky", optionalOnly: true, reach: { by: "list", needed: true } });
+  const { breaks, adds } = found(tight, same);
+  assert.deepEqual(breaks, []);
+  assert.equal(adds.length, 3, `${adds}`);
+});
+
+test("one thing less refused is an addition, in each list of what is not taken", () => {
+  for (const kind of ["ids", "idPrefixes", "linkedEndings", "linkedFiles", "linkedFolders"]) {
+    const { breaks, adds } = found(same, (it) => it.refuses[kind].pop());
+    assert.deepEqual(breaks, [], kind);
+    assert.equal(adds.length, 1, kind);
+    assert.match(adds[0], new RegExp(`^the manifest: ${kind} no longer refuses `), kind);
+  }
+});
+
+test("a new major lets go of a permission or a library only once it was said", () => {
+  const next = (said) => ({ ...said, info: { ...said.info, version: "2.0.0" } });
+  for (const [of, one, drop] of [
+    ["permissions", "tasks.read", (it) => delete it.permissions["tasks.read"]],
+    ["libraries", "mermaid@12", (it) => (it.words.libraries = ["mermaid@13"])],
+  ]) {
+    const announced = manifest((it) => (it.going = { [of]: { [one]: { since: "1.1", instead: "b" } } }));
+    assert.equal(judged(real, next(manifest(drop))).length, 1, one);
+    assert.deepEqual(judged(announced, next(manifest(drop))), [], one);
+    assert.notDeepEqual(compared(announced, manifest(drop)).breaks, [], one);
+    assert.deepEqual(compared(real, announced).breaks, []);
+    assert.match(compared(real, announced).adds.join(), /announced as going away/);
+  }
+});
+
+test("a first limit on something old breaks whatever words or permissions are new", () => {
+  const { breaks } = found(same, (it) => {
+    it.limits.platformsMost = 1;
+    it.words.icons.push("rocket");
+    it.permissions["brand.new"] = { risk: "minimal" };
+  });
+  assert.deepEqual(breaks, ["the manifest: its limit platformsMost goes from none to 1"]);
+});
+
+test("saying what goes away, and what to use instead, is an addition and never a break", () => {
+  const going = { deprecated: true, "x-tisty-deprecated": { since: "1.1", instead: "a.more" } };
+  adds({}, going);
+  adds(takes(TEXT), takes({ ...TEXT, ...going }));
+  adds(gives(TEXT), gives({ ...TEXT, ...going }));
 });

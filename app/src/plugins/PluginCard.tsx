@@ -1,22 +1,22 @@
 import { useEffect, useRef } from "react";
-import type { CardTold } from "tisty-api";
+import type { CardChangedArgs, CardThing, PluginCardAhead } from "tisty-api";
 import { AGENTS_CHANGED } from "../agentsSync";
 import { type MountedCard, pluginCardPlace } from "../api/pluginCards";
 import { pluginCopy } from "../api/plugins";
 import { fill } from "../locales";
 import type { Anchor } from "../ui/menuKeys";
 import { writesAgents, writesHooks } from "./agentsProposing";
-import { type Ahead, allAhead } from "./ahead";
+import { type Ahead, allAhead, allowedOf } from "./ahead";
 import { sized } from "./blocks";
-import { type Bridge, BridgeRefusal, type Method } from "./bridge";
+import { type Bridge, BridgeRefusal, type Method, ungranted } from "./bridge";
 import { heightOf, keepHeight } from "./cards";
 import { mountPlugin } from "./frame";
-import { type Hand, handWhile, oneGesture } from "./gesture";
+import { type Hand, handless, handWhile, oneGesture } from "./gesture";
 import { ownPlace } from "./homes";
 import { grantsOf, offered, useHosted } from "./host";
 import { proposes } from "./linkedProposing";
 import { DRAFTS, reads } from "./methods";
-import { copies, opens } from "./opening";
+import { COPY_METHOD, copies, opens } from "./opening";
 import { saidBy } from "./painting";
 import { runs, TRY_METHOD } from "./processAsking";
 
@@ -28,6 +28,7 @@ const CARDS = "ui.cards";
 const TOLD_TIMEOUT_MS = 2_000;
 export const FRESH_MS = 1_000;
 const MENU_GAP = 4;
+const TALLEST = 2_400;
 
 interface Props {
   readonly file: string;
@@ -47,20 +48,20 @@ interface Props {
   readonly onFailed: () => void;
 }
 
-const declined = (said: unknown): boolean =>
-  (said as { answer?: unknown } | null)?.answer === "declined";
+const done = (said: unknown): boolean => (said as { answer?: unknown } | null)?.answer === "done";
 
-const menuAsked = (args: unknown) => {
-  const { at, x, y } = (args ?? {}) as { at?: unknown; x?: unknown; y?: unknown };
-  if (typeof at !== "string" || !Number.isFinite(x) || !Number.isFinite(y))
-    throw new BridgeRefusal("invalid");
-  return { at, x: x as number, y: y as number };
-};
+const AGENT_PLACE: CardThing = "agent-place";
 
 const pathAsked = (args: unknown): string => {
-  const { at } = (args ?? {}) as { at?: unknown };
-  if (typeof at !== "string") throw new BridgeRefusal("invalid");
-  return at;
+  const { kind, path } = (args ?? {}) as { kind?: unknown; path?: unknown };
+  if (kind !== AGENT_PLACE || typeof path !== "string") throw new BridgeRefusal("invalid");
+  return path;
+};
+
+const menuAsked = (args: unknown) => {
+  const { x, y } = (args ?? {}) as { x?: unknown; y?: unknown };
+  if (!Number.isFinite(x) || !Number.isFinite(y)) throw new BridgeRefusal("invalid");
+  return { path: pathAsked(args), x: x as number, y: y as number };
 };
 
 // Kept within what is seen of the card, so a page never puts a menu of Tisty over something else, or out of sight.
@@ -80,7 +81,7 @@ export default function PluginCard(props: Props) {
   const card = owner && offered(owner).cards?.find((one) => one.id === mounted.card);
   const now = useRef(props);
   now.current = props;
-  const told = useRef<CardTold>({ doc: file, locked, editing, rowsAbove });
+  const told = useRef<CardChangedArgs>({ doc: file, locked, editing, rowsAbove });
   told.current = { doc: file, locked, editing, rowsAbove };
   const bridge = useRef<Bridge | null>(null);
   const ahead = useRef<Ahead | null>(null);
@@ -95,6 +96,8 @@ export default function PluginCard(props: Props) {
       ownPlace(owner.id),
     ]);
   const title = card?.title;
+  const asksAhead = useRef<readonly PluginCardAhead[]>([]);
+  asksAhead.current = card?.ahead ?? [];
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: another document is another page, though a ref tells it
   useEffect(() => {
@@ -108,7 +111,7 @@ export default function PluginCard(props: Props) {
       room.toggleAttribute("data-empty", height === 0);
       mount.frame.tabIndex = height === 0 ? -1 : 0;
     };
-    const size = sized(() => mount.frame, undefined, 0);
+    const size = sized(() => mount.frame, undefined, 0, TALLEST);
     // What a call writes is judged on what is on disk, so the words not saved yet go there first.
     const kept = () => {
       ahead.current?.stop();
@@ -145,32 +148,35 @@ export default function PluginCard(props: Props) {
         ...method,
         run: async (...asked) => {
           const said = await method.run(...asked);
-          if (here && !declined(said)) now.current.onWritten();
+          if (here && done(said)) now.current.onWritten();
           return said;
         },
       };
     methods[CARD_RESIZE] = {
       permission: CARDS,
       run: async (args) => {
-        const done = await size(args);
+        const sized = await size(args);
         const height = Number.parseFloat(mount.frame.style.height) || 0;
         stood(height);
         keepHeight(whose, file, height);
-        return done;
+        return sized;
       },
     };
     const pressed = async (at: string): Promise<string> => {
       const claim = await hand.claim();
-      if (!claim) throw new BridgeRefusal("denied");
+      if (!claim) throw handless();
       const place = await pluginCardPlace(at, now.current.places);
       if (place === null) throw new BridgeRefusal("missing");
-      if (!claim()) throw new BridgeRefusal("denied");
+      if (!claim()) throw handless();
       return place;
     };
     methods[CARD_COPY_PATH] = {
       permission: CARDS,
       run: async (args) => {
-        const place = await pressed(pathAsked(args));
+        const asked = pathAsked(args);
+        if (!grants.has(COPY_METHOD))
+          throw new BridgeRefusal("denied", { data: { lacks: ungranted(COPY_METHOD, owner.off) } });
+        const place = await pressed(asked);
         await pluginCopy(owner.id, { text: place }).catch((error: unknown) => {
           throw saidBy(error);
         });
@@ -180,24 +186,21 @@ export default function PluginCard(props: Props) {
     methods[CARD_OPEN_MENU] = {
       permission: CARDS,
       run: async (args) => {
-        const { at, x, y } = menuAsked(args);
-        const place = await pressed(at);
+        const { path, x, y } = menuAsked(args);
+        const place = await pressed(path);
         now.current.onMenu(place, pointIn(mount.frame, x, y));
         return null;
       },
     };
     const grants = grantsOf(owner);
-    // Tisty's own card asks for these two as it opens, one after the other, so they wait for no frame to load.
-    const known = mounted.official && grants.has("agents.read") && grants.has("docs.read");
-    const early = known
-      ? allAhead(methods, { "agents.get": { id: file }, "docs.get": { id: file } }, FRESH_MS)
-      : null;
+    const allowed = allowedOf(asksAhead.current, methods, grants, () => ({ id: file }));
+    const early = allAhead(methods, allowed, FRESH_MS);
     ahead.current = early;
     const mount = mountPlugin(
       room,
       { id: owner.id, page: "card", entry: mounted.entry, hears: owner.hears, card: told.current },
       {
-        methods: early?.methods ?? methods,
+        methods: early.methods,
         grants,
         off: owner.off,
         acting: () => here && gesture.recent(),
@@ -218,7 +221,7 @@ export default function PluginCard(props: Props) {
       here = false;
       bridge.current = null;
       ahead.current = null;
-      early?.stop();
+      early.stop();
       mount.stop();
     };
   }, [runsAs, mounted.card, mounted.entry, file]);
@@ -268,7 +271,7 @@ export default function PluginCard(props: Props) {
   );
 }
 
-function tell(bridge: Bridge | null, told: CardTold) {
+function tell(bridge: Bridge | null, told: CardChangedArgs) {
   if (bridge && !bridge.stopped)
     void bridge.call(CARD_CHANGED, told, TOLD_TIMEOUT_MS).catch(() => undefined);
 }

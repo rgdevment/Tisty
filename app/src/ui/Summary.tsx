@@ -3,7 +3,7 @@ import { type Dot, type Item, type Step, stepsShown, TILE_PAGES, type Tile } fro
 import { fill, perCount, t } from "../locales";
 import { pageOf } from "../settingsPages";
 import type { Spot } from "../settingsRows";
-import { type Exit, recover, recoverStep, skip, skipSteps } from "../skipped";
+import { type Exit, recover, recoverStep, skip, skipSteps, stepName } from "../skipped";
 import Glyph from "./Glyph";
 import { Exits, NoticeList, NoticeRow, quietly, Skipped, useLeaving } from "./NoticeRows";
 import { Band } from "./Rows";
@@ -43,8 +43,8 @@ export default function Summary({
   const { top, told, leave } = useLeaving();
   const skipItem = (item: Item, how: Exit, from: HTMLElement) =>
     leave(from, fill("skippedSaid", item.said), () => skip(item, how));
-  const back = (said: string, from: HTMLElement, act: () => void) =>
-    leave(from, fill("skippedBackSaid", said), act);
+  const back = (name: string, said: string, from: HTMLElement, act: () => void) =>
+    leave(from, fill("skippedBackSaid", said), act, name);
   return (
     <>
       <div ref={top}>
@@ -73,6 +73,7 @@ export default function Summary({
               {items.map((one) => (
                 <NoticeRow
                   key={one.key}
+                  name={one.key}
                   label={`${one.said} · ${one.act}`}
                   act={one.act}
                   onOpen={() => onLand(one.spot)}
@@ -105,14 +106,15 @@ export default function Summary({
             many={many}
             rows={[
               ...goneSteps.map((one) => ({
-                key: `step-${one.key}`,
+                key: stepName(one),
                 said: one.said,
-                back: (from: HTMLElement) => back(one.said, from, () => recoverStep(one)),
+                back: (from: HTMLElement) =>
+                  back(stepName(one), one.said, from, () => recoverStep(one)),
               })),
               ...skipped.map((one) => ({
                 key: one.key,
                 said: one.said,
-                back: (from: HTMLElement) => back(one.said, from, () => recover(one)),
+                back: (from: HTMLElement) => back(one.key, one.said, from, () => recover(one)),
               })),
             ]}
           />
@@ -190,6 +192,7 @@ function Steps({
         {steps.map((one, at) => (
           <NoticeRow
             key={one.key}
+            name={stepName(one)}
             label={`${one.said} · ${one.done ? t("firstDone") : one.why}`}
             act={t("firstGo")}
             onOpen={() => onLand(one.spot)}

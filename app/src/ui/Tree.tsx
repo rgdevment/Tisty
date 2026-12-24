@@ -17,9 +17,12 @@ import { AGENTS, agentsHidden, BRAINSTORM, DIARY, useHidden } from "../hiding";
 import type { KnownAgents } from "../knownAgents";
 import { led } from "../leading";
 import { fill, perCount, t } from "../locales";
-import { AGENTS_PLUGIN } from "../officialPlugins";
+import { OFFICIAL_ICONS } from "../officialIcons";
 import { placeOf, rulesOf, useRuling } from "../places";
+import { useAgentsWork } from "../plugins/agentsWork";
+import { official } from "../plugins/host";
 import { runAdd, useTree } from "../plugins/trees";
+import { useWent } from "../plugins/went";
 import { compactedBy } from "../tidying";
 import { clientNamed } from "../who";
 import AgentGroupRows, { groupsDrawn, type RowOf } from "./AgentGroupRows";
@@ -30,6 +33,7 @@ import {
   grouped,
   inSkill,
   KIND_GLYPH,
+  NO_ROWS,
   type SkillGroup,
   useAgentRows,
   whomOf,
@@ -167,7 +171,10 @@ export default function Tree({
   onTrouble,
 }: Props) {
   useRuling();
-  const { root, stage, stance } = useAgentsStage(papers);
+  const works = useAgentsWork();
+  const went = useWent("agents");
+  const { root, stage: seen, stance } = useAgentsStage(papers);
+  const stage = went ? null : seen;
   const waiting = useMemoryWaiting(!!root);
   const skillsRow = useSkillsRow(stance);
   const hidden = useHidden();
@@ -175,16 +182,19 @@ export default function Tree({
   const veiled = (key: string) => !unfolded && hidden.includes(key);
   const agentsVeiled = !unfolded && agentsHidden(hidden, root);
   // Without its plugin nobody answers askAgents(), so the grey row that only asks stays out.
-  const unborn = AGENTS_PLUGIN && !root && !agentsVeiled && !unfolded;
-  const agentRows = useAgentRows(papers);
+  const unborn = works && !root && !agentsVeiled && !unfolded;
+  const read = useAgentRows(papers);
+  // Without their plugin the documents of AGENTS are drawn in their folders like any other.
+  const agentRows = went ? NO_ROWS : read;
   const hosted = useTree("agents", papers);
   const laid = useMemo(
     () => (root && hosted ? layRows(hosted, papers, agentRows, root) : null),
     [papers, agentRows, root, hosted],
   );
   const groups = useMemo(
-    () => (root && !laid ? agentGroups(papers.docs, papers.folders, agentRows, root) : null),
-    [papers, agentRows, root, laid],
+    () =>
+      root && !laid && !went ? agentGroups(papers.docs, papers.folders, agentRows, root) : null,
+    [papers, agentRows, root, laid, went],
   );
   const index = useMemo(() => treeIndex(papers.docs), [papers.docs]);
   // What Global draws in its groups is not drawn again where it is kept.
@@ -1048,7 +1058,7 @@ export default function Tree({
       key={BRAINSTORM}
       row={rowOf(BRAINSTORM)}
       name={t("brainstorm")}
-      glyph="idea"
+      glyph={OFFICIAL_ICONS.ideas}
       glyphLook="brainstorm-mark h-[14px] w-[14px]"
       markLook="text-faint"
       look="rounded-md pr-2 text-soft hover:bg-hover"
@@ -1060,7 +1070,7 @@ export default function Tree({
 
   const diary = (onToday: () => void) => {
     const closed = !unfolded && !spread.has(DIARY);
-    const mark = <Glyph name="book-heart" className="diary-mark h-[14px] w-[14px]" />;
+    const mark = <Glyph name={OFFICIAL_ICONS.diary} className="diary-mark h-[14px] w-[14px]" />;
     return (
       <li key={DIARY} className="relative">
         <div
@@ -1150,7 +1160,7 @@ export default function Tree({
     const closed = !unfolded && !opened.has(folder.id);
     const isRoot = folder.id === root;
     // Nothing brought yet: the row opens the first time instead of an empty folder.
-    const dim = AGENTS_PLUGIN && isRoot && stage === "unbrought";
+    const dim = works && isRoot && stage === "unbrought";
     const shown = folderShown(folder, papers.folders);
     const kids = drawnUnder(folder.id);
     const given = isRoot ? laid?.rows : rows;
@@ -1158,7 +1168,7 @@ export default function Tree({
     const global = !laid && holdsTistySkills(folder, papers.folders);
     const theirs = ofAnother(folder);
     const papersHere = laid ? papersIn : outsideSkills(folder, papersIn, agentRows);
-    const home = !laid && isHome(folder);
+    const home = !laid && !went && isHome(folder);
     const within = depth + (home && kids.length > 0 ? 2 : 1);
     const rest = () => [
       ...kids.map((child) => branch(child, within)),
@@ -1247,6 +1257,14 @@ export default function Tree({
         )}
         {!closed && (
           <ul id={`holds-${folder.id}`}>
+            {hosted && given && folder.id === root && !official(hosted.plugin) && (
+              <li
+                className="py-0.5 pr-2 text-[11.5px] text-faint"
+                style={{ paddingLeft: `${8 + (depth + 1) * STEP}px` }}
+              >
+                {fill("pluginSheetBy", hosted.plugin.name)}
+              </li>
+            )}
             {hosted && given && (
               <PluginTreeRows
                 rows={given}
@@ -1321,7 +1339,7 @@ export default function Tree({
     const shown = folderShown(folder, papers.folders);
     if (lifted?.id === folder.id) return fill("liftedIs", shown);
     if (folder.id !== root) return shown;
-    if (stage === "unbrought" && AGENTS_PLUGIN) return `${shown} — ${t("agentsUnbroughtSaid")}`;
+    if (stage === "unbrought" && works) return `${shown} — ${t("agentsUnbroughtSaid")}`;
     return stage === "brought" ? `${shown} — ${t("agentsNotSynced")}` : shown;
   };
 
@@ -1332,7 +1350,7 @@ export default function Tree({
       row={rowOf(AGENTS)}
       name={t("agentsName")}
       said={`${t("agentsName")} — ${t("agentsUnbroughtSaid")}`}
-      glyph="robot"
+      glyph={OFFICIAL_ICONS.agents}
       glyphLook="h-[15px] w-[15px]"
       markLook={agentsPaint("unbrought")}
       look="text-faint"

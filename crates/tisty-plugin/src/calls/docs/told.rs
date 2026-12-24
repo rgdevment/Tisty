@@ -16,9 +16,9 @@ fn card() -> DocCard {
         page_of: None,
         kind: "doc".to_owned(),
         tags: vec!["travel".to_owned()],
-        lang: Some("en".to_owned()),
-        made_at: Some("2026-12-01T12:00:00Z".to_owned()),
-        wrote_at: Some("2026-12-21T18:08:00Z".to_owned()),
+        language: Some("en".to_owned()),
+        created_at: Some("2026-12-01T12:00:00Z".to_owned()),
+        changed_at: Some("2026-12-21T18:08:00Z".to_owned()),
         locked: false,
         archived: false,
         flagged: false,
@@ -39,6 +39,7 @@ fn written() -> DocWritten {
 }
 
 impl Described for DocsList {
+    const MAY: &'static [&'static str] = &["docs.locked"];
     const TEXT: Text = Text {
         summary: "Lists the documents the plugin reaches.",
         description: "Up to 500 at a time, oldest first, without their words. A locked or archived one comes only with docs.locked. A folder that is not there, or out of its reach, gives none.",
@@ -68,6 +69,7 @@ impl Described for DocsList {
 }
 
 impl Described for DocsGet {
+    const MAY: &'static [&'static str] = &["docs.locked"];
     const TEXT: Text = Text {
         summary: "Reads one document the plugin reaches.",
         description: "A locked or archived document is read only with docs.locked.",
@@ -75,9 +77,10 @@ impl Described for DocsGet {
         since: "1.0",
         result: "document",
         refusals: &[
+            (Refused::Denied, "The plugin lacks the permission."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, there is no such document, or it is out of its reach.",
+                Refused::Behind,
+                "The words of the document have not come down to this computer yet.",
             ),
             (
                 Refused::Invalid,
@@ -85,7 +88,7 @@ impl Described for DocsGet {
             ),
             (
                 Refused::Missing,
-                "The words of the document are not on this computer, or have not come down yet.",
+                "There is no such document, it is out of the reach of the plugin, or its words are not on this computer.",
             ),
             (Refused::TooBig, "The document is larger than Tisty opens."),
         ],
@@ -113,7 +116,7 @@ impl Described for DocsGet {
 impl Described for DocsListFolders {
     const TEXT: Text = Text {
         summary: "Lists the folders the plugin reaches.",
-        description: "In the person's order. They come all at once.",
+        description: "In the person's order. With docs.private alone, the ones that hold a document of its type.",
         who: Who::Tisty,
         since: "1.0",
         result: "folders",
@@ -144,9 +147,10 @@ impl Described for DocsUpdate {
         since: "1.0",
         result: "written",
         refusals: &[
+            (Refused::Denied, "The plugin lacks the permission."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, or the document is out of its reach or not there.",
+                Refused::Missing,
+                "There is no such document, or it is out of the reach of the plugin.",
             ),
             (
                 Refused::Invalid,
@@ -194,9 +198,10 @@ impl Described for DocsAppend {
         since: "1.0",
         result: "written",
         refusals: &[
+            (Refused::Denied, "The plugin lacks the permission."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, or the document is out of its reach or not there.",
+                Refused::Missing,
+                "There is no such document, or it is out of the reach of the plugin.",
             ),
             (
                 Refused::Invalid,
@@ -235,18 +240,23 @@ impl Described for DocsAppend {
 impl Described for DocsAddEntry {
     const TEXT: Text = Text {
         summary: "Adds an entry to a type, the way that type is written.",
-        description: "Under today for a type written by days, or one more for a type written by entries. The type says whose word an entry is: the person's own, through an official plugin, or the plugin's. An idea or a note holds up to 140 characters.",
+        description: "Under today for a type written by days, or one more for a type written by entries. Through an official plugin an entry is the person's own word; through any other it is the plugin's, and in the diary its words go under the minute and the plugin's name. An idea or a note holds up to 140 characters.",
         who: Who::Tisty,
         since: "1.0",
         result: "written",
         refusals: &[
+            (Refused::Denied, "The plugin lacks the permission."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, or the type is out of its reach.",
+                Refused::Missing,
+                "The type is out of the reach of the plugin.",
+            ),
+            (
+                Refused::TooBig,
+                "The text is longer than an entry of the type may be.",
             ),
             (
                 Refused::Invalid,
-                "There is no such type, the text is empty or too long, title is missing where the type asks for it, or note goes with a type not written by days.",
+                "There is no such type, the text is empty, title is missing where the type asks for it, or note goes with a type not written by days.",
             ),
             (
                 Refused::Behind,
@@ -271,7 +281,7 @@ impl Described for DocsAddEntry {
     fn examples() -> Vec<Example<<Self as Call>::Value>> {
         vec![Example {
             name: "An idea",
-            args: json!({ "type": "ideas", "title": "Ideas", "text": "A map of every bus stop." }),
+            args: json!({ "kind": "ideas", "title": "Ideas", "text": "A map of every bus stop." }),
             value: written(),
         }]
     }
@@ -280,14 +290,15 @@ impl Described for DocsAddEntry {
 impl Described for DocsCreate {
     const TEXT: Text = Text {
         summary: "Creates a document in a folder the plugin reaches, or loose.",
-        description: "Tisty tells the person.",
+        description: "Loose is only for a plugin that reaches every document: one kept to a folder has to name it. Tisty tells the person.",
         who: Who::Tisty,
         since: "1.0",
         result: "written",
         refusals: &[
+            (Refused::Denied, "The plugin lacks the permission."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, or the folder is out of its reach or not there.",
+                Refused::Missing,
+                "There is no such folder, or it is out of the reach of the plugin.",
             ),
             (
                 Refused::Invalid,
@@ -324,12 +335,12 @@ impl Described for DocsUnflag {
         since: "1.0",
         result: "written",
         refusals: &[
-            (
-                Refused::Denied,
-                "The plugin lacks the permission, or the document is out of its reach or not there.",
-            ),
+            (Refused::Denied, "The plugin lacks the permission."),
             (Refused::Invalid, "The heading or the text is missing."),
-            (Refused::Missing, "There is no such mark on it."),
+            (
+                Refused::Missing,
+                "There is no such mark on it, no such document, or it is out of the reach of the plugin.",
+            ),
             (
                 Refused::Locked,
                 "The document, or what holds it, is locked or archived.",
@@ -345,23 +356,24 @@ impl Described for DocsUnflag {
     fn examples() -> Vec<Example<<Self as Call>::Value>> {
         vec![Example {
             name: "A mark that was seen",
-            args: json!({ "id": DOC, "heading": "2026-12-21 09:30 · teal", "text": "A map of every bus stop." }),
+            args: json!({ "doc": DOC, "heading": "2026-12-21 09:30 · teal", "text": "A map of every bus stop." }),
             value: written(),
         }]
     }
 }
 
 impl Described for DocsMoveEntry {
+    const MAY: &'static [&'static str] = &["tasks.write"];
     const TEXT: Text = Text {
         summary: "Moves an entry from a document written by entries, such as the ideas, to a task, another document or the diary.",
-        description: "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write. Through an official plugin it stays the person's own word, and in the diary it always is. Another plugin may take it only to a document that already has ideas.",
+        description: "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write, and is the person's. Through an official plugin it stays the person's own word; through any other it is told as the plugin's. Another plugin may take it only to a document that already has ideas.",
         who: Who::Tisty,
         since: "1.0",
         result: "moved",
         refusals: &[
             (
                 Refused::Denied,
-                "The plugin lacks the permission, tasks.write for a task among them, or one of the two is out of its reach or not there.",
+                "The plugin lacks the permission, or tasks.write for a task.",
             ),
             (
                 Refused::Invalid,
@@ -373,7 +385,7 @@ impl Described for DocsMoveEntry {
             ),
             (
                 Refused::Missing,
-                "There is no entry with that heading on it.",
+                "There is no entry with that heading on it, or one of the two is not there or out of the reach of the plugin.",
             ),
             (
                 Refused::Behind,
@@ -389,12 +401,12 @@ impl Described for DocsMoveEntry {
                 "The document is not written by entries, several entries have that heading and text is none of theirs, the entry is empty, or where it goes is a diary, a sheet of ideas or another that does not take the change.",
             ),
             (
-                Refused::Closed,
+                Refused::AgentsOff,
                 "The task would be an assistant's, and the person turned assistants off in Settings, Agents.",
             ),
             (
                 Refused::Busy,
-                "One of the documents is being written by someone else right now.",
+                "One of the documents is being written by someone else right now, or the plugin changed the tasks too many times in a while.",
             ),
         ],
         limits: &[],
@@ -403,7 +415,7 @@ impl Described for DocsMoveEntry {
     fn examples() -> Vec<Example<<Self as Call>::Value>> {
         vec![Example {
             name: "An idea that becomes a task",
-            args: json!({ "id": DOC, "print": PRINT, "entry": "2026-12-21 09:30 · teal", "kind": "task", "to": FOLDER }),
+            args: json!({ "doc": DOC, "print": PRINT, "heading": "2026-12-21 09:30 · teal", "kind": "task", "to": FOLDER }),
             value: EntryMoved {
                 id: "01JH2Z8Q4W3N7RV5KX0M9TCDEF".to_owned(),
                 removed: true,

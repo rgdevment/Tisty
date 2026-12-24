@@ -3,6 +3,8 @@ use std::collections::BTreeSet;
 use semver::Version;
 use serde::Deserialize;
 
+use crate::contributes::Block;
+use crate::fences;
 use crate::manifest::{Permission, required, text_well_formed};
 use crate::package::sha256;
 use crate::{Refusal, license};
@@ -11,8 +13,8 @@ pub const PERMISSION: &str = "libraries.bundled";
 // Under a plugin's own address, where its frames load what it declares. No package may hold it.
 pub const SEGMENT: &str = "@uses";
 
-const MOST_USED: usize = 20;
-const MOST_BUNDLED: usize = 200;
+pub(crate) const MOST_USED: usize = 20;
+pub(crate) const MOST_BUNDLED: usize = 200;
 const LONGEST_NAME: usize = 214;
 
 /// A library Tisty brings once, for every plugin that declares it.
@@ -22,6 +24,8 @@ pub struct Library {
     pub named: &'static str,
     /// Each file it is made of, as `sha256sum` writes it, under the exact version it was made from.
     pub table: &'static str,
+    /// The fence of Tisty's own whose drawer alone it is lent to. Whoever does not draw it carries a copy.
+    pub fence: Option<&'static str>,
 }
 
 /// The ones the installer carries, once, for the window and the plugins alike. Their tables are written by
@@ -29,6 +33,7 @@ pub struct Library {
 pub const SHARED: &[Library] = &[Library {
     named: "mermaid@12",
     table: include_str!("libraries/mermaid@12.sha256"),
+    fence: Some(fences::MERMAID),
 }];
 
 impl Library {
@@ -36,6 +41,12 @@ impl Library {
         self.named
             .rsplit_once('@')
             .map_or(self.named, |(package, _)| package)
+    }
+
+    // The fence it is lent for, when none of these blocks draws it.
+    fn undrawn(&self, blocks: &[Block]) -> Option<&'static str> {
+        self.fence
+            .filter(|fence| !blocks.iter().any(|one| one.language == *fence))
     }
 
     fn print_of(&self, file: &str) -> Option<&'static str> {
@@ -57,10 +68,14 @@ pub struct Bundled {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub(crate) struct SaidBundled {
+    #[cfg_attr(feature = "contract", schemars(required))]
     name: Option<String>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     version: Option<String>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     license: Option<String>,
     #[serde(default)]
     modified: bool,
@@ -85,10 +100,36 @@ pub(crate) fn uses(said: Vec<String>, shared: &[Library]) -> Result<Vec<String>,
     Ok(said)
 }
 
+/// Each library of Tisty's goes one way: lent to who may have it, and in the package of anyone else.
+pub(crate) fn lent(
+    uses: &[String],
+    bundles: &[Bundled],
+    blocks: &[Block],
+    shared: &[Library],
+) -> Result<(), Refusal> {
+    for library in shared {
+        if let Some(fence) = library.undrawn(blocks) {
+            match uses.iter().any(|one| one == library.named) {
+                true => {
+                    return Err(Refusal::NotLent {
+                        library: library.named,
+                        fence,
+                    });
+                }
+                false => continue,
+            }
+        }
+        let carried = |one: &Bundled| !one.modified && one.name == library.package();
+        if bundles.iter().any(carried) {
+            return Err(Refusal::BundlesShared(library.package().to_owned()));
+        }
+    }
+    Ok(())
+}
+
 pub(crate) fn bundles(
     said: Vec<SaidBundled>,
     permissions: &[Permission],
-    shared: &[Library],
 ) -> Result<Vec<Bundled>, Refusal> {
     if said.len() > MOST_BUNDLED {
         return Err(Refusal::BadField("bundles"));
@@ -113,9 +154,6 @@ pub(crate) fn bundles(
         let name = required(one.name, "bundles.name")?;
         if !name_well_formed(&name) {
             return Err(Refusal::BadField("bundles.name"));
-        }
-        if !one.modified && shared.iter().any(|library| library.package() == name) {
-            return Err(Refusal::BundlesShared(name));
         }
         let version = Version::parse(&required(one.version, "bundles.version")?)
             .map_err(|_| Refusal::BadField("bundles.version"))?;

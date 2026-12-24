@@ -13,6 +13,7 @@ use ulid::Ulid;
 
 use super::*;
 use crate::answers::agents_sync::tests::{Room, doc_here, room};
+use crate::plugin_agents::named_places::place_named;
 
 fn grant(id: &str, reach: Reach) -> Grant {
     Grant {
@@ -50,6 +51,7 @@ fn bringing(id: &str, provenance: Provenance, granted: Vec<Grant>) -> (Installed
         title: "Files".to_owned(),
         root: Root::Agents,
         entry: "card.html".to_owned(),
+        ahead: Vec::new(),
     };
     let opened = Opened {
         id: id.to_owned(),
@@ -63,6 +65,7 @@ fn bringing(id: &str, provenance: Provenance, granted: Vec<Grant>) -> (Installed
         files: BTreeMap::new(),
         draws_mermaid: false,
         lent_everywhere: false,
+        sleeps: false,
         together: false,
         granted: vec![],
         off: vec![],
@@ -208,10 +211,14 @@ fn a_place_is_found_by_how_the_plugin_was_told_it_and_only_among_those_of_the_do
         place_told(&room.homes, at, all)
     };
 
-    assert_eq!(named(&from_home(&room.homes, &skill)), Some(skill.clone()));
     assert_eq!(
-        named(&from_home(&room.homes, &at(".gemini/GEMINI.md"))),
+        named(&place_named(&room.homes, &skill)),
+        Some(skill.clone())
+    );
+    assert_eq!(
+        named(&place_named(&room.homes, &at(".gemini/GEMINI.md"))),
         None
     );
-    assert_eq!(named("~"), None);
+    assert_eq!(named("{home}"), None);
+    assert_eq!(named("~/.claude/skills/review/SKILL.md"), None);
 }

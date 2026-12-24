@@ -1,12 +1,14 @@
-import { act, cleanup, render } from "@testing-library/react";
-import type { OpenPlugin } from "tisty-api";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { PluginView } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 
 type Method = { run: (args: unknown) => Promise<unknown> };
 const mounts: {
   plugin: { id: string; page?: string; near?: string };
   methods: Record<string, Method>;
   onActed?: () => void;
+  onStopped?: (fault?: string) => void;
   frame: HTMLIFrameElement;
 }[] = [];
 
@@ -18,11 +20,11 @@ vi.mock("../plugins/frame", async (original) => {
       (
         into: HTMLElement,
         plugin: { id: string; page?: string; near?: string },
-        wiring: { methods: Record<string, Method>; onActed?: () => void },
+        wiring: Pick<(typeof mounts)[number], "methods" | "onActed" | "onStopped">,
       ) => {
         const frame = document.createElement("iframe");
         into.append(frame);
-        mounts.push({ plugin, methods: wiring.methods, onActed: wiring.onActed, frame });
+        mounts.push({ plugin, ...wiring, frame });
         const stop = vi.fn(() => frame.remove());
         return { frame, bridge: { call: vi.fn(), stop, stopped: false }, stop };
       },
@@ -43,8 +45,12 @@ const configure = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: configure }));
 
 import { pluginCall } from "../api/plugins";
+import { fill, t } from "../locales";
 import { setOpen } from "../plugins/host";
-import PluginStage from "../plugins/PluginStage";
+import { QUIET_WAIT_MS } from "../plugins/nativeBrain";
+import PluginStage, { OPENS_WITHIN_MS } from "../plugins/PluginStage";
+import { SETTLES_AFTER_MS } from "../plugins/settling";
+import { SEEN_AT_LEAST_MS } from "../plugins/ViewLoading";
 
 const viewer: OpenPlugin = {
   id: "viewer",
@@ -71,10 +77,37 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, "userActivation");
 });
 
+const asking = (more: Partial<PluginView>, granted = ["ui.views", "links.read", "store.own"]) => ({
+  ...viewer,
+  granted,
+  contributes: { ...viewer.contributes, views: [{ ...viewer.contributes.views[0], ...more }] },
+});
+
 const acting = (isActive: boolean) =>
   Object.defineProperty(navigator, "userActivation", { configurable: true, value: { isActive } });
 
 const last = () => mounts[mounts.length - 1];
+
+describe("a view Tisty stopped", () => {
+  it("says so in its place and opens again when the person asks", () => {
+    render(<PluginStage plugin="viewer" view="main" onGone={vi.fn()} />);
+    act(() => last().onStopped?.("navigated"));
+    expect(screen.getByRole("alert").textContent).toContain("Viewer stopped");
+    expect(last().frame.closest(".hidden")).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Open it again" }));
+
+    expect(mounts).toHaveLength(2);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(last().frame.closest(".hidden")).toBeNull();
+  });
+
+  it("says nothing of one let go with no fault", () => {
+    render(<PluginStage plugin="viewer" view="main" onGone={vi.fn()} />);
+    act(() => last().onStopped?.());
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
 
 describe("PluginStage hands", () => {
   it("calls onLeave when the view asks to leave", async () => {
@@ -205,13 +238,13 @@ describe("PluginStage hands", () => {
     expect(pluginCopy).not.toHaveBeenCalled();
   });
 
-  it("asks for the brain's network as it opens, and hands it to the view without asking again", async () => {
+  it("asks ahead for what the view of any plugin says, and hands it over without asking again", async () => {
     vi.mocked(pluginCall).mockClear();
     const network = { nodes: [], edges: [], groups: [] };
     vi.mocked(pluginCall).mockResolvedValueOnce(network);
-    setOpen([{ ...viewer, id: "brain", granted: ["ui.views", "links.read"] }]);
-    render(<PluginStage plugin="brain" view="main" near="task-1" onGone={() => {}} />);
-    const asked = ["brain", "links.getNetwork", { near: "task-1" }, "one"];
+    setOpen([asking({ ahead: [{ method: "links.getNetwork" }] })]);
+    render(<PluginStage plugin="viewer" view="main" near="task-1" onGone={() => {}} />);
+    const asked = ["viewer", "links.getNetwork", { near: "task-1" }, "one"];
     expect(vi.mocked(pluginCall).mock.calls).toEqual([asked]);
 
     const got = await last()?.methods["links.getNetwork"].run({ near: "task-1" });
@@ -220,39 +253,52 @@ describe("PluginStage hands", () => {
     expect(pluginCall).toHaveBeenCalledTimes(1);
   });
 
-  it("covers the brain until its view asks for the network, and never without the permission", async () => {
-    const brain = { ...viewer, id: "brain" };
-    const opening = <p>opening</p>;
-    const stage = <PluginStage plugin="brain" view="main" opening={opening} onGone={() => {}} />;
-    setOpen([{ ...brain, granted: ["ui.views", "links.read"] }]);
-    const view = render(stage);
-    expect(view.queryByText("opening")).not.toBeNull();
+  it("covers any view that asks for it until its page has asked for all of it", async () => {
+    setOpen([
+      asking({
+        opening: "until-asked",
+        ahead: [{ method: "links.getNetwork" }, { method: "store.get", args: { key: "sift" } }],
+      }),
+    ]);
+    const view = render(<PluginStage plugin="viewer" view="main" waited onGone={() => {}} />);
+    const covered = () => view.queryByText(t("viewOpening")) !== null;
+    expect(covered()).toBe(true);
 
-    await act(async () => {
-      await last()?.methods["links.getNetwork"].run({});
-    });
-
-    expect(view.queryByText("opening")).toBeNull();
-    act(() => setOpen([brain]));
-    expect(view.queryByText("opening")).toBeNull();
+    await act(async () => void (await last()?.methods["links.getNetwork"].run({})));
+    expect(covered()).toBe(true);
+    await act(async () => void (await last()?.methods["store.get"].run({ key: "sift" })));
+    expect(covered()).toBe(false);
   });
 
-  it("asks for nothing ahead for another plugin, nor for a brain without the permission", () => {
+  it("asks ahead for nothing the person did not allow, nor for a view that does not say it", () => {
     vi.mocked(pluginCall).mockClear();
-    setOpen([
-      { ...viewer, granted: ["ui.views", "links.read"] },
-      { ...viewer, id: "brain" },
-    ]);
+    setOpen([{ ...asking({ ahead: [{ method: "links.getNetwork" }] }), granted: ["ui.views"] }]);
     render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
-    render(<PluginStage plugin="brain" view="main" onGone={() => {}} />);
-    expect(mounts).toHaveLength(2);
+    setOpen([asking({})]);
+    render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
     expect(pluginCall).not.toHaveBeenCalled();
   });
 
-  it("focuses the frame of a view standing in for one of Tisty's own", () => {
+  it("focuses the frame of a view standing in for one of Tisty's own once its page is there", () => {
     const focus = vi.spyOn(HTMLIFrameElement.prototype, "focus");
-    render(<PluginStage plugin="viewer" view="main" ownHeader onGone={() => {}} />);
-    expect(focus).toHaveBeenCalled();
+    setOpen([asking({ header: "own" })]);
+    render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
+    expect(focus).not.toHaveBeenCalled();
+    last()?.frame.dispatchEvent(new Event("load"));
+    expect(focus).toHaveBeenCalledTimes(1);
+    focus.mockRestore();
+  });
+
+  it("takes no focus the person moved elsewhere while that page loaded", () => {
+    const focus = vi.spyOn(HTMLIFrameElement.prototype, "focus");
+    const finder = document.createElement("input");
+    document.body.append(finder);
+    setOpen([asking({ header: "own" })]);
+    render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
+    finder.focus();
+    last()?.frame.dispatchEvent(new Event("load"));
+    expect(focus).not.toHaveBeenCalled();
+    finder.remove();
     focus.mockRestore();
   });
 
@@ -269,12 +315,104 @@ describe("PluginStage hands", () => {
     expect(container.querySelector("[data-tauri-drag-region]")).toBeNull();
   });
 
-  it("draws only a drag strip with ownHeader", () => {
-    const { container } = render(
-      <PluginStage plugin="viewer" view="main" ownHeader onGone={() => {}} />,
-    );
+  it("draws only a drag strip, over the page, for a view with its own header", () => {
+    setOpen([asking({ header: "own" })]);
+    const { container } = render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
+    expect(container.querySelector("[data-tauri-drag-region]")?.className).toContain("z-10");
     expect(container.querySelector("header")).toBeNull();
     expect(container.querySelector("h1")).toBeNull();
     expect(container.querySelector("[data-tauri-drag-region]")).not.toBeNull();
+  });
+
+  it.each([undefined, "loose", "listed", "reviewed"] as const)(
+    "says on that strip whose the view is when it came as %s, still covered too",
+    (provenance) => {
+      const ahead = [{ method: "links.getNetwork" as const }];
+      setOpen([{ ...asking({ header: "own", opening: "until-asked", ahead }), provenance }]);
+      const { container } = render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
+      expect(container.querySelector("[data-tauri-drag-region]")?.textContent).toBe(
+        fill("pluginSheetBy", viewer.name),
+      );
+    },
+  );
+
+  it("says nothing on that strip of an official, by where it came from and not by its name", () => {
+    setOpen([{ ...asking({ header: "own" }), provenance: "reviewedToChangeTisty" }]);
+    const { container } = render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
+    expect(container.querySelector("[data-tauri-drag-region]")?.textContent).toBe("");
+  });
+});
+
+describe("what Tisty shows while a view opens", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  const opened = () => {
+    const view = render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
+    return { loading: () => view.queryByText(t("viewOpening")) !== null, view };
+  };
+  const passes = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  const pageLoads = () => act(() => void last()?.frame.dispatchEvent(new Event("load")));
+
+  it("never shows it for a view that is quick", async () => {
+    const { loading } = opened();
+    pageLoads();
+    await passes(SETTLES_AFTER_MS);
+    await passes(QUIET_WAIT_MS * 2);
+    expect(loading()).toBe(false);
+  });
+
+  it("shows it until the view has read what it asked for, one thing after another", async () => {
+    const answers: (() => void)[] = [];
+    vi.mocked(pluginCall).mockImplementation(
+      () => new Promise((done) => answers.push(() => done({}))),
+    );
+    const { loading } = opened();
+    pageLoads();
+    void last()?.methods["tasks.list"].run({});
+    await passes(QUIET_WAIT_MS + SEEN_AT_LEAST_MS);
+    expect(loading()).toBe(true);
+
+    answers[0]?.();
+    await passes(SETTLES_AFTER_MS / 2);
+    void last()?.methods["docs.list"].run({});
+    await passes(SETTLES_AFTER_MS * 2);
+    expect(loading()).toBe(true);
+
+    answers[1]?.();
+    await passes(SETTLES_AFTER_MS);
+    await passes(1);
+    expect(loading()).toBe(false);
+    vi.mocked(pluginCall).mockResolvedValue({});
+  });
+
+  it("does not blink when the view comes right after it showed", async () => {
+    const { loading } = opened();
+    await passes(QUIET_WAIT_MS);
+    expect(loading()).toBe(true);
+    pageLoads();
+    await passes(SETTLES_AFTER_MS + 1);
+    expect(loading()).toBe(true);
+    await passes(SEEN_AT_LEAST_MS);
+    expect(loading()).toBe(false);
+  });
+
+  it("gives up on a view that never loads, and stays away once it opened", async () => {
+    const { loading } = opened();
+    await passes(OPENS_WITHIN_MS);
+    await passes(1);
+    expect(loading()).toBe(false);
+
+    vi.mocked(pluginCall).mockImplementationOnce(() => new Promise(() => {}));
+    void last()?.methods["tasks.list"].run({});
+    await passes(QUIET_WAIT_MS * 4);
+    expect(loading()).toBe(false);
+  });
+
+  it("leaves alone a view that paints its own", async () => {
+    setOpen([asking({ opening: "own" })]);
+    const view = render(<PluginStage plugin="viewer" view="main" onGone={() => {}} />);
+    await passes(QUIET_WAIT_MS * 2);
+    expect(view.queryByText(t("viewOpening"))).toBeNull();
   });
 });

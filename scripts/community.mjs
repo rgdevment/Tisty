@@ -59,7 +59,7 @@ export function amiss({ id, entries, manifest, source }, rules) {
   if (from && !(Number.isSafeInteger(from.repositoryId) && from.repositoryId > 0)) wrong.push("the repositoryId in source.json is not the number of a repository");
   if (!said) return wrong;
   if (said.id !== id) wrong.push("the id in manifest.json is not the name of its folder");
-  if (rules.reserved.includes(id)) wrong.push("that id belongs to a plugin of Tisty");
+  if (rules.reserved.includes(id) || id.startsWith(rules.reserved_prefix)) wrong.push("that id belongs to a plugin of Tisty");
   if (!isText(VERSION, said.version)) wrong.push("the version in manifest.json is not one like 1.2.3");
   if (!isText(GITHUB, said.repository)) wrong.push("the repository in manifest.json is not a public one on GitHub");
   if (risk(said, rules) < 0) wrong.push("manifest.json asks for a permission Tisty does not have");
@@ -268,7 +268,7 @@ export function round(hub, rules) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const rules = JSON.parse(readFileSync(new URL("templates/plugin/tisty/rules.json", HERE), "utf8"));
+  const rules = JSON.parse(readFileSync(new URL("templates/plugin/sdk/rules.json", HERE), "utf8"));
   const [what, number] = process.argv.slice(2);
   if (what === "look" && /^\d+$/.test(number ?? "")) {
     const { ok, said } = look(GITHUB_ITSELF, number, rules);

@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 import type { Mounted } from "../api/pluginSheets";
 
 interface Made {
@@ -24,7 +24,8 @@ vi.mock("@tauri-apps/api/core", () => ({
     return ipc.answer(cmd, args ?? {});
   },
 }));
-vi.mock("../featureFlags", () => ({
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
   PICK_UP_AND_RELAY: false,
   PHONE_JOINING: false,
   PLUGINS: true,
@@ -87,14 +88,14 @@ const owner = (over: Partial<OpenPlugin> = {}): OpenPlugin => ({
     blocks: [],
     sheets: [{ kind: "diary", entry: "diary.html", layout: "days" }],
   },
-  granted: ["ui.sheets.others"],
+  granted: ["ui.sheets-others"],
   ...over,
 });
 
 const told = (over: Partial<Mounted["sheet"]> = {}): Mounted["sheet"] => ({
   doc: "doc-1",
   title: "Monday",
-  book: "Diary",
+  pageOfTitle: "Diary",
   today: "2026-12-21",
   writable: true,
   ...over,
@@ -409,7 +410,7 @@ describe("PluginSheet", () => {
     const days = render(
       <PluginSheet file="monday.md" mounted={mounted()} body="x" onFailed={() => {}} />,
     );
-    expect(last().methods["sheet.resize"].permission).toBe("ui.sheets.others");
+    expect(last().methods["sheet.resize"].permission).toBe("ui.sheets-others");
     expect(last().frame.className).toContain("block");
     days.unmount();
 
@@ -526,13 +527,13 @@ describe("PluginSheet", () => {
     expect(made).toHaveLength(2);
 
     act(() =>
-      setOpen([owner({ print: "other-print", granted: ["ui.sheets.others", "docs.read"] })]),
+      setOpen([owner({ print: "other-print", granted: ["ui.sheets-others", "docs.read"] })]),
     );
     expect(made).toHaveLength(3);
 
     act(() =>
       setOpen([
-        owner({ print: "other-print", granted: ["ui.sheets.others", "docs.read"], hears: [] }),
+        owner({ print: "other-print", granted: ["ui.sheets-others", "docs.read"], hears: [] }),
       ]),
     );
     expect(made).toHaveLength(4);

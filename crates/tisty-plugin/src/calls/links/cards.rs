@@ -69,8 +69,6 @@ pub enum NodeState {
     schemars(description = "How the days of an open task stand today.")
 )]
 pub enum Due {
-    #[cfg_attr(feature = "contract", schemars(description = "It has none."))]
-    Undated,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "They are still to come.")
@@ -122,7 +120,7 @@ pub enum GuessedBy {
     derive(schemars::JsonSchema),
     schemars(description = "A node of the links.")
 )]
-pub struct Neuron {
+pub struct Node {
     #[cfg_attr(
         feature = "contract",
         schemars(
@@ -224,6 +222,12 @@ pub struct Guess {
     pub shared: Vec<String>,
 }
 
+#[cfg(feature = "contract")]
+#[derive(schemars::JsonSchema)]
+#[schemars(inline)]
+#[allow(dead_code)]
+struct Edge(#[schemars(length(min = 3))] Vec<u32>);
+
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(
@@ -233,11 +237,12 @@ pub struct Guess {
 )]
 pub struct Network {
     #[cfg_attr(feature = "contract", schemars(description = "What is linked."))]
-    pub nodes: Vec<Neuron>,
+    pub nodes: Vec<Node>,
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "The links, each as three numbers: the places in nodes of what links and of what is linked, and the kind, which is 0 for a citation, 1 for a mention, 2 for what holds what, 3 for a tag and 4 for a file it uses."
+            description = "The links, each as numbers. The first three are the places in nodes of what links and of what is linked, and the kind, which is 0 for a citation, 1 for a mention, 2 for what holds what, 3 for a tag and 4 for a file it uses. More numbers may follow them in a later version, and a kind you do not know may come: leave them.",
+            with = "Vec<Edge>"
         )
     )]
     pub edges: Vec<[u32; 3]>,
@@ -255,7 +260,7 @@ pub struct Network {
         feature = "contract",
         schemars(description = "What Tisty guesses goes together.")
     )]
-    pub alike: Vec<Guess>,
+    pub guessed: Vec<Guess>,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "The folders and the lists the nodes are in.")
@@ -355,7 +360,7 @@ pub struct UsedFile {
 )]
 pub struct Tongue {
     #[cfg_attr(feature = "contract", schemars(description = "The language."))]
-    pub lang: String,
+    pub language: String,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "The id of that document.")
@@ -473,9 +478,12 @@ pub struct LinkCard {
         schemars(description = "The name of the folder or the list it is in, or null.")
     )]
     pub place: Option<String>,
+    // Null here: the window writes it on the way to the plugin.
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "Its tisty:// link, or null.")
+        schemars(
+            description = "The tisty:// link of a task, a document or a page, as Tisty copies it for the person. Null for a tag or a file, and when it could not be known."
+        )
     )]
     pub address: Option<String>,
     #[cfg_attr(
@@ -549,7 +557,7 @@ pub struct LinkCard {
         feature = "contract",
         schemars(description = "The language a document is written in, or null.")
     )]
-    pub lang: Option<String>,
+    pub language: Option<String>,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "How many bytes a document has, or null.")
@@ -569,17 +577,17 @@ pub struct LinkCard {
         feature = "contract",
         schemars(description = "When a document was made, or null.")
     )]
-    pub made_at: Option<String>,
+    pub created_at: Option<String>,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "When a document was last written, or null.")
     )]
-    pub wrote_at: Option<String>,
+    pub changed_at: Option<String>,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "The document it is a page of, or null.")
     )]
-    pub book: Option<Near>,
+    pub page_of: Option<Near>,
     #[cfg_attr(feature = "contract", schemars(description = "Its pages."))]
     pub pages: Vec<Near>,
     #[cfg_attr(
@@ -678,13 +686,13 @@ impl LinkCard {
             born: Vec::new(),
             ideas_from: None,
             ideas: Vec::new(),
-            lang: None,
+            language: None,
             bytes: None,
             lines: None,
             words: None,
-            made_at: None,
-            wrote_at: None,
-            book: None,
+            created_at: None,
+            changed_at: None,
+            page_of: None,
             pages: Vec::new(),
             languages: Vec::new(),
             sections: Vec::new(),

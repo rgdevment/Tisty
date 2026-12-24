@@ -99,9 +99,11 @@ describe("the types of document in Settings", () => {
     ).toBeTruthy();
   });
 
-  it("says no plugin declares any when there is none", async () => {
-    await shown(told([]));
-    expect(screen.getByText(t("docTypesNone"))).toBeTruthy();
+  it("draws nothing while no plugin declares any", async () => {
+    ipc.told = told([]);
+    const { container } = render(<DocumentTypes busy={IDLE} quietly={quietly} fail={vi.fn()} />);
+    await waitFor(() => expect(asked("document_types")).toHaveLength(1));
+    expect(container.innerHTML).toBe("");
   });
 
   it("says from when it can be decided and holds the button back until then", async () => {

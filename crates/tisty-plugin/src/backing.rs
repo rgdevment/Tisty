@@ -10,7 +10,7 @@ use crate::package::Package;
 use crate::record::Installed;
 use crate::sealed::Sealed;
 use crate::trust::{Provenance, SEAL_AT_MOST, said_by};
-use crate::{RESERVED_IDS, compiled, manifest};
+use crate::{compiled, manifest, reserved};
 
 pub const BACKINGS: &str = "addon-seals";
 const BACKING_AT_MOST: usize = 2 * (LIST_AT_MOST + SEAL_AT_MOST);
@@ -33,10 +33,11 @@ impl Backing {
     fn says(&self, package: &Package, against: &Against<'_>) -> Option<Provenance> {
         let then = keys::opened(&self.keys, against.roots?).ok()?;
         let key = then.community.as_ref()?;
-        if against.keys?.has_revoked(&key.print()?) {
+        let now = against.keys?;
+        if now.has_revoked(&key.print()?) || now.has_taken_back(&package.print()) {
             return None;
         }
-        let manifest = manifest::read(package.manifest()).ok()?;
+        let manifest = manifest::read_again(package.manifest()).ok()?;
         said_by(key, &manifest, package, &self.seal).ok()
     }
 }
@@ -48,13 +49,15 @@ pub fn backs(
     against: &Against<'_>,
 ) -> bool {
     let (id, print) = (record.id.as_str(), package.print());
-    let named = manifest::read(package.manifest()).is_ok_and(|one| one.name == record.name);
+    let named = manifest::read_again(package.manifest()).is_ok_and(|one| one.name == record.name);
     if print != record.print || !named {
         return false;
     }
-    let reserved = RESERVED_IDS.contains(&id);
+    let reserved = reserved(id);
     match record.provenance {
-        Provenance::Loose => !reserved,
+        Provenance::Loose => {
+            !reserved && !against.keys.is_some_and(|keys| keys.has_taken_back(&print))
+        }
         Provenance::Listed | Provenance::Reviewed => {
             !reserved
                 && kept
@@ -96,11 +99,12 @@ impl<'a> Judge<'a> {
     }
 
     pub fn backs(&self, record: &Installed, package: &Package) -> bool {
-        // Checking a signature is slow, so the keys are opened once for every plugin and only when one of them has a seal.
-        let sealed = matches!(record.provenance, Provenance::Listed | Provenance::Reviewed);
+        // Checking a signature is slow, so the keys are opened once for every plugin and only when one of them is not Tisty's own.
+        let own = record.provenance == Provenance::ReviewedToChangeTisty;
+        let sealed = !own && record.provenance != Provenance::Loose;
         let against = Against {
             roots: self.roots,
-            keys: sealed.then(|| self.keys()).flatten(),
+            keys: (!own).then(|| self.keys()).flatten(),
             prints: self.prints,
         };
         let kept = sealed.then(|| kept(self.home, &record.id)).flatten();

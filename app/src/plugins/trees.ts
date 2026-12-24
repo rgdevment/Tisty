@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
-import type { OpenPlugin, PluginTree } from "tisty-api";
+import type { PluginTree } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginTrees, type TreeStanding } from "../api/pluginTrees";
 import { PLUGINS } from "../featureFlags";
-import { fill } from "../locales";
-import { offered, runCommand, useHosted } from "./host";
+import { offered, useHosted } from "./host";
+import { commandSaid } from "./pluginChoices";
 
 const NONE: readonly TreeStanding[] = [];
 
@@ -64,7 +65,4 @@ export const runAdd = (
   command: string,
   choice: string | undefined,
   failWith: (text: string) => void,
-): void =>
-  void runCommand(plugin.id, choice === undefined ? { command } : { command, choice }).catch(() =>
-    failWith(fill("pluginNoAnswer", plugin.name)),
-  );
+): void => commandSaid(plugin, choice === undefined ? { command } : { command, choice }, failWith);

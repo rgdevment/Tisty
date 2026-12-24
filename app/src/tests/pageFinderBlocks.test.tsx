@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useRef } from "react";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 
 vi.mock("../core", () => ({ copiedHtml: () => Promise.resolve() }));
 vi.mock("../api/plugins", () => ({ pluginCall: vi.fn().mockResolvedValue({}) }));

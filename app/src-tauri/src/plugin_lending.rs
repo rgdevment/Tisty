@@ -12,6 +12,7 @@ use crate::{Answer, Refusal, Session, held};
 
 const DRAWS: &str = "ui.blocks";
 
+// A trust, not a power another could ask for: it draws with the code Tisty comes with, and is handed only its own fence.
 pub(crate) fn everywhere(record: &Installed) -> bool {
     record.is_official() && holds(record, DRAWS)
 }

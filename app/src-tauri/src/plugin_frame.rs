@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 
@@ -22,6 +22,7 @@ const LIBRARIES: &str = "libraries";
 #[derive(Default)]
 pub struct Live {
     open: RwLock<HashMap<String, Served>>,
+    guarded: RwLock<HashSet<String>>,
 }
 
 /// What an open plugin's frames load: its own folder, and the shared libraries its manifest declares.
@@ -134,6 +135,24 @@ impl Live {
         self.served(id).map(|one| one.folder)
     }
 
+    fn guards(&self, window: &str, holds: bool) {
+        let mut guarded = self
+            .guarded
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        match holds {
+            true => guarded.insert(window.to_owned()),
+            false => guarded.remove(window),
+        };
+    }
+
+    fn is_guarded(&self, window: &str) -> bool {
+        self.guarded
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .contains(window)
+    }
+
     fn served(&self, id: &str) -> Option<Served> {
         self.open
             .read()
@@ -209,6 +228,19 @@ fn shared(open: &Served, shelf: &Shelf, rest: &str) -> Option<(PathBuf, Vec<u8>)
     Some((PathBuf::from(file), bytes))
 }
 
+// A window whose frames could leave their page is served none.
+fn serve_in(
+    window: &str,
+    live: &Live,
+    shelf: &Shelf,
+    request: &Request<Vec<u8>>,
+) -> Response<Vec<u8>> {
+    match live.is_guarded(window) {
+        true => serve(live, shelf, request),
+        false => refused(StatusCode::NOT_FOUND),
+    }
+}
+
 pub fn serve(live: &Live, shelf: &Shelf, request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
     if request.method() != Method::GET {
         return refused(StatusCode::METHOD_NOT_ALLOWED);
@@ -253,21 +285,37 @@ fn seal(window: &str) -> String {
 pub fn sealing<R: tauri::Runtime>(window: &str) -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::new("plugin-seal")
         .js_init_script_on_all_frames(seal(window))
-        .on_webview_ready(|webview| {
-            use crate::platform::{Current, PluginFrames};
-            if let Err(why) =
-                webview.with_webview(|platform| Current.frames_stay(&platform, SCHEME))
-            {
-                log::warn!("a plugin's frame may leave its page: {why}");
-            }
-        })
+        .on_webview_ready(|webview| guarding(&webview))
         .build()
 }
 
-pub fn served<R: tauri::Runtime>(building: tauri::Builder<R>, window: &str) -> tauri::Builder<R> {
+fn guarding<R: tauri::Runtime>(webview: &tauri::Webview<R>) {
     use crate::platform::{Current, PluginFrames};
     use tauri::Manager;
-    if !cfg!(tisty_flag = "plugins") || !Current.frames_held_apart() {
+    let (app, window) = (webview.app_handle().clone(), webview.label().to_owned());
+    let says = move |holds: bool| {
+        if let Some(live) = app.try_state::<Live>() {
+            live.guards(&window, holds);
+        }
+    };
+    // A window may take the name of one that closed.
+    says(false);
+    let asked = webview.with_webview(move |platform| {
+        let lost = says.clone();
+        let held = Current.frames_stay(&platform, SCHEME, Box::new(move || lost(false)));
+        says(held.is_ok());
+        if let Err(why) = held {
+            log::warn!("no plugin is served in a window whose frames may leave their page: {why}");
+        }
+    });
+    if let Err(why) = asked {
+        log::warn!("no plugin is served in a window that could not be reached: {why}");
+    }
+}
+
+pub fn served<R: tauri::Runtime>(building: tauri::Builder<R>, window: &str) -> tauri::Builder<R> {
+    use tauri::Manager;
+    if !crate::plugin_native::plugins_run_here() {
         return building;
     }
     building
@@ -275,6 +323,7 @@ pub fn served<R: tauri::Runtime>(building: tauri::Builder<R>, window: &str) -> t
         .manage(Live::default())
         .register_asynchronous_uri_scheme_protocol(SCHEME, |context, request, responder| {
             let app = context.app_handle().clone();
+            let window = context.webview_label().to_owned();
             tauri::async_runtime::spawn_blocking(move || {
                 let live = app.state::<Live>();
                 let assets = app.asset_resolver();
@@ -282,7 +331,7 @@ pub fn served<R: tauri::Runtime>(building: tauri::Builder<R>, window: &str) -> t
                     read: &|at| Some(assets.get(format!("{LIBRARIES}/{at}"))?.bytes),
                     shared: SHARED,
                 };
-                responder.respond(serve(&live, &shelf, &request));
+                responder.respond(serve_in(&window, &live, &shelf, &request));
             });
         })
 }

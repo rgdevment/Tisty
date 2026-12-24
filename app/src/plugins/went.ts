@@ -1,0 +1,40 @@
+import { useSyncExternalStore } from "react";
+import { officialsWent } from "../api/plugins";
+
+export type Official = "agents" | "brainsty" | "diagrams" | "diary" | "ideas";
+
+// The officials the person turned off or removed: what was their own is not shown by Tisty in their place.
+// Rust alone tells them apart from one that failed or cannot run here, which Tisty still stands in for.
+let went: readonly Official[] = [];
+const listeners = new Set<() => void>();
+
+const now = (): readonly Official[] => went;
+
+export const tellWent = (next: readonly Official[]): void => {
+  if (next.join() === went.join()) return;
+  went = next;
+  for (const one of listeners) one();
+};
+
+// Unanswered, what was known stands.
+export const askWent = (): Promise<readonly Official[]> =>
+  Promise.resolve()
+    .then(officialsWent)
+    .then((said) => said ?? went)
+    .catch(() => went);
+
+export const seeWent = (): Promise<void> => askWent().then(tellWent);
+
+export const useAllWent = (): readonly Official[] =>
+  useSyncExternalStore(
+    (changed) => {
+      listeners.add(changed);
+      return () => listeners.delete(changed);
+    },
+    now,
+    now,
+  );
+
+export const hasWent = (official: Official): boolean => went.includes(official);
+
+export const useWent = (official: Official): boolean => useAllWent().includes(official);

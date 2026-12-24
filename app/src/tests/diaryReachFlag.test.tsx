@@ -24,10 +24,12 @@ vi.mock("../ui/Page", () => ({ default: () => null }));
 
 const flagged = async (plugins: boolean) => {
   vi.resetModules();
-  vi.doMock("../featureFlags", () => ({
+  vi.doMock("../featureFlags", async (real) => ({
+    ...(await real<typeof import("../featureFlags")>()),
     PICK_UP_AND_RELAY: false,
     PHONE_JOINING: false,
     PLUGINS: plugins,
+    COMMUNITY_PLUGINS: false,
   }));
   const { adopt, t } = await import("../locales");
   adopt("en");

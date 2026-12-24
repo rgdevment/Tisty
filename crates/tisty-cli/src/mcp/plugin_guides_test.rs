@@ -220,7 +220,7 @@ fn a_long_guide_answers_with_its_sections_and_each_is_read_alone() {
     let outline = said(&paths, json!({ "topic": "agents" }));
     assert!(outline.contains("`\"agents/first-part\"`"), "{outline}");
     assert!(outline.contains("`\"agents/second-part\"`"), "{outline}");
-    assert!(!outline.contains("<<<plugin-guide"), "{outline}");
+    assert_framed_titles(&outline);
 
     let one = said(&paths, json!({ "topic": "agents/second-part" }));
     assert!(one.contains("<<<plugin-guide\n## Second part"), "{one}");
@@ -239,7 +239,16 @@ fn a_long_guide_answers_with_its_sections_and_each_is_read_alone() {
         unknown.contains("has no section called \"nowhere\""),
         "{unknown}"
     );
-    assert!(unknown.contains("`\"agents/first-part\"`"), "{unknown}");
+    assert_framed_titles(&unknown);
+}
+
+fn assert_framed_titles(said: &str) {
+    let (before, framed) = said.split_once("<<<plugin-guide\n").expect(said);
+    assert!(framed.ends_with("\nplugin-guide>>>"), "{said}");
+    for title in ["First part", "Second part"] {
+        assert!(!before.contains(title), "{said}");
+        assert!(framed.contains(title), "{said}");
+    }
 }
 
 #[test]
@@ -465,6 +474,7 @@ fn guide_and_record_changed_together(id: &str, provenance: Provenance) -> Plugge
 mod backed_by_its_seal {
     use super::*;
 
+    #[cfg(tisty_flag = "community_plugins")]
     fn community(paths: &Paths, on: bool) {
         let mut config = tisty_core::Config::load_or_init(paths).unwrap();
         config.plugins_community = Some(on);
@@ -489,6 +499,7 @@ mod backed_by_its_seal {
         never_told(&paths, "agents");
     }
 
+    #[cfg(tisty_flag = "community_plugins")]
     #[test]
     fn recording_less_does_not_let_a_changed_official_speak() {
         for provenance in [
@@ -557,6 +568,7 @@ mod backed_by_its_seal {
         never_told(&paths, "agents");
     }
 
+    #[cfg(tisty_flag = "community_plugins")]
     #[test]
     fn a_loose_community_plugin_is_served_as_the_person_approved_it() {
         let (_room, paths) = home();
@@ -573,6 +585,7 @@ mod backed_by_its_seal {
         assert!(!read.contains("# Hi"), "{read}");
     }
 
+    #[cfg(tisty_flag = "community_plugins")]
     #[test]
     fn a_community_plugin_that_claims_a_seal_it_did_not_keep_stays_quiet() {
         for provenance in [

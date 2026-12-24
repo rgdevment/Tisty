@@ -117,6 +117,42 @@ fn the_methods_are_told_with_the_permissions_that_open_them() {
 }
 
 #[test]
+fn a_call_that_needs_a_second_permission_is_told_with_it() {
+    let dir = good("open-tasks", &[TASKS, COMMANDS, VIEWS], all_systems());
+    let said = told(dir.path(), From::Community).unwrap();
+
+    let expected = [
+        ("agents.listSessions", "tasks.read"),
+        ("card.copyPath", "ui.copy"),
+        ("docs.listBlocks", "ui.blocks"),
+        ("tasks.listNotes", "tasks.read"),
+        ("tasks.listRecords", "tasks.read"),
+    ];
+    for (name, id) in expected {
+        assert_eq!(said.also[name], [id], "{name}");
+    }
+    let rest = said
+        .also
+        .iter()
+        .filter(|(name, _)| expected.iter().all(|(one, _)| one != name));
+    for (name, ids) in rest {
+        assert!(name.starts_with("agents."), "{name}");
+        assert_eq!(ids, &["docs.read"], "{name}");
+    }
+}
+
+#[test]
+fn a_permission_only_part_of_a_call_needs_is_told_apart_from_what_it_always_needs() {
+    let dir = good("open-tasks", &[TASKS, COMMANDS, VIEWS], all_systems());
+    let said = told(dir.path(), From::Community).unwrap();
+
+    assert_eq!(said.may["docs.moveEntry"], ["tasks.write"]);
+    assert_eq!(said.may["agents.getHook"], ["platform.wsl"]);
+    assert!(!said.also.contains_key("docs.moveEntry"));
+    assert!(!said.may.contains_key("tasks.create"));
+}
+
+#[test]
 fn any_linked_permission_opens_check_and_ask_with_the_least_first() {
     let dir = good("open-tasks", &[COMMANDS, VIEWS], all_systems());
     let said = told(dir.path(), From::Community).unwrap();
@@ -130,22 +166,22 @@ fn any_linked_permission_opens_check_and_ask_with_the_least_first() {
 
 #[test]
 fn a_risky_required_permission_is_told_and_not_refused() {
-    let network = r#"{"id":"network","required":true,"why":"Fetch.","hosts":["api.example.com"]}"#;
+    let network =
+        r#"{"id":"network.fetch","required":true,"why":"Fetch.","hosts":["api.example.com"]}"#;
     let dir = good("open-tasks", &[network, COMMANDS, VIEWS], all_systems());
     let said = told(dir.path(), From::Community).unwrap();
     let asked = said
         .permissions
         .iter()
-        .find(|one| one.id == "network")
+        .find(|one| one.id == "network.fetch")
         .unwrap();
 
     assert!(asked.required);
     assert_eq!(asked.class, Class::Risky);
-    assert!(!asked.not_yet);
 }
 
 #[test]
-fn a_permission_this_tisty_opens_nothing_with_is_told_as_not_yet() {
+fn a_permission_this_tisty_does_not_offer_is_refused_even_as_optional() {
     let dir = good(
         "open-tasks",
         &[
@@ -155,15 +191,8 @@ fn a_permission_this_tisty_opens_nothing_with_is_told_as_not_yet() {
         ],
         all_systems(),
     );
-    let said = told(dir.path(), From::Community).unwrap();
 
-    assert!(
-        said.permissions
-            .iter()
-            .find(|one| one.id == "share.folio")
-            .unwrap()
-            .not_yet
-    );
+    assert!(refused(&dir).contains("share.folio"));
 }
 
 #[test]
@@ -197,6 +226,14 @@ fn one_of_tistys_own_is_judged_when_it_is_said_to_be_one() {
         assert_eq!(said.id, *id);
         assert_eq!(said.permissions[0].class, Class::Critical);
     }
+}
+
+#[test]
+fn an_id_that_starts_as_tisty_s_own_is_one_of_tisty_s_alone() {
+    let dir = good("tisty-notes", &[COMMANDS, VIEWS], all_systems());
+
+    assert!(refused(&dir).contains("tisty-notes"));
+    assert_eq!(told(dir.path(), From::Tisty).unwrap().id, "tisty-notes");
 }
 
 #[test]
@@ -305,9 +342,22 @@ fn a_file_no_page_can_be_given_comes_with_no_headers() {
 }
 
 #[test]
+fn the_page_behind_the_window_is_opened_for_what_stays_awake_without_adding_anything() {
+    let said = String::from_utf8(manifest("open-tasks", &[], all_systems(), "{}")).unwrap();
+    let said = said.replacen('{', r#"{"awake":true,"#, 1).into_bytes();
+    let whole = folder(&[("manifest.json", &said), ("index.html", b"x")]);
+    assert_eq!(
+        told(whole.path(), From::Community).unwrap().entries,
+        ["index.html"]
+    );
+    let bare = folder(&[("manifest.json", &said)]);
+    assert!(refused(&bare).contains("index.html"));
+}
+
+#[test]
 fn the_page_behind_the_window_is_opened_for_what_shares_or_only_hears() {
     const SHARES: &str = r#"{"id":"share.provider","required":true,"why":"Share."}"#;
-    const HEARS: &str = r#"{"id":"events.hear","required":true,"why":"Hear.","on":"tasks"}"#;
+    const HEARS: &str = r#"{"id":"events.hear","required":true,"why":"Hear.","event":"tasks"}"#;
     for asked in [SHARES, HEARS] {
         let said = manifest("open-tasks", &[asked], all_systems(), "{}");
         let whole = folder(&[("manifest.json", &said), ("index.html", b"x")]);
@@ -322,7 +372,7 @@ fn the_page_behind_the_window_is_opened_for_what_shares_or_only_hears() {
 
 #[test]
 fn a_view_that_hears_needs_no_page_behind_the_window() {
-    const HEARS: &str = r#"{"id":"events.hear","required":true,"why":"Hear.","on":"tasks"}"#;
+    const HEARS: &str = r#"{"id":"events.hear","required":true,"why":"Hear.","event":"tasks"}"#;
     let views = r#"{"views":[{"id":"open","title":"Open","icon":"list","entry":"view.html"}]}"#;
     let said = manifest("open-tasks", &[VIEWS, HEARS], all_systems(), views);
     let dir = folder(&[("manifest.json", &said), ("view.html", b"x")]);
@@ -334,9 +384,13 @@ fn a_view_that_hears_needs_no_page_behind_the_window() {
 
 #[test]
 fn the_rules_tell_what_is_known_of_any_package() {
-    let said = rules();
+    let said = rules().unwrap();
 
-    assert_eq!(said.permissions.len(), permission::TABLE.len());
+    let served = permission::TABLE.iter().filter(|one| served(one.id));
+    let told: Vec<_> = said.permissions.iter().map(|one| one.id).collect();
+    assert_eq!(told, served.map(|one| one.id).collect::<Vec<_>>());
+    assert_eq!(said.reserved, RESERVED_IDS);
+    assert_eq!(said.reserved_prefix, "tisty-");
     assert_eq!(said.methods, methods());
     assert!(said.licenses.iter().all(|one| license::fits(one)));
     assert!(said.licenses.iter().any(|one| one == "GPL-3.0-or-later"));
@@ -344,7 +398,8 @@ fn the_rules_tell_what_is_known_of_any_package() {
     assert_eq!(said.limits.creates, create::MOST);
     assert_eq!(said.limits.starts, create::MOST_STARTS);
     assert_eq!(said.limits.start_bytes, create::LONGEST_START);
-    assert_eq!(said.api, "1.0.0");
+    assert_eq!(said.api, tisty_plugin::api::newest().to_string());
+    assert_eq!(said.since["1.0"], "1.61.0");
 }
 
 #[test]
@@ -360,7 +415,7 @@ fn the_rules_serve_each_file_as_a_package_is_told_to_be() {
         "f.woff2",
     ];
     let policy = frame::policy(OWN);
-    let said = rules();
+    let said = rules().unwrap();
 
     for name in names {
         let ending = name
@@ -391,4 +446,85 @@ fn the_reasons_a_language_lacks_are_told_and_nothing_is_refused_for_it() {
 
     assert_eq!(said.unsaid["es"], ["ui.views"]);
     assert_eq!(said.unsaid["fr"], ["tasks.read", "ui.commands", "ui.views"]);
+}
+
+#[test]
+fn what_goes_away_is_told_apart_calls_from_permissions_with_what_to_use() {
+    let gone = |name, instead| Going {
+        name,
+        since: "1.1",
+        instead,
+    };
+    let said = Deprecated::of(
+        &[gone("docs.old", "docs.list")],
+        &[
+            (PERMISSIONS, gone("docs.all", "docs.read")),
+            ("libraries", gone("mermaid@12", "mermaid@13")),
+        ],
+    );
+
+    assert_eq!(
+        serde_json::to_value(said).unwrap(),
+        serde_json::json!({
+            "calls": { "docs.old": { "since": "1.1", "instead": "docs.list" } },
+            "permissions": { "docs.all": { "since": "1.1", "instead": "docs.read" } },
+        })
+    );
+}
+
+#[test]
+fn what_reads_a_document_is_told_with_both_permissions_that_open_it() {
+    let said = methods();
+
+    for name in [
+        "docs.get",
+        "docs.list",
+        "docs.listBlocks",
+        "docs.listFolders",
+        "docs.search",
+    ] {
+        assert_eq!(said[name], ["docs.read", "docs.private"], "{name}");
+    }
+    assert_eq!(said["ui.setItems"], ["ui.bars", "ui.views"]);
+    assert_eq!(said["linked.check"], LINKED);
+}
+
+#[test]
+fn the_rules_tell_the_limits_of_each_call_and_of_each_argument() {
+    let said = rules().unwrap();
+    let search = &said.calls["tasks.search"];
+    let create = &said.calls["tasks.create"];
+
+    assert_eq!(search.arguments["limit"]["maximum"], 50);
+    assert_eq!(search.limits["callsInAWhile"], 20);
+    assert_eq!(create.arguments["steps"]["maxItems"], 50);
+    assert_eq!(create.arguments["steps[]"]["maxLength"], 500);
+    assert_eq!(said.calls["block.resize"].limits["heightMost"], 12_000);
+    assert!(
+        said.calls["docs.update"]
+            .refusals
+            .contains(&"too-big".to_owned())
+    );
+    assert!(
+        said.methods
+            .keys()
+            .all(|name| said.calls.contains_key(*name))
+    );
+}
+
+#[test]
+fn the_rules_tell_the_icons_and_what_may_only_be_optional() {
+    let said = rules().unwrap();
+    let optional: Vec<_> = said
+        .permissions
+        .iter()
+        .filter(|one| one.optional_only)
+        .map(|one| one.id)
+        .collect();
+    let holds = |names: &Value, name: &str| names.as_array().unwrap().contains(&name.into());
+
+    assert_eq!(optional, ["docs.locked", "notices.show", "agents.sessions"]);
+    assert!(holds(&said.manifest.icons, "leaf"));
+    assert!(holds(&said.manifest.folder_hues, "teal"));
+    assert_eq!(said.manifest.limits["titleCharacters"], 60);
 }

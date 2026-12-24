@@ -21,10 +21,11 @@ pub fn person(record: &Installed, method: Method) -> Option<Lacks> {
         Method::LinkedAsk | Method::LinkedCheck => holds_linked(record),
         _ => ways().any(|one| holds(record, one)),
     };
-    if held {
-        return None;
-    }
     let offered = |one: &str| record.off().iter().any(|off| off.id == one);
+    if held {
+        let also = method.also().filter(|one| !holds(record, one))?;
+        return Some(missing(record, also));
+    }
     let askable = ways().find(|one| offered(one));
     let can = match method {
         Method::LinkedAsk | Method::LinkedCheck => LINKED.iter().any(|one| offered(one)),
@@ -38,6 +39,20 @@ pub fn person(record: &Installed, method: Method) -> Option<Lacks> {
             false => Ask::Never,
         },
     })
+}
+
+/// What a call that needs one more permission than its own says when that one is missing.
+pub fn of(record: &Installed, permission: &'static str) -> Refused {
+    Refused::Lacks(missing(record, permission))
+}
+
+fn missing(record: &Installed, permission: &'static str) -> Lacks {
+    let off = record.off().iter().any(|off| off.id == permission);
+    Lacks {
+        by: By::Person,
+        permission,
+        ask: if off { Ask::Settings } else { Ask::Never },
+    }
 }
 
 pub fn nowhere(method: Method) -> Option<Lacks> {
@@ -56,7 +71,7 @@ pub fn taken_back(now: Option<&Installed>, method: Method) -> Refused {
     match now.map(|now| person(now, method)) {
         Some(Some(lacks)) => Refused::Lacks(lacks),
         Some(None) if method.permission().starts_with("linked.") => Refused::Unapproved,
-        _ => Refused::Denied,
+        _ => Refused::Stopped,
     }
 }
 

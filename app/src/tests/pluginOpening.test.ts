@@ -8,7 +8,7 @@ import { copied } from "../api/app";
 import { pluginConfigure } from "../api/pluginKeeping";
 import { pluginCall, pluginSees } from "../api/plugins";
 import { BridgeRefusal, type Method } from "../plugins/bridge";
-import { handOf } from "../plugins/gesture";
+import { handOf, oneGesture } from "../plugins/gesture";
 import {
   askedOf,
   COPY_METHOD,
@@ -288,6 +288,16 @@ describe("leaves", () => {
     expect(leave).not.toHaveBeenCalled();
   });
 
+  it("goes nowhere when given what it does not take", async () => {
+    const leave = vi.fn();
+    const { run } = leaves(leave, () => true)[LEAVE_METHOD];
+    await expect(run({})).resolves.toBeNull();
+    leave.mockClear();
+
+    await expect(run({ to: "docs" })).rejects.toMatchObject({ code: "invalid" });
+    expect(leave).not.toHaveBeenCalled();
+  });
+
   it("answers null with nowhere to leave to", async () => {
     await expect(leaves(undefined, () => true)[LEAVE_METHOD].run(undefined)).resolves.toBeNull();
   });
@@ -341,6 +351,29 @@ describe("opens", () => {
     expect(opened).toHaveBeenCalledWith({ kind: "doc", id: "d1" });
   });
 
+  it("opens a file only right after a press, and spends it whether or not it can be read", async () => {
+    const hand = oneGesture();
+    const { [OPEN_METHOD]: open } = opens("my-plugin", () => true, hand);
+    const file = { kind: "file", id: "files/ticket.pdf" };
+
+    await expect(open.run(file)).resolves.toBeNull();
+    await expect(open.run({ ...file, inFolder: true })).resolves.toBeNull();
+    expect(opener).not.toHaveBeenCalled();
+    expect(call).not.toHaveBeenCalled();
+
+    hand.made();
+    await open.run(file);
+    expect(opened).toHaveBeenCalledExactlyOnceWith(file);
+    await open.run(file);
+    expect(opened).toHaveBeenCalledOnce();
+
+    hand.made();
+    call.mockRejectedValueOnce(new Error("denied"));
+    await expect(open.run(file)).resolves.toBeNull();
+    await open.run(file);
+    expect(opened).toHaveBeenCalledOnce();
+  });
+
   it("answers null without opening when it cannot be read", async () => {
     call.mockRejectedValue(new Error("denied"));
     await expect(run(() => true, { kind: "task", id: "t1" })).resolves.toBeNull();
@@ -348,17 +381,34 @@ describe("opens", () => {
   });
 
   it.each([
-    { message: "missing", opens: 1 },
-    { message: "too-big", opens: 1 },
-    { message: "denied", opens: 0 },
+    { message: "missing", by: ["my-plugin"], opens: 1 },
+    { message: "missing", by: ["another"], opens: 0 },
+    { message: "too-big", by: [], opens: 1 },
+    { message: "denied", by: ["my-plugin"], opens: 0 },
   ])(
-    "lets the window tell the person of a doc in reach with no words here: $message",
-    async ({ message, opens: times }) => {
+    "lets the window tell the person of a doc with no words here only when in reach: $message, $by",
+    async ({ message, by, opens: times }) => {
       call.mockRejectedValue({ code: 8, message });
+      vi.mocked(pluginSees).mockResolvedValue({
+        locked: false,
+        archived: false,
+        by: Object.fromEntries(by.map((one) => [one, null])),
+      });
       await expect(run(() => true, { kind: "doc", id: "d1" })).resolves.toBeNull();
       expect(opened).toHaveBeenCalledTimes(times);
     },
   );
+
+  it("never opens a task it is told is missing, even when its id is one of a document it reaches", async () => {
+    call.mockRejectedValue({ code: 8, message: "missing" });
+    vi.mocked(pluginSees).mockResolvedValue({
+      locked: false,
+      archived: false,
+      by: { "my-plugin": null },
+    });
+    await expect(run(() => true, { kind: "task", id: "t1" })).resolves.toBeNull();
+    expect(opened).not.toHaveBeenCalled();
+  });
 
   it("does not even read when not allowed beforehand", async () => {
     await expect(run(() => false, { kind: "task", id: "t1" })).resolves.toBeNull();

@@ -48,17 +48,17 @@ pub struct DocCard {
         feature = "contract",
         schemars(description = "The language it is written in, or null when it says none.")
     )]
-    pub lang: Option<String>,
+    pub language: Option<String>,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "When it was made, or null when that is not known.")
     )]
-    pub made_at: Option<String>,
+    pub created_at: Option<String>,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "When it was last written, or null when that is not known.")
     )]
-    pub wrote_at: Option<String>,
+    pub changed_at: Option<String>,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "Whether it is locked, by itself or by what holds it.")
@@ -120,14 +120,102 @@ pub struct IdeaMark {
     pub via: Option<String>,
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "Why it asks for a look, or null.")
+        schemars(description = "Why it should go, or null when the assistant did not say.")
     )]
-    pub reason: Option<String>,
+    pub reason: Option<IdeaReason>,
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "What it points to in its place, or null.")
+        schemars(
+            description = "What holds it now, for one that is duplicate, moved or superseded, or null."
+        )
     )]
-    pub instead: Option<String>,
+    pub instead: Option<IdeaInstead>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+#[cfg_attr(
+    feature = "contract",
+    derive(schemars::JsonSchema),
+    schemars(description = "Why an idea should go.")
+)]
+pub enum IdeaReason {
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "It says the same as another.")
+    )]
+    Duplicate,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "It is somewhere else now.")
+    )]
+    Moved,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "Another took its place.")
+    )]
+    Superseded,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "What it says is not so.")
+    )]
+    Wrong,
+    #[cfg_attr(feature = "contract", schemars(description = "Its time has passed."))]
+    Obsolete,
+    #[cfg_attr(feature = "contract", schemars(description = "It was only a jotting."))]
+    Scratch,
+}
+
+impl IdeaReason {
+    /// None for a word a later Tisty wrote in the log.
+    pub fn named(said: &str) -> Option<Self> {
+        match said {
+            "duplicate_of" => Some(Self::Duplicate),
+            "moved" => Some(Self::Moved),
+            "superseded" => Some(Self::Superseded),
+            "wrong" => Some(Self::Wrong),
+            "obsolete" => Some(Self::Obsolete),
+            "scratch" => Some(Self::Scratch),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "contract",
+    derive(schemars::JsonSchema),
+    schemars(description = "What holds now what an idea said.")
+)]
+pub struct IdeaInstead {
+    #[cfg_attr(feature = "contract", schemars(description = "What it is."))]
+    pub kind: InsteadKind,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "Its id, as tasks.get or docs.get takes it. It may be gone, or out of reach."
+        )
+    )]
+    pub id: String,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "The heading of the idea in that document, or null for all of it.")
+    )]
+    pub heading: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+#[cfg_attr(
+    feature = "contract",
+    derive(schemars::JsonSchema),
+    schemars(description = "What a mark points to.")
+)]
+pub enum InsteadKind {
+    #[cfg_attr(feature = "contract", schemars(description = "A task."))]
+    Task,
+    #[cfg_attr(feature = "contract", schemars(description = "A document."))]
+    Doc,
 }
 
 #[derive(Debug, Serialize, PartialEq, Eq)]

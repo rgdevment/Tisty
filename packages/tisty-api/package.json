@@ -3,10 +3,11 @@
   "private": true,
   "version": "0.1.0",
   "description": "The public types of Tisty's API, the only thing a plugin takes from Tisty.",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./patience": "./patience.ts"
   },
   "devDependencies": {
     "vitest": "*"

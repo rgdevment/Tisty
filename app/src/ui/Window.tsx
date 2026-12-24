@@ -1,7 +1,7 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { platform } from "tisty-platform";
 import { keepClosing, keepLocale, keepTheme, type Settings, type Waking, wakeFor } from "../core";
-import { PLUGINS } from "../featureFlags";
+import { COMMUNITY_PLUGINS } from "../featureFlags";
 import { adopt, fill, spokenTongues, t } from "../locales";
 import ThemePicker from "../plugins/ThemePicker";
 import { saidPlainly } from "../refusal";
@@ -97,7 +97,7 @@ export default function Window({
         <LookOptions />
         <Translucent busy={busy} run={run} tell={tell} />
 
-        {PLUGINS && <ThemePicker tell={tell} />}
+        {COMMUNITY_PLUGINS && <ThemePicker tell={tell} />}
 
         <TextSize tell={tell} />
 

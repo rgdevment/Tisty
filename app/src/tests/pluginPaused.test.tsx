@@ -13,6 +13,10 @@ const ipc = vi.hoisted(() => ({
   places: { lists: [], folders: [] } as unknown,
 }));
 
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
+  COMMUNITY_PLUGINS: true,
+}));
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string, args?: Record<string, unknown>) => {
     ipc.calls.push({ cmd, args: args ?? {} });
@@ -47,7 +51,7 @@ const asking = (id: string, over: Partial<Asked> = {}): Asked => {
 };
 
 const row = (over: Partial<Row> = {}): Row => ({
-  id: "brain",
+  id: "brainsty",
   name: "Cerebro",
   version: "1.0.0",
   provenance: "reviewedToChangeTisty",
@@ -55,6 +59,7 @@ const row = (over: Partial<Row> = {}): Row => ({
   standing: "ready",
   why: null,
   about: null,
+  repository: null,
   failed: false,
   stopped: false,
   granted: [],
@@ -63,7 +68,7 @@ const row = (over: Partial<Row> = {}): Row => ({
 });
 
 const update = (asks: Asked[]): PausedUpdate => ({
-  id: "brain",
+  id: "brainsty",
   version: "1.1.0",
   print: "print-1.1.0",
   asks,
@@ -81,7 +86,7 @@ const mount = async (rows: Row[], asks: Asked[]) => {
 };
 
 const brain = () => {
-  const found = document.querySelector<HTMLElement>('[data-plugin="brain"]');
+  const found = document.querySelector<HTMLElement>('[data-plugin="brainsty"]');
   if (!found) throw new Error("no row for brain");
   return within(found);
 };

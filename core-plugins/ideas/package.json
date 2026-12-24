@@ -1,23 +1,22 @@
 {
   "name": "tisty-plugin-ideas",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.5",
   "description": "Tisty's official Ideas, built as a plugin package.",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "type": "module",
-  "scripts": {
-    "check": "tsc -p .",
-    "build": "node build.mjs"
+  "engines": {
+    "node": ">=22.18"
   },
-  "dependencies": {
-    "react": "19.3.1",
-    "react-dom": "19.3.1"
+  "scripts": {
+    "types": "tsc -p .",
+    "build": "node build.mjs",
+    "test": "node --test \"tests/**/*.test.ts\"",
+    "check": "node sdk/check.mjs --official"
   },
   "devDependencies": {
-    "@types/react": "19.3.3",
-    "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.3.1",
-    "tisty-api": "file:../../packages/tisty-api",
+    "@types/node": "22.20.8",
+    "playwright-core": "1.65.2",
     "typescript": "7.0.2",
     "vite": "8.4.1"
   }

@@ -81,15 +81,15 @@ describe("the words a plugin permission is told in", () => {
 
   it("says in English and Spanish which systems and which Tisty a plugin runs on", () => {
     expect(refusedAs("systemOther", "macOS")).toBe("It runs on macOS, not on this system.");
-    expect(refusedAs("tistyOther", ">=1.70.0")).toBe(
-      "It runs on Tisty >=1.70.0, and yours is not in that range.",
+    expect(refusedAs("tistyOther", "1.70.0")).toBe(
+      "It needs Tisty 1.70.0 or newer. Update Tisty first.",
     );
 
     adopt("es");
 
     expect(refusedAs("systemOther", "macOS")).toBe("Funciona en macOS, no en este sistema.");
-    expect(refusedAs("tistyOther", ">=1.70.0")).toBe(
-      "Funciona con Tisty >=1.70.0, y el tuyo no está en ese rango.",
+    expect(refusedAs("tistyOther", "1.70.0")).toBe(
+      "Necesita Tisty 1.70.0 o una versión más nueva. Actualiza Tisty primero.",
     );
   });
 
@@ -99,7 +99,7 @@ describe("the words a plugin permission is told in", () => {
 
   it("fills a refusal with the name it was about", () => {
     expect(refusedAs("overCeiling", "processes.run")).toBe(
-      "It needs a permission its origin does not allow: Run programs on this computer. It does not install.",
+      "It needs a permission Tisty gives only to plugins it approved for that: Run programs on this computer. It does not install.",
     );
     expect(refusedAs("lookAgain")).toBe("The package changed since you chose it. Choose it again.");
   });
@@ -254,9 +254,9 @@ describe("what a way of installing takes", () => {
 
 describe("the warning on a single permission", () => {
   it("warns for a risky or critical one of a community plugin", () => {
-    expect(warningFor(false, asking({ id: "network", class: "risky" }))).toEqual({
+    expect(warningFor(false, asking({ id: "network.fetch", class: "risky" }))).toEqual({
       class: "risky",
-      ids: ["network"],
+      ids: ["network.fetch"],
     });
     expect(warningFor(false, asking({ id: "processes.run", class: "critical" }))?.class).toBe(
       "critical",

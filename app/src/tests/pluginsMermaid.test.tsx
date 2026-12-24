@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { PLUGINS } from "../featureFlags";
 import { adopt, fill, t } from "../locales";
 import { setOpen } from "../plugins/host";
@@ -13,6 +13,10 @@ const ipc = vi.hoisted(() => ({
   open: [] as unknown,
 }));
 
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
+  COMMUNITY_PLUGINS: true,
+}));
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string, args?: Record<string, unknown>) => {
     ipc.calls.push({ cmd, args: args ?? {} });
@@ -154,12 +158,14 @@ describe("the mermaid picker in Settings > Plugins", () => {
   });
 });
 
-describe("the refusal of a plugin that goes by a code language", () => {
-  it("names the language, in each language", () => {
+describe("the refusal of a plugin that wants Tisty's mermaid and does not draw its blocks", () => {
+  it("names the library and says it can bring its own, in each language", () => {
     for (const tongue of ["en", "es", "fr"] as const) {
       adopt(tongue);
-      expect(refusedAs("languageId", "python")).toBe(fill("pluginNoLanguageId", "python"));
-      expect(refusedAs("languageId", "python")).toContain("python");
+      expect(refusedAs("libraryLent", "mermaid@12")).toBe(
+        fill("pluginNoLibraryLent", "mermaid@12"),
+      );
+      expect(refusedAs("libraryLent", "mermaid@12")).toContain("mermaid@12");
     }
   });
 });

@@ -30,6 +30,10 @@ jobs:
           node-version: 22
           package-manager-cache: false
       - run: npm run check
+      - name: Whether sdk/ is behind, which fails nothing
+        if: matrix.os == 'windows-latest'
+        continue-on-error: true
+        run: node sdk/update.mjs --check
 
   advisories:
     name: known vulnerabilities

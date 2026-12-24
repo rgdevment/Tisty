@@ -10,10 +10,11 @@ use crate::contributes::{bad, key_well_formed, keyed, title};
 pub const FIELD: &str = "kind";
 
 const KIND: &str = "documents";
-const MOST: usize = 10;
+pub(crate) const MOST: usize = 10;
 
 /// A type of document as its plugin declares it, in the shape Tisty's own types have in the core.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DocumentType {
     pub kind: String,
     /// What Settings calls it; it never travels in the log, so without the plugin the kind is shown.
@@ -28,6 +29,7 @@ pub struct DocumentType {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct Marker {
     pub field: String,
@@ -35,6 +37,7 @@ pub struct Marker {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum Maker {
     Person,
@@ -43,35 +46,44 @@ pub enum Maker {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(rename_all = "kebab-case")]
 pub enum Mode {
     Free,
+    #[cfg_attr(feature = "contract", schemars(skip))]
     AppendDated,
+    #[cfg_attr(feature = "contract", schemars(skip))]
     AppendEntries,
     None,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(rename_all = "kebab-case")]
 pub enum Rewrite {
     Yes,
     No,
+    #[cfg_attr(feature = "contract", schemars(skip))]
     KeepEntries,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct Write {
     pub mode: Mode,
+    #[serde(default)]
+    #[cfg_attr(feature = "contract", schemars(skip))]
     pub signed: bool,
     pub rewrite: Rewrite,
     pub attach: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "contract", schemars(skip))]
     pub persons: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct Place {
     pub makes: bool,
     pub takes_pages: bool,
@@ -91,6 +103,7 @@ impl Place {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum Agents {
     Closed,
@@ -99,6 +112,7 @@ pub enum Agents {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum Share {
     Never,
@@ -106,6 +120,7 @@ pub enum Share {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum Plugins {
     Hidden,
@@ -117,6 +132,7 @@ pub enum Plugins {
 pub const INDICES: [&str; 4] = ["brain", "alike", "review", "forgotten"];
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct Proposal {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -133,7 +149,8 @@ pub struct Proposal {
 
 // Everything Tisty's own types say is read, so what a plugin cannot say yet is refused by its reason and not as an unknown field.
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub(crate) struct SaidDocument {
     kind: String,
     #[serde(default)]
@@ -142,14 +159,18 @@ pub(crate) struct SaidDocument {
     made_by: Maker,
     write: Write,
     #[serde(default)]
+    #[cfg_attr(feature = "contract", schemars(skip))]
     place: Option<Place>,
     #[serde(default)]
     policy: Proposal,
     #[serde(default)]
+    #[cfg_attr(feature = "contract", schemars(skip))]
     name: Option<IgnoredAny>,
     #[serde(default)]
+    #[cfg_attr(feature = "contract", schemars(skip))]
     entries: Option<IgnoredAny>,
     #[serde(default)]
+    #[cfg_attr(feature = "contract", schemars(skip))]
     texts: Option<IgnoredAny>,
 }
 

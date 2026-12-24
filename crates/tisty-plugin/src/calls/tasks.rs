@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::{Call, Change, Day, Few, Id, Listed, Maybe, Text, WholeDay};
+use super::{Call, Day, Few, Id, Listed, Maybe, Text, WholeDay};
 
 pub mod cards;
 pub mod journal;
@@ -92,7 +92,9 @@ pub struct TasksListLists {}
 pub struct TasksCreate {
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "What the task says, with no control characters.")
+        schemars(
+            description = "What the task says, up to 500 characters and with no control ones."
+        )
     )]
     pub title: Text<LONGEST_TITLE>,
     #[serde(default)]
@@ -106,7 +108,7 @@ pub struct TasksCreate {
     #[serde(default)]
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "Its first steps, in order.")
+        schemars(description = "Its first steps, in order: up to 50, each up to 500 characters.")
     )]
     pub steps: Few<Text<LONGEST_STEP>, MOST_STEPS>,
     #[serde(default)]
@@ -123,66 +125,6 @@ pub struct TasksCreate {
         schemars(description = "The day it is due by, written as day is.")
     )]
     pub deadline: Maybe<Day>,
-}
-
-#[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
-#[serde(deny_unknown_fields)]
-pub struct TasksUpdate {
-    #[cfg_attr(feature = "contract", schemars(description = "The id of the task."))]
-    pub id: Id,
-    #[serde(default)]
-    #[cfg_attr(
-        feature = "contract",
-        schemars(description = "What the task is to say.")
-    )]
-    pub title: Maybe<Text<LONGEST_TITLE>>,
-    #[serde(default)]
-    #[cfg_attr(
-        feature = "contract",
-        schemars(description = "The id of the list to move it to.")
-    )]
-    pub list: Maybe<Id>,
-    #[serde(default)]
-    #[cfg_attr(
-        feature = "contract",
-        schemars(
-            description = "The day it is for, as 2026-12-21, or 2026-12-21T09:30 with an hour in this computer's zone. Null takes it off."
-        )
-    )]
-    pub day: Change<Day>,
-    #[serde(default)]
-    #[cfg_attr(
-        feature = "contract",
-        schemars(description = "The day it is due by, written as day is. Null takes it off.")
-    )]
-    pub deadline: Change<Day>,
-}
-
-#[derive(Debug, Deserialize)]
-#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
-#[serde(deny_unknown_fields)]
-pub struct TasksUpdateSteps {
-    #[cfg_attr(feature = "contract", schemars(description = "The id of the task."))]
-    pub task: Id,
-    #[serde(default)]
-    #[cfg_attr(
-        feature = "contract",
-        schemars(description = "Steps to add at the end, in order.")
-    )]
-    pub add: Few<Text<LONGEST_STEP>, MOST_STEPS>,
-    #[serde(default)]
-    #[cfg_attr(
-        feature = "contract",
-        schemars(description = "The ids of the steps to tick.")
-    )]
-    pub tick: Few<Id, MOST_STEPS>,
-    #[serde(default)]
-    #[cfg_attr(
-        feature = "contract",
-        schemars(description = "The ids of the steps to open again.")
-    )]
-    pub untick: Few<Id, MOST_STEPS>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -234,16 +176,6 @@ impl Call for TasksListLists {
 
 impl Call for TasksCreate {
     const NAME: &'static str = "tasks.create";
-    type Value = TaskWritten;
-}
-
-impl Call for TasksUpdate {
-    const NAME: &'static str = "tasks.update";
-    type Value = TaskWritten;
-}
-
-impl Call for TasksUpdateSteps {
-    const NAME: &'static str = "tasks.updateSteps";
     type Value = TaskWritten;
 }
 

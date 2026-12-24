@@ -5,9 +5,10 @@
     "day": { "title": "Diario", "hint": "¿Qué pasó hoy?", "to": "la página de hoy de tu diario" }
   },
   "permissions": {
-    "ui.sheets.others": "Mostrar tu diario con el lugar para escribir hoy.",
-    "docs.private": "Abrir tu diario.",
+    "ui.sheets-others": "Mostrar tu diario con el lugar para escribir hoy.",
+    "docs.private": "Abrir tu diario. Nunca lee tus días.",
     "docs.write": "Agregar lo que escribes a la página de hoy.",
+    "store.own": "Guardar en este equipo lo que escribes y aún no envías.",
     "ui.capture": "Agregar el modo Diario a la captura rápida.",
     "ui.open": "Llevarte a la página de hoy después de escribir en ella."
   }

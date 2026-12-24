@@ -1,8 +1,9 @@
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { OpenPlugin, PluginSetting } from "tisty-api";
+import type { PluginSetting } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Asked, Kept, PausedUpdate, Row } from "../api/pluginKeeping";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { adopt, fill, t } from "../locales";
 import { refusedAs } from "../plugins/keeping";
 import PluginWindow from "../plugins/PluginWindow";
@@ -84,6 +85,7 @@ const row = (over: Partial<Row> = {}): Row => ({
   standing: "ready",
   why: null,
   about: null,
+  repository: null,
   failed: false,
   stopped: false,
   granted: [],
@@ -142,10 +144,22 @@ const opened: OpenPlugin = {
     views: [],
     bars: [],
     blocks: [],
-    settings: [{ id: "compact", type: "toggle", title: "Compact", default: false }],
+    settings: [{ id: "compact", kind: "toggle", title: "Compact", default: false }],
   },
   locales: { es: { name: "Ordenador" } },
 };
+
+describe("a plugin the person turned off, in its settings", () => {
+  it("is not said to be on, and is turned on from there", async () => {
+    await mount(row({ turnedOff: true }));
+
+    expect(screen.queryByText(new RegExp(t("pluginStandingReady")))).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain(t("pluginTurnedOffWhy"));
+    await userEvent.click(screen.getByRole("button", { name: t("pluginTurnOn") }));
+
+    expect(called("plugin_turn_on")).toHaveLength(1);
+  });
+});
 
 describe("the permission a plugin's window opens at", () => {
   const runs = asking("processes.run", { class: "critical" });
@@ -219,10 +233,10 @@ describe("a plugin's own window", () => {
   });
 
   it("says an official comes from Tisty and not who reviewed it", async () => {
-    await mount(row({ id: "brain", official: true, provenance: "reviewed" }));
+    await mount(row({ id: "brainsty", official: true, provenance: "reviewed" }));
 
-    expect(plugin("brain").getByText(/From Tisty/)).toBeTruthy();
-    expect(plugin("brain").queryByText(t("pluginFromReviewed"))).toBeNull();
+    expect(plugin("brainsty").getByText(/From Tisty/)).toBeTruthy();
+    expect(plugin("brainsty").queryByText(t("pluginFromReviewed"))).toBeNull();
   });
 
   it("says why it asks for what was left off, and for what its new version asks, in the language Tisty speaks", async () => {
@@ -280,7 +294,7 @@ describe("a plugin's own window", () => {
     const typing = async () => {
       ipc.held = { label: "one" };
       const settings: PluginSetting[] = [
-        { id: "label", type: "text", title: "Label", default: "" },
+        { id: "label", kind: "text", title: "Label", default: "" },
       ];
       await mount(row(), {
         package: { ...opened, contributes: { ...opened.contributes, settings } },
@@ -410,6 +424,23 @@ describe("a plugin's own window", () => {
     expect(stopped.getByRole("button", { name: t("pluginTurnOn") })).toBeTruthy();
   });
 
+  it.each([
+    ["security", "pluginWithdrawnSecurity"],
+    ["terms", "pluginWithdrawnTerms"],
+  ] as const)(
+    "says why the directory withdrew one for %s and lets it be turned on",
+    async (reason, word) => {
+      await mount(row({ withdrawn: { reason, why: "It sent your titles away." } }));
+
+      const paused = plugin("acme.tidy");
+      expect(paused.getByRole("status").textContent).toBe(
+        `${t("pluginPaused")} · ${fill(word, "It sent your titles away.")}`,
+      );
+      await userEvent.click(paused.getByRole("button", { name: t("pluginTurnOn") }));
+      await waitFor(() => expect(called("plugin_turn_on")[0].args).toEqual({ id: "acme.tidy" }));
+    },
+  );
+
   it("shows no stopped status or turn on button for a plugin that runs", async () => {
     await mount(row({ stopped: false }));
 
@@ -440,9 +471,9 @@ describe("a plugin's own window", () => {
   );
 
   it("offers back an official that a failed start left out", async () => {
-    await mount(row({ id: "brain", official: true, provenance: "reviewed", failed: true }));
+    await mount(row({ id: "brainsty", official: true, provenance: "reviewed", failed: true }));
 
-    await userEvent.click(plugin("brain").getByRole("button", { name: t("pluginTurnOn") }));
+    await userEvent.click(plugin("brainsty").getByRole("button", { name: t("pluginTurnOn") }));
 
     await waitFor(() => expect(called("plugins_resume")).toHaveLength(1));
     expect(called("plugin_turn_on")).toEqual([]);
@@ -639,9 +670,9 @@ describe("a plugin's own window", () => {
 
 describe("a plugin's own window, paused for what its new version asks", () => {
   const paused = (asks: Asked[]) => {
-    const update: PausedUpdate = { id: "brain", version: "1.1.0", print: "print-1.1.0", asks };
+    const update: PausedUpdate = { id: "brainsty", version: "1.1.0", print: "print-1.1.0", asks };
     return mount(
-      row({ id: "brain", name: "Cerebro", official: true, provenance: "reviewedToChangeTisty" }),
+      row({ id: "brainsty", name: "Cerebro", official: true, provenance: "reviewedToChangeTisty" }),
       { paused: update },
     );
   };
@@ -682,7 +713,7 @@ describe("a plugin's own window, paused for what its new version asks", () => {
 
     await waitFor(() => expect(called("plugin_update_approve")).toHaveLength(1));
     expect(called("plugin_update_approve")[0].args).toEqual({
-      id: "brain",
+      id: "brainsty",
       print: "print-1.1.0",
       within: {},
     });
@@ -703,7 +734,7 @@ describe("a plugin's own window, paused for what its new version asks", () => {
 
     await waitFor(() => expect(called("plugin_update_approve")).toHaveLength(1));
     expect(called("plugin_update_approve")[0].args).toEqual({
-      id: "brain",
+      id: "brainsty",
       print: "print-1.1.0",
       within: { [narrow.key]: "L1" },
     });

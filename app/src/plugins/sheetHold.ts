@@ -25,7 +25,8 @@ const told = (args: unknown): string | null => {
   const text = (args as { text?: unknown } | null)?.text;
   if (Object.keys(args ?? {}).some((one) => one !== "text")) throw new BridgeRefusal("invalid");
   if (text === null) return null;
-  if (typeof text !== "string" || text.length > TEXT_AT_MOST) throw new BridgeRefusal("invalid");
+  if (typeof text !== "string") throw new BridgeRefusal("invalid");
+  if (text.length > TEXT_AT_MOST) throw new BridgeRefusal("too-big");
   return text;
 };
 
@@ -104,7 +105,7 @@ export function holdOn(shown: Shown, methods: Record<string, Method>): Hold {
     if (text !== null) void queued(file, land);
   };
   const holding = () => text !== null;
-  const forgotten = keepsWords(plugin, holding);
+  const forgotten = keepsWords(plugin, doc, holding);
   const letGo = holds(flush, { holding });
   const gone = () => {
     letGo();
@@ -130,7 +131,7 @@ export function holdOn(shown: Shown, methods: Record<string, Method>): Hold {
 
   return {
     say: async (args) => {
-      if (!writable()) throw new BridgeRefusal("denied");
+      if (!writable()) throw new BridgeRefusal("locked");
       const said = told(args);
       text = said === landed && sent === 0 ? null : said;
       basis = undefined;

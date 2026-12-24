@@ -1,5 +1,5 @@
-import type { OpenPlugin } from "tisty-api";
 import { zoomOf } from "tisty-editor/read";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { inert } from "./inert";
 import { onChange } from "./lacking";
 import { lookNow, onLook } from "./look";

@@ -6,13 +6,13 @@ use std::time::{Duration, Instant};
 use reqwest::Url;
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
 use serde_json::Value;
-use tisty_plugin::bridge::{Method, holds};
+use tisty_plugin::bridge::Method;
 use tisty_plugin::calls::computer::{Fetched, LONGEST_SENT, MOST_HEADERS, NetworkFetch, Verb};
 use tisty_plugin::calls::{Fault, read};
 use tisty_plugin::record::Installed;
 use tisty_plugin::share;
 
-use super::{LONGEST_BODY, Refused, cut};
+use super::{LONGEST_BODY, Refused, admitted, cut, lacks};
 use crate::afar;
 
 // For the whole call, its answer read included, and under the window's own limit: the plugin hears what happened.
@@ -112,24 +112,22 @@ fn verb(said: Verb) -> reqwest::Method {
 }
 
 pub fn asked(record: &Installed, args: &Value) -> Result<Asked, Fault> {
-    if !holds(record, Method::NetworkFetch.permission()) {
-        return Err(Refused::Denied.into());
-    }
+    admitted(record, Method::NetworkFetch)?;
     let said: NetworkFetch = read(args)?;
     let mut url = Url::parse(said.url.as_str()).map_err(|_| Fault::invalid("url"))?;
     let hosts = share::hosts(record);
     if !within(&hosts, &url) {
-        return Err(Refused::Denied.into());
+        return Err(Refused::Lacks(lacks::Lacks::host()).into());
     }
     url.set_fragment(None);
     let does = said.method.0.unwrap_or(Verb::Get);
     let bare = matches!(does, Verb::Get | Verb::Head);
     let body = said.body.0;
-    if body
-        .as_ref()
-        .is_some_and(|body| bare || body.len() > LONGEST_SENT)
-    {
+    if bare && body.is_some() {
         return Err(Fault::invalid("body"));
+    }
+    if body.as_ref().is_some_and(|body| body.len() > LONGEST_SENT) {
+        return Err(Refused::TooBig.into());
     }
     Ok(Asked {
         plugin: record.id.clone(),

@@ -51,9 +51,9 @@ const asking = (id: string, over: Partial<Asked> = {}): Asked => {
 };
 
 const sheets = (kind = "diary", over: Partial<Asked> = {}) =>
-  asking("ui.sheets.others", { class: "risky", reach: { type: kind }, ...over });
+  asking("ui.sheets-others", { class: "risky", reach: { type: kind }, ...over });
 const network = (over: Partial<Asked> = {}) =>
-  asking("network", { class: "risky", reach: { hosts: ["api.example.com"] }, ...over });
+  asking("network.fetch", { class: "risky", reach: { hosts: ["api.example.com"] }, ...over });
 
 const leaving = () => screen.queryByText(t("pluginSheetLeaves"));
 
@@ -95,12 +95,12 @@ describe("the install dialog and what a sheet may send out", () => {
     name: "Acme Diary",
     version: "1.0.0",
     description: "A diary.",
+    author: "Ana Rojas",
     provenance: "listed",
     official: false,
     required: [sheets()],
     optional: [],
     withheld: [],
-    waiting: [],
     warnedRequired: null,
     linked: [],
     documents: [],
@@ -150,6 +150,7 @@ describe("the dialog of a paused update and what a sheet may send out", () => {
     standing: "ready",
     why: null,
     about: null,
+    repository: null,
     failed: false,
     stopped: false,
     granted,
@@ -200,6 +201,7 @@ describe("the dialog that allows a permission left off and what a sheet may send
     standing: "ready",
     why: null,
     about: null,
+    repository: null,
     failed: false,
     stopped: false,
     granted,
@@ -220,19 +222,19 @@ describe("the dialog that allows a permission left off and what a sheet may send
   };
 
   it("warns when the sheet being allowed meets a network the plugin already holds", async () => {
-    await turnOn([network()], [sheets("diary", { required: false })], "ui.sheets.others");
+    await turnOn([network()], [sheets("diary", { required: false })], "ui.sheets-others");
 
     expect(leaving()).toBeTruthy();
   });
 
   it("warns when the network being allowed meets a sheet the plugin already holds", async () => {
-    await turnOn([sheets("ideas")], [network({ required: false })], "network");
+    await turnOn([sheets("ideas")], [network({ required: false })], "network.fetch");
 
     expect(leaving()).toBeTruthy();
   });
 
   it("does not warn when the plugin holds neither of the other", async () => {
-    await turnOn([], [sheets("diary", { required: false })], "ui.sheets.others");
+    await turnOn([], [sheets("diary", { required: false })], "ui.sheets-others");
 
     expect(leaving()).toBeNull();
   });

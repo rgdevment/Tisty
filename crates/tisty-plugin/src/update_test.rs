@@ -13,7 +13,7 @@ fn contents_with(
     extra: &str,
 ) -> BTreeMap<String, Vec<u8>> {
     let kinds: Vec<&str> = permissions
-        .split(r#""type":""#)
+        .split(r#""kind":""#)
         .skip(1)
         .filter_map(|rest| rest.split('"').next())
         .collect();
@@ -175,13 +175,14 @@ fn an_optional_folder_widened_is_turned_off_not_asked() {
 
 #[test]
 fn more_network_hosts_are_asked() {
-    let few = r#"{"id":"network","why":"It needs it.","required":true,"hosts":["a.com"]}"#;
-    let more = r#"{"id":"network","why":"It needs it.","required":true,"hosts":["a.com","b.com"]}"#;
+    let few = r#"{"id":"network.fetch","why":"It needs it.","required":true,"hosts":["a.com"]}"#;
+    let more =
+        r#"{"id":"network.fetch","why":"It needs it.","required":true,"hosts":["a.com","b.com"]}"#;
     let was = installed(&listed_at("1.0.0", &[few]), Path::All);
 
     let paused = paused(update(&was, &listed_at("1.1.0", &[more])));
 
-    assert_eq!(ids(&paused.asks), ["network"]);
+    assert_eq!(ids(&paused.asks), ["network.fetch"]);
 }
 
 #[test]
@@ -255,7 +256,7 @@ fn two_asks() -> Paused {
     let (a, b, c) = (
         perm("store.own", true),
         perm("tasks.write", false),
-        perm("sync.round", true),
+        perm("sync.run", true),
     );
     let was = installed(&listed_at("1.0.0", &[&a]), Path::All);
     paused(update(&was, &listed_at("1.1.0", &[&a, &b, &c])))
@@ -264,7 +265,7 @@ fn two_asks() -> Paused {
 #[test]
 fn approving_all_grants_every_ask() {
     let record = approve(two_asks(), Path::All, true).unwrap().unwrap();
-    assert_eq!(ids(&record.granted), ["store.own", "sync.round"]);
+    assert_eq!(ids(&record.granted), ["store.own", "sync.run"]);
     assert_eq!(
         record
             .off()
@@ -284,7 +285,7 @@ fn an_optional_left_off_can_be_allowed_later_within_the_ceiling() {
 
     assert_eq!(
         ids(&record.granted),
-        ["store.own", "sync.round", "tasks.write"]
+        ["store.own", "sync.run", "tasks.write"]
     );
     assert!(record.off().is_empty());
     assert_eq!(
@@ -295,26 +296,29 @@ fn an_optional_left_off_can_be_allowed_later_within_the_ceiling() {
 
 #[test]
 fn an_optional_over_the_ceiling_cannot_be_allowed() {
-    let (a, b) = (perm("store.own", true), perm("sync.round", false));
-    let record = installed(&loose("1.0.0", &[&a, &b]), Path::All);
+    let (a, b) = (perm("store.own", true), perm("sync.run", false));
+    let mut admission = loose("1.0.0", &[&a, &b]);
+    admission.withheld.extend(admission.offered.pop());
+    let mut record = installed(&admission, Path::All);
+    record.declared[1].id = "docs.protect".to_owned();
     let over = record.declared[1].clone();
 
     assert!(record.off().is_empty());
     assert_eq!(
         allow(record, &over, true),
-        Err(Refusal::NotOffered("sync.round".to_owned()))
+        Err(Refusal::NotOffered("docs.protect".to_owned()))
     );
 }
 
 #[test]
 fn allowing_a_risky_optional_needs_the_warning() {
-    let (a, b) = (perm("store.own", true), perm("sync.round", false));
+    let (a, b) = (perm("store.own", true), perm("sync.run", false));
     let record = installed(&listed_at("1.0.0", &[&a, &b]), Path::RequiredOnly);
     let off = record.off()[0].clone();
 
     assert_eq!(
         allow(record.clone(), &off, false),
-        Err(Refusal::WarningUnread("sync.round".to_owned()))
+        Err(Refusal::WarningUnread("sync.run".to_owned()))
     );
     assert!(allow(record, &off, true).is_ok());
 }
@@ -324,7 +328,7 @@ fn approving_required_only_grants_just_the_required_asks() {
     let record = approve(two_asks(), Path::RequiredOnly, true)
         .unwrap()
         .unwrap();
-    assert_eq!(ids(&record.granted), ["store.own", "sync.round"]);
+    assert_eq!(ids(&record.granted), ["store.own", "sync.run"]);
 }
 
 #[test]
@@ -336,7 +340,7 @@ fn declining_the_asks_installs_nothing() {
 fn a_risky_ask_without_the_warning_is_refused() {
     assert_eq!(
         approve(two_asks(), Path::All, false),
-        Err(Refusal::WarningUnread("sync.round".to_owned()))
+        Err(Refusal::WarningUnread("sync.run".to_owned()))
     );
 }
 
@@ -363,13 +367,14 @@ fn a_new_required_permission_still_pauses_a_plugin_reviewed_to_change_tisty() {
 
 #[test]
 fn one_more_network_host_pauses_a_plugin_reviewed_to_change_tisty() {
-    let few = r#"{"id":"network","why":"It needs it.","required":true,"hosts":["a.com"]}"#;
-    let more = r#"{"id":"network","why":"It needs it.","required":true,"hosts":["a.com","b.com"]}"#;
+    let few = r#"{"id":"network.fetch","why":"It needs it.","required":true,"hosts":["a.com"]}"#;
+    let more =
+        r#"{"id":"network.fetch","why":"It needs it.","required":true,"hosts":["a.com","b.com"]}"#;
     let was = installed(&changing_tisty("1.0.0", &[few]), Path::All);
 
     let paused = paused(update(&was, &changing_tisty("1.1.0", &[more])));
 
-    assert_eq!(ids(&paused.asks), ["network"]);
+    assert_eq!(ids(&paused.asks), ["network.fetch"]);
 }
 
 const SKILLS: &str = "{home}/.claude/skills/**";
@@ -504,25 +509,25 @@ fn a_paused_update_carries_the_whys_of_the_new_version() {
 }
 
 fn showing(id: &str, kind: &str, required: bool) -> String {
-    format!(r#"{{"id":"{id}","why":"It shows them.","required":{required},"type":"{kind}"}}"#)
+    format!(r#"{{"id":"{id}","why":"It shows them.","required":{required},"kind":"{kind}"}}"#)
 }
 
 #[test]
 fn an_update_that_starts_asking_to_show_a_kind_of_tisty_is_held_for_approval() {
     let was = installed(&listed_at("1.0.0", &[]), Path::All);
-    let asked = showing("ui.sheets.others", "diary", true);
+    let asked = showing("ui.sheets-others", "diary", true);
 
     let paused = paused(update(&was, &listed_at("1.1.0", &[&asked])));
 
-    assert_eq!(ids(&paused.asks), ["ui.sheets.others"]);
+    assert_eq!(ids(&paused.asks), ["ui.sheets-others"]);
     assert_eq!(paused.asks[0].reach, Reach::Type("diary".to_owned()));
     assert!(paused.record.granted.is_empty());
 }
 
 #[test]
 fn an_update_asking_for_the_other_kind_of_tisty_is_held_though_the_first_was_granted() {
-    let diary = showing("ui.sheets.others", "diary", true);
-    let ideas = showing("ui.sheets.others", "ideas", true);
+    let diary = showing("ui.sheets-others", "diary", true);
+    let ideas = showing("ui.sheets-others", "ideas", true);
     let was = installed(&listed_at("1.0.0", &[&diary]), Path::All);
 
     let paused = paused(update(&was, &listed_at("1.1.0", &[&diary, &ideas])));
@@ -538,7 +543,7 @@ fn an_update_asking_for_the_other_kind_of_tisty_is_held_though_the_first_was_gra
 
 #[test]
 fn an_update_keeping_the_kind_of_tisty_it_held_goes_straight_through() {
-    let diary = showing("ui.sheets.others", "diary", true);
+    let diary = showing("ui.sheets-others", "diary", true);
     let was = installed(&listed_at("1.0.0", &[&diary]), Path::All);
 
     let record = ready(update(&was, &listed_at("1.1.0", &[&diary])));

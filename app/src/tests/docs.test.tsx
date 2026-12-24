@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { OpenPlugin } from "tisty-api";
 import { dictionaryOf, sayIn } from "tisty-diagrams/read";
 import type { Asking } from "tisty-editor/edit";
 import { MARKED_FOR } from "tisty-editor/edit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import diagrams from "../../../core-plugins/diagrams/manifest.json";
+import type { OpenPlugin } from "../api/pluginOpened";
 import type { Filed } from "../core";
 import { PLUGINS } from "../featureFlags";
 import { focused, focusTo } from "../focusing";
@@ -13,6 +13,7 @@ import { asideWords, letAsideGo, setAside } from "../keptAside";
 import { t } from "../locales";
 import { heardStirred } from "../ownWrites";
 import { setOpen } from "../plugins/host";
+import { tellWent } from "../plugins/went";
 import { cut, leftUnsaved, PATIENCE, type SaveTurn, settled, unansweredWords } from "../saving";
 import Docs from "../ui/Docs";
 
@@ -192,6 +193,7 @@ vi.mock("../ui/Sheet", () => ({
     seek,
     onSeen,
     asking,
+    view,
   }: {
     value: string;
     onWrite: (text: string) => void;
@@ -203,6 +205,7 @@ vi.mock("../ui/Sheet", () => ({
     seek?: number;
     onSeen?: (at: number) => void;
     asking?: Asking;
+    view?: { markdown: boolean; textOnly?: boolean };
   }) => {
     store.asking = asking ?? null;
     // Stripped until nothing changes, so a tag rebuilt by the first pass is stripped too.
@@ -218,6 +221,7 @@ vi.mock("../ui/Sheet", () => ({
         <div
           data-testid="sheet"
           data-agent={agent ? "" : undefined}
+          data-text-only={view?.textOnly && view.markdown ? "" : undefined}
           data-seek={seek ?? ""}
           onScroll={(one) => onSeen?.((one.target as HTMLElement).scrollTop)}
         />
@@ -234,6 +238,7 @@ vi.mock("../ui/Sheet", () => ({
 }));
 
 beforeEach(() => {
+  tellWent([]);
   store.stood = [];
   for (const file of ["a3f1-0001", "a3f1-0002", "a3f1-0003"]) {
     cut(file);
@@ -315,6 +320,22 @@ describe("the document being written", () => {
     ].join("\n\n");
     render(<Docs open="a3f1-0002" known={known} onKept={vi.fn()} onError={vi.fn()} />);
 
+    expect(await screen.findByRole("button", { name: t("notesAsText") })).toBeTruthy();
+    expect(screen.queryByLabelText("editor")).toBeNull();
+  });
+
+  it("opens the ideas in the editor once the person turned them off, and as notes when they are back", async () => {
+    const body =
+      "---\nview: notes\nbrainstorm: on\n---\n\n# Lluvia\n\n> [!IDEA] uno\n> erase una vez";
+    store.bodies["a3f1-0002"] = body;
+    tellWent(["ideas"]);
+    show("a3f1-0002");
+
+    expect(await screen.findByLabelText("editor")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: t("notesAsNotes") })).toBeNull();
+    expect(store.bodies["a3f1-0002"]).toBe(body);
+
+    act(() => tellWent([]));
     expect(await screen.findByRole("button", { name: t("notesAsText") })).toBeTruthy();
     expect(screen.queryByLabelText("editor")).toBeNull();
   });
@@ -1886,6 +1907,66 @@ describe("an agent's document", () => {
     await waitFor(() => expect(store.writes.length).toBeGreaterThan(0), { timeout: 3000 });
     const last = store.writes[store.writes.length - 1];
     expect(last?.body).toBe("---\nagent: claude/rule/CLAUDE.md\n---\n# Reglas\n\nSé muy breve.\n");
+  });
+
+  it("is a document like any other while the person has Agents off, and has its card back with it", async () => {
+    tellWent(["agents"]);
+    render(
+      <Docs
+        open="a3f1-0009"
+        known={agentKnown}
+        folders={folders as never}
+        onKept={vi.fn()}
+        onError={vi.fn()}
+      />,
+    );
+    const editor = (await screen.findByLabelText("editor")) as HTMLTextAreaElement;
+    await waitFor(() => expect(editor.readOnly).toBe(false), { timeout: 3000 });
+    expect(editor.value).toBe(RULE);
+    expect(screen.getByTestId("sheet").hasAttribute("data-agent")).toBe(false);
+    expect(screen.queryByLabelText("Agent file")).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "What you can do with this file" })).toBeNull();
+    expect(store.writes).toEqual([]);
+
+    act(() => tellWent([]));
+    expect(
+      await screen.findByRole("navigation", { name: "What you can do with this file" }),
+    ).toBeTruthy();
+    expect(screen.getByTestId("sheet").hasAttribute("data-agent")).toBe(true);
+  });
+
+  it("keeps a skill as text while Agents is off", async () => {
+    store.agent = { ...(store.agent as object), kind: "skill", name: "x/SKILL.md" };
+    tellWent(["agents"]);
+    render(
+      <Docs
+        open="a3f1-0009"
+        known={agentKnown}
+        folders={folders as never}
+        onKept={vi.fn()}
+        onError={vi.fn()}
+      />,
+    );
+    const page = await screen.findByTestId("sheet");
+    await waitFor(() => expect(page.hasAttribute("data-text-only")).toBe(true), { timeout: 3000 });
+    expect(store.writes).toEqual([]);
+  });
+
+  it("is only read while Agents is off when the agent writes it itself", async () => {
+    store.agent = { ...(store.agent as object), kind: "memory" };
+    tellWent(["agents"]);
+    render(
+      <Docs
+        open="a3f1-0009"
+        known={agentKnown}
+        folders={folders as never}
+        onKept={vi.fn()}
+        onError={vi.fn()}
+      />,
+    );
+    const editor = (await screen.findByLabelText("editor")) as HTMLTextAreaElement;
+    await new Promise((done) => setTimeout(done, 300));
+    expect(editor.readOnly).toBe(true);
   });
 
   describe("a hook", () => {

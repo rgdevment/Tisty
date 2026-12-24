@@ -166,6 +166,32 @@ describe("finishing what is asked with what the plugins draw", () => {
     expect(answers[0].html).toContain("a=1");
   });
 
+  it("draws a shared diagram only while a plugin in force draws its fence", async () => {
+    const asked = [
+      {
+        name: "a",
+        html: '<figure class="diagram"><pre><code class="language-mermaid">gantt</code></pre></figure>',
+      },
+    ];
+    const drawer = {
+      ...official,
+      contributes: {
+        ...charts.contributes,
+        blocks: [{ language: "mermaid", title: "Diagram", entry: "b.html" }],
+      },
+    };
+    held.asked = asked;
+    held.inForce = async () => [];
+    await finishWhatIsAsked();
+    held.inForce = async () => [drawer];
+    await finishWhatIsAsked();
+
+    const [[without], [with_]] = held.answered as [Answer[], Answer[]];
+    expect(without.html).toContain('<figure class="code">');
+    expect(without.notDrawn).toBe(0);
+    expect(with_.html).toContain('<figure class="diagram">');
+  });
+
   it("answers null when what is asked cannot be read", async () => {
     held.asked = undefined as never;
     await finishWhatIsAsked();

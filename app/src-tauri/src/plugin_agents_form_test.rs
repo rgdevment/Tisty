@@ -24,6 +24,7 @@ fn asks(lent: &Lent, by: &Installed, method: Method, args: &Value) -> Result<Val
         }
         _ => hooks::call(&lent.session, by, method, args),
     }
+    .map_err(|fault| fault.why)
 }
 
 fn hook(name: &str) -> Saved {
@@ -187,7 +188,9 @@ fn a_skill_form_makes_a_skill_and_nothing_else() {
 #[test]
 fn the_plugin_hears_of_what_it_may_read_alone_and_needs_its_permission_at_the_save() {
     let (lent, mut by) = (lend(room_with_yes()), plugin("form-blind"));
-    by.granted.retain(|one| one.id != "docs.read");
+    for one in by.granted.iter_mut().filter(|one| one.id == "docs.read") {
+        one.reach = Reach::Folder(ulid::Ulid::generate().to_string());
+    }
     let args = json!({ "kind": "new" });
     let form = asks(&lent, &by, Method::AgentsCreateHook, &args).unwrap();
     let ticket = form["ticket"].as_str().unwrap();

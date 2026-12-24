@@ -3,14 +3,13 @@ use std::collections::BTreeSet;
 use semver::Version;
 use serde::{Deserialize, Serialize};
 
-use crate::RESERVED_IDS;
 use crate::archive::LIMITS;
 use crate::keys::{self, Keys, NoKey, Roots};
-use crate::languages::coloured;
 use crate::manifest::{id_well_formed, text_well_formed};
 use crate::names::passes_for_tistys;
 use crate::package::is_sha256;
 use crate::permission::rule_of;
+use crate::reserved;
 use crate::sealed::{Broken, Key, Sealed, worded};
 use crate::trust::Trust;
 
@@ -47,10 +46,11 @@ pub struct Directory {
 }
 
 impl Directory {
-    pub fn withdrawal(&self, id: &str, version: &str) -> Option<&Withdrawn> {
+    /// Why an installed one waits for the person, where it was withdrawn for more than its author's wish.
+    pub fn pauses(&self, id: &str, version: &str) -> Option<&Withdrawn> {
         self.withdrawn
             .iter()
-            .find(|one| one.id == id && one.reaches(version))
+            .find(|one| one.id == id && one.reaches(version) && one.reason.pauses())
     }
 }
 
@@ -81,6 +81,12 @@ pub enum Reason {
     Author,
     #[serde(other)]
     Other,
+}
+
+impl Reason {
+    pub const fn pauses(self) -> bool {
+        matches!(self, Self::Security | Self::Terms)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -229,8 +235,7 @@ fn offered(mut directory: Directory) -> Result<Directory, Fault> {
             .permissions
             .iter()
             .all(|one| rule_of(&one.id).is_some())
-            && !RESERVED_IDS.contains(&entry.id.as_str())
-            && !coloured(&entry.id)
+            && !reserved(&entry.id)
             && !passes_for_tistys(&entry.name)
             && !withdrawn
                 .iter()

@@ -4,7 +4,9 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::RESERVED_IDS;
+use crate::directory::{Directory, Reason};
+use crate::record::Installed;
+use crate::reserved;
 
 // Three in a row stop a plugin: one slow answer is a bad moment, three are a plugin that stopped working.
 pub const FAILURES_BEFORE_STOP: u8 = 3;
@@ -55,7 +57,7 @@ impl Health {
         self.failures_in_a_row = self.failures_in_a_row.saturating_add(1);
         if self.failures_in_a_row < FAILURES_BEFORE_STOP {
             Failed::Again
-        } else if RESERVED_IDS.contains(&id) && !self.bundled_back {
+        } else if reserved(id) && !self.bundled_back {
             self.bundled_back = true;
             self.failures_in_a_row = 0;
             Failed::BundledBack
@@ -92,12 +94,25 @@ impl Ward {
     }
 }
 
+/// Why the directory withdrew the version installed here, and whether the person turned it on again knowing it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Withdrawal {
+    version: String,
+    pub reason: Reason,
+    pub why: String,
+    on: String,
+    #[serde(default)]
+    answered: bool,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Marks {
     #[serde(default)]
     stopped: BTreeMap<String, Fault>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     paused: BTreeSet<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    withdrawn: BTreeMap<String, Withdrawal>,
 }
 
 impl Marks {
@@ -128,6 +143,56 @@ impl Marks {
 
     pub fn again(&mut self, id: &str) -> bool {
         self.stopped.remove(id).is_some()
+    }
+
+    /// Whether the directory pauses it now. The same withdrawal pauses once: what the person answered holds.
+    pub fn withdraw(&mut self, record: &Installed, directory: &Directory) -> bool {
+        let Some(said) = directory.pauses(&record.id, &record.version) else {
+            return false;
+        };
+        let known = self.withdrawn.get(&record.id).is_some_and(|one| {
+            one.version == record.version && one.reason == said.reason && one.on == said.on
+        });
+        if known {
+            return false;
+        }
+        let withdrawal = Withdrawal {
+            version: record.version.clone(),
+            reason: said.reason,
+            why: said.why.clone(),
+            on: said.on.clone(),
+            answered: false,
+        };
+        self.withdrawn.insert(record.id.clone(), withdrawal);
+        true
+    }
+
+    /// The withdrawal that still waits for the person's answer, of the very version installed.
+    pub fn withdrawn(&self, record: &Installed) -> Option<&Withdrawal> {
+        self.withdrawn
+            .get(&record.id)
+            .filter(|one| !one.answered && one.version == record.version)
+    }
+
+    /// Out until the person turns it on: it stopped for failing, or the directory withdrew it.
+    pub fn keeps_out(&self, record: &Installed) -> bool {
+        self.stopped(&record.id).is_some() || self.withdrawn(record).is_some()
+    }
+
+    /// Turned on by the person, whatever kept it out. Whether that changed anything.
+    pub fn turn_on(&mut self, id: &str) -> bool {
+        let answered = self
+            .withdrawn
+            .get_mut(id)
+            .is_some_and(|one| !std::mem::replace(&mut one.answered, true));
+        self.again(id) || answered
+    }
+
+    /// Whether it had a mark of any kind.
+    pub fn forget(&mut self, id: &str) -> bool {
+        let withdrawn = self.withdrawn.remove(id).is_some();
+        let paused = self.pause(id, false);
+        self.again(id) || paused || withdrawn
     }
 
     pub fn is_paused(&self, id: &str) -> bool {

@@ -253,10 +253,14 @@ fn json_ok(text: &str) -> bool {
 }
 
 pub(crate) fn body(name: &str, agents: &[&str], script: &str) -> String {
+    body_within(20, name, agents, script)
+}
+
+pub(crate) fn body_within(seconds: u32, name: &str, agents: &[&str], script: &str) -> String {
     let trigger = Trigger {
         event: Event::BeforeTool,
         tools: Tools::Shell,
-        timeout: 20,
+        timeout: seconds,
         agents: agents.iter().map(|one| (*one).to_string()).collect(),
     };
     agents::hook_doc(name, None, &trigger, script).unwrap()

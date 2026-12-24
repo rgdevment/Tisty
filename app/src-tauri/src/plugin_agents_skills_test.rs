@@ -14,7 +14,7 @@ fn new_skill(name: &str, about: &str, to: &str) -> Value {
 }
 
 fn moved(file: &str, to: &str) -> Value {
-    json!({ "ids": [file], "to": to })
+    json!({ "id": file, "to": to })
 }
 
 fn brought() -> Room {
@@ -290,14 +290,14 @@ fn a_skill_is_not_made_for_an_assistant_turned_off_nor_without_reach_to_its_fold
     off.turn_off("claude");
     assert_eq!(
         off.asks(Method::AgentsCreateSkill, new_skill("pdf", ABOUT, "claude")),
-        Err(Refused::Closed)
+        Err(Refused::AgentsOff)
     );
 
     let mut blind = lab("skill-blind", brought());
     blind.record.granted.retain(|one| one.id != DOCS);
     assert_eq!(
         blind.asks(Method::AgentsCreateSkill, new_skill("pdf", ABOUT, GLOBAL)),
-        Err(Refused::Denied)
+        Err(Refused::Missing)
     );
 }
 
@@ -382,24 +382,21 @@ fn a_move_to_the_level_a_skill_already_has_is_settled() {
     let lab = lab("move-settled", room);
 
     assert_eq!(
-        lab.asks(Method::AgentsMoveSkill, moved(&one, "codex")),
+        lab.asks(Method::AgentsMoveSkill, moved(&one, "shared")),
         Ok(json!({ "kind": "settled" }))
     );
 }
 
 #[test]
-fn a_move_takes_exactly_one_document_in_a_list() {
+fn a_move_takes_exactly_one_document() {
     let (room, one, two) = shared_skill();
-    let lab = lab("move-ids", room);
+    let lab = lab("move-id", room);
 
-    for ids in [json!([]), json!([one, two]), json!(one), json!([1])] {
+    for id in [json!([]), json!([one, two]), json!([one]), json!(1)] {
         assert_eq!(
-            lab.asks(
-                Method::AgentsMoveSkill,
-                json!({ "ids": ids, "to": "claude" })
-            ),
+            lab.asks(Method::AgentsMoveSkill, json!({ "id": id, "to": "claude" })),
             Err(Refused::Invalid),
-            "{ids}"
+            "{id}"
         );
     }
 }
@@ -476,7 +473,7 @@ fn a_skill_with_a_file_out_of_reach_is_not_moved() {
 
     assert_eq!(
         lab.asks(Method::AgentsMoveSkill, moved(&one, "claude")),
-        Err(Refused::Denied)
+        Err(Refused::Missing)
     );
 }
 
@@ -589,7 +586,7 @@ fn a_move_back_over_copies_the_person_took_away_says_so_and_does_not_make_them_a
     std::fs::remove_dir_all(lab.at(".agents/skills/x")).unwrap();
 
     let asked = lab
-        .asks(Method::AgentsMoveSkill, moved(&one, "codex"))
+        .asks(Method::AgentsMoveSkill, moved(&one, "shared"))
         .unwrap();
 
     assert_eq!(asked["files"], json!([]));
@@ -725,7 +722,7 @@ fn a_skill_of_several_documents_leaves_whole_and_a_hidden_one_denies_it() {
     let hidden = lab("skill-quits-hidden", room);
     assert_eq!(
         hidden.asks(Method::AgentsSetHere, here(&one, false)),
-        Err(Refused::Denied)
+        Err(Refused::Missing)
     );
 }
 

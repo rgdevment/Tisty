@@ -128,7 +128,11 @@ fn a_plugin_without_the_grant_is_denied_before_anything_is_read() {
         Method::StoreList,
     ] {
         let said = call(&paths, &reader, method, json!({"key": "k", "value": 1}));
-        assert_eq!(said, Err(Refused::Denied), "{method:?}");
+        assert_eq!(
+            said,
+            Err(lacking("store.own", tisty_plugin::calls::Ask::Never)),
+            "{method:?}"
+        );
     }
     assert!(!&paths.private().join(STORE).exists());
 }
@@ -165,10 +169,6 @@ fn a_call_missing_its_key_or_value_is_invalid() {
         (Method::StoreSet, json!({"value": 1})),
         (Method::StoreDelete, json!({})),
         (Method::StoreSet, json!({"key": "", "value": 1})),
-        (
-            Method::StoreSet,
-            json!({"key": "k", "value": "x".repeat(LARGEST_VALUE)}),
-        ),
     ] {
         assert_eq!(
             call(&paths, &keeper(), method, args.clone()),
@@ -176,6 +176,16 @@ fn a_call_missing_its_key_or_value_is_invalid() {
             "{args}"
         );
     }
+}
+
+#[test]
+fn a_value_past_its_size_is_too_big() {
+    let (_tmp, paths) = room();
+    let args = json!({"key": "k", "value": "x".repeat(LARGEST_VALUE)});
+    assert_eq!(
+        call(&paths, &keeper(), Method::StoreSet, args),
+        Err(Refused::TooBig)
+    );
 }
 
 #[test]
@@ -280,7 +290,7 @@ fn a_refused_set_leaves_the_file_as_it_was() {
         json!({"key": "k", "value": "x".repeat(LARGEST_VALUE)}),
     );
 
-    assert_eq!(said, Err(Refused::Invalid));
+    assert_eq!(said, Err(Refused::TooBig));
     assert_eq!(std::fs::read(&at).unwrap(), before);
 }
 
@@ -310,7 +320,7 @@ fn a_store_grant_held_only_beyond_the_ceiling_is_denied() {
 
     assert_eq!(
         call(&paths, &record, Method::StoreList, json!({})),
-        Err(Refused::Denied)
+        Err(lacking("store.own", tisty_plugin::calls::Ask::Never))
     );
 }
 
@@ -338,7 +348,6 @@ fn a_call_is_read_into_what_it_asks() {
 #[test]
 fn what_is_wrong_in_a_call_is_named() {
     let long = "k".repeat(tisty_plugin::own::LONGEST_KEY + 1);
-    let heavy = "v".repeat(tisty_plugin::own::LARGEST_VALUE);
     for (method, args, field) in [
         (Method::StoreGet, json!({"key": "k", "extra": 1}), "extra"),
         (Method::StoreGet, json!({}), "key"),
@@ -349,11 +358,6 @@ fn what_is_wrong_in_a_call_is_named() {
             "key",
         ),
         (Method::StoreSet, json!({"key": "k"}), "value"),
-        (
-            Method::StoreSet,
-            json!({"key": "k", "value": heavy}),
-            "value",
-        ),
         (Method::StoreList, json!({"after": "k"}), "after"),
     ] {
         let said = asked(method, &args).unwrap_err();
@@ -432,4 +436,43 @@ fn the_store_is_where_leaving_this_computer_sweeps() {
         Some(paths.plugin_stores().as_path())
     );
     assert!(paths.swept_on_leaving().contains(&paths.plugin_stores()));
+}
+
+fn lacking(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
+    Refused::Lacks(tisty_plugin::calls::Lacks {
+        by: tisty_plugin::calls::By::Person,
+        permission,
+        ask,
+    })
+}
+
+#[cfg(windows)]
+#[test]
+fn a_store_another_program_holds_is_busy_and_never_taken_for_an_empty_one() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let (_dir, paths) = room();
+    let set = |key: &str| {
+        let args = json!({"key": key, "value": key});
+        call(&paths, &keeper(), Method::StoreSet, args)
+    };
+    set("first").unwrap();
+    let held = std::fs::File::options()
+        .read(true)
+        .share_mode(0)
+        .open(file(&paths.private(), "kanban-board"))
+        .unwrap();
+
+    assert_eq!(set("second"), Err(Refused::Busy));
+    for (method, args) in [
+        (Method::StoreGet, json!({"key": "first"})),
+        (Method::StoreList, json!({})),
+        (Method::StoreDelete, json!({"key": "first"})),
+    ] {
+        assert_eq!(call(&paths, &keeper(), method, args), Err(Refused::Busy));
+    }
+
+    drop(held);
+    set("second").unwrap();
+    let kept = call(&paths, &keeper(), Method::StoreList, json!({})).unwrap();
+    assert_eq!(kept["items"], json!(["first", "second"]));
 }

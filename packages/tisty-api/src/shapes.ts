@@ -14,27 +14,21 @@ export type Answer = "done" | "declined";
 
 /** How a question to the person ended. */
 export interface Answered {
-  /** Done when they said yes and it was done; declined when they said no, which is no error. */
+  /**
+   * Done when they said yes and it was done; declined when they said no, which is no error. Of a
+   * change in Agents, declined too when it could not be done, which Tisty has already told them.
+   */
   readonly answer: Answer;
 }
 
 /** Whether it can still be given. */
 export type Ask =
-  /** Tisty can still ask for it. */
+  /** Tisty can still ask for it. A gesture, the person gives by pressing something. */
   | "now"
   /** It was said no to, and changes only in Tisty's settings or in the system's own. */
   | "settings"
   /** Nothing the person is asked would give it. */
   | "never";
-
-/** Who wrote something. Never the computer it came from. */
-export type Author =
-  /** The person. */
-  | "person"
-  /** An assistant. */
-  | "agent"
-  /** A plugin. */
-  | "plugin";
 
 /** What became of a task, by how it stood and how it stands. */
 export type Became =
@@ -49,21 +43,14 @@ export type Became =
   /** It was deleted, hidden or dropped, or left what the plugin may read; never which. */
   | "removed";
 
-/** One block of the plugin's own in a document it reads. */
-export interface BlockFound {
-  /** Whether its source was longer than fits. */
-  readonly cut: boolean;
-  /** The document it is in. */
-  readonly doc: DocCard;
-  /** The language it is written with, which may be mmd for mermaid. */
-  readonly language: string;
-  /** Its place among the document's blocks of that language, from 0. */
-  readonly nth: number;
-  /** The heading it sits under, or null when there is none but the document's own title. */
-  readonly section: string | null;
-  /** What the block holds. */
-  readonly source: string;
-}
+/** How a proposal of a block ended. */
+export type BlockAnswer =
+  /** The person said yes and it was written. */
+  | "done"
+  /** The person said no. */
+  | "declined"
+  /** The person said yes and it could not be written. Tisty told them why. */
+  | "failed";
 
 /** A block, as its document says it. */
 export interface BlockSaid {
@@ -101,6 +88,11 @@ export type By =
   /** This system has no such thing. */
   | "nowhere";
 
+/** What a card points at. */
+export type CardThing =
+  /** One place of a document of Agents, by the path agents.get tells it in. */
+  "agent-place";
+
 /** How a round of sync ended. */
 export type Carried =
   /** What another computer wrote arrived. */
@@ -121,152 +113,45 @@ export type Carried =
    */
   | "held";
 
+/** Why what a call names does not admit it. */
+export type Cause =
+  /** Its text holds a password or a key Tisty knows. */
+  | "secret"
+  /** A link lies on the way to the file. */
+  | "link"
+  /** The file is not UTF-8 text. */
+  | "not-text"
+  /**
+   * By what it is, or as it stands, it does not take it. Of a file outside Tisty that the plugin
+   * may not read, nothing else is told.
+   */
+  | "change";
+
+/** What comes with a call Tisty finds unfit. */
+export interface CauseData {
+  /** Which of them it is. */
+  readonly cause: Cause;
+}
+
 /** What comes with a write on a document that says something else by now. */
 export interface ChangedData {
   /** Names what the document says now. */
   readonly print: string;
 }
 
-/** A line that says something was decided. */
-export interface Decision {
-  /** The line, from 1. */
-  readonly line: number;
-  /** Whether it is struck out. */
-  readonly replaced: boolean;
-  /** What it says. Past 100 characters it is cut and ends in … */
-  readonly said: string;
+/** How a command that opened a menu ended. */
+export interface CommandDone {
+  /**
+   * Whether the keys go back to the button that opened the menu. Tisty reads it only in the window
+   * of a block, for a button of its bar that opens one.
+   */
+  readonly back?: boolean | null;
 }
 
 /** Whether a name was let go. */
 export interface Deleted {
   /** False when there was nothing under that name. */
   readonly deleted: boolean;
-}
-
-/** A document, without its words. */
-export interface DocCard {
-  /** Whether it is archived, by itself or by what holds it. */
-  readonly archived: boolean;
-  /** Whether an assistant left a mark on it that waits for the person. */
-  readonly flagged: boolean;
-  /** The id of the folder it is in, or null when it is loose. */
-  readonly folder: string | null;
-  /** The id of the document, the same the links and the other calls name it by. */
-  readonly id: string;
-  /**
-   * One of doc, diary and ideas, or the plugin's own type as it declared it. Another plugin's reads
-   * doc.
-   */
-  readonly kind: string;
-  /** The language it is written in, or null when it says none. */
-  readonly lang: string | null;
-  /** Whether it is locked, by itself or by what holds it. */
-  readonly locked: boolean;
-  /** When it was made, or null when that is not known. */
-  readonly madeAt: string | null;
-  /**
-   * The id of the document it is a page of, or null: it is none's, or the plugin may not read that
-   * one.
-   */
-  readonly pageOf: string | null;
-  /** Its tags. */
-  readonly tags: readonly string[];
-  /** Its title, or null when it has none. */
-  readonly title: string | null;
-  /** When it was last written, or null when that is not known. */
-  readonly wroteAt: string | null;
-}
-
-/** A document that holds the words. */
-export interface DocFound {
-  /** Whether it is archived, by itself or by what holds it. */
-  readonly archived: boolean;
-  /** Whether an assistant left a mark on it that waits for the person. */
-  readonly flagged: boolean;
-  /** The id of the folder it is in, or null when it is loose. */
-  readonly folder: string | null;
-  /** The id of the document, the same the links and the other calls name it by. */
-  readonly id: string;
-  /**
-   * One of doc, diary and ideas, or the plugin's own type as it declared it. Another plugin's reads
-   * doc.
-   */
-  readonly kind: string;
-  /** The language it is written in, or null when it says none. */
-  readonly lang: string | null;
-  /**
-   * A line that holds at least one of the words, or null when there is none to show, as when the
-   * title holds them all.
-   */
-  readonly line: string | null;
-  /** Whether it is locked, by itself or by what holds it. */
-  readonly locked: boolean;
-  /** When it was made, or null when that is not known. */
-  readonly madeAt: string | null;
-  /**
-   * The id of the document it is a page of, or null: it is none's, or the plugin may not read that
-   * one.
-   */
-  readonly pageOf: string | null;
-  /** Its tags. */
-  readonly tags: readonly string[];
-  /** Its title, or null when it has none. */
-  readonly title: string | null;
-  /** When it was last written, or null when that is not known. */
-  readonly wroteAt: string | null;
-}
-
-/** A document with its words. */
-export interface DocRead {
-  /** Whether it is archived, by itself or by what holds it. */
-  readonly archived: boolean;
-  /** What the document says, in Markdown. */
-  readonly body: Body;
-  /** Whether an assistant left a mark on it that waits for the person. */
-  readonly flagged: boolean;
-  /** The id of the folder it is in, or null when it is loose. */
-  readonly folder: string | null;
-  /** The id of the document, the same the links and the other calls name it by. */
-  readonly id: string;
-  /** The ideas on it an assistant left a mark on, waiting for the person. */
-  readonly ideasFlagged: readonly MarkedIdea[];
-  /**
-   * One of doc, diary and ideas, or the plugin's own type as it declared it. Another plugin's reads
-   * doc.
-   */
-  readonly kind: string;
-  /** The language it is written in, or null when it says none. */
-  readonly lang: string | null;
-  /** Whether it is locked, by itself or by what holds it. */
-  readonly locked: boolean;
-  /** When it was made, or null when that is not known. */
-  readonly madeAt: string | null;
-  /** What to send as after for the words that follow, or null when there are no more. */
-  readonly next: string | null;
-  /**
-   * The id of the document it is a page of, or null: it is none's, or the plugin may not read that
-   * one.
-   */
-  readonly pageOf: string | null;
-  /**
-   * Names these exact words, for docs.update to change them only while they stand. Null when they
-   * are not the whole document.
-   */
-  readonly print: string | null;
-  /** Its tags. */
-  readonly tags: readonly string[];
-  /** Its title, or null when it has none. */
-  readonly title: string | null;
-  /** When it was last written, or null when that is not known. */
-  readonly wroteAt: string | null;
-}
-
-/** A document that was written. */
-export interface DocWritten {
-  /** The id of the document. */
-  readonly id: string;
-  /** Names what it says now, to send to docs.update. */
-  readonly print: string;
 }
 
 /** A block as a drawing, for where no page runs. */
@@ -293,48 +178,6 @@ export interface Drawing {
   readonly whole?: boolean | null;
 }
 
-/** How the days of an open task stand today. */
-export type Due =
-  /** It has none. */
-  | "undated"
-  /** They are still to come. */
-  | "ahead"
-  /** It is for today. */
-  | "today"
-  /** Its day passed and it has no deadline. */
-  | "late"
-  /** Its day came and its deadline is still far. */
-  | "underway"
-  /** Its deadline is near. */
-  | "due-soon"
-  /** Its deadline passed. */
-  | "overdue";
-
-/** What an entry becomes when it is moved. */
-export type EntryGoes =
-  /** A task. */
-  | "task"
-  /** A note at the end of another document. */
-  | "doc"
-  /** A note under today in the diary. */
-  | "diary";
-
-/** Where an entry went. */
-export interface EntryMoved {
-  /** The id of the task or of the document that has it now. */
-  readonly id: string;
-  /**
-   * Whether it was taken off where it was. When false, that document changed or was being written
-   * meanwhile, and the entry is in both: do not move it again.
-   */
-  readonly removed: boolean;
-  /**
-   * The title of the task it became, once Tisty read the days and tags in its words, or null when
-   * it went elsewhere.
-   */
-  readonly title: string | null;
-}
-
 /** What a plugin may hear of. */
 export type EventKind =
   /** Tasks, their steps, notes and records, and the lists. */
@@ -358,28 +201,6 @@ export interface Fetched {
   readonly status: number;
 }
 
-/** What Tisty knows of a file. */
-export interface FileFacts {
-  /** How many bytes it has. */
-  readonly bytes: number;
-  /** When it last changed, or null when it is not on this computer. */
-  readonly changedAt: string | null;
-}
-
-/** A folder of documents. */
-export interface FolderCard {
-  /** The name of its colour, or null. */
-  readonly color: string | null;
-  /** The name of its icon, or null. */
-  readonly icon: string | null;
-  /** The id of the folder. */
-  readonly id: string;
-  /** Its name, as the person sees it. */
-  readonly name: string;
-  /** The id of the folder it is in, or null: it is in none, or in one out of reach. */
-  readonly parent: string | null;
-}
-
 /** What a plugin tells when a limit keeps it from sharing. */
 export interface FullData {
   /** Which limit it is. */
@@ -394,48 +215,6 @@ export type FullKind =
   | "quota"
   /** What the service holds. */
   | "full";
-
-/** Two nodes Tisty guesses go together, though nobody linked them. */
-export interface Guess {
-  /** The place of one of them in nodes. */
-  readonly from: number;
-  /** How sure the guess is, from 0 to 1. */
-  readonly score: number;
-  /** The words they share. */
-  readonly shared: readonly string[];
-  /** The place of the other in nodes. */
-  readonly to: number;
-}
-
-/** Something Tisty guesses goes with it. */
-export interface Guessed {
-  /**
-   * The id of the node: that of its task, its document or its file, or the name of its tag after a
-   * #.
-   */
-  readonly id: string;
-  /** What it is. */
-  readonly kind: NodeKind;
-  /** What made Tisty guess it. */
-  readonly method: GuessedBy;
-  /** How sure the guess is, from 0 to 1. */
-  readonly score: number;
-  /** The words they share. */
-  readonly shared: readonly string[];
-  /** How it stands, or null. */
-  readonly state: NodeState | null;
-  /** Its title, or its name for a tag or a file. */
-  readonly title: string;
-}
-
-/** What made Tisty guess that two things go together. */
-export type GuessedBy =
-  /** Words they share. */
-  | "words"
-  /** Words they share, one of them misspelt. */
-  | "typo"
-  /** Words that mean the same. */
-  | "dictionary";
 
 /** The colors a folder or a list can wear, each as CSS writes it. */
 export interface Hues {
@@ -452,20 +231,6 @@ export interface Hues {
   readonly purple: string;
   readonly red: string;
   readonly teal: string;
-}
-
-/** Why an assistant left a mark, waiting for the person. */
-export interface IdeaMark {
-  /** When it was left. */
-  readonly at: string;
-  /** What it points to in its place, or null. */
-  readonly instead: string | null;
-  /** Why it asks for a look, or null. */
-  readonly reason: string | null;
-  /** What the assistant said. */
-  readonly said: string;
-  /** The name of the assistant that left it, as the person reads it, or null. */
-  readonly via: string | null;
 }
 
 /** What comes with an invalid call. */
@@ -488,7 +253,7 @@ export interface ItemChange {
    * are.
    */
   readonly active?: boolean;
-  /** The number beside it. 0 or null shows none. */
+  /** The number beside it, up to 9,999. 0 or null shows none. */
   readonly count?: number | null;
   /**
    * Whether the option stays in its place and only says the reason the manifest gives. Only for a
@@ -502,6 +267,12 @@ export interface ItemChange {
 /** Where the plugin declares it: contributes.views or contributes.bars. */
 export type ItemKind = "view" | "bar";
 
+/** Whether a call would go through. */
+export interface Lacking {
+  /** What the call would lack now, or null when nothing. */
+  readonly lacks: Lacks | null;
+}
+
 /** What a refused call lacks. Tisty asks for it, never the plugin. */
 export interface Lacks {
   /** Whether it can still be given. */
@@ -509,9 +280,10 @@ export interface Lacks {
   /** Whose yes is missing. */
   readonly by: By;
   /**
-   * The permission as the manifest names it or one of two others: folders, the files outside Tisty
-   * the system keeps to the person, and notifications, the notices of Tisty, turned off by the
-   * system or by the person.
+   * The permission as the manifest names it or one of four others: hosts, a site the person did not
+   * approve for the plugin; gesture, a click or a key of the person or a command they ran, right
+   * before the call; folders, the files outside Tisty the system keeps to the person; and
+   * notifications, the notices of Tisty, turned off by the system or by the person.
    */
   readonly permission: string;
 }
@@ -528,177 +300,250 @@ export interface LaterData {
   readonly untilAt?: string;
 }
 
-/** How much did not fit. */
-export interface LeftOut {
-  /** How many links. */
-  readonly edges: number;
-  /** How many nodes. */
-  readonly nodes: number;
-}
-
-/** A task or a document with what is beside it, naming only what the plugin reaches. */
-export interface LinkCard {
-  /** Its tisty:// link, or null. */
-  readonly address: string | null;
-  /** The document it is a page of, or null. */
-  readonly book: Near | null;
-  /** The tasks made from it. */
-  readonly born: readonly Near[];
-  /** How many bytes a document has, or null. */
-  readonly bytes: number | null;
-  /** What cites it. */
-  readonly citedBy: readonly Near[];
-  /** What it cites. */
-  readonly cites: readonly Near[];
-  /** The day a task is for, as 2026-12-21, or null. */
-  readonly day: string | null;
-  /** The day a task is due by, as 2026-12-21, or null. */
-  readonly deadline: string | null;
-  /** The lines of a document that say something was decided, up to 60. */
-  readonly decisions: readonly Decision[];
-  /** How many more of them there are. */
-  readonly decisionsMore: number;
-  /** The files it uses. */
-  readonly files: readonly UsedFile[];
-  /** What Tisty guesses goes with it. */
-  readonly guessed: readonly Guessed[];
+/** How one file of a question ended. */
+export type LinkedAnswer =
+  /** It was done, or a file the plugin wrote already says so. */
+  | "done"
+  /** The person said no, or left this one out. */
+  | "declined"
+  /** The person said yes, but the file or its document had moved while they looked. */
+  | "changed"
+  /** It could not be written, or not even be asked for. */
+  | "failed"
   /**
-   * The id of the node: that of its task, its document or its file, or the name of its tag after a
-   * #.
+   * It was not asked for: the document may not go there or holds a password or a key Tisty knows,
+   * the plugin never wrote the file it would take away or settle, or something is wrong with the
+   * file there, without saying what. Among others, also a file past the limit
+   * eachFileTogetherBytes, 256 KB, which may still be asked for alone.
    */
-  readonly id: string;
-  /** What came from its ideas. */
-  readonly ideas: readonly Near[];
-  /** The sheet of ideas it came from, or null. */
-  readonly ideasFrom: Near | null;
-  /** What it is. */
-  readonly kind: NodeKind;
-  /** The language a document is written in, or null. */
-  readonly lang: string | null;
-  /** The same document in other languages. */
-  readonly languages: readonly Tongue[];
-  /** How many lines a document has, or null. */
-  readonly lines: number | null;
-  /** The addresses a task keeps. */
-  readonly links: readonly string[];
-  /** When a document was made, or null. */
-  readonly madeAt: string | null;
-  /** What mentions it. */
-  readonly mentionedBy: readonly Near[];
-  /** What it mentions. */
-  readonly mentions: readonly Near[];
-  /** What a task was made from, or null. */
-  readonly origin: Near | null;
-  /** Its pages. */
-  readonly pages: readonly Near[];
-  /** The task it is part of, or null. */
-  readonly partOf: Near | null;
-  /** The tasks that are part of it. */
-  readonly parts: readonly Near[];
-  /** The name of the folder or the list it is in, or null. */
-  readonly place: string | null;
-  /** How much a task asks of the person, or null. */
-  readonly priority: Priority | null;
-  /** The headings of a document, in order. */
-  readonly sections: readonly Section[];
-  /** Where a task came from, or null. */
-  readonly source: string | null;
+  | "unfit"
   /**
-   * How the days of a task stand today, or null for a document, a task with none and one that is
-   * not open.
+   * It was not asked for: its document or copy is too large, or does not fit in the limit
+   * togetherBytes, 4 MB, with those before it. The ones that fit are still asked for, and one left
+   * out for that may be asked for alone.
    */
-  readonly standing: Due | null;
-  /** How it stands. */
-  readonly state: NodeState;
-  /** How many steps a task has, or null when it has none. */
-  readonly steps: StepsCount | null;
-  /** Its tags. */
-  readonly tags: readonly string[];
-  /** Its title, or its name for a tag or a file. */
-  readonly title: string;
-  /** How many words a document has, or null. */
-  readonly words: number | null;
-  /** When a document was last written, or null. */
-  readonly wroteAt: string | null;
+  | "too-big"
+  /**
+   * It was not asked for: the document or the copy is not there, or is out of the plugin's reach.
+   */
+  | "missing"
+  /** It was not asked for: the system does not let Tisty through. */
+  | "barred"
+  /** It was not asked for: the plugin lacks the permission for what it would do there. */
+  | "denied";
+
+/** The names of files the plugin may use from now on. */
+export interface LinkedApproved {
+  /**
+   * Declined when the person said no to the question, now or before, and also with nobody asked,
+   * when none is approved and none is left to ask for: this computer may have no such place.
+   */
+  readonly answer: Answer;
+  /** The approved ones, each as the manifest gives it. */
+  readonly approved: readonly string[];
 }
 
-/** A folder or a list some node is in. */
-export interface LinkGroup {
-  /** Whether it holds what assistants read of themselves. */
-  readonly agents: boolean;
-  /** The name of its colour, or null. */
-  readonly color: string | null;
-  /** The id of the folder or the list. */
-  readonly id: string;
-  /** Its name, as the person sees it. */
-  readonly name: string;
+/** A copy Tisty kept of a file before it wrote over it. */
+export interface LinkedBackup {
+  /** How many bytes it holds. */
+  readonly bytes: number;
+  /** Its number, to put it back with linked.resolve. */
+  readonly copy: number;
+  /** Whether it is kept for good. */
+  readonly pinned: boolean;
+  /** When it was kept, or null when that is not known. */
+  readonly savedAt: string | null;
 }
 
-/** A list of tasks. */
-export interface ListCard {
-  /** Whether the person put it away. */
-  readonly archived: boolean;
-  /** Its color as Tisty names it, or null. */
-  readonly color: string | null;
-  /** The id of the list. */
-  readonly id: string;
-  /** Its name. */
-  readonly name: string;
+/** How the files of a question ended. */
+export interface LinkedChanged {
+  /** How they ended, taken together. */
+  readonly answer: LinkedOutcome;
+  /** Each file, in the order the call gave them. */
+  readonly items: readonly LinkedEnded[];
 }
 
-/** One page of a list that can be read to its end. */
-export interface ListOfDocCard {
-  /** What this page holds. */
-  readonly items: readonly DocCard[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
-  readonly next: string | null;
+/** What to do with a file outside Tisty. */
+export type LinkedDo =
+  /** Writes the words of a document there. */
+  | "write"
+  /** Takes away a file the plugin wrote. */
+  | "delete";
+
+/** How one file ended. */
+export interface LinkedEnded {
+  /** How it ended. */
+  readonly answer: LinkedAnswer;
+  /** The file, as the call named it. */
+  readonly path: string;
 }
 
-/** One page of a list that can be read to its end. */
-export interface ListOfFolderCard {
-  /** What this page holds. */
-  readonly items: readonly FolderCard[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
-  readonly next: string | null;
+/** A file outside Tisty the person approved on this computer. */
+export interface LinkedFile {
+  /** How many bytes it holds. */
+  readonly bytes: number;
+  /** The file, from the base its name starts at. Never where it is on the disk. */
+  readonly path: string;
+}
+
+/** Which side of a file that moved outside is kept. */
+export type LinkedKeep =
+  /** What the file says now goes into its document, which docs.write must reach. */
+  | "file"
+  /** One of the copies kept of it goes back over the file. */
+  | "copy"
+  /** The file is left as it is, and Tisty forgets the plugin wrote it. There is nothing to ask. */
+  | "neither";
+
+/** The files outside Tisty the plugin may read. */
+export interface LinkedList {
+  /** The files, by name. */
+  readonly items: readonly LinkedFile[];
+  /** Whether there are more than the ones it goes through. */
+  readonly more: boolean;
+  /**
+   * The approved names the system keeps from Tisty, whole or in part: what they hold is missing
+   * from items. It comes only when there is one.
+   */
+  readonly barred?: readonly string[];
+}
+
+/** One file to settle. */
+export interface LinkedMove {
+  /** Which side is kept. */
+  readonly keep: LinkedKeep;
+  /** The file, under a name the person approved. */
+  readonly path: string;
+  /**
+   * The number of the copy, as linked.check tells it. Only to put one back, and then it is needed.
+   */
+  readonly copy?: number;
+}
+
+/** How the files of a question ended, taken together. */
+export type LinkedOutcome =
+  /** At least one of them was done. */
+  | "done"
+  /** None was done, and the person said no to at least one. */
+  | "declined"
+  /** None was done, and the person said no to none: each item tells why. */
+  | "failed";
+
+/** Where a file stands against what Tisty last wrote there for the plugin. */
+export type LinkedState =
+  /** The plugin never wrote it, whether or not there is one on the disk. */
+  | {
+      readonly kind: "unwritten";
+      readonly gone?: never;
+      readonly mine?: never;
+      readonly why?: never;
+    }
+  /** It says what its document says. */
+  | {
+      readonly kind: "synced";
+      readonly gone?: never;
+      readonly mine?: never;
+      readonly why?: never;
+    }
+  /** Its document changed, and the file has not been written since. */
+  | {
+      readonly kind: "pending";
+      readonly gone?: never;
+      readonly mine?: never;
+      readonly why?: never;
+    }
+  /** The file and its document both changed. */
+  | {
+      readonly kind: "both";
+      readonly gone?: never;
+      readonly mine?: never;
+      readonly why?: never;
+    }
+  /** The file changed outside Tisty. */
+  | {
+      /** Whether the file is gone. */
+      readonly gone: boolean;
+      readonly kind: "outside";
+      /** Whether there is a file whose words can be taken into the document. */
+      readonly mine: boolean;
+      readonly why?: never;
+    }
+  /** It is a link now, or lies behind one, and Tisty follows none. */
+  | {
+      readonly kind: "linked";
+      readonly gone?: never;
+      readonly mine?: never;
+      readonly why?: never;
+    }
+  /** Tisty cannot read it. */
+  | {
+      readonly kind: "unreadable";
+      /** Why not. */
+      readonly why: LinkedWhy;
+      readonly gone?: never;
+      readonly mine?: never;
+    };
+
+/** How a file the plugin wrote stands. */
+export interface LinkedStatus {
+  /** The copies kept of it. */
+  readonly copies: readonly LinkedBackup[];
+  /** The id of the document it was written from, or null when the plugin never wrote it. */
+  readonly doc: string | null;
+  /** The file, as linked.list names it. */
+  readonly path: string;
+  /** Where it stands. */
+  readonly state: LinkedState;
+}
+
+/** What a file outside Tisty says. */
+export interface LinkedText {
+  /** Its text. It always comes whole. */
+  readonly body: Body;
+  /** The file, as linked.list names it. */
+  readonly path: string;
+}
+
+/** Why a file the plugin wrote cannot be read. */
+export type LinkedWhy =
+  /** The system does not let Tisty through. */
+  | "barred"
+  /** It is larger than Tisty takes. */
+  | "too-big"
+  /** It could not be read. */
+  | "unreadable";
+
+/** One file to write or to take away. */
+export interface LinkedWrite {
+  /** What to do with it. */
+  readonly do: LinkedDo;
+  /** The file, under a name the person approved. */
+  readonly path: string;
+  /** The id of the document whose words go there. Only to write, and then it is needed. */
+  readonly doc?: string;
 }
 
 /** One page of a list that can be read to its end. */
 export interface ListOfKey {
   /** What this page holds. */
   readonly items: readonly string[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list, and this is null. If one ever comes in pages, it will
+   * be only for a plugin that asks for them.
+   */
   readonly next: string | null;
 }
 
 /** One page of a list that can be read to its end. */
-export interface ListOfListCard {
+export interface ListOfLinkedStatus {
   /** What this page holds. */
-  readonly items: readonly ListCard[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
-  readonly next: string | null;
-}
-
-/** One page of a list that can be read to its end. */
-export interface ListOfTaskCard {
-  /** What this page holds. */
-  readonly items: readonly TaskCard[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
-  readonly next: string | null;
-}
-
-/** One page of a list that can be read to its end. */
-export interface ListOfTaskNote {
-  /** What this page holds. */
-  readonly items: readonly TaskNote[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
-  readonly next: string | null;
-}
-
-/** One page of a list that can be read to its end. */
-export interface ListOfTaskRecord {
-  /** What this page holds. */
-  readonly items: readonly TaskRecord[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  readonly items: readonly LinkedStatus[];
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list, and this is null. If one ever comes in pages, it will
+   * be only for a plugin that asks for them.
+   */
   readonly next: string | null;
 }
 
@@ -706,106 +551,12 @@ export interface ListOfTaskRecord {
 export interface ListOfWslDistro {
   /** What this page holds. */
   readonly items: readonly WslDistro[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list, and this is null. If one ever comes in pages, it will
+   * be only for a plugin that asks for them.
+   */
   readonly next: string | null;
-}
-
-/** An idea with a mark on it. */
-export interface MarkedIdea {
-  /** The heading of the idea. */
-  readonly heading: string;
-  /** The mark on it. */
-  readonly mark: IdeaMark;
-  /** What the idea says. */
-  readonly text: string;
-}
-
-/** Something beside a task or a document. */
-export interface Near {
-  /**
-   * The id of the node: that of its task, its document or its file, or the name of its tag after a
-   * #.
-   */
-  readonly id: string;
-  /** What it is. */
-  readonly kind: NodeKind;
-  /** How it stands, or null for a tag or a file. */
-  readonly state: NodeState | null;
-  /** Its title, or its name for a tag or a file. */
-  readonly title: string;
-}
-
-/** The links between what the plugin reaches. */
-export interface Network {
-  /** What Tisty guesses goes together. */
-  readonly alike: readonly Guess[];
-  /**
-   * The links, each as three numbers: the places in nodes of what links and of what is linked, and
-   * the kind, which is 0 for a citation, 1 for a mention, 2 for what holds what, 3 for a tag and 4
-   * for a file it uses.
-   */
-  readonly edges: readonly (readonly [number, number, number])[];
-  /** The folders and the lists the nodes are in. */
-  readonly groups: readonly LinkGroup[];
-  /** How much did not fit, or null when all did. */
-  readonly leftOut: LeftOut | null;
-  /** The place in nodes of the one to start beside, or null. */
-  readonly near: number | null;
-  /** What is linked. */
-  readonly nodes: readonly Neuron[];
-}
-
-/** A node of the links. */
-export interface Neuron {
-  /** The day it was last touched, as 2026-12-21, or null when that is not known. */
-  readonly day: string | null;
-  /** The id of the folder or the list it is in, or null. */
-  readonly group: string | null;
-  /**
-   * The id of the node: that of its task, its document or its file, or the name of its tag after a
-   * #.
-   */
-  readonly id: string;
-  /** What it is. */
-  readonly kind: NodeKind;
-  /** How it stands, or null for a tag or a file. */
-  readonly state: NodeState | null;
-  /** Its title, or its name for a tag or a file. */
-  readonly title: string;
-}
-
-/** What a node of the links is. */
-export type NodeKind =
-  /** A document. */
-  | "doc"
-  /** A page of a document. */
-  | "page"
-  /** A task. */
-  | "task"
-  /** A tag. */
-  | "tag"
-  /** A file kept in Tisty. */
-  | "file";
-
-/** How a task or a document stands. */
-export type NodeState =
-  /** A task still to do, or a document in use. */
-  | "open"
-  /** A task an assistant says is done, waiting for the person. */
-  | "said-done"
-  /** A task an assistant says is not to be done, waiting for the person. */
-  | "said-dropped"
-  /** A task that was done. */
-  | "done"
-  /** A task that was dropped. */
-  | "dropped"
-  /** A document that was archived. */
-  | "archived";
-
-/** The note that was written. */
-export interface NoteWritten {
-  /** The id of the note. */
-  readonly id: string;
 }
 
 /** What a notice opens when it is pressed. */
@@ -842,29 +593,22 @@ export type OpenKind =
    */
   | "settings";
 
-/** Whose task it is. */
-export type Owner =
-  /** The person's. */
-  | "person"
-  /** An assistant's. */
-  | "agent";
-
-/** A small picture of a file. */
-export interface Preview {
-  /** The picture as a data: address, made anew and no wider than 640 pixels. */
-  readonly image: string;
-}
-
-/** How much a task asks of the person. */
-export type Priority =
-  /** Do it first. */
-  | "do"
-  /** Plan when to do it. */
-  | "decide"
-  /** Let someone else do it. */
-  | "delegate"
-  /** It can wait. */
-  | "minor";
+/** Which page of the plugin this is. */
+export type PageKind =
+  /** The one that runs out of sight and hears the commands. */
+  | "main"
+  /** A view of the sidebar. */
+  | "view"
+  /** A block inside a document. */
+  | "block"
+  /** The window of its own of a block. */
+  | "block-window"
+  /** A block drawn as an image, out of sight. */
+  | "block-picture"
+  /** A document of a type the plugin shows whole. */
+  | "sheet"
+  /** A card over a document of the AGENTS folder, and over no other. */
+  | "card";
 
 /** How a script ended. */
 export interface ProcessEnded {
@@ -888,72 +632,56 @@ export interface ProcessEnded {
   readonly tookMs: number | null;
 }
 
-/** What a record keeps. */
-export type RecordKind =
-  /** A pull request. With no url, a branch that has none yet. */
-  | "pr"
-  /** An issue. */
-  | "issue"
-  /** Something left to do. */
-  | "pending";
-
-/** Where a record stands. */
-export type RecordStage =
-  /** It is under way. */
-  | "open"
-  /** A check or a review failed. */
-  | "failed"
-  /** What failed was fixed. */
-  | "fixed"
-  /** It was merged. */
-  | "merged"
-  /** It was solved. */
-  | "solved"
-  /** It was given up. */
-  | "discarded";
-
 /** Why a call was refused. None of them counts against the plugin. */
 export type Refusal =
-  /** The message is not JSON, or weighs more than fits. Tisty lets the page go. */
+  /** The message is not JSON. Tisty lets the page go. */
   | "unreadable"
   /** The message is JSON, but no call: it has no method, or no id that serves. */
   | "malformed"
-  /** Tisty has no such method. */
+  /** Tisty has no such method, or this page may not call it. */
   | "unknown"
   /** The arguments are not what the method takes. */
   | "invalid"
   /** Tisty could not do it. */
   | "failed"
-  /** The plugin lacks the permission, or what it asks for is out of its reach. */
+  /** A permission is missing, or a click of the person is: data.lacks tells which. */
   | "denied"
   /** Too many calls of the plugin are running, or it asks again too soon. */
   | "busy"
   /** The call took longer than its limit. */
   | "timeout"
-  /** The page that called was let go before the answer came. */
+  /**
+   * The call was let go before its answer came: its page, its plugin or a permission it ran on is
+   * gone.
+   */
   | "stopped"
   /** The person turned assistants off in Settings, Agents, so no plugin writes tasks either. */
-  | "closed"
+  | "agents-off"
   /** What the plugin may keep, or do in a day, is at its limit. */
   | "full"
   /** The person has not approved that file outside Tisty. */
   | "unapproved"
-  /** What it names is not there. */
+  /**
+   * What it names is not there, or is out of the reach of the plugin, which Tisty never tells
+   * apart.
+   */
   | "missing"
-  /** It is larger than Tisty takes. */
+  /** It is larger than Tisty takes, or the whole message is. */
   | "too-big"
-  /** What it names may not take that change. */
+  /** What it names is in reach and does not admit it: data.cause tells why. */
   | "unfit"
   /** It changed meanwhile, so nothing was written over it. */
   | "changed"
-  /** It is locked or put away. */
+  /** It is locked, put away or closed. */
   | "locked"
-  /** Another computer may hold something newer. */
+  /** Another computer may hold something newer, or the text has not come down from it yet. */
   | "behind"
   /** The system does not let Tisty through. */
   | "barred"
   /** This system has no such thing. */
-  | "absent";
+  | "absent"
+  /** What it names is not running, and Tisty does not start it only to read it. */
+  | "not-running";
 
 /** What came of a round of sync. */
 export interface RoundRun {
@@ -973,23 +701,11 @@ export interface SaidData {
 /** The kinds of file a plugin may save: none that a system runs. */
 export type SaveKind = "png" | "jpg" | "svg" | "csv" | "txt" | "md";
 
-/** A heading and what is under it. */
-export interface Section {
-  /** Its first byte, and the one past its last. */
-  readonly bytes: Span;
-  /** How deep it is, from 1. */
-  readonly level: number;
-  /** Its first and its last line, from 1. */
-  readonly lines: Span;
-  /** What the heading says. */
-  readonly title: string;
-}
-
 /** What the plugin shared. */
 export interface ShareMade {
   /**
-   * An https address with no port and no user, on a host approved under network. Tisty refuses any
-   * other.
+   * An https address with no port and no user, on a host approved for network.fetch. Tisty refuses
+   * any other.
    */
   readonly link: string;
   /** The plugin's own name for the share, which Tisty gives back in the other calls. */
@@ -1012,58 +728,6 @@ export interface ShareStanding {
 export interface Shown {
   /** False when the person is in focus mode: say it in the plugin's own page. */
   readonly shown: boolean;
-}
-
-/** What fits of a list that is not read to its end. */
-export interface SomeOfBlockFound {
-  /** What fits. */
-  readonly items: readonly BlockFound[];
-  /** Whether there was more than fits; never how much. */
-  readonly more: boolean;
-}
-
-/** What fits of a list that is not read to its end. */
-export interface SomeOfDocFound {
-  /** What fits. */
-  readonly items: readonly DocFound[];
-  /** Whether there was more than fits; never how much. */
-  readonly more: boolean;
-}
-
-/** What fits of a list that is not read to its end. */
-export interface SomeOfTaskFound {
-  /** What fits. */
-  readonly items: readonly TaskFound[];
-  /** Whether there was more than fits; never how much. */
-  readonly more: boolean;
-}
-
-/** From one place to another. */
-export interface Span {
-  /** Where it begins. */
-  readonly from: number;
-  /** Where it ends. */
-  readonly to: number;
-}
-
-/** A step of a task. */
-export interface StepCard {
-  /** Whether it is ticked. */
-  readonly done: boolean;
-  /** The id of the step. */
-  readonly id: string;
-  /** What the step says. */
-  readonly text: string;
-}
-
-/** How many steps a task has. */
-export interface StepsCount {
-  /** How many are done. */
-  readonly done: number;
-  /** How many an assistant says are done, waiting for the person. */
-  readonly saidDone: number;
-  /** How many there are. */
-  readonly total: number;
 }
 
 /** What the plugin kept under a name. */
@@ -1089,173 +753,10 @@ export interface SyncState {
   readonly mode: SyncMode;
 }
 
-/** A task, without what it holds. */
-export interface TaskCard {
-  /** When it was done, or null while it is open. */
-  readonly closedAt: string | null;
-  /** The day it is for, or null. With an hour, it is in this computer's zone. */
-  readonly day: string | null;
-  /** The day it is due by, or null, written as day is. */
-  readonly deadline: string | null;
-  /** Whether it is done. */
-  readonly done: boolean;
-  /** The id of the task. */
-  readonly id: string;
-  /** The id of its list, or null when it is in none. */
-  readonly list: string | null;
-  /** Whose task it is. */
-  readonly owner: Owner;
-  /**
-   * The id of the task it is a part of, or null. Null too when the plugin does not reach that one.
-   */
-  readonly partOf: string | null;
-  /** Its priority, or null when the person gave it none. */
-  readonly priority: Priority | null;
-  /** Its tags, without their #. */
-  readonly tags: readonly string[];
-  /** What the task says. */
-  readonly title: string;
-}
-
 /** One task that changed. */
 export interface TaskChange {
   /** What became of it. */
   readonly change: Became;
-  /** The id of the task. */
-  readonly id: string;
-}
-
-/** A task that holds the words. */
-export interface TaskFound {
-  /** When it was done, or null while it is open. */
-  readonly closedAt: string | null;
-  /** The day it is for, or null. With an hour, it is in this computer's zone. */
-  readonly day: string | null;
-  /** The day it is due by, or null, written as day is. */
-  readonly deadline: string | null;
-  /** Whether it is done. */
-  readonly done: boolean;
-  /** The id of the task. */
-  readonly id: string;
-  /**
-   * A line that holds at least one of the words, or null when there is none to show, as when the
-   * title holds them all.
-   */
-  readonly line: string | null;
-  /** The id of its list, or null when it is in none. */
-  readonly list: string | null;
-  /** Whose task it is. */
-  readonly owner: Owner;
-  /**
-   * The id of the task it is a part of, or null. Null too when the plugin does not reach that one.
-   */
-  readonly partOf: string | null;
-  /** Its priority, or null when the person gave it none. */
-  readonly priority: Priority | null;
-  /** Its tags, without their #. */
-  readonly tags: readonly string[];
-  /** What the task says. */
-  readonly title: string;
-}
-
-/** A note in a task's journal. */
-export interface TaskNote {
-  /** When it was written. */
-  readonly at: string;
-  /** What the note says. A secret Tisty knows by its shape comes cut out. */
-  readonly body: Body;
-  /** Who wrote it. */
-  readonly by: Author;
-  /**
-   * The assistant's name or the plugin's id, or null when it is not known or the person wrote it.
-   */
-  readonly client: string | null;
-  /** The id of the note. */
-  readonly id: string;
-  /** The id of the note that took its place, or null. */
-  readonly replacedBy: string | null;
-  /** The id of the step it is about, or null when it is about the whole task. */
-  readonly step: string | null;
-}
-
-/** A task with what it holds. */
-export interface TaskRead {
-  /** When it was done, or null while it is open. */
-  readonly closedAt: string | null;
-  /** The day it is for, or null. With an hour, it is in this computer's zone. */
-  readonly day: string | null;
-  /** The day it is due by, or null, written as day is. */
-  readonly deadline: string | null;
-  /** What was written to describe it, or null. */
-  readonly description: string | null;
-  /** Whether it is done. */
-  readonly done: boolean;
-  /** The id of the task. */
-  readonly id: string;
-  /** The id of its list, or null when it is in none. */
-  readonly list: string | null;
-  /** Whose task it is. */
-  readonly owner: Owner;
-  /**
-   * What its page says, or null when it has none. Null too when docs.read does not reach it, which
-   * a plugin kept to one folder never does.
-   */
-  readonly page: Body | null;
-  /**
-   * The id of the task it is a part of, or null. Null too when the plugin does not reach that one.
-   */
-  readonly partOf: string | null;
-  /** Its priority, or null when the person gave it none. */
-  readonly priority: Priority | null;
-  /** Its steps, in order. */
-  readonly steps: readonly StepCard[];
-  /** Its tags, without their #. */
-  readonly tags: readonly string[];
-  /** What the task says. */
-  readonly title: string;
-}
-
-/** A pull request, an issue or something pending, filed on a task. */
-export interface TaskRecord {
-  /** When it was written. */
-  readonly at: string;
-  /** Its branch, or null. */
-  readonly branch: string | null;
-  /** Who wrote it. */
-  readonly by: Author;
-  /**
-   * The assistant's name or the plugin's id, or null when it is not known or the person wrote it.
-   */
-  readonly client: string | null;
-  /** Its last commit, or null. */
-  readonly commit: string | null;
-  /** The id of the record. */
-  readonly id: string;
-  /** What it is. */
-  readonly kind: RecordKind;
-  /** Its repository, or null. */
-  readonly repo: string | null;
-  /** Where it stands. */
-  readonly stage: RecordStage;
-  /** The id of the step it is about, or null when it is about the whole task. */
-  readonly step: string | null;
-  /** Its title. */
-  readonly title: string;
-  /** Its address, or null. */
-  readonly url: string | null;
-  /** Why it stands where it does, or null. */
-  readonly why: string | null;
-}
-
-/** Which tasks to list. */
-export type TaskStatus =
-  /** Those still to do. */
-  | "open"
-  /** Those done. One that was dropped is never told. */
-  | "closed";
-
-/** The task that was written. */
-export interface TaskWritten {
   /** The id of the task. */
   readonly id: string;
 }
@@ -1299,14 +800,6 @@ export interface Theme {
  */
 export type TistyRow = "skill-readers" | "skills-short" | "skills-unused" | "tisty-own";
 
-/** The same document in another language. */
-export interface Tongue {
-  /** The id of that document. */
-  readonly doc: string;
-  /** The language. */
-  readonly lang: string;
-}
-
 /** The + of a section, which runs one of the plugin's commands. */
 export interface TreeAdd {
   /** The id of an action of the tree in the manifest. */
@@ -1332,38 +825,37 @@ export interface TreeNote {
 }
 
 /**
- * A row of the sidebar, drawn by Tisty: a section, a folder, a name over some documents, a
+ * A row of the sidebar, drawn by Tisty: a section, a folder, a group of documents under a name, a
  * document, or one Tisty draws by itself.
  */
 export type TreeRow =
   | {
+      /** The id of a section of the tree in the manifest, once in each place. */
+      readonly id: string;
+      readonly kind: "section";
       /** What it holds. */
       readonly rows: readonly TreeRow[];
-      /** The id of a section of the tree in the manifest, once in each place. */
-      readonly section: string;
       /** The + beside it. */
       readonly add?: TreeAdd;
-      readonly folder?: never;
       readonly name?: never;
-      readonly doc?: never;
       readonly note?: never;
       readonly state?: never;
-      readonly tisty?: never;
+      readonly row?: never;
     }
   | {
       /** The id of a folder under the root, once in the whole tree. */
-      readonly folder: string;
+      readonly id: string;
+      readonly kind: "folder";
       /** What it holds. Whatever else is in it goes after, drawn as Tisty would. */
       readonly rows: readonly TreeRow[];
       readonly add?: never;
-      readonly section?: never;
       readonly name?: never;
-      readonly doc?: never;
       readonly note?: never;
       readonly state?: never;
-      readonly tisty?: never;
+      readonly row?: never;
     }
   | {
+      readonly kind: "group";
       /**
        * The name of an agent or a skill, on one line. Over the files of one skill it folds, as a
        * skill does.
@@ -1372,19 +864,18 @@ export type TreeRow =
       /** What goes under it. */
       readonly rows: readonly TreeRow[];
       readonly add?: never;
-      readonly section?: never;
-      readonly folder?: never;
-      readonly doc?: never;
+      readonly id?: never;
       readonly note?: never;
       readonly state?: never;
-      readonly tisty?: never;
+      readonly row?: never;
     }
   | {
       /**
        * The id of a document under the root, once in the whole tree. Its name, its menu and what
        * opens it are Tisty's.
        */
-      readonly doc: string;
+      readonly id: string;
+      readonly kind: "doc";
       /** The few words at its right. */
       readonly note?: TreeNote;
       /**
@@ -1394,20 +885,17 @@ export type TreeRow =
       readonly state?: string;
       readonly add?: never;
       readonly rows?: never;
-      readonly section?: never;
-      readonly folder?: never;
       readonly name?: never;
-      readonly tisty?: never;
+      readonly row?: never;
     }
   | {
+      readonly kind: "tisty";
       /** Which one, once in each place. */
-      readonly tisty: TistyRow;
+      readonly row: TistyRow;
       readonly add?: never;
+      readonly id?: never;
       readonly rows?: never;
-      readonly section?: never;
-      readonly folder?: never;
       readonly name?: never;
-      readonly doc?: never;
       readonly note?: never;
       readonly state?: never;
     };
@@ -1418,14 +906,6 @@ export interface UnfitData {
    * Why, on one line of up to 200 characters. Only a plugin sends it, in answer to capture.keep.
    */
   readonly reason: string;
-}
-
-/** A file it uses. */
-export interface UsedFile {
-  /** The id of the file. */
-  readonly id: string;
-  /** The words that show it, or null. */
-  readonly shows: string | null;
 }
 
 /** What a request does. */

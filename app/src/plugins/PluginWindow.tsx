@@ -19,6 +19,7 @@ import { fill, t } from "../locales";
 import { leftUnsaved } from "../saving";
 import { sure } from "../sure";
 import PluginApproved from "../ui/PluginApproved";
+import PluginElsewhere from "../ui/PluginElsewhere";
 import PluginPaused from "../ui/PluginPaused";
 import PluginPermissions, { Allowing, type Pointed } from "../ui/PluginPermissions";
 import PluginSettings from "../ui/PluginSettings";
@@ -29,7 +30,15 @@ import TitleBar from "../ui/viewer/TitleBar";
 import WindowChrome from "../ui/WindowChrome";
 import { Zone } from "../ui/Zone";
 import { spokenAs } from "./host";
-import { FROM_WORD, leftOutNow, stoppedNow, troubleOf, warningFor } from "./keeping";
+import {
+  FROM_WORD,
+  leftOutNow,
+  stoppedNow,
+  troubleOf,
+  turnedOffNow,
+  warningFor,
+  withdrawnNow,
+} from "./keeping";
 
 interface Note {
   readonly text: string;
@@ -116,7 +125,7 @@ export default function PluginWindow({ id, permission }: Props) {
   };
 
   const remove = async () => {
-    if (await sure(fill("pluginRemoveSure", name)))
+    if (await sure(fill("pluginRemoveSure", name), { yes: t("pluginRemove"), no: t("cancel") }))
       doing(pluginRemove(id), fill("pluginRemoved", name));
   };
 
@@ -158,21 +167,23 @@ export default function PluginWindow({ id, permission }: Props) {
             }
           />
           <PluginSystem id={id} from={kept} onFailed={failed} />
-          <Zone>
-            <div className="flex items-center gap-4 py-2.5">
-              <span className="min-w-0 flex-1 text-[12.5px] leading-snug text-faint">
-                {t("pluginRemoveWhy")}
-              </span>
-              <button
-                type="button"
-                onClick={() => void remove()}
-                disabled={working}
-                className={`shrink-0 ${risky}`}
-              >
-                {t("pluginRemove")}
-              </button>
-            </div>
-          </Zone>
+          {!kept.row.official && (
+            <Zone>
+              <div className="flex items-center gap-4 py-2.5">
+                <span className="min-w-0 flex-1 text-[12.5px] leading-snug text-faint">
+                  {t("pluginRemoveWhy")}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void remove()}
+                  disabled={working}
+                  className={`shrink-0 ${risky}`}
+                >
+                  {t("pluginRemove")}
+                </button>
+              </div>
+            </Zone>
+          )}
         </div>
       )}
       {note && (
@@ -238,6 +249,7 @@ function Header({ kept: { row, paused }, working, onAnswer, onTurnOn }: HeaderPr
           ].join(" · ")}
         </span>
         {!well && <PluginStanding row={row} paused={paused} />}
+        <PluginElsewhere row={row} paused={paused} />
       </span>
       {paused && (
         <button
@@ -249,7 +261,7 @@ function Header({ kept: { row, paused }, working, onAnswer, onTurnOn }: HeaderPr
           {t("pluginPausedLook")}
         </button>
       )}
-      {(stoppedNow(row, paused) || leftOut) && (
+      {(stoppedNow(row, paused) || turnedOffNow(row, paused) || withdrawnNow(row) || leftOut) && (
         <button type="button" onClick={() => onTurnOn(leftOut)} disabled={working} className={mild}>
           {t("pluginTurnOn")}
         </button>

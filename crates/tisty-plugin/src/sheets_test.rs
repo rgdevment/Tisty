@@ -8,7 +8,7 @@ use crate::record::Grant;
 use crate::trust::Provenance;
 
 fn permission(id: &str, kind: &str) -> Value {
-    json!({"id": id, "why": "It shows them.", "required": true, "type": kind})
+    json!({"id": id, "why": "It shows them.", "required": true, "kind": kind})
 }
 
 fn sheet(kind: &str) -> Value {
@@ -36,7 +36,7 @@ fn manifest_with(
         "documents": [{
             "kind": "notebook/page",
             "marker": {"field": "kind", "value": "notebook/page"},
-            "made_by": "person",
+            "madeBy": "person",
             "write": {"mode": "free", "signed": false, "rewrite": "yes", "attach": true},
         }],
     });
@@ -69,7 +69,7 @@ fn others(kind: &str) -> Value {
 
 fn unfitting(got: Result<impl std::fmt::Debug, Refusal>) {
     assert!(
-        matches!(got, Err(Refusal::Unfitting { field: "type", .. })),
+        matches!(got, Err(Refusal::Unfitting { field: "kind", .. })),
         "{got:?}"
     );
 }
@@ -243,7 +243,7 @@ fn the_permission_to_read_a_private_type_asks_for_no_sheet() {
 
 #[test]
 fn a_kind_on_a_permission_that_takes_none_is_unfitting() {
-    let wrong = json!({"id": "ui.views", "why": "It shows.", "required": true, "type": "diary"});
+    let wrong = json!({"id": "ui.views", "why": "It shows.", "required": true, "kind": "diary"});
 
     assert!(matches!(
         manifest_with(&[wrong], &[], &[]),
@@ -340,13 +340,13 @@ fn a_grant_under_the_wrong_id_does_not_let_it_show_the_kind() {
 }
 
 #[test]
-fn a_loose_plugin_never_holds_the_others_permission_though_a_grant_says_so() {
+fn a_loose_plugin_shows_a_kind_that_is_not_its_own_once_granted() {
     let record = holding(
         Provenance::Loose,
         vec![grant(OTHERS, "diary"), grant(OWN, "notebook/page")],
     );
 
-    assert!(!may_show(&record, "diary"));
+    assert!(may_show(&record, "diary"));
     assert!(may_show(&record, "notebook/page"));
 }
 

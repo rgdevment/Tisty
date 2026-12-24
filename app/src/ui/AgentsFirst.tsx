@@ -27,6 +27,8 @@ import {
 } from "./AgentsReview";
 import { AssistantMark } from "./AssistantMark";
 import Modal from "./Modal";
+import PathSaid from "./PathSaid";
+import { plainToSee } from "./unseen";
 
 const takeable = (one: FileSeen) => !one.skip && !one.held;
 
@@ -171,12 +173,12 @@ function Assistant({
             return (
               <li key={row.key}>
                 <label
-                  title={row.files[0].at}
+                  title={plainToSee(row.files[0].at)}
                   className={`flex items-start gap-2.5 px-3 py-1 text-[12.5px] ${ats.length ? "cursor-pointer hover:bg-hover" : "opacity-60"}`}
                 >
                   <input
                     type="checkbox"
-                    aria-label={`${row.name} · ${rowSaid(row)}`}
+                    aria-label={`${plainToSee(row.name)} · ${rowSaid(row)}`}
                     checked={on}
                     disabled={ats.length === 0}
                     onChange={() => onToggle(ats)}
@@ -184,7 +186,7 @@ function Assistant({
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-mono text-[11.5px] text-ink">
-                      {row.name}
+                      {plainToSee(row.name)}
                     </span>
                     <span className="block text-[11.5px] text-soft">{rowSaid(row)}</span>
                   </span>
@@ -369,7 +371,9 @@ export default function AgentsFirst({
             <ul className="mt-1.5 text-[11.5px]">
               {brought.refused.map((one) => (
                 <li key={one.at} className="py-0.5">
-                  <span className="font-mono break-all text-ink">{one.at}</span>
+                  <span className="text-ink">
+                    <PathSaid at={one.at} />
+                  </span>
                   <span className="block text-faint">{reasonSaid(one)}</span>
                 </li>
               ))}

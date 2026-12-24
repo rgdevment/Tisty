@@ -4,10 +4,10 @@ use std::sync::Mutex;
 
 use serde::Serialize;
 use tisty_markdown::diagrams::handed_over;
-use tisty_plugin::Refusal;
 use tisty_plugin::api::SERVED;
-use tisty_plugin::approved;
+use tisty_plugin::approved::{self, keeps_shut};
 use tisty_plugin::backing::Backs;
+use tisty_plugin::bridge::{PRIVATE, holds};
 use tisty_plugin::bundled::Settled;
 use tisty_plugin::contributes::Contributes;
 use tisty_plugin::fences;
@@ -45,6 +45,8 @@ pub struct Opened {
     // Its blocks are drawn in every document, whatever is kept from plugins there: Tisty's own only.
     #[serde(rename = "lentEverywhere", skip_serializing_if = "std::ops::Not::not")]
     pub lent_everywhere: bool,
+    // Its page out of sight closes while nobody uses it, unless its manifest keeps it awake.
+    pub sleeps: bool,
     // Tisty's own: their frames share an address, and with it a process, until one of them hangs.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub together: bool,
@@ -98,10 +100,10 @@ fn record(cache: &Path, id: &str) -> Option<Installed> {
     (record.id == id && record.standing(SERVED) == Standing::Ready).then_some(record)
 }
 
-// What the person approves at this moment, for a plugin still on and not stopped for failing.
+// What the person approves at this moment, for a plugin still on and that nothing keeps out.
 pub fn record_now(cache: &Path, id: &str) -> Option<Installed> {
-    let stopped = crate::plugin_health::marks(cache).stopped(id).is_some();
-    record(cache, id).filter(|_| !stopped)
+    let marks = crate::plugin_health::marks(cache);
+    record(cache, id).filter(|record| !keeps_shut(cache, &marks, record))
 }
 
 fn records(cache: &Path) -> Vec<Installed> {
@@ -129,7 +131,7 @@ pub fn approved_manifest(cache: &Path, record: &Installed) -> Option<Manifest> {
 /// What its installed package says in each language: nothing when it is no longer the one approved.
 pub(crate) fn locales_of(cache: &Path, record: &Installed) -> Locales {
     approved::package(cache, record)
-        .and_then(|(manifest, package)| locale::read(&manifest, &package).ok())
+        .map(|(manifest, package)| locale::readable(&manifest, &package))
         .unwrap_or_default()
 }
 
@@ -137,20 +139,11 @@ pub(crate) fn as_said(cache: &Path, record: &Installed, backs: Backs<'_>) -> boo
     approved::package(cache, record).is_some_and(|(_, package)| backs(record, &package))
 }
 
-// The library it declares as this Tisty no longer brings it: it never opens until its author catches up.
-pub(crate) fn unshared(cache: &Path, record: &Installed) -> Option<String> {
-    let manifest = cache.join(PACKAGES).join(&record.id).join("manifest.json");
-    match tisty_plugin::manifest::read(&std::fs::read(manifest).ok()?) {
-        Err(Refusal::UnknownLibrary(library)) => Some(library),
-        _ => None,
-    }
-}
-
 // One whose level nothing backs is not opened at all: never let down to a lower one, which would hide what happened.
 pub(crate) fn opened(cache: &Path, record: &Installed, backs: Backs<'_>) -> Option<Opened> {
     let (mut manifest, package) =
         approved::package(cache, record).filter(|(_, package)| backs(record, package))?;
-    let mut locales = locale::read(&manifest, &package).ok()?;
+    let mut locales = locale::readable(&manifest, &package);
     let granted: Vec<String> = record
         .granted
         .iter()
@@ -181,6 +174,7 @@ pub(crate) fn opened(cache: &Path, record: &Installed, backs: Backs<'_>) -> Opti
         contributes: manifest.contributes,
         granted,
         off: record.off().iter().map(|one| one.id.clone()).collect(),
+        sleeps: !manifest.awake,
         hears: heard(record),
         theme: manifest.theme.as_ref().map(painted),
         uses: manifest.uses,
@@ -254,13 +248,33 @@ fn shared_out(
     }
 }
 
+// To hear that something changed, and nothing else of it, would still tell when the person writes.
+fn may_read(record: &Installed, kind: &str) -> bool {
+    let reads: &[&str] = match kind {
+        "tasks" => &["tasks.read"],
+        "docs" => &["docs.read", PRIVATE],
+        "links" => &["links.read"],
+        _ => &[
+            "tasks.read",
+            "docs.read",
+            PRIVATE,
+            "links.read",
+            "agents.read",
+            "sync.read",
+        ],
+    };
+    reads.iter().any(|one| holds(record, one))
+}
+
 pub(crate) fn heard(record: &Installed) -> Vec<String> {
     let mut kinds: Vec<String> = record
         .granted
         .iter()
         .filter(|grant| grant.id == HEAR && record.within_ceiling(grant))
         .filter_map(|grant| match &grant.reach {
-            Reach::Event(kind) if EVENTS.contains(&kind.as_str()) => Some(kind.clone()),
+            Reach::Event(kind) if EVENTS.contains(&kind.as_str()) && may_read(record, kind) => {
+                Some(kind.clone())
+            }
             _ => None,
         })
         .collect();
@@ -270,11 +284,11 @@ pub(crate) fn heard(record: &Installed) -> Vec<String> {
 }
 
 pub fn listed(cache: &Path, backs: Backs<'_>) -> Vec<(Installed, Opened)> {
-    // One that stopped for failing stays out until the person turns it on again.
-    let stopped = crate::plugin_health::marks(cache);
+    // One that stopped for failing, that the directory withdrew or that the person turned off stays out until they turn it on again.
+    let marks = crate::plugin_health::marks(cache);
     records(cache)
         .into_iter()
-        .filter(|record| stopped.stopped(&record.id).is_none())
+        .filter(|record| !keeps_shut(cache, &marks, record))
         .filter_map(|record| opened(cache, &record, backs).map(|one| (record, one)))
         .collect()
 }
@@ -383,6 +397,8 @@ pub fn plugins_open(
     let mut now = held(&session);
     let community = crate::answers::plugins::community_on(&now);
     let mut all = let_open(all, community, &launch.spared(), &paused);
+    let marks = crate::plugin_health::marks(&cache);
+    all.retain(|(record, _)| !keeps_shut(&cache, &marks, record));
     let chosen = now.config.plugins_mermaid.clone();
     shared_out(
         &cache,
@@ -410,6 +426,8 @@ pub fn plugins_open(
         };
         (record.id.clone(), served)
     }));
+    drop(now);
+    crate::viewing::plugin_setup::tell_open(&app, all.iter().map(|(record, _)| record.id.as_str()));
     all.into_iter().map(|(_, one)| one).collect()
 }
 

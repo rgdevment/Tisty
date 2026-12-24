@@ -5,8 +5,8 @@ use crate::{
 #[cfg(tisty_flag = "plugins")]
 use crate::{
     plugin_bridge, plugin_capture, plugin_cards, plugin_copy, plugin_create, plugin_events,
-    plugin_health, plugin_items, plugin_launch, plugin_lending, plugin_open, plugin_rounds,
-    plugin_save, plugin_settings, plugin_sheets, plugin_trees,
+    plugin_health, plugin_items, plugin_launch, plugin_lending, plugin_native, plugin_open,
+    plugin_rounds, plugin_save, plugin_settings, plugin_sheets, plugin_trees,
 };
 
 // Every command the window calls sits in one list: Tauri takes one handler and two cannot be chained.
@@ -143,6 +143,8 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         #[cfg(tisty_flag = "plugins")]
         plugin_bridge::process::plugin_run_stop,
         #[cfg(tisty_flag = "plugins")]
+        answers::plugins::plugins_met,
+        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugins_community,
         #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_draws_mermaid,
@@ -175,6 +177,10 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         #[cfg(tisty_flag = "plugins")]
         plugin_health::plugin_turn_on,
         #[cfg(tisty_flag = "plugins")]
+        plugin_health::plugin_hide,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_health::plugin_turn_off,
+        #[cfg(tisty_flag = "plugins")]
         plugin_items::plugin_items,
         #[cfg(tisty_flag = "plugins")]
         plugin_items::plugin_items_forget,
@@ -192,6 +198,8 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         plugin_launch::plugins_opened,
         #[cfg(tisty_flag = "plugins")]
         plugin_launch::plugins_resume,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_native::officials_went,
         #[cfg(tisty_flag = "plugins")]
         plugin_open::plugins_open,
         #[cfg(tisty_flag = "plugins")]

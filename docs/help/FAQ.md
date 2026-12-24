@@ -4,7 +4,7 @@
 
 **Is Tisty free?**
 Yes. Tisty is free and will stay free, under the AGPL-3.0 licence.
-It has no accounts and no telemetry, and it keeps being developed and improved.
+It has no accounts and no ads, and it keeps being developed and improved.
 [Commercial terms](https://github.com/rgdevment/Tisty/blob/main/docs/COMMERCIAL.md) exist only for organisations that cannot comply with the AGPL.
 
 **Does it need an account or a connection?**
@@ -212,7 +212,7 @@ See [tables](https://markdown.tisty.app/tables) in the Tisty Markdown guide.
 
 **Can I go back to what a document said a few days ago?**
 Yes, on the computer where it changed.
-1. In the panel beside the document, find the **History** row and click **See the history**. It lists the earlier versions.
+1. In the panel beside the document, under **Info**, find the **History** row and click **See the history**. It lists the earlier versions.
 2. **What changed** shows in red and green what differs from now.
 3. **Go back to this version** brings one back.
 

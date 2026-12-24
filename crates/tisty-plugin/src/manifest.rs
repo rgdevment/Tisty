@@ -1,28 +1,28 @@
 use std::collections::BTreeSet;
 
-use semver::{Version, VersionReq};
+use semver::{Op, Version, VersionReq};
 use serde::{Deserialize, Serialize};
 
 use crate::Refusal;
 use crate::api;
 use crate::bars;
-use crate::contributes::{self, Contributes, SaidContributes, key_well_formed};
+use crate::contributes::{self, Contributes, MAIN_ENTRY, SaidContributes, key_well_formed};
 use crate::documents::{self, DocumentType, SaidDocument};
-use crate::languages;
 use crate::libraries::{self, Bundled, Library, SHARED, SaidBundled};
 use crate::license;
-use crate::permission::{Class, EVENTS, Narrowing, Rule, rule_of};
+use crate::permission::{EVENTS, Narrowing, Rule, rule_of};
 use crate::runs::Platform;
+use crate::share;
 use crate::targets;
 use crate::theme::{self, SaidTheme, Theme};
 
-const LONGEST_ID: usize = 40;
-const LONGEST_NAME: usize = 60;
-const LONGEST_DESCRIPTION: usize = 300;
+pub(crate) const LONGEST_ID: usize = 40;
+pub(crate) const LONGEST_NAME: usize = 60;
+pub(crate) const LONGEST_DESCRIPTION: usize = 300;
 pub(crate) const LONGEST_WHY: usize = 200;
-const LONGEST_RANGE: usize = 60;
-const LONGEST_ADDRESS: usize = 300;
-const LONGEST_PLACE: usize = 200;
+pub(crate) const LONGEST_RANGE: usize = 60;
+pub(crate) const LONGEST_ADDRESS: usize = 300;
+pub(crate) const LONGEST_PLACE: usize = 200;
 const LONGEST_HOST: usize = 253;
 pub const DIARY: &str = "diary";
 const WRITE: &str = "docs.write";
@@ -38,7 +38,7 @@ pub struct Manifest {
     pub author: Author,
     pub repository: String,
     pub license: String,
-    /// The versions of Tisty it runs on.
+    /// The first Tisty it runs on.
     pub tisty: VersionReq,
     pub platforms: Vec<Platform>,
     pub permissions: Vec<Permission>,
@@ -47,6 +47,8 @@ pub struct Manifest {
     /// The production libraries it carries in its own package.
     pub bundles: Vec<Bundled>,
     pub linked: Vec<String>,
+    /// Its page out of sight stays open while nobody uses it, where Tisty closes any other.
+    pub awake: bool,
     pub theme: Option<Theme>,
     pub contributes: Contributes,
     /// The types of document it declares, which give it no reach over them.
@@ -54,6 +56,15 @@ pub struct Manifest {
 }
 
 impl Manifest {
+    /// The pages Tisty opens: those it adds, and the one out of sight for what runs there or stays awake.
+    pub fn entries(&self) -> BTreeSet<&str> {
+        let mut entries = self.contributes.entries();
+        if self.awake {
+            entries.insert(MAIN_ENTRY);
+        }
+        entries
+    }
+
     pub fn asks_once(&self, id: &str) -> bool {
         self.permissions
             .iter()
@@ -104,18 +115,30 @@ pub enum Reach {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
-struct Said {
+pub(crate) struct Said {
+    #[cfg_attr(feature = "contract", schemars(required))]
     id: Option<String>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     name: Option<String>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     version: Option<String>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     api: Option<String>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     description: Option<String>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     author: Option<SaidAuthor>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     repository: Option<String>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     license: Option<String>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     tisty: Option<String>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     platforms: Option<Vec<String>>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     permissions: Option<Vec<SaidPermission>>,
     #[serde(default)]
     uses: Vec<String>,
@@ -124,27 +147,33 @@ struct Said {
     #[serde(default)]
     linked: Option<Vec<String>>,
     #[serde(default)]
+    awake: bool,
+    #[serde(default)]
     theme: Option<SaidTheme>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     contributes: Option<SaidContributes>,
     #[serde(default)]
     documents: Vec<SaidDocument>,
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 struct SaidAuthor {
+    #[cfg_attr(feature = "contract", schemars(required))]
     name: Option<String>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     url: Option<String>,
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 struct SaidPermission {
     id: String,
     required: bool,
+    #[cfg_attr(feature = "contract", schemars(required))]
     why: Option<String>,
-    #[serde(default)]
-    class: Option<String>,
     #[serde(default)]
     list: Option<String>,
     #[serde(default)]
@@ -154,8 +183,8 @@ struct SaidPermission {
     #[serde(default)]
     hosts: Option<Vec<String>>,
     #[serde(default)]
-    on: Option<String>,
-    #[serde(default, rename = "type")]
+    event: Option<String>,
+    #[serde(default)]
     kind: Option<String>,
 }
 
@@ -163,15 +192,27 @@ pub fn read(bytes: &[u8]) -> Result<Manifest, Refusal> {
     read_with(bytes, SHARED)
 }
 
+/// One already approved, read as it opens again. The colours of Tisty its theme is told apart from may have changed since,
+/// and then it goes without its theme.
+pub fn read_again(bytes: &[u8]) -> Result<Manifest, Refusal> {
+    judged(bytes, SHARED, theme::read_again)
+}
+
 pub(crate) fn read_with(bytes: &[u8], shared: &[Library]) -> Result<Manifest, Refusal> {
+    judged(bytes, shared, |said| theme::read(said).map(Some))
+}
+
+fn judged(
+    bytes: &[u8],
+    shared: &[Library],
+    themed: impl Fn(SaidTheme) -> Result<Option<Theme>, Refusal>,
+) -> Result<Manifest, Refusal> {
+    made_for(bytes)?;
     let said: Said =
         serde_json::from_slice(bytes).map_err(|e| Refusal::Unreadable(e.to_string()))?;
     let id = required(said.id, "id")?;
     if !id_well_formed(&id) {
         return Err(Refusal::BadId(id));
-    }
-    if languages::coloured(&id) {
-        return Err(Refusal::LanguageId(id));
     }
     let name = required(said.name, "name")?;
     if !text_well_formed(&name, LONGEST_NAME) {
@@ -205,11 +246,14 @@ pub(crate) fn read_with(bytes: &[u8], shared: &[Library]) -> Result<Manifest, Re
         permissions.push(permission);
     }
     let linked = linked(&permissions, said.linked.as_deref())?;
+    // What is shared goes through its page whenever Tisty asks, so that page never closes.
+    let awake = said.awake || permissions.iter().any(|one| one.rule.id == share::PROVIDER);
     let uses = libraries::uses(said.uses, shared)?;
-    let bundles = libraries::bundles(said.bundles, &permissions, shared)?;
-    let theme = said.theme.map(theme::read).transpose()?;
+    let bundles = libraries::bundles(said.bundles, &permissions)?;
+    let theme = said.theme.map(themed).transpose()?.flatten();
     let documents = documents::read(said.documents, &id)?;
     let contributes = contributes::read(contributes, &id, &permissions, &documents)?;
+    libraries::lent(&uses, &bundles, &contributes.blocks, shared)?;
     if let Some(bar) = bars::typeless(&contributes.bars, &documents) {
         return Err(contributes::bad(
             "bars",
@@ -232,10 +276,38 @@ pub(crate) fn read_with(bytes: &[u8], shared: &[Library]) -> Result<Manifest, Re
         uses,
         bundles,
         linked,
+        awake,
         theme,
         contributes,
         documents,
     })
+}
+
+#[derive(Deserialize)]
+struct MadeFor {
+    api: Option<String>,
+}
+
+// Read alone and first: one made for a newer API may carry what this Tisty cannot read, and it is not broken for that.
+fn made_for(bytes: &[u8]) -> Result<(), Refusal> {
+    let Ok(MadeFor { api: Some(said) }) = serde_json::from_slice(bytes) else {
+        return Ok(());
+    };
+    match api::served(&said) {
+        Err(why @ (Refusal::ApiAhead(_) | Refusal::ApiMajor(_))) => Err(why),
+        _ => Ok(()),
+    }
+}
+
+#[derive(Deserialize)]
+struct Kept {
+    repository: String,
+}
+
+/// Where its author keeps it, read alone: a plugin this Tisty no longer opens still says where a newer one may be.
+pub fn repository(bytes: &[u8]) -> Option<String> {
+    let Kept { repository } = serde_json::from_slice(bytes).ok()?;
+    address(repository, "repository").ok()
 }
 
 // Said by name, so whoever wrote the manifest knows what to add.
@@ -270,12 +342,16 @@ fn address(said: String, field: &'static str) -> Result<String, Refusal> {
     }
 }
 
-// Short, because the person reads it when this Tisty is not in it.
+// From when, never until when: any end would turn the plugin off as Tisty updates, with the API it was made for still served.
 fn tisty(said: &str) -> Result<VersionReq, Refusal> {
-    VersionReq::parse(said)
+    let asked = VersionReq::parse(said)
         .ok()
         .filter(|_| said.len() <= LONGEST_RANGE)
-        .ok_or(Refusal::BadField("tisty"))
+        .ok_or(Refusal::BadField("tisty"))?;
+    match asked.comparators.as_slice() {
+        [first] if first.op == Op::GreaterEq => Ok(asked),
+        _ => Err(Refusal::TistyEnds(said.to_owned())),
+    }
 }
 
 fn platforms(said: &[String]) -> Result<Vec<Platform>, Refusal> {
@@ -313,15 +389,6 @@ fn linked(permissions: &[Permission], said: Option<&[String]>) -> Result<Vec<Str
 
 fn permission(said: SaidPermission) -> Result<Permission, Refusal> {
     let rule = rule_of(&said.id).ok_or_else(|| Refusal::UnknownPermission(said.id.clone()))?;
-    if let Some(declared) = &said.class
-        && Class::named(declared) != Some(rule.class)
-    {
-        return Err(Refusal::WrongClass {
-            id: said.id,
-            declared: declared.clone(),
-            class: rule.class,
-        });
-    }
     if rule.optional_only && said.required {
         return Err(Refusal::MustBeOptional(said.id));
     }
@@ -343,17 +410,22 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
         ("list", said.list.is_some()),
         ("folder", said.folder.is_some()),
         ("hosts", said.hosts.is_some()),
-        ("on", said.on.is_some()),
-        ("type", said.kind.is_some()),
+        ("event", said.event.is_some()),
+        ("kind", said.kind.is_some()),
     ];
-    let takes = match rule.narrowing {
-        Narrowing::Nothing => None,
-        Narrowing::OptionalList => Some("list"),
-        Narrowing::OptionalFolder => Some("folder"),
-        Narrowing::RequiredHosts => Some("hosts"),
-        Narrowing::RequiredEvent => Some("on"),
-        Narrowing::RequiredType => Some("type"),
-    };
+    // The diary is named by its kind to write in it too, never by the name of a folder.
+    if rule.id == WRITE && said.kind.as_deref() == Some(DIARY) {
+        let alone =
+            said.root.is_none() && given.iter().filter(|(_, present)| *present).count() == 1;
+        return match alone {
+            true => Ok(Reach::Diary),
+            false => Err(Refusal::Unfitting {
+                id: rule.id.to_owned(),
+                field: "kind",
+            }),
+        };
+    }
+    let takes = rule.narrowing.field();
     if let Some((field, _)) = given
         .iter()
         .find(|(field, present)| *present && Some(*field) != takes)
@@ -390,7 +462,6 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
                 .map(Reach::Root)
                 .ok_or_else(|| unfitting("root")),
             None => Ok(Reach::Everything),
-            Some(folder) if folder == DIARY && rule.id == WRITE => Ok(Reach::Diary),
             Some(folder) if text_well_formed(folder, LONGEST_PLACE) => {
                 Ok(Reach::Folder(folder.clone()))
             }
@@ -398,17 +469,17 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
         },
         Narrowing::RequiredHosts => hosts(rule, said.hosts.as_deref().unwrap_or_default()),
         Narrowing::RequiredEvent => said
-            .on
+            .event
             .as_deref()
             .and_then(|on| EVENTS.iter().find(|one| **one == on))
             .map(|on| Reach::Event((*on).to_owned()))
-            .ok_or_else(|| unfitting("on")),
+            .ok_or_else(|| unfitting("event")),
         Narrowing::RequiredType => said
             .kind
             .as_deref()
             .filter(|kind| type_well_formed(kind))
             .map(|kind| Reach::Type(kind.to_owned()))
-            .ok_or_else(|| unfitting("type")),
+            .ok_or_else(|| unfitting("kind")),
     }
 }
 

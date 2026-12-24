@@ -1431,3 +1431,22 @@ fn a_restore_after_staying_alone_keeps_that_choice_and_no_welcome() {
         "staying alone was a choice and the restore keeps it"
     );
 }
+
+#[test]
+fn the_official_plugins_are_presented_once_and_only_to_who_already_answered_the_welcome() {
+    let room = tempfile::tempdir().unwrap();
+    let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
+    let session = Mutex::new(Session::at(paths).unwrap());
+    let due = || carrying_now(&session).unwrap().meets_plugins;
+    assert!(!due(), "the welcome itself presents them");
+
+    held(&session)
+        .keep(|config| config.sync = Some(Sync::alone()))
+        .unwrap();
+    assert_eq!(due(), cfg!(tisty_flag = "plugins"));
+
+    held(&session)
+        .keep(|config| config.plugins_met = Some(true))
+        .unwrap();
+    assert!(!due());
+}

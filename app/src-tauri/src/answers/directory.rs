@@ -5,15 +5,20 @@ use std::time::Duration;
 
 use serde::Serialize;
 use tisty_core::api::documents::guide_seal::DIRECTORY_URL;
+use tisty_core::config::COMMUNITY_PLUGINS;
 use tisty_plugin::archive::{self, LIMITS};
 use tisty_plugin::directory::{
     Directory, Entry, Fault, MOST_BYTES, delivered, read, seal_of, served_from,
 };
 use tisty_plugin::permission::rule_of;
+use tisty_plugin::record::Installed;
 use tisty_plugin::trust::SEAL_AT_MOST;
 
 use super::plugins::{Looked, Looking, LookingAt, judged_from};
+use crate::plugin_bridge::Approved;
+use crate::plugin_frame::Live;
 use crate::plugin_keys::Keyring;
+use crate::viewing::plugin_setup;
 use crate::{Answer, Refusal, Session, afar, elsewhere, held};
 
 use std::collections::BTreeMap;
@@ -54,6 +59,7 @@ pub struct Shelf {
     community: bool,
     issued: Option<u64>,
     entries: Vec<Shelved>,
+    paused: Vec<String>,
 }
 
 fn class_of(id: &str) -> &'static str {
@@ -105,6 +111,7 @@ pub fn shelf(
                     .collect()
             })
             .unwrap_or_default(),
+        paused: Vec::new(),
     }
 }
 
@@ -143,12 +150,9 @@ pub async fn directory_open(
 ) -> Answer<Shelf> {
     let (community, cache) = {
         let now = held(&session);
-        (
-            now.config.plugins_community.unwrap_or(false),
-            now.paths.plugins(),
-        )
+        (now.config.community_plugins(), now.paths.plugins())
     };
-    if !Keyring::at(&cache).has_roots() {
+    if !COMMUNITY_PLUGINS || !Keyring::at(&cache).has_roots() {
         return Ok(shelf("noDirectory", None, community, &cache));
     }
     let (directory, cache) = elsewhere(move || (cached(&cache), cache)).await?;
@@ -200,26 +204,52 @@ fn taken(bytes: &[u8], cache: &Path, keyring: &mut Keyring) -> Result<Directory,
     Ok(directory)
 }
 
+fn withdrawn(cache: &Path, directory: &Directory) -> Result<Vec<Installed>, &'static str> {
+    crate::plugin_health::withdrawn(cache, super::plugins::installed(cache), directory)
+        .map_err(|_| "unwritable")
+}
+
 #[tauri::command]
 pub async fn directory_refresh(
+    app: tauri::AppHandle,
+    approved: tauri::State<'_, Approved>,
     session: tauri::State<'_, Mutex<Session>>,
     browsing: tauri::State<'_, Browsing>,
 ) -> Answer<Shelf> {
+    use tauri::Manager;
     let (community, url, cache) = {
         let now = held(&session);
         (
-            now.config.plugins_community.unwrap_or(false),
+            now.config.community_plugins(),
             now.config.plugins_directory.clone(),
             now.paths.plugins(),
         )
     };
-    if !Keyring::at(&cache).has_roots() {
+    if !COMMUNITY_PLUGINS || !Keyring::at(&cache).has_roots() {
         return Ok(shelf("noDirectory", None, community, &cache));
     }
     let url = url.unwrap_or_else(|| DIRECTORY_URL.to_owned());
-    let (directory, cache) = elsewhere(move || (refreshed(&url, &cache), cache)).await?;
-    let directory = directory.map_err(Refusal::of)?;
-    let shown = shelf("ready", Some(&directory), community, &cache);
+    let (taken, cache) = elsewhere(move || {
+        let taken = refreshed(&url, &cache)
+            .and_then(|directory| withdrawn(&cache, &directory).map(|paused| (directory, paused)));
+        (taken, cache)
+    })
+    .await?;
+    let (directory, paused) = taken.map_err(Refusal::of)?;
+    for record in &paused {
+        approved.close(&record.id);
+        if let Some(live) = app.try_state::<Live>() {
+            live.close(&record.id);
+        }
+        plugin_setup::tell_stopped(&app, &record.id);
+    }
+    let shown = Shelf {
+        paused: paused
+            .iter()
+            .map(|record| super::plugins::name_of(&app, &session, record))
+            .collect(),
+        ..shelf("ready", Some(&directory), community, &cache)
+    };
     kept(&browsing, Some(directory));
     Ok(shown)
 }
@@ -268,10 +298,7 @@ pub async fn directory_install(
 ) -> Answer<Looked> {
     let (community, cache) = {
         let now = held(&session);
-        (
-            now.config.plugins_community.unwrap_or(false),
-            now.paths.plugins(),
-        )
+        (now.config.community_plugins(), now.paths.plugins())
     };
     if !community {
         return Ok(spoken("communityOff"));

@@ -1,6 +1,6 @@
-import type { OpenPlugin } from "tisty-api";
 import type { Asked } from "tisty-editor/edit";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { t } from "../locales";
 import { setOpen } from "../plugins/host";
 import { type InsertAsked, insertChoices } from "../ui/InsertMenu";

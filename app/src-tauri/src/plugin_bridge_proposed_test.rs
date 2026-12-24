@@ -240,18 +240,14 @@ fn without_the_permission_to_write_it_is_denied() {
     let mut who = plugin("p-no-write");
     who.granted.retain(|one| one.id != "linked.write");
 
-    assert_eq!(room.look(&who, &writes(&doc, A)), Err(Refused::Denied));
-    assert_eq!(room.look(&who, &removes(A)), Err(Refused::Denied));
-}
-
-#[test]
-fn a_permission_the_trust_of_the_plugin_does_not_allow_is_denied() {
-    let room = room();
-    let doc = room.doc("# Voice\n\nhello");
-    let mut who = plugin("p-loose");
-    who.provenance = Provenance::Loose;
-
-    assert_eq!(room.look(&who, &writes(&doc, A)), Err(Refused::Denied));
+    assert_eq!(
+        room.look(&who, &writes(&doc, A)),
+        Err(lacking("linked.write", tisty_plugin::calls::Ask::Settings))
+    );
+    assert_eq!(
+        room.look(&who, &removes(A)),
+        Err(lacking("linked.write", tisty_plugin::calls::Ask::Settings))
+    );
 }
 
 #[test]
@@ -372,7 +368,7 @@ fn a_document_the_plugin_does_not_reach_is_denied() {
     let mut who = plugin("p-no-docs");
     who.granted.retain(|one| one.id != "docs.read");
 
-    assert_eq!(room.look(&who, &writes(&doc, A)), Err(Refused::Denied));
+    assert_eq!(room.look(&who, &writes(&doc, A)), Err(Refused::Missing));
     assert!(!room.at("a.md").exists());
 }
 
@@ -383,12 +379,12 @@ fn a_document_that_does_not_exist_is_denied() {
 
     let args = json!({"path": A, "do": "write", "doc": Ulid::generate().to_string()});
 
-    assert_eq!(room.look(&who, &args), Err(Refused::Denied));
+    assert_eq!(room.look(&who, &args), Err(Refused::Missing));
     let args = json!({"path": A, "do": "write", "doc": "not-a-doc"});
-    assert_eq!(room.look(&who, &args), Err(Refused::Denied));
+    assert_eq!(room.look(&who, &args), Err(Refused::Missing));
     let kept = room.doc("# Voice\n\nhello");
     let args = json!({"path": A, "do": "write", "doc": kept.id});
-    assert_eq!(room.look(&who, &args), Err(Refused::Denied));
+    assert_eq!(room.look(&who, &args), Err(Refused::Missing));
 }
 
 #[test]
@@ -823,7 +819,10 @@ fn a_permission_withdrawn_between_the_look_and_the_write_is_denied() {
     let mut revoked = who.clone();
     revoked.granted.retain(|one| one.id != "linked.write");
 
-    assert_eq!(room.write(&revoked, &waiting), Err(Refused::Denied));
+    assert_eq!(
+        room.write(&revoked, &waiting),
+        Err(lacking("linked.write", tisty_plugin::calls::Ask::Settings))
+    );
     assert_eq!(room.write(&who, &waiting), Err(Refused::Missing));
 
     assert!(!room.at("a.md").exists());
@@ -851,7 +850,10 @@ fn a_document_with_a_secret_is_denied() {
     let doc = room.doc("# Keys\n\n-----BEGIN PRIVATE KEY-----\nMIIEow\n");
     let who = plugin("p-secret");
 
-    assert_eq!(room.look(&who, &writes(&doc, A)), Err(Refused::Denied));
+    assert_eq!(
+        room.look(&who, &writes(&doc, A)),
+        Err(Refused::For(tisty_plugin::calls::Cause::Secret))
+    );
     assert!(!room.at("a.md").exists());
 }
 
@@ -1164,4 +1166,30 @@ fn a_write_that_fails_keeps_the_ticket_so_the_same_yes_works_once_the_cause_is_g
     assert_eq!(room.write(&who, &waiting), Ok(false));
     assert_eq!(std::fs::read(&at).unwrap(), b"# Voice\n\nnew\n");
     assert_eq!(room.write(&who, &waiting), Err(Refused::Missing));
+}
+
+fn lacking(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
+    Refused::Lacks(tisty_plugin::calls::Lacks {
+        by: tisty_plugin::calls::By::Person,
+        permission,
+        ask,
+    })
+}
+
+#[test]
+fn a_link_on_the_way_to_the_file_is_looked_at_as_any_other_change_it_does_not_take() {
+    let room = room();
+    let doc = room.doc("# Voice\n\nhello");
+    let who = plugin("p-link-look");
+    let elsewhere = tempfile::tempdir().unwrap();
+    std::fs::write(elsewhere.path().join("x.md"), "x\n").unwrap();
+    if !link(elsewhere.path(), &room.at("linked")) {
+        return;
+    }
+
+    // The look is heard by the plugin, which is not told whether a link is there.
+    assert_eq!(
+        room.look(&who, &writes(&doc, "{home}/.claude/skills/linked/x.md")),
+        Err(Refused::Unfit)
+    );
 }

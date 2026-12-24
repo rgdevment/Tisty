@@ -32,6 +32,16 @@ fn an_official_that_keeps_failing_brings_back_the_copy_in_the_installer() {
 }
 
 #[test]
+fn one_whose_id_starts_as_tisty_s_own_is_brought_back_as_an_official() {
+    let mut health = Health::default();
+    for _ in 1..FAILURES_BEFORE_STOP {
+        health.failed("tisty-notes");
+    }
+
+    assert_eq!(health.failed("tisty-notes"), Failed::BundledBack);
+}
+
+#[test]
 fn an_official_whose_installer_copy_keeps_failing_is_stopped() {
     let mut health = Health::default();
     for _ in 1..FAILURES_BEFORE_STOP {
@@ -72,15 +82,15 @@ fn a_call_answered_in_time_starts_that_plugin_s_count_again() {
 fn a_plugin_turned_on_again_starts_with_no_failures_and_its_installer_copy_once_more() {
     let mut ward = Ward::default();
     for _ in 1..FAILURES_BEFORE_STOP {
-        ward.failed("brain");
+        ward.failed("brainsty");
     }
-    assert_eq!(ward.failed("brain"), Failed::BundledBack);
-    ward.forget("brain");
+    assert_eq!(ward.failed("brainsty"), Failed::BundledBack);
+    ward.forget("brainsty");
     for _ in 1..FAILURES_BEFORE_STOP {
-        ward.failed("brain");
+        ward.failed("brainsty");
     }
 
-    assert_eq!(ward.failed("brain"), Failed::BundledBack);
+    assert_eq!(ward.failed("brainsty"), Failed::BundledBack);
 }
 
 #[test]
@@ -125,16 +135,16 @@ fn each_fault_is_named_as_it_is_written() {
 #[test]
 fn a_pause_is_kept_beside_what_stopped_and_each_goes_alone() {
     let mut marks = Marks::default();
-    marks.stop("brain", Fault::Silent);
-    assert!(marks.pause("brain", true));
-    assert!(!marks.pause("brain", true));
+    marks.stop("brainsty", Fault::Silent);
+    assert!(marks.pause("brainsty", true));
+    assert!(!marks.pause("brainsty", true));
 
     let mut kept = Marks::read(&marks.written());
-    assert!(kept.is_paused("brain") && !kept.is_paused("agents"));
-    assert!(kept.again("brain"));
-    assert!(kept.is_paused("brain"));
-    assert!(kept.pause("brain", false));
-    assert!(!kept.pause("brain", false));
+    assert!(kept.is_paused("brainsty") && !kept.is_paused("agents"));
+    assert!(kept.again("brainsty"));
+    assert!(kept.is_paused("brainsty"));
+    assert!(kept.pause("brainsty", false));
+    assert!(!kept.pause("brainsty", false));
     assert_eq!(kept, Marks::default());
 }
 
@@ -152,4 +162,84 @@ fn marks_that_are_there_and_do_not_read_are_told_from_having_none() {
     std::fs::remove_file(home.path().join(HEALTH)).unwrap();
     std::fs::create_dir(home.path().join(HEALTH)).unwrap();
     assert_eq!(Marks::under(home.path()), None);
+}
+
+fn installed(id: &str, version: &str) -> Installed {
+    Installed {
+        id: id.to_owned(),
+        name: "Kanban".to_owned(),
+        version: version.to_owned(),
+        api: "1.0.0".to_owned(),
+        print: "abc".to_owned(),
+        provenance: crate::trust::Provenance::Listed,
+        sealed_by: None,
+        declared: Vec::new(),
+        granted: Vec::new(),
+        guides: BTreeMap::new(),
+        linked: Vec::new(),
+        stated: crate::runs::Stated::default(),
+    }
+}
+
+fn withdrawing(id: &str, reason: Reason, on: &str) -> Directory {
+    Directory {
+        issued: 5,
+        entries: Vec::new(),
+        withdrawn: vec![crate::directory::Withdrawn {
+            id: id.to_owned(),
+            versions: vec!["1.0.0".to_owned()],
+            reason,
+            why: "It sent the titles of tasks away.".to_owned(),
+            on: on.to_owned(),
+        }],
+    }
+}
+
+#[test]
+fn a_withdrawn_version_stays_out_until_the_person_turns_it_on_and_is_not_paused_twice() {
+    let kanban = installed("kanban-board", "1.0.0");
+    let directory = withdrawing("kanban-board", Reason::Security, "2026-12-21");
+    let mut marks = Marks::default();
+
+    assert!(marks.withdraw(&kanban, &directory));
+    assert!(!marks.withdraw(&kanban, &directory));
+    let mut kept = Marks::read(&marks.written());
+    assert!(kept.keeps_out(&kanban));
+    let said = kept.withdrawn(&kanban).unwrap();
+    assert_eq!(said.reason, Reason::Security);
+    assert_eq!(said.why, "It sent the titles of tasks away.");
+
+    assert!(kept.turn_on("kanban-board"));
+    assert!(!kept.turn_on("kanban-board"));
+    let mut kept = Marks::read(&kept.written());
+    assert!(!kept.withdraw(&kanban, &directory));
+    assert!(!kept.keeps_out(&kanban));
+
+    let later = withdrawing("kanban-board", Reason::Security, "2027-01-02");
+    assert!(kept.withdraw(&kanban, &later));
+    assert!(kept.keeps_out(&kanban));
+    assert!(kept.forget("kanban-board"));
+    assert_eq!(kept, Marks::default());
+}
+
+#[test]
+fn another_version_or_another_reason_pauses_nothing_and_tistys_own_may_be_paused() {
+    let mut marks = Marks::default();
+    let security = withdrawing("kanban-board", Reason::Security, "2026-12-21");
+    let author = withdrawing("kanban-board", Reason::Author, "2026-12-21");
+    let own = withdrawing("brainsty", Reason::Security, "2026-12-21");
+
+    assert!(!marks.withdraw(&installed("kanban-board", "1.1.0"), &security));
+    assert!(!marks.withdraw(&installed("kanban-board", "1.0.0"), &author));
+    assert_eq!(marks, Marks::default());
+    assert!(marks.withdraw(&installed("brainsty", "1.0.0"), &own));
+}
+
+#[test]
+fn a_newer_version_opens_though_the_one_before_was_withdrawn() {
+    let mut marks = Marks::default();
+    let directory = withdrawing("kanban-board", Reason::Terms, "2026-12-21");
+    assert!(marks.withdraw(&installed("kanban-board", "1.0.0"), &directory));
+
+    assert!(!marks.keeps_out(&installed("kanban-board", "1.1.0")));
 }

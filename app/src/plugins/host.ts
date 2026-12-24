@@ -1,9 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type {
   BarPlace,
-  CommandAsked,
-  Contributes,
-  OpenPlugin,
+  CommandRunArgs,
   PluginBarItem,
   PluginBlock,
   PluginChoice,
@@ -12,12 +10,17 @@ import type {
   PluginTreeWords,
   PluginView,
 } from "tisty-api";
+import type { Contributes, OpenPlugin } from "../api/pluginOpened";
 import { chainOf, onTongue } from "../locales";
 import type { Grants } from "./bridge";
 
 export const COMMAND_METHOD = "command.run";
 
 const NOTHING: Contributes = { commands: [], views: [], bars: [], blocks: [], settings: [] };
+
+/** Whether Tisty itself answers for it, by where it came from and never by its name. */
+export const official = ({ provenance }: OpenPlugin): boolean =>
+  provenance === "reviewedToChangeTisty";
 
 // A ui permission the person did not grant turns its kind off, whatever the manifest says.
 export function offered(plugin: OpenPlugin): Contributes {
@@ -43,7 +46,7 @@ export function offered(plugin: OpenPlugin): Contributes {
     blocks: has("ui.blocks") ? blocks : [],
     settings: has("settings.own") ? settings : [],
     captures: has("ui.capture") ? captures : [],
-    sheets: has("ui.sheets") || has("ui.sheets.others") ? sheets : [],
+    sheets: has("ui.sheets") || has("ui.sheets-others") ? sheets : [],
     create: has("ui.blocks") ? create : [],
     trees: has("ui.trees") ? trees : [],
     cards: has("ui.cards") ? cards : [],
@@ -125,7 +128,7 @@ export function spokenAs(plugin: OpenPlugin, chain: readonly string[] = chainOf(
         const titled = { ...one, title: first((w) => w.title) ?? one.title };
         const hint = first((w) => w.hint) ?? one.hint;
         const hinted = hint === undefined ? titled : { ...titled, hint };
-        if (hinted.type !== "choice") return hinted;
+        if (hinted.kind !== "choice") return hinted;
         return {
           ...hinted,
           options: hinted.options.map((option) => ({
@@ -178,7 +181,7 @@ export const DIAGRAMS_PLUGIN = "diagrams";
 export const isTistysDiagram = ({ plugin, item }: Shown<{ readonly language: string }>) =>
   plugin.id === DIAGRAMS_PLUGIN && item.language === MERMAID;
 
-export const BRAIN_PLUGIN = "brain";
+export const BRAIN_PLUGIN = "brainsty";
 
 // Until the brain plugin does all the native brain view does, its view stays out of sight.
 export const BRAIN_VIEW_READY: boolean = true;
@@ -202,6 +205,10 @@ export const drawsTheBrain = (
   ready: boolean = BRAIN_VIEW_READY,
 ): boolean => brainViewOf(plugins, ready) !== undefined;
 
+/** What a view is called and whose it is, said once when both have the same name. */
+export const viewNames = ({ plugin, item }: Shown<PluginView>): readonly string[] =>
+  item.title === plugin.name ? [item.title] : [item.title, plugin.name];
+
 export const viewOf = (
   plugins: readonly OpenPlugin[],
   plugin: string | undefined,
@@ -209,7 +216,7 @@ export const viewOf = (
 ): Shown<PluginView> | undefined =>
   viewsOf(plugins).find((one) => one.plugin.id === plugin && one.item.id === view);
 
-type Runner = (plugin: string, asked: CommandAsked) => Promise<unknown>;
+type Runner = (plugin: string, asked: CommandRunArgs) => Promise<unknown>;
 
 export interface Hosted {
   readonly plugins: readonly OpenPlugin[];
@@ -218,7 +225,6 @@ export interface Hosted {
 
 let hosted: Hosted = { plugins: [], loaded: false };
 let opened: readonly OpenPlugin[] | null = null;
-let coming = false;
 let runner: Runner | null = null;
 const listeners = new Set<() => void>();
 
@@ -227,16 +233,8 @@ const told = () => {
   for (const one of listeners) one();
 };
 
-/** Whether this window has still to hear which plugins are open. One with no host of theirs never waits. */
-export const pluginsComing = (): boolean => coming;
-
-export const awaitPlugins = () => {
-  coming = true;
-};
-
 export function setOpen(plugins: readonly OpenPlugin[] | null) {
   opened = plugins;
-  coming = false;
   told();
 }
 
@@ -264,5 +262,5 @@ export function useHosted(): Hosted {
   );
 }
 
-export const runCommand = (plugin: string, asked: CommandAsked): Promise<unknown> =>
+export const runCommand = (plugin: string, asked: CommandRunArgs): Promise<unknown> =>
   runner ? runner(plugin, asked) : Promise.reject(new Error("no plugin host"));

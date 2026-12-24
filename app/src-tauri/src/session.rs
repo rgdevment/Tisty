@@ -39,6 +39,8 @@ pub struct Session {
     pub written: paged::Told,
     pub locale: Option<String>,
     pub brainstorm: Option<String>,
+    // The month its book could not name yet, held by another program when the page was made.
+    pub month_unnamed: Option<String>,
     /// The whole library was read once for an Ideas sheet; asking again only looks where one is named.
     pub brainstorm_looked: bool,
     /// The fingerprint is read from the directory entry, which lags a write on Windows, so what
@@ -52,6 +54,8 @@ pub struct Session {
     stepped: std::collections::VecDeque<(u64, std::path::PathBuf, String, String)>,
     brain_nudge: crate::herald::Nudge,
     pub brain_moved: crate::herald::Nudge,
+    #[cfg(tisty_flag = "plugins")]
+    pub paced: crate::plugin_tasks::Pace,
     pub headed: std::sync::Arc<std::sync::Mutex<links::Headed>>,
     /// A torn tail was set aside since the window last told the person, so it tells them once.
     pub set_aside: bool,
@@ -130,6 +134,7 @@ impl Session {
             cache,
             corpus: docs::Corpus::default(),
             brainstorm: None,
+            month_unnamed: None,
             brainstorm_looked: false,
             print,
             minded: std::collections::HashMap::new(),
@@ -143,6 +148,8 @@ impl Session {
             stepped: std::collections::VecDeque::new(),
             brain_nudge: crate::herald::Nudge::default(),
             brain_moved: crate::herald::Nudge::default(),
+            #[cfg(tisty_flag = "plugins")]
+            paced: crate::plugin_tasks::Pace::default(),
             headed: std::sync::Arc::default(),
             set_aside,
         };
@@ -1165,13 +1172,32 @@ impl Session {
 
     /// The document `file` was just made for: a busy store wrote nothing of it, so its file goes and none is left loose.
     pub fn commit_new(&mut self, file: &str, op: Op) -> tisty_core::Result<()> {
-        self.commit(op).inspect_err(|e| {
-            if matches!(e, tisty_core::Error::AlreadyRunning)
-                && docs::remove(&self.paths.docs(), file).is_ok()
-            {
+        self.commit(op)
+            .inspect_err(|e| self.let_loose_go(e, &[file]))
+    }
+
+    /// As `commit_new`, for several documents made together.
+    pub fn commit_all_new(&mut self, ops: Vec<Op>) -> tisty_core::Result<()> {
+        let made: Vec<String> = ops
+            .iter()
+            .filter_map(|op| match op {
+                Op::DocAdd { d, .. } => Some(d.file.clone()),
+                _ => None,
+            })
+            .collect();
+        self.commit_all(ops)
+            .inspect_err(|e| self.let_loose_go(e, &made))
+    }
+
+    fn let_loose_go(&self, why: &tisty_core::Error, made: &[impl AsRef<str>]) {
+        if !matches!(why, tisty_core::Error::AlreadyRunning) {
+            return;
+        }
+        for file in made.iter().map(AsRef::as_ref) {
+            if docs::remove(&self.paths.docs(), file).is_ok() {
                 history::forget(self.paths.data(), file);
             }
-        })
+        }
     }
 
     pub fn commit_all(&mut self, ops: Vec<Op>) -> tisty_core::Result<()> {

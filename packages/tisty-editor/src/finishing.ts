@@ -1,4 +1,4 @@
-import { coloredAll, drawing } from "tisty-sheet";
+import { coloredAll, drawing, asCode as fencesAsCode } from "tisty-sheet";
 import { flattened } from "./flattening";
 
 /** A document's HTML as it travels, and how many of its diagrams could not be drawn, which the person is told. */
@@ -172,8 +172,10 @@ export const finished = async (
   html: string,
   draw: Draw = drawing,
   fenced: Fenced = () => undefined,
+  asWords = false,
 ): Promise<Finished> => {
   const page = new DOMParser().parseFromString(`<!doctype html><body>${html}</body>`, "text/html");
+  if (asWords) fencesAsCode(page);
   await coloredAll(page);
   await iconsIn(page);
   const notDrawn = (await diagramsIn(page, draw)) + fencesDrawn(page, fenced);

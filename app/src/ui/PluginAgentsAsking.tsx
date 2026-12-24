@@ -6,15 +6,18 @@ import {
   type Asking,
   type Change,
   Changes,
+  FoldedSaid,
   LeftUndone,
   movedIn,
   openAtOnce,
   Trouble,
   useAnswer,
+  useFolded,
   WholeChange,
 } from "./AskingParts";
 import Modal from "./Modal";
 import PathSaid from "./PathSaid";
+import { plainToSee } from "./unseen";
 
 const TITLE = {
   applies: "pluginAgentsAppliesTitle",
@@ -83,11 +86,13 @@ function FileChange({
   open,
   why,
   onSeen,
+  onLook,
 }: {
   all: readonly OneFile[];
   open: boolean;
   why: string;
   onSeen: (asked: Change) => void;
+  onLook: () => void;
 }) {
   const [shown, setShown] = useState(open);
   const [one] = all;
@@ -108,7 +113,10 @@ function FileChange({
             type="button"
             aria-expanded={shown}
             className="mt-1 text-[11.5px] text-soft underline"
-            onClick={() => setShown(!shown)}
+            onClick={() => {
+              setShown(!shown);
+              onLook();
+            }}
           >
             {shown ? t("pluginTogetherHide") : fill("pluginTogetherShow", String(movedIn(one)))}
           </button>
@@ -128,7 +136,7 @@ function Named({ why, all, paths }: { why: string; all: readonly string[]; paths
       <p>{why}</p>
       <ul className={paths ? "text-[11.5px] text-faint" : "text-ink"}>
         {all.map((one) => (
-          <li key={one}>{paths ? <PathSaid at={one} /> : one}</li>
+          <li key={one}>{paths ? <PathSaid at={one} /> : plainToSee(one)}</li>
         ))}
       </ul>
     </div>
@@ -143,16 +151,21 @@ export default function PluginAgentsAsking({ asked, question }: Asking<AgentsAsk
   const [seen, setSeen] = useState<ReadonlySet<Change>>(() => new Set());
   const onSeen = useCallback((one: Change) => setSeen((all) => new Set([...all, one])), []);
   const why = useId();
-  if (left) return <LeftUndone places={left} why={t("pluginAgentsLeftWhy")} onClose={no} />;
-  const named = asked.title || t("untitledDoc");
   const whom = asked.to ?? t("pluginAgentsAll");
   const compares = asked.rule !== null || asked.files.length > 0;
   // A file that says what the rule above it says is read there.
   const asAbove = (one: OneFile) => asked.rule !== null && saysOf(asked.rule) === saysOf(one);
+  const folded = changes.flatMap(([one], n) =>
+    one.whole !== undefined || opened.has(n) || asAbove(one) ? [] : [n],
+  );
+  const { unlooked, onLook } = useFolded(folded);
+  if (left) return <LeftUndone places={left} why={t("pluginAgentsLeftWhy")} onClose={no} />;
+  const named = asked.title ? plainToSee(asked.title) : t("untitledDoc");
   const toRead = [asked.rule, ...changes.map(([one]) => (asAbove(one) ? null : one))].flatMap(
     (one, n) => (one?.whole === undefined ? [] : [{ one, why: `${why}-${n}` }]),
   );
-  const unread = toRead.filter(({ one }) => !seen.has(one));
+  const unread = toRead.some(({ one }) => !seen.has(one));
+  const waits = [...toRead.map((one) => one.why), ...(folded.length > 0 ? [`${why}-folded`] : [])];
   return (
     <Modal
       title={fill(TITLE[asked.does], asked.plugin, asked.does === "makes" ? whom : named)}
@@ -194,6 +207,7 @@ export default function PluginAgentsAsking({ asked, question }: Asking<AgentsAsk
                   all={all}
                   why={`${why}-${n + 1}`}
                   onSeen={onSeen}
+                  onLook={() => onLook(n)}
                   open={opened.has(n) && !asAbove(all[0])}
                 />
               ))}
@@ -203,12 +217,13 @@ export default function PluginAgentsAsking({ asked, question }: Asking<AgentsAsk
           <p className="mt-2.5 text-[12.5px] text-soft">{t("pluginAgentsNoFile")}</p>
         )}
       </div>
+      {folded.length > 0 && <FoldedSaid why={`${why}-folded`} unlooked={unlooked} />}
       <Trouble said={trouble} />
       <Answers
         answer={answer}
         yes={t(YES[asked.does])}
-        reads={toRead.map((one) => one.why).join(" ") || undefined}
-        unread={unread.length > 0}
+        reads={waits.join(" ") || undefined}
+        unread={unread || unlooked}
       />
     </Modal>
   );

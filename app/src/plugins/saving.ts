@@ -3,7 +3,7 @@ import { pluginSave } from "../api/plugins";
 import { t } from "../locales";
 import { argued } from "./argued";
 import { BridgeRefusal, type Methods } from "./bridge";
-import type { Hand } from "./gesture";
+import { type Hand, handless } from "./gesture";
 import { inert } from "./inert";
 import { LONGEST_TEXT, painted, saidBy } from "./painting";
 import { pictured } from "./pictures";
@@ -54,7 +54,7 @@ export const saves = (
     patient: true,
     run: async (args) => {
       const asked = askedOf(args);
-      if (!allowed() || !(await hand.claim())?.()) throw new BridgeRefusal("denied");
+      if (!allowed() || !(await hand.claim())?.()) throw handless();
       const [bytes, given] = await Promise.all([made(asked), asked.name ?? named()]);
       const name = given.replace(HALVED, "");
       return pluginSave(plugin, name, asked.kind, Array.from(bytes)).catch((error: unknown) => {

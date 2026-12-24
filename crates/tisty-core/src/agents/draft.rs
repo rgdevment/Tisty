@@ -183,7 +183,7 @@ fn skill_paths(files: &[crate::event::DraftFile]) -> Result<(), Undrafted> {
     for one in files {
         let deep = one.path.split('/').count() > SKILL_DEPTH_AT_MOST;
         let again = !seen.insert(crate::text::folded(&one.path));
-        if !tisty_markdown::front::agent_name(&one.path) || deep || again {
+        if !super::card::new_name(&one.path) || deep || again {
             return Err(Undrafted::Path(one.path.clone()));
         }
     }

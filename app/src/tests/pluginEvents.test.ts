@@ -420,8 +420,8 @@ describe("the health of a plugin that hears", () => {
 
   it("delivers to each frame of a plugin, and one leaving does not deafen the other", async () => {
     const hall = openHall(5_000, undefined, wardOf());
-    const hidden = plugin(["links"], true, 5_000, "brain");
-    const view = plugin(["links"], true, 5_000, "brain");
+    const hidden = plugin(["links"], true, 5_000, "brainsty");
+    const view = plugin(["links"], true, 5_000, "brainsty");
     const leave = hall.join("brain#1", hidden.listener);
     hall.join("brain#2", view.listener);
     hall.tell("links");
@@ -549,6 +549,7 @@ describe("the health of a delivery that never reached the frame", () => {
     stop: vi.fn(),
     stopped: false,
     heard: true,
+    usedAt: Number.NEGATIVE_INFINITY,
   });
 
   it("counts garbage a frame answers an event with, as unreadable", async () => {
@@ -583,6 +584,7 @@ describe("the health of a delivery that never reached the frame", () => {
         stop: vi.fn(),
         stopped: false,
         heard: true,
+        usedAt: Number.NEGATIVE_INFINITY,
       };
       hall.join("asleep#1", { plugin: "asleep", bridge: asleep, hears: new Set(["docs"]) });
       hall.tell("docs");

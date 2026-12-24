@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
-import type { NewHook as GivenHook } from "tisty-api";
 import { platform } from "tisty-platform";
 import { t } from "../locales";
+import type { NewHook as GivenHook } from "../plugins/asking";
 import { saidPlainly } from "../refusal";
 import {
   HOOK_AGENTS,

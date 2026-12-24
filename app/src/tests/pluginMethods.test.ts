@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,6 +15,7 @@ vi.mock("../api/plugins", () => ({
   })(),
 }));
 
+import { docAddress } from "../api/documents";
 import { pluginCall, pluginCancel } from "../api/plugins";
 import { t } from "../locales";
 import { NUMBERS } from "../plugins/api";
@@ -107,7 +110,7 @@ describe("reads", () => {
     expect(Object.keys(reads("kanban-board"))).not.toContain("linked.check");
   });
 
-  it.each(["check", "list", "listWaiting", "listReaders", "planSkill", "getMeters", "get"])(
+  it.each(["check", "list", "getWaiting", "getReaders", "planSkill", "getMeters", "get"])(
     "asks agents.read for agents.%s",
     (name) => {
       expect(READS[`agents.${name}` as keyof typeof READS]).toBe("agents.read");
@@ -180,7 +183,7 @@ describe("reads", () => {
     expect(call).toHaveBeenCalledWith("kanban-board", "tasks.list", args, expect.any(String));
   });
 
-  it.each<Refusal>(["unknown", "denied", "invalid", "busy", "full", "closed"])(
+  it.each<Refusal>(["unknown", "denied", "invalid", "busy", "full", "agents-off"])(
     "turns a %s rejection into its refusal",
     async (code) => {
       call.mockRejectedValue(refusedByRust(code));
@@ -295,15 +298,13 @@ describe("reads", () => {
 
   it("asks for tasks.write on every task write", () => {
     const methods = reads("kanban-board");
-    for (const name of ["tasks.create", "tasks.update", "tasks.updateSteps", "tasks.addNote"]) {
+    for (const name of ["tasks.create", "tasks.addNote"]) {
       expect(methods[name].permission).toBe("tasks.write");
     }
   });
 
   it.each([
     ["tasks.create", { title: "x" }],
-    ["tasks.update", { id: "T1", title: "x" }],
-    ["tasks.updateSteps", { task: "T1", tick: ["S1"] }],
     ["tasks.addNote", { task: "T1", text: "x" }],
   ])(
     "leaves telling the person of %s to Rust, which knows if anything was written",
@@ -325,12 +326,12 @@ describe("reads", () => {
   });
 
   it("passes closed through as Tisty's own word, never as a failure of the plugin", async () => {
-    call.mockRejectedValue(refusedByRust("closed"));
+    call.mockRejectedValue(refusedByRust("agents-off"));
     const error = await reads("p")
       ["tasks.addNote"].run({ task: "x", text: "y" })
       .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(BridgeRefusal);
-    expect((error as BridgeRefusal).code).toBe("closed");
+    expect((error as BridgeRefusal).code).toBe("agents-off");
     expect((error as BridgeRefusal).code).not.toBe("failed");
   });
 
@@ -407,6 +408,25 @@ describe("reads", () => {
       nodes: [{ id: "n", group: "f1" }],
       edges: [],
       groups: [{ id: "f1", name: "Work", color: "blue", agents: false }],
+    });
+  });
+
+  it("gives a plugin the card the contract shows, with the address Rust leaves for the window to write", async () => {
+    const contract = JSON.parse(
+      readFileSync(resolve(process.cwd(), "../packages/tisty-api/contract/openrpc.json"), "utf8"),
+    ) as { methods: { name: string; examples: { result: { value: { address: string } } }[] }[] };
+    const shown = contract.methods.find((one) => one.name === "links.getCard")?.examples[0]?.result
+      .value;
+    expect(shown?.address).toMatch(/^tisty:\/\/doc\//);
+    vi.mocked(docAddress).mockResolvedValueOnce(shown?.address ?? "");
+    call.mockResolvedValueOnce({ ...shown, address: null });
+    expect(await reads("p")["links.getCard"].run({ id: "d1" })).toEqual(shown);
+
+    vi.mocked(docAddress).mockRejectedValueOnce("noSuchDoc");
+    call.mockResolvedValueOnce({ ...shown, address: null });
+    expect(await reads("p")["links.getCard"].run({ id: "d1" })).toEqual({
+      ...shown,
+      address: null,
     });
   });
 

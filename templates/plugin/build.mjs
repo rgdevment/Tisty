@@ -45,7 +45,9 @@ const carried = [
   "LICENSE",
   "README.md",
   ...readdirSync(here).filter((name) => /^guide(\.[a-z]+)?\.md$/.test(name)),
-  ...readdirSync(join(here, "locales")).map((name) => `locales/${name}`),
+  ...["locales", "starts"]
+    .filter((folder) => existsSync(join(here, folder)))
+    .flatMap((folder) => readdirSync(join(here, folder)).map((name) => `${folder}/${name}`)),
 ];
 for (const name of carried) {
   mkdirSync(dirname(join(out, name)), { recursive: true });
@@ -61,5 +63,3 @@ const notices = Object.entries(lock.packages)
     return `${path.replace(/^.*node_modules\//, "")} ${version}\n\n${readFileSync(join(here, path, licence), "utf8").trim()}\n`;
   });
 if (notices.length > 0) writeFileSync(join(out, "NOTICES.txt"), notices.join("\n---\n\n"));
-
-if (!existsSync(join(out, "index.html"))) throw new Error("src/index.html is the page that hears the commands");

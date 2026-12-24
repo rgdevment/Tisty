@@ -1,5 +1,6 @@
 import { widgetPage } from "@tisty/contracts/check";
 import {
+  asCode,
   coloredAll,
   type Design,
   diagrams,
@@ -20,6 +21,7 @@ import { attached, docDrawn, type Paper } from "../core";
 import { PLUGINS } from "../featureFlags";
 import { t } from "../locales";
 import { languageOf } from "../plugins/blocks";
+import { drawsMermaid } from "../plugins/handed";
 import { type LentPages, lentAnywhere } from "../plugins/lending";
 import { blockPictures, pages as drawersOf, pictureKey, WEB_ACROSS } from "../plugins/pictures";
 import { named, pictured } from "../previews";
@@ -305,6 +307,7 @@ export const webPage = async (
   design = sheet?.design ?? laidIn(bodies[0] ?? "").design,
   dateline = sheet?.dateline,
   lent: LentPages = [],
+  file?: string,
 ): Promise<string> => {
   const drawn = await Promise.all(bodies.map(docDrawn));
   if (drawn.length && sheet) drawn[0] = asSeen(drawn[0], sheet);
@@ -331,6 +334,7 @@ export const webPage = async (
   }
   saidKinds(page, (kind) => t(`said${kind}` as Parameters<typeof t>[0]));
   await iconed(page);
+  if (!drawsMermaid(file)) asCode(page);
   await coloredAll(page);
   await diagrams(page, false, () => true);
   const widgets = sheet ? widgetsOnPaper(page) : [];

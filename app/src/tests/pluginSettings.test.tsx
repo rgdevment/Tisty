@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { OpenPlugin, PluginSetting } from "tisty-api";
+import type { PluginSetting } from "tisty-api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { adopt, t } from "../locales";
+import type { OpenPlugin } from "../api/pluginOpened";
+import { adopt, fill, t } from "../locales";
 import { spokenAs } from "../plugins/host";
 import { onSettings } from "../plugins/settingsTold";
 import PluginSettings from "../ui/PluginSettings";
@@ -34,10 +35,10 @@ vi.mock("@tauri-apps/api/event", () => ({
 }));
 
 const SETTINGS: PluginSetting[] = [
-  { id: "compact", type: "toggle", title: "Compact", default: false },
+  { id: "compact", kind: "toggle", title: "Compact", default: false },
   {
     id: "columns",
-    type: "choice",
+    kind: "choice",
     title: "Columns",
     options: [
       { id: "three", title: "Three" },
@@ -45,9 +46,9 @@ const SETTINGS: PluginSetting[] = [
     ],
     default: "three",
   },
-  { id: "label", type: "text", title: "Label", default: "" },
-  { id: "days", type: "number", title: "Days", min: 1, max: 30, step: 1, default: 7 },
-  { id: "home", type: "folder", title: "Where it lives", hint: "One of your folders" },
+  { id: "label", kind: "text", title: "Label", default: "" },
+  { id: "days", kind: "number", title: "Days", min: 1, max: 30, step: 1, default: 7 },
+  { id: "home", kind: "folder", title: "Where it lives", hint: "One of your folders" },
 ];
 
 const plugin = (granted: string[]): OpenPlugin => ({
@@ -198,5 +199,45 @@ describe("onSettings", () => {
     }
     expect(heard).toHaveBeenCalledOnce();
     stop();
+  });
+});
+
+describe("a text setting, whose words the plugin reads", () => {
+  const note = () => fill("pluginSettingsTheirs", "Kanban");
+  const shown = async (over: Partial<OpenPlugin>, settings = SETTINGS) => {
+    render(
+      <PluginSettings
+        plugin={{
+          ...plugin(["settings.own"]),
+          contributes: { commands: [], views: [], bars: [], blocks: [], settings },
+          ...over,
+        }}
+        places={PLACES}
+        working={false}
+        onReady={vi.fn()}
+        onSaved={vi.fn()}
+        onFailed={vi.fn()}
+      />,
+    );
+    await screen.findByRole("switch", { name: "Compact" });
+  };
+
+  it("says whose a community plugin that asks for one is", async () => {
+    await shown({ provenance: "listed" });
+
+    expect(screen.getByText(note())).toBeTruthy();
+  });
+
+  it.each([
+    ["one of Tisty's own", { provenance: "reviewedToChangeTisty" } as const, SETTINGS],
+    [
+      "a community one with no text setting",
+      { provenance: "listed" } as const,
+      SETTINGS.filter((one) => one.kind !== "text"),
+    ],
+  ])("says nothing for %s", async (_whose, over, settings) => {
+    await shown(over, settings);
+
+    expect(screen.queryByText(note())).toBeNull();
   });
 });

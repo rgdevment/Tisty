@@ -1,7 +1,7 @@
 use std::sync::Mutex;
 
 use serde_json::json;
-use tisty_core::event::{DocAdd, Event, SCHEMA_VERSION, TaskAdd, TaskPatch};
+use tisty_core::event::{DocAdd, Event, Filed, FolderAdd, SCHEMA_VERSION, TaskAdd, TaskPatch};
 use tisty_core::{DateSpec, DeviceId, Op, Paths, Store, TaskId};
 use tisty_plugin::bridge::Method;
 use tisty_plugin::calls::changes::Became;
@@ -72,6 +72,34 @@ fn added(title: &str) -> (TaskId, Op) {
     (id, Op::TaskAdd { id, d })
 }
 
+fn paper(paths: &Paths, folder: Option<Ulid>) -> (Ulid, String) {
+    let who = DeviceId("dev_someone_else".into());
+    let made = tisty_core::docs::create(&paths.docs(), &who, "# Minutes\n").unwrap();
+    let d = DocAdd {
+        file: made.id.clone(),
+        order: made.id.clone(),
+        folder,
+        ..Default::default()
+    };
+    let id = Ulid::generate();
+    beside(paths, Op::DocAdd { id, d });
+    (id, made.id)
+}
+
+fn folder(paths: &Paths, name: &str) -> Ulid {
+    let id = Ulid::generate();
+    let d = FolderAdd {
+        name: name.to_owned(),
+        order: "a0".to_owned(),
+        parent: None,
+        icon: None,
+        color: None,
+        computer: None,
+    };
+    beside(paths, Op::FolderAdd { id, d });
+    id
+}
+
 fn renamed(id: TaskId, title: &str) -> Op {
     let d = TaskPatch {
         title: Some(title.to_owned()),
@@ -127,20 +155,21 @@ fn desk() -> Desk {
 impl Desk {
     // One round of the watch: whether the window is stirred, and then what the plugins are told.
     fn round(&mut self) -> (bool, Option<Saved>) {
-        self.waiting.begins(self.hearing.any(), &self.watching);
+        self.waiting.begins(self.hearing.any(), &mut self.watching);
         let now = jiff::Timestamp::now();
         let (_, _, stirred) = self.watching.owed(&self.paths, now, now);
         let mut told = None;
-        self.waiting.ends(&self.watching, |written, stood| {
-            let plugins = (&self.hearing, &self.approved);
-            match news(&self.session, plugins, written, stood, &self.watching.state) {
-                Ok(said) => {
-                    told = said;
-                    true
+        self.waiting
+            .ends(&mut self.watching, |written, stood, states| {
+                let plugins = (&self.hearing, &self.approved);
+                match news(&self.session, plugins, written, stood, states) {
+                    Ok(said) => {
+                        told = said;
+                        true
+                    }
+                    Err(_) => false,
                 }
-                Err(_) => false,
-            }
-        });
+            });
         (stirred, told)
     }
 
@@ -189,31 +218,14 @@ fn a_plugin_that_hears_of_a_task_and_a_document_just_made_beside_the_window_may_
     let mut desk = desk();
     let (task, op) = added("Call Ana");
     beside(&desk.paths, op);
-    let who = DeviceId("dev_someone_else".into());
-    let made = tisty_core::docs::create(&desk.paths.docs(), &who, "# Minutes\n").unwrap();
-    let d = DocAdd {
-        step_of: None,
-        wrote: None,
-        guest: false,
-        sown: false,
-        made: None,
-        by: None,
-        said: None,
-        file: made.id.clone(),
-        order: made.id.clone(),
-        folder: None,
-        page_of: None,
-        task_of: None,
-        edited: None,
-    };
-    let id = Ulid::generate();
-    beside(&desk.paths, Op::DocAdd { id, d });
+    let (_, file) = paper(&desk.paths, None);
 
     let saved = desk.told().unwrap();
     assert_eq!(saved.kinds, ["tasks", "docs"]);
+    assert_eq!(saved.docs, [desk.record.id.clone()]);
     assert_eq!(desk.changes(&saved), [(task.to_string(), Became::Created)]);
     let task = desk.read(Method::TasksGet, &task.to_string());
-    let doc = desk.read(Method::DocsGet, &made.id);
+    let doc = desk.read(Method::DocsGet, &file);
     assert_eq!((task.is_ok(), doc.is_ok()), (true, true));
     assert_eq!(task.unwrap()["title"], "Call Ana");
     let doc = doc.unwrap().to_string();
@@ -308,12 +320,12 @@ fn a_session_that_fails_for_a_while_delays_no_reminder_and_the_change_is_told_on
         },
     );
     for n in 0..3 {
-        desk.waiting.begins(true, &desk.watching);
+        desk.waiting.begins(true, &mut desk.watching);
         let now = jiff::Timestamp::now();
         let (owed, read, _) = desk.watching.owed(&desk.paths, began, now);
         assert!(read);
         assert_eq!(owed.len(), 1, "{n}");
-        desk.waiting.ends(&desk.watching, |written, _| {
+        desk.waiting.ends(&mut desk.watching, |written, _, _| {
             assert_eq!(written.tasks.len(), 1, "{n}");
             false
         });
@@ -330,15 +342,135 @@ fn a_session_that_fails_for_a_while_delays_no_reminder_and_the_change_is_told_on
 #[test]
 fn a_telling_that_breaks_leaves_the_change_waiting_and_the_watch_alive() {
     let mut desk = desk();
-    desk.waiting.begins(true, &desk.watching);
+    desk.waiting.begins(true, &mut desk.watching);
     beside(&desk.paths, renamed(desk.task, "Buy bread"));
     look(&mut desk.watching, &desk.paths);
-    desk.waiting
-        .ends(&desk.watching, |_, _| panic!("the store broke the reading"));
+    desk.waiting.ends(&mut desk.watching, |_, _, _| {
+        panic!("the store broke the reading")
+    });
 
     let saved = desk.told().unwrap();
     assert_eq!(
         desk.changes(&saved),
         [(desk.task.to_string(), Became::Changed)]
     );
+}
+
+impl Desk {
+    // Hears of documents, and reads only those of a folder; with none, it reads no document at all.
+    fn reads_only(&mut self, folder: Option<Ulid>) {
+        let mut granted = vec![grant("events.hear", Reach::Event("docs".to_owned()))];
+        granted.extend(folder.map(|id| grant("docs.read", Reach::Folder(id.to_string()))));
+        self.record.declared.clone_from(&granted);
+        self.record.granted = granted;
+        self.approved = Approved::default();
+        assert!(self.approved.open(self.record.clone()));
+        self.hearing.set(&["docs".to_owned()]);
+    }
+
+    fn hears_of_docs(&mut self) -> bool {
+        let saved = self.told().expect("a document was written");
+        assert_eq!(saved.kinds, ["docs"]);
+        !saved.docs.is_empty()
+    }
+}
+
+#[test]
+fn a_plugin_hears_of_a_document_only_while_it_reaches_it_before_or_after() {
+    let mut desk = desk();
+    let (mine, theirs) = (folder(&desk.paths, "Mine"), folder(&desk.paths, "Theirs"));
+    let (inside, file) = paper(&desk.paths, Some(mine));
+    let (outside, other) = paper(&desk.paths, Some(theirs));
+    look(&mut desk.watching, &desk.paths);
+    desk.reads_only(Some(mine));
+    let into = |at: Ulid| Filed {
+        folder: Some(Some(at)),
+        ..Default::default()
+    };
+
+    beside(&desk.paths, Op::DocLock { id: outside });
+    assert!(!desk.hears_of_docs(), "it never reached that one");
+    beside(&desk.paths, Op::DocUnlock { id: outside });
+    tisty_core::docs::write(&desk.paths.docs(), &other, "# Changed\n").unwrap();
+    assert!(!desk.hears_of_docs(), "nor its words");
+
+    tisty_core::docs::write(&desk.paths.docs(), &file, "# Changed\n").unwrap();
+    assert!(desk.hears_of_docs(), "its words changed on the disk alone");
+    beside(
+        &desk.paths,
+        Op::DocMove {
+            id: inside,
+            d: into(theirs),
+        },
+    );
+    assert!(desk.hears_of_docs(), "it reached it before");
+    beside(
+        &desk.paths,
+        Op::DocMove {
+            id: outside,
+            d: into(mine),
+        },
+    );
+    assert!(desk.hears_of_docs(), "it reaches it now");
+}
+
+#[test]
+fn a_plugin_that_reads_no_document_never_hears_that_one_was_saved() {
+    let mut desk = desk();
+    let (id, _) = paper(&desk.paths, None);
+    look(&mut desk.watching, &desk.paths);
+    desk.reads_only(None);
+
+    beside(&desk.paths, Op::DocLock { id });
+    assert!(!desk.hears_of_docs());
+}
+
+#[test]
+fn a_folder_is_told_only_to_whoever_reaches_it() {
+    let mut desk = desk();
+    let (mine, theirs) = (folder(&desk.paths, "Mine"), folder(&desk.paths, "Theirs"));
+    look(&mut desk.watching, &desk.paths);
+    desk.reads_only(Some(mine));
+
+    beside(&desk.paths, Op::FolderDelete { id: theirs });
+    assert!(!desk.hears_of_docs());
+    beside(&desk.paths, Op::FolderDelete { id: mine });
+    assert!(desk.hears_of_docs());
+}
+
+#[test]
+fn the_state_the_plugins_were_told_of_is_let_go_once_they_hear() {
+    let mut desk = desk();
+    beside(&desk.paths, renamed(desk.task, "Buy bread"));
+
+    assert!(desk.told().is_some());
+    assert!(desk.watching.left.is_none());
+}
+
+#[test]
+fn a_plugin_hears_when_a_folder_above_its_own_is_archived_or_brought_back_and_not_when_renamed() {
+    let mut desk = desk();
+    let (above, mine) = (folder(&desk.paths, "Above"), folder(&desk.paths, "Mine"));
+    paper(&desk.paths, Some(mine));
+    let into = Filed {
+        folder: Some(Some(above)),
+        ..Default::default()
+    };
+    beside(&desk.paths, Op::FolderMove { id: mine, d: into });
+    look(&mut desk.watching, &desk.paths);
+    desk.reads_only(Some(mine));
+
+    let name = "Over".to_owned();
+    beside(
+        &desk.paths,
+        Op::FolderRename {
+            id: above,
+            d: tisty_core::event::Name { name },
+        },
+    );
+    assert!(!desk.hears_of_docs(), "nothing it reads changed");
+    beside(&desk.paths, Op::FolderArchive { id: above });
+    assert!(desk.hears_of_docs(), "what it read is out of its reach");
+    beside(&desk.paths, Op::FolderUnarchive { id: above });
+    assert!(desk.hears_of_docs(), "and back in it");
 }

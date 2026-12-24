@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { amissIn, sourcesOf, unsaid } from "../../templates/plugin/tisty/deps.mjs";
+import { amissIn, sourcesOf, unsaid } from "../../templates/plugin/sdk/deps.mjs";
 
 const jsonAt = (path) => (existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : null);
 

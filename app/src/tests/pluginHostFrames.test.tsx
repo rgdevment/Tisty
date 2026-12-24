@@ -1,6 +1,6 @@
 import { act, cleanup, render, waitFor } from "@testing-library/react";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 
 interface Made {
   id: string;
@@ -44,7 +44,8 @@ vi.mock("../plugins/frame", async (original) => {
 });
 
 import { runCommand, setOpen } from "../plugins/host";
-import PluginHost, { inTheBack } from "../plugins/PluginHost";
+import { inTheBack } from "../plugins/onDemand";
+import PluginHost from "../plugins/PluginHost";
 
 const plugin = (over: Partial<OpenPlugin> = {}): OpenPlugin => ({
   id: "with-commands",

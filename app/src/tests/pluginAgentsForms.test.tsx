@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 
 vi.mock("../api/plugins", () => ({
   pluginCall: vi.fn(),
@@ -98,6 +98,18 @@ describe("a plugin asks to make a skill or a hook without telling all of it", ()
       here: true,
     });
     expect(tauri.invoke).not.toHaveBeenCalledWith("agents_skill_new", expect.anything());
+  });
+
+  it("opens a skill of the shared folder on that choice, and saves it there", async () => {
+    await open("skill", { name: "pdf", about: "Reads PDF files.", to: "shared" });
+    await settle();
+    await userEvent.click(button("skillMake"));
+
+    expect(saves).toHaveBeenCalledExactlyOnceWith(
+      "acme",
+      "ticket-1",
+      expect.objectContaining({ level: "codex" }),
+    );
   });
 
   it("shows whole the description a plugin told, however long", async () => {

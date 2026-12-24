@@ -2,15 +2,16 @@ import { useEffect, useState } from "react";
 import { AGENTS_CHANGED, agentsMemoryWaiting, bringMoreAgents } from "../agentsSync";
 import type { Folded } from "../core";
 import { t } from "../locales";
-import { AGENTS_PLUGIN } from "../officialPlugins";
+import { useAgentsWork } from "../plugins/agentsWork";
 
 const NONE: ReadonlySet<string> = new Set();
 
 // Only the AGENTS keeper, which the Agents plugin mounts, brings memory in: without it nothing waits.
 export function useMemoryWaiting(active: boolean): ReadonlySet<string> {
   const [waiting, setWaiting] = useState<ReadonlySet<string>>(NONE);
+  const works = useAgentsWork();
   useEffect(() => {
-    if (!active || !AGENTS_PLUGIN) {
+    if (!active || !works) {
       setWaiting(NONE);
       return;
     }
@@ -27,7 +28,7 @@ export function useMemoryWaiting(active: boolean): ReadonlySet<string> {
       live = false;
       window.removeEventListener(AGENTS_CHANGED, look);
     };
-  }, [active]);
+  }, [active, works]);
   return waiting;
 }
 

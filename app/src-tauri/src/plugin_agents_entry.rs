@@ -5,10 +5,12 @@ use serde::Serialize;
 use serde_json::Value;
 use tisty_core::api::syncing::linked as files;
 use tisty_plugin::bridge::Method;
+use tisty_plugin::calls::agents::{AgentsSetHookEntry, HookEntryDo};
+use tisty_plugin::calls::{Fault, read};
 use tisty_plugin::record::Installed;
 
-use super::hooks::{called, only, reached, refused, seen};
-use super::named;
+use super::hooks::{called, reached, refused, seen};
+use super::named_places::hook_named;
 use super::tickets::Tickets;
 use super::write::Written;
 use crate::answers::hooks_original::{self, Original};
@@ -66,7 +68,7 @@ struct Question {
 
 static WAITING: Tickets<Change> = Tickets::new();
 
-pub fn call(session: &Mutex<Session>, record: &Installed, args: &Value) -> Result<Value, Refused> {
+pub fn call(session: &Mutex<Session>, record: &Installed, args: &Value) -> Result<Value, Fault> {
     let place = wiring::hooks_place(None).map_err(|_| Refused::Failed)?;
     answered(session, record, &place, args)
 }
@@ -76,30 +78,28 @@ fn answered(
     record: &Installed,
     place: &Place,
     args: &Value,
-) -> Result<Value, Refused> {
-    only(args, &["id", "agent", "at", "do"])?;
-    let text = |key| Ok(named(args, key)?.ok_or(Refused::Invalid)?.to_owned());
+) -> Result<Value, Fault> {
+    let asked: AgentsSetHookEntry = read(args)?;
     let wish = Wish {
-        file: text("id")?,
-        agent: text("agent")?,
-        at: text("at")?,
-        does: match args["do"].as_str() {
-            Some("take") => Does::Takes,
-            Some("return") => Does::Returns,
-            Some("forget") => Does::Forgets,
-            _ => return Err(Refused::Invalid),
+        file: asked.id.into_string(),
+        agent: asked.agent.into_string(),
+        at: asked.path.into_string(),
+        does: match asked.r#do {
+            HookEntryDo::Take => Does::Takes,
+            HookEntryDo::Return => Does::Returns,
+            HookEntryDo::Forget => Does::Forgets,
         },
     };
     let mut session = held(session);
     session.reload().map_err(|_| Refused::Failed)?;
     let Some(change) = worked_out(&session, record, place, wish)? else {
-        return said(&serde_json::json!({ "kind": "settled" }));
+        return Ok(said(&serde_json::json!({ "kind": "settled" }))?);
     };
-    said(&Question {
+    Ok(said(&Question {
         print: printed(&change),
         shown: change.shown.clone(),
         ticket: WAITING.put(&record.id, change),
-    })
+    })?)
 }
 
 fn worked_out(
@@ -109,12 +109,12 @@ fn worked_out(
     wish: Wish,
 ) -> Result<Option<Change>, Refused> {
     if !reached(session, record, &wish.file) {
-        return Err(Refused::Denied);
+        return Err(Refused::Missing);
     }
     let all = hooks_original::originals_of(session, place, &wish.file).map_err(refused)?;
     let its: Vec<&Original> = all
         .iter()
-        .filter(|one| one.agent == wish.agent && place.shown(Path::new(&one.at)) == wish.at)
+        .filter(|one| one.agent == wish.agent && hook_named(place, Path::new(&one.at)) == wish.at)
         .collect();
     // A file may run the script from several entries: the one that can still be changed so is the one meant.
     let fits = |one: &&&Original| match wish.does {

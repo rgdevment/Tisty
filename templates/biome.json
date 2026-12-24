@@ -3,6 +3,15 @@
   "extends": ["../app/biome.json"],
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true, "root": ".." },
   "files": {
-    "includes": ["plugin/src/**", "plugin/tests/**", "plugin/locales/*.json", "plugin/*.json"]
+    "includes": [
+      "plugin/src/**",
+      "plugin/tests/**",
+      "plugin/sdk/*.ts",
+      "plugin/sdk/*.css",
+      "!plugin/sdk/api.d.ts",
+      "!plugin/sdk/patience.ts",
+      "plugin/locales/*.json",
+      "plugin/*.json"
+    ]
   }
 }

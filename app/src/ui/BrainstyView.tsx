@@ -4,6 +4,7 @@ import { brainNetwork, type Group, type Network, type Neuron, OPENED } from "../
 import { type Desk, seeing } from "../desk";
 import { numbered } from "../format";
 import { fill, t } from "../locales";
+import { OFFICIAL_ICONS } from "../officialIcons";
 import { saidPlainly } from "../refusal";
 import { tipUsed } from "../tipCalls";
 import type { Escaping } from "./Brainsty";
@@ -121,16 +122,6 @@ export default function BrainstyView({
   );
 }
 
-// What the plugin's view shows as it opens, over its frame while that one still loads.
-export function BrainOpening({ quiet }: { readonly quiet: boolean }) {
-  return (
-    <div className="absolute inset-0 flex flex-col bg-bg text-ink">
-      <Titled />
-      <div className="min-h-0 flex-1">{!quiet && <Said text={t("brainstyReading")} />}</div>
-    </div>
-  );
-}
-
 function Titled({ children }: { readonly children?: ReactNode }) {
   return (
     <header
@@ -138,7 +129,7 @@ function Titled({ children }: { readonly children?: ReactNode }) {
       className="flex h-11 shrink-0 items-center gap-3 border-b border-hair px-4"
     >
       <h1 data-tauri-drag-region className="flex items-center gap-2 text-[13px] font-semibold">
-        <Glyph name="network" className="h-4 w-4 text-accent" />
+        <Glyph name={OFFICIAL_ICONS.brainsty} className="h-4 w-4 text-accent" />
         {t("brainsty")}
       </h1>
       {children}

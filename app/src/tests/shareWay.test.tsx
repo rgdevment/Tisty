@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { copied } from "../core";
 import { adopt, fill, t } from "../locales";
 import { BridgeRefusal } from "../plugins/bridge";
@@ -65,7 +65,16 @@ const plugged = (reply: unknown) => {
   );
   setProviders((id) =>
     id === SENDER.id
-      ? { id, bridge: { call, stop: vi.fn(), stopped: false, heard: true } }
+      ? {
+          id,
+          bridge: {
+            call,
+            stop: vi.fn(),
+            stopped: false,
+            heard: true,
+            usedAt: Number.NEGATIVE_INFINITY,
+          },
+        }
       : undefined,
   );
   return call;

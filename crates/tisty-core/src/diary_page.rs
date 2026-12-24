@@ -157,7 +157,7 @@ fn entry(written: &str, at: DayAt, strip: &Strip, words: &Words, said: &Said) ->
     if !strip.closed.is_empty() {
         let summary = match strip.closed.len() {
             1 => said.one.to_string(),
-            many => said.many.replace("{name}", &many.to_string()),
+            many => said.many.replace("{{name}}", &many.to_string()),
         };
         out.push_str(&format!(
             "<details class=\"diary-closed\"><summary>{}</summary><ul>",

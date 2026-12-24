@@ -1,5 +1,7 @@
-import type { OpenPlugin, PluginBlock } from "tisty-api";
+import type { PluginBlock } from "tisty-api";
 import { undrawn as asWritten } from "tisty-sheet";
+import type { OpenPlugin } from "../api/pluginOpened";
+import { fill } from "../locales";
 import { placeCopied, placeOf, placeTakenBack } from "../ui/pagePlaces";
 import type { Lending } from "../ui/widgeting";
 import { argued } from "./argued";
@@ -7,7 +9,7 @@ import { addressOf, grounded, wordsIn } from "./blockPicture";
 import { type Bridge, BridgeRefusal, type Method } from "./bridge";
 import { type Marks, marksOn, type Spot } from "./drawnWords";
 import { mountPlugin } from "./frame";
-import { handWhile, oneGesture } from "./gesture";
+import { handless, handWhile, oneGesture } from "./gesture";
 import { ownPlace } from "./homes";
 import { blocksOf, grantsOf, MERMAID, openPlugins, type Shown } from "./host";
 import { checks, reads } from "./methods";
@@ -27,6 +29,8 @@ const BLOCKS = "ui.blocks";
 const FENCES = "figure.code > pre > code, figure.diagram > pre > code";
 const SHORTEST = 40;
 const TALLEST = 12_000;
+// Of those that draw in a frame from the start: one with a picture opens its frame only as the person reaches it.
+export const MOST_LIVE = 50;
 const CLIMBS_AT_MOST = 3;
 const CLIMBING_MS = 250;
 const CHANGED_WITHIN_MS = 5_000;
@@ -46,6 +50,7 @@ const written = new WeakMap<Element, Written>();
 
 type Lent = {
   readonly by: string;
+  readonly framed: boolean;
   readonly open?: () => void;
   readonly changed: (source: string) => void;
   shot: string | null;
@@ -123,13 +128,14 @@ export const sized = (
   framed: () => HTMLIFrameElement,
   heard?: (height: number) => void,
   shortest = SHORTEST,
+  tallest = TALLEST,
 ) => {
   const climbs: number[] = [];
   return async (args: unknown) => {
     const frame = framed();
     const { height } = argued(args, ["height"]);
     if (typeof height !== "number" || !Number.isFinite(height)) throw new BridgeRefusal("invalid");
-    const now = Math.min(TALLEST, Math.max(shortest, Math.ceil(height)));
+    const now = Math.min(tallest, Math.max(shortest, Math.ceil(height)));
     const was = Number.parseFloat(frame.style.height) || shortest;
     heard?.(now);
     if (Math.ceil(was) === now) return null;
@@ -200,15 +206,27 @@ export function pluginBlocks(
   plugins: readonly OpenPlugin[],
   reach: BlockReach = {},
 ): Lending[] {
+  for (const one of page.querySelectorAll<HTMLElement>("figure[data-too-many]"))
+    delete one.dataset.tooMany;
   const known = languages(plugins);
   if (known.size === 0) return [];
   const drawers = pages(plugins);
+  const framed = Array.from(page.querySelectorAll("figure.plugin-block"), (one) => lentTo.get(one));
+  let room = MOST_LIVE - framed.filter((one) => one?.framed).length;
   return Array.from(page.querySelectorAll(FENCES)).flatMap((code) => {
     const language = languageOf(code);
     const shown = language === undefined ? undefined : known.get(language);
     const figure = code.closest("figure");
     if (!shown || !figure || language === undefined) return [];
     const { plugin, item } = shown;
+    const by = drawers.get(language);
+    if (!by) {
+      if (room <= 0) {
+        figure.dataset.tooMany = fill("pluginBlocksMany", plugin.name, String(MOST_LIVE));
+        return [];
+      }
+      room -= 1;
+    }
     const source = code.textContent ?? "";
     const drawn = page.createElement("figure");
     drawn.className = figure.className.replace(/\b(?:code|diagram)\b/, "plugin-block");
@@ -280,7 +298,7 @@ export function pluginBlocks(
               throw new BridgeRefusal("invalid");
             if (!here) throw new BridgeRefusal("stopped");
             if (clicks === undefined && !opened) throw new BridgeRefusal("missing");
-            if (!(await hand.claim())?.()) throw new BridgeRefusal("denied");
+            if (!(await hand.claim())?.()) throw handless();
             acts = Math.max(0, acts - 1);
             if (clicks === undefined) opened?.();
             else pressedOn(drawn, clicks);
@@ -328,7 +346,6 @@ export function pluginBlocks(
         stop: mounted.stop,
       };
     };
-    const by = drawers.get(language);
     const showsPicture = (picture: Picture | null) => {
       const dark = page.documentElement.classList.contains("dark");
       shows(picture && (dark ? grounded(picture.svg, sheetOf(page)) : picture.svg));
@@ -337,6 +354,7 @@ export function pluginBlocks(
     let marking: { reveal: boolean } | undefined;
     const lent: Lent = {
       by: drawerOf(shown),
+      framed: !by,
       open: opened,
       changed: (now) => (standing ?? live)?.changed(now),
       shot: null,

@@ -227,7 +227,7 @@ fn a_file_beside_nothing_the_plugin_reads_is_denied() {
         let got = call(&session, &reading(&["links.read"]), method, &asked, &|| {
             false
         });
-        assert_eq!(got.unwrap_err(), Refused::Denied);
+        assert_eq!(got.unwrap_err(), Refused::Missing);
     }
 }
 
@@ -253,7 +253,7 @@ fn an_unknown_file_is_denied_and_an_id_that_is_not_text_is_invalid() {
     let unknown = json!({ "id": "attachments/gone-1a2b3c4d.png" });
 
     let got = call(&session, &record, Method::LinksGetFile, &unknown, &|| false);
-    assert_eq!(got.unwrap_err(), Refused::Denied);
+    assert_eq!(got.unwrap_err(), Refused::Missing);
     for args in [json!({}), json!({ "id": 7 }), json!({ "id": null })] {
         let got = call(&session, &record, Method::LinksGetPreview, &args, &|| false);
         assert_eq!(got.unwrap_err(), Refused::Invalid);

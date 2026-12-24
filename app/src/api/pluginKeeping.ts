@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { OpenPlugin, PluginLocale } from "tisty-api";
+import type { PluginLocale } from "tisty-api";
+import type { OpenPlugin } from "./pluginOpened";
 
 export type Class = "minimal" | "medium" | "risky" | "critical";
 
@@ -42,12 +43,12 @@ export interface Card {
   name: string;
   version: string;
   description: string;
+  author: string;
   provenance: Provenance;
   official: boolean;
   required: Asked[];
   optional: Asked[];
   withheld: Asked[];
-  waiting: Asked[];
   warnedRequired: Warning | null;
   linked: string[];
   documents: DocumentType[];
@@ -82,8 +83,18 @@ export interface Row {
   standing: Standing;
   why: string | null;
   about: string | null;
+  // Where its author keeps it, said only of one that does not open.
+  repository: string | null;
   failed: boolean;
   stopped: boolean;
+  /** The person turned it off, and it stays off until they turn it on. */
+  turnedOff?: boolean;
+  /** One of Tisty's own that the person took out of the list. */
+  hidden?: boolean;
+  /** What its package says of it; none when the package is no longer the one approved. */
+  says?: { description: string; author: string; icon: string | null } | null;
+  /** Set while a version the directory withdrew waits for the person to turn it on or remove it. */
+  withdrawn?: { reason: "security" | "terms"; why: string } | null;
   granted: Asked[];
   off: Asked[];
 }
@@ -109,6 +120,8 @@ export interface Marked {
   taken: string[];
   accepted: string[];
   within: Record<string, string>;
+  /** The last warning about a plugin nobody reviewed was answered. */
+  unverified: boolean;
 }
 
 export const pluginLook = (at: string): Promise<Looked> => invoke("plugin_look", { at });
@@ -147,6 +160,11 @@ export const pluginUpdateApprove = (
   within: Record<string, string>,
 ): Promise<void> => invoke("plugin_update_approve", { id, print, within });
 
+export const pluginTurnOff = (id: string): Promise<void> => invoke("plugin_turn_off", { id });
+/** Out of the list of Settings, or back in it, for Tisty's own; what is on stays on. */
+export const pluginHide = (id: string, on: boolean): Promise<void> =>
+  invoke("plugin_hide", { id, on });
+
 export const pluginTurnOn = (id: string): Promise<void> => invoke("plugin_turn_on", { id });
 
 export const pluginGrant = (
@@ -161,6 +179,9 @@ export const pluginGrant = (
 /** Which of the plugins that may draw the mermaid fences does; none leaves them to Tisty. */
 export const pluginDrawsMermaid = (id: string | null): Promise<void> =>
   invoke("plugin_draws_mermaid", { id });
+
+/** The person was shown the official plugins on this computer, so they are not presented again. */
+export const pluginsMet = (): Promise<void> => invoke("plugins_met");
 
 /** Turns the community plugins on or off; turned off, it answers with the ones that were open and stopped. */
 export const pluginsCommunity = (on: boolean): Promise<readonly string[]> =>
@@ -187,6 +208,8 @@ export interface Shelf {
   community: boolean;
   issued: number | null;
   entries: Shelved[];
+  /** The installed ones this update paused, by name. */
+  paused?: string[];
 }
 
 export const directoryOpen = (): Promise<Shelf> => invoke("directory_open");

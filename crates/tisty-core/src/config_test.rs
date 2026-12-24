@@ -253,6 +253,8 @@ fn a_table_valued_field_does_not_swallow_what_follows_it() {
         heard_at: None,
         quiet: None,
         plugins_community: None,
+        plugins_met: None,
+        plugins_hidden: None,
         plugins_mermaid: None,
         plugins_directory: None,
         checked_at: None,
@@ -399,6 +401,8 @@ fn bare() -> Config {
         editor: None,
         quiet: None,
         plugins_community: None,
+        plugins_met: None,
+        plugins_hidden: None,
         plugins_mermaid: None,
         plugins_directory: None,
         checked_at: None,
@@ -1053,4 +1057,17 @@ fn a_config_with_only_the_restore_stamp_counts_as_welcomed() {
         restored.welcomed(),
         "a restore leaves no way chosen on purpose, and the welcome would come back"
     );
+}
+
+#[test]
+fn community_plugins_load_only_in_a_build_that_takes_them_and_once_the_person_lets_them_in() {
+    let mut config = bare();
+    assert!(!config.community_plugins());
+
+    config.plugins_community = Some(true);
+    let taken = cfg!(tisty_flag = "plugins") && cfg!(tisty_flag = "community_plugins");
+    assert_eq!(config.community_plugins(), taken);
+
+    config.plugins_community = Some(false);
+    assert!(!config.community_plugins());
 }

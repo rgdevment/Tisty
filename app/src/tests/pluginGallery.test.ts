@@ -1,5 +1,6 @@
-import type { BlockDrawArgs, OpenPlugin } from "tisty-api";
+import type { BlockDrawArgs } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 
 const settings: ((said: { payload: string }) => void)[] = [];
 vi.mock("../api/events", async (original) => ({

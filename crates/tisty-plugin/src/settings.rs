@@ -10,12 +10,12 @@ use crate::manifest::hidden_or_reordering;
 // The person's choices for one plugin: the plugin reads them and never writes them.
 pub const PERMISSION: &str = "settings.own";
 pub const FOLDER: &str = "addon-settings";
-const MOST: usize = 20;
-const MOST_OPTIONS: usize = 12;
+pub(crate) const MOST: usize = 20;
+pub(crate) const MOST_OPTIONS: usize = 12;
 pub const LONGEST_TEXT: usize = 200;
-const LONGEST_TITLE: usize = 60;
-const LONGEST_HINT: usize = 200;
-const LARGEST_NUMBER: i64 = 1_000_000_000;
+pub(crate) const LONGEST_TITLE: usize = 60;
+pub(crate) const LONGEST_HINT: usize = 200;
+pub(crate) const LARGEST_NUMBER: i64 = 1_000_000_000;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Choice {
@@ -25,7 +25,7 @@ pub struct Choice {
 
 // Closed: Tisty draws each with its own control, and a folder is one of Tisty's, never a path on the disk.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "lowercase")]
+#[serde(tag = "kind", rename_all = "lowercase")]
 pub enum Kind {
     Toggle {
         default: bool,
@@ -57,10 +57,10 @@ pub struct Setting {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub(crate) struct SaidSetting {
     id: String,
-    #[serde(rename = "type")]
     kind: String,
     title: String,
     #[serde(default)]
@@ -78,6 +78,7 @@ pub(crate) struct SaidSetting {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 struct SaidChoice {
     id: String,
@@ -102,7 +103,7 @@ pub fn text_fits(said: &str) -> bool {
 
 fn only(extra: bool) -> Result<(), &'static str> {
     if extra {
-        Err("it carries a field its type does not take")
+        Err("it carries a field its kind does not take")
     } else {
         Ok(())
     }
@@ -191,7 +192,7 @@ fn kind_of(said: &SaidSetting) -> Result<Kind, &'static str> {
         "text" => only(options || numbers).and_then(|()| text(said)),
         "number" => only(options).and_then(|()| number(said)),
         "folder" => only(options || numbers || said.default.is_some()).map(|()| Kind::Folder),
-        _ => Err("its type is not one Tisty draws"),
+        _ => Err("its kind is not one Tisty draws"),
     }
 }
 

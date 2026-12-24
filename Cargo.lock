@@ -5691,7 +5691,7 @@ dependencies = [
 
 [[package]]
 name = "tisty-contracts"
-version = "1.14.0"
+version = "1.14.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -5819,6 +5819,7 @@ dependencies = [
  "proptest",
  "qrcode",
  "reqwest",
+ "rfd",
  "rustls",
  "rustls-native-certs",
  "schannel",
@@ -5999,6 +6000,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "tisty-core",
+ "tisty-markdown",
  "ulid",
  "unicode-normalization",
  "url",

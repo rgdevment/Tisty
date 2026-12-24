@@ -8,7 +8,7 @@ import { useRounds } from "../freshness";
 import { cameFrom as helpFrom } from "../guide/help";
 import { fill } from "../locales";
 import { BRAINSTY_PLUGIN } from "../officialPlugins";
-import { brainViewOf, useHosted } from "../plugins/host";
+import { BRAIN_PLUGIN, brainViewOf, useHosted } from "../plugins/host";
 import { useBrainDrawer, useQuiet } from "../plugins/nativeBrain";
 import PluginStage from "../plugins/PluginStage";
 import { saidPlainly } from "../refusal";
@@ -22,7 +22,7 @@ import { usePinned } from "../usePinned";
 import { title } from "../views";
 import About from "./About";
 import Board from "./Board";
-import BrainstyView, { BrainOpening, openedHere } from "./BrainstyView";
+import BrainstyView, { openedHere } from "./BrainstyView";
 import Detail from "./Detail";
 import Docs from "./Docs";
 import Folder from "./Folder";
@@ -138,6 +138,7 @@ export default function Stage() {
   useEffect(() => {
     if (brainPlugged) tipUsed("brainsty").catch(() => {});
   }, [brainPlugged]);
+  const brainGone = chosen.named === "brainsty" && brainDrawer === "gone";
   const leaveBrain = () => {
     setChosen(cameFrom ?? { named: "tasks" });
     if (chosen.named === "brainsty" && chosen.besideTask) setSelected(chosen.besideTask);
@@ -149,13 +150,12 @@ export default function Stage() {
       heading={chosen.heading}
       from={chosen.from}
     />
-  ) : brainPlugged && brainView ? (
+  ) : (brainPlugged && brainView) || brainGone ? (
     <PluginStage
-      plugin={brainView.plugin.id}
-      view={brainView.item.id}
+      plugin={BRAIN_PLUGIN}
+      view={brainView?.item.id}
       near={chosen.near}
-      ownHeader
-      opening={<BrainOpening quiet={quiet} />}
+      waited={!quiet}
       onGone={() => setChosen({ named: "tasks" })}
       onLeave={leaveBrain}
     />

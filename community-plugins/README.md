@@ -79,7 +79,7 @@ What it holds to:
 
 - Only `manifest.json` and `source.json` of one plugin, added or modified. A
   rename would take another plugin away, so a person reads it.
-- The class of each permission is the one of `templates/plugin/tisty/rules.json`
+- The class of each permission is the one of `templates/plugin/sdk/rules.json`
   on `main`, or the one `tisty-plugins` found when that is higher.
 - The moderators are those of `moderators.json` in `tisty-plugins`, by the number
   of their account. Nobody approves their own, and with the list out of reach

@@ -1,5 +1,8 @@
+/* What every plugin wears goes under Tailwind, whose rules would lose to any out of a layer. */
+@layer look, theme, base, components, utilities;
+@import "../sdk/look.css" layer(look);
 @import "tailwindcss";
-@import "./menu.css";
+@import "./ui/menu.css";
 
 @source "./";
 
@@ -26,6 +29,8 @@
 
 :root {
   color-scheme: light dark;
+  /* Tailwind measures in this, and not in the size of the page's words. */
+  font-size: 100%;
 }
 
 /* Tisty's own focus ring does not reach a frame; a field already wears the accent on its edge. */
@@ -45,16 +50,10 @@ body {
   background: var(--tisty-desk);
   color: var(--tisty-ink);
   font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
+  overflow-wrap: normal;
   overflow: hidden;
 }
 
 .scroller {
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-}
-
-.scroller:hover {
-  scrollbar-color: var(--tisty-line) transparent;
 }

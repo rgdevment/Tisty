@@ -1,5 +1,46 @@
 // Written by scripts/plugin-kit.mjs from what crates/tisty-plugin/src/calls declares: do not edit.
 import type {
+  AgentCopy,
+  AgentDoc,
+  AgentMade,
+  AgentSessions,
+  AgentsImported,
+  AgentsMeters,
+  AgentsReaders,
+  AgentsState,
+  AgentsWaiting,
+  HookLook,
+  HookTried,
+  ListOfAgentRow,
+  ListOfHookListed,
+  ListOfSkillFolder,
+  SomeOfAgentLine,
+} from "./agentCards";
+import type {
+  AgentsAddLeadArgs,
+  AgentsCheckArgs,
+  AgentsCopyRuleArgs,
+  AgentsCreateHookArgs,
+  AgentsCreateRuleArgs,
+  AgentsCreateSkillArgs,
+  AgentsGetArgs,
+  AgentsGetCopyArgs,
+  AgentsGetDiffArgs,
+  AgentsGetHookArgs,
+  AgentsGetMetersArgs,
+  AgentsGetReadersArgs,
+  AgentsGetWaitingArgs,
+  AgentsKeepArgs,
+  AgentsListArgs,
+  AgentsListHooksArgs,
+  AgentsListSessionsArgs,
+  AgentsMoveSkillArgs,
+  AgentsOpenImportArgs,
+  AgentsPlanSkillArgs,
+  AgentsRunHookArgs,
+  AgentsSetHereArgs,
+  AgentsSetHookArgs,
+  AgentsSetHookEntryArgs,
   BlockChangedArgs,
   BlockDecidedArgs,
   BlockDrawArgs,
@@ -28,6 +69,12 @@ import type {
   DocsUnflagArgs,
   DocsUpdateArgs,
   EventsChangedArgs,
+  LinkedAskArgs,
+  LinkedCheckArgs,
+  LinkedGetArgs,
+  LinkedListArgs,
+  LinkedProposeArgs,
+  LinkedResolveArgs,
   LinksGetCardArgs,
   LinksGetFileArgs,
   LinksGetNetworkArgs,
@@ -35,6 +82,9 @@ import type {
   LookChangedArgs,
   NetworkFetchArgs,
   NoticesShowArgs,
+  PermissionsAskArgs,
+  PermissionsChangedArgs,
+  PermissionsCheckArgs,
   PingArgs,
   PlatformListWslArgs,
   ProcessesRunArgs,
@@ -44,6 +94,9 @@ import type {
   ShareCreateArgs,
   ShareDeleteArgs,
   ShareRenewArgs,
+  SheetChangedArgs,
+  SheetHoldArgs,
+  SheetResizeArgs,
   StoreDeleteArgs,
   StoreGetArgs,
   StoreListArgs,
@@ -58,8 +111,6 @@ import type {
   TasksListNotesArgs,
   TasksListRecordsArgs,
   TasksSearchArgs,
-  TasksUpdateArgs,
-  TasksUpdateStepsArgs,
   TreeShowArgs,
   UiCopyArgs,
   UiLeaveArgs,
@@ -68,33 +119,48 @@ import type {
   UiSetItemsArgs,
 } from "./args";
 import type {
-  AbsentData,
-  Answered,
-  BlockSaid,
-  ChangedData,
-  Deleted,
   DocRead,
   DocWritten,
-  Drawing,
   EntryMoved,
-  Fetched,
   FileFacts,
-  FullData,
-  InvalidData,
-  LacksData,
-  LaterData,
   LinkCard,
   ListOfDocCard,
   ListOfFolderCard,
-  ListOfKey,
   ListOfListCard,
   ListOfTaskCard,
   ListOfTaskNote,
   ListOfTaskRecord,
-  ListOfWslDistro,
   Network,
   NoteWritten,
   Preview,
+  SomeOfBlockFound,
+  SomeOfDocFound,
+  SomeOfTaskFound,
+  TaskRead,
+  TaskWritten,
+} from "./cards";
+import type {
+  AbsentData,
+  Answered,
+  BlockSaid,
+  CauseData,
+  ChangedData,
+  CommandDone,
+  Deleted,
+  Drawing,
+  Fetched,
+  FullData,
+  InvalidData,
+  Lacking,
+  LacksData,
+  LaterData,
+  LinkedApproved,
+  LinkedChanged,
+  LinkedList,
+  LinkedText,
+  ListOfKey,
+  ListOfLinkedStatus,
+  ListOfWslDistro,
   ProcessEnded,
   RoundRun,
   SaidData,
@@ -102,40 +168,214 @@ import type {
   ShareRenewed,
   ShareStanding,
   Shown,
-  SomeOfBlockFound,
-  SomeOfDocFound,
-  SomeOfTaskFound,
   Stored,
   SyncState,
-  TaskRead,
-  TaskWritten,
   UnfitData,
 } from "./shapes";
 
 export interface RefusalData {
   readonly absent: AbsentData | SaidData;
+  readonly "agents-off": SaidData;
   readonly barred: (LacksData & SaidData) | SaidData;
   readonly behind: SaidData;
   readonly busy: LaterData | SaidData;
   readonly changed: (ChangedData & SaidData) | SaidData;
-  readonly closed: SaidData;
-  readonly denied: (LacksData & SaidData) | SaidData;
+  readonly denied: LacksData & SaidData;
   readonly failed: SaidData;
   readonly full: FullData | SaidData;
   readonly invalid: (InvalidData & SaidData) | SaidData;
   readonly locked: SaidData;
   readonly malformed: SaidData;
   readonly missing: SaidData;
+  readonly "not-running": SaidData;
   readonly stopped: SaidData;
   readonly timeout: SaidData;
   readonly "too-big": SaidData;
   readonly unapproved: SaidData;
-  readonly unfit: UnfitData | SaidData;
+  readonly unfit: (CauseData & SaidData) | UnfitData;
   readonly unknown: SaidData;
   readonly unreadable: SaidData;
 }
 
 export interface TistyMethods {
+  /**
+   * Asks the person to put back the line Gemini reads the shared rules through. It writes too the
+   * files that waited for that line. Tisty shows the person every document and file that would
+   * change, and only their yes does it, for what was shown alone. Once for a click or a key in the
+   * view that asks, within a second, or while one of its commands runs; a yes makes room for one
+   * more. Permission `agents.write` (critical) and `docs.read` (minimal). Since 1.0.
+   */
+  "agents.addLead": { args: AgentsAddLeadArgs; value: Answered };
+  /**
+   * Tells whether Agents is on in this computer, and which assistants it found. It looks inside no
+   * folder of an assistant before the person says yes to Agents here. Permission `agents.read`
+   * (medium) and `docs.read` (minimal). Since 1.0.
+   */
+  "agents.check": { args: AgentsCheckArgs; value: AgentsState };
+  /**
+   * Asks the person to add the words of a shared rule at the end of an assistant's own rule. Tisty
+   * shows the person every document and file that would change, and only their yes does it, for
+   * what was shown alone. Once for a click or a key in the view that asks, within a second, or
+   * while one of its commands runs; a yes makes room for one more. Permission `agents.write`
+   * (critical) and `docs.read` (minimal). Since 1.0.
+   */
+  "agents.copyRule": { args: AgentsCopyRuleArgs; value: AgentMade };
+  /**
+   * Asks the person to make a hook, or to bring one found in a file of an assistant. A new one
+   * starts with a script that lets every call through, and neither runs until it is registered.
+   * With anything of a new one missing, Tisty opens its own form with the rest filled in, and
+   * saving it is the yes: they may change all of it, or bring one instead. Once for a click or a
+   * key in the view that asks, within a second, or while one of its commands runs; a yes makes room
+   * for one more. Permission `agents.hooks` (critical) and `docs.read` (minimal). Since 1.0.
+   */
+  "agents.createHook": { args: AgentsCreateHookArgs; value: AgentMade };
+  /**
+   * Asks the person to make an empty rule. Tisty shows the person every document and file that
+   * would change, and only their yes does it, for what was shown alone. Once for a click or a key
+   * in the view that asks, within a second, or while one of its commands runs; a yes makes room for
+   * one more. Permission `agents.write` (critical) and `docs.read` (minimal). Since 1.0.
+   */
+  "agents.createRule": { args: AgentsCreateRuleArgs; value: AgentMade };
+  /**
+   * Asks the person to make a skill. With its name, what it does or whom it is for missing, Tisty
+   * opens its own form with the rest filled in, and saving it is the yes: they may change all of
+   * it. Once for a click or a key in the view that asks, within a second, or while one of its
+   * commands runs; a yes makes room for one more. Permission `agents.write` (critical) and
+   * `docs.read` (minimal). Since 1.0.
+   */
+  "agents.createSkill": { args: AgentsCreateSkillArgs; value: AgentMade };
+  /**
+   * Tells how a document of Agents stands in each file it is written to on this computer. It is
+   * null when the document carries nothing of an assistant. What a file outside Tisty says is told
+   * by agents.getDiff, and the words that wait for the person only Tisty shows. Permission
+   * `agents.read` (medium) and `docs.read` (minimal). Part of it needs `docs.locked` (medium) too.
+   * Since 1.0.
+   */
+  "agents.get": { args: AgentsGetArgs; value: AgentDoc | null };
+  /**
+   * Gives the whole text of a file of an assistant, or of a copy kept of it. Nothing with a
+   * password or a key Tisty knows is given. A copy remembers the documents its words came from, and
+   * docs.read must reach them all. When nobody can tell which, as for one an earlier Tisty kept, or
+   * one of them was deleted for good, it takes docs.locked. Such a copy may hold words of a kind
+   * plugins are not shown. Permission `agents.resolve` (critical) and `docs.read` (minimal). Part
+   * of it needs `docs.locked` (medium) too. Since 1.0.
+   */
+  "agents.getCopy": { args: AgentsGetCopyArgs; value: AgentCopy };
+  /**
+   * Compares what a file of an assistant says now with what Tisty would write there. Nothing comes
+   * when both agree. There are more when either is longer than the lines compared. Permission
+   * `agents.resolve` (critical) and `docs.read` (minimal). Part of it needs `docs.locked` (medium)
+   * too. Since 1.0.
+   */
+  "agents.getDiff": { args: AgentsGetDiffArgs; value: SomeOfAgentLine };
+  /**
+   * Gives a hook of Tisty whole, with how it stands in each assistant. A distribution that is not
+   * running is never started for it. Permission `agents.hooks` (critical) and `docs.read`
+   * (minimal). Part of it needs `platform.wsl` (critical) too. Since 1.0.
+   */
+  "agents.getHook": { args: AgentsGetHookArgs; value: HookLook };
+  /**
+   * Tells how often each hook and each skill ran in the last month. Only of the ones whose document
+   * docs.read reaches. The WSL distributions of a hook come only with platform.wsl. Permission
+   * `agents.read` (medium) and `docs.read` (minimal). Part of it needs `platform.wsl` (critical)
+   * too. Since 1.0.
+   */
+  "agents.getMeters": { args: AgentsGetMetersArgs; value: AgentsMeters };
+  /**
+   * Asks the person which side stays when a file of an assistant and its document say something
+   * else. Tisty shows what would change, and only their yes does it. A file longer than the lines
+   * compared comes in only for a document written to one place alone, and they read all of it
+   * first. Once for a click or a key in the view that asks, within a second, or while one of its
+   * commands runs; a yes makes room for one more. Permission `agents.resolve` (critical) and
+   * `docs.read` (minimal). Since 1.0.
+   */
+  "agents.keep": { args: AgentsKeepArgs; value: Answered };
+  /**
+   * Lists the documents of the AGENTS folder that carry something of an assistant. They come in the
+   * order the person gave them in the sidebar. A document docs.read does not reach is left out.
+   * Permission `agents.read` (medium) and `docs.read` (minimal). Part of it needs `docs.locked`
+   * (medium) too. Since 1.0.
+   */
+  "agents.list": { args: AgentsListArgs; value: ListOfAgentRow };
+  /**
+   * Lists the hooks of Tisty, or the ones found in the files of the assistants. One of Tisty whose
+   * document docs.read does not reach is left out. Permission `agents.hooks` (critical) and
+   * `docs.read` (minimal). Since 1.0.
+   */
+  "agents.listHooks": { args: AgentsListHooksArgs; value: ListOfHookListed };
+  /**
+   * Tells which assistants read the skills that are for all, and which skills fall short. It comes
+   * empty until the person says yes to Agents on this computer. Permission `agents.read` (medium)
+   * and `docs.read` (minimal). Since 1.0.
+   */
+  "agents.getReaders": { args: AgentsGetReadersArgs; value: AgentsReaders };
+  /**
+   * Tells which assistants worked on a task. The task has to be one tasks.read reaches. Permission
+   * `agents.sessions` (medium) and `tasks.read` (minimal). Since 1.0.
+   */
+  "agents.listSessions": { args: AgentsListSessionsArgs; value: AgentSessions };
+  /**
+   * Tells what the assistants have on this computer that could still come into the AGENTS folder.
+   * It names the files and says nothing of what they hold. To bring any, agents.openImport.
+   * Permission `agents.read` (medium) and `docs.read` (minimal). Since 1.0.
+   */
+  "agents.getWaiting": { args: AgentsGetWaitingArgs; value: AgentsWaiting };
+  /**
+   * Asks the person to change whom a skill is for. All its files move at once, or none. The copies
+   * in the folders it leaves stay there, and so does a file already in its new place with other
+   * words: the person is told of both. Tisty shows the person every document and file that would
+   * change, and only their yes does it, for what was shown alone. Once for a click or a key in the
+   * view that asks, within a second, or while one of its commands runs; a yes makes room for one
+   * more. Permission `agents.write` (critical) and `docs.read` (minimal). Since 1.0.
+   */
+  "agents.moveSkill": { args: AgentsMoveSkillArgs; value: Answered };
+  /**
+   * Opens the dialog where the person picks which rules, skills and memories of their assistants to
+   * bring. The plugin names no file and is told of none: only how many came in. Once for a click or
+   * a key in the view that asks, within a second, or while one of its commands runs; a yes makes
+   * room for one more. Permission `agents.import` (medium). Since 1.0.
+   */
+  "agents.openImport": { args: AgentsOpenImportArgs; value: AgentsImported };
+  /**
+   * Tells the folders a skill would be written to, against where it is now. It writes nothing.
+   * Permission `agents.read` (medium) and `docs.read` (minimal). Since 1.0.
+   */
+  "agents.planSkill": { args: AgentsPlanSkillArgs; value: ListOfSkillFolder };
+  /**
+   * Asks the person to run a hook once for real, with a sample of what an assistant would send. It
+   * registers nothing. They read the script to its end every time, a notice with a button stops it
+   * while it runs, and it ends with the call. In a distribution, which starts if it was stopped,
+   * what it runs may last until its time is up even so. Once for a click or a key in the view that
+   * asks, within a second, or while one of its commands runs; a yes makes room for one more.
+   * Permission `agents.hooks` (critical) and `docs.read` (minimal). Part of it needs `platform.wsl`
+   * (critical) too. Since 1.0.
+   */
+  "agents.runHook": { args: AgentsRunHookArgs; value: HookTried };
+  /**
+   * Asks the person whether a rule or a skill applies on this computer. With false the file of a
+   * rule stays as it is, and a skill that applied goes with all its documents: the copies nobody
+   * changed are deleted, with a backup. Tisty shows the person every document and file that would
+   * change, and only their yes does it, for what was shown alone. Once for a click or a key in the
+   * view that asks, within a second, or while one of its commands runs; a yes makes room for one
+   * more. Permission `agents.write` (critical) and `docs.read` (minimal). Since 1.0.
+   */
+  "agents.setHere": { args: AgentsSetHereArgs; value: Answered };
+  /**
+   * Asks the person to register a hook in the assistants it names, or to take it out of them. It
+   * registers what its document says now. Taken out, the entries it was brought from go back. In a
+   * distribution, which starts if it was stopped, it does so there. Once for a click or a key in
+   * the view that asks, within a second, or while one of its commands runs; a yes makes room for
+   * one more. Permission `agents.hooks` (critical) and `docs.read` (minimal). Part of it needs
+   * `platform.wsl` (critical) too. Since 1.0.
+   */
+  "agents.setHook": { args: AgentsSetHookArgs; value: Answered };
+  /**
+   * Asks the person to take out the entry a hook was brought from, once Tisty runs it, or to put it
+   * back. Once for a click or a key in the view that asks, within a second, or while one of its
+   * commands runs; a yes makes room for one more. Permission `agents.hooks` (critical) and
+   * `docs.read` (minimal). Since 1.0.
+   */
+  "agents.setHookEntry": { args: AgentsSetHookEntryArgs; value: Answered };
   /**
    * Gives the block this page draws, or this window works on. In its window it says the words the
    * window last knew: those it opened with, those written from it, or those block.update was
@@ -182,17 +422,20 @@ export interface TistyMethods {
   /**
    * Lists the documents the plugin reaches. Up to 500 at a time, oldest first, without their words.
    * A locked or archived one comes only with docs.locked. A folder that is not there, or out of its
-   * reach, gives none. Permission `docs.read` (minimal) or `docs.private` (risky). Since 1.0.
+   * reach, gives none. Permission `docs.read` (minimal) or `docs.private` (risky). Part of it needs
+   * `docs.locked` (medium) too. Since 1.0.
    */
   "docs.list": { args: DocsListArgs; value: ListOfDocCard };
   /**
    * Reads one document the plugin reaches. A locked or archived document is read only with
-   * docs.locked. Permission `docs.read` (minimal) or `docs.private` (risky). Since 1.0.
+   * docs.locked. Permission `docs.read` (minimal) or `docs.private` (risky). Part of it needs
+   * `docs.locked` (medium) too. Since 1.0.
    */
   "docs.get": { args: DocsGetArgs; value: DocRead };
   /**
-   * Lists the folders the plugin reaches. In the person's order. They come all at once. Permission
-   * `docs.read` (minimal). Since 1.0.
+   * Lists the folders the plugin reaches. In the person's order. With docs.private alone, the ones
+   * that hold a document of its type. Permission `docs.read` (minimal) or `docs.private` (risky).
+   * Since 1.0.
    */
   "docs.listFolders": { args: DocsListFoldersArgs; value: ListOfFolderCard };
   /**
@@ -208,13 +451,15 @@ export interface TistyMethods {
   "docs.append": { args: DocsAppendArgs; value: DocWritten };
   /**
    * Adds an entry to a type, the way that type is written. Under today for a type written by days,
-   * or one more for a type written by entries. The type says whose word an entry is: the person's
-   * own, through an official plugin, or the plugin's. An idea or a note holds up to 140 characters.
-   * Permission `docs.write` (medium). Since 1.0.
+   * or one more for a type written by entries. Through an official plugin an entry is the person's
+   * own word; through any other it is the plugin's, and in the diary its words go under the minute
+   * and the plugin's name. An idea or a note holds up to 140 characters. Permission `docs.write`
+   * (medium). Since 1.0.
    */
   "docs.addEntry": { args: DocsAddEntryArgs; value: DocWritten };
   /**
-   * Creates a document in a folder the plugin reaches, or loose. Tisty tells the person. Permission
+   * Creates a document in a folder the plugin reaches, or loose. Loose is only for a plugin that
+   * reaches every document: one kept to a folder has to name it. Tisty tells the person. Permission
    * `docs.write` (medium). Since 1.0.
    */
   "docs.create": { args: DocsCreateArgs; value: DocWritten };
@@ -226,25 +471,72 @@ export interface TistyMethods {
   /**
    * Moves an entry from a document written by entries, such as the ideas, to a task, another
    * document or the diary. It is written there first and taken off here next, so it may be in both
-   * places, never in none: removed says which. A task also needs tasks.write. Through an official
-   * plugin it stays the person's own word, and in the diary it always is. Another plugin may take
-   * it only to a document that already has ideas. Permission `docs.write` (medium). Since 1.0.
+   * places, never in none: removed says which. A task also needs tasks.write, and is the person's.
+   * Through an official plugin it stays the person's own word; through any other it is told as the
+   * plugin's. Another plugin may take it only to a document that already has ideas. Permission
+   * `docs.write` (medium). Part of it needs `tasks.write` (medium) too. Since 1.0.
    */
   "docs.moveEntry": { args: DocsMoveEntryArgs; value: EntryMoved };
   /**
    * Searches the documents the plugin reads, best match first. It looks in titles and words with
    * Tisty's own search, and never says that something out of reach matched. A locked or archived
    * document is found only with docs.locked. Permission `docs.read` (minimal) or `docs.private`
-   * (risky). Since 1.0.
+   * (risky). Part of it needs `docs.locked` (medium) too. Since 1.0.
    */
   "docs.search": { args: DocsSearchArgs; value: SomeOfDocFound };
   /**
    * Finds the plugin's own blocks in the documents it reads. The mermaid and mmd blocks are the
    * plugin's own only while it draws them. An archived document is never looked at, and a locked
    * one only with docs.locked. Permission `docs.read` (minimal) or `docs.private` (risky), and also
-   * `ui.blocks` (minimal). Since 1.0.
+   * `ui.blocks` (minimal). Part of it needs `docs.locked` (medium) too. Since 1.0.
    */
   "docs.listBlocks": { args: DocsListBlocksArgs; value: SomeOfBlockFound };
+  /**
+   * Asks the person for files outside Tisty the manifest names, and waits for their answer. Once
+   * for a click or a key in the view that asks, within a second, or while one of its commands runs;
+   * a yes makes room for one more. It answers at once when there is nothing left to ask. A no
+   * stands until Tisty opens again, and so does a name the person left out or took back. The plugin
+   * learns which names it may use, never where they are. Permission `linked.status` (medium) or
+   * `linked.read` (critical) or `linked.write` (critical) or `linked.resolve` (critical). Since
+   * 1.0.
+   */
+  "linked.ask": { args: LinkedAskArgs; value: LinkedApproved };
+  /**
+   * Tells how the files the plugin wrote outside Tisty stand. It never says a word, a size or a
+   * print of what the file holds now. A file the person no longer approves is left out. Permission
+   * `linked.status` (medium) or `linked.read` (critical) or `linked.write` (critical) or
+   * `linked.resolve` (critical). Since 1.0.
+   */
+  "linked.check": { args: LinkedCheckArgs; value: ListOfLinkedStatus };
+  /**
+   * Reads a file outside Tisty the person approved. It is judged on the file as it stands then, not
+   * on an earlier list. Permission `linked.read` (critical). Since 1.0.
+   */
+  "linked.get": { args: LinkedGetArgs; value: LinkedText };
+  /**
+   * Lists the files outside Tisty the person approved for the plugin on this computer. It follows
+   * no link. A name the system keeps from Tisty comes in barred, and with nothing left to list the
+   * call is refused instead. Permission `linked.read` (critical). Since 1.0.
+   */
+  "linked.list": { args: LinkedListArgs; value: LinkedList };
+  /**
+   * Asks the person to write documents into files outside Tisty, or to take away files the plugin
+   * wrote. Tisty works out the bytes and shows what changes; the plugin learns only how each file
+   * ended. All go in one question, where the person may leave out any of them, and one that cannot
+   * be written stops no other. One alone that cannot be asked for is refused as a call; one that
+   * was ends as done, declined or failed, and its item tells why. It is asked for as linked.ask is.
+   * A change the person said no to is not asked for again, and after three noes in a row nothing is
+   * until Tisty opens again: both are answered as declined. Permission `linked.write` (critical).
+   * Part of it needs `docs.read` (minimal) too. Since 1.0.
+   */
+  "linked.propose": { args: LinkedProposeArgs; value: LinkedChanged };
+  /**
+   * Asks the person to settle files the plugin wrote that moved outside Tisty. They are asked for,
+   * and end, as those of linked.propose. To write the document over the file again, propose it.
+   * Leaving a file as it is, with neither, asks nothing. Permission `linked.resolve` (critical).
+   * Part of it needs `docs.read` (minimal) and `docs.write` (medium) too. Since 1.0.
+   */
+  "linked.resolve": { args: LinkedResolveArgs; value: LinkedChanged };
   /**
    * Reads the links between the tasks and the documents the plugin reaches. With the tags and the
    * files beside them. It is null while Tisty has not read the links yet. Permission `links.read`
@@ -270,7 +562,7 @@ export interface TistyMethods {
   /**
    * Copies the whole path of one place of the document, for the person to open it. Once for a click
    * or a key in the card, within a second, and never out of the card. Tisty puts the person's own
-   * folder where the plugin sees ~, and the plugin never receives the whole path. Permission
+   * folder where the plugin sees {home}, and the plugin never receives the whole path. Permission
    * `ui.cards` (minimal) and `ui.copy` (medium). Since 1.0.
    */
   "card.copyPath": { args: CardCopyPathArgs; value: null };
@@ -290,19 +582,34 @@ export interface TistyMethods {
   "card.resize": { args: CardResizeArgs; value: null };
   /**
    * Sends a request to a host the person approved. Tisty sends it, since a frame reaches nothing by
-   * itself. A redirect is followed only to another approved host. Permission `network` (risky).
+   * itself. A redirect is followed only to another approved host. One that fails may have reached
+   * the host all the same, so think before sending it again. Permission `network.fetch` (risky).
    * Since 1.0.
    */
   "network.fetch": { args: NetworkFetchArgs; value: Fetched };
   /**
    * Shows a notice of the system under the plugin's own name. None goes out while the person writes
    * in focus mode. A newer one of the plugin takes the place of the last. Permission `notices.show`
-   * (medium). Since 1.0.
+   * (medium). Part of it needs `ui.open` (minimal) and `ui.views` (minimal) too. Since 1.0.
    */
   "notices.show": { args: NoticesShowArgs; value: Shown };
   /**
+   * Has Tisty ask the person for what a method lacks, and answers with what it lacks after that. In
+   * a dialog of Tisty's own. Once for a click or a key in the view that asks, within a second, or
+   * while one of its commands runs; a yes makes room for one more. Each thing is asked for once
+   * until Tisty opens again. Past the limit, or when what lacks can never be given or is the
+   * notices the person turned off, it asks nothing and answers what lacks. No permission. Since
+   * 1.0.
+   */
+  "permissions.ask": { args: PermissionsAskArgs; value: Lacking };
+  /**
+   * Tells what a method would lack if it were called now. With it an option can be left out, or
+   * explained before it is offered. It brings up no question. No permission. Since 1.0.
+   */
+  "permissions.check": { args: PermissionsCheckArgs; value: Lacking };
+  /**
    * Lists every Linux the person has on Windows. It reads what is registered and what runs, and
-   * starts none. They come all at once. Permission `platform.wsl` (critical). Since 1.0.
+   * starts none. Permission `platform.wsl` (critical). Since 1.0.
    */
   "platform.listWsl": { args: PlatformListWslArgs; value: ListOfWslDistro };
   /**
@@ -314,13 +621,27 @@ export interface TistyMethods {
   "processes.run": { args: ProcessesRunArgs; value: ProcessEnded };
   /**
    * Reads what the person chose for this plugin. Every setting its manifest names, each with its
-   * default where nothing was chosen. Only the person writes them. When one changes, Tisty calls
-   * the plugin with settings.changed. Permission `settings.own` (minimal). Since 1.0.
+   * default where nothing was chosen. What each may be is told by its kind in the manifest: true or
+   * false for a toggle, a text for a choice or a text, a number for a number. Only the person
+   * writes them. When one changes, Tisty calls the plugin with settings.changed. Permission
+   * `settings.own` (minimal). Since 1.0.
    */
-  "settings.get": {
-    args: SettingsGetArgs;
-    value: Readonly<Record<string, boolean | string | number | null>>;
-  };
+  "settings.get": { args: SettingsGetArgs; value: Readonly<Record<string, unknown>> };
+  /**
+   * Says what the sheet holds and has not saved, so Tisty can save it if the page goes. Only a
+   * sheet that draws the document itself has it. Say it at each change, before its docs.update, and
+   * null once nothing is left. If the page goes before that write lands, Tisty makes it, under the
+   * same rules; refused, the words wait for the person. Permission `ui.sheets` (medium) or
+   * `ui.sheets-others` (risky). Since 1.0.
+   */
+  "sheet.hold": { args: SheetHoldArgs; value: null };
+  /**
+   * Makes the sheet as tall as what it draws. Only a sheet laid out by days has it. Past the limits
+   * it stays at them, and one that keeps growing by itself is held where it got to. Tisty opens it
+   * at that height the next time. Permission `ui.sheets` (medium) or `ui.sheets-others` (risky).
+   * Since 1.0.
+   */
+  "sheet.resize": { args: SheetResizeArgs; value: null };
   /**
    * Reads what the plugin kept under a name. What a plugin keeps is its own, stays on this computer
    * and leaves with the plugin. Permission `store.own` (minimal). Since 1.0.
@@ -338,19 +659,19 @@ export interface TistyMethods {
    */
   "store.delete": { args: StoreDeleteArgs; value: Deleted };
   /**
-   * Lists the names the plugin kept something under. In alphabetical order. They come all at once.
-   * Permission `store.own` (minimal). Since 1.0.
+   * Lists the names the plugin kept something under. In alphabetical order. Permission `store.own`
+   * (minimal). Since 1.0.
    */
   "store.list": { args: StoreListArgs; value: ListOfKey };
   /**
    * Tells how this computer syncs and when it last did. It never tells where, with whom or under
-   * which account. Permission `sync.status` (medium). Since 1.0.
+   * which account. Permission `sync.read` (medium). Since 1.0.
    */
   "sync.check": { args: SyncCheckArgs; value: SyncState };
   /**
    * Sets out a round of sync, both ways, as one of Tisty's own. Only while a command of the plugin
    * runs or its view is in front, and only when Tisty itself would sync. One held back or with
-   * nothing to sync through does not count for the day. Permission `sync.round` (risky). Since 1.0.
+   * nothing to sync through does not count for the day. Permission `sync.run` (risky). Since 1.0.
    */
   "sync.run": { args: SyncRunArgs; value: RoundRun };
   /**
@@ -361,30 +682,21 @@ export interface TistyMethods {
   "tasks.list": { args: TasksListArgs; value: ListOfTaskCard };
   /**
    * Reads one task whole: its description, its steps and its page. An open one or a done one.
-   * Permission `tasks.read` (minimal). Since 1.0.
+   * Permission `tasks.read` (minimal). Part of it needs `docs.read` (minimal) too. Since 1.0.
    */
   "tasks.get": { args: TasksGetArgs; value: TaskRead };
   /**
-   * Lists the lists of tasks the plugin reaches. In the person's order. They come all at once.
-   * Permission `tasks.read` (minimal). Since 1.0.
+   * Lists the lists of tasks the plugin reaches. In the person's order. Permission `tasks.read`
+   * (minimal). Since 1.0.
    */
   "tasks.listLists": { args: TasksListListsArgs; value: ListOfListCard };
   /**
-   * Creates a task in a list the plugin reaches. Tisty writes it as this computer's agent and tells
-   * the person. Permission `tasks.write` (medium). Since 1.0.
+   * Creates a task of the person's in a list the plugin reaches. From then on the plugin only
+   * leaves notes on it, as on any other of theirs. A plugin kept to one list has to name it. Tisty
+   * writes it as this computer's agent, signed by the plugin, and tells the person. Permission
+   * `tasks.write` (medium). Since 1.0.
    */
   "tasks.create": { args: TasksCreateArgs; value: TaskWritten };
-  /**
-   * Changes the title, the days or the list of a task an assistant owns. What is left out stays as
-   * it was. Asking for what it already says writes nothing. Tisty writes it as this computer's
-   * agent and tells the person. Permission `tasks.write` (medium). Since 1.0.
-   */
-  "tasks.update": { args: TasksUpdateArgs; value: TaskWritten };
-  /**
-   * Adds, ticks and unticks the steps of a task an assistant owns. All in one go, or nothing.
-   * Permission `tasks.write` (medium). Since 1.0.
-   */
-  "tasks.updateSteps": { args: TasksUpdateStepsArgs; value: TaskWritten };
   /**
    * Leaves a note in a task's journal. Also on a task of the person's. Tisty writes it as this
    * computer's agent and tells the person. Permission `tasks.write` (medium). Since 1.0.
@@ -397,15 +709,15 @@ export interface TistyMethods {
    */
   "tasks.listNotes": { args: TasksListNotesArgs; value: ListOfTaskNote };
   /**
-   * Lists the pull requests, issues and pending items filed on a task. They come all at once.
+   * Lists the pull requests, issues and pending items filed on a task. Each comes as it stands now.
    * Permission `tasks.journal` (medium) and `tasks.read` (minimal). Since 1.0.
    */
   "tasks.listRecords": { args: TasksListRecordsArgs; value: ListOfTaskRecord };
   /**
-   * Searches the tasks the plugin reads, open and done, in the order the window shows them. It
-   * finds a task by what tasks.get tells of it: its title, description, tags, steps and, where
-   * docs.read reaches it, its page. It never says that something out of reach matched. Permission
-   * `tasks.read` (minimal). Since 1.0.
+   * Searches the tasks the plugin reads, open and done. It finds a task by what tasks.get tells of
+   * it: its title, description, tags, steps and, where docs.read reaches it, its page. It never
+   * says that something out of reach matched. Permission `tasks.read` (minimal). Part of it needs
+   * `docs.read` (minimal) too. Since 1.0.
    */
   "tasks.search": { args: TasksSearchArgs; value: SomeOfTaskFound };
   /**
@@ -432,7 +744,8 @@ export interface TistyMethods {
   "ui.leave": { args: UiLeaveArgs; value: null };
   /**
    * Opens a task, a document, a tag, a file or the plugin's own settings in Tisty. It answers the
-   * same whether or not there is such a thing, so a plugin learns nothing it could not read.
+   * same whether or not there is such a thing, so a plugin learns nothing it could not read. A file
+   * and the plugin's own settings open only right after the person presses something in the page.
    * Permission `ui.open` (minimal). Since 1.0.
    */
   "ui.open": { args: UiOpenArgs; value: null };
@@ -448,7 +761,8 @@ export interface TistyMethods {
    * declares, and never its words: titles and reasons come from the manifest. It lasts while the
    * plugin is on, so a plugin says it again when it starts. What is in a block's window changes
    * from the page of that window and only there: each window has its own. Permission `ui.bars`
-   * (minimal) or `ui.views` (minimal). Since 1.0.
+   * (minimal) or `ui.views` (minimal). Part of it needs `ui.blocks` (minimal) and `ui.commands`
+   * (minimal) too. Since 1.0.
    */
   "ui.setItems": { args: UiSetItemsArgs; value: null };
 }
@@ -475,9 +789,11 @@ export interface PluginMethods {
   "block.draw": { args: BlockDrawArgs; value: Drawing };
   /**
    * Tells the plugin that something changed, here or on another computer. It says how things ended,
-   * not each step, and only while a page of the plugin is open: read once when it opens. While the
-   * page has not answered one, the next ones of its kind are told together. Permission
-   * `events.hear` (minimal). Since 1.0.
+   * not each step, and it opens the page out of sight to say it, save to a plugin with views and no
+   * commands, trees, awake or sharing of its own, which hears only in the ones open. Read once when
+   * a page opens. Of a kind it may not read it hears nothing, and of documents and folders only
+   * when one it may read changed. While the page has not answered one, the next ones of its kind
+   * are told together. Permission `events.hear` (minimal). Since 1.0.
    */
   "events.changed": { args: EventsChangedArgs; value: null };
   /**
@@ -490,23 +806,29 @@ export interface PluginMethods {
    */
   "capture.keep": { args: CaptureKeepArgs; value: null };
   /**
-   * Tells a card to look at its document again. It comes when any of these changes, and with the
-   * same ones when the words or the files of the document did. The first ones come in the hello of
-   * the page, as card. Another document is another page. Permission `ui.cards` (minimal). Since
-   * 1.0.
+   * Tells the card over a document of the AGENTS folder to look at it again. It comes when any of
+   * these changes, and with the same ones when the words or the files of the document did. The
+   * first ones come in the hello of the page, as card. Another document is another page. Permission
+   * `ui.cards` (minimal). Since 1.0.
    */
   "card.changed": { args: CardChangedArgs; value: null };
   /**
-   * Runs one of the plugin's commands, which the person chose. Answer when it is done. Until then
-   * the plugin may open and ask what a click of the person lets it. Permission `ui.commands`
-   * (minimal). Since 1.0.
+   * Runs one of the plugin's commands, which the person chose. Answer when it is done, with null
+   * unless it opened a menu. If it fails, Tisty tells the person that the plugin did not do it,
+   * without the reason. Until then the plugin may open and ask what a click of the person lets it.
+   * Permission `ui.commands` (minimal). Since 1.0.
    */
-  "command.run": { args: CommandRunArgs; value: null };
+  "command.run": { args: CommandRunArgs; value: CommandDone | null };
   /**
    * Tells the plugin that Tisty changed its colors or its language. The first ones come in the
    * hello a page starts with, in the same shape. No permission. Since 1.0.
    */
   "look.changed": { args: LookChangedArgs; value: null };
+  /**
+   * Tells the plugin that what the system lets through may have changed. Look again with
+   * permissions.check at what it was told it lacked. No permission. Since 1.0.
+   */
+  "permissions.changed": { args: PermissionsChangedArgs; value: null };
   /**
    * Asks the plugin whether it still answers. Any answer will do. A page that gives none stops, and
    * Tisty tells the person. No permission. Since 1.0.
@@ -525,18 +847,36 @@ export interface PluginMethods {
   /**
    * Asks the plugin to share a document the person sends through it. It comes once the person picks
    * the plugin in the Share dialog and reads what leaves. Sent again, it brings the share it takes
-   * the place of. Permission `share.provider` (risky). Since 1.0.
+   * the place of. Permission `share.provider` (risky). Part of it needs `network.fetch` (risky)
+   * too. Since 1.0.
    */
   "share.create": { args: ShareCreateArgs; value: ShareMade };
   /**
    * Asks the plugin to stop a share, so its link opens nothing. It is asked even of a plugin that
-   * lost its hosts, as stopping sends nothing out. A share the service no longer holds is stopped
-   * already: answer as done. Permission `share.provider` (risky). Since 1.0.
+   * lost its hosts, and then network.fetch answers denied. Answer only once the service stopped it,
+   * since Tisty forgets the share: refuse it as busy when you could not. A share the service no
+   * longer holds is stopped already: answer as done. Permission `share.provider` (risky). Part of
+   * it needs `network.fetch` (risky) too. Since 1.0.
    */
   "share.delete": { args: ShareDeleteArgs; value: null };
   /**
    * Asks the plugin to make a share last longer. The document is not sent again. Permission
-   * `share.provider` (risky). Since 1.0.
+   * `share.provider` (risky). Part of it needs `network.fetch` (risky) too. Since 1.0.
    */
   "share.renew": { args: ShareRenewArgs; value: ShareRenewed };
+  /**
+   * Tells a sheet to look at its document again. It comes when any of these changes, and with the
+   * same ones when the document says something else: read it then with docs.get. The first ones
+   * come in the hello of the page, as sheet. Permission `ui.sheets` (medium) or `ui.sheets-others`
+   * (risky). Since 1.0.
+   */
+  "sheet.changed": { args: SheetChangedArgs; value: null };
+}
+
+/** How a plugin calls Tisty: what goes away in the next major version is marked, with what to use. */
+export interface TistyCall {
+  <M extends keyof TistyMethods>(
+    method: M,
+    args: TistyMethods[M]["args"],
+  ): Promise<TistyMethods[M]["value"]>;
 }

@@ -10,16 +10,6 @@ pub enum Class {
 }
 
 impl Class {
-    pub fn named(said: &str) -> Option<Self> {
-        match said {
-            "minimal" => Some(Self::Minimal),
-            "medium" => Some(Self::Medium),
-            "risky" => Some(Self::Risky),
-            "critical" => Some(Self::Critical),
-            _ => None,
-        }
-    }
-
     pub fn name(self) -> &'static str {
         match self {
             Self::Minimal => "minimal",
@@ -38,6 +28,20 @@ pub enum Narrowing {
     RequiredHosts,
     RequiredEvent,
     RequiredType,
+}
+
+impl Narrowing {
+    /// The field of a permission in the manifest that says what it is narrowed to.
+    pub fn field(self) -> Option<&'static str> {
+        match self {
+            Self::Nothing => None,
+            Self::OptionalList => Some("list"),
+            Self::OptionalFolder => Some("folder"),
+            Self::RequiredHosts => Some("hosts"),
+            Self::RequiredEvent => Some("event"),
+            Self::RequiredType => Some("kind"),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -106,12 +110,12 @@ pub const TABLE: &[Rule] = &[
         optional_only: true,
         ..rule("notices.show", Class::Medium, Narrowing::Nothing)
     },
-    rule("sync.status", Class::Medium, Narrowing::Nothing),
-    rule("sync.round", Class::Risky, Narrowing::Nothing),
+    rule("sync.read", Class::Medium, Narrowing::Nothing),
+    rule("sync.run", Class::Risky, Narrowing::Nothing),
     rule("sync.linked", Class::Critical, Narrowing::Nothing),
     rule("share.folio", Class::Risky, Narrowing::Nothing),
     rule("share.provider", Class::Risky, Narrowing::Nothing),
-    rule("network", Class::Risky, Narrowing::RequiredHosts),
+    rule("network.fetch", Class::Risky, Narrowing::RequiredHosts),
     rule("mcp.guide", Class::Risky, Narrowing::Nothing),
     rule("mcp.tools", Class::Risky, Narrowing::Nothing),
     rule("mcp.guard", Class::Critical, Narrowing::Nothing),

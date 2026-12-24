@@ -2,7 +2,11 @@ use std::io::ErrorKind;
 use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 
+use tisty_core::config::Config;
+use tisty_plugin::approved::off_mark;
+use tisty_plugin::directory::Directory;
 use tisty_plugin::health::{Failed, Fault, HEALTH, Marks, Ward};
+use tisty_plugin::record::{Installed, TURNED_OFF};
 
 use crate::plugin_bridge::Approved;
 use crate::plugin_frame::Live;
@@ -71,10 +75,22 @@ pub fn paused(cache: &Path, id: &str, waits: bool) -> std::io::Result<bool> {
 
 /// Taken away by the person, it leaves no mark of any kind.
 pub fn unmarked(cache: &Path, id: &str) -> std::io::Result<bool> {
+    no_longer_off(cache, id)?;
+    changed(cache, |all| all.forget(id))
+}
+
+/// The installed ones this directory pauses now, already marked: none of them opens again until the person says so.
+pub fn withdrawn(
+    cache: &Path,
+    installed: Vec<Installed>,
+    directory: &Directory,
+) -> std::io::Result<Vec<Installed>> {
+    let mut paused = installed;
     changed(cache, |all| {
-        let was_stopped = all.again(id);
-        all.pause(id, false) || was_stopped
-    })
+        paused.retain(|record| all.withdraw(record, directory));
+        !paused.is_empty()
+    })?;
+    Ok(paused)
 }
 
 fn kept(cache: &Path, all: &Marks) -> std::io::Result<()> {
@@ -84,9 +100,20 @@ fn kept(cache: &Path, all: &Marks) -> std::io::Result<()> {
     std::fs::rename(written, cache.join(HEALTH))
 }
 
+fn no_longer_off(cache: &Path, id: &str) -> std::io::Result<()> {
+    let Some(mark) = off_mark(cache, id) else {
+        return Ok(());
+    };
+    match std::fs::remove_file(mark) {
+        Err(why) if why.kind() != ErrorKind::NotFound => Err(why),
+        _ => Ok(()),
+    }
+}
+
 // Turned on again by the person: its mark goes, so the next list opens it. Nothing written when it had none.
 pub fn cleared(cache: &Path, id: &str) -> std::io::Result<bool> {
-    changed(cache, |all| all.again(id))
+    no_longer_off(cache, id)?;
+    changed(cache, |all| all.turn_on(id))
 }
 
 // Turned on again by the person: its count starts from no failures, and an official may come back from the installer once more.
@@ -131,9 +158,18 @@ pub fn told(
     }
 }
 
+// A window that missed the stop still counts what its old frame does: it is told to let it go.
+fn not_open(cache: &Path, id: &str) -> Result<Told, String> {
+    match crate::plugin_open::record_now(cache, id) {
+        Some(_) => Err("denied".to_owned()),
+        None => Ok(Told::Stopped),
+    }
+}
+
 #[tauri::command]
 pub fn plugin_failed(
     app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
     session: tauri::State<'_, Mutex<Session>>,
     approved: tauri::State<'_, Approved>,
     warding: tauri::State<'_, Warding>,
@@ -142,15 +178,97 @@ pub fn plugin_failed(
 ) -> Result<&'static str, String> {
     use tauri::Manager;
     let fault = Fault::named(&fault).ok_or_else(|| "invalid".to_owned())?;
-    if approved.record(&id).is_none() {
-        return Err("denied".to_owned());
-    }
     let cache = held(&session).paths.plugins();
+    if approved.record(&id).is_none() {
+        return not_open(&cache, &id).map(Told::said);
+    }
     let live = app.try_state::<Live>();
-    Ok(told(&warding, &cache, &approved, live.as_deref(), &id, fault).said())
+    let now = told(&warding, &cache, &approved, live.as_deref(), &id, fault);
+    match now {
+        Told::Stopped => plugin_setup::tell_stopped(&app, &id),
+        // Put back, it stays open: a window that answers well keeps its frame, and what it has not saved.
+        Told::Restored => plugin_setup::tell(&app, window.label(), Changed::of(&id)),
+        Told::Again => {}
+    }
+    Ok(now.said())
 }
 
-// The person turns on again a plugin Tisty stopped: it starts from no failures and opens at the next list.
+pub fn marked_off(cache: &Path, id: &str) -> std::io::Result<()> {
+    let mark = off_mark(cache, id).ok_or(ErrorKind::InvalidInput)?;
+    std::fs::create_dir_all(cache.join(TURNED_OFF))?;
+    std::fs::write(mark, b"")
+}
+
+/// The person turns one off: it leaves the bridge and the frames now, and no start opens it until it is turned on.
+pub fn turned_off(
+    cache: &Path,
+    approved: &Approved,
+    live: Option<&Live>,
+    id: &str,
+) -> std::io::Result<()> {
+    marked_off(cache, id)?;
+    approved.close(id);
+    if let Some(live) = live {
+        live.close(id);
+    }
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn plugin_turn_off(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    session: tauri::State<'_, Mutex<Session>>,
+    approved: tauri::State<'_, Approved>,
+    id: String,
+) -> Answer<()> {
+    use tauri::Manager;
+    plugin_setup::main_or_its_own(&window, &id)?;
+    // Held throughout, so a list being opened meanwhile never brings it back.
+    let now = held(&session);
+    let cache = now.paths.plugins();
+    tisty_plugin::approved::record(&cache, &id).ok_or_else(|| Refusal::of("gone"))?;
+    let live = app.try_state::<Live>();
+    turned_off(&cache, &approved, live.as_deref(), &id).map_err(|_| Refusal::of("unwritable"))?;
+    drop(now);
+    plugin_setup::tell_stopped(&app, &id);
+    Ok(())
+}
+
+/// Out of the list of Settings, or back in it: it turns nothing on or off.
+#[tauri::command(async)]
+pub fn plugin_hide(
+    window: tauri::WebviewWindow,
+    session: tauri::State<'_, Mutex<Session>>,
+    id: String,
+    on: bool,
+) -> Answer<()> {
+    plugin_setup::main_or_its_own(&window, &id)?;
+    let mut now = held(&session);
+    let cache = now.paths.plugins();
+    let record = tisty_plugin::approved::record(&cache, &id).ok_or_else(|| Refusal::of("gone"))?;
+    // Any other is removed instead: out of the list, nobody would remember it is still here.
+    if on && !record.is_official() {
+        return Err(Refusal::of("invalid"));
+    }
+    now.keep(|config| hide(config, &id, on))
+}
+
+pub fn hidden(config: &Config, id: &str) -> bool {
+    let all = config.plugins_hidden.as_deref().unwrap_or_default();
+    all.iter().any(|one| one == id)
+}
+
+fn hide(config: &mut Config, id: &str, on: bool) {
+    let mut all = config.plugins_hidden.take().unwrap_or_default();
+    all.retain(|one| one != id);
+    if on {
+        all.push(id.to_owned());
+    }
+    config.plugins_hidden = (!all.is_empty()).then_some(all);
+}
+
+// The person turns on again a plugin Tisty stopped or paused, or one they turned off: it starts from no failures and opens at the next list.
 #[tauri::command]
 pub fn plugin_turn_on(
     app: tauri::AppHandle,
@@ -160,8 +278,13 @@ pub fn plugin_turn_on(
     id: String,
 ) -> Answer<()> {
     plugin_setup::main_or_its_own(&window, &id)?;
-    let cache = held(&session).paths.plugins();
+    let mut now = held(&session);
+    let cache = now.paths.plugins();
     cleared(&cache, &id).map_err(|_| Refusal::of("unwritable"))?;
+    if hidden(&now.config, &id) {
+        now.keep(|config| hide(config, &id, false))?;
+    }
+    drop(now);
     forgotten(&warding, &id);
     plugin_setup::tell(&app, window.label(), Changed::of(&id));
     Ok(())

@@ -7,6 +7,7 @@ use crate::answers::agents_sync::tests::{
     HERE, Room, doc_here, file_brought_from, gemini_only_room, proposed, put, room,
 };
 use crate::answers::user_hooks::HookMeter;
+use crate::plugin_agents::named_places::place_named;
 use serde_json::json;
 use tisty_core::Op;
 use tisty_core::agents::{Kind, Tools, Trigger, hook_doc};
@@ -15,6 +16,7 @@ use tisty_core::api::mcp::hook_meter::measured;
 use tisty_core::api::syncing::agents::{self as engine, Ledger};
 use tisty_core::event::{DeviceId, Event};
 use tisty_core::hook_runs::{Outcome, Run};
+use tisty_plugin::calls::agents::{LONGEST_NAME, MOST_ROWS};
 use tisty_plugin::manifest::{Reach, Root};
 use tisty_plugin::record::Grant;
 use tisty_plugin::trust::Provenance;
@@ -22,8 +24,8 @@ use tisty_plugin::trust::Provenance;
 const SIX: [Method; 6] = [
     Method::AgentsCheck,
     Method::AgentsList,
-    Method::AgentsListWaiting,
-    Method::AgentsListReaders,
+    Method::AgentsGetWaiting,
+    Method::AgentsGetReaders,
     Method::AgentsPlanSkill,
     Method::AgentsGetMeters,
 ];
@@ -51,11 +53,12 @@ impl Lent {
         method: Method,
         args: Value,
     ) -> Result<Value, Refused> {
-        answered(&self.session, record, &self.homes, HERE, method, &args)
+        let said = answered(&self.session, record, &self.homes, HERE, method, &args);
+        said.map_err(|fault| fault.why)
     }
 
     fn said(&self, method: Method, args: Value) -> Value {
-        self.ask(&status(), method, args).unwrap()
+        self.ask(&in_agents(), method, args).unwrap()
     }
 }
 
@@ -190,7 +193,7 @@ fn without_the_grant_every_agents_method_is_denied() {
         for method in SIX {
             assert_eq!(
                 crate::plugin_bridge::call_until(&lent.session, record, method, &args, &|| false),
-                Err(Refused::Denied.into()),
+                Err(lacking(method.permission(), tisty_plugin::calls::Ask::Never).into()),
                 "{method:?}"
             );
         }
@@ -210,29 +213,34 @@ fn state_is_what_the_window_is_told_before_and_after_the_yes() {
     let mut native =
         serde_json::to_value(agents_sync::stance(&held(&lent.session), &lent.homes, HERE)).unwrap();
     native["home"] = said["home"].clone();
+    native["agents"] = native
+        .as_object_mut()
+        .unwrap()
+        .remove("assistants")
+        .unwrap();
     assert_eq!(said, native);
     assert_eq!(said["consented"], true);
-    assert!(!said["assistants"].as_array().unwrap().is_empty());
+    assert!(!said["agents"].as_array().unwrap().is_empty());
 }
 
 #[test]
 fn waiting_files_are_null_before_the_yes_and_a_list_from_home_after_it() {
     let lent = lend(room());
-    let said = lent.said(Method::AgentsListWaiting, json!({}));
+    let said = lent.said(Method::AgentsGetWaiting, json!({}));
     assert_eq!(said["files"], Value::Null);
     assert_eq!(said["memories"], json!([]));
 
     let lent = lend(room_with_yes());
-    let said = lent.said(Method::AgentsListWaiting, json!({}));
+    let said = lent.said(Method::AgentsGetWaiting, json!({}));
     let files = said["files"].as_array().expect("a list after the yes");
     assert!(!files.is_empty());
     for one in files {
-        assert!(one.as_str().unwrap().starts_with('~'), "{one}");
+        assert!(one.as_str().unwrap().starts_with("{home}/"), "{one}");
     }
     let native: Vec<String> = agents_takeable::takeable(&held(&lent.session), &lent.homes, HERE)
         .unwrap()
         .iter()
-        .map(|at| from_home(&lent.homes, at))
+        .map(|at| place_named(&lent.homes, at))
         .collect();
     assert_eq!(said["files"], json!(native));
 }
@@ -246,7 +254,7 @@ pub(super) fn room_with_yes() -> Room {
 #[test]
 fn waiting_memories_name_the_same_folders_as_the_window() {
     let lent = lend(gemini_only_room());
-    let said = lent.said(Method::AgentsListWaiting, json!({}));
+    let said = lent.said(Method::AgentsGetWaiting, json!({}));
     let native: Vec<String> =
         agents_takeable::memory_waiting(&held(&lent.session), &lent.homes, HERE)
             .iter()
@@ -261,36 +269,40 @@ fn readers_are_the_ones_the_window_lists_with_their_folder_told_from_home() {
     let (room, _) = kiro_room();
     let lent = lend(room);
     let said = lent
-        .ask(&in_agents(), Method::AgentsListReaders, json!({}))
+        .ask(&in_agents(), Method::AgentsGetReaders, json!({}))
         .unwrap();
     let (readers, short) = {
         let session = held(&lent.session);
         let mut readers = agents_readers::readers_said(&session, &lent.homes, HERE);
         for one in &mut readers {
-            one.folder = from_home(&lent.homes, &one.folder);
+            one.folder = place_named(&lent.homes, &one.folder);
+        }
+        let mut readers = serde_json::to_value(&readers).unwrap();
+        for one in readers.as_array_mut().unwrap() {
+            one["name"] = one.as_object_mut().unwrap().remove("named").unwrap();
         }
         (
             readers,
             agent_skills::short_here(&session, &lent.homes, HERE),
         )
     };
-    assert_eq!(readers.len(), 1);
+    assert_eq!(readers.as_array().unwrap().len(), 1);
     assert_eq!(
         said,
         json!({
-            "readers": serde_json::to_value(&readers).unwrap(),
+            "readers": readers,
             "short": serde_json::to_value(&short).unwrap(),
         })
     );
     let folder = said["readers"][0]["folder"].as_str().unwrap();
-    assert!(folder.starts_with('~'), "{folder}");
+    assert!(folder.starts_with("{home}/"), "{folder}");
 }
 
 #[test]
 fn readers_say_nothing_before_the_yes() {
     let lent = lend(room());
     assert_eq!(
-        lent.said(Method::AgentsListReaders, json!({})),
+        lent.said(Method::AgentsGetReaders, json!({})),
         json!({ "readers": [], "short": [] })
     );
 }
@@ -309,12 +321,19 @@ fn plan_is_the_one_the_window_draws_for_the_same_name_and_levels() {
         let said = lent.said(Method::AgentsPlanSkill, args);
         let native = agent_skills::planned(&lent.session, &lent.homes, "x", from, "global");
         assert!(!native.is_empty());
-        assert_eq!(said, told::plan(&native).unwrap());
+        assert_eq!(
+            said,
+            listed(told::plan(&native, |at| place_named(&lent.homes, at)).unwrap())
+        );
         for row in said["items"].as_array().unwrap() {
             let folder = row["folder"].as_str().unwrap();
-            assert!(folder.starts_with('~'), "{folder}");
+            assert!(folder.starts_with("{home}/"), "{folder}");
         }
     }
+}
+
+fn listed<T: serde::Serialize>(items: Vec<T>) -> Value {
+    serde_json::to_value(Listed::whole(items)).unwrap()
 }
 
 #[test]
@@ -325,11 +344,14 @@ fn a_name_the_window_would_not_write_is_planned_as_a_skill() {
         json!({ "name": "../x", "to": "global" }),
     );
     let native = agent_skills::planned(&lent.session, &lent.homes, "skill", None, "global");
-    assert_eq!(said, told::plan(&native).unwrap());
+    assert_eq!(
+        said,
+        listed(told::plan(&native, |at| place_named(&lent.homes, at)).unwrap())
+    );
 }
 
 #[test]
-fn no_answer_holds_the_path_of_the_home_and_every_path_begins_with_a_tilde() {
+fn no_answer_holds_the_path_of_the_home_and_every_path_is_named_from_it() {
     let (mut room, _) = kiro_room();
     room.bring(&[".claude/CLAUDE.md"]);
     let lent = lend(room);
@@ -337,8 +359,8 @@ fn no_answer_holds_the_path_of_the_home_and_every_path_begins_with_a_tilde() {
     let tmp = lent.home.parent().unwrap().to_string_lossy().into_owned();
     let answers = [
         lent.said(Method::AgentsCheck, json!({})),
-        lent.said(Method::AgentsListWaiting, json!({})),
-        lent.said(Method::AgentsListReaders, json!({})),
+        lent.said(Method::AgentsGetWaiting, json!({})),
+        lent.said(Method::AgentsGetReaders, json!({})),
         lent.said(
             Method::AgentsPlanSkill,
             json!({ "name": "x", "to": "global" }),
@@ -364,7 +386,10 @@ fn no_answer_holds_the_path_of_the_home_and_every_path_begins_with_a_tilde() {
     strings(&answers[3], &mut paths);
     let told: Vec<&String> = paths.iter().filter(|one| one.contains("skills")).collect();
     assert!(!told.is_empty());
-    assert!(told.iter().all(|one| one.starts_with('~')), "{told:?}");
+    assert!(
+        told.iter().all(|one| one.starts_with("{home}/")),
+        "{told:?}"
+    );
 }
 
 #[test]
@@ -395,7 +420,7 @@ fn rows_give_what_the_window_gives_for_the_documents_reached() {
             .collect();
         agent_rows::rows(&docs, &files, &agent_rows::shared(&session))
     };
-    assert_eq!(said, told::rows(&native).unwrap());
+    assert_eq!(said, listed(told::rows(&native).unwrap()));
 }
 
 #[test]
@@ -454,7 +479,7 @@ fn only_narrows_the_rows_and_never_widens_them() {
 #[test]
 fn rows_with_odd_only_are_invalid() {
     let lent = lend(room());
-    let many = vec!["a"; MOST_FILES + 1];
+    let many = vec!["a"; MOST_ROWS + 1];
     for only in [
         json!("a"),
         json!(7),
@@ -469,7 +494,7 @@ fn rows_with_odd_only_are_invalid() {
             "{only}"
         );
     }
-    let most = vec!["a"; MOST_FILES];
+    let most = vec!["a"; MOST_ROWS];
     assert!(
         lent.ask(&in_agents(), Method::AgentsList, json!({ "only": most }))
             .is_ok()
@@ -480,7 +505,6 @@ fn rows_with_odd_only_are_invalid() {
 fn plan_with_odd_names_or_levels_is_invalid() {
     let lent = lend(room());
     let long = "a".repeat(LONGEST_NAME + 1);
-    let wide = "é".repeat(LONGEST_NAME / 2 + 1);
     let cases = [
         json!({ "to": "global" }),
         json!({ "name": "x" }),
@@ -493,11 +517,13 @@ fn plan_with_odd_names_or_levels_is_invalid() {
         json!({ "name": "x", "from": 1, "to": "global" }),
         json!({ "name": long, "to": "global" }),
         json!({ "name": "x", "to": long }),
-        json!({ "name": wide, "to": "global" }),
+        json!({ "name": "x", "to": "nobody" }),
+        json!({ "name": "x", "from": null, "to": "global" }),
+        json!({ "name": "x", "to": "global", "more": 1 }),
     ];
     for args in cases {
         assert_eq!(
-            lent.ask(&status(), Method::AgentsPlanSkill, args.clone()),
+            lent.ask(&in_agents(), Method::AgentsPlanSkill, args.clone()),
             Err(Refused::Invalid),
             "{args}"
         );
@@ -505,7 +531,7 @@ fn plan_with_odd_names_or_levels_is_invalid() {
     let longest = "a".repeat(LONGEST_NAME);
     assert!(
         lent.ask(
-            &status(),
+            &in_agents(),
             Method::AgentsPlanSkill,
             json!({ "name": longest, "to": "global" })
         )
@@ -519,7 +545,7 @@ fn elsewhere() -> Installed {
 
 fn names_in(lent: &Lent, record: &Installed, key: &str, leaf: &str) -> Vec<String> {
     let said = lent
-        .ask(record, Method::AgentsListReaders, json!({}))
+        .ask(record, Method::AgentsGetReaders, json!({}))
         .unwrap();
     let mut found = Vec::new();
     for one in said[key].as_array().unwrap() {
@@ -555,12 +581,38 @@ fn falling_short(hidden: bool) -> Lent {
 }
 
 #[test]
+fn where_the_assistants_keep_their_files_is_told_only_to_who_reads_the_agents_folder() {
+    let mut room = room_with_yes();
+    room.bring(&[".claude/CLAUDE.md"]);
+    let root = agents_sync::root_of(&room.session.state).unwrap();
+    let lent = lend(room);
+    let of_a_skill = json!({ "name": "x", "to": "global" });
+
+    for (method, args) in [
+        (Method::AgentsCheck, json!({})),
+        (Method::AgentsGetWaiting, json!({})),
+        (Method::AgentsGetReaders, json!({})),
+        (Method::AgentsPlanSkill, of_a_skill),
+    ] {
+        for without in [status(), elsewhere()] {
+            let said = lent.ask(&without, method, args.clone());
+            assert_eq!(said, Err(Refused::Denied), "{method:?}");
+        }
+        for with in [
+            in_agents(),
+            status_and_docs(Reach::Everything),
+            status_and_docs(Reach::Folder(root.to_string())),
+        ] {
+            assert!(lent.ask(&with, method, args.clone()).is_ok(), "{method:?}");
+        }
+    }
+}
+
+#[test]
 fn clashes_name_only_the_skills_whose_document_the_plugin_reads() {
     let lent = clashing(false);
     let clashes = |record: &Installed| names_in(&lent, record, "readers", "clashes");
     assert_eq!(clashes(&in_agents()), ["x"]);
-    assert!(clashes(&status()).is_empty());
-    assert!(clashes(&elsewhere()).is_empty());
     assert!(names_in(&clashing(true), &in_agents(), "readers", "clashes").is_empty());
 }
 
@@ -569,8 +621,6 @@ fn the_short_skills_name_only_those_whose_document_the_plugin_reads() {
     let lent = falling_short(false);
     let short = |record: &Installed| names_in(&lent, record, "short", "name");
     assert_eq!(short(&in_agents()), ["x"]);
-    assert!(short(&status()).is_empty());
-    assert!(short(&elsewhere()).is_empty());
     assert!(names_in(&falling_short(true), &in_agents(), "short", "name").is_empty());
 }
 
@@ -644,18 +694,15 @@ fn hooks_are_told_only_for_the_documents_named_and_never_without_a_file() {
 }
 
 #[test]
-fn the_seats_of_a_hook_are_told_only_with_platform_wsl_within_its_ceiling() {
+fn the_seats_of_a_hook_are_told_only_with_platform_wsl() {
     let named = named_files(&["a", "b"]);
     let with = hooks_told(all_hooks(), &wsl_told(), &named);
     assert_eq!(with.len(), 2);
     assert!(with.iter().all(|one| one.meter.seats.len() == 2));
 
-    let loose = holding(vec![grant("platform.wsl", Reach::Everything)]);
-    for record in [status(), loose] {
-        let without = hooks_told(all_hooks(), &record, &named);
-        assert_eq!(without.len(), 2);
-        assert!(without.iter().all(|one| one.meter.seats.is_empty()));
-    }
+    let without = hooks_told(all_hooks(), &status(), &named);
+    assert_eq!(without.len(), 2);
+    assert!(without.iter().all(|one| one.meter.seats.is_empty()));
 }
 
 #[test]
@@ -665,7 +712,7 @@ fn a_call_stopped_before_never_runs_and_answers_cancelled() {
         ran.set(true);
         Ok(json!(1))
     });
-    assert_eq!(said, Err(Refused::Cancelled));
+    assert_eq!(said, Err(Refused::Cancelled.into()));
     assert!(!ran.get());
 }
 
@@ -676,15 +723,15 @@ fn a_call_stopped_while_it_runs_loses_its_answer() {
         stopped.set(true);
         Ok(json!(1))
     });
-    assert_eq!(said, Err(Refused::Cancelled));
+    assert_eq!(said, Err(Refused::Cancelled.into()));
 }
 
 #[test]
 fn a_call_never_stopped_gives_its_answer_and_a_refusal_passes_through() {
     assert_eq!(unless_stopped(&|| false, || Ok(json!(1))), Ok(json!(1)));
     assert_eq!(
-        unless_stopped(&|| false, || Err(Refused::Invalid)),
-        Err(Refused::Invalid)
+        unless_stopped(&|| false, || Err(Fault::invalid("id"))),
+        Err(Fault::invalid("id"))
     );
 }
 
@@ -785,7 +832,7 @@ fn a_card_says_what_the_window_says_but_no_place_holds_lines_or_the_print_of_its
     }
     let here = places
         .iter()
-        .find(|one| one["said"]["state"] == "outside")
+        .find(|one| one["state"]["kind"] == "outside")
         .unwrap();
     assert!(here.get("changedAt").is_some());
     assert_eq!(said["print"], native["print"]);
@@ -793,14 +840,14 @@ fn a_card_says_what_the_window_says_but_no_place_holds_lines_or_the_print_of_its
 }
 
 #[test]
-fn every_place_of_a_card_is_told_from_the_tilde_and_none_holds_the_path_of_the_home() {
+fn every_place_of_a_card_is_named_from_the_home_and_none_holds_the_path_of_the_home() {
     let (lent, file) = changed_outside();
     let said = card_of_file(&lent, &file);
     let home = lent.home.to_string_lossy().into_owned();
     let tmp = lent.home.parent().unwrap().to_string_lossy().into_owned();
     for place in said["places"].as_array().unwrap() {
-        let at = place["at"].as_str().unwrap();
-        assert!(at.starts_with('~'), "{at}");
+        let at = place["path"].as_str().unwrap();
+        assert!(at.starts_with("{home}/"), "{at}");
     }
     let mut found = Vec::new();
     strings(&said, &mut found);
@@ -816,7 +863,7 @@ fn every_place_of_a_card_is_told_from_the_tilde_and_none_holds_the_path_of_the_h
 }
 
 #[test]
-fn the_folder_of_a_hand_made_skill_is_told_from_the_tilde_too() {
+fn the_folder_of_a_hand_made_skill_is_named_from_the_home_too() {
     let (lent, file) = clashing_with_file();
     let native = native_card(&lent, &file);
     let bare = |card: &Value| {
@@ -829,8 +876,8 @@ fn the_folder_of_a_hand_made_skill_is_told_from_the_tilde_too() {
     };
     assert!(!bare(&native).starts_with('~'));
     let said = card_of_file(&lent, &file);
-    assert!(bare(&said).starts_with('~'), "{said}");
-    assert_eq!(bare(&said), from_home(&lent.homes, &bare(&native)));
+    assert!(bare(&said).starts_with("{home}/"), "{said}");
+    assert_eq!(bare(&said), place_named(&lent.homes, &bare(&native)));
 }
 
 #[test]
@@ -839,10 +886,10 @@ fn a_card_of_a_document_the_plugin_may_not_read_is_denied_and_so_is_one_that_doe
     let asked =
         |record: &Installed, file: &str| lent.ask(record, Method::AgentsGet, json!({ "id": file }));
     assert!(asked(&in_agents(), &rule).is_ok());
-    assert_eq!(asked(&in_agents(), &secret), Err(Refused::Denied));
-    assert_eq!(asked(&in_agents(), "not-a-file"), Err(Refused::Denied));
-    assert_eq!(asked(&status(), &rule), Err(Refused::Denied));
-    assert_eq!(asked(&elsewhere(), &rule), Err(Refused::Denied));
+    assert_eq!(asked(&in_agents(), &secret), Err(Refused::Missing));
+    assert_eq!(asked(&in_agents(), "not-a-file"), Err(Refused::Missing));
+    assert_eq!(asked(&status(), &rule), Err(Refused::Missing));
+    assert_eq!(asked(&elsewhere(), &rule), Err(Refused::Missing));
 }
 
 #[test]
@@ -869,14 +916,14 @@ fn a_card_without_agents_read_is_denied_before_anything_is_looked_at() {
     let docs_only = holding(vec![grant("docs.read", Reach::Root(Root::Agents))]);
     for record in [holding(Vec::new()), docs_only] {
         assert_eq!(
-            call(
+            crate::plugin_bridge::call_until(
                 &lent.session,
                 &record,
                 Method::AgentsGet,
                 &json!({ "id": "x" }),
                 &|| false
             ),
-            Err(Refused::Denied)
+            Err(lacking("agents.read", tisty_plugin::calls::Ask::Never).into())
         );
     }
 }
@@ -955,7 +1002,10 @@ fn rivals_name_only_documents_the_plugin_may_read() {
     let (lent, standing) = rivalled(false, true);
     let native = native_card(&lent, &standing);
     assert_eq!(native["rivals"].as_array().unwrap().len(), 1, "{native}");
-    assert_eq!(card_of_file(&lent, &standing)["rivals"], native["rivals"]);
+    assert_eq!(
+        card_of_file(&lent, &standing)["rivals"],
+        json!([{ "title": native["rivals"][0]["title"], "of": { "kind": native["rivals"][0]["of"]["is"] } }])
+    );
 
     let (lent, standing) = rivalled(true, true);
     assert_eq!(
@@ -987,6 +1037,10 @@ fn clashing_with_file() -> (Lent, String) {
 }
 
 fn a_hook_with_a_proposal(registered: bool) -> (Lent, String) {
+    a_hook_proposing(registered, "exit 2", "exit 0")
+}
+
+fn a_hook_proposing(registered: bool, from: &str, to: &str) -> (Lent, String) {
     let mut room = room();
     room.bring(&[".claude/CLAUDE.md"]);
     let trigger = Trigger {
@@ -1019,7 +1073,7 @@ fn a_hook_with_a_proposal(registered: bool) -> (Lent, String) {
         ledger.register_hook(&made.id, yes);
         ledger.keep(&data).unwrap();
     }
-    proposed(&mut room, &made.id, &body.replace("exit 2", "exit 0"));
+    proposed(&mut room, &made.id, &body.replace(from, to));
     (lend(room), made.id)
 }
 
@@ -1097,6 +1151,41 @@ fn the_proposal_of_a_rule_comes_without_its_lines_and_keeps_the_rest() {
 }
 
 #[test]
+fn a_proposal_that_changes_when_a_hook_runs_tells_it_as_from_and_to() {
+    let (lent, file) = a_hook_proposing(false, "timeout: 20", "timeout: 45");
+
+    let native = native_card(&lent, &file)["proposal"]["retimed"].clone();
+    let said = card_of_file(&lent, &file)["proposal"]["retimed"].clone();
+
+    assert!(native.is_array(), "{native}");
+    assert_eq!(said, json!({ "from": native[0], "to": native[1] }));
+}
+
+#[test]
+fn the_properties_of_a_file_are_told_with_their_name_and_value() {
+    let (mut room, _) = kiro_room();
+    let file = doc_here(
+        &mut room,
+        "global",
+        Kind::Skill,
+        "tidy/SKILL.md",
+        "---\nname: tidy\ndescription: Tidies.\nallowed-tools: Read\n---\nTidy up.\n",
+    );
+    let lent = lend(room);
+
+    let native = native_card(&lent, &file)["own"]["fields"].clone();
+    let said = card_of_file(&lent, &file)["own"]["fields"].clone();
+
+    let pairs = native.as_array().unwrap();
+    assert!(!pairs.is_empty(), "{native}");
+    let told: Vec<Value> = pairs
+        .iter()
+        .map(|one| json!({ "name": one[0], "value": one[1] }))
+        .collect();
+    assert_eq!(said, Value::Array(told));
+}
+
+#[test]
 fn words_waiting_for_the_persons_approval_are_told_without_their_lines() {
     let mut room = room();
     room.bring(&[".claude/CLAUDE.md"]);
@@ -1145,4 +1234,40 @@ fn state_names_this_computers_own_folder_once_it_is_there() {
         lent.said(Method::AgentsCheck, json!({}))["home"],
         at.to_string()
     );
+}
+
+#[test]
+fn an_argument_no_method_takes_is_named() {
+    let lent = lend(room());
+    let args = json!({ "more": 1 });
+    for method in [
+        Method::AgentsCheck,
+        Method::AgentsList,
+        Method::AgentsGetWaiting,
+        Method::AgentsGetReaders,
+        Method::AgentsPlanSkill,
+        Method::AgentsGetMeters,
+        Method::AgentsGet,
+        Method::AgentsGetDiff,
+        Method::AgentsGetCopy,
+        Method::AgentsKeep,
+        Method::AgentsOpenImport,
+        Method::AgentsSetHere,
+        Method::AgentsAddLead,
+        Method::AgentsCreateRule,
+        Method::AgentsCopyRule,
+        Method::AgentsCreateSkill,
+        Method::AgentsMoveSkill,
+    ] {
+        let said = answered(&lent.session, &status(), &lent.homes, HERE, method, &args);
+        assert_eq!(said, Err(Fault::invalid("more")), "{method:?}");
+    }
+}
+
+fn lacking(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
+    Refused::Lacks(tisty_plugin::calls::Lacks {
+        by: tisty_plugin::calls::By::Person,
+        permission,
+        ask,
+    })
 }

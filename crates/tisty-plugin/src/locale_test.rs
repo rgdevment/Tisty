@@ -11,7 +11,7 @@ const MANIFEST: &str = r#"{"id":"kanban-board","name":"Board","version":"1.0.0",
 "contributes":{"views":[{"id":"board","title":"Board","icon":"kanban","entry":"board.html"}],
 "commands":[{"id":"sort","title":"Sort"}]},
 "documents":[{"kind":"kanban-board/minutes","marker":{"field":"kind","value":"kanban-board/minutes"},
-"made_by":"person","write":{"mode":"free","signed":false,"rewrite":"yes","attach":false}}]}"#;
+"madeBy":"person","write":{"mode":"free","signed":false,"rewrite":"yes","attach":false}}]}"#;
 
 fn contents(locales: &[(&str, &str)]) -> BTreeMap<String, Vec<u8>> {
     let mut all = BTreeMap::new();
@@ -311,8 +311,8 @@ fn a_setting_is_worded_only_as_its_manifest_declares_it() {
         br#"{"id":"kanban-board","name":"Board","version":"1.0.0","api":"1.0.0",
         "description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],
         "permissions":[{"id":"settings.own","why":"It needs it.","required":true}],
-        "contributes":{"settings":[{"id":"columns","type":"choice","title":"Columns",
-        "options":[{"id":"three","title":"Three"}]},{"id":"compact","type":"toggle","title":"Compact"}]}}"#,
+        "contributes":{"settings":[{"id":"columns","kind":"choice","title":"Columns",
+        "options":[{"id":"three","title":"Three"}]},{"id":"compact","kind":"toggle","title":"Compact"}]}}"#,
     )
     .unwrap();
     let said = one(
@@ -415,8 +415,8 @@ fn a_capture_is_worded_only_as_its_manifest_adds_it() {
 const NEW: &str = r#"{"id":"kanban-board","name":"Board","version":"1.0.0","api":"1.0.0",
 "description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],
 "permissions":[{"id":"ui.blocks","why":"It needs it.","required":true}],
-"contributes":{"blocks":[{"language":"kanban-board","title":"Board","entry":"board.html"}],
-"create":[{"id":"chart","title":"Chart","language":"kanban-board","folder":{"title":"Charts"},
+"contributes":{"blocks":[{"language":"kanban-board:board","title":"Board","entry":"board.html"}],
+"create":[{"id":"chart","title":"Chart","language":"kanban-board:board","folder":{"title":"Charts"},
 "starts":[{"id":"blank","title":"Blank","source":"starts/x.mmd"}]}]}}"#;
 
 fn worded_new(said: &str) -> Result<Admission, Refusal> {
@@ -520,7 +520,7 @@ fn a_reason_is_worded_only_for_an_option_that_gives_one() {
 }
 
 const ASKING: &str = r#"{"id":"ui.views","why":"It needs it.","required":true},{"id":"ui.commands","why":"It needs it.","required":true}"#;
-const TWICE: &str = r#"{"id":"docs.read","why":"Reads.","required":true},{"id":"docs.read","folder":"diary","why":"Reads one.","required":false},{"id":"docs.read","root":"agents","why":"Reads theirs.","required":false},{"id":"docs.write","folder":"diary","why":"Writes.","required":false},{"id":"docs.write","folder":"agents","why":"Writes.","required":false},{"id":"docs.write","root":"agents","why":"Writes.","required":false},{"id":"tasks.read","list":"Inbox","why":"Lists.","required":false}"#;
+const TWICE: &str = r#"{"id":"docs.read","why":"Reads.","required":true},{"id":"docs.read","folder":"diary","why":"Reads one.","required":false},{"id":"docs.read","root":"agents","why":"Reads theirs.","required":false},{"id":"docs.write","kind":"diary","why":"Writes.","required":false},{"id":"docs.write","folder":"agents","why":"Writes.","required":false},{"id":"docs.write","root":"agents","why":"Writes.","required":false},{"id":"tasks.read","list":"Inbox","why":"Lists.","required":false}"#;
 
 fn asking_more(locales: &[(&str, &str)]) -> Result<Admission, Refusal> {
     let mut all = contents(locales);
@@ -552,7 +552,7 @@ fn why_it_asks_is_said_in_each_language_that_says_it() {
 fn a_permission_asked_twice_is_told_apart_by_what_narrows_it() {
     let admission = asking_more(&[(
         "locales/es.json",
-        r#"{"permissions":{"docs.read":"Lee.","docs.read folder:diary":"Lee una.","tasks.read list:Inbox":"Lista."}}"#,
+        r#"{"permissions":{"docs.read":"Lee.","docs.read folder:diary":"Lee una.","docs.write kind:diary":"Escribe el diario.","tasks.read list:Inbox":"Lista."}}"#,
     )])
     .unwrap();
 
@@ -569,6 +569,10 @@ fn a_permission_asked_twice_is_told_apart_by_what_narrows_it() {
     let diary = Reach::Folder("diary".to_owned());
     assert_eq!(said("docs.read", diary).unwrap(), "Lee una.");
     assert_eq!(said("docs.read", Reach::Root(Root::Agents)), None);
+    assert_eq!(
+        said("docs.write", Reach::Diary).unwrap(),
+        "Escribe el diario."
+    );
     let inbox = Reach::List("Inbox".to_owned());
     assert_eq!(said("tasks.read", inbox).unwrap(), "Lista.");
 }
@@ -633,7 +637,7 @@ fn what_a_language_leaves_unsaid_is_named_and_english_is_never_missing() {
     );
 
     let all = r#"{"permissions":{"ui.views":"Oui.","ui.commands":"Oui."}}"#;
-    let twice = r#"{"permissions":{"ui.views":"Sí.","ui.commands":"Sí.","docs.read":"Sí.","docs.write folder:diary":"Sí.","tasks.read":"Sí."}}"#;
+    let twice = r#"{"permissions":{"ui.views":"Sí.","ui.commands":"Sí.","docs.read":"Sí.","docs.write kind:diary":"Sí.","tasks.read":"Sí."}}"#;
     let some = asking_more(&[("locales/es.json", twice), ("locales/fr.json", all)]).unwrap();
     assert_eq!(
         unsaid(some.manifest(), some.locales())["es"],
@@ -658,7 +662,7 @@ fn a_worded_title_takes_no_braces_but_the_document_in_a_block_window() {
         .replace(
             r#""commands":[{"id":"sort","title":"Sort"}]"#,
             r#""commands":[{"id":"sort","title":"Sort"}],
-            "blocks":[{"language":"kanban-board","title":"T","entry":"board.html","window":"board.html"}],
+            "blocks":[{"language":"kanban-board:board","title":"T","entry":"board.html","window":"board.html"}],
             "bars":[{"id":"plain","title":"Plain","where":"doc","command":"sort"},
             {"id":"send","title":"Send {document}","where":"block","command":"send"}]"#,
         );

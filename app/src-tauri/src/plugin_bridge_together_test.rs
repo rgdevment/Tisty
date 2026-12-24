@@ -270,7 +270,7 @@ fn the_check_opens_to_each_linked_permission_alone_and_to_no_other() {
         who.granted = granted;
         assert!(matches!(
             plan(&state, &who, Method::LinkedCheck, &json!({})),
-            Err(Refused::Denied)
+            Err(Refused::Lacks(_))
         ));
     }
 }
@@ -426,7 +426,10 @@ fn a_plugin_without_the_permission_of_one_file_is_denied_for_all_of_them() {
 
     let args = changes(vec![takes(A), loose(B)]);
 
-    assert_eq!(resolve(&room, &who, &args), Err(Refused::Denied));
+    assert_eq!(
+        resolve(&room, &who, &args),
+        Err(lacking("linked.resolve", tisty_plugin::calls::Ask::Never))
+    );
     assert!(waiting_of(&who).is_empty());
     assert!(room.book(&who).doc(&room.at("a.md")).is_some());
 }
@@ -821,4 +824,66 @@ fn withdrawing_any_linked_grant_ends_a_check_under_way_and_withdrawing_another_d
         approved.renew(without("docs.read"));
         assert!(approved.stands(&record, method));
     }
+}
+
+// The arguments are declared for the plugins in one place and read here in another: both must take the same.
+#[test]
+fn what_the_contract_says_of_a_change_is_what_is_taken() {
+    use tisty_plugin::calls::linked::{LinkedPropose, LinkedResolve};
+    use tisty_plugin::calls::read;
+
+    let write = |one: Value| {
+        let args = changes(vec![one]);
+        (
+            read::<LinkedPropose>(&args).is_ok(),
+            super::changes(&args, asked).is_ok(),
+        )
+    };
+    let settle = |one: Value| {
+        let args = changes(vec![one]);
+        (
+            read::<LinkedResolve>(&args).is_ok(),
+            super::changes(&args, resolving).is_ok(),
+        )
+    };
+
+    for one in [
+        json!({"path": A, "do": "write", "doc": "x"}),
+        json!({"path": A, "do": "delete"}),
+    ] {
+        assert_eq!(write(one.clone()), (true, true), "{one}");
+    }
+    for one in [
+        json!({"path": A, "do": "remove"}),
+        json!({"path": A, "do": "write", "doc": 7}),
+        json!({"path": A, "do": "delete", "bytes": "x"}),
+        json!({"do": "delete"}),
+        json!({"path": A}),
+    ] {
+        assert_eq!(write(one.clone()), (false, false), "{one}");
+    }
+    for one in [
+        json!({"path": A, "keep": "file"}),
+        json!({"path": A, "keep": "neither"}),
+        json!({"path": A, "keep": "copy", "copy": 2}),
+    ] {
+        assert_eq!(settle(one.clone()), (true, true), "{one}");
+    }
+    for one in [
+        json!({"path": A, "keep": "mine"}),
+        json!({"path": A, "keep": "copy", "copy": -1}),
+        json!({"path": A, "keep": "file", "do": "write"}),
+        json!({"keep": "file"}),
+        json!({"path": A}),
+    ] {
+        assert_eq!(settle(one.clone()), (false, false), "{one}");
+    }
+}
+
+fn lacking(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
+    Refused::Lacks(tisty_plugin::calls::Lacks {
+        by: tisty_plugin::calls::By::Person,
+        permission,
+        ask,
+    })
 }

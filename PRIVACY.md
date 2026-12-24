@@ -1,13 +1,14 @@
 # Privacy policy
 
-**Last updated:** December 22, 2026
+**Last updated:** December 24, 2026
 
 ## The short version
 
-Tisty collects nothing. No account, no telemetry, no analytics, no ads and no
-crash reporting. It sends nothing of yours to a server of ours, with an
-exception that is yours to make: a document you choose to share by link goes,
-sealed, to Folio, when Folio has opened for new documents.
+There is no account and there are no ads. Today Tisty sends no usage statistics
+and no crash reports of its own, and if that ever changes it will ask you first.
+It sends nothing of yours to a server of ours, with an exception that is yours to
+make: a document you choose to share by link goes, sealed, to Folio, when Folio
+has opened for new documents.
 
 On its own, it checks whether a newer version exists: it downloads a small file
 and its two signatures, saying only which version it runs. Syncing with a cloud
@@ -34,8 +35,8 @@ Since 1.36, what Tisty keeps in any of those three can be encrypted with a
 too runs only if you turn it on, and what it hides and what it does not is
 described below.
 
-That is not a policy promise you have to take on trust — it is a property of
-the code, which is [public and auditable](https://github.com/rgdevment/Tisty).
+What Tisty does today is not something you have to take on trust — it is a
+property of the code, which is [public and auditable](https://github.com/rgdevment/Tisty).
 Run a network monitor against it if you like.
 
 ## The part that is not "everything stays local"
@@ -414,7 +415,7 @@ on their own are described in their own sections.
 | :--- | :--- |
 | **Why** | To tell you a newer Tisty exists |
 | **What it asks for** | `release-manifest.json`, and its signatures beside it: `release-manifest.json.minisig2` (SLH-DSA) and `release-manifest.json.sig` (Ed25519), from the first of these that answers with a file it can believe, in this order: your own source, if you set one; `https://www.tisty.app/update/`; `https://rgment.dev/update/tisty/`; `https://raw.githubusercontent.com/rgdevment/Tisty/manifest/`; and the addresses a signed manifest announced, which Tisty keeps |
-| **Who sees it** | The two domains are served through Cloudflare and hand the request on to GitHub with a redirect, so Cloudflare and GitHub both see it; raw goes to GitHub alone; your own source goes wherever you point it. Whoever runs a domain decides, by that redirect, which host the request reaches next, and Tisty follows it only over HTTPS and at most three times |
+| **Who sees it** | The two domains are served through Cloudflare and hand the request on to GitHub with a redirect, so Cloudflare and GitHub both see it; raw goes to GitHub alone; your own source goes wherever you point it. Whoever runs a domain decides, by that redirect, which host the request reaches next, and Tisty follows it only over HTTPS and at most three times. Whoever maintains Tisty sees how many version checks arrive, by version and country |
 | **Method** | GET. Nothing is uploaded |
 | **What it sends** | The headers a request cannot avoid, which include this computer's network address, and a user agent that says `tisty/<version>` — the same thing the download itself would reveal. No identifier, no store, no task, no name |
 | **How often** | When Tisty opens; while it runs, once a day has passed since the last answer, looked for every six hours; and at once when a sync meets a computer on a newer Tisty. **Check for updates automatically**, in *Help and about*, turns all of that off: then it asks only when you press **Check for updates** |
@@ -1258,7 +1259,7 @@ the ones that will come, and for Tisty's own.
   and fetch nothing but its own package's files, from your disk. WebRTC is
   blocked in that frame and in any frame it makes, since that policy does not
   govern it. A plugin may declare the hosts it would talk to, behind the
-  `network` permission; with your yes, Tisty sends its requests for it, over
+  `network.fetch` permission; with your yes, Tisty sends its requests for it, over
   `https` and to those hosts alone, never to this computer or your own network,
   and follows a redirect only to another of them. Your router's own address on
   the internet counts as outside, so a host you approved could lead a connection
@@ -1267,9 +1268,9 @@ the ones that will come, and for Tisty's own.
   and Tisty's version, under that plugin's terms. Tisty adds no cookie and no
   account, and keeps no copy. Without that permission, a plugin sends nothing
   off this computer.
-- **How you sync.** With `sync.status`, a plugin sees whether this computer
+- **How you sync.** With `sync.read`, a plugin sees whether this computer
   syncs through a folder, a cloud or not at all, and when it last did: never
-  the place, the provider or the account. With `sync.round` it may set out a
+  the place, the provider or the account. With `sync.run` it may set out a
   round as Tisty does on its own, only while it acts for you (a command of
   its own or its view in front), once a minute and 30 times a day at most,
   and only when Tisty itself would sync: never while you paused it, while
@@ -1402,8 +1403,9 @@ the ones that will come, and for Tisty's own.
   closes, with what it started. A script can still leave something running if it
   means to, such as a scheduled task or, on a Mac, a program it sets apart, and
   on a Mac it goes on if Tisty crashes. The plugin gets its exit code and what
-  it wrote to its error output, which may name your user's folder, and learns
-  whether this computer has a program for that kind of script.
+  it wrote to its error output, which may name your user's folder, or nothing of
+  it when Tisty knows a password or key in there, and learns whether this
+  computer has a program for that kind of script.
 - **What changed in your agents' files.** With `agents.resolve`, a plugin reads
   what those files, and the copies Tisty keeps of them, say outside Tisty, only
   for the documents of AGENTS it may read, and never one with a password or key
@@ -1461,7 +1463,7 @@ the ones that will come, and for Tisty's own.
   them on this computer, in the window's own storage and never synced, and
   shows them to you again if it did not.
 - **Showing your documents its way.** With `ui.sheets`, a plugin shows the
-  documents of a type it declares, and with `ui.sheets.others`, those of another
+  documents of a type it declares, and with `ui.sheets-others`, those of another
   type, such as your ideas or your diary. Only a document it may read is handed
   to it, and Tisty always says who shows it and lets you open it as Markdown.
   What you wrote there and it had not saved is written when you leave, or kept
@@ -1469,7 +1471,7 @@ the ones that will come, and for Tisty's own.
   shows each type stays in `private/addon-sheets.json`, never synced.
 - **Sharing through a plugin.** Folio stays the way a document is shared
   unless you choose otherwise. A plugin may offer another way, with its own
-  servers, only with both `share.provider` and `network` to those hosts
+  servers, only with both `share.provider` and `network.fetch` to those hosts
   approved. You pick it in the Share dialog, which asks Folio nothing until
   Folio is the one you pick. The choice is kept in `private/share-ways.json` on
   this computer, never synced: the way new shares take, and for each document a
@@ -1499,7 +1501,10 @@ the ones that will come, and for Tisty's own.
   - **Update the directory** reads
     `https://github.com/rgdevment/tisty-plugins/releases/latest/download/directory.json`,
     or the address you set in `plugins_directory`. The same file brings the list
-    of keys that may sign plugins, so nothing more is asked for it.
+    of keys that may sign plugins, so nothing more is asked for it. It says
+    which versions were withdrawn too: Tisty compares them with what you have
+    installed on this computer alone, and pauses one withdrawn for security or
+    for breaking the terms until you choose.
   - **Install** reads the package at the address the signed directory gives for
     that plugin, which may be its author's own server, and its signature at that
     same address with `.seal.json` added. What it asks to do is shown after that,

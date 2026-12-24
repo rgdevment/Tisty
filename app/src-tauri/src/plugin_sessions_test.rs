@@ -11,6 +11,7 @@ use tisty_plugin::trust::Provenance;
 use ulid::Ulid;
 
 use super::*;
+use crate::plugin_bridge::Refused;
 
 fn agent() -> DeviceId {
     DeviceId("dev_agent".into())
@@ -122,7 +123,7 @@ fn client_named<'a>(clients: &'a Value, name: &str) -> &'a Value {
         .as_array()
         .unwrap()
         .iter()
-        .find(|one| one["client"] == name)
+        .find(|one| one["name"] == name)
         .unwrap_or_else(|| panic!("no client {name} in {clients}"))
 }
 
@@ -136,7 +137,18 @@ fn without_either_permission_the_task_is_denied() {
     for record in [only_read, only_sessions, holding(Vec::new())] {
         let method = tisty_plugin::bridge::Method::AgentsListSessions;
         let planned = crate::plugin_bridge::plan(&state, &record, method, &args(mine));
-        assert_eq!(planned.err(), Some(Refused::Denied));
+        let lacks = match record.granted.first() {
+            Some(one) if one.id == "agents.sessions" => "tasks.read",
+            _ => "agents.sessions",
+        };
+        let told = crate::plugin_bridge::lacks::of(&record, lacks);
+        assert_eq!(planned.err(), Some(told), "{:?}", record.granted);
+        if lacks == "tasks.read" {
+            assert_eq!(
+                asked(&state, &record, &args(mine)).err(),
+                Some(crate::plugin_bridge::lacks::of(&record, lacks).into())
+            );
+        }
     }
 }
 
@@ -156,7 +168,7 @@ fn a_task_outside_the_list_of_tasks_read_is_denied() {
     assert!(asked(&state, &kept_to(home), &args(inside)).is_ok());
     assert_eq!(
         asked(&state, &kept_to(work), &args(inside)),
-        Err(Refused::Denied)
+        Err(Refused::Missing.into())
     );
 }
 
@@ -171,7 +183,7 @@ fn a_hidden_dropped_or_unknown_task_is_denied() {
     for id in [hidden, dropped, Ulid::generate()] {
         assert_eq!(
             asked(&state, &reader(), &args(id)),
-            Err(Refused::Denied),
+            Err(Refused::Missing.into()),
             "{id}"
         );
     }
@@ -181,16 +193,16 @@ fn a_hidden_dropped_or_unknown_task_is_denied() {
 fn a_missing_task_or_one_that_is_no_ulid_is_invalid() {
     let state = seated();
 
-    for said in [
-        json!({}),
-        json!({"task": null}),
-        json!({"task": "not-a-ulid"}),
-        json!({"task": 5}),
-        json!({"id": Ulid::generate().to_string()}),
+    for (said, field) in [
+        (json!({}), "task"),
+        (json!({"task": null}), "task"),
+        (json!({"task": "not-a-ulid"}), "task"),
+        (json!({"task": 5}), "task"),
+        (json!({"id": Ulid::generate().to_string()}), "id"),
     ] {
         assert_eq!(
             asked(&state, &reader(), &said),
-            Err(Refused::Invalid),
+            Err(Fault::invalid(field)),
             "{said}"
         );
     }
@@ -233,7 +245,7 @@ fn a_client_is_told_with_its_first_and_last_time_and_its_notes_and_records() {
     assert_eq!(
         clients,
         json!([{
-            "client": "Claude Code",
+            "name": "Claude Code",
             "firstAt": at(10).to_string(),
             "lastAt": at(50).to_string(),
             "notes": 2,
@@ -284,7 +296,7 @@ fn an_assistant_with_no_via_is_a_null_client() {
     let clients = clients_of(&state, mine);
 
     assert_eq!(clients.as_array().unwrap().len(), 1);
-    assert_eq!(clients[0]["client"], Value::Null);
+    assert_eq!(clients[0]["name"], Value::Null);
     assert_eq!(clients[0]["notes"], 1);
     assert_eq!(clients[0]["records"], 1);
 }
@@ -337,7 +349,7 @@ fn a_disconnected_assistant_still_counts() {
 
     let clients = clients_of(&state, mine);
 
-    assert_eq!(clients[0]["client"], "Claude Code");
+    assert_eq!(clients[0]["name"], "Claude Code");
     assert_eq!(clients[0]["notes"], 1);
 }
 
@@ -478,7 +490,7 @@ fn the_bridge_finishes_the_call_with_the_lead_of_this_computer() {
 
     assert_eq!(said["lead"]["open"], true);
     assert_eq!(said["lead"]["leading"], true);
-    assert_eq!(said["items"][0]["client"], "Claude Code");
+    assert_eq!(said["items"][0]["name"], "Claude Code");
     assert_eq!(said["next"], Value::Null);
     assert!(!said.to_string().contains(seat.id()));
 }

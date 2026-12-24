@@ -3,11 +3,22 @@ pub trait PluginFrames {
     /// Whether a sandboxed frame is proved to reach no command here. Asked before the first window: what keeps it so may
     /// have to be put in place, and where that fails the answer is `false` and no plugin loads.
     fn frames_held_apart(&self) -> bool;
+    /// Whether the window's own rule on where it may go is asked about the frames inside it too, Tisty's among them.
+    fn frames_ask_the_window(&self) -> bool;
     /// Where the engine serves a scheme Tauri registers: a plugin's policy names its own whole.
     fn scheme_origin(&self, scheme: &str) -> String;
     /// The same scheme served at an address nothing else shares, so what loads there hangs alone; where the engine has no
     /// such thing, the one address there is.
     fn scheme_origin_at(&self, scheme: &str, place: &str) -> String;
+    /// Whether a frame runs on the window's own thread, so that one that never yields stops the whole window.
+    #[cfg_attr(not(tisty_flag = "plugins"), allow(dead_code))]
+    fn frames_hold_the_window(&self) -> bool;
     /// Keeps a frame opened at the scheme on its first page: from there it goes nowhere, not even to Tisty's own pages.
-    fn frames_stay(&self, webview: &tauri::webview::PlatformWebview, scheme: &str);
+    /// A window where this fails is served no plugin at all, and `lost` says so of one where it fails later.
+    fn frames_stay(
+        &self,
+        webview: &tauri::webview::PlatformWebview,
+        scheme: &str,
+        lost: Box<dyn Fn()>,
+    ) -> Result<(), String>;
 }

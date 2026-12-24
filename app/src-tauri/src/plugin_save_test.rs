@@ -199,11 +199,11 @@ fn a_plugin_saves_only_with_its_grant_and_while_open() {
     assert!(approved.open(record("bare", &["ui.open"])));
 
     assert!(may_save(&approved, "granted").is_ok());
-    assert_eq!(code(may_save(&approved, "bare")), "denied");
-    assert_eq!(code(may_save(&approved, "unknown")), "denied");
+    assert_eq!(code(may_save(&approved, "bare")), "stopped");
+    assert_eq!(code(may_save(&approved, "unknown")), "stopped");
 
     approved.close("granted");
-    assert_eq!(code(may_save(&approved, "granted")), "denied");
+    assert_eq!(code(may_save(&approved, "granted")), "stopped");
 }
 
 #[test]
@@ -214,7 +214,7 @@ fn a_grant_taken_back_while_open_is_not_honoured() {
 
     approved.renew(record("p", &[]));
 
-    assert_eq!(code(may_save(&approved, "p")), "denied");
+    assert_eq!(code(may_save(&approved, "p")), "stopped");
 }
 
 #[test]

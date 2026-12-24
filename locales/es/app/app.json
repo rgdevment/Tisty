@@ -3656,6 +3656,7 @@
   "communityOff": "Los complementos de la comunidad están apagados. Actívalos en Configuración › Complementos.",
   "gone": "Eso ya no está aquí.",
   "denied": "Ese complemento no tiene permiso para hacerlo.",
+  "stopped": "El complemento se detuvo antes de terminar.",
   "busy": "Tisty sigue con otra petición igual. Espera a que termine.",
   "failed": "No funcionó. Inténtalo de nuevo.",
   "invalid": "Tisty no entendió esa petición.",
@@ -3664,6 +3665,8 @@
   "scopeGone": "La lista o carpeta elegida ya no existe. Elige otra.",
   "scopeMissing": "Primero elige una lista o carpeta.",
   "sealRevoked": "La llave que lo firmó fue retirada, así que no se instala. Actualiza el directorio e inténtalo de nuevo.",
+  "sealTakenBack": "Esta versión del complemento fue retirada, así que no se instala.",
+  "unverified": "Nadie verificó ese complemento. Confirma primero que quieres instalarlo.",
   "unwritable": "Tisty no pudo guardarlo en el disco.",
   "unreadable": "Tisty no pudo leerlo."
 }

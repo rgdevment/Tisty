@@ -1,4 +1,5 @@
-import type { HookTried, OpenPlugin, ProcessEnded } from "tisty-api";
+import type { HookTried, ProcessEnded } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import {
   callToken,
   type HookRan,
@@ -8,8 +9,8 @@ import {
   pluginProcessYes,
 } from "../api/plugins";
 import { askPerson, oneAtATime, type ProcessAsked } from "./asking";
-import { BridgeRefusal, type Methods, type Waiting } from "./bridge";
-import type { Hand } from "./gesture";
+import type { Methods, Waiting } from "./bridge";
+import { type Hand, handless } from "./gesture";
 import { called, refused } from "./methods";
 import { saidEnough, saidNo, saidNoTo, saidYes } from "./noes";
 
@@ -75,13 +76,13 @@ async function askedToRun<T extends Shown, R extends ProcessRan, E>(
   waiting: Waiting = (asked) => asked,
 ): Promise<E> {
   const claim = await hand.claimToAsk();
-  if (!claim) throw new BridgeRefusal("denied");
-  if (saidEnough(plugin.id)) return kind.declined;
+  if (!claim) throw handless();
+  if (saidEnough(plugin)) return kind.declined;
   const looked = (await called(plugin.id, kind.method, args, signal)) as Looked<T>;
   const { ticket, print, ...shown } = looked;
-  if (saidNoTo(plugin.id, print)) return kind.declined;
+  if (saidNoTo(plugin, print)) return kind.declined;
   // A command may have ended while Rust looked, or the gesture gone to another call.
-  if (!claim()) throw new BridgeRefusal("denied");
+  if (!claim()) throw handless();
   const question = {
     ...kind.asked(shown as unknown as T),
     kind: "process",
@@ -91,12 +92,12 @@ async function askedToRun<T extends Shown, R extends ProcessRan, E>(
   const yes = await waiting(askPerson(question, async () => undefined, signal));
   if (!yes) {
     if (!signal?.aborted) {
-      saidNo(plugin.id, print);
+      saidNo(plugin, print);
       hand.refused();
     }
     return kind.declined;
   }
-  saidYes(plugin.id);
+  saidYes(plugin);
   const start = (call: string) => kind.yes(plugin.id, ticket, call);
   const ended = await waiting(ran(plugin.id, start, signal));
   // The plugin hears of the yes only now, so its room for one more question starts here, and one cut short leaves none.

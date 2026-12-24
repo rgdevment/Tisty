@@ -2,10 +2,11 @@ use std::collections::BTreeMap;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
-use serde::Serialize;
 use tisty_core::api::documents::docs::BODY_AT_MOST;
 use tisty_core::api::mcp::agent::secret_in;
 use tisty_platform::{Current, Facts, Folders};
+use tisty_plugin::calls::Cause;
+use tisty_plugin::calls::linked::{LinkedFile, LinkedList, LinkedText, MOST_FILES};
 use tisty_plugin::targets::{self, Bases, Case};
 
 use super::lacks::{Doors, Lacks};
@@ -13,27 +14,6 @@ use super::own_folders::OwnFolders;
 use super::{Body, Refused};
 
 const DEEPEST: usize = 8;
-const MOST_FILES: usize = 2_000;
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct LinkedFile {
-    pub path: String,
-    pub bytes: u64,
-}
-
-#[derive(Debug, PartialEq, Eq, Serialize)]
-pub struct LinkedText {
-    pub path: String,
-    pub body: Body,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct LinkedList {
-    pub items: Vec<LinkedFile>,
-    pub more: bool,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub barred: Vec<String>,
-}
 
 // No distribution: its home is known only by starting it, and its names keep their case.
 pub fn with_bases_here<T>(run: impl FnOnce(&Bases<'_>) -> T) -> T {
@@ -194,7 +174,7 @@ pub fn read(
         return Err(Refused::Lacks(lacks));
     }
     if linked_on_the_way(&root, &at, bases) {
-        return Err(Refused::Denied);
+        return Err(Refused::For(Cause::Link));
     }
     let missed = |why: std::io::Error| match doors.refused(bases.home, &at, &why) {
         Some(lacks) => Refused::Lacks(lacks),
@@ -209,9 +189,9 @@ pub fn read(
     }
     let bytes = read_unswapped(&root, &at, bases, &missed)?;
     if secret_in(&bytes).is_some() {
-        return Err(Refused::Denied);
+        return Err(Refused::For(Cause::Secret));
     }
-    let text = String::from_utf8(bytes).map_err(|_| Refused::Invalid)?;
+    let text = String::from_utf8(bytes).map_err(|_| Refused::For(Cause::NotText))?;
     let path = targets::spelled(approved, &at, bases).ok_or(Refused::Unapproved)?;
     Ok(LinkedText {
         path,
@@ -240,10 +220,10 @@ fn read_unswapped(
         && opened.is_file()
         && now.len() == opened.len()
         && now.modified().ok() == opened.modified().ok();
-    match same && !linked_on_the_way(root, at, bases) {
-        true => Ok(bytes),
-        false => Err(Refused::Denied),
+    if linked_on_the_way(root, at, bases) {
+        return Err(Refused::For(Cause::Link));
     }
+    same.then_some(bytes).ok_or(Refused::Changed)
 }
 
 #[cfg(test)]
