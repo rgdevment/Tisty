@@ -81,7 +81,7 @@ export default function PluginExplorer({ onClose, onCard, onPaused }: Props) {
   const install = (entry: Shelved) => {
     setBusy(true);
     setTrouble(undefined);
-    (entry.official ? pluginLookOwn : directoryInstall)(entry.id)
+    (entry.carried ? pluginLookOwn : directoryInstall)(entry.id)
       .then((looked) =>
         looked.kind === "card" ? onCard(looked) : setTrouble(refusedAs(looked.code, looked.about)),
       )

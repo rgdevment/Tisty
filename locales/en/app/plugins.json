@@ -440,7 +440,7 @@
   "explorerRefreshed": "The directory is up to date.",
   "explorerPaused": "Paused: {{name}}",
   "explorerPausedWhy": "It was withdrawn from the directory for security or for breaking its terms. The reason is beside its name in Plugins, and you choose whether to turn it on or remove it.",
-  "explorerCommunityOff": "Turn on community plugins to see the directory.",
+  "explorerCommunityOff": "Turn on community plugins to see the ones other people make.",
   "explorerNone": "Nothing matches that search.",
   "explorerBack": "Back to the list",
   "explorerAnother": "You already have another one with the same id",

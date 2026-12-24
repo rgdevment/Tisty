@@ -142,7 +142,7 @@ export default function Plugins({ tell, fail }: Props) {
       .finally(() => setWorking(false));
   };
   const update = (row: Row) => {
-    if (row.official) return looking(pluginLookOwn(row.id), row.version);
+    if (paused.some((one) => one.id === row.id)) return looking(pluginLookOwn(row.id), row.version);
     setBringing(row.id);
     looking(
       directoryInstall(row.id).finally(() => setBringing(null)),
@@ -291,8 +291,9 @@ export default function Plugins({ tell, fail }: Props) {
           </Line>
         </div>
       )}
-      {COMMUNITY_PLUGINS && community && (
+      {COMMUNITY_PLUGINS && listed && (
         <Adding
+          community={community}
           disabled={working}
           onExplore={() => setExploring(true)}
           onInstall={(from) => void install(from)}
@@ -327,7 +328,7 @@ interface MissingProps {
   readonly onInstall: (one: Away) => void;
 }
 
-// The explorer is closed while the community's are, and one of Tisty's own needs neither: it is brought back from here.
+// One of Tisty's own needs neither the community's nor a directory: it is brought back from here.
 function Missing({ all, working, onInstall }: MissingProps) {
   if (all.length === 0) return null;
   return (
@@ -352,12 +353,14 @@ function Missing({ all, working, onInstall }: MissingProps) {
 }
 
 interface AddingProps {
+  /** While it is off only Tisty's own are there to explore, and nothing is installed from a file. */
+  readonly community: boolean;
   readonly disabled: boolean;
   readonly onExplore: () => void;
   readonly onInstall: (from: "folder" | "zip") => void;
 }
 
-function Adding({ disabled, onExplore, onInstall }: AddingProps) {
+function Adding({ community, disabled, onExplore, onInstall }: AddingProps) {
   return (
     <div data-adding="" className="mt-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -370,21 +373,30 @@ function Adding({ disabled, onExplore, onInstall }: AddingProps) {
         >
           {t("pluginsExplore")}
         </button>
-        <button type="button" onClick={() => onInstall("zip")} disabled={disabled} className={mild}>
-          {t("pluginsInstallZip")}
-        </button>
-        <span className="ml-1 text-[12.5px] text-faint">
-          {t("pluginsMaking")}{" "}
-          <button
-            type="button"
-            onClick={() => onInstall("folder")}
-            disabled={disabled}
-            title={t("pluginsInstallWhy")}
-            className="rounded-md text-accent hover:underline disabled:text-faint disabled:no-underline"
-          >
-            {t("pluginsInstall")}
-          </button>
-        </span>
+        {community && (
+          <>
+            <button
+              type="button"
+              onClick={() => onInstall("zip")}
+              disabled={disabled}
+              className={mild}
+            >
+              {t("pluginsInstallZip")}
+            </button>
+            <span className="ml-1 text-[12.5px] text-faint">
+              {t("pluginsMaking")}{" "}
+              <button
+                type="button"
+                onClick={() => onInstall("folder")}
+                disabled={disabled}
+                title={t("pluginsInstallWhy")}
+                className="rounded-md text-accent hover:underline disabled:text-faint disabled:no-underline"
+              >
+                {t("pluginsInstall")}
+              </button>
+            </span>
+          </>
+        )}
       </div>
       <Feedback which="pluginsAdd" />
     </div>

@@ -74,7 +74,8 @@ function PluginRow(props: RowProps) {
   const { row, paused, ahead, bringing, working, community } = props;
   const { onTurn, onConfigure, onRemove, onUpdate } = props;
   const still = !community && !row.official;
-  const newer = still ? undefined : ahead.find((one) => one.id === row.id);
+  // The one that came with Tisty is answered first: until then it stays closed.
+  const newer = still || paused ? undefined : ahead.find((one) => one.id === row.id);
   const on = still ? row.turnedOff !== true : isOn(row, paused);
   const why = still ? [] : shutFor(row, paused).filter((one) => one.state !== "pluginTurnedOff");
   return (

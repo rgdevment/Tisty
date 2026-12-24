@@ -20,6 +20,7 @@ const entry = (id: string, over: Partial<Shelved> = {}): Shelved => ({
   keywords: [],
   also: [],
   official: false,
+  carried: false,
   permissions: [],
   installed: null,
   another: null,

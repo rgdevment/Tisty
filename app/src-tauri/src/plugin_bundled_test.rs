@@ -722,6 +722,49 @@ fn nothing_is_given_as_paused_when_the_official_is_current() {
     assert!(paused_one(&carried, cache.path(), "brainsty", PRINTS).is_none());
 }
 
+#[test]
+fn a_start_leaves_the_newer_one_of_the_index_while_it_opens_and_puts_its_own_back_when_it_does_not()
+{
+    let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
+    let Settled::Installed(mut newer) =
+        settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap()
+    else {
+        panic!("not installed");
+    };
+    let at = cache.path().join(PACKAGES).join("brainsty");
+    let manifest = std::fs::read_to_string(at.join("manifest.json")).unwrap();
+    let ahead = manifest.replacen(
+        &format!("\"version\": \"{}\"", newer.version),
+        "\"version\": \"99.0.0\"",
+        1,
+    );
+    assert_ne!(ahead, manifest);
+    std::fs::write(at.join("manifest.json"), ahead).unwrap();
+    newer.version = "99.0.0".to_owned();
+    newer.print = approved::laid(&at).unwrap().print();
+    newer.sealed_by = Some("a".repeat(64));
+    let record = cache.path().join(RECORDS).join("brainsty.json");
+    std::fs::write(&record, serde_json::to_vec(&newer).unwrap()).unwrap();
+    let settled = |backs: Backs<'_>| {
+        weighed_by(&carried, cache.path(), "brainsty", PRINTS, backs)
+            .unwrap()
+            .settled
+    };
+
+    assert_eq!(settled(&|_, _| true), Settled::Current);
+    assert!(matches!(settled(&|_, _| false), Settled::Updated(_)));
+
+    let done = settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();
+
+    assert!(matches!(done, Settled::Updated(_)), "{done:?}");
+    assert_ne!(
+        record_in(cache.path(), "brainsty").unwrap().version,
+        "99.0.0",
+        "no seal is kept beside it, so nothing backs it"
+    );
+    assert_eq!(ids_open(cache.path()), ["brainsty"]);
+}
+
 pub(crate) fn waits(cache: &Path) -> bool {
     crate::plugin_health::marks(cache).is_paused("brainsty")
 }

@@ -123,7 +123,11 @@ fn mac(version: &str) -> Here {
 
 impl Samples {
     fn keyring(&self, home: &Path) -> Keyring {
-        Keyring::with(home, Some(&self.roots), Some(&self.signed["list"]), ISSUED)
+        self.keyring_of("list", home)
+    }
+
+    fn keyring_of(&self, list: &str, home: &Path) -> Keyring {
+        Keyring::with(home, Some(&self.roots), Some(&self.signed[list]), ISSUED)
     }
 }
 
@@ -729,7 +733,7 @@ fn a_newer_one_from_the_directory_is_told_and_takes_the_place_of_the_one_install
     let bytes = package("kanban-board", "1.0.0");
     let directory = directory_of(vec![entry_of("kanban-board", vec![release_for(&bytes)])]);
 
-    let told = serde_json::to_value(newest(cache.path(), &directory, &Here::now())).unwrap();
+    let told = serde_json::to_value(newest(cache.path(), &directory, true, &Here::now())).unwrap();
     assert_eq!(told[0]["id"], "kanban-board");
     assert_eq!(told[0]["version"], "1.0.0");
 
@@ -738,7 +742,7 @@ fn a_newer_one_from_the_directory_is_told_and_takes_the_place_of_the_one_install
     assert_eq!(card["replaces"], "0.9.0");
 
     laid_here(cache.path(), "1.0.0", "Ana");
-    assert!(newest(cache.path(), &directory, &Here::now()).is_empty());
+    assert!(newest(cache.path(), &directory, true, &Here::now()).is_empty());
 }
 
 #[test]
@@ -796,4 +800,177 @@ fn tistys_own_are_offered_with_no_directory_in_the_language_of_the_person() {
     let brainsty = all.iter().find(|one| one["id"] == "brainsty").unwrap();
     assert!(brainsty["installed"].is_null());
     assert!(!brainsty["permissions"].as_array().unwrap().is_empty());
+}
+
+fn own_with(
+    id: &str,
+    seal: &str,
+    list: &str,
+    community: bool,
+) -> (Looked, Option<crate::answers::plugins::Judged>) {
+    let (samples, home) = (samples(), tempfile::tempdir().unwrap());
+    let bytes = package(id, "1.0.0");
+    installing(
+        id,
+        &release_for(&bytes),
+        &bytes,
+        &samples.seal(seal),
+        &samples.keyring_of(list, home.path()),
+        community,
+        home.path(),
+    )
+}
+
+#[test]
+fn one_of_tistys_own_installs_by_its_key_with_the_mark_and_without_the_switch() {
+    for community in [true, false] {
+        let (looked, judged) = own_with("brainsty", "own", "naming-officials", community);
+
+        let card = said(&looked);
+        assert_eq!(card["kind"], "card", "{card}");
+        assert_eq!(card["official"], true);
+        assert_eq!(card["provenance"], "reviewedToChangeTisty");
+        assert!(judged.is_some());
+    }
+}
+
+#[test]
+fn no_other_key_puts_a_package_under_an_id_of_tistys_nor_its_key_under_another() {
+    for (id, seal, list, code) in [
+        ("brainsty", "posing", "naming-officials", "seal"),
+        ("brainsty", "posing", "list", "seal"),
+        ("brainsty", "own-listed", "naming-officials", "seal"),
+        ("brainsty", "own", "list", "seal"),
+        ("brainsty", "own", "officials-rotated", "sealRevoked"),
+        (
+            "kanban-board",
+            "own-over-another",
+            "naming-officials",
+            "seal",
+        ),
+        ("kanban-board", "own-over-another", "list", "seal"),
+    ] {
+        for community in [true, false] {
+            let (looked, judged) = own_with(id, seal, list, community);
+            assert_eq!(said(&looked)["code"], code, "{id} {seal} {list}");
+            assert!(judged.is_none());
+        }
+    }
+}
+
+fn installed_own(cache: &Path, id: &str, version: &str) {
+    let records = cache.join(tisty_plugin::record::RECORDS);
+    std::fs::create_dir_all(&records).unwrap();
+    let record = serde_json::json!({
+        "id": id, "name": id, "version": version, "api": "1.0.0", "print": "abc",
+        "provenance": "reviewedToChangeTisty", "declared": [], "granted": []
+    });
+    std::fs::write(records.join(format!("{id}.json")), record.to_string()).unwrap();
+}
+
+#[test]
+fn with_the_community_off_only_tistys_own_are_shown_and_looked_for() {
+    let cache = tempfile::tempdir().unwrap();
+    laid_here(cache.path(), "0.9.0", "Ana");
+    installed_own(cache.path(), "brainsty", "0.9.0");
+    let made = directory_of(vec![entry_named("kanban-board"), entry_named("brainsty")]);
+    let shown = |community| {
+        let shelf = shelf("ready", Some(&made), community, cache.path(), "en");
+        serde_json::to_value(shelf).unwrap()
+    };
+    let ahead = |community| {
+        let all = newest(cache.path(), &made, community, &mac("1.61.0"));
+        all.into_iter().map(|one| one.id).collect::<Vec<_>>()
+    };
+
+    assert_eq!(ids(&shown(false)), ["brainsty"]);
+    assert_eq!(shown(false)["entries"][0]["official"], true);
+    assert_eq!(shown(false)["entries"][0]["installed"], "0.9.0");
+    assert_eq!(ids(&shown(true)), ["kanban-board", "brainsty"]);
+    assert_eq!(shown(true)["entries"][0]["official"], false);
+    assert_eq!(ahead(false), ["brainsty"]);
+    assert_eq!(ahead(true), ["brainsty", "kanban-board"]);
+}
+
+#[test]
+fn one_of_tistys_own_is_shown_once_and_from_wherever_it_is_newer() {
+    let one = |id: &str, version: &str, carried: bool| Shelved {
+        id: id.to_owned(),
+        name: if carried { "Diario" } else { "Diary" }.to_owned(),
+        version: version.to_owned(),
+        on: None,
+        description: None,
+        author: "Ana".to_owned(),
+        categories: Vec::new(),
+        keywords: Vec::new(),
+        also: Vec::new(),
+        official: OFFICIALS.contains(&id),
+        carried,
+        permissions: Vec::new(),
+        installed: None,
+        another: None,
+        opens: version != "9.0.0",
+        newest: None,
+    };
+    let told = |own: Vec<Shelved>, index: Vec<Shelved>| {
+        let all = merged(own, index).into_iter();
+        all.map(|one| (one.id, one.name, one.version, one.carried))
+            .collect::<Vec<_>>()
+    };
+    let row = |id: &str, name: &str, version: &str, carried| {
+        (id.to_owned(), name.to_owned(), version.to_owned(), carried)
+    };
+
+    for (there, version, carried) in [
+        ("1.10.0", "1.10.0", false),
+        ("1.9.0", "1.9.0", true),
+        ("1.8.0", "1.9.0", true),
+        ("9.0.0", "1.9.0", true),
+    ] {
+        assert_eq!(
+            told(
+                vec![one("diary", "1.9.0", true)],
+                vec![
+                    one("kanban-board", "1.0.0", false),
+                    one("diary", there, false)
+                ],
+            ),
+            [
+                row("diary", "Diario", version, carried),
+                row("kanban-board", "Diary", "1.0.0", false),
+            ],
+            "{there}"
+        );
+    }
+    let alone = told(
+        Vec::new(),
+        vec![one("a-board", "1.0.0", false), one("diary", "1.0.0", false)],
+    );
+    assert_eq!(alone[0].0, "diary");
+}
+
+#[test]
+fn one_of_tistys_own_withdrawn_from_the_index_is_no_longer_offered_and_waits_for_the_person() {
+    let cache = tempfile::tempdir().unwrap();
+    installed_own(cache.path(), "brainsty", "1.0.0");
+    let mut made = directory_of(vec![entry_named("brainsty")]);
+    made.withdrawn = serde_json::from_value(serde_json::json!([{
+        "id": "brainsty", "versions": ["*"], "reason": "security",
+        "why": "It says so.", "on": "2026-12-21"
+    }]))
+    .unwrap();
+
+    let keeps_out = || {
+        let record = super::super::plugins::installed(cache.path()).remove(0);
+        crate::plugin_health::marks(cache.path()).keeps_out(&record)
+    };
+    assert_eq!(withdrawn(cache.path(), &made).unwrap().len(), 1);
+    assert!(keeps_out());
+    assert!(crate::plugin_health::cleared(cache.path(), "brainsty").unwrap());
+    assert!(!keeps_out());
+    assert!(withdrawn(cache.path(), &made).unwrap().is_empty());
+    assert!(
+        ids(&serde_json::to_value(shelf("ready", Some(&made), true, cache.path(), "en")).unwrap())
+            .is_empty()
+    );
 }

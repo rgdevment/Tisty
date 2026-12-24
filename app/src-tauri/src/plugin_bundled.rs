@@ -2,16 +2,17 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Mutex;
 
-use tisty_plugin::approved::is_removed;
+use tisty_plugin::api::SERVED;
+use tisty_plugin::approved::{self, is_removed};
 use tisty_plugin::archive::LIMITS;
-use tisty_plugin::backing;
+use tisty_plugin::backing::{self, Backs};
 pub use tisty_plugin::bundled::OFFICIALS;
 use tisty_plugin::bundled::{self, Before, Prints, Settled};
 use tisty_plugin::health::HEALTH;
 use tisty_plugin::locale::{self, Locales};
 use tisty_plugin::manifest::Manifest;
 use tisty_plugin::package::Package;
-use tisty_plugin::record::{Installed, PACKAGES, RECORDS, REMOVED};
+use tisty_plugin::record::{Installed, PACKAGES, RECORDS, REMOVED, Standing};
 use tisty_plugin::safe::LAUNCHES;
 use tisty_plugin::update::Paused;
 
@@ -123,11 +124,31 @@ fn before<'a>(cache: &Path, id: &str, current: Option<&'a Installed>) -> Before<
 }
 
 fn weighed(carried: &Path, cache: &Path, id: &str, prints: Prints<'_>) -> Result<Weighed, String> {
+    weighed_by(carried, cache, id, prints, &backing::judging(cache, prints))
+}
+
+fn opens(cache: &Path, record: &Installed, backs: Backs<'_>) -> bool {
+    !matches!(record.standing(SERVED), Standing::Disabled(_))
+        && approved::package(cache, record).is_some_and(|(_, package)| backs(record, &package))
+}
+
+fn weighed_by(
+    carried: &Path,
+    cache: &Path,
+    id: &str,
+    prints: Prints<'_>,
+    backs: Backs<'_>,
+) -> Result<Weighed, String> {
     let mut contents = BTreeMap::new();
     read(&carried.join(id), "", &mut contents).ok_or("the installer carries no readable copy")?;
     let package = Package::from_contents(contents.clone()).map_err(|why| why.to_string())?;
     let current = record_in(cache, id);
-    let settled = bundled::settle(&package, prints, before(cache, id, current.as_ref()));
+    let settled = match before(cache, id, current.as_ref()) {
+        Before::Installed(was) => {
+            bundled::settle_over(&package, prints, was, || opens(cache, was, backs))
+        }
+        other => bundled::settle(&package, prints, other),
+    };
     Ok(Weighed {
         contents,
         package,

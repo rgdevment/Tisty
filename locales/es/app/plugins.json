@@ -440,7 +440,7 @@
   "explorerRefreshed": "El directorio está al día.",
   "explorerPaused": "En pausa: {{name}}",
   "explorerPausedWhy": "Se retiró del directorio por seguridad o por incumplir los términos. El motivo está junto a su nombre en Complementos, y tú decides si lo enciendes o lo eliminas.",
-  "explorerCommunityOff": "Activa los complementos de la comunidad para ver el directorio.",
+  "explorerCommunityOff": "Activa los complementos de la comunidad para ver los que hacen otras personas.",
   "explorerNone": "Nada coincide con esa búsqueda.",
   "explorerBack": "Volver a la lista",
   "explorerAnother": "Ya tienes otro con el mismo identificador",

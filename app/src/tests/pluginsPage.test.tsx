@@ -626,11 +626,12 @@ describe("Settings > Plugins", () => {
     }
   });
 
-  it("offers nothing to install while community plugins are off, and says so under the switch", async () => {
+  it("offers only to explore while community plugins are off, and says so under the switch", async () => {
     await mount(listing([], false));
 
     expect(await screen.findByText(t("pluginsCommunityOff"))).toBeTruthy();
-    for (const word of ["pluginsExplore", "pluginsInstallZip", "pluginsInstall"] as const)
+    expect(screen.getByRole("button", { name: t("pluginsExplore") })).toBeTruthy();
+    for (const word of ["pluginsInstallZip", "pluginsInstall"] as const)
       expect(screen.queryByRole("button", { name: t(word) })).toBeNull();
   });
 
@@ -695,7 +696,6 @@ describe("Settings > Plugins", () => {
     await mount(listing([], false));
 
     expect(await screen.findByText(t("pluginsMissing"))).toBeTruthy();
-    expect(screen.queryByRole("button", { name: t("pluginsExplore") })).toBeNull();
     await userEvent.click(
       screen.getByRole("button", { name: fill("pluginInstallTitle", "Cerebro") }),
     );
@@ -793,6 +793,20 @@ describe("a newer version of one of the community", () => {
 
     expect(plugin("acme.tidy").queryByRole("status")).toBeNull();
     expect(plugin("acme.tidy").queryByRole("button", { name: updating })).toBeNull();
+  });
+
+  it("updates one of Tisty's own from the directory with the community off", async () => {
+    const own = { official: true, provenance: "reviewedToChangeTisty" } as const;
+    ipc.ahead = [{ id: "acme.tidy", version: "1.3.0", asks: false }];
+    ipc.delivered = delivered();
+    await mount(listing([signed(own)], false));
+    await plugin("acme.tidy").findByRole("status");
+
+    await press(updating);
+
+    await waitFor(() => expect(called("plugin_update")).toHaveLength(1));
+    expect(called("directory_install")[0].args).toEqual({ id: "acme.tidy" });
+    expect(called("plugin_look_own")).toEqual([]);
   });
 
   it("updates in one press when it asks for nothing new", async () => {

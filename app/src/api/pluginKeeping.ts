@@ -215,6 +215,8 @@ export interface Shelved {
   /** Its words in English and as first written, that it is found by too. */
   also: string[];
   official: boolean;
+  /** It installs from the copy the installer carries, with no network. */
+  carried: boolean;
   permissions: { id: string; required: boolean; class: Class }[];
   installed: string | null;
   /** The name of another one here under the same id, which did not come from the directory. */
