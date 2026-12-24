@@ -2,7 +2,18 @@ use crate::agent::{a_link_with_a_password, a_secret_of_a_source, holds_a_secret}
 use crate::record_link::{is_web, secret_params, without_params, without_user};
 use crate::{State, TaskId};
 
-const TRACKING: [&str; 4] = ["notification_referrer_id", "ref_src", "fbclid", "gclid"];
+const TRACKING: [&str; 10] = [
+    "notification_referrer_id",
+    "ref_src",
+    "fbclid",
+    "gclid",
+    "gbraid",
+    "wbraid",
+    "msclkid",
+    "mc_cid",
+    "mc_eid",
+    "igshid",
+];
 
 /// The source as it is kept: GitHub's other spellings as its page, without tracking or secrets.
 pub fn kept(source: &str) -> (String, Vec<String>) {
@@ -160,8 +171,13 @@ fn with_its_host_low(link: &str) -> String {
     }
 }
 
-/// A link names one page whatever its anchor or closing slash; its query or a route after `#`
-/// can name another page.
+// `#gid=2` opens another sheet, and `#:~:text=` only marks words of the same page.
+fn told_apart(place: &str) -> bool {
+    place.contains('=') && !place.contains(":~:")
+}
+
+/// A link names one page whatever its anchor or closing slash; its query, or a route or a `name=value` after `#`, can
+/// name another page.
 fn web_page(link: &str) -> Option<String> {
     let rest = link
         .strip_prefix("https://")
@@ -172,7 +188,7 @@ fn web_page(link: &str) -> Option<String> {
     {
         return Some(link.to_string());
     }
-    let rest = rest.split('#').next().unwrap_or_default();
+    let (rest, place) = rest.split_once('#').unwrap_or((rest, ""));
     let (path, query) = match rest.split_once('?') {
         Some((path, query)) => (path, Some(query)),
         None => (rest, None),
@@ -181,6 +197,10 @@ fn web_page(link: &str) -> Option<String> {
     if let Some(query) = query.filter(|one| !one.is_empty()) {
         page.push('?');
         page.push_str(query);
+    }
+    if told_apart(place) {
+        page.push('#');
+        page.push_str(place);
     }
     Some(page)
 }

@@ -1,7 +1,7 @@
 {
   "id": "brainsty",
   "name": "Brainsty",
-  "version": "0.4.16",
+  "version": "0.4.18",
   "api": "1.0.0",
   "description": "Your tasks and documents drawn as a living network, joined by the links between them.",
   "author": { "name": "Mario Hidalgo", "url": "https://github.com/rgdevment" },

@@ -240,6 +240,8 @@ fn signed_by_a_plugin(plan: Plan) -> Result<(Planned, String), Fault> {
     });
     let added = added.ok_or(Refused::Failed)?;
     added.for_person = true;
+    // An idea may be several lines long, and a task says it in one.
+    added.title = tisty_core::text::one_line(&added.title);
     let title = added.title.clone();
     tisty_plugin::calls::read::<TasksCreate>(&json!({ "title": title }))?;
     Ok((Planned::on(task, ops), title))

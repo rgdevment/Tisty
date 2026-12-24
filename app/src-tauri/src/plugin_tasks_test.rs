@@ -1076,12 +1076,21 @@ fn what_follows_an_address_tells_two_pages_apart_and_tracking_does_not() {
         "https://news.ycombinator.com/item?id=2",
         "https://app.example.com/#/a",
         "https://app.example.com/#/b",
+        "https://docs.google.com/spreadsheets/d/1aB/edit#gid=1",
+        "https://docs.google.com/spreadsheets/d/1aB/edit#gid=2",
     ] {
         made.insert(answer(&session, &writer(), page).told.unwrap());
     }
-    assert_eq!(made.len(), 4);
-    let tracked = "https://news.ycombinator.com/item?id=1&utm_source=mail";
-    assert!(answer(&session, &writer(), tracked).told.is_none());
+    assert_eq!(made.len(), 6);
+    for same in [
+        "https://news.ycombinator.com/item?id=1&utm_source=mail",
+        "https://news.ycombinator.com/item?id=1&mc_eid=9fA2kLm83Q#comments",
+        "https://news.ycombinator.com/item?id=1#:~:text=a=b",
+        "https://app.example.com/#/a?utm_source=mail",
+    ] {
+        let again = answer(&session, &writer(), same);
+        assert!(again.told.is_none(), "{same}");
+    }
 }
 
 #[test]
@@ -1090,6 +1099,7 @@ fn a_page_with_a_key_is_refused_and_nothing_is_written() {
     let before = events(&session);
     for page in [
         "https://app.example.com/invite?token=9fA2kLm83QzXc71VbN40pTrY",
+        "https://app.example.com/login?token=9fA2kLm83QzX&next=/home?tab=1",
         "https://app.example.com/back#access_token=9fA2kLm83QzXc71VbN40pTrY",
         "https://ana:Hunter2pass@example.org/x",
     ] {
