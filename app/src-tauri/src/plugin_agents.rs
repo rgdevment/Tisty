@@ -68,6 +68,8 @@ struct Stands {
     #[serde(flatten)]
     stance: agents_sync::Stance,
     home: Option<String>,
+    #[serde(rename = "doorOpen")]
+    door_open: bool,
 }
 
 // This computer's own folder in AGENTS, once it is there.
@@ -123,6 +125,7 @@ fn answered(
             json(&told::state(&Stands {
                 stance: agents_sync::stance(&session, homes, here),
                 home: own_folder(&session),
+                door_open: session.config.agent_id.is_some(),
             })?)?
         }
         Method::AgentsList => {

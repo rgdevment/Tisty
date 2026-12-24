@@ -1959,6 +1959,10 @@
             "description": "Whether the person said yes to Agents on this computer.",
             "type": "boolean"
           },
+          "doorOpen": {
+            "description": "Whether the person lets AI assistants in Tisty. While it is false no hook runs, even a registered one.",
+            "type": "boolean"
+          },
           "folder": {
             "description": "The id of the AGENTS folder, or null when there is none.",
             "type": [
@@ -1985,6 +1989,7 @@
           "held",
           "consented",
           "allOn",
+          "doorOpen",
           "agents",
           "home"
         ],
@@ -4178,6 +4183,10 @@
             },
             "type": "array"
           },
+          "doorOpen": {
+            "description": "Whether the person lets AI assistants in Tisty. While it is false no hook runs, even a registered one: each lets its call through.",
+            "type": "boolean"
+          },
           "event": {
             "allOf": [
               {
@@ -4265,6 +4274,7 @@
           "agents",
           "script",
           "state",
+          "doorOpen",
           "kept",
           "version",
           "needs",
@@ -4480,6 +4490,51 @@
         ],
         "type": "object"
       },
+      "HookOverride": {
+        "description": "What a hook of Tisty would override in an assistant.",
+        "properties": {
+          "event": {
+            "description": "The moment as the assistant names it, as PreToolUse, or null when it is the whole file.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "why": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HookOverrideWhy"
+              }
+            ],
+            "description": "What it is."
+          }
+        },
+        "required": [
+          "why",
+          "event"
+        ],
+        "type": "object"
+      },
+      "HookOverrideWhy": {
+        "description": "What a hook of Tisty would override in an assistant.",
+        "oneOf": [
+          {
+            "const": "settings",
+            "description": "The person has hooks for the same moment in the assistant's settings, which it stops reading once its file of hooks has that moment.",
+            "type": "string"
+          },
+          {
+            "const": "legacy",
+            "description": "The assistant still reads the person's hooks from its old file, and would stop once the new one exists.",
+            "type": "string"
+          },
+          {
+            "const": "emptied",
+            "description": "The person left that moment as an empty list.",
+            "type": "string"
+          }
+        ]
+      },
       "HookPlace": {
         "description": "How a hook stands in the file of one assistant.",
         "properties": {
@@ -4516,6 +4571,17 @@
           "trustedByHand": {
             "description": "Whether the assistant runs it only once the person approves it there too.",
             "type": "boolean"
+          },
+          "wouldOverride": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HookOverride"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What it would override when state is would-override, or null."
           }
         },
         "required": [
@@ -4523,6 +4589,7 @@
           "name",
           "path",
           "state",
+          "wouldOverride",
           "sought",
           "trustedByHand"
         ],
@@ -4549,6 +4616,11 @@
           {
             "const": "apart",
             "description": "The person wrote it their own way, and Tisty leaves it as it is.",
+            "type": "string"
+          },
+          {
+            "const": "would-override",
+            "description": "Tisty leaves it out, because it would override what the person has there. HookPlace.wouldOverride says what.",
             "type": "string"
           },
           {
@@ -10354,6 +10426,7 @@
               ],
               "allOn": true,
               "consented": true,
+              "doorOpen": true,
               "folder": "01MA3F81190CDZEWHHNPBFQJR8",
               "held": 12,
               "home": null
@@ -11415,6 +11488,7 @@
               ],
               "came": null,
               "distros": [],
+              "doorOpen": true,
               "event": "before-tool",
               "id": "2026-12-03-guard.md",
               "kept": true,
@@ -11428,7 +11502,8 @@
                   "path": "{home}/.claude/settings.json",
                   "sought": null,
                   "state": "there",
-                  "trustedByHand": false
+                  "trustedByHand": false,
+                  "wouldOverride": null
                 }
               ],
               "script": "exit 0\n",

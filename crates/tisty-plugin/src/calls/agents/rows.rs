@@ -108,6 +108,13 @@ pub struct AgentsState {
         schemars(description = "Whether Agents is on for the assistants as a whole.")
     )]
     pub all_on: bool,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "Whether the person lets AI assistants in Tisty. While it is false no hook runs, even a registered one."
+        )
+    )]
+    pub door_open: bool,
     #[cfg_attr(feature = "contract", schemars(description = "The assistants found."))]
     pub agents: Vec<AgentFound>,
     #[cfg_attr(
