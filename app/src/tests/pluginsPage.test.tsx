@@ -184,10 +184,17 @@ describe("Settings > Plugins", () => {
       expect(one.getByRole("switch", { name }).getAttribute("aria-checked")).toBe("true");
       expect(one.getByRole("button", { name: fill("pluginMore", name) })).toBeTruthy();
     }
-    expect(plugin("acme.tidy").getByText(t("pluginUnverified"))).toBeTruthy();
-    expect(document.querySelector('[data-plugin="acme.signed"] [data-mark]')).toBeNull();
+    const marks = [
+      ["acme.tidy", "pluginUnverified", "pluginUnverifiedWhy"],
+      ["acme.signed", "pluginVerified", "pluginVerifiedWhy"],
+      ["ideas", "pluginOfficial", "pluginFromReviewedToChangeTisty"],
+    ] as const;
+    for (const [id, word, why] of marks) {
+      const mark = plugin(id).getByText(t(word));
+      expect(mark.title).toBe(t(why));
+      expect(mark.querySelector("svg")).toBeTruthy();
+    }
     expect(plugin("acme.signed").getByText("Keeps the board tidy. By Ana Rojas.")).toBeTruthy();
-    expect(plugin("ideas").getByText(t("pluginOfficial"))).toBeTruthy();
     expect(plugin("ideas").getByText(t("welcomePluginIdeasWhy"))).toBeTruthy();
     expect(screen.getByText(fill("pluginsCount", "3", "3"))).toBeTruthy();
   });

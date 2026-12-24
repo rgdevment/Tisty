@@ -522,7 +522,8 @@ describe("the install dialog", () => {
       }),
     );
 
-    expect(document.querySelector("[data-mark]")).toBeNull();
+    expect(screen.getByText(t("pluginVerified")).title).toBe(t("pluginVerifiedWhy"));
+    expect(screen.queryByText(t("pluginUnverified"))).toBeNull();
     expect(screen.getByText(t("pluginFromListed"))).toBeTruthy();
     expect(screen.getByText("Version 1.2.0 · By Ana Rojas · acme.tidy")).toBeTruthy();
     expect(screen.queryByRole("checkbox")).toBeNull();

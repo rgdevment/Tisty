@@ -202,6 +202,17 @@ describe("The plugin explorer", () => {
     expect(called("plugin_look_own")).toEqual([]);
   });
 
+  it("marks Tisty's own apart from the rest of the directory, in the list and once chosen", async () => {
+    const own = entry({ id: "ideas", name: "Ideas", official: true });
+    await mount(shelf([own, entry()]));
+
+    expect(await screen.findAllByText(t("pluginOfficial"))).toHaveLength(1);
+    expect(screen.getAllByText(t("pluginVerified"))).toHaveLength(1);
+    await choose("Kanban Board");
+    expect(screen.getByText(t("pluginVerified")).title).toBe(t("pluginVerifiedWhy"));
+    expect(screen.queryByText(t("pluginOfficial"))).toBeNull();
+  });
+
   it("says on each card whether it is there or can be installed, and nothing on one that cannot", async () => {
     const newest = { version: "1.0.0", code: "apiAhead", about: "2.0.0" };
     await mount(
