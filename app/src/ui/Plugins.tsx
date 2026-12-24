@@ -224,6 +224,7 @@ export default function Plugins({ tell, fail }: Props) {
           places={places}
           has={replaced?.granted}
           over={replaced?.name}
+          waits={paused.some((one) => one.id === card.id)}
           onClose={() => {
             setCard(null);
             void pluginForget().catch(() => {});

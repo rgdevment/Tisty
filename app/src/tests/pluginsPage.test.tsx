@@ -820,6 +820,8 @@ describe("a newer version of one of the community", () => {
 
     const dialog = within(await screen.findByRole("dialog", { name: updating }));
     expect(dialog.getByText(canOf("tasks.write"))).toBeTruthy();
+    expect(dialog.getByText(fill("pluginUpdateCancelled", "1.2.0"))).toBeTruthy();
+    expect(dialog.queryByText(t("pluginPausedStays"))).toBeNull();
     expect(called("plugin_update")).toHaveLength(0);
   });
 

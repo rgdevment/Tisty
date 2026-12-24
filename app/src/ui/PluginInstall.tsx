@@ -38,6 +38,8 @@ interface Props {
   has?: readonly Asked[];
   /** The name of the one it takes the place of. */
   over?: string;
+  /** The one it takes the place of stays closed until this is answered. */
+  waits?: boolean;
   onClose: () => void;
   onInstalled: (name: string) => void;
 }
@@ -133,6 +135,7 @@ export default function PluginInstall({
   places,
   has = [],
   over,
+  waits = false,
   onClose,
   onInstalled,
 }: Props) {
@@ -228,7 +231,7 @@ export default function PluginInstall({
         <p role="status" className="min-w-0 flex-1 text-[12.5px] leading-snug text-soft">
           {lacking ??
             (was
-              ? card.official
+              ? waits
                 ? t("pluginPausedStays")
                 : fill("pluginUpdateCancelled", was)
               : risks.length > 0 && !loose && !stale
