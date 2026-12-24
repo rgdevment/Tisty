@@ -896,7 +896,7 @@ export default function Docs({
   };
   const sheetFailed = (name: string) => {
     sheetHere.turn(true);
-    onError(fill("pluginNoAnswer", name));
+    onError(fill("pluginSheetStopped", name));
   };
   const keptHere = keptNow && open && !clashed && heldOpen !== open.file && !stalledOn(open.file);
   return (
