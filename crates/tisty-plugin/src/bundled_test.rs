@@ -389,6 +389,20 @@ fn one_the_index_brought_that_no_longer_opens_here_gives_way_to_the_copy_of_the_
 }
 
 #[test]
+fn the_copy_that_comes_back_waits_too_for_what_was_never_approved() {
+    let mut was = from_the_index("2.0.0", "b");
+    was.granted.retain(|one| one.id != "docs.locked");
+    was.declared.retain(|one| one.id != "docs.locked");
+
+    let Settled::Paused(paused) = settled_over(&package("1.0.0", "a"), &was, false) else {
+        panic!("let in unasked");
+    };
+
+    assert_eq!(paused.asks.len(), 1);
+    assert_eq!(paused.asks[0].id, "docs.locked");
+}
+
+#[test]
 fn whether_it_opens_is_asked_only_when_an_older_copy_would_take_its_place() {
     let print = |copy: &Package| copy.print();
     for (was, copy) in [

@@ -809,6 +809,20 @@ describe("a newer version of one of the community", () => {
     expect(called("plugin_look_own")).toEqual([]);
   });
 
+  it("opens the dialog with what is new for one of Tisty's own too, even when it can go without it", async () => {
+    const own = { official: true, provenance: "reviewedToChangeTisty" } as const;
+    ipc.ahead = [{ id: "acme.tidy", version: "1.3.0", asks: null }];
+    ipc.delivered = delivered({ ...own, optional: [asking("tasks.write")] });
+    await mount(listing([signed(own)], false));
+    await plugin("acme.tidy").findByRole("status");
+
+    await press(updating);
+
+    const dialog = within(await screen.findByRole("dialog", { name: updating }));
+    expect(dialog.getByText(canOf("tasks.write"))).toBeTruthy();
+    expect(called("plugin_update")).toHaveLength(0);
+  });
+
   it("updates in one press when it asks for nothing new", async () => {
     ipc.ahead = [{ id: "acme.tidy", version: "1.3.0", asks: false }];
     ipc.delivered = delivered();
