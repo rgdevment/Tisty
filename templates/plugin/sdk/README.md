@@ -97,10 +97,10 @@ takes, what it gives and the permission it needs. All of the above comes from
 ### When it answers
 
 - Reads take turns, two at a time, since Tisty runs four calls of a plugin at
-  once. What says how something is now, such as `block.hold` or `ui.setItems`,
-  goes one at a time and in order. What asks the person goes at once. What finds
-  Tisty busy waits for its place by itself: a refusal as `busy` is one that
-  waited in vain.
+  once. The rest goes at once, save `ui.setItems` and `tree.show`, which go in
+  order. What finds Tisty busy waits for its place by itself: a refusal as `busy`
+  is one that waited in vain, or one of `block.hold`, `sheet.hold` and the like
+  that a newer one replaced.
 - A read gives up after 35 seconds, more than Tisty takes to refuse one that is
   late. What writes, and what waits for the person, never gives up: made again,
   it would be done twice.

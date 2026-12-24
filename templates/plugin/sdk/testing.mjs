@@ -60,7 +60,11 @@ export function thin(folder, built, maps, { node, seen }, copies = []) {
   if (scripts.length === 0) return { wrong: ["no page of the plugin could be measured in the browser"] };
   const inNode = new Map();
   for (const one of node.values()) for (const [name, runs] of one) inNode.set(name, [...(inNode.get(name) ?? []), ...runs]);
-  const files = covered(folder, built, maps, scripts, inNode).filter(({ name }) => !copies.some((one) => name.startsWith(`${one}/`)));
+  const all = covered(folder, built, maps, scripts, inNode);
+  const within = (one, name) => name.startsWith(`${one}/`);
+  const unused = copies.filter((one) => !all.some(({ name }) => within(one, name)));
+  if (unused.length > 0) return { wrong: unused.map((one) => `package.json names ${one} in tistyCopies, and nothing of it goes in the package: name a folder of src/, with no slash at the end`) };
+  const files = all.filter(({ name }) => !copies.some((one) => within(one, name)));
   const lines = files.reduce((sum, one) => sum + one.lines, 0);
   if (lines === 0) return { wrong: ["the source maps of the build name nothing of src/, so nothing can be measured"] };
   const left = files.reduce((sum, one) => sum + one.left.length, 0);

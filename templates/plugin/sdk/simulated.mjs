@@ -257,7 +257,7 @@ async function served(built, told, uses) {
     const { pathname } = new URL(request.url, "http://127.0.0.1");
     const path = pathname.startsWith(`/${told.id}/`) ? pathname.slice(told.id.length + 2) : null;
     if (pathname === "/") return response.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><title>Tisty</title>");
-    const library = path === null ? null : lent(decodeURI(path));
+    const library = path === null ? null : lent(path);
     if (library !== null) return response.writeHead(200, { ...RULES.headers, "Content-Type": RULES.kinds.js }).end(library);
     if (path === null || !Object.hasOwn(told.headers, path)) {
       return response.writeHead(pathname === "/favicon.ico" ? 204 : 404).end();

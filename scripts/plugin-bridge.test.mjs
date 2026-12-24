@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { beforeEach, mock, test } from "node:test";
-import { isRead, isTold, isWrite, openLine } from "../templates/plugin/sdk/line.ts";
+import { isInOrder, isRead, isReplaced, isWrite, openLine } from "../templates/plugin/sdk/line.ts";
 import { patienceFor } from "../templates/plugin/sdk/patience.ts";
 import { RULES } from "../templates/plugin/sdk/rules.mjs";
 
@@ -405,26 +405,46 @@ test("asked while it runs, however many times, it runs once more", async () => {
   assert.equal(runs, 3);
 });
 
-test("what tells how something is reaches Tisty in order, so an earlier one asked again never undoes a later one", async () => {
-  const reached = [];
+const lineBusyOnce = () => {
+  const [asked, reached] = [[], []];
   let busy = true;
   const line = openLine((why) => why === "busy");
   const tell = (method, on) =>
     line(method, async () => {
+      asked.push(`${method} ${on}`);
       if (busy) {
         busy = false;
         throw "busy";
       }
       reached.push(`${method} ${on}`);
     });
-  await Promise.all([tell("ui.setItems", false), tell("ui.setItems", true), tell("block.hold", true)]);
-  assert.deepEqual(reached, ["block.hold true", "ui.setItems false", "ui.setItems true"]);
+  return { asked, reached, tell };
+};
+
+test("what a page shows reaches Tisty whole and in order, though the first finds it busy", async () => {
+  const { reached, tell } = lineBusyOnce();
+  await Promise.all([tell("ui.setItems", false), tell("ui.setItems", true)]);
+  assert.deepEqual(reached, ["ui.setItems false", "ui.setItems true"]);
 });
 
-test("each call is read, written, told in order, or one that may go at once", () => {
-  const asks = (name) => !isRead(name) && !isWrite(name) && !isTold(name) && patienceFor(name) !== null;
+test("what a page holds goes at once, since the page may go too, and an earlier one is never asked again over it", async () => {
+  const { asked, reached, tell } = lineBusyOnce();
+  const said = [tell("sheet.hold", "a"), tell("sheet.hold", "ab")];
+  assert.deepEqual(asked, ["sheet.hold a", "sheet.hold ab"]);
+  assert.deepEqual((await Promise.allSettled(said)).map(({ reason }) => reason), ["busy", undefined]);
+  assert.deepEqual(reached, ["sheet.hold ab"]);
+});
+
+test("the last one a page holds is asked again when Tisty was busy for it", async () => {
+  const { reached, tell } = lineBusyOnce();
+  await tell("block.hold", "a");
+  assert.deepEqual(reached, ["block.hold a"]);
+});
+
+test("each call is read, written, shown in order, replaced by the next, or one that may be asked again", () => {
+  const asks = (name) => !isRead(name) && !isWrite(name) && !isInOrder(name) && !isReplaced(name) && patienceFor(name) !== null;
   assert.deepEqual(Object.keys(RULES.methods).filter(asks).sort(), ["block.open", "card.copyPath", "card.openMenu", "notices.show", "sync.run", "ui.copy", "ui.leave", "ui.open"]);
-  assert.deepEqual(Object.keys(RULES.methods).filter(isTold).sort(), [
+  assert.deepEqual(Object.keys(RULES.methods).filter(isReplaced).sort(), [
     "block.hold",
     "block.propose",
     "block.resize",
@@ -433,9 +453,8 @@ test("each call is read, written, told in order, or one that may go at once", ()
     "card.resize",
     "sheet.hold",
     "sheet.resize",
-    "tree.show",
-    "ui.setItems",
   ]);
+  assert.deepEqual(Object.keys(RULES.methods).filter(isInOrder).sort(), ["tree.show", "ui.setItems"]);
 });
 
 test("one that fails is run again when asked again", async () => {

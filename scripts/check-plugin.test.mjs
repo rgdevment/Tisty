@@ -763,6 +763,8 @@ test("what Tisty copied from its own is named and left out of the count, and its
   assert.match(told([])[0], /^\d+ % of the 3 lines/);
   assert.match(told(["src/studio"])[0], /^src\/studio\/ is a copy of Tisty's own code/);
   assert.match(told(["src/studio"])[1], /^\d+ % of the 2 lines/);
+  const wrong = (copies) => thin(folder, built, maps, { node, seen: [{ scripts }] }, copies).wrong[0];
+  assert.match(wrong(["src/studio/"]), /names src\/studio\/ in tistyCopies, and nothing of it goes/);
 });
 
 const LEAVES = `
@@ -785,6 +787,18 @@ test("a page tells the focus that place took from the one the person took", asyn
     await frame.getByLabel("first").click();
     await frame.getByLabel("second").click();
     assert.deepEqual(await frame.evaluate(() => window.takeSecond()), [["first", false], ["second", true], false], [...said].join("; "));
+  } finally {
+    await mine.close();
+  }
+});
+
+test("an address that is no address is one the plugin does not have, and the tests go on", async () => {
+  const { built, told } = packed("strays", view());
+  const mine = await simulated({ built, told });
+  try {
+    const { frame } = await mine.open("view.html");
+    await frame.evaluate(() => fetch(new URL("100%.png", document.baseURI)).catch(() => {}));
+    assert.ok((await mine.open("view.html")).loaded);
   } finally {
     await mine.close();
   }
