@@ -873,10 +873,15 @@ export type TaskStatus =
   /** Those done. One that was dropped is never told. */
   | "closed";
 
-/** The task that was written. */
+/** The task that was written, or the one its source already had. */
 export interface TaskWritten {
-  /** The id of the task. */
-  readonly id: string;
+  /** Whether it was written now. Always true without source. */
+  readonly created: boolean;
+  /**
+   * The id of the task, or null when there is one already that the plugin does not reach, or that
+   * the person let go.
+   */
+  readonly id: string | null;
 }
 
 /** The same document in another language. */

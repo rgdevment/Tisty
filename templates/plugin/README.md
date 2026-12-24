@@ -51,8 +51,8 @@ something changed, and `view.ts` reads and draws again.
 - It has no server and no code outside its pages. What needs one is Tisty's.
 - It reaches no file, no network and no other plugin, save what a permission of
   its manifest opens and the person gives.
-- It is not told which document you have open. It gets one when you run a command
-  on it, from its menu or from the palette.
+- It is not told which document you move to. It learns the one you have open when
+  you run a command on it or open its view beside it, and only if it may read it.
 - It does not keep anything by itself: what has to last goes to Tisty.
 - It does not choose how Tisty looks: it wears the look of now, through
   `sdk/look.css`, and speaks the language of Tisty, from `src/words/`.

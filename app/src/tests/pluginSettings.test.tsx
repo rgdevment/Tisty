@@ -12,6 +12,8 @@ const ipc = vi.hoisted(() => ({
   calls: [] as { cmd: string; args: Record<string, unknown> }[],
   held: {} as Record<string, unknown>,
   told: [] as ((said: { payload: unknown }) => void)[],
+  lists: [] as string[],
+  refuses: false,
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -20,6 +22,12 @@ vi.mock("@tauri-apps/api/core", () => ({
     if (cmd === "plugin_settings") return Promise.resolve({ ...ipc.held });
     if (cmd === "plugin_setting_set") {
       ipc.held = { ...ipc.held, [args?.setting as string]: args?.value };
+      return Promise.resolve({ ...ipc.held });
+    }
+    if (cmd === "plugin_setting_lists") return Promise.resolve(ipc.lists);
+    if (cmd === "plugin_secret_set") {
+      if (ipc.refuses) return Promise.reject({ code: "pluginSecretUnkept" });
+      ipc.held = { ...ipc.held, [args?.setting as string]: args?.value !== null };
       return Promise.resolve({ ...ipc.held });
     }
     return Promise.resolve(null);
@@ -239,5 +247,155 @@ describe("a text setting, whose words the plugin reads", () => {
     await shown(over, settings);
 
     expect(screen.queryByText(note())).toBeNull();
+  });
+});
+
+describe("a secret and a list among the settings", () => {
+  const TOKEN = "ghp_nobody-may-read-this";
+  const theirs: PluginSetting[] = [
+    { id: "token", kind: "secret", title: "GitHub token", host: "api.github.com" },
+    { id: "into", kind: "list", title: "Make the tasks in" },
+  ];
+  const places = {
+    lists: [
+      { id: "01HQWORK", name: "Work" },
+      { id: "01HQHOME", name: "Home" },
+    ],
+    folders: [],
+  };
+  const shown = (settings = theirs) => {
+    const [saved, failed] = [vi.fn(), vi.fn()];
+    const one = { ...plugin(["settings.own"]) };
+    one.contributes = { ...one.contributes, settings };
+    const { container, unmount } = render(
+      <PluginSettings
+        plugin={one}
+        places={places}
+        working={false}
+        onReady={vi.fn()}
+        onSaved={saved}
+        onFailed={failed}
+      />,
+    );
+    return { saved, failed, container, unmount };
+  };
+  const kept = () =>
+    ipc.calls.filter((one) => one.cmd === "plugin_secret_set").map((one) => one.args);
+  const written = () => screen.findByLabelText("GitHub token") as Promise<HTMLInputElement>;
+  const press = (name: string) => userEvent.click(screen.getByRole("button", { name }));
+
+  beforeEach(() => {
+    ipc.held = { token: false, into: null };
+    ipc.lists = ["01HQWORK"];
+    ipc.refuses = false;
+  });
+
+  it("hides what is written, says where it goes, and keeps it only when told to", async () => {
+    const { saved } = shown();
+    const box = await written();
+    expect(box.type).toBe("password");
+    expect(box.autocomplete).toBe("off");
+    expect(screen.getByText(fill("pluginSecretWhy", "Kanban", "api.github.com"))).toBeTruthy();
+
+    await userEvent.type(box, TOKEN);
+    fireEvent.blur(box);
+    expect(kept()).toEqual([]);
+    await press(t("saveIt"));
+    await waitFor(() => expect(saved).toHaveBeenCalledTimes(1));
+    expect(kept()).toEqual([{ id: "kanban-board", setting: "token", value: TOKEN }]);
+    expect(sets()).toEqual([]);
+  });
+
+  it("says there is one and never draws it again", async () => {
+    const { container } = shown();
+    await userEvent.type(await written(), `${TOKEN}{Enter}`);
+    expect(await screen.findByText(t("pluginSecretSaved"))).toBeTruthy();
+    expect(screen.queryByLabelText("GitHub token")).toBeNull();
+
+    await press(`${t("pluginSecretChange")}: GitHub token`);
+    expect((await written()).value).toBe("");
+    expect(container.innerHTML).not.toContain(TOKEN);
+    await press(t("cancel"));
+    expect(screen.getByText(t("pluginSecretSaved"))).toBeTruthy();
+    expect(kept()).toHaveLength(1);
+  });
+
+  it("lets go of it", async () => {
+    ipc.held = { token: true, into: null };
+    shown();
+    await userEvent.click(
+      await screen.findByRole("button", { name: `${t("remove")}: GitHub token` }),
+    );
+    expect(await written()).toBeTruthy();
+    expect(kept()).toEqual([{ id: "kanban-board", setting: "token", value: null }]);
+  });
+
+  it("leaves what was written when the system would not keep it", async () => {
+    ipc.refuses = true;
+    const { failed } = shown();
+    await userEvent.type(await written(), `${TOKEN}{Enter}`);
+    await waitFor(() => expect(failed).toHaveBeenCalledWith({ code: "pluginSecretUnkept" }));
+    expect((await written()).value).toBe(TOKEN);
+  });
+
+  it("asks again when an update sends the secret to another host with the window open", async () => {
+    ipc.held = { token: true, into: null };
+    const at = (host: string) => {
+      const one = { ...plugin(["settings.own"]) };
+      const token: PluginSetting = { id: "token", kind: "secret", title: "GitHub token", host };
+      one.contributes = { ...one.contributes, settings: [token] };
+      return (
+        <PluginSettings
+          plugin={one}
+          places={places}
+          working={false}
+          onReady={ready}
+          onSaved={vi.fn()}
+          onFailed={vi.fn()}
+        />
+      );
+    };
+    const ready = vi.fn();
+    const { rerender } = render(at("api.one.com"));
+    expect(await screen.findByText(t("pluginSecretSaved"))).toBeTruthy();
+    ipc.held = { token: false, into: null };
+    rerender(at("api.two.com"));
+    expect(await written()).toBeTruthy();
+    expect(screen.queryByText(t("pluginSecretSaved"))).toBeNull();
+  });
+
+  it("sends a key too long whole, for Rust to refuse, and never cut", async () => {
+    shown();
+    const long = "k".repeat(4_300);
+    fireEvent.change(await written(), { target: { value: long } });
+    expect((await written()).maxLength).toBe(-1);
+    await press(t("saveIt"));
+    expect(kept()[0].value).toBe(long);
+  });
+
+  it("offers only the lists the plugin reaches, and none as null", async () => {
+    shown();
+    const into = await screen.findByRole("combobox", { name: "Make the tasks in" });
+    await waitFor(() =>
+      expect([...into.querySelectorAll("option")].map((one) => one.textContent)).toEqual([
+        t("pluginSettingListNone"),
+        "Work",
+      ]),
+    );
+    await userEvent.selectOptions(into, "01HQWORK");
+    await waitFor(() =>
+      expect(sets()).toEqual([{ id: "kanban-board", setting: "into", value: "01HQWORK" }]),
+    );
+  });
+
+  it("says where a password may go only beside a text the plugin reads", async () => {
+    const text: PluginSetting = { id: "label", kind: "text", title: "Label", default: "" };
+    const { unmount } = shown();
+    await written();
+    expect(screen.queryByText(fill("pluginSettingsTheirsKeys", "Kanban"))).toBeNull();
+    unmount();
+    shown([text, ...theirs]);
+    expect(await screen.findByText(fill("pluginSettingsTheirsKeys", "Kanban"))).toBeTruthy();
+    expect(screen.queryByText(fill("pluginSettingsTheirs", "Kanban"))).toBeNull();
   });
 });

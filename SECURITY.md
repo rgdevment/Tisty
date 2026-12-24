@@ -113,14 +113,15 @@ earlier release does not receive them. Always use the
   computer, never through a redirect, and only inside a `Tisty` folder of its
   own; it is not connected unless it proves, before anything is kept, that it
   refuses to write over a copy it was not told about. Tisty keeps the access it
-  was given, or the WebDAV password, in the system keychain on macOS and, on
-  Windows, in a file sealed for your user with DPAPI under your profile that
-  uninstalling removes, and masks tokens, passwords and signed addresses in its
-  own log. Only the window holds it and only the window connects an account;
-  assistants never reach the network. Syncing goes to no server of ours. A daily
-  allowance per computer keeps one copy from spending the project's shared
-  quota, and the one remote switch that can lower it, raise it to twice at most
-  or pause syncing for a week at most, `cloud.json`, is refused unless it is
+  was given, the WebDAV password or a key you saved for a plugin in the system
+  keychain on macOS and, on Windows, in files sealed for your user with DPAPI
+  under your profile that uninstalling removes, and masks tokens, passwords and
+  signed addresses in its own log. Only the window holds it and only the window
+  connects an account; assistants never reach the network. Syncing goes to no
+  server of ours. A daily allowance per computer keeps one copy from spending
+  the project's shared quota, and the one remote switch that can lower it,
+  raise it to twice at most or pause syncing for a week at most, `cloud.json`,
+  is refused unless it is
   signed with minisign against a key fixed in the build, is no larger than 16
   KiB and is no older than the last one heard. You can withdraw Tisty's access
   from the window, from your Google or Microsoft account, or by removing the
@@ -241,7 +242,16 @@ earlier release does not receive them. Always use the
   The hosts a manifest names behind `network.fetch` are asked by Tisty, in Rust,
   once you approve them: only over `https`, only public addresses, checked on
   the same lookup the connection uses, and a redirect is followed only to
-  another approved host. Of the files outside Tisty a manifest names behind
+  another approved host. A key you save in a plugin's settings is sent by Tisty
+  too, in `authorization` or in one of a short list of headers servers read a
+  key from, and only to the one host that setting names: with a key in it, a
+  request follows no redirect to any other. The plugin says which key to use
+  and never reads it, and where the answer repeats one of 20 characters or more
+  as it was sent, the plugin gets `[secret]` instead; hiding a shorter one
+  would help to guess it. It can still do on that site whatever the key allows,
+  and a site that gives back a shorter key, or any key changed, would tell it:
+  save one with the least it needs, and only if you trust the plugin's author.
+  Of the files outside Tisty a manifest names behind
   `linked`, a plugin reads only those you approved on this computer, judged
   again in Rust when read, never through a link, never past a document's size
   and never with a secret inside. It writes none of them by itself: it names a

@@ -164,6 +164,20 @@ pub(super) fn updated(
     judged: &Judged,
     marked: &Marked,
 ) -> Answer<()> {
+    replaced(session, open, judged, marked)?;
+    let private = held(session).paths.private();
+    let new = judged.admission.manifest();
+    // With the session let go, since the system may stop to ask the person. One left behind is still never sent.
+    let _ = crate::plugin_secrets::keep_declared(&private, &new.id, &new.contributes.settings);
+    Ok(())
+}
+
+fn replaced(
+    session: &Mutex<Session>,
+    open: &Open<'_>,
+    judged: &Judged,
+    marked: &Marked,
+) -> Answer<()> {
     let _alone = crate::plugin_bundled::alone();
     let cache = held(session).paths.plugins();
     let id = &judged.admission.manifest().id;

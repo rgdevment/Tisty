@@ -1067,6 +1067,8 @@ pub(crate) fn removed(paths: &tisty_core::Paths, record: &Installed) -> std::io:
         crate::plugin_bundled::mark_removed(cache, &record.id)?;
     }
     std::fs::remove_file(records_at(cache).join(format!("{}.json", record.id)))?;
+    // One saved meanwhile, before the record was gone, would stay in the system with no one to let go of it.
+    let _ = crate::plugin_secrets::forget(&paths.private(), &record.id);
     // Installed again later, it starts without the mark that stopped it, paused it or turned it off.
     let _ = crate::plugin_health::unmarked(cache, &record.id);
     let _ = std::fs::remove_dir_all(cache.join(PACKAGES).join(&record.id));

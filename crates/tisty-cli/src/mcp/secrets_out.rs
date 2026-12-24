@@ -37,7 +37,7 @@ fn of_a_task(doc: &str) -> bool {
 
 fn task_cut(task: &mut Value, dropped: &mut Vec<String>) {
     if let Some(source) = task.get("source").and_then(Value::as_str) {
-        let (kept, secrets) = super::sourced::kept(source);
+        let (kept, secrets) = tisty_core::api::tasks::sourced::kept(source);
         task["source"] = Value::String(kept);
         noted(dropped, secrets);
     }

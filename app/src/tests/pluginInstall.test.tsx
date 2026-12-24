@@ -352,7 +352,7 @@ describe("the install dialog", () => {
     );
     const said = () => screen.getByRole("status").textContent;
     expect(document.activeElement?.tagName).toBe("H2");
-    expect(said()).toBe(fill("pluginMissingPlace", "Create tasks and leave notes on yours"));
+    expect(said()).toBe(fill("pluginMissingPlace", t("pluginCanTasksWrite")));
 
     await userEvent.click(box(RUNS));
     expect(said()).toBe(fill("pluginMissingRead", RUNS));

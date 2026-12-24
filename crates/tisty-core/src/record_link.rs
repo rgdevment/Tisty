@@ -296,7 +296,7 @@ pub fn weakly_secret(param: &str) -> bool {
     !secret.is_empty() && secret.iter().all(|word| WEAK_WORDS.contains(word))
 }
 
-fn decoded(name: &str) -> String {
+pub(crate) fn decoded(name: &str) -> String {
     let bytes = name.as_bytes();
     let hex = |one: u8| (one as char).to_digit(16);
     let mut out = Vec::with_capacity(bytes.len());

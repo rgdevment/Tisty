@@ -298,3 +298,41 @@ fn one_removed_or_replaced_after_looking_is_looked_at_again() {
         "gone"
     );
 }
+
+#[cfg(tisty_flag = "community_plugins")]
+#[test]
+fn a_newer_version_keeps_the_secrets_it_still_asks_for_and_lets_go_of_the_rest() {
+    let net =
+        r#"{"id":"network.fetch","why":"It needs it.","required":true,"hosts":["a.com","b.com"]}"#;
+    let asked = [perm("settings.own", true), net.to_owned()];
+    let mut world = World::with(&asked);
+    let private = held(&world.session).paths.private();
+    crate::plugin_secrets::keep(&private, ID, "moved", "a.com", "one").unwrap();
+    crate::plugin_secrets::keep(&private, ID, "gone", "a.com", "two").unwrap();
+    crate::plugin_secrets::keep(&private, ID, "stays", "b.com", "three").unwrap();
+
+    let folder = package_at("1.1.0", "Ana", &asked);
+    let at = folder.path().join("manifest.json");
+    let mut manifest: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&at).unwrap()).unwrap();
+    let secret =
+        |id: &str| serde_json::json!({"id": id, "kind": "secret", "title": "Key", "host": "b.com"});
+    manifest["contributes"]["settings"] = serde_json::json!([secret("moved"), secret("stays")]);
+    std::fs::write(&at, manifest.to_string()).unwrap();
+    let (_, judged) = looked_at(folder.path(), true, &world.cache());
+    world.folders.push(folder);
+    world.update(&judged.unwrap(), &answers(&[], true)).unwrap();
+
+    assert_eq!(world.record().version, "1.1.0");
+    let kept: Vec<_> = crate::plugin_secrets::saved(&private, ID)
+        .into_iter()
+        .collect();
+    assert_eq!(kept, [("stays".to_owned(), "b.com".to_owned())]);
+    let told = |setting: &str| {
+        crate::plugin_secrets::told_to(&private, ID, setting, "b.com")
+            .unwrap()
+            .map(|one| one.to_string())
+    };
+    assert_eq!(told("stays").as_deref(), Some("three"));
+    assert_eq!(told("moved"), None);
+}

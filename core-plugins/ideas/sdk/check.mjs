@@ -9,7 +9,7 @@ import { amissIn, sourcesOf, unsaid } from "./deps.mjs";
 import { dead, formsIn } from "./forms.mjs";
 import { touched } from "./kit.mjs";
 import { opened } from "./pages.mjs";
-import { ADDS, added, misnamed, read, real, tooEarly } from "./reading.mjs";
+import { ADDS, added, misnamed, read, real, tooEarly, unfiled } from "./reading.mjs";
 import { RULES } from "./rules.mjs";
 import { besideKinds, idle, KINDS, leftOut, oneWay, tested, testsIn, thin } from "./testing.mjs";
 
@@ -19,6 +19,9 @@ const HERE = fileURLToPath(new URL(".", import.meta.url));
 
 const FILES = ["manifest.json", "package.json", "package-lock.json", "LICENSE", "README.md"];
 const FOLDERS = ["src", "locales", "tests"];
+
+// An annex the licence names goes wherever the licence does.
+const annexesOf = ({ license }) => (String(license).includes("LicenseRef-ART-") ? ["ART.md"] : []);
 
 export function misplaced(folder) {
   const is = (name, kind) => existsSync(join(folder, name)) && statSync(join(folder, name))[kind]();
@@ -34,6 +37,9 @@ export function misplaced(folder) {
       : []),
   ];
 }
+
+export const lacking = (folder, manifest) =>
+  annexesOf(manifest).filter((name) => !existsSync(join(folder, name))).map((name) => `manifest.json says its license is ${manifest.license}, and ${name} is missing`);
 
 export function atOdds(manifest, npm) {
   const wrong = ["version", "license"]
@@ -185,6 +191,7 @@ export async function checked(folder, { judge = null, official = false } = {}) {
   const [manifest, npm, lock] = ["manifest.json", "package.json", "package-lock.json"].map((name) => json(join(folder, name)));
   const id = String(manifest.id);
   step("manifest.json and package.json say the same", atOdds(manifest, npm));
+  step("its licence is whole", lacking(folder, manifest));
   step("each part is in its place, and takes only from where it may", disordered(folder, manifest));
   const written = existsSync(join(folder, "sdk")) ? touched(join(folder, "sdk")) : [];
   if (official) step("sdk/ is as Tisty left it", written);
@@ -199,13 +206,14 @@ export async function checked(folder, { judge = null, official = false } = {}) {
   if (!passes("its types hold", ["run", "types"])) return { failed, unchecked, warned };
   if (!step("manifest.json has every field it must, and none Tisty does not know", untyped(folder, manifest))) return { failed, unchecked, warned };
   step("the first Tisty it runs on has the API it is written for", tooEarly(manifest));
+  step("it says what it is filed under", unfiled(manifest));
   const { done, left } = rebuilt(folder, () => passes("it builds", ["run", "build"], { TISTY_MAPS: "1" }));
   if (!done) return { failed, unchecked, warned };
   if (!step("its build leaves package/", left ? [] : ["package/manifest.json is missing"])) return { failed, unchecked, warned };
 
   const built = join(folder, "package");
   const maps = mapsOf(built);
-  const stale = ["manifest.json", "LICENSE"].filter(
+  const stale = ["manifest.json", "LICENSE", ...annexesOf(manifest)].filter(
     (name) => !existsSync(join(built, name)) || !readFileSync(join(built, name)).equals(readFileSync(join(folder, name))),
   );
   step("package/ carries its manifest and its licence", stale.map((name) => `package/${name} is not the ${name} of the repository`));

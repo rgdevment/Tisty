@@ -556,8 +556,10 @@ export interface TistyMethods {
    */
   "links.getFile": { args: LinksGetFileArgs; value: FileFacts };
   /**
-   * Reads a small picture of a file beside something the plugin reaches. It is null for what is no
-   * picture, or is not on this computer. Permission `links.read` (minimal). Since 1.0.
+   * Reads a small picture of a file beside something the plugin reaches. Tisty draws it anew from
+   * the picture, and never hands over the file. It is null for what is no picture, for one Tisty
+   * cannot draw anew, as an SVG or an AVIF, and for a file that is not on this computer. Permission
+   * `links.read` (minimal). Since 1.0.
    */
   "links.getPreview": { args: LinksGetPreviewArgs; value: Preview | null };
   /**
@@ -583,9 +585,10 @@ export interface TistyMethods {
   "card.resize": { args: CardResizeArgs; value: null };
   /**
    * Sends a request to a host the person approved. Tisty sends it, since a frame reaches nothing by
-   * itself. A redirect is followed only to another approved host. One that fails may have reached
-   * the host all the same, so think before sending it again. Permission `network.fetch` (risky).
-   * Since 1.0.
+   * itself. A redirect is followed only to another approved host, and with a secret only to its
+   * own: to any other, the answer is the redirect itself, with its location. One that fails may
+   * have reached the host all the same, so think before sending it again. Permission
+   * `network.fetch` (risky). Since 1.0.
    */
   "network.fetch": { args: NetworkFetchArgs; value: Fetched };
   /**
@@ -623,9 +626,10 @@ export interface TistyMethods {
   /**
    * Reads what the person chose for this plugin. Every setting its manifest names, each with its
    * default where nothing was chosen. What each may be is told by its kind in the manifest: true or
-   * false for a toggle, a text for a choice or a text, a number for a number. Only the person
-   * writes them. When one changes, Tisty calls the plugin with settings.changed. Permission
-   * `settings.own` (minimal). Since 1.0.
+   * false for a toggle, a text for a choice or a text, a number for a number, the id of a folder or
+   * a list, or null with none. Of a secret, only true or false: whether there is one for its host.
+   * Only the person writes them. When one changes, Tisty calls the plugin with settings.changed.
+   * Permission `settings.own` (minimal). Since 1.0.
    */
   "settings.get": { args: SettingsGetArgs; value: Readonly<Record<string, unknown>> };
   /**
@@ -694,8 +698,11 @@ export interface TistyMethods {
   /**
    * Creates a task of the person's in a list the plugin reaches. From then on the plugin only
    * leaves notes on it, as on any other of theirs. A plugin kept to one list has to name it. Tisty
-   * writes it as this computer's agent, signed by the plugin, and tells the person. Permission
-   * `tasks.write` (medium). Since 1.0.
+   * writes it as this computer's agent, signed by the plugin, and tells the person. With a source
+   * that has a task already, open or done, it writes nothing and gives that one back; one the
+   * person deleted or dropped is not made again. Where two computers make it before either syncs,
+   * Tisty may keep only one, or leave both: called again with the same source, it gives back one
+   * that stands. Permission `tasks.write` (medium). Since 1.0.
    */
   "tasks.create": { args: TasksCreateArgs; value: TaskWritten };
   /**
