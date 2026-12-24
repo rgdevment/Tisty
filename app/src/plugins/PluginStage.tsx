@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { PluginAhead } from "tisty-api";
-import { fill } from "../locales";
+import { fill, t } from "../locales";
 import { importsAgents } from "./agentsImporting";
 import { writesAgents, writesHooks } from "./agentsProposing";
 import { allAhead, allowedOf } from "./ahead";
@@ -67,6 +67,8 @@ export default function PluginStage({
   const into = useRef<HTMLDivElement>(null);
   const [covered, setCovered] = useState(true);
   const [busy, setBusy] = useState(true);
+  const [stopped, setStopped] = useState(false);
+  const [times, setTimes] = useState(0);
   const { plugins, loaded } = useHosted();
   const shown = viewOf(plugins, plugin, view);
   const gone = useRef(onGone);
@@ -87,8 +89,10 @@ export default function PluginStage({
   const opening = shown?.item.opening ?? "tisty";
   const asks = useRef<readonly PluginAhead[]>([]);
   asks.current = shown?.item.ahead ?? [];
+  // biome-ignore lint/correctness/useExhaustiveDependencies: opened again, it is another page
   useEffect(() => {
     if (!owner || !entry || !into.current) return;
+    setStopped(false);
     // A view the person already left may not move the window when its answer comes late.
     let here = true;
     const gesture = oneGesture();
@@ -140,6 +144,12 @@ export default function PluginStage({
         acting: () => here && gesture.recent(),
         hand,
         onActed: gesture.made,
+        onStopped: (fault) => {
+          if (!here || !fault) return;
+          setCovered(false);
+          setBusy(false);
+          setStopped(true);
+        },
       },
     );
     mounted.frame.className = "h-full w-full border-0";
@@ -152,7 +162,7 @@ export default function PluginStage({
       ahead.stop();
       mounted.stop();
     };
-  }, [owner, entry, near, ownHeader, opening]);
+  }, [owner, entry, near, ownHeader, opening, times]);
 
   if (!shown) return null;
   const [title, whose] = viewNames(shown);
@@ -173,9 +183,29 @@ export default function PluginStage({
           {whose && <span className="text-[12.5px] text-faint">{whose}</span>}
         </header>
       )}
-      <div className="relative min-h-0 flex-1">
+      {stopped && (
+        <div className="flex flex-1 items-center justify-center p-8">
+          <div className="max-w-[420px] text-center" role="alert">
+            <p className="text-[13px] font-semibold text-ink">
+              {fill("pluginViewStopped", shown.plugin.name)}
+            </p>
+            <button
+              type="button"
+              onClick={() => setTimes((one) => one + 1)}
+              className="mt-4 rounded-[10px] border border-line px-3 py-1.5 text-[12.5px] text-soft hover:bg-hover hover:text-ink"
+            >
+              {t("pluginViewAgain")}
+            </button>
+          </div>
+        </div>
+      )}
+      <div className={stopped ? "hidden" : "relative min-h-0 flex-1"}>
         <div ref={into} className="h-full" />
-        <ViewLoading key={`${owner}/${entry}`} busy={busy} waited={waited && opening === "tisty"} />
+        <ViewLoading
+          key={`${owner?.id}/${entry}/${times}`}
+          busy={busy}
+          waited={waited && opening === "tisty"}
+        />
         {covered && opening === "until-asked" && (
           <ViewCover view={shown.item} header={ownHeader} waited={waited} />
         )}

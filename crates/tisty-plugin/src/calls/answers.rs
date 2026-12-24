@@ -15,7 +15,7 @@ pub struct Listed<T> {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "What to send back as after for the page that follows, or null when this is the last."
+            description = "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null."
         )
     )]
     pub next: Option<String>,

@@ -1,10 +1,10 @@
 {
   "api": "1.0.0",
   "files": {
-    "README.md": "f64cff6788253a275ca666fd3a4b5ddfe688edf4c1a6df61859741d4310448e1",
-    "api.d.ts": "379675ac4555123adc1d6c33daf8f083155ff513c79b61d0da72e3e0b0fc321c",
+    "README.md": "6be7c205f76d1dff4267cf5f6a4b26ad3163a30a8b1a89188fac296b35767a98",
+    "api.d.ts": "fece229630ab713c5bdb7813f259eb4bed13ae54139d3d148d0bd2306fb2d332",
     "base.mjs": "6615e4c725aed13f88b6f501660784d7f8c355f76eec6ea93238dffbf8201197",
-    "bridge.ts": "ab5abd0fafe8c2d7040a673e482f969d3f95b65168970fb0dd377c5ae0f0e994",
+    "bridge.ts": "5f00e4ad8d3b90642e33aed0bf0c1059a324d5eaaf4b662e6d324d546eb3b5b7",
     "check.mjs": "1d8040b7127081dfe25474cead0a373c834daef08f32baaad0f629de88ebbc0b",
     "coverage.mjs": "921510b80b8a48d870d79079818bd08f7a4c043de8f4dde93b85ef8087c580a6",
     "deps.mjs": "094da7f4534b96561eba290cca76c82704946b7e9a6d9c80e5e41be6fa864713",

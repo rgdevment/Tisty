@@ -104,7 +104,7 @@ fn declared(cache: &Path, community: bool, backs: Backs<'_>) -> BTreeMap<String,
             approved::let_in(cache, id, SERVED, community, backs)
         })
         .flat_map(|(record, manifest, package)| {
-            let locales = locale::read(&manifest, &package).unwrap_or_default();
+            let locales = locale::readable(&manifest, &package);
             manifest.documents.into_iter().map(move |one| {
                 let titles = locales
                     .iter()

@@ -436,7 +436,10 @@ export interface ListCard {
 export interface ListOfDocCard {
   /** What this page holds. */
   readonly items: readonly DocCard[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list at once, and this is always null.
+   */
   readonly next: string | null;
 }
 
@@ -444,7 +447,10 @@ export interface ListOfDocCard {
 export interface ListOfFolderCard {
   /** What this page holds. */
   readonly items: readonly FolderCard[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list at once, and this is always null.
+   */
   readonly next: string | null;
 }
 
@@ -452,7 +458,10 @@ export interface ListOfFolderCard {
 export interface ListOfListCard {
   /** What this page holds. */
   readonly items: readonly ListCard[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list at once, and this is always null.
+   */
   readonly next: string | null;
 }
 
@@ -460,7 +469,10 @@ export interface ListOfListCard {
 export interface ListOfTaskCard {
   /** What this page holds. */
   readonly items: readonly TaskCard[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list at once, and this is always null.
+   */
   readonly next: string | null;
 }
 
@@ -468,7 +480,10 @@ export interface ListOfTaskCard {
 export interface ListOfTaskNote {
   /** What this page holds. */
   readonly items: readonly TaskNote[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list at once, and this is always null.
+   */
   readonly next: string | null;
 }
 
@@ -476,7 +491,10 @@ export interface ListOfTaskNote {
 export interface ListOfTaskRecord {
   /** What this page holds. */
   readonly items: readonly TaskRecord[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list at once, and this is always null.
+   */
   readonly next: string | null;
 }
 

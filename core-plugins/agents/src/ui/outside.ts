@@ -9,6 +9,7 @@ import type { Now, With } from "./actions.ts";
 import { glyph } from "./icons.ts";
 import { compared as comparing } from "./lines.ts";
 import { button, line, readOnly, sometimes } from "./parts.ts";
+import { fileSaid } from "./saying/places.ts";
 
 const HAND: Record<Exclude<AgentHand, "agent">, Word> = {
   here: "agentSideHere",
@@ -114,7 +115,7 @@ export function outside({ path }: AgentPlace, tools: With) {
     const file = inFile(now, words);
     say(title, t(titleOf(now)));
     readOnly(said, [
-      line(fill("agentOutsideWhere", path)),
+      line(fill("agentOutsideWhere", fileSaid(path))),
       ...(isBoth
         ? [made("ul", {}, ...[wrote, file].flatMap((side) => (side ? [made("li", {}, side)] : [])))]
         : []),

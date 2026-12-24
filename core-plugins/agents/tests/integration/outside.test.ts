@@ -10,6 +10,7 @@ import {
   DOC,
   doc,
   offered,
+  onScreen,
   outside,
   place,
   says,
@@ -27,6 +28,7 @@ describe("a file changed outside Tisty", () => {
   it("says how many lines differ, compares them and shows the whole file", async (t) => {
     const { mine, frame, press } = await card(t, edited());
     assert.deepEqual(sent(mine, "agents.getDiff"), [{ id: DOC, path: PATH }]);
+    await says(frame, `${onScreen("~/.claude/CLAUDE.md")} no longer says what this document says.`);
     await says(frame, "Lines that differ: 2");
     assert.equal(await count(frame, "pre"), 0);
     await press("See the file");

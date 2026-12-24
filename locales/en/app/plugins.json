@@ -181,6 +181,8 @@
   "pluginBlockRefuse": "Change nothing",
   "pluginBlockStopped": "{{name}} stopped, so this window no longer answers.",
   "pluginBlockStoppedLost": "{{name}} stopped, and what you had not saved in this window was lost.",
+  "pluginViewStopped": "{{name}} stopped, so this view no longer answers.",
+  "pluginViewAgain": "Open it again",
   "pluginBlockUnsaved": "Not saved yet",
   "pluginBlockSaved": "Saved",
   "pluginBlockImageSaved": "Image saved",

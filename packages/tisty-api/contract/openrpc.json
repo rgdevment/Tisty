@@ -6210,7 +6210,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
             "type": [
               "string",
               "null"
@@ -6234,7 +6234,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
             "type": [
               "string",
               "null"
@@ -6258,7 +6258,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
             "type": [
               "string",
               "null"
@@ -6282,7 +6282,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
             "type": [
               "string",
               "null"
@@ -6308,7 +6308,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
             "type": [
               "string",
               "null"
@@ -6332,7 +6332,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
             "type": [
               "string",
               "null"
@@ -6356,7 +6356,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
             "type": [
               "string",
               "null"
@@ -6380,7 +6380,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
             "type": [
               "string",
               "null"
@@ -6404,7 +6404,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
             "type": [
               "string",
               "null"
@@ -6428,7 +6428,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
             "type": [
               "string",
               "null"
@@ -6452,7 +6452,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
             "type": [
               "string",
               "null"
@@ -6476,7 +6476,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
             "type": [
               "string",
               "null"
@@ -19733,7 +19733,7 @@
       "x-tisty-errors": {
         "agents-off": "The person turned assistants off in Settings, Agents.",
         "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
-        "busy": "It changed the tasks too many times in a while.",
+        "busy": "Someone else is writing in the tasks right now, or the plugin changed them too many times in a while.",
         "denied": "The plugin lacks the permission.",
         "invalid": "The title is missing, a limit is passed, or no list is named by a plugin kept to one.",
         "missing": "There is no such list, or it is out of the reach of the plugin."
@@ -19845,7 +19845,7 @@
       "x-tisty-errors": {
         "agents-off": "The person turned assistants off in Settings, Agents.",
         "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
-        "busy": "It changed the tasks too many times in a while.",
+        "busy": "Someone else is writing in the tasks right now, or the plugin changed them too many times in a while.",
         "denied": "The plugin lacks the permission.",
         "invalid": "The text is missing or passes its limit.",
         "locked": "The task is closed.",

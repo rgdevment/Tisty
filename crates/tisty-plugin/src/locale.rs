@@ -464,6 +464,18 @@ fn one(file: &str, bytes: &[u8], manifest: &Manifest) -> Result<Said, Refusal> {
 
 // Read with the package, so its words are signed with it: a review covers every file the print does.
 pub fn read(manifest: &Manifest, package: &Package) -> Result<Locales, Refusal> {
+    each(manifest, package).collect()
+}
+
+/// What a plugin already let in says, without the languages that do not read: Tisty may come to speak one it never checked.
+pub fn readable(manifest: &Manifest, package: &Package) -> Locales {
+    each(manifest, package).filter_map(Result::ok).collect()
+}
+
+fn each<'a>(
+    manifest: &'a Manifest,
+    package: &'a Package,
+) -> impl Iterator<Item = Result<(String, Said), Refusal>> + 'a {
     TONGUES
         .iter()
         .filter_map(|tongue| {
@@ -480,7 +492,6 @@ pub fn read(manifest: &Manifest, package: &Package) -> Result<Locales, Refusal> 
             })?;
             Ok(((*tongue).to_owned(), one(&file, bytes, manifest)?))
         })
-        .collect()
 }
 
 #[cfg(test)]

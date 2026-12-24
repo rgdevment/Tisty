@@ -12,7 +12,7 @@ pub const MOST_RUNNING: usize = 16;
 const LONGEST_CALL: usize = 64;
 pub const MOST_EARLY: usize = 64;
 
-// Under the 30 seconds closing Tisty gives what is left to write, and over what any save of Tisty's takes.
+// Over what any save of Tisty's takes. With the while of the tasks added, still under the 30 seconds closing Tisty waits.
 const PATIENCE: Duration = Duration::from_secs(10);
 const AGAIN: Duration = Duration::from_millis(100);
 const AGAIN_AT_MOST: Duration = Duration::from_secs(1);
@@ -156,8 +156,11 @@ pub fn waits(method: Method) -> bool {
         || matches!(method, Method::StoreSet | Method::StoreDelete)
 }
 
-pub fn patience() -> Instant {
-    Instant::now() + PATIENCE
+// One past the pace of the tasks waits that while out too: given up sooner, those sent after it would land without it.
+pub fn patience(method: Method) -> Option<Instant> {
+    let paced = crate::plugin_tasks::answers(method) || method == Method::DocsMoveEntry;
+    let pace = paced.then_some(crate::plugin_tasks::A_WHILE);
+    waits(method).then(|| Instant::now() + PATIENCE + pace.unwrap_or_default())
 }
 
 /// Makes it again while Tisty is busy, since a write told so wrote nothing. Between two tries it holds no place.

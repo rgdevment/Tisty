@@ -941,7 +941,10 @@ export type HookWarning =
 export interface ListOfAgentRow {
   /** What this page holds. */
   readonly items: readonly AgentRow[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list at once, and this is always null.
+   */
   readonly next: string | null;
 }
 
@@ -949,7 +952,10 @@ export interface ListOfAgentRow {
 export interface ListOfHookListed {
   /** What this page holds. */
   readonly items: readonly HookListed[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list at once, and this is always null.
+   */
   readonly next: string | null;
 }
 
@@ -957,7 +963,10 @@ export interface ListOfHookListed {
 export interface ListOfSkillFolder {
   /** What this page holds. */
   readonly items: readonly SkillFolder[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list at once, and this is always null.
+   */
   readonly next: string | null;
 }
 
