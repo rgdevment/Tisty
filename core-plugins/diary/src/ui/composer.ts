@@ -52,6 +52,8 @@ export function composer(first: Words, { keep, typed, sent: told }: Actions): Co
   const draw = () => {
     text.placeholder = note ? words.note(NOTE_AT_MOST) : words.writing;
     text.ariaLabel = note ? words.stick : words.writing;
+    if (note) text.maxLength = NOTE_AT_MOST;
+    else text.removeAttribute("maxlength");
     stick.ariaPressed = String(note);
     name(stick, words.stick);
     name(send, words.keep);
@@ -98,6 +100,7 @@ export function composer(first: Words, { keep, typed, sent: told }: Actions): Co
   send.addEventListener("click", () => void keepIt());
   stick.addEventListener("click", () => writeNote(!note));
   text.addEventListener("input", () => {
+    whyNot = "";
     draw();
     typed();
   });
