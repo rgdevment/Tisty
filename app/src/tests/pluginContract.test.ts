@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { NUMBERS } from "../plugins/api";
 import { BridgeRefusal, CALL_TIMEOUT_MS } from "../plugins/bridge";
 import { refused, writes } from "../plugins/methods";
 import { askedOf } from "../plugins/opening";
+import { above } from "./above";
 
 vi.mock("../api/plugins", () => ({
   pluginCall: vi.fn(),
@@ -21,7 +21,7 @@ interface Method {
 }
 
 const CONTRACT = JSON.parse(
-  readFileSync(resolve(process.cwd(), "../packages/tisty-api/contract/openrpc.json"), "utf8"),
+  readFileSync(above("packages/tisty-api/contract/openrpc.json"), "utf8"),
 ) as {
   methods: Method[];
   components: { errors: Record<string, { code: number; message: string }> };

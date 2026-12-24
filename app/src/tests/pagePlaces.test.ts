@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { patched } from "../ui/pagePatching";
@@ -10,6 +10,7 @@ import {
   placesSettled,
   placeWritten,
 } from "../ui/pagePlaces";
+import { above } from "./above";
 import { near, type Span } from "./nearing";
 
 // A toy core: blocks apart by a blank line, a quote holding its paragraph, a picture with a card for it.
@@ -346,7 +347,7 @@ describe("the places a key moves, read only through the page's places", () => {
   });
 
   it("never reads, writes or looks a place up by its words anywhere else", () => {
-    const roots = ["src", "../packages"].filter((one) => existsSync(one));
+    const roots = ["src", above("packages")];
     const guilty = roots.flatMap(walk).filter((one) => judged(readFileSync(one, "utf8")));
 
     expect(guilty).toEqual([]);

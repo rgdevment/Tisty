@@ -7,7 +7,7 @@ import {
   statementsOf,
   writeFlow,
 } from "./flow";
-import { formedNode, type Shape } from "./flowshapes";
+import { formedNode, type Shape, wordsOf } from "./flowshapes";
 import type { Direction } from "./graphlayout";
 import { names } from "./naming";
 import { placed as placedIn, type Spot } from "./places";
@@ -183,7 +183,7 @@ export const linked = (flow: Flow, from: string, to: string): FlowAltered => {
 export const ARROWS = ["-->", "---", "-.->", "==>"] as const;
 
 const linkText = (arrow: string, label: string) =>
-  label ? `${arrow}|${label.replace(/\|/g, "/")}|` : arrow;
+  label ? `${arrow}|${wordsOf(label.replace(/\|/g, "/"))}|` : arrow;
 
 export const edgeChanged = (
   flow: Flow,
@@ -291,11 +291,14 @@ export const nodeRemoved = (flow: Flow, id: string): FlowAltered | null => {
   };
 };
 
-export const groupAdded = (flow: Flow, title: string): FlowAltered => {
-  const id = unique(
+const unusedGroup = (flow: Flow) =>
+  unique(
     "g",
-    flow.groups.map((one) => one.id),
+    [...flow.groups, ...flow.nodes].map((one) => one.id),
   );
+
+export const groupAdded = (flow: Flow, title: string): FlowAltered => {
+  const id = unusedGroup(flow);
   const lines = [`subgraph ${id} [${title}]`, "end"];
   return { body: inserted(flow, lines, null), picked: { kind: "group", id } };
 };
@@ -303,11 +306,12 @@ export const groupAdded = (flow: Flow, title: string): FlowAltered => {
 export const groupRenamed = (flow: Flow, id: string, title: string): FlowAltered => {
   const group = flow.groups.find((one) => one.id === id);
   if (!group || !title.trim()) return { body: flow.body, picked: { kind: "group", id } };
-  const plain = !/["[\]]/.test(title);
-  const said = `${indentOf(flow.body[group.open])}subgraph ${id} [${plain ? title.trim() : `"${title.replace(/"/g, "#quot;").trim()}"`}]`;
+  // A lane named only by its title has it for an id, which Mermaid takes before `[…]` only when it is one word.
+  const own = /^[\p{L}\p{N}_-]+$/u.test(id) ? id : unusedGroup(flow);
+  const said = `${indentOf(flow.body[group.open])}subgraph ${own} [${wordsOf(title.trim())}]`;
   return {
     body: flow.body.map((line, at) => (at === group.open ? said : line)),
-    picked: { kind: "group", id },
+    picked: { kind: "group", id: own },
   };
 };
 

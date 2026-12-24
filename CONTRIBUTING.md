@@ -138,7 +138,7 @@ mentions of tools. A new advisory in a dependency is a warning.
 
 The maintainer's own pull requests leave macOS and SonarCloud to `main`, and
 Dependabot's skip SonarCloud. **Mutation testing** runs on no pull request: it
-goes through the whole code on Mondays and Thursdays.
+goes through the whole code on Saturdays.
 
 ## Style and tests
 

@@ -171,7 +171,7 @@ const linkAt = (said: string, from: number): Linked | null => {
   if (worded)
     return {
       arrow: wordedArrow(worded[1], worded[4]),
-      label: worded[3],
+      label: unquoted(worded[3]),
       start: from,
       end: from + worded[0].length,
     };
@@ -181,7 +181,7 @@ const linkAt = (said: string, from: number): Linked | null => {
   const piped = at(PIPED, said, end);
   return {
     arrow: bare[0],
-    label: piped ? piped[1].trim() : "",
+    label: piped ? unquoted(piped[1].trim()) : "",
     start: from,
     end: piped ? end + piped[0].length : end,
   };
@@ -239,7 +239,7 @@ const DIRECTION = /^\s*(flowchart|graph)(?:-[\w-]+)?(?:\s+(TB|TD|BT|LR|RL))?\b/;
 
 const groupNamed = (said: string): { id: string; title: string } => {
   const found = /^([\p{L}\p{N}_-]+)\s*\[\s*("?)(.*?)\2\s*\]$/u.exec(said);
-  if (found) return { id: found[1], title: found[3] };
+  if (found) return { id: found[1], title: found[3].replace(/#quot;/g, '"') };
   return { id: said.replace(/^"|"$/g, ""), title: said.replace(/^"|"$/g, "") };
 };
 

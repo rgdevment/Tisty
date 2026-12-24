@@ -57,9 +57,12 @@ test("the four kinds the window works on are drawn by hand, their starts too, an
 test("Mermaid draws what its own drawing fails to", async (t) => {
   const page = await drawer(t);
   await page.frame.evaluate(() => {
-    const real = window.getComputedStyle;
+    const real = window.getComputedStyle.bind(window);
+    let times = 0;
     window.getComputedStyle = (...asked) => {
-      window.getComputedStyle = real;
+      times += 1;
+      // The first is only to look for a drawing already made.
+      if (times !== 2) return real(...asked);
       throw new Error(`cannot draw ${asked.length}`);
     };
   });
@@ -194,4 +197,65 @@ test("a drawing that failed does not stop the ones behind it", async (t) => {
 
   assert.equal(one, null);
   assert.notEqual(another, null);
+});
+
+const numbered = (at: number) => `sequenceDiagram\n  A->>B: number ${at}\n`;
+
+test("a drawing already made in a look is given again without asking Mermaid", async (t) => {
+  const page = await drawer(t);
+
+  const first = await page.draw(SEQUENCE);
+  const again = await page.draw(SEQUENCE);
+  await page.draw(SEQUENCE, true);
+  await page.draw(SEQUENCE, true);
+
+  assert.equal(again, first);
+  assert.equal((await lent(page.frame)).length, 2);
+});
+
+test("two asks for the same drawing at once make it once", async (t) => {
+  const page = await drawer(t);
+
+  const [one, another] = await Promise.all([page.draw(SEQUENCE), page.draw(SEQUENCE)]);
+
+  assert.ok(one);
+  assert.equal(another, one);
+  assert.equal((await lent(page.frame)).length, 1);
+});
+
+test("the last 64 drawings are kept, and the one unused for longest is let go", async (t) => {
+  const page = await drawer(t);
+  const drawnByNow = async () => (await lent(page.frame)).length;
+  for (let at = 0; at < 64; at += 1) await page.draw(numbered(at));
+
+  await page.draw(numbered(0));
+  assert.equal(await drawnByNow(), 64);
+  await page.draw(numbered(64));
+  await page.draw(numbered(0));
+  assert.equal(await drawnByNow(), 65);
+  await page.draw(numbered(1));
+
+  assert.equal(await drawnByNow(), 66);
+});
+
+test("words that say the name of their own drawing are not kept, so renaming never changes them", async (t) => {
+  const page = await drawer(t);
+  const source = "sequenceDiagram\n  A->>B: diagram-1\n";
+
+  await page.draw(source);
+  await page.draw(source);
+
+  assert.equal((await lent(page.frame)).length, 2);
+});
+
+test("a drawing made in another font is made again", async (t) => {
+  const page = await drawer(t);
+  await page.draw(SEQUENCE);
+  await page.frame.evaluate(() => {
+    document.body.style.fontFamily = "monospace";
+  });
+
+  await page.draw(SEQUENCE);
+
+  assert.equal((await lent(page.frame)).length, 2);
 });

@@ -3,6 +3,7 @@ import type { Words } from "../words/index.ts";
 import { type Draw, fontNow } from "./drawing.ts";
 import { menu } from "./menu.ts";
 import { svgFor } from "./studio/read";
+import type { Why } from "./why.ts";
 
 export interface Images {
   save(kind: ImageKind, svg: string): Promise<boolean>;
@@ -14,6 +15,7 @@ interface Exported {
   readonly dark: boolean;
   readonly draw: Draw;
   readonly images: Images;
+  readonly why: Why;
 }
 
 interface Hears {
@@ -44,26 +46,35 @@ export function exportMenu(
   words: Words,
   { done, failed, closed }: Hears,
 ): HTMLElement {
-  const { dark, images } = exported;
+  const { dark, images, why } = exported;
+  const { notPainted, notTaken, notWritten, tooBig } = words;
   const drawn = drawnAhead(exported);
   // Trying again is of no use where there is nothing to draw, so it is told apart.
-  const taking = async (drawing: Promise<string>, take: (svg: string) => Promise<void>) => {
+  const taking = async (
+    drawing: Promise<string>,
+    take: (svg: string) => Promise<void>,
+    reasons: Parameters<Why>[1],
+  ) => {
     const svg = await drawing.catch(() => null);
     if (svg === null) return failed(words.notDrawn);
-    await take(svg).catch(() => failed(words.notExported));
+    await take(svg).catch((error: unknown) => failed(why(error, reasons) ?? words.notExported));
   };
   const save = (way: WayName) => {
     const { kind, dark: inDark, ground } = WAYS[way];
-    void taking(drawn(inDark, ground), async (svg) => {
+    const saving = async (svg: string) => {
       if (await images.save(kind, svg)) done(words.exported);
-    });
+    };
+    const invalid = kind === "svg" ? notTaken : notPainted;
+    void taking(drawn(inDark, ground), saving, { invalid, "too-big": tooBig, failed: notWritten });
   };
   // A copy is pasted wherever, so it keeps the ground of the theme it was copied in.
-  const copy = () =>
-    void taking(drawn(dark, true), async (svg) => {
+  const copy = () => {
+    const copying = async (svg: string) => {
       await images.copy(svg);
       done(words.copiedImage);
-    });
+    };
+    void taking(drawn(dark, true), copying, { invalid: notPainted, "too-big": tooBig });
+  };
   const ways = (Object.keys(WAYS) as WayName[]).map((way) => ({
     label: words[way],
     pick: () => save(way),

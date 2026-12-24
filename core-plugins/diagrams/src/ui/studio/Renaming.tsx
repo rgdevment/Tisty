@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useTyping } from "./handing";
+import { leftToSave, useTyping } from "./handing";
 
 export default function Renaming({
   text,
@@ -33,6 +33,7 @@ export default function Renaming({
       className={`nodrag nopan rounded border border-accent bg-sheet px-1.5 text-[13px] text-ink outline-none ${className}`}
       onInput={typing}
       onKeyDown={(e) => {
+        if (leftToSave(e)) return;
         e.stopPropagation();
         if (e.key === "Enter") finish(e.currentTarget.value);
         if (e.key === "Escape") finish(null);

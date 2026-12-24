@@ -242,6 +242,10 @@ export const unquoted = (value: string) =>
     '"',
   );
 
+/** The words of an arrow or of a lane, in quotes where Mermaid could not read them bare, or not as Markdown. */
+export const wordsOf = (text: string) =>
+  /["()[\]{}|]|^`/.test(text) ? `"${text.replace(/"/g, "#quot;")}"` : text;
+
 const ESCAPED: Record<string, string> = { n: "\n", t: "\t" };
 
 // Mermaid reads `@{ … }` as YAML, so its quoting rules apply, then its own `#quot;`.
