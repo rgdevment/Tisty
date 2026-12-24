@@ -235,6 +235,7 @@ vi.mock("../ui/Sheet", () => ({
 }));
 
 beforeEach(() => {
+  tellWent([]);
   store.stood = [];
   for (const file of ["a3f1-0001", "a3f1-0002", "a3f1-0003"]) {
     cut(file);
@@ -1903,6 +1904,49 @@ describe("an agent's document", () => {
     await waitFor(() => expect(store.writes.length).toBeGreaterThan(0), { timeout: 3000 });
     const last = store.writes[store.writes.length - 1];
     expect(last?.body).toBe("---\nagent: claude/rule/CLAUDE.md\n---\n# Reglas\n\nSé muy breve.\n");
+  });
+
+  it("is a document like any other while the person has Agents off, and has its card back with it", async () => {
+    tellWent(["agents"]);
+    render(
+      <Docs
+        open="a3f1-0009"
+        known={agentKnown}
+        folders={folders as never}
+        onKept={vi.fn()}
+        onError={vi.fn()}
+      />,
+    );
+    const editor = (await screen.findByLabelText("editor")) as HTMLTextAreaElement;
+    await waitFor(() => expect(editor.readOnly).toBe(false), { timeout: 3000 });
+    expect(editor.value).toBe(RULE);
+    expect(screen.getByTestId("sheet").hasAttribute("data-agent")).toBe(false);
+    expect(screen.queryByLabelText("Agent file")).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "What you can do with this file" })).toBeNull();
+    expect(store.writes).toEqual([]);
+
+    act(() => tellWent([]));
+    expect(
+      await screen.findByRole("navigation", { name: "What you can do with this file" }),
+    ).toBeTruthy();
+    expect(screen.getByTestId("sheet").hasAttribute("data-agent")).toBe(true);
+  });
+
+  it("is only read while Agents is off when the agent writes it itself", async () => {
+    store.agent = { ...(store.agent as object), kind: "memory" };
+    tellWent(["agents"]);
+    render(
+      <Docs
+        open="a3f1-0009"
+        known={agentKnown}
+        folders={folders as never}
+        onKept={vi.fn()}
+        onError={vi.fn()}
+      />,
+    );
+    const editor = (await screen.findByLabelText("editor")) as HTMLTextAreaElement;
+    await new Promise((done) => setTimeout(done, 300));
+    expect(editor.readOnly).toBe(true);
   });
 
   describe("a hook", () => {

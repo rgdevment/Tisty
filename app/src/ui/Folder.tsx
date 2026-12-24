@@ -15,7 +15,8 @@ import { countedAs, dateOf, longAgo, shortStamp } from "../format";
 import type { KnownAgents } from "../knownAgents";
 import { led } from "../leading";
 import { fill, perCount, t } from "../locales";
-import { AGENTS_PLUGIN } from "../officialPlugins";
+import { useAgentsWork } from "../plugins/agentsWork";
+import { useWent } from "../plugins/went";
 import { weighed } from "../previews";
 import { atRandom, type Recalled, useForgotten } from "../useForgotten";
 import AgentDrafts from "./AgentDrafts";
@@ -70,7 +71,9 @@ export default function Folder({
   const isAgents = !!folder && folder.id === root;
   const global = holdsTistySkills(folder, folders);
   const stance = useAgentsState(isAgents || global ? root : null);
-  const stage = isAgents ? agentsStage(root, stance) : null;
+  const works = useAgentsWork();
+  const went = useWent("agents");
+  const stage = isAgents && !went ? agentsStage(root, stance) : null;
   const skillsRow = useSkillsRow(stance);
   const waiting = useMemoryWaiting(!!folder && agentsTree(folders).has(folder.id));
   const tistySkillsHere = global && skillsRow;
@@ -349,9 +352,9 @@ export default function Folder({
               {folder ? folderShown(folder, folders) : t("unfiled")}
             </button>
           </h1>
-          {AGENTS_PLUGIN && (stage === "brought" || stage === "syncs") && <AgentsRefresh />}
+          {works && (stage === "brought" || stage === "syncs") && <AgentsRefresh />}
         </div>
-        {AGENTS_PLUGIN && stage === "brought" && (
+        {works && stage === "brought" && (
           <p className="mt-1 text-[12.5px] text-faint">
             {t("agentsNotSynced")} ·{" "}
             <button
@@ -376,7 +379,7 @@ export default function Folder({
           )}
         </p>
 
-        <AgentDrafts active={isAgents} />
+        <AgentDrafts active={isAgents && !went} />
 
         {under.map((one) => {
           const closed = shut.has(one.id);

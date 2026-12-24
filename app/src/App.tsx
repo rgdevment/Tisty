@@ -12,6 +12,7 @@ import { destinations } from "./folders";
 import { cameFrom } from "./guide/help";
 import { fill, t } from "./locales";
 import { AGENTS_PLUGIN } from "./officialPlugins";
+import { useAgentsWork } from "./plugins/agentsWork";
 import { finderOf } from "./plugins/finding";
 import { useNativeBrain } from "./plugins/nativeBrain";
 import PluginHost from "./plugins/PluginHost";
@@ -61,6 +62,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
   const shown = data ? deskOf(held, data) : null;
   const acting = useDeskActsHeld(held, shown);
   const nativeBrain = useNativeBrain();
+  const agentsWork = useAgentsWork();
   const offered = useOffered(shown?.ready ?? null);
   if (!data || !shown) {
     return (
@@ -189,7 +191,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
             <Layers parcels={desk.parcels.shown} />
             <News />
             {AGENTS_PLUGIN && <AgentsKeeper />}
-            {AGENTS_PLUGIN && <AgentsDropping />}
+            {agentsWork && <AgentsDropping />}
             {PLUGINS && (
               <PluginHost
                 onOpen={findAsked}

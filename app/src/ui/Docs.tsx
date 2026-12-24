@@ -100,7 +100,7 @@ import { CompactBar, MarkBar, StirredBar } from "./Tidied";
 import Tongues, { standingHead } from "./Tongues";
 import { sameTailless } from "./tails";
 import { cardFor, useAgentShelf } from "./useAgentCard";
-import { useAgentDoc } from "./useAgentDoc";
+import { uncarded, useAgentDoc } from "./useAgentDoc";
 import { useCardsShown } from "./useCardsShown";
 import { useDocFacts } from "./useDocFacts";
 import { useEarlier } from "./useEarlier";
@@ -535,15 +535,18 @@ export default function Docs({
   const diaryWent = useWent("diary");
   const ideasWent = useWent("ideas");
   const inDiary = Boolean(own?.diary) && !diaryWent && !sheetHere.plain && !ownSheet;
-  const agent = useAgentDoc(open?.file ?? null, body);
+  const agentsWent = useWent("agents");
+  const carded = useAgentDoc(open?.file ?? null, body);
+  const agent = agentsWent ? uncarded(carded) : carded;
   const { reader, still } = useStill(open?.file, bolted, inDiary || ownSheet, agent);
   const facts = useDocFacts(open?.file, saved);
   // An agent's file is kept byte for byte, so the paper it is shown on stays on this computer.
-  const laidHere = still || agent.held || agent.doc !== null;
+  const ofAgent = carded.held || carded.doc !== null;
+  const laidHere = still || ofAgent;
   // An agent's file has its own card and no column: what the column told is on the card.
   const agentsHold = useMemo(() => agentsTree(folders), [folders]);
   const inAgents = agentsHold.has(own?.folder ?? "");
-  const agentShown = agent.doc !== null || (agent.held && inAgents) || agent.writing;
+  const agentShown = agent.doc !== null || (!agentsWent && agent.held && inAgents) || agent.writing;
   const shelf = useAgentShelf(open?.file ?? null);
   const shownTitle = agent.doc?.label || called;
 
@@ -594,7 +597,7 @@ export default function Docs({
     lodged: {
       agents: inAgents,
       diary: Boolean(own?.diary),
-      agentFile: agent.doc !== null || agent.held,
+      agentFile: ofAgent,
     },
     file: open?.file,
     tags,
@@ -672,7 +675,7 @@ export default function Docs({
       onKept(said);
     },
     onEmptied: () => setBackable(false),
-    agentFile: agent.doc ? { restores: agent.doc.kind !== "memory" } : undefined,
+    agentFile: carded.doc ? { restores: carded.doc.kind !== "memory" } : undefined,
     onError: (e) => onError(saidPlainly(e)),
   });
 
@@ -726,11 +729,13 @@ export default function Docs({
     wrote(next);
   };
   const frontsOf = agent.doc ? frontsFor(agent.doc) : [];
+  // A skill's own header would be read as Markdown it is not, so with no card it stays as text.
+  const headed = agentsWent && carded.doc?.kind === "skill";
   const viewing: Viewing =
     agentShown || plain
       ? { markdown: plain, onTurn: () => undefined }
       : {
-          markdown: Boolean(open) && markdownOf === open?.file,
+          markdown: headed || (Boolean(open) && markdownOf === open?.file),
           onTurn: (markdown) => setMarkdownOf(markdown ? (open?.file ?? null) : null),
         };
   const bars: AsksBars | undefined = open

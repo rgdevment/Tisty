@@ -6,6 +6,17 @@ const SETTLES = 1200;
 export const AGENT_DOC_STOOD = "tisty:agent-doc-stood";
 
 // The card reads files on disk, so it is asked again when the words settle or the window comes back, never on a clock.
+export type AgentHeld = ReturnType<typeof useAgentDoc>;
+
+/** The document of an agent as any other: with no card, and only read where nobody writes it here. */
+export const uncarded = (agent: AgentHeld): AgentHeld => ({
+  ...agent,
+  doc: null,
+  editing: false,
+  writing: false,
+  held: agent.held && !agent.written,
+});
+
 export function useAgentDoc(file: string | null, body: string) {
   const [doc, setDoc] = useState<{ file: string; doc: AgentDoc } | null>(null);
   const [answered, setAnswered] = useState<string | null>(null);
@@ -74,6 +85,7 @@ export function useAgentDoc(file: string | null, body: string) {
   const written = shown !== null && shown.kind !== "memory" && shown.here !== "otherComputer";
   return {
     doc: shown,
+    written,
     editing: writing && written,
     writing: isAgent && writing,
     // Held while the card is asked for; a document the core does not take for an agent's is let go.

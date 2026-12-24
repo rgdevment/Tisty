@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AGENTS_CHANGED } from "../agentsSync";
 import type { InDistro } from "../agentsWsl";
 import { adopt } from "../locales";
+import { tellWent } from "../plugins/went";
 import DistroAgents from "../ui/DistroAgents";
 
 const ipc = vi.hoisted(() => ({
@@ -47,11 +48,25 @@ const shown = (held = false) => {
 const rules = () => screen.findByRole("switch", { name: "Agents' rules and skills" });
 
 beforeEach(() => {
+  tellWent([]);
   adopt("en");
   ipc.calls = [];
 });
 
 describe("Agents inside a WSL distro", () => {
+  it("offers only Tisty's own skills while the person has Agents off", async () => {
+    asking(distro({ agents: true, running: false }));
+    tellWent(["agents"]);
+    shown();
+
+    expect(await screen.findAllByRole("switch")).toHaveLength(1);
+    expect(screen.queryByRole("switch", { name: "Agents' rules and skills" })).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+
+    act(() => tellWent([]));
+    expect(await rules()).toBeTruthy();
+  });
+
   it("turns the rules on and off with their own flag and leaves the skills alone", async () => {
     asking(distro(), { agents_wsl_set: distro({ agents: true }) });
     shown();

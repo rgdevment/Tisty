@@ -29,6 +29,7 @@ import { drafted, draftedBy, placeOf } from "./making";
 import { type Creating, openedIn } from "./plugins/creating";
 import { guideFiles } from "./plugins/handed";
 import { LENDING_CHANGED } from "./plugins/lending";
+import { hasWent } from "./plugins/went";
 import { saidPlainly } from "./refusal";
 import { cut } from "./saving";
 import { steady } from "./steady";
@@ -270,7 +271,9 @@ export function usePapers({
 
   // What a document of Agents wrote into an agent's folder is asked about in the one question that deletes it.
   const reached = async (going: Going[]): Promise<Reach | null> => {
-    if (!going.some((one) => inAgents(one.doc.folder, papers.folders))) return null;
+    // Without Agents deleting touches Tisty alone, and what was written outside stays.
+    if (hasWent("agents") || !going.some((one) => inAgents(one.doc.folder, papers.folders)))
+      return null;
     const reach = await agentsReach(going.map((one) => one.doc.id));
     const loose = reach.at.length + reach.changed.length + reach.paused.length;
     return loose > 0 ? reach : null;

@@ -137,12 +137,12 @@ export default function AgentsKeeper() {
   );
   useEffect(() => {
     const keys: string[] = JSON.parse(veiled);
-    if (keys.length === 0 || !stance || !agentsLit(stance)) return;
+    if (went || keys.length === 0 || !stance || !agentsLit(stance)) return;
     // The state held may be from before hiding stopped the sync, so it is asked again.
     agentsState()
       .then((now) => agentsLit(now) && show(...keys))
       .catch(() => undefined);
-  }, [veiled, stance]);
+  }, [veiled, stance, went]);
   const holds = papers.docs.some((one) => one.folder && tree.has(one.folder));
   // Only an AGENTS emptied while the window watched goes; one made or found empty stays.
   const held = useRef<string | null>(null);
@@ -206,7 +206,7 @@ export default function AgentsKeeper() {
     return () => window.clearTimeout(later);
   }, [print, went, setError]);
 
-  if (!asking) return null;
+  if (!asking || went) return null;
   return (
     <AgentsFirst
       more={asking === "more" || asking === "rescan"}
