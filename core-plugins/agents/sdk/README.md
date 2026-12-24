@@ -199,8 +199,28 @@ under `calls`. What passes it is refused as `too-big` or as `invalid`, as each
 call says, in Tisty and in the one of your tests.
 
 A task made from a web page takes its address as `source`, and one page makes one
-task. Tisty keeps the address whole in the task, where the person reads it: never
-send one with a key in it, or a link that works once.
+task: a page that has one already gives it back, with `created` as `false`. Tisty
+keeps the address whole in the task, where the person reads it: never send one
+with a key in it, or a link that works once. It is rare, but if two computers
+make the task of one page almost at once, before they sync, both may stay.
+
+A setting of kind `list` lets the person choose one of the lists your plugin
+reaches: `settings.get` gives its id, or `null` until they do.
+
+A key or a password goes in a setting of kind `secret`, never in one of `text`,
+which your code would read. It names one `host`, which has to be among those of
+`network.fetch`, and Tisty sends it there for you:
+
+```ts
+await call("network.fetch", {
+  url: "https://api.example.com/user",
+  secret: { as: "bearer", setting: "token" },
+});
+```
+
+`settings.get` says only `true` or `false` of it. With none saved, or one saved
+for another host, the call is refused as `unfit`, of cause `unset`: tell the
+person, and offer to open your settings.
 
 ### When it says no
 
@@ -377,7 +397,8 @@ does. A library named in `uses` draws a square, unless you give its file:
 `uses: { "mermaid@12": "path/to/library.js" }`. A sheet with no document yet is
 `mine.open("sheet.html", { sheet: { doc: null } })`. Nobody has saved a secret
 there, so `network.fetch` with one is refused as `unfit`, of cause `unset`: to
-test it saved, answer that call yourself.
+test it saved, answer that call yourself. So do with `tasks.create`, to test a
+page that has a task already.
 
 Run `npm run build` and then `npm test` while you write them. They have to run
 80 % of your code: of the lines of `src/` that go in the package, those that ran
