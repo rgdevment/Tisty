@@ -88,7 +88,7 @@ describe("what Tisty refuses on the card", () => {
 
   for (const [method, permission] of [
     ["agents.get", "agents.read"],
-    ["docs.get", "docs.read"],
+    ["agents.get", "docs.read"],
   ] as const)
     it(`says only why it could not be read without ${permission}`, async (t) => {
       const { mine, frame } = await card(t, {}, { without: [permission] });

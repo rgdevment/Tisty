@@ -90,7 +90,7 @@ describe("told again while the person is in it", () => {
     assert.deepEqual(await plan(frame), [onScreen("~/claude")]);
     await frame.page().keyboard.press("ArrowDown");
     assert.match(await chosen(frame), /^Only the shared folder/);
-    await becomes(() => plan(frame), [onScreen("~/codex")]);
+    await becomes(() => plan(frame), [onScreen("~/shared")]);
     await toldAgain(one, skillDoc);
     assert.match(await chosen(frame), /^Only the shared folder/);
   });
