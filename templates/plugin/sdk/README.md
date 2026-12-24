@@ -208,9 +208,8 @@ call says, in Tisty and in the one of your tests.
 - A read gives up after 35 seconds, more than Tisty takes to refuse one that is
   late. What writes, and what waits for the person, never gives up: made again,
   it would be done twice.
-- Two that write do give up. What `network.fetch` sends may have arrived though
-  it is refused as `failed`, after eight seconds. A `block.update` refused as
-  `timeout` may still be written.
+- `network.fetch` does give up, after eight seconds: what it sends may have
+  arrived though it is refused as `failed`.
 - What you write to one place is written in the order you sent it. A page sends
   16 at a time, and Tisty keeps up to 256 of a plugin in line: the next one is
   refused as `busy`.
