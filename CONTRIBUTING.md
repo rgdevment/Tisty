@@ -337,9 +337,11 @@ written, with what it turns off and why. The backend reads it as
 `scripts/flags-tested.test.mjs` fails if a test behind a flag is left out:
 
 ```sh
-TISTY_FLAGS=relay,phone,plugins cargo clippy -p tisty-flags -p tisty-core \
+TISTY_FLAGS=relay,phone,plugins,community_plugins cargo clippy -p tisty-flags -p tisty-core \
   -p tisty-cli -p tisty-gui --all-targets -- -D warnings
-TISTY_FLAGS=relay,phone,plugins cargo nextest run -p tisty-flags \
+TISTY_FLAGS=relay,phone,plugins,community_plugins cargo nextest run -p tisty-flags \
+  -p tisty-core -p tisty-markdown -p tisty-cli -p tisty-gui
+TISTY_FLAGS=plugins,-community_plugins cargo nextest run -p tisty-flags \
   -p tisty-core -p tisty-markdown -p tisty-cli -p tisty-gui
 TISTY_FLAGS=-brainsty_plugin,-agents_plugin cargo nextest run \
   -p tisty-flags -p tisty-core

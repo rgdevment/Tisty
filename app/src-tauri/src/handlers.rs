@@ -175,6 +175,8 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         #[cfg(tisty_flag = "plugins")]
         plugin_health::plugin_turn_on,
         #[cfg(tisty_flag = "plugins")]
+        plugin_health::plugin_turn_off,
+        #[cfg(tisty_flag = "plugins")]
         plugin_items::plugin_items,
         #[cfg(tisty_flag = "plugins")]
         plugin_items::plugin_items_forget,

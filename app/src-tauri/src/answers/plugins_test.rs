@@ -1641,6 +1641,40 @@ fn turning_community_off_closes_its_bridge_and_frame_at_once_and_keeps_the_offic
     assert_eq!(held(&session).config.plugins_community, Some(false));
 }
 
+#[cfg(not(tisty_flag = "community_plugins"))]
+#[test]
+fn a_build_that_takes_no_community_plugins_never_lets_them_in() {
+    let (_room, session, approved, live) = opened_both();
+
+    let refused = community_turned(true, &session, &approved, Some(&live)).unwrap_err();
+    assert_eq!(refused.code, "communityOff");
+    assert_eq!(held(&session).config.plugins_community, None);
+
+    held(&session)
+        .keep(|config| config.plugins_community = Some(true))
+        .unwrap();
+    assert!(!community_on(&held(&session)));
+    assert!(!community_waits(&held(&session)));
+}
+
+#[cfg(tisty_flag = "community_plugins")]
+#[test]
+fn a_community_plugin_turned_off_is_no_reason_for_a_start_that_fails() {
+    let (_room, session, approved, _) = opened_both();
+    held(&session)
+        .keep(|config| config.plugins_community = Some(true))
+        .unwrap();
+    let home = held(&session).paths.plugins();
+    std::fs::create_dir_all(home.join(RECORDS)).unwrap();
+    recorded(&home, record("acme-tidy", "1.0.0", Provenance::Reviewed)).unwrap();
+    assert!(community_waits(&held(&session)));
+
+    crate::plugin_health::turned_off(&home, &approved, None, "acme-tidy").unwrap();
+
+    assert!(!community_waits(&held(&session)));
+}
+
+#[cfg(tisty_flag = "community_plugins")]
 #[test]
 fn turning_community_on_closes_nothing_and_answers_empty() {
     let (_room, session, approved, live) = opened_both();

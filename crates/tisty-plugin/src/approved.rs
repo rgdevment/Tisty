@@ -7,7 +7,7 @@ use crate::archive::LIMITS;
 use crate::health::{HEALTH, Marks};
 use crate::manifest::{self, Manifest, id_well_formed};
 use crate::package::{Package, names_a_device};
-use crate::record::{Installed, PACKAGES, RECORDS};
+use crate::record::{Installed, PACKAGES, RECORDS, TURNED_OFF};
 
 pub const DEEPEST: usize = 32;
 
@@ -62,6 +62,16 @@ pub fn record(cache: &Path, id: &str) -> Option<Installed> {
     let bytes = std::fs::read(cache.join(RECORDS).join(format!("{id}.json"))).ok()?;
     let record: Installed = serde_json::from_slice(&bytes).ok()?;
     (record.id == id).then_some(record)
+}
+
+/// Turned off by the person, it stays installed and nothing opens it until they turn it on.
+pub fn is_turned_off(cache: &Path, id: &str) -> bool {
+    cache.join(TURNED_OFF).join(id).exists()
+}
+
+/// Installed, and yet not to be opened: a mark keeps it out, or the person turned it off.
+pub fn keeps_shut(cache: &Path, marks: &Marks, record: &Installed) -> bool {
+    marks.keeps_out(record) || is_turned_off(cache, &record.id)
 }
 
 /// The package a folder holds, read within the limits of an archive.
@@ -120,7 +130,7 @@ pub fn held(
     if marks.withdrawn(&record).is_some() {
         return Hold::Shut;
     }
-    if marks.stopped(id).is_some() {
+    if keeps_shut(cache, &marks, &record) {
         return Hold::Absent;
     }
     match package(cache, &record) {

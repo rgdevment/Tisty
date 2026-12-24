@@ -85,6 +85,8 @@ export interface Row {
   about: string | null;
   failed: boolean;
   stopped: boolean;
+  /** The person turned it off, and it stays off until they turn it on. */
+  turnedOff?: boolean;
   /** Set while a version the directory withdrew waits for the person to turn it on or remove it. */
   withdrawn?: { reason: "security" | "terms"; why: string } | null;
   granted: Asked[];

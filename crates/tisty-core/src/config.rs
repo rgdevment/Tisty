@@ -252,9 +252,20 @@ fn said_once(named: &str) -> bool {
         .insert(named.to_string())
 }
 
+/// Whether this build takes plugins Tisty did not make.
+pub const COMMUNITY_PLUGINS: bool = cfg!(all(
+    tisty_flag = "plugins",
+    tisty_flag = "community_plugins"
+));
+
 impl Config {
     pub fn muted(&self) -> &[String] {
         self.quiet.as_deref().unwrap_or_default()
+    }
+
+    /// Whether plugins from outside Tisty may load: this build has to take them, and the person to let them in.
+    pub fn community_plugins(&self) -> bool {
+        COMMUNITY_PLUGINS && self.plugins_community == Some(true)
     }
 
     pub fn asks_open_task(&self) -> bool {

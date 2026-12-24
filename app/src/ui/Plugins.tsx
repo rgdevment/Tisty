@@ -20,6 +20,7 @@ import {
   type Row,
 } from "../api/pluginKeeping";
 import { pluginsResume } from "../api/pluginStart";
+import { COMMUNITY_PLUGINS } from "../featureFlags";
 import { fill, t } from "../locales";
 import { letGo, reopened } from "../plugins/health";
 import { useHosted } from "../plugins/host";
@@ -185,23 +186,27 @@ export default function Plugins({ tell, fail }: Props) {
           </Note>
         </div>
       )}
-      <div className="border-t border-hair">
-        <Line row="pluginsCommunity" why={t("pluginsCommunityWhy")} which="pluginsCommunity">
-          <Knob
-            on={community}
-            label={t("pluginsCommunity")}
-            disabled={!listed || working}
-            onPress={() => doing("pluginsCommunity", allow(!community))}
-          />
-        </Line>
-      </div>
+      {COMMUNITY_PLUGINS && (
+        <>
+          <div className="border-t border-hair">
+            <Line row="pluginsCommunity" why={t("pluginsCommunityWhy")} which="pluginsCommunity">
+              <Knob
+                on={community}
+                label={t("pluginsCommunity")}
+                disabled={!listed || working}
+                onPress={() => doing("pluginsCommunity", allow(!community))}
+              />
+            </Line>
+          </div>
 
-      <Adding
-        off={listed !== null && !community}
-        disabled={!community || working}
-        onExplore={() => setExploring(true)}
-        onInstall={(from) => void install(from)}
-      />
+          <Adding
+            off={listed !== null && !community}
+            disabled={!community || working}
+            onExplore={() => setExploring(true)}
+            onInstall={(from) => void install(from)}
+          />
+        </>
+      )}
 
       <SettingsBand row="pluginsInstalled" which="plugins">
         {listed && listed.plugins.length === 0 && (

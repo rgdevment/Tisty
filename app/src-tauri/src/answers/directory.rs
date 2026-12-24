@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use serde::Serialize;
 use tisty_core::api::documents::guide_seal::DIRECTORY_URL;
+use tisty_core::config::COMMUNITY_PLUGINS;
 use tisty_plugin::archive::{self, LIMITS};
 use tisty_plugin::directory::{
     Directory, Entry, Fault, MOST_BYTES, delivered, read, seal_of, served_from,
@@ -149,12 +150,9 @@ pub async fn directory_open(
 ) -> Answer<Shelf> {
     let (community, cache) = {
         let now = held(&session);
-        (
-            now.config.plugins_community.unwrap_or(false),
-            now.paths.plugins(),
-        )
+        (now.config.community_plugins(), now.paths.plugins())
     };
-    if !Keyring::at(&cache).has_roots() {
+    if !COMMUNITY_PLUGINS || !Keyring::at(&cache).has_roots() {
         return Ok(shelf("noDirectory", None, community, &cache));
     }
     let (directory, cache) = elsewhere(move || (cached(&cache), cache)).await?;
@@ -222,12 +220,12 @@ pub async fn directory_refresh(
     let (community, url, cache) = {
         let now = held(&session);
         (
-            now.config.plugins_community.unwrap_or(false),
+            now.config.community_plugins(),
             now.config.plugins_directory.clone(),
             now.paths.plugins(),
         )
     };
-    if !Keyring::at(&cache).has_roots() {
+    if !COMMUNITY_PLUGINS || !Keyring::at(&cache).has_roots() {
         return Ok(shelf("noDirectory", None, community, &cache));
     }
     let url = url.unwrap_or_else(|| DIRECTORY_URL.to_owned());
@@ -300,10 +298,7 @@ pub async fn directory_install(
 ) -> Answer<Looked> {
     let (community, cache) = {
         let now = held(&session);
-        (
-            now.config.plugins_community.unwrap_or(false),
-            now.paths.plugins(),
-        )
+        (now.config.community_plugins(), now.paths.plugins())
     };
     if !community {
         return Ok(spoken("communityOff"));

@@ -32,6 +32,13 @@ vi.mock("@tauri-apps/api/event", () => ({
   emit: () => Promise.resolve(),
 }));
 
+const flags = vi.hoisted(() => ({ community: true }));
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
+  get COMMUNITY_PLUGINS() {
+    return flags.community;
+  },
+}));
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string, args?: Record<string, unknown>) => {
     ipc.calls.push({ cmd, args: args ?? {} });
@@ -93,7 +100,7 @@ const mount = async (listed: Listed) => {
   const tell = vi.fn();
   const fail = vi.fn();
   render(<Plugins tell={tell} fail={fail} />);
-  await screen.findByRole("switch", { name: t("pluginsCommunity") });
+  if (flags.community) await screen.findByRole("switch", { name: t("pluginsCommunity") });
   await waitFor(() => expect(called("plugins_listed").length).toBeGreaterThan(0));
   return { tell, fail };
 };
@@ -433,6 +440,21 @@ describe("Settings > Plugins", () => {
 
     await waitFor(() => expect(ipc.asked).toHaveLength(1));
     expect(called("plugin_look")).toEqual([]);
+  });
+
+  it("lists what is installed, with no switch and nothing to add, in a build that takes no community plugins", async () => {
+    flags.community = false;
+    try {
+      await mount(listing([row()], false));
+
+      await waitFor(() => expect(plugin("acme.tidy")).toBeTruthy());
+      expect(screen.queryByRole("switch", { name: t("pluginsCommunity") })).toBeNull();
+      expect(document.querySelector('[data-setting="pluginsAdd"]')).toBeNull();
+      for (const word of ["pluginsExplore", "pluginsInstallZip", "pluginsInstall"] as const)
+        expect(screen.queryByRole("button", { name: t(word) })).toBeNull();
+    } finally {
+      flags.community = true;
+    }
   });
 
   it("offers nothing to install while community plugins are off, and says what to turn on", async () => {
