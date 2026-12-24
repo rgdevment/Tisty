@@ -6,7 +6,7 @@ import type { Folded } from "../api/documents";
 import { asLink } from "../copying";
 import { fill, t } from "../locales";
 import { useCardHere } from "../plugins/cards";
-import PluginCard from "../plugins/PluginCard";
+import PluginCard, { CardBy } from "../plugins/PluginCard";
 import { useMinute } from "../today";
 import {
   Action,
@@ -196,7 +196,7 @@ function Notices({
 }: {
   hands: CardHands;
   body: string;
-  /** Whether Tisty also draws what the card of its own plugin says in its place. */
+  /** Whether Tisty also draws what the card of a plugin says in its place. */
   whole: boolean;
   onRepair?: () => void;
 }) {
@@ -268,6 +268,31 @@ export function AgentProposalLeft({ card, shelf }: { card: CardProps; shelf: Age
         onDiscard={() => hands.discard(proposal)}
       />
       {!hands.takes && <p className="mt-3 text-[12.5px] text-hue-amber">{t("agentLockedActs")}</p>}
+    </div>
+  );
+}
+
+/** The card of the plugin that shows the folder, where Agents is off and Tisty draws none of its own. */
+export function AgentCardLent({ card, shelf }: { card: CardProps; shelf: AgentShelf }) {
+  const hands = useAgentCard(card, shelf);
+  const lent = useCardHere(card.file, JSON.stringify([card.locked, card.doc.here]));
+  if (!lent.mounted) return null;
+  return (
+    <div className="mx-auto w-full max-w-[760px]">
+      <CardBy mounted={lent.mounted} />
+      <PluginCard
+        file={card.file}
+        mounted={lent.mounted}
+        locked={card.locked}
+        editing={card.editing}
+        rowsAbove={false}
+        stands={JSON.stringify(card.doc)}
+        onBefore={hands.before}
+        onWritten={hands.written}
+        places={card.doc.places.map((one) => one.at)}
+        onMenu={() => undefined}
+        onFailed={lent.failed}
+      />
     </div>
   );
 }
@@ -345,8 +370,7 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
   const { doc } = card;
   const state = worst(doc.places);
   const lent = useCardHere(card.file, JSON.stringify([card.locked, doc.here]));
-  const official = lent.mounted?.official ?? false;
-  const whole = !lent.waiting && !official;
+  const whole = !lent.waiting && !lent.mounted;
   const head = skill && skill.trouble === null && (
     <LinkedFact label={t("skillHead")} value={skill.header.name}>
       {headed && <Link label={t("skillHeadChange")} onClick={() => setHeadAsked(true)} />}
@@ -361,7 +385,7 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
       mounted={lent.mounted}
       locked={card.locked}
       editing={card.editing}
-      rowsAbove={official && kept}
+      rowsAbove={kept}
       stands={JSON.stringify(doc)}
       onBefore={hands.before}
       onWritten={hands.written}
@@ -451,6 +475,7 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
         </AgentFacts>
       )}
       <div className="group/facts">
+        {lent.mounted && <CardBy mounted={lent.mounted} />}
         {kept && (
           <dl className={`mt-3 bg-desk px-3.5 py-1 text-[12.5px] ${GOES_ON}`}>
             {runs}
@@ -458,7 +483,7 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
             <SharedFact shared={shared} />
           </dl>
         )}
-        {official && lentCard}
+        {lentCard}
       </div>
       <Notices
         hands={hands}
@@ -468,7 +493,6 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
       />
       {whole && skill && <SkillChecks doc={doc} body={body} />}
       {whole && <RuleCopies doc={doc} file={card.file} body={body} failed={hands.failed} />}
-      {!official && lentCard}
       {menu && (
         <PauseMenu
           at={menu.point}

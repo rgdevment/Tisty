@@ -16,10 +16,15 @@ vi.mock("@tauri-apps/api/core", () => ({
   },
 }));
 
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
+  PLUGINS: true,
+}));
+
 import { adopt, fill, t } from "../locales";
 import { setOpen, setRunner } from "../plugins/host";
 import { sheetChoices } from "../plugins/pluginChoices";
-import { chooseSheet, holderOf, seeWays, useSheetWays } from "../plugins/sheets";
+import { chooseSheet, FOLDER, holderOf, seeWays, useSheetWays } from "../plugins/sheets";
 import PluginSheets, { PluginSheetAsk } from "../ui/PluginSheets";
 
 const plugin = (id: string, over: Partial<OpenPlugin> = {}): OpenPlugin => ({
@@ -80,6 +85,19 @@ describe("what the window learns of who shows the diary and Ideas", () => {
     await act(() => seeWays([plugin("scribe", { granted: ["ui.commands"] })]));
 
     expect(called("plugin_sheet_ways")).toHaveLength(0);
+  });
+
+  it.each([
+    ["cards", { id: "file", title: "Files", root: "agents", entry: "card.html" }],
+    ["trees", { id: "agents", root: "agents", sections: [], states: [] }],
+  ])("asks Rust for a plugin that brings only %s", async (kind, one) => {
+    const { contributes } = plugin("board");
+    const only = { ...contributes, sheets: [], [kind]: [one] } as OpenPlugin["contributes"];
+    ipc.answer = () => Promise.resolve([]);
+
+    await act(() => seeWays([plugin("board", { contributes: only, granted: [`ui.${kind}`] })]));
+
+    expect(called("plugin_sheet_ways")).toHaveLength(1);
   });
 
   it("keeps what Rust says and who holds each kind", async () => {
@@ -143,6 +161,34 @@ describe("the sheets card in Settings", () => {
     expect(ideas.value).toBe("");
     expect(screen.getByText(t("brainstorm"))).toBeTruthy();
     expect(screen.getByText(t("diary"))).toBeTruthy();
+  });
+
+  it("names the row of the agents folder and Tisty as its option for no plugin", async () => {
+    await showing([way({ kind: FOLDER, plugin: undefined, others: ["other"] })]);
+    render(<PluginSheets fail={vi.fn()} />);
+
+    expect(screen.getByText(t("pluginSheetAgents"))).toBeTruthy();
+    expect(
+      within(screen.getByRole("combobox"))
+        .getAllByRole("option")
+        .map((one) => one.textContent),
+    ).toEqual([t("pluginSheetTisty"), "Name of other"]);
+  });
+
+  it.each([
+    [FOLDER, 1],
+    ["diary", 0],
+  ])("after a choice for %s reads the rows of the sidebar %i times", async (kind, times) => {
+    await showing([way({ kind, others: ["other"] })]);
+    render(<PluginSheets fail={vi.fn()} />);
+    ipc.answer = (cmd) =>
+      Promise.resolve(
+        cmd === "plugin_sheet_choose" ? [way({ kind, plugin: "other", others: ["scribe"] })] : [],
+      );
+
+    await act(() => chooseSheet(kind, "other"));
+
+    expect(called("plugin_trees")).toHaveLength(times);
   });
 
   it("hands a kind to the plugin the person picks", async () => {
@@ -217,6 +263,17 @@ describe("the question about a plugin that is new", () => {
     const dialog = await screen.findByRole("dialog");
     expect(
       within(dialog).getByText(fill("pluginSheetAskNow", t("pluginSheetCommon"))),
+    ).toBeTruthy();
+  });
+
+  it("names Tisty when no plugin shows the agents folder now", async () => {
+    await showing([way({ kind: FOLDER, plugin: undefined, others: ["other"], fresh: ["other"] })]);
+    render(<PluginSheetAsk />);
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(fill("pluginSheetAskNow", t("pluginSheetTisty")))).toBeTruthy();
+    expect(
+      within(dialog).getByText(fill("pluginSheetAskTitle", t("pluginSheetAgents"))),
     ).toBeTruthy();
   });
 

@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::{BTreeMap, VecDeque};
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -16,6 +16,7 @@ use tisty_plugin::record::Installed;
 use tisty_plugin::trees::PERMISSION;
 
 use crate::plugin_bridge::{Approved, cards, doc_named, doc_reached};
+use crate::plugin_sheets::{Chosen, Sheets};
 use crate::to_window::ToWindow;
 use crate::{Session, held};
 
@@ -196,24 +197,18 @@ pub fn forget_all_but<'a>(private: &Path, open: impl Iterator<Item = &'a Install
     });
 }
 
-fn standing(private: &Path, approved: &Approved, state: &State) -> Vec<Standing> {
-    let mut said: Vec<(Installed, Said)> = Shelf::read(private)
+/// The rows of whoever shows the folder, or none where Tisty draws its own.
+fn standing(private: &Path, approved: &Approved, keeper: &str, state: &State) -> Vec<Standing> {
+    let Some(record) = approved.record(keeper) else {
+        return Vec::new();
+    };
+    let said = Shelf::read(private)
         .0
-        .into_iter()
-        .filter_map(|(id, said)| {
-            let record = approved.record(&id)?;
-            (record.print == said.print && holds(&record, PERMISSION)).then_some((record, said))
-        })
-        .collect();
-    said.sort_by_key(|(record, _)| !record.is_official());
-    let mut held = BTreeSet::new();
+        .remove(keeper)
+        .filter(|said| record.print == said.print && holds(&record, PERMISSION));
     said.into_iter()
-        .flat_map(|(record, said)| {
-            let one = |(tree, shown)| (record.clone(), tree, shown);
-            said.trees.into_iter().map(one).collect::<Vec<_>>()
-        })
-        .filter(|(_, _, shown): &(_, _, Shown)| held.insert(shown.root))
-        .map(|(record, tree, shown)| {
+        .flat_map(|said| said.trees)
+        .map(|(tree, shown)| {
             let sight = Sight {
                 state,
                 record: &record,
@@ -227,7 +222,7 @@ fn standing(private: &Path, approved: &Approved, state: &State) -> Vec<Standing>
                 .map(|(id, _)| id)
                 .collect();
             Standing {
-                plugin: record.id,
+                plugin: record.id.clone(),
                 tree,
                 root: shown.root,
                 rows,
@@ -315,13 +310,17 @@ pub fn call(
 #[tauri::command(async)]
 pub fn plugin_trees(
     session: tauri::State<'_, Mutex<Session>>,
+    sheets: tauri::State<'_, Sheets>,
     approved: tauri::State<'_, Approved>,
 ) -> Vec<Standing> {
     let (state, private) = {
         let now = held(&session);
         (Arc::clone(&now.state), now.paths.private())
     };
-    standing(&private, &approved, &state)
+    match sheets.keeper(&approved, &Chosen::read(&private)) {
+        Some(keeper) => standing(&private, &approved, &keeper, &state),
+        None => Vec::new(),
+    }
 }
 
 #[cfg(test)]

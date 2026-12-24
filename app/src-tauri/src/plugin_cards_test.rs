@@ -85,7 +85,7 @@ fn official() -> (Installed, Opened) {
     bringing("agents", Provenance::ReviewedToChangeTisty, over_agents())
 }
 
-fn over(room: &Room, file: &str, all: &[(Installed, Opened)]) -> Option<Mounted> {
+fn over(room: &Room, file: &str, keeper: &str, all: &[(Installed, Opened)]) -> Option<Mounted> {
     let (cards, approved) = (Cards::default(), Approved::default());
     cards.keep(all.iter().map(|(record, opened)| (record, opened)));
     for (record, _) in all {
@@ -93,7 +93,7 @@ fn over(room: &Room, file: &str, all: &[(Installed, Opened)]) -> Option<Mounted>
     }
     let state = &room.session.state;
     let kept = state.papers().find(|kept| kept.file == file).unwrap();
-    cards.for_doc(&approved, state, kept)
+    cards.for_doc(&approved, keeper, state, kept)
 }
 
 fn with_a_rule() -> (Room, String) {
@@ -107,7 +107,7 @@ fn with_a_rule() -> (Room, String) {
 fn a_document_of_the_agents_folder_gets_the_card_of_a_plugin_that_reads_it() {
     let (room, rule) = with_a_rule();
 
-    let mounted = over(&room, &rule, &[community("board")]).unwrap();
+    let mounted = over(&room, &rule, "board", &[community("board")]).unwrap();
 
     assert_eq!(
         mounted,
@@ -118,7 +118,7 @@ fn a_document_of_the_agents_folder_gets_the_card_of_a_plugin_that_reads_it() {
             official: false,
         }
     );
-    assert!(over(&room, &rule, &[]).is_none());
+    assert!(over(&room, &rule, "board", &[]).is_none());
 }
 
 #[test]
@@ -150,7 +150,7 @@ fn a_document_out_of_that_folder_gets_none_whatever_the_plugin_reads() {
 
     let all = [bringing("board", Provenance::Listed, whole)];
 
-    assert!(over(&room, &made.id, &all).is_none());
+    assert!(over(&room, &made.id, "board", &all).is_none());
 }
 
 #[test]
@@ -160,7 +160,7 @@ fn a_plugin_that_may_not_show_it_or_read_the_document_gets_none() {
         let mut granted = over_agents();
         granted.retain(|one| one.id != lost);
         let all = [bringing("board", Provenance::Listed, granted)];
-        assert!(over(&room, &rule, &all).is_none(), "{lost}");
+        assert!(over(&room, &rule, "board", &all).is_none(), "{lost}");
     }
 }
 
@@ -171,34 +171,42 @@ fn a_locked_document_shows_it_only_to_a_plugin_that_may_open_those() {
     let id = id.unwrap().id;
     room.session.commit(Op::DocLock { id }).unwrap();
 
-    assert!(over(&room, &rule, &[community("board")]).is_none());
+    assert!(over(&room, &rule, "board", &[community("board")]).is_none());
 
     let mut granted = over_agents();
     granted.push(grant(LOCKED, Reach::Everything));
     let all = [bringing("board", Provenance::Listed, granted)];
-    assert!(over(&room, &rule, &all).is_some());
+    assert!(over(&room, &rule, "board", &all).is_some());
 }
 
 #[test]
-fn the_official_one_wins_over_any_other_in_whatever_order_they_open() {
+fn only_the_card_of_the_keeper_is_given_in_whatever_order_they_open() {
     let (room, rule) = with_a_rule();
 
     for all in [
         [community("board"), official()],
         [official(), community("board")],
     ] {
-        let mounted = over(&room, &rule, &all).unwrap();
-        assert_eq!(
-            (mounted.plugin.as_str(), mounted.official),
-            ("agents", true)
-        );
+        for (keeper, official) in [("agents", true), ("board", false)] {
+            let mounted = over(&room, &rule, keeper, &all).unwrap();
+            assert_eq!(
+                (mounted.plugin.as_str(), mounted.official),
+                (keeper, official)
+            );
+        }
     }
+}
 
+#[test]
+fn a_keeper_that_cannot_give_its_card_leaves_no_room_for_another() {
+    let (room, rule) = with_a_rule();
     let mut unread = over_agents();
     unread.retain(|one| one.id != "docs.read");
     let shut = bringing("agents", Provenance::ReviewedToChangeTisty, unread);
-    let mounted = over(&room, &rule, &[shut, community("board")]).unwrap();
-    assert_eq!(mounted.plugin, "board");
+    let all = [shut, community("board")];
+
+    assert!(over(&room, &rule, "agents", &all).is_none());
+    assert!(over(&room, &rule, "gone", &all).is_none());
 }
 
 #[test]
