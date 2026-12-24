@@ -1,5 +1,5 @@
 use schemars::JsonSchema;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use super::contract::{Described, Example, Text, Who};
@@ -80,7 +80,18 @@ pub struct LookChanged {
     pub urgent: String,
     #[schemars(description = "The shadow of what floats, as CSS writes it.")]
     pub lift: String,
-    #[schemars(description = "Whether it is dark.")]
+    #[schemars(description = "The shadow of what rests on the page, as CSS writes it.")]
+    pub shade: String,
+    #[schemars(
+        description = "Behind a block at the side. It may let what is under it show. No theme sets it."
+    )]
+    pub block: String,
+    #[serde(rename = "onAccent")]
+    #[schemars(description = "The words written over the accent. No theme sets it.")]
+    pub on_accent: String,
+    #[schemars(
+        description = "Whether it is dark. The frame wears that color scheme: a page that wears it too shows what is behind it, and one that names none is given a white ground in the dark."
+    )]
     pub dark: bool,
     #[schemars(description = "The language Tisty speaks: en, es or fr.")]
     pub language: String,
@@ -133,11 +144,21 @@ pub struct CommandRun {
     pub choice: Maybe<String>,
 }
 
+#[derive(Debug, Clone, Serialize, PartialEq, JsonSchema)]
+#[schemars(description = "How a command that opened a menu ended.")]
+pub struct CommandDone {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(
+        description = "Whether the keys go back to the button that opened the menu. Tisty reads it only in the window of a block, for a button of its bar that opens one."
+    )]
+    pub back: Option<bool>,
+}
+
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CaptureKeep {
-    #[schemars(description = "The id of the mode, as the manifest names it.")]
-    pub mode: String,
+    #[schemars(description = "The id of the mode, as captures names it in the manifest.")]
+    pub capture: String,
     #[schemars(description = "What the person wrote.")]
     pub text: String,
 }
@@ -159,7 +180,7 @@ impl Call for LookChanged {
 
 impl Call for CommandRun {
     const NAME: &'static str = "command.run";
-    type Value = ();
+    type Value = Option<CommandDone>;
 }
 
 impl Call for CaptureKeep {
@@ -235,6 +256,9 @@ impl Described for LookChanged {
                 },
                 "urgent": "#e5544b",
                 "lift": "0 8px 24px #00000066",
+                "shade": "0 2px 14px #0000004d",
+                "block": "#262628",
+                "onAccent": "#1b1b1d",
                 "dark": true,
                 "language": "en",
             }),
@@ -246,20 +270,27 @@ impl Described for LookChanged {
 impl Described for CommandRun {
     const TEXT: Text = Text {
         summary: "Runs one of the plugin's commands, which the person chose.",
-        description: "Answer when it is done. Until then the plugin may open and ask what a click of the person lets it.",
+        description: "Answer when it is done, with null unless it opened a menu. Until then the plugin may open and ask what a click of the person lets it.",
         who: Who::Plugin,
         since: "1.0",
-        result: "nothing",
+        result: "done",
         refusals: &[(Refused::Failed, "It could not be done.")],
         limits: &[],
     };
 
-    fn examples() -> Vec<Example<()>> {
-        vec![Example {
-            name: "On the task that was open",
-            args: json!({ "command": "send", "task": TASK }),
-            value: (),
-        }]
+    fn examples() -> Vec<Example<Option<CommandDone>>> {
+        vec![
+            Example {
+                name: "On the task that was open",
+                args: json!({ "command": "send", "task": TASK }),
+                value: None,
+            },
+            Example {
+                name: "A menu closed with the keys",
+                args: json!({ "command": "export", "left": 412 }),
+                value: Some(CommandDone { back: Some(true) }),
+            },
+        ]
     }
 }
 
@@ -280,7 +311,7 @@ impl Described for CaptureKeep {
     fn examples() -> Vec<Example<()>> {
         vec![Example {
             name: "A few words",
-            args: json!({ "mode": "stop", "text": "The 210 no longer passes by the school." }),
+            args: json!({ "capture": "stop", "text": "The 210 no longer passes by the school." }),
             value: (),
         }]
     }

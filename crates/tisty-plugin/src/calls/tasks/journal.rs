@@ -39,7 +39,7 @@ pub struct Hand {
             description = "The assistant's name or the plugin's id, or null when it is not known or the person wrote it."
         )
     )]
-    pub client: Option<String>,
+    pub via: Option<String>,
     #[cfg_attr(
         feature = "contract",
         schemars(

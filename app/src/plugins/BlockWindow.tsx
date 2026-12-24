@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { CommandDone } from "tisty-api";
 import type { BlockShowing } from "../api/app";
 import { onToldHere } from "../api/events";
 import type { Line } from "../api/linkedFiles";
@@ -14,7 +15,7 @@ import BlockHeader, { type Pressed } from "./BlockHeader";
 import { BridgeRefusal, type Method } from "./bridge";
 import { mountPlugin, type PluginFrame } from "./frame";
 import { commanded, handWhile, oneGesture } from "./gesture";
-import { answered, PING_METHOD } from "./health";
+import { answered, PING_METHOD, stopAll } from "./health";
 import { COMMAND_METHOD, grantsOf, spokenAs } from "./host";
 import { forgetItems, readItems } from "./items";
 import { checks, reads } from "./methods";
@@ -37,6 +38,12 @@ const ARMED_AFTER_MS = 700;
 // A menu stays open for as long as the person looks at it, and its command with it.
 const MENU_OPEN_MS = 3_600_000;
 const LAST_WORDS_MS = 2_000;
+
+const asksBack = (answer: unknown): boolean => {
+  const said: Partial<Record<keyof CommandDone, unknown>> =
+    typeof answer === "object" && answer !== null ? answer : {};
+  return said.back === true;
+};
 
 const said = (args: unknown): string => {
   const { source } = argued(args, ["source"]);
@@ -79,7 +86,13 @@ export const linesBetween = (was: string, now: string): Line[] => {
   return lines;
 };
 
-export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>) {
+interface Props {
+  readonly shown: BlockShowing;
+  // Its plugin may run again after it stopped here: what the window shows is asked for anew.
+  readonly onAgain?: () => void;
+}
+
+export default function BlockWindow({ shown, onAgain }: Props) {
   const plugin = useMemo(() => spokenAs(shown.plugin), [shown.plugin]);
   const block = plugin.contributes.blocks.find((one) => one.language === shown.language);
   const room = useRef<HTMLDivElement>(null);
@@ -108,7 +121,10 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
   const blockTitle = block?.title;
   useEffect(() => {
     if (!room.current) return;
-    setStopped(null);
+    source.current = shown.source;
+    known.current = shown.source;
+    // What was lost stays said, even once the plugin runs again.
+    setStopped((was) => (was === "pluginBlockStoppedLost" ? was : null));
     let here = true;
     const gesture = oneGesture();
     let running = 0;
@@ -148,7 +164,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
         permission: WRITES,
         run: async (args) => {
           const now = said(args);
-          if (shown.asks) throw new BridgeRefusal("denied");
+          if (shown.asks) throw new BridgeRefusal("unfit", { data: { cause: "change" } });
           // The diff the person is reading must stay true to the block until they decide.
           if (pending.current !== null || writing.current) throw new BridgeRefusal("busy");
           writing.current = true;
@@ -234,7 +250,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
       if (menu) {
         frame.frame.focus();
         const closed = await frame.bridge.call(COMMAND_METHOD, { command, left }, MENU_OPEN_MS);
-        return (closed as { back?: unknown } | null)?.back === true;
+        return asksBack(closed);
       }
       running += 1;
       try {
@@ -266,12 +282,21 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
       mounted.current = null;
       frame.stop();
     };
-  }, [shown.window, shown.language, shown.asks, documentTitle, blockTitle, plugin]);
+  }, [shown.window, shown.language, shown.asks, shown.source, documentTitle, blockTitle, plugin]);
 
   useEffect(() => {
     const heard = onToldHere("pluginItems", () => void readItems());
     return () => void heard.then((off) => off()).catch(() => undefined);
   }, []);
+
+  useEffect(() => {
+    const heard = onToldHere("pluginsChanged", ({ payload }) => {
+      if (payload.plugin !== shown.plugin.id) return;
+      if (payload.stopped) stopAll(shown.plugin.id);
+      else if (mounted.current?.bridge.stopped) onAgain?.();
+    });
+    return () => void heard.then((off) => off()).catch(() => undefined);
+  }, [shown.plugin.id, onAgain]);
 
   const press: Pressed = (item, left) =>
     (runs.current?.(item, left) ?? Promise.resolve(false)).catch(() => {

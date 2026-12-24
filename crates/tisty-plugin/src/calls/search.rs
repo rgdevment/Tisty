@@ -102,7 +102,7 @@ mod told {
     use crate::calls::tasks::TaskCard;
     use crate::calls::{Partly, Refused};
 
-    const LIMITS: &[(&str, u64)] = &[("runningAtATime", 1), ("every10Seconds", 20)];
+    const LIMITS: &[(&str, u64)] = &[("callsAtOnce", 1), ("callsEvery10Seconds", 20)];
 
     impl Described for DocsSearch {
         const TEXT: Text = Text {

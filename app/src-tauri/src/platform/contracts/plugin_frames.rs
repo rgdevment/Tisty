@@ -3,6 +3,8 @@ pub trait PluginFrames {
     /// Whether a sandboxed frame is proved to reach no command here. Asked before the first window: what keeps it so may
     /// have to be put in place, and where that fails the answer is `false` and no plugin loads.
     fn frames_held_apart(&self) -> bool;
+    /// Whether the window's own rule on where it may go is asked about the frames inside it too, Tisty's among them.
+    fn frames_ask_the_window(&self) -> bool;
     /// Where the engine serves a scheme Tauri registers: a plugin's policy names its own whole.
     fn scheme_origin(&self, scheme: &str) -> String;
     /// The same scheme served at an address nothing else shares, so what loads there hangs alone; where the engine has no

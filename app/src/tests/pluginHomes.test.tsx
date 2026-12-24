@@ -1,7 +1,7 @@
 import { act, cleanup, render, waitFor } from "@testing-library/react";
-import type { Contributes, OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MountedCard } from "../api/pluginCards";
+import type { Contributes, OpenPlugin } from "../api/pluginOpened";
 import type { Mounted } from "../api/pluginSheets";
 
 const ipc = vi.hoisted(() => ({
@@ -180,6 +180,27 @@ describe("where a plugin's frames load", () => {
   );
 });
 
+describe("two windows that move the same plugin out", () => {
+  it("never land at the same place, however many each moved before", async () => {
+    vi.setSystemTime(1_000_000);
+    const main = await on("windows");
+    main.health.stopAll("charts");
+    main.health.stopAll("kanban");
+    const hung = main.frame.pluginAddress("kanban");
+
+    vi.setSystemTime(1_060_000);
+    const block = await on("windows");
+    const opened: string[] = [];
+    for (let times = 0; times < 5; times += 1) {
+      block.health.stopAll("kanban");
+      opened.push(block.frame.pluginAddress("kanban"));
+    }
+
+    expect(hung).toMatch(movedTo("kanban"));
+    expect(opened).not.toContain(hung);
+  });
+});
+
 describe("a silence while Tisty's own share a process", () => {
   const listed = () => [community("kanban"), own("brain"), own("agents")];
 
@@ -322,7 +343,7 @@ describe("when Tisty's own are parted", () => {
       return { id: DOC, print: "p2" };
     });
     host.setOpen([
-      own("ideas", { granted: ["ui.sheets.others", "docs.read", "docs.write"] }),
+      own("ideas", { granted: ["ui.sheets-others", "docs.read", "docs.write"] }),
       own("brain"),
     ]);
     render(<PluginSheet file="ideas.md" mounted={mounted} body="one" onFailed={() => {}} />);

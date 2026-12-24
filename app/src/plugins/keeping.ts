@@ -19,7 +19,7 @@ const keyOf = (prefix: string, parts: string[]): string => prefix + parts.map(ca
 const known = (key: string): key is Word => t(key as Word) !== key;
 
 export const canOf = (id: string): string => {
-  const key = keyOf("pluginCan", id.split("."));
+  const key = keyOf("pluginCan", id.split(/[.-]/));
   return known(key) ? t(key) : id;
 };
 
@@ -87,7 +87,8 @@ export const mustPick = (asked: Asked): boolean =>
   asked.chosen !== null && asked.reach !== "everything";
 
 export const mayLeave = (asked: readonly Asked[]): boolean =>
-  asked.some((one) => one.id === "ui.sheets.others") && asked.some((one) => one.id === "network");
+  asked.some((one) => one.id === "ui.sheets-others") &&
+  asked.some((one) => one.id === "network.fetch");
 
 const suggested = (asked: Asked): string | undefined => {
   const reach = asked.reach;
@@ -159,6 +160,9 @@ export const matching = (entries: Shelved[], asked: string): Shelved[] => {
 
 export const stoppedNow = (row: Row, paused: PausedUpdate | null): boolean =>
   row.stopped && row.standing === "ready" && !paused;
+
+export const withdrawnNow = (row: Row): Row["withdrawn"] =>
+  row.standing === "ready" ? row.withdrawn : null;
 
 export const leftOutNow = (row: Row, paused: PausedUpdate | null): boolean =>
   row.failed && row.official && row.standing === "ready" && !paused;

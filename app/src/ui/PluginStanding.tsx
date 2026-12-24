@@ -1,11 +1,16 @@
 import type { PausedUpdate, Row } from "../api/pluginKeeping";
 import { fill, t } from "../locales";
-import { canOf, refusedAs, stoppedNow } from "../plugins/keeping";
+import { canOf, refusedAs, stoppedNow, withdrawnNow } from "../plugins/keeping";
 
 interface Props {
   readonly row: Row;
   readonly paused: PausedUpdate | null;
 }
+
+const WITHDRAWN = {
+  security: "pluginWithdrawnSecurity",
+  terms: "pluginWithdrawnTerms",
+} as const;
 
 interface ToldProps {
   readonly state: string;
@@ -22,10 +27,15 @@ function Told({ state, tone, why }: ToldProps) {
 }
 
 export const standsWell = (row: Row, paused: PausedUpdate | null): boolean =>
-  row.standing === "ready" && !row.failed && !stoppedNow(row, paused) && !paused;
+  row.standing === "ready" &&
+  !row.failed &&
+  !stoppedNow(row, paused) &&
+  !withdrawnNow(row) &&
+  !paused;
 
 export default function PluginStanding({ row, paused }: Props) {
   const stopped = stoppedNow(row, paused);
+  const withdrawn = withdrawnNow(row);
   return (
     <>
       {standsWell(row, paused) && (
@@ -61,6 +71,13 @@ export default function PluginStanding({ row, paused }: Props) {
           state={t("pluginPaused")}
           tone="text-hue-amber"
           why={fill("pluginPausedWhy", paused.version)}
+        />
+      )}
+      {withdrawn && (
+        <Told
+          state={t("pluginPaused")}
+          tone="text-hue-amber"
+          why={fill(WITHDRAWN[withdrawn.reason], withdrawn.why)}
         />
       )}
       {stopped && (

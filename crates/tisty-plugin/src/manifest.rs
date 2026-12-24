@@ -159,8 +159,8 @@ struct SaidPermission {
     #[serde(default)]
     hosts: Option<Vec<String>>,
     #[serde(default)]
-    on: Option<String>,
-    #[serde(default, rename = "type")]
+    event: Option<String>,
+    #[serde(default)]
     kind: Option<String>,
 }
 
@@ -362,16 +362,28 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
         ("list", said.list.is_some()),
         ("folder", said.folder.is_some()),
         ("hosts", said.hosts.is_some()),
-        ("on", said.on.is_some()),
-        ("type", said.kind.is_some()),
+        ("event", said.event.is_some()),
+        ("kind", said.kind.is_some()),
     ];
+    // The diary is named by its kind to write in it too, never by the name of a folder.
+    if rule.id == WRITE && said.kind.as_deref() == Some(DIARY) {
+        let alone =
+            said.root.is_none() && given.iter().filter(|(_, present)| *present).count() == 1;
+        return match alone {
+            true => Ok(Reach::Diary),
+            false => Err(Refusal::Unfitting {
+                id: rule.id.to_owned(),
+                field: "kind",
+            }),
+        };
+    }
     let takes = match rule.narrowing {
         Narrowing::Nothing => None,
         Narrowing::OptionalList => Some("list"),
         Narrowing::OptionalFolder => Some("folder"),
         Narrowing::RequiredHosts => Some("hosts"),
-        Narrowing::RequiredEvent => Some("on"),
-        Narrowing::RequiredType => Some("type"),
+        Narrowing::RequiredEvent => Some("event"),
+        Narrowing::RequiredType => Some("kind"),
     };
     if let Some((field, _)) = given
         .iter()
@@ -409,7 +421,6 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
                 .map(Reach::Root)
                 .ok_or_else(|| unfitting("root")),
             None => Ok(Reach::Everything),
-            Some(folder) if folder == DIARY && rule.id == WRITE => Ok(Reach::Diary),
             Some(folder) if text_well_formed(folder, LONGEST_PLACE) => {
                 Ok(Reach::Folder(folder.clone()))
             }
@@ -417,17 +428,17 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
         },
         Narrowing::RequiredHosts => hosts(rule, said.hosts.as_deref().unwrap_or_default()),
         Narrowing::RequiredEvent => said
-            .on
+            .event
             .as_deref()
             .and_then(|on| EVENTS.iter().find(|one| **one == on))
             .map(|on| Reach::Event((*on).to_owned()))
-            .ok_or_else(|| unfitting("on")),
+            .ok_or_else(|| unfitting("event")),
         Narrowing::RequiredType => said
             .kind
             .as_deref()
             .filter(|kind| type_well_formed(kind))
             .map(|kind| Reach::Type(kind.to_owned()))
-            .ok_or_else(|| unfitting("type")),
+            .ok_or_else(|| unfitting("kind")),
     }
 }
 

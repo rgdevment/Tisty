@@ -1,8 +1,7 @@
 import { useLayoutEffect } from "react";
-import type { Place } from "tisty-api";
+import type { CardChangedArgs, AgentPlace as Place } from "tisty-api";
 import { touched } from "../facts";
 import { fill, t } from "../locales";
-import type { CardTold } from "../provisional";
 import { skillChecks } from "../skillHead";
 import { addLead } from "../tisty";
 import Copies from "./Copies";
@@ -12,7 +11,7 @@ import { Action } from "./parts";
 import { type Hands, useCard } from "./useCard";
 
 interface Props {
-  readonly told: CardTold;
+  readonly told: CardChangedArgs;
   readonly turn: number;
   readonly permissions: readonly string[];
   readonly language: string;
@@ -27,7 +26,7 @@ export interface Rights {
   readonly copy: boolean;
 }
 
-const rightsOf = (told: CardTold, granted: readonly string[]): Rights => ({
+const rightsOf = (told: CardChangedArgs, granted: readonly string[]): Rights => ({
   write: !told.locked && granted.includes("agents.write"),
   hooks: !told.locked && granted.includes("agents.hooks"),
   choose: !told.locked && granted.includes("agents.resolve"),
@@ -51,7 +50,7 @@ function Unled({
 }: Readonly<{ place: Place; hands: Hands; onLead?: () => void }>) {
   return (
     <div className="mt-3 text-[12.5px] text-hue-amber">
-      <p>{fill("agentUnledSaid", place.named)}</p>
+      <p>{fill("agentUnledSaid", place.name)}</p>
       {onLead && (
         <div className="mt-2 flex">
           <Action
@@ -77,8 +76,8 @@ export default function Card({ told, turn, permissions, onDrawn }: Props) {
     return trouble ? <p className={`py-2 text-[12.5px] text-urgent ${boxed}`}>{trouble}</p> : null;
   }
   const { doc, body, meter } = read;
-  const states = (state: Place["said"]["state"]) =>
-    doc.places.filter((one) => one.said.state === state);
+  const states = (kind: Place["state"]["kind"]) =>
+    doc.places.filter((one) => one.state.kind === kind);
   return (
     <section aria-label={t("agentCard")} className="flow-root">
       <Facts
@@ -100,11 +99,11 @@ export default function Card({ told, turn, permissions, onDrawn }: Props) {
       {states("held")
         .filter((one) => !one.theirs)
         .map((one) => (
-          <Held key={one.at} place={one} />
+          <Held key={one.path} place={one} />
         ))}
       {states("unled").map((one) => (
         <Unled
-          key={one.at}
+          key={one.path}
           place={one}
           hands={hands}
           onLead={rights.write ? () => void hands.ask(addLead) : undefined}
@@ -112,7 +111,7 @@ export default function Card({ told, turn, permissions, onDrawn }: Props) {
       ))}
       {doc.places.filter(touched).map((one) => (
         <Outside
-          key={`${told.doc}:${one.at}`}
+          key={`${told.doc}:${one.path}`}
           id={told.doc}
           turn={turn}
           doc={doc}

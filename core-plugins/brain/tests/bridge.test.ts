@@ -133,6 +133,30 @@ describe("the line to Tisty", () => {
     }
   });
 
+  it("gives Tisty its turn and its time before giving up, and never gives up on what it writes", async () => {
+    await met();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const gaveUp = vi.fn();
+      const read = bridge.call("links.getCard", { id: "a" });
+      void read.catch(gaveUp);
+      const lost = expect(read).rejects.toThrow("timeout");
+      const kept = bridge.call("store.set", { key: "a", value: 1 });
+      await new Promise((done) => setImmediate(done));
+      await vi.advanceTimersByTimeAsync(34_999);
+      expect(gaveUp).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      await lost;
+      await vi.advanceTimersByTimeAsync(600_000);
+      vi.useRealTimers();
+      await vi.waitFor(() => expect(heard).toHaveLength(2));
+      answered(heard[1].id, null);
+      await expect(kept).resolves.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("answers that it lives, and hands on each new look until told to stop", async () => {
     await met();
     const worn = vi.fn();
@@ -178,5 +202,17 @@ describe("the line to Tisty", () => {
     await vi.waitFor(() => expect(heard).toHaveLength(1));
     refused(heard[0].id, "denied");
     await expect(opened).resolves.toBeUndefined();
+  });
+
+  it("says a file was not opened when Tisty refuses, and nothing when it opened", async () => {
+    await met();
+    const shut = bridge.open({ kind: "file", id: "attachments/map.png" });
+    const shown = bridge.open({ kind: "file", id: "attachments/map.png", inFolder: true });
+    await vi.waitFor(() => expect(heard).toHaveLength(2));
+    expect(heard.map((one) => one.method)).toEqual(["ui.open", "ui.open"]);
+    refused(heard[0].id, "denied");
+    answered(heard[1].id, null);
+    await expect(shut).rejects.toThrow("denied");
+    await expect(shown).resolves.toBeUndefined();
   });
 });

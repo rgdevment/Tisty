@@ -14,7 +14,7 @@ const keyOf = (said: string): string =>
 
 export const meterFor = (all: readonly SkillMeter[], name: string): SkillMeter | undefined => {
   const wanted = keyOf(name);
-  return wanted ? all.find((one) => keyOf(one.skill) === wanted) : undefined;
+  return wanted ? all.find((one) => keyOf(one.name) === wanted) : undefined;
 };
 
 const bySaid = (meter: SkillMeter): string | null => {

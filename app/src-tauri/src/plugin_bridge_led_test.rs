@@ -171,7 +171,7 @@ fn a_file_still_as_written_is_synced() {
 
     let told = one_said(home.path(), folder.path(), &book, A);
 
-    assert_eq!(told.said, Said::Synced);
+    assert_eq!(told.state, Said::Synced);
     assert_eq!(told.doc.as_deref(), Some("doc-1"));
     assert_eq!(told.path, A);
 }
@@ -186,7 +186,7 @@ fn a_file_changed_on_disk_is_outside_and_mine() {
     let told = one_said(home.path(), folder.path(), &book, A);
 
     assert_eq!(
-        told.said,
+        told.state,
         Said::Outside {
             mine: true,
             gone: false
@@ -205,12 +205,29 @@ fn a_file_deleted_on_disk_is_outside_and_gone() {
     let told = one_said(home.path(), folder.path(), &book, A);
 
     assert_eq!(
-        told.said,
+        told.state,
         Said::Outside {
             mine: false,
             gone: true
         }
     );
+}
+
+#[test]
+fn a_path_past_the_longest_name_is_invalid_however_long_it_is() {
+    let home = tempfile::tempdir().unwrap();
+    let folder = tempfile::tempdir().unwrap();
+    let book = Book::open(folder.path(), HERE);
+    let start = "{home}/.claude/skills/";
+    let asking = |chars: usize| {
+        let long = format!("{start}{}", "a".repeat(chars - start.len()));
+        told(home.path(), folder.path(), &book, Some(&long))
+    };
+
+    assert_eq!(asking(240).unwrap()[0].state, Said::Unwritten);
+    for chars in [241, 1_000_000] {
+        assert_eq!(asking(chars), Err(Refused::Invalid), "{chars}");
+    }
 }
 
 #[test]
@@ -225,9 +242,9 @@ fn a_file_never_written_says_unwritten_with_no_doc_and_no_copies_whether_or_not_
     let present = one_said(home.path(), folder.path(), &book, A);
 
     assert_eq!(missing, present);
-    assert_eq!(present.said, Said::Unwritten);
+    assert_eq!(present.state, Said::Unwritten);
     assert_eq!(present.doc, None);
-    assert!(present.kept.is_empty());
+    assert!(present.copies.is_empty());
 }
 
 #[test]
@@ -293,7 +310,7 @@ fn with_no_path_every_file_of_the_book_comes_sorted() {
             "{home}/.claude/skills/c.md"
         ]
     );
-    assert!(all.iter().all(|one| one.said == Said::Synced));
+    assert!(all.iter().all(|one| one.state == Said::Synced));
 }
 
 #[test]
@@ -342,7 +359,7 @@ fn a_file_reached_through_a_linked_folder_says_linked() {
         "{home}/.claude/skills/door/x.md",
     );
 
-    assert_eq!(told.said, Said::Linked);
+    assert_eq!(told.state, Said::Linked);
     assert_eq!(told.doc.as_deref(), Some("doc-x"));
 }
 
@@ -358,7 +375,7 @@ fn a_file_over_the_read_cap_is_unreadable_too_big() {
 
     let told = one_said(home.path(), folder.path(), &book, A);
 
-    assert_eq!(told.said, Said::Unreadable { why: Why::TooBig });
+    assert_eq!(told.state, Said::Unreadable { why: Why::TooBig });
 }
 
 #[test]
@@ -372,7 +389,7 @@ fn a_file_that_cannot_be_read_is_unreadable() {
     let told = one_said(home.path(), folder.path(), &book, A);
 
     assert_eq!(
-        told.said,
+        told.state,
         Said::Unreadable {
             why: Why::Unreadable
         }
@@ -391,9 +408,9 @@ fn kept_copies_come_with_their_number_size_and_pin_newest_first() {
     let told = one_said(home.path(), folder.path(), &book, A);
 
     let seen: Vec<(u64, u64, bool)> = told
-        .kept
+        .copies
         .iter()
-        .map(|one| (one.n, one.bytes, one.pinned))
+        .map(|one| (one.copy, one.bytes, one.pinned))
         .collect();
     assert_eq!(seen, [(2, 10, false), (1, 5, true)]);
 }
@@ -482,11 +499,11 @@ fn a_different_case_finds_the_same_entry_only_where_names_fold_case() {
 
     match Current::NAMES_FOLD_CASE {
         true => {
-            assert_eq!(told.said, Said::Synced);
+            assert_eq!(told.state, Said::Synced);
             assert_eq!(told.doc.as_deref(), Some("doc-a"));
         }
         false => {
-            assert_eq!(told.said, Said::Unwritten);
+            assert_eq!(told.state, Said::Unwritten);
             assert_eq!(told.doc, None);
         }
     }
@@ -510,8 +527,8 @@ fn a_call_in_another_case_still_finds_the_copies_kept() {
         "{home}/.claude/skills/A.MD",
     );
 
-    assert_eq!(told.said, Said::Synced);
-    assert_eq!(told.kept.len(), 1);
+    assert_eq!(told.state, Said::Synced);
+    assert_eq!(told.copies.len(), 1);
 }
 
 #[test]
@@ -527,7 +544,7 @@ fn a_home_spelled_in_another_case_since_is_not_a_link() {
     let all = told(&place.path().join("home"), folder.path(), &book, None).unwrap();
 
     assert_eq!(all.len(), 1);
-    assert_eq!(all[0].said, Said::Synced);
+    assert_eq!(all[0].state, Said::Synced);
 }
 
 #[test]
@@ -569,7 +586,7 @@ fn a_kept_copy_says_when_it_was_saved_or_null_when_that_is_unknown() {
         (None, serde_json::Value::Null),
     ] {
         let copy = Backup {
-            n: 1,
+            copy: 1,
             bytes: 3,
             pinned: false,
             saved_at: when.map(str::to_owned),
@@ -577,7 +594,7 @@ fn a_kept_copy_says_when_it_was_saved_or_null_when_that_is_unknown() {
 
         assert_eq!(
             serde_json::to_value(copy).unwrap(),
-            serde_json::json!({"n": 1, "bytes": 3, "pinned": false, "savedAt": told})
+            serde_json::json!({"copy": 1, "bytes": 3, "pinned": false, "savedAt": told})
         );
     }
 }
@@ -602,7 +619,7 @@ fn a_file_in_a_folder_the_system_bars_says_so_and_never_that_it_is_gone() {
     })
     .unwrap();
 
-    assert_eq!(told[0].said, Said::Unreadable { why: Why::Barred });
+    assert_eq!(told[0].state, Said::Unreadable { why: Why::Barred });
 }
 
 #[test]

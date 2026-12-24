@@ -8,21 +8,20 @@
 <p><strong>You see the whole. Your agent, every detail. One shared
 memory.</strong></p>
 
-<p>Local Markdown notes, documents and tasks for Windows and macOS, with a
-local MCP server — and it works just as well without an agent.<br/>
-<strong>No accounts. No subscriptions. No telemetry.</strong></p>
+<p>Notes, documents and tasks in local Markdown for Windows and macOS, with a
+local MCP server.<br/>
+It works without an agent too, the traditional way: your notes, documents and
+tasks, by hand and at your own pace.<br/>
+<strong>No accounts. No subscriptions. No ads.</strong></p>
 
 **English** · [Español](https://www.tisty.app/es/)
 
-[![Latest release](https://img.shields.io/github/v/release/rgdevment/Tisty?style=flat-square&label=Latest&color=D9A13B)](https://github.com/rgdevment/Tisty/releases)
+[![Latest release](https://img.shields.io/github/v/release/rgdevment/Tisty?style=flat-square&label=Latest&color=D9A13B)](https://github.com/rgdevment/Tisty/releases/latest)
 [![MCP Official Registry](https://img.shields.io/badge/MCP-Official_Registry-D9A13B?style=flat-square)](#connect-your-agent)
 ![Platform: Windows and macOS](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS-D9A13B?style=flat-square)
 [![Licence AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-lightgrey?style=flat-square)](#licence)
 [![Sponsor Tisty on GitHub](https://img.shields.io/badge/Sponsor-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/rgdevment)
 [![Buy me a coffee](https://img.shields.io/badge/Coffee-FFDD00?style=flat-square&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/rgdevment)
-
-[![M8ven Score](https://m8ven.ai/badge/mcp/rgdevment/tisty?variant=verified)](https://m8ven.ai/mcp/rgdevment/tisty?s=readme)
-[![Tisty on Glama](https://glama.ai/mcp/servers/rgdevment/Tisty/badges/score.svg)](https://glama.ai/mcp/servers/rgdevment/Tisty)
 
 <img src="assets/screens/hero/en-hero.webp" width="92%"
   alt="A layered task in Tisty while an agent works on it over MCP: it picks
@@ -47,38 +46,10 @@ carries signed installers (.exe / .dmg) ·
 
 ---
 
-AI agents forget the moment a session closes, and stuffing everything into a
-growing `NOTES.md` or `AGENTS.md` burns tokens every time they reread it. Tisty
-is a living local Markdown memory on your disk: you see the whole picture, your
-agent reads a section at a time over MCP, and it works without an agent too.
-
-## What Makes Tisty Different
-
-- **A section, not the whole file** — on a 256 KB Markdown work log, your agent
-  spends 88–99% less than rereading the file every session: it gets an outline,
-  then one section at a time ([how it was measured](https://www.tisty.app/docs/agents-and-mcp/#it-reads-sparingly)).
-  Fifteen local MCP tools let it plan and log work, but it can't close a task
-  or delete a document: it tells you, and you decide.
-- **Tasks that keep how you solved them** — steps, parts, the Eisenhower matrix
-  by name (*do*, *schedule*, *delegate*, *minor*), dates and repeats written in
-  plain words and parsed on your machine with no AI, and an archive in three
-  layers (*Stories*, *Routines*, *Trace*) that answers «how did we solve this?».
-- **Documents that stay plain Markdown** — pages like chapters, Mermaid
-  diagrams from a few lines or drawn by hand, KaTeX formulas, tables that add
-  themselves up, HTML/CSS widgets that run nothing and Tisty's own PDF, all in
-  `.md` files you can read with `cat` and search with `grep`.
-- **Brainsty, Ideas and Diary** — everything you keep drawn as one 3D network,
-  with what looks alike joined by Tisty with no AI; sticky-note ideas; and a
-  yearly diary no agent sees until you open it to them.
-- **Your agents' rules in one place** — `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`
-  and `copilot-instructions.md` gathered as documents with their skills and
-  memory, synced back only if you choose; a change an agent proposes waits for
-  your yes.
-- **Two machines, no server of mine** — sync straight through your Google
-  Drive, OneDrive or WebDAV server, or a folder you already sync, optionally
-  encrypted with a 24-word phrase only you know; hand a document to someone
-  else end-to-end encrypted with
-  [Folio by Tisty](https://github.com/rgdevment/Folio-by-Tisty).
+I started building Tisty to solve a problem of my own, and saw it wasn't only
+mine: everyone working with an AI agent explains the project again every
+session. Tisty is the working memory I share with my agent: I see the whole, it
+works the detail.
 
 ## Quick Install
 
@@ -95,67 +66,92 @@ winget install rgdevment.Tisty
 brew tap rgdevment/tap && brew trust rgdevment/tap && brew install --cask tisty
 ```
 
-Requires Windows 10 (1809+) or 11 (x64, WebView2 111+) · macOS 13.3+ (Apple
-Silicon or Intel); agents in WSL connect directly to Tisty on Windows.
+Requires Windows 10 (1809+) or 11 (x64) · macOS 13.3+ (Apple Silicon or Intel).
+
+## Your First Minute
+
+**On your own.** With Tisty running, press `Ctrl` + `Shift` + `Space` anywhere,
+type `call the bank at 3` and press `Enter`: it is a task for 3 in the
+afternoon, read on your computer with no AI.
 
 ### Connect Your Agent
 
-Open **Settings › Agents** in Tisty to connect your installed agents
-automatically, or add it manually (the npm launcher needs Node.js 18+):
+1. In Tisty, open **Settings › Agents › Connected** and press **Connect to
+   Tisty** on your agent's row (GitHub Copilot, Claude Code, Codex, Cursor…).
+2. Quit the agent completely and open it again.
+3. Ask it to *write the plan for this in Tisty*. Next session, ask it to *pick
+   up where we left off*.
+
+Prefer to do it from Claude Code (2.1.275 or later)? This plugin connects it:
+
+```console
+/plugin install tisty --marketplace rgdevment/mcp-plugins
+```
+
+Any other agent that starts an MCP server by command takes this (VS Code says
+`servers` instead of `mcpServers`):
 
 ```json
 {
   "mcpServers": {
-    "tisty": {
-      "command": "npx",
-      "args": ["-y", "tisty-mcp"]
-    }
+    "tisty": { "command": "npx", "args": ["-y", "tisty-mcp"] }
   }
 }
 ```
 
-Native setups for Claude Code, Codex, Cursor, GitHub Copilot and Gemini CLI
-are in the [Agents and MCP guide](https://www.tisty.app/docs/agents-and-mcp/).
+Connect each agent one way only, or it sees every tool twice. The plugin and
+the `npx` line need Node.js 18+ and the Tisty app installed. Gemini CLI, WSL and
+more: [Agents and MCP guide](https://www.tisty.app/docs/agents-and-mcp/).
+
+## What Makes Tisty Different
+
+- **Your agent reads a section, not the whole file.** On a 256 KB work log it
+  spends 88–99% less than rereading it every session, or 74–85% if it loads
+  every tool. Below some 43 KB, a plain file is cheaper
+  ([how it was measured](https://www.tisty.app/docs/agents-and-mcp/#it-reads-sparingly)).
+- **You keep the last word.** Your agent plans, writes and ticks steps. It can't
+  close a task or delete a document: it tells you, and you decide.
+- **A finished task keeps how you solved it,** with its steps and its journal,
+  so you or your agent can find it a year later.
+- **Your files stay yours.** Documents are plain `.md` on your disk: read them
+  with `cat`, search them with `grep`, open them in any editor.
+- **Two computers, no server of mine.** Sync through your own Google Drive,
+  OneDrive or WebDAV, encrypted if you want, or through a folder you already
+  sync. [Folio](https://github.com/rgdevment/Folio-by-Tisty) hands a document to
+  someone else, end-to-end encrypted.
+
+Ideas, a diary, diagrams, the priorities matrix and your agents' rules in one
+place are easier to see than to read: [www.tisty.app](https://www.tisty.app/).
 
 ## Privacy & Architecture
 
-Tisty runs a Rust core inside a native Tauri window, with plain `.md` files and
-an append-only JSONL log on your disk and a SQLite cache to read them fast.
-There is no AI inside, no account and no telemetry, and you close the local MCP
-door whenever you like with **Stop it**. Unasked, Tisty checks for a new version,
-saying only which one it runs; syncing and shared documents add checks
-of their own. [PRIVACY.md](PRIVACY.md),
-[SECURITY.md](SECURITY.md) and [TERMS.md](TERMS.md) spell it out, including the
-parts that aren't reassuring.
+A Rust core in a native Tauri window, with plain `.md` files and an append-only
+log on your disk, where your data stays unless you sync it, share it or let an
+agent read it. There is no AI inside, no account and no ads. Unasked, Tisty
+checks for a new version, saying only which one it runs; syncing and shared
+documents add checks of their own. You close the agents' door whenever you like
+with **Stop it**. [PRIVACY.md](PRIVACY.md), [SECURITY.md](SECURITY.md) and
+[TERMS.md](TERMS.md) spell it out, including the parts that aren't reassuring.
 
 ## Alternatives
 
 Others are better than Tisty at something: [Obsidian](https://obsidian.md) and
-[Logseq](https://github.com/logseq/logseq) have a decade of plugins,
+[Logseq](https://github.com/logseq/logseq) have years of plugins,
 [Joplin](https://github.com/laurent22/joplin) runs on your phone,
 [Notion](https://www.notion.com) models anything you can describe and
 [Todoist](https://todoist.com) catches a task faster. The agent-memory tools
-search by meaning, take notes on their own or live inside one repo. Tisty is
-the app you open yourself:
-your [tasks](https://www.tisty.app/docs/tasks/) and
-[documents](https://www.tisty.app/docs/documents/) for every project, where
-your agent helps and [you keep the last word](https://www.tisty.app/docs/agents-and-mcp/).
-I checked them in December 2026; the
-[full comparison](https://www.tisty.app/compare/) has the details.
+search by meaning, take notes on their own or live inside one repo. The
+[full comparison](https://www.tisty.app/compare/) says when I checked each one.
 
 ## Documentation
 
-- [Overview](https://www.tisty.app/docs/) ·
-  [Markdown guide](https://markdown.tisty.app)
-- [Agents & MCP](https://www.tisty.app/docs/agents-and-mcp/) ·
-  [15 MCP tools](https://www.tisty.app/docs/mcp-tools/) ·
-  [Hooks & skills](https://www.tisty.app/docs/hooks-and-skills/)
-- [Tasks](https://www.tisty.app/docs/tasks/) ·
-  [Documents](https://www.tisty.app/docs/documents/) ·
-  [Brainsty](https://www.tisty.app/docs/brainsty-network/)
-- [Agents folder](https://www.tisty.app/docs/agents-folder/) ·
-  [Sync & encrypted cloud](https://www.tisty.app/docs/sync-and-backup/) ·
-  [FAQ](https://www.tisty.app/docs/faq/)
+[Tasks](https://www.tisty.app/docs/tasks/) ·
+[Documents](https://www.tisty.app/docs/documents/) ·
+[15 MCP tools](https://www.tisty.app/docs/mcp-tools/) ·
+[Sync](https://www.tisty.app/docs/sync-and-backup/) ·
+[FAQ](https://www.tisty.app/docs/faq/) ·
+[everything else](https://www.tisty.app/docs/) ·
+[Markdown guide](https://markdown.tisty.app)
 
 ## Contributing & Translating
 
@@ -197,6 +193,8 @@ and [locales/README.md](locales/README.md).
 [![Quality gate](https://img.shields.io/sonar/quality_gate/rgdevment_Tisty?server=https%3A%2F%2Fsonarcloud.io&style=flat-square&logo=sonarcloud&label=Quality%20Gate)](https://sonarcloud.io/summary/overall?id=rgdevment_Tisty)
 [![Coverage](https://img.shields.io/sonar/coverage/rgdevment_Tisty?server=https%3A%2F%2Fsonarcloud.io&style=flat-square&logo=sonarcloud&label=Coverage)](https://sonarcloud.io/component_measures?id=rgdevment_Tisty&metric=coverage)
 [![CodeQL analysis](https://img.shields.io/github/actions/workflow/status/rgdevment/Tisty/codeql.yml?style=flat-square&logo=github&label=CodeQL)](https://github.com/rgdevment/Tisty/actions/workflows/codeql.yml)
+[![M8ven Score](https://m8ven.ai/badge/mcp/rgdevment/tisty?variant=verified)](https://m8ven.ai/mcp/rgdevment/tisty)
+[![Tisty on Glama](https://glama.ai/mcp/servers/rgdevment/Tisty/badges/score.svg)](https://glama.ai/mcp/servers/rgdevment/Tisty)
 
 ## Licence
 

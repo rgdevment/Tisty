@@ -221,7 +221,9 @@ fn a_call_without_docs_read_or_without_ui_blocks_is_denied() {
 
     for record in [&no_blocks, &no_docs, &nothing] {
         let said = asked(&state, record, &json!({}), &|| false);
-        assert_eq!(said.err(), Some(Refused::Denied.into()), "{}", record.id);
+        let fault = said.unwrap_err();
+        assert_eq!(fault.why, Refused::Denied, "{}", record.id);
+        assert!(fault.data.is_some(), "{}", record.id);
     }
     assert!(asked(&state, &drawer("both"), &json!({}), &|| false).is_ok());
 }
@@ -550,7 +552,7 @@ fn the_languages_are_those_of_the_approved_manifest_and_a_language_not_declared_
     assert_eq!(languages, ["demo", "demo:x"]);
     assert_eq!(sources(&one).len(), 1);
     assert_eq!(one["items"][0]["language"], "demo:x");
-    assert_eq!(undeclared.err(), Some(Refused::Denied.into()));
+    assert_eq!(undeclared.err(), Some(Refused::Missing.into()));
 }
 
 #[test]
@@ -580,7 +582,7 @@ fn the_mermaid_blocks_are_found_only_by_the_reviewed_plugin_that_draws_them() {
     assert_eq!(told(&loose, Some("draws")), ["draws"]);
     let named = json!({"language": "mermaid"});
     let refused = drawn_by(&state, &paths, &reviewed, Some("another"), named);
-    assert_eq!(refused.err(), Some(Refused::Denied.into()));
+    assert_eq!(refused.err(), Some(Refused::Missing.into()));
 }
 
 #[test]

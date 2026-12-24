@@ -1,7 +1,8 @@
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Lacks, OpenPlugin } from "tisty-api";
+import type { Lacks } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 
 const configure = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 vi.mock("../api/pluginKeeping", () => ({ pluginConfigure: configure }));
@@ -382,6 +383,21 @@ describe("the notice's button after a no", () => {
     expect(await screen.findByRole("dialog")).toBeTruthy();
     await press(t("pluginTargetsNo"));
   });
+});
+
+describe("what a call for permissions does not take", () => {
+  it.each([CHECK_METHOD, REQUEST_METHOD])(
+    "is refused by %s before anything is looked at",
+    async (name) => {
+      standing.mockClear();
+      const { run } = asksPermissions("acme", { methods: {}, grants: new Map() })[name];
+
+      await expect(run({ method: "linked.get", paths: ["a"] })).rejects.toMatchObject({
+        code: "invalid",
+      });
+      expect(standing).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe("a change in the system's settings", () => {

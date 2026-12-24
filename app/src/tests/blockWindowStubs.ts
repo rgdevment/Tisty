@@ -1,5 +1,5 @@
-import type { OpenPlugin } from "tisty-api";
 import { vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 
 export const pluginBlock = vi.fn();
 export const answers = vi.fn();

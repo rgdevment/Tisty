@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
-import { indexOf, numbersOf, pageOf, typeOf, typesOf } from "./plugin-contract.mjs";
+import { indexOf, numbersOf, pageOf, typeOf, typesOf, waitsOf } from "./plugin-contract.mjs";
 import { packageOf } from "./plugin-kit.mjs";
 
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
@@ -38,7 +38,7 @@ test("the contract holds to the official OpenRPC schema", () => {
 test("the official schema refuses a contract that is not one", () => {
   const judged = official();
   assert.notDeepEqual(judged(broken((it) => (it.components.errors.denied.code = "denied"))), []);
-  assert.notDeepEqual(judged(broken((it) => delete it.methods[0].params[0].schema)), []);
+  assert.notDeepEqual(judged(broken((it) => delete it.methods.find((one) => one.params.length > 0).params[0].schema)), []);
   assert.notDeepEqual(judged(broken((it) => (it.methods[0].permission = "docs.read"))), []);
 });
 
@@ -98,7 +98,7 @@ test("the types name every method with its arguments and its answer", () => {
 
 test("a page says the permission in the three languages, the errors and an example", () => {
   const page = pageOf(contract.methods.find((one) => one.name === "tasks.create"), contract, words);
-  for (const said of ["Create tasks and leave notes on yours", "Crear tareas y dejar notas en las tuyas", "Créer des tâches et laisser des notes sur les tiennes", "| `closed` | 5 |", 'await call("tasks.create"'])
+  for (const said of ["Create tasks and leave notes on yours", "Crear tareas y dejar notas en las tuyas", "Créer des tâches et laisser des notes sur les tiennes", "| `agents-off` | 5 |", 'await call("tasks.create"'])
     assert.ok(page.includes(said), said);
 });
 
@@ -201,9 +201,21 @@ test("the package of the types carries them with the contract, at its version, a
   assert.doesNotMatch(types, /^(?:export )?(?:const|let|function|class|enum) /m);
 });
 
+test("a plugin waits as long as it takes for what asks the person or writes, and for the rest a set time", async () => {
+  const code = waitsOf(contract).replaceAll(/: (?:Readonly<Record<string, readonly string\[\]>>|string|number \| null)(?= =|\))/g, "").replace(/\): number \| null =>/, ") =>");
+  const { patienceFor } = await import(`data:text/javascript,${encodeURIComponent(code)}`);
+  const called = contract.methods.filter((one) => !one["x-implemented-by"].includes("plugin"));
+  const endless = called.filter((one) => patienceFor(one.name) === null).map((one) => one.name);
+  assert.deepEqual(endless, called.filter((one) => !("timeoutMs" in one["x-tisty-limits"])).map((one) => one.name));
+  for (const one of ["agents.keep", "docs.addEntry", "store.set", "ui.save"]) assert.ok(endless.includes(one), one);
+  assert.equal(patienceFor("docs.get"), 35_000);
+  assert.equal(patienceFor("nobody.knows"), 35_000);
+  assert.doesNotMatch(code, /["'`]\w+\.\w+["'`]/);
+});
+
 test("each file of the types takes from the others only what it names", () => {
   const files = typesOf(contract);
-  assert.deepEqual(Object.keys(files), ["args.ts", "cards.ts", "shapes.ts", "contract.ts"]);
+  assert.deepEqual(Object.keys(files), ["args.ts", "cards.ts", "agentCards.ts", "shapes.ts", "contract.ts"]);
   assert.match(files["args.ts"], /^import type \{[^}]*\bTheme\b[^}]*\} from "\.\/shapes";$/m);
   assert.doesNotMatch(files["shapes.ts"], /^import /m);
   assert.doesNotMatch(files["shapes.ts"], /^export (?:type|interface) \w+Args\b/m);
@@ -225,7 +237,7 @@ test("what only tasks, documents and links use goes apart from what the rest sha
 });
 
 test("each shape a value may take says what it means", () => {
-  const { oneOf } = contract.components.schemas.LinkedSaid;
+  const { oneOf } = contract.components.schemas.LinkedState;
   const code = typesOf(contract)["shapes.ts"].replaceAll(/\s*\n\s*\* /g, " ");
   assert.equal(oneOf.length, 7);
   for (const { description } of oneOf) assert.ok(code.includes(description), description);

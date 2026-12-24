@@ -40,7 +40,7 @@ The document or task you were on stays as the starting point for the arrows. If 
 - **It fits the panel.** When the panel changes width, for instance when you fold the sidebar, the network is drawn again to its size.
 - **While you look at it, it does not rebuild itself.** If something new arrives, like a step your agent ticks or a sync round, the network keeps the view, the layout and your switches. What is new shows the next time you come in.
 - Only a change in your folders or lists (a new one, another name) draws it again. A new colour shows at once.
-- **It follows Tisty**, like any view: the light or dark theme and the language. In dark, the network takes the dark colours.
+- **It follows Tisty**, like any view: light or dark, and in your language. In dark, the network takes the dark colours.
 
 **To leave**
 
@@ -135,7 +135,7 @@ You do not need to learn these tables: **Legend** says what each shape, each col
 
 At the top it carries two switches, **Travellers** and **Turning**, which [The living network](#the-living-network) tells. Below, it has four parts.
 
-Each sample is drawn with the same brush as the network, so what you see in the legend is exactly what you see in the network, in the dark theme too:
+Each sample is drawn with the same brush as the network, so what you see in the legend is exactly what you see in the network, in dark too:
 
 | Part | What it shows |
 | :-- | :-- |
@@ -159,7 +159,7 @@ A folder with no colour, like **Recipes**, is not on the list: its documents sho
 
 While you look at it, the network moves: it turns, and travellers walk its lines. It comes that way. If you would rather have it still, you turn that off from the legend.
 
-![The Tisty window with Brainsty open, in the dark theme: the sidebar with the tasks for today and the Library, and beside it the living network, 1,931 nodes and 2,811 connections, turning slowly like a globe while travellers of light walk its lines, with the Legend folded at the bottom left](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-brainsty-living-dark.webp)
+![The Tisty window with Brainsty open, in dark: the sidebar with the tasks for today and the Library, and beside it the living network, 1,931 nodes and 2,811 connections, turning slowly like a globe while travellers of light walk its lines, with the Legend folded at the bottom left](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-brainsty-living-dark.webp)
 
 **The turning**
 

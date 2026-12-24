@@ -1,17 +1,20 @@
 import type {
-  AgentHook,
   AgentRow,
   AgentsState,
   DocCard,
   FolderCard,
+  HookListed,
   HookLook,
-  Meter,
+  HookMeter as Meter,
+  TreeAdd,
+  TreeRow,
 } from "tisty-api";
 import { ASSISTANTS, assistantNamed } from "./assistants";
 import { mends, registrable } from "./hookWords";
 import { t } from "./locales";
-import type { TreeAdd, TreeRow } from "./provisional";
 import { heads, skillsIn } from "./skillFolders";
+
+export type AgentHook = Extract<HookListed, { kind: "tisty" }>;
 
 export interface SeenHook {
   readonly hook: AgentHook;
@@ -81,16 +84,21 @@ const skillRows = (rows: readonly AgentRow[], docs: readonly DocCard[]): TreeRow
     groups.set(key, group);
   }
   return [...groups.values()].map(({ name, docs }): TreeRow => {
-    if (docs.length === 1) return { doc: docs[0].id, note: noteOf(docs[0].level) };
-    return { name: lined(name), rows: docs.map((row) => ({ doc: row.id })) };
+    if (docs.length === 1) return { kind: "doc", id: docs[0].id, note: noteOf(docs[0].level) };
+    return {
+      kind: "group",
+      name: lined(name),
+      rows: docs.map((row) => ({ kind: "doc", id: row.id })),
+    };
   });
 };
 
 const ruleRows = (rows: readonly AgentRow[]): TreeRow[] => {
   const levels = [...new Set(rows.map((one) => one.level))].sort(byRank);
   return levels.map((level) => ({
+    kind: "group" as const,
     name: lined(named(level)),
-    rows: rows.filter((one) => one.level === level).map((one) => ({ doc: one.id })),
+    rows: rows.filter((one) => one.level === level).map((one) => ({ kind: "doc", id: one.id })),
   }));
 };
 
@@ -98,7 +106,7 @@ const ruleRows = (rows: readonly AgentRow[]): TreeRow[] => {
 const RULELESS = ["cursor"];
 
 const ruleChoices = (state: AgentsState, rules: readonly AgentRow[]) => {
-  const found = state.assistants.map((one) => one.id).filter((one) => !RULELESS.includes(one));
+  const found = state.agents.map((one) => one.id).filter((one) => !RULELESS.includes(one));
   const levels = [...new Set([ALL, ...found, ...rules.map((one) => one.level)])].sort(byRank);
   return levels.map((level) => ({ name: lined(named(level)), value: level }));
 };
@@ -121,7 +129,7 @@ const cut = (rows: readonly TreeRow[], left: { rows: number }): TreeRow[] => {
   for (const row of rows) {
     if (left.rows === 0) break;
     left.rows -= 1;
-    kept.push("rows" in row ? { ...row, rows: cut(row.rows, left) } : row);
+    kept.push(row.rows ? { ...row, rows: cut(row.rows, left) } : row);
   }
   return kept;
 };
@@ -133,14 +141,17 @@ export const fitting = (rows: readonly TreeRow[], most = MOST_ROWS): TreeRow[] =
 };
 
 const section = (id: string, rows: readonly TreeRow[], add?: TreeAdd): TreeRow[] =>
-  rows.length > 0 || add ? [{ section: id, ...(add && { add }), rows }] : [];
+  rows.length > 0 || add ? [{ kind: "section", id, ...(add && { add }), rows }] : [];
 
 const everyones = ({ state, rows, docs, hooks, makes }: Seen): TreeRow[] => {
   const shared = rows.filter((one) => one.everyone);
   const skills = shared.filter((one) => one.kind === "skill");
   const rules = shared.filter((one) => one.kind === "rule");
   const here = hooks.filter((one) => one.hook.state !== "elsewhere");
-  const readers: TreeRow[] = [{ tisty: "skill-readers" }, { tisty: "skills-short" }];
+  const readers: TreeRow[] = [
+    { kind: "tisty", row: "skill-readers" },
+    { kind: "tisty", row: "skills-short" },
+  ];
   return [
     ...section(
       "skills",
@@ -154,10 +165,10 @@ const everyones = ({ state, rows, docs, hooks, makes }: Seen): TreeRow[] => {
     ),
     ...section(
       "hooks",
-      here.map((one) => ({ doc: one.hook.id, state: hookState(one) })),
+      here.map((one) => ({ kind: "doc", id: one.hook.id, state: hookState(one) })),
       makes.hooks ? { action: "hook-new" } : undefined,
     ),
-    { tisty: "tisty-own" },
+    { kind: "tisty", row: "tisty-own" },
   ];
 };
 
@@ -188,18 +199,18 @@ const homes = ({ rows, folders, docs: all, home, makes }: Seen): TreeRow[] => {
     (one) => one.folder === home && !isSkill(one) && own.get(one.id)?.kind !== "hook",
   );
   const rest: TreeRow[] = [
-    ...kids.map((one) => ({ folder: one.id, rows: [] })),
-    ...(kids.length > 0 ? loose.map((one) => ({ doc: one.id })) : []),
+    ...kids.map((one) => ({ kind: "folder" as const, id: one.id, rows: [] })),
+    ...(kids.length > 0 ? loose.map((one) => ({ kind: "doc" as const, id: one.id })) : []),
   ];
   const mine: TreeRow[] = [
     ...section(
       "skills",
-      skills.length > 0 ? [{ tisty: "skills-unused" }, ...skillRows(skills, all)] : [],
+      skills.length > 0 ? [{ kind: "tisty", row: "skills-unused" }, ...skillRows(skills, all)] : [],
       makes.skills ? { action: "skill-new-here" } : undefined,
     ),
     ...section("rules-memory", rest),
   ];
-  return mine.length > 0 ? [{ folder: home, rows: mine }] : [];
+  return mine.length > 0 ? [{ kind: "folder", id: home, rows: mine }] : [];
 };
 
 const GLOBAL_FOLDER = "Global";
@@ -209,5 +220,6 @@ export const treeOf = (seen: Seen): TreeRow[] => {
   const root = seen.state.folder;
   const global = seen.folders.find((one) => one.parent === root && one.name === GLOBAL_FOLDER);
   const shared = everyones(seen);
-  return fitting([...(global ? [{ folder: global.id, rows: shared }] : shared), ...homes(seen)]);
+  const first: TreeRow[] = global ? [{ kind: "folder", id: global.id, rows: shared }] : shared;
+  return fitting([...first, ...homes(seen)]);
 };

@@ -3,7 +3,7 @@ import { whyNot, wordsIn } from "./words";
 
 hear("capture.keep", async ({ text }) => {
   try {
-    await addEntry({ type: "diary", text });
+    await addEntry({ kind: "diary", text });
     return null;
   } catch (problem) {
     const { look } = await hello();

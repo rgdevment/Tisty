@@ -171,7 +171,7 @@ fn on_a_persons_task_ticking_a_step_is_denied_and_so_is_unticking_one() {
         let args = json!({"task": mine.to_string(), key: [step.to_string()]});
         assert_eq!(
             refused(&state, &writer(), Method::TasksUpdateSteps, args),
-            Some(Refused::Denied),
+            Some(Refused::Unfit),
             "{key}"
         );
     }
@@ -191,14 +191,14 @@ fn on_a_persons_task_only_a_note_passes_and_no_other_write_does() {
     ] {
         assert_eq!(
             refused(&state, &writer(), Method::TasksUpdate, args.clone()),
-            Some(Refused::Denied),
+            Some(Refused::Unfit),
             "{args}"
         );
     }
     let add = json!({"task": id, "add": ["call the bank"]});
     assert_eq!(
         refused(&state, &writer(), Method::TasksUpdateSteps, add),
-        Some(Refused::Denied)
+        Some(Refused::Unfit)
     );
     let note = json!({"task": id, "text": "hello"});
     assert!(plan(&state, &writer(), Method::TasksAddNote, note).is_ok());
@@ -322,7 +322,7 @@ fn with_no_agent_seated_every_write_is_closed() {
 
     for (method, args) in asks {
         let said = planned(&state, &writer(), None, method, &args).err();
-        assert_eq!(said, Some(Refused::Closed.into()), "{method:?}");
+        assert_eq!(said, Some(Refused::AgentsOff.into()), "{method:?}");
     }
 }
 
@@ -350,7 +350,7 @@ fn a_task_outside_the_granted_list_is_denied_for_every_write() {
         for (method, args) in asks {
             assert_eq!(
                 refused(&state, &record, method, args),
-                Some(Refused::Denied),
+                Some(Refused::Missing),
                 "{method:?}"
             );
         }
@@ -371,7 +371,7 @@ fn a_move_to_a_list_outside_reach_is_denied_even_from_a_list_inside_it() {
         json!({"id": inside.to_string(), "list": work.to_string()}),
     );
 
-    assert_eq!(said, Some(Refused::Denied));
+    assert_eq!(said, Some(Refused::Missing));
 }
 
 #[test]
@@ -388,7 +388,7 @@ fn creating_in_a_list_outside_reach_is_denied_and_with_no_list_where_none_is_rea
             Method::TasksCreate,
             json!({"title": "x", "list": work.to_string()})
         ),
-        Some(Refused::Denied)
+        Some(Refused::Missing)
     );
     assert_eq!(
         refused(&state, &record, Method::TasksCreate, json!({"title": "x"})),
@@ -421,7 +421,7 @@ fn the_list_the_person_chose_narrows_a_wider_reach() {
     assert!(plan(&state, &record, Method::TasksAddNote, note(at_home)).is_ok());
     assert_eq!(
         refused(&state, &record, Method::TasksAddNote, note(at_work)),
-        Some(Refused::Denied)
+        Some(Refused::Missing)
     );
 }
 
@@ -438,10 +438,10 @@ fn an_archived_list_and_an_unknown_one_are_denied_and_what_is_no_id_is_invalid()
             Method::TasksCreate,
             json!({"title": "x", "list": old.to_string()})
         ),
-        Some(Refused::Denied)
+        Some(Refused::Missing)
     );
     for (said, why) in [
-        (Ulid::generate().to_string(), Refused::Denied),
+        (Ulid::generate().to_string(), Refused::Missing),
         ("not a list".to_owned(), Refused::Invalid),
     ] {
         assert_eq!(
@@ -457,7 +457,7 @@ fn an_archived_list_and_an_unknown_one_are_denied_and_what_is_no_id_is_invalid()
 }
 
 #[test]
-fn a_closed_hidden_dropped_or_unknown_task_is_denied() {
+fn a_closed_task_is_locked_and_a_hidden_dropped_or_unknown_one_is_missing() {
     let mut state = seated();
     let done = task_by(&mut state, &agent(), "done", None, false);
     let hidden = task_by(&mut state, &agent(), "hidden", None, false);
@@ -473,11 +473,16 @@ fn a_closed_hidden_dropped_or_unknown_task_is_denied() {
     put(&mut state, &person(), Op::TaskHide { id: hidden });
     put(&mut state, &person(), Op::TaskDrop { id: dropped });
 
-    for id in [done, hidden, dropped, Ulid::generate()] {
+    for (id, why) in [
+        (done, Refused::Locked),
+        (hidden, Refused::Missing),
+        (dropped, Refused::Missing),
+        (Ulid::generate(), Refused::Missing),
+    ] {
         let args = json!({"task": id.to_string(), "text": "hello"});
         assert_eq!(
             refused(&state, &writer(), Method::TasksAddNote, args),
-            Some(Refused::Denied),
+            Some(why),
             "{id}"
         );
     }
@@ -522,7 +527,7 @@ fn a_task_the_plugin_creates_is_the_persons_and_takes_only_its_notes() {
     ] {
         assert_eq!(
             refused(&state, &writer(), method, args.clone()),
-            Some(Refused::Denied),
+            Some(Refused::Unfit),
             "{args}"
         );
     }
@@ -852,16 +857,18 @@ fn asking_for_what_a_task_already_says_answers_its_id_writes_nothing_and_tells_n
         let plan = planned(&state, &record, Some(&agent()), method, &args).unwrap();
         written(&paths, &agent(), &record, plan).unwrap()
     };
-    let made = asked(
-        Method::TasksCreate,
-        json!({"title": "water", "list": home.to_string(), "day": "2026-12-24"}),
-    );
+    let own = Ulid::generate();
+    let mut d = TaskAdd::new("water", "a0");
+    d.list = Some(home);
+    Store::open(paths.store(), agent())
+        .unwrap()
+        .append(Op::TaskAdd { id: own, d })
+        .unwrap();
+    let says = json!({"id": own.to_string(), "title": "water", "list": home.to_string(), "day": "2026-12-24"});
+    let made = asked(Method::TasksUpdate, says.clone());
     let before = replayed(&paths).1.len();
 
-    let same = asked(
-        Method::TasksUpdate,
-        json!({"id": made.said["id"], "title": "water", "list": home.to_string(), "day": "2026-12-24"}),
-    );
+    let same = asked(Method::TasksUpdate, says);
 
     assert!(made.told.is_some());
     assert_eq!(same.told, None);
@@ -919,7 +926,7 @@ fn a_tick_on_the_persons_task_never_reaches_the_store() {
         &args,
     );
 
-    assert_eq!(said.err(), Some(Refused::Denied.into()));
+    assert_eq!(said.err(), Some(Refused::Unfit.into()));
     let (_, after) = replayed(&paths);
     assert_eq!(after.len(), events.len());
 }
@@ -957,7 +964,7 @@ fn a_task_already_said_done_takes_a_note_or_a_day_and_nothing_else() {
     ] {
         assert_eq!(
             refused(&state, &writer(), method, args.clone()),
-            Some(Refused::Denied),
+            Some(Refused::Unfit),
             "{args}"
         );
     }
@@ -1194,7 +1201,7 @@ fn a_day_on_a_task_of_the_persons_is_refused_whether_or_not_it_is_the_one_it_has
         let args = json!({"id": id.to_string(), "day": said});
         assert_eq!(
             refused(&state, &writer(), Method::TasksUpdate, args),
-            Some(Refused::Denied),
+            Some(Refused::Unfit),
             "{said}"
         );
     }
@@ -1317,7 +1324,7 @@ fn a_step_that_is_not_in_the_task_names_tick_or_untick() {
 }
 
 #[test]
-fn a_list_that_does_not_exist_and_one_out_of_reach_are_refused_alike() {
+fn a_list_that_does_not_exist_and_one_out_of_reach_are_missing_alike() {
     let mut state = seated();
     let home = list(&mut state, "Home");
     let work = list(&mut state, "Work");
@@ -1329,13 +1336,16 @@ fn a_list_that_does_not_exist_and_one_out_of_reach_are_refused_alike() {
         (Method::TasksCreate, json!({"title": "x"})),
         (Method::TasksUpdate, json!({"id": id})),
     ] {
-        for list in [&nowhere, &work.to_string()] {
-            args["list"] = json!(list);
-            assert_eq!(
-                fault_of(&state, &record, method, args.clone()),
-                Fault::from(Refused::Denied)
-            );
-        }
+        args["list"] = json!(nowhere);
+        assert_eq!(
+            fault_of(&state, &record, method, args.clone()),
+            Fault::from(Refused::Missing)
+        );
+        args["list"] = json!(work.to_string());
+        assert_eq!(
+            fault_of(&state, &record, method, args),
+            Fault::from(Refused::Missing)
+        );
     }
 }
 
@@ -1404,5 +1414,29 @@ fn every_declared_example_of_a_task_write_is_planned() {
             assert!(!said.ops.is_empty(), "{name} {args}");
             assert!(value["id"].is_string(), "{name}");
         }
+    }
+}
+
+#[test]
+fn a_closed_task_is_missing_out_of_reach_and_locked_only_to_who_reaches_it() {
+    let mut state = seated();
+    let home = list(&mut state, "Home");
+    let work = list(&mut state, "Work");
+    let done = task_by(&mut state, &agent(), "report", Some(work), false);
+    let put_done = Op::TaskDone {
+        id: done,
+        filled: false,
+    };
+    put(&mut state, &person(), put_done);
+    let note = json!({"task": done.to_string(), "text": "hello"});
+
+    for (record, why) in [
+        (only(home), Refused::Missing),
+        (only(work), Refused::Locked),
+    ] {
+        assert_eq!(
+            refused(&state, &record, Method::TasksAddNote, note.clone()),
+            Some(why)
+        );
     }
 }

@@ -107,6 +107,7 @@ describe("the turn sewn into sigma's programs", () => {
     expect(spin.turned()).toBe(false);
     expect(spin.framed("0")).toEqual(places["0"]);
     gl.useProgram(program(true) as never);
+    spin.drew();
 
     expect(spin.turned()).toBe(true);
     expect(spin.framed("0")?.x).toBeLessThan(0.5);
@@ -114,7 +115,7 @@ describe("the turn sewn into sigma's programs", () => {
     spin.moved();
     spin.turn(null);
     expect(spin.turned()).toBe(false);
-    expect(rendered).toHaveBeenCalledTimes(2);
+    expect(rendered).toHaveBeenCalledTimes(3);
   });
 });
 

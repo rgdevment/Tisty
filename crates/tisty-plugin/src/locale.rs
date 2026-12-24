@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use crate::Refusal;
 use crate::bars::{self, BarItem};
 use crate::guide::TONGUES;
-use crate::manifest::{LONGEST_WHY, Manifest, Reach, Root, hidden_or_reordering};
+use crate::manifest::{DIARY, LONGEST_WHY, Manifest, Reach, Root, hidden_or_reordering};
 use crate::package::Package;
 
 // What Tisty itself shows of a plugin, in each language it speaks. The plugin's own words stay in its code.
@@ -25,7 +25,7 @@ pub struct Said {
     pub name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
-    // Why it asks for each permission, by its id, or by its id and what narrows it: `events.hear on:tasks`.
+    // Why it asks for each permission, by its id, or by its id and what narrows it: `events.hear event:tasks`.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub permissions: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -114,12 +114,12 @@ pub fn named<'a>(locales: &'a Locales, name: &'a str, tongue: &str) -> &'a str {
 fn narrowed(id: &str, reach: &Reach) -> Option<String> {
     let by = match reach {
         Reach::Everything | Reach::Hosts(_) => return None,
-        Reach::Diary => "folder:diary".to_owned(),
+        Reach::Diary => format!("kind:{DIARY}"),
         Reach::Root(Root::Agents) => "root:agents".to_owned(),
         Reach::List(list) => format!("list:{list}"),
         Reach::Folder(folder) => format!("folder:{folder}"),
-        Reach::Type(kind) => format!("type:{kind}"),
-        Reach::Event(event) => format!("on:{event}"),
+        Reach::Type(kind) => format!("kind:{kind}"),
+        Reach::Event(event) => format!("event:{event}"),
     };
     Some(format!("{id} {by}"))
 }

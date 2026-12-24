@@ -44,11 +44,11 @@ export function factsOf(neuron: Neuron, card: Card): Fact[] {
           card.source ? [t("brainstyFactSource"), card.source] : null,
         ]
       : [
-          card.book ? [t("brainstyFactBook"), card.book.title] : null,
-          card.wroteAt ? [t("brainstyFactWrote"), dayOf(card.wroteAt)] : null,
-          card.madeAt ? [t("brainstyFactMade"), dayOf(card.madeAt)] : null,
+          card.pageOf ? [t("brainstyFactBook"), card.pageOf.title] : null,
+          card.changedAt ? [t("brainstyFactWrote"), dayOf(card.changedAt)] : null,
+          card.createdAt ? [t("brainstyFactMade"), dayOf(card.createdAt)] : null,
           size ? [t("brainstyFactSize"), size] : null,
-          card.lang ? [t("brainstyFactLanguage"), card.lang.toUpperCase()] : null,
+          card.language ? [t("brainstyFactLanguage"), card.language.toUpperCase()] : null,
         ];
   return facts.filter((one): one is Fact => one !== null);
 }

@@ -15,7 +15,7 @@ use tisty_plugin::calls::asks::{
     LONGEST_RUN_MS, ProcessesRun, RUN_MS, SCRIPT_AT_MOST, SHORTEST_RUN_MS,
 };
 use tisty_plugin::calls::docs::Body;
-use tisty_plugin::calls::read;
+use tisty_plugin::calls::{Cause, read};
 use tisty_plugin::record::Installed;
 
 use super::proposed::plain_to_see;
@@ -91,7 +91,10 @@ pub fn asked(args: &Value) -> Result<Asked, Fault> {
     if script.len() > SCRIPT_AT_MOST {
         return Err(Refused::TooBig.into());
     }
-    if breaks_unseen(&name, &script) || secret_in(script.as_bytes()).is_some() {
+    if secret_in(script.as_bytes()).is_some() {
+        return Err(Refused::For(Cause::Secret).into());
+    }
+    if breaks_unseen(&name, &script) {
         return Err(Refused::Unfit.into());
     }
     Ok(Asked {
@@ -217,13 +220,29 @@ pub fn run(
     }
     Ok(Ran {
         code: ran.code,
-        error: Body {
-            text: ran.said,
-            cut: ran.said_more,
-        },
+        error: told(ran.said, ran.said_more),
         timed_out: ran.timed_out,
         took_ms: u64::try_from(ran.took.as_millis()).unwrap_or(u64::MAX),
     })
+}
+
+/// What a script wrote, as a plugin hears it: never with a secret Tisty knows.
+pub(crate) fn told(mut said: String, more: bool) -> Body {
+    // The word a cut splits could be most of a secret, no longer in the shape it is known by.
+    if more {
+        let whole = said.rfind(char::is_whitespace).unwrap_or(0);
+        said.truncate(whole);
+    }
+    match secret_in(said.as_bytes()) {
+        Some(_) => Body {
+            text: String::new(),
+            cut: false,
+        },
+        None => Body {
+            text: said,
+            cut: more,
+        },
+    }
 }
 
 // Windows PowerShell reads a script with no mark in the system's own code page, where a dash or an accent can close a
@@ -290,7 +309,7 @@ pub async fn plugin_process_yes(
     ticket: String,
     call: String,
 ) -> Result<Ran, Fault> {
-    let record = approved.record(&id).ok_or(Refused::Denied)?;
+    let record = approved.record(&id).ok_or(Refused::Stopped)?;
     let place = calls.begin(&id, &call)?;
     held_run(app, record, place, Method::ProcessesRun, move |run| {
         let scratch = held(run.session).paths.plugin_runs();
@@ -309,7 +328,7 @@ pub async fn plugin_agents_try(
     ticket: String,
     call: String,
 ) -> Result<Ended, Fault> {
-    let record = approved.record(&id).ok_or(Refused::Denied)?;
+    let record = approved.record(&id).ok_or(Refused::Stopped)?;
     let place = calls.begin(&id, &call)?;
     held_run(app, record, place, Method::AgentsRunHook, move |run| {
         crate::plugin_agents::trying::run(run.session, run.record, &ticket, run.shown, run.stopped)

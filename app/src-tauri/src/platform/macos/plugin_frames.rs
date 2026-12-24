@@ -7,6 +7,11 @@ impl PluginFrames for Current {
         super::frame_guard::installed()
     }
 
+    // A document's page is a frame, so what it loads is asked about; `frame_guard` answers first for a plugin's.
+    fn frames_ask_the_window(&self) -> bool {
+        true
+    }
+
     // WebKit serves a registered scheme as the scheme itself, and matches neither `*` nor 'self' to it in an opaque frame.
     fn scheme_origin(&self, scheme: &str) -> String {
         format!("{scheme}://localhost")

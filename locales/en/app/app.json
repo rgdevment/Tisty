@@ -3656,6 +3656,7 @@
   "communityOff": "Community plugins are off. Turn them on in Settings › Plugins.",
   "gone": "That is no longer here.",
   "denied": "That plugin is not allowed to do this.",
+  "stopped": "The plugin closed before it finished.",
   "busy": "Tisty is still on another one like it. Wait for it to end.",
   "failed": "That did not work. Try again.",
   "invalid": "Tisty could not make sense of that request.",
@@ -3664,6 +3665,7 @@
   "scopeGone": "The list or folder chosen for it no longer exists. Choose another.",
   "scopeMissing": "Choose a list or folder for it first.",
   "sealRevoked": "The key that signed it was withdrawn, so it does not install. Refresh the directory and try again.",
+  "sealTakenBack": "This version of the plugin was withdrawn, so it does not install.",
   "unwritable": "Tisty could not write it to disk.",
   "unreadable": "Tisty could not read it."
 }

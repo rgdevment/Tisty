@@ -66,10 +66,10 @@ describe("the diary's line to Tisty", () => {
 
   it("asks for an entry of the diary, and gives back the page it is on", async () => {
     const port = await met();
-    const page = bridge.addEntry({ type: "diary", text: "Llovió", note: true });
+    const page = bridge.addEntry({ kind: "diary", text: "Llovió", note: true });
     const asked = await heardOne();
     expect(asked).toMatchObject({ jsonrpc: "2.0", method: "docs.addEntry" });
-    expect(asked.params).toEqual({ type: "diary", text: "Llovió", note: true });
+    expect(asked.params).toEqual({ kind: "diary", text: "Llovió", note: true });
 
     tell(port, { id: asked.id, result: { id: "page" } });
     expect(await page).toEqual({ id: "page" });
@@ -77,12 +77,12 @@ describe("the diary's line to Tisty", () => {
 
   it("says why Tisty refused, and that a refusal with no reason failed", async () => {
     const port = await met();
-    const locked = bridge.addEntry({ type: "diary", text: "a" });
+    const locked = bridge.addEntry({ kind: "diary", text: "a" });
     tell(port, { id: (await heardOne()).id, error: { code: 1, message: "locked" } });
     await expect(locked).rejects.toThrow("locked");
 
     said = [];
-    const broken = bridge.addEntry({ type: "diary", text: "b" });
+    const broken = bridge.addEntry({ kind: "diary", text: "b" });
     port.postMessage("{");
     tell(port, { id: (await heardOne()).id });
     await expect(broken).rejects.toThrow("failed");
@@ -90,7 +90,7 @@ describe("the diary's line to Tisty", () => {
 
   it("refuses what is too long for Tisty to read, without sending it", async () => {
     await met();
-    const long = bridge.addEntry({ type: "diary", text: "a".repeat(1_000_000) });
+    const long = bridge.addEntry({ kind: "diary", text: "a".repeat(1_000_000) });
     await expect(long).rejects.toThrow("too-big");
     expect(said).toEqual([]);
   });
@@ -98,9 +98,14 @@ describe("the diary's line to Tisty", () => {
   it("gives up on a call that nobody answers, but never on an entry", async () => {
     const port = await met();
     vi.useFakeTimers();
-    const lost = expect(bridge.call("docs.get", { id: "a" })).rejects.toThrow("timeout");
-    const entry = bridge.addEntry({ type: "diary", text: "a" });
-    await vi.advanceTimersByTimeAsync(10_000);
+    const gaveUp = vi.fn();
+    const read = bridge.call("docs.get", { id: "a" });
+    void read.catch(gaveUp);
+    const lost = expect(read).rejects.toThrow("timeout");
+    const entry = bridge.addEntry({ kind: "diary", text: "a" });
+    await vi.advanceTimersByTimeAsync(34_999);
+    expect(gaveUp).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
     await lost;
     await vi.advanceTimersByTimeAsync(600_000);
     vi.useRealTimers();
@@ -127,8 +132,8 @@ describe("the diary's line to Tisty", () => {
       if (text === "a") return null;
       throw new bridge.Unkept("The page is locked");
     });
-    tell(port, { id: 1, method: "capture.keep", params: { mode: "day", text: "a" } });
-    tell(port, { id: 2, method: "capture.keep", params: { mode: "day", text: "b" } });
+    tell(port, { id: 1, method: "capture.keep", params: { capture: "day", text: "a" } });
+    tell(port, { id: 2, method: "capture.keep", params: { capture: "day", text: "b" } });
     await vi.waitFor(() => expect(said).toHaveLength(2));
     expect(said.find(({ id }) => id === 1)).toEqual({ jsonrpc: "2.0", id: 1, result: null });
     expect(said.find(({ id }) => id === 2)?.error).toEqual({

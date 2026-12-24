@@ -1,5 +1,4 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
-import type { OpenPlugin } from "tisty-api";
 import type { Widths } from "tisty-editor/edit";
 import {
   type CardAsked,
@@ -12,6 +11,7 @@ import {
   unfolded,
 } from "tisty-editor/read";
 import { widgetSourceOf, widgetsDrawn } from "tisty-sheet";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { openLink } from "../core";
 import type { Signing } from "../crediting";
 import type { DayAt } from "../diary";

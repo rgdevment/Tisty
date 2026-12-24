@@ -1,4 +1,4 @@
-import type { HTMLAttributes } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import type { Task } from "../core";
 import { clockOf } from "../format";
 import { edge } from "../quadrants";
@@ -15,7 +15,7 @@ export interface Hand {
 }
 
 const LOOKS: Record<Look, string> = {
-  card: "items-start gap-1.5 rounded-md border border-transparent bg-sheet px-2 py-1.5 text-[13px] leading-snug hover:border-line dark:bg-active @max-[1040px]/week:px-1.5 @max-[1040px]/week:text-[12.5px] @max-[1040px]/week:hyphens-auto [hyphenate-limit-chars:10_4_4] [-webkit-hyphenate-limit-after:4] [-webkit-hyphenate-limit-before:4]",
+  card: "items-start gap-1.5 rounded-md border border-transparent bg-sheet px-2 py-1.5 text-[13px] leading-snug hover:border-line dark:bg-active @max-[1040px]/week:px-1.5 @max-[1040px]/week:text-[12.5px]",
   chip: "h-8 max-w-72 items-center gap-2 rounded-md border border-transparent bg-sheet px-2.5 text-[13px] hover:border-line dark:bg-active",
   line: "items-center gap-2 rounded-md px-2 py-1.5 text-[13px] hover:bg-hover",
   small:
@@ -32,8 +32,19 @@ const SYLLABLE = new RegExp(
 export const syllabled = (title: string): string =>
   title.replace(/\p{L}{8,}/gu, (word) => word.replace(SYLLABLE, "\u00ad"));
 
-// A word this long outgrows even a wide column.
-const OUTSIZED = /\p{L}{18,}/u;
+// A word with break points sits in a box of its own: it moves whole to the next line, and splits only when wider than the column.
+// The clamp counts such a box as one line, so the card also has a tallest.
+const boxed = (title: string): ReactNode[] =>
+  title.split(/(\s+)/).map((word, at) => {
+    const cut = syllabled(word);
+    if (cut === word) return word;
+    return (
+      // biome-ignore lint/suspicious/noArrayIndexKey: a title may repeat a word, and its place is all that tells them apart.
+      <span key={at} className="inline-block max-w-full">
+        {cut}
+      </span>
+    );
+  });
 
 export const MOVES = "Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown Alt+Delete";
 
@@ -54,7 +65,6 @@ interface Props {
 
 export default function SpreadCard({ task, hand, look, on, beside }: Props) {
   const small = look === "small";
-  const whole = look === "card" && !OUTSIZED.test(task.title);
   return (
     <button
       type="button"
@@ -63,7 +73,7 @@ export default function SpreadCard({ task, hand, look, on, beside }: Props) {
       title={look === "line" ? undefined : task.title}
       data-task={task.id}
       {...hand.grip(task, on)}
-      className={`flex w-full min-w-0 touch-none text-left select-none ${whole ? "hyphens-none" : ""} ${LOOKS[look]} ${
+      className={`flex w-full min-w-0 touch-none text-left select-none ${LOOKS[look]} ${
         hand.held === task.id ? "cursor-grabbing opacity-30" : "cursor-grab"
       }`}
     >
@@ -76,7 +86,7 @@ export default function SpreadCard({ task, hand, look, on, beside }: Props) {
         {!small && <Pip task={task} />}
       </span>
       <span
-        className={`min-w-0 ${look === "card" ? "line-clamp-4 break-words @max-[1040px]/week:line-clamp-5" : "truncate"}`}
+        className={`min-w-0 ${look === "card" ? "line-clamp-4 max-h-[8lh] break-words @max-[1040px]/week:line-clamp-5" : "truncate"}`}
       >
         {task.date?.has_time && !small && (
           <>
@@ -85,7 +95,7 @@ export default function SpreadCard({ task, hand, look, on, beside }: Props) {
             </span>{" "}
           </>
         )}
-        {look === "card" ? syllabled(task.title) : task.title}
+        {look === "card" ? boxed(task.title) : task.title}
       </span>
       {beside && (
         <span className="ml-auto max-w-40 shrink-0 truncate pl-3 text-[11.5px] text-faint">

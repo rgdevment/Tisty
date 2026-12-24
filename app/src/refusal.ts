@@ -431,6 +431,7 @@ const KNOWN = [
   "gone",
   "invalid",
   "denied",
+  "stopped",
   "busy",
   "failed",
   "lookAgain",
@@ -439,6 +440,7 @@ const KNOWN = [
   "scopeGone",
   "scopeMissing",
   "sealRevoked",
+  "sealTakenBack",
   "unwritable",
   "unreadable",
 ] as const;

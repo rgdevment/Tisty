@@ -157,6 +157,26 @@ fn a_name_that_could_leave_its_folder_or_break_the_card_is_refused() {
 }
 
 #[test]
+fn a_new_name_hides_nothing_and_one_already_held_that_does_still_opens_and_changes() {
+    for hidden in [
+        "gpj.\u{202e}exe",
+        "a\u{200b}.md",
+        "a\u{2800}.md",
+        "a\u{e0041}.md",
+    ] {
+        assert!(!new_name(hidden), "{hidden:?}");
+        let body = doc_of(GLOBAL, Kind::Skill, hidden, b"x\n").unwrap();
+        assert_eq!(Card::of(&body).unwrap().name, hidden);
+        let changed = brought(&body, b"y\n").unwrap();
+        assert_eq!(rendered(&changed).unwrap(), b"y\n");
+    }
+    for plain in ["a.md", "x/año nuevo.md", "日本語.md", "❤\u{fe0f}.md"] {
+        assert!(new_name(plain), "{plain:?}");
+    }
+    assert!(!new_name("../a.md"));
+}
+
+#[test]
 fn a_file_that_is_not_text_is_refused_rather_than_mangled() {
     assert_eq!(
         doc_of(GLOBAL, Kind::Skill, "logo.png", &[0x89, b'P', 0xff, 0xfe]),

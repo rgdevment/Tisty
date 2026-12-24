@@ -66,10 +66,10 @@ describe("the line of Ideas to Tisty", () => {
 
   it("asks for one more idea, and gives back the sheet it is on", async () => {
     const port = await met();
-    const page = bridge.addEntry({ type: "ideas", text: "Llovió", title: "Ideas" });
+    const page = bridge.addEntry({ kind: "ideas", text: "Llovió", title: "Ideas" });
     const asked = await heardOne();
     expect(asked).toMatchObject({ jsonrpc: "2.0", method: "docs.addEntry" });
-    expect(asked.params).toEqual({ type: "ideas", text: "Llovió", title: "Ideas" });
+    expect(asked.params).toEqual({ kind: "ideas", text: "Llovió", title: "Ideas" });
 
     tell(port, { id: asked.id, result: { id: "page" } });
     expect(await page).toEqual({ id: "page" });
@@ -77,12 +77,12 @@ describe("the line of Ideas to Tisty", () => {
 
   it("says why Tisty refused, and that a refusal with no reason failed", async () => {
     const port = await met();
-    const locked = bridge.addEntry({ type: "ideas", text: "a" });
+    const locked = bridge.addEntry({ kind: "ideas", text: "a" });
     tell(port, { id: (await heardOne()).id, error: { code: 1, message: "locked" } });
     await expect(locked).rejects.toThrow("locked");
 
     said = [];
-    const broken = bridge.addEntry({ type: "ideas", text: "b" });
+    const broken = bridge.addEntry({ kind: "ideas", text: "b" });
     port.postMessage("{");
     tell(port, { id: (await heardOne()).id });
     await expect(broken).rejects.toThrow("failed");
@@ -91,9 +91,14 @@ describe("the line of Ideas to Tisty", () => {
   it("gives up on a call that nobody answers, but never on an entry", async () => {
     const port = await met();
     vi.useFakeTimers();
-    const lost = expect(bridge.call("docs.get", { id: "a" })).rejects.toThrow("timeout");
-    const entry = bridge.addEntry({ type: "ideas", text: "a" });
-    await vi.advanceTimersByTimeAsync(10_000);
+    const gaveUp = vi.fn();
+    const read = bridge.call("docs.get", { id: "a" });
+    void read.catch(gaveUp);
+    const lost = expect(read).rejects.toThrow("timeout");
+    const entry = bridge.addEntry({ kind: "ideas", text: "a" });
+    await vi.advanceTimersByTimeAsync(34_999);
+    expect(gaveUp).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
     await lost;
     await vi.advanceTimersByTimeAsync(600_000);
     vi.useRealTimers();
@@ -119,8 +124,8 @@ describe("the line of Ideas to Tisty", () => {
       if (text === "a") return null;
       throw new bridge.Unkept("The sheet is locked");
     });
-    tell(port, { id: 1, method: "capture.keep", params: { mode: "idea", text: "a" } });
-    tell(port, { id: 2, method: "capture.keep", params: { mode: "idea", text: "b" } });
+    tell(port, { id: 1, method: "capture.keep", params: { capture: "idea", text: "a" } });
+    tell(port, { id: 2, method: "capture.keep", params: { capture: "idea", text: "b" } });
     await vi.waitFor(() => expect(said).toHaveLength(2));
     expect(said.find(({ id }) => id === 1)).toEqual({ jsonrpc: "2.0", id: 1, result: null });
     expect(said.find(({ id }) => id === 2)?.error).toEqual({

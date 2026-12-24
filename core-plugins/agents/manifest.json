@@ -1,7 +1,7 @@
 {
   "id": "agents",
   "name": "Agents",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "api": "1.0.0",
   "description": "Rules, skills, hooks and memory for every assistant, kept in the AGENTS folder and written to each one's files only after you approve them.",
   "author": {
@@ -84,13 +84,13 @@
     {
       "id": "events.hear",
       "required": true,
-      "on": "docs",
+      "event": "docs",
       "why": "Keep the sidebar up to date when a document changes."
     },
     {
       "id": "events.hear",
       "required": true,
-      "on": "sync",
+      "event": "sync",
       "why": "Keep the sidebar up to date when something comes from another computer."
     },
     {

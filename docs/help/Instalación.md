@@ -60,7 +60,7 @@ La fórmula `tisty-cli`, que instalaba solo la línea de comandos, ya no se publ
 
 Sí.
 - Las imágenes de macOS están firmadas y notarizadas por Apple.
-- El instalador de Windows también está firmado.
+- El `.exe` de Windows está firmado con un certificado propio, que Windows no conoce. SmartScreen puede decir *Windows protegió tu PC*: elige **Más información › Ejecutar de todas formas**. La copia de la Microsoft Store se abre sin ese aviso.
 - Además, Tisty se niega a instalar una actualización que no esté firmada con una clave compilada dentro de la copia que estás usando.
 
 Qué licencia aplica a cada versión se explica en [DISTRIBUTION.md](https://github.com/rgdevment/Tisty/blob/main/docs/DISTRIBUTION.md).

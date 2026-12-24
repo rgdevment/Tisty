@@ -1,8 +1,10 @@
+use std::collections::HashSet;
+
 use jiff::civil::Date;
 use tisty_core::api::syncing::agents;
 use tisty_core::model::{DateSpec, Folder, FolderId, Kept, ListId, Priority};
 use tisty_core::{State, Status, Task};
-use tisty_plugin::bridge::{Kind, Seen, Target, reaches, reaches_root};
+use tisty_plugin::bridge::{Kind, PRIVATE, Seen, Target, holds, reaches, reaches_root};
 use tisty_plugin::calls::Fault;
 use tisty_plugin::calls::docs::FolderCard;
 use tisty_plugin::calls::tasks::{self, ListCard, Owner, TaskCard, TaskStatus, TasksList};
@@ -16,7 +18,7 @@ pub fn task_card(state: &State, record: &Installed, task: &Task) -> TaskCard {
     TaskCard {
         id: task.id.to_string(),
         title: task.title.clone(),
-        done: task.status == Status::Done,
+        closed: task.status == Status::Done,
         list: task.list.map(|list| list.to_string()),
         day: task.date.as_ref().map(when),
         deadline: task.deadline.as_ref().map(when),
@@ -142,19 +144,22 @@ pub fn lists(state: &State, record: &Installed) -> Listed<ListCard> {
 }
 
 pub fn folders(state: &State, record: &Installed) -> Listed<FolderCard> {
-    let mut folders: Vec<&Folder> = state
-        .folders
-        .values()
-        .filter(|one| folder_reached(state, record, one.id))
-        .collect();
+    // With docs.private alone, each card names its folder by its id: these are the names of those.
+    let holding: HashSet<FolderId> = match holds(record, PRIVATE) {
+        true => state
+            .papers()
+            .filter(|kept| doc_reached(state, record, kept))
+            .filter_map(|kept| kept.folder)
+            .collect(),
+        false => HashSet::new(),
+    };
+    let told = |id: FolderId| holding.contains(&id) || folder_reached(state, record, id);
+    let mut folders: Vec<&Folder> = state.folders.values().filter(|one| told(one.id)).collect();
     folders.sort_by(|one, other| (&one.order, one.id).cmp(&(&other.order, other.id)));
     let cards = folders.into_iter().map(|one| FolderCard {
         id: one.id.to_string(),
         name: one.name.clone(),
-        parent: one
-            .parent
-            .filter(|up| folder_reached(state, record, *up))
-            .map(|up| up.to_string()),
+        parent: one.parent.filter(|up| told(*up)).map(|up| up.to_string()),
         icon: one.icon.clone(),
         color: one.color.clone(),
     });

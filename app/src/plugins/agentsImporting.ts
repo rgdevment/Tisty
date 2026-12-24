@@ -1,7 +1,7 @@
-import type { OpenPlugin } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { askPerson, oneAtATime } from "./asking";
-import { BridgeRefusal, type Methods, type Waiting } from "./bridge";
-import type { Hand } from "./gesture";
+import type { Methods, Waiting } from "./bridge";
+import { type Hand, handless } from "./gesture";
 import { called } from "./methods";
 import { saidEnough, saidNo, saidYes } from "./noes";
 
@@ -22,11 +22,11 @@ async function imported(
   waiting: Waiting,
 ): Promise<Ended> {
   const claim = await hand.claimToAsk();
-  if (!claim) throw new BridgeRefusal("denied");
+  if (!claim) throw handless();
   if (saidEnough(plugin.id)) return DECLINED;
   await called(plugin.id, IMPORT_METHOD, args, signal);
   // A command may have ended while Rust looked, or the gesture gone to another call.
-  if (!claim()) throw new BridgeRefusal("denied");
+  if (!claim()) throw handless();
   let many = 0;
   const asked = {
     kind: "import",

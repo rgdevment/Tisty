@@ -128,7 +128,11 @@ fn a_plugin_without_the_grant_is_denied_before_anything_is_read() {
         Method::StoreList,
     ] {
         let said = call(&paths, &reader, method, json!({"key": "k", "value": 1}));
-        assert_eq!(said, Err(Refused::Denied), "{method:?}");
+        assert_eq!(
+            said,
+            Err(lacking("store.own", tisty_plugin::calls::Ask::Never)),
+            "{method:?}"
+        );
     }
     assert!(!&paths.private().join(STORE).exists());
 }
@@ -310,7 +314,7 @@ fn a_store_grant_held_only_beyond_the_ceiling_is_denied() {
 
     assert_eq!(
         call(&paths, &record, Method::StoreList, json!({})),
-        Err(Refused::Denied)
+        Err(lacking("store.own", tisty_plugin::calls::Ask::Never))
     );
 }
 
@@ -432,4 +436,12 @@ fn the_store_is_where_leaving_this_computer_sweeps() {
         Some(paths.plugin_stores().as_path())
     );
     assert!(paths.swept_on_leaving().contains(&paths.plugin_stores()));
+}
+
+fn lacking(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
+    Refused::Lacks(tisty_plugin::calls::Lacks {
+        by: tisty_plugin::calls::By::Person,
+        permission,
+        ask,
+    })
 }

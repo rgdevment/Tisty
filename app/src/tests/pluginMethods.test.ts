@@ -107,7 +107,7 @@ describe("reads", () => {
     expect(Object.keys(reads("kanban-board"))).not.toContain("linked.check");
   });
 
-  it.each(["check", "list", "listWaiting", "listReaders", "planSkill", "getMeters", "get"])(
+  it.each(["check", "list", "getWaiting", "getReaders", "planSkill", "getMeters", "get"])(
     "asks agents.read for agents.%s",
     (name) => {
       expect(READS[`agents.${name}` as keyof typeof READS]).toBe("agents.read");
@@ -180,7 +180,7 @@ describe("reads", () => {
     expect(call).toHaveBeenCalledWith("kanban-board", "tasks.list", args, expect.any(String));
   });
 
-  it.each<Refusal>(["unknown", "denied", "invalid", "busy", "full", "closed"])(
+  it.each<Refusal>(["unknown", "denied", "invalid", "busy", "full", "agents-off"])(
     "turns a %s rejection into its refusal",
     async (code) => {
       call.mockRejectedValue(refusedByRust(code));
@@ -325,12 +325,12 @@ describe("reads", () => {
   });
 
   it("passes closed through as Tisty's own word, never as a failure of the plugin", async () => {
-    call.mockRejectedValue(refusedByRust("closed"));
+    call.mockRejectedValue(refusedByRust("agents-off"));
     const error = await reads("p")
       ["tasks.addNote"].run({ task: "x", text: "y" })
       .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(BridgeRefusal);
-    expect((error as BridgeRefusal).code).toBe("closed");
+    expect((error as BridgeRefusal).code).toBe("agents-off");
     expect((error as BridgeRefusal).code).not.toBe("failed");
   });
 

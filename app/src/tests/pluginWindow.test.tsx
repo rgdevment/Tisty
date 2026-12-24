@@ -1,8 +1,9 @@
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { OpenPlugin, PluginSetting } from "tisty-api";
+import type { PluginSetting } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Asked, Kept, PausedUpdate, Row } from "../api/pluginKeeping";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { adopt, fill, t } from "../locales";
 import { refusedAs } from "../plugins/keeping";
 import PluginWindow from "../plugins/PluginWindow";
@@ -142,7 +143,7 @@ const opened: OpenPlugin = {
     views: [],
     bars: [],
     blocks: [],
-    settings: [{ id: "compact", type: "toggle", title: "Compact", default: false }],
+    settings: [{ id: "compact", kind: "toggle", title: "Compact", default: false }],
   },
   locales: { es: { name: "Ordenador" } },
 };
@@ -280,7 +281,7 @@ describe("a plugin's own window", () => {
     const typing = async () => {
       ipc.held = { label: "one" };
       const settings: PluginSetting[] = [
-        { id: "label", type: "text", title: "Label", default: "" },
+        { id: "label", kind: "text", title: "Label", default: "" },
       ];
       await mount(row(), {
         package: { ...opened, contributes: { ...opened.contributes, settings } },
@@ -409,6 +410,23 @@ describe("a plugin's own window", () => {
     expect(stopped.getByRole("status").textContent).toContain(t("pluginStoppedWhy"));
     expect(stopped.getByRole("button", { name: t("pluginTurnOn") })).toBeTruthy();
   });
+
+  it.each([
+    ["security", "pluginWithdrawnSecurity"],
+    ["terms", "pluginWithdrawnTerms"],
+  ] as const)(
+    "says why the directory withdrew one for %s and lets it be turned on",
+    async (reason, word) => {
+      await mount(row({ withdrawn: { reason, why: "It sent your titles away." } }));
+
+      const paused = plugin("acme.tidy");
+      expect(paused.getByRole("status").textContent).toBe(
+        `${t("pluginPaused")} · ${fill(word, "It sent your titles away.")}`,
+      );
+      await userEvent.click(paused.getByRole("button", { name: t("pluginTurnOn") }));
+      await waitFor(() => expect(called("plugin_turn_on")[0].args).toEqual({ id: "acme.tidy" }));
+    },
+  );
 
   it("shows no stopped status or turn on button for a plugin that runs", async () => {
     await mount(row({ stopped: false }));

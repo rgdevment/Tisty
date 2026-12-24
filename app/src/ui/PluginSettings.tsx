@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import type { OpenPlugin, PluginSetting } from "tisty-api";
+import type { PluginSetting } from "tisty-api";
 import type { Places } from "../api/pluginKeeping";
+import type { OpenPlugin } from "../api/pluginOpened";
 import {
   pluginSettingSet,
   pluginSettings,
@@ -95,7 +96,7 @@ interface ControlProps {
 }
 
 function Control({ setting, value, places, disabled, onChoose }: ControlProps) {
-  switch (setting.type) {
+  switch (setting.kind) {
     case "toggle":
       return (
         <Knob

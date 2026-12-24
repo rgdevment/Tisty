@@ -1,5 +1,5 @@
-import type { OpenPlugin } from "tisty-api";
 import { onTold } from "../api/events";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginsHear } from "../api/plugins";
 import { PLUGINS } from "../featureFlags";
 import type { Bridge } from "./bridge";

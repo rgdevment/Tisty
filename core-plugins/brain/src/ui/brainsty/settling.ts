@@ -1,5 +1,6 @@
 import Graph from "graphology";
 import forceAtlas2 from "graphology-layout-forceatlas2";
+import type { Network } from "tisty-api";
 import { type Neuron, TIES, type Tie } from "../../brainsty";
 
 export interface Spots {
@@ -21,7 +22,7 @@ export const PULL: Readonly<Record<Tie, number>> = {
   tag: 0.3,
 };
 
-export function weightsOf(edges: readonly (readonly [number, number, number])[]): Float32Array {
+export function weightsOf(edges: Network["edges"]): Float32Array {
   return Float32Array.from(edges, ([, , code]) => PULL[TIES[code] ?? "tag"]);
 }
 
@@ -68,7 +69,7 @@ export function seeded(nodes: readonly Neuron[]): Spots {
   return { x, y };
 }
 
-export function edgesOf(edges: readonly (readonly [number, number, number])[]): Uint32Array {
+export function edgesOf(edges: Network["edges"]): Uint32Array {
   const flat = new Uint32Array(edges.length * 2);
   edges.forEach(([from, to], n) => {
     flat[n * 2] = from;

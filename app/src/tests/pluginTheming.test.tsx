@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { OpenPlugin, PluginTheme } from "tisty-api";
+import type { PluginTheme } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { THEME_TOKENS } from "../plugins/look";
 
 vi.mock("../api/plugins", () => ({

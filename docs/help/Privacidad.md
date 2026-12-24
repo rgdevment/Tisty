@@ -1,15 +1,14 @@
 # Privacidad
 
-Tisty no recoge nada. Tampoco guarda nada tuyo en un servidor.
+Hoy Tisty no envía estadísticas de uso; si algún día eso cambia, te lo preguntará antes. Tampoco guarda nada tuyo en un servidor.
 
 Hay una excepción, y la decides tú: un documento que compartes por link va, sellado, a [Folio](https://github.com/rgdevment/Folio-by-Tisty), un servicio aparte.
 
 - Sin cuenta.
-- Sin telemetría.
-- Sin analítica.
+- Sin anuncios.
 - Sin reportes de fallos.
 
-No es una promesa que tengas que creer: es una propiedad del código, que es [público](https://github.com/rgdevment/Tisty). Si quieres, pásale un monitor de red.
+Lo que hace hoy no es una promesa que tengas que creer: es una propiedad del código, que es [público](https://github.com/rgdevment/Tisty). Si quieres, pásale un monitor de red.
 
 Esta página es un resumen. Cada detalle, incluidas las partes que no tranquilizan, está en [PRIVACY.md](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md) (en inglés), el único lugar donde se mantiene. El razonamiento de seguridad está en [SECURITY.md](https://github.com/rgdevment/Tisty/blob/main/SECURITY.md).
 
@@ -71,7 +70,7 @@ Tisty busca una versión nueva en este orden, y pasa a la siguiente dirección s
 Una copia de la Microsoft Store pregunta a Windows y al catálogo público de la tienda, al abrir Tisty y cada seis horas. Usa estas direcciones solo si el catálogo no responde. [Cómo funciona](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#if-tisty-came-from-the-microsoft-store).
 
 - **Qué ve cada una**: la dirección de red de este equipo y `tisty/<versión>`. Nada más.
-- **Quién es**: los dos dominios pasan por Cloudflare y redirigen a GitHub; raw y las descargas son de GitHub.
+- **Quién es**: los dos dominios pasan por Cloudflare y redirigen a GitHub; raw y las descargas son de GitHub. Quien mantiene Tisty ve cuántas consultas de versión llegan, por versión y país.
 - **Cada cuánto**: al abrir Tisty y, mientras está abierto, cuando ya pasó un día desde la última respuesta. **Buscar actualizaciones** consulta todas las direcciones y se queda con la más nueva.
 - **Todo va firmado**: el manifiesto y los archivos del canal con SLH-DSA y con Ed25519, las dos, y el instalador con su propia clave. Un archivo con una firma que no es válida nunca se usa, así que una dirección equivocada solo puede fallar.
 - **Para desactivarlo**: apaga **Buscar actualizaciones automáticamente** en *Ayuda y acerca de*. Tisty solo pregunta cuando presionas **Buscar actualizaciones**.
@@ -107,7 +106,7 @@ Todavía no se pueden instalar complementos. Para los que vendrán, y para los p
 - **Sus ajustes son tuyos.** Los cambias en Configuración › Complementos; el complemento solo los lee. Se quedan en este equipo, nunca van a un documento y se borran al quitarlo.
 - **Solo lo que aprobaste.** Lee las listas y carpetas que aprobaste, y nunca tu diario, salvo que apruebes el diario mismo.
 - **Compartir con un complemento.** Folio sigue siendo lo predeterminado. Un complemento puede ofrecer otra forma solo con sus permisos de compartir y de red aprobados, y solo si lo eliges. Entonces recibe el texto y el título del documento para sus propios servidores, según sus propios términos. Si no puede compartir, no se envía nada.
-- **El directorio de la comunidad.** Explorarlo y buscar en él ocurre en tu equipo. Solo pide la lista firmada a GitHub, o a la dirección que pongas, cuando presionas **Actualizar el directorio**, y el paquete y su firma a la dirección del propio complemento cuando presionas **Instalar**. Ninguna petición lleva nada tuyo, aunque quien responde ve tu dirección de red. Ninguna versión lo pide todavía.
+- **El directorio de la comunidad.** Explorarlo y buscar en él ocurre en tu equipo. Solo pide la lista firmada a GitHub, o a la dirección que pongas, cuando presionas **Actualizar el directorio**, y el paquete y su firma a la dirección del propio complemento cuando presionas **Instalar**. Ninguna petición lleva nada tuyo, aunque quien responde ve tu dirección de red. Si la lista dice que una versión que tienes instalada se retiró por seguridad, o por incumplir los términos, Tisty la pausa en tu equipo y te dice el motivo, y tú decides si la enciendes otra vez o la quitas. Ninguna versión lo pide todavía.
 - **Tus agentes leen sus guías.** Cuando un agente lo pide, `tisty mcp` lee la guía de cada complemento al que permitiste ofrecer una, desde este equipo, y la sirve solo mientras coincida con lo que aprobaste.
 
 [Qué lee y qué envía cada uno](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#plugins).

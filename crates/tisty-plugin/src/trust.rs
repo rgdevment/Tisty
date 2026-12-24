@@ -68,6 +68,7 @@ pub enum SealFault {
     Another,
     Reserved,
     Revoked,
+    TakenBack,
     Expired,
     NoKey,
 }
@@ -125,6 +126,9 @@ fn sealed(
         SealFault::Broken if was_revoked(&seal, keys) => SealFault::Revoked,
         why => why,
     })?;
+    if keys.has_taken_back(&package.print()) {
+        return Err(SealFault::TakenBack);
+    }
     Ok(Vouched {
         provenance,
         by: key.print(),

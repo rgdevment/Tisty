@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { OpenPlugin, PluginLocale } from "tisty-api";
+import type { PluginLocale } from "tisty-api";
+import type { OpenPlugin } from "./pluginOpened";
 
 export type Class = "minimal" | "medium" | "risky" | "critical";
 
@@ -84,6 +85,8 @@ export interface Row {
   about: string | null;
   failed: boolean;
   stopped: boolean;
+  /** Set while a version the directory withdrew waits for the person to turn it on or remove it. */
+  withdrawn?: { reason: "security" | "terms"; why: string } | null;
   granted: Asked[];
   off: Asked[];
 }
@@ -187,6 +190,8 @@ export interface Shelf {
   community: boolean;
   issued: number | null;
   entries: Shelved[];
+  /** The installed ones this update paused, by name. */
+  paused?: string[];
 }
 
 export const directoryOpen = (): Promise<Shelf> => invoke("directory_open");

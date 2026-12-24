@@ -1,15 +1,17 @@
 import type {
   BlockDecidedArgs,
   BlockDrawArgs,
+  CommandDone,
+  CommandRunArgs,
   Drawing,
   Hello,
   Look,
   TistyMethods,
 } from "tisty-api";
+import { patienceFor } from "tisty-api/patience";
 
 const BRIDGE_VERSION = 1;
-const CALL_TIMEOUT_MS = 10_000;
-// Tisty ends the bridge over a longer message, and counts it against the plugin.
+// Tisty refuses a longer message; told here, it does not travel for nothing.
 const LARGEST_MESSAGE = 1_000_000;
 
 const UNKNOWN = -32601;
@@ -24,7 +26,7 @@ type Heard = (look: Look) => void;
 type Pictured = (asked: BlockDrawArgs) => Promise<Drawing>;
 type Rewritten = (source: string) => void;
 type Decided = (said: BlockDecidedArgs) => void;
-type Commanded = (asked: { command: string; left?: number }) => Promise<unknown>;
+type Commanded = (asked: CommandRunArgs) => Promise<CommandDone | null>;
 
 /** Why Tisty said no to a call, by its own code. */
 export class Refused extends Error {
@@ -83,7 +85,7 @@ const answer = async (method: unknown, args: unknown): Promise<unknown> => {
     return null;
   }
   if (method === "command.run" && commanding && isRecord(args) && typeof args.command === "string")
-    return commanding(args as { command: string; left?: number });
+    return commanding(args as unknown as CommandRunArgs);
   if (method === "block.draw" && picturing && isPictureAsked(args)) return picturing(args);
   throw new Refused("unknown");
 };
@@ -164,19 +166,20 @@ export const draws = (how: Pictured) => {
   picturing = how;
 };
 
-const sent = (method: string, args: unknown, withinMs: number | null): Promise<unknown> =>
+const sent = (method: string, args: unknown): Promise<unknown> =>
   met.then(({ port }) => {
     asked += 1;
     const id = asked;
     const text = written({ id, method, params: args });
+    const within = patienceFor(method);
     return new Promise((done, refuse) => {
       const timer =
-        withinMs === null
+        within === null
           ? undefined
           : setTimeout(() => {
               waiting.delete(id);
               refuse(new Refused("timeout"));
-            }, withinMs);
+            }, within);
       waiting.set(id, {
         done: (value) => {
           clearTimeout(timer);
@@ -194,6 +197,4 @@ const sent = (method: string, args: unknown, withinMs: number | null): Promise<u
 export const call = <M extends keyof Methods>(
   method: M,
   args: Methods[M]["args"],
-): Promise<Methods[M]["value"]> =>
-  // A file waits on the person in Tisty's dialog, however long they take.
-  sent(method, args, method === "ui.save" ? null : CALL_TIMEOUT_MS) as Promise<Methods[M]["value"]>;
+): Promise<Methods[M]["value"]> => sent(method, args) as Promise<Methods[M]["value"]>;

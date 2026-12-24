@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { HookEvent, HookTried } from "tisty-api";
-import { triedSaid } from "../hookWords";
+import { type Distro, triedSaid } from "../hookWords";
 import { fill, t } from "../locales";
 import { runHook } from "../tisty";
 import { Action } from "./parts";
@@ -11,10 +11,10 @@ export default function HookTry({
   event,
   distro,
   hands,
-}: Readonly<{ id: string; event: HookEvent; distro?: string; hands: Hands }>) {
+}: Readonly<{ id: string; event: HookEvent; distro?: Distro; hands: Hands }>) {
   const [tried, setTried] = useState<HookTried | null>(null);
   const run = async () => {
-    const ended = await runHook(id, distro);
+    const ended = await runHook(id, distro?.id);
     if (ended.answer === "done") setTried(ended);
     return ended;
   };

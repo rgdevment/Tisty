@@ -1,5 +1,6 @@
-import type { OpenPlugin, PluginBlock } from "tisty-api";
+import type { PluginBlock } from "tisty-api";
 import { undrawn as asWritten } from "tisty-sheet";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { placeCopied, placeOf, placeTakenBack } from "../ui/pagePlaces";
 import type { Lending } from "../ui/widgeting";
 import { argued } from "./argued";
@@ -7,7 +8,7 @@ import { addressOf, grounded, wordsIn } from "./blockPicture";
 import { type Bridge, BridgeRefusal, type Method } from "./bridge";
 import { type Marks, marksOn, type Spot } from "./drawnWords";
 import { mountPlugin } from "./frame";
-import { handWhile, oneGesture } from "./gesture";
+import { handless, handWhile, oneGesture } from "./gesture";
 import { ownPlace } from "./homes";
 import { blocksOf, grantsOf, MERMAID, openPlugins, type Shown } from "./host";
 import { checks, reads } from "./methods";
@@ -280,7 +281,7 @@ export function pluginBlocks(
               throw new BridgeRefusal("invalid");
             if (!here) throw new BridgeRefusal("stopped");
             if (clicks === undefined && !opened) throw new BridgeRefusal("missing");
-            if (!(await hand.claim())?.()) throw new BridgeRefusal("denied");
+            if (!(await hand.claim())?.()) throw handless();
             acts = Math.max(0, acts - 1);
             if (clicks === undefined) opened?.();
             else pressedOn(drawn, clicks);

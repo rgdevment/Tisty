@@ -106,7 +106,7 @@ export const detailOf = (one: Task, h: Hands) => ({
   onHang: (whole: string | null) => h.act(hang(one.id, whole)),
   onWentBack: () => h.act(taskOf(one.id)),
   onCopyLink: () => void copyTaskLink(one, h),
-  bars: ((open) => withBars("tasks", one.id, { task: one.id }, h.failWith, open)) as AsksBars,
+  bars: ((open) => withBars("task", one.id, { task: one.id }, h.failWith, open)) as AsksBars,
   onSettle: (before: string, now: string, renamed?: readonly [string, string][]) =>
     queued(`settle:${one.id}`, () => taskDocSettled(one.id, before, now, renamed)).then(
       (changed): string | null => {

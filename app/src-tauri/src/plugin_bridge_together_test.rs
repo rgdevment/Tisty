@@ -270,7 +270,7 @@ fn the_check_opens_to_each_linked_permission_alone_and_to_no_other() {
         who.granted = granted;
         assert!(matches!(
             plan(&state, &who, Method::LinkedCheck, &json!({})),
-            Err(Refused::Denied)
+            Err(Refused::Lacks(_))
         ));
     }
 }
@@ -426,7 +426,10 @@ fn a_plugin_without_the_permission_of_one_file_is_denied_for_all_of_them() {
 
     let args = changes(vec![takes(A), loose(B)]);
 
-    assert_eq!(resolve(&room, &who, &args), Err(Refused::Denied));
+    assert_eq!(
+        resolve(&room, &who, &args),
+        Err(lacking("linked.resolve", tisty_plugin::calls::Ask::Never))
+    );
     assert!(waiting_of(&who).is_empty());
     assert!(room.book(&who).doc(&room.at("a.md")).is_some());
 }
@@ -875,4 +878,12 @@ fn what_the_contract_says_of_a_change_is_what_is_taken() {
     ] {
         assert_eq!(settle(one.clone()), (false, false), "{one}");
     }
+}
+
+fn lacking(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
+    Refused::Lacks(tisty_plugin::calls::Lacks {
+        by: tisty_plugin::calls::By::Person,
+        permission,
+        ask,
+    })
 }

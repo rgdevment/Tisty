@@ -1,5 +1,5 @@
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { adopt } from "../locales";
 
 const loaded = async (plugins: boolean) => {
@@ -25,7 +25,7 @@ const scribe: OpenPlugin = {
     blocks: [],
     sheets: [{ kind: "diary", entry: "sheet.html", layout: "days", menu: [] }],
   },
-  granted: ["ui.sheets.others"],
+  granted: ["ui.sheets-others"],
 };
 
 vi.mock("../api/pluginSheets", () => ({

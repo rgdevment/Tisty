@@ -187,7 +187,7 @@ impl Room {
     }
 
     fn jot(&self, who: &Installed, title: &str, text: &str) -> Result<Written, Refused> {
-        let args = json!({"type": "ideas", "title": title, "text": text});
+        let args = json!({"kind": "ideas", "title": title, "text": text});
         self.run(who, Method::DocsAddEntry, args)
     }
 
@@ -195,7 +195,7 @@ impl Room {
         self.run(
             who,
             Method::DocsAddEntry,
-            json!({"type": "diary", "text": text}),
+            json!({"kind": "diary", "text": text}),
         )
     }
 
@@ -259,7 +259,7 @@ fn within(folder: Ulid) -> Installed {
 fn official(id: &str, writes: Reach) -> Installed {
     let mut who = plugin(id, Provenance::ReviewedToChangeTisty, writes, &[]);
     for kind in ["diary", "ideas"] {
-        let shows = grant("ui.sheets.others", Reach::Type(kind.to_owned()));
+        let shows = grant("ui.sheets-others", Reach::Type(kind.to_owned()));
         who.declared.push(shows.clone());
         who.granted.push(shows);
     }
@@ -388,8 +388,8 @@ fn a_permission_limited_to_another_folder_does_not_reach_a_document() {
     let doc = room.doc_in(OLD, Some(other));
     let who = within(mine);
 
-    assert_eq!(room.rewrite(&who, &doc, "x").unwrap_err(), Refused::Denied);
-    assert_eq!(room.append(&who, &doc, "x").unwrap_err(), Refused::Denied);
+    assert_eq!(room.rewrite(&who, &doc, "x").unwrap_err(), Refused::Missing);
+    assert_eq!(room.append(&who, &doc, "x").unwrap_err(), Refused::Missing);
     assert_eq!(room.body(&doc), OLD);
 }
 
@@ -422,7 +422,7 @@ fn a_locked_document_is_not_written_and_one_let_into_locked_ones_is_told_so() {
     assert_eq!(
         room.run(&scribe(), Method::DocsUpdate, args.clone())
             .unwrap_err(),
-        Refused::Denied
+        Refused::Missing
     );
     assert_eq!(
         room.run(&unlocking, Method::DocsUpdate, args).unwrap_err(),
@@ -658,16 +658,16 @@ fn a_call_taken_back_writes_nothing() {
             json!({"id": doc.file, "print": print, "text": "x"}),
         ),
         (Method::DocsAppend, json!({"id": doc.file, "text": "x"})),
-        (Method::DocsAddEntry, json!({"type": "diary", "text": "x"})),
+        (Method::DocsAddEntry, json!({"kind": "diary", "text": "x"})),
         (
             Method::DocsAddEntry,
-            json!({"type": "ideas", "title": "Ideas", "text": "x"}),
+            json!({"kind": "ideas", "title": "Ideas", "text": "x"}),
         ),
         (Method::DocsCreate, json!({"text": "x"})),
     ];
 
     for (method, args) in calls {
-        let who = if args["type"] == "diary" {
+        let who = if args["kind"] == "diary" {
             diary_only()
         } else {
             who.clone()
@@ -800,14 +800,14 @@ fn an_entry_an_official_adds_to_the_diary_or_to_ideas_is_signed_as_the_persons_o
 fn an_entry_a_community_plugin_adds_to_the_diary_or_to_ideas_is_signed_by_it_and_never_by_the_person()
  {
     for (who, entry) in [
-        (diary_only(), json!({"type": "diary", "text": "A thing"})),
+        (diary_only(), json!({"kind": "diary", "text": "A thing"})),
         (
             diary_only(),
-            json!({"type": "diary", "text": "A thing", "note": true}),
+            json!({"kind": "diary", "text": "A thing", "note": true}),
         ),
         (
             scribe(),
-            json!({"type": "ideas", "title": "Ideas", "text": "A thing"}),
+            json!({"kind": "ideas", "title": "Ideas", "text": "A thing"}),
         ),
     ] {
         let room = room();
@@ -860,7 +860,7 @@ fn a_note_is_stuck_on_today_and_one_past_the_most_is_invalid() {
     let room = room();
     let who = official("diary", Reach::Diary);
     let stick = |text: &str| {
-        let args = json!({"type": "diary", "note": true, "text": text});
+        let args = json!({"kind": "diary", "note": true, "text": text});
         room.run(&who, Method::DocsAddEntry, args)
     };
 
@@ -871,7 +871,7 @@ fn a_note_is_stuck_on_today_and_one_past_the_most_is_invalid() {
     assert!(body.contains("Call the plumber"));
     let long = "a".repeat(brainstorm::IDEA_AT_MOST + 1);
     assert_eq!(stick(&long).unwrap_err(), Refused::Invalid);
-    let on_ideas = json!({"type": "ideas", "note": true, "title": "Ideas", "text": "x"});
+    let on_ideas = json!({"kind": "ideas", "note": true, "title": "Ideas", "text": "x"});
     let refused = room.run(
         &official("ideas", Reach::Everything),
         Method::DocsAddEntry,
@@ -932,9 +932,9 @@ fn a_mark_on_an_idea_is_read_with_the_document_and_lifted_by_its_words() {
         assert_eq!(marks[0]["mark"].get(none), Some(&Value::Null), "{none}");
     }
 
-    let lift = json!({"id": doc.file, "heading": idea.heading, "text": idea.text});
+    let lift = json!({"doc": doc.file, "heading": idea.heading, "text": idea.text});
     let denied = room.run(&diary_only(), Method::DocsUnflag, lift.clone());
-    assert_eq!(denied.unwrap_err(), Refused::Denied);
+    assert_eq!(denied.unwrap_err(), Refused::Missing);
     room.run(&who, Method::DocsUnflag, lift).unwrap();
     assert_eq!(room.read(&who, &doc)["ideasFlagged"], json!([]));
 }
@@ -979,7 +979,7 @@ fn an_update_by_the_internal_id_is_denied_and_leaves_the_body_alone() {
 
     let refused = room.run(&who, Method::DocsUpdate, args);
 
-    assert_eq!(refused.unwrap_err(), Refused::Denied);
+    assert_eq!(refused.unwrap_err(), Refused::Missing);
     assert_eq!(room.body(&doc), OLD);
 }
 
@@ -1145,7 +1145,7 @@ fn an_entry_of_ideas_without_a_title_is_invalid() {
     let refused = room.run(
         &scribe(),
         Method::DocsAddEntry,
-        json!({"type": "ideas", "text": "an idea"}),
+        json!({"kind": "ideas", "text": "an idea"}),
     );
 
     assert_eq!(refused.unwrap_err(), Refused::Invalid);
@@ -1159,7 +1159,7 @@ fn an_entry_of_a_type_that_is_neither_the_diary_nor_ideas_is_invalid() {
     let refused = room.run(
         &scribe(),
         Method::DocsAddEntry,
-        json!({"type": "tasks", "text": "x"}),
+        json!({"kind": "tasks", "text": "x"}),
     );
 
     assert_eq!(refused.unwrap_err(), Refused::Invalid);
@@ -1173,9 +1173,9 @@ fn an_entry_with_a_permission_limited_to_a_folder_is_denied() {
 
     assert_eq!(
         room.jot(&who, "Brainstorm", "x").unwrap_err(),
-        Refused::Denied
+        Refused::Missing
     );
-    assert_eq!(room.diary(&who, "x").unwrap_err(), Refused::Denied);
+    assert_eq!(room.diary(&who, "x").unwrap_err(), Refused::Missing);
     assert_eq!(room.count(), 0);
 }
 
@@ -1188,12 +1188,15 @@ fn the_diary_reach_gets_to_the_diary_and_to_nothing_else() {
     assert!(room.diary(&who, "dear diary").is_ok());
     assert_eq!(
         room.jot(&who, "Brainstorm", "x").unwrap_err(),
-        Refused::Denied
+        Refused::Missing
     );
-    assert_eq!(room.append(&who, &plain, "x").unwrap_err(), Refused::Denied);
+    assert_eq!(
+        room.append(&who, &plain, "x").unwrap_err(),
+        Refused::Missing
+    );
     assert_eq!(
         room.create(&who, "# New", None).unwrap_err(),
-        Refused::Denied
+        Refused::Missing
     );
     assert_eq!(room.body(&plain), OLD);
 }
@@ -1206,7 +1209,7 @@ fn a_class_the_person_keeps_to_its_own_or_hides_from_plugins_is_denied() {
 
         let refused = room.jot(&scribe(), "Brainstorm", "x");
 
-        assert_eq!(refused.unwrap_err(), Refused::Denied, "ideas {kept}");
+        assert_eq!(refused.unwrap_err(), Refused::Missing, "ideas {kept}");
         assert_eq!(room.count(), 0);
     }
 }
@@ -1215,7 +1218,7 @@ fn a_class_the_person_keeps_to_its_own_or_hides_from_plugins_is_denied() {
 fn the_diary_is_denied_to_a_broad_reach_and_open_to_the_diary_reach_while_kept_to_its_own() {
     let room = room();
 
-    assert_eq!(room.diary(&scribe(), "x").unwrap_err(), Refused::Denied);
+    assert_eq!(room.diary(&scribe(), "x").unwrap_err(), Refused::Missing);
     assert!(room.diary(&diary_only(), "x").is_ok());
 }
 
@@ -1223,7 +1226,7 @@ fn the_diary_is_denied_to_a_broad_reach_and_open_to_the_diary_reach_while_kept_t
 fn a_plugin_granted_docs_write_on_the_diary_writes_in_it_and_reads_nothing_of_it() {
     let room = room();
     let who = asking(json!([
-        {"id": "docs.write", "folder": "diary", "required": true, "why": "It writes the day."},
+        {"id": "docs.write", "kind": "diary", "required": true, "why": "It writes the day."},
         {"id": "docs.read", "required": true, "why": "It reads the rest."},
     ]));
 
@@ -1237,19 +1240,23 @@ fn a_plugin_granted_docs_write_on_the_diary_writes_in_it_and_reads_nothing_of_it
         &json!({ "id": said["id"] }),
         &|| false,
     );
-    assert_eq!(read.unwrap_err(), Refused::Denied);
+    assert_eq!(read.unwrap_err(), Refused::Missing);
 }
 
 #[test]
 fn a_plugin_that_only_reads_the_diary_or_writes_elsewhere_adds_nothing_to_it() {
-    let reads = json!({"id": "docs.private", "type": "diary", "required": true, "why": "It reads the day."});
+    let reads = json!({"id": "docs.private", "kind": "diary", "required": true, "why": "It reads the day."});
     let writes = json!({"id": "docs.write", "required": true, "why": "It writes the rest."});
-    for permissions in [json!([reads]), json!([writes]), json!([reads, writes])] {
+    for (permissions, why) in [
+        (json!([reads]), Refused::Denied),
+        (json!([writes]), Refused::Missing),
+        (json!([reads, writes]), Refused::Missing),
+    ] {
         let room = room();
 
         let refused = room.diary(&asking(permissions.clone()), "dear diary");
 
-        assert_eq!(refused.unwrap_err(), Refused::Denied, "{permissions}");
+        assert_eq!(refused.unwrap_err(), why, "{permissions}");
         assert_eq!(room.count(), 0);
     }
 }
@@ -1259,7 +1266,10 @@ fn a_diary_the_person_hides_from_plugins_is_denied_even_to_the_diary_reach() {
     let room = room();
     room.policy("diary", json!({ "plugins": "hidden" }));
 
-    assert_eq!(room.diary(&diary_only(), "x").unwrap_err(), Refused::Denied);
+    assert_eq!(
+        room.diary(&diary_only(), "x").unwrap_err(),
+        Refused::Missing
+    );
     assert_eq!(room.count(), 0);
 }
 
@@ -1275,7 +1285,7 @@ fn a_locked_diary_book_is_told_locked() {
     };
     room.lock(book);
 
-    let args = json!({"type": "diary", "text": "second"});
+    let args = json!({"kind": "diary", "text": "second"});
     let fault = room.fault(&who, Method::DocsAddEntry, args);
 
     assert_eq!(fault.why, Refused::Locked);
@@ -1320,16 +1330,16 @@ fn create_outside_the_reach_or_in_a_folder_that_is_not_there_is_denied() {
 
     assert_eq!(
         room.create(&within(mine), "x", Some(other)).unwrap_err(),
-        Refused::Denied
+        Refused::Missing
     );
     assert_eq!(
         room.create(&within(mine), "x", None).unwrap_err(),
-        Refused::Denied
+        Refused::Missing
     );
     assert_eq!(
         room.create(&scribe(), "x", Some(Ulid::generate()))
             .unwrap_err(),
-        Refused::Denied
+        Refused::Missing
     );
     assert_eq!(room.count(), 0);
 }
@@ -1481,7 +1491,7 @@ fn an_entry_of_a_type_tisty_does_not_declare_is_invalid() {
     let who = official("diary", Reach::Everything);
 
     for kind in ["doc", "calendar", "scribe/note", ""] {
-        let args = json!({"type": kind, "title": "T", "text": "x"});
+        let args = json!({"kind": kind, "title": "T", "text": "x"});
 
         let refused = room.run(&who, Method::DocsAddEntry, args).unwrap_err();
 
@@ -1626,12 +1636,29 @@ fn a_reach_over_agents_makes_and_writes_there_and_nowhere_else() {
 
     for folder in [Some(other), None] {
         let refused = room.create(&who, "# Plan", folder).unwrap_err();
-        assert_eq!(refused, Refused::Denied);
+        assert_eq!(refused, Refused::Missing);
     }
     let loose = room.doc(OLD);
     let more = json!({"id": loose.file, "text": "and more"});
     assert_eq!(
         room.run(&who, Method::DocsAppend, more).unwrap_err(),
-        Refused::Denied
+        Refused::Missing
     );
+}
+
+#[test]
+fn a_folder_put_away_is_missing_out_of_reach_as_one_that_is_not_there() {
+    let room = room();
+    let mine = room.folder("Mine", None);
+    let theirs = room.folder("Theirs", None);
+    crate::held(&room.session)
+        .commit(Op::FolderArchive { id: theirs })
+        .unwrap();
+    let who = within(mine);
+
+    for folder in [theirs, Ulid::generate()] {
+        let refused = room.create(&who, "# Plan", Some(folder)).unwrap_err();
+        assert_eq!(refused, Refused::Missing);
+    }
+    assert_eq!(room.count(), 0);
 }

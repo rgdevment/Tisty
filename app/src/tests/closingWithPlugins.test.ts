@@ -1,5 +1,5 @@
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 
 type Port = {
   onmessage: ((event: { data: string }) => void) | null;

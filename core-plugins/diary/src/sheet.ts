@@ -1,4 +1,4 @@
-import type { SheetTold } from "tisty-api";
+import type { SheetChangedArgs } from "tisty-api";
 import "./sheet.css";
 import { addEntry, hear, hello, open, resize } from "./bridge";
 import { composer, type Written } from "./composer";
@@ -7,11 +7,11 @@ import { wordsIn } from "./words";
 
 export async function start(into: HTMLElement): Promise<void> {
   const met = await hello();
-  let shown: SheetTold | undefined = met.sheet;
+  let shown: SheetChangedArgs | undefined = met.sheet;
   wear(met.look);
 
   const keep = async ({ text, note }: Written) => {
-    const page = await addEntry({ type: "diary", text, ...(note && { note }) });
+    const page = await addEntry({ kind: "diary", text, ...(note && { note }) });
     if (page.id !== shown?.doc) void open({ kind: "doc", id: page.id });
   };
   const { box, say } = composer(wordsIn(met.look.language), keep);

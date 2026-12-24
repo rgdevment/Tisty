@@ -13,7 +13,7 @@
     { "id": "ui.blocks", "required": true, "why": "Check that a block is drawn." },
     { "id": "store.own", "required": true, "why": "Check that what is typed in a block is kept." },
     { "id": "blocks.write", "required": false, "why": "Check that its window writes the block." },
-    { "id": "ui.sheets", "required": true, "type": "leaving-words/page", "why": "Check that its page shows its documents." },
+    { "id": "ui.sheets", "required": true, "kind": "leaving-words/page", "why": "Check that its page shows its documents." },
     { "id": "docs.read", "required": true, "why": "Check what its page reads as it opens." },
     { "id": "docs.write", "required": true, "why": "Check that what its page writes is kept." }
   ],
@@ -27,7 +27,7 @@
     {
       "kind": "leaving-words/page",
       "marker": { "field": "kind", "value": "leaving-words/page" },
-      "made_by": "person",
+      "madeBy": "person",
       "write": { "mode": "free", "signed": false, "rewrite": "yes", "attach": true }
     }
   ]

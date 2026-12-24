@@ -1,15 +1,14 @@
 # Privacy
 
-Tisty collects nothing. It keeps nothing of yours on a server either.
+Today Tisty sends no usage statistics, and if that ever changes it will ask you first. It keeps nothing of yours on a server either.
 
 There is one exception, and it is yours to make: a document you share by link goes, sealed, to [Folio](https://github.com/rgdevment/Folio-by-Tisty), a separate service.
 
 - No account.
-- No telemetry.
-- No analytics.
+- No ads.
 - No crash reports.
 
-That is not a promise you have to take on trust — it is a property of the code, which is [public](https://github.com/rgdevment/Tisty). Run a network monitor against it if you like.
+What it does today is not a promise you have to take on trust — it is a property of the code, which is [public](https://github.com/rgdevment/Tisty). Run a network monitor against it if you like.
 
 This page is a summary. Every detail, including the parts that are not reassuring, is in [PRIVACY.md](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md), the one place it is kept. The security reasoning is in [SECURITY.md](https://github.com/rgdevment/Tisty/blob/main/SECURITY.md).
 
@@ -71,7 +70,7 @@ Tisty looks for a new version in this order, and moves to the next address when 
 A copy from the Microsoft Store asks Windows and the Store's public catalog instead, when Tisty opens and every six hours. It uses these addresses only if the catalog does not answer. [How it works](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#if-tisty-came-from-the-microsoft-store).
 
 - **What each one sees**: this computer's network address and `tisty/<version>`. Nothing else.
-- **Who that is**: the two domains go through Cloudflare and hand the request on to GitHub; raw and the downloads are GitHub's.
+- **Who that is**: the two domains go through Cloudflare and hand the request on to GitHub; raw and the downloads are GitHub's. Whoever maintains Tisty sees how many version checks arrive, by version and country.
 - **How often**: when Tisty opens and, while it runs, once a day has passed since the last answer. **Check for updates** asks every address and keeps the newest.
 - **Everything is signed**: the manifest and the channel files with both SLH-DSA and Ed25519, the installer with its own key. A file whose signature does not hold is never used, so a wrong address can only fail.
 - **To stop it**: turn off **Check for updates automatically** in *Help and about*. Tisty then asks only when you press **Check for updates**.
@@ -107,7 +106,7 @@ Installing plugins is not offered yet. For the ones to come, and for Tisty's own
 - **Its settings are yours.** You change them in Settings › Plugins; the plugin only reads them. They stay on this computer, never go into a document, and go when you remove it.
 - **Only what you approved.** It reads the lists and folders you approved, and never your diary unless you approve the diary itself.
 - **Sharing through a plugin.** Folio stays the default. A plugin may offer another way only with its sharing and network permissions approved, and only if you choose it. It then gets the document's text and title for its own servers, under its own terms. If it cannot share, nothing is sent.
-- **The community's directory.** Browsing and searching it happen on your computer. It asks GitHub, or the address you set, for the signed list only when you press **Update the directory**, and the plugin's own address for its package and signature only when you press **Install**. Neither request carries anything of yours, though whoever answers sees your network address. No version asks for it yet.
+- **The community's directory.** Browsing and searching it happen on your computer. It asks GitHub, or the address you set, for the signed list only when you press **Update the directory**, and the plugin's own address for its package and signature only when you press **Install**. Neither request carries anything of yours, though whoever answers sees your network address. If the list says that a version you have installed was withdrawn for security, or for breaking the terms, Tisty pauses it on your computer and tells you why, and you choose whether to turn it on again or remove it. No version asks for it yet.
 - **Your agents read their guides.** When an agent asks, `tisty mcp` reads the guide of each plugin you allowed to offer one, from this computer, and serves it only while it matches what you approved.
 
 [What each one reads and sends](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#plugins).

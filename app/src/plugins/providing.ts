@@ -1,4 +1,4 @@
-import type { OpenPlugin } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import type { Provider } from "./sharing";
 
 const SHARES = "share.provider";

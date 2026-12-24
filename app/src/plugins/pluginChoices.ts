@@ -1,4 +1,5 @@
-import type { BarPlace, CommandAsked, OpenPlugin, PluginBarItem } from "tisty-api";
+import type { BarPlace, CommandRunArgs, PluginBarItem } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginSees, type Seen } from "../api/plugins";
 import { fill } from "../locales";
 import type { Choice } from "../ui/Menu";
@@ -7,7 +8,7 @@ import { countSaid, itemOf } from "./items";
 import { wake } from "./onDemand";
 import { holderOf } from "./sheets";
 
-type Context = Omit<CommandAsked, "command">;
+type Context = Omit<CommandRunArgs, "command">;
 type FailWith = (text: string) => void;
 
 const PLAIN = "puzzle";
@@ -16,7 +17,7 @@ const choice = (
   plugin: OpenPlugin,
   key: string,
   title: string,
-  asked: CommandAsked,
+  asked: CommandRunArgs,
   failWith: FailWith,
 ): Choice => ({
   key: `plugin:${plugin.id}:${key}`,
@@ -30,12 +31,12 @@ const choice = (
 
 const holds = (item: PluginBarItem, plugin: string, seen: Seen): boolean => {
   if (!(plugin in seen.by)) return false;
-  const { types, locked = seen.locked, archived = seen.archived } = item.when ?? {};
-  const type = seen.by[plugin];
+  const { kinds, locked = seen.locked, archived = seen.archived } = item.when ?? {};
+  const kind = seen.by[plugin];
   return (
     locked === seen.locked &&
     archived === seen.archived &&
-    (!types || (type !== null && types.includes(type)))
+    (!kinds || (kind !== null && kinds.includes(kind)))
   );
 };
 

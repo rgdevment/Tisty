@@ -221,7 +221,7 @@ What they look like is in the [Markdown guide](https://markdown.tisty.app/diagra
 - **PNG, transparent**, **PNG, light** or **PNG, dark**.
 - **JPG, light** or **JPG, dark**.
 - **SVG**, light and without a background.
-- **Copy as image**, on the background of the theme you are in, to paste into a chat or an email.
+- **Copy as image**, on the light or dark background you are using, to paste into a chat or an email.
 
 **How they come out**
 

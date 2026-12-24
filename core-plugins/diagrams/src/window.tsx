@@ -1,6 +1,7 @@
 import "./window.css";
 import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import type { CommandDone } from "tisty-api";
 import { call, hello, onCommand, onDecided, onLook, Refused } from "./bridge";
 import { drawing } from "./drawing";
 import { exportChoices } from "./exports";
@@ -124,7 +125,7 @@ export function DiagramWindow({
       clearTimeout(again);
     };
   }, [kind, still]);
-  const exporting = useRef((_left: number): Promise<unknown> => Promise.resolve());
+  const exporting = useRef((_left: number): Promise<CommandDone | null> => Promise.resolve(null));
   exporting.current = (left) => {
     setNotExported(null);
     return new Promise((done) =>

@@ -96,13 +96,6 @@ pub fn let_in(
     }
 }
 
-fn admitted(cache: &Path, id: &str, served: &[(u64, u64)], community: bool) -> Option<Installed> {
-    let record = record(cache, id)?;
-    let stopped = std::fs::read(cache.join(HEALTH))
-        .is_ok_and(|bytes| Marks::read(&bytes).stopped(id).is_some());
-    (!stopped && record.rules_its_documents(served, community)).then_some(record)
-}
-
 pub enum Hold {
     Absent,
     Backed(Box<(Installed, Manifest, Package)>),
@@ -116,9 +109,20 @@ pub fn held(
     community: bool,
     backed: impl FnOnce(&Installed, &Manifest, &Package) -> bool,
 ) -> Hold {
-    let Some(record) = admitted(cache, id, served, community) else {
+    let Some(record) = record(cache, id).filter(|one| one.rules_its_documents(served, community))
+    else {
         return Hold::Absent;
     };
+    let marks = std::fs::read(cache.join(HEALTH))
+        .map(|bytes| Marks::read(&bytes))
+        .unwrap_or_default();
+    // Its documents stay as closed to agents as when nothing backs it: a plugin gone bad may have written in them.
+    if marks.withdrawn(&record).is_some() {
+        return Hold::Shut;
+    }
+    if marks.stopped(id).is_some() {
+        return Hold::Absent;
+    }
     match package(cache, &record) {
         Some((manifest, package)) if backed(&record, &manifest, &package) => {
             Hold::Backed(Box::new((record, manifest, package)))

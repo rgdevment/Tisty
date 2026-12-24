@@ -244,16 +244,22 @@ fn without_the_permission_to_run_it_is_denied() {
     let args = script("a.sh", "exit 0\n");
 
     let planned = crate::plugin_bridge::plan(&state, &who, Method::ProcessesRun, &args);
-    assert_eq!(planned.err(), Some(Refused::Denied));
+    assert_eq!(
+        planned.err(),
+        Some(lacking("processes.run", tisty_plugin::calls::Ask::Settings))
+    );
     assert_eq!(
         run(&who, "any", Path::new("nowhere"), &|| false),
-        Err(Refused::Denied)
+        Err(lacking("processes.run", tisty_plugin::calls::Ask::Settings))
     );
 }
 
 #[test]
 fn a_script_with_a_secret_is_unfit_before_it_is_ever_shown() {
-    assert_eq!(asked(&script("a.sh", SECRET)), Err(Refused::Unfit.into()));
+    assert_eq!(
+        asked(&script("a.sh", SECRET)),
+        Err(Refused::For(tisty_plugin::calls::Cause::Secret).into())
+    );
 }
 
 #[test]
@@ -449,6 +455,22 @@ fn the_exit_code_and_what_went_to_stderr_come_back() {
         assert_eq!(ran.code, Some(3), "{name}");
         assert_eq!(ran.error.text, "oops", "{name}");
         assert!(!ran.timed_out, "{name}");
+    }
+}
+
+#[test]
+fn a_secret_a_script_writes_never_reaches_the_plugin() {
+    for (name, body) in shells(
+        "k=ghp_12345678; echo \"${k}90abcdefghijklmnopqrstuvwx\" >&2",
+        "$k = 'ghp_12345678'; [Console]::Error.WriteLine($k + '90abcdefghijklmnopqrstuvwx')",
+    ) {
+        let who = plugin(&format!("p-run-secret-{name}"));
+        let scratch = tempfile::tempdir().unwrap();
+
+        let ran = quick(&who, name, body, scratch.path()).unwrap();
+
+        assert_eq!(ran.code, Some(0), "{name}");
+        assert_eq!(ran.error.text, "", "{name}");
     }
 }
 
@@ -855,4 +877,12 @@ fn only_python_named_another_encoding_reads_as_other_words() {
         assert!(!read(good), "{good}");
     }
     assert!(!read_as_other_words("a.sh", "# coding: utf-7\n"));
+}
+
+fn lacking(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
+    Refused::Lacks(tisty_plugin::calls::Lacks {
+        by: tisty_plugin::calls::By::Person,
+        permission,
+        ask,
+    })
 }

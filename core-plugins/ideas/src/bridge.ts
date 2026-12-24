@@ -1,14 +1,19 @@
-import type { CaptureAsked, DocWriteMethods, Hello, Look, OpenAsked, SheetTold } from "tisty-api";
+import type {
+  CaptureKeepArgs,
+  Hello,
+  Look,
+  SheetChangedArgs,
+  TistyMethods,
+  UiOpenArgs,
+} from "tisty-api";
+import { patienceFor } from "tisty-api/patience";
 
 const BRIDGE_VERSION = 1;
-const CALL_TIMEOUT_MS = 10_000;
-// Tisty writes however long it takes, so a write waits for its answer: given up on here, the person would send it twice.
-const WRITES: readonly string[] = ["docs.addEntry", "docs.update", "docs.unflag", "docs.moveEntry"];
 
 interface Told {
   "look.changed": Look;
-  "sheet.changed": SheetTold;
-  "capture.keep": CaptureAsked;
+  "sheet.changed": SheetChangedArgs;
+  "capture.keep": CaptureKeepArgs;
 }
 type Heard = { [M in keyof Told]?: (said: Told[M]) => unknown };
 
@@ -97,12 +102,14 @@ export async function call<T>(method: string, args: unknown): Promise<T> {
   asked += 1;
   const id = asked;
   return new Promise<T>((done, refuse) => {
-    const timer = WRITES.includes(method)
-      ? undefined
-      : setTimeout(() => {
-          waiting.delete(id);
-          refuse(new Refused("timeout"));
-        }, CALL_TIMEOUT_MS);
+    const within = patienceFor(method);
+    const timer =
+      within === null
+        ? undefined
+        : setTimeout(() => {
+            waiting.delete(id);
+            refuse(new Refused("timeout"));
+          }, within);
     const ended =
       <V>(then: (value: V) => void) =>
       (value: V) => {
@@ -114,12 +121,12 @@ export async function call<T>(method: string, args: unknown): Promise<T> {
   });
 }
 
-type AddEntry = DocWriteMethods["docs.addEntry"];
+type AddEntry = TistyMethods["docs.addEntry"];
 
 export const addEntry = (args: AddEntry["args"]): Promise<AddEntry["value"]> =>
   call("docs.addEntry", args);
 
-export const open = (args: OpenAsked): Promise<void> =>
+export const open = (args: UiOpenArgs): Promise<void> =>
   call<null>("ui.open", args).then(
     () => undefined,
     () => undefined,

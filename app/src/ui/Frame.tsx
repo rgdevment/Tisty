@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
-import type { OpenPlugin } from "tisty-api";
 import { type Design, diagrams, fontWorn, type Sheet, sheeting } from "tisty-editor/read";
 import { platform } from "tisty-platform";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { caught } from "../broke";
 import { foldsRestored, foldsWatched } from "../foldsKept";
 import { pluginBlocksAgain } from "../plugins/blocks";

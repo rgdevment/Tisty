@@ -1,7 +1,6 @@
-import type { EventsChangedArgs, Look } from "tisty-api";
+import type { CommandRunArgs, EventsChangedArgs, Look } from "tisty-api";
 import { hear, hello } from "./bridge";
 import { adopt } from "./locales";
-import type { CommandRun } from "./provisional";
 import { createHook, createRule, createSkill, open } from "./tisty";
 import { showTree } from "./tree";
 
@@ -12,7 +11,7 @@ const run: Readonly<Record<string, (choice: string | null) => Promise<string | n
   "hook-new": async () => (await createHook()).id,
 };
 
-hear<CommandRun>("command.run", async ({ command, choice }) => {
+hear<CommandRunArgs>("command.run", async ({ command, choice }) => {
   const made = await run[command]?.(choice ?? null);
   if (made) await open(made);
   void showTree();

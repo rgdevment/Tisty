@@ -14,11 +14,12 @@ fn ready(id: &str) -> Lab {
 
 fn args(lab: &Lab, does: &str) -> Value {
     let one = &lab.look()["originals"][0];
-    json!({ "id": lab.file, "agent": one["agent"], "at": one["at"], "do": does })
+    json!({ "id": lab.file, "agent": one["agent"], "path": one["path"], "do": does })
 }
 
 fn asks(lab: &Lab, does: &str) -> Result<Value, Refused> {
-    answered(&lab.lent.session, &lab.record, &lab.place, &args(lab, does))
+    let said = answered(&lab.lent.session, &lab.record, &lab.place, &args(lab, does));
+    said.map_err(|fault| fault.why)
 }
 
 fn yes(lab: &Lab, asked: &Value) -> Result<Written, Refused> {
@@ -115,7 +116,10 @@ fn an_entry_of_a_hook_not_registered_is_unfit() {
 fn what_names_no_entry_is_refused() {
     let lab = ready("entry-invalid");
     let good = args(&lab, "take");
-    let ask = |args: Value| answered(&lab.lent.session, &lab.record, &lab.place, &args);
+    let ask = |args: Value| {
+        let said = answered(&lab.lent.session, &lab.record, &lab.place, &args);
+        said.map_err(|fault| fault.why)
+    };
     for (key, value) in [
         ("do", json!("drop")),
         ("do", Value::Null),
@@ -127,13 +131,13 @@ fn what_names_no_entry_is_refused() {
         assert_eq!(ask(bad), Err(Refused::Invalid), "{key}");
     }
     let mut away = good.clone();
-    away["at"] = json!("~/.claude/other.json");
+    away["path"] = json!("~/.claude/other.json");
     assert_eq!(ask(away), Err(Refused::Missing));
     let mut blind = plugin("entry-invalid");
     blind.granted.retain(|one| one.id != "docs.read");
     assert_eq!(
         answered(&lab.lent.session, &blind, &lab.place, &good),
-        Err(Refused::Denied)
+        Err(Refused::Missing.into())
     );
 }
 
@@ -153,7 +157,7 @@ fn a_ticket_dies_with_its_permission_and_with_the_plugin() {
     let ticket = asked["ticket"].as_str().unwrap();
     assert_eq!(
         write(&lab.lent.session, &without, &lab.place, ticket),
-        Err(Refused::Denied)
+        Err(lacking("agents.hooks", tisty_plugin::calls::Ask::Settings))
     );
     assert!(lab.agents_file().contains(OWN));
 }
@@ -190,4 +194,12 @@ fn two_entries_of_one_file_go_and_come_back_one_by_one() {
     assert_eq!(states(&lab), vec![json!("offer"); 2]);
     let bare = |text: &str| text.matches("\"Bash|PowerShell\"").count();
     assert_eq!((bare(&before), bare(&lab.agents_file())), (1, 1));
+}
+
+fn lacking(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
+    Refused::Lacks(tisty_plugin::calls::Lacks {
+        by: tisty_plugin::calls::By::Person,
+        permission,
+        ask,
+    })
 }

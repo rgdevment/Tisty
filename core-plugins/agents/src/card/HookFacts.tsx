@@ -6,6 +6,7 @@ import { warningSaid } from "../hookMeter";
 import {
   asks,
   DISTRO_WORD,
+  type Distro,
   registrable,
   runs,
   STATE_WORD,
@@ -44,8 +45,10 @@ function Detail({ look, children }: Readonly<{ look: HookLook; children?: ReactN
             <li key={one.agent} className="[overflow-wrap:anywhere]">
               <span className="font-medium">{one.name}</span>
               <span className="text-soft"> · {standsSaid(one)}</span>
-              {one.at && <code className="block font-mono text-[11.5px] text-faint">{one.at}</code>}
-              {one.stands === "there" && one.trustedByHand && (
+              {one.path && (
+                <code className="block font-mono text-[11.5px] text-faint">{one.path}</code>
+              )}
+              {one.state === "there" && one.trustedByHand && (
                 <span className="block text-hue-amber">{t("agentGroupHooksCodex")}</span>
               )}
             </li>
@@ -69,7 +72,7 @@ function Seat({
   hands,
 }: Readonly<{
   id: string;
-  distro?: string;
+  distro?: Distro;
   label: string;
   value: string;
   registers: boolean;
@@ -83,7 +86,7 @@ function Seat({
   const [there, setThere] = useState<HookLook | null>(null);
   const lookThere = () => {
     if (!distro) return;
-    hookOf(id, distro)
+    hookOf(id, distro.id)
       .then(setThere)
       .catch((why) => {
         fold.close();
@@ -97,7 +100,7 @@ function Seat({
   };
   const shown = distro ? there : look;
   const set = (on: boolean) =>
-    void hands.ask(() => setHook(id, on, distro)).then((done) => done && open && lookThere());
+    void hands.ask(() => setHook(id, on, distro?.id)).then((done) => done && open && lookThere());
   return (
     <>
       <Fact label={label} value={value} opened={open && shown !== null}>
@@ -181,9 +184,9 @@ export default function HookFacts({ id, read, rights, hands }: Props) {
       />
       {look.distros.map((one) => (
         <Seat
-          key={one.name}
+          key={one.id}
           {...seat}
-          distro={one.name}
+          distro={one}
           label={fill("agentHookInDistro", one.name)}
           value={t(DISTRO_WORD[one.state])}
           registers={one.state !== "registered"}
@@ -203,7 +206,7 @@ export default function HookFacts({ id, read, rights, hands }: Props) {
       {registrable(look.state) && <Runs hook={hook} />}
       {look.originals.map((one) => (
         <HookEntry
-          key={`${one.agent}:${one.at}`}
+          key={`${one.agent}:${one.path}`}
           id={id}
           one={one}
           acts={rights.hooks}

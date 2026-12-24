@@ -288,6 +288,16 @@ describe("leaves", () => {
     expect(leave).not.toHaveBeenCalled();
   });
 
+  it("goes nowhere when given what it does not take", async () => {
+    const leave = vi.fn();
+    const { run } = leaves(leave, () => true)[LEAVE_METHOD];
+    await expect(run({})).resolves.toBeNull();
+    leave.mockClear();
+
+    await expect(run({ to: "docs" })).rejects.toMatchObject({ code: "invalid" });
+    expect(leave).not.toHaveBeenCalled();
+  });
+
   it("answers null with nowhere to leave to", async () => {
     await expect(leaves(undefined, () => true)[LEAVE_METHOD].run(undefined)).resolves.toBeNull();
   });

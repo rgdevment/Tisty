@@ -104,7 +104,7 @@ test("a limit that tightens breaks and one that loosens is an addition", () => {
   const at = (name, value) => ({ limits: { [name]: value } });
   breaks(at("timeoutMs", 50), at("timeoutMs", 40));
   adds(at("timeoutMs", 40), at("timeoutMs", 50));
-  for (const name of ["heightLeast", "apartMs", "whileMs"]) {
+  for (const name of ["heightLeast", "apartMs"]) {
     breaks(at(name, 40), at(name, 50));
     adds(at(name, 50), at(name, 40));
   }
@@ -118,7 +118,7 @@ test("a first limit on size breaks alone and is an addition when it comes with a
 });
 
 test("a first limit on how often or how long breaks whatever else is new", () => {
-  for (const name of ["timeoutMs", "perDay", "callsADay", "apartMs", "runningAtOnce", "every10Seconds"]) {
+  for (const name of ["timeoutMs", "callsADay", "apartMs", "runningAtOnce", "callsEvery10Seconds"]) {
     breaks({}, { limits: { [name]: 50 }, ...args({ v: TEXT }) });
   }
 });
@@ -302,4 +302,35 @@ test("removing any answer field of the real contract breaks", () => {
 
 test("who implements a method, listed in another order, is free", () => {
   free({ by: ["tisty", "window"] }, { by: ["window", "tisty"] });
+});
+
+const LIMITS = { messageCharacters: 1_000_000, messagesASecond: 200, callsAtOnce: 32 };
+const HELLO = { $ref: "#/components/schemas/Hello" };
+const greeting = (properties, required = Object.keys(properties), { limits = LIMITS, hello = HELLO } = {}) => ({
+  ...contract({ schemas: { Hello: obj(properties, required) } }),
+  "x-tisty-hello": hello,
+  "x-tisty-limits": limits,
+});
+
+test("a shorter longest message breaks and a longer one is an addition", () => {
+  const at = (messageCharacters) => greeting({ api: TEXT }, ["api"], { limits: { ...LIMITS, messageCharacters } });
+  assert.notDeepEqual(compared(at(1_000_000), at(999_999)).breaks, []);
+  const longer = compared(at(1_000_000), at(1_000_001));
+  assert.deepEqual(longer.breaks, []);
+  assert.notDeepEqual(longer.adds, []);
+});
+
+test("a field the greeting loses breaks and a new one is an addition", () => {
+  const was = greeting({ api: TEXT, page: TEXT });
+  assert.notDeepEqual(compared(was, greeting({ api: TEXT })).breaks, []);
+  const more = compared(was, greeting({ api: TEXT, page: TEXT, near: TEXT }, ["api", "page"]));
+  assert.deepEqual(more.breaks, []);
+  assert.notDeepEqual(more.adds, []);
+});
+
+test("a published contract without a greeting does not fail, and one that loses it does", () => {
+  const without = { ...contract(), "x-tisty-limits": LIMITS };
+  const greeted = greeting({ api: TEXT });
+  assert.deepEqual(compared(without, greeted).breaks, []);
+  assert.notDeepEqual(compared(greeted, without).breaks, []);
 });

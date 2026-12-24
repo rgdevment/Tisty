@@ -177,8 +177,8 @@ describe("what a sheet has not written yet", () => {
     expect(disk.text).toBe("one and two");
   });
 
-  it("is refused where the plugin may not write, and when it is no text", async () => {
-    await expect(opened(false).say("x")).rejects.toMatchObject({ code: "denied" });
+  it("is locked where nobody may write now, and refused when it is no text", async () => {
+    await expect(opened(false).say("x")).rejects.toMatchObject({ code: "locked" });
     await expect(opened().say(7)).rejects.toMatchObject({ code: "invalid" });
     await expect(opened().say("a".repeat(500_001))).rejects.toMatchObject({ code: "invalid" });
   });

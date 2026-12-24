@@ -221,7 +221,7 @@ Cómo son está en la [guía de Markdown](https://markdown.tisty.app/es/diagrama
 - **PNG transparente**, **PNG claro** o **PNG oscuro**.
 - **JPG claro** o **JPG oscuro**.
 - **SVG**, claro y sin fondo.
-- **Copiar como imagen**, con el fondo del tema que estés usando, para pegarlo en un chat o en un correo.
+- **Copiar como imagen**, con el fondo claro u oscuro que estés usando, para pegarlo en un chat o en un correo.
 
 **Cómo salen**
 

@@ -7,12 +7,13 @@ use serde_json::Value;
 use tisty_core::api::syncing::agents::invisible;
 use tisty_core::api::syncing::linked::{self as files, Fault};
 use tisty_plugin::bridge::holds;
+use tisty_plugin::calls::Cause;
 use tisty_plugin::calls::linked::{MOST_CHANGES, MOST_THERE_BYTES, MOST_TOGETHER_BYTES};
 use tisty_plugin::manifest::hidden_or_reordering;
 use tisty_plugin::record::Installed;
 use tisty_plugin::targets::{self, Bases};
 
-use super::lacks::Doors;
+use super::lacks::{self, Doors};
 use super::led::{self, Book};
 use super::linked::{linked_on_the_way, with_bases_here};
 use super::words::Words;
@@ -474,7 +475,7 @@ fn placed(
     bases: &Bases<'_>,
 ) -> Result<(PathBuf, PathBuf), Refused> {
     if !holds(record, asked.wish.permission()) {
-        return Err(Refused::Denied);
+        return Err(lacks::of(record, asked.wish.permission()));
     }
     let (base, at) = targets::unspelled(&asked.path, bases).ok_or(Refused::Invalid)?;
     if !targets::allows(&record.linked, &at, bases) {
@@ -580,7 +581,7 @@ fn put(words: &Words<'_>, change: &Change) -> Result<(), Refused> {
 pub fn refused(why: Fault) -> Refused {
     match why {
         Fault::TooBig => Refused::TooBig,
-        Fault::Linked => Refused::Denied,
+        Fault::Linked => Refused::For(Cause::Link),
         Fault::Changed => Refused::Changed,
         Fault::NoSuchBackup => Refused::Missing,
         Fault::Io(_) => Refused::Failed,

@@ -1,9 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type {
   BarPlace,
-  CommandAsked,
-  Contributes,
-  OpenPlugin,
+  CommandRunArgs,
   PluginBarItem,
   PluginBlock,
   PluginChoice,
@@ -12,6 +10,7 @@ import type {
   PluginTreeWords,
   PluginView,
 } from "tisty-api";
+import type { Contributes, OpenPlugin } from "../api/pluginOpened";
 import { chainOf, onTongue } from "../locales";
 import type { Grants } from "./bridge";
 
@@ -43,7 +42,7 @@ export function offered(plugin: OpenPlugin): Contributes {
     blocks: has("ui.blocks") ? blocks : [],
     settings: has("settings.own") ? settings : [],
     captures: has("ui.capture") ? captures : [],
-    sheets: has("ui.sheets") || has("ui.sheets.others") ? sheets : [],
+    sheets: has("ui.sheets") || has("ui.sheets-others") ? sheets : [],
     create: has("ui.blocks") ? create : [],
     trees: has("ui.trees") ? trees : [],
     cards: has("ui.cards") ? cards : [],
@@ -125,7 +124,7 @@ export function spokenAs(plugin: OpenPlugin, chain: readonly string[] = chainOf(
         const titled = { ...one, title: first((w) => w.title) ?? one.title };
         const hint = first((w) => w.hint) ?? one.hint;
         const hinted = hint === undefined ? titled : { ...titled, hint };
-        if (hinted.type !== "choice") return hinted;
+        if (hinted.kind !== "choice") return hinted;
         return {
           ...hinted,
           options: hinted.options.map((option) => ({
@@ -209,7 +208,7 @@ export const viewOf = (
 ): Shown<PluginView> | undefined =>
   viewsOf(plugins).find((one) => one.plugin.id === plugin && one.item.id === view);
 
-type Runner = (plugin: string, asked: CommandAsked) => Promise<unknown>;
+type Runner = (plugin: string, asked: CommandRunArgs) => Promise<unknown>;
 
 export interface Hosted {
   readonly plugins: readonly OpenPlugin[];
@@ -264,5 +263,5 @@ export function useHosted(): Hosted {
   );
 }
 
-export const runCommand = (plugin: string, asked: CommandAsked): Promise<unknown> =>
+export const runCommand = (plugin: string, asked: CommandRunArgs): Promise<unknown> =>
   runner ? runner(plugin, asked) : Promise.reject(new Error("no plugin host"));

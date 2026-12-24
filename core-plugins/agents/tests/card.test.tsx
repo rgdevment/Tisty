@@ -1,5 +1,5 @@
 import { act } from "react";
-import type { AgentDoc, HookLook, Line } from "tisty-api";
+import type { AgentDoc, HookLook, AgentLine as Line } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { doc, hookLook, look, meter, place, skillMeter } from "./made";
 
@@ -13,9 +13,11 @@ vi.mock("../src/bridge", () => ({
   ...bridge,
   Refused: class Refused extends Error {
     readonly said: string | null;
-    constructor(code: string, said: string | null = null) {
+    readonly cause: string | null;
+    constructor(code: string, said: string | null = null, cause: string | null = null) {
       super(code);
       this.said = said;
+      this.cause = cause;
     }
   },
 }));
@@ -171,13 +173,13 @@ const skillDoc = (over: Partial<AgentDoc> = {}) =>
     name: "tidy/SKILL.md",
     here: "away",
     places: [
-      place({ at: "~/.claude/skills/tidy/SKILL.md", folder: "~/.claude/skills" }),
+      place({ path: "~/.claude/skills/tidy/SKILL.md", folder: "~/.claude/skills" }),
       place({
-        assistant: "codex",
-        named: "Codex",
-        at: "~/.agents/skills/tidy/SKILL.md",
+        agent: "codex",
+        name: "Codex",
+        path: "~/.agents/skills/tidy/SKILL.md",
         folder: "~/.agents/skills",
-        said: { state: "pending" },
+        state: { kind: "pending" },
         readers: ["Codex", "Gemini"],
       }),
     ],
@@ -188,7 +190,7 @@ const skillBody = (name = "tidy", about = "Tidies up", many = 3) =>
 const hookDoc = (over: Partial<AgentDoc> = {}) =>
   doc({ kind: "hook", name: "guard", here: "hook-waiting", places: [], ...over });
 const outside = (over: Parameters<typeof place>[0] = {}) =>
-  place({ said: { state: "outside", mine: true, gone: false }, ...over });
+  place({ state: { kind: "outside", mine: true, gone: false }, ...over });
 const changed: Line[] = [
   { side: "same", text: "one" },
   { side: "tisty", text: "two" },
@@ -201,9 +203,9 @@ describe("a rule", () => {
       places: [
         place({
           readers: ["Claude Code", "Codex"],
-          kept: [
-            { n: 1, bytes: 1, pinned: false },
-            { n: 2, bytes: 1, pinned: false },
+          copies: [
+            { copy: 1, bytes: 1, pinned: false },
+            { copy: 2, bytes: 1, pinned: false },
           ],
         }),
       ],
@@ -215,7 +217,7 @@ describe("a rule", () => {
     expect(fact("File copies")).toBe("2 on this computer · See");
     expect(fact("Format")).toBe("Markdown · LF");
     await press("Copy the path");
-    expect(sent("card.copyPath")).toEqual([{ at: "~/.claude/CLAUDE.md" }]);
+    expect(sent("card.copyPath")).toEqual([{ path: "~/.claude/CLAUDE.md" }]);
     expect(sent("ui.copy")).toEqual([]);
   });
 
@@ -223,7 +225,7 @@ describe("a rule", () => {
     [29 * 1024, "29.7 kB · close to the 32 KiB Codex reads", "text-hue-amber"],
     [40_000, "40.0 kB · past the 32 KiB Codex reads: it leaves the rest unread", "text-hue-red"],
   ])("warns that Codex reads so much of %i bytes", async (bytes, said, tone) => {
-    shown = doc({ places: [place({ assistant: "codex", named: "Codex", bytes })] });
+    shown = doc({ places: [place({ agent: "codex", name: "Codex", bytes })] });
     await started();
     expect(fact("Size")).toBe(said);
     expect(document.querySelector(`dd .${tone}`)?.textContent).toBe(said);
@@ -304,7 +306,7 @@ describe("a skill", () => {
 
     answer = "declined";
     await press("Save");
-    expect(asked).toEqual([{ method: "agents.moveSkill", args: { ids: ["d1"], to: "claude" } }]);
+    expect(asked).toEqual([{ method: "agents.moveSkill", args: { id: "d1", to: "claude" } }]);
     expect(button("Save")).toBeDefined();
 
     answer = "done";
@@ -320,7 +322,7 @@ describe("a skill", () => {
     expect(sent("agents.planSkill")).toEqual([{ name: "tidy", from: "codex", to: "global" }]);
     expect(button("Give it to all")).toBeUndefined();
     await press("Save");
-    expect(asked).toEqual([{ method: "agents.moveSkill", args: { ids: ["d1"], to: "global" } }]);
+    expect(asked).toEqual([{ method: "agents.moveSkill", args: { id: "d1", to: "global" } }]);
   });
 
   it("has no such link when it is already for everyone", async () => {
@@ -339,13 +341,13 @@ describe("a file changed outside Tisty", () => {
 
   it("says how many lines differ, compares them and shows the whole file", async () => {
     await started();
-    expect(sent("agents.getDiff")).toEqual([{ id: "d1", at: "~/.claude/CLAUDE.md" }]);
+    expect(sent("agents.getDiff")).toEqual([{ id: "d1", path: "~/.claude/CLAUDE.md" }]);
     expect(text()).toContain("Lines that differ: 2");
     expect(document.querySelector("pre")).toBeNull();
     await press("See the file");
     expect(document.querySelector("pre")?.textContent).toContain("+ three");
     await press("The whole file");
-    expect(sent("agents.getCopy")).toEqual([{ id: "d1", at: "~/.claude/CLAUDE.md" }]);
+    expect(sent("agents.getCopy")).toEqual([{ id: "d1", path: "~/.claude/CLAUDE.md" }]);
     expect(document.querySelector("pre")?.textContent).toBe("the whole file");
   });
 
@@ -356,12 +358,12 @@ describe("a file changed outside Tisty", () => {
     await started();
     await press(name);
     expect(asked).toEqual([
-      { method: "agents.keep", args: { id: "d1", at: "~/.claude/CLAUDE.md", keep: side } },
+      { method: "agents.keep", args: { id: "d1", path: "~/.claude/CLAUDE.md", keep: side } },
     ]);
   });
 
   it("keeps the file's version of one changed on both sides only when it holds one document", async () => {
-    shown = doc({ places: [outside({ said: { state: "both" } })] });
+    shown = doc({ places: [outside({ state: { kind: "both" } })] });
     await started();
     await press("Keep the file's version");
     expect(asked[0].args).toMatchObject({ keep: "file" });
@@ -369,7 +371,10 @@ describe("a file changed outside Tisty", () => {
 
   it.each([
     ["goes to every assistant", { level: "global", places: [outside()] }],
-    ["is written in two places", { level: "claude", places: [outside(), place({ at: "~/b.md" })] }],
+    [
+      "is written in two places",
+      { level: "claude", places: [outside(), place({ path: "~/b.md" })] },
+    ],
   ])("does not bring in a long file when its document %s", async (_, over) => {
     more = true;
     shown = doc(over);
@@ -392,14 +397,14 @@ describe("a file changed outside Tisty", () => {
 
   it("says only that the comparison is cut where nothing could be brought in", async () => {
     more = true;
-    shown = doc({ places: [outside({ said: { state: "both" }, shared: 2 })] });
+    shown = doc({ places: [outside({ state: { kind: "both" }, shared: 2 })] });
     await started();
     expect(text()).toContain("Only the first 2,000 lines are compared.");
     expect(text()).not.toContain("too long to show every line");
   });
 
   it("offers no «keep the file» when the file holds more than one document", async () => {
-    shown = doc({ places: [outside({ said: { state: "both" }, shared: 2 })] });
+    shown = doc({ places: [outside({ state: { kind: "both" }, shared: 2 })] });
     await started();
     expect(button("Overwrite with Tisty")).toBeDefined();
     expect(button("Keep the file's version")).toBeUndefined();
@@ -407,7 +412,7 @@ describe("a file changed outside Tisty", () => {
 });
 
 describe("what Tisty draws itself", () => {
-  const rival = { title: "Other", of: { is: "everyone" as const } };
+  const rival = { title: "Other", of: { kind: "everyone" as const } };
 
   it.each([
     ["waits here", { here: "waiting" as const }],
@@ -445,7 +450,7 @@ describe("what Tisty draws itself", () => {
 
 describe("a line a rule is read through", () => {
   it("is put back", async () => {
-    shown = doc({ places: [place({ said: { state: "unled" }, named: "Gemini" })] });
+    shown = doc({ places: [place({ state: { kind: "unled" }, name: "Gemini" })] });
     await started();
     await press("Put the line back");
     expect(asked).toEqual([{ method: "agents.addLead", args: {} }]);
@@ -453,16 +458,16 @@ describe("a line a rule is read through", () => {
 });
 
 describe("the kept copies of a file", () => {
-  const kept = [
-    { n: 1, bytes: 10, pinned: true },
-    { n: 2, bytes: 20, pinned: false },
-    { n: 3, bytes: 30, pinned: false },
+  const copies = [
+    { copy: 1, bytes: 10, pinned: true },
+    { copy: 2, bytes: 20, pinned: false },
+    { copy: 3, bytes: 30, pinned: false },
   ];
   const items = () => [...document.querySelectorAll("li")].map((one) => one.textContent);
   const inRow = (at: number, name: string) => buttons(name, document.querySelectorAll("li")[at])[0];
 
   beforeEach(() => {
-    shown = doc({ places: [place({ kept })] });
+    shown = doc({ places: [place({ copies })] });
   });
 
   it("are listed newest first and the original last, once asked for", async () => {
@@ -480,7 +485,7 @@ describe("the kept copies of a file", () => {
     await started();
     await press("See");
     await press(inRow(1, "See"));
-    expect(sent("agents.getCopy")).toEqual([{ id: "d1", at: "~/.claude/CLAUDE.md", copy: 2 }]);
+    expect(sent("agents.getCopy")).toEqual([{ id: "d1", path: "~/.claude/CLAUDE.md", copy: 2 }]);
     expect(document.querySelector("li pre")?.textContent).toBe("the whole file");
     await press(inRow(1, "See"));
     expect(document.querySelector("li pre")).toBeNull();
@@ -488,13 +493,13 @@ describe("the kept copies of a file", () => {
     expect(asked).toEqual([
       {
         method: "agents.keep",
-        args: { id: "d1", at: "~/.claude/CLAUDE.md", keep: "copy", copy: 1 },
+        args: { id: "d1", path: "~/.claude/CLAUDE.md", keep: "copy", copy: 1 },
       },
     ]);
   });
 
   it("are also seen from the folder of a skill", async () => {
-    shown = skillDoc({ places: [place({ kept, folder: "~/.claude/skills" })] });
+    shown = skillDoc({ places: [place({ copies, folder: "~/.claude/skills" })] });
     await started();
     await press("See");
     expect(items()).toHaveLength(3);
@@ -504,7 +509,7 @@ describe("the kept copies of a file", () => {
     ["a memory", { kind: "memory" as const }, {}],
     ["a locked document", {}, { locked: true }],
   ])("are read and never put back on %s", async (_, over, how) => {
-    shown = doc({ ...over, places: [place({ kept })] });
+    shown = doc({ ...over, places: [place({ copies })] });
     await started(how);
     await press("See");
     expect(items()).toHaveLength(3);
@@ -551,23 +556,23 @@ describe("a hook", () => {
     hooked = hookLook({
       state: "registered",
       distros: [
-        { name: "Ubuntu", state: "registered", kept: true },
-        { name: "Debian", state: "waiting", kept: true },
+        { id: "{u}", name: "Ubuntu", state: "registered", kept: true },
+        { id: "{d}", name: "Debian", state: "waiting", kept: true },
       ],
     });
     await started();
     await press(buttons("Take it out of the agents")[1]);
     await press("Register");
     expect(asked.map((one) => one.args)).toEqual([
-      { id: "d1", on: false, distro: "Ubuntu" },
-      { id: "d1", on: true, distro: "Debian" },
+      { id: "d1", on: false, distro: "{u}" },
+      { id: "d1", on: true, distro: "{d}" },
     ]);
   });
 
   it("verifies here and in a distro, and says when nothing can run it", async () => {
     hooked = hookLook({
       needs: "py",
-      distros: [{ name: "Ubuntu", state: "waiting", kept: true }],
+      distros: [{ id: "{u}", name: "Ubuntu", state: "waiting", kept: true }],
     });
     await started();
     expect(text()).not.toContain("Tisty finds nothing here");
@@ -575,15 +580,15 @@ describe("a hook", () => {
     expect(text()).toContain("Tisty finds nothing here to run a .py script.");
     expect(text()).toContain("Claude Code · Registered, runs this Tisty");
     await press(buttons("Verify")[1]);
-    expect(sent("agents.getHook")).toContainEqual({ id: "d1", distro: "Ubuntu" });
+    expect(sent("agents.getHook")).toContainEqual({ id: "d1", distro: "{u}" });
   });
 
   it("names the command Tisty looked for when an assistant is not here", async () => {
     const [seat] = hookLook().places;
     hooked = hookLook({
       places: [
-        { ...seat, stands: "not-installed", sought: "claude" },
-        { ...seat, agent: "cursor", name: "Cursor", stands: "not-installed" },
+        { ...seat, state: "not-installed", sought: "claude" },
+        { ...seat, agent: "cursor", name: "Cursor", state: "not-installed" },
       ],
     });
     await started();
@@ -637,7 +642,7 @@ describe("what writes", () => {
   const rule = () =>
     doc({
       copyTo: ["codex"],
-      places: [outside(), place({ at: "~/.gemini/GEMINI.md", said: { state: "unled" } })],
+      places: [outside(), place({ path: "~/.gemini/GEMINI.md", state: { kind: "unled" } })],
     });
 
   it.each([
@@ -676,7 +681,7 @@ describe("what writes", () => {
     shown = hookDoc();
     hooked = hookLook({
       state: "changed",
-      distros: [{ name: "Ubuntu", state: "changed", kept: true }],
+      distros: [{ id: "{u}", name: "Ubuntu", state: "changed", kept: true }],
     });
     await started(over);
     expect(offered()).toEqual([]);
@@ -690,7 +695,7 @@ describe("what writes", () => {
       button("Overwrite with Tisty").click();
       expect(bridge.callForYes).toHaveBeenCalledWith("agents.keep", {
         id: "d1",
-        at: "~/.claude/CLAUDE.md",
+        path: "~/.claude/CLAUDE.md",
         keep: "tisty",
       });
     });
@@ -700,7 +705,7 @@ describe("what writes", () => {
   it.each([
     ["en", new Refused("locked"), "This document is locked or in the archive."],
     ["es", new Refused("locked"), es.whyLocked],
-    ["es", new Refused("closed", "Activa Agentes primero"), "Activa Agentes primero"],
+    ["es", new Refused("agents-off", "Activa Agentes primero"), "Activa Agentes primero"],
     ["en", new Error("odd"), "It could not be done, and nothing changed"],
   ])("tells a refusal in %s: %s", async (language, why, said) => {
     shown = doc({ places: [outside()] });
@@ -852,7 +857,7 @@ describe("Escape and closing", () => {
   });
 
   it("reads a distro again once a hook is registered there", async () => {
-    hooked = hookLook({ distros: [{ name: "Ubuntu", state: "waiting", kept: true }] });
+    hooked = hookLook({ distros: [{ id: "{u}", name: "Ubuntu", state: "waiting", kept: true }] });
     shown = hookDoc();
     await started();
     const looks = () => sent("agents.getHook").filter((one) => "distro" in one).length;
@@ -864,11 +869,19 @@ describe("Escape and closing", () => {
 
   it("says a file may hold a secret, and not that a permission lacks", async () => {
     shown = doc({ places: [outside()] });
-    uncompared = new Refused("denied", "Tisty does not let this plugin do that.");
+    uncompared = new Refused("unfit", "Tisty does not let this plugin do that.", "secret");
     await started();
     await press("See the file");
     expect(text()).toContain("may hold a secret");
     expect(text()).not.toContain("permission");
+  });
+
+  it.each(["change", "link", null])("speaks of no secret when the cause is %s", async (cause) => {
+    shown = doc({ places: [outside()] });
+    uncompared = new Refused("unfit", "That does not fit here.", cause);
+    await started();
+    await press("See the file");
+    expect(text()).not.toContain("may hold a secret");
   });
 
   it("forgets a failed read once another succeeds", async () => {
@@ -914,12 +927,12 @@ describe("Escape and closing", () => {
 describe("the entry a hook came from", () => {
   const from = (state: HookLook["originals"][number]["state"]) => {
     shown = hookDoc();
-    const at = "~/.claude/settings.json";
-    hooked = hookLook({ state: "registered", originals: [{ agent: "claude-code", at, state }] });
+    const path = "~/.claude/settings.json";
+    hooked = hookLook({ state: "registered", originals: [{ agent: "claude-code", path, state }] });
   };
   const entry = (what: string) => ({
     method: "agents.setHookEntry",
-    args: { id: "d1", agent: "claude-code", at: "~/.claude/settings.json", do: what },
+    args: { id: "d1", agent: "claude-code", path: "~/.claude/settings.json", do: what },
   });
 
   it.each([
@@ -1027,12 +1040,12 @@ describe("trying a hook once", () => {
 
   it("runs in the distro its details are of", async () => {
     shown = hookDoc();
-    hooked = hookLook({ distros: [{ name: "Ubuntu", state: "waiting", kept: true }] });
+    hooked = hookLook({ distros: [{ id: "{u}", name: "Ubuntu", state: "waiting", kept: true }] });
     ended = { ...TRIED, code: null, needs: "py" };
     await started();
     await press(buttons("Verify")[1]);
     await press("Try it once");
-    expect(asked).toEqual([{ method: "agents.runHook", args: { id: "d1", distro: "Ubuntu" } }]);
+    expect(asked).toEqual([{ method: "agents.runHook", args: { id: "d1", distro: "{u}" } }]);
     expect(text()).toContain("Nothing in Ubuntu runs a .py script");
   });
 
@@ -1057,7 +1070,7 @@ describe("the menu of a skill's folder", () => {
     const second = more()[1];
     second.getBoundingClientRect = () => ({ left: 300, bottom: 80 }) as DOMRect;
     await act(async () => second.click());
-    expect(sent("card.openMenu")).toEqual([{ at: shown?.places[1].at, x: 300, y: 84 }]);
+    expect(sent("card.openMenu")).toEqual([{ path: shown?.places[1].path, x: 300, y: 84 }]);
   });
 
   it("is not there with the folder off or a place not allowed", async () => {
@@ -1069,7 +1082,7 @@ describe("the menu of a skill's folder", () => {
     await started();
     expect(more()).toEqual([]);
     document.body.replaceChildren();
-    shown = skillDoc({ places: [place({ said: { state: "no-consent" } })] });
+    shown = skillDoc({ places: [place({ state: { kind: "no-consent" } })] });
     await started();
     expect(more()).toEqual([]);
   });

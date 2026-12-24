@@ -265,7 +265,7 @@ export function deskOf(state: State, data: Snapshot) {
     );
 
   const taskMenu = (task: Task, at: { x: number; y: number }) =>
-    withBars("tasks", task.id, { task: task.id }, setError, (theirs) =>
+    withBars("task", task.id, { task: task.id }, setError, (theirs) =>
       setMenu({
         at,
         on: task.id,

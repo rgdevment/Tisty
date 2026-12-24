@@ -2,6 +2,13 @@ use schemars::generate::SchemaSettings;
 use schemars::{JsonSchema, SchemaGenerator};
 use serde_json::{Map, Value, json};
 
+use super::agents::{
+    AgentsAddLead, AgentsCheck, AgentsCopyRule, AgentsCreateHook, AgentsCreateRule,
+    AgentsCreateSkill, AgentsGet, AgentsGetCopy, AgentsGetDiff, AgentsGetHook, AgentsGetMeters,
+    AgentsGetReaders, AgentsGetWaiting, AgentsKeep, AgentsList, AgentsListHooks,
+    AgentsListSessions, AgentsMoveSkill, AgentsOpenImport, AgentsPlanSkill, AgentsRunHook,
+    AgentsSetHere, AgentsSetHook, AgentsSetHookEntry,
+};
 use super::asks::{NoticesShow, ProcessesRun};
 use super::block::{
     BlockChanged, BlockDecided, BlockDraw, BlockGet, BlockHold, BlockOpen, BlockPropose,
@@ -15,7 +22,7 @@ use super::docs::{
     DocsUnflag, DocsUpdate,
 };
 use super::events::EventsChanged;
-use super::fault::{ChangedData, InvalidData, SaidData, UnfitData};
+use super::fault::{CauseData, ChangedData, InvalidData, SaidData, UnfitData};
 use super::heard::{CaptureKeep, CommandRun, LookChanged, Ping, SettingsChanged};
 use super::items::UiSetItems;
 use super::linked::{
@@ -36,7 +43,10 @@ use super::tasks::{
 };
 use super::trees::TreeShow;
 use super::ui::{UiCopy, UiLeave, UiOpen, UiSave};
-use super::{Call, LONGEST_WAIT_MS, LacksData, MOST_RUNNING_EACH, Refused, read};
+use super::{
+    Call, LONGEST_MESSAGE, LONGEST_WAIT_MS, LacksData, MOST_AT_ONCE, MOST_PER_SECOND,
+    MOST_RUNNING_EACH, Refused, read,
+};
 use crate::api::SERVED;
 use crate::bridge::{FREE, Method, PLUGIN_METHODS, WINDOW_METHODS};
 use crate::permission::{Narrowing, Rule, rule_of};
@@ -44,7 +54,7 @@ use crate::permission::{Narrowing, Rule, rule_of};
 const OPENRPC: &str = "1.3.2";
 const SCHEMAS: &str = "/components/schemas";
 const REFUSAL: &str = "Refusal";
-const WHERE_IT_LIVES: &str = "This API lives in Tisty: Rust and the window answer every call. The tisty-api package holds only its types and this contract, with nothing to run.";
+const WHERE_IT_LIVES: &str = "This API lives in Tisty: Rust and the window answer every call. The tisty-api package holds only its types and this contract, with nothing to run. An answer, or what Tisty tells a plugin, may bring more in a later version of the same major number: another field, or another value in a list of words. Read what you know and leave the rest. A message longer than messageCharacters is refused as too-big; one eight times as long, or more than messagesASecond in one second, and Tisty lets the page go.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Who {
@@ -89,6 +99,7 @@ const ANY_CALL: &[Refused] = &[
     Refused::Denied,
     Refused::Busy,
     Refused::Cancelled,
+    Refused::Stopped,
     Refused::Failed,
 ];
 
@@ -145,7 +156,7 @@ fn reach(rule: &Rule) -> Option<&'static str> {
         Narrowing::OptionalFolder => Some("folder"),
         Narrowing::RequiredHosts => Some("hosts"),
         Narrowing::RequiredEvent => Some("event"),
-        Narrowing::RequiredType => Some("type"),
+        Narrowing::RequiredType => Some("kind"),
     }
 }
 
@@ -264,6 +275,54 @@ fn fields_told(name: &str, schema: &Value) -> Result<(), String> {
     Ok(())
 }
 
+const PAGES: &[(&str, &str)] = &[
+    (
+        "main",
+        "The one that runs out of sight and hears the commands.",
+    ),
+    ("view", "A view of the sidebar."),
+    ("block", "A block inside a document."),
+    ("block-window", "The window of its own of a block."),
+    ("block-picture", "A block drawn as an image, out of sight."),
+    ("sheet", "A document of a type the plugin shows whole."),
+    ("card", "A card beside a document."),
+];
+
+fn page_kind() -> Value {
+    let words = PAGES
+        .iter()
+        .map(|(word, said)| json!({ "const": word, "description": said }))
+        .collect::<Vec<_>>();
+    json!({ "description": "Which page of the plugin this is.", "oneOf": words })
+}
+
+fn hello() -> Value {
+    let of = |name: &str, said: &str| json!({ "description": said, "allOf": [{ "$ref": format!("#{SCHEMAS}/{name}") }] });
+    json!({
+        "description": "What Tisty says once to a page as it loads, by postMessage, with the only port it ever gives. Every call goes through that port, as a text in JSON-RPC 2.0.",
+        "type": "object",
+        "properties": {
+            "tisty": { "description": "The version of this greeting.", "type": "integer" },
+            "kind": { "description": "It is always hello.", "type": "string", "const": "hello" },
+            "api": { "description": "The version of the API Tisty serves, as major.minor.", "type": "string" },
+            "page": of("PageKind", "Which page of the plugin this is."),
+            "permissions": {
+                "description": "The permissions the person gave the plugin.",
+                "type": "array",
+                "items": { "type": "string" },
+            },
+            "look": of("LookChangedArgs", "How Tisty looks now. look.changed tells the next one."),
+            "near": {
+                "description": "The task, the document or the tag a view was opened to show, as links.getCard takes it. Left out in any other page.",
+                "type": "string",
+            },
+            "sheet": of("SheetChangedArgs", "The document a sheet shows. Only in a sheet."),
+            "card": of("CardChangedArgs", "The document a card is beside. Only in a card."),
+        },
+        "required": ["tisty", "kind", "api", "page", "permissions", "look"],
+    })
+}
+
 fn refusal() -> Value {
     let words = Refused::ALL
         .iter()
@@ -302,10 +361,15 @@ impl Made {
 
     fn worded(&mut self) {
         let said = self.given.subschema_for::<SaidData>().to_value();
+        let cause = self.given.subschema_for::<CauseData>().to_value();
         for why in Refused::ALL {
             let data = match self.data.remove(why.word()) {
+                Some(own) if *why == Refused::Unfit => {
+                    json!({ "anyOf": [{ "allOf": [cause, said] }, own] })
+                }
                 // A plugin sends this data too, and never with Tisty's words.
                 Some(own) if FROM_A_PLUGIN.contains(why) => json!({ "anyOf": [own, said] }),
+                Some(own) if *why == Refused::Denied => json!({ "allOf": [own, said] }),
                 Some(own) => json!({ "anyOf": [{ "allOf": [own, said] }, said] }),
                 None => said.clone(),
             };
@@ -439,6 +503,8 @@ impl Made {
             .map(|one| (one.word().to_owned(), json!(one.when())))
             .collect::<Map<_, _>>();
         schemas.insert(REFUSAL.to_owned(), refusal());
+        schemas.insert("PageKind".to_owned(), page_kind());
+        schemas.insert("Hello".to_owned(), hello());
         let (major, minor) = SERVED[SERVED.len() - 1];
         Ok(json!({
             "openrpc": OPENRPC,
@@ -450,6 +516,12 @@ impl Made {
             },
             "methods": self.methods,
             "components": { "schemas": schemas, "errors": errors },
+            "x-tisty-hello": { "$ref": format!("#{SCHEMAS}/Hello") },
+            "x-tisty-limits": {
+                "messageCharacters": LONGEST_MESSAGE,
+                "messagesASecond": MOST_PER_SECOND,
+                "callsAtOnce": MOST_AT_ONCE,
+            },
             "x-tisty-errors": any_call,
             "x-tisty-error-data": self.data,
         }))
@@ -462,6 +534,30 @@ pub fn openrpc() -> Result<Value, String> {
         made.data(*why, *schema);
     }
     made.worded();
+    made.method::<AgentsAddLead>()?;
+    made.method::<AgentsCheck>()?;
+    made.method::<AgentsCopyRule>()?;
+    made.method::<AgentsCreateHook>()?;
+    made.method::<AgentsCreateRule>()?;
+    made.method::<AgentsCreateSkill>()?;
+    made.method::<AgentsGet>()?;
+    made.method::<AgentsGetCopy>()?;
+    made.method::<AgentsGetDiff>()?;
+    made.method::<AgentsGetHook>()?;
+    made.method::<AgentsGetMeters>()?;
+    made.method::<AgentsKeep>()?;
+    made.method::<AgentsList>()?;
+    made.method::<AgentsListHooks>()?;
+    made.method::<AgentsGetReaders>()?;
+    made.method::<AgentsListSessions>()?;
+    made.method::<AgentsGetWaiting>()?;
+    made.method::<AgentsMoveSkill>()?;
+    made.method::<AgentsOpenImport>()?;
+    made.method::<AgentsPlanSkill>()?;
+    made.method::<AgentsRunHook>()?;
+    made.method::<AgentsSetHere>()?;
+    made.method::<AgentsSetHook>()?;
+    made.method::<AgentsSetHookEntry>()?;
     made.method::<BlockChanged>()?;
     made.method::<BlockDecided>()?;
     made.method::<BlockDraw>()?;

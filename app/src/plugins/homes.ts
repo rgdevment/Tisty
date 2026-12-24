@@ -1,5 +1,5 @@
-import type { OpenPlugin } from "tisty-api";
 import { platform } from "tisty-platform";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { openPlugins, setOpen } from "./host";
 
 type Together = OpenPlugin & { readonly together?: boolean };
@@ -11,7 +11,8 @@ const { schemeOrigin } = platform.abilities;
 const HAS_PLACES = schemeOrigin("any", "place") !== schemeOrigin("any");
 
 let partedAt: number | null = null;
-let moves = 0;
+// Each window counts from a number of its own: at the same one, it would open in the process another left hung.
+let moves = Date.now() % 2 ** 31;
 const moved = new Map<string, number>();
 
 const shares = (one: Together) => one.together === true && !moved.has(one.id);

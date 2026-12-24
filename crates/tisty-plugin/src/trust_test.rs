@@ -159,12 +159,29 @@ fn what_each_provenance_allows_follows_the_class_ceiling() {
     let rule = |id| crate::permission::rule_of(id).unwrap();
 
     assert!(Provenance::Loose.allows(rule("tasks.write")));
-    assert!(!Provenance::Loose.allows(rule("network")));
-    assert!(Provenance::Listed.allows(rule("network")));
+    assert!(!Provenance::Loose.allows(rule("network.fetch")));
+    assert!(Provenance::Listed.allows(rule("network.fetch")));
     assert!(!Provenance::Listed.allows(rule("mcp.guard")));
     assert!(Provenance::Reviewed.allows(rule("mcp.guard")));
     assert!(!Provenance::Reviewed.allows(rule("docs.protect")));
     assert!(Provenance::ReviewedToChangeTisty.allows(rule("docs.protect")));
     assert!(Provenance::Loose < Provenance::Listed);
     assert!(Provenance::Reviewed < Provenance::ReviewedToChangeTisty);
+}
+
+#[test]
+fn a_package_taken_back_is_refused_though_the_key_that_sealed_it_goes_on() {
+    let keys = Keys {
+        packages: vec![kanban().print()],
+        ..list("list")
+    };
+    let trust = Trust {
+        keys: Some(&keys),
+        now: NOW,
+    };
+
+    assert_eq!(
+        vouched(&kanban(), Some(&seal("listed")), trust),
+        Err(Refusal::Seal(SealFault::TakenBack))
+    );
 }

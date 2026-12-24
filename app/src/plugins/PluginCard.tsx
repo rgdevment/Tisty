@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { CardTold } from "tisty-api";
+import type { CardChangedArgs } from "tisty-api";
 import { AGENTS_CHANGED } from "../agentsSync";
 import { type MountedCard, pluginCardPlace } from "../api/pluginCards";
 import { pluginCopy } from "../api/plugins";
@@ -8,15 +8,15 @@ import type { Anchor } from "../ui/menuKeys";
 import { writesAgents, writesHooks } from "./agentsProposing";
 import { type Ahead, allAhead } from "./ahead";
 import { sized } from "./blocks";
-import { type Bridge, BridgeRefusal, type Method } from "./bridge";
+import { type Bridge, BridgeRefusal, type Method, ungranted } from "./bridge";
 import { heightOf, keepHeight } from "./cards";
 import { mountPlugin } from "./frame";
-import { type Hand, handWhile, oneGesture } from "./gesture";
+import { type Hand, handless, handWhile, oneGesture } from "./gesture";
 import { ownPlace } from "./homes";
 import { grantsOf, offered, useHosted } from "./host";
 import { proposes } from "./linkedProposing";
 import { DRAFTS, reads } from "./methods";
-import { copies, opens } from "./opening";
+import { COPY_METHOD, copies, opens } from "./opening";
 import { saidBy } from "./painting";
 import { runs, TRY_METHOD } from "./processAsking";
 
@@ -51,16 +51,16 @@ const declined = (said: unknown): boolean =>
   (said as { answer?: unknown } | null)?.answer === "declined";
 
 const menuAsked = (args: unknown) => {
-  const { at, x, y } = (args ?? {}) as { at?: unknown; x?: unknown; y?: unknown };
-  if (typeof at !== "string" || !Number.isFinite(x) || !Number.isFinite(y))
+  const { path, x, y } = (args ?? {}) as { path?: unknown; x?: unknown; y?: unknown };
+  if (typeof path !== "string" || !Number.isFinite(x) || !Number.isFinite(y))
     throw new BridgeRefusal("invalid");
-  return { at, x: x as number, y: y as number };
+  return { path, x: x as number, y: y as number };
 };
 
 const pathAsked = (args: unknown): string => {
-  const { at } = (args ?? {}) as { at?: unknown };
-  if (typeof at !== "string") throw new BridgeRefusal("invalid");
-  return at;
+  const { path } = (args ?? {}) as { path?: unknown };
+  if (typeof path !== "string") throw new BridgeRefusal("invalid");
+  return path;
 };
 
 // Kept within what is seen of the card, so a page never puts a menu of Tisty over something else, or out of sight.
@@ -80,7 +80,7 @@ export default function PluginCard(props: Props) {
   const card = owner && offered(owner).cards?.find((one) => one.id === mounted.card);
   const now = useRef(props);
   now.current = props;
-  const told = useRef<CardTold>({ doc: file, locked, editing, rowsAbove });
+  const told = useRef<CardChangedArgs>({ doc: file, locked, editing, rowsAbove });
   told.current = { doc: file, locked, editing, rowsAbove };
   const bridge = useRef<Bridge | null>(null);
   const ahead = useRef<Ahead | null>(null);
@@ -161,16 +161,19 @@ export default function PluginCard(props: Props) {
     };
     const pressed = async (at: string): Promise<string> => {
       const claim = await hand.claim();
-      if (!claim) throw new BridgeRefusal("denied");
+      if (!claim) throw handless();
       const place = await pluginCardPlace(at, now.current.places);
       if (place === null) throw new BridgeRefusal("missing");
-      if (!claim()) throw new BridgeRefusal("denied");
+      if (!claim()) throw handless();
       return place;
     };
     methods[CARD_COPY_PATH] = {
       permission: CARDS,
       run: async (args) => {
-        const place = await pressed(pathAsked(args));
+        const asked = pathAsked(args);
+        if (!grants.has(COPY_METHOD))
+          throw new BridgeRefusal("denied", { data: { lacks: ungranted(COPY_METHOD, owner.off) } });
+        const place = await pressed(asked);
         await pluginCopy(owner.id, { text: place }).catch((error: unknown) => {
           throw saidBy(error);
         });
@@ -180,8 +183,8 @@ export default function PluginCard(props: Props) {
     methods[CARD_OPEN_MENU] = {
       permission: CARDS,
       run: async (args) => {
-        const { at, x, y } = menuAsked(args);
-        const place = await pressed(at);
+        const { path, x, y } = menuAsked(args);
+        const place = await pressed(path);
         now.current.onMenu(place, pointIn(mount.frame, x, y));
         return null;
       },
@@ -268,7 +271,7 @@ export default function PluginCard(props: Props) {
   );
 }
 
-function tell(bridge: Bridge | null, told: CardTold) {
+function tell(bridge: Bridge | null, told: CardChangedArgs) {
   if (bridge && !bridge.stopped)
     void bridge.call(CARD_CHANGED, told, TOLD_TIMEOUT_MS).catch(() => undefined);
 }

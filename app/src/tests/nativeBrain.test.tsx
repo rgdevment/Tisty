@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { hide, pluginViewKey, showAll } from "../hiding";
 import { BRAIN_PLUGIN, setOpen } from "../plugins/host";
 import { useNativeBrain } from "../plugins/nativeBrain";

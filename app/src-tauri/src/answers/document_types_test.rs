@@ -56,7 +56,7 @@ fn installs_titled(
     let mut one = json!({
         "kind": KIND,
             "marker": {"field": "kind", "value": KIND},
-            "made_by": "person",
+            "madeBy": "person",
             "write": {"mode": "free", "signed": false, "rewrite": "yes", "attach": false},
             "policy": proposes,
     });

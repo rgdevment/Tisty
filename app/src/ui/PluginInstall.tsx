@@ -151,7 +151,7 @@ export default function PluginInstall({ card, places, onClose, onInstalled }: Pr
 
   const below = (one: Asked) => {
     const risk = riskOf(one);
-    const out = leaves && one.id === "ui.sheets.others";
+    const out = leaves && one.id === "ui.sheets-others";
     if (!risk && !out) return null;
     return (
       <>

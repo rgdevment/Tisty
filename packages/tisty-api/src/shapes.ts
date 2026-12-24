@@ -20,7 +20,7 @@ export interface Answered {
 
 /** Whether it can still be given. */
 export type Ask =
-  /** Tisty can still ask for it. */
+  /** Tisty can still ask for it. A gesture, the person gives by pressing something. */
   | "now"
   /** It was said no to, and changes only in Tisty's settings or in the system's own. */
   | "settings"
@@ -96,10 +96,37 @@ export type Carried =
    */
   | "held";
 
+/** Why what a call names does not admit it. */
+export type Cause =
+  /** Its text holds a password or a key Tisty knows. */
+  | "secret"
+  /** A link lies on the way to the file. */
+  | "link"
+  /**
+   * By what it is, or as it stands, it does not take it. Of a file outside Tisty that the plugin
+   * may not read, nothing else is told.
+   */
+  | "change";
+
+/** What comes with a call Tisty finds unfit. */
+export interface CauseData {
+  /** Which of them it is. */
+  readonly cause: Cause;
+}
+
 /** What comes with a write on a document that says something else by now. */
 export interface ChangedData {
   /** Names what the document says now. */
   readonly print: string;
+}
+
+/** How a command that opened a menu ended. */
+export interface CommandDone {
+  /**
+   * Whether the keys go back to the button that opened the menu. Tisty reads it only in the window
+   * of a block, for a button of its bar that opens one.
+   */
+  readonly back?: boolean | null;
 }
 
 /** Whether a name was let go. */
@@ -234,9 +261,10 @@ export interface Lacks {
   /** Whose yes is missing. */
   readonly by: By;
   /**
-   * The permission as the manifest names it or one of two others: folders, the files outside Tisty
-   * the system keeps to the person, and notifications, the notices of Tisty, turned off by the
-   * system or by the person.
+   * The permission as the manifest names it or one of four others: hosts, a site the person did not
+   * approve for the plugin; gesture, a click or a key of the person or a command they ran, right
+   * before the call; folders, the files outside Tisty the system keeps to the person; and
+   * notifications, the notices of Tisty, turned off by the system or by the person.
    */
   readonly permission: string;
 }
@@ -267,9 +295,10 @@ export type LinkedAnswer =
   /** It could not be written. It is told only of one asked for among others. */
   | "failed"
   /**
-   * It was not asked for: the document may not go there, the plugin never wrote the file it would
-   * take away or settle, or something is wrong with the file there, without saying what. Among
-   * others, also a file past eachFileTogetherBytes, which may still be asked for alone.
+   * It was not asked for: the document may not go there or holds a password or a key Tisty knows,
+   * the plugin never wrote the file it would take away or settle, or something is wrong with the
+   * file there, without saying what. Among others, also a file past eachFileTogetherBytes, which
+   * may still be asked for alone.
    */
   | "unfit"
   /**
@@ -278,14 +307,13 @@ export type LinkedAnswer =
    * for alone.
    */
   | "too-big"
-  /** It was not asked for: the document or the copy is not there. */
+  /**
+   * It was not asked for: the document or the copy is not there, or is out of the plugin's reach.
+   */
   | "missing"
   /** It was not asked for: the system does not let Tisty through. */
   | "barred"
-  /**
-   * It was not asked for: the document is out of the plugin's reach, or holds a password or a key
-   * Tisty knows.
-   */
+  /** It was not asked for: the plugin lacks the permission for what it would do there. */
   | "denied";
 
 /** The names of files the plugin may use from now on. */
@@ -304,7 +332,7 @@ export interface LinkedBackup {
   /** How many bytes it holds. */
   readonly bytes: number;
   /** Its number, to put it back with linked.resolve. */
-  readonly n: number;
+  readonly copy: number;
   /** Whether it is kept for good. */
   readonly pinned: boolean;
   /** When it was kept, or null when that is not known. */
@@ -370,36 +398,38 @@ export interface LinkedMove {
   readonly keep: LinkedKeep;
   /** The file, under a name the person approved. */
   readonly path: string;
-  /** The number of the copy, as n of linked.check. Only to put one back, and then it is needed. */
+  /**
+   * The number of the copy, as linked.check tells it. Only to put one back, and then it is needed.
+   */
   readonly copy?: number;
 }
 
 /** Where a file stands against what Tisty last wrote there for the plugin. */
-export type LinkedSaid =
+export type LinkedState =
   /** The plugin never wrote it, whether or not there is one on the disk. */
   | {
-      readonly state: "unwritten";
+      readonly kind: "unwritten";
       readonly gone?: never;
       readonly mine?: never;
       readonly why?: never;
     }
   /** It says what its document says. */
   | {
-      readonly state: "synced";
+      readonly kind: "synced";
       readonly gone?: never;
       readonly mine?: never;
       readonly why?: never;
     }
   /** Its document changed, and the file has not been written since. */
   | {
-      readonly state: "pending";
+      readonly kind: "pending";
       readonly gone?: never;
       readonly mine?: never;
       readonly why?: never;
     }
   /** The file and its document both changed. */
   | {
-      readonly state: "both";
+      readonly kind: "both";
       readonly gone?: never;
       readonly mine?: never;
       readonly why?: never;
@@ -408,21 +438,21 @@ export type LinkedSaid =
   | {
       /** Whether the file is gone. */
       readonly gone: boolean;
+      readonly kind: "outside";
       /** Whether there is a file whose words can be taken into the document. */
       readonly mine: boolean;
-      readonly state: "outside";
       readonly why?: never;
     }
   /** It is a link now, or lies behind one, and Tisty follows none. */
   | {
-      readonly state: "linked";
+      readonly kind: "linked";
       readonly gone?: never;
       readonly mine?: never;
       readonly why?: never;
     }
   /** Tisty cannot read it. */
   | {
-      readonly state: "unreadable";
+      readonly kind: "unreadable";
       /** Why not. */
       readonly why: LinkedWhy;
       readonly gone?: never;
@@ -431,14 +461,14 @@ export type LinkedSaid =
 
 /** How a file the plugin wrote stands. */
 export interface LinkedStatus {
+  /** The copies kept of it. */
+  readonly copies: readonly LinkedBackup[];
   /** The id of the document it was written from, or null when the plugin never wrote it. */
   readonly doc: string | null;
-  /** The copies kept of it. */
-  readonly kept: readonly LinkedBackup[];
   /** The file, as linked.list names it. */
   readonly path: string;
   /** Where it stands. */
-  readonly said: LinkedSaid;
+  readonly state: LinkedState;
 }
 
 /** What a file outside Tisty says. */
@@ -526,6 +556,23 @@ export type OpenKind =
    */
   | "settings";
 
+/** Which page of the plugin this is. */
+export type PageKind =
+  /** The one that runs out of sight and hears the commands. */
+  | "main"
+  /** A view of the sidebar. */
+  | "view"
+  /** A block inside a document. */
+  | "block"
+  /** The window of its own of a block. */
+  | "block-window"
+  /** A block drawn as an image, out of sight. */
+  | "block-picture"
+  /** A document of a type the plugin shows whole. */
+  | "sheet"
+  /** A card beside a document. */
+  | "card";
+
 /** How a script ended. */
 export interface ProcessEnded {
   /**
@@ -550,7 +597,7 @@ export interface ProcessEnded {
 
 /** Why a call was refused. None of them counts against the plugin. */
 export type Refusal =
-  /** The message is not JSON, or weighs more than fits. Tisty lets the page go. */
+  /** The message is not JSON. Tisty lets the page go. */
   | "unreadable"
   /** The message is JSON, but no call: it has no method, or no id that serves. */
   | "malformed"
@@ -560,36 +607,44 @@ export type Refusal =
   | "invalid"
   /** Tisty could not do it. */
   | "failed"
-  /** The plugin lacks the permission, or what it asks for is out of its reach. */
+  /** A permission is missing, or a click of the person is: data.lacks tells which. */
   | "denied"
   /** Too many calls of the plugin are running, or it asks again too soon. */
   | "busy"
   /** The call took longer than its limit. */
   | "timeout"
-  /** The page that called was let go before the answer came. */
+  /**
+   * The call was let go before its answer came: its page, its plugin or a permission it ran on is
+   * gone.
+   */
   | "stopped"
   /** The person turned assistants off in Settings, Agents, so no plugin writes tasks either. */
-  | "closed"
+  | "agents-off"
   /** What the plugin may keep, or do in a day, is at its limit. */
   | "full"
   /** The person has not approved that file outside Tisty. */
   | "unapproved"
-  /** What it names is not there. */
+  /**
+   * What it names is not there, or is out of the reach of the plugin, which Tisty never tells
+   * apart.
+   */
   | "missing"
-  /** It is larger than Tisty takes. */
+  /** It is larger than Tisty takes, or the whole message is. */
   | "too-big"
-  /** What it names may not take that change. */
+  /** What it names is in reach and does not admit it: data.cause tells why. */
   | "unfit"
   /** It changed meanwhile, so nothing was written over it. */
   | "changed"
-  /** It is locked or put away. */
+  /** It is locked, put away or closed. */
   | "locked"
-  /** Another computer may hold something newer. */
+  /** Another computer may hold something newer, or the text has not come down from it yet. */
   | "behind"
   /** The system does not let Tisty through. */
   | "barred"
   /** This system has no such thing. */
-  | "absent";
+  | "absent"
+  /** What it names is not running, and Tisty does not start it only to read it. */
+  | "not-running";
 
 /** What came of a round of sync. */
 export interface RoundRun {
@@ -733,38 +788,37 @@ export interface TreeNote {
 }
 
 /**
- * A row of the sidebar, drawn by Tisty: a section, a folder, a name over some documents, a
+ * A row of the sidebar, drawn by Tisty: a section, a folder, a group of documents under a name, a
  * document, or one Tisty draws by itself.
  */
 export type TreeRow =
   | {
+      /** The id of a section of the tree in the manifest, once in each place. */
+      readonly id: string;
+      readonly kind: "section";
       /** What it holds. */
       readonly rows: readonly TreeRow[];
-      /** The id of a section of the tree in the manifest, once in each place. */
-      readonly section: string;
       /** The + beside it. */
       readonly add?: TreeAdd;
-      readonly folder?: never;
       readonly name?: never;
-      readonly doc?: never;
       readonly note?: never;
       readonly state?: never;
-      readonly tisty?: never;
+      readonly row?: never;
     }
   | {
       /** The id of a folder under the root, once in the whole tree. */
-      readonly folder: string;
+      readonly id: string;
+      readonly kind: "folder";
       /** What it holds. Whatever else is in it goes after, drawn as Tisty would. */
       readonly rows: readonly TreeRow[];
       readonly add?: never;
-      readonly section?: never;
       readonly name?: never;
-      readonly doc?: never;
       readonly note?: never;
       readonly state?: never;
-      readonly tisty?: never;
+      readonly row?: never;
     }
   | {
+      readonly kind: "group";
       /**
        * The name of an agent or a skill, on one line. Over the files of one skill it folds, as a
        * skill does.
@@ -773,19 +827,18 @@ export type TreeRow =
       /** What goes under it. */
       readonly rows: readonly TreeRow[];
       readonly add?: never;
-      readonly section?: never;
-      readonly folder?: never;
-      readonly doc?: never;
+      readonly id?: never;
       readonly note?: never;
       readonly state?: never;
-      readonly tisty?: never;
+      readonly row?: never;
     }
   | {
       /**
        * The id of a document under the root, once in the whole tree. Its name, its menu and what
        * opens it are Tisty's.
        */
-      readonly doc: string;
+      readonly id: string;
+      readonly kind: "doc";
       /** The few words at its right. */
       readonly note?: TreeNote;
       /**
@@ -795,20 +848,17 @@ export type TreeRow =
       readonly state?: string;
       readonly add?: never;
       readonly rows?: never;
-      readonly section?: never;
-      readonly folder?: never;
       readonly name?: never;
-      readonly tisty?: never;
+      readonly row?: never;
     }
   | {
+      readonly kind: "tisty";
       /** Which one, once in each place. */
-      readonly tisty: TistyRow;
+      readonly row: TistyRow;
       readonly add?: never;
+      readonly id?: never;
       readonly rows?: never;
-      readonly section?: never;
-      readonly folder?: never;
       readonly name?: never;
-      readonly doc?: never;
       readonly note?: never;
       readonly state?: never;
     };

@@ -1,7 +1,7 @@
 import { cleanup, render, waitFor } from "@testing-library/react";
 import type { ComponentProps, ReactElement } from "react";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 
 const FENCE =
   '<figure class="code" data-at="0-20"><pre><code class="language-chart">a</code></pre></figure>';

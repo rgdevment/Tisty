@@ -15,8 +15,8 @@
     "ui.commands": "Crear una regla, una skill o un hook desde la barra lateral.",
     "ui.open": "Abrir lo que acabas de crear.",
     "ui.copy": "Copiar la ruta de un archivo, o el texto de una regla para pegarlo en Cursor.",
-    "events.hear on:docs": "Mantener al día la barra lateral cuando cambia un documento.",
-    "events.hear on:sync": "Mantener al día la barra lateral cuando llega algo de otro equipo.",
+    "events.hear event:docs": "Mantener al día la barra lateral cuando cambia un documento.",
+    "events.hear event:sync": "Mantener al día la barra lateral cuando llega algo de otro equipo.",
     "mcp.guide": "Explicar a los asistentes cómo funciona la carpeta AGENTS.",
     "libraries.bundled": "Dibujar la tarjeta con React."
   },

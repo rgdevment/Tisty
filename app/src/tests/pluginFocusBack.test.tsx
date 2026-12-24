@@ -1,7 +1,8 @@
 import { listen } from "@tauri-apps/api/event";
 import { act, cleanup, render, screen } from "@testing-library/react";
-import type { Lacks, OpenPlugin } from "tisty-api";
+import type { Lacks } from "tisty-api";
 import { afterEach, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 
 vi.mock("@tauri-apps/api/event", () => ({
   listen: vi.fn(async () => () => undefined),

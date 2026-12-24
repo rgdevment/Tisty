@@ -64,6 +64,7 @@ describe("what the view wears", () => {
     wear(look, root);
 
     expect(root.dataset.theme).toBe("dark");
+    expect(root.style.colorScheme).toBe("dark");
     expect(root.style.getPropertyValue("--tisty-bg")).toBe("#101010");
     expect(root.style.getPropertyValue("--tisty-hue-teal")).toBe("#0a8");
     expect(root.style.getPropertyValue("--tisty-urgent")).toBe("#c00");

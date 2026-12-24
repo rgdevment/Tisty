@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { AgentDoc, HookLook, Meter, SkillMeter } from "tisty-api";
+import type { AgentDoc, HookLook, HookMeter as Meter, SkillMeter } from "tisty-api";
 import { whyNot, whyUnread } from "../refusals";
 import { folderOf } from "../skillHead";
 import { meterFor } from "../skillUse";

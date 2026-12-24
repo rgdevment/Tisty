@@ -3,16 +3,26 @@ use std::path::Path;
 use std::sync::Mutex;
 
 use serde::Serialize;
+use serde::de::DeserializeOwned;
 use serde_json::Value;
 use tisty_core::api::mcp::hook_runs;
-use tisty_core::api::syncing::agents::{self, Card, Event, Kind, Ledger, TIMEOUT_AT_MOST};
+use tisty_core::api::syncing::agents::{self, Card, Event, Kind, Ledger, TIMEOUT_AT_MOST, Tools};
 use tisty_core::api::syncing::linked as files;
 use tisty_plugin::bridge::{Method, holds};
+use tisty_plugin::calls::agents::hooks::{
+    HookCame, HookDistro, HookEntry, HookEvent, HookListed, HookLook, HookPlace, HookTools,
+    HookWarning,
+};
+use tisty_plugin::calls::agents::{
+    AgentsCreateHook, AgentsGetHook, AgentsListHooks, AgentsSetHook, HookKind, HookSource,
+    LONGEST_HOOK_SECONDS, LONGEST_NAME,
+};
+use tisty_plugin::calls::{Fault, Listed, Maybe, Text, read};
 use tisty_plugin::record::Installed;
 
 use super::form::Blank;
-use super::named;
 use super::tickets::Tickets;
+use super::told::as_declared;
 use super::write::{Written, made_in};
 use crate::answers::agent_docs::global_folder;
 use crate::answers::agent_rows;
@@ -21,6 +31,7 @@ use crate::answers::hooks_foreseen::{self as foreseeing, Coming, writes};
 use crate::answers::hooks_found::{self, Bringing, FoundHook};
 use crate::answers::hooks_original;
 use crate::answers::user_hooks::{self, Came, DistroHook, NewHook};
+use crate::plugin_bridge::lacks;
 use crate::plugin_bridge::process::{ends_a_line_unseen, read_as_other_words};
 use crate::plugin_bridge::proposed::plain_to_see;
 use crate::plugin_bridge::{Refused, admitted, doc_reached, json as said};
@@ -31,8 +42,7 @@ use crate::wiring::user_hooks::AgentHook;
 use crate::wiring::{self, agents as places};
 use crate::{Refusal, Session, held};
 
-const WSL: &str = "platform.wsl";
-const AGENTS_AT_MOST: usize = 32;
+pub(super) const WSL: &str = "platform.wsl";
 const COPILOT: &str = "copilot@";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -101,81 +111,8 @@ struct Question {
     shown: Shown,
 }
 
-#[derive(Debug, Serialize)]
-struct Items<T> {
-    items: Vec<T>,
-    next: Option<String>,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Listed {
-    id: String,
-    name: String,
-    event: &'static str,
-    tools: &'static str,
-    timeout_seconds: u32,
-    agents: Vec<String>,
-    state: String,
-    everyone: bool,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Loose {
-    key: String,
-    name: String,
-    command: Option<String>,
-    agents: Vec<String>,
-    event: Option<String>,
-    tools: Option<String>,
-    timeout_seconds: u32,
-    unfit: Option<String>,
-    matcher: Option<String>,
-    fits: Vec<String>,
-    warns: Vec<&'static str>,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Whole {
-    id: String,
-    name: String,
-    script: Option<String>,
-    event: String,
-    tools: String,
-    timeout_seconds: u32,
-    agents: Vec<String>,
-    state: String,
-    kept: bool,
-    needs: Option<String>,
-    /// As a meter names the version its calls ran under.
-    version: Option<String>,
-    came: Option<Came>,
-    places: Vec<Stands>,
-    distros: Vec<DistroHook>,
-    originals: Vec<Original>,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Stands {
-    agent: String,
-    name: String,
-    at: String,
-    stands: &'static str,
-    sought: Option<String>,
-    trusted_by_hand: bool,
-}
-
-#[derive(Debug, Serialize)]
-struct Original {
-    agent: String,
-    at: String,
-    state: String,
-}
-
 const NOT_INSTALLED: &str = "not-installed";
+const _: () = assert!(LONGEST_HOOK_SECONDS == TIMEOUT_AT_MOST);
 
 static WAITING: Tickets<Change> = Tickets::new();
 
@@ -205,7 +142,7 @@ pub fn call(
     record: &Installed,
     method: Method,
     args: &Value,
-) -> Result<Value, Refused> {
+) -> Result<Value, Fault> {
     match method {
         Method::AgentsRunHook => super::trying::answered(session, record, args),
         Method::AgentsSetHookEntry => super::entry::call(session, record, args),
@@ -222,71 +159,74 @@ fn answered(
     place: &Place,
     method: Method,
     args: &Value,
-) -> Result<Value, Refused> {
-    match method {
+) -> Result<Value, Fault> {
+    Ok(match method {
         Method::AgentsListHooks => {
-            only(args, &["kind"])?;
+            let AgentsListHooks { kind } = read(args)?;
             let mut session = held(session);
             session.reload().map_err(|_| Refused::Failed)?;
-            match args["kind"].as_str() {
-                Some("tisty") => said(&listed(&session, record)),
-                Some("found") => said(&loose(&session, place)),
-                _ => Err(Refused::Invalid),
-            }
+            said(&match kind {
+                HookKind::Tisty => listed(&session, record)?,
+                HookKind::Found => loose(&session, place)?,
+            })?
         }
         Method::AgentsGetHook => {
-            only(args, &["id", "distro"])?;
-            let file = named(args, "id")?.ok_or(Refused::Invalid)?;
-            let distro = distro(record, args)?;
+            let AgentsGetHook { id, distro: asked } = read(args)?;
+            let distro = distro(record, asked)?;
             // Reading a distribution starts it, and no reading does that on its own.
             if distro
                 .as_ref()
                 .is_some_and(|name| !wiring::running_distros().contains(name))
             {
-                return Err(Refused::Closed);
+                return Err(Refused::NotRunning.into());
             }
             let mut session = held(session);
             session.reload().map_err(|_| Refused::Failed)?;
-            said(&whole(&session, record, place, file, distro.as_deref())?)
+            said(&whole(
+                &session,
+                record,
+                place,
+                id.as_str(),
+                distro.as_deref(),
+            )?)?
         }
         _ => {
-            if let Some(blank) = blank(method, args)? {
-                let mut session = held(session);
-                session.reload().map_err(|_| Refused::Failed)?;
-                return super::form::asked(&session, record, blank);
-            }
-            let wish = wished(record, method, args)?;
+            let wish = match wished(record, method, args)? {
+                Ok(wish) => wish,
+                Err(blank) => {
+                    let mut session = held(session);
+                    session.reload().map_err(|_| Refused::Failed)?;
+                    return Ok(super::form::asked(&session, record, blank)?);
+                }
+            };
             let mut session = held(session);
             session.reload().map_err(|_| Refused::Failed)?;
             let Some(change) = worked_out(&session, record, place, wish)? else {
-                return said(&serde_json::json!({ "kind": "settled" }));
+                return Ok(said(&serde_json::json!({ "kind": "settled" }))?);
             };
             said(&Question {
                 print: printed(&change),
                 shown: change.shown.clone(),
                 ticket: WAITING.put(&record.id, change),
-            })
+            })?
         }
-    }
+    })
 }
 
-pub(super) fn only(args: &Value, known: &[&str]) -> Result<(), Refused> {
-    let all = args.as_object().ok_or(Refused::Invalid)?;
-    match all.keys().all(|key| known.contains(&key.as_str())) {
-        true => Ok(()),
-        false => Err(Refused::Invalid),
-    }
-}
-
-pub(super) fn distro(record: &Installed, args: &Value) -> Result<Option<String>, Refused> {
-    let Some(name) = named(args, "distro")? else {
+pub(super) fn distro(
+    record: &Installed,
+    asked: Maybe<Text<LONGEST_NAME>>,
+) -> Result<Option<String>, Refused> {
+    let Some(id) = asked.0 else {
         return Ok(None);
     };
-    if !enters(record, Some(name)) {
-        return Err(Refused::Denied);
+    if !holds(record, WSL) {
+        return Err(lacks::of(record, WSL));
     }
-    let known = wiring::distros().iter().any(|one| one == name);
-    known.then(|| Some(name.to_owned())).ok_or(Refused::Missing)
+    wiring::distro_named(id.as_str())
+        .filter(|name| wiring::distros().contains(name))
+        .map(Some)
+        .ok_or(Refused::Missing)
 }
 
 /// Asked again at the yes, which comes later: the permission may be gone by then.
@@ -299,88 +239,105 @@ pub(super) fn misread(name: &str, script: &str) -> bool {
     ends_a_line_unseen(script) || read_as_other_words(name, script)
 }
 
-fn wished(record: &Installed, method: Method, args: &Value) -> Result<Wish, Refused> {
+// A new one told in part is a form: the person fills in the rest, so what is told has to fit as if all of it were.
+fn wished(record: &Installed, method: Method, args: &Value) -> Result<Result<Wish, Blank>, Fault> {
     if method == Method::AgentsSetHook {
-        only(args, &["id", "on", "distro"])?;
-        let file = named(args, "id")?.ok_or(Refused::Invalid)?.to_owned();
-        let on = args["on"].as_bool().ok_or(Refused::Invalid)?;
-        let distro = distro(record, args)?;
-        return Ok(match on {
+        let AgentsSetHook {
+            id,
+            on,
+            distro: asked,
+        } = read(args)?;
+        let file = id.into_string();
+        let distro = distro(record, asked)?;
+        return Ok(Ok(match on {
             true => Wish::On { file, distro },
             false => Wish::Off { file, distro },
-        });
+        }));
     }
-    match args["kind"].as_str() {
-        Some("found") => {
-            only(args, &["kind", "key"])?;
-            let key = named(args, "key")?.ok_or(Refused::Invalid)?;
-            Ok(Wish::Bring(key.to_owned()))
+    let asked: AgentsCreateHook = read(args)?;
+    if asked.kind == HookSource::Found {
+        let extra = [
+            ("name", asked.name.0.is_some()),
+            ("event", asked.event.0.is_some()),
+            ("tools", asked.tools.0.is_some()),
+            ("timeoutSeconds", asked.timeout_seconds.0.is_some()),
+            ("agents", asked.agents.0.is_some()),
+            ("everyone", asked.everyone.0.is_some()),
+        ];
+        if let Some((field, _)) = extra.into_iter().find(|(_, told)| *told) {
+            return Err(Fault::invalid(field));
         }
-        Some("new") => new(args).map(Wish::New),
-        _ => Err(Refused::Invalid),
+        let key = asked.key.0.ok_or_else(|| Fault::invalid("key"))?;
+        return Ok(Ok(Wish::Bring(key.into_string())));
     }
+    if asked.key.0.is_some() {
+        return Err(Fault::invalid("key"));
+    }
+    let whole = asked.name.0.is_some()
+        && asked.event.0.is_some()
+        && asked.tools.0.is_some()
+        && asked.timeout_seconds.0.is_some()
+        && asked.agents.0.is_some()
+        && asked.everyone.0.is_some();
+    let filled = new(asked)?;
+    Ok(match whole {
+        true => Ok(Wish::New(filled)),
+        false => Err(Blank::Hook {
+            told: args.clone(),
+            filled,
+        }),
+    })
 }
 
-const NEW: [&str; 6] = [
-    "name",
-    "event",
-    "tools",
-    "timeoutSeconds",
-    "agents",
-    "everyone",
-];
-
-// A new one told in part: the person fills in the rest, so what is told has to fit as if all of it were.
-fn blank(method: Method, args: &Value) -> Result<Option<Blank>, Refused> {
-    let whole = NEW.iter().all(|key| args.get(key).is_some());
-    if method != Method::AgentsCreateHook || args["kind"] != "new" || whole {
-        return Ok(None);
+fn new(asked: AgentsCreateHook) -> Result<NewHook, Fault> {
+    let event = asked.event.0.map_or(Event::BeforeTool, event_of);
+    let tools = asked.tools.0.map_or_else(
+        || match event.on_tools() {
+            true => Tools::Shell,
+            false => Tools::Any,
+        },
+        tools_of,
+    );
+    let agents = asked
+        .agents
+        .0
+        .map(|all| all.into_iter().map(Text::into_string).collect())
+        .unwrap_or_else(|| vec!["codex".to_owned()]);
+    if agents.is_empty() || !agents.iter().all(|id| known_agent(id)) {
+        return Err(Fault::invalid("agents"));
     }
-    let mut all = args.clone();
-    let told = all.as_object_mut().ok_or(Refused::Invalid)?;
+    let timeout = asked.timeout_seconds.0.unwrap_or(TIMEOUT_AT_MOST);
+    if !(1..=TIMEOUT_AT_MOST).contains(&timeout) {
+        return Err(Fault::invalid("timeoutSeconds"));
+    }
     let free = || format!("{}.sh", ulid::Ulid::generate()).to_lowercase();
-    told.entry("name").or_insert_with(|| free().into());
-    let event = told.entry("event").or_insert("before-tool".into()).clone();
-    let tools = match Event::read(event.as_str().unwrap_or_default()) {
-        Some(one) if one.on_tools() => "shell",
-        _ => "any",
-    };
-    told.entry("tools").or_insert(tools.into());
-    told.entry("timeoutSeconds")
-        .or_insert(TIMEOUT_AT_MOST.into());
-    told.entry("agents").or_insert(serde_json::json!(["codex"]));
-    told.entry("everyone").or_insert(false.into());
-    Ok(Some(Blank::Hook {
-        told: args.clone(),
-        filled: new(&all)?,
-    }))
-}
-
-fn new(args: &Value) -> Result<NewHook, Refused> {
-    only(args, &[&["kind"], NEW.as_slice()].concat())?;
-    let text = |key| Ok(named(args, key)?.ok_or(Refused::Invalid)?.to_owned());
-    let agents = args["agents"].as_array().ok_or(Refused::Invalid)?;
-    if agents.is_empty() || agents.len() > AGENTS_AT_MOST {
-        return Err(Refused::Invalid);
-    }
-    let agents = agents
-        .iter()
-        .map(|one| one.as_str().filter(|id| known_agent(id)).map(str::to_owned))
-        .collect::<Option<Vec<_>>>()
-        .ok_or(Refused::Invalid)?;
-    let timeout = args["timeoutSeconds"]
-        .as_u64()
-        .and_then(|said| u32::try_from(said).ok())
-        .filter(|said| (1..=TIMEOUT_AT_MOST).contains(said))
-        .ok_or(Refused::Invalid)?;
     Ok(NewHook {
-        name: text("name")?,
-        event: text("event")?,
-        tools: text("tools")?,
+        name: asked.name.0.map_or_else(free, Text::into_string),
+        event: event.word().to_owned(),
+        tools: tools.word().to_owned(),
         timeout,
         agents,
-        everyone: args["everyone"].as_bool().ok_or(Refused::Invalid)?,
+        everyone: asked.everyone.0.unwrap_or(false),
     })
+}
+
+const fn event_of(asked: HookEvent) -> Event {
+    match asked {
+        HookEvent::Start => Event::Start,
+        HookEvent::Prompt => Event::Prompt,
+        HookEvent::BeforeTool => Event::BeforeTool,
+        HookEvent::AfterTool => Event::AfterTool,
+        HookEvent::Stop => Event::Stop,
+    }
+}
+
+const fn tools_of(asked: HookTools) -> Tools {
+    match asked {
+        HookTools::Any => Tools::Any,
+        HookTools::Shell => Tools::Shell,
+        HookTools::Write => Tools::Write,
+        HookTools::Mcp => Tools::Mcp,
+    }
 }
 
 fn known_agent(id: &str) -> bool {
@@ -393,53 +350,58 @@ fn known_agent(id: &str) -> bool {
     Agent::named(id).is_some() || id.strip_prefix(COPILOT).is_some_and(home)
 }
 
-fn listed(session: &Session, record: &Installed) -> Items<Listed> {
+fn listed(session: &Session, record: &Installed) -> Result<Listed<HookListed>, Refused> {
     let ledger = Ledger::open(session.paths.data(), &agents_sync::here());
     let gate = gated(session, &ledger);
     let (_, order) = agent_rows::listed(session);
     let mut bodies: BTreeMap<String, String> = bodies(session).into_iter().collect();
-    let items = order
+    let items: Result<_, Refused> = order
         .into_iter()
         .filter_map(|file| bodies.remove(&file).map(|body| (file, body)))
         .filter(|(file, _)| reached(session, record, file))
         .filter_map(|(file, body)| {
             let card = Card::of(&body).filter(|card| card.kind == Kind::Hook)?;
-            let trigger = card.trigger?;
+            let trigger = card.trigger.clone()?;
+            Some((file, card, trigger))
+        })
+        .map(|(file, card, trigger)| {
             let seen = gate.seen(&file).unwrap_or(agents::Seen::Away);
-            Some(Listed {
-                state: kebab(user_hooks::state_of(seen, ledger.hook_yes(&file))),
+            Ok(HookListed::Tisty {
+                state: worded_as(user_hooks::state_of(seen, ledger.hook_yes(&file)))?,
                 id: file,
                 name: card.name,
-                event: trigger.event.word(),
-                tools: trigger.tools.word(),
+                event: worded_as(trigger.event.word())?,
+                tools: worded_as(trigger.tools.word())?,
                 timeout_seconds: trigger.timeout,
                 agents: trigger.agents,
                 everyone: card.computer.is_none(),
             })
         })
         .collect();
-    Items { items, next: None }
+    Ok(Listed::whole(items?))
 }
 
-fn loose(session: &Session, place: &Place) -> Items<Loose> {
+fn loose(session: &Session, place: &Place) -> Result<Listed<HookListed>, Refused> {
     let taken = hooks_found::hook_names(session);
-    let items = hooks_found::found(place, &taken)
+    let items: Result<_, Refused> = hooks_found::found(place, &taken)
         .into_iter()
-        .map(|one| Loose {
-            warns: warned(&one),
-            command: told(place, &one.command),
-            matcher: one.matcher.as_deref().and_then(|said| told(place, said)),
-            unfit: one.unfit.map(kebab),
-            key: one.key,
-            name: one.name,
-            agents: one.agents,
-            event: one.event,
-            tools: one.tools,
-            timeout_seconds: one.timeout,
-            fits: one.fits,
+        .map(|one| {
+            Ok(HookListed::Found {
+                warns: as_declared::<Vec<HookWarning>>(&warned(&one))?,
+                command: told(place, &one.command),
+                matcher: one.matcher.as_deref().and_then(|said| told(place, said)),
+                unfit: one.unfit.map(worded_as).transpose()?,
+                key: one.key,
+                name: one.name,
+                agents: one.agents,
+                event: one.event.as_deref().map(worded_as).transpose()?,
+                tools: one.tools.as_deref().map(worded_as).transpose()?,
+                timeout_seconds: one.timeout,
+                fits: one.fits,
+            })
         })
         .collect();
-    Items { items, next: None }
+    Ok(Listed::whole(items?))
 }
 
 fn warned(one: &FoundHook) -> Vec<&'static str> {
@@ -469,9 +431,9 @@ fn whole(
     place: &Place,
     file: &str,
     distro: Option<&str>,
-) -> Result<Whole, Refused> {
+) -> Result<HookLook, Refused> {
     if !reached(session, record, file) {
-        return Err(Refused::Denied);
+        return Err(Refused::Missing);
     }
     let there = match distro {
         Some(name) => Some(wiring::hooks_place(Some(name)).map_err(|_| Refused::Missing)?),
@@ -485,47 +447,68 @@ fn whole(
         None => hooks_original::originals_of(session, place, file).map_err(refused)?,
         Some(_) => Vec::new(),
     };
-    Ok(Whole {
-        id: look.file,
-        name: look.name,
-        script: quiet.then_some(look.script),
-        event: look.event,
-        tools: look.tools,
-        timeout_seconds: look.timeout,
-        agents: look.agents,
-        state: kebab(now.state),
-        kept: now.kept,
-        needs: look.missing.filter(|_| distro.is_none()),
-        version: hook_runs::version_of(&look.print),
-        came: look.came.map(|came| Came {
-            via: came.via.as_deref().map(hand_named),
-            ..came
-        }),
-        places: now
-            .rows
-            .iter()
-            .map(|row| Stands {
+    let places: Result<Vec<_>, Refused> = now
+        .rows
+        .iter()
+        .map(|row| {
+            Ok(HookPlace {
                 agent: row.agent.clone(),
                 name: row.name.clone(),
-                at: there.as_ref().unwrap_or(place).shown(Path::new(&row.at)),
-                stands: stands(row),
+                path: there.as_ref().unwrap_or(place).shown(Path::new(&row.at)),
+                state: worded_as(stands(row))?,
                 sought: row.sought.clone().filter(|_| stands(row) == NOT_INSTALLED),
                 trusted_by_hand: row.trusted_by_hand,
             })
-            .collect(),
+        })
+        .collect();
+    let originals: Result<Vec<_>, Refused> = originals
+        .into_iter()
+        .map(|one| {
+            Ok(HookEntry {
+                path: place.shown(Path::new(&one.at)),
+                agent: one.agent,
+                state: worded_as(one.state)?,
+            })
+        })
+        .collect();
+    Ok(HookLook {
+        id: look.file,
+        name: look.name,
+        script: quiet.then_some(look.script),
+        event: worded_as(&look.event)?,
+        tools: worded_as(&look.tools)?,
+        timeout_seconds: look.timeout,
+        agents: look.agents,
+        state: worded_as(now.state)?,
+        kept: now.kept,
+        needs: look.missing.filter(|_| distro.is_none()),
+        version: hook_runs::version_of(&look.print),
+        came: look.came.map(|came| HookCame {
+            via: came.via.as_deref().map(hand_named),
+            at: came.at,
+        }),
+        places: places?,
         distros: match holds(record, WSL) {
-            true => look.distros,
+            true => seats(&look.distros)?,
             false => Vec::new(),
         },
-        originals: originals
-            .into_iter()
-            .map(|one| Original {
-                at: place.shown(Path::new(&one.at)),
-                agent: one.agent,
-                state: kebab(one.state),
-            })
-            .collect(),
+        originals: originals?,
     })
+}
+
+// One unregistered meanwhile has no id to be named by.
+fn seats(all: &[DistroHook]) -> Result<Vec<HookDistro>, Refused> {
+    all.iter()
+        .filter_map(|one| Some((one, wiring::distro_id(&one.name)?)))
+        .map(|(one, id)| {
+            Ok(HookDistro {
+                id,
+                name: one.name.clone(),
+                state: worded_as(one.state)?,
+                kept: one.kept,
+            })
+        })
+        .collect()
 }
 
 fn stands(row: &AgentHook) -> &'static str {
@@ -540,6 +523,10 @@ fn stands(row: &AgentHook) -> &'static str {
         _ if row.installed => "missing",
         _ => NOT_INSTALLED,
     }
+}
+
+fn worded_as<T: DeserializeOwned>(word: &str) -> Result<T, Refused> {
+    as_declared(&kebab(word))
 }
 
 pub(super) fn kebab(word: &str) -> String {
@@ -579,8 +566,11 @@ fn worked_out(
         Wish::New(asked) => made(session, record, wish, &asked).map(Some),
         Wish::Bring(key) => brought(session, record, place, wish, &key).map(Some),
         Wish::On { file, distro } | Wish::Off { file, distro } => {
-            if !reached(session, record, &file) || !enters(record, distro.as_deref()) {
-                return Err(Refused::Denied);
+            if !enters(record, distro.as_deref()) {
+                return Err(lacks::of(record, WSL));
+            }
+            if !reached(session, record, &file) {
+                return Err(Refused::Missing);
             }
             let there = distro.is_none().then_some(place);
             let on = matches!(wish, Wish::On { .. });

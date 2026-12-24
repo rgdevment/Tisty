@@ -24,6 +24,7 @@ fn asks(lent: &Lent, by: &Installed, method: Method, args: &Value) -> Result<Val
         }
         _ => hooks::call(&lent.session, by, method, args),
     }
+    .map_err(|fault| fault.why)
 }
 
 fn hook(name: &str) -> Saved {

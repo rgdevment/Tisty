@@ -1,6 +1,6 @@
 import { act, cleanup, render, waitFor } from "@testing-library/react";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 
 interface Made {
   id: string;
@@ -214,7 +214,7 @@ describe("a plugin that takes what is captured", () => {
     expect(callOf("notebook")).toHaveBeenCalledWith(
       "capture.keep",
       {
-        mode: "note",
+        capture: "note",
         text: "hello there",
       },
       CALL_TIMEOUT_MS,

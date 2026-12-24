@@ -5,7 +5,7 @@ vi.mock("../src/bridge", () => ({ ...bridge, Unkept: class Unkept extends Error 
 
 import { whyNot, wordsIn } from "../src/words";
 
-let taken: (asked: { mode: string; text: string }) => Promise<unknown>;
+let taken: (asked: { capture: string; text: string }) => Promise<unknown>;
 
 beforeEach(async () => {
   vi.resetModules();
@@ -18,15 +18,15 @@ beforeEach(async () => {
 describe("the diary in the quick capture", () => {
   it("adds what was captured to today", async () => {
     bridge.addEntry.mockResolvedValue({ id: "today" });
-    expect(await taken({ mode: "day", text: "Llovió" })).toBeNull();
+    expect(await taken({ capture: "day", text: "Llovió" })).toBeNull();
     expect(bridge.hear.mock.calls[0]?.[0]).toBe("capture.keep");
-    expect(bridge.addEntry).toHaveBeenCalledWith({ type: "diary", text: "Llovió" });
+    expect(bridge.addEntry).toHaveBeenCalledWith({ kind: "diary", text: "Llovió" });
   });
 
   it("says why it was not kept, in the person's language", async () => {
     bridge.addEntry.mockRejectedValue(new Error("locked"));
     const { Unkept } = await import("../src/bridge");
-    const why = await taken({ mode: "day", text: "Llovió" }).catch((one: unknown) => one);
+    const why = await taken({ capture: "day", text: "Llovió" }).catch((one: unknown) => one);
     expect(why).toBeInstanceOf(Unkept);
     expect((why as Error).message).toBe(wordsIn("es").reasons.locked);
   });

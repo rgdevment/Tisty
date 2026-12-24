@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { OpenPlugin, PluginTheme } from "tisty-api";
+import type { PluginTheme } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 
 const core = vi.hoisted(() => ({ invoke: vi.fn() }));
 const material = vi.hoisted(() => ({ here: true }));

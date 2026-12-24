@@ -1,8 +1,8 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Asked, Listed, Looked, Row } from "../api/pluginKeeping";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { PLUGINS } from "../featureFlags";
 import { adopt, fill, t } from "../locales";
 import { held } from "../plugins/health";
@@ -21,6 +21,15 @@ const ipc = vi.hoisted(() => ({
   away: [] as unknown,
   stopped: [] as string[],
   open: [] as unknown,
+  heard: new Map<string, () => void>(),
+}));
+
+vi.mock("@tauri-apps/api/event", () => ({
+  listen: (word: string, then: () => void) => {
+    ipc.heard.set(word, then);
+    return Promise.resolve(() => ipc.heard.delete(word));
+  },
+  emit: () => Promise.resolve(),
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -108,6 +117,7 @@ beforeEach(() => {
   ipc.away = [];
   ipc.stopped = [];
   ipc.open = [];
+  ipc.heard.clear();
   sure = [];
   yes = true;
   asksSure((said) => {
@@ -223,6 +233,20 @@ describe("Settings > Plugins", () => {
     const status = plugin("acme.tidy").getByRole("status");
     expect(status.textContent).toBe(
       `${t("pluginPaused")} · ${refusedAs("systemOther", "Windows, macOS")}`,
+    );
+  });
+
+  it("says a plugin was stopped while the page is open, when it hears that plugins changed", async () => {
+    await mount(listing([row()]));
+    expect(plugin("acme.tidy").queryByText(t("pluginStopped"), { exact: false })).toBeNull();
+    ipc.listed = listing([row({ stopped: true })]);
+    const asked = called("plugins_listed").length;
+
+    await act(async () => ipc.heard.get("pluginsChanged")?.());
+
+    expect(called("plugins_listed").length).toBeGreaterThan(asked);
+    await waitFor(() =>
+      expect(plugin("acme.tidy").getByRole("status").textContent).toContain(t("pluginStopped")),
     );
   });
 

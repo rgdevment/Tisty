@@ -185,7 +185,7 @@ impl Asked<'_> {
         let root = now.paths.docs();
         let kept = doc_named(&now.state, id)
             .filter(|kept| doc_writable(&now.state, self.record, kept))
-            .ok_or(Refused::Denied)?;
+            .ok_or(Refused::Missing)?;
         if agents::owns(&root, &now.state, kept)
             || linked_to(&now.paths, &kept.file)
             || kept.compacted.is_some()
@@ -267,7 +267,7 @@ impl Asked<'_> {
             (EntryGoes::Doc, None) | (EntryGoes::Diary, Some(_)) => {
                 return Err(Fault::invalid("to"));
             }
-            (EntryGoes::Doc, Some(to)) if to == asked.id.as_str() => {
+            (EntryGoes::Doc, Some(to)) if to == asked.doc.as_str() => {
                 return Err(Refused::Unfit.into());
             }
             _ => {}
@@ -277,12 +277,12 @@ impl Asked<'_> {
         }
         let (mut now, alone) = held_alone(self.session).map_err(refused)?;
         let mut entry = None;
-        let leaving = self.judged(&now, asked.id.as_str(), Ideas::AsTheyAre, |was| {
+        let leaving = self.judged(&now, asked.doc.as_str(), Ideas::AsTheyAre, |was| {
             let print = docs::print_of_text(was);
             if print != asked.print {
                 return Err(Fault::changed(print));
             }
-            let found = one_entry(was, &asked.entry, asked.text.0.as_deref())?;
+            let found = one_entry(was, &asked.heading, asked.text.0.as_deref())?;
             let left = brainstorm::without(was, &found).ok_or(Refused::Failed)?;
             entry = Some(found);
             Ok(left)
@@ -359,7 +359,7 @@ impl Asked<'_> {
         persons: bool,
     ) -> Result<Written, Fault> {
         if !class_reached(&now.state, self.record, policy::DIARY) {
-            return Err(Refused::Denied.into());
+            return Err(Refused::Missing.into());
         }
         let root = now.paths.docs();
         let today = crate::today();
@@ -378,7 +378,7 @@ impl Asked<'_> {
     }
 
     fn unflagged(&self, asked: DocsUnflag) -> Result<Written, Fault> {
-        let id = asked.id.as_str();
+        let id = asked.doc.as_str();
         let idea = Idea {
             heading: asked.heading,
             text: asked.text,
@@ -386,7 +386,7 @@ impl Asked<'_> {
         let mut now = crate::held(self.session);
         let kept = doc_named(&now.state, id)
             .filter(|kept| doc_writable(&now.state, self.record, kept))
-            .ok_or(Refused::Denied)?;
+            .ok_or(Refused::Missing)?;
         writable(&now.state, &kept.file).map_err(refused)?;
         if !kept.ideas_flagged.iter().any(|one| one.idea == idea) {
             return Err(Refused::Missing.into());
@@ -406,7 +406,7 @@ impl Asked<'_> {
 
     fn added(&self, asked: &DocsAddEntry) -> Result<Written, Fault> {
         let declared =
-            kinds::declared(asked.kind.as_str()).ok_or_else(|| Fault::invalid("type"))?;
+            kinds::declared(asked.kind.as_str()).ok_or_else(|| Fault::invalid("kind"))?;
         let class = declared.kind.as_str();
         let dated = match declared.write.mode {
             Mode::AppendDated => true,
@@ -435,7 +435,7 @@ impl Asked<'_> {
         };
         let (mut now, alone) = held_alone(self.session).map_err(refused)?;
         if !class_reached(&now.state, self.record, class) {
-            return Err(Refused::Denied.into());
+            return Err(Refused::Missing.into());
         }
         if (self.stopped)() {
             return Err(Refused::Cancelled.into());
@@ -506,7 +506,7 @@ impl Asked<'_> {
         if !reaches(self.record, PERMISSION, target)
             || folder.is_some_and(|at| !now.state.folders.contains_key(&at))
         {
-            return Err(Refused::Denied.into());
+            return Err(Refused::Missing.into());
         }
         if let Some(at) = folder {
             crate::folder_open(&now.state, at, true).map_err(refused)?;
@@ -561,7 +561,8 @@ fn one_entry(body: &str, heading: &str, text: Option<&str>) -> Result<Idea, Faul
     named.dedup();
     let several = named.len() > 1;
     if several {
-        named.retain(|one| Some(one.text.as_str()) == text.map(str::trim));
+        let asked = text.map(|said| said.trim_matches(tisty_markdown::is_blank));
+        named.retain(|one| Some(one.text.as_str()) == asked);
         named.truncate(1);
     }
     let one = named.pop().ok_or(match several {
@@ -642,7 +643,7 @@ fn refused(why: Refusal) -> Fault {
         "documentTooLong" => Refused::TooBig,
         "documentBeingWritten" | "documentHeldOpen" | "storeBusy" => Refused::Busy,
         "untitled" | "ideaTooLong" => Refused::Invalid,
-        "noSuchDoc" | "inTrash" | "noSuchFolder" => return Refused::Denied.into(),
+        "noSuchDoc" | "inTrash" | "noSuchFolder" => return Refused::Missing.into(),
         _ => return told(why),
     };
     because(near, why)

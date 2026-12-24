@@ -88,8 +88,8 @@ earlier release does not receive them. Always use the
 
 ## What the design protects
 
-- **The data never leaves your machine unless you tell it to.** No account, no
-  telemetry. Nothing you keep reaches a service of ours unless you press Share
+- **The data never leaves your machine unless you tell it to.** There is no
+  account. Nothing you keep reaches a service of ours unless you press Share
   on a document; then that document reaches Folio sealed, so nothing readable
   sits on our side to breach. On its own, Tisty checks for a newer version, when
   it opens and through the day, with a GET for a version manifest and one for
@@ -227,8 +227,10 @@ earlier release does not receive them. Always use the
   frame in a real WebView2 on every Windows build and fails if it reaches any of
   Tisty's commands. On a Mac, WebKit hands the window's message channel to every
   frame, so Tisty asks WebKit itself, in its own process, which frame speaks and
-  which one is leaving: only the window is heard, and only a frame inside it may
-  load a plugin's page. The same probe runs there by hand, in a real window,
+  which one is leaving: only the window is heard, only a frame inside it may
+  load a plugin's page, and only Tisty's own frames may hold a page written in
+  place, which is how a document is drawn.
+  The same probe runs there by hand, in a real window,
   with the window's own key handed to the frame, and again without that guard to
   see a frame get through. If the guard cannot be put in place, no plugin loads,
   and none does on a Mac older than macOS 15.5, where WebKit still lets a frame
@@ -236,7 +238,7 @@ earlier release does not receive them. Always use the
   lets a plugin fetch only its own files, WebRTC, which that policy does not
   govern, is taken out of the frame and of any frame it makes, and so are the
   hints to connect ahead on a Mac, so a plugin reaches no network by itself.
-  The hosts a manifest names behind `network` are asked by Tisty, in Rust,
+  The hosts a manifest names behind `network.fetch` are asked by Tisty, in Rust,
   once you approve them: only over `https`, only public addresses, checked on
   the same lookup the connection uses, and a redirect is followed only to
   another approved host. Of the files outside Tisty a manifest names behind
@@ -285,8 +287,11 @@ earlier release does not receive them. Always use the
   may sign them each carry an SLH-DSA signature, meant to hold against a quantum
   computer too, and Tisty takes no other kind. The list answers to two root keys
   kept off every server and compiled into the program; it says which key signs
-  the community's plugins, until when, and which ones leaked. That key can never
-  seal a plugin under one of Tisty's own names. Tisty's own come only in its
+  the community's plugins, until when, which ones leaked, and which packages
+  were taken back one by one, by their fingerprint, with the key still good. One
+  of those neither installs nor opens again, and unlike one the directory
+  withdrew, you cannot turn it back on. That key can never seal a plugin under
+  one of Tisty's own names. Tisty's own come only in its
   installer, and each version takes the very copies it was built with, by a
   fingerprint compiled in, and no other. A newer list travels in the version
   manifest, so taking a key back asks the network for nothing more. A copy from
@@ -294,8 +299,9 @@ earlier release does not receive them. Always use the
   answer: it hears of a new list when you refresh the explorer or with its next
   version, and if neither happens, what is left is the day the key runs out.
   Taking a key back stops what it signed from being installed. A plugin already
-  installed goes on, with the permissions you gave it, until you remove it, but
-  agents are no longer handed its guide and write nothing in its documents.
+  installed under it no longer opens either: Settings › Plugins says so, agents
+  are no longer handed its guide and write nothing in its documents. What it
+  kept stays until you remove it.
 - **The community's directory is believed for its signature, not for where it
   came from.** The signature is checked over the bytes as they came, before the
   directory is read, and again each time the copy kept on this computer is
@@ -304,7 +310,14 @@ earlier release does not receive them. Always use the
   so is one dated more than two days ahead of this computer. A computer that has
   believed none yet has nothing to compare with: it takes any that the key in
   force signed, however old. A plugin withdrawn, or one that asks for a
-  permission this version does not know, is left out of what you see. All of it
+  permission this version does not know, is left out of what you see. One
+  already installed here whose version was withdrawn for security, or for
+  breaking the terms, is paused when you update the directory, and only then:
+  Settings › Plugins gives the reason, and you choose whether to turn it on
+  again or remove it. Until then it does not run, agents are no longer handed its
+  guide and write nothing in its documents. The same withdrawal never pauses it
+  twice. One of Tisty's own can be withdrawn too, and what Tisty has built in
+  takes its place. All of it
   comes over HTTPS alone, on each redirect too: the directory is read to 4 MiB
   and a signature to 32 KiB, each within thirty seconds, and a package to the
   size the directory gives, 2 MiB at most, within ten minutes. A package has to
@@ -712,7 +725,7 @@ accept are checked against a print in that same signed file. Folio applies its
 own limits either way.
 
 **Another way to share.** A plugin may offer to share instead of Folio, with
-its own servers, only with `share.provider` and `network` to those hosts
+its own servers, only with `share.provider` and `network.fetch` to those hosts
 approved, and only once you choose it. None of the above holds for it: the
 plugin gets the document's text, its title and its identifier, unencrypted, and
 seals it, keeps it and limits it as it sees fit. What Tisty refuses to send to

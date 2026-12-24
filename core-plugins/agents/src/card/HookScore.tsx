@@ -1,5 +1,10 @@
 import type { ReactNode } from "react";
-import type { HookEvent, Meter, Part, ScorePart } from "tisty-api";
+import type {
+  HookEvent,
+  HookMeter as Meter,
+  MeterPart as Part,
+  MeterScorePart as ScorePart,
+} from "tisty-api";
 import {
   adviceSaid,
   calendar,
