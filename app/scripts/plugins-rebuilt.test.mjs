@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { built, stepsOf } from "./plugins-rebuilt.mjs";
+import { based, built, CHECK, stepsOf } from "./plugins-rebuilt.mjs";
 
 test("only plugins whose package.json has a build are rebuilt, in order", () => {
   const root = mkdtempSync(join(tmpdir(), "plugins-rebuilt-"));
@@ -18,6 +18,24 @@ test("only plugins whose package.json has a build are rebuilt, in order", () => 
     }
     mkdirSync(join(root, "no-package"));
     assert.deepEqual(built(root), ["alpha", "zeta"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a plugin that carries the sdk has to be held by its check, and one that does not is named", () => {
+  const root = mkdtempSync(join(tmpdir(), "plugins-based-"));
+  try {
+    for (const [id, check, carries] of [
+      ["held", CHECK, true],
+      ["round", "tsc -p .", true],
+      ["warned", "node sdk/check.mjs", true],
+      ["old", "tsc -p .", false],
+    ]) {
+      mkdirSync(join(root, id, carries ? "sdk" : "src"), { recursive: true });
+      writeFileSync(join(root, id, "package.json"), JSON.stringify({ scripts: { build: "x", check } }));
+    }
+    assert.deepEqual(based(root), { apart: ["old"], unchecked: ["round", "warned"] });
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
