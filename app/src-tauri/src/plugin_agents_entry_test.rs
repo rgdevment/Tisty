@@ -137,7 +137,7 @@ fn what_names_no_entry_is_refused() {
     blind.granted.retain(|one| one.id != "docs.read");
     assert_eq!(
         answered(&lab.lent.session, &blind, &lab.place, &good),
-        Err(Refused::Denied.into())
+        Err(Refused::Missing.into())
     );
 }
 
@@ -157,7 +157,7 @@ fn a_ticket_dies_with_its_permission_and_with_the_plugin() {
     let ticket = asked["ticket"].as_str().unwrap();
     assert_eq!(
         write(&lab.lent.session, &without, &lab.place, ticket),
-        Err(Refused::Denied)
+        Err(lacking("agents.hooks", tisty_plugin::calls::Ask::Settings))
     );
     assert!(lab.agents_file().contains(OWN));
 }
@@ -194,4 +194,12 @@ fn two_entries_of_one_file_go_and_come_back_one_by_one() {
     assert_eq!(states(&lab), vec![json!("offer"); 2]);
     let bare = |text: &str| text.matches("\"Bash|PowerShell\"").count();
     assert_eq!((bare(&before), bare(&lab.agents_file())), (1, 1));
+}
+
+fn lacking(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
+    Refused::Lacks(tisty_plugin::calls::Lacks {
+        by: tisty_plugin::calls::By::Person,
+        permission,
+        ask,
+    })
 }

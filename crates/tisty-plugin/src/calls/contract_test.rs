@@ -388,25 +388,31 @@ fn every_refusal_says_itself_an_invalid_one_names_a_field_and_a_lacking_one_what
         let name = reference.strip_prefix("#/components/schemas/").unwrap();
         document["components"]["schemas"][name].clone()
     };
-    let own = [
-        "absent", "barred", "busy", "changed", "denied", "full", "invalid", "unfit",
-    ];
+    let own = ["absent", "barred", "busy", "changed", "full", "invalid"];
     for (word, schema) in data {
-        let said = match own.contains(&word.as_str()) {
-            true => &schema["anyOf"][1],
-            false => schema,
+        let said = match word.as_str() {
+            "denied" => &schema["allOf"][1],
+            "unfit" => &schema["anyOf"][0]["allOf"][1],
+            word if own.contains(&word) => &schema["anyOf"][1],
+            _ => schema,
         };
         assert_eq!(named(said)["properties"]["said"]["type"], "string");
         assert_eq!(named(said)["required"], json!(["said"]), "{word}");
     }
     let shape = |word: &str| named(&data[word]["anyOf"][0]["allOf"][0]);
     let theirs = |word: &str| named(&data[word]["anyOf"][0]);
-    assert_eq!(theirs("unfit")["required"], json!(["reason"]));
+    assert_eq!(
+        named(&data["unfit"]["anyOf"][1])["required"],
+        json!(["reason"])
+    );
+    assert_eq!(shape("unfit")["required"], json!(["cause"]));
+    // A denial never comes without what it lacks.
+    let denied = named(&data["denied"]["allOf"][0]);
+    assert_eq!(denied["required"], json!(["lacks"]));
+    assert!(denied["properties"]["lacks"].is_object());
     assert_eq!(shape("invalid")["properties"]["field"]["type"], "string");
     assert_eq!(shape("changed")["properties"]["print"]["type"], "string");
-    for word in ["barred", "denied"] {
-        assert!(shape(word)["properties"]["lacks"].is_object(), "{word}");
-    }
+    assert!(shape("barred")["properties"]["lacks"].is_object());
     assert!(theirs("absent")["properties"]["lacks"].is_object());
 }
 
@@ -804,4 +810,55 @@ fn asking_for_a_permission_takes_none_and_says_what_still_lacks() {
     }
     let lacks = &document["components"]["schemas"]["Lacking"]["properties"]["lacks"];
     assert!(lacks.to_string().contains("null"), "{lacks}");
+}
+
+#[test]
+fn the_contract_publishes_the_limits_the_window_reads() {
+    assert_eq!(
+        document()["x-tisty-limits"],
+        json!({"messageCharacters": 1_000_000, "messagesPerSecond": 200, "callsAtOnce": 32})
+    );
+}
+
+#[test]
+fn the_greeting_is_declared_with_every_page_a_plugin_has() {
+    let document = document();
+    assert_eq!(
+        document["x-tisty-hello"]["$ref"],
+        "#/components/schemas/Hello"
+    );
+    let schemas = &document["components"]["schemas"];
+    assert_eq!(
+        schemas["Hello"]["required"],
+        json!(["tisty", "kind", "api", "page", "permissions", "look"])
+    );
+    let pages: Vec<&str> = schemas["PageKind"]["oneOf"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["const"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        pages,
+        [
+            "main",
+            "view",
+            "block",
+            "block-window",
+            "block-picture",
+            "sheet",
+            "card"
+        ]
+    );
+}
+
+#[test]
+fn the_contract_says_an_answer_may_grow() {
+    let document = document();
+    let said = document["info"]["description"].as_str().unwrap();
+    assert!(
+        said.contains("may bring more in a later version of the same major number"),
+        "{said}"
+    );
+    assert!(said.contains("Read what you know and leave the rest."));
 }

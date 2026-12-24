@@ -628,6 +628,7 @@ fn only_reading_documents_and_ones_own_entries_open_with_one_of_two() {
         [
             Method::DocsList,
             Method::DocsGet,
+            Method::DocsListFolders,
             Method::DocsSearch,
             Method::DocsListBlocks,
             Method::UiSetItems

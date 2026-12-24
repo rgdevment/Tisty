@@ -159,7 +159,7 @@ fn what_may_not_run_is_never_asked_about() {
     blind.granted.retain(|one| one.id != "docs.read");
     assert_eq!(
         answered(&lab.lent.session, &blind, &args),
-        Err(Refused::Denied.into())
+        Err(Refused::Missing.into())
     );
     for (bad, field) in [
         (json!({}), "id"),
@@ -171,9 +171,10 @@ fn what_may_not_run_is_never_asked_about() {
         );
     }
     let inside = json!({ "id": lab.file, "distro": "Ubuntu" });
+    let said = answered(&lab.lent.session, &lab.record, &inside);
     assert_eq!(
-        answered(&lab.lent.session, &lab.record, &inside),
-        Err(Refused::Denied.into())
+        said,
+        Err(lacking("platform.wsl", tisty_plugin::calls::Ask::Never).into())
     );
 }
 
@@ -207,6 +208,20 @@ fn a_yes_enters_no_distribution_once_its_permission_is_gone() {
     asked.distro = Some("Ubuntu".into());
     let ticket = WAITING.put(&lab.record.id, asked);
     let (ran, told) = runs(&lab, &json!({ "ticket": ticket }), &|| false);
-    assert_eq!((ran, told), (Err(Refused::Denied), 0));
+    assert_eq!(
+        (ran, told),
+        (
+            Err(lacking("platform.wsl", tisty_plugin::calls::Ask::Never)),
+            0
+        )
+    );
     assert!(!marker.exists());
+}
+
+fn lacking(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
+    Refused::Lacks(tisty_plugin::calls::Lacks {
+        by: tisty_plugin::calls::By::Person,
+        permission,
+        ask,
+    })
 }

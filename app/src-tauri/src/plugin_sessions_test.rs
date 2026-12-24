@@ -137,7 +137,21 @@ fn without_either_permission_the_task_is_denied() {
     for record in [only_read, only_sessions, holding(Vec::new())] {
         let method = tisty_plugin::bridge::Method::AgentsListSessions;
         let planned = crate::plugin_bridge::plan(&state, &record, method, &args(mine));
-        assert_eq!(planned.err(), Some(Refused::Denied));
+        let lacks = match record.granted.first() {
+            Some(one) if one.id == "agents.sessions" => "tasks.read",
+            _ => "agents.sessions",
+        };
+        let told = match lacks {
+            "tasks.read" => Refused::Denied,
+            _ => crate::plugin_bridge::lacks::of(&record, lacks),
+        };
+        assert_eq!(planned.err(), Some(told), "{:?}", record.granted);
+        if lacks == "tasks.read" {
+            assert_eq!(
+                asked(&state, &record, &args(mine)).err(),
+                Some(crate::plugin_bridge::lacks::of(&record, lacks).into())
+            );
+        }
     }
 }
 
@@ -157,7 +171,7 @@ fn a_task_outside_the_list_of_tasks_read_is_denied() {
     assert!(asked(&state, &kept_to(home), &args(inside)).is_ok());
     assert_eq!(
         asked(&state, &kept_to(work), &args(inside)),
-        Err(Refused::Denied.into())
+        Err(Refused::Missing.into())
     );
 }
 
@@ -172,7 +186,7 @@ fn a_hidden_dropped_or_unknown_task_is_denied() {
     for id in [hidden, dropped, Ulid::generate()] {
         assert_eq!(
             asked(&state, &reader(), &args(id)),
-            Err(Refused::Denied.into()),
+            Err(Refused::Missing.into()),
             "{id}"
         );
     }

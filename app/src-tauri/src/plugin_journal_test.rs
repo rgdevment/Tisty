@@ -242,15 +242,27 @@ fn without_either_permission_both_methods_are_denied() {
     let only_journal = holding(vec![grant(PERMISSION, Reach::Everything, None)]);
     let neither = holding(Vec::new());
 
-    for (name, record) in [
-        ("read", &only_read),
-        ("journal", &only_journal),
-        ("neither", &neither),
+    for (name, record, lacks) in [
+        ("read", &only_read, PERMISSION),
+        ("journal", &only_journal, "tasks.read"),
+        ("neither", &neither, PERMISSION),
     ] {
         for method in [Method::TasksListRecords, Method::TasksListNotes] {
+            // The method's own permission is asked by the bridge; the second one by the journal itself.
+            if record.granted.iter().any(|one| one.id == PERMISSION) {
+                let fault = super::answered(&state, record, method, &args).unwrap_err();
+                assert_eq!(
+                    fault,
+                    Fault::from(crate::plugin_bridge::lacks::of(record, lacks))
+                );
+            }
+            let planned = crate::plugin_bridge::plan(&state, record, method, &args);
             assert_eq!(
-                answered(&state, record, method, &args),
-                Err(Refused::Denied),
+                planned.err(),
+                match record.granted.iter().any(|one| one.id == PERMISSION) {
+                    true => Some(Refused::Denied),
+                    false => Some(crate::plugin_bridge::lacks::of(record, lacks)),
+                },
                 "{name} {method:?}"
             );
         }
@@ -279,7 +291,7 @@ fn a_task_outside_the_list_of_either_permission_is_denied() {
             let said = answered(&state, &record, method, &args);
             match reached {
                 true => assert!(said.is_ok(), "{method:?}"),
-                false => assert_eq!(said, Err(Refused::Denied), "{method:?}"),
+                false => assert_eq!(said, Err(Refused::Missing), "{method:?}"),
             }
         }
     }
@@ -299,7 +311,7 @@ fn a_task_in_no_list_is_denied_to_a_permission_kept_to_one_list() {
     ] {
         assert_eq!(
             answered(&state, &record, Method::TasksListNotes, &args),
-            Err(Refused::Denied)
+            Err(Refused::Missing)
         );
     }
 }
@@ -326,7 +338,7 @@ fn the_list_the_person_chose_narrows_the_journal_alone() {
     };
 
     assert!(asked(in_home).is_ok());
-    assert_eq!(asked(in_work), Err(Refused::Denied));
+    assert_eq!(asked(in_work), Err(Refused::Missing));
 }
 
 #[test]
@@ -342,7 +354,7 @@ fn a_hidden_dropped_or_unknown_task_is_denied() {
             let args = json!({"task": id.to_string()});
             assert_eq!(
                 answered(&state, &reader(), method, &args),
-                Err(Refused::Denied),
+                Err(Refused::Missing),
                 "{id} {method:?}"
             );
         }

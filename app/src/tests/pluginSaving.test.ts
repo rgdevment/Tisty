@@ -258,11 +258,12 @@ describe("saves", () => {
   });
 
   it("keeps the code a command refuses with and turns any other into failed", async () => {
-    for (const code of ["denied", "invalid", "busy", "too-big"]) {
+    for (const code of ["stopped", "invalid", "busy", "too-big"]) {
       save.mockRejectedValueOnce({ code });
       expect(await refusal(run({ name: "a", kind: "txt", text: "x" }))).toBe(code);
     }
     for (const error of [
+      { code: "denied" },
       { code: "unwritable" },
       { code: "internal" },
       { code: 3 },

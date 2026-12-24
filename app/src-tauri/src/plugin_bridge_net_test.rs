@@ -68,10 +68,13 @@ fn without_the_grant_or_any_host_in_it_nothing_is_asked() {
     let args = json!({"url": "https://api.example.com/"});
     let mut none = holding(&["api.example.com"]);
     none.granted.clear();
-    assert_eq!(asked(&none, &args).err(), Some(Refused::Denied.into()));
+    assert_eq!(
+        asked(&none, &args).err(),
+        Some(lacking("network", tisty_plugin::calls::Ask::Settings).into())
+    );
     assert_eq!(
         asked(&holding(&[]), &args).err(),
-        Some(Refused::Denied.into())
+        Some(lacking("hosts", tisty_plugin::calls::Ask::Never).into())
     );
 }
 
@@ -79,7 +82,10 @@ fn without_the_grant_or_any_host_in_it_nothing_is_asked() {
 fn a_name_for_this_computer_written_into_the_record_is_not_reached() {
     let record = holding(&["ipc.localhost"]);
     let args = json!({"url": "https://ipc.localhost/"});
-    assert_eq!(asked(&record, &args).err(), Some(Refused::Denied.into()));
+    assert_eq!(
+        asked(&record, &args).err(),
+        Some(lacking("hosts", tisty_plugin::calls::Ask::Never).into())
+    );
 }
 
 #[test]
@@ -343,4 +349,12 @@ fn what_is_wrong_in_a_request_is_named() {
         let said = asked(&holding(&["api.example.com"]), &args).err();
         assert_eq!(said, Some(Fault::invalid(field)), "{args}");
     }
+}
+
+fn lacking(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
+    Refused::Lacks(tisty_plugin::calls::Lacks {
+        by: tisty_plugin::calls::By::Person,
+        permission,
+        ask,
+    })
 }

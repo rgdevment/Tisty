@@ -11,7 +11,7 @@ import { dead, formsIn } from "../templates/plugin/tisty/forms.mjs";
 import { opened } from "../templates/plugin/tisty/pages.mjs";
 import { read } from "../templates/plugin/tisty/reading.mjs";
 import { RULES } from "../templates/plugin/tisty/rules.mjs";
-import { ANSWERS as ANSWERED, answering, BY_NAME, helloIn, simulated } from "../templates/plugin/tisty/simulated.mjs";
+import { ANSWERS as ANSWERED, answering, BY_NAME, helloIn, refuses, simulated } from "../templates/plugin/tisty/simulated.mjs";
 import { idle, oneWay, thin } from "../templates/plugin/tisty/testing.mjs";
 import { typesIn } from "./plugin-kit.mjs";
 
@@ -441,9 +441,9 @@ const PACKAGES = {
   },
   "one permission asked twice, each with its own reason": {
     manifest: {
-      permissions: [...asks("ui.views"), { ...HEARS }, { ...HEARS, event: "docs" }, { id: "docs.write", folder: "diary", required: false, why: "It needs it." }, { id: "docs.write", root: "agents", required: false, why: "It needs it." }],
+      permissions: [...asks("ui.views"), { ...HEARS }, { ...HEARS, event: "docs" }, { id: "docs.write", type: "diary", required: false, why: "It needs it." }, { id: "docs.write", root: "agents", required: false, why: "It needs it." }],
     },
-    files: { "locales/fr.json": '{"permissions":{"events.hear":"Il en a besoin.","events.hear event:docs":"Il en a besoin.","docs.write folder:diary":"Il en a besoin."}}' },
+    files: { "locales/fr.json": '{"permissions":{"events.hear":"Il en a besoin.","events.hear event:docs":"Il en a besoin.","docs.write type:diary":"Il en a besoin."}}' },
   },
   "a view that hears too": { manifest: { permissions: [...asks("ui.views"), HEARS] } },
 };
@@ -597,6 +597,16 @@ const BESIDE = `window.addEventListener("message", (event) => {
   call(2, "store.get", []);
   call(3, "store.get", {});
 });`;
+
+test("a refusal of the simulated Tisty brings what the API says comes with it", async () => {
+  const told = { methods: { "tasks.list": [], "docs.get": [], "tasks.create": [] }, permissions: [], contributes: { blocks: [] } };
+  const answers = { "tasks.list": refuses("denied"), "docs.get": refuses("unfit"), "tasks.create": refuses("unfit", { cause: "secret" }) };
+  const ask = answering({ told, granted: new Set(), answers });
+  const said = async (method) => await ask("view.html", method);
+  assert.deepEqual(await said("tasks.list"), { ok: false, error: "denied", data: { lacks: { by: "person", permission: "gesture", ask: "now" } } });
+  assert.deepEqual(await said("docs.get"), { ok: false, error: "unfit", data: { cause: "change" } });
+  assert.deepEqual(await said("tasks.create"), { ok: false, error: "unfit", data: { cause: "secret" } });
+});
 
 test("a call that takes long holds back no other, a broken one is invalid, and a page a test closes is let go", async (t) => {
   const { built, told } = packed("page-beside", { "view.html": page(), "view.js": BESIDE });

@@ -79,7 +79,10 @@ describe("sync.run", () => {
 
   it("sets out nothing while the plugin does not act for the person", async () => {
     acting = false;
-    await expect(asked()).rejects.toEqual(new BridgeRefusal("denied"));
+    await expect(asked()).rejects.toMatchObject({
+      code: "denied",
+      data: { lacks: { by: "person", permission: "gesture", ask: "now" } },
+    });
     expect(counted).not.toHaveBeenCalled();
   });
 });

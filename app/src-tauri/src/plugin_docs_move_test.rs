@@ -541,7 +541,7 @@ fn a_locked_destination_is_told_locked_only_to_one_let_into_locked_ones() {
     let there = room.doc(OLD);
     room.lock(there.id);
 
-    room.stays(&shower(), &sheet, "doc", to(&there), Refused::Denied);
+    room.stays(&shower(), &sheet, "doc", to(&there), Refused::Missing);
     let unlocking = also(shower(), "docs.locked", Reach::Everything);
     room.stays(&unlocking, &sheet, "doc", to(&there), Refused::Locked);
 }
@@ -553,12 +553,12 @@ fn a_destination_out_of_reach_is_denied() {
     let sheet = room.sheet_in(SHEET, Some(folder));
     let there = room.doc(OLD);
 
-    room.stays(&within(folder), &sheet, "doc", to(&there), Refused::Denied);
-    room.stays(&within(folder), &sheet, "diary", None, Refused::Denied);
+    room.stays(&within(folder), &sheet, "doc", to(&there), Refused::Missing);
+    room.stays(&within(folder), &sheet, "diary", None, Refused::Missing);
     let no_diary = official("ideas", Reach::Everything);
-    room.stays(&no_diary, &sheet, "diary", None, Refused::Denied);
+    room.stays(&no_diary, &sheet, "diary", None, Refused::Missing);
     let gone = Some(Ulid::generate().to_string());
-    room.stays(&shower(), &sheet, "doc", gone, Refused::Denied);
+    room.stays(&shower(), &sheet, "doc", gone, Refused::Missing);
 }
 
 #[test]
@@ -589,7 +589,7 @@ fn a_diary_that_is_locked_linked_or_hidden_takes_nothing() {
     for (how, why) in [
         ("book", Refused::Locked),
         ("linked", Refused::Unfit),
-        ("hidden", Refused::Denied),
+        ("hidden", Refused::Missing),
     ] {
         let room = seated();
         let sheet = room.sheet(SHEET);
@@ -652,12 +652,12 @@ fn a_task_is_not_made_without_the_permission_or_in_a_list_out_of_hand() {
         Reach::List(mine.to_string()),
     );
     let foreign = Some(theirs.to_string());
-    room.stays(&limited, &sheet, "task", foreign, Refused::Denied);
+    room.stays(&limited, &sheet, "task", foreign, Refused::Missing);
     room.stays(&limited, &sheet, "task", None, Refused::Invalid);
     let archived = Some(old.to_string());
-    room.stays(&shower(), &sheet, "task", archived, Refused::Denied);
+    room.stays(&shower(), &sheet, "task", archived, Refused::Missing);
     let unknown = Some(Ulid::generate().to_string());
-    room.stays(&shower(), &sheet, "task", unknown, Refused::Invalid);
+    room.stays(&shower(), &sheet, "task", unknown, Refused::Missing);
 
     let said = room.shift(&limited, &sheet, SECOND, "task", Some(mine.to_string()));
     assert_eq!(room.task(&said.unwrap().said).list, Some(mine));

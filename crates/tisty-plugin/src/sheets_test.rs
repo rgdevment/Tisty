@@ -36,7 +36,7 @@ fn manifest_with(
         "documents": [{
             "kind": "notebook/page",
             "marker": {"field": "kind", "value": "notebook/page"},
-            "made_by": "person",
+            "madeBy": "person",
             "write": {"mode": "free", "signed": false, "rewrite": "yes", "attach": true},
         }],
     });

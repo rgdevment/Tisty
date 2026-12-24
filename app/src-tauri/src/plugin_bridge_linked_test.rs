@@ -420,7 +420,7 @@ fn a_file_holding_a_secret_is_denied() {
 
     assert_eq!(
         read_one(home.path(), "{home}/.claude/skills/key.md"),
-        Err(Refused::Denied)
+        Err(Refused::For(tisty_plugin::calls::Cause::Secret))
     );
 }
 
@@ -434,7 +434,7 @@ fn a_linked_file_is_denied() {
 
     assert_eq!(
         read_one(home.path(), "{home}/.claude/skills/l.md"),
-        Err(Refused::Denied)
+        Err(Refused::For(tisty_plugin::calls::Cause::Link))
     );
 }
 
@@ -449,7 +449,7 @@ fn a_file_under_a_linked_folder_is_denied() {
 
     assert_eq!(
         read_one(home.path(), "{home}/.claude/skills/linked/x.md"),
-        Err(Refused::Denied)
+        Err(Refused::For(tisty_plugin::calls::Cause::Link))
     );
 }
 
@@ -516,7 +516,7 @@ fn a_moved_app_folder_that_is_itself_a_link_gives_nothing() {
                 bases,
                 &open()
             ),
-            Err(Refused::Denied)
+            Err(Refused::For(tisty_plugin::calls::Cause::Link))
         );
     });
 }

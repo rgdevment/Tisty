@@ -276,7 +276,7 @@ describe("the bridge answering the plugin", () => {
   it.each([
     ["something that is not text", { jsonrpc: "2.0", id: 1, method: "m" }],
     ["text that is not JSON", "{nope"],
-    ["text over the cap", textOfLength(1_000_001)],
+    ["text over eight times the cap", textOfLength(8_000_001)],
   ])("answers unreadable to %s and lets the page go", async (_, sent) => {
     const run = vi.fn(async () => 1);
     const { plugin, seen, settled, stopped, say, onStopped } = connect({
@@ -463,28 +463,28 @@ describe("narrowing a grant to a few things", () => {
     },
   });
 
-  it("allows what is reached inside the list and denies the rest", async () => {
+  it("allows what is reached inside the list and finds the rest missing", async () => {
     const { call } = connect(
       reaching((args) => (args as { list?: string }).list),
       {},
       [list],
     );
     expect(await call(1, "reach", { list: "inbox" })).toEqual(result(1, "ok"));
-    expect(await call(2, "reach", { list: "work" })).toEqual(error(2, 1, "denied"));
+    expect(await call(2, "reach", { list: "work" })).toEqual(error(2, 8, "missing"));
   });
 
-  it("denies when reach returns undefined", async () => {
+  it("finds nothing when reach returns undefined", async () => {
     const { call } = connect(
       reaching(() => undefined),
       {},
       [list],
     );
-    expect(await call(1, "reach", {})).toEqual(error(1, 1, "denied"));
+    expect(await call(1, "reach", {})).toEqual(error(1, 8, "missing"));
   });
 
-  it("denies when the method has no reach", async () => {
+  it("finds nothing when the method has no reach", async () => {
     const { call } = connect(reaching(), {}, [list]);
-    expect(await call(1, "reach", { list: "inbox" })).toEqual(error(1, 1, "denied"));
+    expect(await call(1, "reach", { list: "inbox" })).toEqual(error(1, 8, "missing"));
   });
 });
 
@@ -561,7 +561,7 @@ describe("the bridge calling the plugin", () => {
 
   it.each([
     ["text that is not JSON", "{nope"],
-    ["a text over the cap", rpc({ id: 1, result: "x".repeat(1_000_001) })],
+    ["a text over eight times the cap", rpc({ id: 1, result: "x".repeat(8_000_001) })],
     ["something that is not text", { jsonrpc: "2.0", id: 1, result: 1 }],
   ])(
     "stops the bridge when the plugin answers with %s",
@@ -784,5 +784,44 @@ describe("a method that waits on the person", () => {
     await nap(20);
     bridge.stop();
     expect(heard).toHaveBeenCalledOnce();
+  });
+});
+
+describe("the sizes of a message", () => {
+  const answering = () => {
+    const run = vi.fn(async () => 1);
+    return { run, ...connect({ m: { permission: "read", run } }) };
+  };
+
+  it("takes one of exactly the most characters", async () => {
+    const { plugin, seen, settled, run } = answering();
+    plugin.postMessage(textOfLength(1_000_000));
+    await settled(1);
+    expect(seen).toEqual([result(1, 1)]);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([1_000_001, 8_000_000])(
+    "refuses a call of %i characters by its id as too big, and the page lives on",
+    async (length) => {
+      const { plugin, seen, settled, call, run, onStopped } = answering();
+      plugin.postMessage(textOfLength(length));
+      await settled(1);
+      expect(seen).toEqual([error(1, 9, "too-big")]);
+      expect(run).not.toHaveBeenCalled();
+      expect(await call(2, "m")).toEqual(result(2, 1));
+      expect(onStopped).not.toHaveBeenCalled();
+    },
+  );
+
+  it("rejects the call whose answer is over the most, and the page lives on", async () => {
+    const { bridge, plugin, onStopped } = connect(echo, { timeoutMs: 5_000 });
+    plugin.onmessage = ({ data }) => {
+      const { id } = JSON.parse(data);
+      if (id !== undefined) plugin.postMessage(rpc({ id, result: "x".repeat(1_000_001) }));
+    };
+    await expect(bridge.call("ping")).rejects.toMatchObject({ code: "too-big" });
+    expect(bridge.stopped).toBe(false);
+    expect(onStopped).not.toHaveBeenCalled();
   });
 });

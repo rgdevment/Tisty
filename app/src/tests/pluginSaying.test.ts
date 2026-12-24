@@ -112,3 +112,15 @@ describe("the words a refusal leaves with", () => {
       expect(nameless(odd)).toBeUndefined();
   });
 });
+
+describe("the words of a lack no permission gives", () => {
+  const lacks = (permission: string, ask: "now" | "never") =>
+    wordsOf("denied", { by: "person", permission, ask });
+
+  it.each(["en", "es", "fr"])("asks for the press, and names no permission, in %s", (locale) => {
+    adopt(locale);
+    expect(lacks("gesture", "now")).toBe(t("pluginSaidGesture"));
+    expect(lacks("hosts", "never")).toBe(t("pluginSaidHosts"));
+    expect(t("pluginSaidGesture")).not.toBe(t("pluginSaidHosts"));
+  });
+});

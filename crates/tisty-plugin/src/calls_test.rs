@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use super::blocks::DocsListBlocks;
 use super::docs::{
     DocsAddEntry, DocsAppend, DocsCreate, DocsGet, DocsList, DocsListFolders, DocsUnflag,
-    DocsUpdate, LONGEST_DOC_ID,
+    DocsUpdate, IdeaReason, LONGEST_DOC_ID,
 };
 use super::links::{LinksGetCard, LinksGetFile, LinksGetNetwork, LinksGetPreview};
 use super::search::{DocsSearch, LONGEST_QUERY, MOST_FOUND, TasksSearch};
@@ -927,4 +927,43 @@ fn tasks_are_searched_with_the_same_arguments_as_documents() {
         refused_at::<TasksSearch>(json!({})),
         Some(invalid_at("query"))
     );
+}
+
+#[test]
+fn a_mark_reason_is_told_by_its_closed_word_and_one_from_a_later_tisty_as_none() {
+    for (said, told) in [
+        ("duplicate_of", "duplicate"),
+        ("moved", "moved"),
+        ("superseded", "superseded"),
+        ("wrong", "wrong"),
+        ("obsolete", "obsolete"),
+        ("scratch", "scratch"),
+    ] {
+        let reason = IdeaReason::named(said).unwrap();
+        assert_eq!(serde_json::to_value(reason).unwrap(), told, "{said}");
+    }
+    for said in ["duplicate", "stale", ""] {
+        assert_eq!(IdeaReason::named(said), None, "{said}");
+    }
+}
+
+#[test]
+fn a_denial_says_what_it_lacks_and_an_unfit_answer_why() {
+    let denied = Fault::from(Refused::Lacks(Lacks::host()));
+    assert_eq!(
+        serde_json::to_value(denied).unwrap()["data"],
+        json!({"lacks": {"by": "person", "permission": "hosts", "ask": "never"}})
+    );
+    for (why, cause) in [
+        (Refused::For(Cause::Secret), "secret"),
+        (Refused::For(Cause::Link), "link"),
+        (Refused::For(Cause::Change), "change"),
+        (Refused::Unfit, "change"),
+    ] {
+        let said = serde_json::to_value(Fault::from(why)).unwrap();
+        assert_eq!(
+            (&said["message"], &said["data"]),
+            (&json!("unfit"), &json!({ "cause": cause }))
+        );
+    }
 }

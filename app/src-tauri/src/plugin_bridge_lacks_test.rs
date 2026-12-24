@@ -184,9 +184,9 @@ fn a_call_cut_off_says_what_was_taken_back() {
     let narrowed = record(&["tasks.read"], &["tasks.read"], &[]);
     assert_eq!(
         taken_back(Some(&narrowed), Method::TasksList),
-        Refused::Denied
+        Refused::Stopped
     );
-    assert_eq!(taken_back(None, Method::TasksList), Refused::Denied);
+    assert_eq!(taken_back(None, Method::TasksList), Refused::Stopped);
 }
 
 #[test]
@@ -582,7 +582,7 @@ fn what_tells_nothing_new_goes_to_any_plugin_and_a_place_on_this_computer_to_non
 
     assert_eq!(
         told(crate::Refusal::of("docComing"), &loose),
-        json!({ "code": 8, "message": "missing", "reason": { "code": "docComing" } })
+        json!({ "code": 13, "message": "behind", "reason": { "code": "docComing" } })
     );
     assert_eq!(
         told(crate::Refusal::about("internalNamed", "C:/secret"), &loose),
@@ -594,6 +594,23 @@ fn what_tells_nothing_new_goes_to_any_plugin_and_a_place_on_this_computer_to_non
         assert_eq!(
             told(too_big(), record),
             json!({ "code": 9, "message": "too-big" })
+        );
+    }
+}
+
+#[test]
+fn a_second_permission_can_still_be_asked_for_only_while_it_is_turned_off() {
+    let off = record(&["tasks.read"], &[], &[]);
+    let never = record(&[], &[], &[]);
+
+    for (record, ask) in [(&off, Ask::Settings), (&never, Ask::Never)] {
+        assert_eq!(
+            of(record, "tasks.read"),
+            Refused::Lacks(Lacks {
+                by: By::Person,
+                permission: "tasks.read",
+                ask,
+            })
         );
     }
 }

@@ -559,12 +559,15 @@ describe("ideas an assistant marked", () => {
 
   it("open the document they name", async () => {
     docs = [doc("sheet"), doc("Shopping")];
-    const pointing = { ...marked("2026-12-21 09:30 · coral", "Milk").mark, instead: "Shopping" };
+    const pointing = {
+      ...marked("2026-12-21 09:30 · coral", "Milk").mark,
+      instead: { kind: "doc", id: "Shopping", heading: null },
+    };
     marks = [
       {
         heading: "2026-12-21 09:30 · coral",
         text: "Milk",
-        mark: { ...pointing, reason: "duplicate_of" },
+        mark: { ...pointing, reason: "duplicate" },
       },
     ];
     await started();
@@ -577,7 +580,8 @@ describe("ideas an assistant marked", () => {
     const TASK = "01MA57TQTN3JM9HTCWR4A3HF8N";
     beforeEach(() => {
       const [one] = marks as ReturnType<typeof marked>[];
-      marks = [{ ...one, mark: { ...one.mark, reason: "moved", instead: TASK } }];
+      const instead = { kind: "task", id: TASK, heading: null };
+      marks = [{ ...one, mark: { ...one.mark, reason: "moved", instead } }];
     });
 
     it("name it and open it, and read no other task", async () => {
@@ -604,7 +608,12 @@ describe("ideas an assistant marked", () => {
     it("name every one of many, asking for one at a time", async () => {
       const all = Array.from({ length: 40 }, (_, at) => ({
         ...marked("2026-12-20 09:30", `Idea ${at}`),
-        mark: { reason: "moved", instead: TASK.slice(0, -2) + String(at + 10), at: "", said: "" },
+        mark: {
+          reason: "moved",
+          instead: { kind: "task", id: TASK.slice(0, -2) + String(at + 10), heading: null },
+          at: "",
+          said: "",
+        },
       }));
       marks = all;
       kept = `${HEAD}${all.map((one) => idea(one.heading, one.text)).join("\n")}`;
@@ -616,7 +625,7 @@ describe("ideas an assistant marked", () => {
     });
 
     it("say so when that task is gone", async () => {
-      refuse["tasks.get"] = "denied";
+      refuse["tasks.get"] = "missing";
       await started();
       expect(note("Milk").textContent).toContain("Moved to «something that no longer exists»");
     });
@@ -630,7 +639,8 @@ describe("ideas an assistant marked", () => {
 
   it("say no document is gone while the list of them could not be read", async () => {
     const [one] = marks as ReturnType<typeof marked>[];
-    marks = [{ ...one, mark: { ...one.mark, reason: "moved", instead: "Shopping" } }];
+    const instead = { kind: "doc", id: "Shopping", heading: null };
+    marks = [{ ...one, mark: { ...one.mark, reason: "moved", instead } }];
     refuse["docs.list"] = "busy";
     await started();
     expect(note("Milk").textContent).toContain("Moved to «…»");

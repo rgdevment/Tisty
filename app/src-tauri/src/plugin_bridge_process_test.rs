@@ -244,16 +244,22 @@ fn without_the_permission_to_run_it_is_denied() {
     let args = script("a.sh", "exit 0\n");
 
     let planned = crate::plugin_bridge::plan(&state, &who, Method::ProcessesRun, &args);
-    assert_eq!(planned.err(), Some(Refused::Denied));
+    assert_eq!(
+        planned.err(),
+        Some(lacking("processes.run", tisty_plugin::calls::Ask::Settings))
+    );
     assert_eq!(
         run(&who, "any", Path::new("nowhere"), &|| false),
-        Err(Refused::Denied)
+        Err(lacking("processes.run", tisty_plugin::calls::Ask::Settings))
     );
 }
 
 #[test]
 fn a_script_with_a_secret_is_unfit_before_it_is_ever_shown() {
-    assert_eq!(asked(&script("a.sh", SECRET)), Err(Refused::Unfit.into()));
+    assert_eq!(
+        asked(&script("a.sh", SECRET)),
+        Err(Refused::For(tisty_plugin::calls::Cause::Secret).into())
+    );
 }
 
 #[test]
@@ -855,4 +861,12 @@ fn only_python_named_another_encoding_reads_as_other_words() {
         assert!(!read(good), "{good}");
     }
     assert!(!read_as_other_words("a.sh", "# coding: utf-7\n"));
+}
+
+fn lacking(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
+    Refused::Lacks(tisty_plugin::calls::Lacks {
+        by: tisty_plugin::calls::By::Person,
+        permission,
+        ask,
+    })
 }

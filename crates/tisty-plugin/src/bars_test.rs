@@ -19,7 +19,7 @@ fn read_bar(bar: &str) -> Result<BarItem, Refusal> {
     read_with(bar, "")
 }
 
-const CARD: &str = r#"{"kind":"kanban/card","marker":{"field":"kind","value":"kanban/card"},"made_by":"plugin",
+const CARD: &str = r#"{"kind":"kanban/card","marker":{"field":"kind","value":"kanban/card"},"madeBy":"plugin",
     "write":{"mode":"free","signed":false,"rewrite":"yes","attach":true}}"#;
 
 fn why(said: Result<BarItem, Refusal>) -> &'static str {

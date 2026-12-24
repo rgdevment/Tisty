@@ -13,9 +13,11 @@ vi.mock("../src/bridge", () => ({
   ...bridge,
   Refused: class Refused extends Error {
     readonly said: string | null;
-    constructor(code: string, said: string | null = null) {
+    readonly cause: string | null;
+    constructor(code: string, said: string | null = null, cause: string | null = null) {
       super(code);
       this.said = said;
+      this.cause = cause;
     }
   },
 }));
@@ -864,11 +866,19 @@ describe("Escape and closing", () => {
 
   it("says a file may hold a secret, and not that a permission lacks", async () => {
     shown = doc({ places: [outside()] });
-    uncompared = new Refused("denied", "Tisty does not let this plugin do that.");
+    uncompared = new Refused("unfit", "Tisty does not let this plugin do that.", "secret");
     await started();
     await press("See the file");
     expect(text()).toContain("may hold a secret");
     expect(text()).not.toContain("permission");
+  });
+
+  it.each(["change", "link", null])("speaks of no secret when the cause is %s", async (cause) => {
+    shown = doc({ places: [outside()] });
+    uncompared = new Refused("unfit", "That does not fit here.", cause);
+    await started();
+    await press("See the file");
+    expect(text()).not.toContain("may hold a secret");
   });
 
   it("forgets a failed read once another succeeds", async () => {

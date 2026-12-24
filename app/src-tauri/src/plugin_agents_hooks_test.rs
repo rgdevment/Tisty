@@ -249,7 +249,7 @@ fn a_ticket_is_of_the_plugin_that_asked_and_dies_with_its_permission() {
     without.granted.retain(|one| one.id != "agents.hooks");
     assert_eq!(
         write(&lab.lent.session, &without, &lab.place, ticket),
-        Err(Refused::Denied)
+        Err(lacking("agents.hooks", tisty_plugin::calls::Ask::Settings))
     );
     assert_eq!(lab.yes(&asked), Err(Refused::Missing));
     assert_eq!(lab.look()["state"], "waiting");
@@ -345,7 +345,7 @@ fn told_nothing_of(lab: &Lab, by: &Installed) {
         (Method::AgentsSetHook, with(one.clone(), "on", json!(true))),
         (Method::AgentsSetHook, with(one, "on", json!(false))),
     ] {
-        assert_eq!(lab.asks_as(by, method, args), Err(Refused::Denied));
+        assert_eq!(lab.asks_as(by, method, args), Err(Refused::Missing));
     }
     let listed = lab
         .asks_as(by, Method::AgentsListHooks, json!({ "kind": "tisty" }))
@@ -732,7 +732,10 @@ fn a_distribution_is_closed_to_the_yes_once_its_permission_is_gone() {
     for on in [true, false] {
         let session = held(&lab.lent.session);
         let refused = worked_out(&session, &lab.record, &lab.place, wish(on));
-        assert_eq!(refused.err(), Some(Refused::Denied));
+        assert_eq!(
+            refused.err(),
+            Some(lacking("platform.wsl", tisty_plugin::calls::Ask::Never))
+        );
     }
 }
 
@@ -960,4 +963,12 @@ fn every_word_of_a_found_hook_and_of_its_entry_is_declared() {
     ] {
         assert!(worded_as::<HookEntryState>(word).is_ok(), "{word}");
     }
+}
+
+fn lacking(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
+    Refused::Lacks(tisty_plugin::calls::Lacks {
+        by: tisty_plugin::calls::By::Person,
+        permission,
+        ask,
+    })
 }

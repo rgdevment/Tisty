@@ -173,13 +173,19 @@ describe("copying a text or an image", () => {
   });
 
   it("keeps the code Tisty refuses with and turns any other into failed", async () => {
-    for (const code of ["denied", "invalid", "busy", "too-big"]) {
+    for (const code of ["stopped", "invalid", "busy", "too-big"]) {
       copy.mockRejectedValueOnce({ code });
       expect(await refusal(run({ text: "a" }))).toBe(code);
       copy.mockRejectedValueOnce({ code });
       expect(await refusal(run({ png: SVG }))).toBe(code);
     }
-    for (const error of [{ code: "failed" }, { code: "internal" }, new Error("boom"), null]) {
+    for (const error of [
+      { code: "denied" },
+      { code: "failed" },
+      { code: "internal" },
+      new Error("boom"),
+      null,
+    ]) {
       copy.mockRejectedValueOnce(error);
       expect(await refusal(run({ text: "a" }))).toBe("failed");
     }

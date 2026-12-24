@@ -254,7 +254,7 @@ fn the_card_tells_the_types_of_document_it_declares_and_what_agents_are_held_to(
         serde_json::json!({
             "kind": format!("{ID}/{name}"),
             "marker": { "field": "kind", "value": format!("{ID}/{name}") },
-            "made_by": made_by,
+            "madeBy": made_by,
             "write": { "mode": mode, "signed": false, "rewrite": rewrite, "attach": attach },
         })
     };

@@ -454,15 +454,40 @@ fn reach_of(permission: &str) -> Reach {
 }
 
 #[test]
-fn a_folder_named_diary_is_the_diary_to_docs_write_and_a_folder_like_any_other_to_docs_read() {
+fn a_folder_named_diary_is_a_folder_like_any_other_to_both() {
+    for id in ["docs.read", "docs.write"] {
+        let said =
+            format!(r#"{{"id":"{id}","why":"It needs it.","required":true,"folder":"diary"}}"#);
+        assert_eq!(reach_of(&said), Reach::Folder("diary".to_owned()), "{id}");
+    }
+}
+
+#[test]
+fn the_diary_is_asked_for_writing_by_its_type() {
     assert_eq!(
-        reach_of(r#"{"id":"docs.read","why":"It needs it.","required":true,"folder":"diary"}"#),
-        Reach::Folder("diary".to_owned())
-    );
-    assert_eq!(
-        reach_of(r#"{"id":"docs.write","why":"It needs it.","required":true,"folder":"diary"}"#),
+        reach_of(r#"{"id":"docs.write","why":"It needs it.","required":true,"type":"diary"}"#),
         Reach::Diary
     );
+}
+
+#[test]
+fn docs_write_takes_no_other_type_and_the_diary_beside_nothing_else() {
+    for narrowing in [
+        r#""type":"ideas""#,
+        r#""type":"acme-notes/journal""#,
+        r#""type":"Diary""#,
+        r#""type":"diary","folder":"notes""#,
+        r#""type":"diary","root":"agents""#,
+        r#""type":"diary","list":"Inbox""#,
+    ] {
+        let said =
+            format!(r#"{{"id":"docs.write","why":"It needs it.","required":true,{narrowing}}}"#);
+        assert_eq!(
+            perms(&said),
+            Err(unfitting("docs.write", "type")),
+            "{narrowing}"
+        );
+    }
 }
 
 fn private(kind: &str) -> String {
@@ -924,7 +949,7 @@ fn a_manifest_with_linked_a_theme_and_documents_still_reads_them() {
     all["documents"] = json!([{
         "kind": "kanban-board/minutes",
         "marker": {"field": "kind", "value": "kanban-board/minutes"},
-        "made_by": "person",
+        "madeBy": "person",
         "write": {"mode": "free", "signed": false, "rewrite": "yes", "attach": false},
     }]);
 

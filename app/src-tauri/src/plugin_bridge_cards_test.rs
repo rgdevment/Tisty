@@ -709,7 +709,7 @@ fn docs_read_takes_the_public_name_of_a_document_and_a_ulid_is_denied() {
 
     assert_eq!(by_file["id"], file_of(&state, id));
     assert_eq!(by_file["body"]["text"], "# Same\n\nwords\n");
-    assert_eq!(by_id, Err(Refused::Denied));
+    assert_eq!(by_id, Err(Refused::Missing));
 }
 
 #[test]
@@ -728,8 +728,8 @@ fn a_file_out_of_reach_and_one_that_is_unknown_are_refused_alike() {
     let away_id = read(&state, tmp.path(), &only_top, &away.to_string());
     let unknown = read(&state, tmp.path(), &only_top, "pc-99");
 
-    assert_eq!(away_file, Err(Refused::Denied));
-    assert_eq!(away_id, Err(Refused::Denied));
+    assert_eq!(away_file, Err(Refused::Missing));
+    assert_eq!(away_id, Err(Refused::Missing));
     assert_eq!(unknown, away_file);
 }
 
@@ -924,7 +924,7 @@ fn a_page_of_a_task_out_of_reach_is_not_shown_and_the_task_is_denied() {
     assert!(!sight(&state, &only_home).shows(&file));
     let args = json!({"id": away.to_string()});
     let said = ask(&state, tmp.path(), &only_home, Method::TasksGet, args);
-    assert_eq!(said, Err(Refused::Denied));
+    assert_eq!(said, Err(Refused::Missing));
 }
 
 fn card_of(state: &State, record: &Installed, id: &str) -> Result<(), Refused> {
@@ -971,7 +971,7 @@ fn a_tag_worn_by_something_reached_is_not_refused_and_one_out_of_reach_or_unknow
     }
     for tag in ["#far", "#folded", "#onshut", "#nothingwearsit"] {
         let said = card_of(&state, &only_home, tag);
-        assert_eq!(said, Err(Refused::Denied), "{tag}");
+        assert_eq!(said, Err(Refused::Missing), "{tag}");
     }
     let with_locked = unlocked("tag-card-unlocked");
     assert_eq!(card_of(&state, &with_locked, "#onshut"), Ok(()));
@@ -993,7 +993,7 @@ fn a_tag_worn_only_by_a_page_the_plugin_may_not_read_is_denied() {
     );
 
     let said = card_of(&state, &tasks_only, "#onapage");
-    assert_eq!(said, Err(Refused::Denied));
+    assert_eq!(said, Err(Refused::Missing));
     assert_eq!(
         card_of(&state, &reader("tag-page-docs"), "#onapage"),
         Ok(())

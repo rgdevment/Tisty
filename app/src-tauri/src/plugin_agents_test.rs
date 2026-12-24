@@ -192,7 +192,7 @@ fn without_the_grant_every_agents_method_is_denied() {
         for method in SIX {
             assert_eq!(
                 crate::plugin_bridge::call_until(&lent.session, record, method, &args, &|| false),
-                Err(Refused::Denied.into()),
+                Err(lacking(method.permission(), tisty_plugin::calls::Ask::Never).into()),
                 "{method:?}"
             );
         }
@@ -855,10 +855,10 @@ fn a_card_of_a_document_the_plugin_may_not_read_is_denied_and_so_is_one_that_doe
     let asked =
         |record: &Installed, file: &str| lent.ask(record, Method::AgentsGet, json!({ "id": file }));
     assert!(asked(&in_agents(), &rule).is_ok());
-    assert_eq!(asked(&in_agents(), &secret), Err(Refused::Denied));
-    assert_eq!(asked(&in_agents(), "not-a-file"), Err(Refused::Denied));
-    assert_eq!(asked(&status(), &rule), Err(Refused::Denied));
-    assert_eq!(asked(&elsewhere(), &rule), Err(Refused::Denied));
+    assert_eq!(asked(&in_agents(), &secret), Err(Refused::Missing));
+    assert_eq!(asked(&in_agents(), "not-a-file"), Err(Refused::Missing));
+    assert_eq!(asked(&status(), &rule), Err(Refused::Missing));
+    assert_eq!(asked(&elsewhere(), &rule), Err(Refused::Missing));
 }
 
 #[test]
@@ -885,14 +885,14 @@ fn a_card_without_agents_read_is_denied_before_anything_is_looked_at() {
     let docs_only = holding(vec![grant("docs.read", Reach::Root(Root::Agents))]);
     for record in [holding(Vec::new()), docs_only] {
         assert_eq!(
-            call(
+            crate::plugin_bridge::call_until(
                 &lent.session,
                 &record,
                 Method::AgentsGet,
                 &json!({ "id": "x" }),
                 &|| false
             ),
-            Err(Refused::Denied.into())
+            Err(lacking("agents.read", tisty_plugin::calls::Ask::Never).into())
         );
     }
 }
@@ -1192,4 +1192,12 @@ fn an_argument_no_method_takes_is_named() {
         let said = answered(&lent.session, &status(), &lent.homes, HERE, method, &args);
         assert_eq!(said, Err(Fault::invalid("more")), "{method:?}");
     }
+}
+
+fn lacking(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
+    Refused::Lacks(tisty_plugin::calls::Lacks {
+        by: tisty_plugin::calls::By::Person,
+        permission,
+        ask,
+    })
 }
