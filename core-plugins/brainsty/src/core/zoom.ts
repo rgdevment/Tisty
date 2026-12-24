@@ -1,5 +1,3 @@
-export type Level = "far" | "mid" | "near";
-
 const NEAR_AT = 0.08;
 const STEP = 0.05;
 const MID_FROM = 0.25;
@@ -14,11 +12,6 @@ export const zoomOf = (ratio: number): number => {
 };
 
 export const quantized = (zoom: number): number => Math.round(clamp(zoom) / STEP) * STEP;
-
-export const levelOf = (zoom: number): Level => {
-  if (zoom < MID_FROM) return "far";
-  return zoom < NEAR_FROM ? "mid" : "near";
-};
 
 export const ramp = (zoom: number, from: number, to: number): number =>
   clamp((zoom - from) / (to - from));

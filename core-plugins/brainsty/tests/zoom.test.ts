@@ -5,7 +5,6 @@ import { degreesOf } from "../src/core/ties.ts";
 import {
   allTitles,
   bigTitles,
-  levelOf,
   lineDetail,
   quantized,
   thumbsShown,
@@ -35,8 +34,7 @@ describe("how far the camera is", () => {
     expect(quantized(1.4)).toBe(1);
   });
 
-  it("names three distances and lets each detail come in smoothly at its own", () => {
-    expect([0.1, 0.4, 0.8].map(levelOf)).toEqual(["far", "mid", "near"]);
+  it("lets each detail come in smoothly at its own", () => {
     expect(bigTitles(0.1)).toBe(0);
     expect(bigTitles(0.25)).toBeCloseTo(0.5);
     expect(bigTitles(0.4)).toBe(1);
