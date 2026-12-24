@@ -193,6 +193,20 @@ function Chosen({ entry, busy, onBack, onInstall, trouble }: ChosenProps) {
       </p>
       {entry.description && <p className="mt-2 text-[13px] leading-relaxed">{entry.description}</p>}
       <Tags tags={entry.tags} />
+      {entry.installed === null && entry.newest && (
+        <div className="mt-3">
+          <Note
+            kind="na"
+            title={
+              entry.opens ? fill("explorerNewer", entry.newest.version) : t("explorerNoneRuns")
+            }
+          >
+            {entry.newest.code === "withdrawn"
+              ? t("explorerNewerWithdrawn")
+              : refusedAs(entry.newest.code, entry.newest.about)}
+          </Note>
+        </div>
+      )}
       {entry.permissions.length > 0 && (
         <>
           <h4 className="mt-4 text-[12.5px] font-semibold text-soft">{t("explorerAsks")}</h4>
@@ -220,7 +234,7 @@ function Chosen({ entry, busy, onBack, onInstall, trouble }: ChosenProps) {
         <button
           type="button"
           onClick={() => onInstall(entry)}
-          disabled={busy || entry.installed !== null}
+          disabled={busy || entry.installed !== null || !entry.opens}
           className={strong}
         >
           {entry.installed === null

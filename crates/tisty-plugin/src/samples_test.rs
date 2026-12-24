@@ -5,7 +5,7 @@ use std::sync::LazyLock;
 
 use serde::{Deserialize, Serialize};
 
-use crate::directory::{self, Directory, Entry, Index, Shown};
+use crate::directory::{self, Directory, Entry, Index, Release, Shown};
 use crate::keys::{self, Keys, Roots};
 use crate::manifest;
 use crate::package::Package;
@@ -65,9 +65,18 @@ pub fn entry(id: &str) -> Entry {
     Entry {
         id: id.to_owned(),
         name: "Kanban".to_owned(),
-        version: "1.0.0".to_owned(),
         description: Some("A board for tasks".to_owned()),
         tags: vec!["board".to_owned()],
+        versions: vec![release("1.0.0")],
+    }
+}
+
+pub fn release(version: &str) -> Release {
+    Release {
+        version: version.to_owned(),
+        api: "1.0.0".to_owned(),
+        tisty: ">=1.0.0".to_owned(),
+        platforms: ["windows", "macos", "linux"].map(str::to_owned).to_vec(),
         permissions: vec![Shown {
             id: "store.own".to_owned(),
             required: true,
@@ -75,7 +84,7 @@ pub fn entry(id: &str) -> Entry {
         zip: "https://example.com/kanban.zip".to_owned(),
         sha256: "a".repeat(64),
         size: 100,
-        prints: vec!["b".repeat(64)],
+        print: "b".repeat(64),
     }
 }
 

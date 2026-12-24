@@ -187,6 +187,10 @@ export interface Shelved {
   tags: string[];
   permissions: { id: string; required: boolean; class: Class }[];
   installed: string | null;
+  /** Whether any version runs here: `version` is the newest that does, or the newest of all when none does. */
+  opens: boolean;
+  /** The newest of all, when it cannot be installed here, and why. */
+  newest: { version: string; code: string; about: string | null } | null;
 }
 
 export type ShelfStanding = "ready" | "empty" | "noDirectory";
