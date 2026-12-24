@@ -163,6 +163,7 @@ export default function BlockWindow({ shown, onAgain }: Props) {
       },
       [BLOCK_UPDATE]: {
         permission: WRITES,
+        lasting: true,
         run: async (args) => {
           const now = said(args);
           if (shown.asks) throw new BridgeRefusal("unfit", { data: { cause: "change" } });

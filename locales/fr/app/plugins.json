@@ -461,7 +461,7 @@
   "pluginSaidInvalid": "L'extension a demandé quelque chose que Tisty ne comprend pas.",
   "pluginSaidTimeout": "Cela a pris trop de temps. Réessaie.",
   "pluginSaidBusy": "Tisty s'occupe encore d'autre chose pour cette extension. Réessaie dans un instant.",
-  "pluginSaidHeld": "Un autre programme a ouvert ou verrouillé ce document. Réessaie dans un instant.",
+  "pluginSaidHeld": "Un autre programme a ouvert ou verrouillé ce document, donc rien n'y a été enregistré. Réessaie dans un instant.",
   "pluginSaidFull": "Cette extension a atteint la limite de ce qu'elle peut garder, ou faire en un jour.",
   "pluginSaidAgentsOff": "Les agents sont désactivés dans Réglages › Agents, et sans eux une extension ne modifie pas non plus tes tâches.",
   "pluginWentAgents": "L'extension Agents est désactivée ou retirée, donc Tisty n'écrit rien dans les fichiers de tes agents. Elle s'active dans Réglages › Extensions.",
