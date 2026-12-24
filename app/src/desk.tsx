@@ -11,7 +11,7 @@ import { layoutOf } from "./layout";
 import { type ListHands, listChoices } from "./listMenus";
 import { t } from "./locales";
 import { docPlace, placeOf } from "./places";
-import { BRAIN_PLUGIN, type Shown } from "./plugins/host";
+import { BRAIN_PLUGIN, type Shown, viewNames } from "./plugins/host";
 import { sheetChoices, viewChoices, withBars } from "./plugins/pluginChoices";
 import { saidPlainly } from "./refusal";
 import { taskChoices } from "./taskMenus";
@@ -207,11 +207,12 @@ export function deskOf(state: State, data: Snapshot) {
     });
   };
 
-  const pluginViewMenu = ({ plugin, item }: Shown<PluginView>, at: { x: number; y: number }) =>
+  const pluginViewMenu = (shown: Shown<PluginView>, at: { x: number; y: number }) => {
+    const { plugin, item } = shown;
     setMenu({
       at,
       on: pluginViewKey(plugin.id, item.id),
-      label: `${item.title} · ${plugin.name}`,
+      label: viewNames(shown).join(" · "),
       choices: [
         {
           key: "configure",
@@ -224,6 +225,7 @@ export function deskOf(state: State, data: Snapshot) {
         ...viewChoices(plugin.id, item.id, setError),
       ],
     });
+  };
 
   const docMenu = (doc: Filed, at: { x: number; y: number }, first: Choice[] = []) => {
     if (placeOf(doc, papers) !== "agents") return docMenuOf(doc, at, first, false);

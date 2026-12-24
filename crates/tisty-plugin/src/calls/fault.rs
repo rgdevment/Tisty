@@ -116,6 +116,11 @@ pub enum Cause {
     Link,
     #[cfg_attr(
         feature = "contract",
+        schemars(description = "The file is not UTF-8 text.")
+    )]
+    NotText,
+    #[cfg_attr(
+        feature = "contract",
         schemars(
             description = "By what it is, or as it stands, it does not take it. Of a file outside Tisty that the plugin may not read, nothing else is told."
         )

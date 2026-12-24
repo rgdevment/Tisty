@@ -494,3 +494,30 @@ test("Tisty's words for a refusal are at hand, and none are made up when it sent
   assert.equal(bridge.saidOf(new Error("a secret")), undefined);
   close();
 });
+
+test("a refusal is told in the plugin's own words for its reason, and in Tisty's for any other", async () => {
+  const { bridge, close } = await talking();
+  const reasons = { full: "Take a note out first.", timeout: "It is late." };
+  const refused = (why) => new bridge.Refused(why, { said: `Tisty's ${why}` });
+  assert.equal(bridge.saidOf(refused("full"), reasons), "Take a note out first.");
+  assert.equal(bridge.saidOf(refused("denied"), reasons), "Tisty's denied");
+  assert.equal(bridge.saidOf(new bridge.Refused("timeout"), reasons), "It is late.");
+  assert.equal(bridge.saidOf(new bridge.Refused("failed"), reasons), undefined);
+  assert.equal(bridge.saidOf(new Error("full"), reasons), undefined);
+  close();
+});
+
+test("a refusal the person need not be told of is left in the console, and breaks nothing", async () => {
+  const { bridge, say, next, close } = await talking();
+  const warned = mock.method(console, "warn", () => {});
+  try {
+    bridge.unminded(bridge.call("ui.open", { kind: "task", id: "one" }));
+    await next(1);
+    say({ id: 1, error: { code: 1, message: "denied" } });
+    for (let i = 0; i < 100 && warned.mock.callCount() === 0; i++) await turn();
+    assert.equal(warned.mock.calls[0].arguments[1].why, "denied");
+  } finally {
+    warned.mock.restore();
+    close();
+  }
+});

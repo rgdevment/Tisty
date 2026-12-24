@@ -1,15 +1,13 @@
-import type { Drawing } from "tisty-api";
+import { Position as TheirSide, getSmoothStepPath as theirPath } from "@xyflow/system";
 import { describe, expect, it, vi } from "vitest";
-import { drawing } from "../../../core-plugins/diagrams/src/drawing";
-import { pictureOf, STARTS, startOf } from "../../../core-plugins/diagrams/src/studio/read";
+import { drawer } from "../../../core-plugins/diagrams/src/ui/drawing";
+import { measured } from "../../../core-plugins/diagrams/src/ui/measured";
+import { pictureOf, STARTS, startOf } from "../../../core-plugins/diagrams/src/ui/studio/read";
+import { getSmoothStepPath, Position } from "../../../packages/tisty-diagrams/src/smoothstep";
 import { drawing as native } from "../../../packages/tisty-sheet/src/diagrams";
 
-const bridge = vi.hoisted(() => ({
-  draws: vi.fn(),
-  hello: vi.fn().mockResolvedValue({ look: { theme: {}, dark: false, language: "en" } }),
-  onLook: vi.fn(),
-}));
-vi.mock("../../../core-plugins/diagrams/src/bridge", () => bridge);
+const mermaid = vi.fn();
+const drawing = drawer(mermaid);
 
 const SAMPLES = {
   flow: "flowchart LR\n  A[Start] --> B{OK?}\n  B -->|yes| C((End))\n  B -.-> D[(Base)]\n",
@@ -38,21 +36,55 @@ describe("the diagrams plugin", () => {
 
       expect(mine, `${dark ? "dark" : "light"}`).toMatch(/^<svg style="--diagram-wide:/);
       expect(unnamed(mine)).toBe(unnamed(theirs));
+      expect(mermaid).not.toHaveBeenCalled();
     }
   });
 
   it.each(Object.entries(SAMPLES))(
     "answers Tisty the same width in letters as its own drawing of %s says",
     async (_, source) => {
-      await import("../../../core-plugins/diagrams/src/picture");
-      const answer = bridge.draws.mock.calls[0][0] as (asked: unknown) => Promise<Drawing>;
       const said = Number(
         /--diagram-wide:([\d.]+)em/.exec((await native(source, false)) ?? "")?.[1],
       );
 
       expect(said).toBeGreaterThan(0);
       for (const dark of [false, true])
-        expect((await answer({ source, dark, width: 600 })).letters).toBe(said);
+        expect(measured((await drawing(source, dark)) ?? "").letters).toBe(said);
+    },
+  );
+});
+
+describe("the stepped lines of the studio", () => {
+  const SIDES = ["Left", "Top", "Right", "Bottom"] as const;
+  const FAR = [0, 5, 17, 18, 19, 36, 40, -18, -7.5, 120, 333.3, -250];
+  const CENTERS = [
+    {},
+    { centerX: 60 },
+    { centerY: -30 },
+    { centerX: 10, centerY: 10 },
+    { centerX: 0, centerY: 0 },
+  ];
+
+  it.each(SIDES.flatMap((from) => SIDES.map((to) => [from, to] as const)))(
+    "are the ones of React Flow, number by number, from %s to %s",
+    (from, to) => {
+      expect(Position[from]).toBe(TheirSide[from]);
+      for (const targetX of FAR)
+        for (const targetY of FAR)
+          for (const center of CENTERS) {
+            const step = {
+              sourceX: 0,
+              sourceY: 0,
+              sourcePosition: TheirSide[from],
+              targetX,
+              targetY,
+              targetPosition: TheirSide[to],
+              borderRadius: 6,
+              offset: 18,
+              ...center,
+            };
+            expect(getSmoothStepPath(step)).toEqual(theirPath(step).slice(0, 3));
+          }
     },
   );
 });

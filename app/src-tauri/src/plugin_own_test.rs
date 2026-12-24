@@ -169,10 +169,6 @@ fn a_call_missing_its_key_or_value_is_invalid() {
         (Method::StoreSet, json!({"value": 1})),
         (Method::StoreDelete, json!({})),
         (Method::StoreSet, json!({"key": "", "value": 1})),
-        (
-            Method::StoreSet,
-            json!({"key": "k", "value": "x".repeat(LARGEST_VALUE)}),
-        ),
     ] {
         assert_eq!(
             call(&paths, &keeper(), method, args.clone()),
@@ -180,6 +176,16 @@ fn a_call_missing_its_key_or_value_is_invalid() {
             "{args}"
         );
     }
+}
+
+#[test]
+fn a_value_past_its_size_is_too_big() {
+    let (_tmp, paths) = room();
+    let args = json!({"key": "k", "value": "x".repeat(LARGEST_VALUE)});
+    assert_eq!(
+        call(&paths, &keeper(), Method::StoreSet, args),
+        Err(Refused::TooBig)
+    );
 }
 
 #[test]
@@ -284,7 +290,7 @@ fn a_refused_set_leaves_the_file_as_it_was() {
         json!({"key": "k", "value": "x".repeat(LARGEST_VALUE)}),
     );
 
-    assert_eq!(said, Err(Refused::Invalid));
+    assert_eq!(said, Err(Refused::TooBig));
     assert_eq!(std::fs::read(&at).unwrap(), before);
 }
 
@@ -342,7 +348,6 @@ fn a_call_is_read_into_what_it_asks() {
 #[test]
 fn what_is_wrong_in_a_call_is_named() {
     let long = "k".repeat(tisty_plugin::own::LONGEST_KEY + 1);
-    let heavy = "v".repeat(tisty_plugin::own::LARGEST_VALUE);
     for (method, args, field) in [
         (Method::StoreGet, json!({"key": "k", "extra": 1}), "extra"),
         (Method::StoreGet, json!({}), "key"),
@@ -353,11 +358,6 @@ fn what_is_wrong_in_a_call_is_named() {
             "key",
         ),
         (Method::StoreSet, json!({"key": "k"}), "value"),
-        (
-            Method::StoreSet,
-            json!({"key": "k", "value": heavy}),
-            "value",
-        ),
         (Method::StoreList, json!({"after": "k"}), "after"),
     ] {
         let said = asked(method, &args).unwrap_err();

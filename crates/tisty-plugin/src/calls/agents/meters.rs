@@ -447,11 +447,37 @@ pub enum MeterWhy {
 )]
 #[serde(rename_all = "kebab-case")]
 pub enum MeterAdvice {
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "See to an assistant that does not run it as it is registered.")
+    )]
     Verify,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "Have it run around fewer tools: to names which.")
+    )]
     Narrow,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "Make the script faster.")
+    )]
     Faster,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "Give it more seconds, or make the script faster.")
+    )]
     Deadline,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "Have it say why when it stops something.")
+    )]
     Reason,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "Take the hook out, if it guards nothing they need: it never did anything."
+        )
+    )]
     Leave,
 }
 

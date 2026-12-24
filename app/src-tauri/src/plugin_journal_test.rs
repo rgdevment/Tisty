@@ -259,10 +259,7 @@ fn without_either_permission_both_methods_are_denied() {
             let planned = crate::plugin_bridge::plan(&state, record, method, &args);
             assert_eq!(
                 planned.err(),
-                match record.granted.iter().any(|one| one.id == PERMISSION) {
-                    true => Some(Refused::Denied),
-                    false => Some(crate::plugin_bridge::lacks::of(record, lacks)),
-                },
+                Some(crate::plugin_bridge::lacks::of(record, lacks)),
                 "{name} {method:?}"
             );
         }

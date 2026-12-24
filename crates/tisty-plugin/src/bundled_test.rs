@@ -4,7 +4,7 @@ use super::*;
 
 fn contents(version: &str, code: &str) -> BTreeMap<String, Vec<u8>> {
     let manifest = format!(
-        r#"{{"id":"brain","name":"Brain","version":"{version}","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],"permissions":[{{"id":"links.read","why":"It needs it.","required":true}},{{"id":"docs.locked","why":"It needs it.","required":false}}],"contributes":{{}}}}"#
+        r#"{{"id":"brainsty","name":"Brain","version":"{version}","api":"1.0.0","description":"A board.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],"permissions":[{{"id":"links.read","why":"It needs it.","required":true}},{{"id":"docs.locked","why":"It needs it.","required":false}}],"contributes":{{}}}}"#
     );
     let mut all = BTreeMap::new();
     all.insert("manifest.json".to_owned(), manifest.into_bytes());
@@ -18,7 +18,7 @@ fn package(version: &str, code: &str) -> Package {
 
 fn settled(package: &Package, current: Option<&Installed>, removed: bool) -> Settled {
     let print = package.print();
-    settle(package, &[("brain", &print)], before(current, removed))
+    settle(package, &[("brainsty", &print)], before(current, removed))
 }
 
 fn before(current: Option<&Installed>, removed: bool) -> Before<'_> {
@@ -44,7 +44,7 @@ fn granted(record: &Installed) -> Vec<&str> {
 fn a_first_copy_installs_with_what_it_requires_and_what_it_did_before_being_a_plugin() {
     let record = installed("1.0.0", "a");
 
-    assert_eq!(record.id, "brain");
+    assert_eq!(record.id, "brainsty");
     assert!(record.is_official());
     assert_eq!(record.sealed_by, None);
     assert_eq!(granted(&record), vec!["links.read", "docs.locked"]);
@@ -55,7 +55,7 @@ fn a_copy_laid_down_again_with_its_record_lost_takes_only_what_it_requires() {
     let copy = package("1.0.0", "a");
     let print = copy.print();
 
-    let Settled::Installed(record) = settle(&copy, &[("brain", &print)], Before::Lost) else {
+    let Settled::Installed(record) = settle(&copy, &[("brainsty", &print)], Before::Lost) else {
         panic!("not installed");
     };
     assert_eq!(granted(&record), vec!["links.read"]);
@@ -147,7 +147,7 @@ fn a_newer_copy_that_requires_a_new_permission_pauses_instead_of_updating() {
     let mut all = contents("1.1.0", "b");
     all.insert(
         "manifest.json".to_owned(),
-        br#"{"id":"brain","name":"Brain","version":"1.1.0","api":"1.0.0","description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],"permissions":[{"id":"links.read","why":"It needs it.","required":true},{"id":"docs.read","why":"It needs it.","required":true}],"contributes":{}}"#.to_vec(),
+        br#"{"id":"brainsty","name":"Brain","version":"1.1.0","api":"1.0.0","description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],"permissions":[{"id":"links.read","why":"It needs it.","required":true},{"id":"docs.read","why":"It needs it.","required":true}],"contributes":{}}"#.to_vec(),
     );
     let package = Package::from_contents(all).unwrap();
 
@@ -162,7 +162,7 @@ fn a_newer_copy_that_requires_a_new_permission_pauses_instead_of_updating() {
 fn only_the_very_copy_tisty_was_built_with_is_its_own() {
     let (copy, was) = (package("1.0.0", "a"), installed("1.0.0", "a"));
     let print = copy.print();
-    let refused = Settled::Refused(Refusal::ReservedId("brain".to_owned()));
+    let refused = Settled::Refused(Refusal::ReservedId("brainsty".to_owned()));
     let mut one_more = contents("1.0.0", "a");
     one_more.insert("more.js".to_owned(), b"b".to_vec());
     let others = [
@@ -174,12 +174,12 @@ fn only_the_very_copy_tisty_was_built_with_is_its_own() {
     for other in &others {
         for current in [None, Some(&was)] {
             assert_eq!(
-                settle(other, &[("brain", &print)], before(current, false)),
+                settle(other, &[("brainsty", &print)], before(current, false)),
                 refused
             );
         }
     }
-    for prints in [&[][..], &[("mermaid", print.as_str())], &[("brain", "")]] {
+    for prints in [&[][..], &[("mermaid", print.as_str())], &[("brainsty", "")]] {
         assert_eq!(settle(&copy, prints, Before::Never), refused);
     }
     assert_eq!(settle(&copy, &[], Before::Removed), Settled::Declined);
@@ -212,4 +212,49 @@ fn the_same_files_installed_before_change_who_answers_for_them_and_nothing_else(
         ..was
     };
     assert_eq!(again, Settled::Updated(expected));
+}
+
+fn diary(version: &str, open_required: bool) -> Package {
+    let manifest = format!(
+        r#"{{"id":"diary","name":"Diary","version":"{version}","api":"1.0.0","description":"A diary.","author":{{"name":"Ana","url":"https://example.com"}},"repository":"https://example.com/diary","license":"MIT","tisty":">=1.0.0","platforms":["windows","macos","linux"],"permissions":[{{"id":"links.read","why":"It needs it.","required":true}},{{"id":"ui.open","why":"It needs it.","required":{open_required}}}],"contributes":{{}}}}"#
+    );
+    let mut all = contents(version, version);
+    all.insert("manifest.json".to_owned(), manifest.into_bytes());
+    Package::from_contents(all).unwrap()
+}
+
+fn diary_settled(package: &Package, current: Option<&Installed>) -> Installed {
+    let print = package.print();
+    match settle(package, &[("diary", &print)], before(current, false)) {
+        Settled::Installed(record) | Settled::Updated(record) => record,
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn a_first_diary_may_open_todays_page_without_asking() {
+    let record = diary_settled(&diary("1.0.0", false), None);
+
+    assert_eq!(granted(&record), vec!["links.read", "ui.open"]);
+}
+
+#[test]
+fn who_had_the_diary_open_pages_when_it_had_to_keeps_it_once_it_is_optional() {
+    let was = diary_settled(&diary("1.0.0", true), None);
+
+    let record = diary_settled(&diary("1.1.0", false), Some(&was));
+
+    assert_eq!(record.version, "1.1.0");
+    assert_eq!(granted(&record), vec!["links.read", "ui.open"]);
+}
+
+#[test]
+fn who_turned_off_the_diary_opening_pages_finds_it_off_after_an_update() {
+    let mut was = diary_settled(&diary("1.0.0", false), None);
+    was.granted.retain(|one| one.id != "ui.open");
+
+    let record = diary_settled(&diary("1.1.0", false), Some(&was));
+
+    assert_eq!(record.version, "1.1.0");
+    assert_eq!(granted(&record), vec!["links.read"]);
 }

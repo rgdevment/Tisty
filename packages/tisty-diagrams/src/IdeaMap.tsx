@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import Board from "./Board";
-import { useSay } from "./handing";
+import { useSay, useTyping } from "./handing";
 import { MindSketch } from "./MindSketch";
 import { letterOf, modKey } from "./macKeys";
 import {
@@ -138,6 +138,7 @@ export default function IdeaMap({
   };
 
   const editing = renaming ? laid.ideas.find((one) => named(one.path) === named(renaming)) : null;
+  const typing = useTyping(editing?.idea.text);
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the keys belong to the chosen idea, whose button holds the focus.
@@ -261,6 +262,7 @@ export default function IdeaMap({
             aria-label={t("diagramIdea")}
             defaultValue={editing.idea.text}
             onFocus={(e) => e.currentTarget.select()}
+            onInput={typing}
             className="absolute box-border rounded-md border border-accent bg-panel px-2 text-center text-[13px] text-ink outline-none"
             style={{
               left: editing.x - 20,

@@ -2,12 +2,15 @@ import { once } from "node:events";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, join, relative, resolve } from "node:path";
-import { read } from "./reading.mjs";
+import { added, read } from "./reading.mjs";
 import { RULES } from "./rules.mjs";
 
 // As long as Tisty waits for a page before it counts it as stopped.
 export const ANSWER_MS = 10_000;
+const EVENTUALLY_MS = 5_000;
 const SEAL = join(import.meta.dirname, "seal.js");
+
+const waitsFor = (method) => (method.endsWith(".changed") ? ANSWER_MS : (RULES.calls[method]?.limits.timeoutMs ?? ANSWER_MS));
 
 // Tisty takes no larger tree of the sidebar than this, whatever its rows say.
 export function treeFits(rows) {
@@ -110,10 +113,102 @@ export const ANSWERS = {
   "card.openMenu": null,
   "card.copyPath": null,
 };
+
+/// What a plugin keeps under store.own, for as long as the test lasts.
+export function kept() {
+  const store = new Map();
+  return {
+    "store.get": ({ key }) => ({ value: store.get(key) ?? null }),
+    "store.set": ({ key, value }) => void store.set(key, structuredClone(value)),
+    "store.delete": ({ key }) => ({ deleted: store.delete(key) }),
+    "store.list": () => ({ items: [...store.keys()].sort(), next: null }),
+  };
+}
 export const BY_NAME = ["tasks.get", "docs.get", "links.getFile", "linked.get", "agents.getCopy", "agents.getHook"];
 
 const TOKENS = ["bg", "panel", "rail", "desk", "sheet", "ink", "soft", "faint", "accent", "line", "hair", "hover", "active", "accent-soft"];
 const HUES = ["red", "orange", "amber", "green", "teal", "blue", "indigo", "purple", "pink", "brown", "gray", "coral"];
+// The pages that have each call. One that is not here is in all of them, and from any other page Tisty has no such call.
+const ASKING = ["main", "view", "card"];
+const BEHIND = ["main", "view"];
+export const PAGES = {
+  "ui.open": ["main", "view", "block", "sheet", "card"],
+  "ui.copy": ["view", "block", "block-window", "sheet", "card"],
+  "ui.save": ["view", "block", "block-window"],
+  "ui.leave": ["view"],
+  "linked.ask": BEHIND,
+  "linked.check": ["main", "view", "block", "block-window", "block-picture"],
+  "linked.propose": ASKING,
+  "linked.resolve": ASKING,
+  "agents.keep": ASKING,
+  "agents.setHere": ASKING,
+  "agents.addLead": ASKING,
+  "agents.createRule": ASKING,
+  "agents.copyRule": ASKING,
+  "agents.createSkill": ASKING,
+  "agents.moveSkill": ASKING,
+  "agents.createHook": ASKING,
+  "agents.setHook": ASKING,
+  "agents.setHookEntry": ASKING,
+  "agents.runHook": ASKING,
+  "agents.openImport": BEHIND,
+  "processes.run": BEHIND,
+  "sync.run": BEHIND,
+  "notices.show": BEHIND,
+  "block.get": ["block", "block-window"],
+  "block.resize": ["block"],
+  "block.open": ["block"],
+  "block.setDrawing": ["block"],
+  "block.propose": ["block-window"],
+  "block.update": ["block-window"],
+  "block.hold": ["block-window"],
+  "sheet.hold": ["sheet"],
+  "sheet.resize": ["sheet"],
+  "card.resize": ["card"],
+  "card.openMenu": ["card"],
+  "card.copyPath": ["card"],
+};
+const LAYOUTS = { "sheet.hold": "own", "sheet.resize": "days" };
+const hasCall = (method, page, entry, contributes) =>
+  (!Object.hasOwn(PAGES, method) || PAGES[method].includes(page)) &&
+  (!Object.hasOwn(LAYOUTS, method) || added(contributes, "sheets").some((one) => one.entry === entry && one.layout === LAYOUTS[method]));
+
+const SIZED = {
+  documentBytes: ["text"],
+  scriptBytes: ["script"],
+  sentBytes: ["body"],
+  sourceCharacters: ["source"],
+  svgCharacters: ["svg"],
+  textCharacters: ["text", "png"],
+  valueBytes: ["value"],
+};
+// What the store keeps is counted as the JSON it is written in, quotes and all.
+const longIn = (limit, value) => {
+  const text = limit === "valueBytes" ? JSON.stringify(value) : String(value);
+  return limit.endsWith("Bytes") ? Buffer.byteLength(text) : text.length;
+};
+const allAt = (value, path) =>
+  path.split(/(?=\[\])|\./).reduce((some, step) => some.flatMap((one) => (step === "[]" ? (Array.isArray(one) ? one : []) : [one?.[step]])), [value]);
+
+const breaks = (value, { maxLength, minLength, maxItems, minItems, maximum, minimum }) => {
+  if (typeof value === "number") return value > maximum || value < minimum;
+  if (Array.isArray(value)) return value.length > maxItems || value.length < minItems;
+  return typeof value === "string" && ([...value].length > maxLength || [...value].length < minLength);
+};
+
+/// What Tisty refuses a call for by how much it says, or nothing.
+export function tooMuch(method, args) {
+  const { limits, arguments: bounds = {}, refusals } = RULES.calls[method] ?? { limits: {}, refusals: [] };
+  for (const [limit, names] of Object.entries(SIZED)) {
+    const field = names.find((one) => args[one] !== undefined && args[one] !== null && longIn(limit, args[one]) > limits[limit]);
+    if (field) return refusals.includes("too-big") ? { error: "too-big" } : { error: "invalid", data: { field } };
+  }
+  for (const [path, bound] of Object.entries(bounds)) {
+    if (allAt(args, path).some((one) => breaks(one, bound))) return { error: "invalid", data: { field: path.split(/[.[]/)[0] } };
+  }
+  return null;
+}
+
 const SHEET = { doc: "2026-01-01-sheet.md", title: "Sheet", pageOfTitle: null, today: "2026-01-01", writable: true };
 const CARD = { doc: "2026-01-01-card.md", locked: false, editing: false, rowsAbove: false };
 export const helloIn = (language, page = "view", permissions = []) => ({
@@ -122,17 +217,23 @@ export const helloIn = (language, page = "view", permissions = []) => ({
   page,
   permissions,
   look: lookIn(language),
-  ...(page === "sheet" && { sheet: SHEET }),
+  ...(page === "sheet" && { sheet: { ...SHEET } }),
   ...(page === "card" && { card: CARD }),
 });
-const pageOf = (entry, { views = [], sheets = [], cards = [], blocks }) => {
-  if (cards.some((one) => one.entry === entry)) return "card";
-  if (sheets.some((one) => one.entry === entry)) return "sheet";
-  if (blocks.some((one) => one.entry === entry)) return "block";
-  if (blocks.some((one) => one.window === entry)) return "block-window";
-  if (blocks.some((one) => one.picture === entry)) return "block-picture";
-  return entry === "index.html" && !views.some((one) => one.entry === entry) ? "main" : "view";
+const pagesOf = (entry, contributes) => {
+  const is = (kind, field = "entry") => added(contributes, kind).some((one) => one[field] === entry);
+  const them = [
+    is("cards") && "card",
+    is("sheets") && "sheet",
+    is("blocks") && "block",
+    is("blocks", "window") && "block-window",
+    is("blocks", "picture") && "block-picture",
+    is("views") && "view",
+    entry === "index.html" && "main",
+  ].filter(Boolean);
+  return them.length > 0 ? them : ["view"];
 };
+const pageOf = (entry, contributes) => pagesOf(entry, contributes)[0];
 export const lookIn = (language) => ({
   theme: Object.fromEntries(TOKENS.map((one) => [one, "#808080"])),
   hues: Object.fromEntries(HUES.map((one) => [one, "#808080"])),
@@ -160,7 +261,7 @@ export const refuses = (why, data = COMES_WITH[why]) => () => {
   throw new Refused(why, data);
 };
 
-export function held({ address, hello, inDocument }) {
+export function held({ address, hello, inDocument, isWhole }) {
   let into = document.body;
   if (inDocument) {
     const sheet = document.createElement("iframe");
@@ -172,6 +273,8 @@ export function held({ address, hello, inDocument }) {
   frame.setAttribute("allow", "");
   frame.style.colorScheme = hello.look.dark ? "dark" : "light";
   frame.referrerPolicy = "no-referrer";
+  // As the window shows it: beside the sidebar and under the header, which leaves somewhere to press outside of it.
+  if (isWhole) Object.assign(frame.style, { position: "fixed", left: "240px", top: "44px", width: "calc(100% - 240px)", height: "calc(100% - 44px)", border: "0" });
   const { port1, port2 } = new MessageChannel();
   const [answers, asked] = [new Map(), []];
   let [hungry, loads] = [null, 0];
@@ -273,18 +376,22 @@ async function served(built, told, uses) {
   return { origin, own, close };
 }
 
-export const answering = ({ told, granted, answers = {}, broken = [] }) => async (entry, method, args = {}, heard = () => {}) => {
+export const answering = ({ told, granted, answers = {}, broken = [] }) => async (entry, method, args = {}, heard = () => {}, page = pageOf(entry, told.contributes)) => {
   const no = (error) => ({ ok: false, error });
-  if (!Object.hasOwn(told.methods, method)) return no("unknown");
+  if (!Object.hasOwn(told.methods, method) || !hasCall(method, page, entry, told.contributes)) return no("unknown");
   if (typeof args !== "object" || args === null || Array.isArray(args)) return no("invalid");
   heard(args);
   const opens = told.methods[method];
   const shut = opens.length > 0 && !opens.some((one) => granted.has(one));
-  const lacked = shut ? opens[0] : told.also?.[method]?.find((one) => !granted.has(one));
+  const asks = (id) => told.permissions.some((one) => one.id === id);
+  const lacked = shut ? (opens.find(asks) ?? opens[0]) : told.also?.[method]?.find((one) => !granted.has(one));
   if (lacked !== undefined) {
-    const ask = told.permissions.some((one) => one.id === lacked) ? "settings" : "never";
+    const ask = asks(lacked) ? "settings" : "never";
     return { ...no("denied"), data: { lacks: { by: "person", permission: lacked, ask } } };
   }
+  const over = tooMuch(method, args);
+  if (over) return { ok: false, ...over };
+  if (method === "block.update" && answers["block.get"]?.asks) return { ...no("unfit"), data: COMES_WITH.unfit };
   const block = told.contributes.blocks.find((one) => [one.entry, one.window, one.picture].includes(entry));
   const answer = Object.hasOwn(answers, method) ? answers[method] : BY_NAME.includes(method) ? refuses("missing") : ANSWERS[method];
   if (answer === undefined) return no("failed");
@@ -324,19 +431,20 @@ export async function simulated({ built, told, without = [], answers = {}, langu
 
   const answered = answering({ told, granted, answers, broken });
 
-  const taken = async (page, entry, { id, method, args }) => {
+  const taken = async (page, entry, kind, { id, method, args }) => {
     const call = { method, args: null, refused: null };
     calls.push(call);
-    const said = await answered(entry, method, args, (read) => (call.args = read));
+    const said = await answered(entry, method, args, (read) => (call.args = read), kind);
     if (!said.ok) call.refused = said.error;
     await page.evaluate(([to, what]) => window.tisty.reply(to, what), [id, wired(said)]);
   };
 
-  const hearing = async (page, entry) => {
-    for (;;) taken(page, entry, await page.evaluate(() => window.tisty.next())).catch(() => {});
+  const hearing = async (page, entry, kind) => {
+    for (;;) taken(page, entry, kind, await page.evaluate(() => window.tisty.next())).catch(() => {});
   };
 
-  const open = async (entry) => {
+  const open = async (entry, { page: kind = pageOf(entry, told.contributes), sheet } = {}) => {
+    if (!pagesOf(entry, told.contributes).includes(kind)) throw new Error(`manifest.json does not open ${entry} as a page of kind ${kind}`);
     const page = await browser.newPage();
     pages.push(page);
     await page.addInitScript({ path: SEAL });
@@ -345,16 +453,20 @@ export async function simulated({ built, told, without = [], answers = {}, langu
     page.on("console", (one) => one.type() === "error" && said.add(one.text()));
     page.on("pageerror", (one) => said.add(String(one)));
     await page.goto(`${server.origin}/`);
-    const inDocument = told.contributes.blocks.some((one) => one.entry === entry);
-    await page.evaluate(held, { address: server.own + entry, hello: helloIn(language, pageOf(entry, told.contributes), [...granted]), inDocument });
-    hearing(page, entry).catch(() => {});
+    const inDocument = kind === "block";
+    const hello = helloIn(language, kind, [...granted]);
+    if (sheet && !hello.sheet) throw new Error(`${entry} is not the page of a sheet`);
+    if (sheet) Object.assign(hello.sheet, sheet.doc === null && { title: null }, sheet);
+    const isWhole = ["view", "block-window"].includes(kind) || (kind === "sheet" && told.contributes.sheets?.some((one) => one.entry === entry && one.layout === "own"));
+    await page.evaluate(held, { address: server.own + entry, hello, inDocument, isWhole });
+    hearing(page, entry, kind).catch(() => {});
     const loaded = (await within(ANSWER_MS, page.evaluate(() => window.tisty.loaded))) === true;
     return {
       page,
       said,
       loaded,
       frame: page.frames().find((one) => one.url().startsWith(server.own)),
-      ask: (method, args) => within(ANSWER_MS, page.evaluate(([what, by]) => window.tisty.ask(what, by), [method, args])),
+      ask: (method, args) => within(waitsFor(method), page.evaluate(([what, by]) => window.tisty.ask(what, by), [method, args])),
       wentAway: async () => (await page.evaluate(() => window.tisty.loads())) > 1,
     };
   };
@@ -378,6 +490,17 @@ export async function simulated({ built, told, without = [], answers = {}, langu
   return { open, close, calls, scripts };
 }
 
+/// Looks again until it is so: what a page asks of Tisty, or draws, comes a moment after what set it off.
+export async function eventually(isSo, what) {
+  let isOver = false;
+  const looking = async () => {
+    while (!isOver && !(await isSo())) await new Promise((done) => setTimeout(done, 20));
+    return true;
+  };
+  const came = await within(EVENTUALLY_MS, looking()).finally(() => (isOver = true));
+  if (!came) throw new Error(`it never came to be that ${what}`);
+}
+
 let told = 0;
 
 export async function tisty(t, { without = [], answers = {}, language = "en", uses = {} } = {}) {
@@ -388,7 +511,7 @@ export async function tisty(t, { without = [], answers = {}, language = "en", us
   for (const id of without) if (!asks.includes(id)) throw new Error(`manifest.json does not ask for ${id}, so nobody can take it away`);
   for (const name of Object.keys(answers)) if (!Object.hasOwn(reading.told.methods, name)) throw new Error(`Tisty has no call named ${name}`);
   const seen = process.env.TISTY_SEEN;
-  const mine = await simulated({ built, told: reading.told, without, answers, language, uses, measured: Boolean(seen) });
+  const mine = await simulated({ built, told: reading.told, without, answers: { ...kept(), ...answers }, language, uses, measured: Boolean(seen) });
   const opened = [];
   t.after(async () => {
     try {
@@ -403,31 +526,36 @@ export async function tisty(t, { without = [], answers = {}, language = "en", us
       }
     }
   });
-  const open = async (entry) => {
+  const open = async (entry, how) => {
     if (!Object.hasOwn(reading.told.headers, entry)) throw new Error(`the package has no ${entry}`);
-    const one = await mine.open(entry);
+    const one = await mine.open(entry, how);
     if (!one.loaded || !(await one.ask("ping", null))) throw new Error(`${entry} did not answer Tisty: ${[...one.said].join("; ") || "it said nothing"}`);
     opened.push(entry);
     return one;
   };
   const views = new Map();
   let behind;
+  const main = async () => {
+    if (!behind || (await behind).page.isClosed()) behind = open("index.html", { page: "main" });
+    return behind;
+  };
   const reply = async (one, method, args) => {
     const said = await one.ask(method, args);
-    if (!said) throw new Error(`the plugin did not answer ${method} in ${ANSWER_MS / 1000} s`);
+    if (!said) throw new Error(`the plugin did not answer ${method} in ${waitsFor(method) / 1000} s`);
     return { ok: said.ok, value: said.ok ? said.value : null, refused: said.ok ? null : { message: said.error?.message ?? "failed", data: said.error?.data ?? null } };
   };
   return {
     calls: mine.calls,
-    open: async (entry) => {
-      const one = await open(entry);
+    asked: (method) => mine.calls.filter((one) => one.method === method),
+    open: async (entry, how) => {
+      const page = how?.page ?? pageOf(entry, reading.told.contributes);
+      const one = await (page === "main" ? main() : open(entry, how));
       views.set(one.frame, one);
       return one.frame;
     },
     ask: (view, method, args = null) => reply(views.get(view), method, args),
-    command: async (command) => {
-      behind ??= open("index.html");
-      return (await reply(await behind, "command.run", { command })).ok;
+    command: async (command, on = {}) => {
+      return (await reply(await main(), "command.run", { ...on, command })).ok;
     },
   };
 }

@@ -399,13 +399,13 @@ fn a_file_exactly_at_the_body_limit_is_read() {
 }
 
 #[test]
-fn a_file_that_is_not_utf8_is_invalid() {
+fn a_file_that_is_not_utf8_is_unfit_and_says_why() {
     let home = tempfile::tempdir().unwrap();
     put(home.path(), ".claude/skills/bin.md", &[0xff, 0xfe, b'a']);
 
     assert_eq!(
         read_one(home.path(), "{home}/.claude/skills/bin.md"),
-        Err(Refused::Invalid)
+        Err(Refused::For(Cause::NotText))
     );
 }
 

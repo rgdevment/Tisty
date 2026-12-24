@@ -27,7 +27,7 @@ const zipped = (name, bytes) => deflateRawSync(bytes).length + 76 + 2 * Buffer.b
 const CLOSING = 22;
 
 // From when, never until when: every later Tisty with the same major number runs it.
-const FIRST = /^>=\s*\d+(?:\.\d+(?:\.\d+(?:-[\dA-Za-z.-]+)?)?)?$/;
+const FIRST = /^>=\s*(\d+)(?:\.(\d+)(?:\.(\d+)(?:-[\dA-Za-z.-]+)?)?)?$/;
 const STARTS = /^starts\/[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
 const TONGUES = ["es", "en", "fr"];
 
@@ -86,11 +86,69 @@ function unstartable(contributes, bytes, limits) {
   return wrong;
 }
 
+const MOST = {
+  bars: "barsMost",
+  blocks: "blocksMost",
+  captures: "capturesMost",
+  cards: "cardsMost",
+  commands: "commandsMost",
+  settings: "settingsMost",
+  sheets: "sheetsMost",
+  trees: "treesMost",
+  views: "viewsMost",
+};
+const MOST_BESIDE = { bundles: "bundlesMost", documents: "documentsMost", linked: "linkedMost", uses: "usesMost" };
+
+/// What the manifest says past what Tisty takes, and each icon or colour that is none of Tisty's.
+export function misfit(said) {
+  const { limits, ...names } = RULES.manifest;
+  const contributes = said.contributes ?? {};
+  const wrong = [];
+  const counted = (what, all, most) => {
+    if ((all ?? []).length > most) wrong.push(`manifest.json has ${all.length} in ${what}, over the ${most} it may`);
+  };
+  const worded = (what, text, most) => {
+    if (typeof text === "string" && [...text].length > most) wrong.push(`${what} has ${[...text].length} characters, over the ${most} it may`);
+  };
+  const drawn = (what, name, list) => {
+    if (typeof name === "string" && !names[list].includes(name)) wrong.push(`${what} is "${name}", which is none of manifest.${list} in sdk/rules.json`);
+  };
+  worded("its id", said.id, limits.idCharacters);
+  worded("its name", said.name, limits.nameCharacters);
+  worded("its description", said.description, limits.descriptionCharacters);
+  for (const { id, why } of said.permissions ?? []) worded(`the why of ${id}`, why, limits.whyCharacters);
+  for (const [kind, limit] of Object.entries(MOST_BESIDE)) counted(kind, said[kind], limits[limit]);
+  for (const [kind, limit] of Object.entries(MOST)) counted(`contributes.${kind}`, contributes[kind], limits[limit]);
+  for (const kind of ["bars", "blocks", "captures", "cards", "commands", "create", "settings", "views"]) {
+    for (const one of contributes[kind] ?? []) {
+      const name = `${one.id ?? one.language} of ${kind}`;
+      worded(`the title of ${name}`, one.title, kind === "settings" ? limits.settingTitleCharacters : limits.titleCharacters);
+      drawn(`the icon of ${name}`, one.icon, "icons");
+    }
+  }
+  for (const { id, folder } of contributes.create ?? []) {
+    drawn(`the icon of the folder of ${id}`, folder?.icon, "folder_icons");
+    drawn(`the hue of the folder of ${id}`, folder?.hue, "folder_hues");
+  }
+  return wrong;
+}
+
 /// Whether the id is one this plugin may have: Tisty keeps some for its own, which take no other.
 export function misnamed(id, official = false) {
   const own = RULES.reserved.includes(id) || id.startsWith(RULES.reserved_prefix);
   if (own === official) return [];
   return [own ? `the id "${id}" belongs to a plugin of Tisty` : `the id "${id}" is not one of Tisty's own`];
+}
+
+/// Whether it asks for a Tisty that came before the API it is written for. A candidate counts as its release.
+export function tooEarly({ api, tisty }, since = RULES.since) {
+  const first = since[String(api).split(".", 2).join(".")];
+  const asked = FIRST.exec(tisty)?.slice(1).map((one) => Number(one ?? 0));
+  if (!first || !asked) return [];
+  const known = first.split(".").map(Number);
+  const at = known.findIndex((one, place) => one !== asked[place]);
+  if (at < 0 || asked[at] > known[at]) return [];
+  return [`manifest.json says "${tisty}" as its tisty, and the first that has the API ${api} is ${first}: an older one would install the plugin and lack its calls, so say ">=${first}"`];
 }
 
 export function read(built) {
@@ -110,11 +168,15 @@ export function read(built) {
   if (names.length > limits.files) refused.push(`the package has ${names.length} files, over the ${limits.files} it may`);
   for (const [name, one] of bytes) if (one.length > limits.file_bytes) refused.push(`${name} is over ${limits.file_bytes} bytes`);
 
-  if (!FIRST.test(said.tisty)) refused.push(`manifest.json says "${said.tisty}" as its tisty, and it says only the first Tisty the plugin runs on, as ">=1.60.0"`);
+  if (!FIRST.test(said.tisty)) refused.push(`manifest.json says "${said.tisty}" as its tisty, and it says only the first Tisty the plugin runs on, as ">=${Object.values(RULES.since)[0]}"`);
 
   const asks = new Set(said.permissions.map((one) => one.id));
   const known = new Map(RULES.permissions.map((one) => [one.id, one]));
   for (const id of asks) if (!known.has(id)) refused.push(`this version of Tisty offers no permission called "${id}"`);
+  for (const { id, required } of said.permissions) {
+    if (required && known.get(id)?.optional_only) refused.push(`${id} is one the person may always refuse: ask for it with "required": false`);
+  }
+  refused.push(...misfit(said));
   const contributes = { commands: [], views: [], bars: [], blocks: [], settings: [], ...said.contributes };
   const entries = new Set([
     ...(contributes.commands.length > 0 || added(contributes, "captures").length > 0 || added(contributes, "trees").length > 0 || said.awake || asks.has("share.provider") || (asks.has("events.hear") && contributes.views.length === 0) ? [MAIN] : []),

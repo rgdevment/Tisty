@@ -5,7 +5,7 @@ import type { OFFICIAL_ICONS } from "./officialIcons";
 export const OFFICIAL_WHY = {
   diary: "welcomePluginDiaryWhy",
   ideas: "welcomePluginIdeasWhy",
-  brain: "welcomePluginBrainWhy",
+  brainsty: "welcomePluginBrainWhy",
   diagrams: "welcomePluginDiagramsWhy",
   agents: "welcomePluginAgentsWhy",
 } as const satisfies Record<keyof typeof OFFICIAL_ICONS, Word>;

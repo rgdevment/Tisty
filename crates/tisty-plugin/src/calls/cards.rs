@@ -193,7 +193,7 @@ impl Described for CardCopyPath {
 
 impl Described for CardChanged {
     const TEXT: Text = Text {
-        summary: "Tells a card to look at its document again.",
+        summary: "Tells the card over a document of the AGENTS folder to look at it again.",
         description: "It comes when any of these changes, and with the same ones when the words or the files of the document did. The first ones come in the hello of the page, as card. Another document is another page.",
         who: Who::Plugin,
         since: "1.0",

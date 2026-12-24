@@ -20,11 +20,51 @@ export interface PluginCommand {
   readonly title: string;
 }
 
+// Who draws the header of a view: Tisty, with its title and the name of the plugin, or its own page. With "own" Tisty
+// keeps only the strip on top that moves the window, 44 px high, and says at its right end which plugin shows the view,
+// unless it is one of Tisty's own.
+export type ViewHeader = "tisty" | "own";
+
+// What stands over a view while it opens. "tisty" is what any view has: Tisty's own wait, seen only past 300 ms and until
+// the page has read what it asked for. With "own" the page paints its own from the start. With "until-asked" Tisty covers
+// the view from the start until its page has asked for all of `ahead`, so it paints itself first and then asks.
+export type ViewOpening = "tisty" | "own" | "until-asked";
+
+// The reads a view may have made ahead: none needs an id the manifest cannot know.
+export type AheadMethod =
+  | "tasks.list"
+  | "tasks.listLists"
+  | "docs.list"
+  | "docs.listFolders"
+  | "links.getNetwork"
+  | "store.get"
+  | "store.list"
+  | "settings.get"
+  | "sync.check"
+  | "agents.check"
+  | "agents.list"
+  | "agents.getWaiting"
+  | "agents.getMeters";
+
+// A read Tisty makes while the page still loads. The page asks for it as for any other, with the same arguments, and gets
+// that answer. It is made only while the person allows its permission, and let go when the page has not asked within 10 s.
+export interface PluginAhead {
+  readonly method: AheadMethod;
+  // Left out when it takes none. Tisty adds `near` to `links.getNetwork` when it told the page one.
+  readonly args?: Readonly<Record<string, unknown>>;
+}
+
 export interface PluginView {
   readonly id: string;
   readonly title: string;
   readonly icon: string;
   readonly entry: string;
+  // Left out, "tisty".
+  readonly header?: ViewHeader;
+  // Up to three, each method once.
+  readonly ahead?: readonly PluginAhead[];
+  // Left out, "tisty". "until-asked" needs `ahead`.
+  readonly opening?: ViewOpening;
 }
 
 export interface PluginBarItem {
@@ -84,7 +124,7 @@ export type PluginSetting = {
 
 // A mode of the quick capture, beside Tisty's own, under ui.capture. The window, its keys and the field are Tisty's:
 // the plugin hears nothing until the person keeps the words, and then only those kept in its own mode, sent to its main
-// page as a `capture` call. `to` tells the person where they go. `most` holds them to that many characters.
+// page as a `capture.keep` call. `to` tells the person where they go. `most` holds them to that many characters.
 export interface PluginCapture {
   readonly id: string;
   readonly title: string;
@@ -95,7 +135,7 @@ export interface PluginCapture {
 }
 
 // The page that shows the documents of a type: one the plugin declares, under ui.sheets, or one it does not, under the
-// risky ui.sheets-others, which a loose package may not hold. Each kind is asked for by a permission of its own. With
+// risky ui.sheets-others. Each kind is asked for by a permission of its own. With
 // "own" the page draws the document; with "days", for a type written by days, Tisty draws them and the page sits above
 // them and says its height with `sheet.resize`. Tisty always draws who shows it and a way out to the document as any other,
 // and opens it so when the plugin may not read it, or write it where the type is not its own.
@@ -146,6 +186,14 @@ export interface PluginTreeAction extends PluginChoice {
   readonly command: string;
 }
 
+// The reads a card may have made ahead, of the document it is of.
+export type CardAheadMethod = "docs.get" | "links.getCard" | "agents.get";
+
+// As `PluginAhead`, but its arguments are never said: Tisty gives the `id` of the document. Let go after 1 s.
+export interface PluginCardAhead {
+  readonly method: CardAheadMethod;
+}
+
 // A card over the text of each document in a folder Tisty itself knows, under ui.cards, for a plugin that reads that folder.
 // Tisty always draws above it what the document is, whose, how it stands and all the person approves, and under the text its
 // own buttons. The card of one of Tisty's own plugins takes the place of the rest; any other comes after it, under its name.
@@ -154,6 +202,8 @@ export interface PluginCard {
   readonly title: string;
   readonly root: "agents";
   readonly entry: string;
+  // Up to three, each method once.
+  readonly ahead?: readonly PluginCardAhead[];
 }
 
 export interface PluginSettingWords {

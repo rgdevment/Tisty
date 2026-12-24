@@ -148,7 +148,9 @@ pub struct AgentsCreateHook {
     #[serde(default)]
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "Its name, as a file. Only with new, as all that follows.")
+        schemars(
+            description = "Its name, as a file. Only with new, as every other but kind and key."
+        )
     )]
     pub name: Maybe<Text<LONGEST_NAME>>,
     #[serde(default)]

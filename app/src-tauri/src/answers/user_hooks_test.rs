@@ -198,6 +198,22 @@ fn registering_needs_the_print_just_shown_and_a_hook_that_waits() {
 }
 
 #[test]
+fn a_hook_nobody_takes_says_whether_its_agents_are_missing_or_lack_its_moment() {
+    let row = |takes, sought: Option<&str>| AgentHook {
+        takes,
+        installed: sought.is_none(),
+        sought: sought.map(str::to_string),
+        ..AgentHook::default()
+    };
+    let missing = none_here(&[row(true, Some("claude")), row(true, Some("codex"))]);
+    assert_eq!(missing.code, "agentHookNotFound");
+    assert_eq!(missing.name.as_deref(), Some("claude, codex"));
+
+    let momentless = none_here(&[row(false, None), row(false, Some("codex"))]);
+    assert_eq!(momentless.code, "agentHookNoAgent");
+}
+
+#[test]
 fn a_hook_no_agent_here_can_take_is_refused_and_never_kept_as_registered() {
     let mut room = opened_room();
     let file = hook_in_agents(

@@ -10,7 +10,7 @@ const refresh = oneAtATime(read);
 let list: TaskList = { tasks: null, trouble: null };
 
 const words = () => wordsIn(document.documentElement.lang);
-const drawList = taskList(document.body, { open, retry: refresh });
+const drawList = taskList(document.body, { open: openTask, retry: refresh });
 const draw = () => drawList(list, words());
 
 async function read() {
@@ -25,11 +25,6 @@ async function read() {
   } catch (error) {
     show({ ...list, trouble: saidOf(error) ?? words().failed });
   }
-}
-
-// When it lacks the permission, Tisty itself tells the person and offers it.
-function open(id: string) {
-  openTask(id).catch((why) => console.warn("the task was not opened", why));
 }
 
 function show(next: TaskList) {

@@ -2891,6 +2891,22 @@ fn a_word_on_plugins_dated_before_the_cut_changes_no_reach() {
 }
 
 #[test]
+fn a_call_under_way_ends_when_the_second_permission_it_needs_is_taken_back() {
+    let given = |ids: &[&str]| {
+        let all = ids.iter().map(|id| grant(id, Reach::Everything));
+        holding(all.collect())
+    };
+    let record = given(&["agents.read", "docs.read"]);
+    let approved = Approved::default();
+    assert!(approved.open(record.clone()));
+    assert!(approved.stands(&record, Method::AgentsList));
+
+    approved.renew(given(&["agents.read"]));
+
+    assert!(!approved.stands(&record, Method::AgentsList));
+}
+
+#[test]
 fn a_call_under_way_stands_only_while_what_let_it_in_is_as_it_was() {
     let hosts = |one: &str| Reach::Hosts(vec![one.to_owned()]);
     let mut record = holding(vec![grant("network.fetch", hosts("api.example.com"))]);
@@ -3017,10 +3033,10 @@ fn closing_the_community_closes_loose_and_listed_and_keeps_the_official_sorted()
 fn a_reserved_id_that_is_not_tistys_own_counts_as_community_when_closing() {
     let approved = Approved::default();
     assert!(approved.open(named("agents", Provenance::Loose)));
-    assert!(approved.open(named("brain", Provenance::ReviewedToChangeTisty)));
+    assert!(approved.open(named("brainsty", Provenance::ReviewedToChangeTisty)));
     assert_eq!(approved.close_community(), vec!["agents".to_owned()]);
     assert!(approved.record("agents").is_none());
-    assert!(approved.record("brain").is_some());
+    assert!(approved.record("brainsty").is_some());
 }
 
 fn marked_doc(state: &mut State, docs: &Path, kinds: Option<&[&str]>) -> Ulid {

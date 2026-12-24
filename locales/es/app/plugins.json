@@ -224,6 +224,7 @@
   "pluginBlockStoppedLost": "{{name}} se detuvo y se perdió lo que no habías guardado en esta ventana.",
   "pluginViewStopped": "{{name}} se detuvo y esta vista ya no responde.",
   "pluginViewAgain": "Abrirla de nuevo",
+  "pluginSheetStopped": "{{name}} se detuvo. El documento se ve ahora como cualquier otro.",
   "pluginBlockUnsaved": "Sin guardar",
   "pluginBlockSaved": "Guardado",
   "pluginBlockImageSaved": "Imagen guardada",

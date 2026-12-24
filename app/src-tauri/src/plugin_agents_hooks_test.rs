@@ -210,6 +210,20 @@ fn an_agent_that_is_not_here_is_told_with_the_command_tisty_looked_for() {
 
     assert_eq!(lab.look()["places"][0]["state"], "not-installed");
     assert_eq!(lab.look()["places"][0]["sought"], "claude");
+
+    let args = json!({ "id": lab.file, "on": true });
+    let refused = answered(
+        &lab.lent.session,
+        &lab.record,
+        &lab.place,
+        Method::AgentsSetHook,
+        &args,
+    )
+    .unwrap_err();
+    assert_eq!(refused, Refused::Unfit);
+    let reason = refused.reason.unwrap();
+    assert_eq!(reason.code, "agentHookNotFound");
+    assert_eq!(reason.name.as_deref(), Some("claude"));
 }
 
 #[test]
@@ -754,7 +768,7 @@ fn a_distribution_is_closed_to_the_yes_once_its_permission_is_gone() {
         let refused = worked_out(&session, &lab.record, &lab.place, wish(on));
         assert_eq!(
             refused.err(),
-            Some(lacking("platform.wsl", tisty_plugin::calls::Ask::Never))
+            Some(lacking("platform.wsl", tisty_plugin::calls::Ask::Never).into())
         );
     }
 }
@@ -970,7 +984,7 @@ fn every_word_of_a_found_hook_and_of_its_entry_is_declared() {
     }
     for word in [
         "taken",
-        "putBack",
+        "left-out",
         "changed",
         "waiting",
         "twice",

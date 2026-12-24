@@ -229,7 +229,7 @@ describe("the plugins for who was already welcomed", () => {
 
     expect(drawn(t("welcomePluginDiary"))).toBe(iconOf(OFFICIAL_ICONS.diary));
     expect(drawn(t("welcomePluginIdeas"))).toBe(iconOf(OFFICIAL_ICONS.ideas));
-    expect(drawn(t("welcomePluginBrain"))).toBe(iconOf(OFFICIAL_ICONS.brain));
+    expect(drawn(t("welcomePluginBrain"))).toBe(iconOf(OFFICIAL_ICONS.brainsty));
     expect(drawn(t("welcomePluginDiagrams"))).toBe(iconOf(OFFICIAL_ICONS.diagrams));
     expect(drawn(t("welcomePluginAgents"))).toBe(iconOf(OFFICIAL_ICONS.agents));
   });

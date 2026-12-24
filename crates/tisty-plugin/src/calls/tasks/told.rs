@@ -154,7 +154,7 @@ impl Described for TasksListLists {
 impl Described for TasksCreate {
     const TEXT: Text = Text {
         summary: "Creates a task of the person's in a list the plugin reaches.",
-        description: "From then on the plugin only leaves notes on it, as on any other of theirs. Tisty writes it as this computer's agent, signed by the plugin, and tells the person.",
+        description: "From then on the plugin only leaves notes on it, as on any other of theirs. A plugin kept to one list has to name it. Tisty writes it as this computer's agent, signed by the plugin, and tells the person.",
         who: Who::Tisty,
         since: "1.0",
         result: "written",
@@ -230,7 +230,6 @@ impl Described for TasksAddNote {
 }
 
 impl Described for TasksListNotes {
-    const ALSO: &'static [&'static str] = &["tasks.read"];
     const TEXT: Text = Text {
         summary: "Lists the notes in a task's journal.",
         description: "Newest first, each cut past 10,000 characters. A secret Tisty knows by its shape comes cut out.",
@@ -272,7 +271,6 @@ impl Described for TasksListNotes {
 }
 
 impl Described for TasksListRecords {
-    const ALSO: &'static [&'static str] = &["tasks.read"];
     const TEXT: Text = Text {
         summary: "Lists the pull requests, issues and pending items filed on a task.",
         description: "Each comes as it stands now.",

@@ -22,10 +22,10 @@ vi.mock("../officialPlugins", () => ({
 
 const brain: OpenPlugin = {
   id: BRAIN_PLUGIN,
-  name: "Brain viewer",
+  name: "Brainsty",
   contributes: {
     commands: [],
-    views: [{ id: "brain", title: "Brainsty", icon: "map", entry: "index.html" }],
+    views: [{ id: "brainsty", title: "Brainsty", icon: "map", entry: "index.html" }],
     bars: [],
     blocks: [],
   },
@@ -55,7 +55,7 @@ describe("the native entry of the brain", () => {
   });
 
   it("does not show for a moment, while the plugins load, what the person hid", () => {
-    hide(pluginViewKey(BRAIN_PLUGIN, "brain"));
+    hide(pluginViewKey(BRAIN_PLUGIN, "brainsty"));
     const { result } = renderHook(() => useNativeBrain());
     expect(result.current).toBe(false);
     act(() => setOpen([]));
@@ -64,7 +64,7 @@ describe("the native entry of the brain", () => {
 
   it("stays where no plugin is ever loaded, whatever was hidden before", () => {
     flags.PLUGINS = false;
-    hide(pluginViewKey(BRAIN_PLUGIN, "brain"));
+    hide(pluginViewKey(BRAIN_PLUGIN, "brainsty"));
     expect(renderHook(() => useNativeBrain()).result.current).toBe(true);
   });
 
@@ -87,7 +87,7 @@ describe("the brain once the person turned its plugin off or removed it", () => 
     const drawer = renderHook(() => useBrainDrawer(true)).result;
     act(() => {
       setOpen([]);
-      tellWent(["brain"]);
+      tellWent(["brainsty"]);
     });
     expect([entry.current, drawer.current]).toEqual([false, "gone"]);
 
@@ -110,7 +110,7 @@ describe("the brain once the person turned its plugin off or removed it", () => 
 
   it("is not drawn by Tisty either when the plugins are late", () => {
     vi.useFakeTimers();
-    tellWent(["brain"]);
+    tellWent(["brainsty"]);
     const { result } = renderHook(() => useBrainDrawer(true));
     act(() => vi.advanceTimersByTime(PLUGINS_WITHIN_MS));
     expect(result.current).toBe("gone");

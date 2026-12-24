@@ -77,10 +77,10 @@ async function askedToRun<T extends Shown, R extends ProcessRan, E>(
 ): Promise<E> {
   const claim = await hand.claimToAsk();
   if (!claim) throw handless();
-  if (saidEnough(plugin.id)) return kind.declined;
+  if (saidEnough(plugin)) return kind.declined;
   const looked = (await called(plugin.id, kind.method, args, signal)) as Looked<T>;
   const { ticket, print, ...shown } = looked;
-  if (saidNoTo(plugin.id, print)) return kind.declined;
+  if (saidNoTo(plugin, print)) return kind.declined;
   // A command may have ended while Rust looked, or the gesture gone to another call.
   if (!claim()) throw handless();
   const question = {
@@ -92,12 +92,12 @@ async function askedToRun<T extends Shown, R extends ProcessRan, E>(
   const yes = await waiting(askPerson(question, async () => undefined, signal));
   if (!yes) {
     if (!signal?.aborted) {
-      saidNo(plugin.id, print);
+      saidNo(plugin, print);
       hand.refused();
     }
     return kind.declined;
   }
-  saidYes(plugin.id);
+  saidYes(plugin);
   const start = (call: string) => kind.yes(plugin.id, ticket, call);
   const ended = await waiting(ran(plugin.id, start, signal));
   // The plugin hears of the yes only now, so its room for one more question starts here, and one cut short leaves none.

@@ -1,0 +1,17 @@
+{
+  "name": "Brainsty",
+  "description": "Tes tâches et tes documents dessinés comme un réseau vivant, reliés par les liens entre eux.",
+  "views": { "brainsty": "Brainsty" },
+  "permissions": {
+    "links.read": "Tracer les liens entre les tâches et les documents, et montrer les fichiers liés.",
+    "tasks.read": "Nommer chaque tâche dans le graphe.",
+    "docs.read": "Nommer chaque document dans le graphe.",
+    "docs.locked": "Montrer aussi dans le graphe les documents verrouillés.",
+    "libraries.bundled": "Disposer et dessiner le graphe avec graphology et sigma.",
+    "ui.views": "Ajouter la vue Brainsty.",
+    "ui.open": "Ouvrir ce qui est choisi dans le graphe.",
+    "ui.copy": "Copier le lien de ce qui est choisi dans le graphe.",
+    "store.own": "Retenir si le graphe tourne, si ses voyageurs et les fichiers des agents sont visibles, et si sa légende est ouverte.",
+    "mcp.guide": "Expliquer aux assistants ce que montre le graphe."
+  }
+}

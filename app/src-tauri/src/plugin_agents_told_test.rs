@@ -351,3 +351,20 @@ fn every_word_of_where_a_document_stands_here_is_declared() {
         dashed_as::<AgentHere>(word);
     }
 }
+
+#[test]
+fn a_skill_of_the_folder_several_read_is_shared_and_a_rule_of_codex_is_its_own() {
+    let level = |kind: &str, level: &str| {
+        let mut one = json!({ "kind": kind, "level": level });
+        shared(&mut one);
+        one["level"].as_str().unwrap().to_owned()
+    };
+    assert_eq!(level("skill", "codex"), "shared");
+    assert_eq!(level("skill", "dsh"), "shared");
+    assert_eq!(level("skill", "claude"), "claude");
+    assert_eq!(level("skill", "global"), "global");
+    for own in ["cursor", "gemini", "copilot"] {
+        assert_eq!(level("skill", own), own);
+    }
+    assert_eq!(level("rule", "codex"), "codex");
+}

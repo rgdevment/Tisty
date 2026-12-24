@@ -141,10 +141,7 @@ fn without_either_permission_the_task_is_denied() {
             Some(one) if one.id == "agents.sessions" => "tasks.read",
             _ => "agents.sessions",
         };
-        let told = match lacks {
-            "tasks.read" => Refused::Denied,
-            _ => crate::plugin_bridge::lacks::of(&record, lacks),
-        };
+        let told = crate::plugin_bridge::lacks::of(&record, lacks);
         assert_eq!(planned.err(), Some(told), "{:?}", record.granted);
         if lacks == "tasks.read" {
             assert_eq!(

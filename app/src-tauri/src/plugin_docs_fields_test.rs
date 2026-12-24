@@ -142,17 +142,17 @@ fn a_note_said_false_is_the_same_as_not_sent() {
 }
 
 #[test]
-fn an_entry_with_a_text_over_the_most_a_document_holds_is_invalid_not_too_big() {
+fn an_entry_with_a_text_over_the_most_a_document_holds_is_too_big() {
     let room = room();
     let huge = "a".repeat(BODY_AT_MOST as usize + 1);
 
     assert_eq!(
         room.diary(&diary_only(), &huge).unwrap_err(),
-        Refused::Invalid
+        Refused::TooBig
     );
     assert_eq!(
         room.jot(&scribe(), "Ideas", &huge).unwrap_err(),
-        Refused::Invalid
+        Refused::TooBig
     );
     assert_eq!(room.count(), 0);
 }

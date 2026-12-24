@@ -1,7 +1,7 @@
 use tisty_core::api::syncing::agents::{HookYes, Seen};
 
 use super::hooks_original::sitting;
-use super::user_hooks::{HookLook, Opened, agents_left, hook_of, ledger_at, looked_at};
+use super::user_hooks::{HookLook, Opened, agents_left, hook_of, ledger_at, looked_at, none_here};
 use super::user_hooks::{
     distro_state, opened, place_of, running, state_of, unregistered, yes_kept,
 };
@@ -107,7 +107,7 @@ pub fn registering(
     let hook = hook_of(&open.card, &open.trigger, wsl.as_deref());
     let rows = user_hooks::foreseen(&place, &hook, &open.trigger.agents);
     if !user_hooks::taken(&rows) {
-        return Err(Refusal::of("agentHookNoAgent"));
+        return Err(none_here(&rows));
     }
     let was = ledger.hook_yes(file);
     let leaves = was
