@@ -21,6 +21,7 @@ import {
   SETTINGS_PERMISSION,
   SETTINGS_TIMEOUT_MS,
 } from "./settingsTold";
+import { landed, unlanded } from "./unlanded";
 import { fullOf, writing } from "./writing";
 
 const originAt = (place?: string) => platform.abilities.schemeOrigin("tisty-plugin", place);
@@ -92,7 +93,15 @@ export function mountPlugin(
     methods: { ...wiring.methods, ...asksPermissions(plugin.id, wiring) },
     full: () => fullOf(plugin.id),
     onLined: (work, method, args) => {
-      if (writes(method)) writing(plugin.id, method, args, work);
+      if (writes(method)) {
+        writing(plugin.id, method, args, work);
+        work.then(
+          () => landed(plugin.id, method, args),
+          (why) => {
+            if (bridge.stopped || wiring.away?.()) unlanded(plugin.id, method, args, why);
+          },
+        );
+      }
       wiring.onLined?.(work, method, args);
     },
     onLacking: (method, args, lacks, acting) => {

@@ -24,8 +24,8 @@ use tisty_plugin::record::Installed;
 use tisty_plugin::sheets::may_show;
 
 use crate::answers::laying::held_alone;
-use crate::answers::papers::{book_of, made_with, named_anew, writable};
-use crate::plugin_bridge::why::{because, told};
+use crate::answers::papers::{book_of, made_with, named_anew, unwritten, writable};
+use crate::plugin_bridge::why::{because, told, unread};
 use crate::plugin_bridge::{
     Refused, admitted, caught_up, class_kept, doc_judged, doc_named, doc_writable, folders_up,
     json, linked_to, own_kinds,
@@ -195,7 +195,7 @@ impl Asked<'_> {
         writable(&now.state, &kept.file).map_err(refused)?;
         let class = policy::class_held(&root, &now.state, kept);
         let file = kept.file.clone();
-        let was = docs::read(&root, &file).map_err(|_| Refused::Failed)?;
+        let was = docs::read(&root, &file).map_err(unread)?;
         let will = docs::settled(&make(&was)?);
         if will.len() as u64 > BODY_AT_MOST {
             return Err(Refused::TooBig.into());
@@ -246,9 +246,9 @@ impl Asked<'_> {
         }
         let made = now.as_plugin(&self.record.id, |now| {
             let made = docs::rewrite(&alone, &now.writer(), &file, &will, &print)
-                .map_err(|_| Refused::Failed)?;
+                .map_err(|why| refused(unwritten(why)))?;
             let docs::Rewrite::Made { whole, .. } = made else {
-                return Err(Refused::Changed);
+                return Err(Refused::Changed.into());
             };
             now.corpus.forget(&file);
             let title = docs::titled(&whole);
@@ -257,7 +257,7 @@ impl Asked<'_> {
             named_anew(now, &alone, book, &file, &title);
             Ok(whole)
         });
-        let whole = made.map_err(|why: Refused| fault_of(&root, &file, why.into()))?;
+        let whole = made.map_err(|why: Fault| fault_of(&root, &file, why))?;
         written(&file, &was, &whole, true)
     }
 
@@ -394,7 +394,7 @@ impl Asked<'_> {
         let root = now.paths.docs();
         let class = policy::class_held(&root, &now.state, kept);
         let file = kept.file.clone();
-        let whole = docs::read(&root, &file).map_err(|_| Refused::Failed)?;
+        let whole = docs::read(&root, &file).map_err(unread)?;
         if (self.stopped)() {
             return Err(Refused::Cancelled.into());
         }
@@ -473,7 +473,10 @@ impl Asked<'_> {
                             kept_inside(now, &file)?;
                             body
                         }
-                        None => String::new(),
+                        None => {
+                            self.sheet_free(now, &root)?;
+                            String::new()
+                        }
                     };
                     let made =
                         crate::answers::brainstorming::jotting(now, alone, words, title, at, roll)
@@ -483,8 +486,23 @@ impl Asked<'_> {
             }
         };
         let (file, was) = self.signing(&mut now, persons, make)?;
-        let whole = docs::read(&root, &file).map_err(|_| Refused::Failed)?;
+        // It is written already: refused for the look back, it would be written again.
+        let whole = docs::read(&root, &file).unwrap_or_else(|_| was.clone());
         written(&file, &was, &whole, !persons)
+    }
+
+    // One that cannot be read now is still the sheet of ideas: it is waited for, and no second one made.
+    fn sheet_free(&self, now: &Session, root: &Path) -> Result<(), Fault> {
+        let last = now.brainstorm.as_deref();
+        let held = now
+            .state
+            .docs
+            .values()
+            .filter(|one| one.page_of.is_none() && !now.state.held_away(one))
+            .filter(|one| one.brainstorm || last == Some(one.file.as_str()))
+            .filter_map(|one| docs::read(root, &one.file).err())
+            .find(tisty_core::Error::held_open);
+        held.map_or(Ok(()), |why| Err(unread(why)))
     }
 
     fn created(&self, asked: &DocsCreate) -> Result<Written, Fault> {

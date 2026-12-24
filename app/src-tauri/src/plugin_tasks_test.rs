@@ -928,3 +928,56 @@ fn a_plugin_may_write_again_once_the_while_is_past() {
     assert_eq!(soon, Err(Refused::Busy));
     assert_eq!(later, Ok(()));
 }
+
+#[test]
+fn a_store_someone_else_holds_refuses_as_busy_and_takes_the_same_write_later() {
+    let (_tmp, paths) = stored();
+    let (_home, task) = seeded(&paths);
+    let (state, _) = replayed(&paths);
+    let record = writer();
+    let args = json!({"task": task.to_string(), "text": "the landlord moved the date"});
+    let write = || {
+        let said = planned(&state, &record, Some(&agent()), Method::TasksAddNote, &args).unwrap();
+        written(&paths, &agent(), &record, said)
+    };
+    let theirs = std::fs::OpenOptions::new()
+        .write(true)
+        .open(paths.store().join(&agent().0).join(".lock"))
+        .unwrap();
+    theirs.lock().unwrap();
+    assert_eq!(write().err().unwrap().why, Refused::Busy);
+
+    theirs.unlock().unwrap();
+    write().unwrap();
+    assert_eq!(replayed(&paths).0.tasks[&task].log.len(), 1);
+}
+
+#[test]
+fn a_write_tried_again_while_the_store_is_busy_spends_one_turn_of_the_pace() {
+    let (_tmp, session) = opened();
+    let record = writer();
+    let create = || {
+        asked_of(
+            &session,
+            &record,
+            Method::TasksCreate,
+            json!({"title": "water"}),
+        )
+    };
+    create().unwrap();
+    let store = held(&session).paths.store();
+    let theirs = std::fs::OpenOptions::new()
+        .write(true)
+        .open(store.join(&agent().0).join(".lock"))
+        .unwrap();
+    theirs.lock().unwrap();
+    let turns = || held(&session).paced.0[&record.id].len();
+    for _ in 0..3 {
+        assert_eq!(create(), Err(Refused::Busy));
+        assert_eq!(turns(), 1);
+    }
+    theirs.unlock().unwrap();
+
+    create().unwrap();
+    assert_eq!(turns(), 2);
+}

@@ -1,11 +1,14 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { copied } from "../api/app";
 import { fill, perCount, t } from "../locales";
+import { sure } from "../sure";
 import { CornerNote, noteTitle, noteWhy } from "../ui/CornerStack";
 import { useHosted } from "./host";
 import { canOf } from "./keeping";
 import { dismissLacking, keepsLacking, type Lacking, useLacking } from "./lacking";
 import type { Found, Thing } from "./opening";
 import { requests } from "./permissions";
+import { letUnlandedGo, type Unlanded, useUnlanded } from "./unlanded";
 import { dismissed, useWrote, type Wrote } from "./wrote";
 
 export const LINGERS = 8000;
@@ -85,12 +88,47 @@ function Missing({ one, name }: { one: Lacking; name: string }) {
   );
 }
 
+// It stays until the person closes it: it may be the only place where their words still are.
+function Lost({ all }: { all: readonly Unlanded[] }) {
+  const [{ plugin, name }] = all;
+  const words = all.flatMap((one) => one.words ?? []).join("\n\n");
+  const [taken, setTaken] = useState("");
+  const safe = words === taken;
+  return (
+    <CornerNote
+      data-unlanded={plugin}
+      go={
+        words
+          ? {
+              label: t(safe ? "asideCopied" : "copyIt"),
+              onClick: () =>
+                void copied(words).then(
+                  () => setTaken(words),
+                  () => undefined,
+                ),
+            }
+          : undefined
+      }
+      later={t("close")}
+      onLater={() =>
+        void (async () => {
+          if (safe || (await sure(t("pluginUnlandedSure")))) letUnlandedGo(plugin);
+        })()
+      }
+    >
+      <span className={noteTitle}>{fill("pluginUnlanded", name)}</span>
+      <span className={noteWhy}>{t(words ? "pluginUnlandedWords" : "pluginUnlandedWhy")}</span>
+    </CornerNote>
+  );
+}
+
 export default function PluginWrote({ onOpen }: Props) {
   const wrote = useWrote();
   const lacking = useLacking();
+  const unlanded = useUnlanded();
   const { plugins } = useHosted();
   useEffect(() => keepsLacking(plugins), [plugins]);
-  if (wrote.length === 0 && lacking.length === 0) return null;
+  if (wrote.length === 0 && lacking.length === 0 && unlanded.length === 0) return null;
   const first = lacking.filter(
     (one, at) => lacking.findIndex((other) => other.plugin === one.plugin) === at,
   );
@@ -102,6 +140,9 @@ export default function PluginWrote({ onOpen }: Props) {
       ))}
       {first.map((one) => (
         <Missing key={one.plugin} one={one} name={nameOf(one.plugin)} />
+      ))}
+      {[...new Set(unlanded.map((one) => one.plugin))].map((plugin) => (
+        <Lost key={plugin} all={unlanded.filter((one) => one.plugin === plugin)} />
       ))}
     </>
   );

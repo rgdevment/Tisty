@@ -25,6 +25,7 @@ import { namedAfter, saves } from "./saving";
 import { nameless } from "./saying";
 import { tellsDone } from "./tellsDone";
 import { tended } from "./tended";
+import { writesEnded } from "./writing";
 
 export const BLOCK_GET = "block.get";
 export const BLOCK_UPDATE = "block.update";
@@ -269,6 +270,7 @@ export default function BlockWindow({ shown, onAgain }: Props) {
           if (!bridge.stopped && !answered(error)) throw error;
         });
       await told;
+      await writesEnded(plugin.id);
     };
     // A page that stays silent is not told of: Tisty stops waiting by itself, and asks the person.
     const leaving = onToldHere("blockLeaving", ({ payload: round }) => {

@@ -17,6 +17,8 @@ use ulid::Ulid;
 
 use crate::housed::Housed;
 
+#[path = "plugin_docs_busy_test.rs"]
+mod busy;
 #[path = "plugin_docs_fields_test.rs"]
 mod fields;
 #[path = "plugin_docs_move_test.rs"]

@@ -73,9 +73,14 @@ pub fn opening(
         by: signing(&session.state),
         writer: &writer,
     };
-    let opened = diary::opened(&maker, &session.state, today, words(session))
-        .map_err(|e| blamed(channel::WINDOW, "the diary could not be opened", e))?;
-    let opening = match opened {
+    let opened =
+        diary::opened(&maker, &session.state, today, words(session)).map_err(|e| {
+            match e.held_open() {
+                true => super::papers::unwritten(e),
+                false => blamed(channel::WINDOW, "the diary could not be opened", e),
+            }
+        })?;
+    let mut opening = match opened {
         diary::Opened::Ready(opening) => opening,
         diary::Opened::Locked { .. } => return Err(Refusal::of("documentLocked")),
         diary::Opened::Waiting { behind } => {
@@ -88,15 +93,22 @@ pub fn opening(
     };
     let made = !opening.ops.is_empty();
     if made {
-        session.commit_all(opening.ops.clone())?;
+        session.commit_all_new(opening.ops.clone())?;
     }
-    let named = diary::named(door, &session.writer(), &opening).map_err(|e| {
-        blamed(
-            channel::WINDOW,
-            "the diary's book could not name its month",
-            e,
-        )
-    })?;
+    opening.page_made |= session.month_unnamed.as_ref() == Some(&opening.page);
+    let named =
+        diary::named(door, &session.writer(), &opening).map_err(|e| match e.held_open() {
+            true => {
+                session.month_unnamed = Some(opening.page.clone());
+                super::papers::unwritten(e)
+            }
+            false => blamed(
+                channel::WINDOW,
+                "the diary's book could not name its month",
+                e,
+            ),
+        })?;
+    session.month_unnamed = None;
     if let Some(whole) = named {
         let hand = signing(&session.state);
         session.retell(&opening.book, &whole, hand);

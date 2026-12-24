@@ -14,7 +14,9 @@
 3 app/src-tauri/src/lib_test.rs
 2 app/src-tauri/src/plugin_agents_resolve_test.rs
 2 app/src-tauri/src/plugin_bridge_lacks_testing.rs
+1 app/src-tauri/src/plugin_docs_busy_test.rs
 2 app/src-tauri/src/plugin_frame_test.rs
+1 app/src-tauri/src/plugin_own_test.rs
 5 app/src-tauri/src/wiring/files_test.rs
 2 app/src-tauri/src/wiring/found_hooks_test.rs
 2 app/src-tauri/src/wiring/gemini_extension_test.rs

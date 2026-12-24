@@ -13,11 +13,11 @@ use tisty_plugin::calls::{Day, Fault, Id, Text};
 use tisty_plugin::record::Installed;
 use ulid::Ulid;
 
-use crate::plugin_bridge::why::failed;
+use crate::plugin_bridge::why::{because, told as failed};
 use crate::plugin_bridge::{Refused, admitted, caught_up, lacks};
 use crate::plugin_docs::Made;
 use crate::to_window::ToWindow;
-use crate::{Session, held};
+use crate::{Refusal, Session, held};
 
 pub const PERMISSION: &str = "tasks.write";
 const A_WHILE: Duration = Duration::from_millis(A_WHILE_MS);
@@ -38,6 +38,17 @@ impl Pace {
         }
         begun.push_back(now);
         Ok(())
+    }
+
+    fn give_back(&mut self, record: &Installed, at: Instant) {
+        let begun = self.0.get_mut(&record.id);
+        if let Some((begun, turn)) = begun.and_then(|all| {
+            all.iter()
+                .rposition(|one| *one == at)
+                .map(|turn| (all, turn))
+        }) {
+            begun.remove(turn);
+        }
     }
 }
 
@@ -92,9 +103,10 @@ pub fn call(
 ) -> Result<Written, Fault> {
     admitted(record, method)?;
     caught_up(session)?;
+    let at = Instant::now();
     let (state, paths, agent) = {
         let mut session = held(session);
-        session.paced.asked(record, Instant::now())?;
+        session.paced.asked(record, at)?;
         let agent = session.seated_agent().cloned();
         (Arc::clone(&session.state), session.paths.clone(), agent)
     };
@@ -104,7 +116,12 @@ pub fn call(
     if stopped() {
         return Err(Refused::Cancelled.into());
     }
-    let written = written(&paths, &agent, record, planned)?;
+    let written = written(&paths, &agent, record, planned).inspect_err(|fault| {
+        // Tisty makes it again by itself while the store is busy: all its tries are one call.
+        if fault.why == Refused::Busy {
+            held(session).paced.give_back(record, at);
+        }
+    })?;
     // It is written already: a look back that failed is the window's next one to make, never a refusal.
     let _ = caught_up(session);
     Ok(written)
@@ -285,6 +302,14 @@ pub fn planned(
     Ok(planned)
 }
 
+fn unwritten(error: tisty_core::Error) -> Fault {
+    let why = Refusal::from(error);
+    match why.code {
+        "storeBusy" => because(Refused::Busy, why),
+        _ => failed(why),
+    }
+}
+
 pub fn written(
     paths: &Paths,
     agent: &DeviceId,
@@ -297,12 +322,12 @@ pub fn written(
     .map_err(|_| Refused::Failed)?;
     let key = tisty_core::signing::mine(paths, agent);
     let mut store = Store::open(paths.store(), agent.clone())
-        .map_err(failed)?
+        .map_err(unwritten)?
         .signing_with(key)
         .speaking_through(Some(tisty_core::api::mcp::agent::through_plugin(
             &record.id,
         )));
-    store.write_batch(planned.ops).map_err(failed)?;
+    store.write_batch(planned.ops).map_err(unwritten)?;
     tisty_core::api::syncing::stirring::stir(paths);
     Ok(Written {
         said,

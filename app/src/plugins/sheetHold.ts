@@ -104,7 +104,7 @@ export function holdOn(shown: Shown, methods: Record<string, Method>): Hold {
     if (text !== null) void queued(file, land);
   };
   const holding = () => text !== null;
-  const forgotten = keepsWords(plugin, holding);
+  const forgotten = keepsWords(plugin, doc, holding);
   const letGo = holds(flush, { holding });
   const gone = () => {
     letGo();
