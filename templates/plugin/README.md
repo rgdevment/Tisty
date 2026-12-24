@@ -30,15 +30,29 @@ sdk/              how it talks to Tisty and looks like it: build on it, do not e
 A folder is there only when it holds something. What each one may take from is
 checked by `npm run check`.
 
-## How it acts
+## How a press reaches Tisty and comes back
 
-1. You run "Add a task to review the open ones". Tisty tells `src/index.ts`,
-   which gives it to `src/handlers/add-review.ts`.
-2. The handler counts your open tasks and creates one, both through
-   `src/api/tasks.ts`.
-3. Tisty tells every page that a task changed. `src/view.ts` reads them again,
-   and `src/ui/task-list.ts` draws them, or says why it could not and lets you
-   try again.
+1. You press a task. `src/ui/task-list.ts` drew it, and only tells `src/view.ts`
+   which one it was.
+2. `view.ts` asks to open it through `src/api/tasks.ts`, the only folder that
+   calls Tisty.
+3. `sdk/bridge.ts` sends the call as a message, the one way out a page has.
+4. Tisty looks at whether you gave the plugin `ui.open`, opens the task and
+   answers. If you did not, it tells you and offers it.
+5. The answer comes back to `view.ts`: it was done, or it was refused and why.
+
+A command goes the other way: Tisty tells `src/index.ts`, which gives it to its
+file in `src/handlers/`. That one adds the task, Tisty tells every page that
+something changed, and `view.ts` reads and draws again.
+
+## What a plugin does not do
+
+- It has no server and no code outside its pages. What needs one is Tisty's.
+- It reaches no file, no network and no other plugin, save what a permission of
+  its manifest opens and the person gives.
+- It does not keep anything by itself: what has to last goes to Tisty.
+- It does not choose how Tisty looks: it wears the look of now, through
+  `sdk/look.css`, and speaks the language of Tisty, from `src/words/`.
 
 ## Work on it
 
