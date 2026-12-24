@@ -1,7 +1,7 @@
 import mermaid from "mermaid";
 import { beforeAll, describe, expect, it } from "vitest";
 import { type Flow, readFlow, writeFlow } from "../src/flow";
-import type { FlowAltered } from "../src/flowing";
+import { type FlowAltered, groupRenamed } from "../src/flowing";
 import { laneAdded, laneMoved, laneResized, regrouped } from "../src/flowlanes";
 import { looksOf, nodeStyled } from "../src/flowstyles";
 import {
@@ -235,5 +235,39 @@ describe("lining up shapes", () => {
       const moves = alignedMoves(RECTS, ["A", "B", "Z"], how as "left");
       expect(moves.map((one) => `${one.x} ${one.y}`).join(" | "), case_).toBe(where);
     }
+  });
+});
+
+describe("a lane named by several words and no id", () => {
+  const flowOf = (rest = "") =>
+    readFlow(unfolded(`flowchart LR⏎  subgraph one two⏎    A --> B⏎  end${rest}`)) as Flow;
+
+  it.each([
+    ["", "g1"],
+    ["⏎  subgraph g1 [Otro]⏎    C⏎  end", "g2"],
+    ["⏎  g1[Otro]", "g2"],
+    ["⏎  g1[Otro]⏎  subgraph g2 [Más]⏎    C⏎  end", "g3"],
+  ])("takes an id nothing else has when renamed, beside %j", async (rest, id) => {
+    const flow = flowOf(rest);
+
+    const made = groupRenamed(flow, "one two", "Three (four)");
+    const text = written(flow, made);
+    const read = readFlow(text) as Flow;
+
+    expect(text).toContain(`subgraph ${id} ["Three (four)"]`);
+    expect(made.picked).toEqual({ kind: "group", id });
+    expect(await valid(text)).toBe(true);
+    expect(read.groups.find((one) => one.id === id)?.title).toBe("Three (four)");
+    expect(
+      read.nodes.filter((one) => one.id === "A" || one.id === "B").map((one) => one.group),
+    ).toEqual([id, id]);
+  });
+
+  it("keeps an id of one word", () => {
+    const flow = readFlow(unfolded("flowchart LR⏎  subgraph Solo⏎    A⏎  end")) as Flow;
+
+    expect(written(flow, groupRenamed(flow, "Solo", "Two words"))).toContain(
+      "subgraph Solo [Two words]",
+    );
   });
 });

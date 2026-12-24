@@ -1,11 +1,9 @@
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { adopt } from "../locales";
 import { HUE_TOKENS, lookNow, onLook, THEME_TOKENS } from "../plugins/look";
+import { above } from "./above";
 
-const here = dirname(fileURLToPath(import.meta.url));
 const root = document.documentElement;
 
 afterEach(() => {
@@ -20,7 +18,7 @@ const flush = () => new Promise<void>((done) => setTimeout(done, 0));
 
 describe("THEME_TOKENS", () => {
   it("matches, in order, the tokens the Rust side names", () => {
-    const source = readFileSync(join(here, "../../../crates/tisty-plugin/src/theme.rs"), "utf8");
+    const source = readFileSync(above("crates/tisty-plugin/src/theme.rs"), "utf8");
     const body = source.slice(source.indexOf("pub fn name(self)"));
     const block = body.slice(0, body.indexOf("\n    }\n"));
     const names = [...block.matchAll(/Self::\w+ => "([^"]+)"/g)].map((one) => one[1]);
