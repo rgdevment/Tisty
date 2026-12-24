@@ -6421,7 +6421,7 @@ fn what_the_person_erased_is_not_filed_again_from_the_same_source() {
         read["result"]["content"][0]["text"]
             .as_str()
             .unwrap()
-            .contains("erased by the person"),
+            .contains("was erased, and stays erased"),
         "{read}"
     );
 

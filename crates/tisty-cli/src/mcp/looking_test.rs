@@ -119,3 +119,36 @@ fn an_agents_drop_is_told_as_the_agents_and_the_persons_as_the_persons() {
     );
     assert!(!how_it_ended(&task).contains("decided not to do it"));
 }
+
+#[test]
+fn what_an_assistant_writes_on_a_task_let_go_meanwhile_is_refused_and_not_lost() {
+    let room = tempfile::tempdir().unwrap();
+    let paths = Paths::new(room.path().join("data"), room.path().join("config"));
+    let device = |id: &str| tisty_core::event::DeviceId(id.into());
+    let open = |id: &str| tisty_core::Store::open(paths.store(), device(id)).unwrap();
+    let id = Ulid::generate();
+    let note = || {
+        vec![tisty_core::Op::TaskLog {
+            id,
+            d: tisty_core::event::LogAdd::new(Ulid::generate(), "the landlord moved the date"),
+        }]
+    };
+    let made = tisty_core::Op::TaskAdd {
+        id,
+        d: tisty_core::event::TaskAdd::new("pay the rent", "a0"),
+    };
+    let mut agent = open("dev_agent");
+    agent.append_batch_tagged(vec![made], false, false).unwrap();
+    assert!(landing(&mut agent, id, note()).is_ok());
+
+    let gone = vec![tisty_core::Op::TaskDelete { id }];
+    open("dev_person")
+        .append_batch_tagged(gone, false, false)
+        .unwrap();
+    let before = agent.read_all().unwrap().len();
+    let Err(Refused::Tool(said)) = landing(&mut agent, id, note()) else {
+        panic!("a note on a task that went has to be refused");
+    };
+    assert!(said.contains("was erased"), "{said}");
+    assert_eq!(agent.read_all().unwrap().len(), before);
+}

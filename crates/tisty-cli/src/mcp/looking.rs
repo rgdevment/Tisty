@@ -953,6 +953,22 @@ pub(super) fn gone(state: &State, said: &str) -> Refused {
     }
 }
 
+/// Writes on a task that still stands with the store held: one let go of meanwhile would swallow it in silence.
+pub(super) fn landing(
+    store: &mut tisty_core::Store,
+    id: TaskId,
+    ops: Vec<tisty_core::Op>,
+) -> Result<(), Refused> {
+    let mut left = None;
+    let written = tisty_core::Pen::write_unless(store, ops, |events| {
+        let went = State::gone_from(events, id);
+        left = went.then(|| gone(&State::replay(events), &id.to_string()));
+        went
+    });
+    written.map_err(hitch)?;
+    left.map_or(Ok(()), Err)
+}
+
 // An agent's word leaves a part open until the person decides, as `brain`'s project view says.
 fn waiting_word(part: &Task) -> Option<&'static str> {
     let word = part.resolved.as_ref().filter(|_| part.is_open())?;

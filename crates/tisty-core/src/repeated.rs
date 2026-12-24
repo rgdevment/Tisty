@@ -200,9 +200,7 @@ pub fn let_go(
         .copied()
         .filter(|task| in_no_document(&docs, *task))
     {
-        let mut store = Store::open(paths.store(), device.clone())?
-            .signing_with(crate::signing::mine(paths, device));
-        let written = store.write_unless(vec![Op::TaskDelete { id: task }], |events| {
+        let written = written_unless(paths, device, task, |events| {
             let state = State::replay(events);
             let twice = repeats(&state).into_iter().any(|(one, others)| {
                 one.id == task
@@ -211,12 +209,28 @@ pub fn let_go(
                         .any(|other| says_nothing_more(events, task, other.id))
             });
             !(twice && untouched(events, agent, task))
-        })?;
-        if written.is_some() {
-            gone.push(task);
+        });
+        match written {
+            Ok(true) => gone.push(task),
+            Ok(false) => {}
+            // The window has to hear of those that went already; this one waits for the next round.
+            Err(_) if !gone.is_empty() => break,
+            Err(why) => return Err(why),
         }
     }
     Ok(gone)
+}
+
+fn written_unless(
+    paths: &Paths,
+    device: &DeviceId,
+    task: TaskId,
+    stays: impl FnOnce(&[Event]) -> bool,
+) -> crate::Result<bool> {
+    let mut store = Store::open(paths.store(), device.clone())?
+        .signing_with(crate::signing::mine(paths, device));
+    let written = store.write_unless(vec![Op::TaskDelete { id: task }], stays)?;
+    Ok(written.is_some())
 }
 
 #[cfg(test)]

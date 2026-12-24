@@ -405,11 +405,7 @@ pub fn written(
         None => {
             let about = planned.about;
             let written = store
-                .write_unless(planned.ops, |events| {
-                    events
-                        .iter()
-                        .any(|one| matches!(&one.op, Op::TaskDelete { id } if *id == about))
-                })
+                .write_unless(planned.ops, |events| State::gone_from(events, about))
                 .map_err(unwritten)?;
             if written.is_none() {
                 return Err(Refused::Missing.into());

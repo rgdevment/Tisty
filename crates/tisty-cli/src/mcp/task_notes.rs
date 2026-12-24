@@ -1,5 +1,4 @@
 use serde_json::{Value, json};
-use tisty_core::Pen;
 use tisty_core::model::{Task, TaskId};
 use tisty_core::{Paths, State, Store};
 
@@ -148,9 +147,7 @@ pub(super) fn noted_on_page(
     let zone = jiff::tz::TimeZone::system().iana_name().map(str::to_string);
     let noted = ulid::Ulid::generate();
     let d = tisty_core::event::LogAdd::new(noted, body.trim()).in_zone(zone);
-    store
-        .write_one(tisty_core::Op::TaskLog { id, d })
-        .map_err(hitch)?;
+    super::looking::landing(store, id, vec![tisty_core::Op::TaskLog { id, d }])?;
     Ok(told(
         format!(
             "{title:?}'s page could not be written just now, so the note is in its History, \
