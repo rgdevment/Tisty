@@ -11,6 +11,7 @@ import {
   held,
   quiet,
   SEQUENCE,
+  said,
 } from "../diagrams.ts";
 
 const MINE = `${SEQUENCE}  B->>A: adios\n`;
@@ -23,7 +24,7 @@ const kinds = (items: readonly { id: string; active?: boolean }[]) =>
 test("the window tells Tisty there is nothing to save and the kind it holds, and draws no header", async (t) => {
   const page = await diagramWindow(t);
 
-  assert.equal(page.nothingToSave(), true);
+  await page.saveable(false);
   assert.equal(await page.text.inputValue(), SEQUENCE);
   assert.deepEqual(kinds(page.items()), ["kind-other"]);
   assert.equal(await page.frame.locator("header").count(), 0);
@@ -52,7 +53,7 @@ test("a closing line break is no change, as Rust writes the text back", async (t
   await page.text.fill("sequenceDiagram\n  A->>B: hola\n");
   await quiet();
 
-  assert.equal(page.nothingToSave(), true);
+  await page.saveable(false);
   assert.equal(asked(page.mine, "block.hold").length, 1);
 });
 
@@ -65,7 +66,7 @@ test("the kind held is named as the text goes from one to another", async (t) =>
   await eventually(() => kinds(page.items()).join() === "kind-other", "not renamed");
 });
 
-test("the text is written once, with no save offered meanwhile, and is saved after", async (t) => {
+test("the text is written once however many times Save is pressed, and is saved after", async (t) => {
   const write = writing();
   const page = await diagramWindow(t, { answers: { "block.update": write.answering } });
   await page.text.fill(MINE);
@@ -74,7 +75,7 @@ test("the text is written once, with no save offered meanwhile, and is saved aft
   await page.save();
   await page.save();
   await eventually(() => page.writes().length === 1, "not written");
-  await page.saveable(false);
+  await page.saveable(true);
   assert.equal(page.holds(), MINE);
 
   write.all[0].answer(null);
@@ -82,7 +83,7 @@ test("the text is written once, with no save offered meanwhile, and is saved aft
   await page.says(null);
   await quiet();
   assert.deepEqual(page.writes(), [{ source: MINE }]);
-  assert.equal(page.nothingToSave(), true);
+  await page.saveable(false);
 });
 
 test("Control and S write, and keep the browser from saving the page", async (t) => {
@@ -153,10 +154,10 @@ test("a refused write is said, stays unsaved and can be tried again", async (t) 
 
   await page.save();
   await eventually(() => write.all.length === 1, "not written");
-  write.all[0].refuse("failed");
+  write.all[0].refuse("denied");
 
   await page.alert.waitFor();
-  assert.equal(await page.alert.textContent(), en.notSaved);
+  assert.equal(await page.alert.textContent(), `${en.notSaved} ${said("denied")}`);
   await page.saveable(true);
   assert.equal(page.holds(), MINE);
 
@@ -301,7 +302,7 @@ test("a refused write for being busy says it could not be saved", async (t) => {
   await page.save();
 
   await page.alert.waitFor();
-  assert.equal(await page.alert.textContent(), en.notSaved);
+  assert.equal(await page.alert.textContent(), `${en.notSaved} ${said("busy")}`);
   assert.equal(await page.button(en.keepMine).count(), 0);
   assert.deepEqual(asked(page.mine, "block.get").length, 1);
 });

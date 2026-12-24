@@ -2,7 +2,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { refuses } from "../../sdk/simulated.mjs";
 import { en } from "../../src/words/en.ts";
-import { argsOf, asked, diagramWindow, eventually, lent, quiet, SEQUENCE } from "../diagrams.ts";
+import {
+  argsOf,
+  asked,
+  diagramWindow,
+  eventually,
+  lent,
+  quiet,
+  SEQUENCE,
+  said,
+} from "../diagrams.ts";
 
 const MINE = `${SEQUENCE}  B->>A: adios\n`;
 const ER =
@@ -148,7 +157,7 @@ test("a failed export is said only while the text is the one it was of", async (
 
   await page.row(en.svg).click();
   await page.alert.waitFor();
-  assert.equal(await page.alert.textContent(), en.notExported);
+  assert.equal(await page.alert.textContent(), en.notWritten);
 
   await page.text.fill(MINE);
   await page.alert.waitFor({ state: "detached" });
@@ -227,5 +236,5 @@ test("a refused copy is said not to have worked", async (t) => {
   await page.row(en.copyImage).click();
 
   await page.alert.waitFor();
-  assert.equal(await page.alert.textContent(), en.notExported);
+  assert.equal(await page.alert.textContent(), said("denied"));
 });
