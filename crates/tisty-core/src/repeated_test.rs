@@ -272,6 +272,7 @@ fn a_clock_set_back_never_makes_what_left_look_new() {
 struct Rounds {
     room: Room,
     aside: std::path::PathBuf,
+    store: std::path::PathBuf,
 }
 
 impl Rounds {
@@ -286,16 +287,12 @@ impl Rounds {
             }];
             room.write(agent, None, host);
         }
-        Self { room, aside }
+        let store = room.paths.store().to_path_buf();
+        Self { room, aside, store }
     }
 
     fn round(&self, state: &State) -> Offering<'_> {
-        Offering::of_a_round(
-            Some(&self.aside),
-            &self.room.paths.store(),
-            "dev_person",
-            state,
-        )
+        Offering::of_a_round(Some(&self.aside), &self.store, "dev_person", state)
     }
 
     fn flushes(&self, during: impl FnOnce(&Room)) -> u64 {
@@ -339,8 +336,7 @@ fn a_round_writes_only_for_a_task_of_a_plugin_that_what_is_kept_would_leave_out(
     std::thread::sleep(std::time::Duration::from_millis(5));
     rounds.room.write("dev_person", None, plain("Buy bread"));
     rounds.room.write("dev_mine", None, plain("Read the mail"));
-    rounds.room.made("dev_theirs", "board", PAGE);
-    assert_eq!(rounds.quiet(), 0, "no plugin made one here");
+    assert_eq!(rounds.quiet(), 0, "no plugin made one");
     assert_eq!(offered(&rounds.aside), first);
 
     let mine = rounds.makes();
@@ -389,6 +385,42 @@ fn a_task_dated_ahead_counts_once_it_goes_out_and_is_not_written_again_each_roun
 }
 
 #[test]
+fn an_assistant_the_log_calls_anothers_still_answers_for_what_it_makes_here() {
+    let rounds = Rounds::new();
+    rounds.quiet();
+    std::thread::sleep(std::time::Duration::from_millis(5));
+    let taken_up = rounds.room.made("dev_theirs", "board", PAGE);
+    assert_eq!(rounds.quiet(), 1);
+    assert!(rounds.covers(taken_up));
+    assert_eq!(rounds.quiet(), 0);
+}
+
+#[test]
+fn a_date_ahead_from_another_computer_never_moves_what_is_kept_past_now() {
+    let rounds = Rounds::new();
+    rounds.quiet();
+    std::thread::sleep(std::time::Duration::from_millis(5));
+    let ahead = ulid::Ulid::from_parts(now() + 3_600_000, 7);
+    let d = TaskAdd::new("Review the change", "a0");
+    let add = vec![Op::TaskAdd { id: ahead, d }];
+    rounds.room.write("dev_theirs", Some("board"), add);
+    assert_eq!(rounds.quiet(), 0);
+    assert!(offered(&rounds.aside) <= Some(now()));
+}
+
+#[test]
+fn an_assistant_made_while_a_round_runs_counts_as_it_ends() {
+    let rounds = Rounds::new();
+    rounds.quiet();
+    let state = rounds.room.state();
+    let round = rounds.round(&state);
+    std::thread::sleep(std::time::Duration::from_millis(5));
+    let mine = rounds.room.made("dev_new", "board", PAGE);
+    drop(round);
+    assert!(rounds.covers(mine));
+}
+
+#[test]
 fn a_log_that_cannot_be_read_back_far_enough_is_said_again_once() {
     let rounds = Rounds::new();
     rounds.quiet();
@@ -413,12 +445,12 @@ fn a_log_that_cannot_be_read_back_far_enough_is_said_again_once() {
     let mut whole = std::fs::read(&active).unwrap();
     whole.extend(b"{\"v\":1,\"ts\":");
     std::fs::write(&active, whole).unwrap();
-    let before = offered(&rounds.aside);
-    drop(rounds.round(&State::replay(&[])));
+    let mine = rounds.room.paths.store().join("dev_mine");
+    let until = offered(&rounds.aside).unwrap();
     assert_eq!(
-        offered(&rounds.aside),
-        before,
-        "no assistant of this computer is known"
+        left_out(&mine, until, u64::MAX),
+        Some(0),
+        "a line cut short"
     );
-    assert!(left_out(&rounds.room.paths.store().join("dev_mine"), before.unwrap()).is_some());
+    assert_eq!(left_out(&mine.join("none"), until, u64::MAX), None);
 }

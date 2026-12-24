@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufRead, Seek, SeekFrom};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use crate::agent::from_a_plugin;
 use crate::event::{DeviceId, Event};
@@ -25,7 +25,15 @@ fn offered(aside: &Path) -> Option<u64> {
 #[must_use]
 pub struct Offering<'a> {
     aside: Option<&'a Path>,
-    round: Option<Vec<PathBuf>>,
+    round: Option<Round<'a>>,
+}
+
+struct Round<'a> {
+    store: &'a Path,
+    device: &'a str,
+    // What the log says of who hosts whom: a computer that took up another history goes on with an assistant it still
+    // calls another's, so this only tells whose clock a date came from.
+    hosts: BTreeMap<DeviceId, DeviceId>,
 }
 
 impl<'a> Offering<'a> {
@@ -36,16 +44,20 @@ impl<'a> Offering<'a> {
     }
 
     /// The same for a round, which comes every few minutes: it writes only when what is kept would leave a task out.
-    pub fn of_a_round(aside: Option<&'a Path>, store: &Path, device: &str, state: &State) -> Self {
-        // Another computer's assistants are its own to answer for, and its clock may run ahead.
-        let ours = |who: &&DeviceId| {
-            let host = state.hosts.get(*who);
-            host.is_none_or(|host| host.0.eq_ignore_ascii_case(device))
-        };
-        let folders = state.assistants.iter().filter(ours);
+    pub fn of_a_round(
+        aside: Option<&'a Path>,
+        store: &'a Path,
+        device: &'a str,
+        state: &State,
+    ) -> Self {
+        let hosts = state.hosts.clone();
         let it = Self {
             aside,
-            round: Some(folders.map(|who| store.join(&who.0)).collect()),
+            round: Some(Round {
+                store,
+                device,
+                hosts,
+            }),
         };
         it.said_if_needed();
         it
@@ -56,15 +68,39 @@ impl<'a> Offering<'a> {
             return;
         };
         let left_out = match (&self.round, offered(aside)) {
-            (Some(folders), Some(until)) => folders
-                .iter()
-                .filter_map(|folder| left_out(folder, until))
-                .max(),
+            (Some(round), Some(until)) => round.left_out(until),
             _ => Some(0),
         };
         if let Some(newest) = left_out {
             said(aside, newest);
         }
+    }
+}
+
+impl Round<'_> {
+    // Listed each time, since an assistant may be made while the round runs. A person's folder holds no task of a plugin.
+    fn left_out(&self, until: u64) -> Option<u64> {
+        let Ok(folders) = std::fs::read_dir(self.store) else {
+            return Some(0);
+        };
+        let mut newest = None;
+        for folder in folders {
+            let Ok(folder) = folder else {
+                return newest.or(Some(0));
+            };
+            let who = DeviceId(folder.file_name().to_string_lossy().into_owned());
+            let is_ours = |host: &DeviceId| host.0.eq_ignore_ascii_case(self.device);
+            if is_ours(&who) || !folder.path().is_dir() {
+                continue;
+            }
+            // Another computer's clock may run ahead, and a date of its own never moves what is kept past now.
+            let dated_until = match self.hosts.get(&who).is_none_or(is_ours) {
+                true => u64::MAX,
+                false => now(),
+            };
+            newest = newest.max(left_out(&folder.path(), until, dated_until));
+        }
+        newest
     }
 }
 
@@ -90,7 +126,7 @@ const READ_BACK: u64 = 64 * 1024;
 
 // The newest task of a plugin past `until`, or 0 where that could not be told: either way it has to be said again. Read
 // from the log itself, since a cached state may lack a line that came as the window wrote its own.
-fn left_out(folder: &Path, until: u64) -> Option<u64> {
+fn left_out(folder: &Path, until: u64, dated_until: u64) -> Option<u64> {
     let segments = match crate::store::segments_in(folder) {
         Ok(segments) => segments,
         Err(crate::Error::Io(why)) if why.kind() == std::io::ErrorKind::NotFound => return None,
@@ -110,6 +146,7 @@ fn left_out(folder: &Path, until: u64) -> Option<u64> {
             }
             if let Op::TaskAdd { id, .. } = &event.op
                 && event.via.as_deref().is_some_and(from_a_plugin)
+                && id.timestamp_ms() <= dated_until
             {
                 newest = newest.max(Some(id.timestamp_ms()));
             }
@@ -132,11 +169,14 @@ fn tail_of(segment: &Path, at_most: u64) -> crate::Result<(Vec<Event>, bool, u64
         std::io::BufReader::new(file).read_until(b'\n', &mut cut)?;
     }
     let from = back + cut.len() as u64;
-    // One line longer than all that is read back: the whole segment then, or every round would say it again.
-    if back == 0 || from >= long {
-        return Ok((crate::store::read_tail(segment, 0)?, true, long));
+    if back > 0 && from < long {
+        let events = crate::store::read_tail(segment, from)?;
+        if !events.is_empty() {
+            return Ok((events, false, long - back));
+        }
     }
-    Ok((crate::store::read_tail(segment, from)?, false, long - back))
+    // A line longer than all that is read back takes the whole segment, or every round would say it again.
+    Ok((crate::store::read_tail(segment, 0)?, true, long))
 }
 
 fn of_one_page(state: &State) -> impl Iterator<Item = Vec<&Task>> {
