@@ -1,16 +1,9 @@
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::Serialize;
 
-use super::Call;
-
-fn there<'de, D: Deserializer<'de>>(from: D) -> Result<Option<String>, D::Error> {
-    Option::deserialize(from)
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "contract", derive(serde::Deserialize, schemars::JsonSchema))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SheetChanged {
-    #[serde(deserialize_with = "there")]
     #[cfg_attr(
         feature = "contract",
         schemars(
@@ -19,7 +12,6 @@ pub struct SheetChanged {
         )
     )]
     pub doc: Option<String>,
-    #[serde(deserialize_with = "there")]
     #[cfg_attr(
         feature = "contract",
         schemars(
@@ -28,7 +20,6 @@ pub struct SheetChanged {
         )
     )]
     pub title: Option<String>,
-    #[serde(deserialize_with = "there")]
     #[cfg_attr(
         feature = "contract",
         schemars(
@@ -49,11 +40,6 @@ pub struct SheetChanged {
         )
     )]
     pub writable: bool,
-}
-
-impl Call for SheetChanged {
-    const NAME: &'static str = "sheet.changed";
-    type Value = ();
 }
 
 #[cfg(feature = "contract")]
