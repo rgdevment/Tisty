@@ -2104,8 +2104,8 @@ export interface TasksCreateArgs {
   readonly list?: string;
   /**
    * The https:// page the task comes from, up to 2000 characters. A page makes one task: with one
-   * already, nothing is written and created is false. Tisty keeps it without tracking, passwords or
-   * keys, and takes GitHub's ways to write a page as one.
+   * already, nothing is written and created is false. One with a password or a key in it is
+   * refused. Tisty keeps it without tracking, and takes GitHub's ways to write a page as one.
    */
   readonly source?: string;
   /** Its first steps, in order: up to 50, each up to 500 characters. */

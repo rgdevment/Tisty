@@ -9666,7 +9666,7 @@
             "type": "string"
           },
           "source": {
-            "description": "The https:// page the task comes from, up to 2000 characters. A page makes one task: with one already, nothing is written and created is false. Tisty keeps it without tracking, passwords or keys, and takes GitHub's ways to write a page as one.",
+            "description": "The https:// page the task comes from, up to 2000 characters. A page makes one task: with one already, nothing is written and created is false. One with a password or a key in it is refused. Tisty keeps it without tracking, and takes GitHub's ways to write a page as one.",
             "maxLength": 2000,
             "minLength": 1,
             "type": "string"
@@ -19888,7 +19888,7 @@
           }
         },
         {
-          "description": "The https:// page the task comes from, up to 2000 characters. A page makes one task: with one already, nothing is written and created is false. Tisty keeps it without tracking, passwords or keys, and takes GitHub's ways to write a page as one.",
+          "description": "The https:// page the task comes from, up to 2000 characters. A page makes one task: with one already, nothing is written and created is false. One with a password or a key in it is refused. Tisty keeps it without tracking, and takes GitHub's ways to write a page as one.",
           "name": "source",
           "required": false,
           "schema": {
@@ -19935,7 +19935,7 @@
         "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
         "busy": "Someone else is writing in the tasks right now, or the plugin changed them too many times in a while.",
         "denied": "The plugin lacks the permission.",
-        "invalid": "The title is missing, a limit is passed, the source is no https:// page, or no list is named by a plugin kept to one.",
+        "invalid": "The title is missing, a limit is passed, the source is no https:// page or carries a key, or no list is named by a plugin kept to one.",
         "missing": "There is no such list, or it is out of the reach of the plugin."
       },
       "x-tisty-limits": {

@@ -1,6 +1,6 @@
 use crate::agent::{a_link_with_a_password, a_secret_of_a_source};
-use crate::record_link::{keepable, secret_params, without_params, without_user};
-use crate::{State, Task, TaskId};
+use crate::record_link::{is_web, secret_params, without_params, without_user};
+use crate::{State, TaskId};
 
 const TRACKING: [&str; 4] = ["notification_referrer_id", "ref_src", "fbclid", "gclid"];
 
@@ -25,14 +25,17 @@ pub fn kept(source: &str) -> (String, Vec<String>) {
     (one, dropped)
 }
 
-/// The web page a source names, as it is kept, or none when it is not one over https.
+/// The web page a source names, as it is kept, or none when it is not one over https. One with a password or a key is
+/// none either: without it, it could be another page.
 pub fn page(source: &str) -> Option<String> {
     let secure = |one: &str| {
         one.get(..8)
             .is_some_and(|scheme| scheme.eq_ignore_ascii_case("https://"))
     };
     let said = Some(source.trim()).filter(|one| secure(one))?;
-    Some(kept(said).0).filter(|one| secure(one) && keepable(one))
+    let (page, dropped) = kept(said);
+    let whole = is_web(&page) && !page.chars().any(|c| c.is_whitespace() || c.is_control());
+    (dropped.is_empty() && secure(&page) && whole).then_some(page)
 }
 
 fn tracking(param: &str) -> bool {
@@ -117,10 +120,11 @@ fn short_page(said: &str) -> Option<String> {
 /// «sereno#1», «sereno: #1» and «Sereno #1» name the same message, and a second filing of one
 /// is a duplicate however it was written.
 pub fn alike(source: &str) -> String {
-    let one = kept(source).0.to_lowercase();
-    if let Some(page) = web_page(&one) {
+    let one = kept(source).0;
+    if let Some(page) = web_page(&with_its_host_low(&one)) {
         return page;
     }
+    let one = one.to_lowercase();
     let mut out = String::with_capacity(one.len());
     let mut space = false;
     for c in one.chars() {
@@ -140,6 +144,19 @@ pub fn alike(source: &str) -> String {
         }
     }
     out
+}
+
+// Only a host is the same in any case: past it, one letter can name another page. GitHub tells no case apart.
+fn with_its_host_low(link: &str) -> String {
+    let start = link.find("://").map_or(0, |at| at + 3);
+    let end = link[start..]
+        .find(['/', '?', '#'])
+        .map_or(link.len(), |at| start + at);
+    let low = link[..end].to_ascii_lowercase();
+    match low.as_str() {
+        "https://github.com" => link.to_lowercase(),
+        _ => format!("{low}{}", &link[end..]),
+    }
 }
 
 /// A link names one page whatever its anchor or closing slash; its query or a route after `#`
@@ -167,18 +184,22 @@ fn web_page(link: &str) -> Option<String> {
     Some(page)
 }
 
-// Spellings of one source filed apart before they were read alike: the live one answers for all.
+// Spellings of one source filed apart before they were read alike: the live one answers for all, and one the person let
+// go only when there is no other.
 pub fn already(state: &State, source: &str) -> Option<TaskId> {
     let want = one_number(&alike(source));
-    state
-        .sourced
-        .iter()
-        .filter(|(one, _)| one_number(&alike(one)) == want)
-        .map(|(_, id)| *id)
-        .max_by_key(|id| {
-            let open = state.tasks.get(id).is_some_and(Task::is_open);
-            (open, !state.is_erased(*id), *id)
-        })
+    let same = |one: &str| one_number(&alike(one)) == want;
+    let here = state
+        .tasks
+        .values()
+        .filter(|task| task.source.as_deref().is_some_and(same))
+        .max_by_key(|task| (task.is_open(), !task.folded(), task.id))
+        .map(|task| task.id);
+    here.or_else(|| {
+        let gone = state.sourced.iter().filter(|(one, _)| same(one));
+        gone.map(|(_, id)| *id)
+            .max_by_key(|id| (!state.is_erased(*id), *id))
+    })
 }
 
 // On GitHub a pull request and an issue share their numbers, and `owner/repo#n` names either.

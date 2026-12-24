@@ -1082,6 +1082,40 @@ fn a_task_the_person_let_go_is_not_made_again_and_nothing_of_it_is_told() {
 }
 
 #[test]
+fn one_still_standing_answers_before_a_newer_one_the_person_dropped() {
+    let mut state = seated();
+    let [first, second] = [(); 2].map(|()| {
+        let id = Ulid::generate();
+        let mut d = TaskAdd::new("Review", "a0");
+        d.source = Some(PULL.to_owned());
+        put(&mut state, &person(), Op::TaskAdd { id, d });
+        id
+    });
+    put(
+        &mut state,
+        &person(),
+        Op::TaskDrop {
+            id: second.max(first),
+        },
+    );
+    put(
+        &mut state,
+        &person(),
+        Op::TaskDone {
+            id: second.min(first),
+            filled: false,
+        },
+    );
+
+    let told = already_there(&state, &writer(), PULL)
+        .unwrap()
+        .unwrap()
+        .said;
+    let standing = second.min(first).to_string();
+    assert_eq!(told, json!({ "id": standing, "created": false }));
+}
+
+#[test]
 fn one_made_by_someone_else_out_of_reach_is_known_and_its_id_is_not_told() {
     let mut state = seated();
     let (mine, other) = (list(&mut state, "Mine"), list(&mut state, "Other"));
@@ -1131,7 +1165,7 @@ fn the_store_is_looked_at_again_before_writing_one_planned_with_old_eyes() {
 }
 
 #[test]
-fn a_source_is_a_page_over_https_and_goes_in_without_its_keys() {
+fn a_source_is_a_page_over_https_and_goes_in_without_who_follows_it() {
     let mut state = seated();
     for wrong in [
         "http://example.com/a",
@@ -1143,6 +1177,7 @@ fn a_source_is_a_page_over_https_and_goes_in_without_its_keys() {
         "https://",
         "https://example.com/a b",
         "file:///C:/notes.md",
+        "https://example.com/invite?token=aaa",
         "",
     ] {
         let fault = fault_of(
@@ -1162,7 +1197,7 @@ fn a_source_is_a_page_over_https_and_goes_in_without_its_keys() {
     );
     assert_eq!(fault, Fault::invalid("source"));
 
-    let kept = "https://ana:pass@example.com/a?token=ghp_abcdefghijklmnopqrstuvwxyz0123456789&page=2&utm_source=x";
+    let kept = "https://ana@example.com/a?page=2&utm_source=x";
     let made = run(&mut state, Method::TasksCreate, from_page(kept, None)).named;
     assert_eq!(
         state.tasks[&made].source.as_deref(),

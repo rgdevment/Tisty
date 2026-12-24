@@ -167,7 +167,7 @@ impl Described for TasksCreate {
             ),
             (
                 Refused::Invalid,
-                "The title is missing, a limit is passed, the source is no https:// page, or no list is named by a plugin kept to one.",
+                "The title is missing, a limit is passed, the source is no https:// page or carries a key, or no list is named by a plugin kept to one.",
             ),
             (
                 Refused::AgentsOff,

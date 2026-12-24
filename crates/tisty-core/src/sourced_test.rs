@@ -1,6 +1,6 @@
 use super::*;
 
-fn page(source: &str) -> String {
+fn cleaned(source: &str) -> String {
     kept(source).0
 }
 
@@ -40,26 +40,28 @@ fn every_github_spelling_becomes_its_https_page() {
             "https://github.com/acme/fastyaml/issues/419",
         ),
     ] {
-        assert_eq!(page(said), want, "{said}");
+        assert_eq!(cleaned(said), want, "{said}");
     }
 }
 
 #[test]
 fn tracking_and_secret_params_go_and_every_other_param_stays() {
     assert_eq!(
-        page("https://github.com/acme/f/issues/1?notification_referrer_id=NT&utm_source=email&q=x"),
+        cleaned(
+            "https://github.com/acme/f/issues/1?notification_referrer_id=NT&utm_source=email&q=x"
+        ),
         "https://github.com/acme/f/issues/1?q=x"
     );
     assert_eq!(
-        page("https://e.com/a?fbclid=1&gclid=2&ref_src=3&page=2"),
+        cleaned("https://e.com/a?fbclid=1&gclid=2&ref_src=3&page=2"),
         "https://e.com/a?page=2"
     );
     assert_eq!(
-        page("https://github.com/acme/x/issues/1?access_token=gho_FAKEFAKEFAKE1234567890abcdef"),
+        cleaned("https://github.com/acme/x/issues/1?access_token=gho_FAKEFAKEFAKE1234567890abcdef"),
         "https://github.com/acme/x/issues/1"
     );
     assert_eq!(
-        page("https://example.com/search?q=rust&page=2"),
+        cleaned("https://example.com/search?q=rust&page=2"),
         "https://example.com/search?q=rust&page=2"
     );
 }
@@ -72,7 +74,7 @@ fn what_is_not_github_is_left_as_it_came() {
         "acme/fastyaml",
         "https://api.github.com/repos/a/b/commits/1",
     ] {
-        assert_eq!(page(said), said, "{said}");
+        assert_eq!(cleaned(said), said, "{said}");
     }
 }
 
@@ -125,4 +127,41 @@ fn a_name_before_the_host_goes_without_a_warning_and_a_password_with_one() {
     let (page, dropped) = kept("https://me:Hunter2pass@example.org/x");
     assert_eq!(page, "https://example.org/x");
     assert_eq!(dropped, vec!["the password before the host of `source`"]);
+}
+
+#[test]
+fn a_page_differs_from_another_by_one_letter_past_its_host_and_not_on_github() {
+    assert_ne!(
+        alike("https://youtu.be/abcDEF12345"),
+        alike("https://youtu.be/ABCdef12345")
+    );
+    assert_ne!(
+        alike("https://example.com/?v=aB"),
+        alike("https://example.com/?v=Ab")
+    );
+    assert_eq!(
+        alike("HTTPS://Example.com/Notes/"),
+        alike("https://example.com/Notes")
+    );
+    assert_eq!(
+        alike("https://github.com/Acme/F/pull/5"),
+        alike("https://github.com/acme/f/pull/5")
+    );
+}
+
+#[test]
+fn a_page_with_a_password_or_a_key_is_none_and_one_with_a_weak_name_is_kept() {
+    for said in [
+        "https://docs.google.com/spreadsheet/ccc?key=0AbcDEF",
+        "https://example.com/errors?code=200",
+    ] {
+        assert_eq!(page(said).as_deref(), Some(said));
+    }
+    for said in [
+        "https://app.example.com/invite?token=aaa",
+        "https://me:Hunter2pass@example.org/x",
+        "https://example.com/a?key=ghp_FAKEsecretTOKEN1234567890abcdefgh",
+    ] {
+        assert_eq!(page(said), None, "{said}");
+    }
 }
