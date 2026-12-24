@@ -195,6 +195,17 @@ impl Approved {
             });
     }
 
+    /// The ones open now that are not Tisty's own.
+    pub fn community(&self) -> Vec<String> {
+        self.open
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .values()
+            .filter(|record| !record.is_official())
+            .map(|record| record.id.clone())
+            .collect()
+    }
+
     // Every plugin but Tisty's own leaves at once; their ids tell the frames and the window what to let go of.
     pub fn close_community(&self) -> Vec<String> {
         let mut open = self.open.write().unwrap_or_else(PoisonError::into_inner);
