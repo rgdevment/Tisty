@@ -256,11 +256,51 @@ fn a_window_never_leaves_the_app_for_a_plugin_page_or_any_other_scheme() {
         "about:srcdoc",
         "javascript:alert(1)",
     ] {
-        assert!(!stays_home(&at(away), "main", Some(&dev)), "{away}");
+        assert!(!at_home(&at(away), "main", Some(&dev), false), "{away}");
     }
     assert_eq!(
         stays_home(&at("http://localhost:1420/"), "main", Some(&dev)),
         cfg!(debug_assertions)
+    );
+}
+
+#[test]
+fn where_frames_ask_too_the_pages_tisty_writes_in_them_load_and_no_other_does() {
+    let at = |said: &str| url::Url::parse(said).unwrap();
+    for (own, label) in [
+        ("about:srcdoc", "main"),
+        ("about:srcdoc", "paper-01"),
+        ("about:srcdoc#a-heading", "main"),
+        ("blob:tauri://localhost/1", "main"),
+        ("blob:http://tauri.localhost/1", "main"),
+    ] {
+        assert!(at_home(&at(own), label, None, true), "{own} in {label}");
+    }
+    for away in [
+        "about:config",
+        "about:srcdoc?x",
+        "about:srcdocs",
+        "blob:null/1",
+        "blob:https://example.com/1",
+        "blob:tisty-plugin://localhost/1",
+        "blob:blob:tauri://localhost/1",
+        "blob:file:///C:/paper.html",
+        "tisty-plugin://localhost/demo/",
+        "https://example.com/",
+        "data:text/html,hi",
+    ] {
+        assert!(!at_home(&at(away), "main", None, true), "{away}");
+        assert!(!at_home(&at(away), "paper-01", None, true), "{away}");
+    }
+}
+
+#[test]
+fn the_window_lets_in_what_its_own_documents_are_drawn_with_wherever_it_is_asked() {
+    use crate::platform::{Current, PluginFrames};
+    let written = url::Url::parse("about:srcdoc").unwrap();
+    assert_eq!(
+        stays_home(&written, "main", None),
+        Current.frames_ask_the_window()
     );
 }
 

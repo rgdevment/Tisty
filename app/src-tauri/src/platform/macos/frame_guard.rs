@@ -10,7 +10,7 @@ use std::sync::{Mutex, OnceLock, PoisonError};
 use block2::{DynBlock, RcBlock};
 use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, AnyObject, Imp, Method, Sel};
-use objc2::{ClassType, MainThreadMarker, sel};
+use objc2::{ClassType, MainThreadMarker, msg_send, sel};
 use objc2_foundation::{NSError, NSString};
 use objc2_web_kit::{
     WKContentRuleList, WKContentRuleListStore, WKFrameInfo, WKNavigationAction,
@@ -119,7 +119,8 @@ pub(super) fn heard_apart(handlers: &'static AnyClass) -> bool {
     held
 }
 
-/// Has every delegate of this class asked about everything but a plugin's page inside a frame, which `let_in` answers for.
+/// Has every delegate of this class asked about everything but what is answered here: a plugin's page inside a frame, by
+/// `let_in`, and a page some frame other than Tisty's writes itself, which never loads.
 #[allow(unsafe_code)]
 pub(super) fn decided_apart(delegates: &'static AnyClass, let_in: fn(Any, Answer)) -> bool {
     let asked = sel!(webView:decidePolicyForNavigationAction:decisionHandler:);
@@ -167,12 +168,30 @@ unsafe fn a_plugin_frame_loads(action: &WKNavigationAction) -> Option<bool> {
         return None;
     }
     unsafe {
-        let scheme = action.request().URL()?.scheme()?.to_string();
+        let url = action.request().URL()?;
+        let scheme = url.scheme()?.to_string();
+        if written_by_a_page(&scheme, &url.absoluteString()?.to_string()) {
+            return (!asked_by_the_app(action)).then_some(false);
+        }
         if !scheme.eq_ignore_ascii_case(SCHEME) || action.targetFrame()?.isMainFrame() {
             return None;
         }
         Some(!action.shouldPerformDownload())
     }
+}
+
+// The window's rule lets these in for Tisty's own frames, and is not told which frame asks.
+fn written_by_a_page(scheme: &str, url: &str) -> bool {
+    scheme.eq_ignore_ascii_case("blob") || url.to_ascii_lowercase().starts_with("about:srcdoc")
+}
+
+// WebKit may leave out who asked, whatever its header says, and then nobody did.
+#[allow(unsafe_code)]
+unsafe fn asked_by_the_app(action: &WKNavigationAction) -> bool {
+    let asking: Option<Retained<WKFrameInfo>> = unsafe { msg_send![action, sourceFrame] };
+    asking.is_some_and(|frame| {
+        an_app_origin(&unsafe { frame.securityOrigin().protocol() }.to_string())
+    })
 }
 
 thread_local! {
