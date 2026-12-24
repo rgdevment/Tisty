@@ -92,6 +92,7 @@ import Ribbon, { Onward } from "./Ribbon";
 import { ClashBar, SaveLine, StuckBar } from "./SaveBars";
 import SideTurn from "./SideTurn";
 import { type LoadedSheet, sheetLoaded } from "./sheetLoaded";
+import type { PutsBack } from "./sheetProps";
 import { pageFor } from "./sheets";
 import { sizedPapers } from "./sizedPapers";
 import { useSlashAsks } from "./slashAsks";
@@ -489,6 +490,10 @@ export default function Docs({
 
   const footSaid = useFootSaid(body, packed);
 
+  const inPage = useRef<PutsBack>(null);
+  const putBack = (words: string) => {
+    if (!words.startsWith(head) || !inPage.current?.(words.slice(head.length))) wrote(words);
+  };
   const wrote = (text: string) => {
     if (!open || bolted) return;
     typed.current = Date.now();
@@ -1197,6 +1202,7 @@ export default function Docs({
                   }
                   onOpen={(reference) => opened(reference).catch((e) => onError(saidPlainly(e)))}
                   onWrite={head ? (text) => wrote(head + text) : wrote}
+                  putsBack={inPage}
                   onKeep={(words) => keptLate(open.file, head + words)}
                   onAside={(words) => setAsideToo(open.file, head + words)}
                   onOutline={setHeads}
@@ -1252,7 +1258,7 @@ export default function Docs({
             file={open.file}
             style={wall}
             writable={!still}
-            onPutBack={wrote}
+            onPutBack={putBack}
             onError={onError}
           />
         )}

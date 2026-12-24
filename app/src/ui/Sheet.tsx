@@ -3,6 +3,7 @@ import {
   type CSSProperties,
   useCallback,
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -806,6 +807,14 @@ export default function Sheet(props: Readonly<Props>) {
     return true;
   };
   const seated = useSeated(file, props.seat, lateLanded);
+
+  useImperativeHandle(props.putsBack, () => (words) => {
+    if (reading) return false;
+    const writing = open.current?.view;
+    if (writing) cameInto(writing, words, true);
+    else rewritten(words);
+    return true;
+  });
 
   useEffect(() => {
     const box = room.current;

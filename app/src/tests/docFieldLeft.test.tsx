@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Filed } from "../core";
 import Docs from "../ui/Docs";
 
@@ -88,6 +88,7 @@ const holds = (words: string) =>
     { ...localStorage },
   ]).includes(words);
 
+beforeAll(() => import("../ui/Sheet"), 30000);
 beforeEach(() => {
   ipc.calls = [];
   localStorage.clear();
