@@ -379,13 +379,15 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
   const onWhen = timed ? () => setWhenAsked(true) : undefined;
   const runs = doc.kind === "hook" && <WhenFact row={whenRow(body)} onWhen={onWhen} />;
   const kept = !whole && Boolean(head || runs || (shared.shared && shared.panel?.kind === "held"));
+  // One signed with another's name starts below it, so no row of Tisty's reads as the plugin's.
+  const joined = kept && lent.mounted?.official === true;
   const lentCard = lent.mounted && (
     <PluginCard
       file={card.file}
       mounted={lent.mounted}
       locked={card.locked}
       editing={card.editing}
-      rowsAbove={kept}
+      rowsAbove={joined}
       stands={JSON.stringify(doc)}
       onBefore={hands.before}
       onWritten={hands.written}
@@ -475,14 +477,16 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
         </AgentFacts>
       )}
       <div className="group/facts">
-        {lent.mounted && <CardBy mounted={lent.mounted} />}
         {kept && (
-          <dl className={`mt-3 bg-desk px-3.5 py-1 text-[12.5px] ${GOES_ON}`}>
+          <dl
+            className={`mt-3 bg-desk px-3.5 py-1 text-[12.5px] ${joined ? GOES_ON : "rounded-[10px]"}`}
+          >
             {runs}
             {head}
             <SharedFact shared={shared} />
           </dl>
         )}
+        {lent.mounted && <CardBy mounted={lent.mounted} />}
         {lentCard}
       </div>
       <Notices

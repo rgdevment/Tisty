@@ -261,7 +261,7 @@ export default function PluginCard(props: Props) {
   );
 }
 
-/** Whose card it is, over all of it and also when it says nothing: it stands where Tisty's own would. */
+/** Whose card it is, right over it and also when it says nothing: it stands where Tisty's own would. */
 export function CardBy({ mounted }: { readonly mounted: MountedCard }) {
   const owner = useHosted().plugins.find((one) => one.id === mounted.plugin);
   if (mounted.official || !owner) return null;

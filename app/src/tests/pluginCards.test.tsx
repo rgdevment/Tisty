@@ -332,13 +332,18 @@ describe("the card of a plugin over an agents document", () => {
     expect(room.closest(".group\\/facts")?.firstElementChild?.tagName).toBe("DL");
   });
 
-  it("tells any other plugin of the rows Tisty keeps right above, as it tells an official", async () => {
+  it("signs any other plugin right over its card, below the rows Tisty keeps, which it never joins", async () => {
     ipc.card = mounted();
     setOpen([plugin()]);
     await opened({ one: doc({ kind: "hook", name: "hours.sh" }) });
+    const room = last().frame.parentElement as HTMLElement;
+    const kept = room.closest(".group\\/facts")?.firstElementChild;
 
-    expect(last().plugin.card).toEqual(told({ rowsAbove: true }));
-    expect(last().frame.parentElement?.className).not.toContain("mt-3");
+    expect(last().plugin.card).toEqual(told({ rowsAbove: false }));
+    expect(room.className).toContain("mt-3");
+    expect(kept?.tagName).toBe("DL");
+    expect(kept?.nextElementSibling?.textContent).toBe(fill("pluginSheetBy", "Board"));
+    expect(kept?.nextElementSibling?.nextElementSibling).toBe(room);
   });
 
   it("gives any other plugin the place of the native facts, signed even while it says nothing", async () => {
