@@ -15,6 +15,7 @@ import {
 
 const MINE = `${SEQUENCE}  B->>A: adios\n`;
 const MAP = "mindmap\n  root((Viaje))\n    Ruta\n";
+const TABLE = "erDiagram\n  ORDER {\n    int id\n  }\n";
 const writing = () => held<null>();
 const kinds = (items: readonly { id: string; active?: boolean }[]) =>
   items.flatMap((one) => (one.active ? [one.id] : []));
@@ -400,4 +401,17 @@ test("an idea still being named in the map is held before its field is left", as
 
   await naming.press("Escape");
   await page.says(null);
+});
+
+test("a field of a panel left with the same words lets go, and shows what the diagram has", async (t) => {
+  const page = await diagramWindow(t, { source: TABLE });
+  await page.frame.locator(".react-flow__node").getByText("id", { exact: true }).click();
+  const type = page.frame.locator("#schema-type");
+
+  await type.fill("int ");
+  await eventually(() => page.holds() !== null, "half written words are not held");
+  await type.press("Enter");
+  await page.says(null);
+  assert.equal(await type.inputValue(), "int");
+  assert.equal(await page.text.inputValue(), TABLE);
 });

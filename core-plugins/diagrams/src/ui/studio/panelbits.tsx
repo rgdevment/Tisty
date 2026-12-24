@@ -25,7 +25,11 @@ export function Said({
         className={field}
         onInput={typing}
         onBlur={(e) => {
-          if (e.currentTarget.value !== value) onSay(e.currentTarget.value);
+          const said = e.currentTarget.value;
+          // Words the diagram does not take, or reads as the same, leave what it has.
+          e.currentTarget.value = value;
+          typing(e);
+          if (said !== value) onSay(said);
         }}
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();
