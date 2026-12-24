@@ -549,8 +549,8 @@ for (const [name, one, text] of [
   ["a start that is not there", creating([CREATE], {}), /has no starts\/x\.mmd, which create chart starts from/],
   ["a start that is empty", creating([CREATE], { "starts/x.mmd": " \n" }), /starts\/x\.mmd is empty/],
   ["an icon Tisty does not draw", { manifest: { contributes: { views: [{ ...MANIFEST.contributes.views[0], icon: "rocket" }] } } }, /the icon of \S+ of views is "rocket"/],
-  ["a folder in a colour that is none of Tisty's", creating([{ ...CREATE, folder: { name: "Charts", icon: "leaf", hue: "beige" } }]), /the hue of the folder of chart is "beige"/],
-  ["a folder with an icon that is none of Tisty's", creating([{ ...CREATE, folder: { name: "Charts", icon: "rocket", hue: "teal" } }]), /the icon of the folder of chart is "rocket"/],
+  ["a folder in a colour that is none of Tisty's", creating([{ ...CREATE, folder: { title: "Charts", icon: "leaf", hue: "beige" } }]), /the hue of the folder of chart is "beige"/],
+  ["a folder with an icon that is none of Tisty's", creating([{ ...CREATE, folder: { title: "Charts", icon: "rocket", hue: "teal" } }]), /the icon of the folder of chart is "rocket"/],
   ["a permission the person may always refuse, asked as required", { manifest: { permissions: asks("ui.views", "docs.read", "docs.locked") } }, /docs\.locked is one the person may always refuse/],
   ["a title that is too long", { manifest: { permissions: asks("ui.commands"), contributes: { commands: [{ ...COMMAND, title: "a".repeat(61) }] } } }, /the title of add of commands has 61 characters, over the 60/],
   ["a reason that is too long", { manifest: { permissions: [{ ...asks("ui.views")[0], why: "a".repeat(201) }] } }, /the why of ui\.views has 201 characters, over the 200/],
@@ -565,6 +565,12 @@ for (const [name, one, text] of [
     assert.ok((await binary(built)).refused);
   });
 }
+
+test("a folder with an icon and a colour of Tisty's is taken with and without its program", async () => {
+  const built = packageOf("a folder of its own", creating([{ ...CREATE, folder: { title: "Charts", icon: RULES.manifest.folder_icons[0], hue: RULES.manifest.folder_hues[0] } }]));
+  assert.equal(read(built).refused, undefined);
+  assert.equal((await binary(built)).refused, undefined);
+});
 
 test("an id of Tisty's is for its own plugins alone, and they take no other", async () => {
   const [own] = RULES.reserved;
@@ -1084,12 +1090,12 @@ test("a kind of test that touches nothing of the plugin is told", () => {
 test("each call has to be seen answered and denied, and by the integration tests", () => {
   const by = (kind, ...calls) => ({ test: `tests/${kind}/a.test.ts`, calls: calls.map(([method, refused]) => ({ method, refused })) });
   const both = by("integration", ["tasks.list", null], ["tasks.list", "denied"]);
-  assert.deepEqual(oneWay(calling("tasks.list"), METHODS, [both]), []);
-  assert.deepEqual(oneWay(calling("tasks.list"), METHODS, [by("e2e", ["tasks.list", null], ["tasks.list", "denied"])]).length, 2);
-  assert.deepEqual(oneWay(calling("linked.ask"), METHODS, [by("integration", ["linked.ask", null], ["linked.ask", "full"])]), [
-    "tests/integration/ never has linked.ask denied: open the plugin without linked.status and linked.read and linked.write and linked.resolve",
+  assert.deepEqual(oneWay(calling("tasks.list"), told(["tasks.read"]), [both]), []);
+  assert.deepEqual(oneWay(calling("tasks.list"), told(["tasks.read"]), [by("e2e", ["tasks.list", null], ["tasks.list", "denied"])]).length, 2);
+  assert.deepEqual(oneWay(calling("linked.ask"), told(["linked.status", "linked.read"]), [by("integration", ["linked.ask", null], ["linked.ask", "full"])]), [
+    "tests/integration/ never has linked.ask denied: open the plugin without linked.status and linked.read",
   ]);
-  assert.deepEqual(oneWay(calling("permissions.check"), METHODS, [by("integration", ["permissions.check", null])]), []);
+  assert.deepEqual(oneWay(calling("permissions.check"), told([]), [by("integration", ["permissions.check", null])]), []);
 });
 
 const ORDERED = {

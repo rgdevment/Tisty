@@ -166,7 +166,7 @@ export function mistyped(folder, name, code) {
 }
 
 const UNREAD =
-  "Tisty's own reading of the package, which is stricter: among others, how its files are named, addresses, versions, the colours of a theme, what each permission is narrowed to, locales, guides and document types";
+  "Tisty's own reading of the package, which is stricter: among others, how its files are named, how long its hints, options, folders and starters are, addresses, versions, the colours of a theme, what each permission is narrowed to, locales, guides and document types";
 
 const json = (path) => JSON.parse(readFileSync(path, "utf8"));
 
@@ -240,7 +240,7 @@ export async function checked(folder, { judge = null, official = false } = {}) {
   const tests = tested(folder);
   if (step("its unit, integration and e2e tests pass", tests.failed)) {
     step("each kind of test runs the plugin", idle(tests));
-    step("its integration tests see each call answered, and denied", oneWay(calls, told.methods, tests.seen));
+    step("its integration tests see each call answered, and denied", oneWay(calls, told, tests.seen));
     const { wrong, told: ran = [] } = thin(folder, built, maps, tests, official ? npm.tistyCopies : []);
     step("its tests run enough of its code", wrong);
     for (const one of ran) console.log(`     ${one}`);
