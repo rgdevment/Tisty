@@ -231,6 +231,11 @@ fn makes_the_samples() {
         sealing(&community, Level::Reviewed, "brainsty"),
     );
     keep(
+        "own-listed",
+        "community",
+        sealing(&community, Level::Listed, "brainsty"),
+    );
+    keep(
         "own",
         "officials",
         sealing(&officials, Level::Reviewed, "brainsty"),

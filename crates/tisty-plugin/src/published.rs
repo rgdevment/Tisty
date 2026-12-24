@@ -56,6 +56,8 @@ pub enum Fault {
     },
     #[error("{id} is refused: {why}")]
     Refused { id: String, why: Refusal },
+    #[error("the seal of {0} does not say that a person reviewed it")]
+    NotReviewed(String),
     #[error("this Tisty holds no keys to check the signature of an official with")]
     NoKeys,
     #[error("{url} could not be downloaded: {why}")]
@@ -159,7 +161,10 @@ fn held(id: &str, pin: &Pin, zip: &[u8], seal: &[u8], trust: Trust<'_>) -> Resul
         why,
     };
     let (_, package) = opened(id, pin, zip)?;
-    vouched_own(&package, seal, trust).map_err(refused)?;
+    let vouched = vouched_own(&package, seal, trust).map_err(refused)?;
+    if vouched.provenance != Provenance::Reviewed {
+        return Err(Fault::NotReviewed(id.to_owned()));
+    }
     let said = manifest::read(package.manifest()).map_err(refused)?;
     let here = Here {
         system: said.platforms.first().copied(),

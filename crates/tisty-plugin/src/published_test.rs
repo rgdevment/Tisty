@@ -268,6 +268,22 @@ mod bringing {
     }
 
     #[test]
+    fn a_seal_given_with_no_review_is_not_enough_for_an_official() {
+        let home = fixed(&zip());
+        let release = Release {
+            seal: Ok(seal("own-listed")),
+            ..Release::of(zip())
+        };
+
+        let fault = refused(home.path(), &release, &list("list"), NOW);
+
+        assert!(
+            matches!(&fault, Fault::NotReviewed(id) if id == "brainsty"),
+            "{fault:?}"
+        );
+    }
+
+    #[test]
     fn once_a_key_of_the_officials_is_named_only_what_it_signs_is_kept() {
         let keys = list("naming-officials");
         let by_the_community = Release::of(zip());
