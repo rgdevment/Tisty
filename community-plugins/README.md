@@ -5,7 +5,8 @@ each plugin. There is no code here: a folder says which plugin it is and which
 commit of its author's repository to build.
 
 > It is not open yet. Until it is, a plugin installs from its folder or its
-> `.zip`.
+> `.zip`, in a Tisty that already allows community plugins. If Settings › Plugins
+> does not offer it, that version does not have it yet.
 
 ## Make one
 

@@ -1,5 +1,5 @@
 // A hyphen is plain outside a class; escaping it would break a `u` pattern.
-export const literal = (said: string) => said.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const literal = (said: string) => said.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const nameIn = (name: string) =>
   new RegExp(`(?<![\\p{L}\\p{N}_*-])${literal(name)}(?![\\p{L}\\p{N}_*-])`, "gu");
