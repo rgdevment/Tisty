@@ -1,5 +1,5 @@
 import { made, name, say } from "../../sdk/draw.ts";
-import { modKey } from "../../sdk/keys.ts";
+import { isComposed, modKey } from "../../sdk/keys.ts";
 import type { Draft } from "../core/draft.ts";
 import { type Entry, leftAfter, NOTE_AT_MOST, onOneLine } from "../core/entry.ts";
 import type { Words } from "../words/index.ts";
@@ -34,9 +34,6 @@ function parts() {
   const box = made("div", {}, made("div", { className: "row" }, text, stick, send), trouble);
   return { box, text, stick, send, trouble };
 }
-
-// A word chosen with Enter or Escape on a Mac comes once composed, and only this old code tells it.
-const isComposed = (event: KeyboardEvent): boolean => event.isComposing || event.keyCode === 229;
 
 /** The place to write today: empty, written, being kept, or not kept and saying why. */
 export function composer(first: Words, { keep, typed, sent: told }: Actions): Composer {

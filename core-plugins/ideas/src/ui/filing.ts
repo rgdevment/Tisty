@@ -1,9 +1,10 @@
 import type { DocCard } from "tisty-api";
-import { each, made, place, say } from "../../sdk/draw.ts";
+import { each, made, place, say, searchField } from "../../sdk/draw.ts";
+import { isComposed } from "../../sdk/keys.ts";
 import { docsFound, folded } from "../core/finding.ts";
 import type { Words } from "../words/index.ts";
 import { dialog } from "./dialog.ts";
-import { button, isComposed } from "./dom.ts";
+import { button } from "./dom.ts";
 
 /** The documents there are. Null until they come, and `docsFailed` when they did not. */
 export interface Docs {
@@ -37,7 +38,8 @@ function row() {
 /** Where to file an idea: today's diary, or a document looked for by its name. */
 export function filing(idea: string, sheet: string, actions: Actions) {
   const { box, title } = dialog(actions.close);
-  const query = made("input");
+  // Of kind text: in one of kind search, Escape empties it before it closes the question.
+  const query = searchField({ type: "text" });
   const list = made("ul", { className: "found" });
   const none = made("li", { className: "none" });
   const cancel = button("", actions.close);

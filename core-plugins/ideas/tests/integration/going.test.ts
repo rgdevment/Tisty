@@ -164,6 +164,14 @@ test("stays where it was when it could not go, and says why", async (t) => {
 
 for (const [how, close] of [
   ["Escape", (box: Locator) => box.press("Escape")],
+  [
+    "Escape with something looked for",
+    async (box: Locator) => {
+      const query = box.getByRole("textbox");
+      if (await query.count()) await query.fill("Tri");
+      await box.press("Escape");
+    },
+  ],
   ["Cancel", (box: Locator) => box.getByRole("button", { name: words.cancel }).press("Enter")],
 ] as const) {
   test(`${how} closes the documents and goes back to the note they were opened from`, async (t) => {
