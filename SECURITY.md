@@ -227,8 +227,10 @@ earlier release does not receive them. Always use the
   frame in a real WebView2 on every Windows build and fails if it reaches any of
   Tisty's commands. On a Mac, WebKit hands the window's message channel to every
   frame, so Tisty asks WebKit itself, in its own process, which frame speaks and
-  which one is leaving: only the window is heard, and only a frame inside it may
-  load a plugin's page. The same probe runs there by hand, in a real window,
+  which one is leaving: only the window is heard, only a frame inside it may
+  load a plugin's page, and only Tisty's own frames may hold a page written in
+  place, which is how a document is drawn.
+  The same probe runs there by hand, in a real window,
   with the window's own key handed to the frame, and again without that guard to
   see a frame get through. If the guard cannot be put in place, no plugin loads,
   and none does on a Mac older than macOS 15.5, where WebKit still lets a frame

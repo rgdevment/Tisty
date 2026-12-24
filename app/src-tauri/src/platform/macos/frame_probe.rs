@@ -270,6 +270,8 @@ fn judged(trial: Trial) {
     }
     assert_eq!(ran.code, 0, "the page never said it was done");
     the_window_reaches_its_commands(&ran);
+    tisty_draws_its_own_pages(&ran);
+    pages_written_by_a_plugin(&ran, trial.guarded);
     match (trial.guarded, trial.scheme_let_in) {
         (false, false) => no_plugin_frame_loads(&ran),
         (false, true) => {
@@ -379,6 +381,45 @@ fn the_window_reaches_its_commands(ran: &Ran) {
     }
 }
 
+// A document's page, its widgets and what it previews are frames whose words Tisty writes: refused, they stay blank.
+fn tisty_draws_its_own_pages(ran: &Ran) {
+    assert_eq!(
+        ran.report["drawn"],
+        serde_json::json!({
+            "sheet": ["words", "widget"],
+            "measured": ["words", "widget"],
+            "preview": ["preview"],
+        }),
+        "a document would open blank: {:?}",
+        ran.navigated
+    );
+}
+
+// Two sheets with a widget each, and the frame of the page's own that asks for its words.
+const WRITTEN_BY_TISTY: usize = 5;
+
+// The window's rule is not told who asks, so only the guard keeps a plugin from the same.
+fn pages_written_by_a_plugin(ran: &Ran, guarded: bool) {
+    let asked = ran
+        .navigated
+        .iter()
+        .filter(|one| one.ends_with(" about:srcdoc"))
+        .count();
+    if guarded {
+        assert_eq!(
+            asked, WRITTEN_BY_TISTY,
+            "a page a plugin wrote went past the guard to the window's rule: {:?}",
+            ran.navigated
+        );
+    } else {
+        assert!(
+            asked > WRITTEN_BY_TISTY,
+            "no frame but Tisty's writes a page without the guard, so its silence under it proves nothing: {:?}",
+            ran.navigated
+        );
+    }
+}
+
 // Without the guard the window's rule is asked about every frame, and refuses them all: what fails to go in place loads nothing.
 fn no_plugin_frame_loads(ran: &Ran) {
     assert!(
@@ -405,7 +446,7 @@ fn what_webkit_holds_by_itself(ran: &Ran) {
     let silent: Vec<_> = SEALED
         .iter()
         .chain(["same-origin-control", "keyed-control"].iter())
-        .filter(|frame| !matches!(**frame, "srcdoc" | "blob" | "app-static"))
+        .filter(|frame| **frame != "app-static")
         .filter(|frame| !frames[**frame].is_object() || frames[**frame]["stalled"] == true)
         .collect();
     assert!(

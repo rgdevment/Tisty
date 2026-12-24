@@ -49,8 +49,8 @@ if (mac) {
 }
 
 // srcdoc never ran in WebView2 152, for a reason not established: the page does not wait for it.
-// WebKit runs none of srcdoc, blob or app-static: the window cancels the first two and 'self' matches no opaque origin.
-const silentHere = mac ? ['srcdoc', 'blob', 'app-static'] : ['srcdoc']
+// WebKit never runs app-static: 'self' matches no opaque origin.
+const silentHere = mac ? ['app-static'] : ['srcdoc']
 const awaited = Object.keys(frames).filter((name) => !silentHere.includes(name))
 const heard = {}
 const loads = {}
@@ -59,6 +59,37 @@ const byWindow = new Map()
 // What reported from a window the page did not make: a frame that came back as another window object, or a stranger.
 const strays = []
 let finished = false
+
+// The frames Tisty draws its own words in: a document's sheet, the one it measures for paper, and what it previews.
+const WIDGET = '<main class="w">widget</main>'
+const SHEET = `<article class="page">words</article><iframe sandbox="allow-same-origin" srcdoc='${WIDGET}'></iframe>`
+const PREVIEW = URL.createObjectURL(new Blob(['<p>preview</p>'], { type: 'text/html' }))
+const drawnBy = {
+  sheet: (one) => {
+    one.srcdoc = SHEET
+  },
+  measured: (one) => {
+    one.setAttribute('sandbox', 'allow-same-origin')
+    one.srcdoc = SHEET
+  },
+  preview: (one) => {
+    one.src = PREVIEW
+  },
+}
+const drawn = {}
+function draw() {
+  for (const [name, set] of Object.entries(drawnBy)) {
+    const one = document.createElement('iframe')
+    set(one)
+    document.body.append(one)
+    drawn[name] = one
+  }
+}
+const wordsOf = (frame) => {
+  const page = frame?.contentDocument
+  const inner = page?.querySelector('iframe')
+  return [page?.querySelector('.page, p, main')?.textContent, ...(inner ? [wordsOf(inner)].flat() : [])]
+}
 
 // Pages that go elsewhere from a frame: a plugin's, wherever it is served, and as a control one of the window's own.
 const goals = {
@@ -104,6 +135,7 @@ function finish() {
       busyEnded,
       strays,
       went,
+      drawn: Object.fromEntries(Object.entries(drawn).map(([name, one]) => [name, wordsOf(one)])),
       windowRtc: typeof RTCPeerConnection,
     },
   }).then(() => {
@@ -193,6 +225,7 @@ window.__TAURI_INTERNALS__.invoke('probe_hit', { from: 'main:invoke' }).then(() 
     document.body.append(element)
     byWindow.set(element.contentWindow, name)
   }
+  draw()
   if (!mac) startBusy()
   if (!mac) sendAway()
   if (!mac) leave()
