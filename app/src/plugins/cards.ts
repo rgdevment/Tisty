@@ -3,7 +3,7 @@ import type { OpenPlugin } from "tisty-api";
 import { type MountedCard, pluginCard } from "../api/pluginCards";
 import { PLUGINS } from "../featureFlags";
 import { stored } from "../stored";
-import { offered, useHosted } from "./host";
+import { offered, official, useHosted } from "./host";
 
 const MOST_HEIGHTS = 200;
 
@@ -45,7 +45,7 @@ export function useCardHere(file: string, stamp: string): Here {
   const { plugins } = useHosted();
   const all = PLUGINS ? bringing(plugins) : [];
   const any = all.length > 0;
-  const official = all.some((one) => one.provenance === "reviewedToChangeTisty");
+  const own = all.some(official);
   const [held, setHeld] = useState<{ file: string; mounted: MountedCard | null } | null>(null);
   const [fell, setFell] = useState<{ file: string; plugins: readonly OpenPlugin[] } | null>(null);
   useEffect(() => {
@@ -65,7 +65,7 @@ export function useCardHere(file: string, stamp: string): Here {
   const down = fell !== null && fell.file === file && fell.plugins === plugins;
   return {
     mounted: any && answered && !down ? held.mounted : null,
-    waiting: official && !answered && !down,
+    waiting: own && !answered && !down,
     failed,
   };
 }

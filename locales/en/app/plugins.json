@@ -353,6 +353,7 @@
   "pluginPausedDone": "{{name}} is up to date and open again.",
   "pluginApproved": "Files outside Tisty you allowed",
   "pluginSettings": "Its settings",
+  "pluginSettingsTheirs": "{{name}} asks these, not Tisty, and reads what you write. Leave no password here.",
   "pluginSettingFolderNone": "No folder",
   "pluginApprovedTake": "Take back",
   "pluginApprovedTaken": "{{name}} no longer has that permission.",

@@ -353,6 +353,7 @@
   "pluginPausedDone": "{{name}} está al día y volvió a abrirse.",
   "pluginApproved": "Archivos fuera de Tisty que le permitiste",
   "pluginSettings": "Sus ajustes",
+  "pluginSettingsTheirs": "Esto lo pregunta {{name}}, no Tisty, y lee lo que escribas. No pongas aquí ninguna contraseña.",
   "pluginSettingFolderNone": "Ninguna carpeta",
   "pluginApprovedTake": "Retirar",
   "pluginApprovedTaken": "{{name}} ya no tiene ese permiso.",

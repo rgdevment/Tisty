@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { OpenPlugin, PluginSetting } from "tisty-api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { adopt, t } from "../locales";
+import { adopt, fill, t } from "../locales";
 import { spokenAs } from "../plugins/host";
 import { onSettings } from "../plugins/settingsTold";
 import PluginSettings from "../ui/PluginSettings";
@@ -198,5 +198,45 @@ describe("onSettings", () => {
     }
     expect(heard).toHaveBeenCalledOnce();
     stop();
+  });
+});
+
+describe("a text setting, whose words the plugin reads", () => {
+  const note = () => fill("pluginSettingsTheirs", "Kanban");
+  const shown = async (over: Partial<OpenPlugin>, settings = SETTINGS) => {
+    render(
+      <PluginSettings
+        plugin={{
+          ...plugin(["settings.own"]),
+          contributes: { commands: [], views: [], bars: [], blocks: [], settings },
+          ...over,
+        }}
+        places={PLACES}
+        working={false}
+        onReady={vi.fn()}
+        onSaved={vi.fn()}
+        onFailed={vi.fn()}
+      />,
+    );
+    await screen.findByRole("switch", { name: "Compact" });
+  };
+
+  it("says whose a community plugin that asks for one is", async () => {
+    await shown({ provenance: "listed" });
+
+    expect(screen.getByText(note())).toBeTruthy();
+  });
+
+  it.each([
+    ["one of Tisty's own", { provenance: "reviewedToChangeTisty" } as const, SETTINGS],
+    [
+      "a community one with no text setting",
+      { provenance: "listed" } as const,
+      SETTINGS.filter((one) => one.type !== "text"),
+    ],
+  ])("says nothing for %s", async (_whose, over, settings) => {
+    await shown(over, settings);
+
+    expect(screen.queryByText(note())).toBeNull();
   });
 });
