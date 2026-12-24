@@ -7,6 +7,7 @@ const NOW = 1_800_000_000;
 const carrying = (over: Partial<Carrying> = {}): Carrying => ({
   asked: true,
   greets: false,
+  meetsPlugins: false,
   open: 0,
   archived: 0,
   lists: 0,

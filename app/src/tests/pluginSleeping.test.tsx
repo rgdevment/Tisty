@@ -209,6 +209,30 @@ describe("the page of a plugin that says it sleeps", () => {
   });
 });
 
+describe("a plugin the person turned off, so no longer in the open list", () => {
+  it.each([
+    ["one that is always open", false],
+    ["one that sleeps, while awake", true],
+  ])("leaves no page behind and none opens for it again: %s", async (_which, asleep) => {
+    const [off, on] = [plugin("off", { sleeps: asleep }), plugin("on", { sleeps: false })];
+    await hosting([off, on]);
+    void runCommand("off", { command: "run" });
+    await passed(3_000);
+    const pages = () => made.filter((one) => one.id === "off");
+    expect(pages()).toHaveLength(1);
+
+    act(() => setOpen([on]));
+    expect(pages()[0].bridge.stop).toHaveBeenCalledOnce();
+    act(() => wakeCommands());
+    act(() => wake("off"));
+    await expect(runCommand("off", { command: "run" })).rejects.toBeTruthy();
+    await passed(IDLE_MS * 3);
+
+    expect(pages()).toHaveLength(1);
+    expect(made.find((one) => one.id === "on")?.bridge.stop).not.toHaveBeenCalled();
+  });
+});
+
 describe("who sleeps", () => {
   it.each([
     ["one that says so and has commands", {}, true],

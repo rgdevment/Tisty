@@ -19,7 +19,7 @@ import { askAgain, serve, showing } from "../inUse";
 import { locale, t, told } from "../locales";
 import type { Held, PiecePlace } from "../pieceWindow";
 import { type BlockReach, blockOpens, pluginBlocks } from "../plugins/blocks";
-import { diagramsWait } from "../plugins/handed";
+import { drawsMermaid } from "../plugins/handed";
 import { lentAnywhere } from "../plugins/lending";
 import { pictured } from "../previews";
 import { plainly } from "../refusal";
@@ -51,6 +51,7 @@ import { type Lending, lend, notWidget } from "./widgeting";
 export type Anchor = { x: number; y: number; top?: number; right?: number };
 
 export type Reaching = {
+  readonly file?: string;
   readonly body: string;
   readonly onDoc: (file: string, heading?: string) => void;
   readonly onTask?: (id: string) => void;
@@ -323,7 +324,6 @@ export const worn = (page: Document, live: () => boolean, reach?: Reaching): Wor
   page.documentElement.classList.toggle("ticking", !!reach?.onTick);
   if (reach?.onStick) stickable(page);
   if (reach?.onWiden) gripped(page);
-  if (reach?.onLanguage) languaged(page);
   const tables = Boolean(reach?.onTable);
   const writable = tables && !reach?.tablesRead;
   if (tables) tabled(page, writable);
@@ -340,7 +340,7 @@ export const worn = (page: Document, live: () => boolean, reach?: Reaching): Wor
     locale: locale(),
     live,
     writable,
-    drawsLater: diagramsWait(),
+    diagramsAsCode: !drawsMermaid(reach?.file),
     brought: () => {
       held = pictures(page, live, { more: Boolean(reach?.onMore) });
       lent = [
@@ -350,6 +350,8 @@ export const worn = (page: Document, live: () => boolean, reach?: Reaching): Wor
     },
     sites: reach && { glimpses: GLIMPSES },
   });
+  // Once read, so a fence nobody draws is offered its languages as any code block is.
+  if (reach?.onLanguage) languaged(page);
   if (reach) placedCards(page, reach);
   if (reach?.onPart) offeredAsParts(page, t("stepToPart"), reach.body);
   return { lent, kept: [...held, ...read.kept] };

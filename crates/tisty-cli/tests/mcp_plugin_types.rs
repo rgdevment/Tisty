@@ -1,4 +1,5 @@
-// A plugin's types of document are ruled at the assistant's door only when built with the `plugins` flag.
+// A plugin's types of document are ruled at the assistant's door only when built with the `plugins` flag, and
+// those of a plugin Tisty did not make only with `community_plugins` too.
 #![allow(dead_code)]
 
 use std::io::Write;
@@ -179,7 +180,7 @@ impl Served {
     }
 }
 
-#[cfg(tisty_flag = "plugins")]
+#[cfg(all(tisty_flag = "plugins", tisty_flag = "community_plugins"))]
 mod on {
     use super::*;
 
@@ -1074,5 +1075,25 @@ mod off {
 
         assert!(!refused(&patched), "{patched}");
         assert!(!refused(&made), "{made}");
+    }
+}
+
+#[cfg(all(tisty_flag = "plugins", not(tisty_flag = "community_plugins")))]
+mod officials_alone {
+    use super::*;
+
+    #[test]
+    fn a_plugin_tisty_did_not_make_rules_nothing_and_offers_no_guide_though_the_switch_says_on() {
+        let served = Served::new();
+        served.installs_with_a_guide(&[declared("person", "none", "no", false)]);
+        let file = served.person().writes_doc(&marked(BODY));
+
+        let read = served.reads(&file, "content");
+        let added = served.appends(&file, "tres");
+        let offered = served.call("workspace_help", json!({ "kind": "plugins" }));
+
+        assert!(!text(&read).contains(TOLD), "{read}");
+        assert!(!refused(&added), "{added}");
+        assert!(!text(&offered).contains(PLUGIN), "{offered}");
     }
 }

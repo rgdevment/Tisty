@@ -161,8 +161,59 @@ export const matching = (entries: Shelved[], asked: string): Shelved[] => {
 export const stoppedNow = (row: Row, paused: PausedUpdate | null): boolean =>
   row.stopped && row.standing === "ready" && !paused;
 
+export const turnedOffNow = (row: Row, paused: PausedUpdate | null): boolean =>
+  row.turnedOff === true && row.standing === "ready" && !paused;
+
 export const withdrawnNow = (row: Row): Row["withdrawn"] =>
   row.standing === "ready" ? row.withdrawn : null;
+
+export interface Shut {
+  readonly state: Word;
+  readonly urgent: boolean;
+  readonly why: string;
+}
+
+const WITHDRAWN = {
+  security: "pluginWithdrawnSecurity",
+  terms: "pluginWithdrawnTerms",
+} as const satisfies Record<NonNullable<Row["withdrawn"]>["reason"], Word>;
+
+export const lackedBy = (row: Row): Asked[] =>
+  row.standing === "short" ? row.off.filter((one) => one.required) : [];
+
+/** Why this one is not open, in the words its settings give; nothing when it is, or when it only waits with the rest. */
+export const shutFor = (row: Row, paused: PausedUpdate | null): Shut[] => {
+  const withdrawn = withdrawnNow(row);
+  const waits = (why: string): Shut => ({ state: "pluginPaused", urgent: false, why });
+  return [
+    ...(row.standing === "disabled" && row.why && !paused
+      ? [waits(refusedAs(row.why, row.about))]
+      : []),
+    ...(row.standing === "short" && !paused
+      ? [
+          waits(
+            fill(
+              "pluginShortWhy",
+              lackedBy(row)
+                .map((one) => canOf(one.id))
+                .join(" · "),
+            ),
+          ),
+        ]
+      : []),
+    ...(row.failed
+      ? [{ state: "pluginFailed", urgent: true, why: t("pluginFailedWhy") } as const]
+      : []),
+    ...(paused ? [waits(fill("pluginPausedWhy", paused.version))] : []),
+    ...(withdrawn ? [waits(fill(WITHDRAWN[withdrawn.reason], withdrawn.why))] : []),
+    ...(turnedOffNow(row, paused)
+      ? [{ state: "pluginTurnedOff", urgent: false, why: t("pluginTurnedOffWhy") } as const]
+      : []),
+    ...(stoppedNow(row, paused)
+      ? [{ state: "pluginStopped", urgent: true, why: t("pluginStoppedWhy") } as const]
+      : []),
+  ];
+};
 
 export const leftOutNow = (row: Row, paused: PausedUpdate | null): boolean =>
   row.failed && row.official && row.standing === "ready" && !paused;

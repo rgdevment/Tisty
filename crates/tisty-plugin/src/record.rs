@@ -16,6 +16,8 @@ pub const PACKAGES: &str = "addons";
 pub const RECORDS: &str = "addon-records";
 // One empty file per official the person removed, so the installer never brings it back.
 pub const REMOVED: &str = "addon-removed";
+// One empty file per plugin the person turned off: apart from the health marks, which are written anew when they do not read.
+pub const TURNED_OFF: &str = "addon-off";
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

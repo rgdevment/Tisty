@@ -5,7 +5,7 @@ use std::sync::Mutex;
 use serde::Serialize;
 use tisty_markdown::diagrams::handed_over;
 use tisty_plugin::api::SERVED;
-use tisty_plugin::approved;
+use tisty_plugin::approved::{self, keeps_shut};
 use tisty_plugin::backing::Backs;
 use tisty_plugin::bridge::{PRIVATE, holds};
 use tisty_plugin::bundled::Settled;
@@ -103,7 +103,7 @@ fn record(cache: &Path, id: &str) -> Option<Installed> {
 // What the person approves at this moment, for a plugin still on and that nothing keeps out.
 pub fn record_now(cache: &Path, id: &str) -> Option<Installed> {
     let marks = crate::plugin_health::marks(cache);
-    record(cache, id).filter(|record| !marks.keeps_out(record))
+    record(cache, id).filter(|record| !keeps_shut(cache, &marks, record))
 }
 
 fn records(cache: &Path) -> Vec<Installed> {
@@ -284,11 +284,11 @@ pub(crate) fn heard(record: &Installed) -> Vec<String> {
 }
 
 pub fn listed(cache: &Path, backs: Backs<'_>) -> Vec<(Installed, Opened)> {
-    // One that stopped for failing, or that the directory withdrew, stays out until the person turns it on again.
+    // One that stopped for failing, that the directory withdrew or that the person turned off stays out until they turn it on again.
     let marks = crate::plugin_health::marks(cache);
     records(cache)
         .into_iter()
-        .filter(|record| !marks.keeps_out(record))
+        .filter(|record| !keeps_shut(cache, &marks, record))
         .filter_map(|record| opened(cache, &record, backs).map(|one| (record, one)))
         .collect()
 }
@@ -397,6 +397,8 @@ pub fn plugins_open(
     let mut now = held(&session);
     let community = crate::answers::plugins::community_on(&now);
     let mut all = let_open(all, community, &launch.spared(), &paused);
+    let marks = crate::plugin_health::marks(&cache);
+    all.retain(|(record, _)| !keeps_shut(&cache, &marks, record));
     let chosen = now.config.plugins_mermaid.clone();
     shared_out(
         &cache,

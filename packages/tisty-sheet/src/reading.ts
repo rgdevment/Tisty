@@ -1,6 +1,6 @@
 import { celled, today } from "./cells";
 import { colored } from "./coloring";
-import { diagrams } from "./diagrams";
+import { asCode, diagrams } from "./diagrams";
 import { HUES } from "./hues";
 import { iconed } from "./icons";
 import { pinned } from "./ideas";
@@ -20,8 +20,8 @@ export type Reading = {
   readonly brought?: () => void;
   /** Web links drawn as cards of their sites, with the glimpses the host keeps, if it keeps any. */
   readonly sites?: { readonly glimpses?: Glimpses };
-  /** The host cannot tell yet who draws the diagrams, and asks for them once it can. */
-  readonly drawsLater?: boolean;
+  /** Nobody draws diagrams for this page, so their fences read as code. */
+  readonly diagramsAsCode?: boolean;
 };
 
 export type Read = { readonly kept: (() => void)[]; readonly drawn: Promise<void> };
@@ -48,11 +48,10 @@ export const readAs = (page: Document, reading: Reading): Read => {
   reading.brought?.();
   const kept = sideways(page, say);
   if (reading.sites) webCarded(page, say, live, reading.sites.glimpses);
+  if (reading.diagramsAsCode) asCode(page);
   const drawn = Promise.all([
     icons,
-    reading.drawsLater
-      ? undefined
-      : diagrams(page, page.documentElement.classList.contains("dark"), live),
+    diagrams(page, page.documentElement.classList.contains("dark"), live),
   ]).then(() => {});
   // Code the grammars could not reach for stays as written.
   colored(page, live).catch(() => {});
