@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { DocCard, Listed, SheetChangedArgs } from "tisty-api";
+import type { DocCard, SheetChangedArgs, TistyMethods } from "tisty-api";
 import {
   type Among,
   added,
@@ -30,7 +30,10 @@ async function everyDoc(): Promise<readonly DocCard[]> {
   const found: DocCard[] = [];
   let after: string | null = null;
   do {
-    const said: Listed<DocCard> = await call("docs.list", after ? { after } : {});
+    const said: TistyMethods["docs.list"]["value"] = await call(
+      "docs.list",
+      after ? { after } : {},
+    );
     found.push(...said.items);
     after = said.next;
   } while (after);

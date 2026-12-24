@@ -1,7 +1,7 @@
-import type { AgentHook, AgentsState, DocCard } from "tisty-api";
+import type { AgentsState, DocCard } from "tisty-api";
 import { hello } from "./bridge";
 import { callInLine } from "./line";
-import { type SeenHook, treeOf } from "./rows";
+import { type AgentHook, type SeenHook, treeOf } from "./rows";
 import { agentRows, agentsState, docsIn, foldersHeld, hookOf, hooksHeld, meters } from "./tisty";
 
 const TREE = "agents";

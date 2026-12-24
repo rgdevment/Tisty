@@ -1276,9 +1276,6 @@ export interface SomeOfAgentLine {
   readonly more: boolean;
 }
 
-export type AgentHook = Extract<HookListed, { kind: "tisty" }>;
-export type FoundHook = Extract<HookListed, { kind: "found" }>;
-
 // Written by scripts/plugin-kit.mjs from what crates/tisty-plugin/src/calls declares: do not edit.
 
 export type AgentsAddLeadArgs = Record<string, never>;
@@ -3961,12 +3958,6 @@ export interface PluginManifest {
   readonly theme?: Partial<PluginTheme>;
   // The types of document it declares, which Tisty checks field by field.
   readonly documents?: readonly PluginDocument[];
-}
-
-// Up to 500 at a time, oldest first. While `next` is not null there are more: send it back as `after` for those that follow.
-export interface Listed<Card> {
-  readonly items: readonly Card[];
-  readonly next: string | null;
 }
 
 // Written by scripts/plugin-kit.mjs from what crates/tisty-plugin/src/calls declares: do not edit.

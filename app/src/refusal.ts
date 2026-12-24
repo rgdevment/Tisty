@@ -431,6 +431,7 @@ const KNOWN = [
   "gone",
   "invalid",
   "denied",
+  "stopped",
   "busy",
   "failed",
   "lookAgain",

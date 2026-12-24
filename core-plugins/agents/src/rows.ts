@@ -1,9 +1,9 @@
 import type {
-  AgentHook,
   AgentRow,
   AgentsState,
   DocCard,
   FolderCard,
+  HookListed,
   HookLook,
   HookMeter as Meter,
   TreeAdd,
@@ -13,6 +13,8 @@ import { ASSISTANTS, assistantNamed } from "./assistants";
 import { mends, registrable } from "./hookWords";
 import { t } from "./locales";
 import { heads, skillsIn } from "./skillFolders";
+
+export type AgentHook = Extract<HookListed, { kind: "tisty" }>;
 
 export interface SeenHook {
   readonly hook: AgentHook;

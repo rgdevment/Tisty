@@ -1,13 +1,7 @@
-import type {
-  AgentHook,
-  DocCard,
-  DocRead,
-  FolderCard,
-  TistyMethods,
-  AgentWhom as Whom,
-} from "tisty-api";
+import type { DocCard, DocRead, FolderCard, TistyMethods, AgentWhom as Whom } from "tisty-api";
 import { call } from "./bridge";
 import { askInTime, callInLine } from "./line";
+import type { AgentHook } from "./rows";
 
 type Read = Pick<
   TistyMethods,

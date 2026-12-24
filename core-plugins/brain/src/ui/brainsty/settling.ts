@@ -1,6 +1,6 @@
-import type { Network } from "tisty-api";
 import Graph from "graphology";
 import forceAtlas2 from "graphology-layout-forceatlas2";
+import type { Network } from "tisty-api";
 import { type Neuron, TIES, type Tie } from "../../brainsty";
 
 export interface Spots {

@@ -1,6 +1,5 @@
 import type {
   AgentDoc,
-  AgentHook,
   AgentRow,
   DocCard,
   FolderCard,
@@ -11,6 +10,7 @@ import type {
   SkillMeter,
   TistyMethods,
 } from "tisty-api";
+import type { AgentHook } from "../src/rows";
 
 type Checked = TistyMethods["agents.check"]["value"];
 
