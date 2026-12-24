@@ -7,7 +7,7 @@ import type { Words } from "../words/index.ts";
 export interface TaskList {
   /** Null until they are read for the first time. */
   readonly tasks: readonly TaskCard[] | null;
-  /** Why the last reading failed, or null. What was read before stays. */
+  /** Why the last thing asked was not done, or null. What was read before stays. */
   readonly trouble: string | null;
 }
 
@@ -59,7 +59,7 @@ export function taskList(into: Element, { open, retry }: Actions) {
     const { tasks, trouble } = list;
     const { person, agents } = byOwner(tasks ?? []);
     const loading = tasks === null && trouble === null;
-    // Written again even when it says the same, so a screen reader tells each reading that failed.
+    // Written again even when it says the same, so a screen reader tells each time it failed.
     if (list !== drawn) why.replaceChildren(trouble ?? "");
     drawn = list;
     say(again, words.retry);

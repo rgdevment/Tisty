@@ -43,6 +43,7 @@ const loaded = async (container: HTMLElement, frame = framed(container)) => {
 
 const hooked = (editing: boolean) => (
   <Sheet
+    onAside={() => {}}
     file="a3f1-0009"
     value={HOOK}
     label="guardian.sh"

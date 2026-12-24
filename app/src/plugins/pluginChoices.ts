@@ -1,12 +1,12 @@
 import type { BarPlace, CommandRunArgs, PluginBarItem } from "tisty-api";
 import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginSees, type Seen } from "../api/plugins";
-import { fill } from "../locales";
 import type { Choice } from "../ui/Menu";
 import { barOf, commandsOf, offered, openPlugins, runCommand } from "./host";
 import { countSaid, itemOf } from "./items";
 import { lackingSince } from "./lacking";
 import { wake } from "./onDemand";
+import { notDone } from "./saying";
 import { holderOf } from "./sheets";
 
 type Context = Omit<CommandRunArgs, "command">;
@@ -21,8 +21,8 @@ export const commandSaid = (
   failWith: FailWith,
 ): void => {
   const lacked = lackingSince(plugin.id);
-  void runCommand(plugin.id, asked).catch(() => {
-    if (!lacked()) failWith(fill("pluginNoAnswer", plugin.name));
+  void runCommand(plugin.id, asked).catch((problem) => {
+    if (!lacked()) failWith(notDone(plugin.name, problem));
   });
 };
 

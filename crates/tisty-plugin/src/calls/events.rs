@@ -18,7 +18,9 @@ pub enum EventKind {
     Docs,
     #[schemars(description = "What links what.")]
     Links,
-    #[schemars(description = "A round of the sync brought something.")]
+    #[schemars(
+        description = "A round of the sync brought something, or the person let AI assistants in Tisty or shut them out, as doorOpen tells in agents.check."
+    )]
     Sync,
 }
 

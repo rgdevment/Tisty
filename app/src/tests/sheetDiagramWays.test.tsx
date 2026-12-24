@@ -30,6 +30,7 @@ it.each([
   side.own = own;
   render(
     <Sheet
+      onAside={() => {}}
       file="a.md"
       value={"# A\n\n```mermaid\ngantt\n```\n"}
       label="A"

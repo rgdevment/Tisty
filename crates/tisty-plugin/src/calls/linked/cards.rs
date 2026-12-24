@@ -216,7 +216,7 @@ pub struct LinkedApproved {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "Declined when the person said no to the question, now or before, and also with nobody asked, when none is approved and none is left to ask for: this computer may have no such place."
+            description = "Failed when they said yes and Tisty could not keep it. Declined when the person said no to the question, now or before, and also with nobody asked, when none is approved and none is left to ask for: this computer may have no such place."
         )
     )]
     pub answer: Answer,

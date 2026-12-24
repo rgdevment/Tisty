@@ -95,6 +95,7 @@ impl Described for AgentsCheck {
                 held: 12,
                 consented: true,
                 all_on: true,
+                door_open: true,
                 agents: vec![
                     AgentFound {
                         id: "claude".to_owned(),
@@ -555,6 +556,7 @@ impl Described for AgentsGetHook {
                 agents: vec!["claude".to_owned()],
                 script: Some("exit 0\n".to_owned()),
                 state: HookState::Registered,
+                door_open: true,
                 kept: true,
                 version: Some("9b1c2d3e4f50".to_owned()),
                 needs: None,
@@ -564,6 +566,7 @@ impl Described for AgentsGetHook {
                     name: "Claude Code".to_owned(),
                     path: Some("{home}/.claude/settings.json".to_owned()),
                     state: HookPlaceState::There,
+                    would_override: None,
                     sought: None,
                     trusted_by_hand: false,
                 }],

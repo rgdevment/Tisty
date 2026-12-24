@@ -424,6 +424,9 @@ const permissionOf = (id, was, now, changes, announced) => {
   }
 };
 
+// What grows with no new version: a plugin that needs a word added later says so in `tisty`, and none may go.
+const GROWING = ["licenses"];
+
 // A plugin sends its manifest, so it is judged as the arguments of a call are.
 const ofManifest = (was, now, changes) => {
   changes.value(was.fields, now.fields, "manifest.json", true);
@@ -436,7 +439,7 @@ const ofManifest = (was, now, changes) => {
       if (!announced(kind, word)) changes.found.unannounced.push(`${word} in ${kind}`);
     }
   }
-  for (const [kind, words] of Object.entries(now.words)) {
+  for (const [kind, words] of Object.entries(now.words).filter(([one]) => !GROWING.includes(one))) {
     for (const word of words.filter((one) => !was.words[kind]?.includes(one))) changes.adds(`${kind} also takes ${word}`);
   }
   for (const [kind, words] of Object.entries(now.refuses)) {

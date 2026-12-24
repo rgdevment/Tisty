@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
+import { readdirSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { ALLOWED, decisions, inTree, judged, said } from "./officials-by-name.mjs";
+import { ALLOWED, IDS, decisions, inTree, judged, said } from "./officials-by-name.mjs";
 
 const hits = (text, path = "app/src/a.ts") => decisions([{ path, text }]).map((hit) => hit.line);
 
@@ -13,6 +14,25 @@ test("comparing a plugin's id with an official's is a decision", () => {
   assert.deepEqual(hits('pluginCall("diagrams", "store.list");'), [1]);
   assert.deepEqual(hits('const MODE = { "plugin:ideas/idea": "idea" };'), [1]);
   assert.deepEqual(hits('if (["brain", "diary"].includes(plugin.id)) return;'), [1]);
+});
+
+test("so are a set or a table held by id, a pattern and the start of an id", () => {
+  assert.deepEqual(hits("if (OFFICIAL.has(plugin.id)) return;"), [1]);
+  assert.deepEqual(hits("const needs = NEEDS[plugin.id];"), [1]);
+  assert.deepEqual(hits('if matches!(record.id.as_str(), "agents" | "diary") {', "crates/a.rs"), [1]);
+  assert.deepEqual(hits('if (plugin.id.startsWith("brain")) return;'), [1]);
+  assert.deepEqual(hits('if id.starts_with("brain") {', "crates/a.rs"), [1]);
+});
+
+test("asking whether the person turned an official off is not: it gives a plugin nothing", () => {
+  assert.deepEqual(hits('if (hasWent("agents")) return true;'), []);
+});
+
+test("it knows every official there is", () => {
+  const all = readdirSync(new URL("../core-plugins", import.meta.url), { withFileTypes: true });
+  const ids = all.filter((one) => one.isDirectory() && one.name !== "node_modules").map((one) => one.name);
+  assert.ok(ids.length > 0);
+  assert.deepEqual(ids.filter((id) => !IDS.includes(id)), []);
 });
 
 test("a folder, a page or a kind of document with the same word is not", () => {

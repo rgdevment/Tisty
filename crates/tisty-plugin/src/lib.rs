@@ -9,6 +9,7 @@ pub mod bundled;
 pub mod calls;
 pub mod capture;
 pub mod cards;
+pub mod classified;
 pub mod compiled;
 pub mod contributes;
 pub mod create;
@@ -322,7 +323,12 @@ pub fn admit_on(
     vouched: impl Into<Vouched>,
     here: &Here,
 ) -> Result<Admission, Refusal> {
-    let manifest = manifest::read(package.manifest())?;
+    let manifest = manifest::read(package.manifest()).map_err(|why| match why {
+        Refusal::BadLicense(_) => {
+            manifest::made_for_a_later_tisty(package.manifest(), here).unwrap_or(why)
+        }
+        _ => why,
+    })?;
     let Vouched { provenance, by } = vouched.into();
     if reserved(&manifest.id) && !is_official(&manifest.id, provenance) {
         return Err(Refusal::ReservedId(manifest.id));

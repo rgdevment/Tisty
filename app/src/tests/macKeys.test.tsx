@@ -54,6 +54,7 @@ const written = async (body = BODY, placed = PLACED, menus: boolean[] = []) => {
   const said: string[] = [];
   let text = body;
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => text,
     write: (next) => {
       text = next;

@@ -97,12 +97,13 @@ beforeEach(() => {
 });
 
 describe("a table's change answered after the sheet moved to another document", () => {
-  it("writes nothing of the first document into the next, and says the change came too late", async () => {
+  it("writes nothing of the first document into the next, and says where the change is", async () => {
     const told: unknown[] = [];
     const intoFirst: string[] = [];
     const intoNext: string[] = [];
     const sheet = (file: string, value: string, into: string[]) => (
       <Sheet
+        onAside={() => {}}
         file={file}
         value={value}
         label={file}
@@ -120,7 +121,7 @@ describe("a table's change answered after the sheet moved to another document", 
 
     expect(intoNext).toEqual([]);
     expect(intoFirst).toEqual([]);
-    expect(told).toEqual([t("tableLost")]);
+    expect(told).toEqual([t("tableKept")]);
   });
 
   it("keeps the change aside for the first document where its window keeps words aside", async () => {
@@ -133,7 +134,7 @@ describe("a table's change answered after the sheet moved to another document", 
         value={value}
         label={file}
         asking={telling(told)}
-        onAside={(named, words) => aside.push([named, words])}
+        onAside={(words) => void aside.push([file, words])}
         onWrite={(text) => into.push(text)}
       />
     );
@@ -161,7 +162,7 @@ describe("a table's change answered after the sheet moved to another document", 
         label={file}
         asking={telling(told)}
         onKeep={(words) => saved.push([file, words])}
-        onAside={() => told.push("aside")}
+        onAside={() => void told.push("aside")}
         onWrite={(text) => into.push(text)}
       />
     );
@@ -184,6 +185,7 @@ describe("a table's change answered after the sheet moved to another document", 
     const intoSecond: string[] = [];
     const sheet = (key: string, into: string[]) => (
       <Sheet
+        onAside={() => {}}
         key={key}
         file="unwritten:one"
         seat={seat}
@@ -208,6 +210,7 @@ describe("a table's change answered after the sheet moved to another document", 
     const writes: string[] = [];
     const view = render(
       <Sheet
+        onAside={() => {}}
         file="compras.md"
         value={TABLED}
         label="Compras"
@@ -235,6 +238,7 @@ describe("a step's part made after the sheet moved to another document", () => {
       });
     const sheet = (file: string, value: string, into: string[]) => (
       <Sheet
+        onAside={() => {}}
         file={file}
         value={value}
         label={file}
@@ -259,6 +263,7 @@ describe("a step's part made after the sheet moved to another document", () => {
     const writes: string[] = [];
     const view = render(
       <Sheet
+        onAside={() => {}}
         file="compras.md"
         value={STEPPED}
         label="Compras"
@@ -279,6 +284,7 @@ describe("a block chosen from the menu after the sheet moved to another document
     const intoNext: string[] = [];
     const sheet = (file: string, value: string, into: string[]) => (
       <Sheet
+        onAside={() => {}}
         file={file}
         value={value}
         label={file}
@@ -313,6 +319,7 @@ describe("a block chosen from the menu while its page takes its file", () => {
     const seat: Seat = { current: null };
     const sheet = (file: string) => (
       <Sheet
+        onAside={() => {}}
         file={file}
         fileNow={() => "t_one-0001"}
         seat={seat}
@@ -347,6 +354,7 @@ describe("a table's change answered after words came to the same page meanwhile"
     const writes: string[] = [];
     const sheet = (value: string) => (
       <Sheet
+        onAside={() => {}}
         file="compras.md"
         value={value}
         label="Compras"
@@ -372,6 +380,7 @@ describe("keys held for the next cell when that cell cannot open", () => {
     const writes: string[] = [];
     const view = render(
       <Sheet
+        onAside={() => {}}
         file="compras.md"
         value={TABLED}
         label="Compras"
@@ -414,6 +423,7 @@ describe("Ctrl+Z after words came from an agent into another paragraph", () => {
     const writes: string[] = [];
     const sheet = (value: string) => (
       <Sheet
+        onAside={() => {}}
         file="compras.md"
         value={value}
         label="Compras"
@@ -452,6 +462,7 @@ describe("Ctrl+Z after words came from an agent into another paragraph", () => {
     const writes: string[] = [];
     const sheet = (value: string) => (
       <Sheet
+        onAside={() => {}}
         file="compras.md"
         value={value}
         label="Compras"

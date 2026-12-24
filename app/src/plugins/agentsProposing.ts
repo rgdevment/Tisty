@@ -1,3 +1,4 @@
+import type { Answer } from "tisty-api";
 import type { OpenPlugin } from "../api/pluginOpened";
 import {
   type AgentsWritten,
@@ -57,7 +58,7 @@ type Looked =
     >);
 
 interface Ended {
-  readonly answer: "done" | "declined";
+  readonly answer: Answer;
   readonly id?: string | null;
 }
 
@@ -78,12 +79,17 @@ async function changed(
   if (saidEnough(plugin)) return ended("declined");
   const looked = (await called(plugin.id, method, args, signal)) as Looked;
   if (looked.kind === "settled") return ended("done");
+  let failed = false;
+  const failing = (problem: unknown): never => {
+    failed = true;
+    throw problem;
+  };
   if (looked.kind === "form") {
     if (!claim()) throw handless();
     const { ticket, makes, told } = looked;
     let made: FormMade | undefined;
     const save = async (saved: FormSaved) => {
-      made = await pluginAgentsForm(plugin.id, ticket, saved);
+      made = await pluginAgentsForm(plugin.id, ticket, saved).catch(failing);
       return made;
     };
     const form = { kind: "form", plugin: plugin.name, from: plugin, makes, told, save } as Asked;
@@ -97,19 +103,15 @@ async function changed(
       saidNo(plugin, []);
       hand.refused();
     }
-    return ended("declined");
+    return ended(failed ? "failed" : "declined");
   }
   const { ticket, print, ...shown } = looked;
   if (saidNoTo(plugin, print)) return ended("declined");
   // A command may have ended while Rust looked, or the gesture gone to another call.
   if (!claim()) throw handless();
   let done: { id: string | null } | undefined;
-  let failed = false;
   const write = async () => {
-    const written = await yes(plugin.id, ticket).catch((problem) => {
-      failed = true;
-      throw problem;
-    });
+    const written = await yes(plugin.id, ticket).catch(failing);
     done = { id: written.id };
     if (written.left.length > 0) throw new LeftOut(written.left);
   };
@@ -123,7 +125,7 @@ async function changed(
     saidNo(plugin, print, failed);
     hand.refused();
   }
-  return ended("declined");
+  return ended(failed ? "failed" : "declined");
 }
 
 function proposed(

@@ -22,6 +22,7 @@ const empty = (redraw: (now: string) => void = () => {}) => {
   worn(document, () => true, reach);
   wired(document, () => reach);
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => text,
     write: (next) => {
       text = next;

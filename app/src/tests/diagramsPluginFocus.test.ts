@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { above } from "./above";
 
 const css = (name: string) =>
-  readFileSync(`../core-plugins/diagrams/${name}`, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  readFileSync(above(`core-plugins/diagrams/${name}`), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
 const ringOf = (name: string) => {
   const sheet = css(name);

@@ -49,6 +49,7 @@ const opened = (body: string, placed: string) => {
   let text = body;
   document.body.innerHTML = `<article class="page">${placed}</article>`;
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => text,
     write: (next) => {
       text = next;
@@ -391,6 +392,7 @@ describe("words changed from beside the page while an arrow and letters wait", (
     let html: (said: string) => void = () => {};
     document.body.innerHTML = `<article class="page">${linesOf("abc")}</article>`;
     writing = writtenOn(document, {
+      aside: () => () => {},
       text: () => text,
       write: (next) => {
         text = next;

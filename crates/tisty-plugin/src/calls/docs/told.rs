@@ -366,7 +366,7 @@ impl Described for DocsMoveEntry {
     const MAY: &'static [&'static str] = &["tasks.write"];
     const TEXT: Text = Text {
         summary: "Moves an entry from a document written by entries, such as the ideas, to a task, another document or the diary.",
-        description: "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write, and is the person's. Through an official plugin it stays the person's own word; through any other it is told as the plugin's. Another plugin may take it only to a document that already has ideas.",
+        description: "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write, and is the person's. Through an official plugin it stays the person's own word; through any other it is told as the plugin's. In a task, its words are read as Tisty reads the ones a person captures: a date, a tag or the name of a list there is becomes the task's.",
         who: Who::Tisty,
         since: "1.0",
         result: "moved",
@@ -398,7 +398,7 @@ impl Described for DocsMoveEntry {
             (Refused::TooBig, "The other document would pass 500 KB."),
             (
                 Refused::Unfit,
-                "The document is not written by entries, several entries have that heading and text is none of theirs, the entry is empty, or where it goes is a diary, a sheet of ideas or another that does not take the change.",
+                "The document is not written by entries, several entries have that heading and text is none of theirs, the entry is empty, its words set the task a deadline or an end already past, one of the two waits for the person to keep a shorter version, or where it goes is a diary, a sheet of ideas or another that does not take the change.",
             ),
             (
                 Refused::AgentsOff,

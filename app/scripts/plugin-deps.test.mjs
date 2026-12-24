@@ -125,14 +125,16 @@ const rustList = (name) => {
   return [...body.matchAll(/"([^"]+)"/g)].map(([, one]) => one);
 };
 
-test("the licences are the ones Rust lists plus the six endings of the GNU three", () => {
+test("the licences are the ones Rust lists, the six endings of the GNU three and the four that go with ART", () => {
   const listed = rustList("LICENSES");
   const gnu = rustList("GNU");
   assert.deepEqual(gnu, ["LGPL-3.0", "GPL-3.0", "AGPL-3.0"]);
   const endings = gnu.flatMap((one) => [`${one}-only`, `${one}-or-later`]);
   assert.equal(endings.length, 6);
-  assert.deepEqual([...LICENCES].sort(), [...listed, ...endings].sort());
-  for (const refused of ["0BSD", "Zlib", "Unlicense", "CC0-1.0", "GPL-2.0-only", "MIT-only"]) {
+  const withArt = rustList("WITH_ART").map((one) => `${one} AND LicenseRef-ART-1.0`);
+  assert.equal(withArt.length, 4);
+  assert.deepEqual([...LICENCES].sort(), [...listed, ...endings, ...withArt].sort());
+  for (const refused of ["0BSD", "Zlib", "Unlicense", "CC0-1.0", "GPL-2.0-only", "MIT-only", "GPL-3.0 AND LicenseRef-ART-1.0"]) {
     assert.equal(LICENCES.has(refused), false, refused);
   }
 });

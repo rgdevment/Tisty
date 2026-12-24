@@ -1,11 +1,10 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { defines, type Flags, parseFlags, turnedOn } from "../flagsFile";
+import { above } from "./above";
 
-const repository = join(__dirname, "../../..");
 const cases: { case: string; text: string; flags: Flags | null }[] = JSON.parse(
-  readFileSync(join(repository, "fixtures/flags/cases.json"), "utf8"),
+  readFileSync(above("fixtures/flags/cases.json"), "utf8"),
 );
 
 describe("features.toml in the window", () => {
@@ -16,7 +15,7 @@ describe("features.toml in the window", () => {
 
   it("bakes into the bundle what the file holds", () => {
     const file = turnedOn(
-      parseFlags(readFileSync(join(repository, "features.toml"), "utf8")),
+      parseFlags(readFileSync(above("features.toml"), "utf8")),
       process.env.TISTY_FLAGS,
     );
     expect(file.some(([name]) => name === "relay")).toBe(true);

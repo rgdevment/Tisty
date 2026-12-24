@@ -41,6 +41,7 @@ const pageOf = (words: string, scrollTop: number) => {
   document.body.innerHTML = `<article class="page">${drawnOf(words)}</article>`;
   document.documentElement.scrollTop = scrollTop;
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => text,
     write: (next) => {
       text = next;

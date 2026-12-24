@@ -30,6 +30,7 @@ const opened = (lead: string) => {
   const redrawn: string[] = [];
   document.body.innerHTML = `<article class="page">${sheetOf(lead)}</article>`;
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => text,
     write: (next) => {
       text = next;

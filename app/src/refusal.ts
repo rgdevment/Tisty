@@ -253,6 +253,7 @@ const KNOWN = [
   "internalNamed",
   "noSuchFolder",
   "noSuchDoc",
+  "compactionUnjudged",
   "notAParcel",
   "parcelNewer",
   "parcelLocked",

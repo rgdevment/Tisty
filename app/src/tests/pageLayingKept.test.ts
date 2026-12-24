@@ -19,6 +19,7 @@ const opened = (near: Hands["near"], redraw: Hands["redraw"] = () => {}) => {
   let text = BODY;
   document.body.innerHTML = `<article class="page">${PLACED}</article>`;
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => text,
     write: (next) => {
       text = next;

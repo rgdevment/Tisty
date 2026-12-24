@@ -1019,6 +1019,10 @@ fn a_compaction_the_person_has_not_judged_keeps_its_undo_from_a_plugins_write() 
         assert_eq!(tried.unwrap_err(), Refused::Unfit);
     }
     assert_eq!(room.body(&doc), was);
+
+    let args = json!({"id": doc.file, "text": "one more line"});
+    let fault = room.fault(&who, Method::DocsAppend, args);
+    assert_eq!(fault.reason.unwrap().code, "compactionUnjudged");
 }
 
 #[test]
