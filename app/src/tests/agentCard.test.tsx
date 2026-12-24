@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentDoc, NamedDoc, Place, Proposal, Said } from "../agentDocs";
@@ -6,6 +6,7 @@ import { adopt, t } from "../locales";
 import AgentCard, { AgentButtons, AgentProposalLeft, AgentTrail } from "../ui/AgentCard";
 import { AGENTS_CHANGED } from "../ui/AgentsKeeper";
 import { useAgentShelf } from "../ui/useAgentCard";
+import type { HookLook } from "../userHooks";
 
 const ipc = vi.hoisted(() => ({
   calls: [] as { cmd: string; args: Record<string, unknown> }[],
@@ -1579,6 +1580,49 @@ describe("an agent's proposal on a hook", () => {
     await waitFor(() => expect(asked).toHaveBeenCalledTimes(1));
     expect((asked.mock.calls[0][0] as CustomEvent<string>).detail).toBe("claude-rule.md");
     window.removeEventListener("tisty:hook-register-asked", asked);
+  });
+
+  it("asks once to register it here, and registers nothing on «not now»", async () => {
+    const look: HookLook = {
+      file: "claude-rule.md",
+      name: "guard.sh",
+      script: "echo guarded\nexit 2\n",
+      event: "before-tool",
+      tools: "shell",
+      timeout: 10,
+      agents: ["claude-code"],
+      print: "print-2",
+      state: "changed",
+      door: true,
+      kept: true,
+      here: [
+        {
+          agent: "claude-code",
+          name: "Claude Code",
+          at: "/home/me/.claude/settings.json",
+          takes: true,
+          installed: true,
+          present: false,
+          here: false,
+          apart: false,
+          unread: false,
+          trustedByHand: false,
+          stuck: null,
+        },
+      ],
+      distros: [],
+      missing: null,
+      came: null,
+    };
+    ipc.answer = (cmd) => Promise.resolve(cmd === "agent_hook_look" ? look : null);
+    shown(hook(HOOK));
+    await userEvent.click(screen.getByRole("button", { name: "Approve and register here" }));
+    await screen.findByRole("dialog");
+    await act(async () => undefined);
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "Not now" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(sent("agent_hook_register")).toEqual([]);
   });
 
   it("lists what the script adds, under a label that calls it only a warning", () => {

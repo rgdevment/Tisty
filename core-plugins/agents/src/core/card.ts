@@ -8,20 +8,17 @@ import type {
   SkillMeter,
 } from "tisty-api";
 
-/** How a hook stands and how it has run. */
 export interface Hooked {
   readonly look: HookLook;
   readonly meter?: HookMeter;
   readonly measured: boolean;
 }
 
-/** All a card reads of its document. */
 export interface CardRead {
   readonly doc: AgentDoc;
   readonly body: string;
   readonly meter?: SkillMeter;
   readonly hook?: Hooked;
-  /** What came instead of how the hook stands, when it could not be read. */
   readonly hookFailed?: unknown;
 }
 
@@ -41,9 +38,12 @@ export interface Plan {
   readonly unseen: string | null;
 }
 
-/** What the person let the plugin do, on a document that may be locked. */
+/** What the person let the plugin do, on a document that may be locked: a lock keeps its words, and only them. */
 export interface Rights {
+  /** Whether it may change this document or whom it is for. */
   readonly write: boolean;
+  /** Whether it may write in other documents and files on its account. */
+  readonly spread: boolean;
   readonly hooks: boolean;
   readonly choose: boolean;
   readonly see: boolean;
@@ -55,7 +55,8 @@ export const rightsOf = (
   granted: readonly string[],
 ): Rights => ({
   write: !locked && granted.includes("agents.write"),
-  hooks: !locked && granted.includes("agents.hooks"),
+  spread: granted.includes("agents.write"),
+  hooks: granted.includes("agents.hooks"),
   choose: !locked && granted.includes("agents.resolve"),
   see: granted.includes("agents.resolve"),
   copy: granted.includes("ui.copy"),

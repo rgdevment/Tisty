@@ -107,14 +107,18 @@ const ruleRows = (rows: readonly AgentRow[], forAll: string): TreeRow[] => {
 const RULELESS = ["cursor"];
 
 const ruleChoices = ({ state, forAll }: Seen, rules: readonly AgentRow[]) => {
+  const paused = state.agents.filter((one) => !one.on).map((one) => one.id);
   const found = state.agents.map((one) => one.id).filter((one) => !RULELESS.includes(one));
-  const levels = [...new Set([ALL, ...found, ...rules.map((one) => one.level)])].sort(byRank);
+  const levels = [...new Set([ALL, ...found, ...rules.map((one) => one.level)])]
+    .filter((one) => !paused.includes(one))
+    .sort(byRank);
   return levels.map((level) => ({ name: lined(named(level, forAll)), value: level }));
 };
 
 export const hookState = ({ hook, look, meter }: SeenHook): string => {
   if (!registrable(hook.state)) return "hook-off";
   if (!look) return "hook-failed";
+  if (!look.doorOpen) return "hook-off";
   const seats = [look, ...look.distros];
   if (mends(look) || seats.some((one) => one.state === "changed" && !one.kept))
     return "hook-failed";

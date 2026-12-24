@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import type { Frame } from "playwright-core";
 import type { TistyMethods } from "tisty-api";
 import { lookIn, type Mine, refuses } from "../../sdk/simulated.mjs";
-import es from "../../src/words/es.json" with { type: "json" };
+import { es } from "../../src/words/es.ts";
 import {
   becomes,
   button,

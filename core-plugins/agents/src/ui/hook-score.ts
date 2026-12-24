@@ -1,7 +1,7 @@
 import { made, place, say } from "../../sdk/draw.ts";
 import type { Hooked } from "../core/card.ts";
 import { calendar, hasSpark } from "../core/hook-meter.ts";
-import type { Words } from "../words/index.ts";
+import type { Speech } from "../words/index.ts";
 import type { With } from "./actions.ts";
 import { button, line, readOnly } from "./parts.ts";
 import {
@@ -40,8 +40,7 @@ const dots = (grade: number): HTMLElement => {
 const section = (label: string, lines: readonly HTMLElement[]): HTMLElement[] =>
   lines.length > 0 ? [made("section", { ariaLabel: label }, made("h4", {}, label), ...lines)] : [];
 
-/** What is said of a hook that ran an earlier version of its script, or slow, or unchecked. */
-export function hookNotes({ look, meter }: Hooked, words: Words): HTMLElement[] {
+export function hookNotes({ look, meter }: Hooked, words: Speech): HTMLElement[] {
   if (!meter) return [];
   const warned = warningsSaid(meter, words);
   const isOlder =
@@ -55,7 +54,7 @@ export function hookNotes({ look, meter }: Hooked, words: Words): HTMLElement[] 
   ];
 }
 
-const placeNamed = (name: string | null, { t, fill }: Words): string =>
+const placeNamed = (name: string | null, { t, fill }: Speech): string =>
   name === null ? t("agentHookSeatHere") : fill("agentHookInDistro", name);
 
 function partsOf(of: Measured): HTMLElement[] {
@@ -103,7 +102,6 @@ function versionsOf({ meter, words }: Measured, current: string | null): HTMLEle
   });
 }
 
-/** Each part of the grade, what its script gives away, and where its time goes. */
 function details(of: Measured, current: string | null): HTMLElement[] {
   const { meter, words } = of;
   const { t, perCount } = words;
@@ -146,7 +144,6 @@ function gradeSaid({ meter, words }: Measured): HTMLElement[] {
   ];
 }
 
-/** The grade of a hook with what weighs most in it, and the rest once it is asked for. */
 export function hookScore(tools: With) {
   const more = button("link", () => (fold.open ? fold.close() : fold.show(true)));
   const fold = tools.fold<true>(more.one);

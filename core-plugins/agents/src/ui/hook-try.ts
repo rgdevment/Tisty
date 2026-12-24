@@ -5,7 +5,6 @@ import type { Now, With } from "./actions.ts";
 import { button } from "./parts.ts";
 import { triedSaid } from "./saying/hooks.ts";
 
-/** Runs a hook once, and tells how it ended. */
 export function hookTry(distro: Distro | undefined, { act, redraw }: With) {
   let tried: HookTried | null = null;
   const heard = (ended: HookTried) => {

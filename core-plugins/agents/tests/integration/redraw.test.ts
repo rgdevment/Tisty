@@ -3,7 +3,7 @@ import { describe, it, type TestContext } from "node:test";
 import type { Frame } from "playwright-core";
 import type { AgentDoc } from "tisty-api";
 import { lookIn } from "../../sdk/simulated.mjs";
-import es from "../../src/words/es.json" with { type: "json" };
+import { es } from "../../src/words/es.ts";
 import {
   asked,
   becomes,
