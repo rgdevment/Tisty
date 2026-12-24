@@ -84,7 +84,8 @@ export function whomAsk({ act }: With, fold: Fold<AgentWhom>) {
     say(note, words.t("skillWhomNote"));
     say(cancel, words.t("cancel"));
     say(save, words.t("skillSave"));
-    save.disabled = picked === whomOf(read.doc.level) || busy || !plan || plan.unseen !== null;
+    const isSeen = plan?.to === picked && plan.unseen === null;
+    save.disabled = picked === whomOf(read.doc.level) || busy || !isSeen;
     place(one, [all, written, plan && shown(plan, words), note, foot]);
     return one;
   };

@@ -16,6 +16,8 @@ import {
   eventually,
   factOf,
   focused,
+  hookDoc,
+  hookLook,
   offered,
   outside,
   place,
@@ -254,6 +256,27 @@ describe("while something asked is on its way", () => {
     await becomes(() => disabled(frame), [false, false, false, false]);
     await eventually(() => sent(mine, "tree.show").length > 0, "the sidebar is told");
     assert.equal(await focused(frame), "Cancel");
+  });
+
+  it("goes on where it was when the button pressed is another one by then", async (t) => {
+    const one = await card(t, { shown: hookDoc(), hooked: hookLook() });
+    const { frame, world } = one;
+    await tabTo(frame, "Register");
+    world.hooked = hookLook({ state: "registered" });
+    await frame.page().keyboard.press("Enter");
+    await becomes(() => offered(frame, "Take it out of the agents"), true);
+    await becomes(() => focused(frame), "Take it out of the agents");
+  });
+
+  it("goes to what comes next when the button pressed is gone by then", async (t) => {
+    const one = await card(t, { shown: skillDoc({ here: "applied" }) });
+    const { frame, world } = one;
+    await tabTo(frame, "Take it out of this computer");
+    world.shown = skillDoc({ here: "away" });
+    await frame.page().keyboard.press("Enter");
+    await becomes(() => offered(frame, "Take it out of this computer"), false);
+    const stops = await frame.locator("button, input").allTextContents();
+    assert.equal(await focused(frame), stops.at(-1));
   });
 
   it("shuts with Escape only the last thing opened", async (t) => {

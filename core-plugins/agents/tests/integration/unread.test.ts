@@ -120,6 +120,31 @@ describe("what a change of whom a skill is for would write", () => {
   });
 });
 
+describe("a choice whose plan is slow to come", () => {
+  it("cannot be saved while what is shown is of the choice before", async (t) => {
+    let arrive = () => {};
+    const slow = new Promise<Planned>((done) => {
+      arrive = () => done({ ...planned, items: [{ ...planned.items[0], folder: "~/claude" }] });
+    });
+    const answers = {
+      "agents.planSkill": ({ to }: { to: string }) => (to === "claude" ? slow : planned),
+    };
+    const { mine, frame, press } = await card(
+      t,
+      { shown: skillDoc({ level: "codex" }) },
+      { answers },
+    );
+    await press("Give it to all");
+    assert.equal(await button(frame, "Save").isDisabled(), false);
+    await radio(frame, "Only Claude Code").click();
+    await becomes(() => sent(mine, "agents.planSkill").length, 2);
+    assert.equal(await button(frame, "Save").isDisabled(), true);
+    arrive();
+    await says(frame, "~/claude");
+    await becomes(() => button(frame, "Save").isDisabled(), false);
+  });
+});
+
 /** Draws the card again and again, each time in another language so that it is seen to have. */
 async function drawnAgain(mine: Mine, frame: Frame) {
   for (let time = 0; time < TIMES; time += 1) {

@@ -55,9 +55,9 @@ async function compare(id: string, path: string): Promise<Compared> {
 
 async function planOf(name: string, to: AgentWhom, from: AgentWhom): Promise<Plan> {
   try {
-    return { folders: await agents.planOf(name, to, from), unseen: null };
+    return { to, folders: await agents.planOf(name, to, from), unseen: null };
   } catch (why) {
-    return { folders: [], unseen: said(why) };
+    return { to, folders: [], unseen: said(why) };
   }
 }
 

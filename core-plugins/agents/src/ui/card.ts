@@ -6,6 +6,7 @@ import type { Words } from "../words/index.ts";
 import type { Actions, Now, With } from "./actions.ts";
 import { copying } from "./copying.ts";
 import { facts } from "./facts.ts";
+import { focusIn } from "./focus.ts";
 import { folding } from "./folding.ts";
 import { outside } from "./outside.ts";
 import { button, line, readOnly, unread } from "./parts.ts";
@@ -106,7 +107,7 @@ export function openCard(
   const redraw = () => last && draw(last);
   const fold = folding(redraw);
   const failed = [unread("unread", retry), unread("unread goes-on", retry)] as const;
-  let held: Element | null = null;
+  const focus = focusIn(into);
   const bodies = each(
     ({ told }: Shown & Pick<Now, "read">) => told.doc,
     ({ told }) => {
@@ -116,16 +117,11 @@ export function openCard(
   );
   const draw = (shown: Shown) => {
     const { told, read, trouble, busy, words } = shown;
-    // A button that waits for an answer lets go of the focus, and gets it back unless the person has moved on.
-    if (busy && !last?.busy) held = document.activeElement;
+    if (busy && !last?.busy) focus.remember();
     last = shown;
     const why = trouble && failed[told.rowsAbove ? 1 : 0]({ why: trouble }, words.t("retry"));
     place(into, read ? bodies([{ ...shown, read }]) : [why || null]);
-    if (!busy) {
-      const isLost = document.activeElement === document.body && held !== document.body;
-      if (isLost && held instanceof HTMLElement) held.focus({ preventScroll: true });
-      held = null;
-    }
+    if (!busy) focus.giveBack();
     drawn();
   };
   return draw;
