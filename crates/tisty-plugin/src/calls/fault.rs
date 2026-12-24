@@ -126,6 +126,13 @@ pub enum Cause {
         )
     )]
     Change,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "The person has saved no secret there, or saved it for another host. Tell them, and offer to open the plugin's settings."
+        )
+    )]
+    Unset,
 }
 
 #[derive(Debug, Serialize)]

@@ -1,16 +1,24 @@
 use std::collections::BTreeMap;
 use std::future::Future;
+use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use base64::Engine;
+use base64::prelude::BASE64_STANDARD;
 use reqwest::Url;
-use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
+use reqwest::header::{AUTHORIZATION, HeaderMap, HeaderName, HeaderValue};
 use serde_json::Value;
+use tisty_core::Paths;
 use tisty_plugin::bridge::Method;
-use tisty_plugin::calls::computer::{Fetched, LONGEST_SENT, MOST_HEADERS, NetworkFetch, Verb};
-use tisty_plugin::calls::{Fault, read};
+use tisty_plugin::calls::computer::{
+    Fetched, LONGEST_SENT, MOST_HEADERS, NetworkFetch, SecretSent, Verb,
+};
+use tisty_plugin::calls::{Cause, Fault, Reason, read};
 use tisty_plugin::record::Installed;
+use tisty_plugin::settings::{Kind, Setting};
 use tisty_plugin::share;
+use zeroize::Zeroizing;
 
 use super::{LONGEST_BODY, Refused, admitted, cut, lacks};
 use crate::afar;
@@ -67,6 +75,72 @@ pub struct Asked {
     pub headers: HeaderMap,
     pub body: Option<String>,
     pub hosts: Vec<String>,
+    /// Which secret goes with it, and how: never the secret.
+    pub secret: Option<Sends>,
+}
+
+#[derive(Debug)]
+pub struct Sends {
+    record: Box<Installed>,
+    setting: String,
+    header: HeaderName,
+    how: How,
+}
+
+#[derive(Debug)]
+enum How {
+    Bearer,
+    Basic(String),
+    Whole,
+}
+
+/// The header a secret goes in, and the one host it goes to.
+pub struct Key {
+    header: HeaderName,
+    value: HeaderValue,
+    host: String,
+    hidden: Hidden,
+}
+
+const HIDDEN: &str = "[secret]";
+
+/// Each way a server could repeat the secret as it got it, longest first.
+struct Hidden(Vec<Zeroizing<String>>);
+
+impl Hidden {
+    fn of(how: &How, secret: &str) -> Self {
+        let quoted = Zeroizing::new(Value::from(secret).to_string());
+        let mut all = vec![
+            Zeroizing::new(secret.to_owned()),
+            Zeroizing::new(quoted[1..quoted.len() - 1].to_owned()),
+        ];
+        if let How::Basic(user) = how {
+            all.push(paired(user, secret));
+        }
+        all.sort_by_key(|one| std::cmp::Reverse(one.len()));
+        all.dedup();
+        Self(all)
+    }
+
+    fn out_of(&self, said: String) -> String {
+        self.0
+            .iter()
+            .filter(|one| said.contains(one.as_str()))
+            .fold(said.clone(), |now, one| now.replace(one.as_str(), HIDDEN))
+    }
+
+    // An answer stopped while it is read may end in the beginning of one, so as much always goes: taking only what matches
+    // would tell the plugin which of its guesses was right.
+    fn off_the_end(&self, mut said: String) -> String {
+        // A character stopped half way comes out as a mark of three bytes.
+        let longest = self.0.first().map_or(0, |one| one.len() + 3);
+        let mut upto = said.len().saturating_sub(longest);
+        while !said.is_char_boundary(upto) {
+            upto -= 1;
+        }
+        said.truncate(upto);
+        said
+    }
 }
 
 // An approved name over https on its own port and nothing else, asked of the first address and of every redirect.
@@ -78,6 +152,103 @@ pub fn within(hosts: &[String], url: &Url) -> bool {
         && url
             .host_str()
             .is_some_and(|host| hosts.iter().any(|one| one == host))
+}
+
+// Without settings.own the person no longer sees what they saved, so nothing of it is sent either.
+fn sends(record: &Installed, said: SecretSent, beside: &HeaderMap) -> Result<Sends, Fault> {
+    crate::plugin_settings::asked(record)?;
+    let wrong = || Fault::invalid("secret");
+    let (setting, header, how) = match said {
+        SecretSent::Bearer { setting } => (setting, AUTHORIZATION, How::Bearer),
+        SecretSent::Basic { setting, user } => {
+            let user = user.into_string();
+            if user.contains(':') || user.chars().any(char::is_control) {
+                return Err(wrong());
+            }
+            (setting, AUTHORIZATION, How::Basic(user))
+        }
+        SecretSent::Header { setting, name } => {
+            (setting, HeaderName::from_static(name.name()), How::Whole)
+        }
+    };
+    if beside.contains_key(&header) {
+        return Err(wrong());
+    }
+    Ok(Sends {
+        record: Box::new(record.clone()),
+        setting: setting.into_string(),
+        header,
+        how,
+    })
+}
+
+/// Reads the secret a call names, once Tisty's own locks are let go: the system may stop to ask the person.
+pub fn keyed(asked: &Asked, paths: Option<&Paths>) -> Result<Option<Key>, Fault> {
+    let Some(sends) = &asked.secret else {
+        return Ok(None);
+    };
+    let paths = paths.ok_or(Refused::Failed)?;
+    let manifest = crate::plugin_open::approved_manifest(&paths.plugins(), &sends.record)
+        .ok_or(Refused::Failed)?;
+    key_of(
+        asked,
+        sends,
+        &manifest.contributes.settings,
+        &paths.private(),
+    )
+    .map(Some)
+}
+
+fn unsaved() -> Fault {
+    Fault {
+        reason: Some(Reason {
+            code: "pluginSecretUnsaved",
+            name: None,
+        }),
+        ..Refused::For(Cause::Unset).into()
+    }
+}
+
+fn key_of(
+    asked: &Asked,
+    sends: &Sends,
+    settings: &[Setting],
+    private: &Path,
+) -> Result<Key, Fault> {
+    let host = settings
+        .iter()
+        .find(|one| one.id == sends.setting)
+        .and_then(|one| match &one.kind {
+            Kind::Secret { host } => Some(host),
+            _ => None,
+        })
+        .filter(|host| asked.url.host_str() == Some(host))
+        .ok_or_else(|| Fault::invalid("secret"))?;
+    let value = crate::plugin_secrets::told_to(private, &asked.plugin, &sends.setting, host)
+        .map_err(|_| Refused::Failed)?
+        .ok_or_else(unsaved)?;
+    Ok(Key {
+        header: sends.header.clone(),
+        value: header_of(&sends.how, &value).ok_or(Refused::Failed)?,
+        host: host.clone(),
+        hidden: Hidden::of(&sends.how, &value),
+    })
+}
+
+fn paired(user: &str, secret: &str) -> Zeroizing<String> {
+    let pair = Zeroizing::new(format!("{user}:{secret}"));
+    Zeroizing::new(BASE64_STANDARD.encode(pair.as_bytes()))
+}
+
+fn header_of(how: &How, secret: &str) -> Option<HeaderValue> {
+    let said = Zeroizing::new(match how {
+        How::Bearer => format!("Bearer {secret}"),
+        How::Basic(user) => format!("Basic {}", *paired(user, secret)),
+        How::Whole => secret.to_owned(),
+    });
+    let mut value = HeaderValue::from_bytes(said.as_bytes()).ok()?;
+    value.set_sensitive(true);
+    Some(value)
 }
 
 fn headers(said: BTreeMap<String, String>) -> Result<HeaderMap, Fault> {
@@ -129,13 +300,20 @@ pub fn asked(record: &Installed, args: &Value) -> Result<Asked, Fault> {
     if body.as_ref().is_some_and(|body| body.len() > LONGEST_SENT) {
         return Err(Refused::TooBig.into());
     }
+    let headers = headers(said.headers.0.unwrap_or_default())?;
+    let secret = said
+        .secret
+        .0
+        .map(|one| sends(record, one, &headers))
+        .transpose()?;
     Ok(Asked {
         plugin: record.id.clone(),
         verb: verb(does),
         url,
-        headers: headers(said.headers.0.unwrap_or_default())?,
+        headers,
         body,
         hosts,
+        secret,
     })
 }
 
@@ -168,11 +346,24 @@ impl Drop for Place {
     }
 }
 
-pub fn fetched(asked: Asked, stopped: &dyn Fn() -> bool) -> Result<Fetched, Refused> {
+// A header of a plugin's own goes along on every redirect, so a request with a secret never leaves the host it is for.
+fn followed(hosts: Vec<String>, key: Option<&Key>) -> impl Fn(&Url) -> bool + Send + Sync + use<> {
+    let hosts = match key {
+        Some(key) => vec![key.host.clone()],
+        None => hosts,
+    };
+    move |to| within(&hosts, to)
+}
+
+pub fn fetched(
+    asked: Asked,
+    key: Option<Key>,
+    stopped: &dyn Fn() -> bool,
+) -> Result<Fetched, Refused> {
     let _place = Place::taken(&SENDING, &asked.plugin)?;
-    let hosts = asked.hosts.clone();
-    let client = afar::client_kept_to(move |to| within(&hosts, to)).map_err(|_| Refused::Failed)?;
-    until(PATIENCE, stopped, sent(client, asked))
+    let follows = followed(asked.hosts.clone(), key.as_ref());
+    let client = afar::client_kept_to(follows).map_err(|_| Refused::Failed)?;
+    until(PATIENCE, stopped, sent(client, asked, key))
 }
 
 // Dropping the work is what ends it, wherever it was: greeting, sending, following a redirect or reading the answer.
@@ -207,8 +398,13 @@ fn until<T>(
     said
 }
 
-async fn sent(client: reqwest::Client, asked: Asked) -> Result<Fetched, Refused> {
+async fn sent(client: reqwest::Client, asked: Asked, key: Option<Key>) -> Result<Fetched, Refused> {
     let mut request = client.request(asked.verb, asked.url).headers(asked.headers);
+    let mut hidden = Hidden(Vec::new());
+    if let Some(key) = key {
+        request = request.header(key.header, key.value);
+        hidden = key.hidden;
+    }
     if let Some(body) = asked.body {
         request = request.body(body);
     }
@@ -218,7 +414,7 @@ async fn sent(client: reqwest::Client, asked: Asked) -> Result<Fetched, Refused>
         .iter()
         .filter_map(|name| {
             let value = answer.headers().get(*name)?.to_str().ok()?;
-            Some(((*name).to_owned(), value.to_owned()))
+            Some(((*name).to_owned(), hidden.out_of(value.to_owned())))
         })
         .collect();
     let mut bytes = Vec::new();
@@ -228,11 +424,18 @@ async fn sent(client: reqwest::Client, asked: Asked) -> Result<Fetched, Refused>
             None => break,
         }
     }
+    let stopped = bytes.len() > MOST_READ;
     bytes.truncate(MOST_READ + 1);
+    let mut said = hidden.out_of(String::from_utf8_lossy(&bytes).into_owned());
+    if stopped {
+        said = hidden.off_the_end(said);
+    }
+    let mut body = cut(said);
+    body.cut |= stopped;
     Ok(Fetched {
         status,
         headers,
-        body: cut(String::from_utf8_lossy(&bytes).into_owned()),
+        body,
     })
 }
 

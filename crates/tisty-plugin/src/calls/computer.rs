@@ -8,6 +8,8 @@ use super::{Call, Listed, Maybe, Text};
 pub const LONGEST_URL: usize = 4_096;
 pub const LONGEST_SENT: usize = 500_000;
 pub const MOST_HEADERS: usize = 32;
+const LONGEST_SETTING: usize = 40;
+const LONGEST_NAME: usize = 200;
 
 #[derive(Debug, Deserialize)]
 #[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
@@ -92,6 +94,111 @@ pub enum Verb {
     Delete,
 }
 
+// Closed: a server says back what it finds in other headers, in its errors above all, and the plugin would read it there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[cfg_attr(
+    feature = "contract",
+    derive(schemars::JsonSchema),
+    schemars(
+        description = "A header that servers read a key from. In any other, one could tell it back."
+    )
+)]
+#[serde(rename_all = "kebab-case")]
+pub enum SecretHeader {
+    Authorization,
+    ApiKey,
+    DdApiKey,
+    OcpApimSubscriptionKey,
+    PrivateToken,
+    XAccessToken,
+    XApiKey,
+    XAuthToken,
+    XFigmaToken,
+    XGoogApiKey,
+    XRapidapiKey,
+    XRedmineApiKey,
+    XShopifyAccessToken,
+    XSubscriptionToken,
+    XVaultToken,
+    XiApiKey,
+}
+
+impl SecretHeader {
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Authorization => "authorization",
+            Self::ApiKey => "api-key",
+            Self::DdApiKey => "dd-api-key",
+            Self::OcpApimSubscriptionKey => "ocp-apim-subscription-key",
+            Self::PrivateToken => "private-token",
+            Self::XAccessToken => "x-access-token",
+            Self::XApiKey => "x-api-key",
+            Self::XAuthToken => "x-auth-token",
+            Self::XFigmaToken => "x-figma-token",
+            Self::XGoogApiKey => "x-goog-api-key",
+            Self::XRapidapiKey => "x-rapidapi-key",
+            Self::XRedmineApiKey => "x-redmine-api-key",
+            Self::XShopifyAccessToken => "x-shopify-access-token",
+            Self::XSubscriptionToken => "x-subscription-token",
+            Self::XVaultToken => "x-vault-token",
+            Self::XiApiKey => "xi-api-key",
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[cfg_attr(
+    feature = "contract",
+    derive(schemars::JsonSchema),
+    schemars(
+        description = "How Tisty sends a secret the person saved, in a header of its own. The plugin names it and never sees it."
+    )
+)]
+#[serde(tag = "as", rename_all = "kebab-case", deny_unknown_fields)]
+pub enum SecretSent {
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "In authorization, after the word Bearer.")
+    )]
+    Bearer {
+        #[cfg_attr(
+            feature = "contract",
+            schemars(description = "The id of a secret in the manifest's settings.")
+        )]
+        setting: Text<LONGEST_SETTING>,
+    },
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "In authorization, as the password of a user, after the word Basic."
+        )
+    )]
+    Basic {
+        #[cfg_attr(
+            feature = "contract",
+            schemars(description = "The id of a secret in the manifest's settings.")
+        )]
+        setting: Text<LONGEST_SETTING>,
+        #[cfg_attr(
+            feature = "contract",
+            schemars(description = "Whose password it is, with no colon in it.")
+        )]
+        user: Text<LONGEST_NAME>,
+    },
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "As the whole of a header.")
+    )]
+    Header {
+        #[cfg_attr(
+            feature = "contract",
+            schemars(description = "The id of a secret in the manifest's settings.")
+        )]
+        setting: Text<LONGEST_SETTING>,
+        name: SecretHeader,
+    },
+}
+
 #[derive(Debug, Deserialize)]
 #[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
@@ -123,6 +230,14 @@ pub struct NetworkFetch {
         schemars(description = "What to send, up to 500 KB of text. GET and HEAD take none.")
     )]
     pub body: Maybe<String>,
+    #[serde(default)]
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "A secret of the plugin's settings to send with it. Only to the host that setting names, and a redirect to another is not followed. Where the answer repeats it, Tisty puts [secret] in its place."
+        )
+    )]
+    pub secret: Maybe<SecretSent>,
 }
 
 #[derive(Debug, Serialize, PartialEq, Eq)]

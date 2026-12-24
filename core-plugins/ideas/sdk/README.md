@@ -36,7 +36,7 @@ Choose first where the person will find it. Each one goes in `contributes`, in
 | `views` | An entry in the sidebar, with a number beside it if you like, that opens a page | Nothing: the page reads what it shows | `ui.views` |
 | `blocks` | Inside a document, in the place of a code fence of your own | `block.get` gives its text; only a window of its own may write it | `ui.blocks`, and `blocks.write` to write |
 | `create` | The menus that make a document or insert in one | Nothing: Tisty writes one of your files of `starts/` | `ui.blocks` |
-| `settings` | Settings › Plugins, drawn by Tisty | `settings.get`, and `settings.changed` | `settings.own` |
+| `settings` | Settings › Plugins, drawn by Tisty | `settings.get`, and `settings.changed`. Of a `secret`, only whether there is one: `network.fetch` sends it | `settings.own`; a secret also needs `network.fetch` |
 | `sheets` | A whole document of one type, yours or another's | `hello` and `sheet.changed` say which | `ui.sheets` and `docs.read`; for another's, `ui.sheets-others`, `docs.read` and `docs.write` |
 | `captures` | A mode of the quick capture | `capture.keep`, with what they wrote | `ui.capture` |
 | `cards`, `trees` | Only over the documents of the AGENTS folder, and in its rows of the sidebar | `hello` and `card.changed`; `tree.show` draws the rows | `ui.cards` and `docs.read`; `ui.trees` |

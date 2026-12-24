@@ -89,6 +89,8 @@ mod plugin_samples;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_save;
 #[cfg(tisty_flag = "plugins")]
+mod plugin_secrets;
+#[cfg(tisty_flag = "plugins")]
 mod plugin_sessions;
 #[cfg(tisty_flag = "plugins")]
 mod plugin_settings;

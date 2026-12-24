@@ -21,7 +21,9 @@ use crate::{
 
 const PLATFORMS: [&str; 3] = ["windows", "macos", "linux"];
 const ROOTS: [&str; 1] = ["agents"];
-const SETTINGS: [&str; 5] = ["toggle", "choice", "text", "number", "folder"];
+const SETTINGS: [&str; 7] = [
+    "toggle", "choice", "text", "number", "folder", "list", "secret",
+];
 
 /// What a manifest may say, told from what reads it, so that no later version takes less than one before.
 pub(crate) fn told() -> Value {
@@ -119,6 +121,7 @@ fn limits() -> Map<String, Value> {
         ("sectionsMost", json!(trees::MOST_SECTIONS)),
         ("settingHintCharacters", json!(settings::LONGEST_HINT)),
         ("settingNumberMost", json!(settings::LARGEST_NUMBER)),
+        ("settingSecretCharacters", json!(settings::LONGEST_SECRET)),
         ("settingTextCharacters", json!(settings::LONGEST_TEXT)),
         ("settingTitleCharacters", json!(settings::LONGEST_TITLE)),
         ("settingsMost", json!(settings::MOST)),

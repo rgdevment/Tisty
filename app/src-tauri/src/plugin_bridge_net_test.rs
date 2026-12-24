@@ -195,6 +195,7 @@ fn asking(url: Url, verb: reqwest::Method, body: Option<&str>) -> Asked {
         )]),
         body: body.map(str::to_owned),
         hosts: Vec::new(),
+        secret: None,
     }
 }
 
@@ -207,7 +208,11 @@ fn the_answer_tells_its_status_its_text_and_only_the_headers_named() {
     let said = until(
         PATIENCE,
         &|| false,
-        sent(plain(), asking(url, reqwest::Method::POST, Some("hola"))),
+        sent(
+            plain(),
+            asking(url, reqwest::Method::POST, Some("hola")),
+            None,
+        ),
     )
     .unwrap();
 
@@ -236,7 +241,7 @@ fn an_answer_past_the_limit_comes_cut() {
     let said = until(
         PATIENCE,
         &|| false,
-        sent(plain(), asking(url, reqwest::Method::GET, None)),
+        sent(plain(), asking(url, reqwest::Method::GET, None), None),
     )
     .unwrap();
     heard.join().unwrap();
@@ -270,7 +275,7 @@ fn an_answer_that_never_ends_is_dropped_at_the_limit_of_the_whole_call() {
     let said = until(
         patience,
         &|| false,
-        sent(plain(), asking(url, reqwest::Method::GET, None)),
+        sent(plain(), asking(url, reqwest::Method::GET, None), None),
     );
 
     assert_eq!(said, Err(Refused::Failed));
@@ -287,7 +292,7 @@ fn a_call_stopped_while_its_answer_comes_ends_there_and_lets_go_of_the_line() {
     let said = until(
         PATIENCE,
         &|| started.elapsed() > Duration::from_millis(300),
-        sent(plain(), asking(url, reqwest::Method::GET, None)),
+        sent(plain(), asking(url, reqwest::Method::GET, None), None),
     );
 
     assert_eq!(said, Err(Refused::Cancelled));
@@ -313,7 +318,7 @@ fn a_call_stopped_before_it_begins_asks_nothing() {
     let said = until(
         PATIENCE,
         &|| true,
-        sent(plain(), asking(at, reqwest::Method::GET, None)),
+        sent(plain(), asking(at, reqwest::Method::GET, None), None),
     );
     assert_eq!(said, Err(Refused::Cancelled));
     door.set_nonblocking(true).unwrap();
@@ -359,4 +364,303 @@ fn lacking(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
         permission,
         ask,
     })
+}
+
+const TOKEN: &str = "ghp_nobody-may-read-this";
+
+fn settings_for(host: &str) -> Vec<Setting> {
+    let secret = |id: &str| Setting {
+        id: id.to_owned(),
+        title: "Token".to_owned(),
+        hint: None,
+        kind: Kind::Secret {
+            host: host.to_owned(),
+        },
+    };
+    let text = Setting {
+        kind: Kind::Text {
+            default: String::new(),
+        },
+        ..secret("label")
+    };
+    vec![secret("token"), text]
+}
+
+fn trusted() -> Installed {
+    let mut record = holding(&["api.example.com", "cdn.example.com"]);
+    record.granted.push(Grant {
+        id: "settings.own".to_owned(),
+        required: false,
+        reach: Reach::Everything,
+        within: None,
+    });
+    record
+}
+
+fn call_with(url: &str, secret: Value) -> Result<Asked, Fault> {
+    asked(&trusted(), &json!({"url": url, "secret": secret}))
+}
+
+fn key_with(private: &Path, url: &str, secret: Value, host: &str) -> Result<Key, Fault> {
+    let asked = call_with(url, secret)?;
+    let sends = asked.secret.as_ref().unwrap();
+    key_of(&asked, sends, &settings_for(host), private)
+}
+
+fn saved() -> tempfile::TempDir {
+    let private = tempfile::tempdir().unwrap();
+    let host = "api.example.com";
+    crate::plugin_secrets::keep(private.path(), "weather-board", "token", host, TOKEN).unwrap();
+    private
+}
+
+const AT: &str = "https://api.example.com/v1";
+
+#[test]
+fn a_secret_goes_in_its_header_as_bearer_as_basic_or_whole() {
+    let private = saved();
+    let header = |secret: Value| {
+        let key = key_with(private.path(), AT, secret, "api.example.com").unwrap();
+        (
+            key.header.to_string(),
+            key.value.to_str().unwrap().to_owned(),
+        )
+    };
+    assert_eq!(
+        header(json!({"as": "bearer", "setting": "token"})),
+        ("authorization".to_owned(), format!("Bearer {TOKEN}"))
+    );
+    let pair = BASE64_STANDARD.encode(format!("ana:{TOKEN}"));
+    assert_eq!(
+        header(json!({"as": "basic", "setting": "token", "user": "ana"})),
+        ("authorization".to_owned(), format!("Basic {pair}"))
+    );
+    assert_eq!(
+        header(json!({"as": "header", "setting": "token", "name": "x-api-key"})),
+        ("x-api-key".to_owned(), TOKEN.to_owned())
+    );
+}
+
+#[test]
+fn a_secret_is_sent_and_neither_the_call_nor_its_header_can_be_written_down_with_it() {
+    let private = saved();
+    let bearer = json!({"as": "bearer", "setting": "token"});
+    let key = key_with(private.path(), AT, bearer.clone(), "api.example.com").unwrap();
+    assert!(!format!("{:?}", key.value).contains(TOKEN));
+    assert!(!format!("{:?}", call_with(AT, bearer).unwrap()).contains(TOKEN));
+
+    let reply = b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+    let (url, heard) = serving(reply.to_vec());
+    let call = asking(url, reqwest::Method::GET, None);
+    let said = until(PATIENCE, &|| false, sent(plain(), call, Some(key))).unwrap();
+    let heard = heard.join().unwrap();
+    assert!(
+        heard.contains(&format!("authorization: Bearer {TOKEN}")),
+        "{heard}"
+    );
+    assert!(!heard.lines().next().unwrap().contains(TOKEN));
+    assert!(!serde_json::to_string(&said).unwrap().contains(TOKEN));
+}
+
+#[test]
+fn a_redirect_takes_no_secret_to_another_host_even_one_the_person_approved() {
+    let private = saved();
+    let hosts = || vec!["api.example.com".to_owned(), "cdn.example.com".to_owned()];
+    let goes = |key: Option<&Key>, at: &str| followed(hosts(), key)(&Url::parse(at).unwrap());
+    let other = "https://cdn.example.com/file";
+    for secret in [
+        json!({"as": "header", "setting": "token", "name": "x-api-key"}),
+        json!({"as": "bearer", "setting": "token"}),
+    ] {
+        let key = key_with(private.path(), AT, secret, "api.example.com").unwrap();
+        assert!(goes(Some(&key), "https://api.example.com/moved"));
+        assert!(!goes(Some(&key), other));
+        assert!(!goes(Some(&key), "http://api.example.com/moved"));
+        assert!(!goes(Some(&key), "https://api.example.com:8443/moved"));
+    }
+    assert!(goes(None, other));
+}
+
+#[test]
+fn a_secret_goes_only_to_the_host_its_setting_names() {
+    let private = saved();
+    let bearer = || json!({"as": "bearer", "setting": "token"});
+    let elsewhere = key_with(
+        private.path(),
+        "https://cdn.example.com/v1",
+        bearer(),
+        "api.example.com",
+    );
+    assert_eq!(elsewhere.err(), Some(Fault::invalid("secret")));
+}
+
+#[test]
+fn a_version_that_names_another_host_does_not_inherit_the_secret() {
+    let private = saved();
+    let bearer = || json!({"as": "bearer", "setting": "token"});
+    let moved = key_with(
+        private.path(),
+        "https://cdn.example.com/v1",
+        bearer(),
+        "cdn.example.com",
+    );
+    assert_eq!(moved.err(), Some(unsaved()));
+    let back = key_with(private.path(), AT, bearer(), "api.example.com");
+    assert_eq!(back.err(), Some(unsaved()));
+}
+
+#[test]
+fn with_none_saved_the_call_says_so_and_sends_nothing() {
+    let private = tempfile::tempdir().unwrap();
+    let said = key_with(
+        private.path(),
+        AT,
+        json!({"as": "bearer", "setting": "token"}),
+        "api.example.com",
+    );
+    let fault = said.err().unwrap();
+    assert_eq!(fault.why, Refused::Unfit);
+    assert_eq!(fault.data, Some(json!({"cause": "unset"})));
+    assert_eq!(fault.reason.unwrap().code, "pluginSecretUnsaved");
+}
+
+#[test]
+fn a_secret_named_wrong_is_invalid() {
+    let private = saved();
+    for secret in [
+        json!({"as": "bearer", "setting": "label"}),
+        json!({"as": "bearer", "setting": "nobody"}),
+        json!({"as": "bearer"}),
+        json!({"as": "bearer", "setting": "token", "value": "x"}),
+        json!({"as": "query", "setting": "token"}),
+        json!({"as": "basic", "setting": "token"}),
+        json!({"as": "basic", "setting": "token", "user": "a:b"}),
+        json!({"as": "basic", "setting": "token", "user": "a\nb"}),
+        json!({"as": "header", "setting": "token", "name": "Cookie"}),
+        json!({"as": "header", "setting": "token", "name": "X-Forwarded-For"}),
+        json!({"as": "header", "setting": "token", "name": "bad name"}),
+        json!({"as": "header", "setting": "token", "name": "X-GitHub-Api-Version"}),
+        json!({"as": "header", "setting": "token", "name": "x-amz-meta-token"}),
+        json!({"as": "header", "setting": "token", "name": "idempotency-key"}),
+        json!("token"),
+    ] {
+        let said = key_with(private.path(), AT, secret.clone(), "api.example.com");
+        assert_eq!(said.err(), Some(Fault::invalid("secret")), "{secret}");
+    }
+    let twice = json!({
+        "url": AT,
+        "headers": {"Authorization": "Bearer mine"},
+        "secret": {"as": "bearer", "setting": "token"},
+    });
+    assert_eq!(
+        asked(&trusted(), &twice).err(),
+        Some(Fault::invalid("secret"))
+    );
+}
+
+#[test]
+fn without_settings_own_no_secret_is_sent_since_the_person_no_longer_sees_it() {
+    let args = json!({"url": AT, "secret": {"as": "bearer", "setting": "token"}});
+    assert_eq!(
+        asked(&holding(&["api.example.com"]), &args).err(),
+        Some(lacking("settings.own", tisty_plugin::calls::Ask::Never).into())
+    );
+}
+
+#[test]
+fn every_header_a_secret_may_go_in_is_one_and_none_of_tistys() {
+    for name in ["authorization", "x-api-key", "private-token", "xi-api-key"] {
+        let said: SecretSent =
+            serde_json::from_value(json!({"as": "header", "setting": "token", "name": name}))
+                .unwrap();
+        let SecretSent::Header { name: read, .. } = said else {
+            panic!("{name}");
+        };
+        assert_eq!(HeaderName::from_static(read.name()).as_str(), name);
+        assert!(!KEPT_BY_TISTY.contains(&name));
+    }
+}
+
+fn answered(secret: Value, body: &str) -> Fetched {
+    let private = saved();
+    let key = key_with(private.path(), AT, secret, "api.example.com").unwrap();
+    let reply = format!(
+        "HTTP/1.1 400 Bad Request\r\nLink: <https://api.example.com/?k={TOKEN}>\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    );
+    let (url, heard) = serving(reply.into_bytes());
+    let call = asking(url, reqwest::Method::GET, None);
+    let said = until(PATIENCE, &|| false, sent(plain(), call, Some(key))).unwrap();
+    heard.join().unwrap();
+    said
+}
+
+#[test]
+fn a_server_that_repeats_the_secret_does_not_tell_it_to_the_plugin() {
+    let bearer = json!({"as": "bearer", "setting": "token"});
+    let said = answered(bearer.clone(), &format!("\"Bearer {TOKEN}\" is not valid"));
+    assert_eq!(said.body.text, "\"Bearer [secret]\" is not valid");
+    assert_eq!(
+        said.headers["link"],
+        "<https://api.example.com/?k=[secret]>"
+    );
+
+    let pair = BASE64_STANDARD.encode(format!("ana:{TOKEN}"));
+    let basic = json!({"as": "basic", "setting": "token", "user": "ana"});
+    let said = answered(basic, &format!("Basic {pair} or {TOKEN}"));
+    assert_eq!(said.body.text, "Basic [secret] or [secret]");
+    assert_eq!(answered(bearer, "[1, 2]").body.text, "[1, 2]");
+}
+
+#[test]
+fn a_secret_is_hidden_as_json_writes_it() {
+    let hidden = Hidden::of(&How::Whole, "a\"b\\c\"");
+    let told = json!({"got": "a\"b\\c\""}).to_string();
+    assert_eq!(hidden.out_of(told), r#"{"got":"[secret]"}"#);
+}
+
+#[test]
+fn where_an_answer_is_stopped_a_guess_at_the_secret_looks_the_same_right_or_wrong() {
+    let bearer = json!({"as": "bearer", "setting": "token"});
+    let stopped_at = |guess: &str| {
+        let wide = (MOST_READ + 1 - guess.len()) / 4;
+        let room = MOST_READ + 1 - guess.len() - wide * 4;
+        let body = format!(
+            "{}{}{guess} and more",
+            "x".repeat(room),
+            "\u{1f511}".repeat(wide)
+        );
+        answered(bearer.clone(), &body)
+    };
+    for upto in [1, 9, TOKEN.len() - 1] {
+        let right = stopped_at(&TOKEN[..upto]);
+        let wrong = stopped_at(&"#".repeat(upto));
+        assert!(right.body.cut && wrong.body.cut);
+        assert_eq!(right.body, wrong.body, "{upto}");
+        assert!(!right.body.text.contains(&TOKEN[..upto]));
+    }
+}
+
+#[test]
+fn a_host_that_is_down_and_a_refusal_say_nothing_of_the_secret() {
+    let private = saved();
+    let bearer = json!({"as": "bearer", "setting": "token"});
+    let key = key_with(private.path(), AT, bearer.clone(), "api.example.com").unwrap();
+    let gone = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/", gone.local_addr().unwrap());
+    drop(gone);
+    let call = asking(Url::parse(&url).unwrap(), reqwest::Method::GET, None);
+    let down = until(PATIENCE, &|| false, sent(plain(), call, Some(key))).unwrap_err();
+    assert_eq!(down, Refused::Failed);
+
+    let elsewhere = "https://cdn.example.com/v1";
+    for refused in [
+        key_with(private.path(), elsewhere, bearer.clone(), "api.example.com").err(),
+        key_with(private.path(), elsewhere, bearer.clone(), "cdn.example.com").err(),
+        key_with(private.path(), AT, bearer, "api.example.com").err(),
+    ] {
+        let fault = refused.unwrap();
+        let said = format!("{fault:?} {:?} {:?}", fault.data, fault.reason);
+        assert!(!said.contains(TOKEN), "{said}");
+    }
 }

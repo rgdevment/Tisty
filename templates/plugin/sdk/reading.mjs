@@ -188,6 +188,10 @@ export function read(built) {
   for (const [id, kind] of Object.entries(ADDS)) {
     if (added(contributes, kind).length > 0 && !asks.has(id)) refused.push(`manifest.json contributes ${kind} and does not ask for ${id}`);
   }
+  const hosts = said.permissions.filter((one) => one.id === "network.fetch").flatMap((one) => one.hosts ?? []);
+  for (const { id, kind, host } of contributes.settings) {
+    if (kind === "secret" && !hosts.includes(host)) refused.push(`setting ${id} keeps a secret for ${host ?? "no host"}, which is not among the hosts of network.fetch`);
+  }
   for (const { language } of contributes.blocks) {
     if (language !== "mermaid" && !String(language).startsWith(`${said.id}:`)) refused.push(`manifest.json draws the blocks "${language}", and a plugin draws those of its own id, a colon and a name, as "${said.id}:board"`);
   }

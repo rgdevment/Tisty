@@ -3309,9 +3309,10 @@ fn the_settings_are_read_only_with_settings_own_and_only_with_folders_tisty_know
     ));
     let with = holding(vec![grant("settings.own", Reach::Everything)]);
     match plan(&state, &with, Method::SettingsGet, &json!({})) {
-        Ok(Planned::Settings(record, folders)) => {
+        Ok(Planned::Settings(record, named)) => {
             assert_eq!(record.id, with.id);
-            assert_eq!(folders, vec![home.to_string()]);
+            assert_eq!(named.folders, vec![home.to_string()]);
+            assert!(named.lists.is_empty(), "it reaches no task");
         }
         other => panic!("{other:?}"),
     }
