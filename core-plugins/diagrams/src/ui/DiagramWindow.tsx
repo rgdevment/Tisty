@@ -48,11 +48,11 @@ interface MovedProps {
 
 function Moved({ words, disabled, askedAgain, onTake, onKeep }: MovedProps) {
   const question = useRef<HTMLDivElement>(null);
-  const asked = useRef(askedAgain);
+  const [before] = useState(askedAgain);
+  const again = askedAgain !== before;
   useEffect(() => {
-    if (asked.current !== askedAgain) question.current?.focus();
-    asked.current = askedAgain;
-  }, [askedAgain]);
+    if (again && askedAgain) question.current?.focus();
+  }, [again, askedAgain]);
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset draws a frame of its own.
     <div
@@ -60,9 +60,10 @@ function Moved({ words, disabled, askedAgain, onTake, onKeep }: MovedProps) {
       role="group"
       aria-label={words.moved}
       tabIndex={-1}
-      className="flex shrink-0 flex-wrap items-center gap-2 px-4 py-1.5 outline-none focus:bg-accent-soft"
+      // The press may have been on Tisty's header, and then this page has no focus to show.
+      className={`flex shrink-0 flex-wrap items-center gap-2 px-4 py-1.5 outline-none ${again ? "bg-accent-soft" : ""}`}
     >
-      <p className="m-0 text-[12.5px] text-urgent" role="alert">
+      <p key={askedAgain} className="m-0 text-[12.5px] text-urgent" role="alert">
         {words.moved}
       </p>
       <button type="button" className={button} disabled={disabled} onClick={onTake}>

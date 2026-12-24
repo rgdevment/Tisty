@@ -60,10 +60,14 @@ test("Save, or Control and S, sends nothing until the person picks, and takes th
 
   const question = page.frame.getByRole("group", { name: en.moved });
   const focused = () => question.evaluate((one) => document.activeElement === one);
-  assert.equal(await focused(), false);
+  const marked = () => question.evaluate((one) => one.classList.contains("bg-accent-soft"));
+  assert.deepEqual([await focused(), await marked()], [false, false]);
+  await page.alert.evaluate((one) => one.setAttribute("data-read", ""));
 
   await page.save();
   await eventually(focused, "Save did not take them to the question");
+  assert.equal(await marked(), true);
+  assert.equal(await page.alert.getAttribute("data-read"), null);
   await page.text.press("Control+s");
   await eventually(focused, "Control and S did not take them to the question");
   await quiet();
