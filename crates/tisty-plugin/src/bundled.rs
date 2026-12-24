@@ -120,8 +120,8 @@ pub fn settle(package: &Package, prints: Prints<'_>, before: Before<'_>) -> Sett
     }
 }
 
-/// As `settle` over one already here. An older copy takes its place only when this Tisty can no longer open it: with its
-/// seal worth nothing, it is no better than one the installer of another Tisty left behind.
+/// As `settle` over one already here. A copy no newer takes its place only when this Tisty can no longer open it, and then
+/// its version counts for nothing: any copy that opens is better, and what the person allowed it goes on.
 pub fn settle_over(
     package: &Package,
     prints: Prints<'_>,
@@ -133,11 +133,11 @@ pub fn settle_over(
     if !kept || was.print == package.print() || opens() {
         return settled;
     }
-    let bare = Installed {
-        sealed_by: None,
+    let shut = Installed {
+        version: "0.0.0".to_owned(),
         ..was.clone()
     };
-    settle(package, prints, Before::Installed(&bare))
+    settle(package, prints, Before::Installed(&shut))
 }
 
 fn laid_down(admission: &Admission, more: &[Grant]) -> Settled {

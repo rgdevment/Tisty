@@ -374,16 +374,18 @@ fn a_newer_copy_of_the_installer_takes_the_place_of_one_the_index_brought_and_as
 fn one_the_index_brought_that_no_longer_opens_here_gives_way_to_the_copy_of_the_installer() {
     let mut was = from_the_index("2.0.0", "b");
     was.granted.retain(|one| one.id != "docs.locked");
-    let copy = package("1.0.0", "a");
 
-    let Settled::Updated(record) = settled_over(&copy, &was, false) else {
-        panic!("not put back");
-    };
+    for version in ["1.0.0", "2.0.0"] {
+        let copy = package(version, "a");
+        let Settled::Updated(record) = settled_over(&copy, &was, false) else {
+            panic!("{version} not put back");
+        };
 
-    assert_eq!(record.version, "1.0.0");
-    assert_eq!(record.print, copy.print());
-    assert_eq!(record.sealed_by, None);
-    assert_eq!(granted(&record), ["links.read"]);
+        assert_eq!(record.version, version);
+        assert_eq!(record.print, copy.print());
+        assert_eq!(record.sealed_by, None);
+        assert_eq!(granted(&record), ["links.read"]);
+    }
 }
 
 #[test]
