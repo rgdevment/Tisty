@@ -3754,7 +3754,11 @@
     "GPL-3.0-only",
     "GPL-3.0-or-later",
     "AGPL-3.0-only",
-    "AGPL-3.0-or-later"
+    "AGPL-3.0-or-later",
+    "MIT AND LicenseRef-ART-1.0",
+    "ISC AND LicenseRef-ART-1.0",
+    "BSD-2-Clause AND LicenseRef-ART-1.0",
+    "BSD-3-Clause AND LicenseRef-ART-1.0"
   ],
   "reserved": [
     "tisty",
