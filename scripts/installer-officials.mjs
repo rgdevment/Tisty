@@ -3,6 +3,10 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 
+// Tisty keeps an id for each official it carries, and one for itself.
+const RULES = JSON.parse(readFileSync(new URL("../templates/plugin/sdk/rules.json", import.meta.url), "utf8"));
+export const OFFICIALS = RULES.reserved.filter((id) => id !== "tisty").sort();
+
 export const flagOn = (features, wanted = "", name = "plugins") => {
   const kept = features.match(new RegExp(`^\\s*${name}\\s*=\\s*(true|false)\\s*$`, "m"));
   if (!kept) throw new Error(`features.toml holds no ${name}`);
@@ -32,10 +36,12 @@ export const judged = (paths, on) => {
     return ids.length === 0
       ? { ok: true, said: "the plugins flag is off and the installer carries no official plugin" }
       : { ok: false, said: `the plugins flag is off and the installer still carries ${ids.join(", ")}` };
-  const whole = ids.filter((id) => found.get(id).includes("manifest.json"));
-  return whole.length > 0 && whole.length === ids.length
+  const strange = ids.filter((id) => !OFFICIALS.includes(id));
+  if (strange.length > 0) return { ok: false, said: `the installer carries ${strange.join(", ")} among the officials, and Tisty has none called so` };
+  const lacking = OFFICIALS.filter((id) => !found.get(id)?.includes("manifest.json"));
+  return lacking.length === 0
     ? { ok: true, said: `the plugins flag is on and the installer carries ${ids.join(", ")}` }
-    : { ok: false, said: `the plugins flag is on and the installer carries ${ids.join(", ") || "no official"}, not each with its manifest` };
+    : { ok: false, said: `the plugins flag is on and the installer has no manifest.json of ${lacking.join(", ")}` };
 };
 
 const listed = (setup) => {

@@ -99,9 +99,9 @@ without the line. On Windows nothing is left to read them with.
 ## The keys that sign plugins
 
 `crates/tisty-plugin/keys/roots.json` holds the two root keys and `list.json`
-the list one of them signed; both say `null` until the keys exist, and then
-Tisty takes no plugin from the directory. A test holds the list to the roots and
-to the 12 KB it may weigh, so one nobody signed or too long never reaches `main`.
+the list the main one signed, which names the community's key and the one of the
+officials. A test holds the list to that root and to the 12 KB it may weigh, so
+one nobody signed or too long never reaches `main`.
 
 Each version is built with the list and puts it in `release-manifest.json`,
 unless the one there is newer. That file keeps every copy up to date, so the

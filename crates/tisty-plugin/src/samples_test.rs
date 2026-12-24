@@ -22,6 +22,7 @@ pub struct Samples {
     pub roots: Roots,
     pub community: Key,
     pub next: Key,
+    pub officials: Key,
     pub ed25519: Key,
     pub signed: BTreeMap<String, Sealed>,
 }
@@ -135,8 +136,8 @@ fn makes_the_samples() {
     let made = Made {
         at: tempfile::tempdir().unwrap(),
     };
-    let [main, spare, community, next] =
-        ["main", "spare", "community", "next"].map(|name| made.key(name, &[]));
+    let [main, spare, community, next, officials] =
+        ["main", "spare", "community", "next", "officials"].map(|name| made.key(name, &[]));
     let ed25519 = made.key("ed25519", &["-E"]);
     let roots = Roots { main, spare };
     let mut signed = BTreeMap::new();
@@ -148,6 +149,7 @@ fn makes_the_samples() {
         serial: 1,
         until: UNTIL,
         community: Some(community.clone()),
+        officials: None,
         revoked: Vec::new(),
         packages: Vec::new(),
     };
@@ -185,6 +187,18 @@ fn makes_the_samples() {
         "main",
         keys::to_sign(&roots.main, &naming(&ed25519)),
     );
+    keep(
+        "naming-officials",
+        "main",
+        keys::to_sign(
+            &roots.main,
+            &Keys {
+                serial: 5,
+                officials: Some(officials.clone()),
+                ..first.clone()
+            },
+        ),
+    );
     keep("list-ed25519", "ed25519", keys::to_sign(&ed25519, &first));
     keep("not-a-root", "next", keys::to_sign(&roots.main, &rotated));
     let mut later = serde_json::to_value(&first).unwrap();
@@ -215,6 +229,16 @@ fn makes_the_samples() {
         "posing",
         "community",
         sealing(&community, Level::Reviewed, "brainsty"),
+    );
+    keep(
+        "own-listed",
+        "community",
+        sealing(&community, Level::Listed, "brainsty"),
+    );
+    keep(
+        "own",
+        "officials",
+        sealing(&officials, Level::Reviewed, "brainsty"),
     );
     keep(
         "listed-ed25519",
@@ -252,6 +276,7 @@ fn makes_the_samples() {
         roots,
         community,
         next,
+        officials,
         ed25519,
         signed,
     };

@@ -2,32 +2,45 @@ use std::collections::BTreeMap;
 use std::io;
 use std::path::{Path, PathBuf};
 
+/// The files of each official taken from a published version, by its id.
+pub type Published = BTreeMap<String, BTreeMap<String, Vec<u8>>>;
+
 /// A file already as it should be is not written again, or cargo would build anew every time.
-pub fn staged(plugins: &Path, into: &Path, on: bool) -> io::Result<Vec<String>> {
+pub fn staged(
+    plugins: &Path,
+    published: &Published,
+    into: &Path,
+    on: bool,
+) -> io::Result<Vec<String>> {
     let mut ids = Vec::new();
     let mut wanted = BTreeMap::new();
     if on {
+        for (id, contents) in published {
+            for (within, bytes) in contents {
+                wanted.insert(into.join(id).join(within), bytes.clone());
+            }
+            ids.push(id.clone());
+        }
         for entry in std::fs::read_dir(plugins)? {
             let home = entry?.path();
             let package = home.join("package");
             let Some(id) = home.file_name().and_then(|one| one.to_str()) else {
                 continue;
             };
-            if !package.is_dir() {
+            if published.contains_key(id) || !package.is_dir() {
                 continue;
             }
             for file in files(&package)? {
                 let within = file.strip_prefix(&package).map_err(io::Error::other)?;
-                wanted.insert(into.join(id).join(within), file.clone());
+                wanted.insert(into.join(id).join(within), std::fs::read(&file)?);
             }
             ids.push(id.to_owned());
         }
     }
     std::fs::create_dir_all(into)?;
     sweep(into, &wanted)?;
-    for (to, from) in &wanted {
-        let bytes = std::fs::read(from)?;
-        if std::fs::read(to).ok().as_ref() == Some(&bytes) {
+    for (to, bytes) in &wanted {
+        if std::fs::read(to).ok().as_ref() == Some(bytes) {
             continue;
         }
         if let Some(parent) = to.parent() {
@@ -40,7 +53,7 @@ pub fn staged(plugins: &Path, into: &Path, on: bool) -> io::Result<Vec<String>> 
 }
 
 // A link goes itself, never what it leads to; on Windows only `remove_dir` takes one to a folder.
-fn sweep(folder: &Path, wanted: &BTreeMap<PathBuf, PathBuf>) -> io::Result<()> {
+fn sweep(folder: &Path, wanted: &BTreeMap<PathBuf, Vec<u8>>) -> io::Result<()> {
     for entry in std::fs::read_dir(folder)?.collect::<io::Result<Vec<_>>>()? {
         let (at, kind) = (entry.path(), entry.file_type()?);
         if kind.is_symlink() {

@@ -292,3 +292,39 @@ fn who_turned_off_the_diary_opening_pages_finds_it_off_after_an_update() {
     assert_eq!(record.version, "1.1.0");
     assert_eq!(granted(&record), vec!["links.read"]);
 }
+
+#[test]
+fn the_officials_missing_from_a_build_are_named_in_order() {
+    assert_eq!(
+        lacking(["ideas", "brainsty"]),
+        ["agents", "diagrams", "diary"]
+    );
+    assert_eq!(lacking([]), OFFICIALS);
+}
+
+#[test]
+fn no_official_is_missing_when_all_are_there_in_any_order() {
+    assert!(lacking(["ideas", "diary", "diagrams", "brainsty", "agents"]).is_empty());
+}
+
+#[test]
+fn a_strange_id_does_not_count_for_any_official() {
+    assert_eq!(
+        lacking(["agents", "brainsty", "diagrams", "diary", "kanban"]),
+        ["ideas"]
+    );
+}
+
+#[test]
+fn the_officials_are_the_ids_kept_for_tisty_without_its_own() {
+    let mut kept: Vec<&str> = crate::RESERVED_IDS
+        .iter()
+        .copied()
+        .filter(|id| *id != "tisty")
+        .collect();
+    kept.sort_unstable();
+    let mut officials = OFFICIALS;
+    officials.sort_unstable();
+
+    assert_eq!(kept, officials);
+}

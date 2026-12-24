@@ -5956,6 +5956,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "tisty-officials"
+version = "0.1.0"
+dependencies = [
+ "reqwest",
+ "tisty-plugin",
+]
+
+[[package]]
 name = "tisty-onedrive"
 version = "0.1.0"
 dependencies = [

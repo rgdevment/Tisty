@@ -529,8 +529,12 @@ mod backed_by_its_seal {
 
     #[test]
     fn the_officials_this_build_carries_are_the_ones_it_was_built_beside() {
-        let home = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../core-plugins");
-        let beside = tisty_plugin::bundled::prints_under(&home).unwrap();
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let beside = tisty_plugin::published::prints(
+            &root.join("core-plugins"),
+            &root.join("app/src-tauri"),
+        )
+        .unwrap();
         let carried: Vec<(String, String)> = PRINTS
             .iter()
             .map(|(id, print)| ((*id).to_owned(), (*print).to_owned()))

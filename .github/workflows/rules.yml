@@ -280,6 +280,8 @@ jobs:
         with:
           tool: nextest
 
+      - uses: ./.github/actions/officials
+        if: runner.os == 'Linux' && matrix.shard == '1/2'
       - name: Locales define the same keys
         if: runner.os == 'Linux' && matrix.shard == '1/2'
         run: cargo test -p tisty-cli --bin tisty i18n

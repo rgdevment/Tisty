@@ -21,6 +21,8 @@ Thumbs.db
 app/src-tauri/binaries/
 # Laid down by app/src-tauri/build.rs: the officials this build carries, none without the plugins flag.
 app/src-tauri/officials/
+# Brought and checked by `cargo run -p tisty-officials`: the officials app/src-tauri/officials.json fixes.
+app/src-tauri/officials-published/
 
 mutants.out
 mutants.out.old
