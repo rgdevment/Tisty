@@ -290,7 +290,7 @@ fn a_refused_set_leaves_the_file_as_it_was() {
         json!({"key": "k", "value": "x".repeat(LARGEST_VALUE)}),
     );
 
-    assert_eq!(said, Err(Refused::Invalid));
+    assert_eq!(said, Err(Refused::TooBig));
     assert_eq!(std::fs::read(&at).unwrap(), before);
 }
 
@@ -348,7 +348,6 @@ fn a_call_is_read_into_what_it_asks() {
 #[test]
 fn what_is_wrong_in_a_call_is_named() {
     let long = "k".repeat(tisty_plugin::own::LONGEST_KEY + 1);
-    let heavy = "v".repeat(tisty_plugin::own::LARGEST_VALUE);
     for (method, args, field) in [
         (Method::StoreGet, json!({"key": "k", "extra": 1}), "extra"),
         (Method::StoreGet, json!({}), "key"),
@@ -359,11 +358,6 @@ fn what_is_wrong_in_a_call_is_named() {
             "key",
         ),
         (Method::StoreSet, json!({"key": "k"}), "value"),
-        (
-            Method::StoreSet,
-            json!({"key": "k", "value": heavy}),
-            "value",
-        ),
         (Method::StoreList, json!({"after": "k"}), "after"),
     ] {
         let said = asked(method, &args).unwrap_err();
