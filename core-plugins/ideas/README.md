@@ -42,7 +42,7 @@ both read a sheet alike.
 ## How it acts
 
 1. You write on a note. `src/ui/sticky.ts` tells `src/sheet.ts`, which makes a
-   change and gives it to `src/api/keeper.ts`.
+   change and gives it to `src/api/unsaved.ts`.
 2. The keeper leaves the words with Tisty at once, and writes them when you
    pause. If someone else wrote first, it reads the sheet again and makes your
    change on the newest words.
@@ -53,6 +53,10 @@ both read a sheet alike.
 The page is always in one of four states: reading, with no ideas, with ideas, or
 saying why it could not. What was already read stays on the wall when reading it
 again fails.
+
+A sheet past what Tisty gives in one answer is read part by part. The wall shows
+all of it and says that it can only be read there: Tisty writes a sheet over the
+words it gave whole.
 
 ## Work on it
 

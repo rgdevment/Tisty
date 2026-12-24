@@ -1,3 +1,5 @@
+import type { Refusal } from "tisty-api";
+
 export const en = {
   ideas: "Ideas",
   add: "New idea",
@@ -47,6 +49,9 @@ export const en = {
   unkept: "What you changed could not be kept. Copy it before you leave this sheet",
   unread: "The sheet could not be read",
   retry: "Try again",
+  tooLong:
+    "This sheet is so long that it can only be read here. To change it, choose “See it as Markdown” above",
+  takesNoMore: "Your sheet of ideas takes no more for now. Open it to see why",
   reasons: {
     locked: "This document is locked or in the archive. Unlock it before writing in it",
     behind: "Update Tisty on every computer of yours first",
@@ -57,7 +62,7 @@ export const en = {
     unfit: "It cannot be written there from here",
     full: "Too many things at once. Try again in a moment",
     timeout: "Tisty took too long to answer. Look before you do it again",
-  } as Readonly<Partial<Record<string, string>>>,
+  } satisfies Partial<Record<Refusal, string>>,
 };
 
 export type Words = Readonly<typeof en>;

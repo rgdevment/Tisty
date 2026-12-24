@@ -11,5 +11,6 @@ export const fr: Words = {
   overdue: (day) => `Échéance dépassée · ${day}`,
   retry: "Réessayer",
   failed: "Tes tâches n'ont pas pu être lues.",
+  notOpened: "Cette tâche n'a pas pu être ouverte.",
   review: (tasks) => `Revoir mes tâches ouvertes (${tasks})`,
 };

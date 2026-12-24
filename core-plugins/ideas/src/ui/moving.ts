@@ -1,11 +1,12 @@
+import { onMac } from "../../sdk/keys.ts";
+
 const EARLIER = ["ArrowUp", "ArrowLeft"];
 const LATER = ["ArrowDown", "ArrowRight"];
 
-const onMac = /mac/i.test(navigator.userAgent);
 const moves = (event: KeyboardEvent): boolean =>
-  onMac ? event.ctrlKey && event.altKey && !event.metaKey && !event.shiftKey : event.altKey;
+  onMac() ? event.ctrlKey && event.altKey && !event.metaKey && !event.shiftKey : event.altKey;
 
-export const MOVE_SHORTCUTS = onMac
+export const MOVE_SHORTCUTS = onMac()
   ? "Control+Alt+ArrowUp Control+Alt+ArrowDown"
   : "Alt+ArrowUp Alt+ArrowDown";
 

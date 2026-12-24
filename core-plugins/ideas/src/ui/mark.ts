@@ -34,7 +34,7 @@ export function markStrip(actions: Actions) {
     shown = now;
     const at = to?.at;
     const name = to ? [at ? button(to.name, () => actions.open(at)) : to.name] : [];
-    why.replaceChildren("◆ ", before, ...name, after);
+    why.replaceChildren(made("span", { ariaHidden: "true" }, "◆ "), before, ...name, after);
   };
 
   return {
