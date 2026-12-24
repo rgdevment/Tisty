@@ -69,6 +69,8 @@ struct Asked {
 #[derive(Serialize)]
 struct Rules {
     api: String,
+    /// The first Tisty that serves each version of the API.
+    since: BTreeMap<String, String>,
     permissions: Vec<Permitted>,
     methods: BTreeMap<&'static str, Vec<&'static str>>,
     /// The permissions a call asks for on top of any that opens it.
@@ -171,6 +173,10 @@ fn rules() -> Result<Rules, String> {
     let contract = calls::contract::openrpc()?;
     Ok(Rules {
         api: api::newest().to_string(),
+        since: api::SINCE
+            .iter()
+            .map(|((major, minor), tisty)| (format!("{major}.{minor}"), tisty.to_string()))
+            .collect(),
         permissions: permission::TABLE
             .iter()
             .filter(|one| served(one.id))

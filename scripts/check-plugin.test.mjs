@@ -13,7 +13,7 @@ import { covered, mapsOf, ran, ranInNode, tied, together } from "../templates/pl
 import { dead, formsIn } from "../templates/plugin/sdk/forms.mjs";
 import { printsOf, touched } from "../templates/plugin/sdk/kit.mjs";
 import { opened } from "../templates/plugin/sdk/pages.mjs";
-import { misnamed, read } from "../templates/plugin/sdk/reading.mjs";
+import { misnamed, read, tooEarly } from "../templates/plugin/sdk/reading.mjs";
 import { RULES } from "../templates/plugin/sdk/rules.mjs";
 import { ANSWERS as ANSWERED, answering, BY_NAME, helloIn, kept, refuses, simulated, tisty } from "../templates/plugin/sdk/simulated.mjs";
 import { idle, oneWay, thin } from "../templates/plugin/sdk/testing.mjs";
@@ -779,6 +779,17 @@ test("the simulated Tisty remembers what a plugin keeps, each test its own", asy
   assert.deepEqual(await told(ask, "store.delete", { key: "doc" }), { deleted: true });
   assert.deepEqual(await told(ask, "store.delete", { key: "doc" }), { deleted: false });
   assert.deepEqual(await told(ask, "store.get", { key: "doc" }), { value: null });
+});
+
+test("a plugin that asks for a Tisty older than its API is told the first that has it", () => {
+  const since = { "1.0": "1.61.0", "1.1": "1.63.0" };
+  const early = (api, tisty) => tooEarly({ api, tisty }, since).length > 0;
+  for (const one of [">=1.60.0", ">=1.60.9", ">=1.60.0-rc.1", ">= 1.60", ">=1", ">=0.99.0"]) assert.ok(early("1.0.0", one), one);
+  for (const one of [">=1.61.0", ">=1.61.0-rc.1", ">=1.61", ">=1.61.1", ">=1.100.0", ">=2"]) assert.ok(!early("1.0.0", one), one);
+  assert.deepEqual([early("1.1.0", ">=1.62.0"), early("1.0.7", ">=1.62.0"), early("1.1.2", ">=1.63.0")], [true, false, false]);
+  assert.match(tooEarly({ api: "1.0.0", tisty: ">=1.60.0" }).join(), /the first that has the API 1\.0\.0 is 1\.61\.0/);
+  const template = JSON.parse(readFileSync(join(ROOT, "templates/plugin/manifest.json"), "utf8"));
+  assert.equal(template.tisty, `>=${RULES.since[RULES.api.split(".", 2).join(".")]}`);
 });
 
 test("the guide names each thing a plugin may add, with a permission Tisty has", () => {

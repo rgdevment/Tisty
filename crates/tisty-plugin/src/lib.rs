@@ -122,7 +122,7 @@ pub enum Refusal {
     #[error("the plugin runs on Tisty {0} or newer, and this one is older")]
     OtherTisty(String),
     #[error(
-        "the manifest's tisty says only the first Tisty the plugin runs on, as \">=1.60.0\", and {0:?} is not that: every later one with the same major number runs it too"
+        "the manifest's tisty says only the first Tisty the plugin runs on, as \">=1.61.0\", and {0:?} is not that: every later one with the same major number runs it too"
     )]
     TistyEnds(String),
     #[error("the plugin runs on {0}, not on this system")]

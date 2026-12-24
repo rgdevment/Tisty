@@ -1,5 +1,8 @@
 {
   "api": "1.0.0",
+  "since": {
+    "1.0": "1.61.0"
+  },
   "permissions": [
     {
       "id": "tasks.read",
