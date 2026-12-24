@@ -823,6 +823,8 @@ pub(crate) fn opened(
         let home = session.paths.plugins();
         plugin_bundled::moved_home(session.paths.cache(), &home);
         plugin_swap::mended(&home);
+        let (private, plugins) = (session.paths.private(), home.clone());
+        std::thread::spawn(move || plugin_secrets::forget_removed(&private, &plugins));
         let community = answers::plugins::community_waits(&session);
         app.state::<plugin_launch::Launch>().begin(&home, community);
     }

@@ -208,6 +208,18 @@ pub fn forget(private: &Path, id: &str) -> std::io::Result<()> {
 
 /// Every secret of every plugin: the system would keep them after Tisty is gone.
 pub fn forget_all(private: &Path) {
+    forget_those(private, &|_| true);
+}
+
+/// Those of plugins no longer installed: another copy of Tisty on this computer may have removed one it could not see.
+pub fn forget_removed(private: &Path, plugins: &Path) {
+    let records = plugins.join(tisty_plugin::record::RECORDS);
+    forget_those(private, &|id| {
+        matches!(records.join(format!("{id}.json")).try_exists(), Ok(false))
+    });
+}
+
+fn forget_those(private: &Path, goes: &dyn Fn(&str) -> bool) {
     let folder = plugin_secrets_noted(private);
     let Ok(all) = std::fs::read_dir(&folder) else {
         return;
@@ -217,6 +229,9 @@ pub fn forget_all(private: &Path) {
         let Some(id) = name.to_str().and_then(|name| name.strip_suffix(".json")) else {
             continue;
         };
+        if !goes(id) {
+            continue;
+        }
         if let Err(why) = forget(private, id) {
             witness::warn(
                 channel::STORE,

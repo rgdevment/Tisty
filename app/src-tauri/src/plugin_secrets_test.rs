@@ -97,6 +97,28 @@ fn leaving_takes_the_secrets_of_every_plugin() {
 }
 
 #[test]
+fn the_secrets_of_a_plugin_no_longer_installed_go_and_the_others_stay() {
+    let room = tempfile::tempdir().unwrap();
+    let plugins = room.path().join("plugins");
+    let records = plugins.join(tisty_plugin::record::RECORDS);
+    std::fs::create_dir_all(&records).unwrap();
+    std::fs::write(records.join("kanban.json"), b"{}").unwrap();
+    for id in ["kanban", "weather"] {
+        keep(room.path(), id, "token", HOST, TOKEN).unwrap();
+    }
+    let gone = noted_for(room.path(), "weather");
+
+    forget_removed(room.path(), &plugins);
+
+    assert_eq!(in_the_system("weather", &gone), None);
+    assert!(saved(room.path(), "weather").is_empty());
+    assert_eq!(
+        read(room.path(), "kanban", "token", HOST).as_deref(),
+        Some(TOKEN)
+    );
+}
+
+#[test]
 fn two_folders_of_tisty_on_one_computer_do_not_share_a_secret() {
     let (one, two) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
     keep(one.path(), "kanban", "token", HOST, TOKEN).unwrap();
