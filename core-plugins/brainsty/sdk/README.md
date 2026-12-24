@@ -353,7 +353,9 @@ what you keep with `store.set`, and nothing else: for a task, a document or a
 block that changes, answer from a value of your test, as the one in `tests/e2e/`
 does. A library named in `uses` draws a square, unless you give its file:
 `uses: { "mermaid@12": "path/to/library.js" }`. A sheet with no document yet is
-`mine.open("sheet.html", { sheet: { doc: null } })`.
+`mine.open("sheet.html", { sheet: { doc: null } })`. Nobody has saved a secret
+there, so `network.fetch` with one is refused as `unfit`, of cause `unset`: to
+test it saved, answer that call yourself.
 
 Run `npm run build` and then `npm test` while you write them. They have to run
 80 % of your code: of the lines of `src/` that go in the package, those that ran

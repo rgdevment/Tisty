@@ -710,6 +710,22 @@ test("a refusal of the simulated Tisty brings what the API says comes with it", 
   assert.deepEqual(await said("tasks.create"), { ok: false, error: "unfit", data: { cause: "secret" } });
 });
 
+test("the simulated Tisty sends no secret, since nobody saved one, and says so as Tisty does", async () => {
+  const settings = [{ id: "token", kind: "secret", host: "api.github.com" }, { id: "who", kind: "text" }];
+  const told = { contributes: { ...NONE, settings }, permissions: [], methods: { "network.fetch": [] } };
+  const fetched = { status: 200, headers: {}, body: { text: "hi", cut: false } };
+  const said = async (url, setting, answers) =>
+    await answering({ told, granted: new Set(), answers })("index.html", "network.fetch", { url, ...(setting && { secret: { as: "bearer", setting } }) });
+  const [here, elsewhere] = ["https://api.github.com/user", "https://api.example.com/user"];
+  const wrong = { ok: false, error: "invalid", data: { field: "secret" } };
+  assert.deepEqual(await said(here, "token"), { ok: false, error: "unfit", data: { cause: "unset" } });
+  assert.deepEqual(await said(elsewhere, "token"), wrong);
+  assert.deepEqual(await said(here, "who"), wrong);
+  assert.deepEqual(await said(here, "other"), wrong);
+  assert.equal((await said(here)).value.status, 200);
+  assert.deepEqual(await said(here, "token", { "network.fetch": fetched }), { ok: true, value: fetched });
+});
+
 const FULL = {
   id: "demo-plugin",
   methods: RULES.methods,

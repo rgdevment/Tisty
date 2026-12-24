@@ -26,6 +26,13 @@ export function treeFits(rows) {
 
 const TASK = { id: "01K00000000000000000000000" };
 const WRITTEN = { ...TASK, print: "0".repeat(64) };
+const FETCHED = { status: 200, headers: {}, body: { text: "", cut: false } };
+// Nobody has saved a secret here, and one asked for by another name, or for another host, is never sent.
+const unsent = ({ url, secret }, settings) => {
+  const one = settings.find(({ id, kind }) => kind === "secret" && id === secret.setting);
+  const isFor = one !== undefined && URL.canParse(url) && new URL(url).hostname === one.host;
+  return isFor ? refuses("unfit", { cause: "unset" })() : refuses("invalid", { field: "secret" })();
+};
 export const ANSWERS = {
   "tasks.list": { items: [], next: null },
   "tasks.listLists": { items: [], next: null },
@@ -46,7 +53,7 @@ export const ANSWERS = {
   "platform.listWsl": { items: [], next: null },
   "sync.check": { mode: "off", lastAt: null },
   "sync.run": { carried: "off" },
-  "network.fetch": { status: 200, headers: {}, body: { text: "", cut: false } },
+  "network.fetch": (asked, { settings = [] }) => (asked?.secret ? unsent(asked, settings) : FETCHED),
   "tasks.create": TASK,
   "tasks.addNote": { id: "01K00000000000000000000001" },
   "tasks.listNotes": { items: [], next: null },
@@ -396,7 +403,7 @@ export const answering = ({ told, granted, answers = {}, broken = [] }) => async
   const answer = Object.hasOwn(answers, method) ? answers[method] : BY_NAME.includes(method) ? refuses("missing") : ANSWERS[method];
   if (answer === undefined) return no("failed");
   try {
-    const value = typeof answer === "function" ? await answer(args, { language: block?.language ?? "" }) : answer;
+    const value = typeof answer === "function" ? await answer(args, { language: block?.language ?? "", settings: added(told.contributes, "settings") }) : answer;
     return { ok: true, value: value ?? null };
   } catch (error) {
     if (!(error instanceof Refused)) broken.push(error);
