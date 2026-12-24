@@ -12,8 +12,8 @@ test("a person reads English in a language it has no words for", () => {
 
 test("why an entry was not kept is short enough for the quick capture in every language", () => {
   for (const language of ["en", "es", "fr"]) {
-    const { busy, tooLong, lost } = wordsIn(language);
-    for (const one of [busy, tooLong, lost]) assert.equal(inShort(one), one);
+    const { lost, reasons } = wordsIn(language);
+    for (const one of [lost, ...Object.values(reasons)]) assert.equal(inShort(one), one);
   }
 });
 

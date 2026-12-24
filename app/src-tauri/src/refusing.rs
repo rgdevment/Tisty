@@ -120,6 +120,7 @@ const REFUSALS: &[&str] = &[
     "stillCarrying",
     "sandboxCannotMerge",
     "noSuchDoc",
+    "compactionUnjudged",
     "goneDoc",
     "folderAway",
     "folderAwayHolds",

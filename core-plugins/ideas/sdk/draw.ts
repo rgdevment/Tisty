@@ -16,6 +16,15 @@ export function made<K extends keyof HTMLElementTagNameMap>(
   return Object.assign(one, Object.fromEntries(all));
 }
 
+/** A field to look for something. What is written there stays as it is: elsewhere, macOS mends it. */
+export function searchField(said: Said<HTMLInputElement> = {}): HTMLInputElement {
+  const one = made("input", { type: "search", ...said });
+  one.setAttribute("autocorrect", "off");
+  one.setAttribute("autocapitalize", "off");
+  one.setAttribute("spellcheck", "false");
+  return one;
+}
+
 /** A piece of a picture, by the attributes of SVG: `drawn("svg", { viewBox: "0 0 24 24" }, drawn("path", { d }))`. */
 export function drawn<K extends keyof SVGElementTagNameMap>(
   tag: K,

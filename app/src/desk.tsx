@@ -315,27 +315,39 @@ export function deskOf(state: State, data: Snapshot) {
     setSelected(one.id);
   };
 
-  const letGoFor = (next: Chosen) => {
+  const goTo = (next: Chosen) => {
     setChosen(next);
     setQuery("");
-    setCameFrom(null);
     setSelected(undefined);
     setFound(null);
     setError(null);
   };
 
-  const toBrain = () => {
-    if (chosen.named === "brainsty") return;
-    letGoFor({
-      named: "brainsty",
-      near: selected ?? (chosen.named === "docs" ? chosen.doc : undefined),
-      besideTask: selected,
-    });
-    setCameFrom(chosen);
+  const letGoFor = (next: Chosen) => {
+    goTo(next);
+    setCameFrom(null);
   };
 
-  const choose = (next: Chosen) =>
-    next.named === "plugin" && next.plugin === BRAIN_PLUGIN ? toBrain() : letGoFor(next);
+  const besideThis = (view: Chosen) => {
+    goTo({
+      ...view,
+      near: selected ?? (chosen.named === "docs" ? chosen.doc : undefined),
+      besideTask: selected,
+      before: chosen,
+    });
+  };
+
+  const toBrain = () => {
+    if (chosen.named !== "brainsty") besideThis({ named: "brainsty" });
+  };
+
+  const toPlugin = (next: Chosen) => {
+    if (next.plugin === BRAIN_PLUGIN) return toBrain();
+    const there = chosen.named === "plugin" && chosen.plugin === next.plugin;
+    if (!there || chosen.view !== next.view) besideThis(next);
+  };
+
+  const choose = (next: Chosen) => (next.named === "plugin" ? toPlugin(next) : letGoFor(next));
 
   const toDiary = () =>
     diaryToday()

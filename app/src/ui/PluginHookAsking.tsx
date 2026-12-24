@@ -2,7 +2,7 @@ import { useId, useRef } from "react";
 import { stamped } from "../format";
 import { EVENT_WORD, triggerSaid } from "../hookWords";
 import { fill, t } from "../locales";
-import type { HookAsked } from "../plugins/asking";
+import type { HookAsked, HookIdle } from "../plugins/asking";
 import { useMinute } from "../today";
 import { SHORT_ON_EVERY_TOOL, shortOnEveryTool } from "../userHooks";
 import { type Asking, LeftUndone, Trouble, useAnswer } from "./AskingParts";
@@ -40,7 +40,8 @@ const IDLE = {
   apart: "agentHookAgentApart",
   puzzling: "agentHookAgentPuzzling",
   linked: "agentHookAgentLinked",
-} as const;
+  "would-override": "agentHookAgentOverrides",
+} as const satisfies Record<HookIdle, string>;
 
 const FILES = [
   ["writes", "agentHookAskFiles"],

@@ -11,7 +11,7 @@ import { touched } from "./kit.mjs";
 import { opened } from "./pages.mjs";
 import { ADDS, added, misnamed, read, real, tooEarly } from "./reading.mjs";
 import { RULES } from "./rules.mjs";
-import { idle, KINDS, leftOut, oneWay, tested, testsIn, thin } from "./testing.mjs";
+import { besideKinds, idle, KINDS, leftOut, oneWay, tested, testsIn, thin } from "./testing.mjs";
 
 /// Tisty checks its own plugins by this word, and refuses any other said to be one.
 export const OFFICIAL = "--official";
@@ -238,6 +238,7 @@ export async function checked(folder, { judge = null, official = false } = {}) {
   warned.push(...leaving(told, calls));
   console.log("     A method whose name is put together while it runs is not seen here. This checks quality; what protects a person is Tisty, which refuses every call without its permission.");
 
+  warned.push(...besideKinds(folder));
   const tests = tested(folder);
   if (step("its unit, integration and e2e tests pass", tests.failed)) {
     step("each kind of test runs the plugin", idle(tests));

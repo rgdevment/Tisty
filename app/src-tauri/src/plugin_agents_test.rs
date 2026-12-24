@@ -213,6 +213,7 @@ fn state_is_what_the_window_is_told_before_and_after_the_yes() {
     let mut native =
         serde_json::to_value(agents_sync::stance(&held(&lent.session), &lent.homes, HERE)).unwrap();
     native["home"] = said["home"].clone();
+    native["doorOpen"] = false.into();
     native["agents"] = native
         .as_object_mut()
         .unwrap()
@@ -1234,6 +1235,22 @@ fn state_names_this_computers_own_folder_once_it_is_there() {
         lent.said(Method::AgentsCheck, json!({}))["home"],
         at.to_string()
     );
+}
+
+pub(crate) fn opens_the_door(lent: &Lent) {
+    let mut session = held(&lent.session);
+    session.config.agent_id = Some(session.store.device().clone());
+}
+
+#[test]
+fn state_says_whether_the_person_lets_assistants_in() {
+    let lent = lend(room_with_yes());
+    let said = lent.said(Method::AgentsCheck, json!({}));
+    assert_eq!(said["doorOpen"], false);
+    assert_eq!(said["consented"], true);
+
+    opens_the_door(&lent);
+    assert_eq!(lent.said(Method::AgentsCheck, json!({}))["doorOpen"], true);
 }
 
 #[test]

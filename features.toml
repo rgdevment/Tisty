@@ -19,7 +19,7 @@ brainsty_plugin = true
 # On because it ships as an official plugin; today it turns off the AGENTS folder's keeper and drop dialogs, and the rest follows with the extension points.
 agents_plugin = true
 
-# The plugin API and the five official plugins the installer carries: agents, brain, diagrams, diary and ideas, with Settings › Plugins to keep them.
+# The plugin API and the five official plugins the installer carries: agents, brainsty, diagrams, diary and ideas, with Settings › Plugins to keep them.
 # Off until the five take the place of what Tisty does without them today; community plugins need `community_plugins` too.
 plugins = false
 

@@ -221,12 +221,18 @@ fn an_idea_moved_to_a_document_arrives_at_its_end_with_its_day_and_colour() {
 }
 
 #[test]
-fn a_community_plugin_does_not_bring_the_first_idea_into_a_document() {
-    let room = seated();
-    let sheet = room.sheet(SHEET);
-    let there = room.doc(OLD);
+fn any_plugin_brings_the_first_idea_into_a_document_and_one_of_the_community_signs_it() {
+    for (who, by) in [(shower(), None), (guest(), Some(through_plugin(WRITER)))] {
+        let room = seated();
+        let sheet = room.sheet(SHEET);
+        let there = room.doc(OLD);
 
-    room.stays(&guest(), &sheet, "doc", to(&there), Refused::Unfit);
+        room.shift(&who, &sheet, SECOND, "doc", to(&there)).unwrap();
+
+        assert_eq!(room.body(&there), format!("{OLD}\n{ARRIVED}"));
+        assert_eq!(room.body(&sheet), LEFT);
+        assert_eq!(room.noted_on(&there), by);
+    }
 }
 
 #[test]
@@ -395,20 +401,82 @@ fn a_date_and_a_tag_said_in_an_idea_are_read_for_an_official_as_the_capture_read
 }
 
 #[test]
-fn a_community_plugin_makes_a_task_titled_with_the_words_as_they_are() {
+fn a_community_plugin_makes_the_same_task_as_an_official_and_signs_it() {
     let room = seated();
     crate::held(&room.session).locale = Some("es-CL".to_owned());
-    let sheet = room.sheet(&worded("Llamar mañana #casa"));
+    let list = room.list("Obra");
+    let words = "Llamar mañana @Obra #casa";
+    let made = |who: &Installed| {
+        let sheet = room.sheet(&worded(words));
+        let said = room.shift(who, &sheet, SECOND, "task", None).unwrap().said;
+        (room.persons(&said), said["title"].clone(), room.task(&said))
+    };
 
-    let said = room
-        .shift(&guest(), &sheet, SECOND, "task", None)
-        .unwrap()
-        .said;
+    let (_, titled, official) = made(&shower());
+    let (persons, title, task) = made(&guest());
 
-    let task = room.task(&said);
-    assert_eq!(task.title, "Llamar mañana #casa");
-    assert_eq!(task.date, None);
-    assert!(task.tags.is_empty());
+    assert!(task.date.is_some() && !task.tags.is_empty());
+    assert_eq!(task.list, Some(list));
+    assert_eq!(title, titled);
+    assert_eq!(
+        (&task.title, &task.date, &task.tags, &task.list),
+        (
+            &official.title,
+            &official.date,
+            &official.tags,
+            &official.list
+        )
+    );
+    assert!(persons);
+    let via = |task: &Task| {
+        let mut log = room.log().into_iter();
+        let added = log.find(|one| matches!(&one.op, Op::TaskAdd { id, .. } if *id == task.id));
+        added.and_then(|one| one.via)
+    };
+    assert_eq!(via(&task), Some(through_plugin(WRITER)));
+    assert_eq!(via(&official), None);
+}
+
+#[test]
+fn words_that_name_no_one_list_stay_in_the_title_and_a_plugin_makes_no_list() {
+    for (lists, words) in [
+        (&[][..], "Call @plumber"),
+        (&["Semana", "Mañana"][..], "Ask @ana about the map"),
+    ] {
+        let room = seated();
+        for name in lists {
+            room.list(name);
+        }
+        let sheet = room.sheet(&worded(words));
+
+        let said = room
+            .shift(&guest(), &sheet, SECOND, "task", None)
+            .unwrap()
+            .said;
+
+        let task = room.task(&said);
+        assert_eq!((task.title.as_str(), task.list), (words, None));
+        let now = crate::held(&room.session);
+        assert_eq!(now.state.lists.len(), lists.len(), "{words}");
+    }
+}
+
+#[test]
+fn a_plugin_kept_to_one_list_never_writes_in_another_the_words_name() {
+    let room = seated();
+    let (home, _) = (room.list("Home"), room.list("Work"));
+    let mut who = scribe();
+    who = also(who, "docs.write", Reach::Diary);
+    who = also(who, "tasks.write", Reach::List(home.to_string()));
+    let words = worded("Call the plumber @Work");
+
+    let sheet = room.sheet(&words);
+    room.stays(&who, &sheet, "task", None, Refused::Invalid);
+
+    let kept = room
+        .shift(&who, &sheet, SECOND, "task", Some(home.to_string()))
+        .unwrap();
+    assert_eq!(room.task(&kept.said).list, Some(home));
 }
 
 #[test]

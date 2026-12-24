@@ -134,7 +134,10 @@ describe("a plugin asks to register a hook", () => {
         { agent: "Codex", at: "/home/me/two.json", does: "leaves", raw: null },
         { agent: "Cursor", at: "/home/me/three.json", does: "returns", raw: "bash own.sh" },
       ],
-      idle: [{ agent: "Gemini CLI", why: "not-installed" }],
+      idle: [
+        { agent: "Gemini CLI", why: "not-installed" },
+        { agent: "Factory Droid", why: "would-override" },
+      ],
     });
     const said = screen.getByRole("dialog").textContent ?? "";
     for (const words of [
@@ -146,6 +149,7 @@ describe("a plugin asks to register a hook", () => {
       "three.json",
       "bash own.sh",
       `Gemini CLI · ${t("agentHookAgentNotInstalled")}`,
+      `Factory Droid · ${t("agentHookAgentOverrides")}`,
     ])
       expect(said).toContain(words);
   });

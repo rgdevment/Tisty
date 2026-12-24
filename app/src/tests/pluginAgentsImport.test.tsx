@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { OpenPlugin } from "../api/pluginOpened";
@@ -104,6 +104,33 @@ it("ticks nothing for the person", async () => {
   await userEvent.click(button("agentsNotNow"));
   await expect(answered).resolves.toStrictEqual({ answer: "declined", brought: 0 });
   expect(tauri.invoke).not.toHaveBeenCalledWith("agents_bring", expect.anything());
+});
+
+it.each([
+  ["it could not be brought", () => Promise.reject({ code: "storeBusy" }), "agentsNotNow"],
+  [
+    "each was turned away",
+    async () => ({
+      made: 0,
+      syncs: true,
+      refused: [{ at: RULE.at, reason: "secret", why: "" }],
+      round: ROUND,
+    }),
+    "agentsDone",
+  ],
+] as const)("answers failed, never declined, when %s", async (_why, brings, closes) => {
+  tauri.invoke.mockImplementation(async (command: string) => {
+    if (command === "agents_look") return LOOK;
+    return command === "agents_bring" ? brings() : null;
+  });
+  render(<PluginAsking />);
+  const answered = ask();
+  await pick();
+  await userEvent.click(button("agentsBring"));
+  const close = await screen.findByRole("button", { name: t(closes) });
+  await waitFor(() => expect(close).toHaveProperty("disabled", false));
+  await userEvent.click(close);
+  await expect(answered).resolves.toStrictEqual({ answer: "failed", brought: 0 });
 });
 
 it("stays open while it brings, so what came in is always told", async () => {

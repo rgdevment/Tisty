@@ -1,7 +1,8 @@
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
+import { noticesOf } from "./sdk/notices.mjs";
 
 const here = longNamed(dirname(fileURLToPath(import.meta.url)));
 const out = join(here, "package");
@@ -54,12 +55,5 @@ for (const name of carried) {
   copyFileSync(join(here, name), join(out, name));
 }
 
-const lock = JSON.parse(readFileSync(join(here, "package-lock.json"), "utf8"));
-const notices = Object.entries(lock.packages)
-  .filter(([path, one]) => path && !one.dev && !one.link)
-  .map(([path, { version }]) => {
-    const licence = readdirSync(join(here, path)).find((name) => /^(licen[cs]e|copying)/i.test(name));
-    if (!licence) throw new Error(`${path} ships no licence file to carry`);
-    return `${path.replace(/^.*node_modules\//, "")} ${version}\n\n${readFileSync(join(here, path, licence), "utf8").trim()}\n`;
-  });
-if (notices.length > 0) writeFileSync(join(out, "NOTICES.txt"), notices.join("\n---\n\n"));
+const notices = noticesOf(here);
+if (notices) writeFileSync(join(out, "NOTICES.txt"), notices);

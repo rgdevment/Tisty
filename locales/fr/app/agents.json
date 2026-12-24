@@ -123,6 +123,7 @@
   "agentHookAgentMissing": "Absent de son fichier",
   "agentHookAgentAstray": "Exécute un autre Tisty",
   "agentHookAgentApart": "Écrit à ta façon : laissé tel quel",
+  "agentHookAgentOverrides": "Il remplacerait des hooks à toi : laissé tel quel",
   "hooksShadowSettings": "Ton ~/.factory/settings.json contient tes propres hooks dans {{name}}, que ceux de Tisty écraseraient : déplace-les dans ~/.factory/hooks.json ou recrée-les avec /hooks dans Droid, puis réessaie.",
   "hooksShadowLegacy": "Droid lit tes hooks dans l'ancien ~/.factory/hooks/hooks.json, que ceux de Tisty écraseraient : déplace ce fichier vers ~/.factory/hooks.json et réessaie.",
   "hooksShadowEmptied": "Ton ~/.factory/hooks.json laisse {{name}} comme une liste vide : retire cette liste et réessaie.",

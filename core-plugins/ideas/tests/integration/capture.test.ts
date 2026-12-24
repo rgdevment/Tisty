@@ -43,3 +43,12 @@ test("a capture that was refused says the reason that Tisty gave", async (t) => 
   assert.equal(said.refused?.message, "unfit");
   assert.deepEqual(said.refused?.data, { reason: wordsIn("fr").reasons.locked });
 });
+
+test("a capture the sheet of ideas takes no more of says so", async (t) => {
+  const mine = await tisty(t, { language: "es", answers: { "docs.addEntry": refuses("unfit") } });
+  const page = await mine.open("index.html");
+
+  const said = await mine.ask(page, "capture.keep", captured);
+
+  assert.deepEqual(said.refused?.data, { reason: wordsIn("es").takesNoMore });
+});

@@ -473,8 +473,9 @@ export interface TistyMethods {
    * document or the diary. It is written there first and taken off here next, so it may be in both
    * places, never in none: removed says which. A task also needs tasks.write, and is the person's.
    * Through an official plugin it stays the person's own word; through any other it is told as the
-   * plugin's. Another plugin may take it only to a document that already has ideas. Permission
-   * `docs.write` (medium). Part of it needs `tasks.write` (medium) too. Since 1.0.
+   * plugin's. In a task, its words are read as Tisty reads the ones a person captures: a date, a
+   * tag or the name of a list there is becomes the task's. Permission `docs.write` (medium). Part
+   * of it needs `tasks.write` (medium) too. Since 1.0.
    */
   "docs.moveEntry": { args: DocsMoveEntryArgs; value: EntryMoved };
   /**
@@ -814,9 +815,11 @@ export interface PluginMethods {
   "card.changed": { args: CardChangedArgs; value: null };
   /**
    * Runs one of the plugin's commands, which the person chose. Answer when it is done, with null
-   * unless it opened a menu. If it fails, Tisty tells the person that the plugin did not do it,
-   * without the reason. Until then the plugin may open and ask what a click of the person lets it.
-   * Permission `ui.commands` (minimal). Since 1.0.
+   * unless it opened a menu. If it fails, Tisty tells the person that the plugin did not do it.
+   * When it failed because Tisty refused one of its calls meanwhile, answer with the code and the
+   * message of that refusal, and Tisty tells them why in its own words; it shows no words of the
+   * plugin. Until then the plugin may open and ask what a click of the person lets it. Permission
+   * `ui.commands` (minimal). Since 1.0.
    */
   "command.run": { args: CommandRunArgs; value: CommandDone | null };
   /**

@@ -50,7 +50,7 @@ Tisty shows the reason when it was not kept.
 The box is always in one of four states: empty, written, being kept, or not kept
 and saying why. All it reads is its own draft, never your days.
 
-`src/api/drafts.ts` keeps the draft: after a pause in the typing, when you go
+`src/api/unsaved.ts` keeps the draft: after a pause in the typing, when you go
 elsewhere, and when Tisty is about to let the page go. Sending an entry takes it
 off the draft at once, and it comes back if Tisty says no. Another page of the
 diary finds the draft when you turn to it; if both were written at once, the box

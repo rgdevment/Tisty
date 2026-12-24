@@ -3,7 +3,16 @@ use tisty_plugin::record::Installed;
 
 use crate::Refusal;
 
-const FOR_ANY: [&str; 3] = ["storeNewer", "docComing", "noSuchDoc"];
+// The ones of a hook say what agents.getHook tells already, which asks for the same permissions.
+const FOR_ANY: [&str; 7] = [
+    "storeNewer",
+    "docComing",
+    "noSuchDoc",
+    "compactionUnjudged",
+    "agentHookNotFound",
+    "agentHookNoAgent",
+    "agentHookChangedSince",
+];
 
 fn may_know(record: &Installed, reason: &Reason) -> bool {
     record.is_official() || FOR_ANY.contains(&reason.code)

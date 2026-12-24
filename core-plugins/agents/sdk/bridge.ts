@@ -71,6 +71,8 @@ interface Waiting {
 }
 
 const waiting = new Map<number, Waiting>();
+// The refusals that came from Tisty, by their code: only of those can it tell the person why.
+const given = new WeakMap<Refused, number>();
 const heard = new Map<string, (args: unknown) => unknown>();
 const inLine = openLine((why) => why instanceof Refused && why.why === "busy");
 let sent = 0;
@@ -97,6 +99,8 @@ function toldOf(method: string, error: unknown): object {
     const { why, data } = error;
     return { code: MAY_SAY[why], message: why, ...(data === undefined ? {} : { data }) };
   }
+  const code = method === "command.run" && error instanceof Refused ? given.get(error) : undefined;
+  if (code !== undefined) return { code, message: (error as Refused).why };
   console.warn(`${method} was not done`, error);
   return FAILED;
 }
@@ -126,8 +130,10 @@ function settle(id: number, reply: Record<string, unknown>) {
   if (!one) return;
   waiting.delete(id);
   if ("result" in reply) return one.done(reply.result);
-  const error = reply.error as { message?: Refusal; data?: Data } | undefined;
-  one.fail(new Refused(error?.message ?? "failed", error?.data));
+  const error = reply.error as { code?: number; message?: Refusal; data?: Data } | undefined;
+  const refused = new Refused(error?.message ?? "failed", error?.data);
+  if (error?.code !== undefined) given.set(refused, error.code);
+  one.fail(refused);
 }
 
 const isHello = (said: unknown): said is Hello =>

@@ -1,3 +1,4 @@
+import type { Answer } from "tisty-api";
 import type { OpenPlugin } from "../api/pluginOpened";
 import { askPerson, oneAtATime } from "./asking";
 import type { Methods, Waiting } from "./bridge";
@@ -8,7 +9,7 @@ import { saidEnough, saidNo, saidYes } from "./noes";
 export const IMPORT_METHOD = "agents.openImport";
 
 interface Ended {
-  readonly answer: "done" | "declined";
+  readonly answer: Answer;
   readonly brought: number;
 }
 
@@ -28,11 +29,13 @@ async function imported(
   // A command may have ended while Rust looked, or the gesture gone to another call.
   if (!claim()) throw handless();
   let many = 0;
+  let tried = false;
   const asked = {
     kind: "import",
     plugin: plugin.name,
     from: plugin,
     brought: (more: number) => {
+      tried = true;
       many += more;
     },
   } as const;
@@ -47,7 +50,7 @@ async function imported(
     saidNo(plugin, []);
     hand.refused();
   }
-  return DECLINED;
+  return tried ? { ...DECLINED, answer: "failed" } : DECLINED;
 }
 
 export const importsAgents = (plugin: OpenPlugin, hand: Hand): Methods => ({
