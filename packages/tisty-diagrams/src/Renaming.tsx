@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useTyping } from "./handing";
 
 /** Words typed in place: Enter or leaving keeps them, Escape leaves them as they were. */
 export default function Renaming({
@@ -12,6 +13,7 @@ export default function Renaming({
   onDone: (text: string | null) => void;
   className: string;
 }>) {
+  const typing = useTyping(text);
   const field = useRef<HTMLInputElement>(null);
   // Escape ends the typing and then the field loses focus; only the first of the two counts.
   const done = useRef(false);
@@ -30,6 +32,7 @@ export default function Renaming({
       aria-label={label}
       defaultValue={text}
       className={`nodrag nopan rounded border border-accent bg-sheet px-1.5 text-[13px] text-ink outline-none ${className}`}
+      onInput={typing}
       onKeyDown={(e) => {
         e.stopPropagation();
         if (e.key === "Enter") finish(e.currentTarget.value);

@@ -191,7 +191,7 @@ pub fn read(
     if secret_in(&bytes).is_some() {
         return Err(Refused::For(Cause::Secret));
     }
-    let text = String::from_utf8(bytes).map_err(|_| Refused::Invalid)?;
+    let text = String::from_utf8(bytes).map_err(|_| Refused::For(Cause::NotText))?;
     let path = targets::spelled(approved, &at, bases).ok_or(Refused::Unapproved)?;
     Ok(LinkedText {
         path,

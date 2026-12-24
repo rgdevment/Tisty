@@ -1,5 +1,8 @@
 {
   "api": "1.0.0",
+  "since": {
+    "1.0": "1.61.0"
+  },
   "permissions": [
     {
       "id": "tasks.read",
@@ -31,7 +34,8 @@
     },
     {
       "id": "docs.locked",
-      "class": "medium"
+      "class": "medium",
+      "optional_only": true
     },
     {
       "id": "links.read",
@@ -103,7 +107,8 @@
     },
     {
       "id": "notices.show",
-      "class": "medium"
+      "class": "medium",
+      "optional_only": true
     },
     {
       "id": "sync.read",
@@ -163,7 +168,8 @@
     },
     {
       "id": "agents.sessions",
-      "class": "medium"
+      "class": "medium",
+      "optional_only": true
     },
     {
       "id": "processes.run",
@@ -287,22 +293,27 @@
       "docs.write"
     ],
     "docs.get": [
-      "docs.read"
+      "docs.read",
+      "docs.private"
     ],
     "docs.list": [
-      "docs.read"
+      "docs.read",
+      "docs.private"
     ],
     "docs.listBlocks": [
-      "docs.read"
+      "docs.read",
+      "docs.private"
     ],
     "docs.listFolders": [
-      "docs.read"
+      "docs.read",
+      "docs.private"
     ],
     "docs.moveEntry": [
       "docs.write"
     ],
     "docs.search": [
-      "docs.read"
+      "docs.read",
+      "docs.private"
     ],
     "docs.unflag": [
       "docs.write"
@@ -434,36 +445,10 @@
     ]
   },
   "also": {
-    "agents.check": [
-      "docs.read"
-    ],
-    "agents.getReaders": [
-      "docs.read"
-    ],
-    "agents.getWaiting": [
-      "docs.read"
-    ],
-    "agents.listSessions": [
-      "tasks.read"
-    ],
-    "agents.planSkill": [
-      "docs.read"
-    ],
-    "card.copyPath": [
-      "ui.copy"
-    ],
-    "docs.listBlocks": [
-      "ui.blocks"
-    ],
-    "tasks.listNotes": [
-      "tasks.read"
-    ],
-    "tasks.listRecords": [
-      "tasks.read"
-    ]
-  },
-  "may": {
     "agents.addLead": [
+      "docs.read"
+    ],
+    "agents.check": [
       "docs.read"
     ],
     "agents.copyRule": [
@@ -482,19 +467,21 @@
       "docs.read"
     ],
     "agents.getCopy": [
-      "docs.read",
-      "docs.locked"
+      "docs.read"
     ],
     "agents.getDiff": [
-      "docs.read",
-      "docs.locked"
+      "docs.read"
     ],
     "agents.getHook": [
-      "platform.wsl",
       "docs.read"
     ],
     "agents.getMeters": [
-      "platform.wsl",
+      "docs.read"
+    ],
+    "agents.getReaders": [
+      "docs.read"
+    ],
+    "agents.getWaiting": [
       "docs.read"
     ],
     "agents.keep": [
@@ -506,22 +493,64 @@
     "agents.listHooks": [
       "docs.read"
     ],
+    "agents.listSessions": [
+      "tasks.read"
+    ],
     "agents.moveSkill": [
       "docs.read"
     ],
+    "agents.planSkill": [
+      "docs.read"
+    ],
     "agents.runHook": [
-      "platform.wsl",
       "docs.read"
     ],
     "agents.setHere": [
       "docs.read"
     ],
     "agents.setHook": [
-      "platform.wsl",
       "docs.read"
     ],
     "agents.setHookEntry": [
       "docs.read"
+    ],
+    "card.copyPath": [
+      "ui.copy"
+    ],
+    "docs.listBlocks": [
+      "ui.blocks"
+    ],
+    "tasks.listNotes": [
+      "tasks.read"
+    ],
+    "tasks.listRecords": [
+      "tasks.read"
+    ]
+  },
+  "may": {
+    "agents.get": [
+      "docs.locked"
+    ],
+    "agents.getCopy": [
+      "docs.locked"
+    ],
+    "agents.getDiff": [
+      "docs.locked"
+    ],
+    "agents.getHook": [
+      "platform.wsl"
+    ],
+    "agents.getMeters": [
+      "platform.wsl"
+    ],
+    "agents.list": [
+      "docs.locked"
+    ],
+    "agents.runHook": [
+      "platform.wsl"
+    ],
+    "agents.setHook": [
+      "platform.wsl"
     ],
     "docs.get": [
       "docs.locked"
@@ -538,12 +567,25 @@
     "docs.search": [
       "docs.locked"
     ],
+    "linked.propose": [
+      "docs.read"
+    ],
     "linked.resolve": [
+      "docs.read",
       "docs.write"
     ],
     "notices.show": [
       "ui.open",
       "ui.views"
+    ],
+    "share.create": [
+      "network.fetch"
+    ],
+    "share.delete": [
+      "network.fetch"
+    ],
+    "share.renew": [
+      "network.fetch"
     ],
     "tasks.get": [
       "docs.read"
@@ -554,6 +596,3104 @@
     "ui.setItems": [
       "ui.blocks",
       "ui.commands"
+    ]
+  },
+  "calls": {
+    "agents.addLead": {
+      "limits": {},
+      "refusals": [
+        "agents-off",
+        "changed",
+        "denied",
+        "locked",
+        "missing",
+        "unfit"
+      ]
+    },
+    "agents.check": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "denied"
+      ]
+    },
+    "agents.copyRule": {
+      "limits": {},
+      "arguments": {
+        "id": {
+          "maxLength": 1024,
+          "minLength": 1
+        },
+        "to": {
+          "maxLength": 1024,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "agents-off",
+        "changed",
+        "denied",
+        "invalid",
+        "locked",
+        "missing",
+        "unfit"
+      ]
+    },
+    "agents.createHook": {
+      "limits": {
+        "agents": 32,
+        "timeoutSecondsMost": 600
+      },
+      "arguments": {
+        "agents": {
+          "maxItems": 32
+        },
+        "agents[]": {
+          "maxLength": 1024,
+          "minLength": 1
+        },
+        "key": {
+          "maxLength": 1024,
+          "minLength": 1
+        },
+        "name": {
+          "maxLength": 1024,
+          "minLength": 1
+        },
+        "timeoutSeconds": {
+          "maximum": 600,
+          "minimum": 1
+        }
+      },
+      "refusals": [
+        "agents-off",
+        "changed",
+        "denied",
+        "invalid",
+        "locked",
+        "missing",
+        "unfit"
+      ]
+    },
+    "agents.createRule": {
+      "limits": {},
+      "arguments": {
+        "to": {
+          "maxLength": 1024,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "agents-off",
+        "changed",
+        "denied",
+        "invalid",
+        "locked",
+        "missing",
+        "unfit"
+      ]
+    },
+    "agents.createSkill": {
+      "limits": {
+        "aboutCharacters": 1000
+      },
+      "arguments": {
+        "name": {
+          "maxLength": 1024,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "agents-off",
+        "changed",
+        "denied",
+        "invalid",
+        "locked",
+        "missing",
+        "unfit"
+      ]
+    },
+    "agents.get": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "id": {
+          "maxLength": 1024,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid",
+        "missing"
+      ]
+    },
+    "agents.getCopy": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "copy": {
+          "minimum": 0
+        },
+        "id": {
+          "maxLength": 1024,
+          "minLength": 1
+        },
+        "path": {
+          "maxLength": 1024,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "agents-off",
+        "barred",
+        "denied",
+        "invalid",
+        "missing",
+        "too-big",
+        "unfit"
+      ]
+    },
+    "agents.getDiff": {
+      "limits": {
+        "lines": 2000,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "id": {
+          "maxLength": 1024,
+          "minLength": 1
+        },
+        "path": {
+          "maxLength": 1024,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid",
+        "missing",
+        "unfit"
+      ]
+    },
+    "agents.getHook": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "distro": {
+          "maxLength": 1024,
+          "minLength": 1
+        },
+        "id": {
+          "maxLength": 1024,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid",
+        "missing",
+        "not-running"
+      ]
+    },
+    "agents.getMeters": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "denied"
+      ]
+    },
+    "agents.getReaders": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "denied"
+      ]
+    },
+    "agents.getWaiting": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "denied"
+      ]
+    },
+    "agents.keep": {
+      "limits": {
+        "lines": 2000
+      },
+      "arguments": {
+        "copy": {
+          "minimum": 0
+        },
+        "id": {
+          "maxLength": 1024,
+          "minLength": 1
+        },
+        "path": {
+          "maxLength": 1024,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "barred",
+        "changed",
+        "denied",
+        "invalid",
+        "missing",
+        "too-big",
+        "unfit"
+      ]
+    },
+    "agents.list": {
+      "limits": {
+        "documents": 500,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "only": {
+          "maxItems": 500
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid"
+      ]
+    },
+    "agents.listHooks": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "denied",
+        "invalid"
+      ]
+    },
+    "agents.listSessions": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "denied",
+        "invalid",
+        "missing"
+      ]
+    },
+    "agents.moveSkill": {
+      "limits": {},
+      "arguments": {
+        "id": {
+          "maxLength": 1024,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "agents-off",
+        "changed",
+        "denied",
+        "invalid",
+        "locked",
+        "missing",
+        "unfit"
+      ]
+    },
+    "agents.openImport": {
+      "limits": {},
+      "refusals": [
+        "agents-off",
+        "denied"
+      ]
+    },
+    "agents.planSkill": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "name": {
+          "maxLength": 1024,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid"
+      ]
+    },
+    "agents.runHook": {
+      "limits": {},
+      "arguments": {
+        "distro": {
+          "maxLength": 1024,
+          "minLength": 1
+        },
+        "id": {
+          "maxLength": 1024,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "changed",
+        "denied",
+        "invalid",
+        "missing",
+        "unfit"
+      ]
+    },
+    "agents.setHere": {
+      "limits": {},
+      "arguments": {
+        "id": {
+          "maxLength": 1024,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "agents-off",
+        "changed",
+        "denied",
+        "invalid",
+        "locked",
+        "missing",
+        "unfit"
+      ]
+    },
+    "agents.setHook": {
+      "limits": {},
+      "arguments": {
+        "distro": {
+          "maxLength": 1024,
+          "minLength": 1
+        },
+        "id": {
+          "maxLength": 1024,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "changed",
+        "denied",
+        "invalid",
+        "missing",
+        "unfit"
+      ]
+    },
+    "agents.setHookEntry": {
+      "limits": {},
+      "arguments": {
+        "agent": {
+          "maxLength": 1024,
+          "minLength": 1
+        },
+        "id": {
+          "maxLength": 1024,
+          "minLength": 1
+        },
+        "path": {
+          "maxLength": 1024,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "changed",
+        "denied",
+        "invalid",
+        "missing",
+        "unfit"
+      ]
+    },
+    "block.changed": {
+      "limits": {
+        "timeoutMs": 5000
+      },
+      "refusals": []
+    },
+    "block.decided": {
+      "limits": {
+        "timeoutMs": 10000
+      },
+      "refusals": []
+    },
+    "block.draw": {
+      "limits": {
+        "aboveMost": 200,
+        "lettersMost": 2000,
+        "svgCharacters": 900000,
+        "timeoutMs": 8000
+      },
+      "arguments": {
+        "width": {
+          "minimum": 0
+        }
+      },
+      "refusals": []
+    },
+    "block.get": {
+      "limits": {
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "denied"
+      ]
+    },
+    "block.hold": {
+      "limits": {
+        "sourceCharacters": 200000,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "source": {
+          "maxLength": 200000
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid"
+      ]
+    },
+    "block.open": {
+      "limits": {
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "clicks": {
+          "maximum": 2,
+          "minimum": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid",
+        "missing",
+        "stopped"
+      ]
+    },
+    "block.propose": {
+      "limits": {
+        "sourceCharacters": 200000,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "source": {
+          "maxLength": 200000
+        }
+      },
+      "refusals": [
+        "busy",
+        "denied",
+        "invalid"
+      ]
+    },
+    "block.resize": {
+      "limits": {
+        "heightLeast": 40,
+        "heightMost": 12000,
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "denied",
+        "invalid"
+      ]
+    },
+    "block.setDrawing": {
+      "limits": {
+        "svgCharacters": 900000,
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "denied",
+        "invalid"
+      ]
+    },
+    "block.update": {
+      "limits": {
+        "sourceCharacters": 200000,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "source": {
+          "maxLength": 200000
+        }
+      },
+      "refusals": [
+        "busy",
+        "changed",
+        "denied",
+        "failed",
+        "invalid",
+        "unfit"
+      ]
+    },
+    "capture.keep": {
+      "limits": {
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "unfit"
+      ]
+    },
+    "card.changed": {
+      "limits": {
+        "timeoutMs": 2000
+      },
+      "refusals": []
+    },
+    "card.copyPath": {
+      "limits": {
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "path": {
+          "maxLength": 1024,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "failed",
+        "invalid",
+        "missing"
+      ]
+    },
+    "card.openMenu": {
+      "limits": {
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "path": {
+          "maxLength": 1024,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid",
+        "missing"
+      ]
+    },
+    "card.resize": {
+      "limits": {
+        "heightMost": 2400,
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "denied",
+        "invalid"
+      ]
+    },
+    "command.run": {
+      "limits": {
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "failed"
+      ]
+    },
+    "docs.addEntry": {
+      "limits": {
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "kind": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "text": {
+          "minLength": 1
+        },
+        "title": {
+          "maxLength": 200,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "behind",
+        "busy",
+        "denied",
+        "invalid",
+        "locked",
+        "missing",
+        "too-big",
+        "unfit"
+      ]
+    },
+    "docs.append": {
+      "limits": {
+        "documentBytes": 512000,
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "id": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "text": {
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "behind",
+        "busy",
+        "denied",
+        "invalid",
+        "locked",
+        "missing",
+        "too-big",
+        "unfit"
+      ]
+    },
+    "docs.create": {
+      "limits": {
+        "documentBytes": 512000,
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "text": {
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "behind",
+        "denied",
+        "invalid",
+        "locked",
+        "missing",
+        "too-big",
+        "unfit"
+      ]
+    },
+    "docs.get": {
+      "limits": {
+        "bodyCharacters": 200000,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "id": {
+          "maxLength": 200,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "behind",
+        "denied",
+        "invalid",
+        "missing",
+        "too-big"
+      ]
+    },
+    "docs.list": {
+      "limits": {
+        "itemsAtOnce": 500,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "after": {
+          "maxLength": 200,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid"
+      ]
+    },
+    "docs.listBlocks": {
+      "limits": {
+        "blocks": 200,
+        "callsAtOnce": 1,
+        "callsInAWhile": 20,
+        "runningAtOnce": 4,
+        "sourceCharacters": 400000,
+        "timeoutMs": 10000,
+        "whileMs": 10000
+      },
+      "arguments": {
+        "language": {
+          "maxLength": 200,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "busy",
+        "denied",
+        "invalid",
+        "missing"
+      ]
+    },
+    "docs.listFolders": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "denied"
+      ]
+    },
+    "docs.moveEntry": {
+      "limits": {
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "doc": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "to": {
+          "maxLength": 200,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "agents-off",
+        "behind",
+        "busy",
+        "changed",
+        "denied",
+        "invalid",
+        "locked",
+        "missing",
+        "too-big",
+        "unfit"
+      ]
+    },
+    "docs.search": {
+      "limits": {
+        "callsAtOnce": 1,
+        "callsInAWhile": 20,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000,
+        "whileMs": 10000
+      },
+      "arguments": {
+        "limit": {
+          "maximum": 50,
+          "minimum": 1
+        },
+        "query": {
+          "maxLength": 200
+        }
+      },
+      "refusals": [
+        "busy",
+        "denied",
+        "invalid"
+      ]
+    },
+    "docs.unflag": {
+      "limits": {
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "doc": {
+          "maxLength": 200,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "behind",
+        "denied",
+        "invalid",
+        "locked",
+        "missing"
+      ]
+    },
+    "docs.update": {
+      "limits": {
+        "documentBytes": 512000,
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "id": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "text": {
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "behind",
+        "busy",
+        "changed",
+        "denied",
+        "invalid",
+        "locked",
+        "missing",
+        "too-big",
+        "unfit"
+      ]
+    },
+    "events.changed": {
+      "limits": {
+        "timeoutMs": 10000
+      },
+      "refusals": []
+    },
+    "linked.ask": {
+      "limits": {
+        "names": 128
+      },
+      "arguments": {
+        "patterns": {
+          "maxItems": 128
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid"
+      ]
+    },
+    "linked.check": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "denied",
+        "invalid",
+        "unapproved"
+      ]
+    },
+    "linked.get": {
+      "limits": {
+        "fileBytes": 512000,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "barred",
+        "changed",
+        "denied",
+        "invalid",
+        "missing",
+        "too-big",
+        "unapproved",
+        "unfit"
+      ]
+    },
+    "linked.list": {
+      "limits": {
+        "files": 2000,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "barred",
+        "denied"
+      ]
+    },
+    "linked.propose": {
+      "limits": {
+        "documentBytes": 512000,
+        "eachFileTogetherBytes": 262144,
+        "files": 50,
+        "togetherBytes": 4194304
+      },
+      "arguments": {
+        "changes": {
+          "maxItems": 50,
+          "minItems": 1
+        }
+      },
+      "refusals": [
+        "barred",
+        "denied",
+        "invalid",
+        "missing",
+        "too-big",
+        "unapproved",
+        "unfit"
+      ]
+    },
+    "linked.resolve": {
+      "limits": {
+        "documentBytes": 512000,
+        "eachFileTogetherBytes": 262144,
+        "files": 50,
+        "togetherBytes": 4194304
+      },
+      "arguments": {
+        "changes": {
+          "maxItems": 50,
+          "minItems": 1
+        },
+        "changes[].copy": {
+          "minimum": 0
+        }
+      },
+      "refusals": [
+        "barred",
+        "denied",
+        "invalid",
+        "missing",
+        "too-big",
+        "unapproved",
+        "unfit"
+      ]
+    },
+    "links.getCard": {
+      "limits": {
+        "decisions": 60,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "id": {
+          "maxLength": 1000,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid",
+        "missing"
+      ]
+    },
+    "links.getFile": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "id": {
+          "maxLength": 1000,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid",
+        "missing"
+      ]
+    },
+    "links.getNetwork": {
+      "limits": {
+        "edges": 40000,
+        "nodes": 12000,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "near": {
+          "maxLength": 1000,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid"
+      ]
+    },
+    "links.getPreview": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000,
+        "widthMost": 640
+      },
+      "arguments": {
+        "id": {
+          "maxLength": 1000,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "barred",
+        "denied",
+        "invalid",
+        "missing"
+      ]
+    },
+    "look.changed": {
+      "limits": {
+        "timeoutMs": 2000
+      },
+      "refusals": []
+    },
+    "network.fetch": {
+      "limits": {
+        "answerMs": 8000,
+        "headers": 32,
+        "requests": 2,
+        "runningAtOnce": 4,
+        "sentBytes": 500000,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "url": {
+          "maxLength": 4096,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "busy",
+        "denied",
+        "failed",
+        "invalid",
+        "too-big"
+      ]
+    },
+    "notices.show": {
+      "limits": {
+        "apartMs": 30000,
+        "callsADay": 30,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "open.id": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "text": {
+          "maxLength": 120,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "busy",
+        "denied",
+        "full",
+        "invalid"
+      ]
+    },
+    "permissions.ask": {
+      "limits": {
+        "questionsUntilTistyOpens": 5
+      },
+      "arguments": {
+        "method": {
+          "maxLength": 1000
+        },
+        "path": {
+          "maxLength": 1000
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid",
+        "unapproved",
+        "unknown"
+      ]
+    },
+    "permissions.changed": {
+      "limits": {
+        "timeoutMs": 2000
+      },
+      "refusals": []
+    },
+    "permissions.check": {
+      "limits": {
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "method": {
+          "maxLength": 1000
+        },
+        "path": {
+          "maxLength": 1000
+        }
+      },
+      "refusals": [
+        "invalid",
+        "unapproved",
+        "unknown"
+      ]
+    },
+    "ping": {
+      "limits": {
+        "timeoutMs": 10000
+      },
+      "refusals": []
+    },
+    "platform.listWsl": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "absent",
+        "denied"
+      ]
+    },
+    "processes.run": {
+      "limits": {
+        "runMs": 600000,
+        "scriptBytes": 65536
+      },
+      "arguments": {
+        "timeoutMs": {
+          "maximum": 600000,
+          "minimum": 1000
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid",
+        "missing",
+        "too-big",
+        "unfit"
+      ]
+    },
+    "settings.changed": {
+      "limits": {
+        "timeoutMs": 2000
+      },
+      "refusals": []
+    },
+    "settings.get": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "denied"
+      ]
+    },
+    "share.check": {
+      "limits": {
+        "timeoutMs": 60000
+      },
+      "arguments": {
+        "share": {
+          "maxLength": 200,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "absent",
+        "busy"
+      ]
+    },
+    "share.create": {
+      "limits": {
+        "timeoutMs": 60000
+      },
+      "arguments": {
+        "doc": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "share": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "text": {
+          "maxLength": 950000
+        },
+        "title": {
+          "maxLength": 500
+        },
+        "ttlDays": {
+          "minimum": 0
+        }
+      },
+      "refusals": [
+        "absent",
+        "busy",
+        "full",
+        "too-big"
+      ]
+    },
+    "share.delete": {
+      "limits": {
+        "timeoutMs": 60000
+      },
+      "arguments": {
+        "share": {
+          "maxLength": 200,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "absent",
+        "busy"
+      ]
+    },
+    "share.renew": {
+      "limits": {
+        "timeoutMs": 60000
+      },
+      "arguments": {
+        "share": {
+          "maxLength": 200,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "absent",
+        "busy",
+        "full"
+      ]
+    },
+    "sheet.changed": {
+      "limits": {
+        "timeoutMs": 2000
+      },
+      "refusals": []
+    },
+    "sheet.hold": {
+      "limits": {
+        "textCharacters": 500000,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "text": {
+          "maxLength": 500000
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid",
+        "locked",
+        "too-big"
+      ]
+    },
+    "sheet.resize": {
+      "limits": {
+        "heightLeast": 40,
+        "heightMost": 12000,
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "denied",
+        "invalid"
+      ]
+    },
+    "store.delete": {
+      "limits": {
+        "runningAtOnce": 4
+      },
+      "arguments": {
+        "key": {
+          "maxLength": 128,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid"
+      ]
+    },
+    "store.get": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "key": {
+          "maxLength": 128,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid"
+      ]
+    },
+    "store.list": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "denied"
+      ]
+    },
+    "store.set": {
+      "limits": {
+        "keys": 1000,
+        "runningAtOnce": 4,
+        "storeBytes": 1048576,
+        "valueBytes": 65536
+      },
+      "arguments": {
+        "key": {
+          "maxLength": 128,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "full",
+        "invalid",
+        "too-big"
+      ]
+    },
+    "sync.check": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "denied"
+      ]
+    },
+    "sync.run": {
+      "limits": {
+        "apartMs": 60000,
+        "callsADay": 30,
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "busy",
+        "denied",
+        "full",
+        "invalid"
+      ]
+    },
+    "tasks.addNote": {
+      "limits": {
+        "callsInAWhile": 20,
+        "runningAtOnce": 4,
+        "whileMs": 10000
+      },
+      "arguments": {
+        "text": {
+          "maxLength": 10000,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "agents-off",
+        "behind",
+        "busy",
+        "denied",
+        "invalid",
+        "locked",
+        "missing"
+      ]
+    },
+    "tasks.create": {
+      "limits": {
+        "callsInAWhile": 20,
+        "runningAtOnce": 4,
+        "whileMs": 10000
+      },
+      "arguments": {
+        "steps": {
+          "maxItems": 50
+        },
+        "steps[]": {
+          "maxLength": 500,
+          "minLength": 1
+        },
+        "title": {
+          "maxLength": 500,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "agents-off",
+        "behind",
+        "busy",
+        "denied",
+        "invalid",
+        "missing"
+      ]
+    },
+    "tasks.get": {
+      "limits": {
+        "pageCharacters": 200000,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "denied",
+        "invalid",
+        "missing"
+      ]
+    },
+    "tasks.list": {
+      "limits": {
+        "itemsAtOnce": 500,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "denied",
+        "invalid"
+      ]
+    },
+    "tasks.listLists": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "denied"
+      ]
+    },
+    "tasks.listNotes": {
+      "limits": {
+        "itemsAtOnce": 50,
+        "noteCharacters": 10000,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "denied",
+        "invalid",
+        "missing"
+      ]
+    },
+    "tasks.listRecords": {
+      "limits": {
+        "runningAtOnce": 4,
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "denied",
+        "invalid",
+        "missing"
+      ]
+    },
+    "tasks.search": {
+      "limits": {
+        "callsAtOnce": 1,
+        "callsInAWhile": 20,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000,
+        "whileMs": 10000
+      },
+      "arguments": {
+        "limit": {
+          "maximum": 50,
+          "minimum": 1
+        },
+        "query": {
+          "maxLength": 200
+        }
+      },
+      "refusals": [
+        "busy",
+        "denied",
+        "invalid"
+      ]
+    },
+    "tree.show": {
+      "limits": {
+        "bytes": 65536,
+        "callsInAWhile": 4,
+        "levels": 5,
+        "rows": 500,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000,
+        "whileMs": 1000
+      },
+      "arguments": {
+        "rows[].name": {
+          "maxLength": 100,
+          "minLength": 1
+        },
+        "rows[].rows[].name": {
+          "maxLength": 100,
+          "minLength": 1
+        },
+        "rows[].rows[].rows[].name": {
+          "maxLength": 100,
+          "minLength": 1
+        },
+        "tree": {
+          "maxLength": 40,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "busy",
+        "denied",
+        "invalid",
+        "missing",
+        "too-big"
+      ]
+    },
+    "ui.copy": {
+      "limits": {
+        "textCharacters": 900000,
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "doc": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "png": {
+          "maxLength": 900000,
+          "minLength": 1
+        },
+        "task": {
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "text": {
+          "maxLength": 900000,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "failed",
+        "invalid",
+        "too-big"
+      ]
+    },
+    "ui.leave": {
+      "limits": {
+        "timeoutMs": 10000
+      },
+      "refusals": [
+        "denied"
+      ]
+    },
+    "ui.open": {
+      "limits": {
+        "timeoutMs": 10000
+      },
+      "arguments": {
+        "id": {
+          "maxLength": 200,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "denied",
+        "invalid"
+      ]
+    },
+    "ui.save": {
+      "limits": {
+        "textCharacters": 900000
+      },
+      "arguments": {
+        "name": {
+          "maxLength": 200
+        },
+        "text": {
+          "maxLength": 900000
+        }
+      },
+      "refusals": [
+        "busy",
+        "denied",
+        "failed",
+        "invalid",
+        "too-big"
+      ]
+    },
+    "ui.setItems": {
+      "limits": {
+        "callsInAWhile": 20,
+        "runningAtOnce": 4,
+        "timeoutMs": 10000,
+        "whileMs": 10000
+      },
+      "arguments": {
+        "items": {
+          "maxItems": 25
+        },
+        "items[].count": {
+          "maximum": 9999,
+          "minimum": 0
+        },
+        "items[].id": {
+          "maxLength": 40,
+          "minLength": 1
+        }
+      },
+      "refusals": [
+        "busy",
+        "denied",
+        "invalid",
+        "missing"
+      ]
+    }
+  },
+  "manifest": {
+    "limits": {
+      "actionsMost": 10,
+      "addressCharacters": 300,
+      "barsMost": 20,
+      "blocksMost": 10,
+      "bundlesMost": 200,
+      "buttonsMost": 3,
+      "captureCharacters": 100000,
+      "capturesMost": 5,
+      "cardsMost": 5,
+      "commandsMost": 30,
+      "createMost": 3,
+      "descriptionCharacters": 300,
+      "documentsMost": 10,
+      "entryCharacters": 200,
+      "fileBytes": 33554432,
+      "files": 2000,
+      "folderCharacters": 40,
+      "idCharacters": 40,
+      "keyCharacters": 40,
+      "kindsMost": 10,
+      "linkedMost": 128,
+      "nameCharacters": 60,
+      "notesMost": 10,
+      "optionsMost": 12,
+      "packedBytes": 2097152,
+      "placeCharacters": 200,
+      "sectionsMost": 12,
+      "settingHintCharacters": 200,
+      "settingNumberMost": 1000000000,
+      "settingTextCharacters": 200,
+      "settingTitleCharacters": 60,
+      "settingsMost": 20,
+      "sheetMenuMost": 3,
+      "sheetsMost": 5,
+      "startBytes": 16384,
+      "starterCharacters": 2000,
+      "startsMost": 12,
+      "statesMost": 20,
+      "tistyCharacters": 60,
+      "titleCharacters": 60,
+      "totalBytes": 134217728,
+      "treesMost": 1,
+      "usesMost": 20,
+      "viewsMost": 5,
+      "whyCharacters": 200
+    },
+    "icons": [
+      "puzzle",
+      "grid",
+      "list",
+      "chart",
+      "calendar",
+      "star",
+      "bolt",
+      "book",
+      "layout",
+      "code",
+      "table",
+      "kanban",
+      "flag",
+      "tag",
+      "clock",
+      "map",
+      "bell",
+      "pencil",
+      "leaf",
+      "network",
+      "robot",
+      "idea",
+      "book-heart",
+      "graph"
+    ],
+    "folder_icons": [
+      "home",
+      "flat",
+      "room",
+      "bed",
+      "sofa",
+      "lamp",
+      "kitchen",
+      "cleaning",
+      "laundry",
+      "iron",
+      "bin",
+      "recycle",
+      "build",
+      "tools",
+      "drill",
+      "paint",
+      "plug",
+      "power",
+      "light",
+      "heating",
+      "water",
+      "tap",
+      "key",
+      "lock",
+      "bell",
+      "mail",
+      "parcel",
+      "post",
+      "garden",
+      "plant",
+      "flower",
+      "tree",
+      "pet",
+      "dog",
+      "cat",
+      "bird",
+      "baby",
+      "family",
+      "friends",
+      "neighbour",
+      "list",
+      "curtain",
+      "window",
+      "garage",
+      "balcony",
+      "vacuum",
+      "towel",
+      "mirror",
+      "alarm",
+      "candle",
+      "blanket",
+      "toy",
+      "chore",
+      "rubbish",
+      "delivery",
+      "visitor",
+      "siren",
+      "cctv",
+      "boiler",
+      "fan",
+      "aircon",
+      "stairs",
+      "hammer-home",
+      "ladder",
+      "shelf",
+      "plant-water",
+      "compost-home",
+      "smoke",
+      "armchair",
+      "rocking-chair",
+      "lamp-desk",
+      "lamp-ceiling",
+      "lamp-floor",
+      "lamp-wall",
+      "shelving",
+      "blender",
+      "toilet",
+      "towel-rack",
+      "mop",
+      "broom",
+      "soap",
+      "bubbles",
+      "extinguisher",
+      "smoke-alarm",
+      "house-plug",
+      "house-wifi",
+      "house-add",
+      "house-heart",
+      "dam",
+      "pole",
+      "solar-panel",
+      "ev-charge",
+      "car-battery",
+      "heater",
+      "concierge",
+      "anvil",
+      "axe",
+      "pickaxe",
+      "knife",
+      "toolbox",
+      "tool-case",
+      "construction",
+      "traffic-cone",
+      "paint-bucket",
+      "spray",
+      "cook",
+      "dishes",
+      "coffee",
+      "tea",
+      "cake",
+      "bread",
+      "food",
+      "fruit",
+      "veg",
+      "meat",
+      "fish",
+      "egg",
+      "milk",
+      "wine",
+      "beer",
+      "shopping",
+      "basket",
+      "fridge",
+      "microwave",
+      "cutlery",
+      "pan",
+      "recipe",
+      "salad",
+      "soup",
+      "pizza",
+      "sandwich",
+      "icecream",
+      "candy",
+      "popcorn",
+      "glass",
+      "kettle",
+      "burger",
+      "ham",
+      "banana",
+      "cherry",
+      "broccoli",
+      "donut",
+      "dessert",
+      "cookie",
+      "lollipop",
+      "popsicle",
+      "candy-cane",
+      "drumstick",
+      "shrimp",
+      "fried-egg",
+      "bean",
+      "barrel",
+      "bottle",
+      "serve",
+      "gelato",
+      "clover",
+      "milk-off",
+      "beer-off",
+      "fish-off",
+      "beef-off",
+      "egg-off",
+      "nut-off",
+      "bean-off",
+      "candy-off",
+      "wine-off",
+      "cannabis",
+      "smoking",
+      "work",
+      "office",
+      "desk",
+      "meeting",
+      "deal",
+      "sign",
+      "contract",
+      "invoice",
+      "quote-work",
+      "report",
+      "chart",
+      "chartdown",
+      "pie",
+      "target",
+      "goal",
+      "flag",
+      "milestone",
+      "plan",
+      "deadline",
+      "sprint",
+      "launch",
+      "review",
+      "approve",
+      "blocked",
+      "risk",
+      "design",
+      "draw",
+      "layout",
+      "badge",
+      "trophy",
+      "team",
+      "hire",
+      "support",
+      "ticket-work",
+      "stock",
+      "ship",
+      "factory",
+      "store",
+      "till",
+      "interview",
+      "onboard",
+      "payroll",
+      "expense",
+      "client",
+      "pitch",
+      "brand",
+      "survey",
+      "legal",
+      "policy",
+      "audit",
+      "swimlane",
+      "standup",
+      "retro",
+      "okr",
+      "headcount",
+      "vendor",
+      "contract-work",
+      "bars",
+      "bars-up",
+      "bars-down",
+      "columns-down",
+      "columns-stack",
+      "trend-both",
+      "percent-circle",
+      "proportions",
+      "ratio",
+      "grid-table",
+      "table-props",
+      "merge-cells",
+      "split-cells",
+      "bug",
+      "fix",
+      "code",
+      "branch",
+      "commit",
+      "merge",
+      "test",
+      "build-ci",
+      "deploy",
+      "server",
+      "database",
+      "cloud",
+      "api",
+      "terminal",
+      "bugfix",
+      "kanban",
+      "backlog",
+      "estimate",
+      "release",
+      "version",
+      "rollback",
+      "log",
+      "oncall",
+      "incident",
+      "spec",
+      "queue",
+      "pullrequest",
+      "backup",
+      "fork",
+      "graph",
+      "conflict",
+      "pr-draft",
+      "pr-closed",
+      "pr-new",
+      "compare",
+      "repo",
+      "repo-code",
+      "code-file",
+      "code-diff",
+      "code-search",
+      "snippet",
+      "console",
+      "braces",
+      "brackets",
+      "parens",
+      "regex",
+      "binary",
+      "hash",
+      "variable",
+      "function",
+      "component",
+      "module",
+      "unpack",
+      "registry",
+      "container",
+      "chip",
+      "cpu",
+      "gpu",
+      "memory",
+      "circuit",
+      "pipeline",
+      "automation",
+      "debug",
+      "crash",
+      "server-off",
+      "server-add",
+      "server-config",
+      "db-add",
+      "db-check",
+      "db-backup",
+      "db-search",
+      "db-drop",
+      "db-fast",
+      "cloud-sync",
+      "cloud-backup",
+      "cloud-off",
+      "cloud-alert",
+      "cloud-check",
+      "cloud-config",
+      "cloud-down",
+      "firewall",
+      "wall",
+      "vpn",
+      "dns",
+      "offline",
+      "uptime",
+      "latency",
+      "metrics",
+      "tracing",
+      "topology",
+      "gantt",
+      "logs",
+      "inspect",
+      "lint",
+      "refactor",
+      "replace",
+      "loop",
+      "loop-back",
+      "shuffle",
+      "issue",
+      "roadmap",
+      "timeline",
+      "diff",
+      "scan-code",
+      "scan-text",
+      "scan-search",
+      "mobile",
+      "laptop",
+      "print",
+      "scan",
+      "monitor",
+      "network",
+      "router",
+      "drive",
+      "battery",
+      "wifi",
+      "signal",
+      "ethernet",
+      "usb",
+      "usb-c",
+      "hdmi",
+      "midi",
+      "bluetooth",
+      "nfc",
+      "antenna",
+      "satellite",
+      "dish",
+      "radar",
+      "feed",
+      "webhook-off",
+      "unplug",
+      "socket",
+      "surge",
+      "keyboard",
+      "keyboard-off",
+      "mouse",
+      "touchpad",
+      "monitor-check",
+      "monitor-off",
+      "monitor-cloud",
+      "monitor-config",
+      "screenshare",
+      "devices",
+      "tablet",
+      "tower-pc",
+      "projector",
+      "webcam",
+      "power-off",
+      "power-circle",
+      "battery-low",
+      "battery-warning",
+      "signal-zero",
+      "signal-high",
+      "signal-low",
+      "wifi-off",
+      "wifi-sync",
+      "wifi-config",
+      "secure",
+      "shield",
+      "lock-thing",
+      "key-thing",
+      "eye-thing",
+      "hide",
+      "qr",
+      "barcode",
+      "id",
+      "verified",
+      "secret",
+      "public",
+      "profile",
+      "avatar",
+      "member",
+      "contact",
+      "contact-card",
+      "lanyard",
+      "user-add",
+      "user-remove",
+      "user-block",
+      "user-edit",
+      "user-key",
+      "user-lock",
+      "user-role",
+      "user-admin",
+      "user-star",
+      "guest",
+      "login",
+      "logout",
+      "session",
+      "token",
+      "api-key",
+      "oauth",
+      "encrypt",
+      "decrypt",
+      "permission",
+      "shield-off",
+      "shield-ban",
+      "shield-config",
+      "shield-ask",
+      "signature",
+      "fingerprint",
+      "face-scan",
+      "eye-scan",
+      "unlocked",
+      "unlock",
+      "door-locked",
+      "key-book",
+      "vote",
+      "verified-badge",
+      "badge-alert",
+      "badge-info",
+      "badge-help",
+      "badge-add",
+      "badge-remove",
+      "badge-void",
+      "privacy",
+      "mask",
+      "skull",
+      "bomb",
+      "radiation",
+      "biohazard",
+      "shredder",
+      "inspection",
+      "call",
+      "video",
+      "mic",
+      "mail-work",
+      "chat",
+      "thread",
+      "send",
+      "email",
+      "chat-bubble",
+      "chat-text",
+      "chat-more",
+      "chat-check",
+      "chat-off",
+      "chat-reply",
+      "chat-code",
+      "chat-lock",
+      "chat-quote",
+      "chat-warning",
+      "chat-add",
+      "chat-share",
+      "chat-heart",
+      "mail-check",
+      "mail-add",
+      "mail-search",
+      "mail-clock",
+      "mail-warning",
+      "mail-void",
+      "mails",
+      "reply",
+      "reply-all",
+      "forward",
+      "call-in",
+      "call-out",
+      "call-missed",
+      "call-off",
+      "call-forward",
+      "voicemail",
+      "megaphone-off",
+      "speech",
+      "headset",
+      "wiki",
+      "slide",
+      "page",
+      "pages",
+      "draft",
+      "folder",
+      "folderdoc",
+      "archive",
+      "inbox",
+      "file-add",
+      "file-remove",
+      "file-void",
+      "file-check",
+      "file-down",
+      "file-up",
+      "file-in",
+      "file-out",
+      "file-key",
+      "file-lock",
+      "file-scan",
+      "file-search",
+      "file-terminal",
+      "file-symlink",
+      "file-stack",
+      "file-clock",
+      "file-user",
+      "file-image",
+      "file-music",
+      "file-video",
+      "file-audio",
+      "file-archive",
+      "file-type",
+      "file-badge",
+      "file-chart",
+      "file-ask",
+      "file-alert",
+      "folder-add",
+      "folder-remove",
+      "folder-void",
+      "folder-check",
+      "folder-clock",
+      "folder-key",
+      "folder-lock",
+      "folder-sync",
+      "folder-tree",
+      "folder-root",
+      "folder-archive",
+      "folder-search",
+      "folder-board",
+      "folder-heart",
+      "folder-mark",
+      "folder-in",
+      "folder-out",
+      "folder-many",
+      "folder-closed",
+      "save",
+      "save-all",
+      "save-check",
+      "notepad",
+      "sheet",
+      "album",
+      "archive-restore",
+      "archive-void",
+      "health",
+      "doctor",
+      "hospital",
+      "pill",
+      "syringe",
+      "bandage",
+      "tooth",
+      "eye-care",
+      "ear",
+      "heart",
+      "brain",
+      "bone",
+      "lungs",
+      "scale-body",
+      "sleep",
+      "rest",
+      "gym",
+      "run",
+      "walk",
+      "bike-sport",
+      "swim",
+      "climb",
+      "yoga",
+      "ball",
+      "football",
+      "tennis",
+      "stretch",
+      "water-drink",
+      "vitamin",
+      "mood",
+      "calm",
+      "therapy",
+      "appointment",
+      "prescription",
+      "results",
+      "blood",
+      "allergy",
+      "fever",
+      "chill",
+      "physio",
+      "meditate",
+      "breathe",
+      "steps",
+      "weigh",
+      "drink-water",
+      "diet",
+      "supplement",
+      "checkup",
+      "glasses",
+      "hearing",
+      "row",
+      "track-fit",
+      "accessible",
+      "dentist",
+      "optician",
+      "pharmacy",
+      "emergency",
+      "insurance-health",
+      "medical-bag",
+      "tablets",
+      "test-tube",
+      "test-tubes",
+      "beaker",
+      "bone-fracture",
+      "biceps",
+      "scan-heart",
+      "heart-add",
+      "heart-off",
+      "heart-crack",
+      "non-binary",
+      "venus",
+      "mars",
+      "transgender",
+      "mixed",
+      "mood-happy",
+      "mood-flat",
+      "mood-sad",
+      "angry",
+      "annoyed",
+      "thumbs-up",
+      "thumbs-down",
+      "money",
+      "cash",
+      "coin",
+      "bank",
+      "savings",
+      "invest",
+      "loss",
+      "bill",
+      "tax",
+      "wallet",
+      "card",
+      "transfer",
+      "salary",
+      "budget",
+      "rent",
+      "mortgage",
+      "insurance",
+      "subscription",
+      "gift",
+      "donate",
+      "price",
+      "discount",
+      "crypto",
+      "safe",
+      "chart-money",
+      "invoice-money",
+      "payment",
+      "refund",
+      "statement",
+      "account",
+      "atm",
+      "loan",
+      "interest",
+      "fund",
+      "pension",
+      "bill-water",
+      "bill-power",
+      "bill-net",
+      "bill-phone",
+      "council",
+      "fine",
+      "deposit",
+      "exchange",
+      "candlestick",
+      "combined",
+      "wage",
+      "bonus",
+      "audit-money",
+      "cashflow",
+      "forecast",
+      "dollar",
+      "euro",
+      "pound",
+      "yen",
+      "rupee",
+      "ruble",
+      "franc",
+      "lira",
+      "riyal",
+      "peso",
+      "cent",
+      "money-circle",
+      "money-check",
+      "money-void",
+      "wallet-flat",
+      "receipt-cent",
+      "receipt-pound",
+      "receipt-yen",
+      "offer",
+      "ticket-offer",
+      "ticket-check",
+      "ticket-add",
+      "ticket-void",
+      "meter",
+      "bag",
+      "paper-bag",
+      "swatch",
+      "tally",
+      "travel",
+      "flight",
+      "landing",
+      "hotel",
+      "camping",
+      "caravan",
+      "beach",
+      "mountain",
+      "map",
+      "place",
+      "route",
+      "compass",
+      "luggage",
+      "backpack",
+      "passport",
+      "ticket",
+      "car",
+      "taxi",
+      "bus",
+      "train",
+      "tram",
+      "metro",
+      "bike",
+      "scooter",
+      "boat",
+      "ferry",
+      "fuel",
+      "parking",
+      "city",
+      "village",
+      "bridge",
+      "sun-away",
+      "snow",
+      "rain",
+      "photo",
+      "souvenir",
+      "booking",
+      "checkin",
+      "visa",
+      "customs",
+      "delay",
+      "rental",
+      "charge",
+      "motorway",
+      "trail",
+      "summit",
+      "lake",
+      "island",
+      "dive",
+      "ski",
+      "museum",
+      "gallery",
+      "theatre",
+      "concert",
+      "market",
+      "restaurant",
+      "bar",
+      "park",
+      "zoo",
+      "guide",
+      "currency",
+      "sim",
+      "telescope",
+      "tour",
+      "cruise",
+      "hostel",
+      "airbnb",
+      "roadtrip",
+      "hike",
+      "ambulance",
+      "helicopter",
+      "tractor",
+      "forklift",
+      "truck-electric",
+      "van",
+      "motorbike",
+      "cable-car",
+      "bus-front",
+      "tunnel",
+      "roller-coaster",
+      "ferris-wheel",
+      "castle",
+      "mosque",
+      "stage",
+      "podium",
+      "lectern",
+      "signpost",
+      "baggage",
+      "tickets",
+      "tickets-plane",
+      "map-pinned",
+      "map-add",
+      "pin-house",
+      "pin-check",
+      "pin-off",
+      "locate",
+      "navigation",
+      "compass-draft",
+      "binoculars",
+      "parking-off",
+      "ship-wheel",
+      "trainers",
+      "balloon",
+      "study",
+      "school",
+      "class",
+      "book",
+      "read",
+      "library",
+      "note",
+      "write",
+      "journal",
+      "idea",
+      "question",
+      "answer",
+      "science",
+      "maths",
+      "language",
+      "translate",
+      "history",
+      "law",
+      "game",
+      "puzzle",
+      "chess",
+      "cards",
+      "art",
+      "photo-art",
+      "craft-hobby",
+      "sew",
+      "build-model",
+      "garden-hobby",
+      "collect",
+      "news",
+      "course",
+      "homework",
+      "exam",
+      "degree",
+      "research",
+      "cite",
+      "flashcard",
+      "revise",
+      "timetable",
+      "tutor",
+      "chemistry",
+      "physics",
+      "biology",
+      "geography",
+      "astronomy",
+      "code-learn",
+      "draw-learn",
+      "feather",
+      "speak",
+      "tower",
+      "dice",
+      "blocks",
+      "shapes",
+      "spool",
+      "bake",
+      "brew",
+      "theatre-mind",
+      "seminar",
+      "mentor",
+      "quiz",
+      "portfolio",
+      "certificate",
+      "chess-king",
+      "chess-queen",
+      "chess-rook",
+      "chess-bishop",
+      "chess-knight",
+      "chess-pawn",
+      "dice-one",
+      "dice-two",
+      "dice-three",
+      "dice-four",
+      "dice-five",
+      "dice-six",
+      "club",
+      "origami",
+      "sticker",
+      "ribbon",
+      "medal",
+      "bow",
+      "toy-brick",
+      "paintbrush",
+      "pencil",
+      "pen-off",
+      "wand",
+      "book-heart",
+      "book-audio",
+      "book-check",
+      "book-image",
+      "book-text",
+      "book-done",
+      "bookmark-check",
+      "bookmark-add",
+      "shelves",
+      "letter",
+      "type",
+      "spell",
+      "text-quote",
+      "text-search",
+      "sword",
+      "swords",
+      "music",
+      "play-music",
+      "guitar",
+      "piano",
+      "sing",
+      "film",
+      "tv",
+      "podcast",
+      "listen",
+      "watch",
+      "stream",
+      "disc",
+      "disc-album",
+      "cassette",
+      "turntable",
+      "boombox",
+      "speaker",
+      "drum",
+      "metronome",
+      "audio-wave",
+      "audio-lines",
+      "volume",
+      "volume-off",
+      "mic-off",
+      "video-off",
+      "videotape",
+      "film-strip",
+      "captions",
+      "subtitles",
+      "airplay",
+      "remote",
+      "tv-play",
+      "carousel",
+      "thumbnails",
+      "image-add",
+      "image-off",
+      "image-play",
+      "images",
+      "wallpaper",
+      "aperture",
+      "lens",
+      "focus",
+      "flashlight",
+      "spotlight",
+      "drone",
+      "joystick",
+      "gamepad",
+      "dpad",
+      "vr",
+      "wristwatch",
+      "sun",
+      "moon",
+      "star",
+      "cloud-sky",
+      "storm",
+      "wind",
+      "leaf",
+      "forest",
+      "mountain-wild",
+      "sea",
+      "river",
+      "fire",
+      "earth",
+      "harvest",
+      "seed",
+      "bee",
+      "butterfly",
+      "fish-wild",
+      "bird-wild",
+      "season",
+      "compost",
+      "solar",
+      "dawn",
+      "dusk",
+      "night",
+      "fog",
+      "hail",
+      "drizzle",
+      "rainbow",
+      "volcano",
+      "field",
+      "orchard",
+      "grape",
+      "vegan",
+      "nest",
+      "shell",
+      "orbit",
+      "rabbit",
+      "snail",
+      "turtle",
+      "squirrel",
+      "rat",
+      "cow",
+      "wheat-off",
+      "frost",
+      "bloom",
+      "root",
+      "horizon",
+      "cliff",
+      "cloudy",
+      "haze",
+      "tornado",
+      "sun-dim",
+      "sun-moon",
+      "sun-snow",
+      "cloud-sun",
+      "cloud-moon",
+      "cloud-snow",
+      "cloud-wind",
+      "waves-up",
+      "pine",
+      "oak",
+      "shrub",
+      "rose",
+      "worm",
+      "panda",
+      "land",
+      "stone",
+      "eclipse",
+      "globe-earth",
+      "pool",
+      "fishing",
+      "hook",
+      "kayak",
+      "tent-tree",
+      "road",
+      "aries",
+      "taurus",
+      "gemini",
+      "cancer",
+      "leo",
+      "virgo",
+      "libra",
+      "scorpio",
+      "sagittarius",
+      "capricorn",
+      "aquarius",
+      "pisces",
+      "ophiuchus",
+      "clip",
+      "link",
+      "bookmark",
+      "pin",
+      "label",
+      "search",
+      "filter",
+      "sort",
+      "calendar",
+      "clock",
+      "timer",
+      "waiting",
+      "repeat",
+      "pause",
+      "done",
+      "todo",
+      "urgent",
+      "alert",
+      "info",
+      "share",
+      "copy",
+      "cut",
+      "settings",
+      "tune",
+      "box",
+      "layers",
+      "puzzle-thing",
+      "anchor",
+      "magnet",
+      "umbrella",
+      "crown-thing",
+      "gem",
+      "rocket-thing",
+      "bolt",
+      "sticky",
+      "stack",
+      "upload",
+      "download",
+      "export",
+      "import",
+      "template",
+      "warning",
+      "help",
+      "robot",
+      "ghost",
+      "heart-thing",
+      "bot-off",
+      "star-half",
+      "star-add",
+      "star-off",
+      "star-check",
+      "circle-star",
+      "square-star",
+      "time-back",
+      "clock-check",
+      "clock-add",
+      "clock-fading",
+      "alarm-off",
+      "alarm-add",
+      "timer-off",
+      "timer-reset",
+      "calendar-add",
+      "calendar-void",
+      "calendar-sync",
+      "calendar-search",
+      "calendar-config",
+      "calendar-fold",
+      "calendars",
+      "bell-ring",
+      "bell-off",
+      "bell-add",
+      "bell-dot",
+      "bell-electric",
+      "sticky-add",
+      "sticky-check",
+      "sticky-many",
+      "list-check",
+      "list-add",
+      "list-clock",
+      "list-music",
+      "list-video",
+      "list-filter",
+      "list-restart",
+      "list-up",
+      "list-down",
+      "tags",
+      "tag-add",
+      "link-off",
+      "link-two",
+      "hand",
+      "hand-heart",
+      "ruler",
+      "grid-thing",
+      "split",
+      "undo",
+      "redo",
+      "refresh",
+      "sync",
+      "gridview",
+      "zoom",
+      "fullscreen",
+      "close",
+      "more",
+      "menu",
+      "drag",
+      "rotate",
+      "flip",
+      "crop",
+      "colour",
+      "brush",
+      "eraser",
+      "pen",
+      "stamp",
+      "scaling",
+      "split-square",
+      "toggle",
+      "slider",
+      "switch",
+      "radio-button",
+      "checkbox",
+      "input",
+      "filter-thing",
+      "group-thing",
+      "ungroup",
+      "align",
+      "space",
+      "frame",
+      "sum",
+      "pi",
+      "infinity",
+      "asterisk",
+      "ampersand",
+      "section",
+      "copyright",
+      "copyleft",
+      "commons",
+      "vector",
+      "spline",
+      "cube",
+      "cone",
+      "cylinder",
+      "pyramid",
+      "torus",
+      "pentagon",
+      "octagon",
+      "diamond",
+      "ellipse",
+      "squircle",
+      "rectangle",
+      "point",
+      "crosshair",
+      "blend",
+      "contrast",
+      "pipette",
+      "lasso",
+      "square",
+      "hexagon",
+      "triangle",
+      "triangle-dashed",
+      "circle-dashed",
+      "squircle-dashed",
+      "rectangle-tall",
+      "astroid",
+      "dot",
+      "slash",
+      "crossed-out",
+      "circle-off",
+      "square-off",
+      "circle-add",
+      "circle-remove",
+      "circle-void",
+      "square-void",
+      "octagon-void",
+      "diamond-add",
+      "diamond-remove",
+      "unite",
+      "subtract",
+      "intersect",
+      "exclude",
+      "combine",
+      "box-select",
+      "scan-box",
+      "grid-four",
+      "grid-check",
+      "grid-six",
+      "up",
+      "down",
+      "left",
+      "right",
+      "swap",
+      "step-back",
+      "step-on",
+      "return",
+      "send-right",
+      "pointer-arrow",
+      "check-mark",
+      "check-line",
+      "delete-back",
+      "flag-left",
+      "flag-right",
+      "flag-off",
+      "badge-plain",
+      "circle-ellipsis",
+      "ellipsis-tall",
+      "circle-pile",
+      "shield-half",
+      "shield-ellipsis",
+      "search-alert",
+      "search-void",
+      "filter-void",
+      "funnel-add",
+      "star-remove",
+      "star-void",
+      "heart-void",
+      "unpin",
+      "equal",
+      "not-equal",
+      "approx",
+      "divide",
+      "radical",
+      "omega",
+      "phi",
+      "tangent",
+      "radius",
+      "diameter",
+      "angle",
+      "weight",
+      "weight-tilde",
+      "scale-space",
+      "rotate-space",
+      "ruler-line",
+      "dimensions",
+      "bold",
+      "italic",
+      "underline",
+      "strike",
+      "superscript",
+      "subscript",
+      "pilcrow",
+      "baseline",
+      "ligature",
+      "case-upper",
+      "case-lower",
+      "case-sensitive",
+      "whole-word",
+      "text-wrap",
+      "text-cursor",
+      "remove-format",
+      "heading",
+      "letter-size",
+      "type-letter",
+      "tally-one",
+      "tally-two",
+      "tally-three",
+      "tally-four",
+      "decimals-left",
+      "file-digit",
+      "play",
+      "play-off",
+      "pause-circle",
+      "stop-circle",
+      "skip-back",
+      "skip-on",
+      "rewind",
+      "fast-forward",
+      "repeat-one",
+      "repeat-off",
+      "loader",
+      "spinner",
+      "expand",
+      "shrink",
+      "minimise",
+      "screen-full",
+      "zoom-out",
+      "picture-in-picture",
+      "pointer",
+      "click",
+      "grab",
+      "grip",
+      "grip-flat",
+      "fist",
+      "metal",
+      "lasso-pick",
+      "brain-circuit",
+      "squiggle",
+      "line-style",
+      "line-dotted",
+      "mirror-round",
+      "mirror-flat",
+      "view",
+      "share-plain",
+      "merge-arrows",
+      "slice",
+      "cog",
+      "settings-two",
+      "command",
+      "option",
+      "power-plain",
+      "bolt-plain",
+      "currency-sign",
+      "contents",
+      "summary",
+      "layout-plain",
+      "list-layout",
+      "form",
+      "field-input",
+      "separator",
+      "stretch-wide",
+      "square-stack",
+      "layers-add",
+      "layers-remove",
+      "copy-check",
+      "copy-add",
+      "clipboard",
+      "clipboard-copy",
+      "clipboard-paste",
+      "clipboard-clock"
+    ],
+    "folder_hues": [
+      "red",
+      "orange",
+      "amber",
+      "green",
+      "teal",
+      "blue",
+      "indigo",
+      "purple",
+      "pink",
+      "brown",
+      "gray"
     ]
   },
   "deprecated": {
@@ -603,7 +3743,7 @@
   "reserved": [
     "tisty",
     "agents",
-    "brain",
+    "brainsty",
     "diary",
     "ideas",
     "diagrams"

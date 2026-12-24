@@ -52,7 +52,7 @@ const data = (more: Record<string, unknown> = {}) =>
   }) as unknown as Snapshot;
 
 describe("going to the brain by its plugin's entry", () => {
-  const brain = { named: "plugin", plugin: "brain", view: "brain" } as const;
+  const brain = { named: "plugin", plugin: "brainsty", view: "brainsty" } as const;
   const gone = (given: Record<string, unknown>) => {
     const setChosen = vi.fn();
     const setCameFrom = vi.fn();

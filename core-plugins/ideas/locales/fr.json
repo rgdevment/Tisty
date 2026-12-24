@@ -16,7 +16,6 @@
     "tasks.write": "Transformer une idée en tâche.",
     "tasks.read": "Nommer et ouvrir la tâche où une idée est passée. Seule celle-ci est lue, jamais la liste.",
     "ui.open": "Ouvrir la tâche ou le document où une idée est passée.",
-    "ui.capture": "Ajouter le mode Idée à la saisie rapide.",
-    "libraries.bundled": "Dessiner le mur avec React."
+    "ui.capture": "Ajouter le mode Idée à la saisie rapide."
   }
 }

@@ -83,9 +83,12 @@ export interface AgentDoc {
   readonly kind: AgentKind;
   /** The name to show for it. */
   readonly label: string;
-  /** Whom it is for: global for all of them, or the id of an assistant. */
+  /**
+   * Whom it is for: global for all of them, shared for a skill of the folder several read, or the
+   * id of an assistant.
+   */
   readonly level: string;
-  /** The name of whom it is for, or null when it is for all. */
+  /** The name of whom it is for, or null when its level is global or shared. */
   readonly levelName: string | null;
   /** The names of the assistants on this computer that do not get it. */
   readonly missed: readonly string[];
@@ -213,11 +216,14 @@ export interface AgentLine {
 
 /** How making something of Agents ended. */
 export interface AgentMade {
-  /** Done when the person said yes and it was made. */
+  /**
+   * Done when the person said yes and it was made. Declined when they said no, or when it could not
+   * be made, which Tisty has already told them.
+   */
   readonly answer: Answer;
   /**
-   * The id of the document it went into. Null when they said no, or when docs.read does not reach
-   * it.
+   * The id of the document it went into. Null when nothing was made, or when docs.read does not
+   * reach it.
    */
   readonly id: string | null;
 }
@@ -454,7 +460,10 @@ export interface AgentRow {
   readonly kind: AgentKind;
   /** The name to show for it. */
   readonly label: string;
-  /** Whom it is for: global for all of them, or the id of an assistant. */
+  /**
+   * Whom it is for: global for all of them, shared for a skill of the folder several read, or the
+   * id of an assistant.
+   */
   readonly level: string;
   /** The name its file has. */
   readonly name: string;
@@ -503,7 +512,7 @@ export type AgentWhom =
   /** Claude Code alone. */
   | "claude"
   /** The ones that read the folder skills are shared in. */
-  | "codex";
+  | "shared";
 
 /** Who wrote the side of the document when the file changed too. */
 export interface AgentWrote {
@@ -564,7 +573,7 @@ export interface AgentsWaiting {
    * they say yes to Agents on this computer.
    */
   readonly files: readonly string[] | null;
-  /** The folders whose memories have not been brought. */
+  /** The ids of the folders of AGENTS whose memories have not been brought. */
   readonly memories: readonly string[];
 }
 
@@ -619,7 +628,7 @@ export type HookEntryState =
   /** It is out, and Tisty's runs in its place. */
   | "taken"
   /** It is out, with nothing of Tisty's running in its place. */
-  | "put-back"
+  | "left-out"
   /** It changed since. */
   | "changed"
   /** The file has it more than once. */
@@ -688,8 +697,8 @@ export type HookListed =
       /** The ids of the assistants that run it. */
       readonly agents: readonly string[];
       /**
-       * The command it runs, as the person wrote it but with their folder as ~. Null when Tisty
-       * knows a secret in it.
+       * The command it runs, as the person wrote it but with their folder as {home}. Null when
+       * Tisty knows a secret in it.
        */
       readonly command: string | null;
       /** When it runs, or null when Tisty has no such moment. */
@@ -703,8 +712,8 @@ export type HookListed =
        * The words that pick its tools, or null when there are none or Tisty knows a secret in them.
        */
       readonly matcher: string | null;
-      /** Its name. Empty when it cannot be brought. */
-      readonly name: string;
+      /** Its name, or null when it cannot be brought. */
+      readonly name: string | null;
       /** How many seconds it may take. */
       readonly timeoutSeconds: number;
       /** Which tools it runs around, or null when Tisty cannot tell. */
@@ -813,8 +822,8 @@ export interface HookPlace {
   readonly agent: string;
   /** Its name. */
   readonly name: string;
-  /** The file, named as path in AgentPlace, or empty when it has none here. */
-  readonly path: string;
+  /** The file, named as path in AgentPlace, or null when it has none here. */
+  readonly path: string | null;
   /** The command Tisty looked for when the assistant is not installed, or null otherwise. */
   readonly sought: string | null;
   /** How it stands. */
@@ -943,7 +952,8 @@ export interface ListOfAgentRow {
   readonly items: readonly AgentRow[];
   /**
    * What to send back as after for the page that follows, or null when this is the last. A call
-   * that takes no after gives its whole list at once, and this is always null.
+   * that takes no after gives its whole list, and this is null. If one ever comes in pages, it will
+   * be only for a plugin that asks for them.
    */
   readonly next: string | null;
 }
@@ -954,7 +964,8 @@ export interface ListOfHookListed {
   readonly items: readonly HookListed[];
   /**
    * What to send back as after for the page that follows, or null when this is the last. A call
-   * that takes no after gives its whole list at once, and this is always null.
+   * that takes no after gives its whole list, and this is null. If one ever comes in pages, it will
+   * be only for a plugin that asks for them.
    */
   readonly next: string | null;
 }
@@ -965,13 +976,26 @@ export interface ListOfSkillFolder {
   readonly items: readonly SkillFolder[];
   /**
    * What to send back as after for the page that follows, or null when this is the last. A call
-   * that takes no after gives its whole list at once, and this is always null.
+   * that takes no after gives its whole list, and this is null. If one ever comes in pages, it will
+   * be only for a plugin that asks for them.
    */
   readonly next: string | null;
 }
 
 /** What the person could do about it. */
-export type MeterAdvice = "verify" | "narrow" | "faster" | "deadline" | "reason" | "leave";
+export type MeterAdvice =
+  /** See to an assistant that does not run it as it is registered. */
+  | "verify"
+  /** Have it run around fewer tools: to names which. */
+  | "narrow"
+  /** Make the script faster. */
+  | "faster"
+  /** Give it more seconds, or make the script faster. */
+  | "deadline"
+  /** Have it say why when it stops something. */
+  | "reason"
+  /** Take the hook out, if it guards nothing they need: it never did anything. */
+  | "leave";
 
 /** What keeps a grade down. */
 export type MeterCap =

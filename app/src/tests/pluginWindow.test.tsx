@@ -233,10 +233,10 @@ describe("a plugin's own window", () => {
   });
 
   it("says an official comes from Tisty and not who reviewed it", async () => {
-    await mount(row({ id: "brain", official: true, provenance: "reviewed" }));
+    await mount(row({ id: "brainsty", official: true, provenance: "reviewed" }));
 
-    expect(plugin("brain").getByText(/From Tisty/)).toBeTruthy();
-    expect(plugin("brain").queryByText(t("pluginFromReviewed"))).toBeNull();
+    expect(plugin("brainsty").getByText(/From Tisty/)).toBeTruthy();
+    expect(plugin("brainsty").queryByText(t("pluginFromReviewed"))).toBeNull();
   });
 
   it("says why it asks for what was left off, and for what its new version asks, in the language Tisty speaks", async () => {
@@ -471,9 +471,9 @@ describe("a plugin's own window", () => {
   );
 
   it("offers back an official that a failed start left out", async () => {
-    await mount(row({ id: "brain", official: true, provenance: "reviewed", failed: true }));
+    await mount(row({ id: "brainsty", official: true, provenance: "reviewed", failed: true }));
 
-    await userEvent.click(plugin("brain").getByRole("button", { name: t("pluginTurnOn") }));
+    await userEvent.click(plugin("brainsty").getByRole("button", { name: t("pluginTurnOn") }));
 
     await waitFor(() => expect(called("plugins_resume")).toHaveLength(1));
     expect(called("plugin_turn_on")).toEqual([]);
@@ -670,9 +670,9 @@ describe("a plugin's own window", () => {
 
 describe("a plugin's own window, paused for what its new version asks", () => {
   const paused = (asks: Asked[]) => {
-    const update: PausedUpdate = { id: "brain", version: "1.1.0", print: "print-1.1.0", asks };
+    const update: PausedUpdate = { id: "brainsty", version: "1.1.0", print: "print-1.1.0", asks };
     return mount(
-      row({ id: "brain", name: "Cerebro", official: true, provenance: "reviewedToChangeTisty" }),
+      row({ id: "brainsty", name: "Cerebro", official: true, provenance: "reviewedToChangeTisty" }),
       { paused: update },
     );
   };
@@ -713,7 +713,7 @@ describe("a plugin's own window, paused for what its new version asks", () => {
 
     await waitFor(() => expect(called("plugin_update_approve")).toHaveLength(1));
     expect(called("plugin_update_approve")[0].args).toEqual({
-      id: "brain",
+      id: "brainsty",
       print: "print-1.1.0",
       within: {},
     });
@@ -734,7 +734,7 @@ describe("a plugin's own window, paused for what its new version asks", () => {
 
     await waitFor(() => expect(called("plugin_update_approve")).toHaveLength(1));
     expect(called("plugin_update_approve")[0].args).toEqual({
-      id: "brain",
+      id: "brainsty",
       print: "print-1.1.0",
       within: { [narrow.key]: "L1" },
     });

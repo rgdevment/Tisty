@@ -1,1 +1,1 @@
-import{a as e,i as t,n,o as r,r as i,t as a}from"./words.js";e(`capture.keep`,async({text:e})=>{try{return await t({kind:`diary`,text:e}),null}catch(e){let{look:t}=await r();throw new i(a(n(t.language),e))}});
+import{a as e,c as t,n,t as r,u as i}from"./words.js";var a=200;function o(e){if(e.length<=a)return e;let t=e.lastIndexOf(`. `,199);return t<0?null:e.slice(0,t+1)}async function s(r,i){let a={text:r,note:!1};try{await e(a)}catch(e){t(`unfit`,{reason:o(n(e,a,i))??i.lost})}}i(`capture.keep`,({text:e})=>s(e,r(document.documentElement.lang)));

@@ -315,17 +315,13 @@
   "notAllowed": "Esta máquina fue removida de la carpeta compartida, así que ya no escribe en ella. Trajo lo que había; para volver a escribir tiene que unirse, y unirse reinicia lo que guarda.",
   "anAssistant": "un agente",
   "agentHideFile": "Ocultar el archivo",
-  "whyClosed": "Agentes está en pausa o sin permiso en este equipo, así que no se escribió nada",
-  "whyLocked": "Este documento está bloqueado o archivado. Desbloquéalo antes de cambiarlo",
-  "whyChanged": "Algo cambió mientras elegías. Míralo de nuevo y vuelve a intentarlo",
-  "whyUnfit": "No se puede hacer con este documento como está ahora",
-  "whyDenied": "Agentes no tiene ese permiso. Puedes dárselo en su configuración",
-  "whyMissing": "Ese archivo ya no está",
-  "whyBusy": "Tisty está ocupado con otra cosa. Vuelve a intentarlo en un momento",
   "whyLate": "Tisty tardó demasiado en responder. Mira cómo quedó antes de repetirlo",
   "whyLost": "No se pudo hacer, y no cambió nada",
   "agentOriginalScript": "El script de {{name}} cambió desde que lo trajiste, así que Tisty no quita su entrada de {{other}}.",
   "agentCopyFirst": "el original, antes de Tisty",
   "whySecret": "Tisty no lo muestra aquí: puede tener un secreto.",
-  "agentDiffCut": "Solo se comparan las primeras 2.000 líneas."
+  "agentDiffCut": "Solo se comparan las primeras 2.000 líneas.",
+  "retry": "Reintentar",
+  "agentHookUnread": "No se pudo leer cómo está este hook.",
+  "skillPlanUnread": "No se pudo leer qué archivos cambiarían, así que todavía no se puede guardar."
 }

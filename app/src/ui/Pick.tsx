@@ -6,6 +6,7 @@ import { isMark } from "../marks";
 import Glyph from "./Glyph";
 import Hue from "./Hue";
 import { type Family, sifted, useCatalogue } from "./Icons";
+import { searchField } from "./searchField";
 
 const known = (key: string) => drawn(key) || isMark(key);
 
@@ -135,6 +136,7 @@ export default function Pick({
     <div className="flex min-h-0 flex-col gap-1.5">
       <div className="flex shrink-0 gap-1.5">
         <input
+          {...searchField}
           ref={held}
           value={word}
           onChange={(e) => {

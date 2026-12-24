@@ -45,7 +45,7 @@ fn a_value_past_its_size_is_refused_and_nothing_changes() {
 
     let refused = own.set("kept", json!("x".repeat(LARGEST_VALUE)));
 
-    assert_eq!(refused, Err(Kept::Invalid));
+    assert_eq!(refused, Err(Kept::TooBig));
     assert_eq!(own.get("kept").unwrap(), Some(&json!("before")));
 }
 
@@ -121,7 +121,7 @@ fn a_value_and_a_key_exactly_at_their_limits_are_kept() {
     assert_eq!(own.get(&key).unwrap(), Some(&exact));
     assert_eq!(
         own.set("over", json!("v".repeat(LARGEST_VALUE - 1))),
-        Err(Kept::Invalid)
+        Err(Kept::TooBig)
     );
 }
 

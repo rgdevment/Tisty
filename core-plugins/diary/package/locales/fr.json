@@ -10,8 +10,9 @@
   },
   "permissions": {
     "ui.sheets-others": "Montrer le journal avec l'endroit où écrire aujourd'hui.",
-    "docs.private": "Ouvrir le journal.",
+    "docs.private": "Ouvrir le journal. Il ne lit jamais tes journées.",
     "docs.write": "Ajouter ce qui est écrit à la page du jour.",
+    "store.own": "Garder sur cet ordinateur ce qui est écrit et pas encore envoyé.",
     "ui.capture": "Ajouter le mode Journal à la saisie rapide.",
     "ui.open": "Ouvrir la page du jour après y avoir écrit."
   }

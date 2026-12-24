@@ -42,5 +42,5 @@ test("what a plugin is made with says MIT", () => {
 
 test("the plugins of Tisty anyone may start from say MIT, and the ones that carry its studio and its network do not", () => {
   for (const id of ["agents", "diary", "ideas"]) assert.ok(saysItsLicence(`core-plugins/${id}/package.json`, '{ "license": "MIT" }'), id);
-  for (const id of ["brain", "diagrams"]) assert.ok(!saysItsLicence(`core-plugins/${id}/package.json`, '{ "license": "MIT" }'), id);
+  for (const id of ["brainsty", "diagrams"]) assert.ok(!saysItsLicence(`core-plugins/${id}/package.json`, '{ "license": "MIT" }'), id);
 });

@@ -75,18 +75,28 @@ export function copyAskedOf(args: unknown): UiCopyArgs | undefined {
   return isId(doc) ? { doc } : undefined;
 }
 
-// Within its reach, but with no words to hand over: the window opens it and tells the person itself.
-const WORDLESS: ReadonlySet<string> = new Set(["missing", "too-big"]);
-
 // Rust judges the reach, so a plugin opens only what it may already read.
-const readable = (
-  plugin: string,
-  [method, id]: Found["read"],
-  besides?: ReadonlySet<string>,
-): Promise<boolean> =>
+const readable = (plugin: string, [method, id]: Found["read"]): Promise<boolean> =>
   pluginCall(plugin, method, { id }).then(
     () => true,
-    (error: unknown) => besides?.has(refusalOf(error).code) ?? false,
+    () => false,
+  );
+
+const sees = (plugin: string, at: "doc" | "folder" | "list", id: string): Promise<boolean> =>
+  pluginSees(at, id).then(
+    ({ by }) => plugin in by,
+    () => false,
+  );
+
+// One within its reach may have no words to hand over: the window opens it and tells the person itself.
+const openable = (plugin: string, [method, id]: Found["read"]): Promise<boolean> =>
+  pluginCall(plugin, method, { id }).then(
+    () => true,
+    (error: unknown) => {
+      const { code } = refusalOf(error);
+      if (code === "too-big") return true;
+      return code === "missing" && method === "docs.get" && sees(plugin, "doc", id);
+    },
   );
 
 const BUSY_TRIES = 30;
@@ -106,16 +116,11 @@ async function surelyReadable(plugin: string, [method, id]: Found["read"]): Prom
 
 export async function withinReach(plugin: string, asked: CommandRunArgs): Promise<CommandRunArgs> {
   const { command, doc, task, folder, list, view, choice } = asked;
-  const seen = (at: "folder" | "list", id: string) =>
-    pluginSees(at, id).then(
-      ({ by }) => plugin in by,
-      () => false,
-    );
   const [seenDoc, seenTask, seenFolder, seenList] = await Promise.all([
     doc !== undefined && surelyReadable(plugin, ["docs.get", doc]),
     task !== undefined && surelyReadable(plugin, ["tasks.get", task]),
-    folder !== undefined && seen("folder", folder),
-    list !== undefined && seen("list", list),
+    folder !== undefined && sees(plugin, "folder", folder),
+    list !== undefined && sees(plugin, "list", list),
   ]);
   return {
     command,
@@ -168,8 +173,7 @@ export function opens(
         const pressed = asked.kind !== "file" || (await hand.claim())?.();
         const found = pressed && allowed() ? finder?.(asked) : undefined;
         const within =
-          found &&
-          (went?.has(nameOf(found.read)) || (await readable(plugin, found.read, WORDLESS)));
+          found && (went?.has(nameOf(found.read)) || (await openable(plugin, found.read)));
         if (within && allowed()) found.open();
         return null;
       },

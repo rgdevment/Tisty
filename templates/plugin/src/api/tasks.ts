@@ -1,5 +1,5 @@
 import type { TaskCard } from "tisty-api";
-import { call } from "../../sdk/bridge.ts";
+import { call, unminded } from "../../sdk/bridge.ts";
 
 /** The open tasks, as many at a time as Tisty gives, so the first ones need not wait for the last. */
 export async function* openTasks(): AsyncGenerator<readonly TaskCard[]> {
@@ -14,9 +14,8 @@ export async function* openTasks(): AsyncGenerator<readonly TaskCard[]> {
   } while (after !== null);
 }
 
-export async function openTask(id: string): Promise<void> {
-  await call("ui.open", { kind: "task", id });
-}
+/** Opens the task in Tisty, which tells the person and offers the permission when it lacks it. */
+export const openTask = (id: string): void => unminded(call("ui.open", { kind: "task", id }));
 
 export async function createTask(title: string): Promise<void> {
   await call("tasks.create", { title });

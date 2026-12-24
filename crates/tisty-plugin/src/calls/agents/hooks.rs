@@ -284,13 +284,13 @@ pub enum HookListed {
         key: String,
         #[cfg_attr(
             feature = "contract",
-            schemars(description = "Its name. Empty when it cannot be brought.")
+            schemars(description = "Its name, or null when it cannot be brought.")
         )]
-        name: String,
+        name: Option<String>,
         #[cfg_attr(
             feature = "contract",
             schemars(
-                description = "The command it runs, as the person wrote it but with their folder as ~. Null when Tisty knows a secret in it."
+                description = "The command it runs, as the person wrote it but with their folder as {home}. Null when Tisty knows a secret in it."
             )
         )]
         command: Option<String>,
@@ -406,10 +406,10 @@ pub struct HookPlace {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "The file, named as path in AgentPlace, or empty when it has none here."
+            description = "The file, named as path in AgentPlace, or null when it has none here."
         )
     )]
-    pub path: String,
+    pub path: Option<String>,
     #[cfg_attr(feature = "contract", schemars(description = "How it stands."))]
     pub state: HookPlaceState,
     #[cfg_attr(
@@ -514,7 +514,7 @@ pub enum HookEntryState {
         feature = "contract",
         schemars(description = "It is out, with nothing of Tisty's running in its place.")
     )]
-    PutBack,
+    LeftOut,
     #[cfg_attr(feature = "contract", schemars(description = "It changed since."))]
     Changed,
     #[cfg_attr(

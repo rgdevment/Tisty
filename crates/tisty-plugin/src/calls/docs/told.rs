@@ -251,8 +251,12 @@ impl Described for DocsAddEntry {
                 "The type is out of the reach of the plugin.",
             ),
             (
+                Refused::TooBig,
+                "The text is longer than an entry of the type may be.",
+            ),
+            (
                 Refused::Invalid,
-                "There is no such type, the text is empty or too long, title is missing where the type asks for it, or note goes with a type not written by days.",
+                "There is no such type, the text is empty, title is missing where the type asks for it, or note goes with a type not written by days.",
             ),
             (
                 Refused::Behind,
@@ -286,7 +290,7 @@ impl Described for DocsAddEntry {
 impl Described for DocsCreate {
     const TEXT: Text = Text {
         summary: "Creates a document in a folder the plugin reaches, or loose.",
-        description: "Tisty tells the person.",
+        description: "Loose is only for a plugin that reaches every document: one kept to a folder has to name it. Tisty tells the person.",
         who: Who::Tisty,
         since: "1.0",
         result: "written",

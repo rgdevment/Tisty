@@ -3,8 +3,8 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { after, test } from "node:test";
+import { basename, dirname, join } from "node:path";
+import { after, mock, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "vite";
 import { disordered } from "../templates/plugin/sdk/base.mjs";
@@ -13,9 +13,9 @@ import { covered, mapsOf, ran, ranInNode, tied, together } from "../templates/pl
 import { dead, formsIn } from "../templates/plugin/sdk/forms.mjs";
 import { printsOf, touched } from "../templates/plugin/sdk/kit.mjs";
 import { opened } from "../templates/plugin/sdk/pages.mjs";
-import { misnamed, read } from "../templates/plugin/sdk/reading.mjs";
+import { misnamed, read, tooEarly } from "../templates/plugin/sdk/reading.mjs";
 import { RULES } from "../templates/plugin/sdk/rules.mjs";
-import { ANSWERS as ANSWERED, answering, BY_NAME, helloIn, refuses, simulated } from "../templates/plugin/sdk/simulated.mjs";
+import { ANSWERS as ANSWERED, answering, BY_NAME, eventually, helloIn, kept, refuses, simulated, tisty } from "../templates/plugin/sdk/simulated.mjs";
 import { idle, oneWay, thin } from "../templates/plugin/sdk/testing.mjs";
 import { newest, replaced, updated } from "../templates/plugin/sdk/update.mjs";
 import { copiesOf, typesIn } from "./plugin-kit.mjs";
@@ -126,6 +126,7 @@ const METHODS = {
 const NONE = { commands: [], views: [], bars: [], blocks: [], settings: [] };
 
 const told = (ids, contributes = {}) => ({
+  id: "demo-plugin",
   permissions: ids.map((id) => ({ id, required: true, class: "minimal" })),
   methods: METHODS,
   contributes: { ...NONE, ...contributes },
@@ -229,10 +230,10 @@ test("a call that needs two permissions is refused without the second, in the ch
       unmatched(only, calling(method)).some((wrong) => wrong.includes(`does not ask for ${second}`)),
       method,
     );
-    const both = { ...told([first, second], { blocks: [{ id: "a" }] }), methods: RULES.methods, also: RULES.also };
+    const both = { ...told([first, second], { blocks: [{ id: "a" }], cards: [{ entry: "card.html" }] }), methods: RULES.methods, also: RULES.also };
     assert.deepEqual(unmatched(both, calling(method)).filter((wrong) => wrong.includes(method) || wrong.includes(second)), [], method);
     const answer = answering({ told: both, granted: new Set([first]) });
-    const said = await answer("index.html", method, {});
+    const said = await answer(method.startsWith("card.") ? "card.html" : "index.html", method, {});
     assert.deepEqual([said.error, said.data?.lacks.permission], ["denied", second], method);
   }
 });
@@ -266,6 +267,36 @@ test("settings.own needs a setting and a call to settings.get", () => {
 test("docs.locked is for docs.read, which it widens", () => {
   assert.match(unmatched(told(["docs.locked"]), calling())[0], /not for docs\.read/);
   assert.deepEqual(unmatched(told(["docs.locked", "docs.read"]), calling("docs.list")), []);
+});
+
+const judged = (ids, contributes, ...calls) => unmatched({ ...told(ids, contributes), methods: RULES.methods, also: RULES.also, may: RULES.may }, calling(...calls));
+
+test("docs.private opens what reads documents, and docs.locked may widen it alone", () => {
+  for (const method of ["docs.get", "docs.list", "docs.listFolders", "docs.search"]) assert.deepEqual(judged(["docs.private"], {}, method), [], method);
+  assert.deepEqual(judged(["docs.private", "docs.locked"], {}, "docs.list"), []);
+  assert.match(judged([], {}, "docs.list")[0], /ask for docs\.read or docs\.private/);
+});
+
+test("a sheet that only shows its document is all its permissions need, and one for another type needs its own", () => {
+  const [own, other] = [{ sheets: [{ kind: "demo-plugin/recipe" }] }, { sheets: [{ kind: "diary" }] }];
+  assert.deepEqual(judged(["ui.sheets", "docs.read"], own), []);
+  assert.deepEqual(judged(["ui.sheets-others", "docs.private", "docs.write"], other), []);
+  assert.match(judged(["ui.sheets"], other)[0], /contributes no sheet for a type of its own/);
+  assert.match(judged(["ui.sheets-others"], own)[0], /contributes no sheet for a type of another/);
+  assert.match(judged(["ui.sheets"], {}, "sheet.hold")[0], /contributes no sheet/);
+});
+
+test("what an option of a menu, a card or a link to copy needs to read is not spare", () => {
+  const at = (where) => ({ commands: [{ id: "a" }], bars: [{ id: "a", where }] });
+  const menu = ["ui.commands", "ui.bars"];
+  for (const where of ["doc", "folder"]) assert.deepEqual(judged([...menu, "docs.read"], at(where)), [], where);
+  for (const where of ["task", "list"]) assert.deepEqual(judged([...menu, "tasks.read"], at(where)), [], where);
+  assert.match(judged([...menu, "docs.read"], at("task"))[0], /asks for docs\.read and the package calls none/);
+  assert.match(judged([...menu, "tasks.read"], at("doc"))[0], /asks for tasks\.read and the package calls none/);
+  assert.deepEqual(judged(["ui.cards", "docs.read"], { cards: [{ id: "a" }] }), []);
+  assert.deepEqual(judged(["ui.copy", "docs.read", "tasks.read"], {}, "ui.copy"), []);
+  assert.deepEqual(judged(["linked.write", "docs.read"], {}, "linked.propose"), []);
+  assert.deepEqual(judged(["events.hear", "tasks.read"], {}), []);
 });
 
 test("a call and a spare permission are both told", () => {
@@ -517,6 +548,13 @@ for (const [name, one, text] of [
   ["a start outside starts/", creating([{ ...CREATE, starts: [{ ...START, source: "starts/a/b.mmd" }] }], { "starts/a/b.mmd": "a\n" }), /is not a file right under starts\//],
   ["a start that is not there", creating([CREATE], {}), /has no starts\/x\.mmd, which create chart starts from/],
   ["a start that is empty", creating([CREATE], { "starts/x.mmd": " \n" }), /starts\/x\.mmd is empty/],
+  ["an icon Tisty does not draw", { manifest: { contributes: { views: [{ ...MANIFEST.contributes.views[0], icon: "rocket" }] } } }, /the icon of \S+ of views is "rocket"/],
+  ["a folder in a colour that is none of Tisty's", creating([{ ...CREATE, folder: { title: "Charts", icon: "leaf", hue: "beige" } }]), /the hue of the folder of chart is "beige"/],
+  ["a folder with an icon that is none of Tisty's", creating([{ ...CREATE, folder: { title: "Charts", icon: "rocket", hue: "teal" } }]), /the icon of the folder of chart is "rocket"/],
+  ["a permission the person may always refuse, asked as required", { manifest: { permissions: asks("ui.views", "docs.read", "docs.locked") } }, /docs\.locked is one the person may always refuse/],
+  ["a title that is too long", { manifest: { permissions: asks("ui.commands"), contributes: { commands: [{ ...COMMAND, title: "a".repeat(61) }] } } }, /the title of add of commands has 61 characters, over the 60/],
+  ["a reason that is too long", { manifest: { permissions: [{ ...asks("ui.views")[0], why: "a".repeat(201) }] } }, /the why of ui\.views has 201 characters, over the 200/],
+  ["more commands than it may", { manifest: { permissions: asks("ui.commands"), contributes: { commands: Array.from({ length: 31 }, (_, at) => ({ ...COMMAND, id: `c${at}` })) } } }, /has 31 in contributes\.commands, over the 30/],
   ["a translation with a comma too many", { files: { "locales/es.json": '{"name":"Uno",}' } }, /locales\/es\.json is not the JSON Tisty reads/],
   ["a translation that holds nothing", { files: { "locales/fr.json": "null" } }, /locales\/fr\.json is not the JSON Tisty reads/],
   ["a translated start that is too long", creating([CREATE], { "starts/x.mmd": "a\n", "starts/x.es.mmd": "a".repeat(RULES.limits.start_bytes + 1) }), /starts\/x\.es\.mmd is over 16384 bytes/],
@@ -527,6 +565,12 @@ for (const [name, one, text] of [
     assert.ok((await binary(built)).refused);
   });
 }
+
+test("a folder with an icon and a colour of Tisty's is taken with and without its program", async () => {
+  const built = packageOf("a folder of its own", creating([{ ...CREATE, folder: { title: "Charts", icon: RULES.manifest.folder_icons[0], hue: RULES.manifest.folder_hues[0] } }]));
+  assert.equal(read(built).refused, undefined);
+  assert.equal((await binary(built)).refused, undefined);
+});
 
 test("an id of Tisty's is for its own plugins alone, and they take no other", async () => {
   const [own] = RULES.reserved;
@@ -655,6 +699,128 @@ test("a refusal of the simulated Tisty brings what the API says comes with it", 
   assert.deepEqual(await said("tasks.list"), { ok: false, error: "denied", data: { lacks: { by: "person", permission: "gesture", ask: "now" } } });
   assert.deepEqual(await said("docs.get"), { ok: false, error: "unfit", data: { cause: "change" } });
   assert.deepEqual(await said("tasks.create"), { ok: false, error: "unfit", data: { cause: "secret" } });
+});
+
+const FULL = {
+  id: "demo-plugin",
+  methods: RULES.methods,
+  also: RULES.also,
+  permissions: RULES.permissions,
+  contributes: {
+    ...NONE,
+    views: [{ entry: "view.html" }],
+    blocks: [{ entry: "block.html", window: "board.html", picture: "paper.html" }],
+    sheets: [{ entry: "own.html", layout: "own" }, { entry: "days.html", layout: "days" }],
+    cards: [{ entry: "card.html" }],
+  },
+};
+const everything = new Set(RULES.permissions.map((one) => one.id));
+const asking = (answers = {}) => answering({ told: FULL, granted: everything, answers });
+
+test("a page of the simulated Tisty has only the calls Tisty gives that page", async () => {
+  const ask = asking();
+  const has = async (entry, method, args = {}) => (await ask(entry, method, args)).error !== "unknown";
+  for (const [method, args, there, elsewhere] of [
+    ["block.update", { source: "a" }, ["board.html"], ["block.html", "paper.html", "view.html", "index.html"]],
+    ["block.setDrawing", { svg: null }, ["block.html"], ["board.html", "view.html"]],
+    ["block.get", {}, ["block.html", "board.html"], ["paper.html", "view.html", "own.html"]],
+    ["sheet.hold", { text: null }, ["own.html"], ["days.html", "view.html"]],
+    ["sheet.resize", { height: 90 }, ["days.html"], ["own.html", "card.html"]],
+    ["card.resize", { height: 90 }, ["card.html"], ["view.html", "own.html"]],
+    ["ui.copy", { text: "a" }, ["view.html", "card.html"], ["index.html", "paper.html"]],
+    ["ui.save", { text: "a", as: "txt" }, ["view.html", "board.html"], ["index.html", "card.html"]],
+    ["agents.openImport", {}, ["index.html", "view.html"], ["card.html"]],
+    ["tasks.list", {}, ["index.html", "view.html", "paper.html", "own.html", "card.html"], []],
+  ]) {
+    for (const entry of there) assert.ok(await has(entry, method, args), `${method} in ${entry}`);
+    for (const entry of elsewhere) assert.ok(!(await has(entry, method, args)), `${method} in ${entry}`);
+  }
+});
+
+test("a file that is two pages of a plugin has the calls of the one it is opened as", async () => {
+  const blocks = [{ entry: "block.html", window: "block.html" }];
+  const ask = answering({ told: { ...FULL, contributes: { ...FULL.contributes, blocks } }, granted: everything });
+  const said = async (method, args, page) => (await ask("block.html", method, args, undefined, page)).error ?? "ok";
+  assert.deepEqual([await said("block.update", { source: "a" }), await said("block.resize", { height: 90 })], ["unknown", "ok"]);
+  assert.deepEqual([await said("block.update", { source: "a" }, "block-window"), await said("block.resize", { height: 90 }, "block-window")], ["ok", "unknown"]);
+});
+
+test("what says more or less than Tisty takes is refused with the reason Tisty gives", async () => {
+  const ask = asking();
+  const { limits } = RULES.calls["store.set"];
+  for (const [entry, method, args, error, field] of [
+    ["view.html", "tasks.search", { query: "a", limit: 51 }, "invalid", "limit"],
+    ["view.html", "tasks.search", { query: "a".repeat(201) }, "invalid", "query"],
+    ["view.html", "tasks.create", { title: "" }, "invalid", "title"],
+    ["view.html", "tasks.create", { title: "a", steps: ["b", "c".repeat(501)] }, "invalid", "steps"],
+    ["view.html", "store.set", { key: "a", value: "a".repeat(limits.valueBytes) }, "too-big"],
+    ["view.html", "linked.propose", { changes: [] }, "invalid", "changes"],
+    ["view.html", "docs.update", { id: "a", print: "b", text: "á".repeat(300_000) }, "too-big"],
+    ["board.html", "block.update", { source: "a".repeat(200_001) }, "invalid", "source"],
+    ["view.html", "ui.copy", { text: "a".repeat(900_001) }, "too-big"],
+  ]) {
+    const said = await ask(entry, method, args);
+    assert.deepEqual([said.error, said.data?.field], [error, field], method);
+  }
+  assert.ok((await ask("view.html", "tasks.search", { query: "a", limit: 50 })).ok);
+  assert.ok((await ask("view.html", "store.set", { key: "a", value: "a".repeat(100) })).ok);
+  assert.ok((await ask("board.html", "block.update", { source: "a".repeat(200_000) })).ok);
+});
+
+test("the simulated Tisty remembers what a plugin keeps, each test its own", async () => {
+  const [ask, other] = [asking(kept()), asking(kept())];
+  const told = async (who, method, args = {}) => (await who("view.html", method, args)).value;
+  const list = ["a", { b: 1 }];
+  await told(ask, "store.set", { key: "doc", value: list });
+  list.push("later");
+  assert.deepEqual(await told(ask, "store.get", { key: "doc" }), { value: ["a", { b: 1 }] });
+  assert.deepEqual(await told(other, "store.get", { key: "doc" }), { value: null });
+  assert.deepEqual(await told(ask, "store.list"), { items: ["doc"], next: null });
+  assert.deepEqual(await told(ask, "store.delete", { key: "doc" }), { deleted: true });
+  assert.deepEqual(await told(ask, "store.delete", { key: "doc" }), { deleted: false });
+  assert.deepEqual(await told(ask, "store.get", { key: "doc" }), { value: null });
+});
+
+test("a plugin that asks for a Tisty older than its API is told the first that has it", () => {
+  const since = { "1.0": "1.61.0", "1.1": "1.63.0" };
+  const early = (api, tisty) => tooEarly({ api, tisty }, since).length > 0;
+  for (const one of [">=1.60.0", ">=1.60.9", ">=1.60.0-rc.1", ">= 1.60", ">=1", ">=0.99.0"]) assert.ok(early("1.0.0", one), one);
+  for (const one of [">=1.61.0", ">=1.61.0-rc.1", ">=1.61", ">=1.61.1", ">=1.100.0", ">=2"]) assert.ok(!early("1.0.0", one), one);
+  assert.deepEqual([early("1.1.0", ">=1.62.0"), early("1.0.7", ">=1.62.0"), early("1.1.2", ">=1.63.0")], [true, false, false]);
+  assert.match(tooEarly({ api: "1.0.0", tisty: ">=1.60.0" }).join(), /the first that has the API 1\.0\.0 is 1\.61\.0/);
+  const template = JSON.parse(readFileSync(join(ROOT, "templates/plugin/manifest.json"), "utf8"));
+  assert.equal(template.tisty, `>=${RULES.since[RULES.api.split(".", 2).join(".")]}`);
+});
+
+test("the guide names each thing a plugin may add, with a permission Tisty has", () => {
+  const guide = readFileSync(join(ROOT, "templates/plugin/sdk/README.md"), "utf8").replaceAll("\r\n", "\n");
+  const rows = guide.split("## What it can add\n")[1].split("\n## ")[0].split("\n").filter((one) => one.startsWith("| `") && !one.startsWith("| `contributes`"));
+  const words = (text) => [...text.matchAll(/`([^`]+)`/g)].map(([, one]) => one);
+  const { contributes } = JSON.parse(readFileSync(join(ROOT, "packages/tisty-api/contract/openrpc.json"), "utf8"))["x-tisty-manifest"].fields.properties;
+  assert.deepEqual(rows.flatMap((one) => words(one.split("|")[1])).sort(), Object.keys(contributes.properties).sort());
+  const known = new Set(RULES.permissions.map((one) => one.id));
+  for (const one of rows) for (const id of words(one.split("|")[4])) assert.ok(known.has(id), `${id} is no permission`);
+});
+
+test("a block that takes only proposals refuses to be written", async () => {
+  const ask = asking({ "block.get": { language: "x", source: "", asks: true } });
+  const said = await ask("board.html", "block.update", { source: "a" });
+  assert.deepEqual([said.error, said.data], ["unfit", { cause: "change" }]);
+  assert.ok((await ask("board.html", "block.propose", { source: "a" })).ok);
+});
+
+test("the build of the template carries what a new document starts from", () => {
+  const folder = mkdtempSync(join(ROOT, "node_modules", ".tisty-build-"));
+  try {
+    cpSync(join(ROOT, "templates", "plugin"), folder, { recursive: true, filter: (at) => !["node_modules", "package"].includes(basename(at)) });
+    write(folder, { "starts/first.mmd": "a\n" });
+    const ran = spawnSync(process.execPath, ["build.mjs"], { cwd: folder, encoding: "utf8" });
+    assert.equal(ran.status, 0, ran.stderr);
+    assert.equal(readFileSync(join(folder, "package/starts/first.mmd"), "utf8"), "a\n");
+    assert.ok(existsSync(join(folder, "package/locales/en.json")));
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 });
 
 test("a call that takes long holds back no other, a broken one is invalid, and a page a test closes is let go", async (t) => {
@@ -814,7 +980,84 @@ test("an address that is no address is one the plugin does not have, and the tes
   }
 });
 
+test("a page opens as large as Tisty shows it, and a sheet on the document the test says, or on none", async () => {
+  const views = [{ id: "open", entry: "view.html" }];
+  const sheets = [
+    { kind: "diary", entry: "days.html", layout: "days" },
+    { kind: "shown/wall", entry: "wall.html", layout: "own" },
+  ];
+  const blocks = [{ language: "shown", entry: "block.html", window: "window.html" }];
+  const says = 'window.addEventListener("message", ({ data }) => { if (data.kind === "hello") document.title = JSON.stringify([data.sheet?.doc, data.sheet?.title]); });';
+  const { built, told } = packed("shown", { ...view(says), "days.html": page(), "wall.html": page(), "block.html": page(), "window.html": page() }, { views, sheets, blocks });
+  const mine = await simulated({ built, told });
+  const shown = async (entry, how) => {
+    const { frame } = await mine.open(entry, how);
+    return { size: await frame.evaluate(() => [innerWidth, innerHeight]), says: JSON.parse(await frame.title()) };
+  };
+  const LARGE = [1040, 676];
+  try {
+    for (const entry of ["view.html", "wall.html", "window.html"]) assert.deepEqual((await shown(entry)).size, LARGE, entry);
+    for (const entry of ["days.html", "block.html"]) assert.notDeepEqual((await shown(entry)).size, LARGE, entry);
+    assert.deepEqual((await shown("days.html", { sheet: { doc: null } })).says, [null, null]);
+    assert.deepEqual((await shown("days.html")).says, ["2026-01-01-sheet.md", "Sheet"]);
+    await assert.rejects(mine.open("view.html", { sheet: { doc: null } }), /view\.html is not the page of a sheet/);
+  } finally {
+    await mine.close();
+  }
+});
+
+test("an author's test says which document its sheet shows, and asks what the page called", async (t) => {
+  const says = 'window.addEventListener("message", ({ data, ports: [port] }) => { document.title = String(data.sheet?.doc); port?.postMessage(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ui.copy", params: { text: "a" } })); });';
+  const files = { "sheet.html": page(), "view.js": ANSWERS + says };
+  const built = packageOf("an author's sheet/package", { manifest: { permissions: [SHOWS], contributes: { sheets: [SHEET] } }, files });
+  const from = process.cwd();
+  process.chdir(dirname(built));
+  try {
+    const mine = await tisty(t);
+    const frame = await mine.open("sheet.html", { sheet: { doc: null } });
+    assert.equal(await frame.title(), "null");
+    await eventually(() => mine.asked("ui.copy").length === 1, "the page asks to copy");
+    assert.deepEqual([mine.asked("ui.copy")[0].args, mine.asked("ui.open")], [{ text: "a" }, []]);
+  } finally {
+    process.chdir(from);
+  }
+});
+
+test("what comes a moment later is waited for, and what never comes is told by its name", async () => {
+  let looks = 0;
+  await eventually(() => ++looks === 3, "it is looked at three times");
+  assert.equal(looks, 3);
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    // One never is so, and the other waits for good by itself.
+    for (const isSo of [() => false, () => new Promise(() => {})]) {
+      const never = assert.rejects(eventually(isSo, "the task is added"), /it never came to be that the task is added/);
+      mock.timers.tick(5_000);
+      await never;
+    }
+  } finally {
+    mock.timers.reset();
+  }
+});
+
 const BORROWS = `import(new URL("@uses/mermaid@12/library.js", document.baseURI)).then(({ default: lent }) => lent.render("a", "b")).then(({ svg }) => { document.body.innerHTML = svg; }, () => { document.body.textContent = "none"; });`;
+
+test("a view in index.html is one page, and what runs its commands another", async (t) => {
+  const says = `window.addEventListener("message", ({ data }) => { if (data.kind === "hello") document.title = data.page; });`;
+  const manifest = { permissions: asks("ui.views", "ui.commands"), contributes: { views: [{ id: "open", title: "Open", icon: "list", entry: "index.html" }], commands: [{ id: "go", title: "Go" }] } };
+  const built = packageOf("index-is-a-view/package", { manifest, files: { "index.html": page(), "view.js": ANSWERS + says } });
+  const from = process.cwd();
+  process.chdir(dirname(built));
+  try {
+    const mine = await tisty(t);
+    assert.ok(await mine.command("go"));
+    const [shown, behind, again] = [await mine.open("index.html"), await mine.open("index.html", { page: "main" }), await mine.open("index.html", { page: "main" })];
+    assert.deepEqual([await shown.title(), await behind.title()], ["view", "main"]);
+    assert.equal(behind, again, "the page that runs the commands is one");
+  } finally {
+    process.chdir(from);
+  }
+});
 
 test("a library Tisty lends is there for the plugin that declares it: enough to open, or the one the test gives", async () => {
   const lent = write(join(scratch, "lent"), { "library.js": 'export { default } from "./chunk.js";', "chunk.js": 'export default { render: async () => ({ svg: "<svg id=real></svg>" }) };' });
@@ -961,12 +1204,12 @@ test("a kind of test that touches nothing of the plugin is told", () => {
 test("each call has to be seen answered and denied, and by the integration tests", () => {
   const by = (kind, ...calls) => ({ test: `tests/${kind}/a.test.ts`, calls: calls.map(([method, refused]) => ({ method, refused })) });
   const both = by("integration", ["tasks.list", null], ["tasks.list", "denied"]);
-  assert.deepEqual(oneWay(calling("tasks.list"), METHODS, [both]), []);
-  assert.deepEqual(oneWay(calling("tasks.list"), METHODS, [by("e2e", ["tasks.list", null], ["tasks.list", "denied"])]).length, 2);
-  assert.deepEqual(oneWay(calling("linked.ask"), METHODS, [by("integration", ["linked.ask", null], ["linked.ask", "full"])]), [
-    "tests/integration/ never has linked.ask denied: open the plugin without linked.status and linked.read and linked.write and linked.resolve",
+  assert.deepEqual(oneWay(calling("tasks.list"), told(["tasks.read"]), [both]), []);
+  assert.deepEqual(oneWay(calling("tasks.list"), told(["tasks.read"]), [by("e2e", ["tasks.list", null], ["tasks.list", "denied"])]).length, 2);
+  assert.deepEqual(oneWay(calling("linked.ask"), told(["linked.status", "linked.read"]), [by("integration", ["linked.ask", null], ["linked.ask", "full"])]), [
+    "tests/integration/ never has linked.ask denied: open the plugin without linked.status and linked.read",
   ]);
-  assert.deepEqual(oneWay(calling("permissions.check"), METHODS, [by("integration", ["permissions.check", null])]), []);
+  assert.deepEqual(oneWay(calling("permissions.check"), told([]), [by("integration", ["permissions.check", null])]), []);
 });
 
 const ORDERED = {
@@ -996,8 +1239,8 @@ test("a part that takes from where it may not is told, with where it may", () =>
   assert.deepEqual(disordered(folder, OPENS_VIEW), [
     "src/core/sorted.ts takes ../words/index.ts, and src/core/ takes only from core/",
     "src/handlers/add.ts takes ../view.ts, and src/handlers/ takes only from handlers/, api/, core/, words/, sdk/",
-    "src/ui/list.ts takes ../api/tasks.ts, and src/ui/ takes only from ui/, core/, words/, sdk/draw.ts",
-    "src/ui/list.ts takes ../../sdk/bridge.ts, and src/ui/ takes only from ui/, core/, words/, sdk/draw.ts",
+    "src/ui/list.ts takes ../api/tasks.ts, and src/ui/ takes only from ui/, core/, words/, sdk/draw.ts, sdk/keys.ts",
+    "src/ui/list.ts takes ../../sdk/bridge.ts, and src/ui/ takes only from ui/, core/, words/, sdk/draw.ts, sdk/keys.ts",
   ]);
 });
 
@@ -1006,7 +1249,7 @@ test("a page takes its own stylesheet, a layer may be named by its folder, and a
     ...ORDERED,
     "src/view.css": "",
     "src/view.ts": 'import "./view.css";\nimport { sorted } from "./core";\n',
-    "src/ui/list.ts": 'import { sorted } from "../core";\nimport { place } from "../../sdk/draw.ts";\n',
+    "src/ui/list.ts": 'import { sorted } from "../core";\nimport { place } from "../../sdk/draw.ts";\nimport { modKey } from "../../sdk/keys";\n',
     "src/handlers/add.ts": 'import { decline, Refused } from "../../sdk/bridge.ts";\n',
   });
   assert.deepEqual(disordered(folder, OPENS_VIEW), []);

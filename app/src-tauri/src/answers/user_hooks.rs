@@ -367,6 +367,19 @@ fn kept_yes(session: &Session, file: &str, print: &str, distro: Option<&str>) ->
     looked_at(session, file, None)
 }
 
+/// Why no agent asked can take it: none that would is on this computer, or none has its moment.
+pub(crate) fn none_here(rows: &[AgentHook]) -> Refusal {
+    let sought: Vec<&str> = rows
+        .iter()
+        .filter(|one| one.takes)
+        .filter_map(|one| one.sought.as_deref())
+        .collect();
+    match sought.is_empty() {
+        true => Refusal::of("agentHookNoAgent"),
+        false => Refusal::about("agentHookNotFound", sought.join(", ")),
+    }
+}
+
 /// Registers what `print` names, and tells how it ended in each agent asked.
 pub(crate) fn yes_kept(
     session: &Session,
@@ -389,7 +402,7 @@ pub(crate) fn yes_kept(
         &open.trigger.agents,
     );
     if needs_taker && !user_hooks::taken(&rows) {
-        return Err(Refusal::of("agentHookNoAgent"));
+        return Err(none_here(&rows));
     }
     let (mut ledger, wsl) = ledger_at(session, distro)?;
     if !ledger.named() {

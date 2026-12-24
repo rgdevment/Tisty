@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { matched } from "tisty-editor/read";
 import type { Offered } from "../core";
 import { fill, t } from "../locales";
+import { searchField } from "./searchField";
 
 export const AT_MOST = 5;
 
@@ -49,6 +50,7 @@ export default function Hang({ offered, onHang }: Props) {
       {looking && (
         <div className="absolute inset-x-0 top-full z-10 mt-1 flex flex-col gap-0.5 rounded-[10px] border border-hair bg-panel p-1.5 text-[12.5px] shadow-lift">
           <input
+            {...searchField}
             autoFocus
             value={query}
             placeholder={t("partOfFind")}

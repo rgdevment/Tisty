@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { drawn, each, made, place, say } from "../../../templates/plugin/sdk/draw";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { drawn, each, icon, made, name, place, say } from "../../../templates/plugin/sdk/draw";
+import { modKey, onMac } from "../../../templates/plugin/sdk/keys";
 
 const into = () => document.body;
 const parts = (names: string) =>
@@ -23,6 +24,24 @@ describe("what a plugin draws with", () => {
     one.click();
     expect(one.outerHTML).toBe('<button type="button" aria-pressed="true">&lt;b&gt;</button>');
     expect(press).toHaveBeenCalledOnce();
+  });
+
+  it("makes an icon from its lines and from any other piece, which nobody hears", () => {
+    const one = icon("M20 6 9 17l-5-5", drawn("circle", { r: "1" }));
+    expect(one.outerHTML).toBe(
+      '<svg viewBox="0 0 24 24" aria-hidden="true" class="glyph"><path d="M20 6 9 17l-5-5"></path><circle r="1"></circle></svg>',
+    );
+  });
+
+  it("names what shows no words, for the pointer and for who hears the page", () => {
+    const one = made("button", { type: "button" }, icon("M0 0"));
+    name(one, "Keep");
+    name(one, "Guardar");
+    expect([one.title, one.getAttribute("aria-label"), one.textContent]).toEqual([
+      "Guardar",
+      "Guardar",
+      "",
+    ]);
   });
 
   it("makes a picture by its attributes", () => {
@@ -122,5 +141,23 @@ describe("what a plugin draws with", () => {
     expect(makes).toHaveBeenCalledTimes(2);
     rows([], "");
     expect(rows([row("a")], "")[0]).not.toBe(first);
+  });
+});
+
+describe("the keys of a shortcut", () => {
+  const command = { metaKey: true, ctrlKey: false };
+  const control = { metaKey: false, ctrlKey: true };
+  const running = (userAgent: string) =>
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(userAgent);
+  afterEach(() => vi.restoreAllMocks());
+
+  it("goes with Command on a Mac", () => {
+    running("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15");
+    expect([onMac(), modKey(command), modKey(control)]).toEqual([true, true, false]);
+  });
+
+  it("goes with Ctrl anywhere else", () => {
+    running("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Edg/143.0.0.0");
+    expect([onMac(), modKey(command), modKey(control)]).toEqual([false, false, true]);
   });
 });

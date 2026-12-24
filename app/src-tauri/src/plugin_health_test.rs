@@ -97,7 +97,7 @@ fn a_mark_names_the_fault_that_stopped_it_and_keeps_the_others() {
 #[test]
 fn an_official_comes_back_once_from_the_installer_before_it_is_stopped() {
     let cache = tempfile::tempdir().unwrap();
-    let (approved, live) = opened("brain");
+    let (approved, live) = opened("brainsty");
     let warding = Warding::default();
     let mut said = Vec::new();
 
@@ -107,7 +107,7 @@ fn an_official_comes_back_once_from_the_installer_before_it_is_stopped() {
             cache.path(),
             &approved,
             Some(&live),
-            "brain",
+            "brainsty",
             Fault::Silent,
         ));
     }
@@ -386,14 +386,14 @@ fn clearing_a_cache_with_no_marks_writes_nothing() {
 fn a_forgotten_official_comes_back_from_the_installer_once_more() {
     let cache = tempfile::tempdir().unwrap();
     let warding = Warding::default();
-    let (approved, live) = opened("brain");
+    let (approved, live) = opened("brainsty");
     for _ in 1..FAILURES_BEFORE_STOP {
         told(
             &warding,
             cache.path(),
             &approved,
             Some(&live),
-            "brain",
+            "brainsty",
             Fault::Silent,
         );
     }
@@ -402,19 +402,19 @@ fn a_forgotten_official_comes_back_from_the_installer_once_more() {
         cache.path(),
         &approved,
         Some(&live),
-        "brain",
+        "brainsty",
         Fault::Silent,
     );
     assert_eq!(said, Told::Restored);
 
-    forgotten(&warding, "brain");
+    forgotten(&warding, "brainsty");
     for _ in 1..FAILURES_BEFORE_STOP {
         told(
             &warding,
             cache.path(),
             &approved,
             Some(&live),
-            "brain",
+            "brainsty",
             Fault::Silent,
         );
     }
@@ -423,7 +423,7 @@ fn a_forgotten_official_comes_back_from_the_installer_once_more() {
         cache.path(),
         &approved,
         Some(&live),
-        "brain",
+        "brainsty",
         Fault::Silent,
     );
 
@@ -510,7 +510,7 @@ fn a_mark_file_that_does_not_read_is_replaced_by_the_next_stop() {
 #[test]
 fn an_official_stopped_after_its_installer_copy_is_marked_and_leaves_the_bridge() {
     let cache = tempfile::tempdir().unwrap();
-    let (approved, live) = opened("brain");
+    let (approved, live) = opened("brainsty");
     let warding = Warding::default();
     let mut all = Vec::new();
 
@@ -520,39 +520,39 @@ fn an_official_stopped_after_its_installer_copy_is_marked_and_leaves_the_bridge(
             cache.path(),
             &approved,
             Some(&live),
-            "brain",
+            "brainsty",
             Fault::Silent,
         ));
     }
 
     assert_eq!(all.iter().filter(|one| **one == Told::Restored).count(), 1);
     assert_eq!(all.last(), Some(&Told::Stopped));
-    assert!(approved.record("brain").is_none());
-    assert_eq!(marks(cache.path()).stopped("brain"), Some(Fault::Silent));
+    assert!(approved.record("brainsty").is_none());
+    assert_eq!(marks(cache.path()).stopped("brainsty"), Some(Fault::Silent));
 }
 
 #[test]
 fn a_pause_and_a_stop_leave_each_other_be_and_a_removal_takes_both() {
     let cache = tempfile::tempdir().unwrap();
-    marked(cache.path(), "brain", Fault::Silent).unwrap();
+    marked(cache.path(), "brainsty", Fault::Silent).unwrap();
     marked(cache.path(), "kanban-board", Fault::Flooded).unwrap();
-    assert!(paused(cache.path(), "brain", true).unwrap());
-    assert!(!paused(cache.path(), "brain", true).unwrap());
+    assert!(paused(cache.path(), "brainsty", true).unwrap());
+    assert!(!paused(cache.path(), "brainsty", true).unwrap());
 
-    assert!(cleared(cache.path(), "brain").unwrap());
-    assert!(marks(cache.path()).is_paused("brain"));
+    assert!(cleared(cache.path(), "brainsty").unwrap());
+    assert!(marks(cache.path()).is_paused("brainsty"));
 
-    marked(cache.path(), "brain", Fault::Silent).unwrap();
-    assert!(unmarked(cache.path(), "brain").unwrap());
+    marked(cache.path(), "brainsty", Fault::Silent).unwrap();
+    assert!(unmarked(cache.path(), "brainsty").unwrap());
     let left = marks(cache.path());
-    assert!(left.stopped("brain").is_none() && !left.is_paused("brain"));
+    assert!(left.stopped("brainsty").is_none() && !left.is_paused("brainsty"));
     assert_eq!(left.stopped("kanban-board"), Some(Fault::Flooded));
 }
 
 #[test]
 fn nothing_is_written_for_an_official_that_never_waited() {
     let cache = tempfile::tempdir().unwrap();
-    assert!(!paused(cache.path(), "brain", false).unwrap());
+    assert!(!paused(cache.path(), "brainsty", false).unwrap());
     assert!(!cache.path().join(HEALTH).exists());
 }
 
@@ -581,7 +581,7 @@ fn marks_that_do_not_read_are_written_anew_at_the_next_start() {
     std::fs::write(cache.path().join(HEALTH), b"cut sho").unwrap();
     assert_eq!(Marks::under(cache.path()), None);
 
-    assert!(!paused(cache.path(), "brain", false).unwrap());
+    assert!(!paused(cache.path(), "brainsty", false).unwrap());
 
     assert_eq!(Marks::under(cache.path()), Some(Marks::default()));
 }
@@ -591,7 +591,7 @@ fn marks_that_cannot_be_opened_are_left_as_they_are() {
     let cache = tempfile::tempdir().unwrap();
     std::fs::create_dir(cache.path().join(HEALTH)).unwrap();
 
-    assert!(paused(cache.path(), "brain", true).is_err());
+    assert!(paused(cache.path(), "brainsty", true).is_err());
 
     assert!(cache.path().join(HEALTH).is_dir());
 }
@@ -676,16 +676,16 @@ fn what_is_hidden_is_still_hidden_at_the_next_start_until_it_is_shown() {
     let kept = tempfile::tempdir().unwrap();
     let paths = tisty_core::Paths::new(kept.path().join("data"), kept.path().join("config"));
     let mut config = Config::load_or_init(&paths).unwrap();
-    hide(&mut config, "brain", true);
-    hide(&mut config, "brain", true);
+    hide(&mut config, "brainsty", true);
+    hide(&mut config, "brainsty", true);
     hide(&mut config, "ideas", true);
     assert_eq!(config.plugins_hidden.as_ref().unwrap().len(), 2);
     config.save(&paths).unwrap();
     let mut config = Config::load_or_init(&paths).unwrap();
-    assert!(hidden(&config, "brain") && !hidden(&config, "diary"));
+    assert!(hidden(&config, "brainsty") && !hidden(&config, "diary"));
 
-    hide(&mut config, "brain", false);
-    assert!(!hidden(&config, "brain") && hidden(&config, "ideas"));
+    hide(&mut config, "brainsty", false);
+    assert!(!hidden(&config, "brainsty") && hidden(&config, "ideas"));
     hide(&mut config, "ideas", false);
     assert_eq!(config.plugins_hidden, None);
 }

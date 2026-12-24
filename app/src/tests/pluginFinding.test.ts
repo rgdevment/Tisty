@@ -17,12 +17,6 @@ import { taskOf } from "../api/tasks";
 import { finderOf } from "../plugins/finding";
 
 const hands = () => ({
-  papers: {
-    docs: [
-      { id: "d1", file: "dev_a-12" },
-      { id: "d2", file: "dev_b-3" },
-    ],
-  },
   openDoc: vi.fn(),
   setChosen: vi.fn(),
   opening: vi.fn(),
@@ -54,12 +48,12 @@ describe("finderOf", () => {
     expect(desk.openDoc).toHaveBeenCalledWith("dev_b-3");
   });
 
-  it("does not take a doc's inner id for its name", () => {
-    expect(finder().find({ kind: "doc", id: "d2" })).toBeUndefined();
-  });
-
-  it("finds nothing for a doc it does not know", () => {
-    expect(finder().find({ kind: "doc", id: "nope" })).toBeUndefined();
+  it("finds one just made, which the window has not listed yet, and leaves its reach to Rust", () => {
+    const { desk, find } = finder();
+    const found = find({ kind: "doc", id: "dev_new-1" });
+    expect(found?.read).toEqual(["docs.get", "dev_new-1"]);
+    found?.open();
+    expect(desk.openDoc).toHaveBeenCalledWith("dev_new-1");
   });
 
   it("gives a doc the address of its file", async () => {

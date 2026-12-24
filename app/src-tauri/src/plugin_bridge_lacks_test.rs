@@ -558,7 +558,7 @@ fn a_computers_name_goes_only_to_tistys_own_plugins() {
         );
     }
     assert_eq!(
-        told(&from("brain", Provenance::ReviewedToChangeTisty)),
+        told(&from("brainsty", Provenance::ReviewedToChangeTisty)),
         json!({ "code": 13, "message": "behind", "reason": { "code": "writesBehind", "name": "Laptop" } })
     );
 }
@@ -578,7 +578,7 @@ fn what_tells_nothing_new_goes_to_any_plugin_and_a_place_on_this_computer_to_non
         told(crate::Refusal::about("internalNamed", "C:/secret"), &loose),
         json!({ "code": -32603, "message": "failed" })
     );
-    let tisty = from("brain", Provenance::ReviewedToChangeTisty);
+    let tisty = from("brainsty", Provenance::ReviewedToChangeTisty);
     let too_big = || crate::Refusal::about("documentTooBig", "50.0 MB");
     for record in [&loose, &tisty] {
         assert_eq!(
@@ -624,4 +624,27 @@ fn a_denial_always_comes_with_what_is_lacking() {
         );
     }
     assert!(read > 20);
+}
+
+#[test]
+fn a_call_that_needs_a_second_permission_says_so_when_only_its_own_is_given() {
+    let both: Vec<_> = tisty_plugin::bridge::METHODS
+        .iter()
+        .filter_map(|(name, method)| Some((*name, *method, method.also()?)))
+        .collect();
+    assert!(both.iter().any(|(name, ..)| *name == "agents.list"));
+    for (name, method, also) in both {
+        let own = method.permission();
+        let lacks = person(&record(&[own, also], &[own], &[]), method).unwrap();
+        assert_eq!(
+            (lacks.permission, lacks.ask),
+            (also, Ask::Settings),
+            "{name}"
+        );
+        assert_eq!(
+            person(&record(&[], &[own, also], &[]), method),
+            None,
+            "{name}"
+        );
+    }
 }

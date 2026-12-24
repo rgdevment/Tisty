@@ -660,13 +660,15 @@ pub struct AgentDoc {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "Whom it is for: global for all of them, or the id of an assistant."
+            description = "Whom it is for: global for all of them, shared for a skill of the folder several read, or the id of an assistant."
         )
     )]
     pub level: String,
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "The name of whom it is for, or null when it is for all.")
+        schemars(
+            description = "The name of whom it is for, or null when its level is global or shared."
+        )
     )]
     pub level_name: Option<String>,
     #[cfg_attr(feature = "contract", schemars(description = "The name its file has."))]

@@ -5,7 +5,7 @@ import { type Desk, seeing } from "../desk";
 import { saidPlainly } from "../refusal";
 import type { Found, Thing } from "./opening";
 
-type Hands = Pick<Desk, "papers" | "openDoc" | "setChosen" | "opening" | "setError" | "choose">;
+type Hands = Pick<Desk, "openDoc" | "setChosen" | "opening" | "setError" | "choose">;
 
 export const finderOf =
   (desk: Hands) =>
@@ -22,16 +22,13 @@ export const finderOf =
         open: () => open(id).catch((e: unknown) => desk.setError(saidPlainly(e))),
       };
     }
-    if (kind === "doc") {
-      const doc = desk.papers.docs.find((one) => one.file === id);
-      return (
-        doc && {
-          read: ["docs.get", doc.file],
-          open: () => desk.openDoc(doc.file),
-          address: () => docAddress(doc.file),
-        }
-      );
-    }
+    // One the plugin has just made is not in the window's list yet, and opening it reads the list again.
+    if (kind === "doc")
+      return {
+        read: ["docs.get", id],
+        open: () => desk.openDoc(id),
+        address: () => docAddress(id),
+      };
     const open = () =>
       taskOf(id).then(
         (task) => {

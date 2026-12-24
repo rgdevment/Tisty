@@ -12,7 +12,7 @@ import { Dots } from "./WelcomeAgents";
 const FIVE = [
   ["diary", "welcomePluginDiary"],
   ["ideas", "welcomePluginIdeas"],
-  ["brain", "welcomePluginBrain"],
+  ["brainsty", "welcomePluginBrain"],
   ["diagrams", "welcomePluginDiagrams"],
   ["agents", "welcomePluginAgents"],
 ] as const;

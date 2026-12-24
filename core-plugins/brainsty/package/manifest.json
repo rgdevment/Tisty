@@ -1,0 +1,61 @@
+{
+  "id": "brainsty",
+  "name": "Brainsty",
+  "version": "0.4.16",
+  "api": "1.0.0",
+  "description": "Your tasks and documents drawn as a living network, joined by the links between them.",
+  "author": { "name": "Mario Hidalgo", "url": "https://github.com/rgdevment" },
+  "repository": "https://github.com/rgdevment/Tisty",
+  "license": "AGPL-3.0-only",
+  "tisty": ">=1.61.0",
+  "platforms": ["windows", "macos"],
+  "permissions": [
+    {
+      "id": "links.read",
+      "required": true,
+      "why": "Draw the lines between your tasks and documents, and show the files they link."
+    },
+    { "id": "tasks.read", "required": true, "why": "Name each task in the graph." },
+    { "id": "docs.read", "required": true, "why": "Name each document in the graph." },
+    {
+      "id": "docs.locked",
+      "required": false,
+      "why": "Show the documents you locked in the graph too."
+    },
+    {
+      "id": "libraries.bundled",
+      "required": true,
+      "why": "Lay out and draw the graph with graphology and sigma."
+    },
+    { "id": "ui.views", "required": true, "why": "Add the Brainsty view." },
+    { "id": "ui.open", "required": true, "why": "Open what you choose in the graph." },
+    { "id": "ui.copy", "required": true, "why": "Copy the link of what you choose in the graph." },
+    {
+      "id": "store.own",
+      "required": true,
+      "why": "Remember whether the graph turns, whether its travelling lights and the agents' files show, and whether its legend is open."
+    },
+    { "id": "mcp.guide", "required": true, "why": "Explain to assistants what the graph shows." }
+  ],
+  "bundles": [
+    { "name": "events", "version": "3.3.0", "license": "MIT" },
+    { "name": "graphology", "version": "0.26.0", "license": "MIT" },
+    { "name": "graphology-layout-forceatlas2", "version": "0.10.1", "license": "MIT" },
+    { "name": "graphology-types", "version": "0.24.8", "license": "MIT" },
+    { "name": "graphology-utils", "version": "2.5.2", "license": "MIT" },
+    { "name": "sigma", "version": "4.0.6", "license": "MIT", "modified": true }
+  ],
+  "contributes": {
+    "views": [
+      {
+        "id": "brainsty",
+        "title": "Brainsty",
+        "icon": "network",
+        "entry": "view.html",
+        "header": "own",
+        "ahead": [{ "method": "links.getNetwork" }],
+        "opening": "until-asked"
+      }
+    ]
+  }
+}

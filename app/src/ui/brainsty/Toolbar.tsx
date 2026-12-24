@@ -2,6 +2,7 @@ import { type Ref, useState } from "react";
 import type { Network, NeuronKind } from "../../brainsty";
 import { t } from "../../locales";
 import Glyph from "../Glyph";
+import { searchField } from "../searchField";
 import type { Standing } from "./looks";
 import { EVERYTHING, KINDS, PERIODS, type Period, type Sift, STANDINGS, sifting } from "./sifting";
 
@@ -54,6 +55,7 @@ export default function Toolbar({
       <div className="pointer-events-auto flex items-center gap-1.5 rounded-[10px] border border-hair bg-bg px-2.5 shadow-lift">
         <Glyph name="search" className="h-3.5 w-3.5 shrink-0 text-faint" />
         <input
+          {...searchField}
           ref={finder}
           type="search"
           value={query}

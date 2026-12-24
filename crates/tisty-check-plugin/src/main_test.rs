@@ -122,11 +122,7 @@ fn a_call_that_needs_a_second_permission_is_told_with_it() {
     let said = told(dir.path(), From::Community).unwrap();
 
     let expected = [
-        ("agents.check", "docs.read"),
-        ("agents.getReaders", "docs.read"),
-        ("agents.getWaiting", "docs.read"),
         ("agents.listSessions", "tasks.read"),
-        ("agents.planSkill", "docs.read"),
         ("card.copyPath", "ui.copy"),
         ("docs.listBlocks", "ui.blocks"),
         ("tasks.listNotes", "tasks.read"),
@@ -135,7 +131,14 @@ fn a_call_that_needs_a_second_permission_is_told_with_it() {
     for (name, id) in expected {
         assert_eq!(said.also[name], [id], "{name}");
     }
-    assert_eq!(said.also.len(), expected.len());
+    let rest = said
+        .also
+        .iter()
+        .filter(|(name, _)| expected.iter().all(|(one, _)| one != name));
+    for (name, ids) in rest {
+        assert!(name.starts_with("agents."), "{name}");
+        assert_eq!(ids, &["docs.read"], "{name}");
+    }
 }
 
 #[test]
@@ -144,7 +147,7 @@ fn a_permission_only_part_of_a_call_needs_is_told_apart_from_what_it_always_need
     let said = told(dir.path(), From::Community).unwrap();
 
     assert_eq!(said.may["docs.moveEntry"], ["tasks.write"]);
-    assert_eq!(said.may["agents.getHook"], ["platform.wsl", "docs.read"]);
+    assert_eq!(said.may["agents.getHook"], ["platform.wsl"]);
     assert!(!said.also.contains_key("docs.moveEntry"));
     assert!(!said.may.contains_key("tasks.create"));
 }
@@ -395,7 +398,8 @@ fn the_rules_tell_what_is_known_of_any_package() {
     assert_eq!(said.limits.creates, create::MOST);
     assert_eq!(said.limits.starts, create::MOST_STARTS);
     assert_eq!(said.limits.start_bytes, create::LONGEST_START);
-    assert_eq!(said.api, "1.0.0");
+    assert_eq!(said.api, tisty_plugin::api::newest().to_string());
+    assert_eq!(said.since["1.0"], "1.61.0");
 }
 
 #[test]
@@ -466,4 +470,61 @@ fn what_goes_away_is_told_apart_calls_from_permissions_with_what_to_use() {
             "permissions": { "docs.all": { "since": "1.1", "instead": "docs.read" } },
         })
     );
+}
+
+#[test]
+fn what_reads_a_document_is_told_with_both_permissions_that_open_it() {
+    let said = methods();
+
+    for name in [
+        "docs.get",
+        "docs.list",
+        "docs.listBlocks",
+        "docs.listFolders",
+        "docs.search",
+    ] {
+        assert_eq!(said[name], ["docs.read", "docs.private"], "{name}");
+    }
+    assert_eq!(said["ui.setItems"], ["ui.bars", "ui.views"]);
+    assert_eq!(said["linked.check"], LINKED);
+}
+
+#[test]
+fn the_rules_tell_the_limits_of_each_call_and_of_each_argument() {
+    let said = rules().unwrap();
+    let search = &said.calls["tasks.search"];
+    let create = &said.calls["tasks.create"];
+
+    assert_eq!(search.arguments["limit"]["maximum"], 50);
+    assert_eq!(search.limits["callsInAWhile"], 20);
+    assert_eq!(create.arguments["steps"]["maxItems"], 50);
+    assert_eq!(create.arguments["steps[]"]["maxLength"], 500);
+    assert_eq!(said.calls["block.resize"].limits["heightMost"], 12_000);
+    assert!(
+        said.calls["docs.update"]
+            .refusals
+            .contains(&"too-big".to_owned())
+    );
+    assert!(
+        said.methods
+            .keys()
+            .all(|name| said.calls.contains_key(*name))
+    );
+}
+
+#[test]
+fn the_rules_tell_the_icons_and_what_may_only_be_optional() {
+    let said = rules().unwrap();
+    let optional: Vec<_> = said
+        .permissions
+        .iter()
+        .filter(|one| one.optional_only)
+        .map(|one| one.id)
+        .collect();
+    let holds = |names: &Value, name: &str| names.as_array().unwrap().contains(&name.into());
+
+    assert_eq!(optional, ["docs.locked", "notices.show", "agents.sessions"]);
+    assert!(holds(&said.manifest.icons, "leaf"));
+    assert!(holds(&said.manifest.folder_hues, "teal"));
+    assert_eq!(said.manifest.limits["titleCharacters"], 60);
 }

@@ -176,3 +176,71 @@ fn a_card_shows_only_while_the_person_leaves_it_on() {
     assert!(may_show(&holding(vec![granted])));
     assert!(!may_show(&holding(Vec::new())));
 }
+
+fn asks_ahead(permissions: &[Value], ahead: Value) -> Result<Manifest, Refusal> {
+    let mut one = card("agent");
+    one["ahead"] = ahead;
+    read_with(permissions, &[one])
+}
+
+#[test]
+fn any_card_asks_ahead_for_what_it_reads_of_its_document() {
+    let ahead = json!([{"method": "docs.get"}, {"method": "agents.get"}]);
+    let reads = [
+        asking(PERMISSION),
+        asking("docs.read"),
+        asking("agents.read"),
+    ];
+
+    let read = asks_ahead(&reads, ahead.clone()).unwrap();
+    let said = serde_json::to_value(&read.contributes.cards[0]).unwrap();
+    assert_eq!(said["ahead"], ahead);
+
+    let none = read_with(&reads, &[card("agent")]).unwrap();
+    assert_eq!(
+        serde_json::to_value(&none.contributes.cards[0]).unwrap(),
+        card("agent")
+    );
+}
+
+#[test]
+fn what_a_card_asks_ahead_wrong_is_said() {
+    for (ahead, said) in [
+        (
+            json!([{"method": "docs.list"}]),
+            "it asks ahead for a call that cannot be made ahead",
+        ),
+        (
+            json!([{"method": "docs.update"}]),
+            "it asks ahead for a call that cannot be made ahead",
+        ),
+        (
+            json!([{"method": "agents.get"}]),
+            "it asks ahead for a call whose permission it does not ask for",
+        ),
+        (
+            json!([{"method": "docs.get", "args": {"id": "other.md"}}]),
+            "it gives arguments to a call it asks ahead, and Tisty gives its document",
+        ),
+        (
+            json!([{"method": "docs.get"}, {"method": "docs.get"}]),
+            "it asks ahead for the same call twice",
+        ),
+        (
+            json!([{"method": "a"}, {"method": "b"}, {"method": "c"}, {"method": "d"}]),
+            "it asks ahead for too many calls",
+        ),
+    ] {
+        assert_eq!(why(asks_ahead(&over_agents(), ahead)), said);
+    }
+}
+
+#[test]
+fn every_call_a_card_makes_ahead_is_a_read_that_takes_only_its_document() {
+    for (name, fits) in AHEAD {
+        let method = crate::bridge::Method::named(name).unwrap_or_else(|| panic!("{name}"));
+        assert!(method.permission().ends_with(".read"), "{name}");
+        assert!(fits(&json!({"id": "a-document.md"})).is_ok(), "{name}");
+        assert!(fits(&json!({})).is_err(), "{name}");
+    }
+}

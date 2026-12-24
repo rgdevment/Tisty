@@ -72,7 +72,6 @@ mod told {
 
     impl Described for DocsListBlocks {
         const MAY: &'static [&'static str] = &["docs.locked"];
-        const ALSO: &'static [&'static str] = &["ui.blocks"];
         const TEXT: Text = Text {
             summary: "Finds the plugin's own blocks in the documents it reads.",
             description: "The mermaid and mmd blocks are the plugin's own only while it draws them. An archived document is never looked at, and a locked one only with docs.locked.",

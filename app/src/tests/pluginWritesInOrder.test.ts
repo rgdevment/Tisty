@@ -224,9 +224,9 @@ describe("what a plugin writes, one call right after another", () => {
       .filter((one) => !("timeoutMs" in one["x-tisty-limits"]))
       .map((one) => one.name);
     expect(Object.keys(reads("p")).filter((name) => endless.includes(name))).toEqual(lasting);
-    for (const own of ["agents", "brain", "diagrams", "diary", "ideas"]) {
+    for (const own of ["agents", "brainsty", "diagrams", "diary", "ideas"]) {
       const folders = above(`core-plugins/${own}`);
-      const at = ["tisty", "src"]
+      const at = ["sdk", "src"]
         .map((folder) => `${folders}/${folder}/bridge.ts`)
         .find((one) => existsSync(one));
       const code = readFileSync(at ?? "", "utf8");

@@ -1,0 +1,156 @@
+/* The buttons */
+
+.link {
+  color: var(--tisty-accent);
+}
+
+.link:hover {
+  background: none;
+  text-decoration: underline;
+}
+
+.action {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid var(--tisty-line);
+  border-radius: 6px;
+  color: var(--tisty-ink);
+  font-size: 12.5px;
+}
+
+.action:hover {
+  background: var(--tisty-hover);
+}
+
+:is(.link, .action):disabled {
+  color: var(--tisty-faint);
+}
+
+.small[type="button"] {
+  flex-shrink: 0;
+  padding: 2px;
+  border-radius: 6px;
+  color: var(--tisty-faint);
+}
+
+.small[type="button"]:hover {
+  background: var(--tisty-hover);
+  color: var(--tisty-ink);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* What is said of the document */
+
+section {
+  display: flow-root;
+}
+
+dl {
+  padding: 4px 14px;
+  border-radius: var(--radius);
+  background: var(--tisty-desk);
+  font-size: 12.5px;
+}
+
+/* Tisty's own rows lie right above, in the same box. */
+dl.goes-on {
+  padding: 0 14px 4px;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.fact {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--tisty-hair);
+}
+
+.fact dt {
+  flex-shrink: 0;
+  color: var(--tisty-soft);
+}
+
+.fact dd {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  align-items: baseline;
+  justify-content: flex-end;
+  min-width: 0;
+  color: var(--tisty-ink);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.fact.running dd {
+  display: block;
+  overflow-wrap: normal;
+}
+
+.fact.small :is(dt, dd) {
+  font-family: var(--small);
+  font-size: 11.5px;
+}
+
+.fact.small dt {
+  color: var(--tisty-faint);
+}
+
+.fact.small dd {
+  color: var(--tisty-soft);
+}
+
+.fact.opened,
+.fact:last-child {
+  border-bottom: 0;
+}
+
+.fact small {
+  display: block;
+  color: var(--tisty-faint);
+  font-family: var(--small);
+  font-size: 11.5px;
+}
+
+.unread {
+  flex-basis: 100%;
+  color: var(--tisty-soft);
+}
+
+.path {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+:is(.path, .folder dt) code {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+dl > pre {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--tisty-hair);
+  color: var(--tisty-soft);
+  font-size: 11.5px;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+dl > pre:last-child {
+  border-bottom: 0;
+}

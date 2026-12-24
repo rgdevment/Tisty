@@ -5,7 +5,7 @@ import { DIAGRAMS_ICON } from "./making";
 export const OFFICIAL_ICONS = {
   diary: "book-heart",
   ideas: "idea",
-  brain: "network",
+  brainsty: "network",
   diagrams: DIAGRAMS_ICON,
   agents: AGENTS_ICON,
 } as const;

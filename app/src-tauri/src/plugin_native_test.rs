@@ -25,10 +25,10 @@ fn an_official_goes_when_the_person_turns_it_off_or_removes_it_and_comes_back_wi
 #[test]
 fn where_no_plugin_can_run_none_went_whatever_the_person_did_before() {
     let plugins = tempfile::tempdir().unwrap();
-    marked(plugins.path(), TURNED_OFF, "brain");
+    marked(plugins.path(), TURNED_OFF, "brainsty");
     marked(plugins.path(), REMOVED, "agents");
 
-    assert!(!went_where(false, plugins.path(), "brain"));
+    assert!(!went_where(false, plugins.path(), "brainsty"));
     assert!(!went_where(false, plugins.path(), "agents"));
 }
 
@@ -50,12 +50,12 @@ fn the_window_is_told_each_official_that_went_and_never_one_that_tisty_stopped()
     let mut marks = Marks::default();
     marks.stop("diary", Fault::Silent);
     std::fs::write(plugins.path().join(HEALTH), marks.written()).unwrap();
-    marked(plugins.path(), TURNED_OFF, "brain");
+    marked(plugins.path(), TURNED_OFF, "brainsty");
     marked(plugins.path(), REMOVED, "ideas");
     marked(plugins.path(), TURNED_OFF, "kanban-board");
 
     let told = match plugins_run_here() {
-        true => vec!["brain", "ideas"],
+        true => vec!["brainsty", "ideas"],
         false => Vec::new(),
     };
     assert_eq!(all_that_went(plugins.path()), told);

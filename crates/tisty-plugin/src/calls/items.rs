@@ -72,7 +72,7 @@ pub struct ItemChange {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "The number beside it. 0 or null shows none.",
+            description = "The number beside it, up to 9,999. 0 or null shows none.",
             range(max = HIGHEST_COUNT)
         )
     )]

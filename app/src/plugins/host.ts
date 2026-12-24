@@ -18,6 +18,7 @@ export const COMMAND_METHOD = "command.run";
 
 const NOTHING: Contributes = { commands: [], views: [], bars: [], blocks: [], settings: [] };
 
+/** Whether Tisty itself answers for it, by where it came from and never by its name. */
 export const official = ({ provenance }: OpenPlugin): boolean =>
   provenance === "reviewedToChangeTisty";
 
@@ -180,7 +181,7 @@ export const DIAGRAMS_PLUGIN = "diagrams";
 export const isTistysDiagram = ({ plugin, item }: Shown<{ readonly language: string }>) =>
   plugin.id === DIAGRAMS_PLUGIN && item.language === MERMAID;
 
-export const BRAIN_PLUGIN = "brain";
+export const BRAIN_PLUGIN = "brainsty";
 
 // Until the brain plugin does all the native brain view does, its view stays out of sight.
 export const BRAIN_VIEW_READY: boolean = true;
@@ -203,6 +204,10 @@ export const drawsTheBrain = (
   plugins: readonly OpenPlugin[],
   ready: boolean = BRAIN_VIEW_READY,
 ): boolean => brainViewOf(plugins, ready) !== undefined;
+
+/** What a view is called and whose it is, said once when both have the same name. */
+export const viewNames = ({ plugin, item }: Shown<PluginView>): readonly string[] =>
+  item.title === plugin.name ? [item.title] : [item.title, plugin.name];
 
 export const viewOf = (
   plugins: readonly OpenPlugin[],

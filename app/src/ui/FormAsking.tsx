@@ -30,15 +30,17 @@ export default function FormAsking({ asked, question }: Asking<FormAsked>) {
     question.no();
   };
   const said = { by: asked.plugin, ready, onMade: made, onClose: () => !saving.current && no() };
-  if (asked.makes === "skill")
+  if (asked.makes === "skill") {
+    const { name, about, to } = asked.told;
     return (
       <SkillNew
         {...said}
-        given={asked.told}
+        given={{ name, about, to: to === "shared" ? "codex" : to }}
         here={asked.told.everyone === false}
         make={(name, about, level, here) => save({ kind: "skill", name, about, level, here })}
       />
     );
+  }
   if (!seen) return null;
   return (
     <NewHookAsk

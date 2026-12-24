@@ -214,7 +214,7 @@ fn makes_the_samples() {
     keep(
         "posing",
         "community",
-        sealing(&community, Level::Reviewed, "brain"),
+        sealing(&community, Level::Reviewed, "brainsty"),
     );
     keep(
         "listed-ed25519",
