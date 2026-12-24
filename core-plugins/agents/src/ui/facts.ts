@@ -161,11 +161,11 @@ function skillRows(tools: With) {
   const whom = fact();
   const change = button("link", () => (fold.open ? fold.close() : fold.show(from)));
   const giveAll = button("link", () => fold.show("global"));
-  const fold = tools.fold<AgentWhom>(change.one);
+  const fold = tools.fold<AgentWhom>(change.one, tools.act.choose);
   let from: AgentWhom = "global";
   const ask = sometimes<[AgentWhom, Now], HTMLElement>(() => {
-    const draw = whomAsk(tools);
-    return ([start, now]) => draw(start, fold.close, now);
+    const draw = whomAsk(tools, fold);
+    return ([picked, now]) => draw(picked, now);
   });
   const [missed, unasked, absent] = [fact(), fact(), fact()];
   const folders = each(
@@ -177,20 +177,20 @@ function skillRows(tools: With) {
     const { doc } = read;
     from = whomOf(doc.level);
     const isMovable = rights.write && doc.here !== "other-computer";
-    const start = isMovable ? fold.open : null;
+    const picked = isMovable ? fold.open : null;
     const listed = (draw: typeof missed, word: Word, names: readonly string[], tone?: "amber") =>
       names.length > 0 ? draw({ label: words.t(word), value: names.join(", "), tone }) : null;
     return [
       whom(
-        { label: words.t("agentForWhom"), value: forWhom(doc, words), opened: start !== null },
+        { label: words.t("agentForWhom"), value: forWhom(doc, words), opened: picked !== null },
         isMovable
-          ? change.draw({ label: words.t("skillChangeWhom"), expanded: start !== null })
+          ? change.draw({ label: words.t("skillChangeWhom"), expanded: picked !== null })
           : null,
-        isMovable && from !== "global" && start === null
+        isMovable && from !== "global" && picked === null
           ? giveAll.draw({ label: words.t("skillGiveAll"), disabled: busy })
           : null,
       ),
-      ask(start && [start, now]),
+      ask(picked && [picked, now]),
       listed(missed, "agentMissed", doc.missed, "amber"),
       listed(unasked, "agentUnasked", doc.unasked),
       listed(absent, "agentAbsent", doc.absent),

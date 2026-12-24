@@ -6,7 +6,8 @@ export interface Fold<T> {
   close(): void;
 }
 
-export type Folding = <T>(opener: HTMLElement) => Fold<T>;
+/** A fold under its button. `heard` is told what opens, and null when it shuts. */
+export type Folding = <T>(opener: HTMLElement, heard?: (open: T | null) => void) => Fold<T>;
 
 interface Opened {
   readonly opener: HTMLElement;
@@ -24,7 +25,7 @@ export function folding(redraw: () => void): Folding {
     last.close();
   });
 
-  return <T>(opener: HTMLElement): Fold<T> => {
+  return <T>(opener: HTMLElement, heard?: (open: T | null) => void): Fold<T> => {
     let open: T | null = null;
     const leave = () => {
       opened = opened.filter((one) => one !== mine);
@@ -38,11 +39,13 @@ export function folding(redraw: () => void): Folding {
         open = what;
         leave();
         opened = [...opened, mine];
+        heard?.(what);
         redraw();
       },
       close() {
         open = null;
         leave();
+        heard?.(null);
         redraw();
         opener.focus();
       },

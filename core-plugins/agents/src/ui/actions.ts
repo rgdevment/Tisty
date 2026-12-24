@@ -1,16 +1,8 @@
-import type { AgentLine, AgentWhom, HookEntry, HookLook, HookTried, SkillFolder } from "tisty-api";
-import type { CardRead, Rights } from "../core/card.ts";
+import type { AgentWhom, HookEntry, HookLook, HookTried } from "tisty-api";
+import type { CardRead, Compared, Plan, Rights } from "../core/card.ts";
 import type { Distro } from "../core/hook-rules.ts";
 import type { Words } from "../words/index.ts";
 import type { Folding } from "./folding.ts";
-
-export interface Compared {
-  readonly lines: readonly AgentLine[];
-  /** Whether there are more lines than the ones compared. */
-  readonly cut: boolean;
-  /** Why it could not be compared, or null. */
-  readonly unseen: string | null;
-}
 
 /**
  * What a person can do on the card of one document. What asks them says whether it was done; what reads gives null once it
@@ -27,10 +19,10 @@ export interface Actions {
   setHook(on: boolean, distro?: Distro): Promise<boolean>;
   setEntry(one: HookEntry, what: "take" | "return" | "forget"): Promise<boolean>;
   tryHook(distro?: Distro): Promise<HookTried | null>;
-  compare(path: string): Promise<Compared>;
   fileOf(path: string, copy?: number): Promise<string | null>;
   hookIn(distro: Distro): Promise<HookLook | null>;
-  planOf(name: string, to: AgentWhom, from: AgentWhom): Promise<readonly SkillFolder[] | null>;
+  /** Thinks of giving the skill to someone else, or null once they no longer do. */
+  choose(to: AgentWhom | null): void;
   copyText(text: string): Promise<boolean>;
   copyPath(path: string): void;
   openMenu(path: string, x: number, y: number): void;
@@ -50,7 +42,9 @@ export interface Now {
   readonly rights: Rights;
   /** Whether something asked is still on its way. */
   readonly busy: boolean;
-  /** How many times Tisty has said the document changed. */
-  readonly turn: number;
+  /** How each file that moved outside differs, by its path, once it has been compared. */
+  compared(path: string): Compared | null;
+  /** What the choice they are thinking of would change, once it is known. */
+  readonly plan: Plan | null;
   readonly words: Words;
 }

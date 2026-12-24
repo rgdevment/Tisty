@@ -1,4 +1,12 @@
-import type { AgentDoc, CardChangedArgs, HookLook, HookMeter, SkillMeter } from "tisty-api";
+import type {
+  AgentDoc,
+  AgentLine,
+  CardChangedArgs,
+  HookLook,
+  HookMeter,
+  SkillFolder,
+  SkillMeter,
+} from "tisty-api";
 
 /** How a hook stands and how it has run. */
 export interface Hooked {
@@ -14,6 +22,18 @@ export interface CardRead {
   readonly meter?: SkillMeter;
   readonly hook?: Hooked;
 }
+
+/** How a file differs from what Tisty has of it. */
+export interface Compared {
+  readonly lines: readonly AgentLine[];
+  /** Whether there are more lines than the ones compared. */
+  readonly cut: boolean;
+  /** Why it could not be compared, or null. */
+  readonly unseen: string | null;
+}
+
+/** What would change in each folder if a skill were for someone else. */
+export type Plan = readonly SkillFolder[];
 
 /** What the person let the plugin do, on a document that may be locked. */
 export interface Rights {

@@ -1,12 +1,13 @@
-import type { AgentDoc, AgentHand, AgentPlace, AgentWrote } from "tisty-api";
+import type { AgentHand, AgentPlace, AgentWrote } from "tisty-api";
 import { made, place, say } from "../../sdk/draw.ts";
+import type { Compared } from "../core/card.ts";
 import { latest } from "../core/latest.ts";
 import { reachesOthers } from "../core/places.ts";
 import { stamped } from "../words/format.ts";
 import type { Word, Words } from "../words/index.ts";
-import type { Compared, Now, With } from "./actions.ts";
+import type { Now, With } from "./actions.ts";
 import { glyph } from "./icons.ts";
-import { compared } from "./lines.ts";
+import { compared as comparing } from "./lines.ts";
 import { button, line, readOnly, sometimes } from "./parts.ts";
 
 const HAND: Record<Exclude<AgentHand, "agent">, Word> = {
@@ -59,7 +60,7 @@ function sides(path: string, { act, redraw }: With, whole: { text: string | null
   });
   const all = tab(() => void reads(path));
   const unseen = made("p");
-  const lines = compared();
+  const lines = comparing();
   const text = made("pre", { className: "scroller" });
   const tabs = made("div", { className: "tabs" }, differs, all);
   const one = made("div", { className: "sides" });
@@ -80,14 +81,9 @@ const NOTHING: Compared = { lines: [], cut: false, unseen: null };
 
 /** A file changed outside Tisty: how it differs, and which side the person keeps. */
 export function outside({ path }: AgentPlace, tools: With) {
-  const { act, redraw } = tools;
-  let found = NOTHING;
-  let asked = "";
+  const { act } = tools;
+  let last = NOTHING;
   const whole: { text: string | null } = { text: null };
-  const compares = latest(act.compare, (next) => {
-    found = next;
-    redraw();
-  });
   const brings = button("action", () => void act.bringIn(path), "download");
   const overwrites = button("action", () => void act.overwrite(path), "upload");
   const see = button("action", () => (fold.open ? fold.close() : fold.show(true)), "view");
@@ -102,21 +98,14 @@ export function outside({ path }: AgentPlace, tools: With) {
   const body = made("div");
   const one = made("div", { className: "notice", role: "alert" }, glyph("alert", 15), body);
 
-  const compare = (doc: AgentDoc, now: AgentPlace, turn: number) => {
-    const isGone = now.state.kind === "outside" && now.state.gone;
-    const next = JSON.stringify([isGone, turn, now.changedAt, doc.print]);
-    if (next === asked) return;
-    asked = next;
-    whole.text = null;
-    void compares(path);
-  };
-
-  return (now: AgentPlace, { read, rights, busy, turn, words }: Now): HTMLElement => {
+  return (now: AgentPlace, { read, rights, busy, compared, words }: Now): HTMLElement => {
     const { doc } = read;
+    const found = compared(path) ?? NOTHING;
+    if (found !== last) whole.text = null;
+    last = found;
     const { t, fill } = words;
     const isBoth = now.state.kind === "both";
     const isGone = now.state.kind === "outside" && now.state.gone;
-    if (rights.see) compare(doc, now, turn);
     const differ = found.lines.filter((each) => each.side !== "same").length;
     const bring = rights.choose ? bringWord(now) : null;
     const isPartial = found.cut && reachesOthers(doc);
