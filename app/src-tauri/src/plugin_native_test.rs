@@ -60,3 +60,14 @@ fn the_window_is_told_each_official_that_went_and_never_one_that_tisty_stopped()
     };
     assert_eq!(all_that_went(plugins.path()), told);
 }
+
+#[test]
+fn an_id_no_plugin_can_have_never_went_whatever_lies_where_it_points() {
+    let plugins = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(plugins.path().join(REMOVED)).unwrap();
+    std::fs::write(plugins.path().join("kept"), b"").unwrap();
+
+    for id in ["../kept", "", "nul"] {
+        assert!(!went_where(true, plugins.path(), id), "{id}");
+    }
+}

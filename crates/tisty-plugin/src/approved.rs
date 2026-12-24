@@ -80,7 +80,7 @@ pub fn is_turned_off(cache: &Path, id: &str) -> bool {
 
 /// Removed by the person: no start brings the installer's copy back until they ask for it.
 pub fn is_removed(cache: &Path, id: &str) -> bool {
-    cache.join(REMOVED).join(id).exists()
+    names_a_file(id) && cache.join(REMOVED).join(id).exists()
 }
 
 /// Installed, and yet not to be opened: a mark keeps it out, or the person turned it off.
