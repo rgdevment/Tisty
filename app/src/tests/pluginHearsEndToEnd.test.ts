@@ -19,7 +19,10 @@ vi.mock("../api/plugins", () => ({
   pluginCancel: vi.fn(async () => undefined),
   callToken: () => "token",
 }));
-vi.mock("../featureFlags", () => ({ PLUGINS: true }));
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
+  PLUGINS: true,
+}));
 
 import { pluginFailed, pluginsHear, pluginWorked } from "../api/plugins";
 import { mountPlugin, type PluginFrame } from "../plugins/frame";

@@ -3666,6 +3666,7 @@
   "scopeMissing": "Primero elige una lista o carpeta.",
   "sealRevoked": "La llave que lo firmó fue retirada, así que no se instala. Actualiza el directorio e inténtalo de nuevo.",
   "sealTakenBack": "Esta versión del complemento fue retirada, así que no se instala.",
+  "unverified": "Nadie verificó ese complemento. Confirma primero que quieres instalarlo.",
   "unwritable": "Tisty no pudo guardarlo en el disco.",
   "unreadable": "Tisty no pudo leerlo."
 }

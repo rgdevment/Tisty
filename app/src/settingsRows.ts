@@ -1,3 +1,4 @@
+import { anyDocumentType } from "./anyDocumentType";
 import { materialHere } from "./backing";
 import { COMMUNITY_PLUGINS, PICK_UP_AND_RELAY, PLUGINS } from "./featureFlags";
 import { t } from "./locales";
@@ -130,13 +131,14 @@ export const ROW_IDS = Object.keys(ROWS) as RowId[];
 export const shelfOffered = (shelf: Shelf): boolean => shelf !== "folder" || agentsWork();
 
 /// Whether the row is drawn here and now, so search never sends the person to one that is not there.
-export const offered = (id: RowId): boolean => {
+export const offered = (id: RowId, types = anyDocumentType()): boolean => {
   if (id === "relay" && !PICK_UP_AND_RELAY) return false;
   if (id === "diaryReach" && !PLUGINS) return false;
   if ((id === "pluginsCommunity" || id === "pluginsAdd") && !COMMUNITY_PLUGINS) return false;
   if (id === "translucent" && !(materialHere() && letsThrough(dressNow().look))) return false;
   if (id === "windowTone" && !toneOf(dressNow())) return false;
   if (id === "pluginSheets" && !anySheetWay()) return false;
+  if (id === "docTypes" && !types) return false;
   if (id === "rightBar" && !OFFERED.rightBar) return false;
   if (!shown(ROWS[id].page)) return false;
   const shelf = ROWS[id].shelf;
@@ -181,11 +183,11 @@ export interface Hit {
   page: string;
 }
 
-export const found = (asked: string): Hit[] => {
+export const found = (asked: string, types = anyDocumentType()): Hit[] => {
   const words = plain(asked).split(" ").filter(Boolean);
   if (words.length === 0) return [];
   return ROW_IDS.filter((id) => {
-    if (!offered(id)) return false;
+    if (!offered(id, types)) return false;
     const said = spoken(ROWS[id]);
     return words.every((word) => said.includes(word));
   })

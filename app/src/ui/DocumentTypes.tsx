@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { typesTold } from "../anyDocumentType";
 import {
   documentTypeDecide,
   documentTypes,
@@ -139,7 +140,7 @@ export default function DocumentTypes({ busy, quietly, fail, turn }: Props) {
   useEffect(() => {
     documentTypes()
       .then((all) => {
-        setTold(all);
+        setTold(typesTold(all));
         setUnread(false);
       })
       .catch((e: unknown) => {

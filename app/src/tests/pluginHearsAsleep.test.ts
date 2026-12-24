@@ -16,7 +16,10 @@ vi.mock("../api/plugins", () => ({
   pluginFailed: vi.fn(async () => "again"),
   pluginsOpen: vi.fn(async () => []),
 }));
-vi.mock("../featureFlags", () => ({ PLUGINS: true }));
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
+  PLUGINS: true,
+}));
 
 import { pluginFailed, pluginsHear, pluginWorked } from "../api/plugins";
 import { type Bridge, BridgeRefusal } from "../plugins/bridge";

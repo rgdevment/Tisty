@@ -4065,12 +4065,25 @@ describe("the settings search index", () => {
       granted: ["ui.sheets-others"],
     };
     const prior = ipc.answer;
-    ipc.answer = (cmd, args) =>
-      cmd === "plugin_sheet_ways"
+    const rules = { agents: "ask", share: "never", plugins: "own", indices: [], notes: false };
+    const type = {
+      kind: "sketch",
+      title: "Sketch",
+      titles: {},
+      plugin: "Scribe",
+      proposed: null,
+      decided: false,
+      rules,
+    };
+    ipc.answer = (cmd, args) => {
+      if (cmd === "document_types")
+        return Promise.resolve({ types: [type], from: null, behind: [] });
+      return cmd === "plugin_sheet_ways"
         ? Promise.resolve([
             { kind: "diary", plugin: "scribe", plain: false, others: [], fresh: [] },
           ])
         : prior(cmd, args);
+    };
     setOpen([scribe]);
     await seeWays([scribe]);
   };
@@ -4090,6 +4103,7 @@ describe("the settings search index", () => {
     );
     expect(unseen).toEqual([]);
     expect(seen.has("pluginSheets")).toBe(PLUGINS);
+    expect(seen.has("docTypes")).toBe(PLUGINS);
     setOpen(null);
     await act(() => seeWays([]));
   });
