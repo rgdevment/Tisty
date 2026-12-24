@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Mutex;
 
+use tisty_plugin::approved::is_removed;
 use tisty_plugin::archive::LIMITS;
 use tisty_plugin::backing;
 use tisty_plugin::bundled::{self, Before, Prints, Settled};
@@ -109,7 +110,7 @@ struct Weighed {
 
 // An official once here whose record is gone or unreadable is not new: what the person turned off is not known.
 fn before<'a>(cache: &Path, id: &str, current: Option<&'a Installed>, back: bool) -> Before<'a> {
-    if !back && removed_at(cache, id).exists() {
+    if !back && is_removed(cache, id) {
         return Before::Removed;
     }
     let left = [
@@ -346,7 +347,7 @@ pub fn unmark_removed(cache: &Path, id: &str) -> std::io::Result<()> {
 pub fn away(resources: &Path, cache: &Path, tongue: &str) -> Vec<(&'static str, String)> {
     OFFICIALS
         .into_iter()
-        .filter(|id| removed_at(cache, id).exists())
+        .filter(|id| is_removed(cache, id))
         .filter_map(|id| Some((id, carried_name(resources, id, tongue)?)))
         .collect()
 }

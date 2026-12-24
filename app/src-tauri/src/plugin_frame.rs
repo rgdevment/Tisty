@@ -265,9 +265,8 @@ pub fn sealing<R: tauri::Runtime>(window: &str) -> tauri::plugin::TauriPlugin<R>
 }
 
 pub fn served<R: tauri::Runtime>(building: tauri::Builder<R>, window: &str) -> tauri::Builder<R> {
-    use crate::platform::{Current, PluginFrames};
     use tauri::Manager;
-    if !cfg!(tisty_flag = "plugins") || !Current.frames_held_apart() {
+    if !crate::plugin_native::plugins_run_here() {
         return building;
     }
     building

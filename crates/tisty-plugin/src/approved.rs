@@ -7,7 +7,7 @@ use crate::archive::LIMITS;
 use crate::health::{HEALTH, Marks};
 use crate::manifest::{self, Manifest, id_well_formed};
 use crate::package::{Package, names_a_device};
-use crate::record::{Installed, PACKAGES, RECORDS, TURNED_OFF};
+use crate::record::{Installed, PACKAGES, RECORDS, REMOVED, TURNED_OFF};
 
 pub const DEEPEST: usize = 32;
 
@@ -76,6 +76,11 @@ pub fn off_mark(cache: &Path, id: &str) -> Option<PathBuf> {
 /// Turned off by the person, it stays installed and nothing opens it until they turn it on.
 pub fn is_turned_off(cache: &Path, id: &str) -> bool {
     off_mark(cache, id).is_some_and(|mark| mark.exists())
+}
+
+/// Removed by the person: no start brings the installer's copy back until they ask for it.
+pub fn is_removed(cache: &Path, id: &str) -> bool {
+    cache.join(REMOVED).join(id).exists()
 }
 
 /// Installed, and yet not to be opened: a mark keeps it out, or the person turned it off.
