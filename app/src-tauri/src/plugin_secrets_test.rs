@@ -119,6 +119,72 @@ fn the_secrets_of_a_plugin_no_longer_installed_go_and_the_others_stay() {
 }
 
 #[test]
+fn no_secret_goes_when_the_list_of_plugins_is_missing_empty_or_unreadable() {
+    let room = tempfile::tempdir().unwrap();
+    let plugins = room.path().join("plugins");
+    let records = plugins.join(tisty_plugin::record::RECORDS);
+    keep(room.path(), "kanban", "token", HOST, TOKEN).unwrap();
+    let stays = || {
+        forget_removed(room.path(), &plugins);
+        read(room.path(), "kanban", "token", HOST).as_deref() == Some(TOKEN)
+    };
+
+    assert!(stays(), "missing");
+    std::fs::create_dir_all(&records).unwrap();
+    assert!(stays(), "empty");
+    std::fs::write(records.join("kanban.json.part"), b"{").unwrap();
+    assert!(stays(), "half written");
+    std::fs::remove_dir_all(&records).unwrap();
+    std::fs::write(&records, b"").unwrap();
+    assert!(stays(), "unreadable");
+}
+
+#[test]
+fn a_plugin_turned_off_or_whose_record_says_nothing_keeps_its_secrets() {
+    let room = tempfile::tempdir().unwrap();
+    let plugins = room.path().join("plugins");
+    let records = plugins.join(tisty_plugin::record::RECORDS);
+    std::fs::create_dir_all(&records).unwrap();
+    for id in ["kanban", "weather"] {
+        keep(room.path(), id, "token", HOST, TOKEN).unwrap();
+        std::fs::write(records.join(format!("{id}.json")), b"{").unwrap();
+    }
+    let off = tisty_plugin::approved::off_mark(&plugins, "kanban").unwrap();
+    std::fs::create_dir_all(off.parent().unwrap()).unwrap();
+    std::fs::write(off, b"").unwrap();
+
+    forget_removed(room.path(), &plugins);
+
+    for id in ["kanban", "weather"] {
+        assert_eq!(
+            read(room.path(), id, "token", HOST).as_deref(),
+            Some(TOKEN),
+            "{id}"
+        );
+    }
+}
+
+#[test]
+fn what_another_tisty_on_this_computer_keeps_is_never_let_go_of_from_here() {
+    let (here, there) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let plugins = here.path().join("plugins");
+    let records = plugins.join(tisty_plugin::record::RECORDS);
+    std::fs::create_dir_all(&records).unwrap();
+    std::fs::write(records.join("weather.json"), b"{}").unwrap();
+    for private in [here.path(), there.path()] {
+        keep(private, "kanban", "token", HOST, TOKEN).unwrap();
+    }
+
+    forget_removed(here.path(), &plugins);
+
+    assert_eq!(read(here.path(), "kanban", "token", HOST), None);
+    assert_eq!(
+        read(there.path(), "kanban", "token", HOST).as_deref(),
+        Some(TOKEN)
+    );
+}
+
+#[test]
 fn two_folders_of_tisty_on_one_computer_do_not_share_a_secret() {
     let (one, two) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
     keep(one.path(), "kanban", "token", HOST, TOKEN).unwrap();

@@ -212,8 +212,16 @@ pub fn forget_all(private: &Path) {
 }
 
 /// Those of plugins no longer installed: another copy of Tisty on this computer may have removed one it could not see.
+/// A list with none in it, or one that cannot be read, says nothing of what was removed, so nothing goes.
 pub fn forget_removed(private: &Path, plugins: &Path) {
     let records = plugins.join(tisty_plugin::record::RECORDS);
+    let told = std::fs::read_dir(&records).is_ok_and(|all| {
+        all.flatten()
+            .any(|one| one.path().extension().is_some_and(|ends| ends == "json"))
+    });
+    if !told {
+        return;
+    }
     forget_those(private, &|id| {
         matches!(records.join(format!("{id}.json")).try_exists(), Ok(false))
     });
