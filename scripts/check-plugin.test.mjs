@@ -742,6 +742,13 @@ test("a map left to measure leaves the package, and one the package ships stays"
   assert.ok(existsSync(join(measured("ships", { shipped: true }).built, "view.js.map")));
 });
 
+test("the map of a worker that travels inside another file is taken out and measures nothing", () => {
+  const { built } = measured("inline-worker");
+  write(built, { "assets/layout.worker-a1.js.map": JSON.stringify({ sources: ["../../src/view.ts"], mappings: "AAAA" }) });
+  assert.deepEqual([...mapsOf(built).keys()], []);
+  assert.ok(!existsSync(join(built, "assets/layout.worker-a1.js.map")));
+});
+
 test("half the lines are too few, and what could not be measured is never told as enough", () => {
   const { folder, built, maps, scripts } = measured("thin");
   const node = new Map([["unit", new Map()]]);
