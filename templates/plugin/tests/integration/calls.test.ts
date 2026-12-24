@@ -157,6 +157,25 @@ test("ui.open denied: Tisty tells the person, and the list stays as it was", asy
   assert.equal(await view.getByRole("listitem").count(), 2);
 });
 
+test("a task that was not opened says why, and trying again opens that one", async (t) => {
+  let works = false;
+  const mine = await tisty(t, {
+    answers: { "tasks.list": TASKS, "ui.open": () => (works ? null : refuses("failed")()) },
+  });
+  const view = await mine.open("view.html");
+  await view.getByRole("button", { name: rent.title }).click();
+  await view.getByRole("alert").getByText("What Tisty says of failed").waitFor();
+  assert.equal(await view.getByRole("listitem").count(), 2);
+
+  works = true;
+  await view.getByRole("button", { name: "Try again" }).click();
+  await view.getByRole("alert").waitFor({ state: "detached" });
+  assert.deepEqual(
+    mine.asked("ui.open").map(({ args }) => args),
+    [rent, rent].map(({ id }) => ({ kind: "task", id })),
+  );
+});
+
 test("an overdue task says so in words, and one that is not says only its day", async (t) => {
   const items = [task("Old", { deadline: "2020-01-02" }), task("New", { deadline: "2999-01-02" })];
   const mine = await tisty(t, { answers: { "tasks.list": { items, next: null } } });

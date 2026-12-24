@@ -145,9 +145,9 @@ changes with none of them open: without it, only an open view hears.
 | the pages | Join the rest, and hold no work of their own | all of them, and `sdk/` |
 | `handlers/` | One file for each thing Tisty asks | `api/`, `core/`, `words/`, `sdk/` |
 | `ui/` | Draws what it is given | `core/`, `words/`, `sdk/draw.ts`, `sdk/keys.ts` |
-| `api/` | The calls to Tisty, by name | `core/`, `sdk/` |
-| `core/` | Your rules: a value in, a value out | nothing |
-| `words/` | What your pages say | nothing |
+| `api/` | The calls to Tisty, by name, and what one needs over time, as a pause or a second try. What the person wrote waits in `unsaved.ts` until Tisty takes it | `core/`, `sdk/` |
+| `core/` | Your rules: a value in, a value out, and nothing of the screen | a library that computes |
+| `words/` | What your pages say, a file for each language | nothing |
 
 - Any of them may import the types of `tisty-api`.
 - Nobody imports a page, and only `api/` takes `call` from `sdk/`. `npm run
@@ -156,6 +156,10 @@ changes with none of them open: without it, only an open view hears.
   rule in `core/`. On a Mac your page shares its process with Tisty's window, so
   what holds your page holds Tisty.
 - A new command is a file in `handlers/` and a line in `index.ts`.
+- A page where the person writes keeps each change until Tisty says it is done,
+  and sends one at a time. A block's window also says with `block.hold` that one
+  is left, so Tisty asks before it closes. A sheet that draws the document itself
+  gives it to `sheet.hold`, and Tisty saves it if the page goes.
 
 ## Talk to Tisty
 
@@ -235,7 +239,8 @@ call says, in Tisty and in the one of your tests.
 - Tisty serves your page its own files and nothing from other sites. A script
   inside the HTML does not run: keep it in a file of its own.
 - A `<form>` does nothing: Tisty's isolation stops it before its `submit` event.
-  Use a `type="button"`, its click and the Enter key.
+  Use a `type="button"`, its click and the Enter key, unless `isComposed(event)`,
+  in `sdk/keys.ts`: that Enter chooses a word, as in Japanese.
 - A block's page may appear under a mouse at rest, and then nothing in it
   matches `:hover` until the mouse moves. Tisty sets `data-pointed` on `<html>`
   meanwhile: write `:root[data-pointed]` beside the `:hover` that shows your
@@ -249,6 +254,8 @@ changed is touched. `sdk/draw.ts` has all it takes:
 
 - `made` and `drawn` make an element, of the page or of a picture. `icon` makes
   one from its lines, as tall as the words beside it.
+- `searchField` makes a field to look for something, where macOS is asked to
+  correct nothing.
 - `say` puts words in one. `name` gives them to one that shows none, as a button
   with only an icon.
 - `place` leaves in one the parts of now, in their order. The one that holds the
@@ -257,7 +264,8 @@ changed is touched. `sdk/draw.ts` has all it takes:
   row that is written in or pressed needs it; one only read can be made anew.
 
 A shortcut asks `sdk/keys.ts`: `modKey(event)` is Command on a Mac and Ctrl
-elsewhere, and `onMac()` tells which one to write.
+elsewhere, `letterOf(event)` is its letter on any keyboard, and `onMac()` tells
+which one to write.
 
 When `place` takes out what holds the focus, Windows tells `blur` and macOS does
 not. If you save on `blur`, do nothing while `isPlacing()` is true: the person did
@@ -293,7 +301,9 @@ failed.
 - `locales/` is what Tisty says of your plugin without opening it: its name, the
   titles of what it adds and the reason of each permission. There is one file
   for each language Tisty speaks, `en`, `es` and `fr`.
-- `src/words/` is what your pages say once open.
+- `src/words/` is what your pages say once open: a `.ts` for each language, of the
+  type `Words`, so a missing one is an error. What varies is a function, as
+  `count(tasks)`.
 
 Each title goes by the id of what it names, under `commands`, `views`, `bars` and
 so on, as `PluginLocale` says in `api.d.ts`. Each reason goes under `permissions`,
@@ -340,8 +350,8 @@ Tisty gives. A call you give no answer to gets the one of a Tisty with nothing
 written yet, which refuses as `missing` what is asked by its id. It remembers
 what you keep with `store.set`, and nothing else: for a task, a document or a
 block that changes, answer from a value of your test, as the one in `tests/e2e/`
-does. A library named in `uses` draws a square, unless you give
-its file: `uses: { "mermaid@12": "path/to/library.js" }`. A sheet with no document yet is
+does. A library named in `uses` draws a square, unless you give its file:
+`uses: { "mermaid@12": "path/to/library.js" }`. A sheet with no document yet is
 `mine.open("sheet.html", { sheet: { doc: null } })`.
 
 Run `npm run build` and then `npm test` while you write them. They have to run
@@ -376,8 +386,10 @@ call whose permission they did not give.
 None, unless there is no sense in making again what one already solves; then say
 why in your README. Whatever is in `dependencies` travels in your package:
 declare each one in `bundles`, those they bring too, with its exact version and
-its license, and ask for `libraries.bundled`. The zipped package is at most 2
-MB. The licenses Tisty knows to fit the AGPL-3.0 are in `licenses`, in
+its license, and ask for `libraries.bundled`. The build puts their licenses in
+`NOTICES.txt`. What you copy into your code, such as icons, brings its own in a
+file beside the manifest, `icons-notice.txt`. The zipped package is at most 2 MB.
+The licenses Tisty knows to fit the AGPL-3.0 are in `licenses`, in
 `rules.json`; if yours fits and is not there, ask for it in [Tisty's
 issues](https://github.com/rgdevment/Tisty/issues).
 
@@ -421,7 +433,7 @@ These go in your package:
 - `bridge.ts`, `line.ts` and `patience.ts`: how a page talks to Tisty.
 - `look.ts` and `look.css`: how it looks like Tisty.
 - `draw.ts`: how it draws again without losing the focus.
-- `keys.ts`: which key a shortcut goes with.
+- `keys.ts`: which key was pressed, on a Mac and on any keyboard.
 
 These only help you write it:
 
@@ -429,6 +441,7 @@ These only help you write it:
 - `rules.json`: the permissions, the calls each one opens, the licenses and the
   limits.
 - `simulated.mjs` and `seal.js`: the Tisty your tests open the plugin in.
+- `notices.mjs`: the licenses of what your package carries, for `build.mjs`.
 - `check.mjs` and the files beside it: what `npm run check` runs.
 - `kit.json`: the print of each file, to tell one that was changed.
 
