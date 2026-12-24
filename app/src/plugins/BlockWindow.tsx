@@ -5,7 +5,6 @@ import { onToldHere } from "../api/events";
 import type { Line } from "../api/linkedFiles";
 import { pluginBlock, pluginBlockOrder } from "../api/plugins";
 import { fill, t } from "../locales";
-import { saidPlainly } from "../refusal";
 import ComparedLines from "../ui/ComparedLines";
 import Modal from "../ui/Modal";
 import { mild, strong } from "../ui/Rows";
@@ -22,7 +21,7 @@ import { givesTheKeys } from "./keysKept";
 import { checks, reads } from "./methods";
 import { copies } from "./opening";
 import { namedAfter, saves } from "./saving";
-import { nameless } from "./saying";
+import { nameless, notWritten } from "./saying";
 import { tellsDone } from "./tellsDone";
 import { tended } from "./tended";
 import { writesEnded } from "./writing";
@@ -180,7 +179,7 @@ export default function BlockWindow({ shown, onAgain }: Props) {
             }
           } catch (e) {
             if (e instanceof BridgeRefusal) throw e;
-            setNote(saidPlainly(e));
+            setNote(notWritten(e));
             throw new BridgeRefusal("failed", { reason: nameless(e) });
           } finally {
             writing.current = false;
@@ -351,7 +350,7 @@ export default function BlockWindow({ shown, onAgain }: Props) {
         setAsking((times) => times + 1);
       })
       .catch((e) => {
-        setNote(saidPlainly(e));
+        setNote(notWritten(e));
         ended("failed");
       });
   };

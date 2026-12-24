@@ -461,6 +461,7 @@
   "pluginSaidInvalid": "The plugin asked for something Tisty does not understand.",
   "pluginSaidTimeout": "It took too long. Try again.",
   "pluginSaidBusy": "Tisty is still busy with something else for this plugin. Try again in a moment.",
+  "pluginSaidHeld": "Another program has this document open or locked. Try again in a moment.",
   "pluginSaidFull": "This plugin reached the limit of what it may keep, or do in a day.",
   "pluginSaidAgentsOff": "Agents are turned off in Settings › Agents, and without them a plugin does not change your tasks either.",
   "pluginWentAgents": "The Agents plugin is turned off or removed, so Tisty writes nothing in your agents' files. Turn it on in Settings › Plugins.",

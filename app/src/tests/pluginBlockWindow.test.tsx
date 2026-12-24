@@ -242,6 +242,25 @@ describe("BlockWindow", () => {
     expect(await screen.findByRole("alert")).toBeTruthy();
   });
 
+  it("a write that another program holds up is said with no promise to try again", async () => {
+    pluginBlock.mockRejectedValueOnce({ code: "documentHeldOpen" });
+    render(<BlockWindow shown={shown()} />);
+    await expect(methods()["block.update"].run({ source: "new" })).rejects.toBeInstanceOf(
+      BridgeRefusal,
+    );
+    expect((await screen.findByRole("alert")).textContent).toBe(t("pluginSaidHeld"));
+  });
+
+  it("an accept that another program holds up is said with no promise to try again", async () => {
+    pluginBlock.mockRejectedValueOnce({ code: "documentHeldOpen" });
+    const { container } = render(<BlockWindow shown={shown()} />);
+    await act(async () => {
+      await methods()["block.propose"].run({ source: "q" });
+    });
+    await accepted(container);
+    expect((await screen.findByRole("alert")).textContent).toBe(t("pluginSaidHeld"));
+  });
+
   it("block.propose answers at once, shows the dialog inside .tisty-own with the diff, and does not write", async () => {
     const { container } = render(<BlockWindow shown={shown()} />);
     const propose = methods()["block.propose"];
