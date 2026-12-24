@@ -209,6 +209,7 @@
   "pluginBlockStoppedLost": "{{name}} s'est arrêtée et ce que tu n'avais pas enregistré dans cette fenêtre est perdu.",
   "pluginViewStopped": "{{name}} s'est arrêtée et cette vue ne répond plus.",
   "pluginViewAgain": "La rouvrir",
+  "pluginSheetStopped": "{{name}} s'est arrêtée. Le document s'affiche maintenant comme les autres.",
   "pluginBlockUnsaved": "Pas encore enregistré",
   "pluginBlockSaved": "Enregistré",
   "pluginBlockImageSaved": "Image enregistrée",

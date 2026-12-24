@@ -209,6 +209,7 @@
   "pluginBlockStoppedLost": "{{name}} stopped, and what you had not saved in this window was lost.",
   "pluginViewStopped": "{{name}} stopped, so this view no longer answers.",
   "pluginViewAgain": "Open it again",
+  "pluginSheetStopped": "{{name}} stopped. The document now shows like any other.",
   "pluginBlockUnsaved": "Not saved yet",
   "pluginBlockSaved": "Saved",
   "pluginBlockImageSaved": "Image saved",
