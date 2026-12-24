@@ -136,7 +136,6 @@ fn odd_arguments_are_invalid() {
         json!({"url": at, "method": "get"}),
         json!({"url": at, "body": "x"}),
         json!({"url": at, "method": "POST", "body": {"a": 1}}),
-        json!({"url": at, "method": "POST", "body": "x".repeat(LONGEST_SENT + 1)}),
         json!({"url": at, "headers": ["a"]}),
         json!({"url": at, "headers": {"x-a": 1}}),
         json!({"url": at, "headers": many}),
@@ -144,6 +143,9 @@ fn odd_arguments_are_invalid() {
     ] {
         assert_eq!(refused(args.clone()), Some(Refused::Invalid), "{args:.80}");
     }
+    let long = "x".repeat(LONGEST_SENT + 1);
+    let sent = json!({"url": at, "method": "POST", "body": long});
+    assert_eq!(refused(sent), Some(Refused::TooBig));
 }
 
 // Answers one request and gives back what it heard.

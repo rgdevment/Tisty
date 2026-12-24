@@ -635,3 +635,26 @@ fn a_denial_always_comes_with_what_is_lacking() {
     }
     assert!(read > 20);
 }
+
+#[test]
+fn a_call_that_needs_a_second_permission_says_so_when_only_its_own_is_given() {
+    let both: Vec<_> = tisty_plugin::bridge::METHODS
+        .iter()
+        .filter_map(|(name, method)| Some((*name, *method, method.also()?)))
+        .collect();
+    assert!(both.iter().any(|(name, ..)| *name == "agents.list"));
+    for (name, method, also) in both {
+        let own = method.permission();
+        let lacks = person(&record(&[own, also], &[own], &[]), method).unwrap();
+        assert_eq!(
+            (lacks.permission, lacks.ask),
+            (also, Ask::Settings),
+            "{name}"
+        );
+        assert_eq!(
+            person(&record(&[], &[own, also], &[]), method),
+            None,
+            "{name}"
+        );
+    }
+}

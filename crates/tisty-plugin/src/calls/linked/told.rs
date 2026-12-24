@@ -70,11 +70,11 @@ impl Described for LinkedGet {
             (Refused::Changed, "The file changed while it was read."),
             (
                 Refused::Unfit,
-                "A link lies on the way, or it holds a password or a key Tisty knows.",
+                "A link lies on the way, it is not UTF-8 text, or it holds a password or a key Tisty knows.",
             ),
             (
                 Refused::Invalid,
-                "The path is missing or names no base Tisty knows, or the file is not UTF-8 text.",
+                "The path is missing or names no base Tisty knows.",
             ),
             NOT_APPROVED,
             (Refused::Missing, "There is no such file."),
@@ -224,7 +224,7 @@ impl Described for LinkedPropose {
                 { "path": OTHER, "do": "delete" },
             ] }),
             value: LinkedChanged {
-                answer: Answer::Done,
+                answer: LinkedOutcome::Done,
                 items: vec![
                     LinkedEnded {
                         path: FILE.to_owned(),
@@ -281,7 +281,7 @@ impl Described for LinkedResolve {
             name: "What the file says now, into its document",
             args: json!({ "changes": [{ "path": FILE, "keep": "file" }] }),
             value: LinkedChanged {
-                answer: Answer::Done,
+                answer: LinkedOutcome::Done,
                 items: vec![LinkedEnded {
                     path: FILE.to_owned(),
                     answer: LinkedAnswer::Done,

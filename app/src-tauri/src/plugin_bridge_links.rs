@@ -33,16 +33,16 @@ fn state(said: &str) -> Option<NodeState> {
     })
 }
 
-fn due(standing: Standing) -> Due {
-    match standing {
-        Standing::Undated => Due::Undated,
+fn due(standing: Standing) -> Option<Due> {
+    Some(match standing {
+        Standing::Undated => return None,
         Standing::Ahead => Due::Ahead,
         Standing::Today => Due::Today,
         Standing::Late => Due::Late,
         Standing::Underway => Due::Underway,
         Standing::DueSoon => Due::DueSoon,
         Standing::Overdue => Due::Overdue,
-    }
+    })
 }
 
 fn guessed_by(method: &str) -> GuessedBy {
@@ -131,7 +131,7 @@ pub fn card(read: links::Card) -> Option<LinkCard> {
     let bare = LinkCard::bare(read.id, kind(&read.kind)?, read.title, state(&read.state)?);
     let whole = LinkCard {
         place: read.folder.or(read.list),
-        standing: read.standing.map(due),
+        standing: read.standing.and_then(due),
         part_of: around.part_of.and_then(near),
         parts: nears(around.parts),
         origin: around.origin.and_then(near),

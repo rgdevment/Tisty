@@ -300,7 +300,7 @@ describe("a skill", () => {
     await press(radio("Only Claude Code"));
     expect(sent("agents.planSkill")).toEqual([
       { name: "tidy", from: "global", to: "global" },
-      { name: "tidy", from: "global", to: "codex" },
+      { name: "tidy", from: "global", to: "shared" },
       { name: "tidy", from: "global", to: "claude" },
     ]);
     expect(text()).toContain("~/claude");
@@ -317,11 +317,11 @@ describe("a skill", () => {
   });
 
   it("offers one not for everyone to give it to all, with «all» already chosen", async () => {
-    shown = skillDoc({ level: "codex" });
+    shown = skillDoc({ level: "shared" });
     await started();
     await press("Give it to all");
     expect(radio("All your agents").checked).toBe(true);
-    expect(sent("agents.planSkill")).toEqual([{ name: "tidy", from: "codex", to: "global" }]);
+    expect(sent("agents.planSkill")).toEqual([{ name: "tidy", from: "shared", to: "global" }]);
     expect(button("Give it to all")).toBeUndefined();
     await press("Save");
     expect(asked).toEqual([{ method: "agents.moveSkill", args: { id: "d1", to: "global" } }]);
@@ -674,7 +674,7 @@ describe("what writes", () => {
     ["locked", { locked: true }],
     ["without the permissions", { permissions: ["ui.copy"] }],
   ])("is hidden on a skill %s", async (_, over) => {
-    shown = skillDoc({ level: "codex", here: "applied" });
+    shown = skillDoc({ level: "shared", here: "applied" });
     await started(over);
     expect(offered()).toEqual([]);
   });
@@ -943,8 +943,8 @@ describe("the entry a hook came from", () => {
   it.each([
     ["offer", "Take out Claude Code's entry", "take"],
     ["taken", "Put it back", "return"],
-    ["put-back", "Yes, put it back", "return"],
-    ["put-back", "No, leave it without this script", "forget"],
+    ["left-out", "Yes, put it back", "return"],
+    ["left-out", "No, leave it without this script", "forget"],
   ] as const)("in «%s» offers «%s»", async (state, label, what) => {
     from(state);
     await started();

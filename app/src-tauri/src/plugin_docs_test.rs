@@ -858,7 +858,7 @@ fn the_words_a_community_plugin_adds_to_a_day_carry_its_name_on_the_page() {
 }
 
 #[test]
-fn a_note_is_stuck_on_today_and_one_past_the_most_is_invalid() {
+fn a_note_is_stuck_on_today_and_one_past_the_most_is_too_big() {
     let room = room();
     let who = official("diary", Reach::Diary);
     let stick = |text: &str| {
@@ -872,7 +872,7 @@ fn a_note_is_stuck_on_today_and_one_past_the_most_is_invalid() {
     assert_eq!(brainstorm::ideas(&body), 1);
     assert!(body.contains("Call the plumber"));
     let long = "a".repeat(brainstorm::IDEA_AT_MOST + 1);
-    assert_eq!(stick(&long).unwrap_err(), Refused::Invalid);
+    assert_eq!(stick(&long).unwrap_err(), Refused::TooBig);
     let on_ideas = json!({"kind": "ideas", "note": true, "title": "Ideas", "text": "x"});
     let refused = room.run(
         &official("ideas", Reach::Everything),
@@ -899,10 +899,7 @@ fn an_idea_past_the_most_is_not_written_but_one_already_there_may_stay() {
     room.person_writes(&doc, &past);
     let twice = room.body(&doc).replace("# Ideas", "# My ideas");
     assert!(room.rewrite(&who, &doc, &twice).is_ok());
-    assert_eq!(
-        room.jot(&who, "Ideas", &long).unwrap_err(),
-        Refused::Invalid
-    );
+    assert_eq!(room.jot(&who, "Ideas", &long).unwrap_err(), Refused::TooBig);
 }
 
 #[test]

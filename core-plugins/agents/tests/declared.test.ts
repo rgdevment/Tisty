@@ -13,11 +13,12 @@ const [tree] = contributes.trees;
 const ids = (all: readonly { id: string }[]) => all.map((one) => one.id);
 
 const KINDS = ["rule", "skill", "hook"] as const;
+const levelsOf = (kind: string) => ["global", "claude", kind === "skill" ? "shared" : "codex"];
 const full = () =>
   treeOf({
     state: state({ home: "mine" }),
     rows: KINDS.flatMap((kind) =>
-      ["global", "claude", "codex"].flatMap((level) => [
+      levelsOf(kind).flatMap((level) => [
         row(`${kind}-${level}`, { kind, level }),
         row(`${kind}-${level}-here`, { kind, level, everyone: false }),
       ]),
@@ -25,7 +26,7 @@ const full = () =>
     hooks: [{ hook: hook("guard"), look: hookLook({ state: "registered" }) }],
     folders: [folder("g", "root", "Global"), folder("mine", "root"), folder("claude", "mine")],
     docs: KINDS.flatMap((kind) =>
-      ["global", "claude", "codex"].map((level) => docCard(`${kind}-${level}-here`, "mine")),
+      levelsOf(kind).map((level) => docCard(`${kind}-${level}-here`, "mine")),
     ),
     home: "mine",
     makes: { rules: true, skills: true, hooks: true },

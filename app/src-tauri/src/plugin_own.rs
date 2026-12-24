@@ -82,6 +82,7 @@ fn held_or_failed(why: tisty_core::Error) -> Refused {
 fn refused(why: Kept) -> Refused {
     match why {
         Kept::Invalid => Refused::Invalid,
+        Kept::TooBig => Refused::TooBig,
         Kept::Full => Refused::Full,
     }
 }

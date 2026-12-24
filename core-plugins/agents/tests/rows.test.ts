@@ -72,18 +72,13 @@ describe("the skills of the sidebar", () => {
   });
 
   it("notes whom each is for: all, the shared folder or one assistant", () => {
-    const rows = (["global", "codex", "dsh", "claude"] as const).map((level) =>
+    const rows = (["global", "shared", "claude"] as const).map((level) =>
       skill(level, `${level}/SKILL.md`, { level }),
     );
     const notes = sectionIn(tree({ rows }), "skills")
       ?.rows.filter((one) => one.kind === "doc")
       .map((one) => (one as { note: object }).note);
-    expect(notes).toEqual([
-      { id: "all" },
-      { id: "shared" },
-      { id: "shared" },
-      { id: "only", name: "Claude" },
-    ]);
+    expect(notes).toEqual([{ id: "all" }, { id: "shared" }, { id: "only", name: "Claude" }]);
   });
 
   it("keeps a name on one line and at most 100 characters long", () => {

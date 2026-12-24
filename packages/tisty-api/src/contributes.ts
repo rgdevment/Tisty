@@ -84,7 +84,7 @@ export type PluginSetting = {
 
 // A mode of the quick capture, beside Tisty's own, under ui.capture. The window, its keys and the field are Tisty's:
 // the plugin hears nothing until the person keeps the words, and then only those kept in its own mode, sent to its main
-// page as a `capture` call. `to` tells the person where they go. `most` holds them to that many characters.
+// page as a `capture.keep` call. `to` tells the person where they go. `most` holds them to that many characters.
 export interface PluginCapture {
   readonly id: string;
   readonly title: string;
@@ -95,7 +95,7 @@ export interface PluginCapture {
 }
 
 // The page that shows the documents of a type: one the plugin declares, under ui.sheets, or one it does not, under the
-// risky ui.sheets-others, which a loose package may not hold. Each kind is asked for by a permission of its own. With
+// risky ui.sheets-others. Each kind is asked for by a permission of its own. With
 // "own" the page draws the document; with "days", for a type written by days, Tisty draws them and the page sits above
 // them and says its height with `sheet.resize`. Tisty always draws who shows it and a way out to the document as any other,
 // and opens it so when the plugin may not read it, or write it where the type is not its own.

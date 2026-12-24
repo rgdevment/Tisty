@@ -123,11 +123,11 @@ pub fn asked(record: &Installed, args: &Value) -> Result<Asked, Fault> {
     let does = said.method.0.unwrap_or(Verb::Get);
     let bare = matches!(does, Verb::Get | Verb::Head);
     let body = said.body.0;
-    if body
-        .as_ref()
-        .is_some_and(|body| bare || body.len() > LONGEST_SENT)
-    {
+    if bare && body.is_some() {
         return Err(Fault::invalid("body"));
+    }
+    if body.as_ref().is_some_and(|body| body.len() > LONGEST_SENT) {
+        return Err(Refused::TooBig.into());
     }
     Ok(Asked {
         plugin: record.id.clone(),

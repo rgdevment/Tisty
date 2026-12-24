@@ -311,6 +311,40 @@ impl Method {
         }
     }
 
+    /// The permission it needs together with its own.
+    pub const fn also(self) -> Option<&'static str> {
+        match self {
+            Self::AgentsOpenImport => None,
+            Self::AgentsListSessions | Self::TasksListRecords | Self::TasksListNotes => {
+                Some("tasks.read")
+            }
+            Self::AgentsCheck
+            | Self::AgentsList
+            | Self::AgentsGetWaiting
+            | Self::AgentsGetReaders
+            | Self::AgentsPlanSkill
+            | Self::AgentsGetMeters
+            | Self::AgentsGet
+            | Self::AgentsGetDiff
+            | Self::AgentsGetCopy
+            | Self::AgentsKeep
+            | Self::AgentsSetHere
+            | Self::AgentsAddLead
+            | Self::AgentsCreateRule
+            | Self::AgentsCopyRule
+            | Self::AgentsCreateSkill
+            | Self::AgentsMoveSkill
+            | Self::AgentsListHooks
+            | Self::AgentsGetHook
+            | Self::AgentsCreateHook
+            | Self::AgentsSetHook
+            | Self::AgentsRunHook
+            | Self::AgentsSetHookEntry => Some(READ),
+            Self::DocsListBlocks => Some("ui.blocks"),
+            _ => None,
+        }
+    }
+
     pub fn beside(self) -> Option<&'static str> {
         match self {
             Self::DocsList
