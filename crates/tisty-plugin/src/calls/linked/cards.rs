@@ -254,7 +254,7 @@ pub enum LinkedAnswer {
     Changed,
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "The person said yes, but it could not be written.")
+        schemars(description = "It could not be written, or not even be asked for.")
     )]
     Failed,
     #[cfg_attr(

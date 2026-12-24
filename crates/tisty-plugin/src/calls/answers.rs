@@ -68,7 +68,7 @@ pub struct Answered {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "Done when they said yes and it was done; declined when they said no, which is no error, or when it could not be done, which Tisty has already told them."
+            description = "Done when they said yes and it was done; declined when they said no, which is no error. Of a change in Agents, declined too when it could not be done, which Tisty has already told them."
         )
     )]
     pub answer: Answer,

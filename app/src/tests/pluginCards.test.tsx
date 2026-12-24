@@ -696,14 +696,17 @@ describe("what a card asks to write", () => {
     expect(last().methods["processes.run"]).toBeUndefined();
   });
 
-  it("leaves the person writing when they say no", async () => {
-    asks.answer = { answer: "declined" };
-    await opened({ editing: true });
-    await keep();
+  it.each(["declined", "failed"])(
+    "leaves the person writing when it ends as %s",
+    async (answer) => {
+      asks.answer = { answer };
+      await opened({ editing: true });
+      await keep();
 
-    expect(hands.onEdit).not.toHaveBeenCalled();
-    expect(hands.onTaken).not.toHaveBeenCalled();
-  });
+      expect(hands.onEdit).not.toHaveBeenCalled();
+      expect(hands.onTaken).not.toHaveBeenCalled();
+    },
+  );
 
   it("asks nothing when the words could not be saved, and the person is told", async () => {
     hands.onSettle.mockRejectedValueOnce({ code: "unsavedStays" });
