@@ -675,7 +675,7 @@ fn read_as_asked(paths: &Paths, args: &Value, guide: Guide) -> Result<Value, Ref
     let warned = match state.proposals.get(&kept.id) {
         Some(waiting) => {
             kept_of.insert("proposal".into(), super::super::proposing::shown(waiting));
-            format!("{warned}({})\n\n", super::super::proposing::WAITS)
+            format!("{warned}({})\n\n", super::super::proposing::waits(paths))
         }
         None => warned,
     };
