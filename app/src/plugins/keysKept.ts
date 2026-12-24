@@ -88,6 +88,7 @@ const judged = (frame: Element, guard: Guard, came: number) => {
 };
 
 const looks = () => {
+  if (guards.size === 0) return;
   // While another program is in front the engines forget where the keys were, and the person did not.
   if (!document.hasFocus()) return;
   const now = innermost(document);
@@ -162,6 +163,7 @@ export function keysKept(
     },
     stop() {
       guards.delete(frame);
+      if (guards.size === 0) return settles(null);
       if (judging?.frame !== frame) return;
       clearTimeout(judging.timer);
       judging = undefined;

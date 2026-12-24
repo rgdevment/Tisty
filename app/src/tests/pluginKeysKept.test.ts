@@ -377,3 +377,32 @@ describe("a frame that takes the keys by itself", () => {
     expect(has()).toBe(one.frame);
   });
 });
+
+describe("the last frame gone", () => {
+  it("leaves nothing waiting, whether the person was between places or the frame had just come in", () => {
+    const one = guarded();
+    const field = writing();
+    field.blur();
+    window.dispatchEvent(new Event("blur"));
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    one.keys.stop();
+    expect(vi.getTimerCount()).toBe(0);
+
+    const other = guarded();
+    field.focus();
+    other.frame.focus();
+    other.keys.turned();
+    other.keys.stop();
+    passed(30);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("starts nothing for what the person does with no frame to watch", () => {
+    const one = guarded();
+    const field = writing();
+    one.keys.stop();
+    field.blur();
+    window.dispatchEvent(new Event("blur"));
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
