@@ -181,6 +181,10 @@ takes, what it gives and the permission it needs. All of the above comes from
 under `calls`. What passes it is refused as `too-big` or as `invalid`, as each
 call says, in Tisty and in the one of your tests.
 
+A task made from a web page takes its address as `source`, and one page makes one
+task. Tisty keeps the address whole in the task, where the person reads it: never
+send one with a key in it, or a link that works once.
+
 ### When it says no
 
 - Any call may be refused, and then it throws a `Refused`: the person may take

@@ -1068,6 +1068,39 @@ fn a_page_makes_one_task_however_it_is_written_and_the_second_call_gives_it_back
 }
 
 #[test]
+fn what_follows_an_address_tells_two_pages_apart_and_tracking_does_not() {
+    let (_kept, session) = opened();
+    let mut made = std::collections::BTreeSet::new();
+    for page in [
+        "https://news.ycombinator.com/item?id=1",
+        "https://news.ycombinator.com/item?id=2",
+        "https://app.example.com/#/a",
+        "https://app.example.com/#/b",
+    ] {
+        made.insert(answer(&session, &writer(), page).told.unwrap());
+    }
+    assert_eq!(made.len(), 4);
+    let tracked = "https://news.ycombinator.com/item?id=1&utm_source=mail";
+    assert!(answer(&session, &writer(), tracked).told.is_none());
+}
+
+#[test]
+fn a_page_with_a_key_is_refused_and_nothing_is_written() {
+    let (_kept, session) = opened();
+    let before = events(&session);
+    for page in [
+        "https://app.example.com/invite?token=9fA2kLm83QzXc71VbN40pTrY",
+        "https://app.example.com/back#access_token=9fA2kLm83QzXc71VbN40pTrY",
+        "https://ana:Hunter2pass@example.org/x",
+    ] {
+        let args = from_page(page, None);
+        let refused = call(&session, &writer(), Method::TasksCreate, &args, &|| false);
+        assert_eq!(refused.err().unwrap().why, Refused::Invalid, "{page}");
+    }
+    assert_eq!(events(&session), before);
+}
+
+#[test]
 fn a_task_the_person_let_go_is_not_made_again_and_nothing_of_it_is_told() {
     for let_go in [|id| Op::TaskDrop { id }, |id| Op::TaskDelete { id }] {
         let (_kept, session) = opened();

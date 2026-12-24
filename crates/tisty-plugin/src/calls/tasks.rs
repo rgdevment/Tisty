@@ -130,7 +130,7 @@ pub struct TasksCreate {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "The https:// page the task comes from, up to 2000 characters. A page makes one task: with one already, nothing is written and created is false. Tisty keeps it without tracking or its place in the page, and takes GitHub's ways to write a page as one. One that could hold a password or a key is refused: after the ?, each value is a number, or up to 12 letters, digits, dots, dashes or underscores."
+            description = "The https:// page the task comes from, up to 2000 characters. A page makes one task: with one already, nothing is written and created is false. Tisty takes away only what tracks, and takes GitHub's ways to write a page as one. The rest is kept whole in the task, where the person reads it, so never send a page with a key in it or a link that works once: one where Tisty sees a password or a key is refused."
         )
     )]
     pub source: Maybe<Text<LONGEST_SOURCE>>,
