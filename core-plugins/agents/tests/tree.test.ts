@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Refused } from "./bridged";
 import { docCard, folder, hook, hookLook, look, meter, row, state } from "./made";
 
 const bridge = vi.hoisted(() => ({
@@ -7,7 +8,7 @@ const bridge = vi.hoisted(() => ({
   call: vi.fn(),
   callForYes: vi.fn(),
 }));
-vi.mock("../src/bridge", () => ({ ...bridge, Refused: class Refused extends Error {} }));
+vi.mock("../sdk/bridge.ts", async () => (await import("./bridged")).bridged(bridge));
 
 type Args = Record<string, unknown>;
 
@@ -38,9 +39,7 @@ const answer = async (method: string, args: Args) => {
   if (method === "agents.listHooks") return { items: [hook("guard")], next: null };
   if (method === "agents.getHook") return hookLook({ state: "registered" });
   if (method === "docs.listFolders")
-    return args.after
-      ? { items: [folder("claude", "mine")], next: null }
-      : { items: [folder("g", "root", "Global")], next: "f2" };
+    return { items: [folder("g", "root", "Global"), folder("claude", "mine")], next: null };
   if (method === "docs.list")
     return args.after
       ? { items: [docCard("second", "claude")], next: null }
@@ -58,6 +57,7 @@ const answer = async (method: string, args: Args) => {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.resetModules();
+  document.documentElement.lang = "en";
   calls = [];
   permissions = ["agents.hooks", "agents.write", "ui.commands"];
   made = "new-doc";
@@ -84,7 +84,6 @@ const started = async () => {
 describe("what the sidebar is told", () => {
   it("tells how each of many hooks stands, though Tisty runs four calls at once", async () => {
     const names = Array.from({ length: 9 }, (_, at) => `hook-${at}`);
-    const { Refused } = await import("../src/bridge");
     let running = 0;
     bridge.call.mockImplementation(async (method: string, args: Args) => {
       if (running === 4) throw new Refused("busy");
@@ -104,10 +103,10 @@ describe("what the sidebar is told", () => {
     expect(told).not.toContain("hook-failed");
   });
 
-  it("is asked to show at start, with every page of folders and documents", async () => {
+  it("is asked to show at start, with the folders and every page of documents", async () => {
     await started();
     expect(shown()).toBe(1);
-    expect(asked("docs.listFolders").map((one) => one.args)).toEqual([{}, { after: "f2" }]);
+    expect(asked("docs.listFolders").map((one) => one.args)).toEqual([{}]);
     expect(asked("docs.list").map((one) => one.args)).toEqual([
       { folder: "root" },
       { folder: "root", after: "d2" },
@@ -165,6 +164,7 @@ describe("what the sidebar is told", () => {
     heard("events.changed")({ kind: "sync" });
     await rest();
     expect(shown()).toBe(3);
+    document.documentElement.lang = "es";
     heard("look.changed")(look({ language: "es" }));
     await rest();
     expect(shown()).toBe(4);
@@ -172,7 +172,7 @@ describe("what the sidebar is told", () => {
   });
 
   it("runs once more, and only once, for all that was asked while it ran", async () => {
-    const { showTree } = await import("../src/tree");
+    const { showTree } = await import("../src/handlers/show-tree");
     let free = () => {};
     held = new Promise<void>((done) => {
       free = done;
@@ -189,7 +189,6 @@ describe("what the sidebar is told", () => {
   });
 
   it("is told again when Tisty was busy with something else", async () => {
-    const { Refused } = await import("../src/bridge");
     let left = 3;
     bridge.call.mockImplementation(async (method: string, args: Args) => {
       if (method !== "tree.show" || left === 0) return answer(method, args);
@@ -203,7 +202,7 @@ describe("what the sidebar is told", () => {
   });
 
   it("can be asked again after a reading that failed", async () => {
-    const { showTree } = await import("../src/tree");
+    const { showTree } = await import("../src/handlers/show-tree");
     broken = true;
     void showTree();
     await rest();

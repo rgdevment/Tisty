@@ -10,7 +10,7 @@ import type {
   SkillMeter,
   TistyMethods,
 } from "tisty-api";
-import type { AgentHook } from "../src/rows";
+import type { AgentHook } from "../src/core/tree";
 
 type Checked = TistyMethods["agents.check"]["value"];
 

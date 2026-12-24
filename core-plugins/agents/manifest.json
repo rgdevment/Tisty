@@ -97,28 +97,6 @@
       "id": "mcp.guide",
       "required": true,
       "why": "Explain to assistants how the AGENTS folder works."
-    },
-    {
-      "id": "libraries.bundled",
-      "required": true,
-      "why": "Draw the card with React."
-    }
-  ],
-  "bundles": [
-    {
-      "name": "react",
-      "version": "19.3.1",
-      "license": "MIT"
-    },
-    {
-      "name": "react-dom",
-      "version": "19.3.1",
-      "license": "MIT"
-    },
-    {
-      "name": "scheduler",
-      "version": "0.28.0",
-      "license": "MIT"
     }
   ],
   "contributes": {

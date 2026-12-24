@@ -1,7 +1,6 @@
 import type { AgentRow, HookLook, TreeRow } from "tisty-api";
-import { beforeEach, describe, expect, it } from "vitest";
-import { adopt } from "../src/locales";
-import { fitting, hookState, type Seen, type SeenHook, treeOf } from "../src/rows";
+import { describe, expect, it } from "vitest";
+import { fitting, hookState, type Seen, type SeenHook, treeOf } from "../src/core/tree";
 import { docCard, folder, hook, hookLook, meter, row, state } from "./made";
 
 const NONE = { rules: false, skills: false, hooks: false };
@@ -16,6 +15,7 @@ const tree = (over: Partial<Seen> = {}) =>
     docs: [],
     home: null,
     makes: NONE,
+    forAll: "All your agents",
     ...over,
   });
 
@@ -31,8 +31,6 @@ const seenHook = (over: Partial<HookLook> = {}, stateOfIt = over.state ?? "regis
   hook: hook("h1", { state: stateOfIt }),
   look: hookLook({ state: "registered", ...over }),
 });
-
-beforeEach(() => adopt("en"));
 
 describe("the skills of the sidebar", () => {
   it("puts the files of one skill under one row, its SKILL.md first and its label as the name", () => {

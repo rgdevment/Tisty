@@ -17,8 +17,7 @@
     "ui.copy": "Copiar la ruta de un archivo, o el texto de una regla para pegarlo en Cursor.",
     "events.hear event:docs": "Mantener al día la barra lateral cuando cambia un documento.",
     "events.hear event:sync": "Mantener al día la barra lateral cuando llega algo de otro equipo.",
-    "mcp.guide": "Explicar a los asistentes cómo funciona la carpeta AGENTS.",
-    "libraries.bundled": "Dibujar la tarjeta con React."
+    "mcp.guide": "Explicar a los asistentes cómo funciona la carpeta AGENTS."
   },
   "commands": {
     "rule-new": "Nueva regla, para todos tus equipos",

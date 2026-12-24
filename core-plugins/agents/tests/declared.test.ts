@@ -1,9 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { TreeRow } from "tisty-api";
-import { beforeEach, describe, expect, it } from "vitest";
-import { adopt } from "../src/locales";
-import { hookState, treeOf } from "../src/rows";
+import { describe, expect, it } from "vitest";
+import { hookState, treeOf } from "../src/core/tree";
 import { docCard, folder, hook, hookLook, meter, row, state } from "./made";
 
 const ROOT = join(__dirname, "..");
@@ -29,12 +28,11 @@ const full = () =>
     ),
     home: "mine",
     makes: { rules: true, skills: true, hooks: true },
+    forAll: "All your agents",
   });
 
 const every = (rows: readonly TreeRow[]): TreeRow[] =>
   rows.flatMap((one) => [one, ...(one.rows ? every(one.rows) : [])]);
-
-beforeEach(() => adopt("en"));
 
 describe("what the manifest declares", () => {
   it("covers every section, action, state and note a row may name", () => {
