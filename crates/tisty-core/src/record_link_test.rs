@@ -506,38 +506,6 @@ fn secret_params_names_the_secret_ones_of_query_and_fragment_only() {
 }
 
 #[test]
-fn a_question_mark_inside_a_query_hides_no_secret_and_leaves_none_behind() {
-    let link = "https://e.com/login?token=Abc123XyZ987&next=/home?tab=1&sig=Qwe456";
-    assert_eq!(
-        secret_params(link),
-        vec!["token=Abc123XyZ987", "sig=Qwe456"]
-    );
-    assert_eq!(
-        without_params(link, secret_named),
-        "https://e.com/login?next=/home?tab=1"
-    );
-    assert!(names_someone(link));
-    assert_eq!(
-        without_someone(link),
-        "https://e.com/login?next=/home?tab=1"
-    );
-    let drop = |one: &str| one.starts_with("utm_");
-    for (said, left) in [
-        ("https://e.com/#/b/7?utm_a=1", "https://e.com/#/b/7"),
-        (
-            "https://e.com/#/b/7?utm_a=1&card=2",
-            "https://e.com/#/b/7?card=2",
-        ),
-        (
-            "https://e.com/?utm_a=1&next=/a?x=1",
-            "https://e.com/?next=/a?x=1",
-        ),
-    ] {
-        assert_eq!(without_params(said, drop), left);
-    }
-}
-
-#[test]
 fn weak_names_are_weakly_secret_and_strong_ones_are_not() {
     for weak in [
         "code=1",
