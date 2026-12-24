@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { BlockAnswer, CommandDone } from "tisty-api";
-import type { BlockShowing } from "../api/app";
+import { type BlockShowing, copied } from "../api/app";
 import { onToldHere } from "../api/events";
 import type { Line } from "../api/linkedFiles";
 import { pluginBlock, pluginBlockOrder } from "../api/plugins";
@@ -24,6 +24,7 @@ import { namedAfter, saves } from "./saving";
 import { nameless, notWritten } from "./saying";
 import { tellsDone } from "./tellsDone";
 import { tended } from "./tended";
+import { leftHeld, leftLanded } from "./unlanded";
 import { writesEnded } from "./writing";
 
 export const BLOCK_GET = "block.get";
@@ -112,11 +113,27 @@ export default function BlockWindow({ shown, onAgain }: Props) {
   const [saving, setSaving] = useState(false);
   const [told, setTold] = useState<string | null>(null);
   const runs = useRef<Pressed | null>(null);
-  const [stopped, setStopped] = useState<"pluginBlockStopped" | "pluginBlockStoppedLost" | null>(
-    null,
-  );
+  const [stopped, setStopped] = useState<
+    "pluginBlockStopped" | "pluginBlockStoppedLost" | "pluginBlockStoppedKept" | null
+  >(null);
+  // The words the page still held when it stopped, which only Tisty has now.
+  const left = useRef("");
+  const [taken, setTaken] = useState(false);
+  // Lets the window close without asking, once words with no other copy were copied.
+  const freed = useRef(() => {});
   // One write at a time: each is judged against the text the one before it left.
   const writing = useRef(false);
+
+  const landed = (now: string) => {
+    source.current = now;
+    setNote(null);
+    if (left.current === "" || left.current !== now) return;
+    leftLanded(shown.plugin.id, now);
+    left.current = "";
+    setStopped("pluginBlockStopped");
+  };
+  const landedNow = useRef(landed);
+  landedNow.current = landed;
 
   const documentTitle = shown.paper.title;
   const blockTitle = block?.title;
@@ -124,8 +141,9 @@ export default function BlockWindow({ shown, onAgain }: Props) {
     if (!room.current) return;
     source.current = shown.source;
     known.current = shown.source;
-    // What was lost stays said, even once the plugin runs again.
-    setStopped((was) => (was === "pluginBlockStoppedLost" ? was : null));
+    // What was lost or left stays said, even once the plugin runs again.
+    setStopped((was) => (was === "pluginBlockStopped" ? null : was));
+    freed.current = () => {};
     let here = true;
     const gesture = oneGesture();
     let running = 0;
@@ -134,9 +152,8 @@ export default function BlockWindow({ shown, onAgain }: Props) {
       commanded(() => running > 0, gesture),
     );
     const written = (now: string) => {
-      source.current = now;
+      landedNow.current(now);
       known.current = now;
-      setNote(null);
     };
     const methods: Record<string, Method> = {
       ...reads(plugin.id),
@@ -202,11 +219,29 @@ export default function BlockWindow({ shown, onAgain }: Props) {
         },
       },
     };
+    // What the document already says, or nothing, tells only that there was something the page could not hand over.
+    const isHandedOver = (words: string) =>
+      words !== "" && asWritten(words).join("\n") !== asWritten(source.current).join("\n");
+    const endedWith = (words: string | null): boolean => {
+      if (words === null) {
+        setStopped((was) => was ?? "pluginBlockStopped");
+        return true;
+      }
+      if (!isHandedOver(words)) {
+        setStopped("pluginBlockStoppedLost");
+        return true;
+      }
+      left.current = words;
+      setTaken(false);
+      setStopped("pluginBlockStoppedKept");
+      return leftHeld(plugin, words);
+    };
     let holds = false;
-    let words = false;
+    let words: string | null = null;
     let told: Promise<unknown> = Promise.resolve();
-    const holding = (now: boolean) => {
-      words = now;
+    const holding = (said: string | null) => {
+      const now = said !== null;
+      words = said;
       setUnsaved(now);
       const next = told.then(async () => {
         if (holds === now) return;
@@ -216,13 +251,14 @@ export default function BlockWindow({ shown, onAgain }: Props) {
       told = next.catch(() => {});
       return next;
     };
+    const letGo = () => void holding(null).catch(() => {});
     methods[BLOCK_HOLD] = {
       permission: BLOCKS,
       run: async (args) => {
         const nothing = argued(args, ["source"]).source === null;
-        if (!nothing) said(args);
+        const now = nothing ? null : said(args);
         setTold(null);
-        await holding(!nothing);
+        await holding(now);
         return null;
       },
     };
@@ -238,8 +274,9 @@ export default function BlockWindow({ shown, onAgain }: Props) {
         hand,
         onActed: gesture.made,
         onStopped: () => {
-          if (here) setStopped(words ? "pluginBlockStoppedLost" : "pluginBlockStopped");
-          void holding(false).catch(() => {});
+          // With no other copy of them, the window still asks before it closes over the words.
+          if (!here || endedWith(words)) letGo();
+          else freed.current = letGo;
           setUnsaved(null);
         },
       },
@@ -340,8 +377,7 @@ export default function BlockWindow({ shown, onAgain }: Props) {
     pluginBlock({ kind: "accept", now, over: source.current })
       .then((says) => {
         if (says === null) {
-          source.current = now;
-          setNote(null);
+          landed(now);
           return ended("done");
         }
         source.current = says;
@@ -374,9 +410,28 @@ export default function BlockWindow({ shown, onAgain }: Props) {
         </p>
       )}
       {stopped && (
-        <p className="m-0 shrink-0 px-4 py-1.5 text-[12.5px] text-urgent" role="alert">
-          {fill(stopped, plugin.name)}
-        </p>
+        <div className="flex shrink-0 items-center gap-3 px-4 py-1.5">
+          <p className="m-0 text-[12.5px] text-urgent" role="alert">
+            {fill(stopped, plugin.name)}
+          </p>
+          {stopped === "pluginBlockStoppedKept" && (
+            <button
+              type="button"
+              className={mild}
+              onClick={() =>
+                void copied(left.current).then(
+                  () => {
+                    setTaken(true);
+                    freed.current();
+                  },
+                  () => undefined,
+                )
+              }
+            >
+              {t(taken ? "asideCopied" : "copyIt")}
+            </button>
+          )}
+        </div>
       )}
       <div ref={room} className="min-h-0 flex-1" />
       {proposed !== null && (
