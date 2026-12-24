@@ -274,6 +274,8 @@ fn created(state: &State, record: &Installed, args: &Value) -> Result<Planned, F
             list,
             date: day.0.map(spec),
             deadline: deadline.0.map(spec),
+            // A plugin is no assistant: what it adds is for whoever uses it, as if they had written it down.
+            for_person: true,
             ..TaskAdd::new(title.as_str(), state.next_task_order())
         },
     }];

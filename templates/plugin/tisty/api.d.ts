@@ -2054,10 +2054,10 @@ export interface TistyMethods {
   /**
    * Moves an entry from a document written by entries, such as the ideas, to a task, another
    * document or the diary. It is written there first and taken off here next, so it may be in both
-   * places, never in none: removed says which. A task also needs tasks.write. Through an official
-   * plugin it stays the person's own word; through any other it is told as the plugin's. Another
-   * plugin may take it only to a document that already has ideas. Permission `docs.write` (medium).
-   * Since 1.0.
+   * places, never in none: removed says which. A task also needs tasks.write, and is the person's.
+   * Through an official plugin it stays the person's own word; through any other it is told as the
+   * plugin's. Another plugin may take it only to a document that already has ideas. Permission
+   * `docs.write` (medium). Since 1.0.
    */
   "docs.moveEntry": { args: DocsMoveEntryArgs; value: EntryMoved };
   /**
@@ -2273,19 +2273,22 @@ export interface TistyMethods {
    */
   "tasks.listLists": { args: TasksListListsArgs; value: ListOfListCard };
   /**
-   * Creates a task in a list the plugin reaches. Tisty writes it as this computer's agent and tells
-   * the person. Permission `tasks.write` (medium). Since 1.0.
+   * Creates a task of the person's in a list the plugin reaches. From then on the plugin only
+   * leaves notes on it, as on any other of theirs. Tisty writes it as this computer's agent, signed
+   * by the plugin, and tells the person. Permission `tasks.write` (medium). Since 1.0.
    */
   "tasks.create": { args: TasksCreateArgs; value: TaskWritten };
   /**
-   * Changes the title, the days or the list of a task an assistant owns. What is left out stays as
-   * it was. Asking for what it already says writes nothing. Tisty writes it as this computer's
-   * agent and tells the person. Permission `tasks.write` (medium). Since 1.0.
+   * Changes the title, the days or the list of a task an assistant owns. On one of the person's it
+   * answers denied, also on those the plugin created. What is left out stays as it was. Asking for
+   * what it already says writes nothing. Tisty writes it as this computer's agent and tells the
+   * person. Permission `tasks.write` (medium). Since 1.0.
    */
   "tasks.update": { args: TasksUpdateArgs; value: TaskWritten };
   /**
-   * Adds, ticks and unticks the steps of a task an assistant owns. All in one go, or nothing.
-   * Permission `tasks.write` (medium). Since 1.0.
+   * Adds, ticks and unticks the steps of a task an assistant owns. On one of the person's it
+   * answers denied, also on those the plugin created. All in one go, or nothing. Permission
+   * `tasks.write` (medium). Since 1.0.
    */
   "tasks.updateSteps": { args: TasksUpdateStepsArgs; value: TaskWritten };
   /**

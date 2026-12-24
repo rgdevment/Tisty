@@ -92,6 +92,12 @@ impl Room {
         crate::held(&self.session).state.tasks[&id].clone()
     }
 
+    fn persons(&self, said: &Value) -> bool {
+        !crate::held(&self.session)
+            .state
+            .agents_own(&self.task(said))
+    }
+
     fn tasks(&self) -> usize {
         crate::held(&self.session).state.tasks.len()
     }
@@ -168,6 +174,10 @@ fn an_idea_moved_to_a_task_leaves_the_sheet_and_answers_with_the_task() {
         assert_eq!(task.title, "Second idea");
         assert_eq!(written.said["title"], "Second idea");
         assert_eq!(task.list, Some(list));
+        assert!(
+            room.persons(&written.said),
+            "a task is of whoever had the idea"
+        );
         assert_eq!(room.tasks(), 1);
         assert_eq!(room.body(&sheet), LEFT);
         assert_eq!(written.said["removed"], true);

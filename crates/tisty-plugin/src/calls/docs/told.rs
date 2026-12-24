@@ -354,7 +354,7 @@ impl Described for DocsUnflag {
 impl Described for DocsMoveEntry {
     const TEXT: Text = Text {
         summary: "Moves an entry from a document written by entries, such as the ideas, to a task, another document or the diary.",
-        description: "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write. Through an official plugin it stays the person's own word; through any other it is told as the plugin's. Another plugin may take it only to a document that already has ideas.",
+        description: "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write, and is the person's. Through an official plugin it stays the person's own word; through any other it is told as the plugin's. Another plugin may take it only to a document that already has ideas.",
         who: Who::Tisty,
         since: "1.0",
         result: "moved",

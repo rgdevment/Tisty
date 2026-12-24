@@ -7519,7 +7519,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write. Through an official plugin it stays the person's own word; through any other it is told as the plugin's. Another plugin may take it only to a document that already has ideas.",
+      "description": "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write, and is the person's. Through an official plugin it stays the person's own word; through any other it is told as the plugin's. Another plugin may take it only to a document that already has ideas.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -12167,7 +12167,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Tisty writes it as this computer's agent and tells the person.",
+      "description": "From then on the plugin only leaves notes on it, as on any other of theirs. Tisty writes it as this computer's agent, signed by the plugin, and tells the person.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -12271,7 +12271,7 @@
           "$ref": "#/components/schemas/TaskWritten"
         }
       },
-      "summary": "Creates a task in a list the plugin reaches.",
+      "summary": "Creates a task of the person's in a list the plugin reaches.",
       "tags": [
         {
           "name": "tasks"
@@ -12305,7 +12305,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "What is left out stays as it was. Asking for what it already says writes nothing. Tisty writes it as this computer's agent and tells the person.",
+      "description": "On one of the person's it answers denied, also on those the plugin created. What is left out stays as it was. Asking for what it already says writes nothing. Tisty writes it as this computer's agent and tells the person.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -12441,7 +12441,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "All in one go, or nothing.",
+      "description": "On one of the person's it answers denied, also on those the plugin created. All in one go, or nothing.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
