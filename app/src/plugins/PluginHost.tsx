@@ -53,7 +53,7 @@ import { tended } from "./tended";
 import { useThemeChosen, wearTheme } from "./theming";
 import { readTrees } from "./trees";
 import { useSleepers } from "./useSleepers";
-import { askWent, tellWent } from "./went";
+import { wentSeen } from "./went";
 import { told, toldDoc } from "./wrote";
 
 interface Props {
@@ -271,9 +271,8 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
     void openedWith(load)
       .catch((): readonly OpenPlugin[] => [])
       .then(async (open) => {
-        // Told first, so once the list is in it is known whether what is missing from it was turned off by the person.
-        const went = await askWent();
-        if (live) tellWent(went);
+        // So once the list is in it is known whether what is missing from it was turned off by the person.
+        await wentSeen();
         return inTurn(open);
       })
       .finally(() => {

@@ -2,16 +2,25 @@ import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OpenPlugin } from "../api/pluginOpened";
 
-const ipc = vi.hoisted(() => ({ calls: [] as string[], refuse: false }));
+const ipc = vi.hoisted(() => ({
+  calls: [] as string[],
+  refuse: false,
+  went: undefined as (() => Promise<string[]>) | undefined,
+}));
 const heard = vi.hoisted(() => new Map<string, boolean>());
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string, args?: { id?: string }) => {
     if (cmd.startsWith("plugin_items") || cmd === "plugin_trees") return Promise.resolve([]);
     if (cmd === "plugin_runs") return Promise.resolve([]);
+    if (cmd === "officials_went" && ipc.went) return ipc.went();
     ipc.calls.push(args?.id ? `${cmd} ${args.id}` : cmd);
     return ipc.refuse ? Promise.reject({ code: "unwritable" }) : Promise.resolve(null);
   },
+}));
+vi.mock("../featureFlags", async (original) => ({
+  ...(await original<typeof import("../featureFlags")>()),
+  PLUGINS: true,
 }));
 vi.mock("../plugins/frame", async (original) => ({
   ...(await original<typeof import("../plugins/frame")>()),
@@ -30,9 +39,10 @@ vi.mock("../plugins/frame", async (original) => ({
 }));
 
 import type { PluginFrame } from "../plugins/frame";
-import { setOpen } from "../plugins/host";
+import { setOpen, useHosted } from "../plugins/host";
 import PluginHost from "../plugins/PluginHost";
 import { QUIET_FOR_MS, STARTS_WITHIN_MS, started } from "../plugins/starting";
+import { hasWent, seeWent, tellWent, WENT_WITHIN_MS } from "../plugins/went";
 
 const last = () => ipc.calls[ipc.calls.length - 1];
 const one = (id: string, commands = true): OpenPlugin => ({
@@ -47,7 +57,14 @@ const one = (id: string, commands = true): OpenPlugin => ({
   },
 });
 
+const seen: boolean[][] = [];
+function Watching() {
+  seen.push([useHosted().loaded, hasWent("diagrams")]);
+  return null;
+}
+
 beforeEach(() => {
+  seen.length = 0;
   ipc.calls.length = 0;
   ipc.refuse = false;
   heard.clear();
@@ -55,6 +72,10 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   setOpen(null);
+  ipc.went = undefined;
+  tellWent([]);
+  void seeWent();
+  ipc.calls.length = 0;
 });
 
 describe("the start of the plugins", () => {
@@ -72,6 +93,47 @@ describe("the start of the plugins", () => {
       "plugin_loaded",
       "plugins_opened",
     ]);
+  });
+
+  it("is not told open until it is known which the person turned off", async () => {
+    let answers = (_: string[]) => {};
+    ipc.went = () =>
+      new Promise((done) => {
+        answers = done;
+      });
+    void seeWent();
+    render(
+      <>
+        <PluginHost load={async () => []} />
+        <Watching />
+      </>,
+    );
+    await new Promise((done) => setTimeout(done, 20));
+    expect(ipc.calls).toEqual([]);
+
+    answers(["diagrams"]);
+    await waitFor(() => expect(ipc.calls).toEqual(["plugins_opened"]));
+    expect(seen).toEqual([
+      [false, false],
+      [true, true],
+    ]);
+  });
+
+  it("goes on when that is never answered or fails", async () => {
+    for (const lost of [
+      () => new Promise<string[]>(() => {}),
+      () => Promise.reject(new Error("no")),
+    ]) {
+      ipc.calls.length = 0;
+      ipc.went = lost;
+      void seeWent();
+      heard.set("first-one", true);
+      render(<PluginHost load={async () => [one("first-one")]} />);
+      await waitFor(() => expect(last()).toBe("plugins_opened"), { timeout: 2 * WENT_WITHIN_MS });
+      expect(ipc.calls).toContain("mounted first-one");
+      cleanup();
+      setOpen(null);
+    }
   });
 
   it("does not bring the second while the first has not started", async () => {

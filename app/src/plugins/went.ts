@@ -23,7 +23,19 @@ export const askWent = (): Promise<readonly Official[]> =>
     .then((said) => said ?? went)
     .catch(() => went);
 
-export const seeWent = (): Promise<void> => askWent().then(tellWent);
+let seen: Promise<void> = Promise.resolve();
+
+export const seeWent = (): Promise<void> => {
+  seen = askWent().then(tellWent);
+  return seen;
+};
+
+// The plugins never wait for this answer longer than it: one that is lost must not keep them from opening.
+export const WENT_WITHIN_MS = 1_000;
+
+/** Settles once the last answer asked for is known, or is late. It asks for nothing. */
+export const wentSeen = (): Promise<void> =>
+  Promise.race([seen, new Promise<void>((done) => setTimeout(done, WENT_WITHIN_MS))]);
 
 export const useAllWent = (): readonly Official[] =>
   useSyncExternalStore(
