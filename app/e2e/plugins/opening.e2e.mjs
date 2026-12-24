@@ -7,12 +7,15 @@ import { slowed, told } from "./slow.mjs";
 
 const run = driving("plugin-opening");
 const OPENING = "Abriendo…";
+const PLUGIN = "opening-views";
 
-const opened = async (title) => (await run.browser.$(`//button[.//span[text()="${title}"]]`)).click();
+// By its tooltip, which it also has in a folded sidebar, where only its icon is drawn: a small screen opens it so.
+const entry = (title) => run.browser.$(`button[title^="${title}"]`);
+const opened = async (title) => (await entry(title)).click();
 const headers = (title) =>
   run.browser.execute((one) => document.querySelectorAll(`section[aria-label="${one}"] header`).length, title);
 const inPage = async (work) => {
-  const frame = await run.browser.$('iframe[aria-label="opening-views"]');
+  const frame = await run.browser.$(`iframe[aria-label="${PLUGIN}"]`);
   await frame.waitForExist({ timeout: SLOW });
   await run.browser.switchFrame(frame);
   try {
@@ -29,7 +32,7 @@ describe("a view of any plugin as it opens", { concurrency: false }, () => {
     await run.close();
     installed(run.home, "opening");
     await run.open();
-    await seen(run.browser, "Vista entera");
+    await (await entry("Vista entera")).waitForDisplayed({ timeout: SLOW });
   });
   afterEach(run.shot);
   after(run.done);
@@ -38,14 +41,14 @@ describe("a view of any plugin as it opens", { concurrency: false }, () => {
     await slowed(run.browser, 0);
     await opened("Vista entera");
     await seen(run.browser, OPENING);
-    assert.deepEqual((await told(run.browser)).sort(), ["docs.list", "links.getNetwork"]);
+    assert.deepEqual((await told(run.browser, PLUGIN)).sort(), ["docs.list", "links.getNetwork"]);
 
     await gone(run.browser, OPENING);
     await inPage(() => seen(run.browser, "Tiene 2 respuestas"));
 
     assert.equal(await headers("Vista entera"), 0, "Tisty drew a header over the page's own");
     await seen(run.browser, "Lo muestra Opening views");
-    assert.deepEqual((await told(run.browser)).sort(), ["docs.list", "links.getNetwork"], "a read was made twice");
+    assert.deepEqual((await told(run.browser, PLUGIN)).sort(), ["docs.list", "links.getNetwork"], "a read was made twice");
   });
 
   it("says it is opening while a view that asks for nothing is slow to read, under Tisty's header", async () => {
