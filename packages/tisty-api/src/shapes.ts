@@ -192,7 +192,10 @@ export type EventKind =
   | "docs"
   /** What links what. */
   | "links"
-  /** A round of the sync brought something. */
+  /**
+   * A round of the sync brought something, or the person let AI assistants in Tisty or shut them
+   * out, as doorOpen tells in agents.check.
+   */
   | "sync";
 
 /** What a server answered. */

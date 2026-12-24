@@ -3051,6 +3051,7 @@
   "plugin": "Complemento",
   "palettePlugins": "Complementos",
   "pluginNoAnswer": "{{name}} no lo hizo. Inténtalo de nuevo en un momento.",
+  "pluginNotDone": "{{name}} no lo hizo. {{other}}",
   "paletteDiary": "Hoy en el Diario",
   "paletteWhole": "Cambiar entre Enriquecido y Markdown",
   "paletteNothing": "Nada se llama así. Prueba con otra palabra.",

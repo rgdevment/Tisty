@@ -3051,6 +3051,7 @@
   "plugin": "Plugin",
   "palettePlugins": "Plugins",
   "pluginNoAnswer": "{{name}} did not do it. Try again in a moment.",
+  "pluginNotDone": "{{name}} did not do it. {{other}}",
   "paletteDiary": "Today in the Diary",
   "paletteWhole": "Switch between Rich text and Markdown",
   "paletteNothing": "Nothing goes by that name. Try another word.",
