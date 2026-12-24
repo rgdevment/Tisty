@@ -11,7 +11,7 @@ workspace = true
 
 [features]
 contract = ["dep:schemars"]
-# Takes a seal over one of Tisty's own ids, which a running Tisty refuses: only tisty-officials turns it on.
+# Downloads an official for a build to carry, which no running Tisty does: only tisty-officials turns it on.
 officials = []
 
 # What a plugin may ask for and who vouches for it: data alone, so nothing here loads or runs a plugin.

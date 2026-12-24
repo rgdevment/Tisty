@@ -621,3 +621,44 @@ fn one_by_another_author_never_takes_its_place() {
         Err(Refusal::OtherAuthor("Ana".to_owned()))
     );
 }
+
+fn own(version: &str, permissions: &[&str], sealed: bool) -> Admission {
+    let mut admission = admitted(
+        "agents",
+        version,
+        permissions,
+        Provenance::ReviewedToChangeTisty,
+    );
+    admission.sealed_by = sealed.then(|| "a".repeat(64));
+    admission
+}
+
+#[test]
+fn one_of_tistys_own_goes_back_only_where_neither_has_a_seal() {
+    let a = perm("store.own", true);
+    for (was, next, goes_back) in [
+        (false, false, true),
+        (false, true, false),
+        (true, false, false),
+        (true, true, false),
+    ] {
+        let was = installed(&own("2.0.0", &[&a], was), Path::All);
+        let back = update(&was, &own("1.0.0", &[&a], next));
+        let same = update(&was, &own("2.0.0", &[&a], next));
+        let ahead = update(&was, &own("3.0.0", &[&a], next));
+
+        assert_eq!(back.is_ok(), goes_back, "{was:?}");
+        assert_eq!(same, Err(Refusal::NotNewer("2.0.0".to_owned())));
+        assert_eq!(ready(ahead).version, "3.0.0");
+    }
+}
+
+#[test]
+fn one_of_tistys_own_from_the_index_waits_for_an_answer_to_what_it_newly_asks() {
+    let (a, b) = (perm("store.own", true), perm("tasks.write", true));
+    let was = installed(&own("1.0.0", &[&a], false), Path::All);
+    let next = own("1.1.0", &[&a, &b], true);
+
+    assert_eq!(ids(&paused(update(&was, &next)).asks), ["tasks.write"]);
+    assert!(news(&was, &next).answered(&[], &[]).is_err());
+}

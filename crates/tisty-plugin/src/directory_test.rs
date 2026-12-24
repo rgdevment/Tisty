@@ -322,6 +322,30 @@ fn an_entry_under_a_reserved_id_or_a_name_of_tistys_is_left_out_and_a_language_s
 }
 
 #[test]
+fn the_five_that_come_with_tisty_are_let_in_whatever_their_name_and_no_other_of_its_ids_is() {
+    let ours = crate::bundled::OFFICIALS.map(entry);
+    let kept = crate::RESERVED_IDS.iter().copied();
+    let others: Vec<Entry> = kept
+        .filter(|id| !crate::bundled::OFFICIALS.contains(id))
+        .chain(["tisty-notes", "tisty-agents"])
+        .map(entry)
+        .collect();
+    assert!(!others.is_empty());
+
+    let left = opened_with([ours.to_vec(), others].concat())
+        .unwrap()
+        .entries;
+
+    let ids: Vec<&str> = left.iter().map(|one| one.id.as_str()).collect();
+    assert_eq!(ids, crate::bundled::OFFICIALS);
+    let named = opened_with(vec![Entry {
+        name: "Diary".to_owned(),
+        ..entry("diary")
+    }]);
+    assert_eq!(named.unwrap().entries.len(), 1);
+}
+
+#[test]
 fn an_entry_with_a_bad_id_is_refused() {
     assert_eq!(
         refused_entry(|one| one.id = "Kanban Board".to_owned()),
@@ -903,13 +927,6 @@ fn a_key_past_its_time_signs_no_index_and_a_clock_put_back_does_not_help_it() {
 }
 
 #[test]
-fn an_index_never_offers_one_of_tistys_own() {
-    let opened = opened_with(vec![entry("brainsty"), entry("kanban-board")]).unwrap();
-
-    assert_eq!(opened.entries, vec![entry("kanban-board")]);
-}
-
-#[test]
 fn a_seal_is_beside_its_package() {
     assert_eq!(
         seal_of("https://example.com/a.zip"),
@@ -1094,4 +1111,25 @@ fn it_says_whether_the_newer_one_asks_for_more_and_when_only_its_package_can_tel
         ),
         Some(true)
     );
+}
+
+#[test]
+fn one_of_tistys_own_is_looked_for_in_the_index_like_any_other() {
+    let own = |version: &str| crate::record::Installed {
+        id: "brainsty".to_owned(),
+        provenance: crate::trust::Provenance::ReviewedToChangeTisty,
+        ..from_the_index(version, &[])
+    };
+    let all = Entry {
+        versions: ["1.2.0", "1.3.0"].map(release).to_vec(),
+        ..entry("brainsty")
+    };
+    let directory = opened_without(vec![all], vec![gone("brainsty", &["1.3.0"])]).unwrap();
+    let ahead = |version: &str| {
+        crate::update::ahead(&own(version), &directory, &windows()).map(|one| one.version)
+    };
+
+    assert_eq!(ahead("1.0.0").as_deref(), Some("1.2.0"));
+    assert_eq!(ahead("1.2.0"), None);
+    assert_eq!(ahead("9.0.0"), None, "the index never brings an older one");
 }

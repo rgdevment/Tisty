@@ -29,6 +29,7 @@ fn no_key_of_the_samples_is_ever_compiled_in() {
         &SAMPLES.community,
         &SAMPLES.next,
         &SAMPLES.officials,
+        &SAMPLES.next_officials,
     ] {
         let key = serde_json::to_string(key).unwrap();
         assert!(!ROOTS.contains(&key) && !LIST.contains(key.trim_matches('"')));
@@ -36,7 +37,7 @@ fn no_key_of_the_samples_is_ever_compiled_in() {
 }
 
 #[test]
-fn with_the_keys_compiled_in_no_seal_makes_a_plugin_one_of_tistys_own() {
+fn with_the_keys_compiled_in_no_other_key_makes_a_plugin_one_of_tistys_own() {
     let keys = keys::opened(super::list().unwrap(), super::roots().unwrap()).unwrap();
     let trust = Trust {
         keys: Some(&keys),
@@ -44,10 +45,15 @@ fn with_the_keys_compiled_in_no_seal_makes_a_plugin_one_of_tistys_own() {
     };
 
     for id in RESERVED_IDS.iter().copied().chain(["tisty-notes"]) {
-        assert_eq!(
-            vouched(&package(id, "1.0.0", b"x"), Some(&seal("posing")), trust),
-            Err(Refusal::Seal(SealFault::Reserved)),
-            "{id}"
-        );
+        assert_eq!(keys.key_of(id), keys.officials.as_ref(), "{id}");
+        assert_ne!(keys.key_of(id), keys.community.as_ref(), "{id}");
+        for by in ["posing", "own", "own-later"] {
+            assert_eq!(
+                vouched(&package(id, "1.0.0", b"x"), Some(&seal(by)), trust),
+                Err(Refusal::Seal(SealFault::Broken)),
+                "{id} by {by}"
+            );
+        }
     }
+    assert_eq!(keys.key_of("kanban-board"), keys.community.as_ref());
 }

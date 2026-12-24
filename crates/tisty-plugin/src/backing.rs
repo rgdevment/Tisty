@@ -31,13 +31,13 @@ pub struct Against<'a> {
 
 impl Backing {
     fn says(&self, package: &Package, against: &Against<'_>) -> Option<Provenance> {
+        let manifest = manifest::read_again(package.manifest()).ok()?;
         let then = keys::opened(&self.keys, against.roots?).ok()?;
-        let key = then.community.as_ref()?;
+        let key = then.key_of(&manifest.id)?;
         let now = against.keys?;
         if now.has_revoked(&key.print()?) || now.has_taken_back(&package.print()) {
             return None;
         }
-        let manifest = manifest::read_again(package.manifest()).ok()?;
         said_by(key, &manifest, package, &self.seal).ok()
     }
 }
@@ -49,23 +49,24 @@ pub fn backs(
     against: &Against<'_>,
 ) -> bool {
     let (id, print) = (record.id.as_str(), package.print());
-    let named = manifest::read_again(package.manifest()).is_ok_and(|one| one.name == record.name);
+    let named = manifest::read_again(package.manifest())
+        .is_ok_and(|one| one.id == record.id && one.name == record.name);
     if print != record.print || !named {
         return false;
     }
     let reserved = reserved(id);
+    let sealed = || kept.and_then(|one| one.says(package, against));
     match record.provenance {
         Provenance::Loose => {
             !reserved && !against.keys.is_some_and(|keys| keys.has_taken_back(&print))
         }
         Provenance::Listed | Provenance::Reviewed => {
-            !reserved
-                && kept
-                    .and_then(|one| one.says(package, against))
-                    .is_some_and(|found| found >= record.provenance)
+            !reserved && sealed().is_some_and(|found| found >= record.provenance)
         }
         Provenance::ReviewedToChangeTisty => {
-            reserved && against.prints.contains(&(id, print.as_str()))
+            reserved
+                && (against.prints.contains(&(id, print.as_str()))
+                    || sealed() == Some(Provenance::ReviewedToChangeTisty))
         }
     }
 }
@@ -99,8 +100,11 @@ impl<'a> Judge<'a> {
     }
 
     pub fn backs(&self, record: &Installed, package: &Package) -> bool {
-        // Checking a signature is slow, so the keys are opened once for every plugin and only when one of them is not Tisty's own.
-        let own = record.provenance == Provenance::ReviewedToChangeTisty;
+        // Checking a signature is slow, so the keys are opened once for every plugin and only when one of them did not come with this Tisty.
+        let own = record.provenance == Provenance::ReviewedToChangeTisty
+            && self
+                .prints
+                .contains(&(record.id.as_str(), record.print.as_str()));
         let sealed = !own && record.provenance != Provenance::Loose;
         let against = Against {
             roots: self.roots,

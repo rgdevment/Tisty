@@ -101,8 +101,9 @@ pub fn settle(package: &Package, prints: Prints<'_>, before: Before<'_>) -> Sett
             Ok(Update::Paused(paused)) => Settled::Paused(paused),
             // Other bytes under the same version is a bundle that forgot its bump: said, not kept quiet.
             Err(Refusal::NotNewer(version))
-                if Version::parse(&was.version)
-                    .is_ok_and(|one| one == admission.manifest().version) =>
+                if was.sealed_by.is_none()
+                    && Version::parse(&was.version)
+                        .is_ok_and(|one| one == admission.manifest().version) =>
             {
                 Settled::Refused(Refusal::NotNewer(version))
             }
@@ -117,6 +118,26 @@ pub fn settle(package: &Package, prints: Prints<'_>, before: Before<'_>) -> Sett
         Before::Lost => laid_down(&admission, &[]),
         Before::Removed => Settled::Declined,
     }
+}
+
+/// As `settle` over one already here. An older copy takes its place only when this Tisty can no longer open it: with its
+/// seal worth nothing, it is no better than one the installer of another Tisty left behind.
+pub fn settle_over(
+    package: &Package,
+    prints: Prints<'_>,
+    was: &Installed,
+    opens: impl FnOnce() -> bool,
+) -> Settled {
+    let settled = settle(package, prints, Before::Installed(was));
+    let kept = settled == Settled::Current && was.sealed_by.is_some();
+    if !kept || was.print == package.print() || opens() {
+        return settled;
+    }
+    let bare = Installed {
+        sealed_by: None,
+        ..was.clone()
+    };
+    settle(package, prints, Before::Installed(&bare))
 }
 
 fn laid_down(admission: &Admission, more: &[Grant]) -> Settled {

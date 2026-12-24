@@ -58,26 +58,114 @@ fn the_communitys_key_says_listed_or_reviewed_and_is_remembered() {
     }
 }
 
+// Every key over every kind of id: a seal holds only where the key is the one that answers for that id.
 #[test]
-fn no_seal_makes_a_plugin_tistys_own() {
-    assert_eq!(fault(&brain(), "posing", "list"), SealFault::Reserved);
-    for provenance in [Provenance::Loose, Provenance::Listed, Provenance::Reviewed] {
+fn each_key_answers_for_its_own_ids_and_for_no_other() {
+    let later = package("tisty-notes", "1.0.0", b"x");
+    let officials = SAMPLES.officials.print();
+    let own = |by: &Option<String>| Vouched {
+        provenance: Provenance::ReviewedToChangeTisty,
+        by: by.clone(),
+    };
+    for (package, by, keys, said) in [
+        (brain(), "own", "naming-officials", Ok(own(&officials))),
+        (
+            later.clone(),
+            "own-later",
+            "naming-officials",
+            Ok(own(&officials)),
+        ),
+        (
+            brain(),
+            "own-sealed-again",
+            "officials-rotated",
+            Ok(own(&SAMPLES.next_officials.print())),
+        ),
+        (brain(), "own", "officials-rotated", Err(SealFault::Revoked)),
+        (
+            brain(),
+            "own-sealed-again",
+            "naming-officials",
+            Err(SealFault::Broken),
+        ),
+        (
+            brain(),
+            "own-listed",
+            "naming-officials",
+            Err(SealFault::Reserved),
+        ),
+        (
+            brain(),
+            "own-far-ahead",
+            "naming-officials",
+            Err(SealFault::Another),
+        ),
+        (
+            brain(),
+            "own-later",
+            "naming-officials",
+            Err(SealFault::Another),
+        ),
+        (
+            brain(),
+            "posing",
+            "naming-officials",
+            Err(SealFault::Broken),
+        ),
+        (later, "listed", "naming-officials", Err(SealFault::Broken)),
+        (brain(), "posing", "list", Err(SealFault::NoKey)),
+        (brain(), "own", "list", Err(SealFault::NoKey)),
+        (
+            kanban(),
+            "own-over-another",
+            "naming-officials",
+            Err(SealFault::Broken),
+        ),
+        (
+            kanban(),
+            "own-over-another",
+            "officials-rotated",
+            Err(SealFault::Revoked),
+        ),
+    ] {
         assert_eq!(
-            admit(&brain(), provenance),
-            Err(Refusal::ReservedId("brainsty".to_owned()))
+            check_at(&package, by, keys, NOW),
+            said.map_err(Refusal::Seal),
+            "{by} with {keys}"
         );
     }
 }
 
 #[test]
-fn an_id_that_starts_as_tisty_s_own_takes_no_seal() {
-    let later = package("tisty-notes", "1.0.0", b"x");
-
-    assert_eq!(fault(&later, "listed", "list"), SealFault::Reserved);
+fn a_seal_of_tistys_own_runs_out_and_is_taken_back_like_any_other() {
     assert_eq!(
-        admit(&later, Provenance::Reviewed),
-        Err(Refusal::ReservedId("tisty-notes".to_owned()))
+        check_at(&brain(), "own", "naming-officials", UNTIL + 1),
+        Err(Refusal::Seal(SealFault::Expired))
     );
+    let keys = Keys {
+        packages: vec![brain().print()],
+        ..list("naming-officials")
+    };
+    let trust = Trust {
+        keys: Some(&keys),
+        now: NOW,
+    };
+    assert_eq!(
+        vouched(&brain(), Some(&seal("own")), trust),
+        Err(Refusal::Seal(SealFault::TakenBack))
+    );
+}
+
+#[test]
+fn a_reserved_id_with_no_seal_of_tistys_is_let_in_by_nothing_less() {
+    for id in ["brainsty", "tisty-notes"] {
+        for provenance in [Provenance::Loose, Provenance::Listed, Provenance::Reviewed] {
+            assert_eq!(
+                admit(&package(id, "1.0.0", b"x"), provenance),
+                Err(Refusal::ReservedId(id.to_owned()))
+            );
+        }
+    }
 }
 
 #[test]
@@ -207,32 +295,17 @@ fn a_package_taken_back_is_refused_though_the_key_that_sealed_it_goes_on() {
 
 #[cfg(feature = "officials")]
 #[test]
-fn only_a_build_taking_in_its_own_officials_reads_a_seal_over_a_reserved_id() {
-    let keys = list("list");
+fn whoever_signs_tistys_own_takes_no_other_plugin() {
+    let keys = list("naming-officials");
     let trust = Trust {
         keys: Some(&keys),
         now: NOW,
     };
 
     assert_eq!(
-        vouched_own(&brain(), &seal("posing"), trust),
-        Ok(Vouched {
-            provenance: Provenance::Reviewed,
-            by: SAMPLES.community.print()
-        })
+        vouched_own(&brain(), &seal("own"), trust),
+        vouched(&brain(), Some(&seal("own")), trust)
     );
-    assert_eq!(fault(&brain(), "posing", "list"), SealFault::Reserved);
-}
-
-#[cfg(feature = "officials")]
-#[test]
-fn a_plugin_of_the_community_is_never_taken_for_one_of_tistys_own() {
-    let keys = list("list");
-    let trust = Trust {
-        keys: Some(&keys),
-        now: NOW,
-    };
-
     assert!(vouched(&kanban(), Some(&seal("reviewed")), trust).is_ok());
     assert_eq!(
         vouched_own(&kanban(), &seal("reviewed"), trust),

@@ -23,6 +23,7 @@ pub struct Samples {
     pub community: Key,
     pub next: Key,
     pub officials: Key,
+    pub next_officials: Key,
     pub ed25519: Key,
     pub signed: BTreeMap<String, Sealed>,
 }
@@ -141,8 +142,15 @@ fn makes_the_samples() {
     let made = Made {
         at: tempfile::tempdir().unwrap(),
     };
-    let [main, spare, community, next, officials] =
-        ["main", "spare", "community", "next", "officials"].map(|name| made.key(name, &[]));
+    let [main, spare, community, next, officials, next_officials] = [
+        "main",
+        "spare",
+        "community",
+        "next",
+        "officials",
+        "next-officials",
+    ]
+    .map(|name| made.key(name, &[]));
     let ed25519 = made.key("ed25519", &["-E"]);
     let roots = Roots { main, spare };
     let mut signed = BTreeMap::new();
@@ -204,6 +212,19 @@ fn makes_the_samples() {
             },
         ),
     );
+    keep(
+        "officials-rotated",
+        "main",
+        keys::to_sign(
+            &roots.main,
+            &Keys {
+                serial: 6,
+                officials: Some(next_officials.clone()),
+                revoked: vec![officials.clone()],
+                ..first.clone()
+            },
+        ),
+    );
     keep("list-ed25519", "ed25519", keys::to_sign(&ed25519, &first));
     keep("not-a-root", "next", keys::to_sign(&roots.main, &rotated));
     let mut later = serde_json::to_value(&first).unwrap();
@@ -215,11 +236,12 @@ fn makes_the_samples() {
         worded("tisty.plugin.keys.v1", &roots.main, later),
     );
 
-    let sealing = |by: &Key, level: Level, id: &str| {
-        let package = package(id, "1.0.0", b"x");
+    let sealing_at = |by: &Key, level: Level, id: &str, version: &str| {
+        let package = package(id, version, b"x");
         let said = manifest::read(package.manifest()).unwrap();
         trust::to_sign(by, level, &said, &package)
     };
+    let sealing = |by: &Key, level: Level, id: &str| sealing_at(by, level, id, "1.0.0");
     keep(
         "listed",
         "community",
@@ -237,13 +259,38 @@ fn makes_the_samples() {
     );
     keep(
         "own-listed",
-        "community",
-        sealing(&community, Level::Listed, "brainsty"),
+        "officials",
+        sealing(&officials, Level::Listed, "brainsty"),
     );
     keep(
         "own",
         "officials",
         sealing(&officials, Level::Reviewed, "brainsty"),
+    );
+    keep(
+        "own-far-ahead",
+        "officials",
+        sealing_at(&officials, Level::Reviewed, "brainsty", "99.0.0"),
+    );
+    keep(
+        "own-far-behind",
+        "officials",
+        sealing_at(&officials, Level::Reviewed, "brainsty", "0.0.1"),
+    );
+    keep(
+        "own-later",
+        "officials",
+        sealing(&officials, Level::Reviewed, "tisty-notes"),
+    );
+    keep(
+        "own-over-another",
+        "officials",
+        sealing(&officials, Level::Reviewed, "kanban-board"),
+    );
+    keep(
+        "own-sealed-again",
+        "next-officials",
+        sealing(&next_officials, Level::Reviewed, "brainsty"),
     );
     keep(
         "listed-ed25519",
@@ -282,6 +329,7 @@ fn makes_the_samples() {
         community,
         next,
         officials,
+        next_officials,
         ed25519,
         signed,
     };

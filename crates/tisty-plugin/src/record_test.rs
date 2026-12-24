@@ -84,6 +84,18 @@ fn only_a_reserved_id_under_tistys_own_key_is_official() {
 }
 
 #[test]
+fn only_the_five_get_what_comes_with_being_carried_whatever_else_is_official() {
+    let own = |id| record(id, "1.0.0", Provenance::ReviewedToChangeTisty);
+    for id in crate::bundled::OFFICIALS {
+        assert!(own(id).is_official() && own(id).came_with_tisty(), "{id}");
+    }
+    for id in ["tisty", "tisty-notes"] {
+        assert!(own(id).is_official() && !own(id).came_with_tisty(), "{id}");
+    }
+    assert!(!record("agents", "1.0.0", Provenance::Reviewed).came_with_tisty());
+}
+
+#[test]
 fn reach_serializes_in_lowercase_and_reads_back() {
     let list = Reach::List("Work".to_owned());
     assert_eq!(serde_json::to_string(&list).unwrap(), r#"{"list":"Work"}"#);
