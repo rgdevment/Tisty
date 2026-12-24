@@ -53,7 +53,7 @@ const drawn = vi.hoisted(() => ({
   gl: {
     useProgram: (_: unknown) => undefined,
     getUniformLocation: (_: unknown, name: string) => name,
-    uniform4f: () => undefined,
+    uniform4f: (..._: unknown[]): void => undefined,
   },
   scheduled: 0,
 }));
@@ -442,6 +442,7 @@ describe("the drawing of the network", () => {
     drawing.heed(hands);
     const turn = { yaw: 1.3, pitch: 0.4 };
     drawing.turn(turn);
+    rendered();
     drawn.gl.useProgram({} as never);
     expect(drawing.turned()).toBe(true);
     const places = [0, 1, 2].map((n) => ({ x: 0.5 + n * 0.01, y: 0.5 }));
@@ -461,6 +462,26 @@ describe("the drawing of the network", () => {
     expect(front).not.toBe(back);
     expect(hands.pick).toHaveBeenCalledWith(front);
     expect(hands.open).toHaveBeenCalledWith(back);
+  });
+
+  it("turns the network by the places sigma drew, though a resize left them raw as the turn began", () => {
+    drawn.raw = true;
+    const drawing = drawNetwork(document.body, network, spots, () => undefined, light, "Inter");
+    const shape = vi.spyOn(drawn.gl, "uniform4f");
+    const radius = () => {
+      drawn.gl.useProgram({} as never);
+      return shape.mock.calls.filter(([at]) => at === "u_globeShape").pop()?.[2];
+    };
+
+    drawing.turn({ yaw: 1, pitch: 0 });
+    expect(radius()).toBe(0);
+    expect(drawing.turned()).toBe(false);
+
+    drawn.raw = false;
+    rendered();
+    expect(radius()).toBeCloseTo(Math.hypot(0.25, 0.25));
+    expect(drawing.turned()).toBe(true);
+    shape.mockRestore();
   });
 
   it("waits for sigma to frame the places it was given before the camera follows a node", () => {
