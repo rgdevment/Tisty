@@ -1,13 +1,14 @@
 # Privacy policy
 
-**Last updated:** December 22, 2026
+**Last updated:** December 24, 2026
 
 ## The short version
 
-Tisty collects nothing. No account, no telemetry, no analytics, no ads and no
-crash reporting. It sends nothing of yours to a server of ours, with an
-exception that is yours to make: a document you choose to share by link goes,
-sealed, to Folio, when Folio has opened for new documents.
+There is no account and there are no ads. Today Tisty sends no usage statistics
+and no crash reports of its own, and if that ever changes it will ask you first.
+It sends nothing of yours to a server of ours, with an exception that is yours to
+make: a document you choose to share by link goes, sealed, to Folio, when Folio
+has opened for new documents.
 
 On its own, it checks whether a newer version exists: it downloads a small file
 and its two signatures, saying only which version it runs. Syncing with a cloud
@@ -34,8 +35,8 @@ Since 1.36, what Tisty keeps in any of those three can be encrypted with a
 too runs only if you turn it on, and what it hides and what it does not is
 described below.
 
-That is not a policy promise you have to take on trust — it is a property of
-the code, which is [public and auditable](https://github.com/rgdevment/Tisty).
+What Tisty does today is not something you have to take on trust — it is a
+property of the code, which is [public and auditable](https://github.com/rgdevment/Tisty).
 Run a network monitor against it if you like.
 
 ## The part that is not "everything stays local"

@@ -88,8 +88,8 @@ earlier release does not receive them. Always use the
 
 ## What the design protects
 
-- **The data never leaves your machine unless you tell it to.** No account, no
-  telemetry. Nothing you keep reaches a service of ours unless you press Share
+- **The data never leaves your machine unless you tell it to.** There is no
+  account. Nothing you keep reaches a service of ours unless you press Share
   on a document; then that document reaches Folio sealed, so nothing readable
   sits on our side to breach. On its own, Tisty checks for a newer version, when
   it opens and through the day, with a GET for a version manifest and one for
