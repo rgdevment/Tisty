@@ -16,13 +16,19 @@ const draw = () => drawList(list, words());
 
 async function read() {
   const tasks: TaskCard[] = [];
-  const first = list.tasks === null;
+  const { tasks: before, trouble: mended } = list;
+  // Reading mends what went wrong before it, and not a task that was not opened meanwhile.
+  const showRead = () =>
+    show({
+      tasks: byDeadline(tasks),
+      trouble: list.trouble === mended ? null : list.trouble,
+    });
   try {
     for await (const some of openTasks()) {
       tasks.push(...some);
-      if (first) show({ tasks: byDeadline(tasks), trouble: null });
+      if (before === null) showRead();
     }
-    show({ tasks: byDeadline(tasks), trouble: null });
+    showRead();
   } catch (error) {
     tell(error, words().failed, refresh);
   }

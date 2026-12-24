@@ -16,7 +16,7 @@ const TAKES = {
 const LAYERS = Object.keys(TAKES);
 const PAGE = [...LAYERS, "sdk"];
 const CODE = /\.[cm]?[jt]sx?$/;
-const BRIDGE = String.raw`["'][^"']*sdk\/bridge(?:\.ts)?["']`;
+const BRIDGE = String.raw`["'][^"']*sdk\/bridge(?:\.[cm]?[jt]s)?["']`;
 const FROM_BRIDGE = new RegExp(String.raw`\b(import|export)\s*(\*(?:\s*as\s+[\w$]+)?|\{[^}]*\})\s*from\s*${BRIDGE}`, "g");
 const LATER_BRIDGE = new RegExp(String.raw`\bimport\s*\(\s*${BRIDGE}`);
 const COMMENTS = /\/\*[\s\S]*?\*\/|\/\/.*$/gm;
@@ -43,7 +43,7 @@ function callTaken(name, from, code) {
 
 // A name the file gives to something of its own is not the page's: a rule may well read a document of Tisty.
 const isPages = (code, name) =>
-  new RegExp(String.raw`(?<![.\w$])${name}\.[\w$]`).test(code) && !new RegExp(String.raw`(?:\b(?:const|let|var)\s+|[({,]\s*)${name}\s*(?:[,:}=?]|\)\s*=>|of\b)`).test(code);
+  new RegExp(String.raw`(?<![.\w$])${name}\.[\w$]`).test(code) && !new RegExp(String.raw`(?:\b(?:const|let|var)\s+|[({[,]\s*)${name}\s*(?:[,:;}\]=?]|\)\s*=>|of\b)`).test(code);
 
 function screenIn(name, code) {
   const said = code.replace(COMMENTS, "");
