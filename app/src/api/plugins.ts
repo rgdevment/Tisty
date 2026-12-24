@@ -207,6 +207,10 @@ export const pluginFailed = (
   fault: string,
 ): Promise<"again" | "stopped" | "restored"> => invoke("plugin_failed", { id, fault });
 
+/** Whether it is out for failing or because the directory withdrew it, and not because the person turned it off or removed it. */
+export const pluginStoppedByTisty = (id: string): Promise<boolean> =>
+  invoke("plugin_stopped_by_tisty", { id });
+
 export const pluginWorked = (id: string): Promise<void> => invoke("plugin_worked", { id });
 
 /** What a plugin changed of one of its own entries; one it left as declared is not listed. */

@@ -2,11 +2,12 @@ use super::updates::{Open, updated};
 use super::*;
 use crate::plugin_bridge::Approved;
 
+// Its folder goes last: Windows deletes none that still holds an open store.
 struct World {
-    _tmp: tempfile::TempDir,
     session: Mutex<Session>,
     approved: Approved,
     folders: Vec<tempfile::TempDir>,
+    _tmp: tempfile::TempDir,
 }
 
 fn package_at(version: &str, author: &str, permissions: &[String]) -> tempfile::TempDir {

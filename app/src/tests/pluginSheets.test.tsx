@@ -10,7 +10,7 @@ interface Made {
   call: ReturnType<typeof vi.fn>;
   stop: ReturnType<typeof vi.fn>;
   stopped: (fault: boolean) => void;
-  lined: (work: Promise<unknown>) => void;
+  lined: (work: Promise<unknown>, method: string) => void;
 }
 const made = vi.hoisted(() => [] as Made[]);
 const ipc = vi.hoisted(() => ({
@@ -73,6 +73,7 @@ vi.mock("../plugins/frame", async (original) => {
 import * as pluginsApi from "../api/plugins";
 import { adopt, fill, t } from "../locales";
 import { setOpen } from "../plugins/host";
+import { DRAFTS, WRITES } from "../plugins/methods";
 import PluginSheet, { SheetBorder } from "../plugins/PluginSheet";
 import { useSheetHere } from "../plugins/sheets";
 import { busy, leftUnsaved, unsettled } from "../saving";
@@ -573,7 +574,7 @@ describe("PluginSheet", () => {
         <PluginSheet file="slow.md" mounted={mounted()} body="x" onFailed={() => {}} />,
       );
       let ends = () => {};
-      last().lined(new Promise<void>((done) => (ends = done)));
+      last().lined(new Promise<void>((done) => (ends = done)), "docs.append");
       view.unmount();
       const free = vi.fn();
       void busy("slow.md")?.then(free);
@@ -589,6 +590,55 @@ describe("PluginSheet", () => {
       vi.useRealTimers();
     }
   });
+});
+
+describe("a sheet left with writes still waiting", () => {
+  it.each(Object.keys(WRITES))(
+    "lets the document go at once with a %s still waiting",
+    async (method) => {
+      vi.useFakeTimers();
+      try {
+        const view = render(
+          <PluginSheet file="tasks.md" mounted={mounted()} body="x" onFailed={() => {}} />,
+        );
+        last().lined(new Promise<void>(() => undefined), method);
+        view.unmount();
+        const free = vi.fn();
+        void busy("tasks.md")?.then(free);
+
+        await vi.advanceTimersByTimeAsync(0);
+        expect(free).toHaveBeenCalled();
+        expect(last().stop).toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  it.each([...Object.keys(DRAFTS), "store.set", "store.delete"])(
+    "waits for a %s",
+    async (method) => {
+      vi.useFakeTimers();
+      try {
+        const view = render(
+          <PluginSheet file="words.md" mounted={mounted()} body="x" onFailed={() => {}} />,
+        );
+        let ends = () => {};
+        last().lined(new Promise<void>((done) => (ends = done)), method);
+        view.unmount();
+        const free = vi.fn();
+        void busy("words.md")?.then(free);
+
+        await vi.advanceTimersByTimeAsync(0);
+        expect(free).not.toHaveBeenCalled();
+        ends();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(free).toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
 });
 
 function Harness({ file }: { file: string }) {

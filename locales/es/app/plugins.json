@@ -471,6 +471,7 @@
   "pluginSaidInvalid": "El complemento pidió algo que Tisty no entiende.",
   "pluginSaidTimeout": "Tardó demasiado. Inténtalo otra vez.",
   "pluginSaidBusy": "Tisty todavía está con otra cosa de este complemento. Inténtalo en un momento.",
+  "pluginSaidHeld": "Otro programa tiene abierto o bloqueado este documento, así que no se guardó nada en él. Inténtalo de nuevo en un momento.",
   "pluginSaidFull": "Este complemento llegó al límite de lo que puede guardar, o hacer en un día.",
   "pluginSaidAgentsOff": "Los agentes están apagados en Configuración › Agentes, y sin ellos un complemento tampoco cambia tus tareas.",
   "pluginWentAgents": "El complemento Agentes está apagado o quitado, así que Tisty no escribe en los archivos de tus agentes. Se enciende en Configuración › Complementos.",
