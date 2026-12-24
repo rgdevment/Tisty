@@ -12,6 +12,7 @@ use crate::answers::agents_sync::tests::{
     put, room, snapshot,
 };
 use crate::plugin_agents::tests::{Lent, grant, hide_from_plugins, holding, lend};
+use crate::plugin_native::plugins_run_here;
 use tisty_core::Op;
 use tisty_core::agents::{Event, GLOBAL, Tools, Trigger, hook_doc};
 use tisty_plugin::manifest::{Reach, Root};
@@ -1144,31 +1145,175 @@ fn a_yes_that_comes_after_its_plugin_is_removed_writes_nothing() {
     assert_eq!(lab.all(), before);
 }
 
-#[test]
-fn taking_agents_away_leaves_what_it_wrote_outside_and_tisty_goes_on_keeping_it_up() {
+struct Kept {
+    lab: Lab,
+    rule: String,
+    wrote: Changes,
+}
+
+fn kept_up() -> Kept {
     let mut room = rules_room();
-    let file = global_rule(&mut room);
+    let rule = global_rule(&mut room);
     let lab = lab("agents", room);
     let was = lab.home();
-    let asked = lab.asks(Method::AgentsSetHere, here(&file, true)).unwrap();
+    let asked = lab.asks(Method::AgentsSetHere, here(&rule, true)).unwrap();
     lab.yes(&asked).unwrap();
     let wrote = changed(&was, &lab.home());
     assert!(!wrote.is_empty());
+    Kept { lab, rule, wrote }
+}
+
+impl Lab {
+    fn round(&self) -> agents_sync::Rounded {
+        let mut ledger = self.ledger();
+        agents_sync::round_now(&held(&self.lent.session), &self.lent.homes, &mut ledger)
+    }
+
+    fn plugins(&self) -> PathBuf {
+        held(&self.lent.session).paths.plugins()
+    }
+
+    fn taken_away(&self) {
+        let paths = held(&self.lent.session).paths.clone();
+        crate::answers::plugins::tests::installed_and_removed(&paths, &self.record);
+    }
+
+    fn turned_off_whole(&self) {
+        crate::plugin_health::turned_off(
+            &self.plugins(),
+            &crate::plugin_bridge::Approved::default(),
+            None,
+            &self.record.id,
+        )
+        .unwrap();
+    }
+
+    fn turned_on_again(&self) {
+        crate::plugin_health::cleared(&self.plugins(), &self.record.id).unwrap();
+    }
+}
+
+#[test]
+fn taking_agents_away_leaves_what_it_wrote_outside_and_tisty_stops_writing_it() {
+    let Kept { lab, rule, wrote } = kept_up();
     let before = lab.all();
-    let paths = held(&lab.lent.session).paths.clone();
 
-    crate::answers::plugins::tests::installed_and_removed(&paths, &lab.record);
-
-    let gone = paths.plugins().join(tisty_plugin::record::REMOVED);
-    assert!(gone.join("agents").exists());
+    lab.taken_away();
     assert_eq!(lab.all(), before);
 
-    lab.pending_edit(&file, "Spanish.", "Spanish always.");
+    lab.pending_edit(&rule, "Spanish.", "Spanish always.");
+    let edited = lab.all();
+    let told = lab.round();
+    if !plugins_run_here() {
+        return assert_ne!(lab.home(), before.0);
+    }
+    assert!(told.told.is_empty() && told.loose.is_empty());
+    assert_eq!(lab.all(), edited);
+
+    crate::plugin_bundled::unmark_removed(&lab.plugins(), "agents").unwrap();
+    lab.round();
+    let resumed = changed(&before.0, &lab.home());
+    assert!(!resumed.is_empty());
+    assert!(resumed.keys().all(|at| wrote.contains_key(at)));
+}
+
+#[test]
+fn a_rule_deleted_while_agents_is_off_takes_no_file_away_until_it_is_on_again() {
+    let Kept { lab, rule, .. } = kept_up();
+    lab.turned_off_whole();
+    let before = lab.home();
+    {
+        let mut session = held(&lab.lent.session);
+        let id = session
+            .state
+            .docs
+            .values()
+            .find(|one| one.file == rule)
+            .map(|one| one.id)
+            .unwrap();
+        session.commit_all(vec![Op::DocDelete { id }]).unwrap();
+    }
+
+    let told = lab.round();
+    assert_eq!(lab.home(), before);
+    if plugins_run_here() {
+        assert!(told.loose.is_empty());
+        lab.turned_on_again();
+        assert!(!lab.round().loose.is_empty());
+    }
+}
+
+#[test]
+fn a_file_changed_by_hand_while_agents_is_off_is_taken_as_any_change_from_outside() {
+    let by_hand = |off: bool| {
+        let Kept { lab, rule, wrote } = kept_up();
+        let at = wrote.keys().next().unwrap().clone();
+        let file = lab.lent.home.join(&at);
+        if off {
+            lab.turned_off_whole();
+        }
+        let mine = [std::fs::read(&file).unwrap(), b"Mine, by hand.\n".to_vec()].concat();
+        std::fs::write(&file, &mine).unwrap();
+        lab.pending_edit(&rule, "Spanish.", "Spanish always.");
+        if off {
+            lab.round();
+            assert_eq!(std::fs::read(&file).unwrap(), mine);
+            lab.turned_on_again();
+        }
+        let told: Vec<&str> = lab.round().told.iter().map(|one| one.standing).collect();
+        let now = std::fs::read(&file).unwrap();
+        assert!(String::from_utf8_lossy(&now).contains("Mine, by hand."));
+        (told, now)
+    };
+
+    assert_eq!(by_hand(true), by_hand(false));
+}
+
+#[test]
+fn a_write_asked_for_while_agents_is_off_is_refused_and_said() {
+    let Kept { lab, .. } = kept_up();
+    lab.turned_off_whole();
+    let before = lab.all();
+    let session = held(&lab.lent.session);
+    let homes = &lab.lent.homes;
+
+    let asked = [
+        agents_sync::turned(&session, homes, HERE, None, true).err(),
+        agents_sync::led_again(&session, homes, HERE).err(),
+        agents_sync::consented_here(&session, homes, HERE, Some(true)).err(),
+    ];
+    if plugins_run_here() {
+        for one in asked {
+            assert_eq!(one.unwrap().code, "pluginWentAgents");
+        }
+        drop(session);
+        assert_eq!(lab.all(), before);
+    }
+}
+
+#[test]
+fn the_skills_of_tisty_itself_are_still_written_while_agents_is_off() {
+    let Kept { lab, .. } = kept_up();
+    lab.turned_off_whole();
+    let before = lab.home();
     let mut ledger = lab.ledger();
-    agents_sync::round_now(&held(&lab.lent.session), &lab.lent.homes, &mut ledger);
-    let kept_up = changed(&before.0, &lab.home());
-    assert!(!kept_up.is_empty());
-    assert!(kept_up.keys().all(|at| wrote.contains_key(at)));
+    ledger.take_tisty_skills(true);
+
+    let told = crate::answers::tisty_skills::shipped_round(
+        &held(&lab.lent.session),
+        &lab.lent.homes,
+        &mut ledger,
+        &tisty_core::agents::shipped(),
+    );
+
+    assert!(told.told.iter().any(|one| one.standing == "wrote"));
+    let wrote = changed(&before, &lab.home());
+    assert!(!wrote.is_empty());
+    assert!(
+        wrote
+            .keys()
+            .all(|at| at.iter().any(|step| step == "skills"))
+    );
 }
 
 #[test]

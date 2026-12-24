@@ -297,6 +297,13 @@ label:has(> input.sr-only:focus-visible) {
 .prose > :first-child {
   margin-top: 0;
 }
+/* The engine quotes Spanish as it does English. */
+:lang(es) q {
+  quotes: "«" "»" "“" "”";
+}
+:lang(fr) q {
+  quotes: "«\a0" "\a0»" "“" "”";
+}
 .prose h1,
 .prose h2,
 .prose h3 {

@@ -39,6 +39,8 @@ export const ALLOWED = [
   { file: "app/src/plugins/host.ts", has: "plugin.id !== BRAIN_PLUGIN", why: "Native: its view stays out of sight until it does all the native one does." },
   { file: "app/src/plugins/host.ts", has: "one.plugin.id === BRAIN_PLUGIN", why: "Native: finds which view takes the place of Tisty's own brain." },
   { file: "app/src/plugins/nativeBrain.ts", has: "pluginViewKey(BRAIN_PLUGIN", why: "Native: whether Tisty's own brain view is still offered." },
+  { file: "app/src/plugins/nativeBrain.ts", has: "useWent(BRAIN_PLUGIN)", why: "Native: Tisty's own brain view does not take the place of one the person turned off." },
+  { file: "app/src/ui/Stage.tsx", has: "plugin={BRAIN_PLUGIN}", why: "Native: says why it closed where Tisty's own brain view would open." },
   { file: "app/src/plugins/SidePluginViews.tsx", has: "plugin.id === BRAIN_PLUGIN", why: "Native: the side row lights up for the place Tisty's own view had." },
   { file: "app/src/desk.tsx", has: "next.plugin === BRAIN_PLUGIN", why: "Native: opening it behaves as opening Tisty's own brain view." },
   { file: "app/src/plugins/carrying.ts", has: "BRAIN_PLUGIN", why: "Native: copies once what the person chose in Tisty's own brain view." },

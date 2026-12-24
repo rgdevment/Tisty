@@ -1,7 +1,7 @@
 import { materialHere } from "./backing";
 import { COMMUNITY_PLUGINS, PICK_UP_AND_RELAY, PLUGINS } from "./featureFlags";
 import { t } from "./locales";
-import { AGENTS_PLUGIN } from "./officialPlugins";
+import { agentsWork } from "./plugins/agentsWork";
 import { anySheetWay } from "./plugins/sheets";
 import { GROUPS, pageOf, shown } from "./settingsPages";
 import type { Chosen, Tab } from "./views";
@@ -117,7 +117,7 @@ export const ROWS = {
     "pluginsInstall",
     "pluginsInstallZip",
   ]),
-  pluginsInstalled: row("plugins", "pluginsInstalled"),
+  pluginsOfficial: row("plugins", "pluginsOfficial"),
   pluginSheets: row("plugins", "pluginSheets", "pluginSheetsWhy"),
   docTypes: row("plugins", "docTypes", "docTypesWhy"),
 } satisfies Record<string, Row>;
@@ -127,7 +127,7 @@ export type RowId = keyof typeof ROWS;
 export const ROW_IDS = Object.keys(ROWS) as RowId[];
 
 // The AGENTS folder's shelf asks its keeper, which only the Agents plugin mounts.
-export const shelfOffered = (shelf: Shelf): boolean => shelf !== "folder" || AGENTS_PLUGIN;
+export const shelfOffered = (shelf: Shelf): boolean => shelf !== "folder" || agentsWork();
 
 /// Whether the row is drawn here and now, so search never sends the person to one that is not there.
 export const offered = (id: RowId): boolean => {

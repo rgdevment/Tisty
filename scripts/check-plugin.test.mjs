@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { after, mock, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "vite";
@@ -126,6 +126,7 @@ const METHODS = {
 const NONE = { commands: [], views: [], bars: [], blocks: [], settings: [] };
 
 const told = (ids, contributes = {}) => ({
+  id: "demo-plugin",
   permissions: ids.map((id) => ({ id, required: true, class: "minimal" })),
   methods: METHODS,
   contributes: { ...NONE, ...contributes },
@@ -229,10 +230,10 @@ test("a call that needs two permissions is refused without the second, in the ch
       unmatched(only, calling(method)).some((wrong) => wrong.includes(`does not ask for ${second}`)),
       method,
     );
-    const both = { ...told([first, second], { blocks: [{ id: "a" }] }), methods: RULES.methods, also: RULES.also };
+    const both = { ...told([first, second], { blocks: [{ id: "a" }], cards: [{ entry: "card.html" }] }), methods: RULES.methods, also: RULES.also };
     assert.deepEqual(unmatched(both, calling(method)).filter((wrong) => wrong.includes(method) || wrong.includes(second)), [], method);
     const answer = answering({ told: both, granted: new Set([first]) });
-    const said = await answer("index.html", method, {});
+    const said = await answer(method.startsWith("card.") ? "card.html" : "index.html", method, {});
     assert.deepEqual([said.error, said.data?.lacks.permission], ["denied", second], method);
   }
 });
@@ -266,6 +267,36 @@ test("settings.own needs a setting and a call to settings.get", () => {
 test("docs.locked is for docs.read, which it widens", () => {
   assert.match(unmatched(told(["docs.locked"]), calling())[0], /not for docs\.read/);
   assert.deepEqual(unmatched(told(["docs.locked", "docs.read"]), calling("docs.list")), []);
+});
+
+const judged = (ids, contributes, ...calls) => unmatched({ ...told(ids, contributes), methods: RULES.methods, also: RULES.also, may: RULES.may }, calling(...calls));
+
+test("docs.private opens what reads documents, and docs.locked may widen it alone", () => {
+  for (const method of ["docs.get", "docs.list", "docs.listFolders", "docs.search"]) assert.deepEqual(judged(["docs.private"], {}, method), [], method);
+  assert.deepEqual(judged(["docs.private", "docs.locked"], {}, "docs.list"), []);
+  assert.match(judged([], {}, "docs.list")[0], /ask for docs\.read or docs\.private/);
+});
+
+test("a sheet that only shows its document is all its permissions need, and one for another type needs its own", () => {
+  const [own, other] = [{ sheets: [{ kind: "demo-plugin/recipe" }] }, { sheets: [{ kind: "diary" }] }];
+  assert.deepEqual(judged(["ui.sheets", "docs.read"], own), []);
+  assert.deepEqual(judged(["ui.sheets-others", "docs.private", "docs.write"], other), []);
+  assert.match(judged(["ui.sheets"], other)[0], /contributes no sheet for a type of its own/);
+  assert.match(judged(["ui.sheets-others"], own)[0], /contributes no sheet for a type of another/);
+  assert.match(judged(["ui.sheets"], {}, "sheet.hold")[0], /contributes no sheet/);
+});
+
+test("what an option of a menu, a card or a link to copy needs to read is not spare", () => {
+  const at = (where) => ({ commands: [{ id: "a" }], bars: [{ id: "a", where }] });
+  const menu = ["ui.commands", "ui.bars"];
+  for (const where of ["doc", "folder"]) assert.deepEqual(judged([...menu, "docs.read"], at(where)), [], where);
+  for (const where of ["task", "list"]) assert.deepEqual(judged([...menu, "tasks.read"], at(where)), [], where);
+  assert.match(judged([...menu, "docs.read"], at("task"))[0], /asks for docs\.read and the package calls none/);
+  assert.match(judged([...menu, "tasks.read"], at("doc"))[0], /asks for tasks\.read and the package calls none/);
+  assert.deepEqual(judged(["ui.cards", "docs.read"], { cards: [{ id: "a" }] }), []);
+  assert.deepEqual(judged(["ui.copy", "docs.read", "tasks.read"], {}, "ui.copy"), []);
+  assert.deepEqual(judged(["linked.write", "docs.read"], {}, "linked.propose"), []);
+  assert.deepEqual(judged(["events.hear", "tasks.read"], {}), []);
 });
 
 test("a call and a spare permission are both told", () => {
@@ -517,6 +548,13 @@ for (const [name, one, text] of [
   ["a start outside starts/", creating([{ ...CREATE, starts: [{ ...START, source: "starts/a/b.mmd" }] }], { "starts/a/b.mmd": "a\n" }), /is not a file right under starts\//],
   ["a start that is not there", creating([CREATE], {}), /has no starts\/x\.mmd, which create chart starts from/],
   ["a start that is empty", creating([CREATE], { "starts/x.mmd": " \n" }), /starts\/x\.mmd is empty/],
+  ["an icon Tisty does not draw", { manifest: { contributes: { views: [{ ...MANIFEST.contributes.views[0], icon: "rocket" }] } } }, /the icon of \S+ of views is "rocket"/],
+  ["a folder in a colour that is none of Tisty's", creating([{ ...CREATE, folder: { title: "Charts", icon: "leaf", hue: "beige" } }]), /the hue of the folder of chart is "beige"/],
+  ["a folder with an icon that is none of Tisty's", creating([{ ...CREATE, folder: { title: "Charts", icon: "rocket", hue: "teal" } }]), /the icon of the folder of chart is "rocket"/],
+  ["a permission the person may always refuse, asked as required", { manifest: { permissions: asks("ui.views", "docs.read", "docs.locked") } }, /docs\.locked is one the person may always refuse/],
+  ["a title that is too long", { manifest: { permissions: asks("ui.commands"), contributes: { commands: [{ ...COMMAND, title: "a".repeat(61) }] } } }, /the title of add of commands has 61 characters, over the 60/],
+  ["a reason that is too long", { manifest: { permissions: [{ ...asks("ui.views")[0], why: "a".repeat(201) }] } }, /the why of ui\.views has 201 characters, over the 200/],
+  ["more commands than it may", { manifest: { permissions: asks("ui.commands"), contributes: { commands: Array.from({ length: 31 }, (_, at) => ({ ...COMMAND, id: `c${at}` })) } } }, /has 31 in contributes\.commands, over the 30/],
   ["a translation with a comma too many", { files: { "locales/es.json": '{"name":"Uno",}' } }, /locales\/es\.json is not the JSON Tisty reads/],
   ["a translation that holds nothing", { files: { "locales/fr.json": "null" } }, /locales\/fr\.json is not the JSON Tisty reads/],
   ["a translated start that is too long", creating([CREATE], { "starts/x.mmd": "a\n", "starts/x.es.mmd": "a".repeat(RULES.limits.start_bytes + 1) }), /starts\/x\.es\.mmd is over 16384 bytes/],
@@ -527,6 +565,12 @@ for (const [name, one, text] of [
     assert.ok((await binary(built)).refused);
   });
 }
+
+test("a folder with an icon and a colour of Tisty's is taken with and without its program", async () => {
+  const built = packageOf("a folder of its own", creating([{ ...CREATE, folder: { title: "Charts", icon: RULES.manifest.folder_icons[0], hue: RULES.manifest.folder_hues[0] } }]));
+  assert.equal(read(built).refused, undefined);
+  assert.equal((await binary(built)).refused, undefined);
+});
 
 test("an id of Tisty's is for its own plugins alone, and they take no other", async () => {
   const [own] = RULES.reserved;
@@ -655,6 +699,91 @@ test("a refusal of the simulated Tisty brings what the API says comes with it", 
   assert.deepEqual(await said("tasks.list"), { ok: false, error: "denied", data: { lacks: { by: "person", permission: "gesture", ask: "now" } } });
   assert.deepEqual(await said("docs.get"), { ok: false, error: "unfit", data: { cause: "change" } });
   assert.deepEqual(await said("tasks.create"), { ok: false, error: "unfit", data: { cause: "secret" } });
+});
+
+const FULL = {
+  id: "demo-plugin",
+  methods: RULES.methods,
+  also: RULES.also,
+  permissions: RULES.permissions,
+  contributes: {
+    ...NONE,
+    views: [{ entry: "view.html" }],
+    blocks: [{ entry: "block.html", window: "board.html", picture: "paper.html" }],
+    sheets: [{ entry: "own.html", layout: "own" }, { entry: "days.html", layout: "days" }],
+    cards: [{ entry: "card.html" }],
+  },
+};
+const everything = new Set(RULES.permissions.map((one) => one.id));
+const asking = (answers = {}) => answering({ told: FULL, granted: everything, answers });
+
+test("a page of the simulated Tisty has only the calls Tisty gives that page", async () => {
+  const ask = asking();
+  const has = async (entry, method, args = {}) => (await ask(entry, method, args)).error !== "unknown";
+  for (const [method, args, there, elsewhere] of [
+    ["block.update", { source: "a" }, ["board.html"], ["block.html", "paper.html", "view.html", "index.html"]],
+    ["block.setDrawing", { svg: null }, ["block.html"], ["board.html", "view.html"]],
+    ["block.get", {}, ["block.html", "board.html"], ["paper.html", "view.html", "own.html"]],
+    ["sheet.hold", { text: null }, ["own.html"], ["days.html", "view.html"]],
+    ["sheet.resize", { height: 90 }, ["days.html"], ["own.html", "card.html"]],
+    ["card.resize", { height: 90 }, ["card.html"], ["view.html", "own.html"]],
+    ["ui.copy", { text: "a" }, ["view.html", "card.html"], ["index.html", "paper.html"]],
+    ["ui.save", { text: "a", as: "txt" }, ["view.html", "board.html"], ["index.html", "card.html"]],
+    ["agents.openImport", {}, ["index.html", "view.html"], ["card.html"]],
+    ["tasks.list", {}, ["index.html", "view.html", "paper.html", "own.html", "card.html"], []],
+  ]) {
+    for (const entry of there) assert.ok(await has(entry, method, args), `${method} in ${entry}`);
+    for (const entry of elsewhere) assert.ok(!(await has(entry, method, args)), `${method} in ${entry}`);
+  }
+});
+
+test("a file that is two pages of a plugin has the calls of both", async () => {
+  const blocks = [{ entry: "block.html", window: "block.html" }];
+  const ask = answering({ told: { ...FULL, contributes: { ...FULL.contributes, blocks } }, granted: everything });
+  for (const [method, args] of [["block.update", { source: "a" }], ["block.resize", { height: 90 }]]) assert.ok((await ask("block.html", method, args)).ok, method);
+});
+
+test("what says more or less than Tisty takes is refused with the reason Tisty gives", async () => {
+  const ask = asking();
+  const { limits } = RULES.calls["store.set"];
+  for (const [entry, method, args, error, field] of [
+    ["view.html", "tasks.search", { query: "a", limit: 51 }, "invalid", "limit"],
+    ["view.html", "tasks.search", { query: "a".repeat(201) }, "invalid", "query"],
+    ["view.html", "tasks.create", { title: "" }, "invalid", "title"],
+    ["view.html", "tasks.create", { title: "a", steps: ["b", "c".repeat(501)] }, "invalid", "steps"],
+    ["view.html", "store.set", { key: "a", value: "a".repeat(limits.valueBytes) }, "invalid", "value"],
+    ["view.html", "linked.propose", { changes: [] }, "invalid", "changes"],
+    ["view.html", "docs.update", { id: "a", print: "b", text: "á".repeat(300_000) }, "too-big"],
+    ["board.html", "block.update", { source: "a".repeat(200_001) }, "invalid", "source"],
+    ["view.html", "ui.copy", { text: "a".repeat(900_001) }, "too-big"],
+  ]) {
+    const said = await ask(entry, method, args);
+    assert.deepEqual([said.error, said.data?.field], [error, field], method);
+  }
+  assert.ok((await ask("view.html", "tasks.search", { query: "a", limit: 50 })).ok);
+  assert.ok((await ask("view.html", "store.set", { key: "a", value: "a".repeat(100) })).ok);
+  assert.ok((await ask("board.html", "block.update", { source: "a".repeat(200_000) })).ok);
+});
+
+test("a block that takes only proposals refuses to be written", async () => {
+  const ask = asking({ "block.get": { language: "x", source: "", asks: true } });
+  const said = await ask("board.html", "block.update", { source: "a" });
+  assert.deepEqual([said.error, said.data], ["unfit", { cause: "change" }]);
+  assert.ok((await ask("board.html", "block.propose", { source: "a" })).ok);
+});
+
+test("the build of the template carries what a new document starts from", () => {
+  const folder = mkdtempSync(join(ROOT, "node_modules", ".tisty-build-"));
+  try {
+    cpSync(join(ROOT, "templates", "plugin"), folder, { recursive: true, filter: (at) => !["node_modules", "package"].includes(basename(at)) });
+    write(folder, { "starts/first.mmd": "a\n" });
+    const ran = spawnSync(process.execPath, ["build.mjs"], { cwd: folder, encoding: "utf8" });
+    assert.equal(ran.status, 0, ran.stderr);
+    assert.equal(readFileSync(join(folder, "package/starts/first.mmd"), "utf8"), "a\n");
+    assert.ok(existsSync(join(folder, "package/locales/en.json")));
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 });
 
 test("a call that takes long holds back no other, a broken one is invalid, and a page a test closes is let go", async (t) => {
@@ -1021,12 +1150,12 @@ test("a kind of test that touches nothing of the plugin is told", () => {
 test("each call has to be seen answered and denied, and by the integration tests", () => {
   const by = (kind, ...calls) => ({ test: `tests/${kind}/a.test.ts`, calls: calls.map(([method, refused]) => ({ method, refused })) });
   const both = by("integration", ["tasks.list", null], ["tasks.list", "denied"]);
-  assert.deepEqual(oneWay(calling("tasks.list"), METHODS, [both]), []);
-  assert.deepEqual(oneWay(calling("tasks.list"), METHODS, [by("e2e", ["tasks.list", null], ["tasks.list", "denied"])]).length, 2);
-  assert.deepEqual(oneWay(calling("linked.ask"), METHODS, [by("integration", ["linked.ask", null], ["linked.ask", "full"])]), [
-    "tests/integration/ never has linked.ask denied: open the plugin without linked.status and linked.read and linked.write and linked.resolve",
+  assert.deepEqual(oneWay(calling("tasks.list"), told(["tasks.read"]), [both]), []);
+  assert.deepEqual(oneWay(calling("tasks.list"), told(["tasks.read"]), [by("e2e", ["tasks.list", null], ["tasks.list", "denied"])]).length, 2);
+  assert.deepEqual(oneWay(calling("linked.ask"), told(["linked.status", "linked.read"]), [by("integration", ["linked.ask", null], ["linked.ask", "full"])]), [
+    "tests/integration/ never has linked.ask denied: open the plugin without linked.status and linked.read",
   ]);
-  assert.deepEqual(oneWay(calling("permissions.check"), METHODS, [by("integration", ["permissions.check", null])]), []);
+  assert.deepEqual(oneWay(calling("permissions.check"), told([]), [by("integration", ["permissions.check", null])]), []);
 });
 
 const ORDERED = {

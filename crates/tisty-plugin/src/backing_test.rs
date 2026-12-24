@@ -271,7 +271,7 @@ fn the_list_in_force_is_the_newest_a_root_signed() {
 }
 
 #[test]
-fn a_judge_opens_the_keys_once_and_only_for_a_seal() {
+fn a_judge_opens_the_keys_once_and_never_for_tistys_own() {
     let home = tempfile::tempdir().unwrap();
     let (kanban, brain) = (kanban(), package("brainsty", "1.0.0", b"x"));
     let print = brain.print();
@@ -291,8 +291,8 @@ fn a_judge_opens_the_keys_once_and_only_for_a_seal() {
 
     let official = record("brainsty", &brain, Provenance::ReviewedToChangeTisty);
     assert!(judge.backs(&official, &brain));
-    assert!(judge.backs(&record("kanban-board", &kanban, Provenance::Loose), &kanban));
     assert!(judge.keys.get().is_none());
+    assert!(judge.backs(&record("kanban-board", &kanban, Provenance::Loose), &kanban));
 
     let listed = record("kanban-board", &kanban, Provenance::Listed);
     let raised = record("kanban-board", &kanban, Provenance::Reviewed);
@@ -309,11 +309,9 @@ fn a_package_taken_back_is_backed_no_more_and_another_of_the_same_key_goes_on() 
         ..list("list")
     };
 
-    assert!(!holds(
-        Provenance::Listed,
-        Some(&kept),
-        &taking(kanban().print())
-    ));
     let another = package("kanban-board", "1.0.1", b"x").print();
-    assert!(holds(Provenance::Listed, Some(&kept), &taking(another)));
+    for (provenance, kept) in [(Provenance::Listed, Some(&kept)), (Provenance::Loose, None)] {
+        assert!(!holds(provenance, kept, &taking(kanban().print())));
+        assert!(holds(provenance, kept, &taking(another.clone())));
+    }
 }

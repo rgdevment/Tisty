@@ -36,7 +36,9 @@ export const useHeldFocus = (
   };
 
   const held = (event: React.FocusEvent) => {
-    if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+    const to = event.relatedTarget as HTMLElement | null;
+    // Another dialog opened over this one keeps the focus it takes.
+    if (event.currentTarget.contains(to) || to?.closest("[role=dialog]")) return;
     if (document.activeElement !== document.body) return;
     // WebKit gives a pressed button no focus, so taking it back must not roll the button from under the pointer.
     opening()?.focus({ preventScroll: true });

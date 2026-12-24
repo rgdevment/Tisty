@@ -3,7 +3,7 @@ use std::sync::Mutex;
 
 use tisty_core::api::syncing::agents::{self, GLOBAL, Kind, Ledger};
 
-use super::agents_sync::{gated, here, homes, joined_here, refused, round_now};
+use super::agents_sync::{asked_to_write, gated, here, homes, joined_here, refused, round_now};
 use crate::wiring::agents::{self as places, Homes};
 use crate::wiring::skill_readers;
 use crate::{Answer, Refusal, Session, held};
@@ -105,6 +105,9 @@ pub(crate) fn theirs_chosen(
     at: &Path,
     keep: bool,
 ) -> Answer<()> {
+    if !keep {
+        asked_to_write(session)?;
+    }
     let data = session.paths.data();
     let mut ledger = Ledger::open(data, here);
     let gate = gated(session, &ledger);

@@ -467,3 +467,60 @@ fn what_goes_away_is_told_apart_calls_from_permissions_with_what_to_use() {
         })
     );
 }
+
+#[test]
+fn what_reads_a_document_is_told_with_both_permissions_that_open_it() {
+    let said = methods();
+
+    for name in [
+        "docs.get",
+        "docs.list",
+        "docs.listBlocks",
+        "docs.listFolders",
+        "docs.search",
+    ] {
+        assert_eq!(said[name], ["docs.read", "docs.private"], "{name}");
+    }
+    assert_eq!(said["ui.setItems"], ["ui.bars", "ui.views"]);
+    assert_eq!(said["linked.check"], LINKED);
+}
+
+#[test]
+fn the_rules_tell_the_limits_of_each_call_and_of_each_argument() {
+    let said = rules().unwrap();
+    let search = &said.calls["tasks.search"];
+    let create = &said.calls["tasks.create"];
+
+    assert_eq!(search.arguments["limit"]["maximum"], 50);
+    assert_eq!(search.limits["callsInAWhile"], 20);
+    assert_eq!(create.arguments["steps"]["maxItems"], 50);
+    assert_eq!(create.arguments["steps[]"]["maxLength"], 500);
+    assert_eq!(said.calls["block.resize"].limits["heightMost"], 12_000);
+    assert!(
+        said.calls["docs.update"]
+            .refusals
+            .contains(&"too-big".to_owned())
+    );
+    assert!(
+        said.methods
+            .keys()
+            .all(|name| said.calls.contains_key(*name))
+    );
+}
+
+#[test]
+fn the_rules_tell_the_icons_and_what_may_only_be_optional() {
+    let said = rules().unwrap();
+    let optional: Vec<_> = said
+        .permissions
+        .iter()
+        .filter(|one| one.optional_only)
+        .map(|one| one.id)
+        .collect();
+    let holds = |names: &Value, name: &str| names.as_array().unwrap().contains(&name.into());
+
+    assert_eq!(optional, ["docs.locked", "notices.show", "agents.sessions"]);
+    assert!(holds(&said.manifest.icons, "leaf"));
+    assert!(holds(&said.manifest.folder_hues, "teal"));
+    assert_eq!(said.manifest.limits["titleCharacters"], 60);
+}

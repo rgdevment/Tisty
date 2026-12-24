@@ -149,14 +149,21 @@ const plain = (said: string): string =>
     .replace(/[\u0300-\u036f]/g, "");
 
 // Searched here, on the directory already kept: nothing of what the person types leaves the computer.
-export const matching = (entries: Shelved[], asked: string): Shelved[] => {
+const answering = <One>(all: readonly One[], asked: string, said: (one: One) => string): One[] => {
   const words = plain(asked).split(/\s+/).filter(Boolean);
-  if (words.length === 0) return entries;
-  return entries.filter((entry) => {
-    const said = plain([entry.name, entry.description ?? "", ...entry.tags].join(" "));
-    return words.every((word) => said.includes(word));
+  return all.filter((one) => {
+    const has = plain(said(one));
+    return words.every((word) => has.includes(word));
   });
 };
+
+export const matching = (entries: readonly Shelved[], asked: string): Shelved[] =>
+  answering(entries, asked, (one) => [one.name, one.description ?? "", ...one.tags].join(" "));
+
+export const found = (rows: readonly Row[], asked: string): Row[] =>
+  answering(rows, asked, (one) =>
+    [one.name, one.says?.description ?? "", one.says?.author ?? ""].join(" "),
+  );
 
 export const stoppedNow = (row: Row, paused: PausedUpdate | null): boolean =>
   row.stopped && row.standing === "ready" && !paused;
@@ -214,6 +221,19 @@ export const shutFor = (row: Row, paused: PausedUpdate | null): Shut[] => {
       : []),
   ];
 };
+
+/** Running, or about to with the next list: what its switch says. */
+export const isOn = (row: Row, paused: PausedUpdate | null): boolean =>
+  row.standing === "ready" &&
+  !row.failed &&
+  !row.stopped &&
+  row.turnedOff !== true &&
+  !row.withdrawn &&
+  !paused;
+
+/** Its switch does something: what waits for an answer or does not fit here is not mended by turning it on. */
+export const mayTurn = (row: Row, paused: PausedUpdate | null): boolean =>
+  row.standing === "ready" && !paused && (!row.failed || row.official);
 
 export const leftOutNow = (row: Row, paused: PausedUpdate | null): boolean =>
   row.failed && row.official && row.standing === "ready" && !paused;

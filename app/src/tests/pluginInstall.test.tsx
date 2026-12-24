@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Asked, Card, Places } from "../api/pluginKeeping";
@@ -47,6 +47,7 @@ const card = (over: Partial<Card> = {}): Card => ({
   name: "Tidy Helper",
   version: "1.2.0",
   description: "Tidies the board.",
+  author: "Ana Rojas",
   provenance: "loose",
   official: false,
   required: [
@@ -77,6 +78,13 @@ const mount = (one: Card = card(), onClose = vi.fn(), onInstalled = vi.fn()) => 
 };
 
 const installButton = () => screen.getByRole("button", { name: t("pluginInstallGo") });
+const lastWarning = () => screen.findByRole("dialog", { name: t("sureTitle") });
+
+const goesOn = async () => {
+  await userEvent.click(installButton());
+  const asked = within(await lastWarning());
+  await userEvent.click(asked.getByRole("button", { name: t("pluginInstallAnyway") }));
+};
 
 beforeEach(() => {
   adopt("en");
@@ -90,7 +98,8 @@ describe("the install dialog", () => {
 
     expect(screen.getByRole("dialog", { name: "Install Tidy Helper" })).toBeTruthy();
     expect(screen.getByText("Version 1.2.0 · acme.tidy")).toBeTruthy();
-    expect(screen.getByText(t("pluginFromLoose"))).toBeTruthy();
+    expect(screen.getByText(t("pluginUnverified"))).toBeTruthy();
+    expect(screen.queryByText(/Ana Rojas/)).toBeNull();
     expect(screen.getByText("Read your tasks")).toBeTruthy();
     expect(screen.getByText("Run programs on this computer")).toBeTruthy();
     expect(screen.getByText("Start a sync")).toBeTruthy();
@@ -259,7 +268,7 @@ describe("the install dialog", () => {
   const accepts = () => box(fill("pluginWarnAccept", RUNS));
   const blocked = () => installButton().hasAttribute("disabled");
 
-  it("shows the needed ones marked and fixed, and the others unmarked, each with its why", () => {
+  it("lists the needed ones with nothing to tick, and the others unmarked, each with its why", () => {
     mount(
       card({
         optional: [
@@ -269,8 +278,7 @@ describe("the install dialog", () => {
     );
 
     expect(screen.getByText(t("pluginAsksRequiredWhy"))).toBeTruthy();
-    expect(box("Read your tasks").checked).toBe(true);
-    expect(box("Read your tasks").disabled).toBe(true);
+    expect(screen.queryByRole("checkbox", { name: "Read your tasks" })).toBeNull();
     expect(box(RUNS).checked).toBe(false);
     expect(box(RUNS).disabled).toBe(false);
     expect(document.querySelector("[data-why] q")?.textContent).toBe("To build.");
@@ -371,7 +379,7 @@ describe("the install dialog", () => {
   it("installs with the needed ones and only the places of what it takes", async () => {
     const { onInstalled } = mount();
 
-    await userEvent.click(installButton());
+    await goesOn();
 
     await waitFor(() => expect(onInstalled).toHaveBeenCalledWith("Tidy Helper"));
     expect(installs()).toEqual([
@@ -379,7 +387,12 @@ describe("the install dialog", () => {
         cmd: "plugin_install",
         args: {
           print: "abc123",
-          marked: { taken: [], accepted: [], within: { 'tasks.write {"list":"Inbox"}': "L2" } },
+          marked: {
+            taken: [],
+            accepted: [],
+            within: { 'tasks.write {"list":"Inbox"}': "L2" },
+            unverified: true,
+          },
         },
       },
     ]);
@@ -389,7 +402,7 @@ describe("the install dialog", () => {
     mount();
     await userEvent.click(box(RUNS));
     await userEvent.click(accepts());
-    await userEvent.click(installButton());
+    await goesOn();
 
     await waitFor(() => expect(installs()).toHaveLength(1));
     const run = 'processes.run "everything"';
@@ -397,6 +410,7 @@ describe("the install dialog", () => {
       taken: [run],
       accepted: [run],
       within: { 'tasks.write {"list":"Inbox"}': "L2" },
+      unverified: true,
     });
   });
 
@@ -405,7 +419,7 @@ describe("the install dialog", () => {
     await every();
     await userEvent.click(accepts());
 
-    await userEvent.click(installButton());
+    await goesOn();
 
     await waitFor(() => expect(onInstalled).toHaveBeenCalled());
     const run = 'processes.run "everything"';
@@ -413,6 +427,7 @@ describe("the install dialog", () => {
       taken: [run, 'docs.write {"folder":"Notes"}'],
       accepted: [run],
       within: { 'tasks.write {"list":"Inbox"}': "L2", 'docs.write {"folder":"Notes"}': "F1" },
+      unverified: true,
     });
   });
 
@@ -428,7 +443,7 @@ describe("the install dialog", () => {
     expect(blocked()).toBe(true);
     expect(screen.getByRole("alert").closest("[data-permission]")).toBeTruthy();
     await userEvent.click(box(fill("pluginWarnAccept", "Connect to the internet")));
-    await userEvent.click(installButton());
+    await goesOn();
     await waitFor(() => expect(installs()).toHaveLength(1));
     expect(installs()[0].args.marked).toMatchObject({ taken: [], accepted: [net.key] });
   });
@@ -445,7 +460,7 @@ describe("the install dialog", () => {
 
     await userEvent.selectOptions(screen.getByRole("combobox"), "L1");
     expect(installButton().hasAttribute("disabled")).toBe(false);
-    await userEvent.click(installButton());
+    await goesOn();
 
     await waitFor(() => expect(installs()).toHaveLength(1));
     expect((installs()[0].args.marked as { within: unknown }).within).toEqual({
@@ -457,7 +472,7 @@ describe("the install dialog", () => {
     ipc.answer = () => Promise.reject({ code: "lookAgain" });
     const { onInstalled, onClose } = mount();
 
-    await userEvent.click(installButton());
+    await goesOn();
 
     expect((await screen.findByRole("alert")).textContent).toBe(t("pluginNoLookAgain"));
     expect(t("pluginNoLookAgain")).toBe("The package changed since you chose it. Choose it again.");
@@ -471,12 +486,77 @@ describe("the install dialog", () => {
     ipc.answer = () => Promise.reject({ code: "lookAgain" });
     mount();
 
-    await userEvent.click(screen.getByRole("button", { name: t("pluginInstallGo") }));
+    await goesOn();
 
     expect((await screen.findByRole("alert")).textContent).toBe(
       "El paquete cambió desde que lo elegiste. Elígelo de nuevo.",
     );
     expect(fill("pluginInstallTitle", "Tidy Helper")).toBe("Instalar Tidy Helper");
+  });
+
+  it("asks a last time before one nobody reviewed comes in, with going back as the main answer", async () => {
+    mount(card({ required: [], optional: [] }));
+    await userEvent.click(installButton());
+
+    const asked = await lastWarning();
+    expect(asked.textContent).toContain("Install it only if you trust its author.");
+    const back = within(asked).getByRole("button", { name: t("cancel") });
+    await waitFor(() => expect(document.activeElement).toBe(back));
+    await userEvent.keyboard("{Enter}");
+
+    expect(screen.queryByRole("dialog", { name: t("sureTitle") })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Install Tidy Helper" })).toBeTruthy();
+    expect(installs()).toEqual([]);
+  });
+
+  it("shows a signed one its risks once and takes them all together, with no last warning", async () => {
+    const net = asking("network.fetch", { class: "risky", reach: { hosts: ["a.com"] } });
+    const run = asking("processes.run", { class: "critical" });
+    mount(
+      card({
+        provenance: "listed",
+        required: [net, run],
+        optional: [],
+        withheld: [],
+        warnedRequired: { class: "critical", ids: ["network.fetch", "processes.run"] },
+      }),
+    );
+
+    expect(screen.getByText(t("pluginSigned"))).toBeTruthy();
+    expect(screen.getByText("Version 1.2.0 · By Ana Rojas · acme.tidy")).toBeTruthy();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe(t("pluginInstallGives"));
+    await userEvent.click(screen.getByRole("button", { name: t("pluginInstallGive") }));
+
+    await waitFor(() => expect(installs()).toHaveLength(1));
+    expect(screen.queryByRole("dialog", { name: t("sureTitle") })).toBeNull();
+    expect(installs()[0].args.marked).toEqual({
+      taken: [],
+      accepted: [net.key, run.key],
+      within: {},
+      unverified: false,
+    });
+  });
+
+  it("links Tisty's terms once in each dialog that warns, and nowhere else", async () => {
+    const terms = () => screen.queryAllByRole("button", { name: new RegExp(t("pluginTerms")) });
+    const { unmount } = render(
+      <PluginInstall
+        card={card({ optional: [] })}
+        places={places}
+        onClose={vi.fn()}
+        onInstalled={vi.fn()}
+      />,
+    );
+    expect(terms()).toHaveLength(0);
+    unmount();
+
+    mount(card({ required: [asking("processes.run", { class: "critical" })], optional: [] }));
+    expect(terms()).toHaveLength(1);
+    await userEvent.click(accepts());
+    await userEvent.click(installButton());
+    const asked = within(await lastWarning());
+    expect(asked.getAllByRole("button", { name: new RegExp(t("pluginTerms")) })).toHaveLength(1);
   });
 
   it("closes without sending anything on Cancel", async () => {

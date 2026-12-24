@@ -17,6 +17,8 @@ const EXCEPTIONS: Readonly<Record<string, string>> = {
     "decides which of the two brains draws while the native one lives",
   "app/src/plugins/carrying.ts": "brings what the native brain kept into its plugin, once",
   "app/src/desk.tsx": "opens one brain from either entry while the native one lives",
+  "app/src/ui/Stage.tsx":
+    "says why the brain closed when the person turned its plugin off, while the native one lives",
   "app/src/plugins/SidePluginViews.tsx":
     "marks the entry of the brain that is open while the native one lives",
   "app/src/plugins/captures.ts":

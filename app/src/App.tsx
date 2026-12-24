@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { movedOnceSure } from "./agentsMoving";
 import { folderShown, inAgents } from "./agentsSync";
 import { brainGroups } from "./brainGroups";
@@ -11,9 +12,11 @@ import { destinations } from "./folders";
 import { cameFrom } from "./guide/help";
 import { fill, t } from "./locales";
 import { AGENTS_PLUGIN } from "./officialPlugins";
+import { useAgentsWork } from "./plugins/agentsWork";
 import { finderOf } from "./plugins/finding";
 import { useNativeBrain } from "./plugins/nativeBrain";
 import PluginHost from "./plugins/PluginHost";
+import { seeWent } from "./plugins/went";
 import { saidPlainly } from "./refusal";
 import { useTongue } from "./speaking";
 import AgentsDropping from "./ui/AgentsDropping";
@@ -46,6 +49,8 @@ import { useWindow } from "./windowing";
 export default function App() {
   const held = useWindow();
   const tongue = useTongue();
+  // Asked before the plugins load, so nothing of one the person turned off shows for a moment.
+  useEffect(() => void seeWent(), []);
   return <Drawn key={tongue} held={held} />;
 }
 
@@ -57,6 +62,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
   const shown = data ? deskOf(held, data) : null;
   const acting = useDeskActsHeld(held, shown);
   const nativeBrain = useNativeBrain();
+  const agentsWork = useAgentsWork();
   const offered = useOffered(shown?.ready ?? null);
   if (!data || !shown) {
     return (
@@ -185,7 +191,7 @@ function Drawn({ held }: { held: ReturnType<typeof useWindow> }) {
             <Layers parcels={desk.parcels.shown} />
             <News />
             {AGENTS_PLUGIN && <AgentsKeeper />}
-            {AGENTS_PLUGIN && <AgentsDropping />}
+            {agentsWork && <AgentsDropping />}
             {PLUGINS && (
               <PluginHost
                 onOpen={findAsked}

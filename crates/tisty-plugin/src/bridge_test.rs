@@ -469,14 +469,8 @@ fn a_private_type_is_reached_wherever_its_documents_are() {
     let chain = folders(&["B", "A"]);
     assert!(reaches(&one, "docs.read", diary_doc(&chain)));
     assert!(reaches(&one, "docs.read", diary_doc(&[])));
-    assert!(
-        !reaches(
-            &holding(vec![private("diary")]),
-            "docs.read",
-            diary_doc(&[])
-        ),
-        "never by a loose plugin"
-    );
+    let loose = holding(vec![private("diary")]);
+    assert!(reaches(&loose, "docs.read", diary_doc(&[])));
 }
 
 #[test]
@@ -741,12 +735,14 @@ fn a_plugin_holds_only_the_permissions_granted_to_it() {
 fn a_grant_above_what_its_provenance_allows_is_not_held() {
     let one = holding(vec![
         grant("store.own", Reach::Everything),
-        grant("sync.linked", Reach::Everything),
+        grant("settings.tisty", Reach::Everything),
+        grant("docs.protect", Reach::Everything),
         grant("not.a.permission", Reach::Everything),
     ]);
 
     assert!(holds(&one, "store.own"));
-    assert!(!holds(&one, "sync.linked"));
+    assert!(!holds(&one, "settings.tisty"));
+    assert!(!holds(&one, "docs.protect"));
     assert!(!holds(&one, "not.a.permission"));
 }
 
@@ -787,18 +783,12 @@ fn the_old_names_of_the_linked_methods_are_unknown() {
 }
 
 #[test]
-fn linked_read_is_held_only_within_a_reviewed_ceiling() {
-    let mut one = holding(vec![grant("linked.read", Reach::Everything)]);
-    assert!(!holds(&one, "linked.read"));
-    one.provenance = Provenance::Reviewed;
-    assert!(holds(&one, "linked.read"));
-}
-
-#[test]
 fn a_permission_is_held_when_granted_within_the_ceiling() {
     let mut one = holding(vec![grant("platform.wsl", Reach::Everything)]);
-    one.provenance = Provenance::Reviewed;
-    assert!(holds(&one, "platform.wsl"));
+    for provenance in [Provenance::Loose, Provenance::Reviewed] {
+        one.provenance = provenance;
+        assert!(holds(&one, "platform.wsl"), "{provenance:?}");
+    }
 }
 
 #[test]
@@ -806,12 +796,6 @@ fn a_permission_not_granted_is_not_held() {
     let one = holding(vec![grant("tasks.read", Reach::Everything)]);
     assert!(!holds(&one, "platform.wsl"));
     assert!(!holds(&holding(Vec::new()), "platform.wsl"));
-}
-
-#[test]
-fn a_permission_granted_above_the_ceiling_is_not_held() {
-    let one = holding(vec![grant("platform.wsl", Reach::Everything)]);
-    assert!(!holds(&one, "platform.wsl"));
 }
 
 #[test]
@@ -855,19 +839,13 @@ fn no_linked_permission_leaves_the_linked_door_shut() {
 }
 
 #[test]
-fn a_critical_linked_permission_held_by_a_loose_plugin_leaves_the_door_shut() {
-    for id in ["linked.read", "linked.write", "linked.resolve"] {
-        let one = holding(vec![grant(id, Reach::Everything)]);
-
-        assert!(!holds_linked(&one), "{id}");
+fn each_linked_permission_granted_to_a_loose_plugin_opens_the_door() {
+    for id in LINKED {
+        assert!(
+            holds_linked(&holding(vec![grant(id, Reach::Everything)])),
+            "{id}"
+        );
     }
-}
-
-#[test]
-fn the_medium_linked_status_opens_the_door_even_to_a_loose_plugin() {
-    let one = holding(vec![grant("linked.status", Reach::Everything)]);
-
-    assert!(holds_linked(&one));
 }
 
 #[test]
@@ -1038,14 +1016,8 @@ fn the_old_names_of_the_agents_file_methods_are_no_longer_methods() {
 #[test]
 fn agents_read_does_not_open_what_a_file_outside_tisty_says_and_resolve_opens_no_linked_door() {
     let reads = holding(vec![grant("agents.read", Reach::Everything)]);
-    let mut resolves = holding(vec![grant("agents.resolve", Reach::Everything)]);
-    let loose = holds(&resolves, "agents.resolve");
-    resolves.provenance = Provenance::Reviewed;
+    let resolves = holding(vec![grant("agents.resolve", Reach::Everything)]);
 
-    assert!(
-        !loose,
-        "a loose plugin is held under the ceiling of a critical permission"
-    );
     for (name, method) in AGENTS_FILES {
         assert_eq!(
             holds(&reads, method.permission()),

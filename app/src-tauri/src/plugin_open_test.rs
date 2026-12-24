@@ -224,7 +224,7 @@ fn a_manifest_id_different_from_the_record_id_is_skipped() {
 fn a_grant_above_the_provenance_ceiling_is_dropped() {
     let tmp = tempfile::tempdir().unwrap();
     let mut record = install(tmp.path(), "kanban-board");
-    record.granted.push(grant("sync.run"));
+    record.granted.push(grant("docs.protect"));
     write_record(tmp.path(), "kanban-board", &record);
 
     let all = listed(tmp.path());
@@ -236,7 +236,7 @@ fn a_grant_above_the_provenance_ceiling_is_dropped() {
 fn what_the_person_left_off_is_listed_only_when_they_could_turn_it_on() {
     let tmp = tempfile::tempdir().unwrap();
     let mut record = install(tmp.path(), "kanban-board");
-    for id in ["tasks.read", "sync.run"] {
+    for id in ["tasks.read", "docs.protect"] {
         record.declared.push(Grant {
             required: false,
             ..grant(id)

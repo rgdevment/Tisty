@@ -2,13 +2,15 @@ import { once } from "node:events";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, join, relative, resolve } from "node:path";
-import { read } from "./reading.mjs";
+import { added, read } from "./reading.mjs";
 import { RULES } from "./rules.mjs";
 
 // As long as Tisty waits for a page before it counts it as stopped.
 export const ANSWER_MS = 10_000;
 const EVENTUALLY_MS = 5_000;
 const SEAL = join(import.meta.dirname, "seal.js");
+
+const waitsFor = (method) => (method.endsWith(".changed") ? ANSWER_MS : (RULES.calls[method]?.limits.timeoutMs ?? ANSWER_MS));
 
 // Tisty takes no larger tree of the sidebar than this, whatever its rows say.
 export function treeFits(rows) {
@@ -115,6 +117,88 @@ export const BY_NAME = ["tasks.get", "docs.get", "links.getFile", "linked.get", 
 
 const TOKENS = ["bg", "panel", "rail", "desk", "sheet", "ink", "soft", "faint", "accent", "line", "hair", "hover", "active", "accent-soft"];
 const HUES = ["red", "orange", "amber", "green", "teal", "blue", "indigo", "purple", "pink", "brown", "gray", "coral"];
+// The pages that have each call. One that is not here is in all of them, and from any other page Tisty has no such call.
+const ASKING = ["main", "view", "card"];
+const BEHIND = ["main", "view"];
+export const PAGES = {
+  "ui.open": ["main", "view", "block", "sheet", "card"],
+  "ui.copy": ["view", "block", "block-window", "sheet", "card"],
+  "ui.save": ["view", "block", "block-window"],
+  "ui.leave": ["view"],
+  "linked.ask": BEHIND,
+  "linked.check": ["main", "view", "block", "block-window", "block-picture"],
+  "linked.propose": ASKING,
+  "linked.resolve": ASKING,
+  "agents.keep": ASKING,
+  "agents.setHere": ASKING,
+  "agents.addLead": ASKING,
+  "agents.createRule": ASKING,
+  "agents.copyRule": ASKING,
+  "agents.createSkill": ASKING,
+  "agents.moveSkill": ASKING,
+  "agents.createHook": ASKING,
+  "agents.setHook": ASKING,
+  "agents.setHookEntry": ASKING,
+  "agents.runHook": ASKING,
+  "agents.openImport": BEHIND,
+  "processes.run": BEHIND,
+  "sync.run": BEHIND,
+  "notices.show": BEHIND,
+  "block.get": ["block", "block-window"],
+  "block.resize": ["block"],
+  "block.open": ["block"],
+  "block.setDrawing": ["block"],
+  "block.propose": ["block-window"],
+  "block.update": ["block-window"],
+  "block.hold": ["block-window"],
+  "sheet.hold": ["sheet"],
+  "sheet.resize": ["sheet"],
+  "card.resize": ["card"],
+  "card.openMenu": ["card"],
+  "card.copyPath": ["card"],
+};
+const LAYOUTS = { "sheet.hold": "own", "sheet.resize": "days" };
+// One file may be more than one page of a plugin, and here it has the calls of them all.
+const hasCall = (method, entry, contributes) =>
+  (!Object.hasOwn(PAGES, method) || pagesOf(entry, contributes).some((one) => PAGES[method].includes(one))) &&
+  (!Object.hasOwn(LAYOUTS, method) || added(contributes, "sheets").some((one) => one.entry === entry && one.layout === LAYOUTS[method]));
+
+const SIZED = {
+  documentBytes: ["text"],
+  scriptBytes: ["script"],
+  sentBytes: ["body"],
+  sourceCharacters: ["source"],
+  svgCharacters: ["svg"],
+  textCharacters: ["text", "png"],
+  valueBytes: ["value"],
+};
+// What the store keeps is counted as the JSON it is written in, quotes and all.
+const longIn = (limit, value) => {
+  const text = limit === "valueBytes" ? JSON.stringify(value) : String(value);
+  return limit.endsWith("Bytes") ? Buffer.byteLength(text) : text.length;
+};
+const allAt = (value, path) =>
+  path.split(/(?=\[\])|\./).reduce((some, step) => some.flatMap((one) => (step === "[]" ? (Array.isArray(one) ? one : []) : [one?.[step]])), [value]);
+
+const breaks = (value, { maxLength, minLength, maxItems, minItems, maximum, minimum }) => {
+  if (typeof value === "number") return value > maximum || value < minimum;
+  if (Array.isArray(value)) return value.length > maxItems || value.length < minItems;
+  return typeof value === "string" && ([...value].length > maxLength || [...value].length < minLength);
+};
+
+/// What Tisty refuses a call for by how much it says, or nothing.
+export function tooMuch(method, args) {
+  const { limits, arguments: bounds = {}, refusals } = RULES.calls[method] ?? { limits: {}, refusals: [] };
+  for (const [limit, names] of Object.entries(SIZED)) {
+    const field = names.find((one) => args[one] !== undefined && args[one] !== null && longIn(limit, args[one]) > limits[limit]);
+    if (field) return refusals.includes("too-big") ? { error: "too-big" } : { error: "invalid", data: { field } };
+  }
+  for (const [path, bound] of Object.entries(bounds)) {
+    if (allAt(args, path).some((one) => breaks(one, bound))) return { error: "invalid", data: { field: path.split(/[.[]/)[0] } };
+  }
+  return null;
+}
+
 const SHEET = { doc: "2026-01-01-sheet.md", title: "Sheet", pageOfTitle: null, today: "2026-01-01", writable: true };
 const CARD = { doc: "2026-01-01-card.md", locked: false, editing: false, rowsAbove: false };
 export const helloIn = (language, page = "view", permissions = []) => ({
@@ -126,14 +210,20 @@ export const helloIn = (language, page = "view", permissions = []) => ({
   ...(page === "sheet" && { sheet: { ...SHEET } }),
   ...(page === "card" && { card: CARD }),
 });
-const pageOf = (entry, { views = [], sheets = [], cards = [], blocks }) => {
-  if (cards.some((one) => one.entry === entry)) return "card";
-  if (sheets.some((one) => one.entry === entry)) return "sheet";
-  if (blocks.some((one) => one.entry === entry)) return "block";
-  if (blocks.some((one) => one.window === entry)) return "block-window";
-  if (blocks.some((one) => one.picture === entry)) return "block-picture";
-  return entry === "index.html" && !views.some((one) => one.entry === entry) ? "main" : "view";
+const pagesOf = (entry, contributes) => {
+  const is = (kind, field = "entry") => added(contributes, kind).some((one) => one[field] === entry);
+  const them = [
+    is("cards") && "card",
+    is("sheets") && "sheet",
+    is("blocks") && "block",
+    is("blocks", "window") && "block-window",
+    is("blocks", "picture") && "block-picture",
+    is("views") && "view",
+    entry === "index.html" && "main",
+  ].filter(Boolean);
+  return them.length > 0 ? them : ["view"];
 };
+const pageOf = (entry, contributes) => pagesOf(entry, contributes)[0];
 export const lookIn = (language) => ({
   theme: Object.fromEntries(TOKENS.map((one) => [one, "#808080"])),
   hues: Object.fromEntries(HUES.map((one) => [one, "#808080"])),
@@ -278,16 +368,20 @@ async function served(built, told, uses) {
 
 export const answering = ({ told, granted, answers = {}, broken = [] }) => async (entry, method, args = {}, heard = () => {}) => {
   const no = (error) => ({ ok: false, error });
-  if (!Object.hasOwn(told.methods, method)) return no("unknown");
+  if (!Object.hasOwn(told.methods, method) || !hasCall(method, entry, told.contributes)) return no("unknown");
   if (typeof args !== "object" || args === null || Array.isArray(args)) return no("invalid");
   heard(args);
   const opens = told.methods[method];
   const shut = opens.length > 0 && !opens.some((one) => granted.has(one));
-  const lacked = shut ? opens[0] : told.also?.[method]?.find((one) => !granted.has(one));
+  const asks = (id) => told.permissions.some((one) => one.id === id);
+  const lacked = shut ? (opens.find(asks) ?? opens[0]) : told.also?.[method]?.find((one) => !granted.has(one));
   if (lacked !== undefined) {
-    const ask = told.permissions.some((one) => one.id === lacked) ? "settings" : "never";
+    const ask = asks(lacked) ? "settings" : "never";
     return { ...no("denied"), data: { lacks: { by: "person", permission: lacked, ask } } };
   }
+  const over = tooMuch(method, args);
+  if (over) return { ok: false, ...over };
+  if (method === "block.update" && answers["block.get"]?.asks) return { ...no("unfit"), data: COMES_WITH.unfit };
   const block = told.contributes.blocks.find((one) => [one.entry, one.window, one.picture].includes(entry));
   const answer = Object.hasOwn(answers, method) ? answers[method] : BY_NAME.includes(method) ? refuses("missing") : ANSWERS[method];
   if (answer === undefined) return no("failed");
@@ -362,7 +456,7 @@ export async function simulated({ built, told, without = [], answers = {}, langu
       said,
       loaded,
       frame: page.frames().find((one) => one.url().startsWith(server.own)),
-      ask: (method, args) => within(ANSWER_MS, page.evaluate(([what, by]) => window.tisty.ask(what, by), [method, args])),
+      ask: (method, args) => within(waitsFor(method), page.evaluate(([what, by]) => window.tisty.ask(what, by), [method, args])),
       wentAway: async () => (await page.evaluate(() => window.tisty.loads())) > 1,
     };
   };
@@ -433,7 +527,7 @@ export async function tisty(t, { without = [], answers = {}, language = "en", us
   let behind;
   const reply = async (one, method, args) => {
     const said = await one.ask(method, args);
-    if (!said) throw new Error(`the plugin did not answer ${method} in ${ANSWER_MS / 1000} s`);
+    if (!said) throw new Error(`the plugin did not answer ${method} in ${waitsFor(method) / 1000} s`);
     return { ok: said.ok, value: said.ok ? said.value : null, refused: said.ok ? null : { message: said.error?.message ?? "failed", data: said.error?.data ?? null } };
   };
   return {

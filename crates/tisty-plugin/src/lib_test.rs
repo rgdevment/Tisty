@@ -57,43 +57,50 @@ fn a_loose_plugin_with_medium_permissions_is_offered_all_of_them() {
 }
 
 #[test]
-fn a_loose_plugin_requiring_a_risky_permission_is_over_the_ceiling() {
-    assert_eq!(
-        admitted(&[one("sync.run", true)], Provenance::Loose),
-        Err(over("sync.run", Class::Risky, Provenance::Loose))
-    );
-}
-
-#[test]
-fn an_optional_risky_permission_is_withheld_and_the_plugin_installs() {
+fn a_loose_plugin_may_require_risky_and_critical_permissions() {
     let admission = admitted(
-        &[one("store.own", true), one("sync.run", false)],
+        &[one("sync.run", true), one("platform.wsl", true)],
         Provenance::Loose,
     )
     .unwrap();
 
-    assert_eq!(ids(admission.withheld().iter()), ["sync.run"]);
-    assert_eq!(ids(admission.required()), ["store.own"]);
-    assert_eq!(ids(admission.optional()), Vec::<&str>::new());
+    assert_eq!(admission.provenance(), Provenance::Loose);
+    assert_eq!(ids(admission.required()), ["sync.run", "platform.wsl"]);
 }
 
 #[test]
-fn a_listed_plugin_may_require_risky_but_not_critical() {
-    let admission = admitted(&[one("sync.run", true)], Provenance::Listed).unwrap();
+fn a_loose_plugin_requiring_to_change_tisty_is_over_the_ceiling() {
+    for id in ["settings.tisty", "docs.protect"] {
+        assert_eq!(
+            admitted(&[one(id, true)], Provenance::Loose),
+            Err(over(id, Class::Critical, Provenance::Loose))
+        );
+    }
+}
+
+#[test]
+fn an_optional_change_to_tisty_is_refused_to_everyone_while_tisty_offers_none() {
+    for id in ["settings.tisty", "docs.protect"] {
+        for provenance in [Provenance::Loose, Provenance::Listed, Provenance::Reviewed] {
+            assert_eq!(
+                admitted(&[one("store.own", true), one(id, false)], provenance),
+                Err(Refusal::NotYet(id.to_owned()))
+            );
+        }
+    }
+}
+
+#[test]
+fn a_listed_plugin_may_require_critical_but_not_to_change_tisty() {
+    let wanted = [one("sync.run", true), one("platform.wsl", true)];
+    let admission = admitted(&wanted, Provenance::Listed).unwrap();
 
     assert_eq!(admission.provenance(), Provenance::Listed);
-    assert_eq!(ids(admission.required()), ["sync.run"]);
+    assert_eq!(ids(admission.required()), ["sync.run", "platform.wsl"]);
     assert_eq!(
-        admitted(&[one("platform.wsl", true)], Provenance::Listed),
-        Err(over("platform.wsl", Class::Critical, Provenance::Listed))
+        admitted(&[one("docs.protect", true)], Provenance::Listed),
+        Err(over("docs.protect", Class::Critical, Provenance::Listed))
     );
-}
-
-#[test]
-fn a_listed_plugin_has_an_optional_critical_permission_withheld() {
-    let admission = admitted(&[one("platform.wsl", false)], Provenance::Listed).unwrap();
-
-    assert_eq!(ids(admission.withheld().iter()), ["platform.wsl"]);
 }
 
 #[test]
@@ -137,8 +144,8 @@ fn what_tisty_serves_nothing_under_yet_is_refused_required_or_optional() {
 #[test]
 fn past_the_ceiling_is_said_before_not_served_yet() {
     assert_eq!(
-        admitted(&[one("mcp.guard", true)], Provenance::Listed),
-        Err(over("mcp.guard", Class::Critical, Provenance::Listed))
+        admitted(&[one("docs.protect", true)], Provenance::Listed),
+        Err(over("docs.protect", Class::Critical, Provenance::Listed))
     );
     assert_eq!(
         admitted(&[one("mcp.guard", false)], Provenance::Listed),
@@ -311,7 +318,7 @@ fn a_plugin_without_a_guide_holds_none() {
 }
 
 #[test]
-fn mcp_guide_is_risky_so_a_loose_plugin_may_not_require_it_and_a_listed_one_may() {
+fn a_loose_plugin_and_a_listed_one_may_require_mcp_guide() {
     let extra = [("guide.md", b"# Hi".as_slice())];
     assert_eq!(
         admitted_guided(
@@ -321,7 +328,7 @@ fn mcp_guide_is_risky_so_a_loose_plugin_may_not_require_it_and_a_listed_one_may(
             Provenance::Loose
         )
         .map(|one| one.provenance()),
-        Err(over("mcp.guide", Class::Risky, Provenance::Loose))
+        Ok(Provenance::Loose)
     );
     assert_eq!(
         admitted_guided(

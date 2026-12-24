@@ -46,7 +46,7 @@ describe("the plugins page behind its flag", () => {
 
     expect(shown("plugins")).toBe(false);
     expect(offered("pluginsCommunity")).toBe(false);
-    expect(offered("pluginsInstalled")).toBe(false);
+    expect(offered("pluginsOfficial")).toBe(false);
     expect(TABS).not.toContain("plugins");
     expect(GROUPS.flatMap((one) => one.pages)).not.toContain("plugins");
     expect(found("community").map((one) => one.id)).not.toContain("pluginsCommunity");
@@ -67,7 +67,7 @@ describe("the plugins page behind its flag", () => {
     const { shown, found, offered } = await loaded(true, false);
 
     expect(shown("plugins")).toBe(true);
-    expect(offered("pluginsInstalled")).toBe(true);
+    expect(offered("pluginsOfficial")).toBe(true);
     expect(offered("pluginsCommunity")).toBe(false);
     expect(offered("pluginsAdd")).toBe(false);
     expect(found("community").map((one) => one.id)).not.toContain("pluginsCommunity");
@@ -76,7 +76,7 @@ describe("the plugins page behind its flag", () => {
 
   it("finds the card of the sheets only while a plugin opens one, as the page draws it", async () => {
     const { found, seeWays } = await loaded(true);
-    const ids = () => found("sheets").map((one) => one.id);
+    const ids = () => found("markdown").map((one) => one.id);
     expect(ids()).not.toContain("pluginSheets");
 
     await seeWays([scribe]);

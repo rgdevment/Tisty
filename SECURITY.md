@@ -289,7 +289,8 @@ earlier release does not receive them. Always use the
   kept off every server and compiled into the program; it says which key signs
   the community's plugins, until when, which ones leaked, and which packages
   were taken back one by one, by their fingerprint, with the key still good. One
-  of those neither installs nor opens again, and unlike one the directory
+  of those neither installs nor opens again, not even without its signature,
+  from a folder or a `.zip`, and unlike one the directory
   withdrew, you cannot turn it back on. That key can never seal a plugin under
   one of Tisty's own names. Tisty's own come only in its
   installer, and each version takes the very copies it was built with, by a
@@ -323,9 +324,10 @@ earlier release does not receive them. Always use the
   size the directory gives, 2 MiB at most, within ten minutes. A package has to
   match that size and its SHA-256 before it is unpacked, and then it is judged
   like any other: its own signature, its manifest and what it asks for. One you
-  install from a folder or a `.zip` of your own carries no such backing and is
-  held to a lower ceiling: it is never given a risky or a critical permission,
-  and one that cannot do without them is not installed.
+  install from a folder or a `.zip` of your own carries no such backing: nobody
+  reviewed it. You accept each of its risky and critical permissions on its own,
+  and it is not installed until you accept every one it cannot do without. It is
+  never let change Tisty's settings or protect documents.
 - **`unsafe` is forbidden** at the workspace level, not merely discouraged. The
   window's crate is the one exception, and a narrow one: it denies `unsafe`
   too, and lets it in only where the operating system offers no other door,

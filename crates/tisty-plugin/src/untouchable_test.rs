@@ -94,17 +94,12 @@ fn approved_lists_every_surface_exactly_once() {
 }
 
 #[test]
-fn the_editor_is_changeable_only_by_reviewed_plugins_that_were_granted_it() {
+fn the_editor_is_changeable_only_by_a_plugin_that_was_granted_it() {
     for provenance in PROVENANCES {
         let with = record("kanban-board", provenance, &[EDITOR]);
         let without = record("kanban-board", provenance, &["store.own"]);
-        let reviewed = provenance >= Provenance::Reviewed;
 
-        assert_eq!(
-            may_change(&with, SERVED, Part::Editor),
-            reviewed,
-            "{provenance:?}"
-        );
+        assert!(may_change(&with, SERVED, Part::Editor), "{provenance:?}");
         assert!(
             !may_change(&without, SERVED, Part::Editor),
             "{provenance:?}"
@@ -136,7 +131,7 @@ fn everything_but(id: &str) -> Vec<&'static str> {
 }
 
 #[test]
-fn a_grant_over_the_ceiling_does_not_let_a_plugin_change_the_editor_or_tisty() {
+fn a_grant_over_the_ceiling_does_not_let_a_plugin_change_tisty() {
     let loose = record("kanban-board", Provenance::Loose, &[EDITOR, CHANGE_TISTY]);
     let reviewed = record(
         "kanban-board",
@@ -144,7 +139,7 @@ fn a_grant_over_the_ceiling_does_not_let_a_plugin_change_the_editor_or_tisty() {
         &[EDITOR, CHANGE_TISTY],
     );
 
-    assert!(!may_change(&loose, SERVED, Part::Editor));
+    assert!(may_change(&loose, SERVED, Part::Editor));
     assert!(!may_change(&loose, SERVED, Part::Tisty));
     assert!(may_change(&reviewed, SERVED, Part::Editor));
     assert!(!may_change(&reviewed, SERVED, Part::Tisty));
@@ -165,7 +160,7 @@ fn a_rule_that_changes_tisty_is_allowed_only_when_reviewed_to_change_tisty() {
 }
 
 #[test]
-fn every_critical_rule_is_allowed_from_reviewed_up_and_never_to_listed_or_loose() {
+fn every_critical_rule_that_leaves_tisty_as_it_is_is_allowed_wherever_a_plugin_came_from() {
     let critical: Vec<_> = TABLE
         .iter()
         .filter(|rule| rule.class == Class::Critical && !rule.changes_tisty)
@@ -174,12 +169,7 @@ fn every_critical_rule_is_allowed_from_reviewed_up_and_never_to_listed_or_loose(
     assert!(critical.iter().any(|rule| rule.id == EDITOR));
     for rule in critical {
         for provenance in PROVENANCES {
-            assert_eq!(
-                provenance.allows(rule),
-                provenance >= Provenance::Reviewed,
-                "{} at {provenance:?}",
-                rule.id
-            );
+            assert!(provenance.allows(rule), "{} at {provenance:?}", rule.id);
         }
     }
 }

@@ -3,9 +3,10 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use serde::Serialize;
+use serde_json::{Map, Value};
 use tisty_plugin::api::SERVED;
 use tisty_plugin::archive::{LIMITS, weighed};
-use tisty_plugin::bridge::{FREE, LINKED, METHODS, Method, WINDOW_METHODS, served};
+use tisty_plugin::bridge::{FREE, LINKED, METHODS, WINDOW_METHODS, served};
 use tisty_plugin::calls;
 use tisty_plugin::calls::Refused;
 use tisty_plugin::calls::trees;
@@ -74,6 +75,9 @@ struct Rules {
     also: BTreeMap<String, Vec<String>>,
     /// The permissions only part of a call asks for: whoever leaves that part alone goes without them.
     may: BTreeMap<String, Vec<String>>,
+    /// What Tisty holds each call to besides its permission.
+    calls: BTreeMap<String, Held>,
+    manifest: Shape,
     deprecated: Deprecated,
     refusals: BTreeMap<&'static str, i32>,
     licenses: Vec<String>,
@@ -85,6 +89,24 @@ struct Rules {
     /// Sent with each file, and what each ending is served as; any other is under the empty one.
     headers: BTreeMap<&'static str, String>,
     kinds: BTreeMap<&'static str, String>,
+}
+
+#[derive(Serialize)]
+struct Held {
+    limits: Value,
+    /// The least and the most of each argument that has them, by where it is: `changes[].path`.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    arguments: BTreeMap<String, Map<String, Value>>,
+    refusals: Vec<String>,
+}
+
+/// What a manifest may say, for whoever writes one: how much of each thing, and the names Tisty draws.
+#[derive(Serialize)]
+struct Shape {
+    limits: Value,
+    icons: Value,
+    folder_icons: Value,
+    folder_hues: Value,
 }
 
 /// What the next major version lets go of, since when, and what to use instead.
@@ -111,6 +133,8 @@ impl Deprecated {
 struct Permitted {
     id: &'static str,
     class: Class,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    optional_only: bool,
 }
 
 #[derive(Serialize)]
@@ -145,6 +169,7 @@ fn rules() -> Result<Rules, String> {
         );
     }
     let (major, minor) = SERVED[SERVED.len() - 1];
+    let contract = calls::contract::openrpc()?;
     Ok(Rules {
         api: format!("{major}.{minor}.0"),
         permissions: permission::TABLE
@@ -153,11 +178,14 @@ fn rules() -> Result<Rules, String> {
             .map(|one| Permitted {
                 id: one.id,
                 class: one.class,
+                optional_only: one.optional_only,
             })
             .collect(),
         methods: methods(),
         also: also()?,
         may: may()?,
+        calls: calls_held(&contract),
+        manifest: shape(&contract),
         deprecated: Deprecated::of(CALLS, IN_MANIFEST),
         refusals: Refused::ALL
             .iter()
@@ -235,10 +263,9 @@ fn methods() -> BTreeMap<&'static str, Vec<&'static str>> {
     let bridged = METHODS.iter().map(|(name, method)| {
         let own = method.permission();
         // Any linked permission opens what the least of them does.
-        let opens = match method {
-            _ if own == LINKED[0] => LINKED.to_vec(),
-            Method::UiSetItems => std::iter::once(own).chain(method.beside()).collect(),
-            _ => vec![own],
+        let opens = match own == LINKED[0] {
+            true => LINKED.to_vec(),
+            false => std::iter::once(own).chain(method.beside()).collect(),
         };
         (*name, opens)
     });
@@ -263,7 +290,7 @@ fn entries(said: &Manifest, contents: &BTreeMap<String, Vec<u8>>) -> Result<Vec<
     }
 }
 
-fn ids(said: &serde_json::Value) -> Vec<String> {
+fn ids(said: &Value) -> Vec<String> {
     let each = said.as_array().into_iter().flatten();
     each.filter_map(|one| one["id"].as_str().map(str::to_owned))
         .collect()
@@ -283,9 +310,81 @@ fn may() -> Result<BTreeMap<String, Vec<String>>, String> {
     beside(|permissions| ids(&permissions["may"]))
 }
 
-fn beside(
-    more: impl Fn(&serde_json::Value) -> Vec<String>,
-) -> Result<BTreeMap<String, Vec<String>>, String> {
+const BOUNDS: &[&str] = &[
+    "maxItems",
+    "maxLength",
+    "maximum",
+    "minItems",
+    "minLength",
+    "minimum",
+];
+const DEEPEST: usize = 4;
+
+fn calls_held(contract: &Value) -> BTreeMap<String, Held> {
+    let each = contract["methods"].as_array().into_iter().flatten();
+    each.filter_map(|method| {
+        let mut arguments = BTreeMap::new();
+        for one in method["params"].as_array().into_iter().flatten() {
+            let name = one["name"].as_str().unwrap_or_default();
+            bounded(contract, &one["schema"], name, DEEPEST, &mut arguments);
+        }
+        let refusals = method["x-tisty-errors"].as_object();
+        Some((
+            method["name"].as_str()?.to_owned(),
+            Held {
+                limits: method["x-tisty-limits"].clone(),
+                arguments,
+                refusals: refusals.into_iter().flat_map(Map::keys).cloned().collect(),
+            },
+        ))
+    })
+    .collect()
+}
+
+// A row of the sidebar holds rows, so how deep it looks has an end.
+fn bounded(
+    contract: &Value,
+    schema: &Value,
+    at: &str,
+    left: usize,
+    into: &mut BTreeMap<String, Map<String, Value>>,
+) {
+    if left == 0 {
+        return;
+    }
+    let named = schema["$ref"].as_str().and_then(|it| it.rsplit('/').next());
+    let schema = named.map_or(schema, |name| &contract["components"]["schemas"][name]);
+    for bound in BOUNDS {
+        if let Some(most) = schema.get(bound) {
+            into.entry(at.to_owned())
+                .or_default()
+                .insert((*bound).to_owned(), most.clone());
+        }
+    }
+    if schema["items"].is_object() {
+        bounded(contract, &schema["items"], &format!("{at}[]"), left, into);
+    }
+    for (name, one) in schema["properties"].as_object().into_iter().flatten() {
+        bounded(contract, one, &format!("{at}.{name}"), left - 1, into);
+    }
+    for union in ["anyOf", "oneOf"] {
+        for one in schema[union].as_array().into_iter().flatten() {
+            bounded(contract, one, at, left, into);
+        }
+    }
+}
+
+fn shape(contract: &Value) -> Shape {
+    let said = &contract["x-tisty-manifest"];
+    Shape {
+        limits: said["limits"].clone(),
+        icons: said["words"]["icons"].clone(),
+        folder_icons: said["words"]["folderIcons"].clone(),
+        folder_hues: said["words"]["folderHues"].clone(),
+    }
+}
+
+fn beside(more: impl Fn(&Value) -> Vec<String>) -> Result<BTreeMap<String, Vec<String>>, String> {
     let contract = calls::contract::openrpc()?;
     let each = contract["methods"].as_array().into_iter().flatten();
     Ok(each

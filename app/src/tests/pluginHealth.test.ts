@@ -1,13 +1,16 @@
+import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OpenPlugin } from "../api/pluginOpened";
+import { BRAINSTY_PLUGIN } from "../officialPlugins";
 
 vi.mock("../api/plugins", () => ({
   pluginFailed: vi.fn(),
   pluginWorked: vi.fn(async () => undefined),
   pluginsOpen: vi.fn(async () => []),
+  officialsWent: vi.fn(async () => []),
 }));
 
-import { pluginFailed, pluginsOpen, pluginWorked } from "../api/plugins";
+import { officialsWent, pluginFailed, pluginsOpen, pluginWorked } from "../api/plugins";
 import { type Bridge, BridgeRefusal } from "../plugins/bridge";
 import {
   counted,
@@ -20,6 +23,8 @@ import {
   worked,
 } from "../plugins/health";
 import { openPlugins, setOpen } from "../plugins/host";
+import { useNativeBrain } from "../plugins/nativeBrain";
+import { tellWent } from "../plugins/went";
 
 const plugin = (id: string): OpenPlugin => ({
   id,
@@ -38,6 +43,7 @@ beforeEach(() => {
 
 afterEach(() => {
   setOpen(null);
+  tellWent([]);
   vi.useRealTimers();
 });
 
@@ -118,6 +124,23 @@ describe("reopened", () => {
     expect(stays).not.toHaveBeenCalled();
     expect(openPlugins().map((one) => one.id)).toEqual(["calendar-view"]);
     for (const done of letGo) done();
+  });
+
+  it("hears with the list which officials the person turned off, and that they are back, with no restart", async () => {
+    const { result } = renderHook(() => useNativeBrain());
+    vi.mocked(officialsWent).mockResolvedValueOnce(["brainsty"]);
+    await act(reopened);
+    expect(result.current).toBe(false);
+
+    await act(reopened);
+    expect(result.current).toBe(BRAINSTY_PLUGIN);
+  });
+
+  it("keeps what it knew of them when Rust does not answer", async () => {
+    tellWent(["brainsty"]);
+    vi.mocked(officialsWent).mockRejectedValueOnce(new Error("no"));
+    await reopened();
+    expect(renderHook(() => useNativeBrain()).result.current).toBe(false);
   });
 
   it("stops nothing when every plugin with a frame is still listed", async () => {
