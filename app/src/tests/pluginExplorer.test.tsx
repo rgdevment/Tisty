@@ -296,21 +296,29 @@ describe("The plugin explorer", () => {
   });
 
   it.each([
-    ["tistyOther", "1.62.0", "It needs Tisty 1.62.0 or newer. Update Tisty first."],
-    ["systemOther", "Windows", "It runs on Windows, not on this system."],
-    ["withdrawn", null, "It was withdrawn from the directory, so Tisty offers you the one before."],
-  ] as const)("offers an older version saying why not the newest: %s", async (code, about, why) => {
-    ipc.install = card satisfies Looked;
-    const { onCard } = await mount(shelf([entry({ newest: { version: "2.0.0", code, about } })]));
-    await choose("Kanban Board");
+    [
+      "tistyOther",
+      "1.62.0",
+      "explorerNewer",
+      "It needs Tisty 1.62.0 or newer. Update Tisty first.",
+    ],
+    ["systemOther", "Windows", "explorerNewer", "It runs on Windows, not on this system."],
+    ["withdrawn", null, "explorerNewerWithdrawn", "Tisty offers you an earlier version."],
+  ] as const)(
+    "offers an older version saying why not the newest: %s",
+    async (code, about, title, why) => {
+      ipc.install = card satisfies Looked;
+      const { onCard } = await mount(shelf([entry({ newest: { version: "2.0.0", code, about } })]));
+      await choose("Kanban Board");
 
-    expect(screen.getByText(new RegExp(`${fill("pluginVersion", "1.0.0")} ·`))).toBeTruthy();
-    const note = document.querySelector("[data-note]")?.textContent;
-    expect(note).toContain(fill("explorerNewer", "2.0.0"));
-    expect(note).toContain(why);
-    await userEvent.click(screen.getByRole("button", { name: t("explorerInstall") }));
-    await waitFor(() => expect(onCard).toHaveBeenCalledWith(card));
-  });
+      expect(screen.getByText(new RegExp(`${fill("pluginVersion", "1.0.0")} ·`))).toBeTruthy();
+      const note = document.querySelector("[data-note]")?.textContent;
+      expect(note).toContain(fill(title, "2.0.0"));
+      expect(note).toContain(why);
+      await userEvent.click(screen.getByRole("button", { name: t("explorerInstall") }));
+      await waitFor(() => expect(onCard).toHaveBeenCalledWith(card));
+    },
+  );
 
   it("shows one with no version for this computer, says why and does not install it", async () => {
     const newest = { version: "1.0.0", code: "apiAhead", about: "2.0.0" };
