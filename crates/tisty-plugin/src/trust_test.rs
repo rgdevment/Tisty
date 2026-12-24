@@ -183,8 +183,11 @@ fn a_package_taken_back_is_refused_though_the_key_that_sealed_it_goes_on() {
         now: NOW,
     };
 
-    assert_eq!(
-        vouched(&kanban(), Some(&seal("listed")), trust),
-        Err(Refusal::Seal(SealFault::TakenBack))
-    );
+    for sealed in [Some(seal("listed")), None] {
+        assert_eq!(
+            vouched(&kanban(), sealed.as_deref(), trust),
+            Err(Refusal::Seal(SealFault::TakenBack)),
+            "leaving its seal out does not bring it back"
+        );
+    }
 }

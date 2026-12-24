@@ -395,6 +395,33 @@ fn a_folder_is_loose_even_with_a_seal_beside_what_it_holds() {
 }
 
 #[test]
+fn a_package_taken_back_does_not_come_in_loose_from_a_folder_nor_a_zip() {
+    let folder = loose(&[perm("processes.run", true)]);
+    let (_room, zipped) = zip_of(folder.path());
+    let cache = tempfile::tempdir().unwrap();
+    let print = looked_at(folder.path(), true, cache.path())
+        .1
+        .unwrap()
+        .package
+        .print();
+    let keys = tisty_plugin::keys::Keys {
+        packages: vec![print],
+        ..crate::plugin_samples::samples().list("list")
+    };
+    let trust = Trust {
+        keys: Some(&keys),
+        now: 1,
+    };
+
+    for at in [folder.path(), &zipped] {
+        let (looked, judged) = looked_trusting(at, true, cache.path(), trust);
+
+        assert_eq!(said(&looked)["code"], "sealTakenBack");
+        assert!(judged.is_none());
+    }
+}
+
+#[test]
 fn a_loose_package_installs_only_with_each_risk_accepted_whatever_the_window_sends() {
     let (_folder, judged) = judged_loose(&[
         perm("store.own", true),

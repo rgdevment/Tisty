@@ -289,7 +289,8 @@ earlier release does not receive them. Always use the
   kept off every server and compiled into the program; it says which key signs
   the community's plugins, until when, which ones leaked, and which packages
   were taken back one by one, by their fingerprint, with the key still good. One
-  of those neither installs nor opens again, and unlike one the directory
+  of those neither installs nor opens again, not even without its signature,
+  from a folder or a `.zip`, and unlike one the directory
   withdrew, you cannot turn it back on. That key can never seal a plugin under
   one of Tisty's own names. Tisty's own come only in its
   installer, and each version takes the very copies it was built with, by a

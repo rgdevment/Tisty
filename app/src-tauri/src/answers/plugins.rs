@@ -422,12 +422,27 @@ fn unwrapped(mut contents: BTreeMap<String, Vec<u8>>) -> BTreeMap<String, Vec<u8
 }
 
 fn looked_at(at: &Path, community: bool, cache: &Path) -> (Looked, Option<Judged>) {
+    looked_trusting(at, community, cache, Keyring::at(cache).trust())
+}
+
+fn looked_trusting(
+    at: &Path,
+    community: bool,
+    cache: &Path,
+    trust: Trust<'_>,
+) -> (Looked, Option<Judged>) {
     let mut judged = None;
-    let looked = judging(at, community, cache, &mut judged);
+    let looked = judging(at, community, cache, trust, &mut judged);
     (looked, judged)
 }
 
-fn judging(at: &Path, community: bool, cache: &Path, judged: &mut Option<Judged>) -> Looked {
+fn judging(
+    at: &Path,
+    community: bool,
+    cache: &Path,
+    trust: Trust<'_>,
+    judged: &mut Option<Judged>,
+) -> Looked {
     let folder = (!at.is_file()).then_some(at);
     let read = match folder {
         Some(folder) => read_folder(folder).map(|found| {
@@ -445,7 +460,7 @@ fn judging(at: &Path, community: bool, cache: &Path, judged: &mut Option<Judged>
     let looking = LookingAt {
         seal: None,
         list: None,
-        trust: Trust { keys: None, now: 0 },
+        trust,
         expected: None,
         community,
         cache,
@@ -667,10 +682,7 @@ fn taken_back(record: &Installed, judged: &Judged, keyring: &Keyring) -> bool {
         keys: held.keys,
         prints: &[],
     };
-    judged
-        .backing
-        .as_ref()
-        .is_some_and(|kept| !backs(record, &judged.package, Some(kept), &against))
+    !backs(record, &judged.package, judged.backing.as_ref(), &against)
 }
 
 fn written(cache: &Path, record: &Installed, judged: &Judged) -> std::io::Result<()> {
@@ -733,7 +745,10 @@ pub async fn plugin_install(
         }
     };
     if taken_back(&record, &judged, &Keyring::at(&cache)) {
-        return Err(Refusal::of("sealRevoked"));
+        return Err(Refusal::of(match judged.backing {
+            Some(_) => "sealRevoked",
+            None => "sealTakenBack",
+        }));
     }
     let id = record.id.clone();
     let unmarked = cache.clone();
