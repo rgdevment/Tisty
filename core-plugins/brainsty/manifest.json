@@ -49,6 +49,16 @@
     { "name": "sigma", "version": "4.0.6", "license": "MIT", "modified": true }
   ],
   "contributes": {
-    "views": [{ "id": "brainsty", "title": "Brainsty", "icon": "network", "entry": "index.html", "header": "own", "ahead": [{ "method": "links.getNetwork" }], "opening": "until-asked" }]
+    "views": [
+      {
+        "id": "brainsty",
+        "title": "Brainsty",
+        "icon": "network",
+        "entry": "index.html",
+        "header": "own",
+        "ahead": [{ "method": "links.getNetwork" }],
+        "opening": "until-asked"
+      }
+    ]
   }
 }
