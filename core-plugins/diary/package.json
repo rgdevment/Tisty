@@ -5,12 +5,18 @@
   "description": "Tisty's official diary, built as a plugin package.",
   "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
-    "check": "tsc -p .",
-    "build": "node build.mjs"
+    "types": "tsc -p .",
+    "build": "node build.mjs",
+    "test": "node --test \"tests/**/*.test.ts\"",
+    "check": "node sdk/check.mjs --official"
   },
   "devDependencies": {
-    "tisty-api": "file:../../packages/tisty-api",
+    "@types/node": "22.20.8",
+    "playwright-core": "1.65.2",
     "typescript": "7.0.2",
     "vite": "8.4.1"
   }

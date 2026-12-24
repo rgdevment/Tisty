@@ -1,31 +1,31 @@
-import type { SheetChangedArgs } from "tisty-api";
-import "./sheet.css";
-import { addEntry, hear, hello, open, resize } from "./bridge";
-import { composer, type Written } from "./composer";
-import { wear } from "./look";
-import { wordsIn } from "./words";
+import { hello, onAsked } from "../sdk/bridge.ts";
+import { addToToday } from "./api/diary.ts";
+import { fitHeight, openPage } from "./api/sheet.ts";
+import type { Entry } from "./core/entry.ts";
+import { whyNot } from "./handlers/why-not.ts";
+import { composer } from "./ui/composer.ts";
+import { wordsIn } from "./words/index.ts";
 
-export async function start(into: HTMLElement): Promise<void> {
-  const met = await hello();
-  let shown: SheetChangedArgs | undefined = met.sheet;
-  wear(met.look);
+let shown: string | null | undefined;
 
-  const keep = async ({ text, note }: Written) => {
-    const page = await addEntry({ kind: "diary", text, ...(note && { note }) });
-    if (page.id !== shown?.doc) void open({ kind: "doc", id: page.id });
-  };
-  const { box, say } = composer(wordsIn(met.look.language), keep);
-  hear("look.changed", (look) => {
-    wear(look);
-    say(wordsIn(look.language));
-  });
-  hear("sheet.changed", (sheet) => {
-    shown = sheet;
-  });
-  into.append(box);
-  new ResizeObserver(() => {
-    void resize({ height: Math.ceil(box.getBoundingClientRect().height) });
-  }).observe(box);
+const words = () => wordsIn(document.documentElement.lang);
+
+async function keep(entry: Entry): Promise<string | null> {
+  try {
+    const { id } = await addToToday(entry);
+    if (id !== shown) openPage(id);
+    return null;
+  } catch (problem) {
+    return whyNot(problem, words());
+  }
 }
 
-void start(document.body);
+onAsked("sheet.changed", ({ doc }) => {
+  shown = doc;
+});
+const { sheet } = await hello;
+shown = sheet?.doc;
+const { box, setWords } = composer(words(), { keep });
+onAsked("look.changed", () => setWords(words()));
+document.body.append(box);
+new ResizeObserver(() => fitHeight(Math.ceil(box.getBoundingClientRect().height))).observe(box);

@@ -1,12 +1,11 @@
 html,
 body {
-  margin: 0;
-  background: transparent;
   overflow: hidden;
 }
 
+/* The letters Tisty itself writes the diary with, at the size it gives them whatever the one of the page. */
 body {
-  color: var(--tisty-ink);
+  padding: 0;
   font:
     13px / 1.5 -apple-system,
     BlinkMacSystemFont,
@@ -38,9 +37,7 @@ textarea {
   padding: 4px 0;
   border: 0;
   outline: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
+  background: none;
   resize: none;
   field-sizing: content;
 }
@@ -71,8 +68,7 @@ button svg {
 }
 
 .stick {
-  border-radius: 6px;
-  background: transparent;
+  background: none;
   color: var(--tisty-faint);
 }
 
@@ -100,11 +96,6 @@ button svg {
 .send:disabled {
   opacity: 0.4;
   cursor: default;
-}
-
-button:focus-visible {
-  outline: 2px solid var(--tisty-accent);
-  outline-offset: 1px;
 }
 
 p {
