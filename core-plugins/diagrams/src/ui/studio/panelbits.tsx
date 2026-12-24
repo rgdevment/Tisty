@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useTyping } from "./handing";
+import { leftToSave, useTyping } from "./handing";
 
 export const field =
   "rounded-md border border-line bg-desk px-2.5 py-1.5 text-[13px] text-ink outline-none focus:border-accent";
@@ -32,7 +32,7 @@ export function Said({
           if (said !== value) onSay(said);
         }}
         onKeyDown={(e) => {
-          if (e.key === "Enter") e.currentTarget.blur();
+          if (!leftToSave(e) && e.key === "Enter") e.currentTarget.blur();
         }}
       />
     </>
