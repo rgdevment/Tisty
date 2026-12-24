@@ -12,6 +12,8 @@ export const fr: Words = {
   fileTitle: "Classer cette idée dans…",
   find: "Chercher un document",
   noDoc: "Aucun document de ce nom",
+  docsLoading: "Lecture de tes documents…",
+  docsUnread: "Impossible de lire tes documents",
   today: "Journal du jour",
   diary: "Journal",
   madeTask: "C'est maintenant une tâche : « {{n}} »",
@@ -45,6 +47,8 @@ export const fr: Words = {
   stayed:
     "Elle est bien arrivée, mais elle reste aussi sur cette feuille. Supprime-la ici si tu ne la veux pas deux fois",
   unkept: "Impossible de garder tes changements. Copie-les avant de quitter cette feuille",
+  unread: "Impossible de lire la feuille",
+  retry: "Réessayer",
   reasons: {
     locked: "Ce document est verrouillé ou dans les archives. Déverrouille-le avant d'y écrire",
     behind: "Mets d'abord Tisty à jour sur tous tes ordinateurs",

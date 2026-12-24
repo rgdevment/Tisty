@@ -1,5 +1,5 @@
 import type { DocCard, UiOpenArgs } from "tisty-api";
-import { call, Refused } from "../../sdk/bridge.ts";
+import { call, Refused, unminded } from "../../sdk/bridge.ts";
 import type { Named } from "../core/marks.ts";
 
 export async function everyDoc(): Promise<readonly DocCard[]> {
@@ -25,4 +25,4 @@ export async function taskNamed(id: string): Promise<Named> {
   }
 }
 
-export const openThere = (at: UiOpenArgs): void => void call("ui.open", at).catch(() => undefined);
+export const openThere = (at: UiOpenArgs): void => unminded(call("ui.open", at));

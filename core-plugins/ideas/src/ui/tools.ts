@@ -1,12 +1,7 @@
-import { made, place } from "../../sdk/draw.ts";
+import { made, name, place } from "../../sdk/draw.ts";
 import type { Words } from "../words/index.ts";
 import { button } from "./dom.ts";
 import { checkGlyph, fileGlyph } from "./icons.ts";
-
-const named = (one: HTMLButtonElement, name: string) => {
-  one.setAttribute("aria-label", name);
-  one.title = name;
-};
 
 /** What can be done with a note, in its corner. An idea with no words can only go. */
 export function noteTools(note: Element, actions: { file(): void; task(): void; drop(): void }) {
@@ -27,9 +22,9 @@ export function noteTools(note: Element, actions: { file(): void; task(): void; 
   return {
     tools,
     update(words: Words, hasWords: boolean) {
-      named(file, words.file);
-      named(task, words.task);
-      named(drop, words.drop);
+      name(file, words.file);
+      name(task, words.task);
+      name(drop, words.drop);
       place(tools, hasWords ? [file, task, drop] : [drop]);
     },
   };

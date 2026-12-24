@@ -10,6 +10,8 @@ export const en = {
   fileTitle: "File this idea in…",
   find: "Look for a document",
   noDoc: "No document by that name",
+  docsLoading: "Reading your documents…",
+  docsUnread: "Your documents could not be read",
   today: "Today's diary",
   diary: "Diary",
   madeTask: "Now a task: «{{n}}»",
@@ -43,6 +45,8 @@ export const en = {
   stayed:
     "It got there, but it is still on this sheet too. Delete it here if you do not want it twice",
   unkept: "What you changed could not be kept. Copy it before you leave this sheet",
+  unread: "The sheet could not be read",
+  retry: "Try again",
   reasons: {
     locked: "This document is locked or in the archive. Unlock it before writing in it",
     behind: "Update Tisty on every computer of yours first",

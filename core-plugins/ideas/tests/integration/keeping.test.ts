@@ -145,6 +145,7 @@ test("what could not be written stays on the screen, is said, and goes in the ne
   assert.equal(asked(mine, "docs.update").length, 1);
   await outside(frame);
   await eventually(() => ideas.sheet.text === TWO.replace("Bread", "Breadb"), "it is kept");
+  await trouble.waitFor({ state: "detached" });
 });
 
 test("an idea goes by its heading once what was typed is written, and the sheet is read again", async (t) => {
@@ -175,7 +176,8 @@ test("an idea does not go while what was typed could not be written", async (t) 
   });
   await typed(boxes.nth(1), "b");
   await tool(1, words.task).click();
-  await trouble.getByText(words.reasons.changed ?? "").waitFor();
+  await trouble.getByText(words.reasons.busy ?? "").waitFor();
   await nap();
+  assert.equal(await trouble.textContent(), `${words.unkept}. ${words.reasons.busy}`);
   assert.equal(asked(mine, "docs.moveEntry").length, 0);
 });

@@ -12,6 +12,8 @@ export const es: Words = {
   fileTitle: "Anexar esta idea a…",
   find: "Busca un documento",
   noDoc: "Ningún documento con ese nombre",
+  docsLoading: "Leyendo tus documentos…",
+  docsUnread: "No se pudieron leer tus documentos",
   today: "Diario de hoy",
   diary: "Diario",
   madeTask: "Ahora es una tarea: «{{n}}»",
@@ -44,6 +46,8 @@ export const es: Words = {
   lost: "No se pudo hacer. Tus ideas quedan como estaban",
   stayed: "Ya llegó, pero también sigue en esta hoja. Bórrala aquí si no la quieres dos veces",
   unkept: "No se pudo guardar lo que cambiaste. Cópialo antes de salir de esta hoja",
+  unread: "No se pudo leer la hoja",
+  retry: "Reintentar",
   reasons: {
     locked: "Este documento está bloqueado o archivado. Desbloquéalo antes de escribir en él",
     behind: "Actualiza antes Tisty en todos tus equipos",

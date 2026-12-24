@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
 import type { Frame, Locator } from "playwright-core";
 import type { DocCard, DocRead, IdeaMark, MarkedIdea, TaskRead } from "tisty-api";
-import { refuses, tisty } from "../sdk/simulated.mjs";
+import { eventually, refuses, tisty } from "../sdk/simulated.mjs";
+
+export { eventually };
 
 export const SHOWN = "2026-01-01-sheet.md";
 export const BREAD = "2026-12-20 09:30 · teal";
@@ -93,10 +95,10 @@ export function kept(text: string, marks: readonly MarkedIdea[] = []) {
 export async function opened(
   t: TestContext,
   { answers }: ReturnType<typeof kept>,
-  how: Parameters<typeof tisty>[1] = {},
+  { sheet, ...how }: Parameters<typeof tisty>[1] & Parameters<Mine["open"]>[1] = {},
 ) {
   const mine = await tisty(t, { ...how, answers: { ...answers, ...how.answers } });
-  const frame = await mine.open("sheet.html");
+  const frame = await mine.open("sheet.html", { sheet });
   return {
     mine,
     frame,
@@ -123,13 +125,6 @@ export const asked = (mine: Mine, method: string) =>
   mine.calls.filter((one) => one.method === method);
 export const args = (mine: Mine, method: string) => asked(mine, method).map((one) => one.args);
 
-/** What a page asks of Tisty comes a moment after what set it off: it is looked at again until it is so. */
-export async function eventually(isSo: () => boolean | Promise<boolean>, what: string) {
-  const until = Date.now() + 5_000;
-  while (!(await isSo()) && Date.now() < until) await nap(20);
-  assert.ok(await isSo(), what);
-}
-
 export const nap = (ms = 300) => new Promise<void>((done) => setTimeout(done, ms));
 
 export const wordsOf = (frame: Frame) =>
@@ -155,11 +150,5 @@ export async function stopped(frame: Frame) {
   return clock;
 }
 
-export const roomy = (frame: Frame) =>
-  frame.page().evaluate(() => {
-    const held = document.querySelector("iframe");
-    if (held) Object.assign(held.style, { width: "1000px", height: "700px" });
-  });
-
 /** A click on what is not the plugin, which takes the focus off its page. */
-export const outside = (frame: Frame) => frame.page().mouse.click(900, 600);
+export const outside = (frame: Frame) => frame.page().mouse.click(10, 10);

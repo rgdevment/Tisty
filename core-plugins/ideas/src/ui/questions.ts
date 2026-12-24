@@ -2,7 +2,7 @@ import type { DocCard } from "tisty-api";
 import type { Note } from "../core/board.ts";
 import type { Words } from "../words/index.ts";
 import { asking } from "./asking.ts";
-import { filing } from "./filing.ts";
+import { type Docs, filing } from "./filing.ts";
 
 export interface Answers {
   toDoc(note: Note, doc: DocCard, title: string): void;
@@ -11,8 +11,6 @@ export interface Answers {
   wantsDocs(): void;
   dropAllMarked(notes: readonly Note[]): void;
 }
-
-const NO_DOCS: readonly DocCard[] = [];
 
 /** The questions over the wall: where an idea goes, and whether many are deleted. */
 export function questions(answers: Answers, changed: () => void) {
@@ -30,9 +28,9 @@ export function questions(answers: Answers, changed: () => void) {
 
   return {
     boxes: () => [filed?.box ?? null, asked?.box ?? null],
-    update(docs: readonly DocCard[] | null, gone: readonly Note[], words: Words) {
+    update(docs: Docs, gone: readonly Note[], words: Words) {
       marked = gone;
-      filed?.update(docs ?? NO_DOCS, words);
+      filed?.update(docs, words);
       asked?.update(gone, words);
     },
     file(note: Note, sheet: string) {

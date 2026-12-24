@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import type { MarkedIdea } from "tisty-api";
 import { latestOf, type Named, stamped, type Tasks } from "../../src/core/marks.ts";
 import { countSaid, markedBy, type Why, whyOf } from "../../src/ui/saying.ts";
-import { filled, whyNot, wordsIn } from "../../src/words/index.ts";
+import { filled, wordsIn } from "../../src/words/index.ts";
 
 const words = wordsIn("en");
 const mark = (over: Partial<MarkedIdea["mark"]> = {}): MarkedIdea => ({
@@ -32,10 +32,7 @@ describe("the words", () => {
     assert.equal(wordsIn("pt"), words);
   });
 
-  it("say why it was refused, or the plain reason of what was being done", () => {
-    assert.equal(whyNot(words, new Error("locked")), words.reasons.locked);
-    assert.equal(whyNot(words, new Error("odd")), words.lost);
-    assert.equal(whyNot(words, "odd", words.unkept), words.unkept);
+  it("take what they are given as it is", () => {
     assert.equal(filled("«{{n}}»", "$& $1"), "«$& $1»");
   });
 });

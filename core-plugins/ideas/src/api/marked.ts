@@ -8,13 +8,12 @@ export async function unmarkAll(keep: Keeper, notes: readonly Note[]): Promise<v
   await keep.look();
 }
 
-/** Deletes these ideas, and then the marks they had. */
+/** Deletes these ideas, and then the marks they had: an idea still on the sheet keeps its mark. */
 export async function dropMarked(
   keep: Keeper,
   notes: readonly Note[],
   among?: Among,
 ): Promise<void> {
   for (const note of notes) keep.change(dropped(note, among));
-  await keep.flush();
-  await unmarkAll(keep, notes);
+  if (await keep.flush()) await unmarkAll(keep, notes);
 }

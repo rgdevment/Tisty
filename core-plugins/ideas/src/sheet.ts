@@ -1,5 +1,5 @@
 import type { SheetChangedArgs } from "tisty-api";
-import { hello, onAsked } from "../sdk/bridge.ts";
+import { hello, onAsked, saidOf } from "../sdk/bridge.ts";
 import type { To } from "./api/ideas.ts";
 import { type Keeper, keeping, type Sheet } from "./api/keeper.ts";
 import { dropMarked, unmarkAll } from "./api/marked.ts";
@@ -8,15 +8,14 @@ import { pointed } from "./api/pointed.ts";
 import { type Among, type Change, dropped, type Note, rewritten } from "./core/board.ts";
 import { born, carried, left, type Wall, wallOf } from "./core/wall.ts";
 import { asFiled, asTask, notice } from "./ui/notice.ts";
-import { type Actions, openSheet } from "./ui/wall.ts";
-import { whyNot, wordsIn } from "./words/index.ts";
+import { type Actions, openSheet, type Trouble } from "./ui/wall.ts";
+import { wordsIn } from "./words/index.ts";
 
 /** What the page knows now. */
 interface Page {
   sheet: SheetChangedArgs | undefined;
   read: (Sheet & { readonly wall: Wall }) | null;
-  /** Why the last thing asked was not done. */
-  trouble: string | null;
+  trouble: Trouble | null;
   /** The key of the idea just added. */
   fresh: string | null;
   readsTasks: boolean;
@@ -53,12 +52,22 @@ export async function start(into: HTMLElement): Promise<void> {
       points.follow(next.doc.ideasFlagged, page.readsTasks);
       draw();
     },
-    (why, wasRead) => {
-      page.trouble = whyNot(words(), why, wasRead ? words().unkept : words().lost);
+    (doing, why) => {
+      if (why !== null) {
+        // First what became of the person's words, whatever the reason.
+        const { unread, unkept, reasons } = words();
+        const [first, own] = doing === "read" ? [unread, {}] : [unkept, reasons];
+        const reason = saidOf(why, own);
+        page.trouble = { of: doing, said: reason ? `${first}. ${reason}` : first };
+      } else if (page.trouble?.of === doing) page.trouble = null;
+      else return;
       draw();
     },
   );
-  const show = openSheet(into, actionsOf({ page, draw, points, sent, keep }));
+  const show = openSheet(into, {
+    ...actionsOf({ page, draw, points, sent, keep }),
+    retry: () => void keep.now()?.look(),
+  });
   const look = () => {
     if (!page.sheet?.doc) return;
     const mine = keep.of(page.sheet.doc);
@@ -88,7 +97,7 @@ interface With {
 }
 
 /** What a person can do on the wall. */
-function actionsOf({ page, draw, points, sent, keep }: With): Actions {
+function actionsOf({ page, draw, points, sent, keep }: With): Omit<Actions, "retry"> {
   const change = (made: Change | null) => {
     if (!made) return;
     page.trouble = null;
@@ -97,24 +106,23 @@ function actionsOf({ page, draw, points, sent, keep }: With): Actions {
   const run = async (work: (mine: Keeper) => Promise<void>) => {
     const mine = keep.now();
     if (!mine) return;
+    // What is still not written is said until it is.
+    if (page.trouble?.of !== "write") page.trouble = null;
+    draw();
     await work(mine).catch((why: unknown) => {
-      page.trouble = whyNot(words(), why);
+      page.trouble = { of: "ask", said: saidOf(why, words().reasons) ?? words().lost };
       draw();
     });
   };
-  const drop = (notes: readonly Note[], among?: Among) => {
-    page.trouble = null;
+  const drop = (notes: readonly Note[], among?: Among) =>
     void run((mine) => dropMarked(mine, notes, among));
-  };
-  const carry = (note: Note, to: To, where = "") => {
-    page.trouble = null;
-    draw();
+  const carry = (note: Note, to: To, where = "") =>
     void run(async (mine) => {
       const made = await mine.move(note, to);
-      if (!made.removed) page.trouble = words().stayed;
+      if (!made) return;
+      if (!made.removed) page.trouble = { of: "ask", said: words().stayed };
       sent.tell(to.kind === "task" ? asTask(words(), made, note) : asFiled(words(), made, where));
     });
-  };
 
   return {
     add() {

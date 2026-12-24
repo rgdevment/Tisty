@@ -13,6 +13,3 @@ export function wordsIn(language: string): Words {
 
 export const filled = (words: string, said: string | number, gap = "n"): string =>
   words.replace(`{{${gap}}}`, () => String(said));
-
-export const whyNot = (words: Words, problem: unknown, otherwise = words.lost): string =>
-  (problem instanceof Error && words.reasons[problem.message]) || otherwise;

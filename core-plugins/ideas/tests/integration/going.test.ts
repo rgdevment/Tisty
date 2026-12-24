@@ -97,6 +97,20 @@ test("goes to a document, the last written first and never one that takes nothin
   assert.deepEqual(args(mine, "ui.open"), [{ kind: "doc", id: "made" }]);
 });
 
+test("Enter files the idea in the first row there is, which may be today's diary", async (t) => {
+  const { mine, frame, tool } = await opened(t, kept(TWO), {
+    answers: { "docs.list": { items: [doc("Todo", "Things today")], next: null } },
+  });
+  await tool(0, words.file).click();
+  await frame.getByRole("button", { name: "Things today" }).waitFor();
+  const query = frame.getByRole("textbox", { name: words.find });
+  await query.fill("today");
+  assert.equal(await frame.locator(".found button").first().textContent(), "Today's diary Diary");
+  await query.press("Enter");
+  await eventually(() => asked(mine, "docs.moveEntry").length > 0, "it is filed");
+  assert.equal((args(mine, "docs.moveEntry")[0] as { kind: string }).kind, "diary");
+});
+
 for (const [kind, told, opens, at] of [
   ["task", "Now a task: «Buy milk»", words.seeTask, { kind: "task", id: "made" }],
   ["diary", "Filed at the end of «Today's diary»", words.openDoc, { kind: "doc", id: "made" }],

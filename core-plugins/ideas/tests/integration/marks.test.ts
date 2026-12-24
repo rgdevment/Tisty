@@ -163,3 +163,22 @@ test("lose the rest when one was already gone", async (t) => {
   assert.equal(asked(mine, "docs.unflag").length, 2);
   assert.equal(await trouble.count(), 0);
 });
+
+test("keep the mark of an idea that could not be deleted", async (t) => {
+  const { mine, notes, trouble } = await opened(t, kept(TWO, [mark(MILK, "Milk")]), {
+    answers: { "docs.update": refuses("busy") },
+  });
+  await notes.nth(0).getByRole("button", { name: words.dropIt }).click();
+  await trouble.getByText(words.reasons.busy ?? "").waitFor();
+  await nap();
+  assert.equal(asked(mine, "docs.unflag").length, 0);
+});
+
+test("go once their idea is deleted", async (t) => {
+  const ideas = kept(TWO, [mark(MILK, "Milk")]);
+  const { mine, frame, notes } = await opened(t, ideas);
+  await notes.nth(0).getByRole("button", { name: words.dropIt }).click();
+  await reads(frame, ["Bread"]);
+  await eventually(() => asked(mine, "docs.unflag").length > 0, "the mark is taken off");
+  assert.equal(ideas.sheet.text.includes("Milk"), false);
+});

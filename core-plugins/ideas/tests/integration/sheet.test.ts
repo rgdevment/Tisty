@@ -32,7 +32,7 @@ test("docs.get answered: the ideas hang, the newest first", async (t) => {
 
 test("docs.get denied: the page says why, and hangs nothing", async (t) => {
   const { trouble, notes } = await opened(t, kept(TWO), { without: ["docs.read"] });
-  assert.equal(await trouble.textContent(), words.lost);
+  assert.ok((await trouble.textContent())?.startsWith(`${words.unread}. `));
   assert.equal(await notes.count(), 0);
 });
 
@@ -53,13 +53,48 @@ test("a reading that fails keeps what was read, and says so", async (t) => {
   let works = true;
   const ideas = kept(TWO);
   const { boxes, trouble, changed } = await opened(t, ideas, {
-    answers: { "docs.get": () => (works ? ideas.answers["docs.get"]() : refuses("locked")()) },
+    answers: { "docs.get": () => (works ? ideas.answers["docs.get"]() : refuses("failed")()) },
   });
   await boxes.nth(1).waitFor();
   works = false;
   await changed();
-  await trouble.waitFor();
+  await trouble.getByText(words.unread).waitFor();
   assert.equal(await boxes.count(), 2);
+
+  works = true;
+  await changed();
+  await trouble.waitFor({ state: "detached" });
+});
+
+test("a first reading that fails can be tried again, and each failure is told", async (t) => {
+  let works = false;
+  const ideas = kept(TWO);
+  const { mine, frame, boxes, trouble } = await opened(t, ideas, {
+    answers: { "docs.get": () => (works ? ideas.answers["docs.get"]() : refuses("failed")()) },
+  });
+  await trouble.getByText(words.unread).waitFor();
+  await trouble.evaluate((one) => {
+    new MutationObserver(() => {
+      one.dataset.told = "again";
+    }).observe(one, { childList: true });
+  });
+  const retry = frame.getByRole("button", { name: words.retry });
+  await retry.click();
+  await frame.locator('[role="alert"][data-told="again"]').waitFor();
+  assert.equal(asked(mine, "docs.get").length, 2);
+
+  works = true;
+  await retry.click();
+  await boxes.nth(1).waitFor();
+  assert.equal(await trouble.count(), 0);
+  assert.equal(await retry.count(), 0);
+});
+
+test("only a reading that failed can be tried again", async (t) => {
+  const { frame, boxes, trouble } = await opened(t, kept(TWO), { without: ["docs.write"] });
+  await boxes.nth(1).fill("Brown bread");
+  await trouble.waitFor();
+  assert.equal(await frame.getByRole("button", { name: words.retry }).count(), 0);
 });
 
 test("docs.update answered: what is written is held at once, and kept after a pause", async (t) => {
@@ -147,6 +182,8 @@ test("who is on a row with the keyboard stays on it when the documents come", as
     answers: { "docs.list": () => promise },
   });
   await tool(1, words.file).click({ force: true });
+  await frame.getByText(words.docsLoading).waitFor();
+  assert.equal(await frame.getByText(words.noDoc).count(), 0);
   await frame.getByRole("textbox", { name: words.find }).press("Tab");
   resolve({ items: [doc("trips", "Trips")], next: null });
   await frame.getByRole("button", { name: "Trips" }).waitFor();
@@ -160,10 +197,27 @@ test("docs.list denied: an idea still goes to today's diary", async (t) => {
     answers: { "docs.list": refuses("denied") },
   });
   await tool(1, words.file).click({ force: true });
-  await frame.getByText(words.noDoc).waitFor();
+  await frame.getByText(words.docsUnread).waitFor();
+  assert.equal(await frame.getByText(words.noDoc).count(), 0);
   await frame.getByRole("button", { name: words.today }).click();
   await eventually(() => asked(mine, "docs.moveEntry").length > 0, "it is moved");
   assert.equal((args(mine, "docs.moveEntry")[0] as { kind: string }).kind, "diary");
+});
+
+test("the documents that did not come are asked for again the next time, marks or not", async (t) => {
+  let works = false;
+  const { frame, tool } = await opened(t, kept(TWO, [mark(MILK, "Milk")]), {
+    answers: {
+      "docs.list": () =>
+        works ? { items: [doc("trips", "Trips")], next: null } : refuses("busy")(),
+    },
+  });
+  await tool(1, words.file).click({ force: true });
+  await frame.getByText(words.docsUnread).waitFor();
+  await frame.getByRole("button", { name: words.cancel }).click();
+  works = true;
+  await tool(1, words.file).click({ force: true });
+  await frame.getByRole("button", { name: "Trips" }).waitFor();
 });
 
 const TASK = { reason: "moved", instead: { kind: "task", id: "task", heading: null } } as const;

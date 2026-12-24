@@ -26,7 +26,9 @@ test("docs.addEntry denied: the capture says why, in the person's language", asy
 
   assert.equal(said.ok, false);
   assert.equal(said.refused?.message, "unfit");
-  assert.deepEqual(said.refused?.data, { reason: wordsIn("fr").lost });
+  assert.deepEqual(said.refused?.data, {
+    reason: "What Tisty says of denied, in the language of the person.",
+  });
 });
 
 test("a capture that was refused says the reason that Tisty gave", async (t) => {

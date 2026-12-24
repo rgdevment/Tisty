@@ -5,6 +5,7 @@ import { type Known, markOf } from "../core/marks.ts";
 import type { Hung, Wall } from "../core/wall.ts";
 import { marksBar } from "./bar.ts";
 import { button } from "./dom.ts";
+import type { Docs } from "./filing.ts";
 import { hanging } from "./hanging.ts";
 import type { Mark } from "./mark.ts";
 import { noticeLine, type Sent } from "./notice.ts";
@@ -12,13 +13,18 @@ import { type Answers, questions } from "./questions.ts";
 import { markedBy, whyOf } from "./saying.ts";
 import type { Shared, StickyActions } from "./sticky.ts";
 
-export interface SheetView extends Shared {
+/** Why something was not done: reading the sheet, writing it, or what the person asked for. */
+export interface Trouble {
+  readonly of: "read" | "write" | "ask";
+  readonly said: string;
+}
+
+export interface SheetView extends Shared, Docs {
   /** Null until it is read for the first time. */
   readonly read: { readonly doc: DocRead; readonly wall: Wall } | null;
-  /** Why the last thing asked was not done, or null. What was read before stays. */
-  readonly trouble: string | null;
+  /** What was read before stays under it. */
+  readonly trouble: Trouble | null;
   readonly sent: Sent | null;
-  readonly docs: Known["docs"];
   readonly tasks: Known["tasks"];
   /** The key of the one just added, which takes the cursor. */
   readonly fresh: string | null;
@@ -26,6 +32,7 @@ export interface SheetView extends Shared {
 
 type OnOne = Pick<StickyActions, "write" | "leave" | "drop" | "open" | "dropMarked">;
 export interface Actions extends OnOne, Answers {
+  retry(): void;
   add(): void;
   move(from: number, to: number): void;
   toTask(note: Note): void;
@@ -87,7 +94,7 @@ function readSheet(actions: Actions, again: () => void) {
         bar.update(waiting, gone.length, now);
       }
       wall.update(read.wall, (one) => markOn(one, now), now);
-      over.update(now.docs, gone, words);
+      over.update(now, gone, words);
       return [
         header,
         ...said,
@@ -106,20 +113,25 @@ export function openSheet(into: Element, actions: Actions): (view: SheetView) =>
   let view: SheetView | null = null;
   const main = made("main");
   const loading = made("p", { className: "none loading" });
-  const trouble = made("p", { className: "trouble", role: "alert" });
+  const why = made("p", { className: "trouble", role: "alert" });
+  const retry = button("", actions.retry, { className: "link" });
+  const failed = made("div", { className: "failed" });
   const notice = noticeLine(actions.open);
   const sheet = readSheet(actions, () => view && draw(view));
 
   function draw(now: SheetView) {
+    const { read, sent, trouble, words } = now;
+    // Written again even when it says the same, so a screen reader tells each time that failed.
+    if (trouble !== view?.trouble) why.replaceChildren(trouble?.said ?? "");
     view = now;
-    const { read, sent, words } = now;
-    main.ariaBusy = read === null && now.trouble === null ? "true" : null;
-    say(trouble, now.trouble ?? "");
+    main.ariaBusy = read === null && trouble === null ? "true" : null;
     say(loading, words.loading);
+    say(retry, words.retry);
     if (sent) notice.update(sent);
-    const failed = now.trouble ? trouble : null;
-    if (read) place(main, sheet.drawn(now, read, [sent ? notice.line : null, failed]));
-    else place(main, [failed ?? loading]);
+    place(failed, [why, trouble?.of === "read" ? retry : null]);
+    const told = trouble ? failed : null;
+    if (read) place(main, sheet.drawn(now, read, [sent ? notice.line : null, told]));
+    else place(main, [told ?? loading]);
     if (!main.isConnected) into.append(main);
     if (read) sheet.settle(read.wall, now.fresh);
   }

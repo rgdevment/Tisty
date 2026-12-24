@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as kit from "../../sdk/simulated.mjs";
+import { lookIn, refuses } from "../../sdk/simulated.mjs";
 import { wordsIn } from "../../src/words/index.ts";
 import {
   args,
@@ -16,8 +16,6 @@ import {
   opened,
   PAUSE_MS,
   reads,
-  roomy,
-  SHOWN,
   stopped,
   TWO,
   wall,
@@ -25,19 +23,6 @@ import {
 } from "../ideas.ts";
 
 const words = wordsIn("en");
-const { lookIn, refuses } = kit;
-// The kit's types leave these out: they are what opens a page with a hello of our own.
-const { held, helloIn } = kit as unknown as {
-  held(how: { address: string; hello: object; inDocument: boolean }): void;
-  helloIn(language: string, page: string, permissions: readonly string[]): { sheet: object };
-};
-type Held = {
-  tisty: {
-    loaded: Promise<boolean>;
-    ask(method: string, args: object): Promise<unknown>;
-    next(): Promise<{ method: string }>;
-  };
-};
 const MOVE_DOWN = "Alt+ArrowDown";
 
 for (const [which, at, shown] of [
@@ -150,39 +135,13 @@ test("holds some with a pin, each painted on its own", async (t) => {
 });
 
 test("draws nothing without a document", async (t) => {
-  const { frame } = await opened(t, kept(TWO));
-  const page = frame.page();
-  const address = frame.url();
-  const hello = helloIn("en", "sheet", ["docs.read", "docs.write"]);
-  await page.goto(`${new URL(address).origin}/`);
-  await page.evaluate(held, {
-    address,
-    hello: { ...hello, sheet: { ...hello.sheet, doc: null } },
-    inDocument: false,
-  });
-  await page.evaluate(() => (window as unknown as Held).tisty.loaded);
-  const again = page.frames().find((one) => one.url() === address);
-  assert.ok(again);
-  assert.ok(await page.evaluate(() => (window as unknown as Held).tisty.ask("ping", {})));
-  const first = await page.evaluateHandle(() => ({
-    call: (window as unknown as Held).tisty.next(),
-  }));
+  const { mine, frame, changed } = await opened(t, kept(TWO), { sheet: { doc: null } });
   await nap();
-  assert.equal(await again.locator("main").count(), 0);
+  assert.equal(await frame.locator("main").count(), 0);
+  assert.equal(asked(mine, "docs.get").length, 0);
 
-  await page.evaluate(
-    (doc) =>
-      (window as unknown as Held).tisty.ask("sheet.changed", {
-        doc,
-        title: "Ideas",
-        pageOfTitle: null,
-        today: "2026-12-22",
-        writable: true,
-      }),
-    SHOWN,
-  );
-  await again.locator("main").waitFor();
-  assert.equal(await first.evaluate(async ({ call }) => (await call).method), "docs.get");
+  await changed();
+  await reads(frame, ["Milk", "Bread"]);
 });
 
 test("writes what is typed after a pause, and keeps it held meanwhile", async (t) => {
@@ -232,10 +191,10 @@ test("says why when the sheet could not be read, and shows it once it can", asyn
   const { frame, trouble, changed } = await opened(t, ideas, {
     answers: { "docs.get": () => (why ? refuses(why)() : ideas.answers["docs.get"]()) },
   });
-  await trouble.getByText("is locked").waitFor();
+  await trouble.getByText("What Tisty says of locked").waitFor();
   why = "failed";
   await changed();
-  await trouble.getByText("could not be done").waitFor();
+  await trouble.getByText(wordsIn("en").unread).waitFor();
 
   why = null;
   await changed();
@@ -315,7 +274,6 @@ test("slides the ones that change place, unless the person asked for less motion
 
 test("moves one that is dragged onto another, and not one barely touched", async (t) => {
   const { frame, notes } = await opened(t, kept(TWO));
-  await roomy(frame);
   await notes.nth(1).waitFor();
   const middle = async (one: ReturnType<typeof notes.nth>) => {
     const box = await one.boundingBox();
@@ -384,7 +342,7 @@ test("says why it could not keep a change, and leaves it on the wall", async (t)
     answers: { "docs.update": refuses("locked") },
   });
   await boxes.nth(1).fill("Rye bread");
-  await trouble.getByText("is locked").waitFor();
+  await trouble.getByText(`${words.unkept}. ${words.reasons.locked}`).waitFor();
   assert.equal(args(mine, "docs.update").length, 1);
   assert.ok((await wordsOf(frame)).includes("Rye bread"));
 });

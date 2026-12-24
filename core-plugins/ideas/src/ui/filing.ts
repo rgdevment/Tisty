@@ -1,9 +1,15 @@
 import type { DocCard } from "tisty-api";
 import { each, made, place, say } from "../../sdk/draw.ts";
-import { docsFound, type Found, folded } from "../core/finding.ts";
+import { docsFound, folded } from "../core/finding.ts";
 import type { Words } from "../words/index.ts";
 import { dialog } from "./dialog.ts";
 import { button } from "./dom.ts";
+
+/** The documents there are. Null until they come, and `docsFailed` when they did not. */
+export interface Docs {
+  readonly docs: readonly DocCard[] | null;
+  readonly docsFailed: boolean;
+}
 
 interface Actions {
   toDoc(doc: DocCard, title: string): void;
@@ -41,40 +47,39 @@ export function filing(idea: string, sheet: string, actions: Actions) {
     list,
     made("div", { className: "answers" }, cancel),
   );
-  let docs: readonly DocCard[] | null = null;
-  let others: readonly DocCard[] = [];
+  let known: Docs | null = null;
   let words: Words | null = null;
-  let found: readonly Found[] = [];
+  let places: readonly Place[] = [];
   const rows = each((one: Place) => one.id, row);
 
   const search = () => {
-    if (!words) return;
+    if (!words || !known) return;
+    const { docs, docsFailed } = known;
     const asked = folded(query.value.trim());
-    found = docsFound(others, asked, words.untitled);
-    const { today, diary, noDoc } = words;
-    say(none, noDoc);
-    const places = found.map(({ doc, title, above }) => ({
+    const others = (docs ?? []).filter((one) => one.id !== sheet);
+    const found = docsFound(others, asked, words.untitled).map(({ doc, title, above }) => ({
       id: doc.id,
       title,
       under: above,
       press: () => actions.toDoc(doc, title),
     }));
-    if (folded(today).includes(asked))
-      places.unshift({ id: "today", title: today, under: diary, press: actions.toToday });
+    const { today, diary } = words;
+    const day = { id: "today", title: today, under: diary, press: actions.toToday };
+    places = folded(today).includes(asked) ? [day, ...found] : found;
+    if (docs) say(none, words.noDoc);
+    else say(none, docsFailed ? words.docsUnread : words.docsLoading);
     place(list, [...rows(places), found.length === 0 ? none : null]);
   };
   query.addEventListener("input", search);
   query.addEventListener("keydown", ({ key }) => {
-    const [first] = found;
-    if (key === "Enter" && query.value.trim() && first) actions.toDoc(first.doc, first.title);
+    if (key === "Enter" && query.value.trim()) places[0]?.press();
   });
 
   return {
     box,
-    update(next: readonly DocCard[], said: Words) {
-      if (next === docs && said === words) return;
-      docs = next;
-      others = next.filter((one) => one.id !== sheet);
+    update({ docs, docsFailed }: Docs, said: Words) {
+      if (docs === known?.docs && docsFailed === known.docsFailed && said === words) return;
+      known = { docs, docsFailed };
       words = said;
       say(title, said.fileTitle);
       say(cancel, said.cancel);
