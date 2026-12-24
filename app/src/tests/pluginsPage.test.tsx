@@ -367,6 +367,15 @@ describe("Settings > Plugins", () => {
     expect(plugin("acme.tidy").queryByRole("button", { name: t("pluginAuthorsPage") })).toBeNull();
   });
 
+  it("says nothing of why one does not open while all of the community are off", async () => {
+    const at = "https://example.com/tidy";
+    const old = row({ standing: "disabled", why: "apiOther", about: "1.0.0", repository: at });
+    await mount({ ...listing([old]), community: false });
+
+    expect(plugin("acme.tidy").queryByRole("status")).toBeNull();
+    expect(plugin("acme.tidy").queryByRole("button", { name: t("pluginAuthorsPage") })).toBeNull();
+  });
+
   it("says a plugin made for another system is paused and names the systems", async () => {
     const disabled = row({ standing: "disabled", why: "systemOther", about: "Windows, macOS" });
     await mount(listing([disabled]));

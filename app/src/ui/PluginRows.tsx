@@ -89,7 +89,7 @@ function PluginRow({ row, paused, working, still, onTurn, onConfigure, onAway }:
             {why.map((one) => (
               <Told key={`${one.state} ${one.why}`} {...one} />
             ))}
-            <PluginElsewhere row={row} paused={paused} />
+            {!still && <PluginElsewhere row={row} paused={paused} />}
           </span>
           <span className="flex shrink-0 items-center gap-2">
             {paused && !still && (
