@@ -5,6 +5,7 @@ import { docs, type Filed } from "../core";
 import { named, underOf } from "../jumping";
 import { t } from "../locales";
 import { optionOf, PickList, usePicker } from "./Picker";
+import { searchField } from "./searchField";
 
 const leftOpen = () => {};
 
@@ -50,6 +51,7 @@ export default function Papers({
   return (
     <>
       <input
+        {...searchField}
         ref={held}
         value={word}
         role="combobox"
