@@ -1,6 +1,7 @@
 import { call } from "../../sdk/bridge.ts";
 
-const PICTURES_AT_ONCE = 2;
+// Reads take turns two at a time, so one is always left for the card of what the person picks.
+const PICTURES_AT_ONCE = 1;
 
 const made = new Map<string, Promise<string>>();
 const waiting: (() => void)[] = [];

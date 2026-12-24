@@ -1,6 +1,6 @@
 import { hello, onAsked, saidOf } from "../sdk/bridge.ts";
 import { keep, kept, recalled } from "./api/choices.ts";
-import { cardOf, fileOf, networkNear } from "./api/network.ts";
+import { cardOf, fileOf, groupsNow, networkNear } from "./api/network.ts";
 import { pictureOf } from "./api/pictures.ts";
 import { copyLink, leave, openFile, openThere, showInFolder } from "./api/places.ts";
 import { readyWorker } from "./core/laying-out.ts";
@@ -59,6 +59,7 @@ export function open(into: Element, { near, choices, hands }: How = {}) {
   read();
   return {
     redraw: view.redraw,
+    regroup: view.regroup,
     close() {
       isOpen = false;
       view.close();
@@ -70,11 +71,24 @@ const withoutBrowserMenu = (event: Event) => {
   if (!(event.target as Element).closest("input, textarea")) event.preventDefault();
 };
 
+// Tisty tells of the change as it is written, and its window has the new colour a moment later.
+const SETTLED_MS = 400;
+
 export async function start(into: Element) {
   let view: ReturnType<typeof open> | null = null;
+  let settling: ReturnType<typeof setTimeout> | undefined;
   document.addEventListener("contextmenu", withoutBrowserMenu);
   // Heard before anything is awaited: Tisty tells each look once, also while the view still starts.
   onAsked("look.changed", () => view?.redraw());
+  onAsked("events.changed", () => {
+    clearTimeout(settling);
+    settling = setTimeout(() => {
+      groupsNow().then(
+        (now) => view?.regroup(now),
+        (error: unknown) => console.warn("the folders could not be read again", error),
+      );
+    }, SETTLED_MS);
+  });
   readyWorker();
   const { near } = await hello;
   view = open(into, { near, choices: recalled() });

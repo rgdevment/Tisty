@@ -12,7 +12,9 @@ turned on; turn it off and Tisty goes on without the view.
 
 It only reads. What it keeps is four choices of yours: whether the graph turns,
 whether its travellers and the agents' files show, and whether the legend is open.
-The search and the filters start anew each time. It never reaches the internet.
+The search and the filters start anew each time.
+What you add or link while it is open shows the next time you open it; the names
+and colours of your folders and lists change at once. It never reaches the internet.
 
 ## What is where
 

@@ -1,5 +1,5 @@
 import { made, place, say } from "../../sdk/draw.ts";
-import type { Network } from "../core/network.ts";
+import type { Named, Network } from "../core/network.ts";
 import { counted, NODES, TIES } from "../words/format.ts";
 import { fill, t } from "../words/index.ts";
 import type { Hands } from "./hands.ts";
@@ -16,6 +16,8 @@ export interface View {
   show(read: Read): void;
   /** Draws again what depends on how Tisty looks and speaks. */
   redraw(): void;
+  /** Takes the names and colours the folders and lists have now. */
+  regroup(now: readonly Named[]): void;
   close(): void;
 }
 
@@ -36,7 +38,6 @@ function counting() {
         out,
         fill("brainstyLeftOut", counted(leftOut.nodes, NODES), counted(leftOut.edges, TIES)),
       );
-      out.title = t("brainstyLeftOutWhy");
     }
     place(one, [all, leftOut ? out : null]);
     return one;
@@ -120,6 +121,7 @@ export function brainstyView(into: Element, hands: Hands, retry: () => void): Vi
       panel.focus();
     },
     redraw: draw,
+    regroup: (now) => panel?.regroup(now),
     close() {
       window.removeEventListener("keydown", leave);
       unwatch();

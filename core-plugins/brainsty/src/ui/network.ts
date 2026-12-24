@@ -1,7 +1,7 @@
 import { made, place, say } from "../../sdk/draw.ts";
 import { modKey } from "../../sdk/keys.ts";
 import { pictured } from "../core/files.ts";
-import type { Network } from "../core/network.ts";
+import type { Named, Network } from "../core/network.ts";
 import { type Looking, type Seeing, seeing } from "../core/seeing.ts";
 import { EVERYTHING } from "../core/sifting.ts";
 import { t } from "../words/index.ts";
@@ -20,6 +20,8 @@ export const OPENED = "brainsty-opened";
 export interface NetworkPanel {
   readonly element: HTMLElement;
   redraw(): void;
+  /** Takes the names and colours the folders and lists have now, without laying the network out again. */
+  regroup(now: readonly Named[]): void;
   /** Lets go of the search, or else of the picked node, and says whether there was anything to let go of. */
   letGo(): boolean;
   focus(): void;
@@ -147,10 +149,11 @@ export function networkPanel(into: Element, network: Network, hands: Hands): Net
   const follow = following(graph, seen);
   follow(state);
 
-  const unfollow = followTheme(() => {
+  const repaint = () => {
     graph.recolour();
     draw();
-  });
+  };
+  const unfollow = followTheme(repaint);
   const showCost = (event: KeyboardEvent) => {
     if (!costKey(event)) return;
     event.preventDefault();
@@ -161,6 +164,9 @@ export function networkPanel(into: Element, network: Network, hands: Hands): Net
   return {
     element,
     redraw: draw,
+    regroup(now) {
+      if (seen.regroup(now)) repaint();
+    },
     letGo() {
       if (state.query || finder.holdsFocus()) {
         change({ query: "" });

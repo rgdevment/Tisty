@@ -16,7 +16,13 @@ const LEGEND = "tisty.brainstyLegend";
 const network = networkOf({ nodes: [] });
 let into: HTMLElement;
 const hung = (network: Network, groups: readonly Group[]) =>
-  into.replaceChildren(legendPanel({ kept, keep }, () => {})({ network, groups, motions: null }));
+  into.replaceChildren(
+    legendPanel({ kept, keep }, () => {})({
+      network,
+      groups,
+      motions: { travel: true, spin: true },
+    }),
+  );
 const drawn = async (left: string | null) => {
   call.mockImplementation(async (method: string) =>
     method === "store.list" ? { items: [LEGEND], next: null } : { value: left },
@@ -153,7 +159,7 @@ describe("the legend once open", () => {
       expect(into.textContent).toContain(said);
     expect(into.textContent).not.toContain("Vac\u00eda");
     expect(into.textContent).not.toContain(t("brainstyLegendAgents"));
-    expect(into.querySelector('[role="switch"]')).toBeNull();
+    expect(into.querySelectorAll('[role="switch"]')).toHaveLength(2);
   });
 
   it("says what the amber curve and the agents' files mean, to the pointer and to a screen reader", async () => {

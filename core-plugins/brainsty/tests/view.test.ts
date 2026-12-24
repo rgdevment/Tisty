@@ -329,7 +329,8 @@ describe("the view in the panel", () => {
 
     const out = fill("brainstyLeftOut", "1,200 nodes", "34 connections");
     shows(out);
-    expect(into.querySelector(`[title="${t("brainstyLeftOutWhy")}"]`)?.textContent).toBe(out);
+    await act(async () => into.querySelector<HTMLElement>(".legend .head")?.click());
+    shows(t("brainstyLeftOutWhy"));
   });
 
   it("alerts when the network could not be read, instead of drawing it", async () => {
