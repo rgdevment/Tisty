@@ -56,7 +56,7 @@ export function allAhead(
   onAllAsked: () => void = () => {},
 ): Ahead {
   const unasked = new Set(Object.keys(asks));
-  const stops: (() => void)[] = [];
+  const stops = new Map<string, () => void>();
   let all = methods;
   for (const [name, args] of Object.entries(asks)) {
     const late = setTimeout(() => one.stop(), freshFor);
@@ -65,15 +65,26 @@ export function allAhead(
       if (unasked.delete(name) && unasked.size === 0) onAllAsked();
     });
     all = one.methods;
-    stops.push(() => {
+    stops.set(name, () => {
       clearTimeout(late);
       one.stop();
     });
   }
-  return {
-    methods: all,
-    stop: () => {
-      for (const stop of stops) stop();
-    },
+  const stop = () => {
+    for (const one of stops.values()) one();
   };
+  // What was read before the page wrote may no longer hold for it; what it already took is on its way.
+  const written = Object.entries(all)
+    .filter(([, method]) => method.lasting)
+    .map(([name, method]): [string, Method] => [
+      name,
+      {
+        ...method,
+        run: (...asked) => {
+          for (const one of unasked) stops.get(one)?.();
+          return method.run(...asked);
+        },
+      },
+    ]);
+  return { methods: { ...all, ...Object.fromEntries(written) }, stop };
 }
