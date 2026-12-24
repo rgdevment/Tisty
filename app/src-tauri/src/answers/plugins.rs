@@ -221,6 +221,7 @@ pub fn code(refused: &Refused) -> (&'static str, Option<String>) {
         }
         Refused::Seal(SealFault::Expired) => ("sealExpired", None),
         Refused::Seal(SealFault::Revoked) => ("sealRevoked", None),
+        Refused::Seal(SealFault::TakenBack) => ("sealTakenBack", None),
         Refused::Seal(_) => ("seal", None),
         Refused::OverCeiling { id, .. } => ("overCeiling", Some(id.clone())),
         Refused::NotYet(id) => ("notYet", Some(id.clone())),

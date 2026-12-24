@@ -156,7 +156,7 @@
   "pluginNoSeal": "Sa signature n'est pas valable, elle ne s'installe donc pas.",
   "pluginNoSealExpired": "La clé qui l'a signée a expiré, ou la date de cet ordinateur est fausse. Vérifie la date, puis mets Tisty à jour.",
   "pluginNoSealRevoked": "La clé qui l'a signée a été retirée, elle ne s'installe donc pas. Mets l'annuaire à jour et réessaie.",
-  "pluginNoUnbacked": "Tisty n'a pas pu vérifier que c'est toujours celle que tu as approuvée : son paquet ou son registre a changé, ou la clé qui l'a signée a été retirée. Supprime-la et réinstalle-la.",
+  "pluginNoUnbacked": "Tisty n'a pas pu vérifier que c'est toujours celle que tu as approuvée : son paquet ou son registre a changé, ou cette version ou la clé qui l'a signée a été retirée. Supprime-la, et ne la réinstalle que si l'annuaire la propose encore.",
   "pluginNoOverCeiling": "Elle a besoin d'une autorisation que son origine ne permet pas : {{name}}. Elle ne s'installe pas.",
   "pluginNoNotYet": "Elle a besoin de quelque chose que Tisty ne fait pas encore : {{name}}.",
   "pluginNoTooMuch": "Le paquet est trop gros pour une extension, ou contient un lien vers ailleurs.",
