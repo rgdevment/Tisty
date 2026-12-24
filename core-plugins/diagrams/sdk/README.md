@@ -405,6 +405,10 @@ Run `npm run build` and then `npm test` while you write them. They have to run
 in any of the three. Libraries and this folder do not count, and code that runs
 in a worker counts only when a unit test runs it.
 
+`npm run check` stops a test that takes over five minutes, and it fails. Node 22
+counts a whole file so, all its tests together; a later one, each test. Split a
+file that comes close: a busy computer opens each browser slowly.
+
 ## Check it
 
 `npm run check` installs without install scripts, builds, and holds the plugin

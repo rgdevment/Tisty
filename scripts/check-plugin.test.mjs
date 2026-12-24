@@ -17,7 +17,7 @@ import { opened } from "../templates/plugin/sdk/pages.mjs";
 import { misnamed, read, tooEarly, unfiled } from "../templates/plugin/sdk/reading.mjs";
 import { RULES } from "../templates/plugin/sdk/rules.mjs";
 import { ANSWERS as ANSWERED, answering, BY_NAME, eventually, helloIn, kept, refuses, simulated, tisty } from "../templates/plugin/sdk/simulated.mjs";
-import { besideKinds, idle, oneWay, thin } from "../templates/plugin/sdk/testing.mjs";
+import { besideKinds, idle, oneWay, tested, thin } from "../templates/plugin/sdk/testing.mjs";
 import { newest, replaced, updated } from "../templates/plugin/sdk/update.mjs";
 import { copiesOf, typesIn } from "./plugin-kit.mjs";
 
@@ -1401,6 +1401,22 @@ test("the notices carry each library and what was copied by hand, the same on an
   const folder = write(join(scratch, "notices"), { ...files, "@a-b-notice.txt": "MIT of b\r\n", "icons-notice.txt": "ISC of the icons\n" });
   assert.equal(noticesOf(folder), "zod 4.0.0\n\nMIT of zod\n\n---\n\nMIT of b\n\n---\n\nISC of the icons\n");
   assert.equal(noticesOf(write(join(scratch, "no notices"), { "package-lock.json": JSON.stringify({ packages: { "": {} } }) })), "");
+});
+
+test("a test that hangs is stopped and fails its kind, and the other kinds still run", () => {
+  const quick = `import { test } from "node:test";\ntest("quick", () => {});`;
+  const hung = `import { test } from "node:test";
+test("hung", (t) => {
+  const beats = setInterval(() => {}, 50);
+  t.after(() => clearInterval(beats));
+  return new Promise(() => {});
+});`;
+  const folder = write(join(scratch, "hung"), {
+    "tests/unit/quick.test.mjs": quick,
+    "tests/integration/hung.test.mjs": hung,
+    "tests/e2e/quick.test.mjs": quick,
+  });
+  assert.deepEqual(tested(folder, 3000).failed, ["tests/integration/ failed"]);
 });
 
 test("the notices carry every text a library's licence comes in, and nothing that is code or a folder", () => {
