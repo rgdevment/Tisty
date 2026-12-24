@@ -518,7 +518,7 @@ export async function tisty(t, { without = [], answers = {}, language = "en", us
   const views = new Map();
   let behind;
   const main = async () => {
-    if (!behind || (await behind).page.isClosed()) behind = open("index.html");
+    if (!behind || (await behind).page.isClosed()) behind = open("index.html", { page: "main" });
     return behind;
   };
   const reply = async (one, method, args) => {
@@ -529,7 +529,8 @@ export async function tisty(t, { without = [], answers = {}, language = "en", us
   return {
     calls: mine.calls,
     open: async (entry, how) => {
-      const one = await (entry === "index.html" && !how ? main() : open(entry, how));
+      const page = how?.page ?? pageOf(entry, reading.told.contributes);
+      const one = await (page === "main" ? main() : open(entry, how));
       views.set(one.frame, one);
       return one.frame;
     },

@@ -15,7 +15,7 @@ import { printsOf, touched } from "../templates/plugin/sdk/kit.mjs";
 import { opened } from "../templates/plugin/sdk/pages.mjs";
 import { misnamed, read } from "../templates/plugin/sdk/reading.mjs";
 import { RULES } from "../templates/plugin/sdk/rules.mjs";
-import { ANSWERS as ANSWERED, answering, BY_NAME, helloIn, kept, refuses, simulated } from "../templates/plugin/sdk/simulated.mjs";
+import { ANSWERS as ANSWERED, answering, BY_NAME, helloIn, kept, refuses, simulated, tisty } from "../templates/plugin/sdk/simulated.mjs";
 import { idle, oneWay, thin } from "../templates/plugin/sdk/testing.mjs";
 import { newest, replaced, updated } from "../templates/plugin/sdk/update.mjs";
 import { copiesOf, typesIn } from "./plugin-kit.mjs";
@@ -970,6 +970,23 @@ test("an address that is no address is one the plugin does not have, and the tes
 });
 
 const BORROWS = `import(new URL("@uses/mermaid@12/library.js", document.baseURI)).then(({ default: lent }) => lent.render("a", "b")).then(({ svg }) => { document.body.innerHTML = svg; }, () => { document.body.textContent = "none"; });`;
+
+test("a view in index.html is one page, and what runs its commands another", async (t) => {
+  const says = `window.addEventListener("message", ({ data }) => { if (data.kind === "hello") document.title = data.page; });`;
+  const manifest = { permissions: asks("ui.views", "ui.commands"), contributes: { views: [{ id: "open", title: "Open", icon: "list", entry: "index.html" }], commands: [{ id: "go", title: "Go" }] } };
+  const built = packageOf("index-is-a-view/package", { manifest, files: { "index.html": page(), "view.js": ANSWERS + says } });
+  const from = process.cwd();
+  process.chdir(dirname(built));
+  try {
+    const mine = await tisty(t);
+    assert.ok(await mine.command("go"));
+    const [shown, behind, again] = [await mine.open("index.html"), await mine.open("index.html", { page: "main" }), await mine.open("index.html", { page: "main" })];
+    assert.deepEqual([await shown.title(), await behind.title()], ["view", "main"]);
+    assert.equal(behind, again, "the page that runs the commands is one");
+  } finally {
+    process.chdir(from);
+  }
+});
 
 test("a library Tisty lends is there for the plugin that declares it: enough to open, or the one the test gives", async () => {
   const lent = write(join(scratch, "lent"), { "library.js": 'export { default } from "./chunk.js";', "chunk.js": 'export default { render: async () => ({ svg: "<svg id=real></svg>" }) };' });
