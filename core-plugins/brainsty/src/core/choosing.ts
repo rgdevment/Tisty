@@ -1,3 +1,4 @@
+/** How the person left the view: what moves, whether the files of the agents show and whether the legend is open. */
 export interface Choices {
   readonly travellers: boolean;
   readonly turning: boolean;

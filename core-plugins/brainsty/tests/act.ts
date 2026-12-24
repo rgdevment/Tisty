@@ -1,3 +1,4 @@
+/** Does something on the page and waits for what it set off. */
 export const act = async (work: () => unknown): Promise<void> => {
   await work();
   await new Promise((done) => setTimeout(done));

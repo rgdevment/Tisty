@@ -11,6 +11,7 @@ import { overlaysOn } from "./overlays.ts";
 import { turnedByHand } from "./turning.ts";
 import { type Walk, walker } from "./walking.ts";
 
+/** How the graph starts, and what it asks each time it draws. */
 export interface Drawn {
   readonly hueOf: HueOf;
   /** Whether a folder holds what Tisty keeps for the agents. */
@@ -22,6 +23,7 @@ export interface Drawn {
   readonly openedAt: number;
 }
 
+/** What the person does on the graph. */
 export interface Touch {
   picked(): number | null;
   hidden(): readonly boolean[];
@@ -44,6 +46,7 @@ export interface Graph {
   stop(): void;
 }
 
+/** Draws the network on a canvas, and keeps it alive until it is stopped. */
 export function graphOn(into: HTMLElement, network: Network, how: Drawn, touch: Touch): Graph {
   const { hueOf, pictures } = how;
   const { nodes, edges } = network;

@@ -46,6 +46,7 @@ const REASON: Partial<Record<Outcome, Word>> = {
   "distro-unread": "hookMeterWhyDistroUnread",
 };
 
+/** The figures of a hook, when it runs and the words to tell them in. */
 export interface Measured {
   readonly meter: Meter;
   readonly event: HookEvent;

@@ -12,6 +12,7 @@ export const groupOf = (one: Pick<LinkGroup, "id" | "name"> & Partial<LinkGroup>
 
 type Parts = Partial<Omit<Network, "nodes">> & { nodes: readonly Named[] };
 
+// Whole as Tisty answers it, from the parts a test speaks of.
 export const networkOf = ({ nodes, ...rest }: Parts): Network => ({
   edges: [],
   near: null,

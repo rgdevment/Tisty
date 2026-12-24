@@ -33,6 +33,7 @@ export interface Button {
   draw(now: Pressed): HTMLButtonElement;
 }
 
+/** A button with its words, as one of those in a row or as a link inside a line. */
 export function button(kind: "action" | "link", onclick: () => void, icon?: Icon): Button {
   const label = made("span");
   const drawing = icon ? [glyph(icon, 13)] : [];
@@ -48,6 +49,7 @@ export function button(kind: "action" | "link", onclick: () => void, icon?: Icon
   };
 }
 
+/** What could not be read and why, said as it comes, with the way to read it again. */
 export function unread(className: string, retry: () => void) {
   const [what, why] = [made("p"), made("p")];
   const again = button("action", retry, "refresh");
@@ -78,6 +80,7 @@ export interface Told {
   readonly opened?: boolean;
 }
 
+/** One line of the card: what it is about, what is said of it, and what can be done there. */
 export function fact(): (told: Told, ...more: readonly (Element | null)[]) => HTMLElement {
   const label = made("dt");
   const value = made("span");

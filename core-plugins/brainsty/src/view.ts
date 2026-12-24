@@ -10,6 +10,7 @@ import { painted } from "./ui/painted.ts";
 import { brainstyView } from "./ui/view.ts";
 import { t, type Word } from "./words/index.ts";
 
+/** What Tisty says of a refusal, or these words of the view when it said none. */
 export const why = (error: unknown, instead: Word): string => saidOf(error) ?? t(instead);
 
 const HANDS: Hands = {
@@ -34,6 +35,7 @@ interface How {
   readonly hands?: Partial<Hands>;
 }
 
+/** Opens the view and reads the network into it. */
 export function open(into: Element, { near, choices, hands }: How = {}) {
   performance.mark(OPENED);
   let isOpen = true;

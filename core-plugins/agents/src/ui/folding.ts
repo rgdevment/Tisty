@@ -1,3 +1,4 @@
+/** Something that opens under a button and shows `T` while it is open. */
 export interface Fold<T> {
   readonly open: T | null;
   show(what: T): void;

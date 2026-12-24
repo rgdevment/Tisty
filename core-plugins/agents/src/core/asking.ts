@@ -11,6 +11,7 @@ export interface Asking<Args extends readonly unknown[], T> {
   /** Asks again only when `since` is not what it was, and ends once that is answered. */
   want(name: string, since: string, ...args: Args): Promise<void>;
   of(name: string): Asked<T> | null;
+  /** Forgets all but these. */
   keep(names: readonly string[]): void;
 }
 

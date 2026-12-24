@@ -34,9 +34,6 @@ function parts() {
   return { box, text, stick, send, trouble };
 }
 
-// A word chosen with Enter or Escape on a Mac comes once composed, and only this old code tells it.
-const isComposed = (event: KeyboardEvent): boolean => event.isComposing || event.keyCode === 229;
-
 export function composer(first: Words, { keep, typed, sent: told }: Actions): Composer {
   const { box, text, stick, send, trouble } = parts();
   let words = first;

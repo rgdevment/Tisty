@@ -57,6 +57,7 @@ function watchingWidth(view: Element): () => void {
   };
 }
 
+/** The whole view: its header, and under it the wait, the network, or why there is none. */
 export function brainstyView(into: Element, hands: Hands, retry: () => void): View {
   const name = made("span");
   const title = made("h1", {}, icon("network", "of-title"), name);

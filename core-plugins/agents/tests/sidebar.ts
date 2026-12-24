@@ -44,6 +44,7 @@ export const sidebarAnswers = (held: Held = { made: "new-doc" }): Answers => {
   };
 };
 
+/** The rows Tisty took, each time it was told them. */
 export const told = (mine: Mine) =>
   called(mine, "tree.show")
     .filter((one) => one.refused === null)

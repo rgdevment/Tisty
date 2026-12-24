@@ -6,6 +6,7 @@ import { degreesOf, tiesAt, usersOf } from "./ties.ts";
 
 const NONE: ReadonlySet<string> = new Set();
 
+/** What the person has chosen to look at. */
 export interface Looking {
   readonly picked: number | null;
   readonly query: string;

@@ -48,6 +48,7 @@ interface Sides {
   readonly inFile: string;
 }
 
+/** The file beside Tisty's: what differs, or all of it. */
 function sides(path: string, { act, redraw }: With, whole: { text: string | null }) {
   const tab = (press: () => void) => made("button", { type: "button", onclick: press });
   const reads = latest(act.fileOf, (text) => {
@@ -79,6 +80,7 @@ function sides(path: string, { act, redraw }: With, whole: { text: string | null
 
 const NOTHING: Compared = { lines: [], cut: false, unseen: null };
 
+/** A file changed outside Tisty: how it differs, and which side the person keeps. */
 export function outside({ path }: AgentPlace, tools: With) {
   const { act } = tools;
   let since: string | undefined;

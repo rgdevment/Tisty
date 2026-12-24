@@ -26,6 +26,7 @@ function placed(one: HookPlace, words: Words): HTMLElement {
   );
 }
 
+/** How a hook stands in each assistant, and a way to run it once. */
 function checked(distro: Distro | undefined, tools: With) {
   const label = made("dt", { className: "unseen" });
   const warnings = made("div");
@@ -141,6 +142,7 @@ function ranRows(tools: With) {
   };
 }
 
+/** Where a hook runs, where it came from and how it has run. */
 export function hookFacts(tools: With) {
   const alone = fact();
   const here = seat(undefined, tools);
