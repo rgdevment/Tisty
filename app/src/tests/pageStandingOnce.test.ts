@@ -24,6 +24,7 @@ const typedAhead = () => {
   let text = TWO;
   document.body.innerHTML = `<article class="page">${PLACED}</article>`;
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => text,
     write: (next) => {
       text = next;

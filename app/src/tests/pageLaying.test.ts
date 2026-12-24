@@ -25,6 +25,7 @@ const sentOn = async (act: (writing: PageWriting) => void) => {
   let text = BODY;
   document.body.innerHTML = `<article class="page">${PLACED}</article>`;
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => text,
     write: (next) => {
       text = next;
@@ -114,6 +115,7 @@ describe("a key laid while the next is already written", () => {
     let asked = 0;
     document.body.innerHTML = `<article class="page">${PLACED}</article>`;
     writing = writtenOn(document, {
+      aside: () => () => {},
       text: () => text,
       write: (next) => {
         text = next;
@@ -168,6 +170,7 @@ describe("the places after a key, written once the keys rest", () => {
     document.body.innerHTML = `<article class="page">${PLACED}</article>`;
     const list = document.querySelector("ul") as Element;
     writing = writtenOn(document, {
+      aside: () => () => {},
       text: () => text,
       write: (next) => {
         text = next;
@@ -218,6 +221,7 @@ describe("the blocks the core draws beside a laid key", () => {
     document.body.innerHTML = `<article class="page">${PLACED}</article>`;
     const [heading, words, list] = Array.from(document.querySelectorAll(".page > *"));
     writing = writtenOn(document, {
+      aside: () => () => {},
       text: () => text,
       write: (next) => {
         text = next;

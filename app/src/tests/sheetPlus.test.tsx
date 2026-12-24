@@ -90,6 +90,7 @@ const plusOf = async (page: Document) => {
 const mount = (value: string, writes: string[] = []) =>
   render(
     <Sheet
+      onAside={() => {}}
       file="compras.md"
       value={`# Compras\n\n${value}`}
       label="Compras"
