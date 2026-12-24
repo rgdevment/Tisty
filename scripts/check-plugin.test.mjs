@@ -1371,6 +1371,18 @@ test("the notices carry each library and what was copied by hand, the same on an
   assert.equal(noticesOf(write(join(scratch, "no notices"), { "package-lock.json": JSON.stringify({ packages: { "": {} } }) })), "");
 });
 
+test("the notices carry every text a library's licence comes in, and nothing that is code or a folder", () => {
+  const lock = JSON.stringify({ packages: { "": {}, "node_modules/two": { version: "1.0.0" } } });
+  const its = (files) => Object.fromEntries(Object.entries(files).map(([name, text]) => [`node_modules/two/${name}`, text]));
+  const folder = write(join(scratch, "every text"), {
+    "package-lock.json": lock,
+    ...its({ "ART.md": "terms", "LICENSE-APACHE": "Apache", "LICENSE-MIT": "MIT\r\n", NOTICE: "by them", "license.js": "code", "license.d.ts": "code", "LICENSES/x.txt": "x", "noticeable.md": "no", "README.md": "no" }),
+  });
+  assert.equal(noticesOf(folder), "two 1.0.0\n\nApache\n\nMIT\n\nterms\n\nby them\n");
+  const bare = write(join(scratch, "only the terms"), { "package-lock.json": lock, ...its({ "ART.md": "terms" }) });
+  assert.throws(() => noticesOf(bare), /two ships no licence file/);
+});
+
 test("a shortcut finds its letter on a keyboard of another alphabet, and the Enter that chooses a word is told apart", async () => {
   const code = stripTypeScriptTypes(readFileSync(new URL("../templates/plugin/sdk/keys.ts", import.meta.url), "utf8"));
   const { isComposed, letterOf } = await import(`data:text/javascript,${encodeURIComponent(code)}`);
