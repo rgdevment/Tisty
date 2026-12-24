@@ -370,6 +370,7 @@ const KNOWN = [
   "documentMoved",
   "diagramMoved",
   "pieceMoved",
+  "blockGone",
   "pieceUnread",
   "blockDenied",
   "blockKept",

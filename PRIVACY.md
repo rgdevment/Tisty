@@ -209,12 +209,13 @@ visible instead of making it for you.
   this computer, so a crash keeps it. A draft goes once its words are saved,
   and a document's goes too when the document leaves the trash for good. It is
   never synced, backed up, put in a parcel or shared by link.
-- **Words a save refused** — if a document got locked or too long while you were
-  writing, or a table's change came after you left its page or while that same
-  place was changing, Tisty keeps what it could not save in the window's own
-  storage on this computer, until you put it back, discard it or delete the
-  document in this window. It is never synced, backed up, put in a parcel or
-  shared by link.
+- **Words a save refused** — if a document got locked or too long while you
+  were writing, or a table's change came after you left its page or while that
+  same place was changing, Tisty keeps what it could not save in the window's
+  own storage on this computer, until you put it back, discard it or delete the
+  document in this window. What a plugin's page had not saved when it stopped
+  stays there too, until you close its notice. It is never synced, backed up,
+  put in a parcel or shared by link.
 - **Attachments** — the files themselves, unmodified. The log keeps a note of
   each one: the name it is kept under (a lowercased form of the file's name
   with a short fingerprint), its size and fingerprint, how it came in (dropped

@@ -19,6 +19,7 @@ use crate::plugin_bundled::backs_at;
 use crate::plugin_lending::opens_window;
 use crate::plugin_open::{Opened, listed, record_now};
 use crate::to_window::ToWindow;
+use crate::viewing::known_block::{is_doubtful, known_again};
 use crate::viewing::{self, Fenced, Paper, Shown, Views, plugin_unsaved};
 use crate::{Answer, Refusal, Session, held};
 
@@ -237,6 +238,7 @@ pub fn plugin_block(
                 paper,
                 place: Place { at, nth },
                 was: source,
+                knew: "".into(),
                 language,
                 plugin,
             };
@@ -338,6 +340,7 @@ fn open(
     let fenced = Fenced {
         place,
         was: found.source,
+        knew: body.into(),
         ..asked
     };
     viewing::open(app, Shown::Block(fenced));
@@ -366,17 +369,6 @@ fn rewritten(
     }
 }
 
-fn changed_at(text: &str, seek: Seek, place: Place, was: &str) -> Option<(Place, String)> {
-    let known = diagrams::as_read(was);
-    let lies_elsewhere = diagrams::sought_in(text, seek)
-        .iter()
-        .any(|one| diagrams::as_read(&one.source) == known);
-    match lies_elsewhere {
-        true => None,
-        false => diagrams::at_place_sought(text, seek, place),
-    }
-}
-
 #[allow(clippy::too_many_arguments)]
 fn write(
     app: &AppHandle,
@@ -391,6 +383,7 @@ fn write(
 ) -> Answer<Option<String>> {
     let was = over.map_or_else(|| fenced.was.clone(), |said| known_as(&fenced.was, said));
     let file = fenced.paper.file.clone();
+    let knew = fenced.knew.clone();
     let via = through_plugin(&fenced.plugin);
     let seek = Seek::Fence(&fenced.language);
     let (stirred, told) = {
@@ -407,6 +400,9 @@ fn write(
         let by = Writer::now(session.paths.data(), Some(via.clone()));
         let body = docs::amend(&alone, &by, &file, |text| {
             before = text.to_string();
+            if is_doubtful(&knew, fenced.place, text, seek, &was) {
+                return None;
+            }
             written = rewritten(text, seek, fenced.place, &was, now);
             written
                 .as_ref()
@@ -422,10 +418,15 @@ fn write(
                 return Err(Refusal::about("pieceUnread", fenced.paper.title));
             }
             Err(Unwritten::Moved) => {
-                let Some((place, says)) = changed_at(&before, seek, fenced.place, &was) else {
-                    return Err(Refusal::about("pieceMoved", fenced.paper.title));
+                let Some((place, says)) = known_again(&knew, fenced.place, &before, seek, &was)
+                else {
+                    return Err(Refusal::about("blockGone", fenced.paper.title));
                 };
-                let kept = Fenced { place, ..fenced };
+                let kept = Fenced {
+                    place,
+                    knew: before.into(),
+                    ..fenced
+                };
                 viewing::reshow(views, window.label(), Shown::Block(kept));
                 return Ok(Some(says));
             }
@@ -434,6 +435,7 @@ fn write(
         let kept = Fenced {
             place,
             was: diagrams::as_read(now),
+            knew: body.as_deref().unwrap_or(&before).into(),
             ..fenced
         };
         viewing::reshow(views, window.label(), Shown::Block(kept));

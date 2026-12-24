@@ -222,6 +222,7 @@
   "pluginBlockRefuse": "No cambiar nada",
   "pluginBlockStopped": "{{name}} se detuvo y esta ventana ya no responde.",
   "pluginBlockStoppedLost": "{{name}} se detuvo y se perdió lo que no habías guardado en esta ventana.",
+  "pluginBlockStoppedKept": "{{name}} se detuvo. Copia lo que no habías guardado para no perderlo.",
   "pluginViewStopped": "{{name}} se detuvo y esta vista ya no responde.",
   "pluginViewAgain": "Abrirla de nuevo",
   "pluginSheetStopped": "{{name}} se detuvo. El documento se ve ahora como cualquier otro.",

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BlockShowing } from "../api/app";
 import { t } from "../locales";
@@ -8,6 +8,7 @@ import BlockWindow, { linesBetween } from "../plugins/BlockWindow";
 import { pluginBlocks } from "../plugins/blocks";
 import { type Bridge, BridgeRefusal, CALL_TIMEOUT_MS } from "../plugins/bridge";
 import { held } from "../plugins/health";
+import { letUnlandedGo, useUnlanded } from "../plugins/unlanded";
 import {
   framing,
   mounts,
@@ -29,7 +30,17 @@ vi.mock("../plugins/frame", async (original) =>
   (await import("./blockWindowStubs")).pluginFrame(await original()),
 );
 
-beforeEach(reset);
+const writeText = vi.hoisted(() => vi.fn<(text: string) => Promise<void>>());
+vi.mock("@tauri-apps/plugin-clipboard-manager", async (original) => ({
+  ...(await original<object>()),
+  writeText,
+}));
+
+beforeEach(() => {
+  reset();
+  writeText.mockReset().mockResolvedValue(undefined);
+  letUnlandedGo("charts");
+});
 afterEach(() => cleanup());
 
 const FENCE = (at: string, lang = "chart", src = "x") =>
@@ -1258,7 +1269,7 @@ describe("BlockWindow when its plugin stops and runs again", () => {
     });
   });
 
-  it("keeps saying what was lost after its plugin runs again", async () => {
+  it("keeps saying what was left after its plugin runs again", async () => {
     const onAgain = vi.fn();
     const { rerender } = render(<BlockWindow shown={shown()} onAgain={onAgain} />);
     heldAsFrameDoes();
@@ -1271,7 +1282,7 @@ describe("BlockWindow when its plugin stops and runs again", () => {
     rerender(<BlockWindow shown={shown("two")} onAgain={onAgain} />);
 
     expect(mounts).toHaveLength(2);
-    expect(alerts()).toEqual([expect.stringMatching(/stopped, and what you had not saved/)]);
+    expect(alerts()).toEqual([expect.stringMatching(/stopped\. Copy what you had not saved/)]);
   });
 });
 
@@ -1432,7 +1443,107 @@ describe("BlockWindow says what is not saved", () => {
     });
     expect(told()[told().length - 1]).toEqual({ kind: "unsaved", unsaved: false });
     expect(screen.queryByText("Not saved yet")).toBeNull();
-    expect(screen.getByRole("alert").textContent).toMatch(/stopped, and what you had not saved/);
+    expect(screen.getByRole("alert").textContent).toMatch(/stopped\. Copy what you had not saved/);
+  });
+
+  const left = () => renderHook(() => useUnlanded()).result.current;
+  const holds = (source: string | null) =>
+    act(async () => {
+      await hold().run({ source });
+    });
+  const stops = () => act(async () => stopped()());
+
+  it("keeps the last words held when the plugin stops, to copy them here and in the main window", async () => {
+    render(<BlockWindow shown={shown()} />);
+    await holds("older words");
+    await holds("last words");
+    await stops();
+
+    expect(left()).toEqual([{ plugin: "charts", name: "Charts", words: "last words", over: null }]);
+    await act(async () => screen.getByRole("button", { name: "Copy" }).click());
+    expect(writeText).toHaveBeenCalledExactlyOnceWith("last words");
+    expect(screen.getByRole("button", { name: "Copied" })).toBeTruthy();
+  });
+
+  it("offers the words again when they could not be copied", async () => {
+    writeText.mockRejectedValue(new Error("busy"));
+    render(<BlockWindow shown={shown()} />);
+    await holds("words");
+    await stops();
+
+    await act(async () => screen.getByRole("button", { name: "Copy" }).click());
+
+    expect(screen.getByRole("button", { name: "Copy" })).toBeTruthy();
+  });
+
+  it("leaves nothing to copy of what was saved, nor of words the page could not hand over", async () => {
+    render(<BlockWindow shown={shown()} />);
+    await holds("words");
+    await holds(null);
+    await stops();
+    expect(left()).toEqual([]);
+    expect(screen.queryByRole("button", { name: "Copy" })).toBeNull();
+
+    cleanup();
+    reset();
+    render(<BlockWindow shown={shown()} />);
+    await holds("");
+    await stops();
+    expect(left()).toEqual([]);
+    expect(screen.getByRole("alert").textContent).toMatch(/what you had not saved .* was lost/);
+  });
+
+  it("says lost what was being typed when the text it has is the one already saved", async () => {
+    render(<BlockWindow shown={shown()} />);
+    await holds("one\n");
+    await stops();
+
+    expect(left()).toEqual([]);
+    expect(screen.queryByRole("button", { name: "Copy" })).toBeNull();
+    expect(screen.getByRole("alert").textContent).toMatch(/what you had not saved .* was lost/);
+  });
+
+  it("goes on asking before it closes while there is no other copy of the words", async () => {
+    const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("full");
+    });
+    render(<BlockWindow shown={shown()} />);
+    await holds("words");
+    await stops();
+    expect(told()).toEqual([{ kind: "unsaved", unsaved: true }]);
+
+    await act(async () => screen.getByRole("button", { name: "Copy" }).click());
+
+    expect(told()).toEqual([
+      { kind: "unsaved", unsaved: true },
+      { kind: "unsaved", unsaved: false },
+    ]);
+    full.mockRestore();
+  });
+
+  it("leaves nothing to copy once a write already on its way lands the same words", async () => {
+    let lands = (_: null) => {};
+    pluginBlock.mockImplementation((asked: { kind: string }) =>
+      asked.kind === "write"
+        ? new Promise((done) => {
+            lands = done;
+          })
+        : Promise.resolve(null),
+    );
+    render(<BlockWindow shown={shown()} />);
+    await holds("words");
+    const writing = mounts[0].wiring.methods["block.update"].run({ source: "words" });
+    await stops();
+    expect(left()).toHaveLength(1);
+
+    await act(async () => {
+      lands(null);
+      await writing;
+    });
+
+    expect(left()).toEqual([]);
+    expect(screen.getByRole("alert").textContent).toMatch(/stopped, so this window no longer/);
+    expect(screen.queryByRole("button", { name: "Copy" })).toBeNull();
   });
 
   it("says that the plugin stopped, with nothing lost when it held nothing, and nothing as the window goes", async () => {
