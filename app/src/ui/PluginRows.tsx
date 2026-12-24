@@ -11,6 +11,7 @@ import PluginElsewhere from "./PluginElsewhere";
 import PluginMark from "./PluginMark";
 import { Told } from "./PluginStanding";
 import { Knob, mild } from "./Rows";
+import { searchField } from "./searchField";
 
 const iconOf = (row: Row): string =>
   (row.official && (OFFICIAL_ICONS as Readonly<Record<string, string>>)[row.id]) ||
@@ -216,6 +217,7 @@ export function PluginsFolded({ rows, paused, ...rest }: Props) {
             </button>
             {open ? (
               <input
+                {...searchField}
                 type="search"
                 value={asked}
                 onChange={(event) => setAsked(event.target.value)}

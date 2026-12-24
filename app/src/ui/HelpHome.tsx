@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import type { HelpEntry } from "../guide/calls";
 import { describedBy, searched, sectionsOf, suggestedFor } from "../guide/help";
 import { fill, t } from "../locales";
+import { searchField } from "./searchField";
 
 interface Props {
   readonly entries: HelpEntry[];
@@ -37,6 +38,7 @@ export default function HelpHome({ entries, more, bodies, from, onOpen, onMarkdo
             {t("helpSearch")}
           </label>
           <input
+            {...searchField}
             id="help-search"
             type="search"
             value={asked}
