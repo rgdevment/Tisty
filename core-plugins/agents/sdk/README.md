@@ -40,21 +40,21 @@ Choose first where the person will find it. Each one goes in `contributes`, in
 | `settings` | Settings › Plugins, drawn by Tisty | `settings.get`, and `settings.changed`. Of a `secret`, only whether there is one: `network.fetch` sends it | `settings.own`; a secret also needs `network.fetch` |
 | `sheets` | A whole document of one type, yours or another's | `hello` and `sheet.changed` say which | `ui.sheets` and `docs.read`; for another's, `ui.sheets-others`, `docs.read` and `docs.write` |
 | `captures` | A mode of the quick capture | `capture.keep`, with what they wrote | `ui.capture` |
-| `cards`, `trees` | Only over the documents of the AGENTS folder, and in its rows of the sidebar | `hello` and `card.changed`; `tree.show` draws the rows | `ui.cards` and `docs.read`; `ui.trees` |
+| `cards`, `trees` | Only over the documents of the AGENTS folder, and in its rows of the sidebar, once the person chooses your plugin to show it | `hello` and `card.changed`; `tree.show` draws the rows | `ui.cards` and `docs.read`; `ui.trees` |
 
 `PluginManifest`, in `api.d.ts`, names the type of each, with the rest it takes.
 The icons are in `rules.json`, under `manifest`.
 
-- **Which document is open is told only as a page opens or a command runs**, and
-  only when your plugin may read it: a view gets it in `near`, and a command gets
-  an `id`. No call asks it, and nothing tells you when the person moves to
-  another.
+- **Which task or document is open is told only as a view opens or a command
+  runs**, and only when your plugin may read it: a view gets it in `near`, and a
+  command gets an `id`. No call asks it, and nothing tells you when the person
+  moves to another.
 - **A command opens no view and shows no words of its own.** It answers with
   what it did: a task or a text written, a number beside your entry
   (`ui.setItems`, up to 9,999), or a notice (`notices.show`, one in 30 seconds
   and 30 a day).
 - **When a command throws**, Tisty tells the person that your plugin did not do
-  it and to try again, and not why.
+  it, and why only if what stopped it was a refusal of Tisty's.
 - **Your pages do not hear each other.** Pass it on with `store.set`, and read
   it again when the page is shown.
 
@@ -395,10 +395,12 @@ what you keep with `store.set`, and nothing else: for a task, a document or a
 block that changes, answer from a value of your test, as the one in `tests/e2e/`
 does. A library named in `uses` draws a square, unless you give its file:
 `uses: { "mermaid@12": "path/to/library.js" }`. A sheet with no document yet is
-`mine.open("sheet.html", { sheet: { doc: null } })`. Nobody has saved a secret
-there, so `network.fetch` with one is refused as `unfit`, of cause `unset`: to
-test it saved, answer that call yourself. So do with `tasks.create`, to test a
-page that has a task already.
+`mine.open("sheet.html", { sheet: { doc: null } })`, and a view opened beside a
+document, `mine.open("view.html", { near: "2026-01-01-trip.md" })`: `near` comes
+only if your plugin may read it, as in Tisty. Nobody has saved a secret there,
+so `network.fetch` with one is refused as `unfit`, of cause `unset`: to test it
+saved, answer that call yourself. So do with `tasks.create`, to test a page that
+has a task already.
 
 Run `npm run build` and then `npm test` while you write them. They have to run
 80 % of your code: of the lines of `src/` that go in the package, those that ran
