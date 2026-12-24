@@ -176,6 +176,12 @@ const UNREAD =
 
 const json = (path) => JSON.parse(readFileSync(path, "utf8"));
 
+/// What an author wrote in sdk/, which Tisty takes only as it left it, and the way back.
+export const rewritten = (folder) =>
+  existsSync(join(folder, "sdk"))
+    ? touched(join(folder, "sdk")).map((one) => `${one}. What is yours goes in src/: take it there, and npm run update -- --anyway brings back the files of Tisty`)
+    : [];
+
 export async function checked(folder, { judge = null, official = false } = {}) {
   const failed = [];
   const unchecked = [];
@@ -193,9 +199,7 @@ export async function checked(folder, { judge = null, official = false } = {}) {
   step("manifest.json and package.json say the same", atOdds(manifest, npm));
   step("its licence is whole", lacking(folder, manifest));
   step("each part is in its place, and takes only from where it may", disordered(folder, manifest));
-  const written = existsSync(join(folder, "sdk")) ? touched(join(folder, "sdk")) : [];
-  if (official) step("sdk/ is as Tisty left it", written);
-  else warned.push(...written.map((one) => `${one}. What is yours goes in src/: npm run update writes in sdk/`));
+  step("sdk/ is as Tisty left it", rewritten(folder));
   step("it takes only what package.json names, under licences that fit, and declares what it bundles", [
     ...unsaid(id, manifest, readdirSync(folder), lock),
     ...amissIn(id, npm, lock, sourcesOf(folder, id), manifest.uses),

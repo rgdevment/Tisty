@@ -457,18 +457,24 @@ every Tisty 1 from then on: nothing is taken out or made narrower before Tisty
 - `npm run update` brings the last published version of this folder, whole or not
   at all, and never an older one. It works from the first version of the API that
   is published; until then it says so and changes nothing.
-- It stops at a file of Tisty's that you changed, since your changes would be
-  lost, and `npm run update -- --anyway` goes over them. A file you added stays.
+- What is yours goes in `src/`. `npm run check` refuses a file of this folder that
+  you changed, added or took out, and so does Tisty. An older one is only told.
+- The update stops at a file of Tisty's that you changed, since your changes would
+  be lost, and `npm run update -- --anyway` goes over them. A file you added stays
+  until you move it.
 - Look at what it changed and run `npm run check` before you commit it.
 
 ## Offer it to others
 
 1. Publish your repository on GitHub, with its license and this check in green.
-2. Set `version` in `manifest.json` and `package.json`, commit, and push a tag
-   named after it: `v1.0.0` for `1.0.0`. Tisty takes the commit of that tag, and
-   builds the plugin from your code, not from what you upload.
-3. Open a pull request in [Tisty's repository](https://github.com/rgment-dev/Tisty).
-   It needs no issue. What goes in it, and what happens then, is in
+2. Set `version` in `manifest.json` and `package.json`, commit it to `main`, and
+   wait for *Check* to end well there. Your tests run only in your repository, and
+   Tisty takes no commit with a check that is not green.
+3. Push a tag on that commit, named after the version: `v1.0.0` for `1.0.0`. Tisty
+   builds the plugin from the code of that commit, not from what you upload.
+4. Open a pull request in [Tisty's repository](https://github.com/rgment-dev/Tisty).
+   It needs no issue, and asks for images or a video of the plugin. What goes in
+   it, and what happens then, is in
    [community-plugins](https://github.com/rgment-dev/Tisty/blob/main/community-plugins/README.md).
    It does not take plugins yet: until it does, yours installs from its folder
    or its `.zip`.

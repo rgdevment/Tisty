@@ -8,7 +8,7 @@ import { after, mock, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "vite";
 import { disordered } from "../templates/plugin/sdk/base.mjs";
-import { atOdds, ended, judgedBy, lacking, leaving, misplaced, mistyped, named, OFFICIAL, rebuilt, unmatched, untyped } from "../templates/plugin/sdk/check.mjs";
+import { atOdds, ended, judgedBy, lacking, leaving, misplaced, mistyped, named, OFFICIAL, rebuilt, rewritten, unmatched, untyped } from "../templates/plugin/sdk/check.mjs";
 import { covered, mapsOf, ran, ranInNode, tied, together } from "../templates/plugin/sdk/coverage.mjs";
 import { dead, formsIn } from "../templates/plugin/sdk/forms.mjs";
 import { printsOf, touched } from "../templates/plugin/sdk/kit.mjs";
@@ -1477,6 +1477,17 @@ test("each file of the kit that was changed, taken away or added is told", () =>
   assert.match(touched(kit)[0], /^sdk\/kit\.json is not there/);
   writeFileSync(join(kit, "kit.json"), "<<<<<<< mine");
   assert.match(touched(kit)[0], /^sdk\/kit\.json is not there, or cannot be read/);
+});
+
+test("a plugin whose sdk/ was written in is refused, with the way back, and one as Tisty left it is not", () => {
+  const folder = join(scratch, "written in");
+  const kit = kitIn("written in/sdk", { "bridge.ts": "one", "line.ts": "two" });
+  assert.deepEqual(rewritten(folder), []);
+  writeFileSync(join(kit, "bridge.ts"), "mine");
+  writeFileSync(join(kit, "own.ts"), "mine");
+  const wrong = rewritten(folder);
+  assert.deepEqual(wrong.map((one) => one.split(". ")[0]), ["sdk/bridge.ts was changed", "sdk/own.ts is not Tisty's"]);
+  for (const one of wrong) assert.match(one, /goes in src\/.*npm run update -- --anyway/);
 });
 
 test("each plugin of Tisty that has a sdk/ carries the kit whole, and nothing else in it", () => {
