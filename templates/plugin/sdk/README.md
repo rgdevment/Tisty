@@ -34,7 +34,7 @@ Choose first where the person will find it. Each one goes in `contributes`, in
 | `commands` | The palette | `command.run` in `index`, with the `doc` they are reading, if any | `ui.commands` |
 | `bars` | The menu of a document, a task, a folder, a list or your own entry in the sidebar, as `where` says | One of your `commands` runs, with the `doc`, `task`, `folder`, `list` or `view` | `ui.bars`, `ui.commands`, and `docs.read` or `tasks.read` to see what it is on |
 | `views` | An entry in the sidebar, with a number beside it if you like, that opens a page | Nothing: the page reads what it shows | `ui.views` |
-| `blocks` | Inside a document, in the place of a code fence of your own | `block.get` gives its text; its window writes it back with `blocks.write` | `ui.blocks` |
+| `blocks` | Inside a document, in the place of a code fence of your own | `block.get` gives its text; only a window of its own may write it | `ui.blocks`, and `blocks.write` to write |
 | `create` | The menus that make a document or insert in one | Nothing: Tisty writes one of your files of `starts/` | `ui.blocks` |
 | `settings` | Settings › Plugins, drawn by Tisty | `settings.get`, and `settings.changed` | `settings.own` |
 | `sheets` | A whole document of one type, yours or another's | `hello` and `sheet.changed` say which | `ui.sheets` and `docs.read`; for another's, `ui.sheets-others`, `docs.read` and `docs.write` |
@@ -90,14 +90,17 @@ colon and a name, and what is in the fence is all it has:
 
 - `entry` is its page in the document. It reads the fence with `block.get`, says
   its height with `block.resize` and draws again on `block.changed`. **It cannot
-  write**, and neither can a press on it: `block.open` opens the window.
+  write**, and neither can a press on it: `block.open` opens the window, from a
+  button of yours too, so that the keyboard reaches it.
 - `window` is another page, where the block is worked on. It writes the fence with
   `block.update`, under `blocks.write`, or shows the person the change with
   `block.propose` when `block.get` says `asks`. Tisty then draws the block in the
-  document again, with the new words.
+  document again, with the new words. Refused as `changed`, the document says
+  something else by now: read it with `block.get` before you write.
 - `picture` is a third one, out of sight, that answers `block.draw` for paper and
   for the documents that leave Tisty.
-- `starter` is what the fence holds when the person inserts a new one.
+- `starter` is what the fence holds when the person inserts a new one, from the
+  menu that inserts in a document. It offers each block without your asking.
 
 ## Make it yours
 
