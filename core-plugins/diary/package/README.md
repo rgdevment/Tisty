@@ -50,7 +50,7 @@ Tisty shows the reason when it was not kept.
 The box is always in one of four states: empty, written, being kept, or not kept
 and saying why. All it reads is its own draft, never your days.
 
-`src/api/drafts.ts` keeps the draft: after a pause in the typing, when you go
+`src/api/unsaved.ts` keeps the draft: after a pause in the typing, when you go
 elsewhere, and when Tisty is about to let the page go. Sending an entry takes it
 off the draft at once, and it comes back if Tisty says no. Another page of the
 diary finds the draft when you turn to it; if both were written at once, the box
@@ -69,6 +69,14 @@ repository, and is the same as in `templates/plugin`.
 
 ## License
 
-[MIT](LICENSE), `sdk/` included. Some of its styles and pieces began in Tisty's
-own window, which is AGPL-3.0-only; its author gives these copies under MIT. The
-icons are Lucide's, under the ISC License: [icons-notice.txt](icons-notice.txt).
+[MIT with the AI Reciprocity Terms 1.0](LICENSE). `sdk/` is the template's, and
+stays under MIT alone.
+
+Some of its styles and pieces began in Tisty's own window, which is
+AGPL-3.0-only; its author gives these copies under this license. The icons are
+Lucide's, under the ISC License: [icons-notice.txt](icons-notice.txt).
+
+The French words began in the translation of Tisty by
+[sebasconvert-tech](https://github.com/sebasconvert-tech).
+
+AI reciprocity (training, research, and study): see [ART.md](ART.md).

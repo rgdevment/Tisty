@@ -93,6 +93,7 @@ export const hookLook = (over: Partial<HookLook> = {}): HookLook => ({
   agents: ["claude-code", "codex"],
   script: "exit 0",
   state: "waiting",
+  doorOpen: true,
   kept: true,
   version: "v2",
   needs: null,
@@ -103,6 +104,7 @@ export const hookLook = (over: Partial<HookLook> = {}): HookLook => ({
       name: "Claude Code",
       path: "{home}/.claude/settings.json",
       state: "there",
+      wouldOverride: null,
       sought: null,
       trustedByHand: false,
     },
@@ -167,6 +169,7 @@ export const state = (over: Partial<Checked> = {}): Checked => ({
   held: 0,
   consented: true,
   allOn: true,
+  doorOpen: true,
   agents: [],
   ...over,
 });

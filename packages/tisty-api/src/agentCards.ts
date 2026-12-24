@@ -217,8 +217,8 @@ export interface AgentLine {
 /** How making something of Agents ended. */
 export interface AgentMade {
   /**
-   * Done when the person said yes and it was made. Declined when they said no, or when it could not
-   * be made, which Tisty has already told them.
+   * Done when the person said yes and it was made, declined when they said no, and failed when they
+   * said yes and it could not be made.
    */
   readonly answer: Answer;
   /**
@@ -526,7 +526,10 @@ export interface AgentWrote {
 
 /** How bringing in what the assistants already had ended. */
 export interface AgentsImported {
-  /** Done when something came in, however the dialog was closed. */
+  /**
+   * Done when something came in, however the dialog was closed, and failed when they chose
+   * something and none of it came in.
+   */
   readonly answer: Answer;
   /** How many documents came in. */
   readonly brought: number;
@@ -558,6 +561,11 @@ export interface AgentsState {
   readonly allOn: boolean;
   /** Whether the person said yes to Agents on this computer. */
   readonly consented: boolean;
+  /**
+   * Whether the person lets AI assistants in Tisty. While it is false no hook runs, even a
+   * registered one.
+   */
+  readonly doorOpen: boolean;
   /** The id of the AGENTS folder, or null when there is none. */
   readonly folder: string | null;
   /** How many documents that folder holds. */
@@ -735,6 +743,11 @@ export interface HookLook {
   readonly came: HookCame | null;
   /** The WSL distributions. Empty without platform.wsl. */
   readonly distros: readonly HookDistro[];
+  /**
+   * Whether the person lets AI assistants in Tisty. While it is false no hook runs, even a
+   * registered one: each lets its call through.
+   */
+  readonly doorOpen: boolean;
   /** When it runs. */
   readonly event: HookEvent;
   /** The id of its document. */
@@ -816,6 +829,29 @@ export interface HookMeter {
   readonly warning: MeterWarning | null;
 }
 
+/** What a hook of Tisty would override in an assistant. */
+export interface HookOverride {
+  /** The moment as the assistant names it, as PreToolUse, or null when it is the whole file. */
+  readonly event: string | null;
+  /** What it is. */
+  readonly why: HookOverrideWhy;
+}
+
+/** What a hook of Tisty would override in an assistant. */
+export type HookOverrideWhy =
+  /**
+   * The person has hooks for the same moment in the assistant's settings, which it stops reading
+   * once its file of hooks has that moment.
+   */
+  | "settings"
+  /**
+   * The assistant still reads the person's hooks from its old file, and would stop once the new one
+   * exists.
+   */
+  | "legacy"
+  /** The person left that moment as an empty list. */
+  | "emptied";
+
 /** How a hook stands in the file of one assistant. */
 export interface HookPlace {
   /** The id of the assistant. */
@@ -830,6 +866,8 @@ export interface HookPlace {
   readonly state: HookPlaceState;
   /** Whether the assistant runs it only once the person approves it there too. */
   readonly trustedByHand: boolean;
+  /** What it would override when state is would-override, or null. */
+  readonly wouldOverride: HookOverride | null;
 }
 
 /** How a hook stands in the file of one assistant. */
@@ -842,6 +880,11 @@ export type HookPlaceState =
   | "astray"
   /** The person wrote it their own way, and Tisty leaves it as it is. */
   | "apart"
+  /**
+   * Tisty leaves it out, because it would override what the person has there.
+   * HookPlace.wouldOverride says what.
+   */
+  | "would-override"
   /** Tisty could not read the file. */
   | "unread"
   /** The file is written in a way Tisty would spoil. */

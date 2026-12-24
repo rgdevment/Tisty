@@ -10,8 +10,8 @@ use tisty_core::api::syncing::agents::{self, Card, Event, Kind, Ledger, TIMEOUT_
 use tisty_core::api::syncing::linked as files;
 use tisty_plugin::bridge::{Method, holds};
 use tisty_plugin::calls::agents::hooks::{
-    HookCame, HookDistro, HookEntry, HookEntryState, HookEvent, HookListed, HookLook, HookPlace,
-    HookTools, HookWarning,
+    HookCame, HookDistro, HookEntry, HookEntryState, HookEvent, HookListed, HookLook, HookOverride,
+    HookOverrideWhy, HookPlace, HookTools, HookWarning,
 };
 use tisty_plugin::calls::agents::{
     AgentsCreateHook, AgentsGetHook, AgentsListHooks, AgentsSetHook, HookKind, HookSource,
@@ -38,7 +38,7 @@ use crate::plugin_bridge::proposed::plain_to_see;
 use crate::plugin_bridge::why::because;
 use crate::plugin_bridge::{Refused, admitted, doc_reached, json as said};
 use crate::plugin_journal::hand_named;
-use crate::wiring::hooks::Kind as Agent;
+use crate::wiring::hooks::{Kind as Agent, Why};
 use crate::wiring::places::Place;
 use crate::wiring::user_hooks::AgentHook;
 use crate::wiring::{self, agents as places};
@@ -114,6 +114,7 @@ struct Question {
 }
 
 const NOT_INSTALLED: &str = "not-installed";
+const WOULD_OVERRIDE: &str = "would-override";
 const _: () = assert!(LONGEST_HOOK_SECONDS == TIMEOUT_AT_MOST);
 
 static WAITING: Tickets<Change> = Tickets::new();
@@ -459,6 +460,7 @@ fn whole(
                 path: (!row.at.is_empty())
                     .then(|| hook_named(there.as_ref().unwrap_or(place), Path::new(&row.at))),
                 state: worded_as(stands(row))?,
+                would_override: overridden(row),
                 sought: row.sought.clone().filter(|_| stands(row) == NOT_INSTALLED),
                 trusted_by_hand: row.trusted_by_hand,
             })
@@ -487,6 +489,7 @@ fn whole(
         timeout_seconds: look.timeout,
         agents: look.agents,
         state: worded_as(now.state)?,
+        door_open: look.door,
         kept: now.kept,
         needs: look.missing.filter(|_| distro.is_none()),
         version: hook_runs::version_of(&look.print),
@@ -522,6 +525,7 @@ fn stands(row: &AgentHook) -> &'static str {
     match row.stuck.as_deref() {
         _ if !row.takes => "no-moment",
         _ if row.unread => "unread",
+        _ if row.shadow.is_some() => WOULD_OVERRIDE,
         _ if row.apart => "apart",
         Some("puzzling") => "puzzling",
         Some("linked") => "linked",
@@ -530,6 +534,21 @@ fn stands(row: &AgentHook) -> &'static str {
         _ if row.installed => "missing",
         _ => NOT_INSTALLED,
     }
+}
+
+fn overridden(row: &AgentHook) -> Option<HookOverride> {
+    let shadow = row
+        .shadow
+        .as_ref()
+        .filter(|_| stands(row) == WOULD_OVERRIDE)?;
+    Some(HookOverride {
+        why: match shadow.why {
+            Why::Settings => HookOverrideWhy::Settings,
+            Why::Legacy => HookOverrideWhy::Legacy,
+            Why::Emptied => HookOverrideWhy::Emptied,
+        },
+        event: Some(shadow.event.clone()).filter(|event| !event.is_empty()),
+    })
 }
 
 fn worded_as<T: DeserializeOwned>(word: &str) -> Result<T, Refused> {

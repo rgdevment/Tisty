@@ -16,11 +16,14 @@ export function questions(answers: Answers, changed: () => void) {
   let filed: ReturnType<typeof filing> | null = null;
   let asked: ReturnType<typeof asking> | null = null;
   let marked: readonly Note[] = [];
+  // Closed before it is taken off the page, or the focus would not go back to what opened it.
   const closeFiling = () => {
+    filed?.box.close();
     filed = null;
     changed();
   };
   const closeAsking = () => {
+    asked?.box.close();
     asked = null;
     changed();
   };

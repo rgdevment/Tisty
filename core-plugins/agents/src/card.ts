@@ -1,4 +1,4 @@
-import type { AgentWhom, CardChangedArgs } from "tisty-api";
+import type { AgentWhom, Answer, CardChangedArgs } from "tisty-api";
 import { hello, onAsked, Refused, saidOf } from "../sdk/bridge.ts";
 import * as agents from "./api/agents.ts";
 import { copyPath, copyText, openMenu, readCard, resize } from "./api/card.ts";
@@ -201,7 +201,7 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
     draw();
   };
   // Tisty takes what asks the person only within a second of their click, so it is asked before anything is awaited.
-  const ask = async <T extends { readonly answer: "done" | "declined" }>(
+  const ask = async <T extends { readonly answer: Answer }>(
     question: Promise<T>,
   ): Promise<T | null> => {
     page.refused = null;
@@ -220,7 +220,7 @@ function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Draw
       draw();
     }
   };
-  const done = async (question: Promise<{ readonly answer: "done" | "declined" }>) =>
+  const done = async (question: Promise<{ readonly answer: Answer }>) =>
     (await ask(question)) !== null;
   const shown = async <T>(reading: Promise<T>): Promise<T | null> => {
     try {

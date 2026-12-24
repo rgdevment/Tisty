@@ -46,6 +46,7 @@ await build({
 const carried = [
   "manifest.json",
   "LICENSE",
+  "ART.md",
   "README.md",
   ...["locales", "starts"].flatMap((folder) => readdirSync(join(here, folder)).map((name) => `${folder}/${name}`)),
 ];

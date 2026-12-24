@@ -1,5 +1,5 @@
 import { made, name, say } from "../../sdk/draw.ts";
-import { modKey } from "../../sdk/keys.ts";
+import { isComposed, modKey } from "../../sdk/keys.ts";
 import type { Draft } from "../core/draft.ts";
 import { type Entry, leftAfter, NOTE_AT_MOST, onOneLine } from "../core/entry.ts";
 import type { Words } from "../words/index.ts";
@@ -50,6 +50,8 @@ export function composer(first: Words, { keep, typed, sent: told }: Actions): Co
   const draw = () => {
     text.placeholder = note ? words.note(NOTE_AT_MOST) : words.writing;
     text.ariaLabel = note ? words.stick : words.writing;
+    if (note) text.maxLength = NOTE_AT_MOST;
+    else text.removeAttribute("maxlength");
     stick.ariaPressed = String(note);
     name(stick, words.stick);
     name(send, words.keep);
@@ -96,6 +98,7 @@ export function composer(first: Words, { keep, typed, sent: told }: Actions): Co
   send.addEventListener("click", () => void keepIt());
   stick.addEventListener("click", () => writeNote(!note));
   text.addEventListener("input", () => {
+    whyNot = "";
     draw();
     typed();
   });

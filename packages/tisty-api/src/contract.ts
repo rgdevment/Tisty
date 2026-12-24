@@ -473,8 +473,9 @@ export interface TistyMethods {
    * document or the diary. It is written there first and taken off here next, so it may be in both
    * places, never in none: removed says which. A task also needs tasks.write, and is the person's.
    * Through an official plugin it stays the person's own word; through any other it is told as the
-   * plugin's. Another plugin may take it only to a document that already has ideas. Permission
-   * `docs.write` (medium). Part of it needs `tasks.write` (medium) too. Since 1.0.
+   * plugin's. In a task, its words are read as Tisty reads the ones a person captures: a date, a
+   * tag or the name of a list there is becomes the task's. Permission `docs.write` (medium). Part
+   * of it needs `tasks.write` (medium) too. Since 1.0.
    */
   "docs.moveEntry": { args: DocsMoveEntryArgs; value: EntryMoved };
   /**
@@ -555,8 +556,10 @@ export interface TistyMethods {
    */
   "links.getFile": { args: LinksGetFileArgs; value: FileFacts };
   /**
-   * Reads a small picture of a file beside something the plugin reaches. It is null for what is no
-   * picture, or is not on this computer. Permission `links.read` (minimal). Since 1.0.
+   * Reads a small picture of a file beside something the plugin reaches. Tisty draws it anew from
+   * the picture, and never hands over the file. It is null for what is no picture, for one Tisty
+   * cannot draw anew, as an SVG or an AVIF, and for a file that is not on this computer. Permission
+   * `links.read` (minimal). Since 1.0.
    */
   "links.getPreview": { args: LinksGetPreviewArgs; value: Preview | null };
   /**
@@ -582,9 +585,10 @@ export interface TistyMethods {
   "card.resize": { args: CardResizeArgs; value: null };
   /**
    * Sends a request to a host the person approved. Tisty sends it, since a frame reaches nothing by
-   * itself. A redirect is followed only to another approved host. One that fails may have reached
-   * the host all the same, so think before sending it again. Permission `network.fetch` (risky).
-   * Since 1.0.
+   * itself. A redirect is followed only to another approved host, and with a secret only to its
+   * own: to any other, the answer is the redirect itself, with its location. One that fails may
+   * have reached the host all the same, so think before sending it again. Permission
+   * `network.fetch` (risky). Since 1.0.
    */
   "network.fetch": { args: NetworkFetchArgs; value: Fetched };
   /**
@@ -622,9 +626,10 @@ export interface TistyMethods {
   /**
    * Reads what the person chose for this plugin. Every setting its manifest names, each with its
    * default where nothing was chosen. What each may be is told by its kind in the manifest: true or
-   * false for a toggle, a text for a choice or a text, a number for a number. Only the person
-   * writes them. When one changes, Tisty calls the plugin with settings.changed. Permission
-   * `settings.own` (minimal). Since 1.0.
+   * false for a toggle, a text for a choice or a text, a number for a number, the id of a folder or
+   * a list, or null with none. Of a secret, only true or false: whether there is one for its host.
+   * Only the person writes them. When one changes, Tisty calls the plugin with settings.changed.
+   * Permission `settings.own` (minimal). Since 1.0.
    */
   "settings.get": { args: SettingsGetArgs; value: Readonly<Record<string, unknown>> };
   /**
@@ -693,8 +698,11 @@ export interface TistyMethods {
   /**
    * Creates a task of the person's in a list the plugin reaches. From then on the plugin only
    * leaves notes on it, as on any other of theirs. A plugin kept to one list has to name it. Tisty
-   * writes it as this computer's agent, signed by the plugin, and tells the person. Permission
-   * `tasks.write` (medium). Since 1.0.
+   * writes it as this computer's agent, signed by the plugin, and tells the person. With a source
+   * that has a task already, open or done, it writes nothing and gives that one back; one the
+   * person deleted or dropped is not made again. Where two computers make it before either syncs,
+   * Tisty may keep only one, or leave both: called again with the same source, it gives back one
+   * that stands. Permission `tasks.write` (medium). Since 1.0.
    */
   "tasks.create": { args: TasksCreateArgs; value: TaskWritten };
   /**
@@ -814,9 +822,11 @@ export interface PluginMethods {
   "card.changed": { args: CardChangedArgs; value: null };
   /**
    * Runs one of the plugin's commands, which the person chose. Answer when it is done, with null
-   * unless it opened a menu. If it fails, Tisty tells the person that the plugin did not do it,
-   * without the reason. Until then the plugin may open and ask what a click of the person lets it.
-   * Permission `ui.commands` (minimal). Since 1.0.
+   * unless it opened a menu. If it fails, Tisty tells the person that the plugin did not do it.
+   * When it failed because Tisty refused one of its calls meanwhile, answer with the code and the
+   * message of that refusal, and Tisty tells them why in its own words; it shows no words of the
+   * plugin. Until then the plugin may open and ask what a click of the person lets it. Permission
+   * `ui.commands` (minimal). Since 1.0.
    */
   "command.run": { args: CommandRunArgs; value: CommandDone | null };
   /**

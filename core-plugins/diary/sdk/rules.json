@@ -1124,8 +1124,7 @@
     },
     "block.update": {
       "limits": {
-        "sourceCharacters": 200000,
-        "timeoutMs": 10000
+        "sourceCharacters": 200000
       },
       "arguments": {
         "source": {
@@ -1638,6 +1637,14 @@
         "timeoutMs": 10000
       },
       "arguments": {
+        "secret.setting": {
+          "maxLength": 40,
+          "minLength": 1
+        },
+        "secret.user": {
+          "maxLength": 200,
+          "minLength": 1
+        },
         "url": {
           "maxLength": 4096,
           "minLength": 1
@@ -1648,7 +1655,8 @@
         "denied",
         "failed",
         "invalid",
-        "too-big"
+        "too-big",
+        "unfit"
       ]
     },
     "notices.show": {
@@ -1988,6 +1996,10 @@
         "whileMs": 10000
       },
       "arguments": {
+        "source": {
+          "maxLength": 2000,
+          "minLength": 1
+        },
         "steps": {
           "maxItems": 50
         },
@@ -2227,8 +2239,10 @@
   },
   "manifest": {
     "limits": {
+      "aboutCharacters": 1000,
       "actionsMost": 10,
       "addressCharacters": 300,
+      "aheadMost": 3,
       "barsMost": 20,
       "blocksMost": 10,
       "bundlesMost": 200,
@@ -2236,6 +2250,8 @@
       "captureCharacters": 100000,
       "capturesMost": 5,
       "cardsMost": 5,
+      "categoriesMost": 2,
+      "categoryCharacters": 30,
       "commandsMost": 30,
       "createMost": 3,
       "descriptionCharacters": 300,
@@ -2246,6 +2262,8 @@
       "folderCharacters": 40,
       "idCharacters": 40,
       "keyCharacters": 40,
+      "keywordCharacters": 30,
+      "keywordsMost": 8,
       "kindsMost": 10,
       "linkedMost": 128,
       "nameCharacters": 60,
@@ -2256,6 +2274,7 @@
       "sectionsMost": 12,
       "settingHintCharacters": 200,
       "settingNumberMost": 1000000000,
+      "settingSecretCharacters": 4000,
       "settingTextCharacters": 200,
       "settingTitleCharacters": 60,
       "settingsMost": 20,
@@ -3696,6 +3715,16 @@
       "gray"
     ]
   },
+  "categories": [
+    "developers",
+    "writing",
+    "planning",
+    "visuals",
+    "agents",
+    "integrations",
+    "personal",
+    "appearance"
+  ],
   "deprecated": {
     "calls": {},
     "permissions": {}
@@ -3738,7 +3767,11 @@
     "GPL-3.0-only",
     "GPL-3.0-or-later",
     "AGPL-3.0-only",
-    "AGPL-3.0-or-later"
+    "AGPL-3.0-or-later",
+    "MIT AND LicenseRef-ART-1.0",
+    "ISC AND LicenseRef-ART-1.0",
+    "BSD-2-Clause AND LicenseRef-ART-1.0",
+    "BSD-3-Clause AND LicenseRef-ART-1.0"
   ],
   "reserved": [
     "tisty",

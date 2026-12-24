@@ -40,7 +40,9 @@ test("what a plugin is made with says MIT", () => {
   assert.ok(!saysItsLicence("packages/tisty-editor/package.json", '{ "license": "MIT" }'));
 });
 
-test("the plugins of Tisty anyone may start from say MIT, and the ones that carry its studio and its network do not", () => {
-  for (const id of ["agents", "diary", "ideas"]) assert.ok(saysItsLicence(`core-plugins/${id}/package.json`, '{ "license": "MIT" }'), id);
-  for (const id of ["brainsty", "diagrams"]) assert.ok(!saysItsLicence(`core-plugins/${id}/package.json`, '{ "license": "MIT" }'), id);
+test("the plugins of Tisty say MIT with the AI Reciprocity Terms, and neither alone nor under the project's licence", () => {
+  for (const id of ["agents", "brainsty", "diagrams", "diary", "ideas"]) {
+    const says = (license) => saysItsLicence(`core-plugins/${id}/package.json`, JSON.stringify({ license }));
+    assert.deepEqual([says("MIT AND LicenseRef-ART-1.0"), says("MIT"), says("AGPL-3.0-only")], [true, false, false], id);
+  }
 });

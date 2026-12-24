@@ -1,6 +1,8 @@
 {
   "name": "Diagramas",
   "description": "Dibuja los diagramas Mermaid de tus documentos, con una ventana para trabajarlos.",
+  "keywords": ["mermaid", "diagrama de flujo", "mapa mental", "base de datos", "clases", "gantt"],
+  "about": "Dibuja los diagramas Mermaid de tus documentos justo donde están: mapas mentales, diagramas de flujo, esquemas de base de datos, clases, Gantt y los demás tipos que Mermaid conoce.\n\nAbre uno en su propia ventana para trabajar su texto o, en los tipos que lo permiten, a mano. El documento cambia solo cuando presionas Guardar. El dibujo también va con él en papel, en Word y en lo que compartes.\n\nSi lo apagas, cada diagrama se queda en tu documento como texto Mermaid. Nunca se conecta a internet.",
   "blocks": {
     "mermaid": "Diagrama"
   },

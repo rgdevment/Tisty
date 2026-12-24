@@ -221,6 +221,16 @@ test("what Tisty refused the plugin is not told back as the plugin's own no", as
   close();
 });
 
+test("a command that lets out what Tisty refused it says which, with none of its words", async () => {
+  const { bridge, say, next, close } = await talking();
+  bridge.onCommands({ new: async () => void (await bridge.call("agents.createRule", {})) });
+  say({ id: 7, method: "command.run", params: { command: "new" } });
+  assert.equal((await next(1)).method, "agents.createRule");
+  say({ id: 1, error: { code: 5, message: "agents-off", data: { said: "They are off." } } });
+  assert.deepEqual(await next(2), { jsonrpc: "2.0", id: 7, error: { code: 5, message: "agents-off" } });
+  close();
+});
+
 test("a call that asks the person waits for them, and any other gives up", async () => {
   const { bridge, say, next, close } = await talking();
   const turn = () => new Promise((done) => setImmediate(done));

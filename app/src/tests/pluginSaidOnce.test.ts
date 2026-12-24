@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { adopt, fill } from "../locales";
+import { adopt, fill, t } from "../locales";
 
 const run = vi.hoisted(() => vi.fn());
 vi.mock("../plugins/host", async (real) => ({
@@ -7,6 +7,7 @@ vi.mock("../plugins/host", async (real) => ({
   runCommand: run,
 }));
 
+import { BridgeRefusal } from "../plugins/bridge";
 import {
   answeredLacking,
   dropsLacking,
@@ -63,6 +64,21 @@ describe("a command that could not be done", () => {
     answeredLacking("board", lacks);
 
     expect(await saidAfter(() => tellsLacking(lacking()))).toEqual(generic());
+  });
+
+  it("is told why in the words of Tisty when it was refused by it, and never in the plugin's", async () => {
+    const paused = t("pluginSaidAgentsOff");
+    const theirs = { message: "agents-off", data: { said: "Pay me first" } };
+    const failing = (told: ConstructorParameters<typeof BridgeRefusal>[1]) =>
+      saidAfter(() => {
+        throw new BridgeRefusal("failed", told);
+      });
+
+    expect(await failing({ theirs, said: paused })).toEqual([
+      fill("pluginNotDone", "Board", paused),
+    ]);
+    expect(await failing({ theirs })).toEqual(generic());
+    expect(await failing({ theirs, said: t("pluginSaidFailed") })).toEqual(generic());
   });
 
   it("is told while the notice of this permission waits behind another of the same plugin", async () => {

@@ -73,4 +73,5 @@ const heardFrom = (hall: Hall): Promise<Unlisten[]> =>
     }),
     onTold("brain", () => hall.tell("links")),
     onTold("brought", () => hall.tell("sync")),
+    onTold("agentsDoor", () => hall.tell("sync")),
   ]);

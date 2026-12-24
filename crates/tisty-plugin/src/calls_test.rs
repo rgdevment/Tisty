@@ -25,7 +25,7 @@ fn titled(title: &str) -> Result<TasksCreate, Fault> {
 }
 
 fn steps_of(made: TasksCreate) -> Vec<String> {
-    made.steps.into_iter().map(Text::into_string).collect()
+    made.steps.into_iter().map(Line::into_string).collect()
 }
 
 #[test]
@@ -81,9 +81,13 @@ fn a_task_title_with_a_control_character_is_invalid() {
 }
 
 #[test]
-fn a_task_title_may_hold_a_newline_and_a_tab() {
-    let made = titled("Buy\nmilk\tnow").unwrap();
-    assert_eq!(made.title.as_str(), "Buy\nmilk\tnow");
+fn a_task_title_and_its_steps_are_one_line_each() {
+    for said in ["Buy\nmilk", "Buy\tmilk", "Buy\r\nmilk", "Buy\u{85}milk"] {
+        assert_eq!(titled(said).unwrap_err(), Refused::Invalid, "{said:?}");
+        let steps = json!({ "title": "a", "steps": ["one", said] });
+        assert_eq!(task(steps).unwrap_err(), Refused::Invalid, "{said:?}");
+    }
+    assert_eq!(titled(" Buy milk\n").unwrap().title.as_str(), "Buy milk");
 }
 
 #[test]

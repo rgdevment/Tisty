@@ -58,6 +58,13 @@ export function wordsOf(code: Refusal, lacks?: Lacks, reason?: Reason): string {
   return t(SAID[code]);
 }
 
+/** What the person reads of a command that failed: why, when it was for a refusal of Tisty's, in Tisty's own words. */
+export const notDone = (plugin: string, problem: unknown): string => {
+  const { said } = (problem ?? {}) as { readonly said?: string };
+  if (!said || said === t(SAID.failed)) return fill("pluginNoAnswer", plugin);
+  return fill("pluginNotDone", plugin, said);
+};
+
 export const nameless = (problem: unknown): Reason | undefined => {
   const { code, name } = (problem ?? {}) as Partial<Reason>;
   return typeof code === "string" && name === undefined ? { code } : undefined;

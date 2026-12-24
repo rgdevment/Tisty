@@ -69,6 +69,10 @@ pub mod shape {
     pub use crate::shape::{Shape, shape};
 }
 
+pub mod sourced {
+    pub use crate::sourced::{alike, already, kept, page};
+}
+
 pub mod tagging {
     pub use crate::tagging::tags_in;
 }

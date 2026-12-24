@@ -1,5 +1,6 @@
 import type { DocCard } from "tisty-api";
-import { each, made, place, say } from "../../sdk/draw.ts";
+import { each, made, place, say, searchField } from "../../sdk/draw.ts";
+import { isComposed } from "../../sdk/keys.ts";
 import { docsFound, folded } from "../core/finding.ts";
 import type { Words } from "../words/index.ts";
 import { dialog } from "./dialog.ts";
@@ -36,7 +37,8 @@ function row() {
 
 export function filing(idea: string, sheet: string, actions: Actions) {
   const { box, title } = dialog(actions.close);
-  const query = made("input");
+  // Of kind text: in one of kind search, Escape empties it before it closes the question.
+  const query = searchField({ type: "text" });
   const list = made("ul", { className: "found" });
   const none = made("li", { className: "none" });
   const cancel = button("", actions.close);
@@ -56,10 +58,10 @@ export function filing(idea: string, sheet: string, actions: Actions) {
     const { docs, docsFailed } = known;
     const asked = folded(query.value.trim());
     const others = (docs ?? []).filter((one) => one.id !== sheet);
-    const found = docsFound(others, asked, words.untitled).map(({ doc, title, above }) => ({
+    const found = docsFound(others, asked, words.untitled).map(({ doc, title, under }) => ({
       id: doc.id,
       title,
-      under: above,
+      under,
       press: () => actions.toDoc(doc, title),
     }));
     const { today, diary } = words;
@@ -70,8 +72,11 @@ export function filing(idea: string, sheet: string, actions: Actions) {
     place(list, [...rows(places), found.length === 0 ? none : null]);
   };
   query.addEventListener("input", search);
-  query.addEventListener("keydown", ({ key }) => {
-    if (key === "Enter" && query.value.trim()) places[0]?.press();
+  query.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || isComposed(event) || !query.value.trim()) return;
+    // The focus goes back to the button that opened this, which the same key would press again.
+    event.preventDefault();
+    places[0]?.press();
   });
 
   return {

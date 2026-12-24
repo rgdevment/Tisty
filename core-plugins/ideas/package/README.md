@@ -42,7 +42,7 @@ both read a sheet alike.
 ## How it acts
 
 1. You write on a note. `src/ui/sticky.ts` tells `src/sheet.ts`, which makes a
-   change and gives it to `src/api/keeper.ts`.
+   change and gives it to `src/api/unsaved.ts`.
 2. The keeper leaves the words with Tisty at once, and writes them when you
    pause. If someone else wrote first, it reads the sheet again and makes your
    change on the newest words.
@@ -53,6 +53,10 @@ both read a sheet alike.
 The page is always in one of four states: reading, with no ideas, with ideas, or
 saying why it could not. What was already read stays on the wall when reading it
 again fails.
+
+A sheet past what Tisty gives in one answer is read part by part. The wall shows
+all of it and says that it can only be read there: Tisty writes a sheet over the
+words it gave whole.
 
 ## Work on it
 
@@ -67,6 +71,14 @@ repository, and is the same as in `templates/plugin`.
 
 ## License
 
-[MIT](LICENSE), `sdk/` included. Some of its styles and pieces began in Tisty's
-own window, which is AGPL-3.0-only; its author gives these copies under MIT. The
-icons are Lucide's, under the ISC License: [icons-notice.txt](icons-notice.txt).
+[MIT with the AI Reciprocity Terms 1.0](LICENSE). `sdk/` is the template's, and
+stays under MIT alone.
+
+Some of its styles and pieces began in Tisty's own window, which is
+AGPL-3.0-only; its author gives these copies under this license. The icons are
+Lucide's, under the ISC License: [icons-notice.txt](icons-notice.txt).
+
+The French words began in the translation of Tisty by
+[sebasconvert-tech](https://github.com/sebasconvert-tech).
+
+AI reciprocity (training, research, and study): see [ART.md](ART.md).

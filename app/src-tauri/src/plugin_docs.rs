@@ -183,11 +183,11 @@ impl Asked<'_> {
         let kept = doc_named(&now.state, id)
             .filter(|kept| doc_writable(&now.state, self.record, kept))
             .ok_or(Refused::Missing)?;
-        if agents::owns(&root, &now.state, kept)
-            || linked_to(&now.paths, &kept.file)
-            || kept.compacted.is_some()
-        {
+        if agents::owns(&root, &now.state, kept) || linked_to(&now.paths, &kept.file) {
             return Err(Refused::Unfit.into());
+        }
+        if kept.compacted.is_some() {
+            return Err(because(Refused::Unfit, Refusal::of("compactionUnjudged")));
         }
         writable(&now.state, &kept.file).map_err(refused)?;
         let class = policy::class_held(&root, &now.state, kept);
@@ -298,11 +298,8 @@ impl Asked<'_> {
             }
             (EntryGoes::Doc, to) => {
                 let filed = brainstorm::filed(&entry.text, &entry.heading);
-                let ideas = match persons {
-                    true => Ideas::Arriving,
-                    false => Ideas::AsTheyAre,
-                };
-                let change = self.judged(&now, to.unwrap_or_default(), ideas, |was| {
+                let to = to.unwrap_or_default();
+                let change = self.judged(&now, to, Ideas::Arriving, |was| {
                     Ok(docs::appended(was, &filed))
                 })?;
                 if kinds::declared(change.class).is_some() {

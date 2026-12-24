@@ -11,7 +11,7 @@ pub(crate) const PERMISSION: &str = "ui.views";
 const KIND: &str = "views";
 
 /// What a view may have asked for before its page is there: only reads, and none that needs an id its manifest cannot know.
-const AHEAD: &[(&str, Fits)] = &[
+pub(crate) const AHEAD: &[(&str, Fits)] = &[
     (tasks::TasksList::NAME, fits::<tasks::TasksList>),
     (tasks::TasksListLists::NAME, fits::<tasks::TasksListLists>),
     (docs::DocsList::NAME, fits::<docs::DocsList>),
@@ -86,21 +86,20 @@ pub(crate) struct SaidView {
     opening: Option<String>,
 }
 
-fn header(said: Option<&str>) -> Option<Header> {
-    match said {
-        None | Some("tisty") => Some(Header::Tisty),
-        Some("own") => Some(Header::Own),
-        Some(_) => None,
-    }
-}
+pub(crate) const HEADERS: [(&str, Header); 2] = [("tisty", Header::Tisty), ("own", Header::Own)];
+pub(crate) const OPENINGS: [(&str, Opening); 3] = [
+    ("tisty", Opening::Tisty),
+    ("own", Opening::Own),
+    ("until-asked", Opening::UntilAsked),
+];
 
-fn opening(said: Option<&str>) -> Option<Opening> {
-    match said {
-        None | Some("tisty") => Some(Opening::Tisty),
-        Some("own") => Some(Opening::Own),
-        Some("until-asked") => Some(Opening::UntilAsked),
-        Some(_) => None,
-    }
+fn named<T: Copy + Default>(all: &[(&str, T)], said: Option<&str>) -> Option<T> {
+    let Some(said) = said else {
+        return Some(T::default());
+    };
+    all.iter()
+        .find(|(word, _)| *word == said)
+        .map(|(_, one)| *one)
 }
 
 pub(crate) fn read(said: Vec<SaidView>, permissions: &[Permission]) -> Result<Vec<View>, Refusal> {
@@ -111,9 +110,9 @@ pub(crate) fn read(said: Vec<SaidView>, permissions: &[Permission]) -> Result<Ve
         }
         let title = title(one.title, KIND, &one.id)?;
         let entry = entry(one.entry, KIND, &one.id)?;
-        let header = header(one.header.as_deref())
+        let header = named(&HEADERS, one.header.as_deref())
             .ok_or_else(|| wrong("its header is not one Tisty knows"))?;
-        let opening = opening(one.opening.as_deref())
+        let opening = named(&OPENINGS, one.opening.as_deref())
             .ok_or_else(|| wrong("its opening is not one Tisty knows"))?;
         let ahead = ahead::read(one.ahead, AHEAD, &Map::new(), permissions).map_err(wrong)?;
         if opening == Opening::UntilAsked && ahead.is_empty() {

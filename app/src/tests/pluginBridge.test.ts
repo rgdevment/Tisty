@@ -629,6 +629,44 @@ describe("the bridge calling the plugin", () => {
     expect((refusal as BridgeRefusal).data).toBeUndefined();
   });
 
+  describe("a call the plugin fails for what Tisty refused it", () => {
+    const off: Methods = {
+      make: {
+        permission: "read",
+        run: async () => {
+          throw new BridgeRefusal("agents-off", { data: {} });
+        },
+      },
+    };
+    const theirs = { code: 5, message: "agents-off", data: { said: "Words of the plugin" } };
+    const failed = (bridge: Bridge) =>
+      bridge.call("command.run").catch((thrown: BridgeRefusal) => thrown.said);
+
+    it("says it in the words of Tisty, whatever the plugin sends with it", async () => {
+      const { bridge, plugin, say, seen } = connect(off);
+      const said = failed(bridge);
+      await vi.waitFor(() => expect(seen).toHaveLength(1));
+      say({ id: 9, method: "make" });
+      await vi.waitFor(() => expect(seen).toHaveLength(2));
+      plugin.postMessage(rpc({ id: 1, error: theirs }));
+      expect(await said).toBe(wordsOf("agents-off"));
+    });
+
+    it("says nothing of one Tisty never gave, gave before, or gave by another code", async () => {
+      const { bridge, plugin, call, seen } = connect(off);
+      await call(9, "make");
+      const before = failed(bridge);
+      await vi.waitFor(() => expect(seen).toHaveLength(2));
+      plugin.postMessage(rpc({ id: 1, error: theirs }));
+      expect(await before).toBeUndefined();
+
+      const other = failed(bridge);
+      await call(10, "make");
+      plugin.postMessage(rpc({ id: 2, error: { code: 12, message: "locked" } }));
+      expect(await other).toBeUndefined();
+    });
+  });
+
   it("rejects with timeout when the plugin never answers and ignores a late reply", async () => {
     const { bridge, plugin } = connect(echo, { timeoutMs: 30 });
     const sent: Message[] = [];

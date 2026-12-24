@@ -688,7 +688,7 @@
                 "$ref": "#/components/schemas/Answer"
               }
             ],
-            "description": "Done when the person said yes and it was made. Declined when they said no, or when it could not be made, which Tisty has already told them."
+            "description": "Done when the person said yes and it was made, declined when they said no, and failed when they said yes and it could not be made."
           },
           "id": {
             "description": "The id of the document it went into. Null when nothing was made, or when docs.read does not reach it.",
@@ -1650,7 +1650,7 @@
                 "$ref": "#/components/schemas/Answer"
               }
             ],
-            "description": "Done when something came in, however the dialog was closed."
+            "description": "Done when something came in, however the dialog was closed, and failed when they chose something and none of it came in."
           },
           "brought": {
             "description": "How many documents came in.",
@@ -1959,6 +1959,10 @@
             "description": "Whether the person said yes to Agents on this computer.",
             "type": "boolean"
           },
+          "doorOpen": {
+            "description": "Whether the person lets AI assistants in Tisty. While it is false no hook runs, even a registered one.",
+            "type": "boolean"
+          },
           "folder": {
             "description": "The id of the AGENTS folder, or null when there is none.",
             "type": [
@@ -1985,6 +1989,7 @@
           "held",
           "consented",
           "allOn",
+          "doorOpen",
           "agents",
           "home"
         ],
@@ -2018,12 +2023,24 @@
         "type": "object"
       },
       "Answer": {
-        "description": "What the person said when Tisty asked them.",
-        "enum": [
-          "done",
-          "declined"
-        ],
-        "type": "string"
+        "description": "How what Tisty asked the person ended.",
+        "oneOf": [
+          {
+            "const": "done",
+            "description": "The person said yes, and it was done.",
+            "type": "string"
+          },
+          {
+            "const": "declined",
+            "description": "The person said no, which is no error.",
+            "type": "string"
+          },
+          {
+            "const": "failed",
+            "description": "The person said yes, and it could not be done. Tisty has already told them why.",
+            "type": "string"
+          }
+        ]
       },
       "Answered": {
         "description": "How a question to the person ended.",
@@ -2034,7 +2051,7 @@
                 "$ref": "#/components/schemas/Answer"
               }
             ],
-            "description": "Done when they said yes and it was done; declined when they said no, which is no error. Of a change in Agents, declined too when it could not be done, which Tisty has already told them."
+            "description": "Done when they said yes and it was done, declined when they said no, and failed when they said yes and it could not be done."
           }
         },
         "required": [
@@ -2580,6 +2597,11 @@
           {
             "const": "change",
             "description": "By what it is, or as it stands, it does not take it. Of a file outside Tisty that the plugin may not read, nothing else is told.",
+            "type": "string"
+          },
+          {
+            "const": "unset",
+            "description": "The person has saved no secret there, or saved it for another host. Tell them, and offer to open the plugin's settings.",
             "type": "string"
           }
         ]
@@ -3405,7 +3427,7 @@
           },
           {
             "const": "sync",
-            "description": "A round of the sync brought something.",
+            "description": "A round of the sync brought something, or the person let AI assistants in Tisty or shut them out, as doorOpen tells in agents.check.",
             "type": "string"
           }
         ]
@@ -3716,7 +3738,7 @@
             "description": "How Tisty looks now. look.changed tells the next one."
           },
           "near": {
-            "description": "The task, the document or the tag to start beside, as links.getCard takes it. Only the official view of the brain gets it: no other view is opened from a document.",
+            "description": "The task or the document the person had open, named as links.getCard takes it. Only in a view, and only when the plugin may read it.",
             "type": "string"
           },
           "page": {
@@ -4178,6 +4200,10 @@
             },
             "type": "array"
           },
+          "doorOpen": {
+            "description": "Whether the person lets AI assistants in Tisty. While it is false no hook runs, even a registered one: each lets its call through.",
+            "type": "boolean"
+          },
           "event": {
             "allOf": [
               {
@@ -4265,6 +4291,7 @@
           "agents",
           "script",
           "state",
+          "doorOpen",
           "kept",
           "version",
           "needs",
@@ -4480,6 +4507,51 @@
         ],
         "type": "object"
       },
+      "HookOverride": {
+        "description": "What a hook of Tisty would override in an assistant.",
+        "properties": {
+          "event": {
+            "description": "The moment as the assistant names it, as PreToolUse, or null when it is the whole file.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "why": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HookOverrideWhy"
+              }
+            ],
+            "description": "What it is."
+          }
+        },
+        "required": [
+          "why",
+          "event"
+        ],
+        "type": "object"
+      },
+      "HookOverrideWhy": {
+        "description": "What a hook of Tisty would override in an assistant.",
+        "oneOf": [
+          {
+            "const": "settings",
+            "description": "The person has hooks for the same moment in the assistant's settings, which it stops reading once its file of hooks has that moment.",
+            "type": "string"
+          },
+          {
+            "const": "legacy",
+            "description": "The assistant still reads the person's hooks from its old file, and would stop once the new one exists.",
+            "type": "string"
+          },
+          {
+            "const": "emptied",
+            "description": "The person left that moment as an empty list.",
+            "type": "string"
+          }
+        ]
+      },
       "HookPlace": {
         "description": "How a hook stands in the file of one assistant.",
         "properties": {
@@ -4516,6 +4588,17 @@
           "trustedByHand": {
             "description": "Whether the assistant runs it only once the person approves it there too.",
             "type": "boolean"
+          },
+          "wouldOverride": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HookOverride"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What it would override when state is would-override, or null."
           }
         },
         "required": [
@@ -4523,6 +4606,7 @@
           "name",
           "path",
           "state",
+          "wouldOverride",
           "sought",
           "trustedByHand"
         ],
@@ -4549,6 +4633,11 @@
           {
             "const": "apart",
             "description": "The person wrote it their own way, and Tisty leaves it as it is.",
+            "type": "string"
+          },
+          {
+            "const": "would-override",
+            "description": "Tisty leaves it out, because it would override what the person has there. HookPlace.wouldOverride says what.",
             "type": "string"
           },
           {
@@ -5600,7 +5689,7 @@
                 "$ref": "#/components/schemas/Answer"
               }
             ],
-            "description": "Declined when the person said no to the question, now or before, and also with nobody asked, when none is approved and none is left to ask for: this computer may have no such place."
+            "description": "Failed when they said yes and Tisty could not keep it. Declined when the person said no to the question, now or before, and also with nobody asked, when none is approved and none is left to ask for: this computer may have no such place."
           },
           "approved": {
             "description": "The approved ones, each as the manifest gives it.",
@@ -7628,6 +7717,10 @@
             "$ref": "#/components/schemas/Verb",
             "description": "What the request does. Left out, it is GET."
           },
+          "secret": {
+            "$ref": "#/components/schemas/SecretSent",
+            "description": "A secret of the plugin's settings to send with it. Only to the host that setting names, and a redirect to another is not followed. Where the answer repeats one of 20 characters or more, Tisty puts [secret] in its place."
+          },
           "url": {
             "description": "An https address, on its own port and with no user in it, of a host the person approved.",
             "maxLength": 4096,
@@ -8264,6 +8357,107 @@
           "md"
         ],
         "type": "string"
+      },
+      "SecretHeader": {
+        "description": "A header that servers read a key from. In any other, one could tell it back.",
+        "enum": [
+          "authorization",
+          "api-key",
+          "dd-api-key",
+          "ocp-apim-subscription-key",
+          "private-token",
+          "x-access-token",
+          "x-api-key",
+          "x-auth-token",
+          "x-figma-token",
+          "x-goog-api-key",
+          "x-rapidapi-key",
+          "x-redmine-api-key",
+          "x-shopify-access-token",
+          "x-subscription-token",
+          "x-vault-token",
+          "xi-api-key"
+        ],
+        "type": "string"
+      },
+      "SecretSent": {
+        "description": "How Tisty sends a secret the person saved, in a header of its own. The plugin names it and never sees it.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "In authorization, after the word Bearer.",
+            "properties": {
+              "as": {
+                "const": "bearer",
+                "type": "string"
+              },
+              "setting": {
+                "description": "The id of a secret in the manifest's settings.",
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "as",
+              "setting"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "In authorization, as the password of a user, after the word Basic.",
+            "properties": {
+              "as": {
+                "const": "basic",
+                "type": "string"
+              },
+              "setting": {
+                "description": "The id of a secret in the manifest's settings.",
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              "user": {
+                "description": "Whose password it is, with no colon in it.",
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "as",
+              "setting",
+              "user"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "As the whole of a header.",
+            "properties": {
+              "as": {
+                "const": "header",
+                "type": "string"
+              },
+              "name": {
+                "$ref": "#/components/schemas/SecretHeader"
+              },
+              "setting": {
+                "description": "The id of a secret in the manifest's settings.",
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "as",
+              "setting",
+              "name"
+            ],
+            "type": "object"
+          }
+        ]
       },
       "Section": {
         "description": "A heading and what is under it.",
@@ -9522,15 +9716,23 @@
         ]
       },
       "TaskWritten": {
-        "description": "The task that was written.",
+        "description": "The task that was written, or the one its source already had.",
         "properties": {
+          "created": {
+            "description": "Whether it was written now. Always true without source.",
+            "type": "boolean"
+          },
           "id": {
-            "description": "The id of the task.",
-            "type": "string"
+            "description": "The id of the task, or null when there is one already that the plugin does not reach, or that the person let go.",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
-          "id"
+          "id",
+          "created"
         ],
         "type": "object"
       },
@@ -9573,8 +9775,14 @@
             "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
             "type": "string"
           },
+          "source": {
+            "description": "The https:// page the task comes from, up to 2000 characters. A page makes one task: with one already, nothing is written and created is false. Tisty takes away only what tracks, and takes GitHub's ways to write a page as one. The rest is kept whole in the task, where the person reads it, so never send a page with a key in it or a link that works once: one where Tisty sees a password or a key is refused.",
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
           "steps": {
-            "description": "Its first steps, in order: up to 50, each up to 500 characters.",
+            "description": "Its first steps, in order: up to 50, each one line of up to 500 characters.",
             "items": {
               "maxLength": 500,
               "minLength": 1,
@@ -9584,7 +9792,7 @@
             "type": "array"
           },
           "title": {
-            "description": "What the task says, up to 500 characters and with no control ones.",
+            "description": "What the task says, in one line of up to 500 characters.",
             "maxLength": 500,
             "minLength": 1,
             "type": "string"
@@ -10354,6 +10562,7 @@
               ],
               "allOn": true,
               "consented": true,
+              "doorOpen": true,
               "folder": "01MA3F81190CDZEWHHNPBFQJR8",
               "held": 12,
               "home": null
@@ -11415,6 +11624,7 @@
               ],
               "came": null,
               "distros": [],
+              "doorOpen": true,
               "event": "before-tool",
               "id": "2026-12-03-guard.md",
               "kept": true,
@@ -11428,7 +11638,8 @@
                   "path": "{home}/.claude/settings.json",
                   "sought": null,
                   "state": "there",
-                  "trustedByHand": false
+                  "trustedByHand": false,
+                  "wouldOverride": null
                 }
               ],
               "script": "exit 0\n",
@@ -13878,8 +14089,7 @@
         "unfit": "This block takes only a proposal."
       },
       "x-tisty-limits": {
-        "sourceCharacters": 200000,
-        "timeoutMs": 10000
+        "sourceCharacters": 200000
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -14827,7 +15037,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write, and is the person's. Through an official plugin it stays the person's own word; through any other it is told as the plugin's. Another plugin may take it only to a document that already has ideas.",
+      "description": "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write, and is the person's. Through an official plugin it stays the person's own word; through any other it is told as the plugin's. In a task, its words are read as Tisty reads the ones a person captures: a date, a tag or the name of a list there is becomes the task's.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -14979,7 +15189,7 @@
         "locked": "One of the two documents, or what holds it, is locked or archived.",
         "missing": "There is no entry with that heading on it, or one of the two is not there or out of the reach of the plugin.",
         "too-big": "The other document would pass 500 KB.",
-        "unfit": "The document is not written by entries, several entries have that heading and text is none of theirs, the entry is empty, or where it goes is a diary, a sheet of ideas or another that does not take the change."
+        "unfit": "The document is not written by entries, several entries have that heading and text is none of theirs, the entry is empty, its words set the task a deadline or an end already past, one of the two waits for the person to keep a shorter version, or where it goes is a diary, a sheet of ideas or another that does not take the change."
       },
       "x-tisty-limits": {
         "runningAtOnce": 4
@@ -16376,7 +16586,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It is null for what is no picture, or is not on this computer.",
+      "description": "Tisty draws it anew from the picture, and never hands over the file. It is null for what is no picture, for one Tisty cannot draw anew, as an SVG or an AVIF, and for a file that is not on this computer.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -16952,7 +17162,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Answer when it is done, with null unless it opened a menu. If it fails, Tisty tells the person that the plugin did not do it, without the reason. Until then the plugin may open and ask what a click of the person lets it.",
+      "description": "Answer when it is done, with null unless it opened a menu. If it fails, Tisty tells the person that the plugin did not do it. When it failed because Tisty refused one of its calls meanwhile, answer with the code and the message of that refusal, and Tisty tells them why in its own words; it shows no words of the plugin. Until then the plugin may open and ask what a click of the person lets it.",
       "errors": [
         {
           "$ref": "#/components/errors/failed"
@@ -17299,13 +17509,16 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Tisty sends it, since a frame reaches nothing by itself. A redirect is followed only to another approved host. One that fails may have reached the host all the same, so think before sending it again.",
+      "description": "Tisty sends it, since a frame reaches nothing by itself. A redirect is followed only to another approved host, and with a secret only to its own: to any other, the answer is the redirect itself, with its location. One that fails may have reached the host all the same, so think before sending it again.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
         },
         {
           "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
         },
         {
           "$ref": "#/components/errors/too-big"
@@ -17330,6 +17543,35 @@
             {
               "name": "url",
               "value": "https://api.example.com/stops"
+            }
+          ],
+          "result": {
+            "name": "answer",
+            "value": {
+              "body": {
+                "cut": false,
+                "text": "[]"
+              },
+              "headers": {
+                "content-type": "application/json"
+              },
+              "status": 200
+            }
+          }
+        },
+        {
+          "name": "With a secret the person saved",
+          "params": [
+            {
+              "name": "secret",
+              "value": {
+                "as": "bearer",
+                "setting": "token"
+              }
+            },
+            {
+              "name": "url",
+              "value": "https://api.example.com/mine"
             }
           ],
           "result": {
@@ -17386,6 +17628,14 @@
           "schema": {
             "$ref": "#/components/schemas/Verb"
           }
+        },
+        {
+          "description": "A secret of the plugin's settings to send with it. Only to the host that setting names, and a redirect to another is not followed. Where the answer repeats one of 20 characters or more, Tisty puts [secret] in its place.",
+          "name": "secret",
+          "required": false,
+          "schema": {
+            "$ref": "#/components/schemas/SecretSent"
+          }
         }
       ],
       "result": {
@@ -17410,8 +17660,9 @@
         "busy": "Two requests of the plugin are under way, or four of every plugin together.",
         "denied": "The plugin lacks the permission, or the host is not one the person approved.",
         "failed": "There was no whole answer within answerMs, or the host could not be reached.",
-        "invalid": "The address is not one, a header is Tisty's to say or passes a limit, or GET or HEAD has a body.",
-        "too-big": "What it sends passes the limit."
+        "invalid": "The address is not one, a header is Tisty's to say or passes a limit, GET or HEAD has a body, or the secret is not in the settings, is for another host, goes in a header the call already gives, or in one no server reads a key from.",
+        "too-big": "What it sends passes the limit.",
+        "unfit": "The person has not saved the secret, or saved it for another host."
       },
       "x-tisty-limits": {
         "answerMs": 8000,
@@ -18094,7 +18345,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Every setting its manifest names, each with its default where nothing was chosen. What each may be is told by its kind in the manifest: true or false for a toggle, a text for a choice or a text, a number for a number. Only the person writes them. When one changes, Tisty calls the plugin with settings.changed.",
+      "description": "Every setting its manifest names, each with its default where nothing was chosen. What each may be is told by its kind in the manifest: true or false for a toggle, a text for a choice or a text, a number for a number, the id of a folder or a list, or null with none. Of a secret, only true or false: whether there is one for its host. Only the person writes them. When one changes, Tisty calls the plugin with settings.changed.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -19676,7 +19927,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "From then on the plugin only leaves notes on it, as on any other of theirs. A plugin kept to one list has to name it. Tisty writes it as this computer's agent, signed by the plugin, and tells the person.",
+      "description": "From then on the plugin only leaves notes on it, as on any other of theirs. A plugin kept to one list has to name it. Tisty writes it as this computer's agent, signed by the plugin, and tells the person. With a source that has a task already, open or done, it writes nothing and gives that one back; one the person deleted or dropped is not made again. Where two computers make it before either syncs, Tisty may keep only one, or leave both: called again with the same source, it gives back one that stands.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -19720,6 +19971,27 @@
           "result": {
             "name": "written",
             "value": {
+              "created": true,
+              "id": "01JH2Z8Q4W3N7RV5KX0M9TCDEF"
+            }
+          }
+        },
+        {
+          "name": "One whose page has a task already",
+          "params": [
+            {
+              "name": "source",
+              "value": "https://github.com/you/calendar/pull/7"
+            },
+            {
+              "name": "title",
+              "value": "Review the change"
+            }
+          ],
+          "result": {
+            "name": "written",
+            "value": {
+              "created": false,
               "id": "01JH2Z8Q4W3N7RV5KX0M9TCDEF"
             }
           }
@@ -19729,7 +20001,7 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "description": "What the task says, up to 500 characters and with no control ones.",
+          "description": "What the task says, in one line of up to 500 characters.",
           "name": "title",
           "required": true,
           "schema": {
@@ -19766,7 +20038,17 @@
           }
         },
         {
-          "description": "Its first steps, in order: up to 50, each up to 500 characters.",
+          "description": "The https:// page the task comes from, up to 2000 characters. A page makes one task: with one already, nothing is written and created is false. Tisty takes away only what tracks, and takes GitHub's ways to write a page as one. The rest is kept whole in the task, where the person reads it, so never send a page with a key in it or a link that works once: one where Tisty sees a password or a key is refused.",
+          "name": "source",
+          "required": false,
+          "schema": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        {
+          "description": "Its first steps, in order: up to 50, each one line of up to 500 characters.",
           "name": "steps",
           "required": false,
           "schema": {
@@ -19803,7 +20085,7 @@
         "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
         "busy": "Someone else is writing in the tasks right now, or the plugin changed them too many times in a while.",
         "denied": "The plugin lacks the permission.",
-        "invalid": "The title is missing, a limit is passed, or no list is named by a plugin kept to one.",
+        "invalid": "The title is missing, a limit is passed, the source is no https:// page or carries a key, or no list is named by a plugin kept to one.",
         "missing": "There is no such list, or it is out of the reach of the plugin."
       },
       "x-tisty-limits": {
@@ -21202,6 +21484,13 @@
     "fields": {
       "additionalProperties": false,
       "properties": {
+        "about": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "api": {
           "type": "string"
         },
@@ -21249,6 +21538,13 @@
               "license"
             ],
             "type": "object"
+          },
+          "type": "array"
+        },
+        "categories": {
+          "default": [],
+          "items": {
+            "type": "string"
           },
           "type": "array"
         },
@@ -21574,6 +21870,13 @@
                     "default": null
                   },
                   "hint": {
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "host": {
                     "default": null,
                     "type": [
                       "string",
@@ -21997,6 +22300,13 @@
         "id": {
           "type": "string"
         },
+        "keywords": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "license": {
           "type": "string"
         },
@@ -22146,8 +22456,10 @@
     },
     "going": {},
     "limits": {
+      "aboutCharacters": 1000,
       "actionsMost": 10,
       "addressCharacters": 300,
+      "aheadMost": 3,
       "barsMost": 20,
       "blocksMost": 10,
       "bundlesMost": 200,
@@ -22155,6 +22467,8 @@
       "captureCharacters": 100000,
       "capturesMost": 5,
       "cardsMost": 5,
+      "categoriesMost": 2,
+      "categoryCharacters": 30,
       "commandsMost": 30,
       "createMost": 3,
       "descriptionCharacters": 300,
@@ -22165,6 +22479,8 @@
       "folderCharacters": 40,
       "idCharacters": 40,
       "keyCharacters": 40,
+      "keywordCharacters": 30,
+      "keywordsMost": 8,
       "kindsMost": 10,
       "linkedMost": 128,
       "nameCharacters": 60,
@@ -22175,6 +22491,7 @@
       "sectionsMost": 12,
       "settingHintCharacters": 200,
       "settingNumberMost": 1000000000,
+      "settingSecretCharacters": 4000,
       "settingTextCharacters": 200,
       "settingTitleCharacters": 60,
       "settingsMost": 20,
@@ -22620,6 +22937,11 @@
       ]
     },
     "words": {
+      "cardAhead": [
+        "docs.get",
+        "links.getCard",
+        "agents.get"
+      ],
       "events": [
         "tasks",
         "docs",
@@ -24072,7 +24394,11 @@
         "GPL-3.0-only",
         "GPL-3.0-or-later",
         "AGPL-3.0-only",
-        "AGPL-3.0-or-later"
+        "AGPL-3.0-or-later",
+        "MIT AND LicenseRef-ART-1.0",
+        "ISC AND LicenseRef-ART-1.0",
+        "BSD-2-Clause AND LicenseRef-ART-1.0",
+        "BSD-3-Clause AND LicenseRef-ART-1.0"
       ],
       "locales": [
         "es",
@@ -24092,7 +24418,9 @@
         "choice",
         "text",
         "number",
-        "folder"
+        "folder",
+        "list",
+        "secret"
       ],
       "theme": [
         "bg",
@@ -24109,6 +24437,30 @@
         "hover",
         "active",
         "accent-soft"
+      ],
+      "viewAhead": [
+        "tasks.list",
+        "tasks.listLists",
+        "docs.list",
+        "docs.listFolders",
+        "links.getNetwork",
+        "store.get",
+        "store.list",
+        "settings.get",
+        "sync.check",
+        "agents.check",
+        "agents.list",
+        "agents.getWaiting",
+        "agents.getMeters"
+      ],
+      "viewHeaders": [
+        "tisty",
+        "own"
+      ],
+      "viewOpenings": [
+        "tisty",
+        "own",
+        "until-asked"
       ]
     }
   }

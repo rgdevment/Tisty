@@ -53,7 +53,7 @@ export function keeper(id: string, shown: (sheet: Sheet) => void, ended: Ended):
   const write = async () => {
     let left = TRIES;
     while (waiting.length > 0) {
-      if (!doc?.print) throw new Refused("unfit");
+      if (!doc?.print) throw new Refused("too-big");
       const sent = waiting;
       const text = body;
       if (text === doc.body.text) {
@@ -107,7 +107,7 @@ export function keeper(id: string, shown: (sheet: Sheet) => void, ended: Ended):
     look,
     async move(note, to) {
       if (!(await flush())) return null;
-      if (!doc?.print) throw new Refused("unfit");
+      if (!doc?.print) throw new Refused("too-big");
       const made = await moveIdea(id, doc.print, note, to);
       await look();
       return made;
