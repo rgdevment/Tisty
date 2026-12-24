@@ -1,5 +1,8 @@
 import { MOST_PENDING } from "./bridge";
 
+/** What a plugin may leave in line, of all its pages: many blocks of one document may write at once. */
+export const MOST_WRITING = 8 * MOST_PENDING;
+
 interface Write {
   readonly plugin: string;
   readonly doc: string | undefined;
@@ -7,7 +10,7 @@ interface Write {
 }
 
 const under = new Set<Write>();
-const holding = new Map<() => boolean, string>();
+const holding = new Map<() => boolean, { readonly plugin: string; readonly doc: string }>();
 let lost: Map<string, string> | null = null;
 
 const docOf = (args: unknown): string | undefined => {
@@ -42,14 +45,17 @@ export function writing(plugin: string, method: string, args: unknown, work: Pro
 
 /** Counted for the whole plugin: a page let go leaves its writes in line, and the next page has a bridge of its own. */
 export const fullOf = (plugin: string): boolean =>
-  [...under].filter((one) => one.plugin === plugin).length >= MOST_PENDING;
+  [...under].filter((one) => one.plugin === plugin).length >= MOST_WRITING;
 
-export const keepsWords = (plugin: string, holds: () => boolean): (() => void) => {
-  holding.set(holds, plugin);
+export const keepsWords = (plugin: string, doc: string, holds: () => boolean): (() => void) => {
+  holding.set(holds, { plugin, doc });
   return () => {
     holding.delete(holds);
   };
 };
+
+export const holdsWordsOf = (plugin: string, doc: string): boolean =>
+  [...holding].some(([holds, of]) => of.plugin === plugin && of.doc === doc && holds());
 
 export const writesIn = (docs: readonly string[]): Promise<unknown> | undefined => {
   const all = [...under].filter((one) => one.doc !== undefined && docs.includes(one.doc));
@@ -61,13 +67,21 @@ export const stillWriting = (): boolean => under.size > 0;
 export const writesOf = (plugin: string): boolean =>
   [...under].some((one) => one.plugin === plugin);
 
+/** A plugin may write again as soon as it is answered, and that is waited for too. */
+export const writesEnded = async (plugin: string): Promise<void> => {
+  while (writesOf(plugin))
+    await Promise.allSettled(
+      [...under].filter((one) => one.plugin === plugin).map((one) => one.work),
+    );
+};
+
 /** From here on, a write refused and never made good counts as one the person would lose. */
 export function followsLosses(): () => string[] {
   const mine = new Map<string, string>();
   lost = mine;
   return () => {
     if (lost === mine) lost = null;
-    const held = [...holding].filter(([holds]) => holds()).map(([, plugin]) => plugin);
+    const held = [...holding].filter(([holds]) => holds()).map(([, of]) => of.plugin);
     const pending = [...under].map((one) => one.plugin);
     return [...new Set([...mine.values(), ...held, ...pending])];
   };

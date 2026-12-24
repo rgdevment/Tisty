@@ -29,7 +29,7 @@ import { MOST_PENDING } from "../plugins/bridge";
 import { mountPlugin } from "../plugins/frame";
 import { setOpen } from "../plugins/host";
 import { reads } from "../plugins/methods";
-import { writesIn } from "../plugins/writing";
+import { MOST_WRITING, writesIn } from "../plugins/writing";
 import { PATIENCE } from "../saving";
 import { asksSure } from "../sure";
 
@@ -220,21 +220,23 @@ describe("the writes a plugin has in line", () => {
   });
 
   it("are refused as busy past the most, counting those of a page already gone", async () => {
-    each(1_000);
-    const left = page();
-    for (let n = 1; n <= MOST_PENDING; n += 1) left.ask(n);
-    left.frame.stop();
+    each(100);
+    for (let pages = MOST_WRITING / MOST_PENDING; pages > 0; pages -= 1) {
+      const left = page();
+      for (let n = 1; n <= MOST_PENDING; n += 1) left.ask(n);
+      left.frame.stop();
+    }
     const next = page();
     next.ask(1);
     next.ask(2, "docs.get");
     await pass(0);
     expect(next.told).toContain("busy");
 
-    await pass(1_500);
+    await pass(150);
     next.ask(3);
     await pass(100_000);
     expect(next.told[next.told.length - 1]).toBe("ok");
-    expect(written).toHaveLength(MOST_PENDING + 1);
+    expect(written).toHaveLength(MOST_WRITING + 1);
   });
 
   it("are waited for by whoever opens the document they go to, and by no other", async () => {

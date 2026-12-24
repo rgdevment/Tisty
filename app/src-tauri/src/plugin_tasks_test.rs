@@ -1378,3 +1378,26 @@ fn a_closed_task_is_missing_out_of_reach_and_locked_only_to_who_reaches_it() {
         );
     }
 }
+
+#[test]
+fn a_store_someone_else_holds_refuses_as_busy_and_takes_the_same_write_later() {
+    let (_tmp, paths) = stored();
+    let (_home, task, _step) = seeded(&paths);
+    let (state, _) = replayed(&paths);
+    let record = writer();
+    let args = json!({"task": task.to_string(), "text": "the landlord moved the date"});
+    let write = || {
+        let said = planned(&state, &record, Some(&agent()), Method::TasksAddNote, &args).unwrap();
+        written(&paths, &agent(), &record, said)
+    };
+    let theirs = std::fs::OpenOptions::new()
+        .write(true)
+        .open(paths.store().join(&agent().0).join(".lock"))
+        .unwrap();
+    theirs.lock().unwrap();
+    assert_eq!(write().err().unwrap().why, Refused::Busy);
+
+    theirs.unlock().unwrap();
+    write().unwrap();
+    assert_eq!(replayed(&paths).0.tasks[&task].log.len(), 1);
+}
