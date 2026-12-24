@@ -83,6 +83,8 @@ export interface Wiring {
   off?: readonly string[];
   // Whether the person is at it now, only to tell them what a call of theirs lacks.
   acting?: () => boolean;
+  // Whether the person already left the page, which may stay a moment more to say its last words.
+  away?: () => boolean;
   hand?: Hand;
   onActed?: (walking?: boolean) => void;
   onMoved?: () => void;
@@ -287,11 +289,12 @@ export function openBridge(port: MessagePort, wiring: Wiring): Bridge {
       if (lacks) wiring.onLacking?.(name, params, lacks, acting || atIt());
     };
     const no = (why: Refusal, data?: object) => reply(refusing(id, refusal(why, data)));
-    if (running >= mostPending) return no("busy");
     const method =
       name.length <= LONGEST_METHOD && Object.prototype.hasOwnProperty.call(wiring.methods, name)
         ? wiring.methods[name]
         : undefined;
+    // What lasts has a room of its own, so no reading of the page takes the place of what it writes.
+    if (running >= mostPending && !(method?.lasting && wiring.full)) return no("busy");
     if (!method) return no("unknown");
     if (!isRecord(params)) return no("invalid");
     if (!method.free) {

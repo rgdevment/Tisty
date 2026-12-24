@@ -13,11 +13,11 @@ use tisty_plugin::record::Installed;
 use ulid::Ulid;
 
 use crate::plugin_bridge::cards::when;
-use crate::plugin_bridge::why::failed;
+use crate::plugin_bridge::why::{because, told as failed};
 use crate::plugin_bridge::{Refused, admitted, caught_up, lacks};
 use crate::plugin_docs::Made;
 use crate::to_window::ToWindow;
-use crate::{Session, held};
+use crate::{Refusal, Session, held};
 
 pub const PERMISSION: &str = "tasks.write";
 
@@ -390,6 +390,14 @@ pub fn planned(
     Ok(changing(state, planned))
 }
 
+fn unwritten(error: tisty_core::Error) -> Fault {
+    let why = Refusal::from(error);
+    match why.code {
+        "storeBusy" => because(Refused::Busy, why),
+        _ => failed(why),
+    }
+}
+
 pub fn written(
     paths: &Paths,
     agent: &DeviceId,
@@ -405,12 +413,12 @@ pub fn written(
     }
     let key = tisty_core::signing::mine(paths, agent);
     let mut store = Store::open(paths.store(), agent.clone())
-        .map_err(failed)?
+        .map_err(unwritten)?
         .signing_with(key)
         .speaking_through(Some(tisty_core::api::mcp::agent::through_plugin(
             &record.id,
         )));
-    store.write_batch(planned.ops).map_err(failed)?;
+    store.write_batch(planned.ops).map_err(unwritten)?;
     tisty_core::api::syncing::stirring::stir(paths);
     Ok(Written {
         said,

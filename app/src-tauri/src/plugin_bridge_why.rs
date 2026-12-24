@@ -34,3 +34,11 @@ pub fn because(near: Refused, refused: Refusal) -> Fault {
 pub fn failed(error: tisty_core::Error) -> Fault {
     told(error.into())
 }
+
+/// Another program holds what had to be read: nothing was done yet, and the next try may find it free.
+pub fn unread(error: tisty_core::Error) -> Fault {
+    match error.held_open() {
+        true => because(Refused::Busy, Refusal::of("documentHeldOpen")),
+        false => failed(error),
+    }
+}

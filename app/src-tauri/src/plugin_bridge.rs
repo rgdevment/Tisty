@@ -1,6 +1,5 @@
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
 use serde::Serialize;
@@ -26,7 +25,7 @@ use tisty_plugin::calls::own::SettingsGet;
 use tisty_plugin::calls::tasks::{
     StepCard, TaskCard, TaskRead, TasksGet, TasksList, TasksListLists,
 };
-pub use tisty_plugin::calls::{Fault, Listed, MOST_RUNNING_EACH, Refused};
+pub use tisty_plugin::calls::{Fault, Listed, Refused};
 use tisty_plugin::calls::{Mark, Text};
 use tisty_plugin::manifest::Root;
 use tisty_plugin::record::{Installed, Standing};
@@ -38,6 +37,8 @@ use crate::{Session, held};
 mod asked;
 #[path = "plugin_bridge_blocks.rs"]
 mod blocks;
+#[path = "plugin_bridge_calls.rs"]
+mod calls;
 #[path = "plugin_bridge_cards.rs"]
 pub mod cards;
 #[path = "plugin_bridge_files.rs"]
@@ -73,6 +74,9 @@ use words::Words;
 pub use words::{class_kept, own_kinds};
 
 pub use asked::Approval;
+pub use calls::{Calls, Ticket};
+#[cfg(test)]
+pub use calls::{MOST_EARLY, MOST_RUNNING, until_free};
 pub use lacks::FolderKept;
 use lacks::{Doors, Lacks};
 #[allow(unused_imports, reason = "Windows brings a press back by an address")]
@@ -93,11 +97,6 @@ pub fn linked_approved(record: &Installed) -> Vec<Approval> {
 
 // In one answer; what is left out is said with `next`, never dropped in silence.
 pub const MOST_ITEMS: usize = 500;
-// Calls running at once, for one plugin and for all: past them a call is refused as busy, never queued.
-// Provisional until measured on a VM with the five officials loaded.
-pub const MOST_RUNNING: usize = 16;
-const LONGEST_CALL: usize = 64;
-const MOST_EARLY: usize = 64;
 
 #[derive(Default)]
 pub struct Approved {
@@ -228,93 +227,6 @@ impl Approved {
             .unwrap_or_else(PoisonError::into_inner)
             .get(id)
             .cloned()
-    }
-}
-
-type Running = Arc<Mutex<HashMap<(String, String), Arc<AtomicBool>>>>;
-
-// Each call running, by plugin and by the call's own token, so the window can stop one it stopped waiting for.
-#[derive(Default)]
-pub struct Calls {
-    running: Running,
-    // Stopped before they got here: the window's two words may arrive in either order.
-    early: Mutex<VecDeque<(String, String)>>,
-}
-
-impl Calls {
-    pub fn begin(&self, plugin: &str, call: &str) -> Result<Ticket, Refused> {
-        if call.is_empty() || call.len() > LONGEST_CALL {
-            return Err(Refused::Invalid);
-        }
-        let mut running = self.running.lock().unwrap_or_else(PoisonError::into_inner);
-        let key = (plugin.to_owned(), call.to_owned());
-        if running.contains_key(&key) {
-            return Err(Refused::Invalid);
-        }
-        if self.early().contains(&key) {
-            return Err(Refused::Cancelled);
-        }
-        let its = running.keys().filter(|(one, _)| one == plugin).count();
-        if its >= MOST_RUNNING_EACH || running.len() >= MOST_RUNNING {
-            return Err(Refused::Busy);
-        }
-        let stop = Arc::new(AtomicBool::new(false));
-        running.insert(key.clone(), Arc::clone(&stop));
-        Ok(Ticket {
-            running: Arc::clone(&self.running),
-            key,
-            stop,
-        })
-    }
-
-    pub fn cancel(&self, plugin: &str, call: &str) {
-        let running = self.running.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(stop) = running.get(&(plugin.to_owned(), call.to_owned())) {
-            stop.store(true, Ordering::Relaxed);
-            return;
-        }
-        if call.len() > LONGEST_CALL {
-            return;
-        }
-        let mut early = self.early();
-        if early.len() >= MOST_EARLY {
-            early.pop_front();
-        }
-        early.push_back((plugin.to_owned(), call.to_owned()));
-    }
-
-    fn early(&self) -> std::sync::MutexGuard<'_, VecDeque<(String, String)>> {
-        self.early.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-
-    #[cfg(test)]
-    pub fn running(&self) -> usize {
-        self.running
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .len()
-    }
-}
-
-// Holds a call's place until the work really ends, whichever way it ends.
-pub struct Ticket {
-    running: Running,
-    key: (String, String),
-    stop: Arc<AtomicBool>,
-}
-
-impl Ticket {
-    pub fn stopped(&self) -> bool {
-        self.stop.load(Ordering::Relaxed)
-    }
-}
-
-impl Drop for Ticket {
-    fn drop(&mut self) {
-        self.running
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .remove(&self.key);
     }
 }
 
@@ -1151,12 +1063,12 @@ pub(crate) fn caught_up(session: &Mutex<Session>) -> Result<(), Fault> {
         (session.stale(), session.paths.clone(), session.writes())
     };
     if stale {
-        let fresh = crate::session::projected(&paths, writes).map_err(why::failed)?;
+        let fresh = crate::session::projected(&paths, writes).map_err(why::unread)?;
         let mut session = held(session);
         session.adopt(fresh);
         // What this window saved during that reading is not in it, though the session already held it.
         if session.writes() != writes {
-            session.reproject().map_err(why::failed)?;
+            session.reproject().map_err(why::unread)?;
         }
     }
     Ok(())
@@ -1220,44 +1132,60 @@ pub async fn plugin_call(
     if let Some(lacks) = lacks::nowhere(method).or_else(|| lacks::person(&record, method)) {
         return Err(Refused::Lacks(lacks).into());
     }
-    let ticket = calls.begin(&id, &call)?;
-    let app = window.app_handle().clone();
-    // Off the async runtime: a plugin keeping its calls busy never holds a thread the window needs.
-    tauri::async_runtime::spawn_blocking(move || {
-        let session = app.state::<Mutex<Session>>();
-        let approved = app.state::<Approved>();
-        // Taken back while it runs, a permission ends the call it let in.
-        let stopped = || ticket.stopped() || !approved.stands(&record, method);
-        let ended = |fault: Fault| match fault.why {
-            Refused::Cancelled if !ticket.stopped() => {
-                lacks::taken_back(approved.record(&record.id).as_ref(), method).into()
-            }
-            _ => why::told_to(&record, fault),
-        };
-        if notices::answers(method) {
-            return notices::call(&app, &record, &args, &stopped).map_err(ended);
-        }
-        if method == Method::UiSetItems {
-            let label = window.label();
-            return crate::plugin_items::call(&app, label, &record, &args, &stopped).map_err(ended);
-        }
-        if method == Method::TreeShow {
-            return crate::plugin_trees::call(&app, &record, &args, &stopped).map_err(ended);
-        }
-        if crate::plugin_docs::answers(method) {
-            let written = crate::plugin_docs::call(&session, &record, method, &args, &stopped)
-                .map_err(ended)?;
-            return Ok(crate::plugin_docs::said(&app, &record, written));
-        }
-        if crate::plugin_tasks::answers(method) {
-            let written = crate::plugin_tasks::call(&session, &record, method, &args, &stopped)
-                .map_err(ended)?;
-            return Ok(crate::plugin_tasks::said(&app, &record, written));
-        }
-        call_until(&session, &record, method, &args, &stopped).map_err(ended)
+    let until = calls::waits(method).then(calls::patience);
+    let app = window.app_handle();
+    let (record, args) = (Arc::new(record), Arc::new(args));
+    calls::until_free(&calls, (&id, &call), until, |ticket| {
+        let (app, label) = (app.clone(), window.label().to_owned());
+        let (record, args) = (Arc::clone(&record), Arc::clone(&args));
+        // Off the async runtime: a plugin keeping its calls busy never holds a thread the window needs.
+        let work = tauri::async_runtime::spawn_blocking(move || {
+            answered(&app, &label, &record, method, &args, &ticket)
+        });
+        async { work.await.map_err(|_| Refused::Failed)? }
     })
     .await
-    .map_err(|_| Refused::Failed)?
+}
+
+fn answered(
+    app: &tauri::AppHandle,
+    label: &str,
+    record: &Installed,
+    method: Method,
+    args: &Value,
+    ticket: &Ticket,
+) -> Result<Value, Fault> {
+    use tauri::Manager;
+    let session = app.state::<Mutex<Session>>();
+    let approved = app.state::<Approved>();
+    // Taken back while it runs, a permission ends the call it let in.
+    let stopped = || ticket.stopped() || !approved.stands(record, method);
+    let ended = |fault: Fault| match fault.why {
+        Refused::Cancelled if !ticket.stopped() => {
+            lacks::taken_back(approved.record(&record.id).as_ref(), method).into()
+        }
+        _ => why::told_to(record, fault),
+    };
+    if notices::answers(method) {
+        return notices::call(app, record, args, &stopped).map_err(ended);
+    }
+    if method == Method::UiSetItems {
+        return crate::plugin_items::call(app, label, record, args, &stopped).map_err(ended);
+    }
+    if method == Method::TreeShow {
+        return crate::plugin_trees::call(app, record, args, &stopped).map_err(ended);
+    }
+    if crate::plugin_docs::answers(method) {
+        let written =
+            crate::plugin_docs::call(&session, record, method, args, &stopped).map_err(ended)?;
+        return Ok(crate::plugin_docs::said(app, record, written));
+    }
+    if crate::plugin_tasks::answers(method) {
+        let written =
+            crate::plugin_tasks::call(&session, record, method, args, &stopped).map_err(ended)?;
+        return Ok(crate::plugin_tasks::said(app, record, written));
+    }
+    call_until(&session, record, method, args, &stopped).map_err(ended)
 }
 
 #[tauri::command]
