@@ -78,7 +78,6 @@ export function mountPlugin(
   wears(lookNow(lookFrom).dark);
 
   const channel = new MessageChannel();
-  let mounted: PluginFrame | undefined;
   let unwatch = () => {};
   let letGo = () => {};
   let unpinged = () => {};
@@ -154,10 +153,7 @@ export function mountPlugin(
   frame.addEventListener("load", () => {
     loads += 1;
     // A later load means the frame navigated: it never gets another port, and the first one carries only this plugin's grants.
-    if (loads > 1) {
-      void failed(plugin.id, "navigated");
-      return mounted?.stop();
-    }
+    if (loads > 1) return bridge.stop("navigated");
     // A frame held to scripts alone has an opaque origin, so "*" is the only target that reaches it; the hello carries only the look and its port.
     const hello: Hello = {
       kind: "hello",
@@ -173,10 +169,7 @@ export function mountPlugin(
   });
 
   const from = plugin.from ?? openPlugins().find((one) => one.id === plugin.id);
-  const keys = keysKept(frame, isTistys(from), () => {
-    void failed(plugin.id, "flooded");
-    bridge.stop();
-  });
+  const keys = keysKept(frame, isTistys(from), () => bridge.stop("flooded"));
   unkept = keys.stop;
   unkeyed = hearsKeys(frame, plugin.page, {
     ...wiring,
@@ -189,7 +182,7 @@ export function mountPlugin(
   });
   frame.src = address;
   into.append(frame);
-  mounted = {
+  return {
     frame,
     bridge,
     get loaded() {
@@ -197,5 +190,4 @@ export function mountPlugin(
     },
     stop: () => bridge.stop(),
   };
-  return mounted;
 }

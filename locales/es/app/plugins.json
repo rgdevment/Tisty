@@ -181,6 +181,8 @@
   "pluginBlockRefuse": "No cambiar nada",
   "pluginBlockStopped": "{{name}} se detuvo y esta ventana ya no responde.",
   "pluginBlockStoppedLost": "{{name}} se detuvo y se perdió lo que no habías guardado en esta ventana.",
+  "pluginViewStopped": "{{name}} se detuvo y esta vista ya no responde.",
+  "pluginViewAgain": "Abrirla de nuevo",
   "pluginBlockUnsaved": "Sin guardar",
   "pluginBlockSaved": "Guardado",
   "pluginBlockImageSaved": "Imagen guardada",

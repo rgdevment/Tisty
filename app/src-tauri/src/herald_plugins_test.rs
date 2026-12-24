@@ -446,3 +446,31 @@ fn the_state_the_plugins_were_told_of_is_let_go_once_they_hear() {
     assert!(desk.told().is_some());
     assert!(desk.watching.left.is_none());
 }
+
+#[test]
+fn a_plugin_hears_when_a_folder_above_its_own_is_archived_or_brought_back_and_not_when_renamed() {
+    let mut desk = desk();
+    let (above, mine) = (folder(&desk.paths, "Above"), folder(&desk.paths, "Mine"));
+    paper(&desk.paths, Some(mine));
+    let into = Filed {
+        folder: Some(Some(above)),
+        ..Default::default()
+    };
+    beside(&desk.paths, Op::FolderMove { id: mine, d: into });
+    look(&mut desk.watching, &desk.paths);
+    desk.reads_only(Some(mine));
+
+    let name = "Over".to_owned();
+    beside(
+        &desk.paths,
+        Op::FolderRename {
+            id: above,
+            d: tisty_core::event::Name { name },
+        },
+    );
+    assert!(!desk.hears_of_docs(), "nothing it reads changed");
+    beside(&desk.paths, Op::FolderArchive { id: above });
+    assert!(desk.hears_of_docs(), "what it read is out of its reach");
+    beside(&desk.paths, Op::FolderUnarchive { id: above });
+    assert!(desk.hears_of_docs(), "and back in it");
+}

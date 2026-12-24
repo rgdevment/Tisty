@@ -131,7 +131,7 @@ pub fn approved_manifest(cache: &Path, record: &Installed) -> Option<Manifest> {
 /// What its installed package says in each language: nothing when it is no longer the one approved.
 pub(crate) fn locales_of(cache: &Path, record: &Installed) -> Locales {
     approved::package(cache, record)
-        .and_then(|(manifest, package)| locale::read(&manifest, &package).ok())
+        .map(|(manifest, package)| locale::readable(&manifest, &package))
         .unwrap_or_default()
 }
 
@@ -143,7 +143,7 @@ pub(crate) fn as_said(cache: &Path, record: &Installed, backs: Backs<'_>) -> boo
 pub(crate) fn opened(cache: &Path, record: &Installed, backs: Backs<'_>) -> Option<Opened> {
     let (mut manifest, package) =
         approved::package(cache, record).filter(|(_, package)| backs(record, package))?;
-    let mut locales = locale::read(&manifest, &package).ok()?;
+    let mut locales = locale::readable(&manifest, &package);
     let granted: Vec<String> = record
         .granted
         .iter()
@@ -260,6 +260,7 @@ fn may_read(record: &Installed, kind: &str) -> bool {
             PRIVATE,
             "links.read",
             "agents.read",
+            "sync.read",
         ],
     };
     reads.iter().any(|one| holds(record, one))

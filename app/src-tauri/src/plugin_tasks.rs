@@ -20,7 +20,7 @@ use crate::to_window::ToWindow;
 use crate::{Refusal, Session, held};
 
 pub const PERMISSION: &str = "tasks.write";
-const A_WHILE: Duration = Duration::from_millis(A_WHILE_MS);
+pub const A_WHILE: Duration = Duration::from_millis(A_WHILE_MS);
 
 /// When each plugin that is not Tisty's own asked to write in the tasks, so none fills them faster than a person reads.
 #[derive(Debug, Default)]
@@ -181,7 +181,8 @@ pub fn from_an_entry(
         Refused::Invalid => Fault::invalid("to"),
         _ => fault,
     })?;
-    now.paced.asked(record, Instant::now())?;
+    let at = Instant::now();
+    now.paced.asked(record, at)?;
     if persons {
         let spoken = tisty_core::model::spoken(now.locale.as_deref());
         let made = crate::answers::tasks::from_an_idea(now, text, &spoken, there);
@@ -202,7 +203,11 @@ pub fn from_an_entry(
         id: planned.about,
         title: text.trim().to_owned(),
     };
-    written(&now.paths, &agent, record, planned)?;
+    written(&now.paths, &agent, record, planned).inspect_err(|fault| {
+        if fault.why == Refused::Busy {
+            now.paced.give_back(record, at);
+        }
+    })?;
     Ok(made)
 }
 

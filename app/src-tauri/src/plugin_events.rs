@@ -3,7 +3,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU8, Ordering};
 
 use tisty_core::event::{Layer, Written};
-use tisty_core::model::{Kept, ListId};
+use tisty_core::model::{DocId, FolderId, Kept, ListId};
 use tisty_core::{State, TaskId};
 use tisty_plugin::bridge::{PRIVATE, Target, holds, reaches};
 use tisty_plugin::calls::Partly;
@@ -149,7 +149,47 @@ fn papers_told(record: &Installed, written: &Written, was: &State, now: &State) 
                 .iter()
                 .any(|id| state.folders.contains_key(id) && folder_reached(state, record, *id))
     };
-    (written.unread && reads()) || within(now) || within(was)
+    (written.unread && reads())
+        || within(now)
+        || within(was)
+        || put_away_with(record, &written.folders, was, now)
+}
+
+// A folder is archived, and brought back, with all that stands below it, which says nothing of its own.
+fn put_away_with(
+    record: &Installed,
+    written: &BTreeSet<FolderId>,
+    was: &State,
+    now: &State,
+) -> bool {
+    if written.is_empty() {
+        return false;
+    }
+    let below = |state: &State, at: Option<FolderId>| {
+        let up = |one: &FolderId| state.folders.get(one)?.parent;
+        std::iter::successors(at, up)
+            .take(tisty_core::model::DEEPEST + 1)
+            .any(|one| written.contains(&one))
+    };
+    let folder = |state: &State, id: &FolderId| {
+        (state.folders.contains_key(id) && folder_reached(state, record, *id))
+            .then(|| state.folder_away(*id))
+    };
+    let paper = |state: &State, id: &DocId| {
+        let kept = state.docs.get(id)?;
+        paper_reached(state, record, kept).then(|| state.held_away(kept))
+    };
+    let moved = |state: &State| {
+        let mut folders = state.folders.keys().filter(|id| below(state, Some(**id)));
+        let mut docs = state
+            .docs
+            .iter()
+            .filter(|(_, kept)| below(state, kept.folder))
+            .map(|(id, _)| id);
+        folders.any(|id| folder(was, id) != folder(now, id))
+            || docs.any(|id| paper(was, id) != paper(now, id))
+    };
+    moved(was) || moved(now)
 }
 
 pub fn wanted(app: &tauri::AppHandle) -> bool {

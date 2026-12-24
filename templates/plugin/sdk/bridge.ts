@@ -125,10 +125,7 @@ function settle(id: number, reply: Record<string, unknown>) {
 }
 
 const isHello = (said: unknown): said is Hello =>
-  isRecord(said) &&
-  said.kind === "hello" &&
-  isRecord(said.look) &&
-  isRecord(said.look.theme);
+  isRecord(said) && said.kind === "hello" && isRecord(said.look) && isRecord(said.look.theme);
 
 const opened = new Promise<{ port: MessagePort; hello: Hello }>((done) => {
   window.addEventListener("message", ({ source, data, ports: [port] }: MessageEvent<unknown>) => {

@@ -14,7 +14,7 @@ const PACE: &[(&str, u64)] = &[
     ("callsInAWhile", MOST_AT_A_TIME as u64),
     ("whileMs", A_WHILE_MS),
 ];
-const TOO_MANY: &str = "It changed the tasks too many times in a while.";
+const TOO_MANY: &str = "Someone else is writing in the tasks right now, or the plugin changed them too many times in a while.";
 
 fn card() -> TaskCard {
     TaskCard {

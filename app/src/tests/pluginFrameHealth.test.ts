@@ -11,6 +11,7 @@ vi.mock("../featureFlags", () => ({ PLUGINS: true }));
 
 import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginFailed, pluginsHear } from "../api/plugins";
+import type { Fault } from "../plugins/bridge";
 import { mountPlugin, type PluginFrame } from "../plugins/frame";
 import { PING_EVERY_MS, PING_METHOD, PING_WITHIN_MS, stopAll } from "../plugins/health";
 import { setOpen } from "../plugins/host";
@@ -31,14 +32,17 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-function frameOf(id: string, extra: { hears?: string[]; mostPerSecond?: number } = {}) {
+function frameOf(
+  id: string,
+  extra: { hears?: string[]; mostPerSecond?: number; onStopped?: (fault?: Fault) => void } = {},
+) {
   const into = document.createElement("div");
   document.body.append(into);
-  const { hears, mostPerSecond } = extra;
+  const { hears, mostPerSecond, onStopped } = extra;
   const one = mountPlugin(
     into,
     { id, page: "main", hears },
-    { methods: {}, grants: new Map(), mostPerSecond },
+    { methods: {}, grants: new Map(), mostPerSecond, onStopped },
   );
   mounted.push(one);
   const handed = vi.spyOn(one.frame.contentWindow as Window, "postMessage");
@@ -201,8 +205,9 @@ describe("a frame that takes the keys the person did not give it", () => {
     vi.useRealTimers();
   });
 
-  it("is stopped for insisting, and counted as flooding", async () => {
-    const { one } = frameOf("kanban-board");
+  it("is stopped for insisting, counted as flooding, and whoever shows it is told why", async () => {
+    const onStopped = vi.fn();
+    const { one } = frameOf("kanban-board", { onStopped });
     const say = keyed(one.frame);
     const field = writing();
 
@@ -215,6 +220,7 @@ describe("a frame that takes the keys the person did not give it", () => {
 
     expect(one.bridge.stopped).toBe(true);
     expect(told).toHaveBeenCalledExactlyOnceWith("kanban-board", "flooded");
+    expect(onStopped).toHaveBeenCalledExactlyOnceWith("flooded");
   });
 
   const tistys = {

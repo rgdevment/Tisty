@@ -181,6 +181,8 @@
   "pluginBlockRefuse": "Ne rien changer",
   "pluginBlockStopped": "{{name}} s'est arrêtée et cette fenêtre ne répond plus.",
   "pluginBlockStoppedLost": "{{name}} s'est arrêtée et ce que tu n'avais pas enregistré dans cette fenêtre est perdu.",
+  "pluginViewStopped": "{{name}} s'est arrêtée et cette vue ne répond plus.",
+  "pluginViewAgain": "La rouvrir",
   "pluginBlockUnsaved": "Pas encore enregistré",
   "pluginBlockSaved": "Enregistré",
   "pluginBlockImageSaved": "Image enregistrée",

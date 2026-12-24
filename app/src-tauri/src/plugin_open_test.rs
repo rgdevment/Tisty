@@ -329,15 +329,21 @@ fn a_plugin_s_locales_reach_the_window_by_language() {
 }
 
 #[test]
-fn a_locale_that_does_not_read_leaves_the_plugin_out() {
+fn a_language_that_does_not_read_is_left_out_and_the_plugin_opens() {
     let tmp = tempfile::tempdir().unwrap();
     install_with(
         tmp.path(),
         "kanban-board",
-        &[("locales/es.json", r#"{"views":{"ghost":"X"}}"#)],
+        &[
+            ("locales/es.json", r#"{"views":{"ghost":"X"}}"#),
+            ("locales/fr.json", r#"{"views":{"board":"Tableau"}}"#),
+        ],
     );
 
-    assert!(listed(tmp.path()).is_empty());
+    let all = listed(tmp.path());
+
+    let tongues: Vec<&String> = all[0].1.locales.keys().collect();
+    assert_eq!(tongues, ["fr"]);
 }
 
 #[test]
@@ -409,6 +415,7 @@ fn a_plugin_hears_only_of_what_it_may_read() {
     assert_eq!(hearing(&["docs.read"]), ["docs", "sync"]);
     assert_eq!(hearing(&["links.read"]), ["links", "sync"]);
     assert_eq!(hearing(&["agents.read"]), ["sync"]);
+    assert_eq!(hearing(&["sync.read"]), ["sync"]);
 }
 
 #[test]

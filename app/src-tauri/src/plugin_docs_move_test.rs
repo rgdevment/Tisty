@@ -825,3 +825,33 @@ fn moving_an_idea_to_a_task_spends_the_pace_of_the_plugins_writes_to_the_tasks()
     assert_eq!(create(), Err(Refused::Busy));
     room.stays(&who, &other, "task", None, Refused::Busy);
 }
+
+#[test]
+fn an_idea_moved_again_while_the_tasks_are_taken_spends_one_turn_of_the_pace() {
+    let room = seated();
+    let (sheet, who) = (room.sheet(SHEET), guest());
+    let create = || {
+        let args = json!({"title": "x"});
+        crate::plugin_tasks::call(&room.session, &who, Method::TasksCreate, &args, &|| false)
+            .map(|_| ())
+            .map_err(|fault| fault.why)
+    };
+    for _ in 1..20 {
+        create().unwrap();
+    }
+    let taken = {
+        let now = crate::held(&room.session);
+        let agent = now.seated_agent().unwrap().0.clone();
+        std::fs::File::options()
+            .write(true)
+            .open(now.paths.store().join(agent).join(".lock"))
+            .unwrap()
+    };
+    taken.lock().unwrap();
+    for _ in 0..2 {
+        room.stays(&who, &sheet, "task", None, Refused::Busy);
+    }
+    taken.unlock().unwrap();
+
+    room.shift(&who, &sheet, SECOND, "task", None).unwrap();
+}

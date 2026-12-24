@@ -345,6 +345,7 @@ describe("a file changed outside Tisty", () => {
     await started();
     expect(sent("agents.getDiff")).toEqual([{ id: "d1", path: "{home}/.claude/CLAUDE.md" }]);
     expect(text()).toContain("Lines that differ: 2");
+    expect(text()).toContain("~/.claude/CLAUDE.md no longer says what this document says.");
     expect(document.querySelector("pre")).toBeNull();
     await press("See the file");
     expect(document.querySelector("pre")?.textContent).toContain("+ three");

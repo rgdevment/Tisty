@@ -981,3 +981,38 @@ fn a_write_tried_again_while_the_store_is_busy_spends_one_turn_of_the_pace() {
     create().unwrap();
     assert_eq!(turns(), 2);
 }
+
+#[test]
+fn more_writes_than_the_pace_lets_in_all_land_in_the_order_they_were_sent() {
+    use crate::plugin_bridge::{Calls, patience, until_free};
+    let (_tmp, session) = opened();
+    let (calls, record, method) = (Calls::default(), writer(), Method::TasksCreate);
+    let titles: Vec<String> = (0..MOST_AT_A_TIME + 3)
+        .map(|n| format!("line {n}"))
+        .collect();
+
+    let work = async {
+        for title in &titles {
+            let args = json!({ "title": title });
+            let make = |_| std::future::ready(call(&session, &record, method, &args, &|| false));
+            let said = until_free(&calls, (&record.id, title), patience(method), make).await;
+            assert!(said.is_ok(), "{title}: {:?}", said.err());
+        }
+    };
+    tokio::runtime::Builder::new_current_thread()
+        .enable_time()
+        .build()
+        .unwrap()
+        .block_on(work);
+
+    let store = held(&session).paths.store();
+    let made: Vec<String> = tisty_core::store::read_all(store)
+        .unwrap()
+        .into_iter()
+        .filter_map(|one| match one.op {
+            Op::TaskAdd { d, .. } if d.title.starts_with("line ") => Some(d.title),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(made, titles);
+}

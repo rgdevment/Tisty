@@ -115,6 +115,7 @@ export interface PluginManifest {
   // Tisty opens `index.html`, the page out of sight, for a command or an event it hears, and closes it a minute after its
   // last call. One that hears, or has `trees`, opens too with Tisty, and for another language, permission or setting.
   // What it holds only in memory is lost: a timer, a draft it did not save. It never closes with a call unanswered.
+  // One with `views` and no commands or `trees` hears only in the view the person has open: to hear with none, say `awake`.
   // With `awake` it opens with Tisty and stays open, and with `share.provider` it always does.
   readonly awake?: boolean;
   readonly theme?: Partial<PluginTheme>;

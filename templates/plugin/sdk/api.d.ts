@@ -944,7 +944,10 @@ export type HookWarning =
 export interface ListOfAgentRow {
   /** What this page holds. */
   readonly items: readonly AgentRow[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list at once, and this is always null.
+   */
   readonly next: string | null;
 }
 
@@ -952,7 +955,10 @@ export interface ListOfAgentRow {
 export interface ListOfHookListed {
   /** What this page holds. */
   readonly items: readonly HookListed[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list at once, and this is always null.
+   */
   readonly next: string | null;
 }
 
@@ -960,7 +966,10 @@ export interface ListOfHookListed {
 export interface ListOfSkillFolder {
   /** What this page holds. */
   readonly items: readonly SkillFolder[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list at once, and this is always null.
+   */
   readonly next: string | null;
 }
 
@@ -2570,7 +2579,10 @@ export interface ListCard {
 export interface ListOfDocCard {
   /** What this page holds. */
   readonly items: readonly DocCard[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list at once, and this is always null.
+   */
   readonly next: string | null;
 }
 
@@ -2578,7 +2590,10 @@ export interface ListOfDocCard {
 export interface ListOfFolderCard {
   /** What this page holds. */
   readonly items: readonly FolderCard[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list at once, and this is always null.
+   */
   readonly next: string | null;
 }
 
@@ -2586,7 +2601,10 @@ export interface ListOfFolderCard {
 export interface ListOfListCard {
   /** What this page holds. */
   readonly items: readonly ListCard[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list at once, and this is always null.
+   */
   readonly next: string | null;
 }
 
@@ -2594,7 +2612,10 @@ export interface ListOfListCard {
 export interface ListOfTaskCard {
   /** What this page holds. */
   readonly items: readonly TaskCard[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list at once, and this is always null.
+   */
   readonly next: string | null;
 }
 
@@ -2602,7 +2623,10 @@ export interface ListOfTaskCard {
 export interface ListOfTaskNote {
   /** What this page holds. */
   readonly items: readonly TaskNote[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list at once, and this is always null.
+   */
   readonly next: string | null;
 }
 
@@ -2610,7 +2634,10 @@ export interface ListOfTaskNote {
 export interface ListOfTaskRecord {
   /** What this page holds. */
   readonly items: readonly TaskRecord[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list at once, and this is always null.
+   */
   readonly next: string | null;
 }
 
@@ -4023,6 +4050,7 @@ export interface PluginManifest {
   // Tisty opens `index.html`, the page out of sight, for a command or an event it hears, and closes it a minute after its
   // last call. One that hears, or has `trees`, opens too with Tisty, and for another language, permission or setting.
   // What it holds only in memory is lost: a timer, a draft it did not save. It never closes with a call unanswered.
+  // One with `views` and no commands or `trees` hears only in the view the person has open: to hear with none, say `awake`.
   // With `awake` it opens with Tisty and stays open, and with `share.provider` it always does.
   readonly awake?: boolean;
   readonly theme?: Partial<PluginTheme>;
@@ -4548,7 +4576,10 @@ export interface LinkedWrite {
 export interface ListOfKey {
   /** What this page holds. */
   readonly items: readonly string[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list at once, and this is always null.
+   */
   readonly next: string | null;
 }
 
@@ -4556,7 +4587,10 @@ export interface ListOfKey {
 export interface ListOfLinkedStatus {
   /** What this page holds. */
   readonly items: readonly LinkedStatus[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list at once, and this is always null.
+   */
   readonly next: string | null;
 }
 
@@ -4564,7 +4598,10 @@ export interface ListOfLinkedStatus {
 export interface ListOfWslDistro {
   /** What this page holds. */
   readonly items: readonly WslDistro[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list at once, and this is always null.
+   */
   readonly next: string | null;
 }
 

@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { fill, t } from "../locales";
 import { importsAgents } from "./agentsImporting";
 import { writesAgents, writesHooks } from "./agentsProposing";
 import { askedAhead } from "./ahead";
@@ -52,6 +53,8 @@ export default function PluginStage({
 }: Props) {
   const into = useRef<HTMLDivElement>(null);
   const [covered, setCovered] = useState(true);
+  const [stopped, setStopped] = useState(false);
+  const [times, setTimes] = useState(0);
   const { plugins, loaded } = useHosted();
   const shown = viewOf(plugins, plugin, view);
   const gone = useRef(onGone);
@@ -65,8 +68,10 @@ export default function PluginStage({
 
   const owner = shown?.plugin;
   const entry = shown?.item.entry;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: opened again, it is another page
   useEffect(() => {
     if (!owner || !entry || !into.current) return;
+    setStopped(false);
     // A view the person already left may not move the window when its answer comes late.
     let here = true;
     const gesture = oneGesture();
@@ -114,6 +119,11 @@ export default function PluginStage({
         acting: () => here && gesture.recent(),
         hand,
         onActed: gesture.made,
+        onStopped: (fault) => {
+          if (!here || !fault) return;
+          setCovered(false);
+          setStopped(true);
+        },
       },
     );
     mounted.frame.className = "h-full w-full border-0";
@@ -124,7 +134,7 @@ export default function PluginStage({
       ahead?.stop();
       mounted.stop();
     };
-  }, [owner, entry, near, ownHeader]);
+  }, [owner, entry, near, ownHeader, times]);
 
   if (!shown) return null;
   return (
@@ -139,7 +149,23 @@ export default function PluginStage({
           <span className="text-[12.5px] text-faint">{shown.plugin.name}</span>
         </header>
       )}
-      <div ref={into} className="min-h-0 flex-1" />
+      {stopped && (
+        <div className="flex flex-1 items-center justify-center p-8">
+          <div className="max-w-[420px] text-center" role="alert">
+            <p className="text-[13px] font-semibold text-ink">
+              {fill("pluginViewStopped", shown.plugin.name)}
+            </p>
+            <button
+              type="button"
+              onClick={() => setTimes((one) => one + 1)}
+              className="mt-4 rounded-[10px] border border-line px-3 py-1.5 text-[12.5px] text-soft hover:bg-hover hover:text-ink"
+            >
+              {t("pluginViewAgain")}
+            </button>
+          </div>
+        </div>
+      )}
+      <div ref={into} className={stopped ? "hidden" : "min-h-0 flex-1"} />
       {covered && opening}
     </section>
   );

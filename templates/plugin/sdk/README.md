@@ -55,6 +55,8 @@ block of the manifest. All they do goes through Tisty.
 Tisty opens `index` when it is needed and closes it a minute after its last call,
 so what it holds only in memory is lost, a timer or a draft included: keep it
 with `store.set`, or say `"awake": true` in the manifest to be open all along.
+Say it too when you have views but no commands or `trees`, and want to hear of
+changes with none of them open: without it, only an open view hears.
 
 | Folder of `src/` | What it does | What it takes from |
 | :-- | :-- | :-- |
@@ -112,7 +114,7 @@ takes, what it gives and the permission it needs. All of the above comes from
   16 at a time, and Tisty keeps up to 256 of a plugin in line: the next one is
   refused as `busy`.
 - A list comes some at a time: `next` says where to go on, as `src/api/tasks.ts`
-  does.
+  does. A call that takes no `after` gives its whole list at once.
 - An answer may bring more in a later version: another field, or another word in
   a list of them. Read what you know, with a `default` in each `switch`.
 - A message of more than 1,000,000 characters is refused as `too-big`. Quotes

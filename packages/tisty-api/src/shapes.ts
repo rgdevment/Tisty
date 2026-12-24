@@ -516,7 +516,10 @@ export interface LinkedWrite {
 export interface ListOfKey {
   /** What this page holds. */
   readonly items: readonly string[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list at once, and this is always null.
+   */
   readonly next: string | null;
 }
 
@@ -524,7 +527,10 @@ export interface ListOfKey {
 export interface ListOfLinkedStatus {
   /** What this page holds. */
   readonly items: readonly LinkedStatus[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list at once, and this is always null.
+   */
   readonly next: string | null;
 }
 
@@ -532,7 +538,10 @@ export interface ListOfLinkedStatus {
 export interface ListOfWslDistro {
   /** What this page holds. */
   readonly items: readonly WslDistro[];
-  /** What to send back as after for the page that follows, or null when this is the last. */
+  /**
+   * What to send back as after for the page that follows, or null when this is the last. A call
+   * that takes no after gives its whole list at once, and this is always null.
+   */
   readonly next: string | null;
 }
 
