@@ -54,6 +54,10 @@ The page is always in one of four states: reading, with no ideas, with ideas, or
 saying why it could not. What was already read stays on the wall when reading it
 again fails.
 
+A sheet past what Tisty gives in one answer is read part by part. The wall shows
+all of it and says that it can only be read there: Tisty writes a sheet over the
+words it gave whole.
+
 ## Work on it
 
 ```sh

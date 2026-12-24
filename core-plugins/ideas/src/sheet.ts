@@ -33,11 +33,14 @@ export async function start(into: HTMLElement): Promise<void> {
   };
   const draw = () => {
     if (!page.sheet?.doc) return;
+    const { writable } = page.sheet;
+    const isWhole = page.read === null || page.read.doc.print !== null;
     show({
       ...page,
       ...points.known(),
       sent: sent.now(),
-      reading: !page.sheet.writable || page.read?.doc.body.cut === true,
+      reading: !writable || !isWhole,
+      isTooLong: writable && !isWhole,
       words: words(),
       language: document.documentElement.lang,
     });

@@ -48,6 +48,8 @@ export const es: Words = {
   unkept: "No se pudo guardar lo que cambiaste. Cópialo antes de salir de esta hoja",
   unread: "No se pudo leer la hoja",
   retry: "Reintentar",
+  tooLong: "Esta hoja es tan larga que aquí solo se puede leer. Para cambiarla, elige arriba «Ver como Markdown»",
+  takesNoMore: "Tu hoja de ideas no admite más por ahora. Ábrela para ver por qué",
   reasons: {
     locked: "Este documento está bloqueado o archivado. Desbloquéalo antes de escribir en él",
     behind: "Actualiza antes Tisty en todos tus equipos",

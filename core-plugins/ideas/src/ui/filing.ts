@@ -3,7 +3,7 @@ import { each, made, place, say } from "../../sdk/draw.ts";
 import { docsFound, folded } from "../core/finding.ts";
 import type { Words } from "../words/index.ts";
 import { dialog } from "./dialog.ts";
-import { button } from "./dom.ts";
+import { button, isComposed } from "./dom.ts";
 
 /** The documents there are. Null until they come, and `docsFailed` when they did not. */
 export interface Docs {
@@ -57,10 +57,10 @@ export function filing(idea: string, sheet: string, actions: Actions) {
     const { docs, docsFailed } = known;
     const asked = folded(query.value.trim());
     const others = (docs ?? []).filter((one) => one.id !== sheet);
-    const found = docsFound(others, asked, words.untitled).map(({ doc, title, above }) => ({
+    const found = docsFound(others, asked, words.untitled).map(({ doc, title, under }) => ({
       id: doc.id,
       title,
-      under: above,
+      under,
       press: () => actions.toDoc(doc, title),
     }));
     const { today, diary } = words;
@@ -71,8 +71,11 @@ export function filing(idea: string, sheet: string, actions: Actions) {
     place(list, [...rows(places), found.length === 0 ? none : null]);
   };
   query.addEventListener("input", search);
-  query.addEventListener("keydown", ({ key }) => {
-    if (key === "Enter" && query.value.trim()) places[0]?.press();
+  query.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || isComposed(event) || !query.value.trim()) return;
+    // The focus goes back to the button that opened this, which the same key would press again.
+    event.preventDefault();
+    places[0]?.press();
   });
 
   return {

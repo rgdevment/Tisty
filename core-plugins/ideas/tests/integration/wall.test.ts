@@ -302,16 +302,14 @@ test("moves one that is dragged onto another, and not one barely touched", async
   await reads(frame, ["Bread", "Milk"]);
 });
 
-test("only shows them when it may not write, or when there is more than it was given", async (t) => {
+test("only shows them when it may not write", async (t) => {
   const ideas = kept(TWO);
   const { promise, resolve } = Promise.withResolvers<void>();
-  let cut = false;
   const { frame, boxes, changed } = await opened(t, ideas, {
     answers: {
       "docs.get": async () => {
         await promise;
-        const read = ideas.answers["docs.get"]();
-        return { ...read, body: { text: ideas.sheet.text, cut } };
+        return ideas.answers["docs.get"]();
       },
     },
   });
@@ -320,12 +318,85 @@ test("only shows them when it may not write, or when there is more than it was g
   await reads(frame, ["Milk", "Bread"]);
   assert.equal(await boxes.count(), 0);
   assert.equal(await frame.getByRole("button", { name: words.add }).count(), 0);
+  assert.equal(await frame.getByText(words.tooLong).count(), 0);
+});
 
-  cut = true;
-  ideas.write(TWO.replace("Milk", "Oat milk"));
-  await changed();
-  await reads(frame, ["Oat milk", "Bread"]);
+/** The sheet as Tisty gives one past its measure: so many characters at a time, and no print. */
+const inParts = (ideas: ReturnType<typeof kept>, many: number) => ({
+  "docs.get": ({ after }: { after?: string }) => {
+    const from = Number(after ?? 0);
+    const { text } = ideas.sheet;
+    const cut = text.length > from + many;
+    return {
+      ...ideas.answers["docs.get"](),
+      changedAt: `turn ${ideas.sheet.turn}`,
+      print: from === 0 && !cut ? ideas.answers["docs.get"]().print : null,
+      body: { text: text.slice(from, from + many), cut },
+      next: cut ? String(from + many) : null,
+    };
+  },
+});
+
+test("a sheet too long to come at once shows every idea, and says why it can only be read", async (t) => {
+  const ideas = kept(TWO);
+  const { mine, frame, boxes, changed } = await opened(t, ideas, { answers: inParts(ideas, 30) });
+  await reads(frame, ["Milk", "Bread"]);
   assert.equal(await boxes.count(), 0);
+  assert.equal(await frame.getByRole("button", { name: words.add }).count(), 0);
+  await frame.getByText(words.tooLong).waitFor();
+  assert.deepEqual(
+    args(mine, "docs.get").map((one) => (one as { after?: string }).after),
+    [undefined, "30", "60", "90"].slice(0, Math.ceil(TWO.length / 30)),
+  );
+
+  ideas.write("# Ideas\n");
+  await changed();
+  await frame.getByRole("button", { name: words.add }).waitFor();
+  assert.equal(await frame.getByText(words.tooLong).count(), 0);
+});
+
+test("a long sheet written between two of its parts is read again from the start", async (t) => {
+  const ideas = kept(TWO);
+  const parts = inParts(ideas, 40);
+  const { frame } = await opened(t, ideas, {
+    answers: {
+      "docs.get": (asks: { after?: string }) => {
+        if (asks.after === "40" && ideas.sheet.turn === 0) ideas.write(TWO.replace("Bread", "Rye bread"));
+        return parts["docs.get"](asks);
+      },
+    },
+  });
+  await reads(frame, ["Milk", "Rye bread"]);
+});
+
+test("a long sheet that never stops changing is said not to be read", async (t) => {
+  const ideas = kept(TWO);
+  const parts = inParts(ideas, 40);
+  const { trouble } = await opened(t, ideas, {
+    answers: {
+      "docs.get": (asks: { after?: string }) => {
+        if (asks.after) ideas.write(ideas.sheet.text);
+        return parts["docs.get"](asks);
+      },
+    },
+  });
+  await trouble.getByText(words.unread).waitFor();
+});
+
+test("what was written in a sheet that meanwhile grew too long stays on the wall, and is said", async (t) => {
+  const ideas = kept(TWO);
+  let many = 10_000;
+  const { frame, boxes, trouble, changed } = await opened(t, ideas, {
+    answers: {
+      "docs.get": (asks: { after?: string }) => inParts(ideas, many)["docs.get"](asks),
+    },
+  });
+  await boxes.nth(1).fill("Rye bread");
+  many = 40;
+  ideas.write(`${TWO}\n${idea("2026-12-22 08:00 · teal", "Eggs")}`);
+  await changed();
+  await trouble.getByText(`${words.unkept}. ${words.reasons["too-big"]}`).waitFor();
+  await reads(frame, ["Eggs", "Milk", "Rye bread"]);
 });
 
 test("shows what someone else wrote when Tisty says the sheet changed", async (t) => {
