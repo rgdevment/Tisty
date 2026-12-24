@@ -76,6 +76,11 @@ test("an import its package.json does not name is refused, scoped or not", () =>
   assert.deepEqual(amissIn("demo", manifest(), lock(), [["demo/src/index.ts", `import x from "sigma/rendering";`]]), []);
 });
 
+test("Tisty's own package is let in, whole or by one of its parts, and one that only sounds like it is not", () => {
+  const from = (one) => amissIn("demo", manifest(), lock(), [["demo/src/index.ts", `import { a } from "${one}";`]]).length;
+  assert.deepEqual(["tisty-api", "tisty-api/patience", "tisty-apis", "tisty-api-types"].map(from), [0, 0, 1, 1]);
+});
+
 test("a relative import that climbs out of the plugin's own folder is refused", () => {
   for (const from of ["../../app/src/core", "../../../packages/tisty-api/src/x", "../../other/src/a"]) {
     const wrong = amissIn("demo", manifest(), lock(), [["demo/src/index.ts", `import x from "${from}";`]]);

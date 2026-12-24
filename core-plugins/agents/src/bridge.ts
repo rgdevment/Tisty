@@ -1,7 +1,7 @@
 import type { Hello, Look } from "tisty-api";
+import { patienceFor } from "tisty-api/patience";
 
 const BRIDGE_VERSION = 1;
-const CALL_TIMEOUT_MS = 10_000;
 
 type Heard = (said: never) => unknown;
 
@@ -118,7 +118,7 @@ const ask = async (method: string, args: unknown, within: number | null): Promis
 };
 
 export const call = <T>(method: string, args: unknown): Promise<T> =>
-  ask(method, args, CALL_TIMEOUT_MS) as Promise<T>;
+  ask(method, args, patienceFor(method)) as Promise<T>;
 
 /** For what waits on the person's yes, which takes as long as they do. */
 export const callForYes = <T>(method: string, args: unknown): Promise<T> =>

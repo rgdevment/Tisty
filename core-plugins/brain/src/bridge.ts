@@ -1,7 +1,7 @@
-import type { Hello, Look, TistyMethods, UiCopyArgs } from "tisty-api";
+import type { Hello, Look, TistyMethods, UiCopyArgs, UiOpenArgs } from "tisty-api";
+import { patienceFor } from "tisty-api/patience";
 
 const BRIDGE_VERSION = 1;
-const CALL_TIMEOUT_MS = 10_000;
 const BUSY_TRIES = 30;
 const BUSY_WAIT_MS = 200;
 
@@ -95,11 +95,15 @@ function sent(method: string, args: unknown): Promise<unknown> {
   return met.then(({ port }) => {
     asked += 1;
     const id = asked;
+    const within = patienceFor(method);
     return new Promise((done, refuse) => {
-      const timer = setTimeout(() => {
-        waiting.delete(id);
-        refuse(new Error("timeout"));
-      }, CALL_TIMEOUT_MS);
+      const timer =
+        within === null
+          ? undefined
+          : setTimeout(() => {
+              waiting.delete(id);
+              refuse(new Error("timeout"));
+            }, within);
       waiting.set(id, {
         done: (value) => {
           clearTimeout(timer);
@@ -134,6 +138,10 @@ export async function call<M extends keyof Methods>(
 // Refused when the clipboard took nothing, so the card never says a link was copied when it was not.
 export const copy = (args: UiCopyArgs): Promise<void> =>
   sent("ui.copy", args).then(() => undefined);
+
+// Refused when Tisty said no or never answered, so the card of a file says it was not opened.
+export const open = (args: UiOpenArgs): Promise<void> =>
+  sent("ui.open", args).then(() => undefined);
 
 // The window's own hands: they answer null whether or not they did anything.
 export const ask = (method: "ui.open" | "ui.leave", args: object): Promise<void> =>

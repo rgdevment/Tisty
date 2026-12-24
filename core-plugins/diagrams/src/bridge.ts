@@ -6,9 +6,9 @@ import type {
   Look,
   TistyMethods,
 } from "tisty-api";
+import { patienceFor } from "tisty-api/patience";
 
 const BRIDGE_VERSION = 1;
-const CALL_TIMEOUT_MS = 10_000;
 // Tisty ends the bridge over a longer message, and counts it against the plugin.
 const LARGEST_MESSAGE = 1_000_000;
 
@@ -164,19 +164,20 @@ export const draws = (how: Pictured) => {
   picturing = how;
 };
 
-const sent = (method: string, args: unknown, withinMs: number | null): Promise<unknown> =>
+const sent = (method: string, args: unknown): Promise<unknown> =>
   met.then(({ port }) => {
     asked += 1;
     const id = asked;
     const text = written({ id, method, params: args });
+    const within = patienceFor(method);
     return new Promise((done, refuse) => {
       const timer =
-        withinMs === null
+        within === null
           ? undefined
           : setTimeout(() => {
               waiting.delete(id);
               refuse(new Refused("timeout"));
-            }, withinMs);
+            }, within);
       waiting.set(id, {
         done: (value) => {
           clearTimeout(timer);
@@ -194,6 +195,4 @@ const sent = (method: string, args: unknown, withinMs: number | null): Promise<u
 export const call = <M extends keyof Methods>(
   method: M,
   args: Methods[M]["args"],
-): Promise<Methods[M]["value"]> =>
-  // A file waits on the person in Tisty's dialog, however long they take.
-  sent(method, args, method === "ui.save" ? null : CALL_TIMEOUT_MS) as Promise<Methods[M]["value"]>;
+): Promise<Methods[M]["value"]> => sent(method, args) as Promise<Methods[M]["value"]>;

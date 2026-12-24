@@ -1,7 +1,7 @@
 {
   "id": "diary",
   "name": "Diary",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "api": "1.0.0",
   "description": "Your diary: write what happened today, stick short notes on the day, and keep it all as Markdown.",
   "author": { "name": "Mario Hidalgo", "url": "https://github.com/rgdevment" },

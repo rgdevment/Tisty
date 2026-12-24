@@ -235,6 +235,35 @@ ${numbers.join("")}};
 `;
 }
 
+/** How long a plugin of Tisty's own waits for each call, so none keeps a list of its own by hand. */
+export function waitsOf(contract) {
+  const byArea = {};
+  for (const { name, ...one } of contract.methods) {
+    if (one["x-implemented-by"].includes("plugin") || "timeoutMs" in one["x-tisty-limits"]) continue;
+    const [area, call] = name.split(".");
+    byArea[area] = [...(byArea[area] ?? []), call];
+  }
+  const areas = Object.keys(byArea)
+    .sort()
+    .map((area) => `  ${area}: [\n${byArea[area].sort().map((call) => `    ${JSON.stringify(call)},\n`).join("")}  ],\n`);
+  return `// Written by scripts/plugin-kit.mjs from the contract of the plugin API: do not edit.
+
+// Past the turn a call may wait for and the time Tisty then takes to do it.
+const LATEST_ANSWER_MS = 35_000;
+
+// Tisty answers these once the person has, or once they are written: given up on, a yes is lost or a write is sent twice.
+// By area, since a whole name in quotes counts as a call the plugin makes.
+const NEVER_LATE: Readonly<Record<string, readonly string[]>> = {
+${areas.join("")}};
+
+/** How long to wait for what \`method\` answers, or null for as long as it takes. */
+export const patienceFor = (method: string): number | null => {
+  const [area = "", call = ""] = method.split(".");
+  return NEVER_LATE[area]?.includes(call) ? null : LATEST_ANSWER_MS;
+};
+`;
+}
+
 export function indexOf(contract) {
   const methods = contract.methods.map((one) => [`[\`${one.name}\`](${one.name}.md)`, one.summary]);
   const parts = [`# ${contract.info.title}`, wrapped(contract.info.description, LONGEST_PROSE).join("\n"), table(["Method", "What it does"], methods)];

@@ -98,9 +98,14 @@ describe("the diary's line to Tisty", () => {
   it("gives up on a call that nobody answers, but never on an entry", async () => {
     const port = await met();
     vi.useFakeTimers();
-    const lost = expect(bridge.call("docs.get", { id: "a" })).rejects.toThrow("timeout");
+    const gaveUp = vi.fn();
+    const read = bridge.call("docs.get", { id: "a" });
+    void read.catch(gaveUp);
+    const lost = expect(read).rejects.toThrow("timeout");
     const entry = bridge.addEntry({ type: "diary", text: "a" });
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(34_999);
+    expect(gaveUp).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
     await lost;
     await vi.advanceTimersByTimeAsync(600_000);
     vi.useRealTimers();
