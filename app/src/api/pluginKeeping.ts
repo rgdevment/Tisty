@@ -205,6 +205,8 @@ export interface Shelved {
   official: boolean;
   permissions: { id: string; required: boolean; class: Class }[];
   installed: string | null;
+  /** The name of another one here under the same id, which did not come from the directory. */
+  another: string | null;
   /** Whether any version runs here: `version` is the newest that does, or the newest of all when none does. */
   opens: boolean;
   /** The newest of all, when it cannot be installed here, and why. */

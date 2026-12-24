@@ -1,3 +1,5 @@
+use std::cmp::Ordering;
+
 use semver::Version;
 
 use crate::directory::{Directory, Offer, Release};
@@ -26,9 +28,13 @@ pub fn update(installed: &Installed, incoming: &Admission) -> Result<Update, Ref
     if manifest.id != installed.id {
         return Err(Refusal::OtherPlugin(manifest.id.clone()));
     }
-    if Version::parse(&installed.version)
-        .is_ok_and(|was| released(&manifest.version) <= released(&was))
-    {
+    // Of its own, a Tisty opens only the copy it was built with, so one that goes back to an older Tisty goes back with it.
+    let not_newer = match against(installed, &manifest.version) {
+        Some(Ordering::Less) => !incoming.came_with_tisty(),
+        Some(Ordering::Equal) => true,
+        Some(Ordering::Greater) | None => false,
+    };
+    if not_newer {
         return Err(Refusal::NotNewer(manifest.version.to_string()));
     }
     if incoming.provenance() < installed.provenance {
@@ -157,9 +163,8 @@ pub fn ahead(installed: &Installed, directory: &Directory, here: &Here) -> Optio
     let Offer::Release { release, .. } = directory.offer(entry, here)? else {
         return None;
     };
-    let was = Version::parse(&installed.version).ok()?;
     let version = Version::parse(&release.version).ok()?;
-    (released(&version) > released(&was)).then(|| Ahead {
+    (against(installed, &version)? == Ordering::Greater).then(|| Ahead {
         version: release.version.clone(),
         asks: asks_more(installed, release),
     })
@@ -178,6 +183,11 @@ fn asks_more(installed: &Installed, release: &Release) -> Option<bool> {
     }
     // The index names no hosts, lists or types, so one that had them may now want others.
     (!narrow).then_some(false)
+}
+
+fn against(installed: &Installed, version: &Version) -> Option<Ordering> {
+    let was = Version::parse(&installed.version).ok()?;
+    Some(released(version).cmp(&released(&was)))
 }
 
 fn released(version: &Version) -> Version {

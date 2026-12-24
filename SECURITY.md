@@ -326,7 +326,11 @@ earlier release does not receive them. Always use the
   like any other: its own signature, its manifest and what it asks for. One you
   install from a folder or a `.zip` of your own carries no such backing: nobody
   reviewed it. You accept each of its risky and critical permissions on its own,
-  and it is not installed until you accept every one it cannot do without. It is
+  and it is not installed until you accept every one it cannot do without. A
+  newer version from a file always waits for your yes, even if it asks for
+  nothing new: with no signature, its author is only a name anyone can write, and
+  it would get the permissions and the data of the one you have. The directory
+  never installs a plugin over one that came from a file under the same id. It is
   never let change Tisty's settings or protect documents.
 - **`unsafe` is forbidden** at the workspace level, not merely discouraged. The
   window's crate is the one exception, and a narrow one: it denies `unsafe`

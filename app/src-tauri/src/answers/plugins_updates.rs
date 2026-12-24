@@ -86,10 +86,8 @@ pub(super) fn answered(
         Looked::Refused { code, about } => Refusal::told(code, about),
         Looked::Card(_) => Refusal::of("lookAgain"),
     })?;
-    if !news.asks_nothing()
-        && admission.provenance() == super::Provenance::Loose
-        && !marked.unverified
-    {
+    // Without a signature its author is only a name anyone can write, so it never takes the place of another unseen.
+    if admission.provenance() == super::Provenance::Loose && !marked.unverified {
         return Err(Refusal::of("unverified"));
     }
     let kept = news.record.granted.len();

@@ -26,8 +26,6 @@ use crate::plugin_keys::Keyring;
 use crate::viewing::plugin_setup;
 use crate::{Answer, Refusal, Session, afar, elsewhere, held};
 
-use std::collections::BTreeMap;
-
 const CACHED: &str = "addon-directory.json";
 const PATIENCE: Duration = Duration::from_secs(30);
 // On a slow line a package at its limit takes minutes: the whole download, body included, gets this long.
@@ -56,6 +54,8 @@ pub struct Shelved {
     official: bool,
     permissions: Vec<Shown>,
     installed: Option<String>,
+    /// The name of another one here under the same id, which did not come from the directory.
+    another: Option<String>,
     opens: bool,
     newest: Option<KeptBack>,
 }
@@ -103,7 +103,7 @@ fn class_of(id: &str) -> &'static str {
 fn shelved(
     directory: &Directory,
     entry: &Entry,
-    installed: &BTreeMap<String, String>,
+    installed: &[Installed],
     here: &Here,
 ) -> Option<Shelved> {
     let (release, opens, newest) = match directory.offer(entry, here)? {
@@ -116,6 +116,7 @@ fn shelved(
             (newest, false, Some(newer))
         }
     };
+    let same = installed.iter().find(|one| one.id == entry.id);
     Some(Shelved {
         id: entry.id.clone(),
         name: entry.name.clone(),
@@ -132,7 +133,12 @@ fn shelved(
                 class: class_of(&one.id),
             })
             .collect(),
-        installed: installed.get(&entry.id).cloned(),
+        installed: same
+            .filter(|one| update::from_the_index(one))
+            .map(|one| one.version.clone()),
+        another: same
+            .filter(|one| !update::from_the_index(one))
+            .map(|one| one.name.clone()),
         opens,
         newest: newest.map(kept_back),
     })
@@ -163,6 +169,7 @@ fn own(resources: &Path, tongue: &str, cache: &Path) -> Vec<Shelved> {
                 })
                 .collect(),
             installed: installed.get(id).cloned(),
+            another: None,
             opens: true,
             newest: None,
         })
@@ -199,7 +206,7 @@ pub fn shelf(
     community: bool,
     cache: &Path,
 ) -> Shelf {
-    let installed = super::plugins::installed_versions(cache);
+    let installed = super::plugins::installed(cache);
     let here = Here::now();
     Shelf {
         standing,
@@ -427,6 +434,15 @@ fn installing(
     community: bool,
     cache: &Path,
 ) -> (Looked, Option<super::plugins::Judged>) {
+    let here = super::plugins::installed(cache);
+    if let Some(another) = here
+        .iter()
+        .find(|one| one.id == id && !update::from_the_index(one))
+    {
+        let about = Some(another.name.clone());
+        let code = "anotherHere";
+        return (Looked::Refused { code, about }, None);
+    }
     if !delivered(release, bytes) {
         return (spoken("notDelivered"), None);
     }

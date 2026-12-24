@@ -697,6 +697,39 @@ pub(crate) fn waits(cache: &Path) -> bool {
 }
 
 #[test]
+fn an_official_a_later_tisty_brought_opens_again_after_going_back_with_its_permissions_and_its_data()
+ {
+    let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
+    let Settled::Installed(mut later) =
+        settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap()
+    else {
+        panic!("not installed");
+    };
+    later.version = "99.0.0".to_owned();
+    later.print = "later".to_owned();
+    later.granted.retain(|one| one.id != "docs.locked");
+    let kept = later.granted.clone();
+    std::fs::write(
+        cache.path().join(RECORDS).join("brainsty.json"),
+        serde_json::to_vec(&later).unwrap(),
+    )
+    .unwrap();
+    std::fs::write(
+        cache.path().join(PACKAGES).join("brainsty/view.js"),
+        b"later",
+    )
+    .unwrap();
+
+    let settled = settled_and_told(&carried, cache.path(), "brainsty", PRINTS).unwrap();
+
+    assert!(matches!(settled, Settled::Updated(_)), "{settled:?}");
+    let now = record_in(cache.path(), "brainsty").unwrap();
+    assert_ne!(now.version, "99.0.0");
+    assert_eq!(now.granted, kept);
+    assert_eq!(ids_open(cache.path()), ["brainsty"]);
+}
+
+#[test]
 fn an_official_that_no_longer_waits_loses_its_mark_at_the_next_start() {
     let (carried, cache) = (carried(), tempfile::tempdir().unwrap());
     settle_one(&carried, cache.path(), "brainsty", PRINTS).unwrap();

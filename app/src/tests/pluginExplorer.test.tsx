@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Card, Looked, Shelf, Shelved } from "../api/pluginKeeping";
 import { adopt, fill, t } from "../locales";
-import { matching } from "../plugins/keeping";
+import { matching, refusedAs } from "../plugins/keeping";
 import PluginExplorer from "../ui/PluginExplorer";
 
 const ipc = vi.hoisted(() => ({
@@ -39,6 +39,7 @@ const entry = (over: Partial<Shelved> = {}): Shelved => ({
     { id: "docs.read", required: false, class: "medium" },
   ],
   installed: null,
+  another: null,
   opens: true,
   newest: null,
   ...over,
@@ -169,6 +170,20 @@ describe("The plugin explorer", () => {
     await choose("Kanban Board");
     expect(screen.getByRole("button", { name: t("pluginInstallGo") })).toBeTruthy();
     expect(called("directory_install")).toEqual([]);
+  });
+
+  it("does not take another with the same id for this one, and says to remove it first", async () => {
+    await mount(shelf([entry({ another: "My board" })]));
+
+    const card = (await screen.findByText("Kanban Board")).closest("button") as HTMLElement;
+    expect(within(card).queryByText(t("pluginInstallGo"))).toBeNull();
+    expect(within(card).queryByText(fill("explorerInstalledAt", "1.0.0"))).toBeNull();
+    await choose("Kanban Board");
+
+    expect(screen.getByText(t("explorerAnother"))).toBeTruthy();
+    expect(screen.getByText(refusedAs("anotherHere", "My board"))).toBeTruthy();
+    const go = screen.getByRole("button", { name: t("pluginInstallGo") }) as HTMLButtonElement;
+    expect(go.disabled).toBe(true);
   });
 
   it("says nothing matches when the search finds nothing", async () => {

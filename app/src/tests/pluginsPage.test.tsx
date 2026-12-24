@@ -833,6 +833,24 @@ describe("a newer version of one of the community", () => {
     });
   });
 
+  it("shows one from a file and waits for the yes even when it asks for nothing new", async () => {
+    ipc.folder = "C:/plugins/tidy";
+    ipc.looked = delivered({ provenance: "loose", name: "Weather" });
+    await mount(listing([row({ granted: [asking("tasks.read")] })]));
+    await userEvent.click(screen.getByRole("button", { name: t("pluginsInstall") }));
+
+    const named = fill("pluginUpdateNamed", "Weather");
+    const dialog = within(await screen.findByRole("dialog", { name: named }));
+    expect(dialog.getByText(fill("pluginUpdateUnproven", "Tidy Helper"))).toBeTruthy();
+    expect(dialog.getByText(fill("pluginUpdateHas", "1"))).toBeTruthy();
+    await userEvent.click(dialog.getByRole("button", { name: t("pluginUpdate") }));
+    expect(called("plugin_update")).toHaveLength(0);
+    await userEvent.click(await screen.findByRole("button", { name: t("pluginUpdateAnyway") }));
+
+    await waitFor(() => expect(called("plugin_update")).toHaveLength(1));
+    expect(called("plugin_update")[0].args.marked).toMatchObject({ taken: [], unverified: true });
+  });
+
   it("tells a new type of document before updating, as when installing", async () => {
     ipc.ahead = [{ id: "acme.tidy", version: "1.3.0", asks: false }];
     ipc.delivered = delivered({

@@ -146,13 +146,23 @@ fn a_newer_copy_updates_and_keeps_on_and_off_what_the_person_left_so() {
 }
 
 #[test]
-fn an_older_copy_leaves_the_newer_one_in_place() {
-    let was = installed("2.0.0", "b");
+fn a_tisty_from_before_puts_its_own_copy_back_with_what_the_person_left_on_and_off() {
+    let on = installed("2.0.0", "b");
+    let mut off = on.clone();
+    off.granted.retain(|one| one.id != "docs.locked");
 
-    assert_eq!(
-        settled(&package("1.0.0", "a"), Some(&was), false),
-        Settled::Current
-    );
+    for (was, kept) in [
+        (on, vec!["links.read", "docs.locked"]),
+        (off, vec!["links.read"]),
+    ] {
+        let copy = package("1.0.0", "a");
+        let Settled::Updated(record) = settled(&copy, Some(&was), false) else {
+            panic!("not put back");
+        };
+        assert_eq!(record.version, "1.0.0");
+        assert_eq!(record.print, copy.print());
+        assert_eq!(granted(&record), kept);
+    }
 }
 
 #[test]

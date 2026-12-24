@@ -36,6 +36,8 @@ interface Props {
   places: Places | null;
   /** What the one it takes the place of was already given. */
   has?: readonly Asked[];
+  /** The name of the one it takes the place of. */
+  over?: string;
   onClose: () => void;
   onInstalled: (name: string) => void;
 }
@@ -126,7 +128,14 @@ const missing = (unread: readonly Asked[], unplaced: readonly Asked[]): string |
   return unplaced.length > 0 ? fill("pluginMissingPlace", all(unplaced)) : undefined;
 };
 
-export default function PluginInstall({ card, places, has = [], onClose, onInstalled }: Props) {
+export default function PluginInstall({
+  card,
+  places,
+  has = [],
+  over,
+  onClose,
+  onInstalled,
+}: Props) {
   const [marked, setMarked] = useState<string[]>([]);
   const [accepted, setAccepted] = useState<string[]>([]);
   const [within, setWithin] = useState(() => picksOf(card, places));
@@ -262,6 +271,11 @@ export default function PluginInstall({ card, places, has = [], onClose, onInsta
         </p>
         {!loose && !card.official && (
           <p className="mt-0.5 text-[11.5px] text-faint">{t(FROM_WORD[card.provenance])}</p>
+        )}
+        {was && loose && (
+          <p data-unproven="" className="mt-2 text-[13px] leading-relaxed">
+            {fill("pluginUpdateUnproven", over ?? name)}
+          </p>
         )}
         {!was && description && (
           <p className="mt-2 text-[13px] leading-relaxed whitespace-pre-line">{description}</p>

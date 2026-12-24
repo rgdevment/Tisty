@@ -186,6 +186,7 @@ export default function Plugins({ tell, fail }: Props) {
     .sort((one, other) => one.name.localeCompare(other.name, locale()));
   const running = (row: Row) =>
     (community || row.official) && isOn(row, paused.find((one) => one.id === row.id) ?? null);
+  const replaced = card?.replaces ? rows.find((one) => one.id === card.id) : undefined;
   const each = {
     paused,
     ahead,
@@ -221,7 +222,8 @@ export default function Plugins({ tell, fail }: Props) {
         <PluginInstall
           card={card}
           places={places}
-          has={card.replaces ? rows.find((one) => one.id === card.id)?.granted : undefined}
+          has={replaced?.granted}
+          over={replaced?.name}
           onClose={() => {
             setCard(null);
             void pluginForget().catch(() => {});

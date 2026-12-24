@@ -215,6 +215,13 @@ function Chosen({ entry, busy, onBack, onInstall, trouble }: ChosenProps) {
       </p>
       {entry.description && <p className="mt-2 text-[13px] leading-relaxed">{entry.description}</p>}
       <Tags tags={entry.tags} />
+      {entry.another !== null && (
+        <div className="mt-4">
+          <Note kind="warn" title={t("explorerAnother")}>
+            {refusedAs("anotherHere", entry.another)}
+          </Note>
+        </div>
+      )}
       {entry.installed === null && entry.newest && <Newest entry={entry} newest={entry.newest} />}
       {entry.permissions.length > 0 && (
         <>
@@ -243,7 +250,7 @@ function Chosen({ entry, busy, onBack, onInstall, trouble }: ChosenProps) {
         <button
           type="button"
           onClick={() => onInstall(entry)}
-          disabled={busy || entry.installed !== null || !entry.opens}
+          disabled={busy || entry.installed !== null || entry.another !== null || !entry.opens}
           className={strong}
         >
           {entry.installed === null
@@ -280,7 +287,8 @@ function Entries({ entries, onChoose }: EntriesProps) {
                   {fill("explorerInstalledAt", entry.installed)}
                 </span>
               ) : (
-                entry.opens && (
+                entry.opens &&
+                entry.another === null && (
                   <span className="ml-auto shrink-0 text-[12.5px] font-medium text-accent">
                     {t("pluginInstallGo")}
                   </span>
