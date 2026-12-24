@@ -20,7 +20,7 @@ vi.mock("../officialPlugins", () => ({
 
 const brain: OpenPlugin = {
   id: BRAIN_PLUGIN,
-  name: "Brain viewer",
+  name: "Brainsty",
   contributes: {
     commands: [],
     views: [{ id: "brain", title: "Brainsty", icon: "map", entry: "index.html" }],

@@ -1,6 +1,6 @@
-# Cerveau
+# Brainsty
 
-Cerveau dessine la vue cerveau : un graphe des tâches et des documents de la personne, reliés par les liens que Tisty garde entre eux. La vue ne fait que lire ; elle ne change rien.
+Brainsty dessine le réseau de Tisty : un graphe des tâches et des documents de la personne, reliés par les liens que Tisty garde entre eux. La vue ne fait que lire ; elle ne change rien.
 
 ## D'où viennent les liens
 

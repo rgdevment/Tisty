@@ -1,6 +1,6 @@
-# Cerebro
+# Brainsty
 
-Cerebro dibuja la vista de cerebro: un grafo de las tareas y los documentos de la persona, unidos por los enlaces que Tisty guarda entre ellos. La vista solo lee; no cambia nada.
+Brainsty dibuja la red de Tisty: un grafo de las tareas y los documentos de la persona, unidos por los enlaces que Tisty guarda entre ellos. La vista solo lee; no cambia nada.
 
 ## De dónde salen las uniones
 

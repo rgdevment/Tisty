@@ -112,7 +112,7 @@ describe("the window's own actions", () => {
     setOpen([
       {
         id: BRAIN_PLUGIN,
-        name: "Brain viewer",
+        name: "Brainsty",
         contributes: { commands: [], views: [view], bars: [], blocks: [] },
         granted: ["ui.views"],
       },

@@ -1,8 +1,8 @@
 {
   "name": "tisty-plugin-brain",
   "private": true,
-  "version": "0.4.13",
-  "description": "Tisty's official brain view, built as a plugin package.",
+  "version": "0.4.14",
+  "description": "Brainsty, Tisty's official view of the network, built as a plugin package.",
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {

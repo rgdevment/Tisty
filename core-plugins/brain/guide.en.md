@@ -1,6 +1,6 @@
-# Brain
+# Brainsty
 
-Brain draws the brain view: a graph of the person's tasks and documents, joined by the links Tisty keeps between them. The view only reads; it changes nothing.
+Brainsty draws Tisty's network: a graph of the person's tasks and documents, joined by the links Tisty keeps between them. The view only reads; it changes nothing.
 
 ## Where the connections come from
 

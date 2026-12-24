@@ -562,17 +562,17 @@ fn restoring_without_the_carried_copy_fails_and_keeps_the_mark() {
 fn a_removed_official_that_is_carried_is_listed_away_named_in_the_persons_language() {
     let cache = tempfile::tempdir().unwrap();
     let resources = resources_with(carried());
-    mark_removed(cache.path(), "brain").unwrap();
+    mark_removed(cache.path(), "diary").unwrap();
 
     for (tongue, name) in [
-        ("en", "Brain viewer"),
-        ("es", "Visor del cerebro"),
-        ("fr", "Visionneuse du cerveau"),
-        ("de", "Brain viewer"),
+        ("en", "Diary"),
+        ("es", "Diario"),
+        ("fr", "Journal"),
+        ("de", "Diary"),
     ] {
         assert_eq!(
             away(&resources, cache.path(), tongue),
-            [("brain", name.to_owned())]
+            [("diary", name.to_owned())]
         );
     }
 }
@@ -581,11 +581,11 @@ fn a_removed_official_that_is_carried_is_listed_away_named_in_the_persons_langua
 fn an_official_goes_by_the_name_tisty_gave_it_whatever_its_record_says() {
     let resources = resources_with(carried());
     let cache = tempfile::tempdir().unwrap();
-    settle_one(&resources.join(CARRIED), cache.path(), "brain", PRINTS).unwrap();
-    let mut record = record_in(cache.path(), "brain").unwrap();
+    settle_one(&resources.join(CARRIED), cache.path(), "diary", PRINTS).unwrap();
+    let mut record = record_in(cache.path(), "diary").unwrap();
     record.name = "Another".to_owned();
 
-    assert_eq!(named(&resources, &record, "es"), "Visor del cerebro");
+    assert_eq!(named(&resources, &record, "es"), "Diario");
     assert_ne!(named(&resources, &record, "en"), "Another");
     assert_eq!(named(cache.path(), &record, "es"), "Another");
 
@@ -597,9 +597,9 @@ fn an_official_goes_by_the_name_tisty_gave_it_whatever_its_record_says() {
 fn the_copy_the_installer_carries_says_an_official_in_each_language() {
     let resources = resources_with(carried());
 
-    let said = carried_locales(&resources, "brain");
+    let said = carried_locales(&resources, "diary");
 
-    assert_eq!(said["es"].name.as_deref(), Some("Visor del cerebro"));
+    assert_eq!(said["es"].name.as_deref(), Some("Diario"));
     assert!(carried_locales(&resources, "kanban-board").is_empty());
 }
 
@@ -661,7 +661,7 @@ fn the_carried_copy_opens_with_its_words_in_each_language_in_the_shape_the_windo
     let opened = listed(cache.path());
     let said = serde_json::to_value(&opened[0].1).unwrap();
 
-    assert_eq!(said["locales"]["es"]["name"], "Visor del cerebro");
+    assert_eq!(said["locales"]["es"]["name"], "Brainsty");
     assert_eq!(said["locales"]["es"]["views"]["brain"], "Brainsty");
     assert_eq!(said["locales"]["en"]["name"], said["name"]);
     assert!(said["locales"]["fr"]["commands"].is_null());

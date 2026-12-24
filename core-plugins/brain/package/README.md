@@ -1,6 +1,6 @@
-# Brain
+# Brainsty
 
-Tisty's official plugin for the brain view: a graph of tasks and documents,
+Tisty's official plugin that draws the network: a graph of tasks and documents,
 drawn from the Links API alone. It ships with the installer, signed and turned
 on; remove it and Tisty goes on without the view.
 
@@ -9,7 +9,7 @@ This folder is also an example of how a plugin is made:
 - `manifest.json`: its id, version, author, repository, license, the versions
   of Tisty and the api it was written for, and its permissions, each with why it
   needs it. Tisty's own table sets each permission's class, not the manifest.
-  Brain asks only for reading links, tasks and documents, adding its view,
+  Brainsty asks only for reading links, tasks and documents, adding its view,
   opening what you choose in it, remembering how you left it, offering a guide,
   and bringing the libraries it draws with, each named in `bundles` with its
   version and license.
