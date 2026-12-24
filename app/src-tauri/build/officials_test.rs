@@ -331,21 +331,19 @@ fn the_repository_carries_each_package_with_the_flag_and_nothing_without_it() {
         assert!(names(&carried).is_empty(), "{:?}", names(&carried));
         return;
     }
-    let mut wanted = Vec::new();
-    for id in tisty_plugin::bundled::OFFICIALS {
-        let package = manifest.join("../../core-plugins").join(id).join("package");
-        for one in names(&package) {
-            wanted.push((format!("{id}/{one}"), package.join(one)));
+    let published = tisty_plugin::published::brought(manifest).unwrap();
+    let ids = tisty_plugin::bundled::OFFICIALS;
+    assert_eq!(laid(&carried), ids);
+    for id in ids {
+        let wanted = published.get(id).cloned().unwrap_or_else(|| {
+            contents(&manifest.join("../../core-plugins").join(id).join("package")).unwrap()
+        });
+        let found = contents(&carried.join(id)).unwrap();
+        assert!(!wanted.is_empty(), "{id}");
+        assert!(found.keys().eq(wanted.keys()), "{id}: {:?}", found.keys());
+        for (name, bytes) in &wanted {
+            assert!(found[name] == *bytes, "{id}/{name}");
         }
-    }
-    let laid: Vec<String> = wanted.iter().map(|(one, _)| one.clone()).collect();
-    assert_eq!(names(&carried), laid);
-    for (one, from) in wanted {
-        assert_eq!(
-            std::fs::read(carried.join(&one)).unwrap(),
-            std::fs::read(from).unwrap(),
-            "{one}"
-        );
     }
 }
 
