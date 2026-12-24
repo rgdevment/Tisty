@@ -161,6 +161,8 @@ fn a_page_with_a_password_or_a_key_is_none_and_one_with_a_weak_name_is_kept() {
         "https://app.example.com/invite?token=aaa",
         "https://me:Hunter2pass@example.org/x",
         "https://example.com/a?key=ghp_FAKEsecretTOKEN1234567890abcdefgh",
+        "https://app.example.com/x?session=9fA2kLm83QzXc71VbN40pTrY",
+        "https://app.example.com/back?code=4fA2kLm83QzXc71VbN40pTrYw",
     ] {
         assert_eq!(page(said), None, "{said}");
     }
