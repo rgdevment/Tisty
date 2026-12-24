@@ -1,4 +1,6 @@
-use crate::agent::{a_link_with_a_password, a_secret_of_a_source, holds_a_secret};
+use crate::agent::{
+    SHORTEST_KNOWN, a_key_named, a_link_with_a_password, a_secret_of_a_source, holds_a_secret,
+};
 use crate::record_link::{decoded, is_web, secret_params, without_params, without_user};
 use crate::{State, TaskId};
 
@@ -51,19 +53,19 @@ pub fn page(source: &str) -> Option<String> {
     (dropped.is_empty() && !carries_a_key(said) && secure(&page) && whole).then_some(page)
 }
 
-// Each piece on its own, also of an address written inside this one: here nothing is taken out, so it may look too close.
+// All that follows the host, also in an address inside this one: nothing is taken out here, so it may look too close.
 fn carries_a_key(link: &str) -> bool {
     const INSIDE: usize = 3;
-    let Some(at) = link.find(['?', '#']) else {
+    if a_key_named(link).is_some() {
+        return true;
+    }
+    let host = link.find("://").map_or(0, |at| at + 3);
+    let Some(at) = link[host..].find(['/', '?', '#']) else {
         return false;
     };
-    let mut said = link[at..].to_string();
+    let mut said = link[host + at..].to_string();
     for _ in 0..=INSIDE {
-        let pieces = said.split(['?', '&', '#', ';']);
-        if pieces
-            .into_iter()
-            .any(|one| a_secret_of_a_source(one) || holds_a_secret(one))
-        {
+        if named_as_one(&said) || begins_as_one(&said) || an_address_with_one(&said) {
             return true;
         }
         let plain = decoded(&said);
@@ -73,6 +75,45 @@ fn carries_a_key(link: &str) -> bool {
         said = plain;
     }
     true
+}
+
+// `token=…`, whose name is what follows the last slash: in `/auth/token/list?id=5` nothing is named so.
+fn named_as_one(said: &str) -> bool {
+    let secret = |one: &str| a_secret_of_a_source(one) || holds_a_secret(one);
+    said.split(['?', '&', '#', ';']).any(|piece| {
+        let name = piece.split('=').next().unwrap_or_default();
+        let starts = name.rfind('/').map_or(0, |at| at + 1);
+        secret(&piece[starts..]) || piece.split('/').any(secret)
+    })
+}
+
+fn begins_as_one(said: &str) -> bool {
+    said.split(|one: char| !(one.is_ascii_alphanumeric() || matches!(one, '_' | '-' | '.')))
+        .filter(|word| word.len() >= SHORTEST_KNOWN)
+        .any(|word| a_key_named(word).is_some_and(|start| !reads_as_a_title(&word[start.len()..])))
+}
+
+// `sk-learn-user-guide` and `ASIA-Pacific-report-2026` begin as a key does, and are words with a dash between them.
+fn reads_as_a_title(rest: &str) -> bool {
+    const SHORT: usize = 8;
+    let words: Vec<&str> = rest
+        .split(['-', '_', '.'])
+        .filter(|one| !one.is_empty())
+        .collect();
+    let plain = |one: &&str| {
+        one.len() < SHORT
+            || one.bytes().all(|byte| byte.is_ascii_alphabetic())
+            || one.bytes().all(|byte| byte.is_ascii_digit())
+    };
+    words.len() > 1 && words.iter().all(plain)
+}
+
+fn an_address_with_one(said: &str) -> bool {
+    said.match_indices("://")
+        .any(|(at, _)| a_link_with_a_password(&said[at..]))
+        || said
+            .match_indices("https://")
+            .any(|(at, _)| a_key_named(&said[at..]).is_some())
 }
 
 fn tracking(param: &str) -> bool {
@@ -196,13 +237,16 @@ fn with_its_host_low(link: &str) -> String {
     }
 }
 
-// `#gid=2` opens another sheet and `#/a` another view, where `#install` is only a place in the page.
-fn told_apart(place: &str) -> bool {
-    place.contains(['/', '=']) || place.starts_with('!')
+// `#gid=2` opens another sheet and `#/a` another view, where `#install` or `#heading=h.1` is only a place in the page.
+fn view_of(place: &str) -> Option<&str> {
+    match place.contains('/') || place.starts_with('!') {
+        true => Some(place),
+        false => place.split('&').find(|one| one.starts_with("gid=")),
+    }
 }
 
-/// A link names one page whatever its anchor or closing slash; its query, or a route or a `name=value` after `#`, can
-/// name another page.
+/// A link names one page whatever its anchor or closing slash; its query, or a route or a sheet after `#`, can name
+/// another page.
 fn web_page(link: &str) -> Option<String> {
     let rest = link
         .strip_prefix("https://")
@@ -221,9 +265,9 @@ fn web_page(link: &str) -> Option<String> {
         page.push('?');
         page.push_str(query);
     }
-    if told_apart(place) {
+    if let Some(view) = view_of(place) {
         page.push('#');
-        page.push_str(place);
+        page.push_str(view);
     }
     Some(page)
 }

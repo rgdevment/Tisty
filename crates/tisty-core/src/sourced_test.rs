@@ -159,6 +159,15 @@ fn a_page_with_a_password_or_a_key_is_none_and_one_with_a_weak_name_is_kept() {
         "https://app.example.com/#/boards/7?card=12",
         "https://e.com/index.php?/auth/token/list?id=5",
         "https://e.com/login?next=https%3A%2F%2Fe.com%2Fhome%3Ftab%3D1",
+        "https://e.com/auth/token/list",
+        "https://e.com/docs/password-reset/how-to",
+        "https://web.archive.org/web/2026/https://e.com/a?tab=1",
+        "https://e.com/blog/sk-learn-user-guide-for-2026",
+        "https://e.com/news/ASIA-Pacific-report-2026-edition",
+        "https://e.com/a/npm_config_user_agent_in_scripts",
+        "https://e.com/wiki/Caf%C3%A9_100%25_(bebida)",
+        "https://e.com/commit/9fceb02d0ae598e95dc970b74767f19372d61af8",
+        "https://www.notion.so/ana/Plan-1f2e3d4c5b6a79880112233445566778",
     ] {
         assert_eq!(page(said).as_deref(), Some(said));
     }
@@ -178,6 +187,16 @@ fn a_page_with_a_password_or_a_key_is_none_and_one_with_a_weak_name_is_kept() {
         "https://e.com/login?next=https%253A%252F%252Fe.com%253Ftoken%253DAbc123XyZ987",
         "https://app.example.com/x?session=9fA2kLm83QzXc71VbN40pTrY",
         "https://app.example.com/back?code=4fA2kLm83QzXc71VbN40pTrYw",
+        "https://e.com/redirect/https%3A%2F%2Fe.com%2Fcb%3Ftoken%3DAbc123XyZ987",
+        "https://e.com/reset;token=Abc123XyZ987",
+        "https://e.com/reset/token=Abc123XyZ987",
+        "https://e.com/search?q=ghp_FAKEsecretTOKEN1234567890abcdefgh",
+        "https://e.com/ghp_FAKEsecretTOKEN1234567890abcdefgh",
+        "https://e.com/x?to=%2Fghp_FAKEsecretTOKEN1234567890abcdefgh",
+        "https://e.com/login?next=https://ana:Hunter2pass@example.org/x",
+        "https://e.com/login?next=https%3A%2F%2Fana%3AHunter2pass%40example.org%2Fx",
+        "https://hooks.slack.com/services/T000/B000/FAKEfake1234",
+        "https://e.com/x?to=https://hooks.slack.com/services/T000/B000/FAKEfake1234",
     ] {
         assert_eq!(page(said), None, "{said}");
     }
@@ -200,6 +219,10 @@ fn what_an_older_version_kept_still_names_its_page_and_only_a_place_or_tracking_
             "https://e.com/s#gid=1",
             "https://e.com/s#gid=1:~:text=Total",
         ),
+        ("https://e.com/s#gid=1", "https://e.com/s#gid=1&range=A1:B2"),
+        ("https://e.com/d/edit", "https://e.com/d/edit#heading=h.abc"),
+        ("https://e.com/a.pdf#page=2", "https://e.com/a.pdf#page=4"),
+        ("https://e.com/watch?v=aB", "https://e.com/watch?v=aB#t=30s"),
     ] {
         assert_eq!(alike(one), alike(same));
     }
