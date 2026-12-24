@@ -14,6 +14,7 @@ import {
 } from "../diagrams.ts";
 
 const MINE = `${SEQUENCE}  B->>A: adios\n`;
+const MAP = "mindmap\n  root((Viaje))\n    Ruta\n";
 const writing = () => held<null>();
 const kinds = (items: readonly { id: string; active?: boolean }[]) =>
   items.flatMap((one) => (one.active ? [one.id] : []));
@@ -361,4 +362,42 @@ test("a refusal to hear there is nothing to hold says nothing", async (t) => {
 
   assert.equal(await page.alert.count(), 0);
   assert.deepEqual(argsOf(page.mine, "block.hold"), [{ source: null }]);
+});
+
+test("a name still being written is held before its field is left, and let go when it is left as it was", async (t) => {
+  const page = await diagramWindow(t, { source: FLOW });
+  const shape = page.frame.locator(".react-flow__node").first();
+  const naming = shape.locator("input");
+
+  await shape.dblclick();
+  await naming.pressSequentially("Pay");
+  await eventually(() => page.holds() !== null, "a half written name is not held");
+  await page.text.waitFor();
+  assert.equal(await page.text.inputValue(), FLOW);
+
+  await naming.press("Escape");
+  await page.says(null);
+});
+
+test("words of a panel still being written are held before their field is left", async (t) => {
+  const page = await diagramWindow(t, { source: FLOW });
+  await page.frame.locator(".react-flow__node").first().click();
+  const said = page.frame.locator("aside input:not([type=checkbox])").first();
+
+  await said.fill("Pay");
+  await eventually(() => page.holds() !== null, "half written words are not held");
+  assert.equal(await page.text.inputValue(), FLOW);
+});
+
+test("an idea still being named in the map is held before its field is left", async (t) => {
+  const page = await diagramWindow(t, { source: MAP });
+  await page.frame.locator("[data-idea]").first().dblclick();
+  const naming = page.frame.locator("[data-idea] ~ input, input:not(aside input)").first();
+
+  await naming.fill("Trip");
+  await eventually(() => page.holds() !== null, "a half named idea is not held");
+  assert.equal(await page.text.inputValue(), MAP);
+
+  await naming.press("Escape");
+  await page.says(null);
 });

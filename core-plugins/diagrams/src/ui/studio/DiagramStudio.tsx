@@ -12,6 +12,8 @@ export interface StudioProps {
   readonly locale: string;
   readonly draw: Draw;
   readonly copy: (text: string) => Promise<void>;
+  /** Told whether a field holds words the text does not have yet. One function for its life. */
+  readonly onTyping: (typing: boolean) => void;
   readonly looks: Looks;
 }
 
@@ -53,11 +55,12 @@ export function DiagramStudio({
   locale,
   draw,
   copy,
+  onTyping,
   looks,
 }: Readonly<StudioProps>) {
   const hands = useMemo(
-    () => ({ say: sayIn(dictionaryOf(locale)), draw, copy, looks }),
-    [locale, draw, copy, looks],
+    () => ({ say: sayIn(dictionaryOf(locale)), draw, copy, onTyping, looks }),
+    [locale, draw, copy, onTyping, looks],
   );
   return (
     <HandsGiven value={hands}>

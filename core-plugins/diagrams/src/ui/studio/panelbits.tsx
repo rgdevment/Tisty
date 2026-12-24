@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useTyping } from "./handing";
 
 export const field =
   "rounded-md border border-line bg-desk px-2.5 py-1.5 text-[13px] text-ink outline-none focus:border-accent";
@@ -11,6 +12,7 @@ export function Said({
   value,
   onSay,
 }: Readonly<{ id: string; label: string; value: string; onSay: (said: string) => void }>) {
+  const typing = useTyping(value);
   return (
     <>
       <label htmlFor={id} className={caption}>
@@ -21,6 +23,7 @@ export function Said({
         key={value}
         defaultValue={value}
         className={field}
+        onInput={typing}
         onBlur={(e) => {
           if (e.currentTarget.value !== value) onSay(e.currentTarget.value);
         }}

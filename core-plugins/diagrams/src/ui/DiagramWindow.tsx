@@ -128,6 +128,7 @@ export function DiagramWindow({ source, dark, asks, language, words, hands }: Pr
         locale={language}
         draw={hands.draw}
         copy={hands.copyText}
+        onTyping={saving.setTyping}
         looks={LOOKS}
       />
     </main>
