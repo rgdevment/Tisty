@@ -1,6 +1,6 @@
 import { type Among, dropped, type Note } from "../core/board.ts";
 import { unmark } from "./ideas.ts";
-import type { Keeper } from "./keeper.ts";
+import type { Keeper } from "./unsaved.ts";
 
 /** Takes the marks off these ideas, and reads the sheet again to show it. */
 export async function unmarkAll(keep: Keeper, notes: readonly Note[]): Promise<void> {

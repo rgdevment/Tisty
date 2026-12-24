@@ -1,10 +1,10 @@
 import type { SheetChangedArgs } from "tisty-api";
 import { hello, onAsked, saidOf } from "../sdk/bridge.ts";
 import type { To } from "./api/ideas.ts";
-import { type Keeper, keeping, type Sheet } from "./api/keeper.ts";
 import { dropMarked, unmarkAll } from "./api/marked.ts";
 import { openThere } from "./api/places.ts";
 import { pointed } from "./api/pointed.ts";
+import { type Keeper, keeping, type Sheet } from "./api/unsaved.ts";
 import { type Among, type Change, dropped, type Note, rewritten } from "./core/board.ts";
 import { born, carried, left, type Wall, wallOf } from "./core/wall.ts";
 import { asFiled, asTask, notice } from "./ui/notice.ts";

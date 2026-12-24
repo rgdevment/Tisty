@@ -1,8 +1,8 @@
 import type { Refusal } from "tisty-api";
 import { hello, onAsked, Refused, saidOf } from "../sdk/bridge.ts";
 import { addToToday } from "./api/diary.ts";
-import { drafts } from "./api/drafts.ts";
 import { fitHeight, openPage } from "./api/sheet.ts";
+import { drafts } from "./api/unsaved.ts";
 import type { Entry } from "./core/entry.ts";
 import { composer } from "./ui/composer.ts";
 import { wordsIn } from "./words/index.ts";
