@@ -17,7 +17,7 @@ import { opened } from "../templates/plugin/sdk/pages.mjs";
 import { misnamed, read, tooEarly } from "../templates/plugin/sdk/reading.mjs";
 import { RULES } from "../templates/plugin/sdk/rules.mjs";
 import { ANSWERS as ANSWERED, answering, BY_NAME, eventually, helloIn, kept, refuses, simulated, tisty } from "../templates/plugin/sdk/simulated.mjs";
-import { idle, oneWay, thin } from "../templates/plugin/sdk/testing.mjs";
+import { besideKinds, idle, oneWay, thin } from "../templates/plugin/sdk/testing.mjs";
 import { newest, replaced, updated } from "../templates/plugin/sdk/update.mjs";
 import { copiesOf, typesIn } from "./plugin-kit.mjs";
 
@@ -53,6 +53,14 @@ const repository = (name, without = []) => {
 
 test("a repository with the whole structure has nothing misplaced", () => {
   assert.deepEqual(misplaced(repository("whole")), []);
+});
+
+test("the tests in none of the three folders are named, as the check does not run them", () => {
+  const folder = repository("tests beside");
+  assert.deepEqual(besideKinds(folder), []);
+  const beside = ["a.test.ts", "b.test.tsx", "more/c.test.mjs", "z.test.ts"];
+  write(folder, { "tests/tasks.ts": "", ...Object.fromEntries(beside.map((one) => [`tests/${one}`, ""])) });
+  assert.deepEqual(besideKinds(folder), ["this check does not run the tests outside tests/unit/, tests/integration/, tests/e2e/: a.test.ts, b.test.tsx, more/c.test.mjs and 1 more"]);
 });
 
 test("each file and folder that is missing is named", () => {
@@ -1284,7 +1292,8 @@ test("only api/ asks Tisty by the name of a call", () => {
 test("call is taken by no other way, and api/ hands it on to nobody", () => {
   const folder = write(join(scratch, "calls beside"), {
     ...ORDERED,
-    "src/view.ts": 'import * as tisty from "../sdk/bridge.ts";\n',
+    "src/view.ts": 'import { call } from "../sdk/bridge.js";\n',
+    "src/handlers/say.ts": 'import * as tisty from "../../sdk/bridge.ts";\n',
     "src/index.ts": 'const { call } = await import("../sdk/bridge.ts");\n',
     "src/handlers/add.ts": 'export { call } from "../../sdk/bridge.ts";\n',
     "src/api/tasks.ts": 'import * as tisty from "../../sdk/bridge.ts";\nexport * from "../../sdk/bridge.ts";\n',
@@ -1292,7 +1301,7 @@ test("call is taken by no other way, and api/ hands it on to nobody", () => {
   });
   assert.deepEqual(
     disordered(folder, OPENS_VIEW).map((one) => one.split(" from sdk/")[0]),
-    ["src/api/tasks.ts hands on call", "src/handlers/add.ts hands on call", "src/index.ts takes call", "src/view.ts takes call"],
+    ["src/api/tasks.ts hands on call", "src/handlers/add.ts hands on call", "src/handlers/say.ts takes call", "src/index.ts takes call", "src/view.ts takes call"],
   );
 });
 
@@ -1303,6 +1312,7 @@ test("core/ knows nothing of the screen, and may read a document, take a library
     "src/core/part.ts": 'import { useMemo } from "react";\n',
     "src/core/title.ts": '// As document.title does.\nexport const titleOf = (document: Doc) => document.title;\nexport const said = "This document. Try window. again";\nexport const page = (doc: Doc) => doc.document.title;\n',
     "src/core/spans.ts": "const window = { start: 1 };\nexport const from = window.start;\nexport const all = (docs: Doc[]) => docs.map((document) => document.id);\n",
+    "src/core/pairs.ts": "let document;\nexport const starts = (all: Pair[]) => all.map(([name, window]) => window.start);\nexport const first = (docs: Doc[]) => { [document] = docs; return document.title; };\n",
   });
   assert.deepEqual(
     disordered(folder, OPENS_VIEW).map((one) => one.split(", and ")[0]),

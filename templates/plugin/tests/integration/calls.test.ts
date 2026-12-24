@@ -176,6 +176,24 @@ test("a task that was not opened says why, and trying again opens that one", asy
   );
 });
 
+test("a reading under way leaves on screen why a task was not opened", async (t) => {
+  let reading: Promise<Tasks> | Tasks = TASKS;
+  const mine = await tisty(t, {
+    answers: { "tasks.list": () => reading, "ui.open": refuses("failed") },
+  });
+  const view = await mine.open("view.html");
+  await view.getByText("2 open tasks").waitFor();
+
+  const { promise, resolve: answer } = Promise.withResolvers<Tasks>();
+  reading = promise;
+  await mine.ask(view, "events.changed", { kind: "tasks", items: [], more: true });
+  await view.getByRole("button", { name: rent.title }).click();
+  await view.getByRole("alert").waitFor();
+  answer({ items: [plants, rent, home], next: null });
+  await view.getByText("3 open tasks").waitFor();
+  assert.equal(await view.getByRole("alert").count(), 1);
+});
+
 test("an overdue task says so in words, and one that is not says only its day", async (t) => {
   const items = [task("Old", { deadline: "2020-01-02" }), task("New", { deadline: "2999-01-02" })];
   const mine = await tisty(t, { answers: { "tasks.list": { items, next: null } } });
