@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
 
-/** Words typed in place: Enter or leaving keeps them, Escape leaves them as they were. */
 export default function Renaming({
   text,
   label,

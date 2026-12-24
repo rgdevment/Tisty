@@ -58,10 +58,8 @@ const SHAPE_WORDS: Record<Shape, Word> = {
   "lin-doc": "flowShapeLinedDocument",
 };
 
-/** A shape by its name in the window. */
 export const shapeName = (shape: Shape, t: Say): string => t(SHAPE_WORDS[shape]);
 
-// Every shape Mermaid draws, the usual ones first; the palette scrolls for the rest.
 export const PALETTE: readonly { readonly title: Word; readonly shapes: readonly Shape[] }[] = [
   {
     title: "flowPaletteBasic",
@@ -131,7 +129,6 @@ export const PALETTE: readonly { readonly title: Word; readonly shapes: readonly
   { title: "flowPaletteNotes", shapes: ["brace", "brace-r", "braces", "text"] },
 ];
 
-/** Every shape, as the panel offers them. */
 export const SHAPES: readonly Shape[] = PALETTE.flatMap((one) => one.shapes);
 
 export const ARROW_WORDS: Record<(typeof ARROWS)[number], Word> = {

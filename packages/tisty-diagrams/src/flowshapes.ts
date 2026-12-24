@@ -1,4 +1,3 @@
-/** Shapes with brackets of their own, written `A[…]`, `A{…}` and the like. */
 export type Bracketed =
   | "process"
   | "rounded"
@@ -163,18 +162,15 @@ lin-doc lin-doc lined-document
 const BY_NAME = new Map(NAMES.flatMap(([shape, ...names]) => names.map((one) => [one, shape])));
 const WRITTEN = new Map(NAMES.map(([shape, name]) => [shape, name]));
 
-/** The shape a name in `@{ shape: … }` stands for, or `null` when Mermaid would not draw it. */
 export const shapeNamed = (name: string): Shape | null =>
   (BY_NAME.get(name) as Shape | undefined) ?? null;
 
-/** The name Mermaid is given for a shape inside `@{ … }`. */
 export const nameOfShape = (shape: Shape): string => WRITTEN.get(shape) ?? shape;
 
 const NEWER: ReadonlySet<string> = new Set(NAMED);
 
 export const bracketed = (shape: Shape): shape is Bracketed => !NEWER.has(shape);
 
-/** What `@{ … }` says, key by key, each value as written. */
 export type Keys = readonly (readonly [string, string])[];
 
 const KEY = /\s*([A-Za-z][\w-]*)\s*:\s*/y;
@@ -189,7 +185,6 @@ const skipped = (said: string, from: number) => {
   return SPACE.lastIndex;
 };
 
-/** The keys of the `@{ … }` that starts at `from`, and where it ends; `null` for what the window cannot read. */
 export const keysAt = (said: string, from: number): { keys: Keys; end: number } | null => {
   if (!said.startsWith("@{", from)) return null;
   const keys: [string, string][] = [];
@@ -219,7 +214,6 @@ export const keysAt = (said: string, from: number): { keys: Keys; end: number } 
 export const keyValue = (keys: Keys, key: string): string | null =>
   keys.find(([one]) => one === key)?.[1] ?? null;
 
-// A key already said is rewritten where it stands; a new one goes last.
 const withKey = (keys: Keys, key: string, value: string): Keys =>
   keys.some(([one]) => one === key)
     ? keys.map(([one, was]) => [one, one === key ? value : was] as const)
@@ -260,7 +254,6 @@ const textOf = (value: string): string => {
 
 const quoted = (text: string) => `"${text.replace(/\\/g, "\\\\").replace(/"/g, "#quot;")}"`;
 
-/** The words a label in `@{ … }` says. */
 export const labelOf = (keys: Keys): string | null => {
   const said = keyValue(keys, "label");
   return said === null ? null : textOf(said);
@@ -280,7 +273,6 @@ const rekeyed = (keys: Keys, id: string, text: string, shape: Shape | null): Key
   return (labelOf(keys) ?? id) === text ? shaped : withKey(shaped, "label", quoted(text));
 };
 
-/** A node as Mermaid reads it back: in brackets when it can be, else in `@{ … }` keeping its other keys. */
 export const formedNode = (
   id: string,
   text: string,

@@ -23,14 +23,11 @@ import { type SchemaNaming, useSchemaCanvas } from "./useSchemaCanvas";
 
 const NODE_TYPES = { table: TableCard };
 const EDGE_TYPES = { wire: Wire };
-// A small schema is shown at its own size, not blown up to fill the window.
 const FITTED = { maxZoom: 1 };
-// A card with its name on top and its columns in rows below.
 const TABLE_SKETCH = "M3,1 H31 V21 H3 Z M3,7 H31 M3,12 H31 M3,17 H31";
 
 type Point = { readonly x: number; readonly y: number };
 
-/** The schema to draw by hand: tables stay where they are left, relations follow them. */
 export default function SchemaCanvas({
   editing,
   dark,
@@ -58,7 +55,6 @@ function Drawing({ editing, dark }: Readonly<{ editing: Scheming; dark: boolean 
   const named = (made: { picked: Picked }) => {
     if (made.picked?.kind === "table") setNaming({ kind: "table", name: made.picked.name });
   };
-  // A table pressed in the palette takes the next free cell of the grid, brought into sight.
   const pressed = () => {
     const made = tableAdded(schema, t("schemaNewTable"));
     change(made);
@@ -67,7 +63,6 @@ function Drawing({ editing, dark }: Readonly<{ editing: Scheming; dark: boolean 
     const rect = schemaLaid(made.schema).get(name);
     if (rect) setCenter(rect.x + rect.wide / 2, rect.y + rect.tall / 2, { zoom: getZoom() });
   };
-  // A table dragged from the palette is centred where it is let go.
   const landed = (_: "table", at: Point) => {
     const middle = droppedAt(at);
     if (!middle) return;
@@ -75,13 +70,11 @@ function Drawing({ editing, dark }: Readonly<{ editing: Scheming; dark: boolean 
     change(made);
     named(made);
   };
-  // A column's dot let go on another table relates them by that column.
   const joined = (table: string, handle: string | null | undefined, into: string) => {
     const index = columnOfHandle(handle);
     const made = index === null ? null : related(schema, { table, index }, into);
     if (made) change(made);
   };
-  // Let go where no table is, the dot makes a new table there, related by that column.
   const ended = (e: MouseEvent | TouchEvent, state: FinalConnectionState) => {
     if (state.isValid || !state.fromNode) return;
     const index = columnOfHandle(state.fromHandle?.id);

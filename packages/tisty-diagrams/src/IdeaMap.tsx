@@ -26,7 +26,6 @@ import { IDEA_LINES, SHAPE_WORDS } from "./mindshapes";
 import Palette from "./Palette";
 import { Gap, RemoveTools, Tool, ToolBar, UndoTools, ZoomTools } from "./tools";
 
-// A press that moves less than this is a press, not a drag.
 const DRAG_FROM = 4;
 
 const hueOf = (one: Placed) => (one.hue < 0 ? "var(--tisty-accent)" : HUES[one.hue % HUES.length]);
@@ -50,7 +49,6 @@ const lookOf = (one: Placed, chosen: boolean, over: boolean): CSSProperties => (
   boxShadow: chosen || over ? `0 0 0 2px var(--tisty-desk), 0 0 0 4px ${hueOf(one)}` : undefined,
 });
 
-/** A mind map drawn by Tisty, worked like XMind: Enter, Tab, Delete, a double press to rename, a drag to move. */
 export default function IdeaMap({
   mind,
   chosen,
@@ -88,7 +86,6 @@ export default function IdeaMap({
     here.current?.querySelector<HTMLElement>(`[data-idea="${named(chosen)}"]`)?.focus();
   }, [chosen, renaming]);
 
-  // A new idea is named right away, as in any map editor.
   const renameOld = (path: Path | null) => {
     justAdded.current = false;
     setRenaming(path);

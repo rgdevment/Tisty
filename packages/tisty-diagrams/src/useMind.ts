@@ -20,7 +20,6 @@ interface Chosen {
   readonly words: string;
 }
 
-/** The text read as a mind map, while it is one the window can keep; every change is written back into the text. */
 export const useMind = (text: string, setText: (text: string) => void): Minding | null => {
   const mind = useMemo(() => (kindOf(text) === "mindmap" ? readMind(text) : null), [text]);
   const [chosen, setChosen] = useState<Chosen>({ path: [], words: "" });

@@ -4,14 +4,13 @@ import { around, type Rect } from "./graphlayout";
 import { placed, type Spot } from "./places";
 import { classLaid, type Lane, laneHolding, lanesAround, lanesIn } from "./scenes";
 
-/** The namespaces whose place carries a size. */
+/** Only the namespaces whose place carries a size. */
 export const classLanesOf = (diagram: Classes) =>
   lanesIn(
     diagram.groups.map((one) => ({ id: one.id, title: one.id })),
     diagram.places,
   );
 
-/** Every namespace as a lane: at its size when it has one, else around its classes, to drag and size. */
 export const classLanesAround = (diagram: Classes, laid: ReadonlyMap<string, Rect>) =>
   lanesAround(
     diagram.groups.map((one) => ({ id: one.id, title: one.id })),
@@ -26,7 +25,6 @@ const unique = (wanted: string, taken: readonly string[]) => {
   return `${wanted}${n}`;
 };
 
-/** A class moved into a namespace, or out of every one, with its braces and all it says inside them. */
 export const classMovedTo = (
   diagram: Classes,
   name: string,
@@ -81,7 +79,6 @@ export const namespaceAdded = (
   return { body, places, picked: { kind: "class", name } };
 };
 
-/** A namespace renamed where it opens and where it is placed. */
 export const namespaceRenamed = (diagram: Classes, from: string, wanted: string): ClassAltered => {
   const to = plain(wanted);
   const group = diagram.groups.find((one) => one.id === from);
@@ -101,7 +98,6 @@ export const namespaceRenamed = (diagram: Classes, from: string, wanted: string)
   };
 };
 
-/** A namespace moved with every class in it, so they keep their places inside it. */
 export const namespaceMoved = (
   diagram: Classes,
   id: string,
@@ -125,14 +121,12 @@ export const namespaceMoved = (
   return { body: diagram.body, places: placed(shifted, indent, id, box), picked };
 };
 
-/** A namespace's new size, its classes left where they are. */
 export const namespaceResized = (diagram: Classes, id: string, box: Rect): ClassAltered => ({
   body: diagram.body,
   places: placed(diagram.places, indentIn(diagram), id, box),
   picked: { kind: "namespace", name: id },
 });
 
-/** Classes let go in a namespace's lane join it, and let go outside every lane leave theirs. */
 export const reclassed = (
   diagram: Classes,
   at: ReadonlyMap<string, Rect>,
@@ -152,7 +146,6 @@ export const reclassed = (
 
 const LANE_PAD = 24;
 
-/** Every class laid out again by the window, and each package drawn around the classes in it. */
 export const classesRelaid = (diagram: Classes): ClassAltered => {
   const auto = classLaid({ ...diagram, places: [] });
   const indent = indentIn(diagram);
