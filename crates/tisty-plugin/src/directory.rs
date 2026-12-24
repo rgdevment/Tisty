@@ -212,6 +212,10 @@ impl Release {
         if platforms.is_empty() {
             return Err(Refusal::OtherSystem(self.platforms.join(", ")));
         }
+        // Its manifest names it too, and one that names a system unknown here is not read at all.
+        if platforms.len() < self.platforms.len() {
+            return Err(Refusal::BadField("platforms"));
+        }
         let stated = Stated {
             tisty: Some(manifest::tisty(&self.tisty)?),
             platforms,

@@ -94,7 +94,7 @@ fn the_newest_version_that_opens_is_offered_whatever_the_order_they_come_in() {
 
 #[test]
 fn an_older_version_is_offered_when_the_newest_needs_what_this_computer_lacks_and_says_what() {
-    let lacking: [(Changed, Refusal); 6] = [
+    let lacking: [(Changed, Refusal); 7] = [
         (
             |one| one.tisty = ">=1.62.0".to_owned(),
             Refusal::OtherTisty("1.62.0".to_owned()),
@@ -110,6 +110,10 @@ fn an_older_version_is_offered_when_the_newest_needs_what_this_computer_lacks_an
         (
             |one| one.platforms = vec!["android".to_owned()],
             Refusal::OtherSystem("android".to_owned()),
+        ),
+        (
+            |one| one.platforms = ["windows", "android"].map(str::to_owned).to_vec(),
+            Refusal::BadField("platforms"),
         ),
         (
             |one| one.permissions = asking("made.up"),
