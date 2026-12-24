@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import SettingsNav from "../ui/SettingsNav";
 
 const INPUT = /<input\b[\s\S]*?\/>/g;
-const SEARCHES = /type="search"|role="(?:combobox|searchbox)"/;
+const SEARCHES =
+  /type="search"|role="(?:combobox|searchbox)"|(?:aria-label|placeholder)=\{(?:t\("\w*(?:[Ss]earch|[Ff]ind|[Ss]ift)\w*"\)|sought\})/;
 const OVERRIDES = /\b(?:autoCorrect|autoCapitalize|spellCheck)\b/;
 
 const searchInputs = () =>
@@ -25,7 +26,7 @@ describe("a search field is left as typed", () => {
   it("spreads searchField on every search input and overrides none of it", () => {
     const found = searchInputs();
 
-    expect(found.length).toBeGreaterThanOrEqual(11);
+    expect(found.length).toBeGreaterThanOrEqual(17);
     expect(
       found
         .filter(({ tag }) => !tag.includes("{...searchField}") || OVERRIDES.test(tag))
