@@ -638,3 +638,35 @@ fn a_block_titled_as_tisty_is_refused_in_the_manifest_and_in_a_translation() {
         assert!(admitted_titling("Chart", "Grafico", provenance).is_ok());
     }
 }
+
+#[test]
+fn a_license_of_a_later_tisty_says_that_this_one_is_old_and_no_other_does() {
+    let judged = |license: &str, first: &str| {
+        let mut all = contents("kanban-board", "");
+        let said = String::from_utf8(manifest_bytes("kanban-board", ""))
+            .unwrap()
+            .replace(r#""license":"MIT""#, &format!(r#""license":"{license}""#))
+            .replace(">=1.0.0", first);
+        all.insert("manifest.json".to_owned(), said.into_bytes());
+        let here = Here {
+            version: semver::Version::new(1, 61, 0),
+            system: Some(crate::runs::Platform::Windows),
+        };
+        admit_on(
+            &Package::from_contents(all).unwrap(),
+            Provenance::Loose,
+            &here,
+        )
+        .map(|_| ())
+    };
+
+    assert_eq!(
+        judged("0BSD", ">=1.62.0"),
+        Err(Refusal::OtherTisty("1.62.0".to_owned()))
+    );
+    assert_eq!(
+        judged("0BSD", ">=1.61.0"),
+        Err(Refusal::BadLicense("0BSD".to_owned()))
+    );
+    assert_eq!(judged("MIT AND LicenseRef-ART-1.0", ">=1.61.0"), Ok(()));
+}

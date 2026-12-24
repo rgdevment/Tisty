@@ -12,7 +12,7 @@ use crate::documents::{self, DocumentType, SaidDocument};
 use crate::libraries::{self, Bundled, Library, SHARED, SaidBundled};
 use crate::license;
 use crate::permission::{EVENTS, Narrowing, Rule, rule_of};
-use crate::runs::Platform;
+use crate::runs::{Here, Platform, Stated};
 use crate::share;
 use crate::targets;
 use crate::theme::{self, SaidTheme, Theme};
@@ -325,6 +325,21 @@ fn made_for(bytes: &[u8]) -> Result<(), Refusal> {
         Err(why @ (Refusal::ApiAhead(_) | Refusal::ApiMajor(_))) => Err(why),
         _ => Ok(()),
     }
+}
+
+#[derive(Deserialize)]
+struct Since {
+    tisty: String,
+}
+
+/// Read alone, for one under a licence this Tisty does not know: a later one may, and then it is this Tisty that is old.
+pub(crate) fn made_for_a_later_tisty(bytes: &[u8], here: &Here) -> Option<Refusal> {
+    let Since { tisty: said } = serde_json::from_slice(bytes).ok()?;
+    let stated = Stated {
+        tisty: Some(tisty(&said).ok()?),
+        ..Stated::default()
+    };
+    stated.fits(here).err()
 }
 
 #[derive(Deserialize)]

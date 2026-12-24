@@ -395,6 +395,11 @@ test("the manifest takes no less than it did: each field, word, limit and permis
   }
 });
 
+test("a licence Tisty comes to take is no addition, so it asks for no new version", () => {
+  const { breaks, adds } = found(same, (it) => it.words.licenses.push("0BSD"));
+  assert.deepEqual([breaks, adds], [[], []]);
+});
+
 test("what a manifest may say besides is an addition, and says since when", () => {
   const more = (since) => (it) => {
     it.fields.properties.brandNew = { type: "boolean", "x-tisty-since": since };

@@ -4104,10 +4104,7 @@ export type Look = LookChangedArgs;
 
 // The licences a plugin and each library it bundles may be under, as SPDX writes them.
 export type PluginLicense =
-  | "MIT"
-  | "ISC"
-  | "BSD-2-Clause"
-  | "BSD-3-Clause"
+  | `${"MIT" | "ISC" | "BSD-2-Clause" | "BSD-3-Clause"}${"" | " AND LicenseRef-ART-1.0"}`
   | "Apache-2.0"
   | "MPL-2.0"
   | `${"LGPL" | "GPL" | "AGPL"}-3.0${"" | "-only" | "-or-later"}`;
