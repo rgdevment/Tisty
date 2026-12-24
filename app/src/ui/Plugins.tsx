@@ -48,6 +48,10 @@ interface Props {
 
 type PluginCard = "plugins" | "pluginsAdd" | "pluginsCommunity";
 
+// What is said of one goes where it is listed.
+const OTHERS: PluginCard = COMMUNITY_PLUGINS ? "pluginsCommunity" : "plugins";
+const cardOf = (row: Row): PluginCard => (row.official ? "plugins" : OTHERS);
+
 interface Refusal {
   code: string;
   about: string | null;
@@ -135,12 +139,12 @@ export default function Plugins({ tell, fail }: Props) {
       .then(reopened);
   const turn = (row: Row, on: boolean) => {
     const start = () => (row.failed ? pluginsResume() : pluginTurnOn(row.id)).then(reopened);
-    doing("plugins", on ? start() : stop(row.id));
+    doing(cardOf(row), on ? start() : stop(row.id));
   };
   const remove = async (row: Row) => {
     const said = fill("pluginRemoveSure", row.name);
     if (!(await sure(said, { yes: t("pluginRemove"), no: t("cancel") }))) return;
-    doing("plugins", pluginRemove(row.id).then(reopened), fill("pluginRemoved", row.name));
+    doing(OTHERS, pluginRemove(row.id).then(reopened), fill("pluginRemoved", row.name));
   };
   const setAside = (row: Row) =>
     row.official
@@ -198,7 +202,7 @@ export default function Plugins({ tell, fail }: Props) {
           }}
           onInstalled={(name) => {
             setCard(null);
-            doing("plugins", reopened(), fill("pluginInstalled", name));
+            doing(OTHERS, reopened(), fill("pluginInstalled", name));
           }}
         />
       )}

@@ -225,6 +225,12 @@ describe("Settings > Plugins", () => {
     await pick("acme.tidy", "Tidy Helper", "pluginRemove");
     await waitFor(() => expect(called("plugin_remove")).toHaveLength(1));
     expect(called("plugin_remove")[0].args).toEqual({ id: "acme.tidy" });
+    await waitFor(() =>
+      expect(tell).toHaveBeenCalledWith({
+        card: "pluginsCommunity",
+        text: fill("pluginRemoved", "Tidy Helper"),
+      }),
+    );
   });
 
   it("keeps a hidden one out of the list and shows it again, still off", async () => {
@@ -478,7 +484,7 @@ describe("Settings > Plugins", () => {
     await waitFor(() => expect(called("plugins_open")).toHaveLength(PLUGINS ? 1 : 0));
     await waitFor(() =>
       expect(tell).toHaveBeenCalledWith({
-        card: "plugins",
+        card: "pluginsCommunity",
         text: fill("pluginInstalled", "Tidy Helper"),
       }),
     );

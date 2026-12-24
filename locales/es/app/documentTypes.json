@@ -1,6 +1,6 @@
 {
   "docTypes": "Tipos de documento",
-  "docTypesWhy": "Los tipos que declaran tus complementos. Lo que decides aquí vale aunque quites el complemento.",
+  "docTypesWhy": "Los tipos que declaran tus complementos. Lo que decides aquí vale aunque elimines el complemento.",
   "docTypesNone": "Ningún complemento declara tipos de documento.",
   "docTypesFrom": "Se puede decidir desde el {{name}}. Hasta entonces son documentos como cualquier otro.",
   "docTypesBehind": "Decidir espera a que todos tus equipos usen Tisty 1.61 o más nuevo. Todavía con un Tisty anterior: {{name}}.",

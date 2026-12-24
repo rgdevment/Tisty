@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import type { PausedUpdate, Row } from "../api/pluginKeeping";
 import { fill, t, type Word } from "../locales";
+import { OFFICIAL_ICONS } from "../officialIcons";
 import { OFFICIAL_WHY } from "../officialWords";
 import { found, isOn, mayTurn, shutFor } from "../plugins/keeping";
 import Glyph from "./Glyph";
@@ -10,7 +11,10 @@ import PluginMark from "./PluginMark";
 import { Told } from "./PluginStanding";
 import { Knob, mild } from "./Rows";
 
-const ICONS: Readonly<Record<string, string>> = { agents: "robot" };
+const iconOf = (row: Row): string =>
+  (row.official && (OFFICIAL_ICONS as Readonly<Record<string, string>>)[row.id]) ||
+  row.says?.icon ||
+  "puzzle";
 const MENU_WIDE = 210;
 
 export interface Acts {
@@ -72,10 +76,7 @@ function PluginRow({ row, paused, working, still, onTurn, onConfigure, onAway }:
     <li>
       <div data-line="" data-plugin={row.id} className="border-b border-hair py-2.5">
         <div className="flex items-center gap-3">
-          <Glyph
-            name={ICONS[row.id] ?? row.says?.icon ?? "puzzle"}
-            className={`size-4 ${on ? "text-soft" : "text-faint"}`}
-          />
+          <Glyph name={iconOf(row)} className={`size-4 ${on ? "text-soft" : "text-faint"}`} />
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-center gap-x-2 text-[13px] font-medium">
               <span className="min-w-0 [overflow-wrap:anywhere]">{row.name}</span>
