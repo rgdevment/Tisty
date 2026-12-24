@@ -20,9 +20,7 @@ First, see `npm run check` pass.
 1. Publish the plugin in a public repository of yours on GitHub.
 2. Set its `version`, commit, and push a tag named after it: `v1.0.0` for
    `1.0.0`.
-3. Open an issue here that says which plugin it is and what it does. One serves
-   for all its versions, so leave it open.
-4. Open a pull request here that adds or changes two files in
+3. Open a pull request here that adds or changes two files in
    `community-plugins/<account>/<your-id>/`, and touches nothing else. The account
    is the one that owns the repository, yours or an organization's, in lowercase.
    - `manifest.json`, byte for byte the one of that commit.
@@ -34,11 +32,14 @@ First, see `npm run check` pass.
 
      `gh api repos/<owner>/<name> --jq '.id, .owner.id'` tells both numbers, the
      one of the repository and the one of its account.
-5. Add `?template=plugin.md` to the address of the page where you open it, and
-   fill in what it asks, with the number of your issue after `Refs #`.
+4. Add `?template=plugin.md` to the address of the page where you open it, and
+   fill in what it asks.
 
 Title it `chore(plugins): add <your-id> 1.0.0`, and write each commit the same
 way, in one line. One pull request is for one plugin.
+
+It needs no issue. If you are not sure that your plugin fits here, ask first with
+a [question](https://github.com/rgment-dev/Tisty/issues/new?template=question.yml).
 
 ## What happens then
 

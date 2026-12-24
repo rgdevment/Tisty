@@ -429,10 +429,10 @@ test("nothing runs while the switch is off, and what runs with it on is only for
   }
 });
 
-test("the text it is proposed with starts from an issue, as every pull request does", () => {
+test("the text it is proposed with asks for no issue, and closes none", () => {
   const text = readFileSync(new URL("../.github/PULL_REQUEST_TEMPLATE/plugin.md", import.meta.url), "utf8");
-  const { numbers, closes } = linked(text.replace("Refs #", "Refs #12"), "rgment-dev/Tisty");
-  assert.deepEqual([numbers, closes], [[12], []]);
+  assert.doesNotMatch(text, /\brefs?\b|\bissue\b/i);
+  assert.deepEqual(linked(text, "rgment-dev/Tisty").closes, []);
 });
 
 test("no other workflow knows of it, so none does anything else for it", () => {
