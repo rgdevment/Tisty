@@ -412,12 +412,11 @@ pub fn carry_through(
         }
         if giving
             && been_here
-            && guarding::allowed_to_write(&store, device).is_ok()
             && let Some(state) = &said
         {
             let repeated =
                 repeated::never_left(state, aside, |by, task| holds_task(dest, by, task));
-            if !repeated.is_empty() {
+            if !repeated.is_empty() && guarding::allowed_to_write(&store, device).is_ok() {
                 saying(Reached::Repeated(repeated));
                 said = as_told(&store, aside);
             }
