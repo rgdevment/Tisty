@@ -90,6 +90,12 @@ describe.each([
     expect(row("alpha")).toBeTruthy();
   });
 
+  it("says once a view called as its plugin", () => {
+    setOpen([{ ...alpha, name: "View alpha" }]);
+    draw();
+    expect(screen.queryByTitle("View alpha")).toBeTruthy();
+  });
+
   it("hides only the same view id of the plugin that was hidden", () => {
     setOpen([alpha, beta]);
     draw();
@@ -164,6 +170,13 @@ describe("hiddenRows with plugins", () => {
     const key = pluginViewKey("alpha", "main");
     expect(hiddenRows([key], papers, null, [alpha, beta])).toEqual([
       { keys: [key], name: "View alpha · Name alpha" },
+    ]);
+  });
+
+  it("names once a view called as its plugin", () => {
+    const key = pluginViewKey("alpha", "main");
+    expect(hiddenRows([key], papers, null, [{ ...alpha, name: "View alpha" }])).toEqual([
+      { keys: [key], name: "View alpha" },
     ]);
   });
 

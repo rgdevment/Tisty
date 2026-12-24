@@ -2,7 +2,7 @@ import type { PluginView } from "tisty-api";
 import { pluginViewKey, useHidden } from "../hiding";
 import Glyph from "../ui/Glyph";
 import type { Chosen } from "../views";
-import { BRAIN_PLUGIN, type Shown, useHosted } from "./host";
+import { BRAIN_PLUGIN, type Shown, useHosted, viewNames } from "./host";
 import { countSaid, itemOf, shownViewsOf, useItems } from "./items";
 
 type At = { x: number; y: number };
@@ -46,7 +46,7 @@ export default function SidePluginViews({ chosen, onChoose, onMenu, rail = false
           (chosen.named === "plugin" && chosen.plugin === plugin.id && chosen.view === item.id);
         const open = () => onChoose({ named: "plugin", plugin: plugin.id, view: item.id });
         const count = countSaid(itemOf(plugin.id, "view", item.id, items)?.count);
-        const said = [item.title, plugin.name, count].filter(Boolean).join(" · ");
+        const said = [...viewNames(shown), count].filter(Boolean).join(" · ");
         return rail ? (
           <button
             key={`${plugin.id}:${item.id}`}

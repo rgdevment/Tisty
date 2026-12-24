@@ -6,7 +6,7 @@ import { allAhead } from "./ahead";
 import type { Grants, Methods } from "./bridge";
 import { mountPlugin } from "./frame";
 import { handWhile, oneGesture } from "./gesture";
-import { grantsOf, useHosted, viewOf } from "./host";
+import { grantsOf, useHosted, viewNames, viewOf } from "./host";
 import { asksTargets } from "./linkedAsking";
 import { proposes } from "./linkedProposing";
 import { reads } from "./methods";
@@ -159,6 +159,7 @@ export default function PluginStage({
   }, [owner, entry, near, ownHeader, opening]);
 
   if (!shown) return null;
+  const [title, whose] = viewNames(shown);
   return (
     <section aria-label={shown.item.title} className="relative flex h-full min-h-0 flex-col">
       {ownHeader ? (
@@ -166,9 +167,9 @@ export default function PluginStage({
       ) : (
         <header className="flex items-baseline gap-2 px-6 pt-5 pb-3">
           <h1 className="text-[27px] leading-tight font-semibold -tracking-[0.02em] text-ink">
-            {shown.item.title}
+            {title}
           </h1>
-          <span className="text-[12.5px] text-faint">{shown.plugin.name}</span>
+          {whose && <span className="text-[12.5px] text-faint">{whose}</span>}
         </header>
       )}
       <div className="relative min-h-0 flex-1">
