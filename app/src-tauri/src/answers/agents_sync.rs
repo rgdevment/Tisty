@@ -10,6 +10,7 @@ use tisty_core::{Op, State};
 pub(crate) use super::agent_rewrite::{rewritten, rewritten_by};
 use super::agents_gate::gate_of;
 use super::agents_homes::{self, Rooms, cannot, subfolders_made};
+use crate::plugin_native::{AGENTS, went};
 use crate::wiring::agents::{self as places, ASSISTANTS, GLOBAL_FOLDER, Homes, Lead, Placed};
 use crate::wiring::shared_skills;
 use crate::{Answer, Refusal, Session, held, signing};
@@ -783,6 +784,19 @@ fn led_in(
     }
 }
 
+/// Without its plugin Tisty writes in no agent's file, and what it wrote stays as it is.
+pub(crate) fn agents_write(session: &Session) -> bool {
+    !went(&session.paths.plugins(), AGENTS)
+}
+
+// Said rather than skipped where the person asks for a write.
+pub(crate) fn asked_to_write(session: &Session) -> Answer<()> {
+    match agents_write(session) {
+        true => Ok(()),
+        false => Err(Refusal::of("pluginWentAgents")),
+    }
+}
+
 pub(crate) fn round_now(session: &Session, homes: &Homes, ledger: &mut Ledger) -> Rounded {
     round_through(session, homes, ledger, gated(session, ledger))
 }
@@ -825,6 +839,10 @@ fn round_after(
     brought: &[(String, PathBuf)],
     gate: Gate,
 ) -> Rounded {
+    // Skipped whole: a round with nothing let in would take out the hooks and copies that stay.
+    if !agents_write(session) {
+        return Rounded::default();
+    }
     let data = session.paths.data();
     let taken = ledger.taken_all(gate.admitted().iter().map(agents::Admitted::file));
     let let_in = agents_homes::let_in(&gate, ledger);
@@ -1078,6 +1096,9 @@ pub fn consented_here(
     here: &str,
     sync: Option<bool>,
 ) -> Answer<Known> {
+    if sync == Some(true) {
+        asked_to_write(session)?;
+    }
     let mut ledger = Ledger::open(session.paths.data(), here);
     let syncs = sync.unwrap_or(ledger.consented() && ledger.syncs(""));
     ledger.consent(true);
@@ -1121,6 +1142,9 @@ pub fn kept_side(
     at: &str,
     tisty: bool,
 ) -> Answer<Rounded> {
+    if tisty {
+        asked_to_write(session)?;
+    }
     let mut ledger = Ledger::open(session.paths.data(), here);
     let placed = placed_at(session, homes, &ledger, at)?;
     match tisty {
@@ -1171,6 +1195,9 @@ pub fn turned(
     assistant: Option<&str>,
     on: bool,
 ) -> Answer<Rounded> {
+    if on {
+        asked_to_write(session)?;
+    }
     let mut ledger = Ledger::open(session.paths.data(), here);
     match assistant {
         Some(id) => ledger.turn(id, on),
@@ -1272,6 +1299,7 @@ pub fn emptied(session: &mut Session, homes: &Homes, here: &str) -> Answer<bool>
 }
 
 pub fn led_again(session: &Session, homes: &Homes, here: &str) -> Answer<Rounded> {
+    asked_to_write(session)?;
     let data = session.paths.data();
     let mut ledger = Ledger::open(data, here);
     let placed = places::targets(homes, &gated(session, &ledger), &ledger);
@@ -1418,6 +1446,9 @@ pub fn agents_round(session: tauri::State<'_, Mutex<Session>>) -> Answer<Rounded
 }
 
 pub(crate) fn round_here(session: &mut Session, homes: &Homes, here: &str) -> Answer<Rounded> {
+    if !agents_write(session) {
+        return Ok(Rounded::default());
+    }
     joined_here(session)?;
     untagged(session);
     uncarded_let_go(session)?;

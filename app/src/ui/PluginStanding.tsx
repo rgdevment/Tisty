@@ -7,7 +7,7 @@ interface Props {
   readonly paused: PausedUpdate | null;
 }
 
-function Told({ state, urgent, why }: Shut) {
+export function Told({ state, urgent, why }: Shut) {
   const tone = urgent ? "text-urgent" : "text-hue-amber";
   return (
     <span role="status" className="mt-1 block text-[11.5px] leading-relaxed text-soft">

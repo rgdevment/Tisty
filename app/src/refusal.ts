@@ -63,6 +63,7 @@ const KNOWN = [
   "agentHookOriginalChanged",
   "agentNoConsent",
   "agentOff",
+  "pluginWentAgents",
   "agentHeld",
   "agentDocChanged",
   "agentFileChangedSince",

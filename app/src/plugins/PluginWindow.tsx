@@ -125,7 +125,7 @@ export default function PluginWindow({ id, permission }: Props) {
   };
 
   const remove = async () => {
-    if (await sure(fill("pluginRemoveSure", name)))
+    if (await sure(fill("pluginRemoveSure", name), { yes: t("pluginRemove"), no: t("cancel") }))
       doing(pluginRemove(id), fill("pluginRemoved", name));
   };
 
@@ -167,21 +167,23 @@ export default function PluginWindow({ id, permission }: Props) {
             }
           />
           <PluginSystem id={id} from={kept} onFailed={failed} />
-          <Zone>
-            <div className="flex items-center gap-4 py-2.5">
-              <span className="min-w-0 flex-1 text-[12.5px] leading-snug text-faint">
-                {t("pluginRemoveWhy")}
-              </span>
-              <button
-                type="button"
-                onClick={() => void remove()}
-                disabled={working}
-                className={`shrink-0 ${risky}`}
-              >
-                {t("pluginRemove")}
-              </button>
-            </div>
-          </Zone>
+          {!kept.row.official && (
+            <Zone>
+              <div className="flex items-center gap-4 py-2.5">
+                <span className="min-w-0 flex-1 text-[12.5px] leading-snug text-faint">
+                  {t("pluginRemoveWhy")}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void remove()}
+                  disabled={working}
+                  className={`shrink-0 ${risky}`}
+                >
+                  {t("pluginRemove")}
+                </button>
+              </div>
+            </Zone>
+          )}
         </div>
       )}
       {note && (

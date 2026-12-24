@@ -12,6 +12,7 @@ import {
 import type { Filed, Folded, Papers } from "../core";
 import { AGENTS, hide, isHidden, showAll } from "../hiding";
 import { adopt } from "../locales";
+import { tellWent } from "../plugins/went";
 import AgentsKeeper, { AGENTS_CHANGED, askAgents } from "../ui/AgentsKeeper";
 
 const ipc = vi.hoisted(() => ({
@@ -81,6 +82,7 @@ const look = (more: Partial<AgentsLook> = {}): AgentsLook => ({
 });
 
 beforeEach(() => {
+  tellWent([]);
   adopt("es");
   ipc.calls = [];
   ipc.answer = (cmd) => {
@@ -104,6 +106,26 @@ describe("the keeper of AGENTS", () => {
     desk.here = "claude";
     render(<AgentsKeeper />);
     await screen.findByText("Tus agentes, en un solo lugar");
+  });
+
+  it("asks and rounds nothing while the person has Agents off, and does both once it is back", async () => {
+    ipc.answer = (cmd) =>
+      cmd === "agents_look"
+        ? Promise.resolve(look({ docs: 0, consented: false, asks: true }))
+        : Promise.resolve({ told: [], both: [], loose: [], unled: [] });
+    tellWent(["agents"]);
+    desk.papers = { folders: agents, docs: [doc("x", "claude")] };
+    desk.here = "claude";
+    const { rerender } = render(<AgentsKeeper />);
+    desk.papers = { folders: agents, docs: [] };
+    rerender(<AgentsKeeper />);
+    await act(() => new Promise((done) => setTimeout(done, 1000)));
+    expect(["agents_look", "agents_round", "agents_empty"].flatMap(sent)).toEqual([]);
+    expect(sent("agents_tisty_round")).toHaveLength(1);
+
+    act(() => tellWent([]));
+    await waitFor(() => expect(sent("agents_look")).toHaveLength(1));
+    await waitFor(() => expect(sent("agents_round")).toHaveLength(1), { timeout: 2000 });
   });
 
   it("does not ask when this computer said yes and AGENTS holds documents", async () => {

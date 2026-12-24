@@ -29,7 +29,11 @@ use crate::{Answer, Refusal, Session, elsewhere, held};
 #[path = "plugins_asked.rs"]
 mod asked;
 pub use asked::{Asked, key_of};
-use asked::{asked, chosen_as, granted, offered};
+use asked::{asked, chosen_as, offered};
+#[path = "plugins_rows.rs"]
+mod rows;
+pub use rows::Row;
+use rows::{row_of, says_of};
 
 const MOST_FILES: usize = 2_000;
 const MOST_BYTES: u64 = 64 * 1024 * 1024;
@@ -75,6 +79,7 @@ pub struct Card {
     pub name: String,
     pub version: String,
     pub description: String,
+    pub author: String,
     pub provenance: &'static str,
     pub official: bool,
     pub required: Vec<Asked>,
@@ -121,33 +126,6 @@ pub enum Looked {
         code: &'static str,
         about: Option<String>,
     },
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Row {
-    id: String,
-    name: String,
-    version: String,
-    provenance: &'static str,
-    official: bool,
-    standing: &'static str,
-    why: Option<&'static str>,
-    about: Option<String>,
-    repository: Option<String>,
-    failed: bool,
-    stopped: bool,
-    turned_off: bool,
-    withdrawn: Option<Withdrawn>,
-    granted: Vec<Asked>,
-    off: Vec<Asked>,
-}
-
-/// What the directory said when it withdrew the version installed.
-#[derive(Serialize)]
-pub struct Withdrawn {
-    reason: tisty_plugin::directory::Reason,
-    why: String,
 }
 
 /// Two starts in a row failed, so community plugins wait; the one being loaded then goes by its name.
@@ -420,12 +398,27 @@ fn unwrapped(mut contents: BTreeMap<String, Vec<u8>>) -> BTreeMap<String, Vec<u8
 }
 
 fn looked_at(at: &Path, community: bool, cache: &Path) -> (Looked, Option<Judged>) {
+    looked_trusting(at, community, cache, Keyring::at(cache).trust())
+}
+
+fn looked_trusting(
+    at: &Path,
+    community: bool,
+    cache: &Path,
+    trust: Trust<'_>,
+) -> (Looked, Option<Judged>) {
     let mut judged = None;
-    let looked = judging(at, community, cache, &mut judged);
+    let looked = judging(at, community, cache, trust, &mut judged);
     (looked, judged)
 }
 
-fn judging(at: &Path, community: bool, cache: &Path, judged: &mut Option<Judged>) -> Looked {
+fn judging(
+    at: &Path,
+    community: bool,
+    cache: &Path,
+    trust: Trust<'_>,
+    judged: &mut Option<Judged>,
+) -> Looked {
     let folder = (!at.is_file()).then_some(at);
     let read = match folder {
         Some(folder) => read_folder(folder).map(|found| {
@@ -443,7 +436,7 @@ fn judging(at: &Path, community: bool, cache: &Path, judged: &mut Option<Judged>
     let looking = LookingAt {
         seal: None,
         list: None,
-        trust: Trust { keys: None, now: 0 },
+        trust,
         expected: None,
         community,
         cache,
@@ -471,6 +464,7 @@ fn card_of(admission: &Admission) -> Card {
         name: manifest.name.clone(),
         version: manifest.version.to_string(),
         description: manifest.description.clone(),
+        author: manifest.author.name.clone(),
         provenance: provenance_name(admission.provenance()),
         official,
         required: admission.required().map(asked).collect(),
@@ -566,6 +560,8 @@ pub struct Marked {
     taken: Vec<String>,
     accepted: Vec<String>,
     within: BTreeMap<String, String>,
+    #[serde(default)]
+    unverified: bool,
 }
 
 fn grants_of(admission: &Admission, keys: &[String]) -> Answer<Vec<Grant>> {
@@ -664,10 +660,7 @@ fn taken_back(record: &Installed, judged: &Judged, keyring: &Keyring) -> bool {
         keys: held.keys,
         prints: &[],
     };
-    judged
-        .backing
-        .as_ref()
-        .is_some_and(|kept| !backs(record, &judged.package, Some(kept), &against))
+    !backs(record, &judged.package, judged.backing.as_ref(), &against)
 }
 
 fn written(cache: &Path, record: &Installed, judged: &Judged) -> std::io::Result<()> {
@@ -730,7 +723,10 @@ pub async fn plugin_install(
         }
     };
     if taken_back(&record, &judged, &Keyring::at(&cache)) {
-        return Err(Refusal::of("sealRevoked"));
+        return Err(Refusal::of(match judged.backing {
+            Some(_) => "sealRevoked",
+            None => "sealTakenBack",
+        }));
     }
     let id = record.id.clone();
     let unmarked = cache.clone();
@@ -902,83 +898,11 @@ fn chosen_record(
         &installed(cache),
     )
     .map_err(|why| told(&why))?;
+    if admission.provenance() == Provenance::Loose && !marked.unverified {
+        return Err(Refusal::of("unverified"));
+    }
     narrowed(&mut record, &marked.within, state)?;
     Ok(record)
-}
-
-fn standing(
-    record: &Installed,
-    community: bool,
-    safe: bool,
-    backed: bool,
-) -> (&'static str, Option<&'static str>, Option<String>) {
-    let own = record.standing(SERVED);
-    if let Standing::Disabled(why) = own {
-        let (why, about) = code(&why);
-        return ("disabled", Some(why), about);
-    }
-    if !backed {
-        return ("disabled", Some(UNBACKED), None);
-    }
-    if !record.is_official() && !community {
-        return ("off", Some("communityOff"), None);
-    }
-    if safe && !record.is_official() {
-        return ("safe", Some("safeStart"), None);
-    }
-    if let Standing::Short(_) = own {
-        return ("short", None, None);
-    }
-    ("ready", None, None)
-}
-
-fn row_of(
-    cache: &Path,
-    record: &Installed,
-    community: bool,
-    launches: &tisty_plugin::safe::Launches,
-    health: &tisty_plugin::health::Marks,
-    backed: bool,
-    locales: &Locales,
-) -> Row {
-    let (standing, why, about) =
-        match standing(record, community, launches.safe().is_some(), backed) {
-            // Nothing backs what this Tisty cannot read either, and then nobody touched it: its author has to catch up.
-            said @ (_, Some(UNBACKED), _) => {
-                tisty_plugin::approved::refused(cache, record).map_or(said, |refused| {
-                    let (why, about) = code(&refused);
-                    ("disabled", Some(why), about)
-                })
-            }
-            said => said,
-        };
-    let wont_open = standing == "disabled" && why != Some(UNBACKED) && !record.is_official();
-    Row {
-        id: record.id.clone(),
-        name: record.name.clone(),
-        version: record.version.clone(),
-        provenance: provenance_name(record.provenance),
-        official: record.is_official() && backed,
-        standing,
-        why,
-        about,
-        repository: wont_open
-            .then(|| tisty_plugin::approved::repository(cache, record))
-            .flatten(),
-        failed: launches.failed(&record.id),
-        stopped: health.stopped(&record.id).is_some(),
-        turned_off: is_turned_off(cache, &record.id),
-        withdrawn: health.withdrawn(record).map(|one| Withdrawn {
-            reason: one.reason,
-            why: one.why.clone(),
-        }),
-        granted: record.granted.iter().map(granted).collect(),
-        off: record
-            .off()
-            .into_iter()
-            .map(|one| offered(one, &record.stated, locales))
-            .collect(),
-    }
 }
 
 #[derive(Serialize)]
@@ -1040,6 +964,13 @@ pub fn plugins_listed(
         let now = held(&session);
         (now.paths.plugins(), community_on(&now))
     };
+    let (tongue, config) = {
+        let now = held(&session);
+        (
+            crate::native::lang(now.locale.as_deref()),
+            now.config.clone(),
+        )
+    };
     let launches = crate::plugin_launch::read(&cache);
     let safe = launches.safe();
     let health = crate::plugin_health::marks(&cache);
@@ -1051,6 +982,8 @@ pub fn plugins_listed(
             let (record, backed) = judged_now(&cache, record, &backs, waits).ok()?;
             Some(Row {
                 name: name_of(&app, &session, &record),
+                hidden: crate::plugin_health::hidden(&config, &record.id),
+                says: backed.then(|| says_of(&cache, &record, tongue)).flatten(),
                 ..row_of(
                     &cache,
                     &record,

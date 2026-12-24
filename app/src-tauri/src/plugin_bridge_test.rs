@@ -2385,16 +2385,6 @@ fn wsl_list_with_the_grant_plans_the_distros() {
     );
 }
 
-#[test]
-fn wsl_list_granted_above_the_ceiling_is_denied() {
-    let state = State::default();
-    let record = holding(vec![grant("platform.wsl", Reach::Everything)]);
-    assert!(matches!(
-        plan(&state, &record, Method::PlatformListWsl, &json!({})),
-        Err(Refused::Lacks(_))
-    ));
-}
-
 fn linked_holder(provenance: Provenance, approved: &[&str]) -> Installed {
     let mut record = holding(vec![grant("linked.read", Reach::Everything)]);
     record.provenance = provenance;
@@ -2414,23 +2404,14 @@ fn linked_methods_without_the_grant_are_denied() {
 }
 
 #[test]
-fn linked_methods_granted_above_the_ceiling_are_denied() {
+fn linked_methods_with_the_grant_are_planned() {
     let state = State::default();
-    for provenance in [Provenance::Loose, Provenance::Listed] {
-        let record = linked_holder(provenance, &["{home}/a/**"]);
-        for method in [Method::LinkedList, Method::LinkedGet] {
-            assert!(matches!(
-                plan(&state, &record, method, &json!({"path": "a"})),
-                Err(Refused::Lacks(_))
-            ));
-        }
-    }
-}
-
-#[test]
-fn linked_methods_with_the_grant_and_a_reviewed_plugin_are_planned() {
-    let state = State::default();
-    for provenance in [Provenance::Reviewed, Provenance::ReviewedToChangeTisty] {
+    for provenance in [
+        Provenance::Loose,
+        Provenance::Listed,
+        Provenance::Reviewed,
+        Provenance::ReviewedToChangeTisty,
+    ] {
         let record = linked_holder(provenance, &["{home}/a/**"]);
         assert!(matches!(
             plan(&state, &record, Method::LinkedList, &json!({})),
@@ -3363,22 +3344,10 @@ fn each_method_is_denied_without_its_own_permission_whatever_else_was_approved()
 }
 
 #[test]
-fn a_permission_the_seal_does_not_allow_admits_no_method() {
-    let tmp = room();
-    let session = opened_session(tmp.path());
-    let mut record = all_but(None);
-    record.provenance = Provenance::Loose;
+fn no_method_opens_with_a_permission_that_changes_tisty() {
     for (name, method) in tisty_plugin::bridge::METHODS {
         let rule = tisty_plugin::permission::rule_of(method.permission()).unwrap();
-        if record.provenance.allows(rule) {
-            continue;
-        }
-        let said = call_until(&session, &record, *method, &json!({}), &|| false);
-        assert_eq!(
-            said.map_err(|fault| fault.why),
-            Err(Refused::Denied),
-            "{name}"
-        );
+        assert!(!rule.changes_tisty, "{name}");
     }
 }
 

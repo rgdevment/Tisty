@@ -29,8 +29,11 @@ export default function PluginSheets({ fail }: { fail: (word?: Heard) => void })
       <p className="mb-2 text-[12.5px] leading-snug text-faint">{t("pluginSheetsWhy")}</p>
       <ul className="border-t border-hair">
         {ways.map((way) => (
-          <li key={way.kind} className="border-b border-hair py-2.5">
-            <label className="flex items-center gap-4 text-[13px] font-medium">
+          <li key={way.kind}>
+            <label
+              data-line=""
+              className="flex items-center gap-4 border-b border-hair py-2.5 text-[13px] font-medium"
+            >
               <span className="min-w-0 flex-1">{kindNamed(way.kind)}</span>
               <select
                 value={way.plugin ?? COMMON}

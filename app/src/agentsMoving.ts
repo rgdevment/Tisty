@@ -1,5 +1,6 @@
 import { agentsMoving, type Moving, type Scope } from "./api/linkedFiles";
 import { fill, t } from "./locales";
+import { hasWent } from "./plugins/went";
 import { sure } from "./sure";
 
 export { agentsMoving, type Moving } from "./api/linkedFiles";
@@ -55,6 +56,7 @@ export const movingAllowed = async (
   id: string,
   to: string | undefined,
 ): Promise<boolean> => {
+  if (hasWent("agents")) return true;
   const moving = await agentsMoving(kind, id, to);
   if (!moving) return true;
   return sure(movingSaid(moving), { yes: t("agentsMoveYes"), no: t("cancel") });

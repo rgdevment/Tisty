@@ -236,13 +236,10 @@ fn without_the_permission_the_words_stay() {
 }
 
 #[test]
-fn a_permission_above_what_its_provenance_allows_does_not_count() {
+fn a_loose_plugin_allowed_to_capture_takes_the_words() {
     let record = holding(Provenance::Loose, vec![grant(PERMISSION)]);
 
-    assert_eq!(
-        taking(&record, &[mode("note", None)], "note", "hello"),
-        Err(Kept::Denied)
-    );
+    assert!(taking(&record, &[mode("note", None)], "note", "hello").is_ok());
 }
 
 #[test]

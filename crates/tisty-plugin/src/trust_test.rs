@@ -166,13 +166,18 @@ fn a_seal_that_cannot_be_read_never_passes_for_none() {
 }
 
 #[test]
-fn what_each_provenance_allows_follows_the_class_ceiling() {
+fn only_a_review_to_change_tisty_lets_a_plugin_change_it() {
     let rule = |id| crate::permission::rule_of(id).unwrap();
 
     assert!(Provenance::Loose.allows(rule("tasks.write")));
-    assert!(!Provenance::Loose.allows(rule("network.fetch")));
+    assert!(Provenance::Loose.allows(rule("network.fetch")));
+    assert!(Provenance::Loose.allows(rule("processes.run")));
+    assert!(!Provenance::Loose.allows(rule("docs.protect")));
+    assert!(!Provenance::Loose.allows(rule("settings.tisty")));
     assert!(Provenance::Listed.allows(rule("network.fetch")));
-    assert!(!Provenance::Listed.allows(rule("mcp.guard")));
+    assert!(Provenance::Listed.allows(rule("mcp.guard")));
+    assert!(!Provenance::Listed.allows(rule("docs.protect")));
+    assert!(!Provenance::Listed.allows(rule("settings.tisty")));
     assert!(Provenance::Reviewed.allows(rule("mcp.guard")));
     assert!(!Provenance::Reviewed.allows(rule("docs.protect")));
     assert!(Provenance::ReviewedToChangeTisty.allows(rule("docs.protect")));
@@ -191,8 +196,11 @@ fn a_package_taken_back_is_refused_though_the_key_that_sealed_it_goes_on() {
         now: NOW,
     };
 
-    assert_eq!(
-        vouched(&kanban(), Some(&seal("listed")), trust),
-        Err(Refusal::Seal(SealFault::TakenBack))
-    );
+    for sealed in [Some(seal("listed")), None] {
+        assert_eq!(
+            vouched(&kanban(), sealed.as_deref(), trust),
+            Err(Refusal::Seal(SealFault::TakenBack)),
+            "leaving its seal out does not bring it back"
+        );
+    }
 }

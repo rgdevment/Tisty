@@ -95,6 +95,7 @@ describe("the install dialog and what a sheet may send out", () => {
     name: "Acme Diary",
     version: "1.0.0",
     description: "A diary.",
+    author: "Ana Rojas",
     provenance: "listed",
     official: false,
     required: [sheets()],
