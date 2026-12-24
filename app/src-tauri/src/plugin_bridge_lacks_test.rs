@@ -614,3 +614,24 @@ fn a_second_permission_can_still_be_asked_for_only_while_it_is_turned_off() {
         );
     }
 }
+
+#[test]
+fn a_denial_always_comes_with_what_is_lacking() {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut read = 0;
+    for entry in std::fs::read_dir(src).unwrap().map(Result::unwrap) {
+        let name = entry.file_name().into_string().unwrap();
+        if !name.starts_with("plugin_") || name.ends_with("_test.rs") {
+            continue;
+        }
+        let Ok(text) = std::fs::read_to_string(entry.path()) else {
+            continue;
+        };
+        read += 1;
+        assert!(
+            !text.contains("Refused::Denied"),
+            "{name} denies without naming the permission: answer with lacks::of"
+        );
+    }
+    assert!(read > 20);
+}

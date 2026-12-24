@@ -607,3 +607,17 @@ fn the_script_in_every_frame_names_the_window_its_port_is_for() {
     assert!(said.contains("postMessage('tisty-keys', 'tauri://localhost', [port2])"));
     assert!(!said.contains(WINDOW));
 }
+
+#[test]
+fn a_window_that_could_not_hold_its_frames_is_served_no_plugin() {
+    let (_dir, live) = package();
+    let asked = ask(Method::GET, "/demo/index.html");
+    let status = |window: &str| serve_in(window, &live, &Shelf::EMPTY, &asked).status();
+
+    assert_eq!(status("main"), StatusCode::NOT_FOUND);
+    live.guards("main", true);
+    assert_eq!(status("main"), StatusCode::OK);
+    assert_eq!(status("paper-1"), StatusCode::NOT_FOUND);
+    live.guards("main", false);
+    assert_eq!(status("main"), StatusCode::NOT_FOUND);
+}

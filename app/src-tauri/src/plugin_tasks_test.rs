@@ -125,8 +125,15 @@ fn run(state: &mut State, method: Method, args: Value) -> Planned {
     said
 }
 
-fn made_by_the_plugin(state: &mut State, args: Value) -> TaskId {
-    run(state, Method::TasksCreate, args).named
+fn made_for_the_agents(state: &mut State, args: Value) -> TaskId {
+    let mut planned = plan(state, &writer(), Method::TasksCreate, args).unwrap();
+    for op in &mut planned.ops {
+        if let Op::TaskAdd { d, .. } = op {
+            d.for_person = false;
+        }
+        put(state, &agent(), op.clone());
+    }
+    planned.named
 }
 
 fn day_of(spec: &DateSpec) -> String {
@@ -265,7 +272,7 @@ fn no_bridge_method_closes_or_deletes_a_task() {
     );
 
     let mut state = seated();
-    let own = made_by_the_plugin(&mut state, json!({"title": "water the plants"}));
+    let own = made_for_the_agents(&mut state, json!({"title": "water the plants"}));
     let step = step_in(&mut state, &agent(), own, "fill the can");
     let id = own.to_string();
     let every_ask = [
@@ -419,7 +426,7 @@ fn the_list_the_person_chose_narrows_a_wider_reach() {
 }
 
 #[test]
-fn an_archived_list_is_denied_and_an_unknown_one_is_invalid() {
+fn an_archived_list_and_an_unknown_one_are_denied_and_what_is_no_id_is_invalid() {
     let mut state = seated();
     let old = list(&mut state, "Old");
     put(&mut state, &person(), Op::ListArchive { id: old });
@@ -482,16 +489,65 @@ fn a_closed_task_is_locked_and_a_hidden_dropped_or_unknown_one_is_missing() {
 }
 
 #[test]
-fn on_a_task_the_plugin_created_the_whole_contract_works() {
+fn a_task_the_plugin_creates_is_the_persons_and_takes_only_its_notes() {
     let mut state = seated();
     let home = list(&mut state, "Home");
-    let errands = list(&mut state, "Errands");
     let made = run(
         &mut state,
         Method::TasksCreate,
-        json!({"title": "  plan the trip  ", "list": home.to_string(), "steps": ["book", "pack"]}),
+        json!({"title": "plan the trip", "list": home.to_string(), "steps": ["book"], "day": "2026-12-24"}),
     );
     let id = made.named;
+    let task = &state.tasks[&id];
+    assert!(!state.agents_own(task));
+    assert_eq!((task.list, task.steps.len()), (Some(home), 1));
+    let step = task.steps[0].id.to_string();
+
+    for (method, args) in [
+        (
+            Method::TasksUpdate,
+            json!({"id": id.to_string(), "title": "x"}),
+        ),
+        (
+            Method::TasksUpdate,
+            json!({"id": id.to_string(), "day": "2026-12-25"}),
+        ),
+        (
+            Method::TasksUpdate,
+            json!({"id": id.to_string(), "deadline": null, "day": null}),
+        ),
+        (
+            Method::TasksUpdateSteps,
+            json!({"task": id.to_string(), "add": ["pay"]}),
+        ),
+        (
+            Method::TasksUpdateSteps,
+            json!({"task": id.to_string(), "tick": [step]}),
+        ),
+    ] {
+        assert_eq!(
+            refused(&state, &writer(), method, args.clone()),
+            Some(Refused::Unfit),
+            "{args}"
+        );
+    }
+    let note = json!({"task": id.to_string(), "text": "tickets are on sale"});
+    run(&mut state, Method::TasksAddNote, note);
+    assert_eq!(
+        state.tasks[&id].log.last().unwrap().body,
+        "tickets are on sale"
+    );
+}
+
+#[test]
+fn on_a_task_the_agents_own_the_whole_contract_works() {
+    let mut state = seated();
+    let home = list(&mut state, "Home");
+    let errands = list(&mut state, "Errands");
+    let id = made_for_the_agents(
+        &mut state,
+        json!({"title": "  plan the trip  ", "list": home.to_string(), "steps": ["book", "pack"]}),
+    );
     let key = id.to_string();
     let task = &state.tasks[&id];
     assert_eq!(task.title, "plan the trip");
@@ -564,7 +620,7 @@ fn on_a_task_the_plugin_created_the_whole_contract_works() {
 fn a_null_day_clears_it_and_asking_for_the_list_and_title_it_has_plans_nothing() {
     let mut state = seated();
     let home = list(&mut state, "Home");
-    let id = made_by_the_plugin(
+    let id = made_for_the_agents(
         &mut state,
         json!({"title": "water", "list": home.to_string()}),
     );
@@ -604,7 +660,7 @@ fn a_null_day_clears_it_and_asking_for_the_list_and_title_it_has_plans_nothing()
 fn asking_for_the_list_it_has_with_a_new_title_plans_the_title_alone() {
     let mut state = seated();
     let home = list(&mut state, "Home");
-    let id = made_by_the_plugin(
+    let id = made_for_the_agents(
         &mut state,
         json!({"title": "water", "list": home.to_string()}),
     );
@@ -660,7 +716,7 @@ fn bad_input_to_create_is_invalid() {
 #[test]
 fn bad_input_to_update_steps_and_note_is_invalid() {
     let mut state = seated();
-    let id = made_by_the_plugin(&mut state, json!({"title": "water", "steps": ["fill"]}));
+    let id = made_for_the_agents(&mut state, json!({"title": "water", "steps": ["fill"]}));
     let known = id.to_string();
     let too_long = "x".repeat(LONGEST_NOTE + 1);
 
@@ -801,16 +857,18 @@ fn asking_for_what_a_task_already_says_answers_its_id_writes_nothing_and_tells_n
         let plan = planned(&state, &record, Some(&agent()), method, &args).unwrap();
         written(&paths, &agent(), &record, plan).unwrap()
     };
-    let made = asked(
-        Method::TasksCreate,
-        json!({"title": "water", "list": home.to_string(), "day": "2026-12-24"}),
-    );
+    let own = Ulid::generate();
+    let mut d = TaskAdd::new("water", "a0");
+    d.list = Some(home);
+    Store::open(paths.store(), agent())
+        .unwrap()
+        .append(Op::TaskAdd { id: own, d })
+        .unwrap();
+    let says = json!({"id": own.to_string(), "title": "water", "list": home.to_string(), "day": "2026-12-24"});
+    let made = asked(Method::TasksUpdate, says.clone());
     let before = replayed(&paths).1.len();
 
-    let same = asked(
-        Method::TasksUpdate,
-        json!({"id": made.said["id"], "title": "water", "list": home.to_string(), "day": "2026-12-24"}),
-    );
+    let same = asked(Method::TasksUpdate, says);
 
     assert!(made.told.is_some());
     assert_eq!(same.told, None);
@@ -838,6 +896,10 @@ fn a_task_created_through_the_store_replays_with_its_steps_in_the_list() {
     assert_eq!(task.created_by.as_ref(), Some(&agent()));
     let texts: Vec<&str> = task.steps.iter().map(|one| one.text.as_str()).collect();
     assert_eq!(texts, ["book", "pack"]);
+    assert!(
+        !state.agents_own(task),
+        "the signature takes it from nobody"
+    );
     let ours: Vec<&Event> = events
         .iter()
         .filter(|one| one.device == agent() && one.entity_id() == Some(id))
@@ -872,7 +934,7 @@ fn a_tick_on_the_persons_task_never_reaches_the_store() {
 #[test]
 fn a_task_already_said_done_takes_a_note_or_a_day_and_nothing_else() {
     let mut state = seated();
-    let task = made_by_the_plugin(&mut state, json!({"title": "ship it", "steps": ["pack"]}));
+    let task = made_for_the_agents(&mut state, json!({"title": "ship it", "steps": ["pack"]}));
     let step = state.tasks[&task].steps[0].id;
     put(
         &mut state,
@@ -921,7 +983,7 @@ fn a_task_already_said_done_takes_a_note_or_a_day_and_nothing_else() {
 #[test]
 fn control_characters_are_invalid_everywhere_and_a_new_line_or_tab_is_not() {
     let mut state = seated();
-    let task = made_by_the_plugin(&mut state, json!({"title": "plain"}));
+    let task = made_for_the_agents(&mut state, json!({"title": "plain"}));
     let id = task.to_string();
 
     for said in ["a\u{1b}[2Jb", "a\u{0}b", "a\rb", "a\u{9b}b"] {
@@ -951,15 +1013,15 @@ fn floating_at(text: &str) -> DateSpec {
 fn tasks_create_takes_a_day_a_deadline_and_an_hour() {
     let mut state = seated();
 
-    let dated = made_by_the_plugin(
+    let dated = made_for_the_agents(
         &mut state,
         json!({"title": "a", "day": "2026-12-24", "deadline": "2026-12-31"}),
     );
-    let hours = made_by_the_plugin(
+    let hours = made_for_the_agents(
         &mut state,
         json!({"title": "b", "day": "2026-12-24T09:30", "deadline": "2026-12-31T18:00"}),
     );
-    let bare = made_by_the_plugin(&mut state, json!({"title": "c"}));
+    let bare = made_for_the_agents(&mut state, json!({"title": "c"}));
 
     let task = &state.tasks[&dated];
     assert!(!task.date.as_ref().unwrap().has_time);
@@ -1007,7 +1069,7 @@ fn tasks_create_with_a_bad_day_is_invalid() {
 #[test]
 fn tasks_update_sets_an_hour_changes_a_day_and_null_clears_it() {
     let mut state = seated();
-    let id = made_by_the_plugin(&mut state, json!({"title": "t", "day": "2026-12-24"}));
+    let id = made_for_the_agents(&mut state, json!({"title": "t", "day": "2026-12-24"}));
     let key = id.to_string();
 
     run(
@@ -1047,7 +1109,7 @@ fn tasks_update_sets_an_hour_changes_a_day_and_null_clears_it() {
 #[test]
 fn tasks_update_with_a_bad_day_is_invalid_and_plans_nothing() {
     let mut state = seated();
-    let id = made_by_the_plugin(&mut state, json!({"title": "t"}));
+    let id = made_for_the_agents(&mut state, json!({"title": "t"}));
 
     for bad in [
         json!("soon"),
@@ -1069,7 +1131,7 @@ fn tasks_update_with_a_bad_day_is_invalid_and_plans_nothing() {
 #[test]
 fn sending_back_what_tasks_get_told_writes_no_change_to_the_date() {
     let mut state = seated();
-    let id = made_by_the_plugin(&mut state, json!({"title": "t"}));
+    let id = made_for_the_agents(&mut state, json!({"title": "t"}));
     let tokyo = DateSpec::fixed("2026-12-21T09:30:00".parse().unwrap(), "Asia/Tokyo");
     let specs = [
         DateSpec::all_day("2026-12-24".parse().unwrap(), "America/Santiago"),
@@ -1103,7 +1165,7 @@ fn sending_back_what_tasks_get_told_writes_no_change_to_the_date() {
 #[test]
 fn sending_a_different_hour_than_told_writes_the_change() {
     let mut state = seated();
-    let id = made_by_the_plugin(&mut state, json!({"title": "t"}));
+    let id = made_for_the_agents(&mut state, json!({"title": "t"}));
     let tokyo = DateSpec::fixed("2026-12-21T09:30:00".parse().unwrap(), "Asia/Tokyo");
     let patch = TaskPatch {
         date: Some(Some(tokyo)),
@@ -1152,7 +1214,7 @@ fn fault_of(state: &State, record: &Installed, method: Method, args: Value) -> F
 #[test]
 fn an_optional_argument_said_as_null_is_refused_by_name() {
     let mut state = seated();
-    let id = made_by_the_plugin(&mut state, json!({"title": "t"})).to_string();
+    let id = made_for_the_agents(&mut state, json!({"title": "t"})).to_string();
 
     for field in ["list", "steps", "day", "deadline"] {
         let mut args = json!({"title": "x"});
@@ -1175,7 +1237,7 @@ fn an_optional_argument_said_as_null_is_refused_by_name() {
 #[test]
 fn every_write_names_the_argument_of_the_wrong_type() {
     let mut state = seated();
-    let id = made_by_the_plugin(&mut state, json!({"title": "t"})).to_string();
+    let id = made_for_the_agents(&mut state, json!({"title": "t"})).to_string();
     let writes: [(Method, Value, &[&str]); 4] = [
         (
             Method::TasksCreate,
@@ -1217,7 +1279,7 @@ fn every_write_names_the_argument_of_the_wrong_type() {
 #[test]
 fn no_write_takes_an_argument_it_does_not_know() {
     let mut state = seated();
-    let id = made_by_the_plugin(&mut state, json!({"title": "t"})).to_string();
+    let id = made_for_the_agents(&mut state, json!({"title": "t"})).to_string();
 
     for (method, args) in [
         (Method::TasksCreate, json!({"title": "x", "body": "y"})),
@@ -1245,8 +1307,8 @@ fn no_write_takes_an_argument_it_does_not_know() {
 #[test]
 fn a_step_that_is_not_in_the_task_names_tick_or_untick() {
     let mut state = seated();
-    let id = made_by_the_plugin(&mut state, json!({"title": "t", "steps": ["a"]}));
-    let other = made_by_the_plugin(&mut state, json!({"title": "u", "steps": ["b"]}));
+    let id = made_for_the_agents(&mut state, json!({"title": "t", "steps": ["a"]}));
+    let other = made_for_the_agents(&mut state, json!({"title": "u", "steps": ["b"]}));
     let elsewhere = state.tasks[&other].steps[0].id.to_string();
 
     for field in ["tick", "untick"] {

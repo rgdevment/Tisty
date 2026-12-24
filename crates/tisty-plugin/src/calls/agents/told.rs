@@ -74,13 +74,17 @@ impl Described for AgentsAddLead {
 }
 
 impl Described for AgentsCheck {
+    const ALSO: &'static [&'static str] = &["docs.read"];
     const TEXT: Words = Words {
         summary: "Tells whether Agents is on in this computer, and which assistants it found.",
         description: "It looks inside no folder of an assistant before the person says yes to Agents here.",
         who: Who::Tisty,
         since: "1.0",
         result: "state",
-        refusals: &[(Refused::Denied, "The plugin lacks the permission.")],
+        refusals: &[(
+            Refused::Denied,
+            "The plugin lacks the permission, or docs.read over the AGENTS folder.",
+        )],
         limits: &[],
     };
 
@@ -805,14 +809,17 @@ impl Described for AgentsListHooks {
 }
 
 impl Described for AgentsGetReaders {
-    const MAY: &'static [&'static str] = &["docs.read"];
+    const ALSO: &'static [&'static str] = &["docs.read"];
     const TEXT: Words = Words {
         summary: "Tells which assistants read the skills that are for all, and which skills fall short.",
         description: "It comes empty until the person says yes to Agents on this computer.",
         who: Who::Tisty,
         since: "1.0",
         result: "readers",
-        refusals: &[(Refused::Denied, "The plugin lacks the permission.")],
+        refusals: &[(
+            Refused::Denied,
+            "The plugin lacks the permission, or docs.read over the AGENTS folder.",
+        )],
         limits: &[],
     };
 
@@ -881,13 +888,17 @@ impl Described for AgentsListSessions {
 }
 
 impl Described for AgentsGetWaiting {
+    const ALSO: &'static [&'static str] = &["docs.read"];
     const TEXT: Words = Words {
         summary: "Tells what the assistants have on this computer that could still come into the AGENTS folder.",
         description: "It names the files and says nothing of what they hold. To bring any, agents.openImport.",
         who: Who::Tisty,
         since: "1.0",
         result: "waiting",
-        refusals: &[(Refused::Denied, "The plugin lacks the permission.")],
+        refusals: &[(
+            Refused::Denied,
+            "The plugin lacks the permission, or docs.read over the AGENTS folder.",
+        )],
         limits: &[],
     };
 
@@ -990,6 +1001,7 @@ impl Described for AgentsOpenImport {
 }
 
 impl Described for AgentsPlanSkill {
+    const ALSO: &'static [&'static str] = &["docs.read"];
     const TEXT: Words = Words {
         summary: "Tells the folders a skill would be written to, against where it is now.",
         description: "It writes nothing. They come all at once.",
@@ -997,7 +1009,10 @@ impl Described for AgentsPlanSkill {
         since: "1.0",
         result: "folders",
         refusals: &[
-            (Refused::Denied, "The plugin lacks the permission."),
+            (
+                Refused::Denied,
+                "The plugin lacks the permission, or docs.read over the AGENTS folder.",
+            ),
             (
                 Refused::Invalid,
                 "The name is missing, or nobody goes by whom it is for.",

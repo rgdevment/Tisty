@@ -22,13 +22,14 @@ fn tasks_written(ids: &[Ulid]) -> Written {
     Written {
         layers: layers(&[Layer::Tasks]),
         tasks: ids.iter().copied().collect(),
-        unnamed: false,
+        ..Written::default()
     }
 }
 
-fn docs_written() -> Written {
+fn doc_written(id: Ulid) -> Written {
     Written {
         layers: layers(&[Layer::Docs]),
+        docs: [id].into(),
         ..Written::default()
     }
 }
@@ -36,14 +37,19 @@ fn docs_written() -> Written {
 fn unread() -> Written {
     Written {
         layers: layers(&[Layer::Tasks, Layer::Docs]),
-        tasks: BTreeSet::new(),
         unnamed: true,
+        unread: true,
+        ..Written::default()
     }
 }
 
 fn doc_op() -> Op {
+    doc_named(Ulid::generate())
+}
+
+fn doc_named(id: Ulid) -> Op {
     Op::DocAdd {
-        id: Ulid::generate(),
+        id,
         d: DocAdd {
             file: "notes.md".into(),
             order: "a0".into(),
@@ -121,23 +127,30 @@ fn a_task_op_between_two_prints_wrote_the_tasks_layer() {
 }
 
 #[test]
-fn a_doc_op_between_two_prints_wrote_the_docs_layer() {
+fn a_doc_op_between_two_prints_names_its_document() {
     let mut fx = fixture();
     fx.store.append(device_op()).unwrap();
     let before = fingerprint(&fx.root);
-    fx.store.append(doc_op()).unwrap();
+    let id = Ulid::generate();
+    fx.store.append(doc_named(id)).unwrap();
     let now = fingerprint(&fx.root);
-    assert_eq!(written_between(&before, &now), docs_written());
+    assert_eq!(written_between(&before, &now), doc_written(id));
 }
 
 #[test]
-fn a_folder_op_between_two_prints_wrote_the_docs_layer() {
+fn a_folder_op_between_two_prints_names_its_folder() {
     let mut fx = fixture();
     fx.store.append(device_op()).unwrap();
     let before = fingerprint(&fx.root);
-    fx.store.append(folder_op()).unwrap();
+    let id = Ulid::generate();
+    fx.store.append(Op::FolderDelete { id }).unwrap();
     let now = fingerprint(&fx.root);
-    assert_eq!(written_between(&before, &now), docs_written());
+    let folder = Written {
+        layers: layers(&[Layer::Docs]),
+        folders: [id].into(),
+        ..Written::default()
+    };
+    assert_eq!(written_between(&before, &now), folder);
 }
 
 #[test]
@@ -171,9 +184,10 @@ fn only_bytes_past_the_old_length_are_read() {
     let mut fx = fixture();
     fx.store.append(task_op()).unwrap();
     let first = fingerprint(&fx.root);
-    fx.store.append(doc_op()).unwrap();
+    let id = Ulid::generate();
+    fx.store.append(doc_named(id)).unwrap();
     let second = fingerprint(&fx.root);
-    assert_eq!(written_between(&first, &second), docs_written());
+    assert_eq!(written_between(&first, &second), doc_written(id));
 }
 
 #[test]
@@ -310,6 +324,25 @@ fn the_diary_and_ideas_are_heard_only_as_the_docs_layer_and_their_door_not_at_al
         assert_eq!(Op::DiaryAgents { open }.layer(), None);
     }
     assert_eq!(Layer::Docs.name(), "docs");
+}
+
+#[test]
+fn every_operation_on_documents_names_the_document_or_the_folder_it_is_about() {
+    let id = Ulid::generate();
+    for op in [
+        Op::DocDelete { id },
+        Op::DocTrash { id, with: None },
+        Op::DocLock { id },
+        Op::DocUncompacted { id },
+    ] {
+        let mut written = Written::default();
+        written.took(&Event::new(
+            DeviceId("dev_a".into()),
+            jiff::Timestamp::UNIX_EPOCH,
+            op,
+        ));
+        assert_eq!(written, doc_written(id));
+    }
 }
 
 #[test]

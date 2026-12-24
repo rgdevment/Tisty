@@ -122,7 +122,11 @@ fn a_call_that_needs_a_second_permission_is_told_with_it() {
     let said = told(dir.path(), From::Community).unwrap();
 
     let expected = [
+        ("agents.check", "docs.read"),
+        ("agents.getReaders", "docs.read"),
+        ("agents.getWaiting", "docs.read"),
         ("agents.listSessions", "tasks.read"),
+        ("agents.planSkill", "docs.read"),
         ("card.copyPath", "ui.copy"),
         ("docs.listBlocks", "ui.blocks"),
         ("tasks.listNotes", "tasks.read"),

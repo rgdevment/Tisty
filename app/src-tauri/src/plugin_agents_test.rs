@@ -57,7 +57,7 @@ impl Lent {
     }
 
     fn said(&self, method: Method, args: Value) -> Value {
-        self.ask(&status(), method, args).unwrap()
+        self.ask(&in_agents(), method, args).unwrap()
     }
 }
 
@@ -513,7 +513,7 @@ fn plan_with_odd_names_or_levels_is_invalid() {
     ];
     for args in cases {
         assert_eq!(
-            lent.ask(&status(), Method::AgentsPlanSkill, args.clone()),
+            lent.ask(&in_agents(), Method::AgentsPlanSkill, args.clone()),
             Err(Refused::Invalid),
             "{args}"
         );
@@ -521,7 +521,7 @@ fn plan_with_odd_names_or_levels_is_invalid() {
     let longest = "a".repeat(LONGEST_NAME);
     assert!(
         lent.ask(
-            &status(),
+            &in_agents(),
             Method::AgentsPlanSkill,
             json!({ "name": longest, "to": "global" })
         )
@@ -571,12 +571,38 @@ fn falling_short(hidden: bool) -> Lent {
 }
 
 #[test]
+fn where_the_assistants_keep_their_files_is_told_only_to_who_reads_the_agents_folder() {
+    let mut room = room_with_yes();
+    room.bring(&[".claude/CLAUDE.md"]);
+    let root = agents_sync::root_of(&room.session.state).unwrap();
+    let lent = lend(room);
+    let of_a_skill = json!({ "name": "x", "to": "global" });
+
+    for (method, args) in [
+        (Method::AgentsCheck, json!({})),
+        (Method::AgentsGetWaiting, json!({})),
+        (Method::AgentsGetReaders, json!({})),
+        (Method::AgentsPlanSkill, of_a_skill),
+    ] {
+        for without in [status(), elsewhere()] {
+            let said = lent.ask(&without, method, args.clone());
+            assert_eq!(said, Err(Refused::Denied), "{method:?}");
+        }
+        for with in [
+            in_agents(),
+            status_and_docs(Reach::Everything),
+            status_and_docs(Reach::Folder(root.to_string())),
+        ] {
+            assert!(lent.ask(&with, method, args.clone()).is_ok(), "{method:?}");
+        }
+    }
+}
+
+#[test]
 fn clashes_name_only_the_skills_whose_document_the_plugin_reads() {
     let lent = clashing(false);
     let clashes = |record: &Installed| names_in(&lent, record, "readers", "clashes");
     assert_eq!(clashes(&in_agents()), ["x"]);
-    assert!(clashes(&status()).is_empty());
-    assert!(clashes(&elsewhere()).is_empty());
     assert!(names_in(&clashing(true), &in_agents(), "readers", "clashes").is_empty());
 }
 
@@ -585,8 +611,6 @@ fn the_short_skills_name_only_those_whose_document_the_plugin_reads() {
     let lent = falling_short(false);
     let short = |record: &Installed| names_in(&lent, record, "short", "name");
     assert_eq!(short(&in_agents()), ["x"]);
-    assert!(short(&status()).is_empty());
-    assert!(short(&elsewhere()).is_empty());
     assert!(names_in(&falling_short(true), &in_agents(), "short", "name").is_empty());
 }
 

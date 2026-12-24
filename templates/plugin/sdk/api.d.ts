@@ -3000,7 +3000,7 @@ export interface TistyMethods {
   /**
    * Tells whether Agents is on in this computer, and which assistants it found. It looks inside no
    * folder of an assistant before the person says yes to Agents here. Permission `agents.read`
-   * (medium). Since 1.0.
+   * (medium) and `docs.read` (minimal). Since 1.0.
    */
   "agents.check": { args: AgentsCheckArgs; value: AgentsState };
   /**
@@ -3097,8 +3097,8 @@ export interface TistyMethods {
   "agents.listHooks": { args: AgentsListHooksArgs; value: ListOfHookListed };
   /**
    * Tells which assistants read the skills that are for all, and which skills fall short. It comes
-   * empty until the person says yes to Agents on this computer. Permission `agents.read` (medium).
-   * Part of it needs `docs.read` (minimal) too. Since 1.0.
+   * empty until the person says yes to Agents on this computer. Permission `agents.read` (medium)
+   * and `docs.read` (minimal). Since 1.0.
    */
   "agents.getReaders": { args: AgentsGetReadersArgs; value: AgentsReaders };
   /**
@@ -3109,7 +3109,7 @@ export interface TistyMethods {
   /**
    * Tells what the assistants have on this computer that could still come into the AGENTS folder.
    * It names the files and says nothing of what they hold. To bring any, agents.openImport.
-   * Permission `agents.read` (medium). Since 1.0.
+   * Permission `agents.read` (medium) and `docs.read` (minimal). Since 1.0.
    */
   "agents.getWaiting": { args: AgentsGetWaitingArgs; value: AgentsWaiting };
   /**
@@ -3131,7 +3131,7 @@ export interface TistyMethods {
   "agents.openImport": { args: AgentsOpenImportArgs; value: AgentsImported };
   /**
    * Tells the folders a skill would be written to, against where it is now. It writes nothing. They
-   * come all at once. Permission `agents.read` (medium). Since 1.0.
+   * come all at once. Permission `agents.read` (medium) and `docs.read` (minimal). Since 1.0.
    */
   "agents.planSkill": { args: AgentsPlanSkillArgs; value: ListOfSkillFolder };
   /**
@@ -3245,9 +3245,10 @@ export interface TistyMethods {
   "docs.append": { args: DocsAppendArgs; value: DocWritten };
   /**
    * Adds an entry to a type, the way that type is written. Under today for a type written by days,
-   * or one more for a type written by entries. The type says whose word an entry is: the person's
-   * own, through an official plugin, or the plugin's. An idea or a note holds up to 140 characters.
-   * Permission `docs.write` (medium). Since 1.0.
+   * or one more for a type written by entries. Through an official plugin an entry is the person's
+   * own word; through any other it is the plugin's, and in the diary its words go under the minute
+   * and the plugin's name. An idea or a note holds up to 140 characters. Permission `docs.write`
+   * (medium). Since 1.0.
    */
   "docs.addEntry": { args: DocsAddEntryArgs; value: DocWritten };
   /**
@@ -3263,10 +3264,10 @@ export interface TistyMethods {
   /**
    * Moves an entry from a document written by entries, such as the ideas, to a task, another
    * document or the diary. It is written there first and taken off here next, so it may be in both
-   * places, never in none: removed says which. A task also needs tasks.write. Through an official
-   * plugin it stays the person's own word, and in the diary it always is. Another plugin may take
-   * it only to a document that already has ideas. Permission `docs.write` (medium). Part of it
-   * needs `tasks.write` (medium) too. Since 1.0.
+   * places, never in none: removed says which. A task also needs tasks.write, and is the person's.
+   * Through an official plugin it stays the person's own word; through any other it is told as the
+   * plugin's. Another plugin may take it only to a document that already has ideas. Permission
+   * `docs.write` (medium). Part of it needs `tasks.write` (medium) too. Since 1.0.
    */
   "docs.moveEntry": { args: DocsMoveEntryArgs; value: EntryMoved };
   /**
@@ -3482,19 +3483,22 @@ export interface TistyMethods {
    */
   "tasks.listLists": { args: TasksListListsArgs; value: ListOfListCard };
   /**
-   * Creates a task in a list the plugin reaches. Tisty writes it as this computer's agent and tells
-   * the person. Permission `tasks.write` (medium). Since 1.0.
+   * Creates a task of the person's in a list the plugin reaches. From then on the plugin only
+   * leaves notes on it, as on any other of theirs. Tisty writes it as this computer's agent, signed
+   * by the plugin, and tells the person. Permission `tasks.write` (medium). Since 1.0.
    */
   "tasks.create": { args: TasksCreateArgs; value: TaskWritten };
   /**
-   * Changes the title, the days or the list of a task an assistant owns. What is left out stays as
-   * it was. Asking for what it already says writes nothing. Tisty writes it as this computer's
-   * agent and tells the person. Permission `tasks.write` (medium). Since 1.0.
+   * Changes the title, the days or the list of a task an assistant owns. On one of the person's it
+   * answers unfit, also on those the plugin created. What is left out stays as it was. Asking for
+   * what it already says writes nothing. Tisty writes it as this computer's agent and tells the
+   * person. Permission `tasks.write` (medium). Since 1.0.
    */
   "tasks.update": { args: TasksUpdateArgs; value: TaskWritten };
   /**
-   * Adds, ticks and unticks the steps of a task an assistant owns. All in one go, or nothing.
-   * Permission `tasks.write` (medium). Since 1.0.
+   * Adds, ticks and unticks the steps of a task an assistant owns. On one of the person's it
+   * answers unfit, also on those the plugin created. All in one go, or nothing. Permission
+   * `tasks.write` (medium). Since 1.0.
    */
   "tasks.updateSteps": { args: TasksUpdateStepsArgs; value: TaskWritten };
   /**
@@ -3544,7 +3548,8 @@ export interface TistyMethods {
   "ui.leave": { args: UiLeaveArgs; value: null };
   /**
    * Opens a task, a document, a tag, a file or the plugin's own settings in Tisty. It answers the
-   * same whether or not there is such a thing, so a plugin learns nothing it could not read.
+   * same whether or not there is such a thing, so a plugin learns nothing it could not read. A file
+   * and the plugin's own settings open only right after the person presses something in the page.
    * Permission `ui.open` (minimal). Since 1.0.
    */
   "ui.open": { args: UiOpenArgs; value: null };
@@ -3588,9 +3593,10 @@ export interface PluginMethods {
   "block.draw": { args: BlockDrawArgs; value: Drawing };
   /**
    * Tells the plugin that something changed, here or on another computer. It says how things ended,
-   * not each step, and only while a page of the plugin is open: read once when it opens. While the
-   * page has not answered one, the next ones of its kind are told together. Permission
-   * `events.hear` (minimal). Since 1.0.
+   * not each step, and only while a page of the plugin is open: read once when it opens. Of a kind
+   * it may not read it hears nothing, and of documents and folders only when one it may read
+   * changed. While the page has not answered one, the next ones of its kind are told together.
+   * Permission `events.hear` (minimal). Since 1.0.
    */
   "events.changed": { args: EventsChangedArgs; value: null };
   /**

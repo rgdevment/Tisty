@@ -377,12 +377,35 @@ fn a_plugin_hears_the_kinds_its_grants_name_once_each_and_nothing_else() {
             reach: Reach::Event("docs".to_owned()),
             within: None,
         },
+        grant("links.read"),
     ];
     write_record(tmp.path(), "kanban-board", &record);
 
     let all = listed(tmp.path());
 
     assert_eq!(all[0].1.hears, vec!["links".to_owned(), "tasks".to_owned()]);
+}
+
+#[test]
+fn a_plugin_hears_only_of_what_it_may_read() {
+    let hearing = |reads: &[&str]| {
+        let mut record = record_for("kanban-board", &files_of("kanban-board"));
+        let events = EVENTS.iter().map(|kind| Grant {
+            id: HEAR.to_owned(),
+            required: true,
+            reach: Reach::Event((*kind).to_owned()),
+            within: None,
+        });
+        record.granted = events.chain(reads.iter().map(|one| grant(one))).collect();
+        heard(&record)
+    };
+
+    assert!(hearing(&[]).is_empty());
+    assert!(hearing(&["ui.views"]).is_empty());
+    assert_eq!(hearing(&["tasks.read"]), ["sync", "tasks"]);
+    assert_eq!(hearing(&["docs.read"]), ["docs", "sync"]);
+    assert_eq!(hearing(&["links.read"]), ["links", "sync"]);
+    assert_eq!(hearing(&["agents.read"]), ["sync"]);
 }
 
 #[test]

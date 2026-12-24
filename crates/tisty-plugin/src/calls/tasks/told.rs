@@ -147,8 +147,8 @@ impl Described for TasksListLists {
 
 impl Described for TasksCreate {
     const TEXT: Text = Text {
-        summary: "Creates a task in a list the plugin reaches.",
-        description: "Tisty writes it as this computer's agent and tells the person.",
+        summary: "Creates a task of the person's in a list the plugin reaches.",
+        description: "From then on the plugin only leaves notes on it, as on any other of theirs. Tisty writes it as this computer's agent, signed by the plugin, and tells the person.",
         who: Who::Tisty,
         since: "1.0",
         result: "written",
@@ -186,7 +186,7 @@ impl Described for TasksCreate {
 impl Described for TasksUpdate {
     const TEXT: Text = Text {
         summary: "Changes the title, the days or the list of a task an assistant owns.",
-        description: "What is left out stays as it was. Asking for what it already says writes nothing. Tisty writes it as this computer's agent and tells the person.",
+        description: "On one of the person's it answers unfit, also on those the plugin created. What is left out stays as it was. Asking for what it already says writes nothing. Tisty writes it as this computer's agent and tells the person.",
         who: Who::Tisty,
         since: "1.0",
         result: "written",
@@ -229,7 +229,7 @@ impl Described for TasksUpdate {
 impl Described for TasksUpdateSteps {
     const TEXT: Text = Text {
         summary: "Adds, ticks and unticks the steps of a task an assistant owns.",
-        description: "All in one go, or nothing.",
+        description: "On one of the person's it answers unfit, also on those the plugin created. All in one go, or nothing.",
         who: Who::Tisty,
         since: "1.0",
         result: "written",

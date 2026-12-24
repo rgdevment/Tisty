@@ -53,7 +53,7 @@ impl Call for UiOpen {
 impl Described for UiOpen {
     const TEXT: Text = Text {
         summary: "Opens a task, a document, a tag, a file or the plugin's own settings in Tisty.",
-        description: "It answers the same whether or not there is such a thing, so a plugin learns nothing it could not read.",
+        description: "It answers the same whether or not there is such a thing, so a plugin learns nothing it could not read. A file and the plugin's own settings open only right after the person presses something in the page.",
         who: Who::Window,
         since: "1.0",
         result: "nothing",

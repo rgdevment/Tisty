@@ -10258,7 +10258,7 @@
         "$ref": "#/components/schemas/AgentsCheckArgs"
       },
       "x-tisty-errors": {
-        "denied": "The plugin lacks the permission."
+        "denied": "The plugin lacks the permission, or docs.read over the AGENTS folder."
       },
       "x-tisty-limits": {
         "runningAtOnce": 4,
@@ -10270,6 +10270,11 @@
           {
             "id": "agents.read",
             "risk": "medium"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
           }
         ]
       },
@@ -11977,25 +11982,23 @@
         "$ref": "#/components/schemas/AgentsGetReadersArgs"
       },
       "x-tisty-errors": {
-        "denied": "The plugin lacks the permission."
+        "denied": "The plugin lacks the permission, or docs.read over the AGENTS folder."
       },
       "x-tisty-limits": {
         "runningAtOnce": 4,
         "timeoutMs": 10000
       },
       "x-tisty-permissions": {
-        "may": [
-          {
-            "id": "docs.read",
-            "reach": "folder",
-            "risk": "minimal"
-          }
-        ],
         "needs": "all",
         "of": [
           {
             "id": "agents.read",
             "risk": "medium"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
           }
         ]
       },
@@ -12145,7 +12148,7 @@
         "$ref": "#/components/schemas/AgentsGetWaitingArgs"
       },
       "x-tisty-errors": {
-        "denied": "The plugin lacks the permission."
+        "denied": "The plugin lacks the permission, or docs.read over the AGENTS folder."
       },
       "x-tisty-limits": {
         "runningAtOnce": 4,
@@ -12157,6 +12160,11 @@
           {
             "id": "agents.read",
             "risk": "medium"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
           }
         ]
       },
@@ -12427,7 +12435,7 @@
         "$ref": "#/components/schemas/AgentsPlanSkillArgs"
       },
       "x-tisty-errors": {
-        "denied": "The plugin lacks the permission.",
+        "denied": "The plugin lacks the permission, or docs.read over the AGENTS folder.",
         "invalid": "The name is missing, or nobody goes by whom it is for."
       },
       "x-tisty-limits": {
@@ -12440,6 +12448,11 @@
           {
             "id": "agents.read",
             "risk": "medium"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
           }
         ]
       },
@@ -14338,7 +14351,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Under today for a type written by days, or one more for a type written by entries. The type says whose word an entry is: the person's own, through an official plugin, or the plugin's. An idea or a note holds up to 140 characters.",
+      "description": "Under today for a type written by days, or one more for a type written by entries. Through an official plugin an entry is the person's own word; through any other it is the plugin's, and in the diary its words go under the minute and the plugin's name. An idea or a note holds up to 140 characters.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -14695,7 +14708,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write. Through an official plugin it stays the person's own word, and in the diary it always is. Another plugin may take it only to a document that already has ideas.",
+      "description": "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write, and is the person's. Through an official plugin it stays the person's own word; through any other it is told as the plugin's. Another plugin may take it only to a document that already has ideas.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -15133,7 +15146,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It says how things ended, not each step, and only while a page of the plugin is open: read once when it opens. While the page has not answered one, the next ones of its kind are told together.",
+      "description": "It says how things ended, not each step, and only while a page of the plugin is open: read once when it opens. Of a kind it may not read it hears nothing, and of documents and folders only when one it may read changed. While the page has not answered one, the next ones of its kind are told together.",
       "errors": [],
       "examples": [
         {
@@ -19480,7 +19493,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Tisty writes it as this computer's agent and tells the person.",
+      "description": "From then on the plugin only leaves notes on it, as on any other of theirs. Tisty writes it as this computer's agent, signed by the plugin, and tells the person.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -19587,7 +19600,7 @@
           "$ref": "#/components/schemas/TaskWritten"
         }
       },
-      "summary": "Creates a task in a list the plugin reaches.",
+      "summary": "Creates a task of the person's in a list the plugin reaches.",
       "tags": [
         {
           "name": "tasks"
@@ -19622,7 +19635,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "What is left out stays as it was. Asking for what it already says writes nothing. Tisty writes it as this computer's agent and tells the person.",
+      "description": "On one of the person's it answers unfit, also on those the plugin created. What is left out stays as it was. Asking for what it already says writes nothing. Tisty writes it as this computer's agent and tells the person.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -19770,7 +19783,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "All in one go, or nothing.",
+      "description": "On one of the person's it answers unfit, also on those the plugin created. All in one go, or nothing.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -20729,7 +20742,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It answers the same whether or not there is such a thing, so a plugin learns nothing it could not read.",
+      "description": "It answers the same whether or not there is such a thing, so a plugin learns nothing it could not read. A file and the plugin's own settings open only right after the person presses something in the page.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"

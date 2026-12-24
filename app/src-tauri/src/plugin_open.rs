@@ -8,6 +8,7 @@ use tisty_plugin::Refusal;
 use tisty_plugin::api::SERVED;
 use tisty_plugin::approved;
 use tisty_plugin::backing::Backs;
+use tisty_plugin::bridge::{PRIVATE, holds};
 use tisty_plugin::bundled::Settled;
 use tisty_plugin::contributes::Contributes;
 use tisty_plugin::fences;
@@ -258,13 +259,32 @@ fn shared_out(
     }
 }
 
+// To hear that something changed, and nothing else of it, would still tell when the person writes.
+fn may_read(record: &Installed, kind: &str) -> bool {
+    let reads: &[&str] = match kind {
+        "tasks" => &["tasks.read"],
+        "docs" => &["docs.read", PRIVATE],
+        "links" => &["links.read"],
+        _ => &[
+            "tasks.read",
+            "docs.read",
+            PRIVATE,
+            "links.read",
+            "agents.read",
+        ],
+    };
+    reads.iter().any(|one| holds(record, one))
+}
+
 pub(crate) fn heard(record: &Installed) -> Vec<String> {
     let mut kinds: Vec<String> = record
         .granted
         .iter()
         .filter(|grant| grant.id == HEAR && record.within_ceiling(grant))
         .filter_map(|grant| match &grant.reach {
-            Reach::Event(kind) if EVENTS.contains(&kind.as_str()) => Some(kind.clone()),
+            Reach::Event(kind) if EVENTS.contains(&kind.as_str()) && may_read(record, kind) => {
+                Some(kind.clone())
+            }
             _ => None,
         })
         .collect();

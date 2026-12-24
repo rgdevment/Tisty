@@ -518,8 +518,20 @@
     ]
   },
   "also": {
+    "agents.check": [
+      "docs.read"
+    ],
+    "agents.getReaders": [
+      "docs.read"
+    ],
+    "agents.getWaiting": [
+      "docs.read"
+    ],
     "agents.listSessions": [
       "tasks.read"
+    ],
+    "agents.planSkill": [
+      "docs.read"
     ],
     "card.copyPath": [
       "ui.copy"
@@ -567,9 +579,6 @@
     ],
     "agents.getMeters": [
       "platform.wsl",
-      "docs.read"
-    ],
-    "agents.getReaders": [
       "docs.read"
     ],
     "agents.keep": [

@@ -170,7 +170,7 @@ fn ten_methods_of_the_tasks_area_are_declared() {
 }
 
 #[test]
-fn only_the_journal_the_sessions_and_the_path_of_a_card_ask_for_two_permissions_at_once() {
+fn only_these_calls_ask_for_two_permissions_at_once() {
     let document = document();
     for method in document["methods"].as_array().unwrap() {
         let name = method["name"].as_str().unwrap();
@@ -188,6 +188,10 @@ fn only_the_journal_the_sessions_and_the_path_of_a_card_ask_for_two_permissions_
             }
             "agents.listSessions" => {
                 assert_eq!(ids, ["agents.sessions", "tasks.read"], "{name}");
+                assert_eq!(asked["needs"], "all", "{name}");
+            }
+            "agents.check" | "agents.getReaders" | "agents.getWaiting" | "agents.planSkill" => {
+                assert_eq!(ids, ["agents.read", "docs.read"], "{name}");
                 assert_eq!(asked["needs"], "all", "{name}");
             }
             "card.copyPath" => {
