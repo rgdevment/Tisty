@@ -59,7 +59,6 @@ function Moved({ words, disabled, onTake, onKeep }: MovedProps) {
   );
 }
 
-/** The window a diagram is worked on in, by hand or in its text. */
 export function DiagramWindow({ source, dark, asks, language, words, hands }: Props) {
   const saving = useSaving(source, asks, hands.block);
   const { text, still, theirs } = saving;

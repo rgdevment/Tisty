@@ -38,7 +38,6 @@ export function stamped(iso: string, language: string, now = new Date()): string
   return `${day} ${time}`;
 }
 
-/** A task by its id: its title, or why there is none to say. */
 export type Named = { readonly title: string } | "gone" | "unread";
 export type Tasks = ReadonlyMap<string, Named>;
 
@@ -57,7 +56,6 @@ export interface Known {
   readonly tasks: Tasks | null;
 }
 
-/** What a mark points at: something with a name, or why it has none. */
 export type Pointed =
   | { readonly name: string | null; readonly at?: UiOpenArgs }
   | "gone"

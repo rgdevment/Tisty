@@ -7,9 +7,7 @@ type Ended<K> = K extends `${infer Stem}_other` ? Stem : never;
 export type Counted = Ended<Word>;
 type Holes = Readonly<Record<string, string>>;
 
-/** What the card and the sidebar say, in one language. */
 export interface Words {
-  /** What the dates and the numbers are written in. */
   readonly locale: string;
   t(key: Word): string;
   fill(key: Word, name: string, other?: string): string;
@@ -25,7 +23,6 @@ const holed = (text: string, holes: Holes): string =>
     text,
   );
 
-/** The words in the language Tisty speaks, or in English when there are none in it. */
 export function wordsIn(language: string): Words {
   const locale = (language || FALLBACK).replace(/_/g, "-").split(".")[0];
   const wanted = locale.toLowerCase().split("-")[0];

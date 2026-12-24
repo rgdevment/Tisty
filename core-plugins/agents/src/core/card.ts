@@ -8,20 +8,17 @@ import type {
   SkillMeter,
 } from "tisty-api";
 
-/** How a hook stands and how it has run. */
 export interface Hooked {
   readonly look: HookLook;
   readonly meter?: HookMeter;
   readonly measured: boolean;
 }
 
-/** All a card reads of its document. */
 export interface CardRead {
   readonly doc: AgentDoc;
   readonly body: string;
   readonly meter?: SkillMeter;
   readonly hook?: Hooked;
-  /** What came instead of how the hook stands, when it could not be read. */
   readonly hookFailed?: unknown;
 }
 

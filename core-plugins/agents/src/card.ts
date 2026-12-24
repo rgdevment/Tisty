@@ -15,14 +15,12 @@ import { wordsIn } from "./words/index.ts";
 const TALLEST = 2400;
 const PLAN = "plan";
 
-/** What the page knows now. */
 interface Page {
   told: CardChangedArgs | undefined;
   granted: readonly string[];
   /** How many times Tisty has said the document changed. */
   turn: number;
   read: { readonly id: string; readonly card: CardRead | null } | null;
-  /** Why the last thing asked was not done, and why the last reading failed. */
   refused: string | null;
   unread: string | null;
   busy: boolean;
@@ -61,7 +59,6 @@ async function planOf(name: string, to: AgentWhom, from: AgentWhom): Promise<Pla
   }
 }
 
-/** Tells Tisty how tall the card is, once and each time that changes. */
 function measuring(into: Element) {
   let height: number | null = null;
   const measure = () => {
@@ -116,7 +113,6 @@ export async function start(into: HTMLElement): Promise<void> {
   let further = Promise.resolve();
   const compares = asking(compare, draw);
   const plans = asking(planOf, draw);
-  /** Reads what the card says beyond the document: how its files differ, and what they think of doing with it. */
   const lookFurther = async () => {
     const read = now();
     if (!read?.card || !page.told) return;
@@ -199,7 +195,6 @@ interface Drawing {
   choose(to: AgentWhom | null): void;
 }
 
-/** What a person can do on the card of this document. */
 function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Drawing): Actions {
   const refuse = (why: string) => {
     page.refused = why;

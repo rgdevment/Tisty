@@ -19,7 +19,6 @@ export interface Composer {
 interface Actions {
   /** Keeps an entry, and gives back why it could not, or null when it is kept. */
   keep(entry: Entry): Promise<string | null>;
-  /** Told at each change of what is written. */
   typed(): void;
   /** Told as an entry goes, and again once it is known what became of it. */
   sent(): void;
@@ -38,7 +37,6 @@ function parts() {
 // A word chosen with Enter or Escape on a Mac comes once composed, and only this old code tells it.
 const isComposed = (event: KeyboardEvent): boolean => event.isComposing || event.keyCode === 229;
 
-/** The place to write today: empty, written, being kept, or not kept and saying why. */
 export function composer(first: Words, { keep, typed, sent: told }: Actions): Composer {
   const { box, text, stick, send, trouble } = parts();
   let words = first;

@@ -40,7 +40,6 @@ const dots = (grade: number): HTMLElement => {
 const section = (label: string, lines: readonly HTMLElement[]): HTMLElement[] =>
   lines.length > 0 ? [made("section", { ariaLabel: label }, made("h4", {}, label), ...lines)] : [];
 
-/** What is said of a hook that ran an earlier version of its script, or slow, or unchecked. */
 export function hookNotes({ look, meter }: Hooked, words: Words): HTMLElement[] {
   if (!meter) return [];
   const warned = warningsSaid(meter, words);
@@ -103,7 +102,6 @@ function versionsOf({ meter, words }: Measured, current: string | null): HTMLEle
   });
 }
 
-/** Each part of the grade, what its script gives away, and where its time goes. */
 function details(of: Measured, current: string | null): HTMLElement[] {
   const { meter, words } = of;
   const { t, perCount } = words;
@@ -146,7 +144,6 @@ function gradeSaid({ meter, words }: Measured): HTMLElement[] {
   ];
 }
 
-/** The grade of a hook with what weighs most in it, and the rest once it is asked for. */
 export function hookScore(tools: With) {
   const more = button("link", () => (fold.open ? fold.close() : fold.show(true)));
   const fold = tools.fold<true>(more.one);

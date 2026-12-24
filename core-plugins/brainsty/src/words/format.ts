@@ -15,11 +15,9 @@ const days = () => {
   return cached;
 };
 
-/** The word that goes with a number: the first with one, the other with the rest. */
 export const wordFor = (many: number, [one, more]: readonly [Word, Word]): Word =>
   new Intl.PluralRules(language()).select(many) === "one" ? one : more;
 
-/** «1 node», «2 nodes»: how many there are, with its word. */
 export const counted = (many: number, words: readonly [Word, Word]): string =>
   fill(wordFor(many, words), numbered(many));
 export const NODES = ["brainstyNode", "brainstyNodes"] as const;
@@ -28,7 +26,6 @@ export const TIES = ["brainstyTie", "brainstyTies"] as const;
 
 export const numbered = (many: number): string => new Intl.NumberFormat(language()).format(many);
 
-/** A day, with its year when it is not this one. */
 export const dayOf = (iso: string): string => {
   const at = new Date(iso);
   const isThisYear = at.getFullYear() === new Date().getFullYear();

@@ -13,7 +13,6 @@ import { type Answers, questions } from "./questions.ts";
 import { markedBy, whyOf } from "./saying.ts";
 import type { Shared, StickyActions } from "./sticky.ts";
 
-/** Why something was not done: reading the sheet, writing it, or what the person asked for. */
 export interface Trouble {
   readonly of: "read" | "write" | "ask";
   readonly said: string;
@@ -54,7 +53,6 @@ function markOn({ note }: Hung, view: SheetView): Mark | null {
   };
 }
 
-/** What is read of the sheet: its title, its marks, its notes and the questions over them. */
 function readSheet(actions: Actions, again: () => void) {
   let view: SheetView | null = null;
   const marked = () => (view ? markedIn(view) : []);
@@ -79,7 +77,6 @@ function readSheet(actions: Actions, again: () => void) {
   });
 
   return {
-    /** Its pieces, with what just happened under the title. */
     drawn(now: SheetView, read: NonNullable<SheetView["read"]>, said: readonly (Element | null)[]) {
       view = now;
       const { words, reading } = now;
@@ -108,7 +105,6 @@ function readSheet(actions: Actions, again: () => void) {
   };
 }
 
-/** The page of ideas: loading, empty, read, or saying why it could not. */
 export function openSheet(into: Element, actions: Actions): (view: SheetView) => void {
   let view: SheetView | null = null;
   const main = made("main");

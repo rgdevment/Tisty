@@ -28,7 +28,6 @@ export interface Drafts {
 
 const rest = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
-/** Keeps on this computer what is written and not sent. */
 export function drafts(screen: Screen): Drafts {
   // Nothing is written over what was kept until it was read once.
   let known: Draft | undefined;

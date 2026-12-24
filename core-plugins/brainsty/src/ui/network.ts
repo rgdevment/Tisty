@@ -68,11 +68,9 @@ const drawnBy = (now: State, seen: Seeing, hands: Hands): Drawn => ({
   openedAt: openedAt(),
 });
 
-// Shows and hides what a frame costs.
 const costKey = (event: KeyboardEvent): boolean =>
   modKey(event) && event.shiftKey && letterOf(event) === "m";
 
-/** The network and all that lies over it: the search, the filters, the card of what is picked and the legend. */
 export function networkPanel(into: Element, network: Network, hands: Hands): NetworkPanel {
   const { nodes } = network;
   const seen = seeing(network);

@@ -54,7 +54,6 @@ const GANTT_WIDE = 784;
 
 const gantt = { useWidth: GANTT_WIDE, fontSize: 13, sectionFontSize: 13, axisFormat: "%m-%d" };
 
-/** How Mermaid draws, for a page of light or dark letters in this font. */
 export const mermaidSettings = (dark: boolean, font: string) => ({
   startOnLoad: false,
   securityLevel: "strict",

@@ -5,7 +5,6 @@ import { menu } from "./menu.ts";
 import { svgFor } from "./studio/read";
 
 export interface Images {
-  /** Saves a drawing where the person chooses, and tells whether they did. */
   save(kind: ImageKind, svg: string): Promise<boolean>;
   copy(svg: string): Promise<void>;
 }
@@ -18,9 +17,7 @@ interface Exported {
 }
 
 interface Hears {
-  /** What went well, for the page to say. */
   done(said: string): void;
-  /** What did not, for the page to say. */
   failed(said: string): void;
   /** The menu is gone, and whether the keys go back to what opened it. */
   closed(back: boolean): void;

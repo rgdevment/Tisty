@@ -6,7 +6,6 @@ import { button } from "./parts.ts";
 import { originalSaid } from "./saying/hooks.ts";
 import { placeSaid } from "./saying/places.ts";
 
-/** The entry a hook came from in an assistant's own file, and what can be done with it. */
 export function hookEntry(first: HookEntry, { act }: With) {
   let entry = first;
   const [back, take, yes, no] = [

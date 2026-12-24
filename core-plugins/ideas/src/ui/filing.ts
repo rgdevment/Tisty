@@ -34,7 +34,6 @@ function row() {
   };
 }
 
-/** Where to file an idea: today's diary, or a document looked for by its name. */
 export function filing(idea: string, sheet: string, actions: Actions) {
   const { box, title } = dialog(actions.close);
   const query = made("input");

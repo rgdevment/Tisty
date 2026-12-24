@@ -29,7 +29,6 @@ function hitRow(node: number, choose: Actions["choose"]) {
   };
 }
 
-/** The search and the filters, over the network. */
 export function finderPanel(network: Network, tags: readonly number[], actions: Actions) {
   let drawn: Finder | null = null;
   let isOpen = false;

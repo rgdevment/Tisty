@@ -14,7 +14,6 @@ import type {
 } from "tisty-api";
 import type { AgentHook } from "../src/core/tree.ts";
 
-/** The document the simulated Tisty opens a card on. */
 export const DOC = "2026-01-01-card.md";
 
 type Checked = TistyMethods["agents.check"]["value"];
@@ -268,7 +267,6 @@ const tallied = (calls: number, over: { ran?: number; unchecked?: number } = {})
   ...over,
 });
 
-/** A hook that has been measured in every way there is. */
 export const fullMeter = (over: Partial<Meter> = {}): Meter => {
   const base = meter();
   assert.ok(base.score);
