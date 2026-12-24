@@ -91,7 +91,7 @@ describe("a skill", () => {
       () => sent(mine, "agents.planSkill"),
       [
         { name: "tidy", from: "global", to: "global" },
-        { name: "tidy", from: "global", to: "codex" },
+        { name: "tidy", from: "global", to: "shared" },
         { name: "tidy", from: "global", to: "claude" },
       ],
     );
@@ -122,7 +122,7 @@ describe("a skill", () => {
             })
           : planned,
     };
-    const shown = skillDoc({ level: "codex" });
+    const shown = skillDoc({ level: "shared" });
     const { mine, frame, world, press, tell } = await card(t, { shown }, { answers });
     const save = button(frame, "Save");
     await press("Give it to all");
@@ -142,11 +142,11 @@ describe("a skill", () => {
   });
 
   it("offers one not for everyone to give it to all, with «all» already chosen", async (t) => {
-    const { mine, frame, press } = await card(t, { shown: skillDoc({ level: "codex" }) });
+    const { mine, frame, press } = await card(t, { shown: skillDoc({ level: "shared" }) });
     await press("Give it to all");
     assert.equal(await radio(frame, "All your agents").isChecked(), true);
     assert.deepEqual(sent(mine, "agents.planSkill"), [
-      { name: "tidy", from: "codex", to: "global" },
+      { name: "tidy", from: "shared", to: "global" },
     ]);
     assert.equal(await offered(frame, "Give it to all"), false);
     await press("Save");

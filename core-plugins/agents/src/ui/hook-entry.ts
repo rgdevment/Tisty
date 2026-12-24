@@ -31,9 +31,9 @@ export function hookEntry(first: HookEntry, { act }: With) {
     const { state } = now;
     const named = hookAgentNamed(now.agent);
     const isOffered = rights.hooks && state === "offer";
-    const isAsked = rights.hooks && state === "put-back";
+    const isAsked = rights.hooks && state === "left-out";
     const draw = (which: typeof back, label: string) => which.draw({ label, disabled: busy });
-    one.className = state === "offer" || state === "put-back" ? "entry asked" : "entry";
+    one.className = state === "offer" || state === "left-out" ? "entry asked" : "entry";
     say(at, placeSaid(now.path));
     say(about, `${told} `);
     place(said, [

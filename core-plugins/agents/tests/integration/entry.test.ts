@@ -30,8 +30,8 @@ describe("the entry a hook came from", () => {
   for (const [state, label, what] of [
     ["offer", "Take out Claude Code's entry", "take"],
     ["taken", "Put it back", "return"],
-    ["put-back", "Yes, put it back", "return"],
-    ["put-back", "No, leave it without this script", "forget"],
+    ["left-out", "Yes, put it back", "return"],
+    ["left-out", "No, leave it without this script", "forget"],
   ] as const)
     it(`in «${state}» offers «${label}»`, async (t) => {
       const { mine, press } = await card(t, { shown: hookDoc(), hooked: from(state) });

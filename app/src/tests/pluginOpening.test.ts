@@ -381,17 +381,34 @@ describe("opens", () => {
   });
 
   it.each([
-    { message: "missing", opens: 1 },
-    { message: "too-big", opens: 1 },
-    { message: "denied", opens: 0 },
+    { message: "missing", by: ["my-plugin"], opens: 1 },
+    { message: "missing", by: ["another"], opens: 0 },
+    { message: "too-big", by: [], opens: 1 },
+    { message: "denied", by: ["my-plugin"], opens: 0 },
   ])(
-    "lets the window tell the person of a doc in reach with no words here: $message",
-    async ({ message, opens: times }) => {
+    "lets the window tell the person of a doc with no words here only when in reach: $message, $by",
+    async ({ message, by, opens: times }) => {
       call.mockRejectedValue({ code: 8, message });
+      vi.mocked(pluginSees).mockResolvedValue({
+        locked: false,
+        archived: false,
+        by: Object.fromEntries(by.map((one) => [one, null])),
+      });
       await expect(run(() => true, { kind: "doc", id: "d1" })).resolves.toBeNull();
       expect(opened).toHaveBeenCalledTimes(times);
     },
   );
+
+  it("never opens a task it is told is missing, even when its id is one of a document it reaches", async () => {
+    call.mockRejectedValue({ code: 8, message: "missing" });
+    vi.mocked(pluginSees).mockResolvedValue({
+      locked: false,
+      archived: false,
+      by: { "my-plugin": null },
+    });
+    await expect(run(() => true, { kind: "task", id: "t1" })).resolves.toBeNull();
+    expect(opened).not.toHaveBeenCalled();
+  });
 
   it("does not even read when not allowed beforehand", async () => {
     await expect(run(() => false, { kind: "task", id: "t1" })).resolves.toBeNull();

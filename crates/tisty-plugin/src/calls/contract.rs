@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use schemars::generate::SchemaSettings;
 use schemars::{JsonSchema, SchemaGenerator};
 use serde_json::{Map, Value, json};
@@ -89,6 +91,7 @@ where
 {
     const TEXT: Text;
     const OR: &'static [&'static str] = &[];
+    /// Only of a call the window answers: `Method::also` says it of the rest.
     const ALSO: &'static [&'static str] = &[];
     /// What only part of the call needs, as one of the places it writes to.
     const MAY: &'static [&'static str] = &[];
@@ -215,6 +218,50 @@ fn shapes(schema: &mut Value) -> Vec<&mut Map<String, Value>> {
     vec![schema]
 }
 
+// What Tisty tells a plugin may bring one more field in a later version, so no schema of it is closed.
+fn opened(schema: &mut Value) {
+    match schema {
+        Value::Object(all) => {
+            if all.get("additionalProperties") == Some(&Value::Bool(false)) {
+                all.remove("additionalProperties");
+            }
+            all.values_mut().for_each(opened);
+        }
+        Value::Array(all) => all.iter_mut().for_each(opened),
+        _ => {}
+    }
+}
+
+fn named_in(schema: &Value, names: &mut BTreeSet<String>) {
+    match schema {
+        Value::Object(all) => {
+            if let Some(name) = all.get("$ref").and_then(Value::as_str) {
+                names.extend(name.rsplit('/').next().map(str::to_owned));
+            }
+            all.values().for_each(|one| named_in(one, names));
+        }
+        Value::Array(all) => all.iter().for_each(|one| named_in(one, names)),
+        _ => {}
+    }
+}
+
+fn reached_from<'a>(
+    roots: impl Iterator<Item = &'a Value>,
+    all: &Map<String, Value>,
+) -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
+    roots.for_each(|one| named_in(one, &mut names));
+    loop {
+        let mut more = names.clone();
+        let known = names.iter().filter_map(|name| all.get(name));
+        known.for_each(|one| named_in(one, &mut more));
+        if more.len() == names.len() {
+            return names;
+        }
+        names = more;
+    }
+}
+
 fn without_default(schema: &mut Value) {
     for shape in shapes(schema) {
         let fields = shape.get_mut("properties").and_then(Value::as_object_mut);
@@ -276,7 +323,10 @@ const PAGES: &[(&str, &str)] = &[
     ("block-window", "The window of its own of a block."),
     ("block-picture", "A block drawn as an image, out of sight."),
     ("sheet", "A document of a type the plugin shows whole."),
-    ("card", "A card beside a document."),
+    (
+        "card",
+        "A card over a document of the AGENTS folder, and over no other.",
+    ),
 ];
 
 fn page_kind() -> Value {
@@ -303,11 +353,11 @@ fn hello() -> Value {
             },
             "look": of("LookChangedArgs", "How Tisty looks now. look.changed tells the next one."),
             "near": {
-                "description": "The task, the document or the tag a view was opened to show, as links.getCard takes it. Left out in any other page.",
+                "description": "The task, the document or the tag to start beside, as links.getCard takes it. Only the official view of the brain gets it: no other view is opened from a document.",
                 "type": "string",
             },
             "sheet": of("SheetChangedArgs", "The document a sheet shows. Only in a sheet."),
-            "card": of("CardChangedArgs", "The document a card is beside. Only in a card."),
+            "card": of("CardChangedArgs", "The document a card is over. Only in a card."),
         },
         "required": ["kind", "api", "page", "permissions", "look"],
     })
@@ -329,6 +379,7 @@ struct Made {
     asked: SchemaGenerator,
     given: SchemaGenerator,
     args: Map<String, Value>,
+    told: BTreeSet<String>,
     methods: Vec<Value>,
     data: Map<String, Value>,
 }
@@ -341,6 +392,7 @@ impl Made {
             asked: settings().for_deserialize().into_generator(),
             given: settings().for_serialize().into_generator(),
             args: Map::new(),
+            told: BTreeSet::new(),
             methods: Vec::new(),
             data: Map::new(),
         }
@@ -388,6 +440,7 @@ impl Made {
                 .and_then(rule_of),
         );
         let mut also = rules(C::ALSO)?;
+        also.extend(Method::named(name).and_then(Method::also).and_then(rule_of));
         let mut of = Vec::from_iter(permission(name)?);
         let needs = if others.is_empty() { "all" } else { "any" };
         match others.is_empty() {
@@ -412,8 +465,12 @@ impl Made {
             .remove(type_name.as_ref())
             .ok_or_else(|| format!("{name} has no arguments of its own"))?;
         without_default(&mut schema);
-        let params = params(name, &mut schema)?;
         let args = format!("{type_name}Args");
+        if text.who == Who::Plugin {
+            opened(&mut schema);
+            self.told.insert(args.clone());
+        }
+        let params = params(name, &mut schema)?;
         self.args.insert(args.clone(), schema);
 
         let mut errors = Vec::new();
@@ -481,12 +538,16 @@ impl Made {
             told(name, said.unwrap_or_default())?;
             fields_told(name, schema)?;
         }
-        for (name, schema) in self
-            .asked
-            .take_definitions(true)
-            .into_iter()
-            .chain(self.args)
-        {
+        let mut asked = self.asked.take_definitions(true);
+        let of = |told: bool| {
+            let args = self.args.iter();
+            let some = args.filter(|(name, _)| self.told.contains(*name) == told);
+            reached_from(some.map(|(_, one)| one), &asked)
+        };
+        for name in of(true).difference(&of(false)) {
+            asked.get_mut(name).into_iter().for_each(opened);
+        }
+        for (name, schema) in asked.into_iter().chain(self.args) {
             if schemas.get(&name).is_some_and(|other| *other != schema) {
                 return Err(format!("{name} is two different types"));
             }

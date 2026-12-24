@@ -90,7 +90,7 @@ describe("what a change of whom a skill is for would write", () => {
   it("is asked again when it could not be known, and only then can be saved", async (t) => {
     let broken = true;
     const answers = { "agents.planSkill": () => (broken ? failed() : planned) };
-    const shown = skillDoc({ level: "codex" });
+    const shown = skillDoc({ level: "shared" });
     const { mine, frame, press } = await card(t, { shown }, { answers });
     await press("Give it to all");
     assert.deepEqual(await alerts(frame), [`${PLAN_UNREAD}${FAILED}Try again`]);
@@ -101,7 +101,7 @@ describe("what a change of whom a skill is for would write", () => {
     await says(frame, onScreen("~/all"));
     assert.deepEqual(await alerts(frame), []);
     assert.equal(await button(frame, "Save").isDisabled(), false);
-    const choice = { name: "tidy", from: "codex", to: "global" };
+    const choice = { name: "tidy", from: "shared", to: "global" };
     assert.deepEqual(sent(mine, "agents.planSkill"), [choice, choice]);
   });
 
@@ -111,7 +111,7 @@ describe("what a change of whom a skill is for would write", () => {
       arrive = () => done(planned);
     });
     const answers = { "agents.planSkill": () => pending };
-    const shown = skillDoc({ level: "codex" });
+    const shown = skillDoc({ level: "shared" });
     const { frame, press } = await card(t, { shown }, { answers });
     await press("Give it to all");
     assert.equal(await radio(frame, "All your agents").isChecked(), true);
@@ -133,7 +133,7 @@ describe("a choice whose plan is slow to come", () => {
     };
     const { mine, frame, press } = await card(
       t,
-      { shown: skillDoc({ level: "codex" }) },
+      { shown: skillDoc({ level: "shared" }) },
       { answers },
     );
     await press("Give it to all");

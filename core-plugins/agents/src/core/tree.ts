@@ -45,7 +45,6 @@ const MOST_ROWS = 500;
 const MOST_BYTES = 64 * 1024;
 const LONGEST_NAME = 100;
 const ALL = "global";
-const SHARED = ["codex", "dsh"];
 
 const rank = (level: string): number => {
   if (level === ALL) return -1;
@@ -67,7 +66,7 @@ const lined = (name: string): string =>
 
 const noteOf = (level: string) => {
   if (level === ALL) return { id: "all" };
-  return SHARED.includes(level) ? { id: "shared" } : { id: "only", name: assistantNamed(level) };
+  return level === "shared" ? { id: "shared" } : { id: "only", name: assistantNamed(level) };
 };
 
 const skillRows = (rows: readonly AgentRow[], docs: readonly DocCard[]): TreeRow[] => {

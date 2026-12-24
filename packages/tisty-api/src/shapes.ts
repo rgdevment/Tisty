@@ -14,7 +14,10 @@ export type Answer = "done" | "declined";
 
 /** How a question to the person ended. */
 export interface Answered {
-  /** Done when they said yes and it was done; declined when they said no, which is no error. */
+  /**
+   * Done when they said yes and it was done; declined when they said no, which is no error. Of a
+   * change in Agents, declined too when it could not be done, which Tisty has already told them.
+   */
   readonly answer: Answer;
 }
 
@@ -116,6 +119,8 @@ export type Cause =
   | "secret"
   /** A link lies on the way to the file. */
   | "link"
+  /** The file is not UTF-8 text. */
+  | "not-text"
   /**
    * By what it is, or as it stands, it does not take it. Of a file outside Tisty that the plugin
    * may not read, nothing else is told.
@@ -248,7 +253,7 @@ export interface ItemChange {
    * are.
    */
   readonly active?: boolean;
-  /** The number beside it. 0 or null shows none. */
+  /** The number beside it, up to 9,999. 0 or null shows none. */
   readonly count?: number | null;
   /**
    * Whether the option stays in its place and only says the reason the manifest gives. Only for a
@@ -301,24 +306,21 @@ export type LinkedAnswer =
   | "done"
   /** The person said no, or left this one out. */
   | "declined"
-  /**
-   * The file or its document moved while the person looked. It is told only of one asked for among
-   * others.
-   */
+  /** The person said yes, but the file or its document had moved while they looked. */
   | "changed"
-  /** It could not be written. It is told only of one asked for among others. */
+  /** It could not be written, or not even be asked for. */
   | "failed"
   /**
    * It was not asked for: the document may not go there or holds a password or a key Tisty knows,
    * the plugin never wrote the file it would take away or settle, or something is wrong with the
-   * file there, without saying what. Among others, also a file past eachFileTogetherBytes, which
-   * may still be asked for alone.
+   * file there, without saying what. Among others, also a file past the limit
+   * eachFileTogetherBytes, 256 KB, which may still be asked for alone.
    */
   | "unfit"
   /**
-   * It was not asked for: its document or copy is too large, or does not fit in togetherBytes with
-   * those before it. The ones that fit are still asked for, and one left out for that may be asked
-   * for alone.
+   * It was not asked for: its document or copy is too large, or does not fit in the limit
+   * togetherBytes, 4 MB, with those before it. The ones that fit are still asked for, and one left
+   * out for that may be asked for alone.
    */
   | "too-big"
   /**
@@ -355,8 +357,8 @@ export interface LinkedBackup {
 
 /** How the files of a question ended. */
 export interface LinkedChanged {
-  /** Done when at least one of them was. */
-  readonly answer: Answer;
+  /** How they ended, taken together. */
+  readonly answer: LinkedOutcome;
   /** Each file, in the order the call gave them. */
   readonly items: readonly LinkedEnded[];
 }
@@ -417,6 +419,15 @@ export interface LinkedMove {
    */
   readonly copy?: number;
 }
+
+/** How the files of a question ended, taken together. */
+export type LinkedOutcome =
+  /** At least one of them was done. */
+  | "done"
+  /** None was done, and the person said no to at least one. */
+  | "declined"
+  /** None was done, and the person said no to none: each item tells why. */
+  | "failed";
 
 /** Where a file stands against what Tisty last wrote there for the plugin. */
 export type LinkedState =
@@ -518,7 +529,8 @@ export interface ListOfKey {
   readonly items: readonly string[];
   /**
    * What to send back as after for the page that follows, or null when this is the last. A call
-   * that takes no after gives its whole list at once, and this is always null.
+   * that takes no after gives its whole list, and this is null. If one ever comes in pages, it will
+   * be only for a plugin that asks for them.
    */
   readonly next: string | null;
 }
@@ -529,7 +541,8 @@ export interface ListOfLinkedStatus {
   readonly items: readonly LinkedStatus[];
   /**
    * What to send back as after for the page that follows, or null when this is the last. A call
-   * that takes no after gives its whole list at once, and this is always null.
+   * that takes no after gives its whole list, and this is null. If one ever comes in pages, it will
+   * be only for a plugin that asks for them.
    */
   readonly next: string | null;
 }
@@ -540,7 +553,8 @@ export interface ListOfWslDistro {
   readonly items: readonly WslDistro[];
   /**
    * What to send back as after for the page that follows, or null when this is the last. A call
-   * that takes no after gives its whole list at once, and this is always null.
+   * that takes no after gives its whole list, and this is null. If one ever comes in pages, it will
+   * be only for a plugin that asks for them.
    */
   readonly next: string | null;
 }
@@ -593,7 +607,7 @@ export type PageKind =
   | "block-picture"
   /** A document of a type the plugin shows whole. */
   | "sheet"
-  /** A card beside a document. */
+  /** A card over a document of the AGENTS folder, and over no other. */
   | "card";
 
 /** How a script ended. */
@@ -624,7 +638,7 @@ export type Refusal =
   | "unreadable"
   /** The message is JSON, but no call: it has no method, or no id that serves. */
   | "malformed"
-  /** Tisty has no such method. */
+  /** Tisty has no such method, or this page may not call it. */
   | "unknown"
   /** The arguments are not what the method takes. */
   | "invalid"
@@ -690,8 +704,8 @@ export type SaveKind = "png" | "jpg" | "svg" | "csv" | "txt" | "md";
 /** What the plugin shared. */
 export interface ShareMade {
   /**
-   * An https address with no port and no user, on a host approved under network. Tisty refuses any
-   * other.
+   * An https address with no port and no user, on a host approved for network.fetch. Tisty refuses
+   * any other.
    */
   readonly link: string;
   /** The plugin's own name for the share, which Tisty gives back in the other calls. */

@@ -21,7 +21,7 @@ const sizeOf = (card: Card): string | null => {
 const stateOf = (neuron: Neuron, card: Card): string => {
   const state = t(`brainstyStanding_${standingOf(neuron)}`);
   const due = card.standing;
-  return due && due !== "undated" ? `${state} · ${t(`brainstyDue_${due}`)}` : state;
+  return due ? `${state} · ${t(`brainstyDue_${due}`)}` : state;
 };
 
 const stepsOf = ({ done, total, saidDone }: StepsCount): string => {

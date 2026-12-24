@@ -113,6 +113,17 @@ export const ANSWERS = {
   "card.openMenu": null,
   "card.copyPath": null,
 };
+
+/// What a plugin keeps under store.own, for as long as the test lasts.
+export function kept() {
+  const store = new Map();
+  return {
+    "store.get": ({ key }) => ({ value: store.get(key) ?? null }),
+    "store.set": ({ key, value }) => void store.set(key, structuredClone(value)),
+    "store.delete": ({ key }) => ({ deleted: store.delete(key) }),
+    "store.list": () => ({ items: [...store.keys()].sort(), next: null }),
+  };
+}
 export const BY_NAME = ["tasks.get", "docs.get", "links.getFile", "linked.get", "agents.getCopy", "agents.getHook"];
 
 const TOKENS = ["bg", "panel", "rail", "desk", "sheet", "ink", "soft", "faint", "accent", "line", "hair", "hover", "active", "accent-soft"];
@@ -158,9 +169,8 @@ export const PAGES = {
   "card.copyPath": ["card"],
 };
 const LAYOUTS = { "sheet.hold": "own", "sheet.resize": "days" };
-// One file may be more than one page of a plugin, and here it has the calls of them all.
-const hasCall = (method, entry, contributes) =>
-  (!Object.hasOwn(PAGES, method) || pagesOf(entry, contributes).some((one) => PAGES[method].includes(one))) &&
+const hasCall = (method, page, entry, contributes) =>
+  (!Object.hasOwn(PAGES, method) || PAGES[method].includes(page)) &&
   (!Object.hasOwn(LAYOUTS, method) || added(contributes, "sheets").some((one) => one.entry === entry && one.layout === LAYOUTS[method]));
 
 const SIZED = {
@@ -366,9 +376,9 @@ async function served(built, told, uses) {
   return { origin, own, close };
 }
 
-export const answering = ({ told, granted, answers = {}, broken = [] }) => async (entry, method, args = {}, heard = () => {}) => {
+export const answering = ({ told, granted, answers = {}, broken = [] }) => async (entry, method, args = {}, heard = () => {}, page = pageOf(entry, told.contributes)) => {
   const no = (error) => ({ ok: false, error });
-  if (!Object.hasOwn(told.methods, method) || !hasCall(method, entry, told.contributes)) return no("unknown");
+  if (!Object.hasOwn(told.methods, method) || !hasCall(method, page, entry, told.contributes)) return no("unknown");
   if (typeof args !== "object" || args === null || Array.isArray(args)) return no("invalid");
   heard(args);
   const opens = told.methods[method];
@@ -421,19 +431,20 @@ export async function simulated({ built, told, without = [], answers = {}, langu
 
   const answered = answering({ told, granted, answers, broken });
 
-  const taken = async (page, entry, { id, method, args }) => {
+  const taken = async (page, entry, kind, { id, method, args }) => {
     const call = { method, args: null, refused: null };
     calls.push(call);
-    const said = await answered(entry, method, args, (read) => (call.args = read));
+    const said = await answered(entry, method, args, (read) => (call.args = read), kind);
     if (!said.ok) call.refused = said.error;
     await page.evaluate(([to, what]) => window.tisty.reply(to, what), [id, wired(said)]);
   };
 
-  const hearing = async (page, entry) => {
-    for (;;) taken(page, entry, await page.evaluate(() => window.tisty.next())).catch(() => {});
+  const hearing = async (page, entry, kind) => {
+    for (;;) taken(page, entry, kind, await page.evaluate(() => window.tisty.next())).catch(() => {});
   };
 
-  const open = async (entry, { sheet } = {}) => {
+  const open = async (entry, { page: kind = pageOf(entry, told.contributes), sheet } = {}) => {
+    if (!pagesOf(entry, told.contributes).includes(kind)) throw new Error(`manifest.json does not open ${entry} as a page of kind ${kind}`);
     const page = await browser.newPage();
     pages.push(page);
     await page.addInitScript({ path: SEAL });
@@ -442,14 +453,13 @@ export async function simulated({ built, told, without = [], answers = {}, langu
     page.on("console", (one) => one.type() === "error" && said.add(one.text()));
     page.on("pageerror", (one) => said.add(String(one)));
     await page.goto(`${server.origin}/`);
-    const inDocument = told.contributes.blocks.some((one) => one.entry === entry);
-    const kind = pageOf(entry, told.contributes);
+    const inDocument = kind === "block";
     const hello = helloIn(language, kind, [...granted]);
     if (sheet && !hello.sheet) throw new Error(`${entry} is not the page of a sheet`);
     if (sheet) Object.assign(hello.sheet, sheet.doc === null && { title: null }, sheet);
-    const isWhole = ["view", "block-window"].includes(kind) || told.contributes.sheets?.some((one) => one.entry === entry && one.layout === "own");
+    const isWhole = ["view", "block-window"].includes(kind) || (kind === "sheet" && told.contributes.sheets?.some((one) => one.entry === entry && one.layout === "own"));
     await page.evaluate(held, { address: server.own + entry, hello, inDocument, isWhole });
-    hearing(page, entry).catch(() => {});
+    hearing(page, entry, kind).catch(() => {});
     const loaded = (await within(ANSWER_MS, page.evaluate(() => window.tisty.loaded))) === true;
     return {
       page,
@@ -501,7 +511,7 @@ export async function tisty(t, { without = [], answers = {}, language = "en", us
   for (const id of without) if (!asks.includes(id)) throw new Error(`manifest.json does not ask for ${id}, so nobody can take it away`);
   for (const name of Object.keys(answers)) if (!Object.hasOwn(reading.told.methods, name)) throw new Error(`Tisty has no call named ${name}`);
   const seen = process.env.TISTY_SEEN;
-  const mine = await simulated({ built, told: reading.told, without, answers, language, uses, measured: Boolean(seen) });
+  const mine = await simulated({ built, told: reading.told, without, answers: { ...kept(), ...answers }, language, uses, measured: Boolean(seen) });
   const opened = [];
   t.after(async () => {
     try {
@@ -525,6 +535,10 @@ export async function tisty(t, { without = [], answers = {}, language = "en", us
   };
   const views = new Map();
   let behind;
+  const main = async () => {
+    if (!behind || (await behind).page.isClosed()) behind = open("index.html", { page: "main" });
+    return behind;
+  };
   const reply = async (one, method, args) => {
     const said = await one.ask(method, args);
     if (!said) throw new Error(`the plugin did not answer ${method} in ${waitsFor(method) / 1000} s`);
@@ -534,14 +548,14 @@ export async function tisty(t, { without = [], answers = {}, language = "en", us
     calls: mine.calls,
     asked: (method) => mine.calls.filter((one) => one.method === method),
     open: async (entry, how) => {
-      const one = await open(entry, how);
+      const page = how?.page ?? pageOf(entry, reading.told.contributes);
+      const one = await (page === "main" ? main() : open(entry, how));
       views.set(one.frame, one);
       return one.frame;
     },
     ask: (view, method, args = null) => reply(views.get(view), method, args),
-    command: async (command) => {
-      behind ??= open("index.html");
-      return (await reply(await behind, "command.run", { command })).ok;
+    command: async (command, on = {}) => {
+      return (await reply(await main(), "command.run", { ...on, command })).ok;
     },
   };
 }

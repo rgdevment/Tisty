@@ -61,7 +61,7 @@ const PLACES = [
     "the plan of a skill",
     async (t: TestContext) => {
       const { answer, settle } = flaky(planned);
-      const shown = skillDoc({ level: "codex" });
+      const shown = skillDoc({ level: "shared" });
       const one = await card(t, { shown }, { answers: { "agents.planSkill": answer } });
       await one.press("Give it to all");
       return { ...one, settle };

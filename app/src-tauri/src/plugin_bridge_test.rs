@@ -2891,6 +2891,22 @@ fn a_word_on_plugins_dated_before_the_cut_changes_no_reach() {
 }
 
 #[test]
+fn a_call_under_way_ends_when_the_second_permission_it_needs_is_taken_back() {
+    let given = |ids: &[&str]| {
+        let all = ids.iter().map(|id| grant(id, Reach::Everything));
+        holding(all.collect())
+    };
+    let record = given(&["agents.read", "docs.read"]);
+    let approved = Approved::default();
+    assert!(approved.open(record.clone()));
+    assert!(approved.stands(&record, Method::AgentsList));
+
+    approved.renew(given(&["agents.read"]));
+
+    assert!(!approved.stands(&record, Method::AgentsList));
+}
+
+#[test]
 fn a_call_under_way_stands_only_while_what_let_it_in_is_as_it_was() {
     let hosts = |one: &str| Reach::Hosts(vec![one.to_owned()]);
     let mut record = holding(vec![grant("network.fetch", hosts("api.example.com"))]);

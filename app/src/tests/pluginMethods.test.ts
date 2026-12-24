@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,6 +15,7 @@ vi.mock("../api/plugins", () => ({
   })(),
 }));
 
+import { docAddress } from "../api/documents";
 import { pluginCall, pluginCancel } from "../api/plugins";
 import { t } from "../locales";
 import { NUMBERS } from "../plugins/api";
@@ -405,6 +408,25 @@ describe("reads", () => {
       nodes: [{ id: "n", group: "f1" }],
       edges: [],
       groups: [{ id: "f1", name: "Work", color: "blue", agents: false }],
+    });
+  });
+
+  it("gives a plugin the card the contract shows, with the address Rust leaves for the window to write", async () => {
+    const contract = JSON.parse(
+      readFileSync(resolve(process.cwd(), "../packages/tisty-api/contract/openrpc.json"), "utf8"),
+    ) as { methods: { name: string; examples: { result: { value: { address: string } } }[] }[] };
+    const shown = contract.methods.find((one) => one.name === "links.getCard")?.examples[0]?.result
+      .value;
+    expect(shown?.address).toMatch(/^tisty:\/\/doc\//);
+    vi.mocked(docAddress).mockResolvedValueOnce(shown?.address ?? "");
+    call.mockResolvedValueOnce({ ...shown, address: null });
+    expect(await reads("p")["links.getCard"].run({ id: "d1" })).toEqual(shown);
+
+    vi.mocked(docAddress).mockRejectedValueOnce("noSuchDoc");
+    call.mockResolvedValueOnce({ ...shown, address: null });
+    expect(await reads("p")["links.getCard"].run({ id: "d1" })).toEqual({
+      ...shown,
+      address: null,
     });
   });
 

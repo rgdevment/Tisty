@@ -49,7 +49,23 @@ fn each<T: DeserializeOwned>(
 }
 
 pub fn rows(all: &[agent_rows::Row]) -> Result<Vec<AgentRow>, Refused> {
-    each(all, |one| renamed(one, &[("file", "id")]))
+    each(all, |one| {
+        renamed(one, &[("file", "id")]);
+        shared(one);
+    })
+}
+
+// A skill is kept for all, for Claude Code, or in the folder every other assistant reads.
+fn shared(one: &mut Value) -> bool {
+    let own = matches!(
+        one["level"].as_str(),
+        Some(tisty_core::agents::GLOBAL | "claude")
+    );
+    let shared = one["kind"] == "skill" && !own;
+    if shared {
+        one["level"] = "shared".into();
+    }
+    shared
 }
 
 fn placed(at: &mut Value, place: &impl Fn(&str) -> String) {
@@ -142,6 +158,9 @@ pub fn card(
     let mut card = said(card)?;
     dashed(&mut card["here"]);
     renamed(&mut card, &[("named", "levelName")]);
+    if shared(&mut card) {
+        card["levelName"] = Value::Null;
+    }
     owned(&mut card["called"]);
     for field in inside(&mut card["own"], "fields") {
         paired(field, ["name", "value"]);

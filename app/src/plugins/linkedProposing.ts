@@ -1,4 +1,4 @@
-import type { LinkedAnswer } from "tisty-api";
+import type { LinkedAnswer, LinkedOutcome } from "tisty-api";
 import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginAgentsYes, pluginLinkedYes } from "../api/plugins";
 import { askPerson, LeftOut, oneAtATime, type TogetherAsked, type WriteAsked } from "./asking";
@@ -54,13 +54,13 @@ async function changed(
   if (saidNoTo(plugin, print)) return ended("declined");
   // A command may have ended while Rust looked, or the gesture gone to another call.
   if (!claim()) throw handless();
-  let failed = false;
+  let failed: LinkedAnswer | null = null;
   const yes = await waiting(
     askPerson(
       { ...shown, kind: "write", plugin: plugin.name, from: plugin },
       () =>
         write(plugin.id, ticket).catch((problem) => {
-          failed = true;
+          failed = triedAs(problem);
           throw problem;
         }),
       signal,
@@ -70,10 +70,10 @@ async function changed(
     saidYes(plugin);
     hand.agreed();
   } else if (!signal?.aborted) {
-    saidNo(plugin, print, failed);
+    saidNo(plugin, print, failed !== null);
     hand.refused();
   }
-  return ended(yes === null ? "declined" : "done");
+  return ended(yes === null ? (failed ?? "declined") : "done");
 }
 
 async function several(
@@ -135,6 +135,13 @@ function endedAs(one: Among, tried: ReadonlyMap<string, LinkedAnswer>): LinkedAn
   return tried.get(one.ticket) ?? "declined";
 }
 
+const outcomeOf = (items: Said): LinkedOutcome => {
+  const ends = (["done", "declined"] as const).find((end) =>
+    items.some((one) => one.answer === end),
+  );
+  return ends ?? "failed";
+};
+
 export function proposes(plugin: OpenPlugin, hand: Hand): Methods {
   const asks = (method: string, permission: string): Methods => ({
     [method]: {
@@ -143,8 +150,7 @@ export function proposes(plugin: OpenPlugin, hand: Hand): Methods {
       run: (args, signal, waiting) =>
         oneAtATime(plugin.id, async () => {
           const items = await changed(plugin, hand, method, args, signal, waiting);
-          const done = items.some((one) => one.answer === "done");
-          return { answer: done ? "done" : "declined", items };
+          return { answer: outcomeOf(items), items };
         }),
     },
   });

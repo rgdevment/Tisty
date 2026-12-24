@@ -7,7 +7,7 @@ pub mod cards;
 
 pub use cards::{
     LinkedAnswer, LinkedApproved, LinkedBackup, LinkedChanged, LinkedEnded, LinkedFile, LinkedList,
-    LinkedState, LinkedStatus, LinkedText, LinkedWhy,
+    LinkedOutcome, LinkedState, LinkedStatus, LinkedText, LinkedWhy,
 };
 
 pub const MOST_FILES: usize = 2_000;

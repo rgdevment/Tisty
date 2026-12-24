@@ -48,8 +48,7 @@ interface Props {
   readonly onFailed: () => void;
 }
 
-const declined = (said: unknown): boolean =>
-  (said as { answer?: unknown } | null)?.answer === "declined";
+const done = (said: unknown): boolean => (said as { answer?: unknown } | null)?.answer === "done";
 
 const AGENT_PLACE: CardThing = "agent-place";
 
@@ -149,18 +148,18 @@ export default function PluginCard(props: Props) {
         ...method,
         run: async (...asked) => {
           const said = await method.run(...asked);
-          if (here && !declined(said)) now.current.onWritten();
+          if (here && done(said)) now.current.onWritten();
           return said;
         },
       };
     methods[CARD_RESIZE] = {
       permission: CARDS,
       run: async (args) => {
-        const done = await size(args);
+        const sized = await size(args);
         const height = Number.parseFloat(mount.frame.style.height) || 0;
         stood(height);
         keepHeight(whose, file, height);
-        return done;
+        return sized;
       },
     };
     const pressed = async (at: string): Promise<string> => {

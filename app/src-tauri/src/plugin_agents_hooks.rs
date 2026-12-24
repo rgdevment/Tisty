@@ -10,8 +10,8 @@ use tisty_core::api::syncing::agents::{self, Card, Event, Kind, Ledger, TIMEOUT_
 use tisty_core::api::syncing::linked as files;
 use tisty_plugin::bridge::{Method, holds};
 use tisty_plugin::calls::agents::hooks::{
-    HookCame, HookDistro, HookEntry, HookEvent, HookListed, HookLook, HookPlace, HookTools,
-    HookWarning,
+    HookCame, HookDistro, HookEntry, HookEntryState, HookEvent, HookListed, HookLook, HookPlace,
+    HookTools, HookWarning,
 };
 use tisty_plugin::calls::agents::{
     AgentsCreateHook, AgentsGetHook, AgentsListHooks, AgentsSetHook, HookKind, HookSource,
@@ -393,7 +393,7 @@ fn loose(session: &Session, place: &Place) -> Result<Listed<HookListed>, Refused
                 matcher: one.matcher.as_deref().and_then(|said| told(place, said)),
                 unfit: one.unfit.map(worded_as).transpose()?,
                 key: one.key,
-                name: one.name,
+                name: Some(one.name).filter(|name| !name.is_empty()),
                 agents: one.agents,
                 event: one.event.as_deref().map(worded_as).transpose()?,
                 tools: one.tools.as_deref().map(worded_as).transpose()?,
@@ -416,14 +416,14 @@ fn warned(one: &FoundHook) -> Vec<&'static str> {
     .collect()
 }
 
-// What an agent's own file says: nothing of it with a secret, and the person's folder as `~`.
+// What an agent's own file says: nothing of it with a secret, and the person's folder as `{home}`.
 fn told(place: &Place, words: &str) -> Option<String> {
     if tisty_core::api::mcp::agent::secret_in(words.as_bytes()).is_some() {
         return None;
     }
     let home = place.home.display().to_string();
     let slashed = home.replace('\\', "/");
-    Some(words.replace(&home, "~").replace(&slashed, "~"))
+    Some(words.replace(&home, "{home}").replace(&slashed, "{home}"))
 }
 
 fn whole(
@@ -455,7 +455,8 @@ fn whole(
             Ok(HookPlace {
                 agent: row.agent.clone(),
                 name: row.name.clone(),
-                path: hook_named(there.as_ref().unwrap_or(place), Path::new(&row.at)),
+                path: (!row.at.is_empty())
+                    .then(|| hook_named(there.as_ref().unwrap_or(place), Path::new(&row.at))),
                 state: worded_as(stands(row))?,
                 sought: row.sought.clone().filter(|_| stands(row) == NOT_INSTALLED),
                 trusted_by_hand: row.trusted_by_hand,
@@ -468,7 +469,11 @@ fn whole(
             Ok(HookEntry {
                 path: hook_named(place, Path::new(&one.at)),
                 agent: one.agent,
-                state: worded_as(one.state)?,
+                // The window calls it by what the person may do next; a plugin, by how it stands.
+                state: match one.state {
+                    "putBack" => HookEntryState::LeftOut,
+                    said => worded_as(said)?,
+                },
             })
         })
         .collect();

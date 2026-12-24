@@ -52,7 +52,11 @@ const writes: readonly (readonly [string, () => Partial<World>, readonly string[
   ],
   ["agents.copyRule", () => ({ shown: doc({ copyTo: ["codex"] }) }), ["Copy to Codex's rule"]],
   ["agents.keep", editedOutside, ["Overwrite with Tisty"]],
-  ["agents.moveSkill", () => ({ shown: skillDoc({ level: "codex" }) }), ["Give it to all", "Save"]],
+  [
+    "agents.moveSkill",
+    () => ({ shown: skillDoc({ level: "shared" }) }),
+    ["Give it to all", "Save"],
+  ],
   [
     "agents.setHere",
     () => ({ shown: skillDoc({ here: "applied" }) }),

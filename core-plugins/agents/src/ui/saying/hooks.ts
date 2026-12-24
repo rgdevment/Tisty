@@ -86,7 +86,7 @@ const ORIGINAL_WORD: Readonly<Record<HookEntry["state"], Word | null>> = {
   waiting: null,
   offer: "agentHookOriginalTwice",
   taken: "agentHookOriginalTaken",
-  "put-back": "agentHookOriginalTaken",
+  "left-out": "agentHookOriginalTaken",
   "script-changed": "agentOriginalScript",
   speaks: "agentHookOriginalSpeaks",
   beside: "agentHookOriginalBeside",

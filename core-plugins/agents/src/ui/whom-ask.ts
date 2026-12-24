@@ -11,7 +11,7 @@ import { fileSaid } from "./saying/places.ts";
 const CHOICES: readonly { to: AgentWhom; label: Word; said: Word }[] = [
   { to: "global", label: "agentForAll", said: "skillWhomAllSaid" },
   { to: "claude", label: "skillWhomClaude", said: "skillWhomClaudeSaid" },
-  { to: "codex", label: "skillWhomShared", said: "skillWhomSharedSaid" },
+  { to: "shared", label: "skillWhomShared", said: "skillWhomSharedSaid" },
 ];
 
 const CHANGE = {

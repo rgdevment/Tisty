@@ -83,7 +83,7 @@ describe("what writes", () => {
 
   for (const [how, over] of HIDDEN)
     it(`is hidden on a skill ${how}`, async (t) => {
-      const shown = skillDoc({ level: "codex", here: "applied" });
+      const shown = skillDoc({ level: "shared", here: "applied" });
       const { frame } = await card(t, { shown }, over);
       assert.deepEqual(await offers(frame), []);
     });

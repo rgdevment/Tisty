@@ -42,7 +42,7 @@ pub struct AgentRow {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "Whom it is for: global for all of them, or the id of an assistant."
+            description = "Whom it is for: global for all of them, shared for a skill of the folder several read, or the id of an assistant."
         )
     )]
     pub level: String,
@@ -135,7 +135,9 @@ pub struct AgentsWaiting {
     pub files: Option<Vec<String>>,
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "The folders whose memories have not been brought.")
+        schemars(
+            description = "The ids of the folders of AGENTS whose memories have not been brought."
+        )
     )]
     pub memories: Vec<String>,
 }
@@ -244,7 +246,7 @@ pub enum AgentWhom {
         feature = "contract",
         schemars(description = "The ones that read the folder skills are shared in.")
     )]
-    Codex,
+    Shared,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
@@ -296,13 +298,15 @@ pub struct SkillFolder {
 pub struct AgentMade {
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "Done when the person said yes and it was made.")
+        schemars(
+            description = "Done when the person said yes and it was made. Declined when they said no, or when it could not be made, which Tisty has already told them."
+        )
     )]
     pub answer: Answer,
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "The id of the document it went into. Null when they said no, or when docs.read does not reach it."
+            description = "The id of the document it went into. Null when nothing was made, or when docs.read does not reach it."
         )
     )]
     pub id: Option<String>,

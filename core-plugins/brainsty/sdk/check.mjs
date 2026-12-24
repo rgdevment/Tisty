@@ -52,7 +52,7 @@ export const named = (codes, methods) =>
 
 // What Tisty holds to a permission with no call that is opened by it.
 const HELD = {
-  "docs.read": { beside: ["links.read", "events.hear"], menus: ["doc", "folder"], kinds: ["cards", "sheets"], calls: ["linked.propose", "ui.copy", "ui.open"] },
+  "docs.read": { beside: ["links.read", "events.hear"], menus: ["doc", "folder"], kinds: ["cards", "sheets"], calls: ["ui.copy", "ui.open"] },
   "docs.write": { beside: [], menus: [], kinds: ["sheets"], calls: [] },
   "tasks.read": { beside: ["links.read", "events.hear"], menus: ["task", "list"], kinds: [], calls: ["ui.copy", "ui.open"] },
 };

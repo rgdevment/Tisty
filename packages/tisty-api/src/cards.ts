@@ -164,8 +164,6 @@ export interface DocWritten {
 
 /** How the days of an open task stand today. */
 export type Due =
-  /** It has none. */
-  | "undated"
   /** They are still to come. */
   | "ahead"
   /** It is for today. */
@@ -324,7 +322,10 @@ export interface LeftOut {
 
 /** A task or a document with what is beside it, naming only what the plugin reaches. */
 export interface LinkCard {
-  /** Its tisty:// link, or null. */
+  /**
+   * The tisty:// link of a task, a document or a page, as Tisty copies it for the person. Null for
+   * a tag or a file, and when it could not be known.
+   */
   readonly address: string | null;
   /** The tasks made from it. */
   readonly born: readonly Near[];
@@ -438,7 +439,8 @@ export interface ListOfDocCard {
   readonly items: readonly DocCard[];
   /**
    * What to send back as after for the page that follows, or null when this is the last. A call
-   * that takes no after gives its whole list at once, and this is always null.
+   * that takes no after gives its whole list, and this is null. If one ever comes in pages, it will
+   * be only for a plugin that asks for them.
    */
   readonly next: string | null;
 }
@@ -449,7 +451,8 @@ export interface ListOfFolderCard {
   readonly items: readonly FolderCard[];
   /**
    * What to send back as after for the page that follows, or null when this is the last. A call
-   * that takes no after gives its whole list at once, and this is always null.
+   * that takes no after gives its whole list, and this is null. If one ever comes in pages, it will
+   * be only for a plugin that asks for them.
    */
   readonly next: string | null;
 }
@@ -460,7 +463,8 @@ export interface ListOfListCard {
   readonly items: readonly ListCard[];
   /**
    * What to send back as after for the page that follows, or null when this is the last. A call
-   * that takes no after gives its whole list at once, and this is always null.
+   * that takes no after gives its whole list, and this is null. If one ever comes in pages, it will
+   * be only for a plugin that asks for them.
    */
   readonly next: string | null;
 }
@@ -471,7 +475,8 @@ export interface ListOfTaskCard {
   readonly items: readonly TaskCard[];
   /**
    * What to send back as after for the page that follows, or null when this is the last. A call
-   * that takes no after gives its whole list at once, and this is always null.
+   * that takes no after gives its whole list, and this is null. If one ever comes in pages, it will
+   * be only for a plugin that asks for them.
    */
   readonly next: string | null;
 }
@@ -482,7 +487,8 @@ export interface ListOfTaskNote {
   readonly items: readonly TaskNote[];
   /**
    * What to send back as after for the page that follows, or null when this is the last. A call
-   * that takes no after gives its whole list at once, and this is always null.
+   * that takes no after gives its whole list, and this is null. If one ever comes in pages, it will
+   * be only for a plugin that asks for them.
    */
   readonly next: string | null;
 }
@@ -493,7 +499,8 @@ export interface ListOfTaskRecord {
   readonly items: readonly TaskRecord[];
   /**
    * What to send back as after for the page that follows, or null when this is the last. A call
-   * that takes no after gives its whole list at once, and this is always null.
+   * that takes no after gives its whole list, and this is null. If one ever comes in pages, it will
+   * be only for a plugin that asks for them.
    */
   readonly next: string | null;
 }

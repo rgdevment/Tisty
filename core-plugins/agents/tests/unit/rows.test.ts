@@ -71,7 +71,7 @@ describe("the skills of the sidebar", () => {
   });
 
   it("notes whom each is for: all, the shared folder or one assistant", () => {
-    const rows = (["global", "codex", "dsh", "claude"] as const).map((level) =>
+    const rows = (["global", "shared", "claude"] as const).map((level) =>
       skill(level, `${level}/SKILL.md`, { level }),
     );
     const notes = sectionIn(tree({ rows }), "skills")
@@ -79,7 +79,6 @@ describe("the skills of the sidebar", () => {
       .map((one) => (one as { note: object }).note);
     assert.deepStrictEqual(notes, [
       { id: "all" },
-      { id: "shared" },
       { id: "shared" },
       { id: "only", name: "Claude" },
     ]);

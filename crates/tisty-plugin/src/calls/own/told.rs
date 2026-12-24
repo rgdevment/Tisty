@@ -65,8 +65,9 @@ impl Described for StoreSet {
             (Refused::Denied, "The plugin lacks the permission."),
             (
                 Refused::Invalid,
-                "The key is missing or is not a name, or the value is missing or too large.",
+                "The key is missing or is not a name, or the value is missing.",
             ),
+            (Refused::TooBig, "The value passes the limit."),
             (Refused::Full, "It would hold too many names or too much."),
         ],
         limits: &[

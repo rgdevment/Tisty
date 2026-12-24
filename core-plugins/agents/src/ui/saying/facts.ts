@@ -86,10 +86,8 @@ export function noteOf(doc: AgentDoc, place: Place, { t, fill }: Words): string 
   return place.shared > 2 ? fill("agentComposed", String(place.shared - 1)) : null;
 }
 
-const SHARED_LEVELS = ["codex", "dsh"];
-
 export function forWhom({ level, levelName }: AgentDoc, { t, fill }: Words): string {
   if (level === "global") return t("agentForAll");
-  if (SHARED_LEVELS.includes(level)) return t("agentForShared");
+  if (level === "shared") return t("agentForShared");
   return fill("agentForOnly", levelName ?? level);
 }

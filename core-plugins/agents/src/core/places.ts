@@ -17,7 +17,7 @@ export const readersOf = (places: readonly AgentPlace[]): string[] => [
 ];
 
 export const whomOf = (level: string): AgentWhom =>
-  level === "global" || level === "claude" ? level : "codex";
+  level === "global" || level === "claude" ? level : "shared";
 
 export const reachesOthers = (doc: AgentDoc): boolean =>
   doc.level === "global" || doc.places.length > 1;

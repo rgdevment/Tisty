@@ -319,11 +319,11 @@
             "type": "string"
           },
           "level": {
-            "description": "Whom it is for: global for all of them, or the id of an assistant.",
+            "description": "Whom it is for: global for all of them, shared for a skill of the folder several read, or the id of an assistant.",
             "type": "string"
           },
           "levelName": {
-            "description": "The name of whom it is for, or null when it is for all.",
+            "description": "The name of whom it is for, or null when its level is global or shared.",
             "type": [
               "string",
               "null"
@@ -688,10 +688,10 @@
                 "$ref": "#/components/schemas/Answer"
               }
             ],
-            "description": "Done when the person said yes and it was made."
+            "description": "Done when the person said yes and it was made. Declined when they said no, or when it could not be made, which Tisty has already told them."
           },
           "id": {
-            "description": "The id of the document it went into. Null when they said no, or when docs.read does not reach it.",
+            "description": "The id of the document it went into. Null when nothing was made, or when docs.read does not reach it.",
             "type": [
               "string",
               "null"
@@ -1252,7 +1252,7 @@
             "type": "string"
           },
           "level": {
-            "description": "Whom it is for: global for all of them, or the id of an assistant.",
+            "description": "Whom it is for: global for all of them, shared for a skill of the folder several read, or the id of an assistant.",
             "type": "string"
           },
           "name": {
@@ -1381,7 +1381,7 @@
             "type": "string"
           },
           {
-            "const": "codex",
+            "const": "shared",
             "description": "The ones that read the folder skills are shared in.",
             "type": "string"
           }
@@ -1482,7 +1482,7 @@
             "description": "Whether it is made anew or brought."
           },
           "name": {
-            "description": "Its name, as a file. Only with new, as all that follows.",
+            "description": "Its name, as a file. Only with new, as every other but kind and key.",
             "maxLength": 1024,
             "minLength": 1,
             "type": "string"
@@ -2004,7 +2004,7 @@
             ]
           },
           "memories": {
-            "description": "The folders whose memories have not been brought.",
+            "description": "The ids of the folders of AGENTS whose memories have not been brought.",
             "items": {
               "type": "string"
             },
@@ -2034,7 +2034,7 @@
                 "$ref": "#/components/schemas/Answer"
               }
             ],
-            "description": "Done when they said yes and it was done; declined when they said no, which is no error."
+            "description": "Done when they said yes and it was done; declined when they said no, which is no error. Of a change in Agents, declined too when it could not be done, which Tisty has already told them."
           }
         },
         "required": [
@@ -2133,7 +2133,6 @@
         ]
       },
       "BlockChangedArgs": {
-        "additionalProperties": false,
         "properties": {
           "source": {
             "description": "What the block would say, not saved yet.",
@@ -2146,7 +2145,6 @@
         "type": "object"
       },
       "BlockDecidedArgs": {
-        "additionalProperties": false,
         "properties": {
           "answer": {
             "$ref": "#/components/schemas/BlockAnswer",
@@ -2164,7 +2162,6 @@
         "type": "object"
       },
       "BlockDrawArgs": {
-        "additionalProperties": false,
         "properties": {
           "dark": {
             "description": "Whether it is drawn for a dark page.",
@@ -2404,7 +2401,6 @@
         ]
       },
       "CaptureKeepArgs": {
-        "additionalProperties": false,
         "properties": {
           "capture": {
             "description": "The id of the mode, as captures names it in the manifest.",
@@ -2422,7 +2418,6 @@
         "type": "object"
       },
       "CardChangedArgs": {
-        "additionalProperties": false,
         "properties": {
           "doc": {
             "description": "The id of the document the card is over.",
@@ -2578,6 +2573,11 @@
             "type": "string"
           },
           {
+            "const": "not-text",
+            "description": "The file is not UTF-8 text.",
+            "type": "string"
+          },
+          {
             "const": "change",
             "description": "By what it is, or as it stands, it does not take it. Of a file outside Tisty that the plugin may not read, nothing else is told.",
             "type": "string"
@@ -2628,7 +2628,6 @@
         "type": "object"
       },
       "CommandRunArgs": {
-        "additionalProperties": false,
         "properties": {
           "choice": {
             "description": "The value of the option the person took in the + of a section of tree.show.",
@@ -2639,7 +2638,7 @@
             "type": "string"
           },
           "doc": {
-            "description": "The id of the document it was run on. It comes only when the plugin may read it.",
+            "description": "The id of the document it was run on, or of the one the person was reading when they chose it in the palette. It comes only when the plugin may read it.",
             "type": "string"
           },
           "folder": {
@@ -3309,11 +3308,6 @@
         "description": "How the days of an open task stand today.",
         "oneOf": [
           {
-            "const": "undated",
-            "description": "It has none.",
-            "type": "string"
-          },
-          {
             "const": "ahead",
             "description": "They are still to come.",
             "type": "string"
@@ -3417,7 +3411,6 @@
         ]
       },
       "EventsChangedArgs": {
-        "additionalProperties": false,
         "properties": {
           "items": {
             "description": "What changed, of what the plugin may read. With kind tasks they are tasks; with any other kind it comes empty, and a later version may name there what changed of that kind.",
@@ -3707,7 +3700,7 @@
                 "$ref": "#/components/schemas/CardChangedArgs"
               }
             ],
-            "description": "The document a card is beside. Only in a card."
+            "description": "The document a card is over. Only in a card."
           },
           "kind": {
             "const": "hello",
@@ -3723,7 +3716,7 @@
             "description": "How Tisty looks now. look.changed tells the next one."
           },
           "near": {
-            "description": "The task, the document or the tag a view was opened to show, as links.getCard takes it. Left out in any other page.",
+            "description": "The task, the document or the tag to start beside, as links.getCard takes it. Only the official view of the brain gets it: no other view is opened from a document.",
             "type": "string"
           },
           "page": {
@@ -3887,7 +3880,7 @@
             "type": "string"
           },
           {
-            "const": "put-back",
+            "const": "left-out",
             "description": "It is out, with nothing of Tisty's running in its place.",
             "type": "string"
           },
@@ -4057,7 +4050,7 @@
                 "type": "array"
               },
               "command": {
-                "description": "The command it runs, as the person wrote it but with their folder as ~. Null when Tisty knows a secret in it.",
+                "description": "The command it runs, as the person wrote it but with their folder as {home}. Null when Tisty knows a secret in it.",
                 "type": [
                   "string",
                   "null"
@@ -4097,8 +4090,11 @@
                 ]
               },
               "name": {
-                "description": "Its name. Empty when it cannot be brought.",
-                "type": "string"
+                "description": "Its name, or null when it cannot be brought.",
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "timeoutSeconds": {
                 "description": "How many seconds it may take.",
@@ -4496,8 +4492,11 @@
             "type": "string"
           },
           "path": {
-            "description": "The file, named as path in AgentPlace, or empty when it has none here.",
-            "type": "string"
+            "description": "The file, named as path in AgentPlace, or null when it has none here.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "sought": {
             "description": "The command Tisty looked for when the assistant is not installed, or null otherwise.",
@@ -4816,7 +4815,6 @@
         ]
       },
       "Hues": {
-        "additionalProperties": false,
         "description": "The colors a folder or a list can wear, each as CSS writes it.",
         "properties": {
           "amber": {
@@ -5025,7 +5023,7 @@
             "type": "boolean"
           },
           "count": {
-            "description": "The number beside it. 0 or null shows none.",
+            "description": "The number beside it, up to 9,999. 0 or null shows none.",
             "format": "uint32",
             "maximum": 9999,
             "minimum": 0,
@@ -5175,7 +5173,7 @@
         "description": "A task or a document with what is beside it, naming only what the plugin reaches.",
         "properties": {
           "address": {
-            "description": "Its tisty:// link, or null.",
+            "description": "The tisty:// link of a task, a document or a page, as Tisty copies it for the person. Null for a tag or a file, and when it could not be known.",
             "type": [
               "string",
               "null"
@@ -5558,22 +5556,22 @@
           },
           {
             "const": "changed",
-            "description": "The file or its document moved while the person looked. It is told only of one asked for among others.",
+            "description": "The person said yes, but the file or its document had moved while they looked.",
             "type": "string"
           },
           {
             "const": "failed",
-            "description": "It could not be written. It is told only of one asked for among others.",
+            "description": "It could not be written, or not even be asked for.",
             "type": "string"
           },
           {
             "const": "unfit",
-            "description": "It was not asked for: the document may not go there or holds a password or a key Tisty knows, the plugin never wrote the file it would take away or settle, or something is wrong with the file there, without saying what. Among others, also a file past eachFileTogetherBytes, which may still be asked for alone.",
+            "description": "It was not asked for: the document may not go there or holds a password or a key Tisty knows, the plugin never wrote the file it would take away or settle, or something is wrong with the file there, without saying what. Among others, also a file past the limit eachFileTogetherBytes, 256 KB, which may still be asked for alone.",
             "type": "string"
           },
           {
             "const": "too-big",
-            "description": "It was not asked for: its document or copy is too large, or does not fit in togetherBytes with those before it. The ones that fit are still asked for, and one left out for that may be asked for alone.",
+            "description": "It was not asked for: its document or copy is too large, or does not fit in the limit togetherBytes, 4 MB, with those before it. The ones that fit are still asked for, and one left out for that may be asked for alone.",
             "type": "string"
           },
           {
@@ -5673,10 +5671,10 @@
           "answer": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/Answer"
+                "$ref": "#/components/schemas/LinkedOutcome"
               }
             ],
-            "description": "Done when at least one of them was."
+            "description": "How they ended, taken together."
           },
           "items": {
             "description": "Each file, in the order the call gave them.",
@@ -5852,6 +5850,26 @@
           "keep"
         ],
         "type": "object"
+      },
+      "LinkedOutcome": {
+        "description": "How the files of a question ended, taken together.",
+        "oneOf": [
+          {
+            "const": "done",
+            "description": "At least one of them was done.",
+            "type": "string"
+          },
+          {
+            "const": "declined",
+            "description": "None was done, and the person said no to at least one.",
+            "type": "string"
+          },
+          {
+            "const": "failed",
+            "description": "None was done, and the person said no to none: each item tells why.",
+            "type": "string"
+          }
+        ]
       },
       "LinkedProposeArgs": {
         "additionalProperties": false,
@@ -6210,7 +6228,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list, and this is null. If one ever comes in pages, it will be only for a plugin that asks for them.",
             "type": [
               "string",
               "null"
@@ -6234,7 +6252,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list, and this is null. If one ever comes in pages, it will be only for a plugin that asks for them.",
             "type": [
               "string",
               "null"
@@ -6258,7 +6276,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list, and this is null. If one ever comes in pages, it will be only for a plugin that asks for them.",
             "type": [
               "string",
               "null"
@@ -6282,7 +6300,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list, and this is null. If one ever comes in pages, it will be only for a plugin that asks for them.",
             "type": [
               "string",
               "null"
@@ -6308,7 +6326,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list, and this is null. If one ever comes in pages, it will be only for a plugin that asks for them.",
             "type": [
               "string",
               "null"
@@ -6332,7 +6350,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list, and this is null. If one ever comes in pages, it will be only for a plugin that asks for them.",
             "type": [
               "string",
               "null"
@@ -6356,7 +6374,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list, and this is null. If one ever comes in pages, it will be only for a plugin that asks for them.",
             "type": [
               "string",
               "null"
@@ -6380,7 +6398,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list, and this is null. If one ever comes in pages, it will be only for a plugin that asks for them.",
             "type": [
               "string",
               "null"
@@ -6404,7 +6422,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list, and this is null. If one ever comes in pages, it will be only for a plugin that asks for them.",
             "type": [
               "string",
               "null"
@@ -6428,7 +6446,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list, and this is null. If one ever comes in pages, it will be only for a plugin that asks for them.",
             "type": [
               "string",
               "null"
@@ -6452,7 +6470,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list, and this is null. If one ever comes in pages, it will be only for a plugin that asks for them.",
             "type": [
               "string",
               "null"
@@ -6476,7 +6494,7 @@
             "type": "array"
           },
           "next": {
-            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list at once, and this is always null.",
+            "description": "What to send back as after for the page that follows, or null when this is the last. A call that takes no after gives its whole list, and this is null. If one ever comes in pages, it will be only for a plugin that asks for them.",
             "type": [
               "string",
               "null"
@@ -6490,7 +6508,6 @@
         "type": "object"
       },
       "LookChangedArgs": {
-        "additionalProperties": false,
         "properties": {
           "block": {
             "description": "Behind a block at the side. It may let what is under it show. No theme sets it.",
@@ -6576,15 +6593,38 @@
       },
       "MeterAdvice": {
         "description": "What the person could do about it.",
-        "enum": [
-          "verify",
-          "narrow",
-          "faster",
-          "deadline",
-          "reason",
-          "leave"
-        ],
-        "type": "string"
+        "oneOf": [
+          {
+            "const": "verify",
+            "description": "See to an assistant that does not run it as it is registered.",
+            "type": "string"
+          },
+          {
+            "const": "narrow",
+            "description": "Have it run around fewer tools: to names which.",
+            "type": "string"
+          },
+          {
+            "const": "faster",
+            "description": "Make the script faster.",
+            "type": "string"
+          },
+          {
+            "const": "deadline",
+            "description": "Give it more seconds, or make the script faster.",
+            "type": "string"
+          },
+          {
+            "const": "reason",
+            "description": "Have it say why when it stops something.",
+            "type": "string"
+          },
+          {
+            "const": "leave",
+            "description": "Take the hook out, if it guards nothing they need: it never did anything.",
+            "type": "string"
+          }
+        ]
       },
       "MeterCap": {
         "description": "What keeps a grade down.",
@@ -7786,7 +7826,7 @@
             "description": "Where it takes the person when it is pressed. Left out, it brings Tisty to the front."
           },
           "text": {
-            "description": "What it says, shown on one line. The heading is the plugin's name, which Tisty writes.",
+            "description": "What it says, up to 120 characters and shown on one line. The heading is the plugin's name, which Tisty writes.",
             "maxLength": 120,
             "minLength": 1,
             "type": "string"
@@ -7871,7 +7911,7 @@
           },
           {
             "const": "card",
-            "description": "A card beside a document."
+            "description": "A card over a document of the AGENTS folder, and over no other."
           }
         ]
       },
@@ -7895,7 +7935,6 @@
         "type": "object"
       },
       "PermissionsChangedArgs": {
-        "additionalProperties": false,
         "type": "object"
       },
       "PermissionsCheckArgs": {
@@ -7918,7 +7957,6 @@
         "type": "object"
       },
       "PingArgs": {
-        "additionalProperties": false,
         "type": "object"
       },
       "PlatformListWslArgs": {
@@ -8109,7 +8147,7 @@
           },
           {
             "const": "unknown",
-            "description": "Tisty has no such method."
+            "description": "Tisty has no such method, or this page may not call it."
           },
           {
             "const": "invalid",
@@ -8266,7 +8304,6 @@
         "type": "object"
       },
       "SettingsChangedArgs": {
-        "additionalProperties": false,
         "type": "object"
       },
       "SettingsGetArgs": {
@@ -8274,7 +8311,6 @@
         "type": "object"
       },
       "ShareCheckArgs": {
-        "additionalProperties": false,
         "properties": {
           "share": {
             "description": "The share, as the plugin named it.",
@@ -8289,7 +8325,6 @@
         "type": "object"
       },
       "ShareCreateArgs": {
-        "additionalProperties": false,
         "properties": {
           "doc": {
             "description": "The id of the document, as docs.list gives it.",
@@ -8328,7 +8363,6 @@
         "type": "object"
       },
       "ShareDeleteArgs": {
-        "additionalProperties": false,
         "properties": {
           "share": {
             "description": "The share, as the plugin named it.",
@@ -8346,7 +8380,7 @@
         "description": "What the plugin shared.",
         "properties": {
           "link": {
-            "description": "An https address with no port and no user, on a host approved under network. Tisty refuses any other.",
+            "description": "An https address with no port and no user, on a host approved for network.fetch. Tisty refuses any other.",
             "maxLength": 2048,
             "type": "string"
           },
@@ -8364,7 +8398,6 @@
         "type": "object"
       },
       "ShareRenewArgs": {
-        "additionalProperties": false,
         "properties": {
           "share": {
             "description": "The share, as the plugin named it.",
@@ -8406,7 +8439,6 @@
         "type": "object"
       },
       "SheetChangedArgs": {
-        "additionalProperties": false,
         "properties": {
           "doc": {
             "description": "The id of the document, or null for a day the person closed: Tisty shows it under the page, which only takes today's words.",
@@ -9542,7 +9574,7 @@
             "type": "string"
           },
           "steps": {
-            "description": "Its first steps, in order.",
+            "description": "Its first steps, in order: up to 50, each up to 500 characters.",
             "items": {
               "maxLength": 500,
               "minLength": 1,
@@ -9552,7 +9584,7 @@
             "type": "array"
           },
           "title": {
-            "description": "What the task says, with no control characters.",
+            "description": "What the task says, up to 500 characters and with no control ones.",
             "maxLength": 500,
             "minLength": 1,
             "type": "string"
@@ -9665,7 +9697,6 @@
         "type": "object"
       },
       "Theme": {
-        "additionalProperties": false,
         "description": "The colors Tisty wears now, each as CSS writes it.",
         "properties": {
           "accent": {
@@ -10280,18 +10311,16 @@
       },
       "x-tisty-limits": {},
       "x-tisty-permissions": {
-        "may": [
-          {
-            "id": "docs.read",
-            "reach": "folder",
-            "risk": "minimal"
-          }
-        ],
         "needs": "all",
         "of": [
           {
             "id": "agents.write",
             "risk": "critical"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
           }
         ]
       },
@@ -10477,18 +10506,16 @@
       },
       "x-tisty-limits": {},
       "x-tisty-permissions": {
-        "may": [
-          {
-            "id": "docs.read",
-            "reach": "folder",
-            "risk": "minimal"
-          }
-        ],
         "needs": "all",
         "of": [
           {
             "id": "agents.write",
             "risk": "critical"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
           }
         ]
       },
@@ -10609,7 +10636,7 @@
           }
         },
         {
-          "description": "Its name, as a file. Only with new, as all that follows.",
+          "description": "Its name, as a file. Only with new, as every other but kind and key.",
           "name": "name",
           "required": false,
           "schema": {
@@ -10671,18 +10698,16 @@
         "timeoutSecondsMost": 600
       },
       "x-tisty-permissions": {
-        "may": [
-          {
-            "id": "docs.read",
-            "reach": "folder",
-            "risk": "minimal"
-          }
-        ],
         "needs": "all",
         "of": [
           {
             "id": "agents.hooks",
             "risk": "critical"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
           }
         ]
       },
@@ -10775,18 +10800,16 @@
       },
       "x-tisty-limits": {},
       "x-tisty-permissions": {
-        "may": [
-          {
-            "id": "docs.read",
-            "reach": "folder",
-            "risk": "minimal"
-          }
-        ],
         "needs": "all",
         "of": [
           {
             "id": "agents.write",
             "risk": "critical"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
           }
         ]
       },
@@ -10929,18 +10952,16 @@
         "aboutCharacters": 1000
       },
       "x-tisty-permissions": {
-        "may": [
-          {
-            "id": "docs.read",
-            "reach": "folder",
-            "risk": "minimal"
-          }
-        ],
         "needs": "all",
         "of": [
           {
             "id": "agents.write",
             "risk": "critical"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
           }
         ]
       },
@@ -11084,9 +11105,8 @@
       "x-tisty-permissions": {
         "may": [
           {
-            "id": "docs.read",
-            "reach": "folder",
-            "risk": "minimal"
+            "id": "docs.locked",
+            "risk": "medium"
           }
         ],
         "needs": "all",
@@ -11094,6 +11114,11 @@
           {
             "id": "agents.read",
             "risk": "medium"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
           }
         ]
       },
@@ -11216,11 +11241,6 @@
       "x-tisty-permissions": {
         "may": [
           {
-            "id": "docs.read",
-            "reach": "folder",
-            "risk": "minimal"
-          },
-          {
             "id": "docs.locked",
             "risk": "medium"
           }
@@ -11230,6 +11250,11 @@
           {
             "id": "agents.resolve",
             "risk": "critical"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
           }
         ]
       },
@@ -11338,11 +11363,6 @@
       "x-tisty-permissions": {
         "may": [
           {
-            "id": "docs.read",
-            "reach": "folder",
-            "risk": "minimal"
-          },
-          {
             "id": "docs.locked",
             "risk": "medium"
           }
@@ -11352,6 +11372,11 @@
           {
             "id": "agents.resolve",
             "risk": "critical"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
           }
         ]
       },
@@ -11472,11 +11497,6 @@
           {
             "id": "platform.wsl",
             "risk": "critical"
-          },
-          {
-            "id": "docs.read",
-            "reach": "folder",
-            "risk": "minimal"
           }
         ],
         "needs": "all",
@@ -11484,6 +11504,11 @@
           {
             "id": "agents.hooks",
             "risk": "critical"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
           }
         ]
       },
@@ -11608,11 +11633,6 @@
           {
             "id": "platform.wsl",
             "risk": "critical"
-          },
-          {
-            "id": "docs.read",
-            "reach": "folder",
-            "risk": "minimal"
           }
         ],
         "needs": "all",
@@ -11620,6 +11640,11 @@
           {
             "id": "agents.read",
             "risk": "medium"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
           }
         ]
       },
@@ -11776,18 +11801,16 @@
         "lines": 2000
       },
       "x-tisty-permissions": {
-        "may": [
-          {
-            "id": "docs.read",
-            "reach": "folder",
-            "risk": "minimal"
-          }
-        ],
         "needs": "all",
         "of": [
           {
             "id": "agents.resolve",
             "risk": "critical"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
           }
         ]
       },
@@ -11872,9 +11895,8 @@
       "x-tisty-permissions": {
         "may": [
           {
-            "id": "docs.read",
-            "reach": "folder",
-            "risk": "minimal"
+            "id": "docs.locked",
+            "risk": "medium"
           }
         ],
         "needs": "all",
@@ -11882,6 +11904,11 @@
           {
             "id": "agents.read",
             "risk": "medium"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
           }
         ]
       },
@@ -11944,7 +11971,7 @@
                   "agents": [
                     "claude"
                   ],
-                  "command": "python3 ~/hooks/lint.py",
+                  "command": "python3 {home}/hooks/lint.py",
                   "event": "after-tool",
                   "fits": [],
                   "key": "5f1d7a84db00d2fce00b31a7fc73224f",
@@ -12003,18 +12030,16 @@
         "timeoutMs": 10000
       },
       "x-tisty-permissions": {
-        "may": [
-          {
-            "id": "docs.read",
-            "reach": "folder",
-            "risk": "minimal"
-          }
-        ],
         "needs": "all",
         "of": [
           {
             "id": "agents.hooks",
             "risk": "critical"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
           }
         ]
       },
@@ -12364,18 +12389,16 @@
       },
       "x-tisty-limits": {},
       "x-tisty-permissions": {
-        "may": [
-          {
-            "id": "docs.read",
-            "reach": "folder",
-            "risk": "minimal"
-          }
-        ],
         "needs": "all",
         "of": [
           {
             "id": "agents.write",
             "risk": "critical"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
           }
         ]
       },
@@ -12674,11 +12697,6 @@
           {
             "id": "platform.wsl",
             "risk": "critical"
-          },
-          {
-            "id": "docs.read",
-            "reach": "folder",
-            "risk": "minimal"
           }
         ],
         "needs": "all",
@@ -12686,6 +12704,11 @@
           {
             "id": "agents.hooks",
             "risk": "critical"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
           }
         ]
       },
@@ -12789,18 +12812,16 @@
       },
       "x-tisty-limits": {},
       "x-tisty-permissions": {
-        "may": [
-          {
-            "id": "docs.read",
-            "reach": "folder",
-            "risk": "minimal"
-          }
-        ],
         "needs": "all",
         "of": [
           {
             "id": "agents.write",
             "risk": "critical"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
           }
         ]
       },
@@ -12910,11 +12931,6 @@
           {
             "id": "platform.wsl",
             "risk": "critical"
-          },
-          {
-            "id": "docs.read",
-            "reach": "folder",
-            "risk": "minimal"
           }
         ],
         "needs": "all",
@@ -12922,6 +12938,11 @@
           {
             "id": "agents.hooks",
             "risk": "critical"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
           }
         ]
       },
@@ -13045,18 +13066,16 @@
       },
       "x-tisty-limits": {},
       "x-tisty-permissions": {
-        "may": [
-          {
-            "id": "docs.read",
-            "reach": "folder",
-            "risk": "minimal"
-          }
-        ],
         "needs": "all",
         "of": [
           {
             "id": "agents.hooks",
             "risk": "critical"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
           }
         ]
       },
@@ -14456,6 +14475,9 @@
           "$ref": "#/components/errors/missing"
         },
         {
+          "$ref": "#/components/errors/too-big"
+        },
+        {
           "$ref": "#/components/errors/invalid"
         },
         {
@@ -14560,9 +14582,10 @@
         "behind": "Another of the person's computers may hold something newer of this type.",
         "busy": "The document is being written by someone else right now.",
         "denied": "The plugin lacks the permission.",
-        "invalid": "There is no such type, the text is empty or too long, title is missing where the type asks for it, or note goes with a type not written by days.",
+        "invalid": "There is no such type, the text is empty, title is missing where the type asks for it, or note goes with a type not written by days.",
         "locked": "The document, or what holds it, is locked or archived.",
         "missing": "The type is out of the reach of the plugin.",
+        "too-big": "The text is longer than an entry of the type may be.",
         "unfit": "The type takes no entries, or its document also lives outside Tisty or cannot grow more."
       },
       "x-tisty-limits": {
@@ -14581,7 +14604,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Tisty tells the person.",
+      "description": "Loose is only for a plugin that reaches every document: one kept to a folder has to name it. Tisty tells the person.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -15244,7 +15267,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It says how things ended, not each step, and only while a page of the plugin is open: read once when it opens. Of a kind it may not read it hears nothing, and of documents and folders only when one it may read changed. While the page has not answered one, the next ones of its kind are told together.",
+      "description": "It says how things ended, not each step, and it opens the page out of sight to say it, save to a plugin with views and no commands, trees, awake or sharing of its own, which hears only in the ones open. Read once when a page opens. Of a kind it may not read it hears nothing, and of documents and folders only when one it may read changed. While the page has not answered one, the next ones of its kind are told together.",
       "errors": [],
       "examples": [
         {
@@ -15651,11 +15674,11 @@
         "barred": "The system does not let Tisty through to it.",
         "changed": "The file changed while it was read.",
         "denied": "The plugin lacks the permission.",
-        "invalid": "The path is missing or names no base Tisty knows, or the file is not UTF-8 text.",
+        "invalid": "The path is missing or names no base Tisty knows.",
         "missing": "There is no such file.",
         "too-big": "The file passes the limit.",
         "unapproved": "The person has not approved a name that reaches the file.",
-        "unfit": "A link lies on the way, or it holds a password or a key Tisty knows."
+        "unfit": "A link lies on the way, it is not UTF-8 text, or it holds a password or a key Tisty knows."
       },
       "x-tisty-limits": {
         "fileBytes": 512000,
@@ -15747,7 +15770,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Tisty works out the bytes and shows what changes; the plugin learns only how each file ended. All go in one question, where the person may leave out any of them, and one that cannot be written stops no other. One alone that cannot be asked for is refused as a call, and ends as done or declined. It is asked for as linked.ask is. A change the person said no to is not asked for again, and after three noes in a row nothing is until Tisty opens again: both are answered as declined.",
+      "description": "Tisty works out the bytes and shows what changes; the plugin learns only how each file ended. All go in one question, where the person may leave out any of them, and one that cannot be written stops no other. One alone that cannot be asked for is refused as a call; one that was ends as done, declined or failed, and its item tells why. It is asked for as linked.ask is. A change the person said no to is not asked for again, and after three noes in a row nothing is until Tisty opens again: both are answered as declined.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -15860,6 +15883,13 @@
         "togetherBytes": 4194304
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -15976,6 +16006,11 @@
       },
       "x-tisty-permissions": {
         "may": [
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          },
           {
             "id": "docs.write",
             "reach": "folder",
@@ -16143,7 +16178,7 @@
           "result": {
             "name": "card",
             "value": {
-              "address": "tisty:doc/4nnctnme-0354",
+              "address": "tisty://doc/trip-to-valdivia?id=4nnctnme-0354",
               "born": [],
               "bytes": 47,
               "changedAt": null,
@@ -16585,7 +16620,7 @@
           "type": "null"
         }
       },
-      "summary": "Tells a card to look at its document again.",
+      "summary": "Tells the card over a document of the AGENTS folder to look at it again.",
       "tags": [
         {
           "name": "card"
@@ -16917,7 +16952,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Answer when it is done, with null unless it opened a menu. Until then the plugin may open and ask what a click of the person lets it.",
+      "description": "Answer when it is done, with null unless it opened a menu. If it fails, Tisty tells the person that the plugin did not do it, without the reason. Until then the plugin may open and ask what a click of the person lets it.",
       "errors": [
         {
           "$ref": "#/components/errors/failed"
@@ -16981,7 +17016,7 @@
           }
         },
         {
-          "description": "The id of the document it was run on. It comes only when the plugin may read it.",
+          "description": "The id of the document it was run on, or of the one the person was reading when they chose it in the palette. It comes only when the plugin may read it.",
           "name": "doc",
           "required": false,
           "schema": {
@@ -17264,13 +17299,16 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Tisty sends it, since a frame reaches nothing by itself. A redirect is followed only to another approved host.",
+      "description": "Tisty sends it, since a frame reaches nothing by itself. A redirect is followed only to another approved host. One that fails may have reached the host all the same, so think before sending it again.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
         },
         {
           "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/too-big"
         },
         {
           "$ref": "#/components/errors/busy"
@@ -17371,8 +17409,9 @@
       "x-tisty-errors": {
         "busy": "Two requests of the plugin are under way, or four of every plugin together.",
         "denied": "The plugin lacks the permission, or the host is not one the person approved.",
-        "failed": "The server gave no whole answer in time.",
-        "invalid": "The address is not one, a header is Tisty's to say, a limit is passed, or GET or HEAD has a body."
+        "failed": "There was no whole answer within answerMs, or the host could not be reached.",
+        "invalid": "The address is not one, a header is Tisty's to say or passes a limit, or GET or HEAD has a body.",
+        "too-big": "What it sends passes the limit."
       },
       "x-tisty-limits": {
         "answerMs": 8000,
@@ -17438,7 +17477,7 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "description": "What it says, shown on one line. The heading is the plugin's name, which Tisty writes.",
+          "description": "What it says, up to 120 characters and shown on one line. The heading is the plugin's name, which Tisty writes.",
           "name": "text",
           "required": true,
           "schema": {
@@ -18345,6 +18384,13 @@
         "timeoutMs": 60000
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "network.fetch",
+            "reach": "hosts",
+            "risk": "risky"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -18356,7 +18402,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It is asked even of a plugin that lost its hosts, as stopping sends nothing out. A share the service no longer holds is stopped already: answer as done.",
+      "description": "It is asked even of a plugin that lost its hosts, and then network.fetch answers denied. Answer only once the service stopped it, since Tisty forgets the share: refuse it as busy when you could not. A share the service no longer holds is stopped already: answer as done.",
       "errors": [
         {
           "$ref": "#/components/errors/busy"
@@ -18420,6 +18466,13 @@
         "timeoutMs": 60000
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "network.fetch",
+            "reach": "hosts",
+            "risk": "risky"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -18501,6 +18554,13 @@
         "timeoutMs": 60000
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "network.fetch",
+            "reach": "hosts",
+            "risk": "risky"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -18648,6 +18708,9 @@
         },
         {
           "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/too-big"
         }
       ],
       "examples": [
@@ -18701,8 +18764,9 @@
       },
       "x-tisty-errors": {
         "denied": "The plugin may not show this sheet.",
-        "invalid": "The text is missing or too long.",
-        "locked": "Nobody may write in the document now."
+        "invalid": "The text is missing.",
+        "locked": "Nobody may write in the document now.",
+        "too-big": "The text passes the limit."
       },
       "x-tisty-limits": {
         "textCharacters": 500000,
@@ -18910,6 +18974,9 @@
           "$ref": "#/components/errors/invalid"
         },
         {
+          "$ref": "#/components/errors/too-big"
+        },
+        {
           "$ref": "#/components/errors/full"
         }
       ],
@@ -18973,7 +19040,8 @@
       "x-tisty-errors": {
         "denied": "The plugin lacks the permission.",
         "full": "It would hold too many names or too much.",
-        "invalid": "The key is missing or is not a name, or the value is missing or too large."
+        "invalid": "The key is missing or is not a name, or the value is missing.",
+        "too-big": "The value passes the limit."
       },
       "x-tisty-limits": {
         "keys": 1000,
@@ -19608,7 +19676,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "From then on the plugin only leaves notes on it, as on any other of theirs. Tisty writes it as this computer's agent, signed by the plugin, and tells the person.",
+      "description": "From then on the plugin only leaves notes on it, as on any other of theirs. A plugin kept to one list has to name it. Tisty writes it as this computer's agent, signed by the plugin, and tells the person.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -19661,7 +19729,7 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "description": "What the task says, with no control characters.",
+          "description": "What the task says, up to 500 characters and with no control ones.",
           "name": "title",
           "required": true,
           "schema": {
@@ -19698,7 +19766,7 @@
           }
         },
         {
-          "description": "Its first steps, in order.",
+          "description": "Its first steps, in order: up to 50, each up to 500 characters.",
           "name": "steps",
           "required": false,
           "schema": {
@@ -21120,7 +21188,7 @@
     "invalid": "The arguments are not what the method takes.",
     "stopped": "The call was let go before its answer came: its page, its plugin or a permission it ran on is gone.",
     "timeout": "The call took longer than its limit.",
-    "unknown": "Tisty has no such method."
+    "unknown": "Tisty has no such method, or this page may not call it."
   },
   "x-tisty-hello": {
     "$ref": "#/components/schemas/Hello"
