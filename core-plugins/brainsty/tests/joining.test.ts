@@ -7,6 +7,6 @@ const OURS = resolve(__dirname, "../src");
 const read = (at: string) => readFileSync(at, "utf8").replaceAll("\r\n", "\n");
 
 it("waits with the drawing Tisty shows over it, so letting go of the view changes nothing", () => {
-  for (const file of ["ui/Joining.tsx", "joining.css"])
-    expect(read(resolve(OURS, file)), file).toBe(read(resolve(APP, file)));
+  const drawing = "ui/Joining.tsx";
+  expect(read(resolve(OURS, drawing))).toBe(read(resolve(APP, drawing)));
 });

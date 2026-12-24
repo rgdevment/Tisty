@@ -16,7 +16,6 @@ import "tisty-editor/side.css";
 import "./sideFrame.css";
 import "./index.css";
 import "./looks.css";
-import "./joining.css";
 import "./material.css";
 
 document.addEventListener("contextmenu", (e) => {
