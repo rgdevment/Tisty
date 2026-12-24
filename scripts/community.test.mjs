@@ -343,7 +343,7 @@ test("the address may differ from GitHub's in case, a final slash and .git", () 
 
 test("the result is asked for by its repository and account, and one kept without them is not read", () => {
   const print = sha256(folder(manifestOf(), sourceOf())["manifest.json"].text);
-  const named = (name) => `repos/rgdevment/tisty-plugins/contents/chess-board/${name}.json?ref=results`;
+  const named = (name) => `repos/rgment-dev/tisty-plugins/contents/chess-board/${name}.json?ref=results`;
   const did = rounded({ keptAs: `${print}-${COMMIT}` });
   assert.deepEqual([did.merged, did.state], [[], "pending"]);
   assert.match(did.said, /being built/);
@@ -514,7 +514,7 @@ const crowded = (pulls) => {
 };
 
 test("the pull requests are asked for oldest first", () => {
-  assert.ok(rounded().asked.includes("repos/rgdevment/Tisty/pulls?state=open&base=main&sort=created&direction=asc&per_page=100"));
+  assert.ok(rounded().asked.includes("repos/rgment-dev/Tisty/pulls?state=open&base=main&sort=created&direction=asc&per_page=100"));
 });
 
 test("five plugins of one author are looked at in a round, and those of another after them still are", () => {
@@ -635,7 +635,7 @@ test("a first version waits for a moderator's label before anything is said of i
     assert.deepEqual([did.merged, did.ok, did.state], [[], true, "pending"]);
     assert.match(did.said, /a moderator has to let its first version run/);
   }
-  assert.ok(rounded().asked.includes("repos/rgdevment/Tisty/issues/9/events?per_page=100"));
+  assert.ok(rounded().asked.includes("repos/rgment-dev/Tisty/issues/9/events?per_page=100"));
 });
 
 test("an update needs no label, and GitHub is not asked for one", () => {
@@ -702,7 +702,7 @@ test("a first version somebody other than the owner of its repository proposes w
 });
 
 const asksWho = (did) => did.asked.filter((path) => path.includes("/commits?") || path.includes("/pulls?per_page"));
-const WHO = [`repos/rgdevment/Tisty/commits?sha=${MAIN}&path=community-plugins/ana/chess-board&per_page=1`, `repos/rgdevment/Tisty/commits/${LAST}/pulls?per_page=100`];
+const WHO = [`repos/rgment-dev/Tisty/commits?sha=${MAIN}&path=community-plugins/ana/chess-board&per_page=1`, `repos/rgment-dev/Tisty/commits/${LAST}/pulls?per_page=100`];
 
 test("an update the owner of its repository proposes goes in, and GitHub is not asked who proposed the last one", () => {
   const did = rounded(update(["tasks.read"], ["tasks.read"], { lastBy: SOMEONE }));
@@ -823,7 +823,7 @@ const letting = (world, who = MODERATOR) => {
 
 test("the label of a moderator leaves which plugin it was put on, and that is what lets it run", () => {
   const { ok, posted } = letting();
-  assert.deepEqual([ok, posted], [true, [{ path: "repos/rgdevment/Tisty/issues/9/comments", body: allowed().body }]]);
+  assert.deepEqual([ok, posted], [true, [{ path: "repos/rgment-dev/Tisty/issues/9/comments", body: allowed().body }]]);
   assert.equal(isTheOneLet([{ user: { id: BOT }, body: posted[0].body }], { manifest: manifestOf(), source: sourceOf() }), true);
 });
 
