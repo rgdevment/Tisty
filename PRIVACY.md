@@ -1291,6 +1291,8 @@ the ones that will come, and for Tisty's own.
   put in a Tisty backup or written in its log, and Tisty shows it to nobody
   again: not to you, and never to the plugin, which only learns that there is
   one. When the plugin asks, Tisty sends it to that site alone, over `https`.
+  The plugin reads what the site answers, so a site that repeats the key there
+  could tell it: [SECURITY.md](SECURITY.md) says when Tisty can hide it.
   It goes when you press **Remove** or remove the plugin. On a Mac, dragging
   Tisty to the Trash leaves it in the keychain, so remove the plugin first, or
   delete it there. If a new version names another site, the key is not sent
