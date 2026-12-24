@@ -7,7 +7,7 @@ source: the Tisty guide
 This page is the guide's sample sheet.
 It holds one of everything a document can hold: a live example, how it's written and what it goes with.
 It's here for you to look at, edit and print.
-If something on this page looks wrong, tell us in [Issues](https://github.com/rgdevment/Tisty/issues).
+If something on this page looks wrong, tell us in [Issues](https://github.com/rgment-dev/Tisty/issues).
 
 You can read it three ways:
 
@@ -965,7 +965,7 @@ And on a task's page, each part is a card just the same, with its steps done and
 A link alone in its paragraph shows with its site's letter and colour.
 **Bring the preview** gives it the title and the picture the site offers.
 
-[Tisty on GitHub](https://github.com/rgdevment/Tisty)
+[Tisty on GitHub](https://github.com/rgment-dev/Tisty)
 
 A bare address does the same:
 
