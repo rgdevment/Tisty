@@ -41,6 +41,7 @@ fn block(plugin: &str) -> Shown {
         },
         place: Place { at: 0, nth: 0 },
         was: String::new(),
+        knew: "".into(),
         language: format!("{plugin}:chart"),
         plugin: plugin.into(),
     })

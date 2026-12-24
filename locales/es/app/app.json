@@ -1387,6 +1387,7 @@
   "documentMoved": "Algo escribió en este documento mientras lo tenías abierto aquí",
   "diagramMoved": "Este diagrama cambió en «{{name}}» desde que lo abriste. Cierra esta ventana y vuelve a abrirlo desde el documento",
   "pieceMoved": "Esto cambió en «{{name}}» desde que lo abriste. Cierra esta ventana y vuelve a abrirlo desde el documento",
+  "blockGone": "Tisty ya no reconoce este bloque en «{{name}}», así que no cambió nada ahí. Copia lo que escribiste antes de cerrar la ventana",
   "pieceUnread": "Escrito así ya no se lee como lo que abriste, así que no se guardó en «{{name}}». Corrígelo y vuelve a guardarse",
   "blockDenied": "El complemento ya no tiene permiso para cambiar este bloque, así que no se guardó. Puedes dárselo en Configuración › Complementos",
   "blockKept": "Un complemento no puede cambiar un bloque de este documento",

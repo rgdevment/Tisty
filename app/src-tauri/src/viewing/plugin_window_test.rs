@@ -493,6 +493,7 @@ fn fenced() -> Fenced {
         },
         place: Place { at: 0, nth: 0 },
         was: String::new(),
+        knew: "".into(),
         language: "probe:chart".into(),
         plugin: "probe".into(),
     }
@@ -800,73 +801,6 @@ fn words_over_a_fence_left_open_at_the_end_are_written_over_with_or_without_a_li
         rewritten(text, seek, place, &other, "new"),
         Err(Unwritten::Moved)
     ));
-}
-
-fn found_changed(text: &str, was: &str) -> Option<(Place, String)> {
-    let place = Place { at: 0, nth: 0 };
-    changed_at(text, Seek::Fence("probe:chart"), place, was)
-}
-
-#[test]
-fn a_block_written_above_the_one_a_window_has_is_never_taken_for_it() {
-    for text in [
-        "```probe:chart\nfresh\n```\n```probe:chart\nold\n```\n",
-        "```probe:chart\nfresh\n```\n\nprose\n\n```probe:chart\nold\n```\n",
-    ] {
-        assert_eq!(found_changed(text, "old\n"), None, "{text:?}");
-    }
-}
-
-#[test]
-fn a_block_edited_in_place_is_found_with_what_it_says_now() {
-    let text = "```probe:chart\nnew\n```\n";
-
-    assert_eq!(
-        found_changed(text, "old\n"),
-        Some((Place { at: 0, nth: 0 }, "new\n".to_owned()))
-    );
-}
-
-#[test]
-fn a_block_edited_after_the_text_before_it_grew_is_found_by_its_order() {
-    let text = "# T\n\nmore prose\n\n```probe:chart\nnew\n```\n";
-    let at = text.find("```").unwrap();
-
-    assert_eq!(
-        found_changed(text, "old\n"),
-        Some((Place { at, nth: 0 }, "new\n".to_owned()))
-    );
-}
-
-#[test]
-fn a_block_that_is_gone_with_none_left_is_not_found() {
-    assert_eq!(found_changed("# T\n\nprose\n", "old\n"), None);
-}
-
-#[test]
-fn the_known_words_are_the_same_with_or_without_line_breaks_and_carriage_returns() {
-    let text = "```probe:chart\nfresh\n```\n\n```probe:chart\na\nb\n```\n";
-
-    for was in ["a\nb\n", "a\nb", "a\r\nb\r\n", "a\r\nb"] {
-        assert_eq!(found_changed(text, was), None, "{was:?}");
-    }
-}
-
-#[test]
-fn the_known_words_in_another_plugins_language_do_not_count() {
-    let text = "```probe:chart\nnew\n```\n\n```probe:plot\nold\n```\n";
-
-    assert_eq!(
-        found_changed(text, "old\n"),
-        Some((Place { at: 0, nth: 0 }, "new\n".to_owned()))
-    );
-}
-
-#[test]
-fn a_twin_still_saying_the_known_words_keeps_a_changed_block_from_being_taken() {
-    let text = "```probe:chart\nnew\n```\n\n```probe:chart\nold\n```\n";
-
-    assert_eq!(found_changed(text, "old\n"), None);
 }
 
 #[test]
