@@ -1856,8 +1856,8 @@ export interface Hello {
   /** The document a card is over. Only in a card. */
   readonly card?: CardChangedArgs;
   /**
-   * The task, the document or the tag to start beside, as links.getCard takes it. Only the official
-   * view of the brain gets it: no other view is opened from a document.
+   * The task or the document the person had open, named as links.getCard takes it. Only in a view,
+   * and only when the plugin may read it.
    */
   readonly near?: string;
   /** The document a sheet shows. Only in a sheet. */

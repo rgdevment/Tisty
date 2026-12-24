@@ -324,18 +324,26 @@ export function deskOf(state: State, data: Snapshot) {
     setError(null);
   };
 
-  const toBrain = () => {
-    if (chosen.named === "brainsty") return;
+  const besideThis = (view: Chosen) => {
     letGoFor({
-      named: "brainsty",
+      ...view,
       near: selected ?? (chosen.named === "docs" ? chosen.doc : undefined),
       besideTask: selected,
     });
     setCameFrom(chosen);
   };
 
-  const choose = (next: Chosen) =>
-    next.named === "plugin" && next.plugin === BRAIN_PLUGIN ? toBrain() : letGoFor(next);
+  const toBrain = () => {
+    if (chosen.named !== "brainsty") besideThis({ named: "brainsty" });
+  };
+
+  const toPlugin = (next: Chosen) => {
+    if (next.plugin === BRAIN_PLUGIN) return toBrain();
+    const there = chosen.named === "plugin" && chosen.plugin === next.plugin;
+    if (!there || chosen.view !== next.view) besideThis(next);
+  };
+
+  const choose = (next: Chosen) => (next.named === "plugin" ? toPlugin(next) : letGoFor(next));
 
   const toDiary = () =>
     diaryToday()
