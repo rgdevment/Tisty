@@ -682,7 +682,7 @@ O míralo todo junto, uno de cada cosa, en su propia página, donde también sal
 
 #### Lo de siempre
 
-**Negrita**, *cursiva*, ~~tachado~~, ++subrayado++, `código suelto` y un [enlace a una web](https://github.com/rgdevment/Tisty). Listas con viñetas, numeradas, y citas:
+**Negrita**, *cursiva*, ~~tachado~~, ++subrayado++, `código suelto` y un [enlace a una web](https://github.com/rgment-dev/Tisty). Listas con viñetas, numeradas, y citas:
 
 > Lo que no está escrito, no ocurrió.
 
@@ -785,7 +785,7 @@ Un video que todavía está en tu nube se descarga solo cuando le das play, y un
 Un enlace que ocupa un párrafo entero se dibuja como tarjeta; el mismo enlace dentro de una frase sigue siendo un enlace.
 Si quieres el título y la imagen del sitio, pídelos con **Traer la vista previa**.
 
-[Tisty en GitHub](https://github.com/rgdevment/Tisty)
+[Tisty en GitHub](https://github.com/rgment-dev/Tisty)
 
 #### Código, con nombre y con color
 
@@ -1009,10 +1009,10 @@ El resto está en [atajos de teclado](https://www.tisty.app/es/ayuda/atajos-de-t
 Todo lo que hace Tisty se explica en [la ayuda de Tisty](https://www.tisty.app/es/ayuda/), con [preguntas frecuentes](https://www.tisty.app/es/ayuda/preguntas-frecuentes/).
 Cada forma que cabe en un documento está en [la guía de Markdown](https://markdown.tisty.app/es/).
 
-Las preguntas, las ideas y los errores van a [Issues](https://github.com/rgdevment/Tisty/issues/new/choose).
+Las preguntas, las ideas y los errores van a [Issues](https://github.com/rgment-dev/Tisty/issues/new/choose).
 
 Esta guía la escribe y la firma rgdevment, quien hace Tisty.
-En [su perfil de GitHub](https://github.com/rgdevment) hay dos herramientas más, con la misma idea: gratis, abiertas, sin anuncios, sin telemetría, todo en tu equipo.
+En [su perfil de GitHub](https://github.com/rgment-dev) hay dos herramientas más, con la misma idea: gratis, abiertas, sin anuncios, sin telemetría, todo en tu equipo.
 
 - [**CoPanda**](https://copanda.app) — un gestor de portapapeles para Windows y macOS.
 - [**TaBear**](https://www.tabear.app/) — un selector de navegadores para Windows y macOS: pregunta cuál debe abrir un enlace en vez de suponerlo. Si está instalado, los enlaces que abres desde Tisty pasan por él.
