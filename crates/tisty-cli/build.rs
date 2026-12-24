@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use tisty_plugin::bundled::lacking;
 use tisty_plugin::published::{BROUGHT, PINS, pins, prints};
 
 const OFFICIALS: &str = "../../core-plugins";
@@ -18,6 +19,12 @@ fn officials_told(on: bool) {
             .unwrap_or_else(|why| panic!("\nthe officials could not be read: {why}\n")),
         false => Vec::new(),
     };
+    let lacking = lacking(prints.iter().map(|(id, _)| id.as_str()));
+    assert!(
+        !on || lacking.is_empty(),
+        "\n`tisty mcp` would not know {}\n",
+        lacking.join(", ")
+    );
     let said = format!("const PRINTS: Prints<'static> = &{prints:?};\n");
     let out = std::env::var_os("OUT_DIR").expect("cargo says where to write");
     std::fs::write(Path::new(&out).join("officials.rs"), said)

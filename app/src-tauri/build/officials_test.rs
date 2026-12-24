@@ -332,7 +332,7 @@ fn the_repository_carries_each_package_with_the_flag_and_nothing_without_it() {
         return;
     }
     let mut wanted = Vec::new();
-    for id in ["agents", "brainsty", "diagrams", "diary", "ideas"] {
+    for id in tisty_plugin::bundled::OFFICIALS {
         let package = manifest.join("../../core-plugins").join(id).join("package");
         for one in names(&package) {
             wanted.push((format!("{id}/{one}"), package.join(one)));

@@ -3,6 +3,7 @@ mod officials;
 
 use std::path::Path;
 
+use tisty_plugin::bundled::lacking;
 use tisty_plugin::package::Package;
 use tisty_plugin::published::{self, BROUGHT, PINS};
 
@@ -29,6 +30,12 @@ fn officials_staged(on: bool) {
     };
     let ids = officials::staged(plugins, &brought, into, on)
         .unwrap_or_else(|why| panic!("\nthe officials could not be laid down: {why}\n"));
+    let lacking = lacking(ids.iter().map(String::as_str));
+    assert!(
+        !on || lacking.is_empty(),
+        "\nthis build would go out without {}\n",
+        lacking.join(", ")
+    );
     println!("cargo:rerun-if-changed=build/officials.rs");
     println!("cargo:rerun-if-changed={PINS}");
     if !brought.is_empty() {

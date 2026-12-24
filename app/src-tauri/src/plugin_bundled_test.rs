@@ -143,6 +143,35 @@ fn each_official_has_its_print_compiled_in() {
 }
 
 #[test]
+fn every_name_an_official_goes_by_is_taken() {
+    let laid = Path::new(env!("CARGO_MANIFEST_DIR")).join("officials");
+
+    for id in OFFICIALS {
+        let home = laid.join(id);
+        let locales = std::fs::read_dir(home.join("locales"))
+            .into_iter()
+            .flatten()
+            .map(|one| one.unwrap().path())
+            .filter(|one| one.extension().is_some_and(|end| end == "json"));
+        let manifest = home.join("manifest.json");
+        for file in locales.chain([manifest.clone()]) {
+            let bytes =
+                std::fs::read(&file).unwrap_or_else(|why| panic!("{}: {why}", file.display()));
+            let said: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+            let name = said["name"].as_str();
+            assert!(file != manifest || name.is_some(), "{}", file.display());
+            if let Some(name) = name {
+                assert!(
+                    tisty_plugin::names::passes_for_tistys(name),
+                    "{}: {name}",
+                    file.display()
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn the_window_and_tisty_mcp_are_built_with_the_same_officials() {
     let home = Path::new(env!("CARGO_MANIFEST_DIR"));
     let told_to_agents =

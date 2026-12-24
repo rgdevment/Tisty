@@ -32,7 +32,7 @@ export const ALLOWED = [
   { file: "crates/tisty-plugin/src/lib.rs", has: "RESERVED_IDS", why: "Trust: no other plugin may carry the id of an official." },
   { file: "crates/tisty-plugin/src/bundled.rs", has: "AS_BEFORE", why: "Trust: an official is granted what 1.60.0 already did without asking." },
   { file: "app/src/ui/WelcomePlugins.tsx", has: "const FIVE", why: "Welcome: the officials it introduces, each with its own words." },
-  { file: "app/src-tauri/src/plugin_bundled.rs", has: "OFFICIALS", why: "The installer's package: which copies it carries." },
+  { file: "crates/tisty-plugin/src/bundled.rs", has: "OFFICIALS", why: "The installer's package: which copies it carries, and none left out unseen." },
   { file: "crates/tisty-core/src/tips.rs", has: '"brainsty" =>', why: "Native: the tip for Tisty's brain view, named as a tip and not as a plugin." },
   { file: "app/src/plugins/captures.ts", has: '"plugin:ideas/idea"', why: "Native: the official mode takes the place of Tisty's own until that is removed." },
   { file: "app/src/plugins/captures.ts", has: '"plugin:diary/day"', why: "Native: the official mode takes the place of Tisty's own until that is removed." },
