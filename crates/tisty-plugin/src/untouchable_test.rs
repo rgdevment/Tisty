@@ -94,17 +94,12 @@ fn approved_lists_every_surface_exactly_once() {
 }
 
 #[test]
-fn the_editor_is_changeable_only_by_a_plugin_that_was_granted_it_and_never_a_listed_one() {
+fn the_editor_is_changeable_only_by_a_plugin_that_was_granted_it() {
     for provenance in PROVENANCES {
         let with = record("kanban-board", provenance, &[EDITOR]);
         let without = record("kanban-board", provenance, &["store.own"]);
-        let within = provenance != Provenance::Listed;
 
-        assert_eq!(
-            may_change(&with, SERVED, Part::Editor),
-            within,
-            "{provenance:?}"
-        );
+        assert!(may_change(&with, SERVED, Part::Editor), "{provenance:?}");
         assert!(
             !may_change(&without, SERVED, Part::Editor),
             "{provenance:?}"
@@ -165,7 +160,7 @@ fn a_rule_that_changes_tisty_is_allowed_only_when_reviewed_to_change_tisty() {
 }
 
 #[test]
-fn every_critical_rule_that_leaves_tisty_as_it_is_is_allowed_to_all_but_a_listed_one() {
+fn every_critical_rule_that_leaves_tisty_as_it_is_is_allowed_wherever_a_plugin_came_from() {
     let critical: Vec<_> = TABLE
         .iter()
         .filter(|rule| rule.class == Class::Critical && !rule.changes_tisty)
@@ -174,12 +169,7 @@ fn every_critical_rule_that_leaves_tisty_as_it_is_is_allowed_to_all_but_a_listed
     assert!(critical.iter().any(|rule| rule.id == EDITOR));
     for rule in critical {
         for provenance in PROVENANCES {
-            assert_eq!(
-                provenance.allows(rule),
-                provenance != Provenance::Listed,
-                "{} at {provenance:?}",
-                rule.id
-            );
+            assert!(provenance.allows(rule), "{} at {provenance:?}", rule.id);
         }
     }
 }

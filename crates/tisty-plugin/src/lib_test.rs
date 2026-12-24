@@ -92,22 +92,23 @@ fn an_optional_change_to_tisty_is_withheld_and_the_loose_plugin_installs() {
 }
 
 #[test]
-fn a_listed_plugin_may_require_risky_but_not_critical() {
-    let admission = admitted(&[one("sync.run", true)], Provenance::Listed).unwrap();
+fn a_listed_plugin_may_require_critical_but_not_to_change_tisty() {
+    let wanted = [one("sync.run", true), one("platform.wsl", true)];
+    let admission = admitted(&wanted, Provenance::Listed).unwrap();
 
     assert_eq!(admission.provenance(), Provenance::Listed);
-    assert_eq!(ids(admission.required()), ["sync.run"]);
+    assert_eq!(ids(admission.required()), ["sync.run", "platform.wsl"]);
     assert_eq!(
-        admitted(&[one("platform.wsl", true)], Provenance::Listed),
-        Err(over("platform.wsl", Class::Critical, Provenance::Listed))
+        admitted(&[one("docs.protect", true)], Provenance::Listed),
+        Err(over("docs.protect", Class::Critical, Provenance::Listed))
     );
 }
 
 #[test]
-fn a_listed_plugin_has_an_optional_critical_permission_withheld() {
-    let admission = admitted(&[one("platform.wsl", false)], Provenance::Listed).unwrap();
+fn a_listed_plugin_has_an_optional_change_to_tisty_withheld() {
+    let admission = admitted(&[one("settings.tisty", false)], Provenance::Listed).unwrap();
 
-    assert_eq!(ids(admission.withheld().iter()), ["platform.wsl"]);
+    assert_eq!(ids(admission.withheld().iter()), ["settings.tisty"]);
 }
 
 #[test]
@@ -171,11 +172,11 @@ fn what_tisty_serves_nothing_under_yet_is_never_offered() {
 #[test]
 fn past_the_ceiling_is_said_before_not_served_yet() {
     assert_eq!(
-        admitted(&[one("mcp.guard", true)], Provenance::Listed),
-        Err(over("mcp.guard", Class::Critical, Provenance::Listed))
+        admitted(&[one("docs.protect", true)], Provenance::Listed),
+        Err(over("docs.protect", Class::Critical, Provenance::Listed))
     );
-    let admission = admitted(&[one("mcp.guard", false)], Provenance::Listed).unwrap();
-    assert_eq!(ids(admission.withheld().iter()), ["mcp.guard"]);
+    let admission = admitted(&[one("docs.protect", false)], Provenance::Listed).unwrap();
+    assert_eq!(ids(admission.withheld().iter()), ["docs.protect"]);
     assert!(admission.waiting().is_empty());
 }
 

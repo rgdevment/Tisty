@@ -164,7 +164,9 @@ fn only_a_review_to_change_tisty_lets_a_plugin_change_it() {
     assert!(!Provenance::Loose.allows(rule("docs.protect")));
     assert!(!Provenance::Loose.allows(rule("settings.tisty")));
     assert!(Provenance::Listed.allows(rule("network.fetch")));
-    assert!(!Provenance::Listed.allows(rule("mcp.guard")));
+    assert!(Provenance::Listed.allows(rule("mcp.guard")));
+    assert!(!Provenance::Listed.allows(rule("docs.protect")));
+    assert!(!Provenance::Listed.allows(rule("settings.tisty")));
     assert!(Provenance::Reviewed.allows(rule("mcp.guard")));
     assert!(!Provenance::Reviewed.allows(rule("docs.protect")));
     assert!(Provenance::ReviewedToChangeTisty.allows(rule("docs.protect")));

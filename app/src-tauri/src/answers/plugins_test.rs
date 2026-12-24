@@ -1931,7 +1931,7 @@ fn only_what_is_asked_and_off_turns_on_and_only_what_is_on_turns_off() {
 }
 
 #[test]
-fn a_critical_permission_turns_on_only_within_the_ceiling_and_once_its_warning_was_read() {
+fn a_critical_permission_turns_on_only_once_its_warning_was_read() {
     let (state, _, _) = world();
     let key = key_of("linked.read", &Reach::Everything);
     let switch = |provenance, read| {
@@ -1940,9 +1940,7 @@ fn a_critical_permission_turns_on_only_within_the_ceiling_and_once_its_warning_w
         switched(kept, &key, true, read, None, &state)
     };
 
-    let above = switch(Provenance::Listed, true).unwrap_err();
-    assert_eq!(above.code, "notOffered");
-    for provenance in [Provenance::Loose, Provenance::Reviewed] {
+    for provenance in [Provenance::Loose, Provenance::Listed, Provenance::Reviewed] {
         let unread = switch(provenance, false).unwrap_err();
         assert_eq!(unread.code, "warningUnread");
         let after = switch(provenance, true).unwrap();

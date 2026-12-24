@@ -116,16 +116,6 @@ fn a_permission_turned_off_is_in_settings_and_one_never_asked_for_is_not() {
 }
 
 #[test]
-fn a_permission_above_the_ceiling_can_never_be_given() {
-    let mut listed = record(&["linked.read"], &["linked.read"], &[]);
-    listed.provenance = Provenance::Listed;
-    assert_eq!(
-        person(&listed, Method::LinkedGet).map(|one| one.ask),
-        Some(Ask::Never)
-    );
-}
-
-#[test]
 fn a_granted_permission_lacks_nothing_whatever_its_reach() {
     let mut narrow = record(&["tasks.read"], &["tasks.read"], &[]);
     narrow.granted[0].reach = Reach::List("one".to_owned());

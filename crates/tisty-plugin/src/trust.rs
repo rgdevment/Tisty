@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use crate::keys::{Keys, NoKey};
 use crate::manifest::{self, Manifest};
 use crate::package::Package;
-use crate::permission::{Class, Rule};
+use crate::permission::Rule;
 use crate::sealed::{Broken, Key, Sealed, worded};
 use crate::{RESERVED_IDS, Refusal};
 
@@ -37,12 +37,8 @@ pub enum Provenance {
 
 impl Provenance {
     pub fn allows(self, rule: &Rule) -> bool {
-        match self {
-            Self::Listed => rule.class <= Class::Risky,
-            // Nobody reviewed a loose one: what holds it back is the person, who accepts each risk on its own.
-            Self::Loose | Self::Reviewed => !rule.changes_tisty,
-            Self::ReviewedToChangeTisty => true,
-        }
+        // Below that review, what holds a plugin back is the person, who is shown each risk before taking it.
+        self == Self::ReviewedToChangeTisty || !rule.changes_tisty
     }
 }
 
