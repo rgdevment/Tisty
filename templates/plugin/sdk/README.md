@@ -172,7 +172,8 @@ onAsked("events.changed", refresh); // anything else Tisty asks of a page
 `TistyMethods` and `PluginMethods`, in `api.d.ts`, hold every call, with what it
 takes, what it gives and the permission it needs. All of the above comes from
 `sdk/bridge.ts`. How long or how big each argument may be is in `rules.json`,
-under `calls`, and the Tisty of your tests refuses what passes it.
+under `calls`. What passes it is refused as `too-big` or as `invalid`, as each
+call says, in Tisty and in the one of your tests.
 
 ### When it says no
 
@@ -181,6 +182,8 @@ under `calls`, and the Tisty of your tests refuses what passes it.
   language and the version.
 - `saidOf(error)` is Tisty's own sentence for the person. Yours goes first when
   it says more, such as what to take out of a page that is full.
+- A person who says no to what a call asks them is no error: the call answers
+  `declined`. Leave things as they were, and do not ask again by yourself.
 - What was read before stays on screen when reading it again fails.
 
 ### When it answers

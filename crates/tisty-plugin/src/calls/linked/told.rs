@@ -189,7 +189,7 @@ impl Described for LinkedPropose {
     const ASKS_THE_PERSON: bool = true;
     const TEXT: Text = Text {
         summary: "Asks the person to write documents into files outside Tisty, or to take away files the plugin wrote.",
-        description: "Tisty works out the bytes and shows what changes; the plugin learns only how each file ended. All go in one question, where the person may leave out any of them, and one that cannot be written stops no other. One alone that cannot be asked for is refused as a call, and ends as done or declined. It is asked for as linked.ask is. A change the person said no to is not asked for again, and after three noes in a row nothing is until Tisty opens again: both are answered as declined.",
+        description: "Tisty works out the bytes and shows what changes; the plugin learns only how each file ended. All go in one question, where the person may leave out any of them, and one that cannot be written stops no other. One alone that cannot be asked for is refused as a call; one that was ends as done, declined or failed, and its item tells why. It is asked for as linked.ask is. A change the person said no to is not asked for again, and after three noes in a row nothing is until Tisty opens again: both are answered as declined.",
         who: Who::Window,
         since: "1.0",
         result: "changed",

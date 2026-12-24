@@ -15,8 +15,8 @@ export type Answer = "done" | "declined";
 /** How a question to the person ended. */
 export interface Answered {
   /**
-   * Done when they said yes and it was done; declined when they said no, which is no error, or when
-   * it could not be done, which Tisty has already told them.
+   * Done when they said yes and it was done; declined when they said no, which is no error. Of a
+   * change in Agents, declined too when it could not be done, which Tisty has already told them.
    */
   readonly answer: Answer;
 }
@@ -308,7 +308,7 @@ export type LinkedAnswer =
   | "declined"
   /** The person said yes, but the file or its document had moved while they looked. */
   | "changed"
-  /** The person said yes, but it could not be written. */
+  /** It could not be written, or not even be asked for. */
   | "failed"
   /**
    * It was not asked for: the document may not go there or holds a password or a key Tisty knows,
