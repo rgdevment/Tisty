@@ -91,7 +91,10 @@ fn one_of_tistys_own_removed_is_installed_again_through_the_card_with_community_
     assert_eq!(card["replaces"], serde_json::Value::Null);
     assert_eq!(card["warnedRequired"], serde_json::Value::Null);
     assert!(ids(&card["required"]).contains(&"links.read"));
-    assert_eq!(ids(&card["optional"]), ["docs.locked"]);
+    assert_eq!(
+        ids(&card["optional"]),
+        ["docs.locked", "events.hear", "events.hear"]
+    );
     assert_eq!(away(&here.resources, &cache, "en").len(), 1);
 
     let state = std::sync::Arc::clone(&held(&here.session).state);
