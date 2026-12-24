@@ -10,7 +10,7 @@ As an additional permission under section 7 of that licence, Mario Hidalgo G.
 ## Folio may include this contract
 
 "Folio" means the software published at
-<https://github.com/rgment-dev/Folio-by-Tisty>, in any version, and any work
+<https://github.com/rgdevment/Folio-by-Tisty>, in any version, and any work
 based on it that is conveyed under the licence that covers that version.
 
 You may combine this contract, as it is published and without changes, with

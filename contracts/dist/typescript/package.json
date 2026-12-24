@@ -5,7 +5,7 @@
   "license": "AGPL-3.0-only",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rgment-dev/Tisty.git",
+    "url": "git+https://github.com/rgdevment/Tisty.git",
     "directory": "contracts/dist/typescript"
   },
   "type": "module",
