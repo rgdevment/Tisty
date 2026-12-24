@@ -27,6 +27,20 @@ describe("the public API", () => {
     expect(Object.keys(await import("../src/index"))).toEqual([]);
   });
 
+  it("lists what a manifest may say of how a page opens as Tisty reads it", () => {
+    const at = join(src, "..", "contract", "openrpc.json");
+    const { words } = JSON.parse(readFileSync(at, "utf8"))["x-tisty-manifest"];
+    for (const [type, kind] of [
+      ["ViewHeader", "viewHeaders"],
+      ["ViewOpening", "viewOpenings"],
+      ["AheadMethod", "viewAhead"],
+      ["CardAheadMethod", "cardAhead"],
+    ]) {
+      const said = [...(declared.get(type) ?? "").matchAll(/"([^"]+)"/g)].map(([, one]) => one);
+      expect(said.sort(), type).toEqual([...words[kind]].sort());
+    }
+  });
+
   it("takes nothing but its own files", () => {
     for (const name of files) {
       const code = readFileSync(join(src, name), "utf8");

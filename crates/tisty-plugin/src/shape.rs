@@ -15,8 +15,8 @@ use crate::manifest::Said;
 use crate::permission::{EVENTS, Narrowing, Rule, TABLE};
 use crate::theme::Token;
 use crate::{
-    RESERVED_IDS, RESERVED_PREFIX, bars, capture, cards, contributes, create, documents, libraries,
-    license, manifest, settings, sheets, targets, trees,
+    RESERVED_IDS, RESERVED_PREFIX, ahead, bars, capture, cards, contributes, create, documents,
+    libraries, license, manifest, settings, sheets, targets, trees, views,
 };
 
 const PLATFORMS: [&str; 3] = ["windows", "macos", "linux"];
@@ -48,8 +48,13 @@ fn going(all: &[(&'static str, Going)]) -> BTreeMap<&'static str, BTreeMap<&'sta
     said
 }
 
+fn first<T>(all: &[(&'static str, T)]) -> Vec<&'static str> {
+    all.iter().map(|(word, _)| *word).collect()
+}
+
 fn words() -> Value {
     json!({
+        "cardAhead": first(cards::AHEAD),
         "events": EVENTS,
         "folderHues": vocab::HUES,
         "folderIcons": vocab::ICONS,
@@ -62,6 +67,9 @@ fn words() -> Value {
         "roots": ROOTS,
         "settings": SETTINGS,
         "theme": Token::ALL.map(Token::name),
+        "viewAhead": first(views::AHEAD),
+        "viewHeaders": first(&views::HEADERS),
+        "viewOpenings": first(&views::OPENINGS),
     })
 }
 
@@ -80,6 +88,7 @@ fn limits() -> Map<String, Value> {
     let all = [
         ("actionsMost", json!(trees::MOST_ACTIONS)),
         ("addressCharacters", json!(manifest::LONGEST_ADDRESS)),
+        ("aheadMost", json!(ahead::MOST_AHEAD)),
         ("barsMost", json!(bars::MOST)),
         ("blocksMost", json!(contributes::MOST_BLOCKS)),
         ("bundlesMost", json!(libraries::MOST_BUNDLED)),

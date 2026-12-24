@@ -22235,6 +22235,7 @@
     "limits": {
       "actionsMost": 10,
       "addressCharacters": 300,
+      "aheadMost": 3,
       "barsMost": 20,
       "blocksMost": 10,
       "bundlesMost": 200,
@@ -22707,6 +22708,11 @@
       ]
     },
     "words": {
+      "cardAhead": [
+        "docs.get",
+        "links.getCard",
+        "agents.get"
+      ],
       "events": [
         "tasks",
         "docs",
@@ -24196,6 +24202,30 @@
         "hover",
         "active",
         "accent-soft"
+      ],
+      "viewAhead": [
+        "tasks.list",
+        "tasks.listLists",
+        "docs.list",
+        "docs.listFolders",
+        "links.getNetwork",
+        "store.get",
+        "store.list",
+        "settings.get",
+        "sync.check",
+        "agents.check",
+        "agents.list",
+        "agents.getWaiting",
+        "agents.getMeters"
+      ],
+      "viewHeaders": [
+        "tisty",
+        "own"
+      ],
+      "viewOpenings": [
+        "tisty",
+        "own",
+        "until-asked"
       ]
     }
   }

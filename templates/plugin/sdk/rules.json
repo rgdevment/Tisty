@@ -2229,6 +2229,7 @@
     "limits": {
       "actionsMost": 10,
       "addressCharacters": 300,
+      "aheadMost": 3,
       "barsMost": 20,
       "blocksMost": 10,
       "bundlesMost": 200,
