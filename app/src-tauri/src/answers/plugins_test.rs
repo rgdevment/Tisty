@@ -57,6 +57,7 @@ fn judged_listed(permissions: &[String]) -> (tempfile::TempDir, Judged) {
         package,
         source: Source::Folder(folder.path().to_path_buf()),
         backing: None,
+        replaces: None,
     };
     (folder, judged)
 }
@@ -332,7 +333,7 @@ fn a_loose_package_is_refused_while_community_plugins_are_off() {
 }
 
 #[test]
-fn a_package_whose_id_is_already_recorded_is_already_installed() {
+fn one_recorded_with_no_package_left_takes_no_other_in_its_place() {
     let folder = loose(&[perm("store.own", true)]);
     let cache = tempfile::tempdir().unwrap();
     let records = cache.path().join(RECORDS);
@@ -346,8 +347,7 @@ fn a_package_whose_id_is_already_recorded_is_already_installed() {
 
     let (looked, judged) = looked_at(folder.path(), true, cache.path());
 
-    assert_eq!(said(&looked)["code"], "alreadyInstalled");
-    assert_eq!(said(&looked)["about"], ID);
+    assert_eq!(said(&looked)["code"], "unbacked");
     assert!(judged.is_none());
 }
 
@@ -2281,3 +2281,6 @@ mod mermaid;
 
 #[path = "plugins_asked_test.rs"]
 mod asked_words;
+
+#[path = "plugins_updates_test.rs"]
+mod updates_over;

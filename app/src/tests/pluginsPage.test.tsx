@@ -7,7 +7,7 @@ import { PLUGINS } from "../featureFlags";
 import { adopt, fill, t } from "../locales";
 import { held } from "../plugins/health";
 import { openPlugins, setOpen } from "../plugins/host";
-import { refusedAs } from "../plugins/keeping";
+import { canOf, refusedAs } from "../plugins/keeping";
 import { asksSure } from "../sure";
 import Plugins from "../ui/Plugins";
 
@@ -21,6 +21,9 @@ const ipc = vi.hoisted(() => ({
   away: [] as unknown,
   stopped: [] as string[],
   open: [] as unknown,
+  ahead: [] as unknown,
+  delivered: null as unknown,
+  updating: null as unknown,
   heard: new Map<string, () => void>(),
 }));
 
@@ -48,6 +51,9 @@ vi.mock("@tauri-apps/api/core", () => ({
     if (cmd === "plugin_look") return Promise.resolve(ipc.looked);
     if (cmd === "plugins_community") return Promise.resolve(ipc.stopped);
     if (cmd === "plugins_open") return Promise.resolve(ipc.open);
+    if (cmd === "plugins_ahead") return Promise.resolve(ipc.ahead);
+    if (cmd === "directory_install") return Promise.resolve(ipc.delivered);
+    if (cmd === "plugin_update" && ipc.updating) return Promise.reject(ipc.updating);
     return Promise.resolve(null);
   },
 }));
@@ -125,6 +131,9 @@ beforeEach(() => {
   ipc.away = [];
   ipc.stopped = [];
   ipc.open = [];
+  ipc.ahead = [];
+  ipc.delivered = null;
+  ipc.updating = null;
   ipc.heard.clear();
   sure = [];
   yes = true;
@@ -730,5 +739,202 @@ describe("Settings > Plugins, in the spoken language", () => {
 
     expect(plugin("acme.tidy").getByText("Tidy Helper")).toBeTruthy();
     expect(plugin("acme.tidy").queryByText("Ordenador")).toBeNull();
+  });
+});
+
+describe("a newer version of one of the community", () => {
+  const signed = (over: Partial<Row> = {}) => row({ provenance: "listed", ...over });
+  const delivered = (over: Partial<Looked> = {}) => ({
+    kind: "card",
+    print: "p2",
+    id: "acme.tidy",
+    name: "Tidy Helper",
+    version: "1.3.0",
+    description: "Tidies the board.",
+    author: "Ana Rojas",
+    provenance: "listed",
+    official: false,
+    required: [],
+    optional: [],
+    withheld: [],
+    warnedRequired: null,
+    linked: [],
+    documents: [],
+    replaces: "1.2.0",
+    ...over,
+  });
+  const press = (name: string) =>
+    userEvent.click(plugin("acme.tidy").getByRole("button", { name }));
+  const updating = fill("pluginUpdateNamed", "Tidy Helper");
+
+  it("says it in its own row, and what it knows of its permissions", async () => {
+    ipc.ahead = [{ id: "acme.tidy", version: "1.3.0", asks: false }];
+    await mount(listing([signed(), signed({ id: "acme.board", name: "Board" })]));
+
+    const said = await plugin("acme.tidy").findByRole("status");
+    expect(said.textContent).toBe(`${fill("pluginAhead", "1.3.0")} · ${t("pluginAheadSame")}`);
+    expect(plugin("acme.board").queryByRole("status")).toBeNull();
+  });
+
+  it("says nothing of its permissions when only the package can tell", async () => {
+    ipc.ahead = [{ id: "acme.tidy", version: "1.3.0", asks: null }];
+    await mount(listing([signed()]));
+
+    const said = await plugin("acme.tidy").findByRole("status");
+    expect(said.textContent).toBe(fill("pluginAhead", "1.3.0"));
+    expect(plugin("acme.tidy").getByRole("button", { name: updating })).toBeTruthy();
+  });
+
+  it("says nothing while all of the community are off", async () => {
+    ipc.ahead = [{ id: "acme.tidy", version: "1.3.0", asks: false }];
+    await mount(listing([signed()], false));
+
+    expect(plugin("acme.tidy").queryByRole("status")).toBeNull();
+    expect(plugin("acme.tidy").queryByRole("button", { name: updating })).toBeNull();
+  });
+
+  it("updates in one press when it asks for nothing new", async () => {
+    ipc.ahead = [{ id: "acme.tidy", version: "1.3.0", asks: false }];
+    ipc.delivered = delivered();
+    const { tell } = await mount(listing([signed()]));
+    await plugin("acme.tidy").findByRole("status");
+
+    await press(updating);
+
+    await waitFor(() => expect(called("plugin_update")).toHaveLength(1));
+    expect(called("directory_install")[0].args).toEqual({ id: "acme.tidy" });
+    expect(called("plugin_update")[0].args).toEqual({
+      print: "p2",
+      marked: { taken: [], accepted: [], within: {}, unverified: false },
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() =>
+      expect(tell).toHaveBeenCalledWith({
+        card: "pluginsCommunity",
+        text: fill("pluginUpdated", "Tidy Helper", "1.3.0"),
+      }),
+    );
+  });
+
+  it("shows only what is new when it asks for more, and cancelling leaves the one there was", async () => {
+    ipc.ahead = [{ id: "acme.tidy", version: "1.3.0", asks: true }];
+    ipc.delivered = delivered({ required: [asking("tasks.write", { required: true })] });
+    await mount(listing([signed({ granted: [asking("tasks.read")] })]));
+    await plugin("acme.tidy").findByRole("status");
+    const look = () => press(fill("pluginUpdateLookNamed", "Tidy Helper"));
+
+    await look();
+    const dialog = within(await screen.findByRole("dialog", { name: updating }));
+    expect(dialog.getByText(t("pluginUpdateNeeds"))).toBeTruthy();
+    expect(dialog.getByText(canOf("tasks.write"))).toBeTruthy();
+    expect(dialog.queryByText(canOf("tasks.read"))).toBeNull();
+    expect(dialog.getByText(fill("pluginUpdateCancelled", "1.2.0"))).toBeTruthy();
+    await userEvent.click(dialog.getByRole("button", { name: t("cancel") }));
+    expect(called("plugin_update")).toHaveLength(0);
+    expect(called("plugin_forget")).toHaveLength(1);
+
+    await look();
+    const again = within(await screen.findByRole("dialog", { name: updating }));
+    await userEvent.click(again.getByRole("button", { name: t("pluginUpdate") }));
+    await waitFor(() => expect(called("plugin_update")).toHaveLength(1));
+    expect(called("plugin_update")[0].args.marked).toMatchObject({
+      taken: [asking("tasks.write").key],
+    });
+    expect(called("plugin_install")).toHaveLength(0);
+  });
+
+  it("asks once more before updating one nobody reviewed that wants more", async () => {
+    ipc.folder = "C:/plugins/tidy";
+    ipc.looked = delivered({
+      provenance: "loose",
+      optional: [asking("tasks.write")],
+    });
+    await mount(listing([row()]));
+    await userEvent.click(screen.getByRole("button", { name: t("pluginsInstall") }));
+    const dialog = within(await screen.findByRole("dialog", { name: updating }));
+    expect(dialog.queryByText(t("pluginUpdateNeeds"))).toBeNull();
+
+    await userEvent.click(dialog.getByRole("button", { name: t("pluginUpdate") }));
+    expect(called("plugin_update")).toHaveLength(0);
+    await userEvent.click(await screen.findByRole("button", { name: t("pluginUpdateAnyway") }));
+
+    await waitFor(() => expect(called("plugin_update")).toHaveLength(1));
+    expect(called("plugin_update")[0].args.marked).toEqual({
+      taken: [],
+      accepted: [],
+      within: {},
+      unverified: true,
+    });
+  });
+
+  it("tells a new type of document before updating, as when installing", async () => {
+    ipc.ahead = [{ id: "acme.tidy", version: "1.3.0", asks: false }];
+    ipc.delivered = delivered({
+      documents: [{ kind: "sketch", madeBy: "plugin", agents: "nothing", attach: false }],
+    });
+    await mount(listing([signed()]));
+    await plugin("acme.tidy").findByRole("status");
+
+    await press(updating);
+
+    const dialog = within(await screen.findByRole("dialog", { name: updating }));
+    expect(dialog.getByText("sketch")).toBeTruthy();
+    expect(called("plugin_update")).toHaveLength(0);
+    await userEvent.click(dialog.getByRole("button", { name: t("pluginUpdate") }));
+    await waitFor(() => expect(called("plugin_update")).toHaveLength(1));
+  });
+
+  it("says it is downloading on the button pressed", async () => {
+    let arrive: (looked: unknown) => void = () => {};
+    ipc.ahead = [{ id: "acme.tidy", version: "1.3.0", asks: false }];
+    ipc.delivered = new Promise((done) => {
+      arrive = done;
+    });
+    await mount(listing([signed()]));
+    await plugin("acme.tidy").findByRole("status");
+
+    await press(updating);
+
+    const button = plugin("acme.tidy").getByRole("button", { name: t("helpPicturesBringing") });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => arrive(delivered()));
+    await waitFor(() => expect(called("plugin_update")).toHaveLength(1));
+    await waitFor(() =>
+      expect(plugin("acme.tidy").getByRole("button", { name: updating })).toBeTruthy(),
+    );
+  });
+
+  it("says why one does not take its place, and that the one there was stays", async () => {
+    ipc.ahead = [{ id: "acme.tidy", version: "1.3.0", asks: false }];
+    ipc.delivered = { kind: "refused", code: "otherAuthor", about: "Leo Paz" };
+    await mount(listing([signed()]));
+    await plugin("acme.tidy").findByRole("status");
+
+    await press(updating);
+
+    const dialog = within(
+      await screen.findByRole("dialog", { name: t("pluginUpdateRefusedTitle") }),
+    );
+    expect(dialog.getByText(refusedAs("otherAuthor", "Leo Paz"))).toBeTruthy();
+    expect(dialog.getByText(fill("pluginUpdateKeeps", "1.2.0"))).toBeTruthy();
+    expect(called("plugin_update")).toHaveLength(0);
+  });
+
+  it("opens again the one there was when the update fails", async () => {
+    ipc.ahead = [{ id: "acme.tidy", version: "1.3.0", asks: false }];
+    ipc.delivered = delivered();
+    ipc.updating = { code: "unwritable" };
+    const { fail } = await mount(listing([signed()]));
+    await plugin("acme.tidy").findByRole("status");
+
+    await press(updating);
+
+    await waitFor(() =>
+      expect(fail).toHaveBeenCalledWith({
+        card: "pluginsCommunity",
+        text: refusedAs("unwritable"),
+      }),
+    );
+    if (PLUGINS) expect(called("plugins_open").length).toBeGreaterThan(0);
   });
 });
