@@ -193,15 +193,14 @@ fn agents_laid_down_by_the_installer_reaches_the_agents_folder_with_nothing_chos
         held_back: false,
         kind: Kind::DOC,
     };
-    for permission in ["docs.read", "docs.write"] {
-        let grant = record.granted.iter().find(|one| one.id == permission);
-        assert_eq!(grant.and_then(|one| one.within.clone()), None);
-        assert!(
-            reaches(&record, permission, doc(Some(manifest::Root::Agents))),
-            "{permission}"
-        );
-        assert!(!reaches(&record, permission, doc(None)), "{permission}");
-    }
+    let grant = record.granted.iter().find(|one| one.id == "docs.read");
+    assert_eq!(grant.and_then(|one| one.within.clone()), None);
+    assert!(reaches(
+        &record,
+        "docs.read",
+        doc(Some(manifest::Root::Agents))
+    ));
+    assert!(!reaches(&record, "docs.read", doc(None)));
 }
 
 #[test]
@@ -218,12 +217,6 @@ fn an_official_installs_with_all_it_requires_as_tisty_serves_each_of_them() {
             assert!(holds(&record, named), "{id} was not given {named}");
         }
     }
-    let agents = manifest_of("agents");
-    let writes = agents
-        .permissions
-        .iter()
-        .find(|one| one.rule.id == "docs.write");
-    assert!(writes.is_some_and(|one| one.required));
 }
 
 #[test]
@@ -297,16 +290,12 @@ fn no_official_asks_to_change_tisty() {
 }
 
 #[test]
-fn agents_reads_and_writes_docs_over_the_agents_root_and_names_no_linux() {
+fn agents_reads_docs_over_the_agents_root_writes_none_itself_and_names_no_linux() {
     let wanted = manifest_of("agents");
-    for id in ["docs.read", "docs.write"] {
-        let one = wanted
-            .permissions
-            .iter()
-            .find(|one| one.rule.id == id)
-            .unwrap();
-        assert_eq!(one.reach, manifest::Reach::Root(manifest::Root::Agents));
-    }
+    let asked = |id| wanted.permissions.iter().find(|one| one.rule.id == id);
+    let reads = asked("docs.read").unwrap();
+    assert_eq!(reads.reach, manifest::Reach::Root(manifest::Root::Agents));
+    assert!(asked("docs.write").is_none());
     assert!(!wanted.platforms.contains(&Platform::Linux));
 }
 
