@@ -129,4 +129,16 @@ describe("copying a link from the card", () => {
     expect(into.textContent).toContain(t("copyLink"));
     expect(into.querySelector('[role="alert"]')?.textContent).toBe("no");
   });
+
+  it("stops saying it was copied when copying it again fails", async () => {
+    copying = async () => null;
+    await pressed();
+    copying = () => Promise.reject(new Error("refused"));
+    const again = [...into.querySelectorAll("button")].find(
+      (one) => one.textContent === t("linkCopied"),
+    );
+    await act(async () => again?.click());
+    expect(into.textContent).not.toContain(t("linkCopied"));
+    expect(into.querySelector('[role="alert"]')?.textContent).toBe("no");
+  });
 });

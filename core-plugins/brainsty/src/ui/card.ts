@@ -214,7 +214,7 @@ export function cardPanel(hands: Hands, { pick, close }: Actions) {
   const copy = () => {
     const mine = seen;
     if (!mine) return;
-    learned(mine, { trouble: null });
+    learned(mine, { trouble: null, isCopied: false });
     hands.copyLink(mine.neuron).then(() => learned(mine, { isCopied: true }), failed(mine));
   };
 
