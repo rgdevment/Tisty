@@ -179,6 +179,8 @@ export type Hands = {
   readonly settle?: () => void;
   readonly seat?: () => Seat | null;
   readonly lost?: (notice: string) => void;
+  /** Keeps the document's words aside for the person to recover, where its page can offer them back. */
+  readonly aside?: () => ((words: string) => void) | null;
   readonly text: () => string;
   readonly write: (next: string) => void;
   /** Words the core made of an open field once its page was gone, with the text they were asked on. */

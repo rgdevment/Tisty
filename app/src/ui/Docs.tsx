@@ -48,7 +48,7 @@ import {
   withPaper,
   withSheets,
 } from "../front";
-import { setAside } from "../keptAside";
+import { setAsideToo } from "../keptAside";
 import { caretFor, caretLeft } from "../lastDoc";
 import { asideRoom, docFrom } from "../layout";
 import { fill, perCount, t } from "../locales";
@@ -1198,7 +1198,7 @@ export default function Docs({
                   onOpen={(reference) => opened(reference).catch((e) => onError(saidPlainly(e)))}
                   onWrite={head ? (text) => wrote(head + text) : wrote}
                   onKeep={(words) => keptLate(open.file, head + words)}
-                  onAside={setAside}
+                  onAside={(file, words) => setAsideToo(file, head + words)}
                   onOutline={setHeads}
                   onInsert={(put) => {
                     const named =

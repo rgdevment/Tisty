@@ -4,7 +4,14 @@ import type { Seat } from "../ui/pageWriter";
 import { homeHands } from "../ui/sheetHome";
 
 const homed = (
-  over: { here?: boolean; ours?: boolean; keep?: boolean; now?: string | null; last?: string } = {},
+  over: {
+    here?: boolean;
+    ours?: boolean;
+    keep?: boolean;
+    now?: string | null;
+    last?: string;
+    aside?: (words: string) => void;
+  } = {},
 ) => {
   const { here = true, ours = true, keep = true, now = null, last } = over;
   const said = { written: vi.fn(), kept: vi.fn(), told: vi.fn(), lost: vi.fn(), landed: vi.fn() };
@@ -28,6 +35,7 @@ const homed = (
     written: said.written,
     told: said.told,
     lost: said.lost,
+    aside: over.aside ?? null,
   });
   return { ...said, write: hands.write, late: hands.late ?? (() => {}) };
 };
@@ -79,7 +87,7 @@ it("saves nothing over a document left saying something else, and says so", () =
   const { late, kept, lost } = homed({ here: false, last: "otra cosa\n" });
   late("uno\n", "dos\n");
   expect(kept).not.toHaveBeenCalled();
-  expect(lost).toHaveBeenCalledWith(t("inPlaceUnwritten"));
+  expect(lost).toHaveBeenCalledWith(t("inPlaceMoved"));
 });
 
 it("never saves over a sheet that shows the same document with words these no longer fit in", () => {
@@ -87,7 +95,7 @@ it("never saves over a sheet that shows the same document with words these no lo
   write("dos\n");
   expect(kept).not.toHaveBeenCalled();
   expect(landed).not.toHaveBeenCalled();
-  expect(lost).toHaveBeenCalledWith(t("inPlaceUnwritten"));
+  expect(lost).toHaveBeenCalledWith(t("inPlaceMoved"));
 });
 
 it("lays late words over what the page says by then", () => {
@@ -100,5 +108,15 @@ it("says so when late words no longer find their place", () => {
   const { late, landed, lost } = homed({ now: "otra cosa\n" });
   late("uno\n", "dos\n");
   expect(landed).not.toHaveBeenCalled();
-  expect(lost).toHaveBeenCalledWith(t("inPlaceUnwritten"));
+  expect(lost).toHaveBeenCalledWith(t("inPlaceMoved"));
+});
+
+it("keeps aside the late words that no longer find their place, where their document keeps some", () => {
+  const aside = vi.fn();
+  for (const over of [{ now: "otra cosa\n" }, { here: false, last: "otra cosa\n" }]) {
+    const { late, lost } = homed({ ...over, aside });
+    late("uno\n", "dos\n");
+    expect(lost).toHaveBeenCalledWith(t("inPlaceAside"));
+  }
+  expect(aside.mock.calls).toEqual([["dos\n"], ["dos\n"]]);
 });

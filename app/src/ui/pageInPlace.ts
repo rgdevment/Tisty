@@ -10,8 +10,9 @@ import {
 import { BLOCK_PRESSED, blockChanged, blockOpens, blocksAlike } from "../plugins/blocks";
 import { DOUBLE_MS } from "./dressing";
 import { lineKey, modKey } from "./macKeys";
-import type { Caret } from "./pageCaret";
+import { type Caret, carriedAcross } from "./pageCaret";
 import type { Choosing } from "./pageChoosing";
+import { atItsEnd, clashTold, spanAfter } from "./pageClash";
 import { charAfter, charBefore, lineEnd, lineStart } from "./pageEdits";
 import { topsOf } from "./pageMoving";
 import { onSheet, WRITABLE } from "./pageNodes";
@@ -36,6 +37,8 @@ const LABEL: Record<InPlace, Word> = {
   block: "inPlaceBlock",
 };
 const DRAWN_MS = 200;
+// Asked by its start alone, a place never falls on the block that stands in its turn.
+const NO_TURN = Number.MAX_SAFE_INTEGER;
 
 type Ready = { readonly text: string; readonly now: string; readonly next: string };
 
@@ -44,9 +47,15 @@ type Open = {
   readonly box: HTMLElement;
   readonly area: HTMLTextAreaElement;
   readonly held: InPlace;
-  readonly place: InPlaceAt;
+  readonly aside: ((words: string) => void) | null;
+  place: InPlaceAt;
+  // Where the block stands in the text, while what changed around it still tells.
+  span: readonly [number, number] | null;
   was: string;
   ready: Ready | null;
+  refused: string | null;
+  theirs: string | null;
+  told: HTMLElement | null;
 };
 
 // The core reads a fence a line at a time, each line ending in a break, so the same words compare alike.
@@ -112,12 +121,15 @@ export const inPlaceOn = (
       })
       .catch(() => {});
 
-  const drawnNow = (one: Open) => {
-    const now = one.area.value;
-    const still = () => open === one && one.area.value === now && one.block.isConnected;
+  const drawnAs = (one: Open, now: string, still: () => boolean) => {
     if (one.held === "diagram") void drawnAgain(one.block, now, dark(), still);
     else if (one.held === "formula") void formulaShown(one, now, still);
     else if (one.held === "block") blockChanged(one.block, now);
+  };
+
+  const drawnNow = (one: Open) => {
+    const now = one.area.value;
+    drawnAs(one, now, () => open === one && one.area.value === now && one.block.isConnected);
     const text = hands.text();
     void piecePutBack(text, one.held, one.place, one.was, now)
       .then((next) => {
@@ -160,6 +172,46 @@ export const inPlaceOn = (
     return false;
   };
 
+  const sourceNow = (one: Open, text: string) =>
+    one.span
+      ? pieceInPlace(text, one.held, { ...one.place, nth: NO_TURN }).catch(() => null)
+      : Promise.resolve(null);
+
+  // Words the document has no place for go to what its page keeps aside, so leaving them loses none.
+  const setAside = async (one: Open, text: string, says: string | null) => {
+    if (!one.aside) return false;
+    const now = one.area.value;
+    const over =
+      says === null
+        ? null
+        : await piecePutBack(text, one.held, { ...one.place, nth: NO_TURN }, says, now).catch(
+            () => null,
+          );
+    one.aside(over ?? atItsEnd(text, one.held, one.place.language, now));
+    if (says !== null && one.block.isConnected) drawnAs(one, says, () => one.block.isConnected);
+    hands.lost?.(t("inPlaceAside"));
+    return true;
+  };
+
+  const unwritten = async (one: Open, text: string) => {
+    const says = await sourceNow(one, text);
+    const unread = says === one.was;
+    // What only reads wrong is given back once to be mended; left again as it was, it goes aside.
+    const mends = live && unread && one.refused !== one.area.value;
+    if (!mends && (await setAside(one, text, says))) return true;
+    one.refused = one.area.value;
+    const why = one.aside ? "inPlaceUnread" : "inPlaceUnwritten";
+    hands.lost?.(t(unread ? why : "inPlaceMoved"));
+    return false;
+  };
+
+  const nthOf = (held: InPlace, { nth, language }: InPlaceAt) =>
+    alikeTo(page, held, language)[nth] ?? null;
+
+  const sittingAt = ({ held, place }: Open) =>
+    alikeTo(page, held, place.language).find((one) => placeOf(one)?.[0] === place.at) ??
+    nthOf(held, place);
+
   const closed = async (chosen: boolean) => {
     const one = open;
     if (!one) return;
@@ -170,9 +222,16 @@ export const inPlaceOn = (
       page.querySelector<HTMLElement>(".page")?.focus({ preventScroll: true });
       choosing.pick(one.block);
     }
+    const before = hands.text();
     if (await putBack(one)) return;
-    hands.lost?.(t("inPlaceUnwritten"));
-    if (open || !live || !one.block.isConnected) return;
+    const text = hands.text();
+    one.span = one.span && spanAfter(before, text, one.span);
+    if (one.span) one.place = { ...one.place, at: one.span[0] };
+    if (await unwritten(one, text)) return;
+    const block = one.block.isConnected ? one.block : sittingAt(one);
+    // With nowhere left to open them again, they go aside at once.
+    if (open || !live || !block) return void setAside(one, text, null);
+    one.block = block;
     open = one;
     one.area.setAttribute("aria-invalid", "true");
     one.block.after(one.box);
@@ -187,9 +246,74 @@ export const inPlaceOn = (
   const fresh = (one: Open, ready: Ready | null) =>
     Boolean(ready && ready.now === one.area.value && ready.text === hands.text());
 
+  const settledAs = (one: Open, source: string) => {
+    one.was = source;
+    one.theirs = null;
+    one.ready = null;
+    one.told?.remove();
+    one.told = null;
+  };
+
+  const shownAs = (one: Open, source: string) => {
+    const { area } = one;
+    const next = source.replace(/\n$/, "");
+    const carried = carriedAcross(area.value, next);
+    const [from, to] = [carried(area.selectionStart), carried(area.selectionEnd)];
+    clearTimeout(drawing);
+    area.value = next;
+    area.rows = Math.max(2, next.split("\n").length);
+    area.setSelectionRange(from, to);
+    drawnAs(one, next, () => open === one && area.value === next && one.block.isConnected);
+  };
+
+  const clashes = (one: Open, source: string) => {
+    one.theirs = source;
+    one.ready = null;
+    if (one.told) return;
+    one.told = clashTold(page, {
+      mine: () => {
+        settledAs(one, one.theirs ?? one.was);
+        void close(true);
+      },
+      theirs: () => {
+        const theirs = one.theirs ?? one.was;
+        settledAs(one, theirs);
+        shownAs(one, theirs);
+        one.area.focus({ preventScroll: true });
+      },
+      leave: () => void close(true),
+    });
+    one.box.prepend(one.told);
+  };
+
+  /** Words that reached the page from beside it: those of the open block are taken in, or told when both changed. */
+  const heard = (was: string, next: string) => {
+    const one = open;
+    if (!one?.span || was === next) return;
+    one.span = spanAfter(was, next, one.span);
+    one.ready = null;
+    if (!one.span) return;
+    one.place = { ...one.place, at: one.span[0] };
+    void sourceNow(one, next).then((source) => {
+      if (open !== one || source === null || hands.text() !== next) return;
+      const mine = asRead(one.area.value);
+      if (source === one.was) {
+        if (one.theirs !== null) settledAs(one, source);
+        return;
+      }
+      if (mine !== one.was && mine !== source) return clashes(one, source);
+      settledAs(one, source);
+      if (mine !== source) shownAs(one, source);
+    });
+  };
+
   const kept = async (one: Open) => {
+    const before = hands.text();
+    const now = one.area.value;
     const keep = () => {
-      if (open === one) open = { ...one, was: asRead(one.area.value), ready: null };
+      if (open !== one) return;
+      settledAs(one, asRead(now));
+      one.span = one.span && spanAfter(before, hands.text(), one.span);
     };
     // The window keeps the document as the key arrives, so words already made for it are written first.
     if (one.ready && fresh(one, one.ready)) {
@@ -236,7 +360,7 @@ export const inPlaceOn = (
   const left = () => {
     setTimeout(() => {
       const one = open;
-      if (!one?.box.isConnected || !page.hasFocus() || page.activeElement === one.area) return;
+      if (!one?.box.isConnected || !page.hasFocus() || one.box.contains(page.activeElement)) return;
       // A block's frame was pressed, with which button not known yet: writing now would draw it anew and lose the press.
       const at = page.activeElement;
       if (at?.localName === "iframe" && at.closest("figure.plugin-block")) return;
@@ -251,15 +375,12 @@ export const inPlaceOn = (
 
   // The keys left the open words for the block's own frame, or a menu gave them back elsewhere.
   const leftOpen = (one: Open | null): one is Open =>
-    one !== null && page.activeElement !== one.area;
+    one !== null && !one.box.contains(page.activeElement);
 
   // A press inside a frame takes the focus before anyone is told of it: one that asks for a menu leaves the words open.
   const pressedInside = (event: Event) => {
     if (leftOpen(open) && event.target === open.block) void close(false);
   };
-
-  const nthOf = (held: InPlace, { nth, language }: InPlaceAt) =>
-    alikeTo(page, held, language)[nth] ?? null;
 
   const opening = async (asked: Element) => {
     if (open?.block === asked) return open.area.focus({ preventScroll: true });
@@ -297,7 +418,10 @@ export const inPlaceOn = (
     area.addEventListener("input", written);
     area.addEventListener("keydown", keyed);
     area.addEventListener("blur", left);
-    const one: Open = { block, box, area, held, place, was: source, ready: null };
+    const one: Open = {
+      ...{ block, box, area, held, place, was: source, ready: null, refused: null },
+      ...{ span: placeOf(block) ?? null, theirs: null, told: null, aside: hands.aside?.() ?? null },
+    };
     open = one;
     // A caret still waiting from a block just written would take the keys back to the page.
     writer.kept = null;
@@ -503,12 +627,14 @@ export const inPlaceOn = (
   const relaid = () => {
     const one = open;
     if (!one) return;
-    const lost = page.activeElement !== one.area && one.box.isConnected && page.hasFocus();
+    const inside = one.box.contains(page.activeElement);
+    const lost = !inside && one.box.isConnected && page.hasFocus();
     if (lost) one.area.focus({ preventScroll: true });
     if (one.box.isConnected && one.block.isConnected) return;
-    const block = one.block.isConnected ? one.block : nthOf(one.held, one.place);
+    const block = one.block.isConnected ? one.block : sittingAt(one);
     if (!block) return;
     one.block = block;
+    one.place = { ...one.place, nth: placeIn(page, block, one.held)?.nth ?? one.place.nth };
     if (block.nextElementSibling === one.box) return;
     block.after(one.box);
     one.area.focus({ preventScroll: true });
@@ -536,7 +662,8 @@ export const inPlaceOn = (
     open = null;
     if (!one) return;
     one.box.remove();
-    void putBack(one).then((done) => done || hands.lost?.(t("inPlaceUnwritten")));
+    const text = hands.text();
+    void putBack(one).then((done) => done || unwritten(one, text));
   };
 
   return {
@@ -545,6 +672,7 @@ export const inPlaceOn = (
     entered,
     walked,
     relaid,
+    heard,
     stop,
     handedOver,
     writing: () => open !== null,

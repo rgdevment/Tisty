@@ -16,6 +16,7 @@ import { useSigning } from "../crediting";
 import { WROTE } from "../detailing";
 import { type Draft, draftOf, fromDisk, keepDraft, letDraftGo, taskKey } from "../drafts";
 import { stamped } from "../format";
+import { setAsideToo } from "../keptAside";
 import { fill, t } from "../locales";
 import { backoff, beat } from "../pacing";
 import {
@@ -31,6 +32,7 @@ import {
 import { sure } from "../sure";
 import type { StepsSeen } from "./dressing";
 import { useKeptHeight } from "./heights";
+import KeptAside from "./KeptAside";
 import type { CardsShown } from "./liveCards";
 import type { Viewing } from "./liveSheet";
 import type { Seat } from "./pageWriter";
@@ -681,6 +683,16 @@ function Written({
           </button>
         </div>
       )}
+      {doc.file && !clash && (
+        <KeptAside
+          key={doc.file}
+          file={doc.file}
+          style={{ paddingInline: 0 }}
+          writable={!doc.held}
+          onPutBack={wrote}
+          onError={(problem) => onError?.(problem)}
+        />
+      )}
       <Sheet
         file={doc.file || `unwritten:${task.id}`}
         fileNow={() => file.current}
@@ -695,6 +707,7 @@ function Written({
         view={view}
         onWrite={wrote}
         onKeep={keptLate}
+        onAside={doc.file ? setAsideToo : undefined}
         onSettle={onSettle ? settled : undefined}
         onFail={onError}
         onDoc={onDoc}

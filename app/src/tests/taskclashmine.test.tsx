@@ -29,7 +29,11 @@ vi.mock("../ui/Sheet", () => ({
   },
 }));
 
-const sheets: { value: string; onWrite: (text: string) => void }[] = [];
+const sheets: {
+  value: string;
+  onWrite: (text: string) => void;
+  onAside?: (file: string, words: string) => void;
+}[] = [];
 const sent = (cmd: string) => ipc.calls.filter((one) => one.cmd === cmd);
 
 beforeEach(() => {
@@ -54,4 +58,17 @@ it("a task's page saved with mine anyway goes through the merge preferring mine,
     }),
   );
   expect(sent("doc_write").filter((one) => one.args.anyway)).toHaveLength(0);
+});
+
+it("words of an open block with no place left in a task's page wait there to be put back", async () => {
+  ipc.doc = { file: "t_one-0001", body: "theirs\n", held: false };
+  render(<TaskWords task={{ id: "one", title: "Rina's booster", status: "open" } as Task} />);
+  await screen.findByText("sheet:theirs");
+  sheets[sheets.length - 1].onAside?.("t_one-0001", "mine\n");
+
+  fireEvent.click(await screen.findByText(t("asideRecover")));
+  fireEvent.click(await screen.findByText(t("asidePutBack")));
+
+  expect(await screen.findByText("sheet:mine")).toBeTruthy();
+  expect(screen.queryByText(t("asideRecover"))).toBeNull();
 });

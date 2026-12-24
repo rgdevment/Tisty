@@ -1,6 +1,6 @@
 import { type CSSProperties, useState } from "react";
 import { copied } from "../core";
-import { letAsideGo, useAside } from "../keptAside";
+import { asideTaken, useAside } from "../keptAside";
 import { t } from "../locales";
 import { sure } from "../sure";
 import Modal from "./Modal";
@@ -24,11 +24,11 @@ export default function KeptAside({ file, style, writable, onPutBack, onError }:
   const discard = async () => {
     if (!(await sure(t("asideDiscardSure")))) return;
     setShown(false);
-    letAsideGo(file);
+    asideTaken(file);
   };
   const putBack = () => {
     setShown(false);
-    letAsideGo(file);
+    asideTaken(file);
     onPutBack(words);
   };
   return (

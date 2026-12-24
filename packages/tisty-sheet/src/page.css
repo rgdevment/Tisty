@@ -423,6 +423,27 @@ div.math {
 .in-place textarea[aria-invalid="true"] {
   border-color: var(--tisty-hue-red);
 }
+.in-place-clash {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0 0 6px;
+  color: var(--tisty-soft);
+  font-size: 12.5px;
+}
+.in-place-clash button {
+  border: 1px solid var(--tisty-hair);
+  border-radius: 6px;
+  padding: 2px 8px;
+  background: var(--tisty-sheet);
+  color: var(--tisty-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.in-place-clash button:hover {
+  background: var(--tisty-hover);
+}
 a {
   color: var(--tisty-accent);
   text-decoration: underline;

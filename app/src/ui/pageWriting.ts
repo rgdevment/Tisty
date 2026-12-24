@@ -372,7 +372,10 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
       settling = setTimeout(beside.besideLine, SETTLED_MS);
     }),
     rewrite: overWords(history.rewrite),
-    outside: overWords(history.outside),
+    outside: overWords((was: string, next: string) => {
+      history.outside(was, next);
+      inPlace.heard(was, next);
+    }),
     choiceHeld: () => {
       const held = choiceHeld();
       return held && { ...held, cut: held.cut && fromHost(held.cut) };
@@ -382,7 +385,10 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
     unitActed: fromHost(beside.unitActed),
     begin: fromHost(begun.begin),
     hintWords: fromHost(begun.hintWords),
-    heldAcross: overWords(laying.heldAcross),
+    heldAcross: overWords((was: string, next: string) => {
+      laying.heldAcross(was, next);
+      inPlace.heard(was, next);
+    }),
     choseAll: fromHost(() => keys.choseAll()),
     fieldHanded: inPlace.handedOver,
     fieldOpen: inPlace.writing,

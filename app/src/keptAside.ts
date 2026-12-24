@@ -18,4 +18,35 @@ export const letAsideGo = (id: string): void => {
   aside.put(rest);
 };
 
-export const useAside = (id: string): string | undefined => useStored(aside)[id];
+const NEXT = "\n";
+
+/** Keeps words no save holds in a place of their own, where no save writes over them nor lets them go. */
+export const setAsideToo = (id: string, words: string): void => {
+  let free = id + NEXT;
+  while (![undefined, words].includes(asideWords(free))) free += NEXT;
+  setAside(free, words);
+};
+
+/** The person is done with the words shown: those kept behind them come next. */
+export const asideTaken = (id: string): void => {
+  if (asideWords(id) !== undefined) {
+    letAsideGo(id);
+    return;
+  }
+  const rest = { ...aside.current() };
+  let to = id + NEXT;
+  for (; rest[to + NEXT] !== undefined; to += NEXT) rest[to] = rest[to + NEXT];
+  delete rest[to];
+  aside.put(rest);
+};
+
+export const asideForgotten = (id: string): void => {
+  const all = Object.entries(aside.current());
+  const rest = all.filter(([one]) => one !== id && !one.startsWith(id + NEXT));
+  if (rest.length < all.length) aside.put(Object.fromEntries(rest));
+};
+
+export const useAside = (id: string): string | undefined => {
+  const kept = useStored(aside);
+  return kept[id] ?? kept[id + NEXT];
+};
