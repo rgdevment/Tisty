@@ -96,10 +96,6 @@ pub struct Incoming {
 }
 
 impl Incoming {
-    pub const fn asks_nothing(&self) -> bool {
-        self.asks.is_empty() && self.offers.is_empty()
-    }
-
     /// The record it is laid down with: everything it now needs has to be among what was taken, and each risk accepted.
     pub fn answered(self, taken: &[Grant], accepted: &[Grant]) -> Result<Installed, Refusal> {
         let among = |all: &[Grant], one: &Grant| all.iter().any(|it| it.same_reach(one));

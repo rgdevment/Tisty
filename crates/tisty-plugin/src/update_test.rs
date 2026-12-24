@@ -542,7 +542,7 @@ fn the_same_or_less_asks_nothing_of_the_person_and_keeps_what_was_given() {
     ] {
         let news = news(&was, &loose("1.1.0", &[&own, less]));
 
-        assert!(news.asks_nothing(), "{less}");
+        assert!(news.asks.is_empty() && news.offers.is_empty(), "{less}");
         assert_eq!(ids(&news.record.granted), ["store.own", "network.fetch"]);
     }
 }
