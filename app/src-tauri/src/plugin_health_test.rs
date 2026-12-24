@@ -568,3 +568,38 @@ fn a_plugin_turned_off_stays_off_when_the_health_marks_are_lost_and_a_removal_fo
     unmarked(cache.path(), "kanban-board").unwrap();
     assert!(!is_turned_off(cache.path(), "kanban-board"));
 }
+
+#[test]
+fn an_id_no_plugin_can_have_never_reaches_a_file() {
+    let cache = tempfile::tempdir().unwrap();
+    let marks = cache.path().join(TURNED_OFF);
+    let inside = marks.join("deeper");
+    std::fs::create_dir_all(&inside).unwrap();
+    let kept = [cache.path().join("kept"), inside.join("kept")];
+    for file in &kept {
+        std::fs::write(file, b"").unwrap();
+    }
+    let whole = kept[0].to_str().unwrap();
+    let (approved, _) = opened("clock");
+
+    for id in [
+        "../kept",
+        "..\\kept",
+        "deeper/kept",
+        "deeper\\kept",
+        whole,
+        "",
+        "nul",
+    ] {
+        assert!(!is_turned_off(cache.path(), id), "{id}");
+        cleared(cache.path(), id).unwrap();
+        unmarked(cache.path(), id).unwrap();
+        assert!(
+            turned_off(cache.path(), &approved, None, id).is_err(),
+            "{id}"
+        );
+    }
+
+    assert!(kept.iter().all(|file| file.exists()));
+    assert_eq!(std::fs::read_dir(&marks).unwrap().count(), 1);
+}

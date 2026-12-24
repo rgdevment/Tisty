@@ -1,7 +1,7 @@
 //! An installed plugin as it sits in the cache, read by the window and by the assistant's door alike.
 
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::archive::LIMITS;
 use crate::health::{HEALTH, Marks};
@@ -53,10 +53,14 @@ fn gather(folder: &Path, under: &str, into: &mut Gathered) -> Option<()> {
     Some(())
 }
 
+// The id may come from a document or a page, and `con.json` is a device on Windows whatever its folder.
+fn names_a_file(id: &str) -> bool {
+    id_well_formed(id) && !names_a_device(id)
+}
+
 /// What the person approved of one plugin, or none when it is not installed here.
 pub fn record(cache: &Path, id: &str) -> Option<Installed> {
-    // The id may come from a document, and `con.json` is a device on Windows whatever its folder.
-    if !id_well_formed(id) || names_a_device(id) {
+    if !names_a_file(id) {
         return None;
     }
     let bytes = std::fs::read(cache.join(RECORDS).join(format!("{id}.json"))).ok()?;
@@ -64,9 +68,14 @@ pub fn record(cache: &Path, id: &str) -> Option<Installed> {
     (record.id == id).then_some(record)
 }
 
+/// The file that says the person turned this one off, or none for an id no plugin can have.
+pub fn off_mark(cache: &Path, id: &str) -> Option<PathBuf> {
+    names_a_file(id).then(|| cache.join(TURNED_OFF).join(id))
+}
+
 /// Turned off by the person, it stays installed and nothing opens it until they turn it on.
 pub fn is_turned_off(cache: &Path, id: &str) -> bool {
-    cache.join(TURNED_OFF).join(id).exists()
+    off_mark(cache, id).is_some_and(|mark| mark.exists())
 }
 
 /// Installed, and yet not to be opened: a mark keeps it out, or the person turned it off.

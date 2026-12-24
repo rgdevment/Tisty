@@ -2,6 +2,7 @@ use std::io::ErrorKind;
 use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 
+use tisty_plugin::approved::off_mark;
 use tisty_plugin::directory::Directory;
 use tisty_plugin::health::{Failed, Fault, HEALTH, Marks, Ward};
 use tisty_plugin::record::{Installed, TURNED_OFF};
@@ -99,7 +100,10 @@ fn kept(cache: &Path, all: &Marks) -> std::io::Result<()> {
 }
 
 fn no_longer_off(cache: &Path, id: &str) -> std::io::Result<()> {
-    match std::fs::remove_file(cache.join(TURNED_OFF).join(id)) {
+    let Some(mark) = off_mark(cache, id) else {
+        return Ok(());
+    };
+    match std::fs::remove_file(mark) {
         Err(why) if why.kind() != ErrorKind::NotFound => Err(why),
         _ => Ok(()),
     }
@@ -195,8 +199,9 @@ pub fn turned_off(
     live: Option<&Live>,
     id: &str,
 ) -> std::io::Result<()> {
+    let mark = off_mark(cache, id).ok_or(ErrorKind::InvalidInput)?;
     std::fs::create_dir_all(cache.join(TURNED_OFF))?;
-    std::fs::write(cache.join(TURNED_OFF).join(id), b"")?;
+    std::fs::write(mark, b"")?;
     approved.close(id);
     if let Some(live) = live {
         live.close(id);
