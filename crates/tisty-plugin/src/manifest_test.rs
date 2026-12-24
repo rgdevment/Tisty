@@ -959,3 +959,33 @@ fn a_manifest_with_linked_a_theme_and_documents_still_reads_them() {
     assert!(read.theme.is_some());
     assert_eq!(read.documents.len(), 1);
 }
+
+#[test]
+fn a_page_sleeps_only_when_the_manifest_says_so() {
+    let saying = |sleeps: Value| {
+        let mut all = complete();
+        all["sleeps"] = sleeps;
+        read(all.to_string().as_bytes())
+    };
+
+    assert!(!perms("").unwrap().sleeps);
+    assert!(!saying(json!(false)).unwrap().sleeps);
+    assert!(saying(json!(true)).unwrap().sleeps);
+    assert!(matches!(saying(json!("yes")), Err(Refusal::Unreadable(_))));
+}
+
+#[test]
+fn a_plugin_that_shares_cannot_sleep() {
+    let mut all = complete();
+    all["permissions"] = json!([
+        {"id": "share.provider", "why": "It needs it.", "required": true}
+    ]);
+    assert!(read(all.to_string().as_bytes()).is_ok());
+
+    all["sleeps"] = json!(true);
+
+    assert_eq!(
+        read(all.to_string().as_bytes()),
+        Err(unfitting("share.provider", "sleeps"))
+    );
+}

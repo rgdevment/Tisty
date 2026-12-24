@@ -65,7 +65,16 @@ const plugged = (reply: unknown) => {
   );
   setProviders((id) =>
     id === SENDER.id
-      ? { id, bridge: { call, stop: vi.fn(), stopped: false, heard: true } }
+      ? {
+          id,
+          bridge: {
+            call,
+            stop: vi.fn(),
+            stopped: false,
+            heard: true,
+            usedAt: Number.NEGATIVE_INFINITY,
+          },
+        }
       : undefined,
   );
   return call;
