@@ -1,10 +1,6 @@
 import type { UiCopyArgs, UiOpenArgs } from "tisty-api";
-import { call } from "../../sdk/bridge.ts";
+import { call, unminded } from "../../sdk/bridge.ts";
 import type { Neuron } from "../core/network.ts";
-
-const quietly = (asked: Promise<unknown>): void => {
-  asked.catch((why) => console.warn("Tisty did not do it", why));
-};
 
 // A tag shows the tasks that carry it, and a file opens only from its card.
 const placeOf = ({ id, kind, title }: Neuron): UiOpenArgs | null => {
@@ -15,10 +11,10 @@ const placeOf = ({ id, kind, title }: Neuron): UiOpenArgs | null => {
 
 export function openThere(one: Neuron): void {
   const place = placeOf(one);
-  if (place) quietly(call("ui.open", place));
+  if (place) unminded(call("ui.open", place));
 }
 
-export const leave = (): void => quietly(call("ui.leave", {}));
+export const leave = (): void => unminded(call("ui.leave", {}));
 
 // Refused when Tisty said no, so the card of a file says it was not opened.
 export async function openFile(id: string): Promise<void> {

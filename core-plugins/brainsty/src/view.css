@@ -5,9 +5,6 @@
   /* What a pixel is at the size the person gave Tisty's letters. */
   --dot: calc(var(--tisty-size, 16px) / 16);
   --quick: 150ms cubic-bezier(0.4, 0, 0.2, 1);
-  font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
 }
 
 *,
@@ -73,13 +70,6 @@ body {
   display: none !important;
 }
 
-.glyph {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 .glyph .solid {
   fill: currentColor;
   stroke: none;
@@ -97,11 +87,6 @@ body {
 
 .scroller {
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-}
-.scroller:hover {
-  scrollbar-color: var(--tisty-line) transparent;
 }
 
 /* The view and its header */
@@ -160,9 +145,15 @@ body {
   font-size: calc(12.5 * var(--dot));
 }
 .waiting {
+  animation: seen 1ms both;
   gap: 16px;
   place-content: center;
   justify-items: center;
+}
+@keyframes seen {
+  from {
+    visibility: hidden;
+  }
 }
 .said {
   place-items: center;

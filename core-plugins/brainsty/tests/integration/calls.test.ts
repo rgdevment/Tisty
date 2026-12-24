@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { refuses } from "../../sdk/simulated.mjs";
-import { asked, eventually, filled, MAP, opened, settled, TRIP, words } from "../brain.ts";
+import { eventually, refuses } from "../../sdk/simulated.mjs";
+import { filled, MAP, opened, settled, TRIP, words } from "../brain.ts";
 
 const LEGEND = "tisty.brainstyLegend";
 
@@ -11,7 +11,7 @@ test("links.getNetwork answered: the network is counted and drawn", async (t) =>
   const { nodes, edges } = TRIP;
   await view.frame.getByText(`${nodes.length} nodes · ${edges.length} connections`).waitFor();
   await view.frame.getByText("1,200 nodes and 34 connections left out").waitFor();
-  assert.deepEqual(asked(view.mine, "links.getNetwork"), [
+  assert.deepEqual(view.mine.asked("links.getNetwork"), [
     { method: "links.getNetwork", args: {}, refused: null },
   ]);
 });
@@ -35,7 +35,7 @@ test("links.getNetwork that failed: the button reads it again, and the network i
   });
   const again = view.frame.getByRole("button", { name: words.brainstyRetry });
   await again.click();
-  await eventually(() => asked(view.mine, "links.getNetwork").length === 2, "it is read again");
+  await eventually(() => view.mine.asked("links.getNetwork").length === 2, "it is read again");
   await view.frame.getByRole("alert").waitFor();
   await again.click();
   await settled(view);
@@ -74,7 +74,7 @@ test("links.getFile and links.getPreview answered: the card shows the file", asy
   await view.find("map-1a");
   await view.card.locator("img").waitFor();
   await view.card.getByText("Image · PNG").waitFor();
-  assert.deepEqual(asked(view.mine, "links.getFile")[0].args, { id: MAP });
+  assert.deepEqual(view.mine.asked("links.getFile")[0].args, { id: MAP });
 });
 
 test("links.getFile refused: the card says why, and nothing of a file that is not there", async (t) => {
@@ -83,7 +83,7 @@ test("links.getFile refused: the card says why, and nothing of a file that is no
   await denied.card.getByRole("alert").waitFor();
   const view = await opened(t, { answers: { "links.getFile": refuses("missing") } });
   await view.find("map-1a");
-  await eventually(() => asked(view.mine, "links.getFile").length > 0, "the file is asked");
+  await eventually(() => view.mine.asked("links.getFile").length > 0, "the file is asked");
   assert.equal(await view.card.locator("img, dl, [role=alert]").count(), 0);
 });
 
@@ -101,9 +101,9 @@ test("ui.open answered: a task, a document, a file and its folder are asked for"
     await view.press(words.brainstyOpen, "aside");
   }
   await view.press(words.brainstyShowInFolder, "aside");
-  await eventually(() => asked(view.mine, "ui.open").length === 4, "the four are asked");
+  await eventually(() => view.mine.asked("ui.open").length === 4, "the four are asked");
   assert.deepEqual(
-    asked(view.mine, "ui.open").map((one) => one.args),
+    view.mine.asked("ui.open").map((one) => one.args),
     [
       { kind: "task", id: "01A" },
       { kind: "doc", id: "notes.md" },
@@ -119,7 +119,7 @@ test("ui.open denied: the card of a file says it was not opened", async (t) => {
   await view.find("map-1a");
   await view.press(words.brainstyOpen, "aside");
   await view.card.getByRole("alert").waitFor();
-  assert.equal(asked(view.mine, "ui.open").at(-1)?.refused, "denied");
+  assert.equal(view.mine.asked("ui.open").at(-1)?.refused, "denied");
 });
 
 test("ui.copy answered: the card says the link was copied", async (t) => {
@@ -127,7 +127,7 @@ test("ui.copy answered: the card says the link was copied", async (t) => {
   await view.find("Buy bread");
   await view.press(words.copyLink, "aside");
   await view.card.getByText(words.linkCopied).waitFor();
-  assert.deepEqual(asked(view.mine, "ui.copy")[0].args, { task: "01A" });
+  assert.deepEqual(view.mine.asked("ui.copy")[0].args, { task: "01A" });
 });
 
 test("ui.copy denied: the card says why, and never that it was copied", async (t) => {
@@ -145,9 +145,9 @@ test("the store answered: what the person left is there, and each change is kept
   assert.equal(await legend.getAttribute("aria-expanded"), "true");
   await legend.click();
   await legend.click();
-  await eventually(() => asked(view.mine, "store.set").length > 0, "it is kept open");
-  assert.deepEqual(asked(view.mine, "store.delete")[0].args, { key: LEGEND });
-  assert.deepEqual(asked(view.mine, "store.set")[0].args, { key: LEGEND, value: "open" });
+  await eventually(() => view.mine.asked("store.set").length > 0, "it is kept open");
+  assert.deepEqual(view.mine.asked("store.delete")[0].args, { key: LEGEND });
+  assert.deepEqual(view.mine.asked("store.set")[0].args, { key: LEGEND, value: "open" });
 });
 
 test("the store denied: the view starts as new, and still obeys", async (t) => {
@@ -158,7 +158,7 @@ test("the store denied: the view starts as new, and still obeys", async (t) => {
   await legend.click();
   assert.equal(await legend.getAttribute("aria-expanded"), "true");
   await legend.click();
-  await eventually(() => asked(view.mine, "store.delete").length > 0, "both are asked");
+  await eventually(() => view.mine.asked("store.delete").length > 0, "both are asked");
 });
 
 test("a choice Tisty does not give back leaves the view as new", async (t) => {
@@ -179,8 +179,8 @@ for (const [how, without] of [
     const view = await opened(t, { without: [...without] });
     await settled(view);
     await view.graph.press("Escape");
-    await eventually(() => asked(view.mine, "ui.leave").length === 1, "it is asked");
-    assert.equal(asked(view.mine, "ui.leave")[0].refused, without.length > 0 ? "denied" : null);
+    await eventually(() => view.mine.asked("ui.leave").length === 1, "it is asked");
+    assert.equal(view.mine.asked("ui.leave")[0].refused, without.length > 0 ? "denied" : null);
     assert.equal(await view.graph.count(), 1);
   });
 }

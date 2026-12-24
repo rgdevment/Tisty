@@ -36,7 +36,7 @@ export const fileFactsOf = (id: string, facts: FileFacts): Fact[] => [
 export const fileLooks = (id: string, picture: string | null): HTMLElement =>
   picture
     ? made("img", { className: "picture", src: picture, alt: "" })
-    : made("p", { className: "picture none" }, icon(fileGlyphOf(id), ""));
+    : made("p", { className: "picture none" }, icon(fileGlyphOf(id)));
 
 /** The two ways to a file. */
 export function fileActions(open: () => void, showInFolder: () => void) {

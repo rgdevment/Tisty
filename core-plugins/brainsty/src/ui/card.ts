@@ -1,4 +1,4 @@
-import { each, made, place, say } from "../../sdk/draw.ts";
+import { each, made, name, place, say } from "../../sdk/draw.ts";
 import { pictured } from "../core/files.ts";
 import { type Alike, wordsSaid } from "../core/guessing.ts";
 import type { Card, FileFacts, Near, Neuron, Tie } from "../core/network.ts";
@@ -270,8 +270,7 @@ export function cardPanel(hands: Hands, { pick, close }: Actions) {
     if (seen?.neuron !== neuron) seen = meet(neuron);
     element.ariaLabel = neuron.title;
     say(title, named(neuron));
-    shut.ariaLabel = t("brainstyClosePreview");
-    shut.title = t("brainstyClosePreview");
+    name(shut, t("brainstyClosePreview"));
     const kind = t(`brainstyOne_${neuron.kind}`);
     say(about, [kind, zone, counted(ties, TIES)].filter(Boolean).join(" · "));
     say(open, t("brainstyOpen"));

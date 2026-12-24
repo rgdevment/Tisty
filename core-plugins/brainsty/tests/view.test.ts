@@ -18,6 +18,7 @@ vi.mock("../sdk/bridge.ts", () => ({
     return bridge.hello();
   },
   onAsked: bridge.onAsked,
+  unminded: (asked: Promise<unknown>) => void asked.catch(() => undefined),
   call: bridge.call,
   saidOf: () => undefined,
 }));

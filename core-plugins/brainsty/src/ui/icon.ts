@@ -1,4 +1,4 @@
-import { drawn } from "../../sdk/draw.ts";
+import { icon as glyph } from "../../sdk/draw.ts";
 
 // Lucide Icons, ISC, and Feather, MIT: NOTICES.txt carries both notices in full.
 const DRAWN: Record<string, string> = {
@@ -31,13 +31,10 @@ const DRAWN: Record<string, string> = {
 
 export const markup = (name: string): string | null => DRAWN[name] ?? null;
 
-/** One of the pictures above, as large as its class says. */
-export function icon(name: string, className: string): SVGSVGElement {
-  const one = drawn("svg", {
-    viewBox: "0 0 24 24",
-    "aria-hidden": "true",
-    class: `glyph ${className}`,
-  });
+/** One of the pictures above, as tall as the words unless its class says another size. */
+export function icon(name: string, className = ""): SVGSVGElement {
+  const one = glyph();
   one.innerHTML = markup(name) ?? "";
+  if (className) one.classList.add(className);
   return one;
 }

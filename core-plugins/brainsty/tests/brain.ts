@@ -1,4 +1,3 @@
-import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
 import type { FileFacts, LinkCard, Network, Node } from "tisty-api";
@@ -133,11 +132,6 @@ export async function opened(
     },
   });
   const frame = await mine.open("view.html");
-  // As wide as Tisty gives a view, where the panels do not lie over each other.
-  await frame.parentFrame()?.evaluate(() => {
-    const held = document.querySelector("iframe");
-    if (held) Object.assign(held.style, { border: "0", width: "100vw", height: "95vh" });
-  });
   const finder = frame.locator('input[type="search"]');
   const card = frame.locator("aside");
   return {
@@ -159,17 +153,6 @@ export async function opened(
 /** Waits until the network stops moving, which the view says on its canvas. */
 export const settled = ({ frame }: Opened): Promise<void> =>
   frame.locator("figure[data-iterations]").waitFor();
-
-export const asked = (mine: Mine, method: string) =>
-  mine.calls.filter((one) => one.method === method);
-
-export async function eventually(is: () => boolean | Promise<boolean>, what: string) {
-  for (let left = 100; left > 0; left -= 1) {
-    if (await is()) return;
-    await new Promise((done) => setTimeout(done, 50));
-  }
-  assert.fail(`it never came to be that ${what}`);
-}
 
 export const words = en;
 export const filled = (text: string, name: string, other = ""): string =>

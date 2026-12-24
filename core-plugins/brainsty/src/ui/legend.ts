@@ -142,7 +142,7 @@ export function legendPanel(hands: Pick<Hands, "kept" | "keep">, turn: (motions:
         redraw();
       },
     },
-    icon("chevron", ""),
+    icon("chevron"),
     name,
   );
   const more = made("button", {

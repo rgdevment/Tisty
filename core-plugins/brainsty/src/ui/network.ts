@@ -1,4 +1,5 @@
 import { made, place, say } from "../../sdk/draw.ts";
+import { modKey } from "../../sdk/keys.ts";
 import { pictured } from "../core/files.ts";
 import type { Network } from "../core/network.ts";
 import { type Looking, type Seeing, seeing } from "../core/seeing.ts";
@@ -12,7 +13,7 @@ import { type Drawn, graphOn } from "./graph/graph.ts";
 import type { Motions } from "./graph/living.ts";
 import { followTheme } from "./graph/theming.ts";
 import type { Hands } from "./hands.ts";
-import { letterOf, modKey } from "./keys.ts";
+import { letterOf } from "./keys.ts";
 
 export const OPENED = "brainsty-opened";
 

@@ -1,4 +1,4 @@
-import { each, made, place, say } from "../../sdk/draw.ts";
+import { each, made, name, place, say } from "../../sdk/draw.ts";
 import type { Network } from "../core/network.ts";
 import { type Sift, sifting } from "../core/sifting.ts";
 import { t } from "../words/index.ts";
@@ -52,9 +52,9 @@ export function finderPanel(network: Network, tags: readonly number[], actions: 
         if (drawn) draw(drawn);
       },
     },
-    icon("filter", ""),
+    icon("filter"),
   );
-  const search = made("div", { className: "search floating" }, icon("search", ""), box, turn);
+  const search = made("div", { className: "search floating" }, icon("search"), box, turn);
   const nothing = made("li", { className: "nothing" });
   const list = made("ul", { className: "hits floating" });
   const element = made("div", { className: "finder" });
@@ -67,8 +67,7 @@ export function finderPanel(network: Network, tags: readonly number[], actions: 
     if (box.value !== query) box.value = query;
     box.placeholder = t("brainstySearch");
     box.ariaLabel = t("brainstySearch");
-    turn.ariaLabel = t("brainstyFilters");
-    turn.title = t("brainstyFilters");
+    name(turn, t("brainstyFilters"));
     turn.ariaExpanded = String(isOpen);
     turn.classList.toggle("on", sifting(sift));
     say(nothing, t("brainstyNothingFound"));

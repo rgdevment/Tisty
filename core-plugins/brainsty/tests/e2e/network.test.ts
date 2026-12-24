@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { lookIn } from "../../sdk/simulated.mjs";
+import { eventually, lookIn } from "../../sdk/simulated.mjs";
 import { es } from "../../src/words/es.ts";
-import { asked, eventually, opened, settled, words } from "../brain.ts";
+import { opened, settled, words } from "../brain.ts";
 
 test("a person walks the network with the keys alone, and goes back", async (t) => {
   const view = await opened(t);
@@ -16,7 +16,7 @@ test("a person walks the network with the keys alone, and goes back", async (t) 
     return (await view.card.locator("h2").textContent()) !== first;
   }, "the arrows go to another node");
   await view.graph.press("Enter");
-  await eventually(() => asked(view.mine, "ui.open").length > 0, "Enter opens it");
+  await eventually(() => view.mine.asked("ui.open").length > 0, "Enter opens it");
 
   await view.graph.press("/");
   assert.ok(await view.finder.evaluate((one) => one === document.activeElement));
@@ -27,9 +27,9 @@ test("a person walks the network with the keys alone, and goes back", async (t) 
   assert.ok(await view.graph.evaluate((one) => one === document.activeElement));
   await view.graph.press("Escape");
   assert.equal(await view.card.count(), 0);
-  assert.equal(asked(view.mine, "ui.leave").length, 0);
+  assert.equal(view.mine.asked("ui.leave").length, 0);
   await view.graph.press("Escape");
-  await eventually(() => asked(view.mine, "ui.leave").length === 1, "it leaves");
+  await eventually(() => view.mine.asked("ui.leave").length === 1, "it leaves");
 });
 
 test("what is being written stays while the view is drawn again around it", async (t) => {
