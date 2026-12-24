@@ -5,6 +5,7 @@ import { type Asking, Trouble, useAnswer } from "./AskingParts";
 import Modal from "./Modal";
 import PathSaid from "./PathSaid";
 import { mild, strong } from "./Rows";
+import { plainToSee } from "./unseen";
 
 const TITLE = {
   takes: "pluginEntryTakesTitle",
@@ -28,7 +29,12 @@ export default function EntryAsking({ asked, question }: Asking<EntryAsked>) {
   const { ready, busy, trouble, no, yes } = useAnswer(question);
   const takes = asked.does === "takes";
   return (
-    <Modal title={fill(TITLE[asked.does], asked.plugin, asked.name)} wide uncalled onClose={no}>
+    <Modal
+      title={fill(TITLE[asked.does], asked.plugin, plainToSee(asked.name))}
+      wide
+      uncalled
+      onClose={no}
+    >
       <div className="max-h-[65vh] overflow-auto">
         <p className="text-[13px] leading-relaxed text-soft">{t(MEANS[asked.does])}</p>
         <p className="mt-2 text-[12.5px] text-ink">
@@ -40,7 +46,7 @@ export default function EntryAsking({ asked, question }: Asking<EntryAsked>) {
         {takes && (
           <>
             <p className="mt-2 text-[12.5px] text-soft">
-              {fill("agentHookOriginalAskKeeps", asked.script)}
+              {fill("agentHookOriginalAskKeeps", plainToSee(asked.script))}
             </p>
             <p className="mt-2 text-[12.5px] text-ink">{t("agentHookOriginalAskCost")}</p>
             {asked.codex && (

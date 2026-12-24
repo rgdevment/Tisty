@@ -264,6 +264,8 @@
   "pluginTogetherAdopts": "Il dit déjà la même chose que « {{name}} ». L'extension s'en occuperait.",
   "pluginTogetherShow": "Voir ce qui change (lignes : {{name}})",
   "pluginTogetherHide": "Masquer ce qui change",
+  "pluginTogetherUnseen": "Affiche les changements encore masqués pour pouvoir accepter.",
+  "pluginTogetherSeen": "Tu as affiché tous les changements : tu peux accepter.",
   "pluginTogetherYes": "Faire ce qui est coché ({{name}})",
   "pluginTogetherLeft": "Certains changements n'ont pas été faits",
   "pluginTogetherLeftWhy": "Ces fichiers ou leurs documents ont changé pendant que tu regardais, ou Tisty n'a pas pu les enregistrer. Tout le reste de ce que tu as coché est fait.",

@@ -359,6 +359,21 @@ pub fn invisible(c: char) -> bool {
     )
 }
 
+/// A name Tisty may take for a file it did not have yet; one it already holds is read by `agent_name` alone.
+pub fn new_name(name: &str) -> bool {
+    front::agent_name(name) && !name.chars().any(disguises)
+}
+
+// What makes a name read as another. The painting of an emoji does not: names on disk carry it.
+fn disguises(c: char) -> bool {
+    let paints = matches!(c, '\u{fe00}'..='\u{fe0f}');
+    let blank = matches!(
+        c,
+        '\u{115f}' | '\u{1160}' | '\u{2028}' | '\u{2029}' | '\u{2800}' | '\u{3164}' | '\u{ffa0}'
+    );
+    (invisible(c) && !paints) || blank || matches!(c, '\u{e0000}'..='\u{e0fff}')
+}
+
 fn unfenced(after: &str) -> Option<&str> {
     let (first, rest) = after.split_once('\n')?;
     let fence: String = first.chars().take_while(|one| *one == '`').collect();

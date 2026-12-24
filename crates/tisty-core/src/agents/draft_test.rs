@@ -204,10 +204,14 @@ fn a_skill_whose_first_file_is_not_skill_md_is_refused() {
 }
 
 #[test]
-fn a_skill_path_that_climbs_out_or_repeats_in_other_case_is_refused() {
+fn a_skill_path_that_climbs_out_hides_something_or_repeats_in_other_case_is_refused() {
     let mut climbing = skill("deploy", "here", "claude");
     climbing.files.push(file("../escape.md", "x"));
     assert_eq!(refused(&climbing), Undrafted::Path("../escape.md".into()));
+    let mut hidden = skill("deploy", "here", "claude");
+    hidden.files.push(file("notes/a\u{200b}.md", "x"));
+    let path = Undrafted::Path("notes/a\u{200b}.md".into());
+    assert_eq!(refused(&hidden), path);
     let mut twice = skill("deploy", "here", "claude");
     twice.files.push(file("notes/a.md", "one"));
     twice.files.push(file("Notes/A.md", "two"));
