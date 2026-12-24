@@ -78,11 +78,7 @@ describe("the skills of the sidebar", () => {
     const notes = sectionIn(tree({ rows }), "skills")
       ?.rows.filter((one) => one.kind === "doc")
       .map((one) => (one as { note: object }).note);
-    expect(notes).toEqual([
-      { id: "all" },
-      { id: "shared" },
-      { id: "only", name: "Claude" },
-    ]);
+    expect(notes).toEqual([{ id: "all" }, { id: "shared" }, { id: "only", name: "Claude" }]);
   });
 
   it("keeps a name on one line and at most 100 characters long", () => {

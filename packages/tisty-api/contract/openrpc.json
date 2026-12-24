@@ -18363,6 +18363,13 @@
         "timeoutMs": 60000
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "network.fetch",
+            "reach": "hosts",
+            "risk": "risky"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -18438,6 +18445,13 @@
         "timeoutMs": 60000
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "network.fetch",
+            "reach": "hosts",
+            "risk": "risky"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -18519,6 +18533,13 @@
         "timeoutMs": 60000
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "network.fetch",
+            "reach": "hosts",
+            "risk": "risky"
+          }
+        ],
         "needs": "all",
         "of": [
           {

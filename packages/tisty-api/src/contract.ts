@@ -845,20 +845,21 @@ export interface PluginMethods {
   /**
    * Asks the plugin to share a document the person sends through it. It comes once the person picks
    * the plugin in the Share dialog and reads what leaves. Sent again, it brings the share it takes
-   * the place of. Permission `share.provider` (risky). Since 1.0.
+   * the place of. Permission `share.provider` (risky). Part of it needs `network.fetch` (risky)
+   * too. Since 1.0.
    */
   "share.create": { args: ShareCreateArgs; value: ShareMade };
   /**
    * Asks the plugin to stop a share, so its link opens nothing. It is asked even of a plugin that
    * lost its hosts, and then network.fetch answers denied. Answer only once the service stopped it,
    * since Tisty forgets the share: refuse it as busy when you could not. A share the service no
-   * longer holds is stopped already: answer as done. Permission `share.provider` (risky). Since
-   * 1.0.
+   * longer holds is stopped already: answer as done. Permission `share.provider` (risky). Part of
+   * it needs `network.fetch` (risky) too. Since 1.0.
    */
   "share.delete": { args: ShareDeleteArgs; value: null };
   /**
    * Asks the plugin to make a share last longer. The document is not sent again. Permission
-   * `share.provider` (risky). Since 1.0.
+   * `share.provider` (risky). Part of it needs `network.fetch` (risky) too. Since 1.0.
    */
   "share.renew": { args: ShareRenewArgs; value: ShareRenewed };
   /**

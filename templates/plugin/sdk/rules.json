@@ -563,6 +563,15 @@
       "ui.open",
       "ui.views"
     ],
+    "share.create": [
+      "network.fetch"
+    ],
+    "share.delete": [
+      "network.fetch"
+    ],
+    "share.renew": [
+      "network.fetch"
+    ],
     "tasks.get": [
       "docs.read"
     ],
