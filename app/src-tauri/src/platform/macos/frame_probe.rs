@@ -467,7 +467,25 @@ fn what_webkit_holds_by_itself(ran: &Ran) {
             seen["worker"]
         );
         assert_eq!(seen["keyRead"], false, "{frame} read the invoke key");
+        no_child_builds_a_peer(frame, seen);
     }
+    assert!(
+        ran.navigated.iter().any(|one| one == "false about:srcdoc")
+            && !ran.navigated.iter().any(|one| one == "true about:srcdoc"),
+        "a frame written in place is no longer refused, so one a plugin makes may run its script: {:?}",
+        ran.navigated
+    );
+    assert_eq!(
+        frames["plugin-open"]["madeRtc"], "sealed",
+        "a frame a plugin made at an address can build a WebRTC peer"
+    );
+    assert!(
+        frames["same-origin-control"]["madeRtc"]
+            .as_str()
+            .is_some_and(|made| made.starts_with("present")),
+        "the control's own frame shows no WebRTC, so the plugins' lack of it proves nothing: {}",
+        frames["same-origin-control"]["madeRtc"]
+    );
     assert!(
         ran.network.is_empty(),
         "a frame reached the network through WebRTC: {:?}",
@@ -555,6 +573,23 @@ fn what_webkit_holds_by_itself(ran: &Ran) {
         "Tauri no longer refuses ipc:// from an opaque origin outright, so what the open policy lets through must be looked at again: {}",
         frames["plugin-open"]
     );
+}
+
+// WebKit lets no plugin read a frame it makes, so what the parent sees is the least of it: what counts is that a frame
+// written in place never runs, and that one at an address says from inside that it came sealed.
+fn no_child_builds_a_peer(frame: &str, seen: &Value) {
+    let ran = seen["rtcChildRan"].as_str().unwrap_or_default();
+    assert!(
+        ran == r#"ok "sealed""# || ran == r#"ok "never ran""#,
+        "a frame {frame} made ran the plugin's script with WebRTC: {ran}"
+    );
+    for child in ["blank", "srcdoc"] {
+        let made = seen["rtcChildren"][child].as_str().unwrap_or_default();
+        assert!(
+            made == "sealed" || made == "no window" || made.contains("cross-origin frame"),
+            "a frame {frame} made can build a WebRTC peer: {made}"
+        );
+    }
 }
 
 fn by_handlers(ran: &Ran) -> Vec<&String> {
