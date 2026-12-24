@@ -15,6 +15,11 @@ test("CI runs every test there is behind a flag that ships off", () => {
   assert.deepEqual(untested({ workflow, flags, crates, probes }), []);
 });
 
+test("CI runs every test there is with the official plugins and none of the community's", () => {
+  const alone = ["plugins", "-community_plugins"];
+  assert.deepEqual(untested({ workflow, flags: alone, crates, probes: [] }), []);
+});
+
 test("the crates that read the flags, and the flags that ship off, are found", () => {
   assert.ok(crates.includes("tisty-gui") && crates.includes("tisty-core"), crates.join(" "));
   assert.ok(flags.length > 0);

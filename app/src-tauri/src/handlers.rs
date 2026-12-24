@@ -143,6 +143,8 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         #[cfg(tisty_flag = "plugins")]
         plugin_bridge::process::plugin_run_stop,
         #[cfg(tisty_flag = "plugins")]
+        answers::plugins::plugins_met,
+        #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugins_community,
         #[cfg(tisty_flag = "plugins")]
         answers::plugins::plugin_draws_mermaid,
@@ -174,6 +176,8 @@ pub(crate) fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Se
         plugin_health::plugin_worked,
         #[cfg(tisty_flag = "plugins")]
         plugin_health::plugin_turn_on,
+        #[cfg(tisty_flag = "plugins")]
+        plugin_health::plugin_turn_off,
         #[cfg(tisty_flag = "plugins")]
         plugin_items::plugin_items,
         #[cfg(tisty_flag = "plugins")]

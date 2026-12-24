@@ -5,6 +5,12 @@ import { answered, DOUBLE_MS, diagramBars, type Reaching, wired, worn } from "..
 import { framed } from "../ui/framed";
 import { went } from "../ui/paging";
 
+// These hold what Tisty does with a diagram it draws, whoever is open.
+vi.mock("../plugins/handed", async (whole) => ({
+  ...(await whole<typeof import("../plugins/handed")>()),
+  drawsMermaid: () => true,
+}));
+
 vi.mock("mermaid", () => ({
   default: {
     initialize: () => {},

@@ -889,3 +889,84 @@ fn an_official_whose_package_and_record_were_both_changed_is_not_opened() {
     assert!(tisty_plugin::approved::package(cache.path(), &record).is_some());
     assert!(listed(cache.path()).is_empty());
 }
+
+// What 1.60.0 left on a computer: its config, with a word this build reads, and nothing of plugins anywhere.
+fn left_by_1_60_0() -> (tempfile::TempDir, tisty_core::Paths) {
+    let room = tempfile::tempdir().unwrap();
+    let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
+    let mut config = tisty_core::Config::load_or_init(&paths).unwrap();
+    config.sync = Some(tisty_core::config::Sync::alone());
+    config.save(&paths).unwrap();
+    assert!(!paths.plugins().exists());
+    (room, paths)
+}
+
+fn ids_open(cache: &Path) -> Vec<String> {
+    let mut ids: Vec<String> = listed(cache).into_iter().map(|(one, _)| one.id).collect();
+    ids.sort();
+    ids
+}
+
+#[test]
+fn a_computer_that_comes_from_1_60_0_finds_the_five_officials_on_with_what_each_asks_for() {
+    let (_room, paths) = left_by_1_60_0();
+    let resources = resources_with(carried());
+
+    let settled = settle_officials(&resources, &paths.plugins());
+
+    for (id, said) in settled {
+        assert!(matches!(said, Ok(Settled::Installed(_))), "{id}: {said:?}");
+        let record = record_in(&paths.plugins(), id).unwrap();
+        assert!(record.is_official(), "{id}");
+        assert!(record.off().iter().all(|one| !one.required), "{id}");
+    }
+    assert_eq!(ids_open(&paths.plugins()), OFFICIALS);
+    let config = tisty_core::Config::load(&paths.config_file())
+        .unwrap()
+        .unwrap();
+    assert_eq!(config.plugins_community, None);
+}
+
+#[test]
+fn an_official_the_person_took_away_stays_away_through_every_later_start_and_the_rest_stay() {
+    let (_room, paths) = left_by_1_60_0();
+    let resources = resources_with(carried());
+    settle_officials(&resources, &paths.plugins());
+    mark_removed(&paths.plugins(), "diary").unwrap();
+    std::fs::remove_file(paths.plugins().join(RECORDS).join("diary.json")).unwrap();
+    std::fs::remove_dir_all(paths.plugins().join(PACKAGES).join("diary")).unwrap();
+
+    for _ in 0..2 {
+        settle_officials(&resources, &paths.plugins());
+        assert_eq!(
+            ids_open(&paths.plugins()),
+            ["agents", "brain", "diagrams", "ideas"]
+        );
+    }
+}
+
+#[test]
+fn of_many_installed_only_those_turned_on_open_at_each_start_and_an_update_turns_none_on() {
+    let (_room, paths) = left_by_1_60_0();
+    let resources = resources_with(carried());
+    let home = paths.plugins();
+    settle_officials(&resources, &home);
+    let approved = crate::plugin_bridge::Approved::default();
+    for id in ["agents", "brain", "diagrams"] {
+        crate::plugin_health::turned_off(&home, &approved, None, id).unwrap();
+    }
+
+    for _ in 0..2 {
+        settle_officials(&resources, &home);
+        assert_eq!(ids_open(&home), ["diary", "ideas"]);
+    }
+    let let_in = |id| {
+        let backs = backs_at(&home);
+        tisty_plugin::approved::let_in(&home, id, tisty_plugin::api::SERVED, true, backs).is_some()
+    };
+    assert!(!let_in("agents") && let_in("diary"));
+    assert!(home.join(PACKAGES).join("agents").is_dir());
+
+    crate::plugin_health::cleared(&home, "agents").unwrap();
+    assert_eq!(ids_open(&home), ["agents", "diary", "ideas"]);
+}

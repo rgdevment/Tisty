@@ -13,6 +13,10 @@ const ipc = vi.hoisted(() => ({
   open: [] as unknown,
 }));
 
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
+  COMMUNITY_PLUGINS: true,
+}));
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string, args?: Record<string, unknown>) => {
     ipc.calls.push({ cmd, args: args ?? {} });

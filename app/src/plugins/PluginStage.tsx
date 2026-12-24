@@ -15,6 +15,7 @@ import { copies, leaves, opens } from "./opening";
 import { runs } from "./processAsking";
 import { rounds } from "./rounds";
 import { saves } from "./saving";
+import { tellsShut } from "./shut";
 
 // Past it, a view that never asked for its network is seen as it is, with whatever it says.
 export const OPENS_WITHIN_MS = 10_000;
@@ -62,9 +63,12 @@ export default function PluginStage({
   const leaving = useRef(onLeave);
   leaving.current = onLeave;
 
+  // Also when they come back to it from Settings, which stood in its place while they shut it there.
   useEffect(() => {
-    if (loaded && !shown) gone.current();
-  }, [loaded, shown]);
+    if (!loaded || shown) return;
+    if (plugin) void tellsShut(plugin);
+    gone.current();
+  }, [loaded, shown, plugin]);
 
   const owner = shown?.plugin;
   const entry = shown?.item.entry;

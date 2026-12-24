@@ -11,6 +11,7 @@ vi.mock("../backing", () => ({ useMaterialHere: () => material.here }));
 vi.mock("../featureFlags", async (real) => ({
   ...(await real<typeof import("../featureFlags")>()),
   PLUGINS: true,
+  COMMUNITY_PLUGINS: true,
 }));
 
 import { t } from "../locales";

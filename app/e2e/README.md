@@ -7,7 +7,7 @@ is deleted afterwards.
 - `*.e2e.mjs`: one case per bug that reached the window.
 - `battery/`: the usability scenarios E-01 to E-12.
 - `plugins/`: what a plugin's block or page does in the real window. They need
-  one built with `TISTY_FLAGS=plugins`, so they run apart, with
+  one built with `TISTY_FLAGS=plugins,community_plugins`, so they run apart, with
   `pnpm run e2e --plugins`.
 - `pending/`: findings not yet fixed, as `todo` entries that open nothing.
   Whoever fixes one turns it into a case.

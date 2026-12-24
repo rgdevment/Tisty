@@ -6,6 +6,7 @@ import { PICK_UP_AND_RELAY } from "../featureFlags";
 import { capped } from "../format";
 import { AGENTS, agentsHidden, useHidden } from "../hiding";
 import { fill, t } from "../locales";
+import { OFFICIAL_ICONS } from "../officialIcons";
 import { AGENTS_PLUGIN } from "../officialPlugins";
 import SidePluginViews from "../plugins/SidePluginViews";
 import type { Chosen, Named } from "../views";
@@ -80,7 +81,12 @@ export default function SideRail({
     .filter((one) => one.id !== root || !agentsAway)
     .map((one) => ({ ...one, name: folderShown(one), stage: one.id === root ? stage : undefined }));
   if (AGENTS_PLUGIN && !root && !agentsAway)
-    top.push({ id: AGENTS, name: t("agentsName"), icon: "robot", stage: "unbrought" });
+    top.push({
+      id: AGENTS,
+      name: t("agentsName"),
+      icon: OFFICIAL_ICONS.agents,
+      stage: "unbrought",
+    });
   const fits = fitting(top.length, room, STEP);
   const hidden = top.length - fits;
   const plain = !chosen.list && !chosen.tags?.length;

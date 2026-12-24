@@ -5,7 +5,7 @@ import type { OpenPlugin } from "../api/pluginOpened";
 import type { Papers } from "../core";
 import { type Hands, hereChoices } from "../docMenus";
 import { PLUGINS } from "../featureFlags";
-import { makesDiagrams } from "../plugins/handed";
+import { drawsMermaid, makesDiagrams } from "../plugins/handed";
 import { setOpen } from "../plugins/host";
 import { useSlashAsks } from "../ui/slashAsks";
 
@@ -101,4 +101,9 @@ describe("who makes a diagram", () => {
       /pub const fn handed_over\(\) -> bool \{\s+cfg!\(tisty_flag = "plugins"\)/,
     );
   });
+});
+
+it("leaves every fence to Tisty with the flag off, and with it on only to a plugin that draws it", () => {
+  expect(drawsMermaid(undefined, [])).toBe(!PLUGINS);
+  expect(drawsMermaid(undefined, [drawer])).toBe(true);
 });

@@ -2,12 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OpenPlugin } from "../api/pluginOpened";
 import { adopt } from "../locales";
 
-const loaded = async (plugins: boolean) => {
+const loaded = async (plugins: boolean, community = plugins) => {
   vi.resetModules();
   vi.doMock("../featureFlags", () => ({
     PICK_UP_AND_RELAY: false,
     PHONE_JOINING: false,
     PLUGINS: plugins,
+    COMMUNITY_PLUGINS: community,
   }));
   const pages = await import("../settingsPages");
   const rows = await import("../settingsRows");
@@ -60,6 +61,17 @@ describe("the plugins page behind its flag", () => {
     expect(GROUPS.find((one) => one.pages.includes("plugins"))?.label).toBe("tabData");
     expect(found("community").map((one) => one.id)).toContain("pluginsCommunity");
     expect(found("install it from its folder").map((one) => one.id)).toContain("pluginsAdd");
+  });
+
+  it("keeps what is Tisty's own and leaves out adding others while community plugins are off", async () => {
+    const { shown, found, offered } = await loaded(true, false);
+
+    expect(shown("plugins")).toBe(true);
+    expect(offered("pluginsInstalled")).toBe(true);
+    expect(offered("pluginsCommunity")).toBe(false);
+    expect(offered("pluginsAdd")).toBe(false);
+    expect(found("community").map((one) => one.id)).not.toContain("pluginsCommunity");
+    expect(found("install it from its folder")).toEqual([]);
   });
 
   it("finds the card of the sheets only while a plugin opens one, as the page draws it", async () => {

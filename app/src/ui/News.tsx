@@ -1,23 +1,27 @@
 import { useEffect, useState } from "react";
 import tisty from "../assets/tisty.svg";
 import { openLink } from "../core";
+import { PLUGINS } from "../featureFlags";
 import { locale, t } from "../locales";
 import { headline, newsSeen, newsWaiting, toldFor } from "../news";
 import { changelogPage } from "../website";
 import Modal from "./Modal";
 import { go } from "./RelocatingSteps";
+import { MeetPlugins } from "./WelcomePlugins";
 
 export default function News() {
-  const [versions, setVersions] = useState<string[]>([]);
+  const [versions, setVersions] = useState<string[] | null>(null);
 
   useEffect(() => {
     newsWaiting()
       .then((found) => setVersions(Array.isArray(found) ? found : []))
-      .catch(() => undefined);
+      .catch(() => setVersions([]));
   }, []);
 
+  if (!versions) return null;
   const told = toldFor(versions);
-  if (told.length === 0) return null;
+  // One dialog at a time: the plugins are presented once the news are closed, or with none to tell.
+  if (told.length === 0) return PLUGINS ? <MeetPlugins /> : null;
 
   const close = () => {
     setVersions([]);

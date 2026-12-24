@@ -40,6 +40,15 @@ export const undrawn = (figure: Element) => {
   figure.removeAttribute("data-theme");
 };
 
+// A fence nobody draws is a code block like any other, with its buttons.
+export const asCode = (within: ParentNode) => {
+  for (const figure of within.querySelectorAll("figure.diagram")) {
+    undrawn(figure);
+    figure.classList.remove("diagram", "drawn", "unreadable");
+    figure.classList.add("code");
+  }
+};
+
 const keyOf = (source: string, dark: boolean) => `${dark ? "dark" : "light"}\n${source}`;
 
 const kept = (key: string): string | null | undefined => {

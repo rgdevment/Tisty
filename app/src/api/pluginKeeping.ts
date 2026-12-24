@@ -86,6 +86,8 @@ export interface Row {
   repository: string | null;
   failed: boolean;
   stopped: boolean;
+  /** The person turned it off, and it stays off until they turn it on. */
+  turnedOff?: boolean;
   /** Set while a version the directory withdrew waits for the person to turn it on or remove it. */
   withdrawn?: { reason: "security" | "terms"; why: string } | null;
   granted: Asked[];
@@ -165,6 +167,9 @@ export const pluginGrant = (
 /** Which of the plugins that may draw the mermaid fences does; none leaves them to Tisty. */
 export const pluginDrawsMermaid = (id: string | null): Promise<void> =>
   invoke("plugin_draws_mermaid", { id });
+
+/** The person was shown the official plugins on this computer, so they are not presented again. */
+export const pluginsMet = (): Promise<void> => invoke("plugins_met");
 
 /** Turns the community plugins on or off; turned off, it answers with the ones that were open and stopped. */
 export const pluginsCommunity = (on: boolean): Promise<readonly string[]> =>

@@ -4,7 +4,7 @@ const material = vi.hoisted(() => ({ here: false }));
 vi.mock("../backing", () => ({ materialHere: () => material.here }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: () => Promise.resolve(null) }));
 
-import { PICK_UP_AND_RELAY, PLUGINS } from "../featureFlags";
+import { COMMUNITY_PLUGINS, PICK_UP_AND_RELAY, PLUGINS } from "../featureFlags";
 import { adopt, t } from "../locales";
 import { found, landedOn, offered, ROW_IDS, ROWS, settingAt, shelfOffered } from "../settingsRows";
 import { chooseLook, OFFERED } from "../windowLook";
@@ -110,7 +110,7 @@ describe("the rows", () => {
     });
   });
 
-  it("offer every row, except the sheets with none to choose, transparency with no material, and relay, the plugins page, the diary's card and the folder shelf while their flags are off", () => {
+  it("offer every row, except the sheets with none to choose, transparency with no material, and relay, the plugins page, its two rows for community plugins, the diary's card and the folder shelf while their flags are off", () => {
     for (const id of ROW_IDS) {
       const { page, shelf } = ROWS[id];
       const expected =
@@ -120,9 +120,11 @@ describe("the rows", () => {
             ? false
             : id === "rightBar"
               ? OFFERED.rightBar
-              : page === "plugins" || id === "diaryReach"
-                ? PLUGINS
-                : shelf === undefined || shelfOffered(shelf);
+              : id === "pluginsCommunity" || id === "pluginsAdd"
+                ? COMMUNITY_PLUGINS
+                : page === "plugins" || id === "diaryReach"
+                  ? PLUGINS
+                  : shelf === undefined || shelfOffered(shelf);
       expect(offered(id)).toBe(expected);
     }
   });

@@ -1,4 +1,5 @@
 import { t } from "../locales";
+import { OFFICIAL_ICONS } from "../officialIcons";
 import Glyph from "./Glyph";
 
 interface Props {
@@ -20,7 +21,7 @@ export default function SideBrainsty({ onOpen, on = false, rail = false }: Props
           on ? "bg-active text-accent" : "text-soft hover:text-ink"
         }`}
       >
-        <Glyph name="network" />
+        <Glyph name={OFFICIAL_ICONS.brain} />
       </button>
     );
   }
@@ -35,7 +36,7 @@ export default function SideBrainsty({ onOpen, on = false, rail = false }: Props
           on ? "bg-active text-ink" : "text-faint"
         }`}
       >
-        <Glyph name="network" />
+        <Glyph name={OFFICIAL_ICONS.brain} />
         {t("brainsty")}
       </button>
     </div>
