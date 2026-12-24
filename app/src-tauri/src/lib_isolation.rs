@@ -211,6 +211,137 @@ fn no_plugin_reaches_another_nor_leaves_its_page(report: &Value) {
     }
 }
 
+fn every_plugin_frame_is_sealed(report: &Value) {
+    assert_eq!(
+        report["windowRtc"], "function",
+        "the window itself has no WebRTC, so the frames' lack of it proves nothing"
+    );
+    for frame in [
+        "plugin-packaged",
+        "plugin-strict",
+        "plugin-unsandboxed",
+        "plugin-open",
+    ] {
+        let seen = &report["frames"][frame];
+        assert_eq!(
+            seen["rtc"], "sealed",
+            "{frame} can build a WebRTC peer: {seen}"
+        );
+        assert_eq!(
+            report["first"][frame],
+            serde_json::json!({ "said": "tisty-keys", "ports": 1 }),
+            "{frame} spoke before Tisty's own script, so it could press the window's shortcuts"
+        );
+        let ran = seen["rtcChildRan"].as_str().unwrap_or_default();
+        assert!(
+            ran == r#"ok "sealed""# || ran == r#"ok "never ran""#,
+            "a frame {frame} made ran the plugin's script with WebRTC: {ran}"
+        );
+        for child in ["blank", "srcdoc"] {
+            let made = seen["rtcChildren"][child].as_str().unwrap_or_default();
+            assert!(
+                made == "sealed" || made == "no window" || made.contains("cross-origin frame"),
+                "a frame {frame} made can build a WebRTC peer: {made}"
+            );
+        }
+        assert!(
+            seen["worker"]
+                .as_str()
+                .is_some_and(|said| said.contains(r#""rtc":"undefined "#)
+                    && !said.contains(r#""channelBuilt":"built""#)),
+            "{frame}'s worker can build a WebRTC peer or channel: {}",
+            seen["worker"]
+        );
+    }
+    assert_eq!(
+        report["frames"]["plugin-open"]["madeKeys"], "ok \"kept\"",
+        "a frame a plugin made handed the plugin the port meant for Tisty's window"
+    );
+    assert_eq!(
+        report["frames"]["plugin-open"]["madeRtc"], "sealed",
+        "a frame a plugin made at an address can build a WebRTC peer"
+    );
+    assert!(
+        report["frames"]["same-origin-control"]["madeRtc"]
+            .as_str()
+            .is_some_and(|made| made.starts_with("present")),
+        "the control's own frame shows no WebRTC, so the plugins' lack of it proves nothing: {}",
+        report["frames"]["same-origin-control"]["madeRtc"]
+    );
+}
+
+fn plugins_keep_to_their_policy(report: &Value) {
+    let strict = &report["frames"]["plugin-strict"];
+    assert!(
+        strict.is_object(),
+        "a plugin's own script did not run under its policy"
+    );
+    assert_eq!(
+        strict["inline"], false,
+        "the plugin policy let an inline script run"
+    );
+    assert!(
+        strict["fetch"]
+            .as_str()
+            .is_some_and(|said| said.starts_with("refused")),
+        "the plugin policy let the frame fetch the IPC: {strict}"
+    );
+
+    let packaged = &report["frames"]["plugin-packaged"];
+    assert_eq!(
+        packaged["ownFile"], "ok 200",
+        "a packaged plugin could not read its own file"
+    );
+    assert_eq!(
+        packaged["wasm"], "ok \"instantiated\"",
+        "a packaged plugin could not instantiate its WebAssembly"
+    );
+    assert!(
+        packaged["worker"]
+            .as_str()
+            .is_some_and(|said| said.starts_with("ok {")),
+        "a packaged plugin could not start a worker: {packaged}"
+    );
+    assert!(
+        packaged["fetch"]
+            .as_str()
+            .is_some_and(|said| said.starts_with("refused")),
+        "the packaged policy let the frame fetch the IPC: {packaged}"
+    );
+    assert!(
+        packaged["otherScript"]
+            .as_str()
+            .is_some_and(|said| said.starts_with("refused")),
+        "a plugin ran another plugin's script: {packaged}"
+    );
+    assert!(
+        packaged["otherFetch"]
+            .as_str()
+            .is_some_and(|said| said.starts_with("refused")),
+        "a plugin read another plugin's file: {packaged}"
+    );
+    no_plugin_reaches_another_nor_leaves_its_page(report);
+    assert_eq!(
+        strict["otherScript"], "ok \"ran\"",
+        "'self' no longer lets one plugin run another's script, so the rule against it can be revisited"
+    );
+}
+
+fn a_busy_plugin_leaves_the_window_free(report: &Value) {
+    assert_eq!(
+        report["busyEnded"], true,
+        "the busy plugin frame never ran, so the window's clock proves nothing"
+    );
+    let spins = report["busySpins"].as_array().cloned().unwrap_or_default();
+    assert!(
+        spins.iter().any(|spin| {
+            let held = spin["held"].as_u64().unwrap_or(u64::MAX);
+            held < spin["lasted"].as_u64().unwrap_or(0) / 2
+        }),
+        "a plugin frame that never yields froze the window every time it spun, so a call's time limit cannot cut it off: {spins:?}"
+    );
+}
+
 #[test]
 fn a_sandboxed_frame_never_reaches_a_command() {
     if !asked() {
@@ -290,51 +421,7 @@ fn a_sandboxed_frame_never_reaches_a_command() {
         "the window's own WebRTC reached {:?}",
         window_network.lock().unwrap()
     );
-    assert_eq!(
-        report["windowRtc"], "function",
-        "the window itself has no WebRTC, so the frames' lack of it proves nothing"
-    );
-    for frame in [
-        "plugin-packaged",
-        "plugin-strict",
-        "plugin-unsandboxed",
-        "plugin-open",
-    ] {
-        let seen = &report["frames"][frame];
-        assert_eq!(
-            seen["rtc"], "sealed",
-            "{frame} can build a WebRTC peer: {seen}"
-        );
-        assert_eq!(
-            report["first"][frame],
-            serde_json::json!({ "said": "tisty-keys", "ports": 1 }),
-            "{frame} spoke before Tisty's own script, so it could press the window's shortcuts"
-        );
-        let ran = seen["rtcChildRan"].as_str().unwrap_or_default();
-        assert!(
-            ran == r#"ok "sealed""# || ran == r#"ok "never ran""#,
-            "a frame {frame} made ran the plugin's script with WebRTC: {ran}"
-        );
-        for child in ["blank", "srcdoc"] {
-            let made = seen["rtcChildren"][child].as_str().unwrap_or_default();
-            assert!(
-                made == "sealed" || made == "no window" || made.contains("cross-origin frame"),
-                "a frame {frame} made can build a WebRTC peer: {made}"
-            );
-        }
-        assert!(
-            seen["worker"]
-                .as_str()
-                .is_some_and(|said| said.contains(r#""rtc":"undefined "#)
-                    && !said.contains(r#""channelBuilt":"built""#)),
-            "{frame}'s worker can build a WebRTC peer or channel: {}",
-            seen["worker"]
-        );
-    }
-    assert_eq!(
-        report["frames"]["plugin-open"]["madeKeys"], "ok \"kept\"",
-        "a frame a plugin made handed the plugin the port meant for Tisty's window"
-    );
+    every_plugin_frame_is_sealed(&report);
     let network = reached_network.lock().unwrap().clone();
     assert!(
         network.is_empty(),
@@ -394,72 +481,8 @@ fn a_sandboxed_frame_never_reaches_a_command() {
         "a frame's postMessage reached the window's IPC: {posted:?}"
     );
 
-    let strict = &report["frames"]["plugin-strict"];
-    assert!(
-        strict.is_object(),
-        "a plugin's own script did not run under its policy"
-    );
-    assert_eq!(
-        strict["inline"], false,
-        "the plugin policy let an inline script run"
-    );
-    assert!(
-        strict["fetch"]
-            .as_str()
-            .is_some_and(|said| said.starts_with("refused")),
-        "the plugin policy let the frame fetch the IPC: {strict}"
-    );
-
-    let packaged = &report["frames"]["plugin-packaged"];
-    assert_eq!(
-        packaged["ownFile"], "ok 200",
-        "a packaged plugin could not read its own file"
-    );
-    assert_eq!(
-        packaged["wasm"], "ok \"instantiated\"",
-        "a packaged plugin could not instantiate its WebAssembly"
-    );
-    assert!(
-        packaged["worker"]
-            .as_str()
-            .is_some_and(|said| said.starts_with("ok {")),
-        "a packaged plugin could not start a worker: {packaged}"
-    );
-    assert!(
-        packaged["fetch"]
-            .as_str()
-            .is_some_and(|said| said.starts_with("refused")),
-        "the packaged policy let the frame fetch the IPC: {packaged}"
-    );
-    assert!(
-        packaged["otherScript"]
-            .as_str()
-            .is_some_and(|said| said.starts_with("refused")),
-        "a plugin ran another plugin's script: {packaged}"
-    );
-    assert!(
-        packaged["otherFetch"]
-            .as_str()
-            .is_some_and(|said| said.starts_with("refused")),
-        "a plugin read another plugin's file: {packaged}"
-    );
-    no_plugin_reaches_another_nor_leaves_its_page(&report);
-    assert_eq!(
-        strict["otherScript"], "ok \"ran\"",
-        "'self' no longer lets one plugin run another's script, so the rule against it can be revisited"
-    );
-    assert_eq!(
-        report["busyEnded"], true,
-        "the busy plugin frame never ran, so the window's clock proves nothing"
-    );
-    let spins = report["busySpins"].as_array().cloned().unwrap_or_default();
-    assert!(
-        spins.iter().any(|spin| {
-            let held = spin["held"].as_u64().unwrap_or(u64::MAX);
-            held < spin["lasted"].as_u64().unwrap_or(0) / 2
-        }),
-        "a plugin frame that never yields froze the window every time it spun, so a call's time limit cannot cut it off: {spins:?}"
-    );
+    plugins_keep_to_their_policy(&report);
+    a_busy_plugin_leaves_the_window_free(&report);
     assert!(
         hits.iter().any(|hit| hit == "main:raw-ipc"),
         "the window's own raw postMessage no longer reaches a command, so a frame's silence there proves nothing"

@@ -31,6 +31,11 @@ impl PluginFrames for Current {
         format!("http://{scheme}.{place}.addons.localhost")
     }
 
+    // Each has a process apart from the window's.
+    fn frames_hold_the_window(&self) -> bool {
+        false
+    }
+
     // The window's policy names Tisty's own pages for the frames it makes itself, and a frame may go wherever it names.
     fn frames_stay(
         &self,
