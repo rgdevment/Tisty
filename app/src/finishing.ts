@@ -41,9 +41,11 @@ export const finishWhatIsAsked = async (): Promise<void> => {
   try {
     const asked = await finishingAsked();
     const fenced = await fencedBy(asked).catch(() => undefined);
+    // This window hosts no plugin, so it asks which are in force rather than which are open.
+    const asWords = !drawsMermaid(undefined, PLUGINS ? await pluginsInForce().catch(() => []) : []);
     const answers = [];
     for (const [at, { name, html }] of asked.entries())
-      answers.push({ name, ...(await finished(html, undefined, fenced?.(at), !drawsMermaid())) });
+      answers.push({ name, ...(await finished(html, undefined, fenced?.(at), asWords)) });
     await finishingAnswered(answers);
   } catch {
     await finishingAnswered(null);

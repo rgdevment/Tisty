@@ -96,7 +96,7 @@ export const wornLaid = (
     locale: locale(),
     live,
     writable: Boolean(reach.onTable) && !reach.tablesRead,
-    diagramsAsCode: !drawsMermaid(),
+    diagramsAsCode: !drawsMermaid(reach.file),
     brought: () => {
       held = pictures(staging, live, { more: Boolean(reach.onMore) });
     },
