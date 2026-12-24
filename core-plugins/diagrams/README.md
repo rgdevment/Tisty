@@ -56,6 +56,11 @@ Until then, change it in `packages/tisty-diagrams` first and bring it here whole
 are apart on purpose, and it says why: `macKeys.ts`, `starting.ts` and
 `words.ts`.
 
+Its code is left out of the 80 % the tests of a plugin must reach, by `tistyCopies`
+in `package.json`, since it is tested where it comes from. Tisty reads that field
+only in its own plugins, so in yours it does nothing: all your code counts. It
+goes with the other studio.
+
 ## Its libraries
 
 - **React Flow**, and the **React** it is made with, only in the window: they

@@ -1,8 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { lookIn } from "../../sdk/simulated.mjs";
+import { lookIn, refuses } from "../../sdk/simulated.mjs";
 import { en } from "../../src/words/en.ts";
-import { argsOf, asked, drawnBlock, eventually, quiet, resized, SEQUENCE } from "../diagrams.ts";
+import {
+  argsOf,
+  asked,
+  drawnBlock,
+  eventually,
+  quiet,
+  resized,
+  SEQUENCE,
+  said,
+} from "../diagrams.ts";
 
 const dark = { ...lookIn("en"), dark: true };
 const GROUND = /<rect width="100%" height="100%" fill="[^"]+"\/>/;
@@ -179,8 +188,10 @@ test("a refused file is said not to have worked, for a little while only", async
   const page = await open(t, { without: ["ui.save"] });
 
   await page.rows.nth(5).click();
-  await eventually(async () => (await page.said.textContent()) === en.notExported, "not said");
+  await eventually(async () => (await page.said.textContent()) === said("denied"), "not said");
 
+  await quiet(2_800);
+  assert.equal(await page.said.textContent(), said("denied"));
   await eventually(async () => (await page.said.textContent()) === "", "it stayed");
 });
 
@@ -218,5 +229,22 @@ test("a refused copy is said not to have worked", async (t) => {
 
   await page.rows.nth(6).click();
 
-  await eventually(async () => (await page.said.textContent()) === en.notExported, "not said");
+  await eventually(async () => (await page.said.textContent()) === said("denied"), "not said");
 });
+
+for (const [row, method, why, sentence] of [
+  [5, "ui.save", "invalid", en.notTaken],
+  [5, "ui.save", "failed", en.notWritten],
+  [1, "ui.save", "invalid", en.notPainted],
+  [1, "ui.save", "too-big", en.tooBig],
+  [6, "ui.copy", "invalid", en.notPainted],
+  [6, "ui.copy", "too-big", en.tooBig],
+  [6, "ui.copy", "failed", said("failed")],
+] as const)
+  test(`row ${row} refused as ${why} says why under the drawing`, async (t) => {
+    const page = await open(t, { answers: { [method]: refuses(why) } });
+
+    await page.rows.nth(row).click();
+
+    await eventually(async () => (await page.said.textContent()) === sentence, "not said");
+  });

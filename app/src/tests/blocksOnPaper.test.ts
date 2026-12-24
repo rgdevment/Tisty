@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { above } from "./above";
 
 const drawn = vi.hoisted(() => ({
   html: "",
@@ -157,10 +157,7 @@ describe("a plugin's block on paper", () => {
   });
 
   it("answers by itself every frame and limit the page's sheet puts on a photo, on paper and on the web", async () => {
-    const sheet = readFileSync(
-      resolve(process.cwd(), "../packages/tisty-sheet/src/page.css"),
-      "utf8",
-    );
+    const sheet = readFileSync(above("packages/tisty-sheet/src/page.css"), "utf8");
     const photo = /^img \{([^}]*)\}/m.exec(sheet)?.[1] ?? "";
     const set = [...photo.matchAll(/^\s*([a-z-]+):/gm)].map(([, name]) => name);
     expect(set).toEqual(expect.arrayContaining(["max-height", "padding", "border", "background"]));
