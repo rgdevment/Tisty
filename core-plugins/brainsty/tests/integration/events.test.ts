@@ -55,3 +55,10 @@ test("why nodes were left out is told in the legend, out of Tisty's strip", asyn
   await settled(view);
   await view.frame.locator(".legend").getByText(words.brainstyLeftOutWhy).waitFor();
 });
+
+test("without the permission to hear, the network is drawn just the same", async (t) => {
+  const view = await opened(t, { without: ["events.hear"] });
+  await settled(view);
+  assert.equal(await view.frame.getByRole("alert").count(), 0);
+  assert.deepEqual(view.mine.asked("docs.listFolders"), []);
+});

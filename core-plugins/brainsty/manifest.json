@@ -37,13 +37,13 @@
     },
     {
       "id": "events.hear",
-      "required": true,
+      "required": false,
       "event": "docs",
       "why": "Paint a folder again when you change its colour or its name."
     },
     {
       "id": "events.hear",
-      "required": true,
+      "required": false,
       "event": "tasks",
       "why": "Paint a list again when you change its colour or its name."
     },
