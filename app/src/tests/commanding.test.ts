@@ -6,7 +6,11 @@ import { BRAIN_PLUGIN, setOpen } from "../plugins/host";
 import { TRASH_OPEN } from "../trashing";
 import { WHOLE_ASKED } from "../ui/wholeKeys";
 
-vi.mock("../featureFlags", () => ({ PICK_UP_AND_RELAY: true, PLUGINS: false }));
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
+  PICK_UP_AND_RELAY: true,
+  PLUGINS: false,
+}));
 
 const hands = (showing: string | null = null): Hands =>
   ({

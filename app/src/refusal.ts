@@ -443,6 +443,7 @@ const KNOWN = [
   "scopeMissing",
   "sealRevoked",
   "sealTakenBack",
+  "unverified",
   "unwritable",
   "unreadable",
 ] as const;

@@ -13,7 +13,8 @@ const ipc = vi.hoisted(() => ({
 }));
 const ports = vi.hoisted(() => [] as MessagePort[]);
 
-vi.mock("../featureFlags", () => ({
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
   PICK_UP_AND_RELAY: false,
   PHONE_JOINING: false,
   PLUGINS: true,

@@ -1,3 +1,4 @@
+import { useAnyDocumentType } from "../anyDocumentType";
 import { perCount, t } from "../locales";
 import { found, type Spot } from "../settingsRows";
 
@@ -7,7 +8,8 @@ interface Props {
 }
 
 export default function Found({ asked, onLand }: Props) {
-  const hits = found(asked);
+  const types = useAnyDocumentType();
+  const hits = found(asked, types);
   return (
     <>
       <h2 className="text-[21px] font-semibold">«{asked.trim()}»</h2>

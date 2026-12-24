@@ -40,7 +40,8 @@ vi.mock("@tauri-apps/api/core", () => ({
   },
 }));
 
-vi.mock("../featureFlags", () => ({
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
   PICK_UP_AND_RELAY: false,
   PHONE_JOINING: false,
   PLUGINS: true,

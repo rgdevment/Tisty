@@ -25,7 +25,8 @@ vi.mock("../api/plugins", () => ({
   pluginsOpen: vi.fn(async () => []),
 }));
 
-vi.mock("../featureFlags", () => ({
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
   get PLUGINS() {
     return mocks.flags.plugins;
   },

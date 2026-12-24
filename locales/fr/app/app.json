@@ -3665,6 +3665,7 @@
   "scopeMissing": "Choisis d'abord une liste ou un dossier.",
   "sealRevoked": "La clé qui l'a signée a été retirée, elle ne s'installe donc pas. Mets l'annuaire à jour et réessaie.",
   "sealTakenBack": "Cette version de l'extension a été retirée, elle ne s'installe donc pas.",
+  "unverified": "Personne n'a vérifié cette extension. Confirme d'abord que tu veux l'installer.",
   "unwritable": "Tisty n'a pas pu l'écrire sur le disque.",
   "unreadable": "Tisty n'a pas pu le lire."
 }
