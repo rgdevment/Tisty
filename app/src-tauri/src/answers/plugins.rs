@@ -1077,9 +1077,11 @@ fn record_of(cache: &Path, id: &str) -> Answer<Installed> {
         .ok_or_else(|| Refusal::of("gone"))
 }
 
-// Taken away whole: its store first, so one that cannot be emptied changes nothing, and its record before its package.
+// Taken away whole: its secrets and its store first, so one that cannot be emptied changes nothing, and its record
+// before its package. The system may refuse to let go of a secret, so that goes before anything is lost.
 pub(crate) fn removed(paths: &tisty_core::Paths, record: &Installed) -> std::io::Result<()> {
     let cache = &paths.plugins();
+    crate::plugin_secrets::forget(&paths.private(), &record.id)?;
     crate::plugin_own::forget(&paths.private(), &record.id)?;
     crate::plugin_settings::forget(&paths.private(), &record.id)?;
     crate::plugin_trees::forget(&paths.private(), &record.id);

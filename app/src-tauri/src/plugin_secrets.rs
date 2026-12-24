@@ -11,9 +11,7 @@ use tisty_core::witness::{self, Fact, channel};
 use tisty_plugin::settings::{Kind, Setting};
 use zeroize::{Zeroize, Zeroizing};
 
-use crate::reaching::plugin_secrets;
-
-const FOLDER: &str = "addon-secrets";
+use crate::reaching::{plugin_secrets, plugin_secrets_noted};
 
 static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
 
@@ -43,7 +41,7 @@ impl Drop for One {
 type Sealed = BTreeMap<String, One>;
 
 fn at(private: &Path, id: &str) -> PathBuf {
-    private.join(FOLDER).join(format!("{id}.json"))
+    plugin_secrets_noted(private).join(format!("{id}.json"))
 }
 
 // One that is there and cannot be read is not the same as none: what it names would be left with no one to find it.
@@ -210,7 +208,8 @@ pub fn forget(private: &Path, id: &str) -> std::io::Result<()> {
 
 /// Every secret of every plugin: the system would keep them after Tisty is gone.
 pub fn forget_all(private: &Path) {
-    let Ok(all) = std::fs::read_dir(private.join(FOLDER)) else {
+    let folder = plugin_secrets_noted(private);
+    let Ok(all) = std::fs::read_dir(&folder) else {
         return;
     };
     for one in all.flatten() {
@@ -226,7 +225,12 @@ pub fn forget_all(private: &Path) {
             );
         }
     }
-    let _ = std::fs::remove_dir(private.join(FOLDER));
+    let _ = std::fs::remove_dir(folder);
+}
+
+#[cfg(test)]
+pub(crate) fn unreadable_for(private: &Path, id: &str) {
+    std::fs::create_dir_all(at(private, id)).unwrap();
 }
 
 #[cfg(test)]

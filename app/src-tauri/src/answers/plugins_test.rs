@@ -1237,6 +1237,25 @@ fn a_removed_plugin_takes_its_store_with_it_and_leaves_the_others_alone() {
 }
 
 #[test]
+fn a_removal_that_cannot_let_go_of_the_secrets_loses_nothing_of_the_plugin() {
+    let room = tempfile::tempdir().unwrap();
+    let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));
+    let kept = laid(&paths, ID);
+    let private = paths.private();
+    crate::plugin_secrets::unreadable_for(&private, ID);
+
+    assert!(removed(&paths, &kept).is_err());
+
+    assert!(crate::plugin_own::file(&private, ID).exists());
+    assert!(
+        records_at(&paths.plugins())
+            .join(format!("{ID}.json"))
+            .exists()
+    );
+    assert!(paths.plugins().join(PACKAGES).join(ID).exists());
+}
+
+#[test]
 fn a_removal_that_cannot_take_the_record_leaves_the_package_and_the_mark_that_stopped_it() {
     let room = tempfile::tempdir().unwrap();
     let paths = tisty_core::Paths::new(room.path().join("data"), room.path().join("config"));

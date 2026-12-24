@@ -463,6 +463,26 @@ fn a_secret_is_sent_and_neither_the_call_nor_its_header_can_be_written_down_with
 }
 
 #[test]
+fn an_answer_to_a_secret_is_asked_for_whole_and_a_part_only_without_one() {
+    for name in ["range", "Range", "if-range", "If-Range"] {
+        let with = |more: Value| {
+            let mut args = json!({"url": AT, "headers": {name: "bytes=0-99"}});
+            if !more.is_null() {
+                args["secret"] = more;
+            }
+            asked(&trusted(), &args)
+        };
+        let bearer = json!({"as": "bearer", "setting": "token"});
+        assert_eq!(
+            with(bearer).unwrap_err(),
+            Fault::invalid("headers"),
+            "{name}"
+        );
+        assert!(with(Value::Null).is_ok(), "{name}");
+    }
+}
+
+#[test]
 fn a_redirect_takes_no_secret_to_another_host_even_one_the_person_approved() {
     let private = saved();
     let hosts = || vec!["api.example.com".to_owned(), "cdn.example.com".to_owned()];

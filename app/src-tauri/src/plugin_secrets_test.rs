@@ -93,7 +93,7 @@ fn leaving_takes_the_secrets_of_every_plugin() {
     for (id, index) in kept {
         assert_eq!(in_the_system(id, &index), None);
     }
-    assert!(!room.path().join(FOLDER).exists());
+    assert!(!plugin_secrets_noted(room.path()).exists());
 }
 
 #[test]
