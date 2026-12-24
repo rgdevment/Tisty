@@ -867,6 +867,43 @@ describe("a newer version of one of the community", () => {
     });
   });
 
+  it("tells a new type of document before updating, as when installing", async () => {
+    ipc.ahead = [{ id: "acme.tidy", version: "1.3.0", asks: false }];
+    ipc.delivered = delivered({
+      documents: [{ kind: "sketch", madeBy: "plugin", agents: "nothing", attach: false }],
+    });
+    await mount(listing([signed()]));
+    await plugin("acme.tidy").findByRole("status");
+
+    await press(updating);
+
+    const dialog = within(await screen.findByRole("dialog", { name: updating }));
+    expect(dialog.getByText("sketch")).toBeTruthy();
+    expect(called("plugin_update")).toHaveLength(0);
+    await userEvent.click(dialog.getByRole("button", { name: t("pluginUpdate") }));
+    await waitFor(() => expect(called("plugin_update")).toHaveLength(1));
+  });
+
+  it("says it is downloading on the button pressed", async () => {
+    let arrive: (looked: unknown) => void = () => {};
+    ipc.ahead = [{ id: "acme.tidy", version: "1.3.0", asks: false }];
+    ipc.delivered = new Promise((done) => {
+      arrive = done;
+    });
+    await mount(listing([signed()]));
+    await plugin("acme.tidy").findByRole("status");
+
+    await press(updating);
+
+    const button = plugin("acme.tidy").getByRole("button", { name: t("helpPicturesBringing") });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => arrive(delivered()));
+    await waitFor(() => expect(called("plugin_update")).toHaveLength(1));
+    await waitFor(() =>
+      expect(plugin("acme.tidy").getByRole("button", { name: updating })).toBeTruthy(),
+    );
+  });
+
   it("says why one does not take its place, and that the one there was stays", async () => {
     ipc.ahead = [{ id: "acme.tidy", version: "1.3.0", asks: false }];
     ipc.delivered = { kind: "refused", code: "otherAuthor", about: "Leo Paz" };

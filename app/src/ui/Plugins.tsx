@@ -34,7 +34,7 @@ import { letGo, reopened } from "../plugins/health";
 import { useHosted } from "../plugins/host";
 import { isOn, refusedAs, saidOf, troubleOf } from "../plugins/keeping";
 import MermaidPicker from "../plugins/MermaidPicker";
-import { asksNothing, NOTHING_NEW, updated } from "../plugins/updating";
+import { NOTHING_NEW, nothingToTell, updated } from "../plugins/updating";
 import { sure } from "../sure";
 import type { Word } from "./Card";
 import Modal from "./Modal";
@@ -73,6 +73,7 @@ export default function Plugins({ tell, fail }: Props) {
   const [exploring, setExploring] = useState(false);
   const [refused, setRefused] = useState<Refusal | null>(null);
   const [working, setWorking] = useState(false);
+  const [bringing, setBringing] = useState<string | null>(null);
 
   const look = useCallback(() => {
     pluginsListed()
@@ -133,14 +134,16 @@ export default function Plugins({ tell, fail }: Props) {
 
   const taken = (looked: Judged, keeps?: string) => {
     if (looked.kind !== "card") return setRefused({ ...looked, keeps });
-    if (!(looked.replaces && asksNothing(looked))) return setCard(looked);
+    if (!(looked.replaces && nothingToTell(looked))) return setCard(looked);
     const said = fill("pluginUpdated", saidOf(looked, "name"), looked.version);
     return done(OTHERS, updated(looked, NOTHING_NEW), said);
   };
 
   const update = (row: Row) => {
     setWorking(true);
+    setBringing(row.id);
     directoryInstall(row.id)
+      .finally(() => setBringing(null))
       .then((looked) => taken(looked, row.version))
       .catch((problem) => fail({ card: OTHERS, text: troubleOf(problem) }))
       .finally(() => setWorking(false));
@@ -198,6 +201,7 @@ export default function Plugins({ tell, fail }: Props) {
   const each = {
     paused,
     ahead,
+    bringing,
     working,
     onTurn: turn,
     onConfigure: configure,

@@ -31,6 +31,8 @@ interface Props extends Acts {
   readonly paused: readonly PausedUpdate[];
   /** The ones with a newer version in the directory. */
   readonly ahead: readonly Ahead[];
+  /** The one whose newer version is being downloaded. */
+  readonly bringing?: string | null;
   readonly working: boolean;
   /** Turned off with every one of the community, they still show how each will stand. */
   readonly still?: boolean;
@@ -74,7 +76,8 @@ const saidBy = (row: Row): string => {
 };
 
 function PluginRow(props: RowProps) {
-  const { row, paused, ahead, working, still, onTurn, onConfigure, onAway, onUpdate } = props;
+  const { row, paused, ahead, bringing, working, still, onTurn, onConfigure, onAway, onUpdate } =
+    props;
   const newer = still ? undefined : ahead.find((one) => one.id === row.id);
   const on = still ? row.turnedOff !== true : isOn(row, paused);
   const why = still ? [] : shutFor(row, paused).filter((one) => one.state !== "pluginTurnedOff");
@@ -119,15 +122,23 @@ function PluginRow(props: RowProps) {
             {newer && (
               <button
                 type="button"
-                aria-label={fill(
-                  newer.asks ? "pluginUpdateLookNamed" : "pluginUpdateNamed",
-                  row.name,
-                )}
+                aria-label={
+                  bringing === row.id
+                    ? undefined
+                    : fill(newer.asks ? "pluginUpdateLookNamed" : "pluginUpdateNamed", row.name)
+                }
+                aria-busy={bringing === row.id}
                 onClick={() => onUpdate(row)}
                 disabled={working}
                 className={mild}
               >
-                {t(newer.asks ? "pluginPausedLook" : "pluginUpdate")}
+                {t(
+                  bringing === row.id
+                    ? "helpPicturesBringing"
+                    : newer.asks
+                      ? "pluginPausedLook"
+                      : "pluginUpdate",
+                )}
               </button>
             )}
             <More row={row} working={working} onConfigure={onConfigure} onAway={onAway} />
