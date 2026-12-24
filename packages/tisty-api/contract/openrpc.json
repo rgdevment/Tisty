@@ -688,10 +688,10 @@
                 "$ref": "#/components/schemas/Answer"
               }
             ],
-            "description": "Done when the person said yes and it was made."
+            "description": "Done when the person said yes and it was made. Declined when they said no, or when it could not be made, which Tisty has already told them."
           },
           "id": {
-            "description": "The id of the document it went into. Null when they said no, or when docs.read does not reach it.",
+            "description": "The id of the document it went into. Null when nothing was made, or when docs.read does not reach it.",
             "type": [
               "string",
               "null"
@@ -2034,7 +2034,7 @@
                 "$ref": "#/components/schemas/Answer"
               }
             ],
-            "description": "Done when they said yes and it was done; declined when they said no, which is no error."
+            "description": "Done when they said yes and it was done; declined when they said no, which is no error, or when it could not be done, which Tisty has already told them."
           }
         },
         "required": [
@@ -2638,7 +2638,7 @@
             "type": "string"
           },
           "doc": {
-            "description": "The id of the document it was run on. It comes only when the plugin may read it.",
+            "description": "The id of the document it was run on, or of the one the person was reading when they chose it in the palette. It comes only when the plugin may read it.",
             "type": "string"
           },
           "folder": {
@@ -3700,7 +3700,7 @@
                 "$ref": "#/components/schemas/CardChangedArgs"
               }
             ],
-            "description": "The document a card is beside. Only in a card."
+            "description": "The document a card is over. Only in a card."
           },
           "kind": {
             "const": "hello",
@@ -3716,7 +3716,7 @@
             "description": "How Tisty looks now. look.changed tells the next one."
           },
           "near": {
-            "description": "The task, the document or the tag a view was opened to show, as links.getCard takes it. Left out in any other page.",
+            "description": "The task, the document or the tag to start beside, as links.getCard takes it. Only the official view of the brain gets it: no other view is opened from a document.",
             "type": "string"
           },
           "page": {
@@ -5023,7 +5023,7 @@
             "type": "boolean"
           },
           "count": {
-            "description": "The number beside it. 0 or null shows none.",
+            "description": "The number beside it, up to 9,999. 0 or null shows none.",
             "format": "uint32",
             "maximum": 9999,
             "minimum": 0,
@@ -5172,6 +5172,13 @@
       "LinkCard": {
         "description": "A task or a document with what is beside it, naming only what the plugin reaches.",
         "properties": {
+          "address": {
+            "description": "The tisty:// link of a task, a document or a page, as Tisty copies it for the person. Null for a tag or a file, and when it could not be known.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "born": {
             "description": "The tasks made from it.",
             "items": {
@@ -5467,6 +5474,7 @@
           "title",
           "state",
           "place",
+          "address",
           "standing",
           "priority",
           "day",
@@ -5548,12 +5556,12 @@
           },
           {
             "const": "changed",
-            "description": "The file or its document moved while the person looked. It is told only of one asked for among others.",
+            "description": "The person said yes, but the file or its document had moved while they looked.",
             "type": "string"
           },
           {
             "const": "failed",
-            "description": "It could not be written. It is told only of one asked for among others.",
+            "description": "The person said yes, but it could not be written.",
             "type": "string"
           },
           {
@@ -7818,7 +7826,7 @@
             "description": "Where it takes the person when it is pressed. Left out, it brings Tisty to the front."
           },
           "text": {
-            "description": "What it says, shown on one line. The heading is the plugin's name, which Tisty writes.",
+            "description": "What it says, up to 120 characters and shown on one line. The heading is the plugin's name, which Tisty writes.",
             "maxLength": 120,
             "minLength": 1,
             "type": "string"
@@ -7903,7 +7911,7 @@
           },
           {
             "const": "card",
-            "description": "A card beside a document."
+            "description": "A card over a document of the AGENTS folder, and over no other."
           }
         ]
       },
@@ -9566,7 +9574,7 @@
             "type": "string"
           },
           "steps": {
-            "description": "Its first steps, in order.",
+            "description": "Its first steps, in order: up to 50, each up to 500 characters.",
             "items": {
               "maxLength": 500,
               "minLength": 1,
@@ -9576,7 +9584,7 @@
             "type": "array"
           },
           "title": {
-            "description": "What the task says, with no control characters.",
+            "description": "What the task says, up to 500 characters and with no control ones.",
             "maxLength": 500,
             "minLength": 1,
             "type": "string"
@@ -15259,7 +15267,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It says how things ended, not each step, and it opens the page out of sight to say it, save to a plugin with views and no commands, trees or awake, which hears only in the ones open. Read once when a page opens. Of a kind it may not read it hears nothing, and of documents and folders only when one it may read changed. While the page has not answered one, the next ones of its kind are told together.",
+      "description": "It says how things ended, not each step, and it opens the page out of sight to say it, save to a plugin with views and no commands, trees, awake or share.provider, which hears only in the ones open. Read once when a page opens. Of a kind it may not read it hears nothing, and of documents and folders only when one it may read changed. While the page has not answered one, the next ones of its kind are told together.",
       "errors": [],
       "examples": [
         {
@@ -16170,6 +16178,7 @@
           "result": {
             "name": "card",
             "value": {
+              "address": "tisty://doc/trip-to-valdivia?id=4nnctnme-0354",
               "born": [],
               "bytes": 47,
               "changedAt": null,
@@ -16611,7 +16620,7 @@
           "type": "null"
         }
       },
-      "summary": "Tells a card to look at its document again.",
+      "summary": "Tells the card over a document of the AGENTS folder to look at it again.",
       "tags": [
         {
           "name": "card"
@@ -16943,7 +16952,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Answer when it is done, with null unless it opened a menu. Until then the plugin may open and ask what a click of the person lets it.",
+      "description": "Answer when it is done, with null unless it opened a menu. If it fails, Tisty tells the person that the plugin did not do it, without the reason. Until then the plugin may open and ask what a click of the person lets it.",
       "errors": [
         {
           "$ref": "#/components/errors/failed"
@@ -17007,7 +17016,7 @@
           }
         },
         {
-          "description": "The id of the document it was run on. It comes only when the plugin may read it.",
+          "description": "The id of the document it was run on, or of the one the person was reading when they chose it in the palette. It comes only when the plugin may read it.",
           "name": "doc",
           "required": false,
           "schema": {
@@ -17468,7 +17477,7 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "description": "What it says, shown on one line. The heading is the plugin's name, which Tisty writes.",
+          "description": "What it says, up to 120 characters and shown on one line. The heading is the plugin's name, which Tisty writes.",
           "name": "text",
           "required": true,
           "schema": {
@@ -19720,7 +19729,7 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "description": "What the task says, with no control characters.",
+          "description": "What the task says, up to 500 characters and with no control ones.",
           "name": "title",
           "required": true,
           "schema": {
@@ -19757,7 +19766,7 @@
           }
         },
         {
-          "description": "Its first steps, in order.",
+          "description": "Its first steps, in order: up to 50, each up to 500 characters.",
           "name": "steps",
           "required": false,
           "schema": {

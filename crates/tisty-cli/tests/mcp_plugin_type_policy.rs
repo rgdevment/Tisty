@@ -212,7 +212,7 @@ impl Served {
     }
 }
 
-#[cfg(tisty_flag = "plugins")]
+#[cfg(all(tisty_flag = "plugins", tisty_flag = "community_plugins"))]
 mod on {
     use super::*;
 

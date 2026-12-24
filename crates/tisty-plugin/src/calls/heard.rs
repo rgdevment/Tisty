@@ -109,7 +109,7 @@ pub struct CommandRun {
     pub command: String,
     #[serde(default)]
     #[schemars(
-        description = "The id of the document it was run on. It comes only when the plugin may read it."
+        description = "The id of the document it was run on, or of the one the person was reading when they chose it in the palette. It comes only when the plugin may read it."
     )]
     pub doc: Maybe<String>,
     #[serde(default)]
@@ -270,7 +270,7 @@ impl Described for LookChanged {
 impl Described for CommandRun {
     const TEXT: Text = Text {
         summary: "Runs one of the plugin's commands, which the person chose.",
-        description: "Answer when it is done, with null unless it opened a menu. Until then the plugin may open and ask what a click of the person lets it.",
+        description: "Answer when it is done, with null unless it opened a menu. If it fails, Tisty tells the person that the plugin did not do it, without the reason. Until then the plugin may open and ask what a click of the person lets it.",
         who: Who::Plugin,
         since: "1.0",
         result: "done",

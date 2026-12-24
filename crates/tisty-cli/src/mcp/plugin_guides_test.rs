@@ -474,6 +474,7 @@ fn guide_and_record_changed_together(id: &str, provenance: Provenance) -> Plugge
 mod backed_by_its_seal {
     use super::*;
 
+    #[cfg(tisty_flag = "community_plugins")]
     fn community(paths: &Paths, on: bool) {
         let mut config = tisty_core::Config::load_or_init(paths).unwrap();
         config.plugins_community = Some(on);
@@ -498,6 +499,7 @@ mod backed_by_its_seal {
         never_told(&paths, "agents");
     }
 
+    #[cfg(tisty_flag = "community_plugins")]
     #[test]
     fn recording_less_does_not_let_a_changed_official_speak() {
         for provenance in [
@@ -566,6 +568,7 @@ mod backed_by_its_seal {
         never_told(&paths, "agents");
     }
 
+    #[cfg(tisty_flag = "community_plugins")]
     #[test]
     fn a_loose_community_plugin_is_served_as_the_person_approved_it() {
         let (_room, paths) = home();
@@ -582,6 +585,7 @@ mod backed_by_its_seal {
         assert!(!read.contains("# Hi"), "{read}");
     }
 
+    #[cfg(tisty_flag = "community_plugins")]
     #[test]
     fn a_community_plugin_that_claims_a_seal_it_did_not_keep_stays_quiet() {
         for provenance in [

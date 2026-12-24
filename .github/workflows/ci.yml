@@ -60,8 +60,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.rust_os == 'true'
     runs-on: ${{ matrix.os }}
-    # A part takes ten to thirteen minutes: one that is stuck is cut at twenty-five, not at the end of the hour.
-    timeout-minutes: 25
+    # A part takes ten to thirteen minutes: one that is stuck is cut at twenty-five, not at the end of the hour. The flags build and test twice.
+    timeout-minutes: ${{ matrix.part == 'flags' && 40 || 25 }}
     strategy:
       fail-fast: false
       matrix:
@@ -109,17 +109,28 @@ jobs:
         run: cargo test --manifest-path contracts/dist/rust/Cargo.toml
       - if: matrix.part != 'clippy' && matrix.part != 'flags'
         run: cargo nextest run --workspace --no-tests=pass ${{ matrix.part && format('--partition count:{0}', matrix.part) || '' }}
-      # features.toml keeps relay, phone and plugins off in every shipped build; TISTY_FLAGS turns them on here so they do not rot while off.
-      - name: The relay, phone and plugins flags still build
+      # features.toml keeps relay, phone and both plugin flags off in every shipped build; TISTY_FLAGS turns them on here so they do not rot while off.
+      - name: The build with every flag on still builds
         if: matrix.part == 'flags'
         env:
-          TISTY_FLAGS: relay,phone,plugins
+          TISTY_FLAGS: relay,phone,plugins,community_plugins
         run: cargo clippy -p tisty-flags -p tisty-core -p tisty-cli -p tisty-gui --all-targets -- -D warnings
       # Every test and no filter: one behind a flag would be left out of a list of names, and nobody would know.
-      - name: Every GUI test passes with the relay, phone and plugins flags on
+      - name: Every GUI test passes with every flag on
         if: matrix.part == 'flags'
         env:
-          TISTY_FLAGS: relay,phone,plugins
+          TISTY_FLAGS: relay,phone,plugins,community_plugins
+        run: cargo nextest run -p tisty-gui
+      # The five official plugins ship before the community's: here what is not Tisty's own is refused, so its tests differ.
+      - name: The build with the official plugins alone still builds
+        if: matrix.part == 'flags'
+        env:
+          TISTY_FLAGS: plugins,-community_plugins
+        run: cargo clippy -p tisty-flags -p tisty-core -p tisty-cli -p tisty-gui --all-targets -- -D warnings
+      - name: Every GUI test passes with the official plugins alone
+        if: matrix.part == 'flags'
+        env:
+          TISTY_FLAGS: plugins,-community_plugins
         run: cargo nextest run -p tisty-gui
       # The Dev Drive maps TEMP to a folder of this job alone: a test that left a store in it dropped its folder with a file still open.
       - name: No test left a store in the temp folder
@@ -164,19 +175,19 @@ jobs:
       - name: The contracts hold in Rust too
         run: cargo test --manifest-path contracts/dist/rust/Cargo.toml
       - run: cargo nextest run --workspace --no-tests=pass
-      - name: The relay, phone and plugins flags still build
+      - name: The build with every flag on still builds
         env:
-          TISTY_FLAGS: relay,phone,plugins
+          TISTY_FLAGS: relay,phone,plugins,community_plugins
         run: cargo clippy -p tisty-flags -p tisty-core -p tisty-cli -p tisty-gui --all-targets -- -D warnings
       # Built with the probe, so the step after this one compiles nothing again.
-      - name: Every GUI test passes with the relay, phone and plugins flags on
+      - name: Every GUI test passes with every flag on
         env:
-          TISTY_FLAGS: relay,phone,plugins
+          TISTY_FLAGS: relay,phone,plugins,community_plugins
         run: cargo nextest run -p tisty-gui --features isolation-probe --no-fail-fast
       - name: WebKit holds a plugin's frame apart from the window
         timeout-minutes: 15
         env:
-          TISTY_FLAGS: relay,phone,plugins
+          TISTY_FLAGS: relay,phone,plugins,community_plugins
           TISTY_ISOLATION_PROBE: 1
         run: cargo test -p tisty-gui --features isolation-probe --test isolation_macos
 
@@ -220,10 +231,15 @@ jobs:
         run: node scripts/leftover-stores.mjs "$TMPDIR"
       - if: needs.changes.outputs.rust == 'true'
         run: cargo test --doc --workspace --exclude tisty-gui --exclude tisty-mobile --exclude tisty-reminders --exclude tisty-keystore
-      - name: Every test of the crates that read the flags passes with relay, phone and plugins on
+      - name: Every test of the crates that read the flags passes with every flag on
         if: needs.changes.outputs.rust == 'true'
         env:
-          TISTY_FLAGS: relay,phone,plugins
+          TISTY_FLAGS: relay,phone,plugins,community_plugins
+        run: cargo nextest run -p tisty-flags -p tisty-core -p tisty-markdown -p tisty-cli
+      - name: The same tests pass with the official plugins alone
+        if: needs.changes.outputs.rust == 'true'
+        env:
+          TISTY_FLAGS: plugins,-community_plugins
         run: cargo nextest run -p tisty-flags -p tisty-core -p tisty-markdown -p tisty-cli
       - name: The core still passes its tests without the official plugins
         if: needs.changes.outputs.rust == 'true'
@@ -501,8 +517,10 @@ jobs:
         include:
           - name: without the official plugins
             flags: -brainsty_plugin,-agents_plugin
-          - name: with relay, phone and plugins on
-            flags: relay,phone,plugins
+          - name: with every flag on
+            flags: relay,phone,plugins,community_plugins
+          - name: with the official plugins alone
+            flags: plugins,-community_plugins
     defaults:
       run:
         working-directory: app
@@ -927,7 +945,7 @@ jobs:
   # The debug build opened by tauri-driver and driven through WebDriver, on a store that is thrown away.
   # One job builds the window and the slices drive it, so the build is paid once and the cases split four ways.
   desktop-build:
-    name: the desktop window builds for the cases${{ matrix.flags && format(' / with {0} on', matrix.flags) || '' }}
+    name: the desktop window builds for the cases${{ matrix.named && format(' / with {0} on', matrix.named) || '' }}
     needs: changes
     if: needs.changes.outputs.window == 'true'
     runs-on: windows-latest
@@ -935,11 +953,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The window as it ships, and one with the plugins flag on for the cases that need a plugin.
+        # The window as it ships, and one that takes community plugins for the cases that install one.
         include:
           - window: desktop-window
           - window: desktop-window-plugins
-            flags: plugins
+            named: plugins
+            flags: plugins,community_plugins
     env:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
       TISTY_FLAGS: ${{ matrix.flags }}
@@ -950,7 +969,7 @@ jobs:
       - uses: ./.github/actions/toolchain
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
-          shared-key: desktop${{ matrix.flags && format('-{0}', matrix.flags) || '' }}
+          shared-key: desktop${{ matrix.named && format('-{0}', matrix.named) || '' }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0

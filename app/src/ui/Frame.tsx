@@ -1,14 +1,14 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { type Design, diagrams, fontWorn, type Sheet, sheeting } from "tisty-editor/read";
+import { asCode, type Design, diagrams, fontWorn, type Sheet, sheeting } from "tisty-editor/read";
 import { platform } from "tisty-platform";
 import type { OpenPlugin } from "../api/pluginOpened";
 import { caught } from "../broke";
 import { foldsRestored, foldsWatched } from "../foldsKept";
 import { pluginBlocksAgain } from "../plugins/blocks";
-import { diagramsWait } from "../plugins/handed";
+import { drawsMermaid } from "../plugins/handed";
 import { lentAnywhere } from "../plugins/lending";
 import { unnavigated } from "../unnavigated";
-import { fitted, type Reaching, type Worn, wired, worn } from "./dressing";
+import { fitted, languaged, type Reaching, type Worn, wired, worn } from "./dressing";
 import { dressedAsWindow, framed } from "./framed";
 import { wornLaid } from "./pageDressing";
 import { followTheme } from "./theming";
@@ -122,7 +122,12 @@ export default function Frame(props: Readonly<Props>) {
       dressedUp = worn(page, () => live && drawing === mine, said.current.reach());
     };
     const diagramsDrawn = (page: Document) => {
-      if (diagramsWait()) return;
+      const { file, onLanguage } = said.current.reach();
+      if (!drawsMermaid(file)) {
+        asCode(page);
+        if (onLanguage) languaged(page);
+        return;
+      }
       const mine = drawing;
       void diagrams(
         page,

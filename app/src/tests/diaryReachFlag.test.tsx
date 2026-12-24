@@ -28,6 +28,7 @@ const flagged = async (plugins: boolean) => {
     PICK_UP_AND_RELAY: false,
     PHONE_JOINING: false,
     PLUGINS: plugins,
+    COMMUNITY_PLUGINS: false,
   }));
   const { adopt, t } = await import("../locales");
   adopt("en");

@@ -311,7 +311,10 @@ export interface CommandRunArgs {
   readonly command: string;
   /** The value of the option the person took in the + of a section of tree.show. */
   readonly choice?: string;
-  /** The id of the document it was run on. It comes only when the plugin may read it. */
+  /**
+   * The id of the document it was run on, or of the one the person was reading when they chose it
+   * in the palette. It comes only when the plugin may read it.
+   */
   readonly doc?: string;
   /** The id of the folder it was run on. It comes only when the plugin may read it. */
   readonly folder?: string;
@@ -461,11 +464,11 @@ export interface Hello {
   readonly page: PageKind;
   /** The permissions the person gave the plugin. */
   readonly permissions: readonly string[];
-  /** The document a card is beside. Only in a card. */
+  /** The document a card is over. Only in a card. */
   readonly card?: CardChangedArgs;
   /**
-   * The task, the document or the tag a view was opened to show, as links.getCard takes it. Left
-   * out in any other page.
+   * The task, the document or the tag to start beside, as links.getCard takes it. Only the official
+   * view of the brain gets it: no other view is opened from a document.
    */
   readonly near?: string;
   /** The document a sheet shows. Only in a sheet. */
@@ -563,7 +566,10 @@ export interface NetworkFetchArgs {
 }
 
 export interface NoticesShowArgs {
-  /** What it says, shown on one line. The heading is the plugin's name, which Tisty writes. */
+  /**
+   * What it says, up to 120 characters and shown on one line. The heading is the plugin's name,
+   * which Tisty writes.
+   */
   readonly text: string;
   /** Where it takes the person when it is pressed. Left out, it brings Tisty to the front. */
   readonly open?: NoticeOpens;
@@ -696,7 +702,7 @@ export interface TasksAddNoteArgs {
 }
 
 export interface TasksCreateArgs {
-  /** What the task says, with no control characters. */
+  /** What the task says, up to 500 characters and with no control ones. */
   readonly title: string;
   /** The day it is for, as 2026-12-21, or 2026-12-21T09:30 with an hour in this computer's zone. */
   readonly day?: string;
@@ -704,7 +710,7 @@ export interface TasksCreateArgs {
   readonly deadline?: string;
   /** The id of the list it goes in. Left out, the task goes in no list. */
   readonly list?: string;
-  /** Its first steps, in order. */
+  /** Its first steps, in order: up to 50, each up to 500 characters. */
   readonly steps?: readonly string[];
 }
 

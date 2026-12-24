@@ -169,10 +169,6 @@ fn a_call_missing_its_key_or_value_is_invalid() {
         (Method::StoreSet, json!({"value": 1})),
         (Method::StoreDelete, json!({})),
         (Method::StoreSet, json!({"key": "", "value": 1})),
-        (
-            Method::StoreSet,
-            json!({"key": "k", "value": "x".repeat(LARGEST_VALUE)}),
-        ),
     ] {
         assert_eq!(
             call(&paths, &keeper(), method, args.clone()),
@@ -180,6 +176,16 @@ fn a_call_missing_its_key_or_value_is_invalid() {
             "{args}"
         );
     }
+}
+
+#[test]
+fn a_value_past_its_size_is_too_big() {
+    let (_tmp, paths) = room();
+    let args = json!({"key": "k", "value": "x".repeat(LARGEST_VALUE)});
+    assert_eq!(
+        call(&paths, &keeper(), Method::StoreSet, args),
+        Err(Refused::TooBig)
+    );
 }
 
 #[test]

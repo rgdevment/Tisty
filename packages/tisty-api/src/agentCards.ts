@@ -216,11 +216,14 @@ export interface AgentLine {
 
 /** How making something of Agents ended. */
 export interface AgentMade {
-  /** Done when the person said yes and it was made. */
+  /**
+   * Done when the person said yes and it was made. Declined when they said no, or when it could not
+   * be made, which Tisty has already told them.
+   */
   readonly answer: Answer;
   /**
-   * The id of the document it went into. Null when they said no, or when docs.read does not reach
-   * it.
+   * The id of the document it went into. Null when nothing was made, or when docs.read does not
+   * reach it.
    */
   readonly id: string | null;
 }

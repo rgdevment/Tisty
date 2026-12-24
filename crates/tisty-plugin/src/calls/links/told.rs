@@ -103,6 +103,7 @@ impl Described for LinksGetCard {
                     title: "Buy the tickets".to_owned(),
                     state: Some(NodeState::Open),
                 }],
+                address: Some(format!("tisty://doc/trip-to-valdivia?id={DOC}")),
                 ..LinkCard::bare(
                     DOC.to_owned(),
                     NodeKind::Doc,

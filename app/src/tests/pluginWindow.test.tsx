@@ -149,6 +149,18 @@ const opened: OpenPlugin = {
   locales: { es: { name: "Ordenador" } },
 };
 
+describe("a plugin the person turned off, in its settings", () => {
+  it("is not said to be on, and is turned on from there", async () => {
+    await mount(row({ turnedOff: true }));
+
+    expect(screen.queryByText(new RegExp(t("pluginStandingReady")))).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain(t("pluginTurnedOffWhy"));
+    await userEvent.click(screen.getByRole("button", { name: t("pluginTurnOn") }));
+
+    expect(called("plugin_turn_on")).toHaveLength(1);
+  });
+});
+
 describe("the permission a plugin's window opens at", () => {
   const runs = asking("processes.run", { class: "critical" });
   const marked = () => document.querySelector<HTMLElement>("[data-pointed]");

@@ -478,6 +478,14 @@ pub struct LinkCard {
         schemars(description = "The name of the folder or the list it is in, or null.")
     )]
     pub place: Option<String>,
+    // Null here: the window writes it on the way to the plugin.
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "The tisty:// link of a task, a document or a page, as Tisty copies it for the person. Null for a tag or a file, and when it could not be known."
+        )
+    )]
+    pub address: Option<String>,
     #[cfg_attr(
         feature = "contract",
         schemars(
@@ -664,6 +672,7 @@ impl LinkCard {
             title,
             state,
             place: None,
+            address: None,
             standing: None,
             priority: None,
             day: None,

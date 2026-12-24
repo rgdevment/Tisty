@@ -322,6 +322,11 @@ export interface LeftOut {
 
 /** A task or a document with what is beside it, naming only what the plugin reaches. */
 export interface LinkCard {
+  /**
+   * The tisty:// link of a task, a document or a page, as Tisty copies it for the person. Null for
+   * a tag or a file, and when it could not be known.
+   */
+  readonly address: string | null;
   /** The tasks made from it. */
   readonly born: readonly Near[];
   /** How many bytes a document has, or null. */

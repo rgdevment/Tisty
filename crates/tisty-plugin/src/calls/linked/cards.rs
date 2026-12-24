@@ -248,15 +248,13 @@ pub enum LinkedAnswer {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "The file or its document moved while the person looked. It is told only of one asked for among others."
+            description = "The person said yes, but the file or its document had moved while they looked."
         )
     )]
     Changed,
     #[cfg_attr(
         feature = "contract",
-        schemars(
-            description = "It could not be written. It is told only of one asked for among others."
-        )
+        schemars(description = "The person said yes, but it could not be written.")
     )]
     Failed,
     #[cfg_attr(

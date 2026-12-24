@@ -17,6 +17,7 @@ import { AGENTS, agentsHidden, BRAINSTORM, DIARY, useHidden } from "../hiding";
 import type { KnownAgents } from "../knownAgents";
 import { led } from "../leading";
 import { fill, perCount, t } from "../locales";
+import { OFFICIAL_ICONS } from "../officialIcons";
 import { AGENTS_PLUGIN } from "../officialPlugins";
 import { placeOf, rulesOf, useRuling } from "../places";
 import { official } from "../plugins/host";
@@ -1049,7 +1050,7 @@ export default function Tree({
       key={BRAINSTORM}
       row={rowOf(BRAINSTORM)}
       name={t("brainstorm")}
-      glyph="idea"
+      glyph={OFFICIAL_ICONS.ideas}
       glyphLook="brainstorm-mark h-[14px] w-[14px]"
       markLook="text-faint"
       look="rounded-md pr-2 text-soft hover:bg-hover"
@@ -1061,7 +1062,7 @@ export default function Tree({
 
   const diary = (onToday: () => void) => {
     const closed = !unfolded && !spread.has(DIARY);
-    const mark = <Glyph name="book-heart" className="diary-mark h-[14px] w-[14px]" />;
+    const mark = <Glyph name={OFFICIAL_ICONS.diary} className="diary-mark h-[14px] w-[14px]" />;
     return (
       <li key={DIARY} className="relative">
         <div
@@ -1341,7 +1342,7 @@ export default function Tree({
       row={rowOf(AGENTS)}
       name={t("agentsName")}
       said={`${t("agentsName")} — ${t("agentsUnbroughtSaid")}`}
-      glyph="robot"
+      glyph={OFFICIAL_ICONS.agents}
       glyphLook="h-[15px] w-[15px]"
       markLook={agentsPaint("unbrought")}
       look="text-faint"

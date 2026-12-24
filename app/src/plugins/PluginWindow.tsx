@@ -30,7 +30,15 @@ import TitleBar from "../ui/viewer/TitleBar";
 import WindowChrome from "../ui/WindowChrome";
 import { Zone } from "../ui/Zone";
 import { spokenAs } from "./host";
-import { FROM_WORD, leftOutNow, stoppedNow, troubleOf, warningFor, withdrawnNow } from "./keeping";
+import {
+  FROM_WORD,
+  leftOutNow,
+  stoppedNow,
+  troubleOf,
+  turnedOffNow,
+  warningFor,
+  withdrawnNow,
+} from "./keeping";
 
 interface Note {
   readonly text: string;
@@ -251,7 +259,7 @@ function Header({ kept: { row, paused }, working, onAnswer, onTurnOn }: HeaderPr
           {t("pluginPausedLook")}
         </button>
       )}
-      {(stoppedNow(row, paused) || withdrawnNow(row) || leftOut) && (
+      {(stoppedNow(row, paused) || turnedOffNow(row, paused) || withdrawnNow(row) || leftOut) && (
         <button type="button" onClick={() => onTurnOn(leftOut)} disabled={working} className={mild}>
           {t("pluginTurnOn")}
         </button>

@@ -1,5 +1,5 @@
 import { materialHere } from "./backing";
-import { PICK_UP_AND_RELAY, PLUGINS } from "./featureFlags";
+import { COMMUNITY_PLUGINS, PICK_UP_AND_RELAY, PLUGINS } from "./featureFlags";
 import { t } from "./locales";
 import { AGENTS_PLUGIN } from "./officialPlugins";
 import { anySheetWay } from "./plugins/sheets";
@@ -133,6 +133,7 @@ export const shelfOffered = (shelf: Shelf): boolean => shelf !== "folder" || AGE
 export const offered = (id: RowId): boolean => {
   if (id === "relay" && !PICK_UP_AND_RELAY) return false;
   if (id === "diaryReach" && !PLUGINS) return false;
+  if ((id === "pluginsCommunity" || id === "pluginsAdd") && !COMMUNITY_PLUGINS) return false;
   if (id === "translucent" && !(materialHere() && letsThrough(dressNow().look))) return false;
   if (id === "windowTone" && !toneOf(dressNow())) return false;
   if (id === "pluginSheets" && !anySheetWay()) return false;

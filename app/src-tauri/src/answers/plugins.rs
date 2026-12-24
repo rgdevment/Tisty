@@ -3,6 +3,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
+use tisty_core::config::COMMUNITY_PLUGINS;
+use tisty_plugin::approved::is_turned_off;
 use tisty_plugin::archive::{self, LIMITS, weighed};
 use tisty_plugin::backing::{self, Against, Backing, Backs, backs};
 use tisty_plugin::documents::{DocumentType, Maker, Mode, Rewrite};
@@ -135,6 +137,7 @@ pub struct Row {
     repository: Option<String>,
     failed: bool,
     stopped: bool,
+    turned_off: bool,
     withdrawn: Option<Withdrawn>,
     granted: Vec<Asked>,
     off: Vec<Asked>,
@@ -351,15 +354,16 @@ pub fn installed_versions(cache: &Path) -> BTreeMap<String, String> {
 }
 
 pub(crate) fn community_on(session: &Session) -> bool {
-    session.config.plugins_community.unwrap_or(false)
+    session.config.community_plugins()
 }
 
 /// Whether this start opens a plugin Tisty did not make: only then can one be the reason it fails.
 pub(crate) fn community_waits(session: &Session) -> bool {
+    let home = session.paths.plugins();
     community_on(session)
-        && installed(&session.paths.plugins())
+        && installed(&home)
             .iter()
-            .any(|record| !record.is_official())
+            .any(|record| !record.is_official() && !is_turned_off(&home, &record.id))
 }
 
 fn read_zip(at: &Path) -> std::io::Result<Result<BTreeMap<String, Vec<u8>>, Refused>> {
@@ -538,6 +542,9 @@ pub async fn plugin_look(
 ) -> Answer<Looked> {
     if !Current.frames_held_apart() {
         return Ok(spoken("unsupported"));
+    }
+    if !COMMUNITY_PLUGINS {
+        return Ok(spoken("communityOff"));
     }
     let (community, cache) = {
         let now = held(&session);
@@ -960,6 +967,7 @@ fn row_of(
             .flatten(),
         failed: launches.failed(&record.id),
         stopped: health.stopped(&record.id).is_some(),
+        turned_off: is_turned_off(cache, &record.id),
         withdrawn: health.withdrawn(record).map(|one| Withdrawn {
             reason: one.reason,
             why: one.why.clone(),
@@ -1134,7 +1142,7 @@ pub(crate) fn removed(paths: &tisty_core::Paths, record: &Installed) -> std::io:
         crate::plugin_bundled::mark_removed(cache, &record.id)?;
     }
     std::fs::remove_file(records_at(cache).join(format!("{}.json", record.id)))?;
-    // Installed again later, it starts without the mark that stopped or paused it.
+    // Installed again later, it starts without the mark that stopped it, paused it or turned it off.
     let _ = crate::plugin_health::unmarked(cache, &record.id);
     let _ = std::fs::remove_dir_all(cache.join(PACKAGES).join(&record.id));
     let _ = backing::keep(cache, &record.id, None);
@@ -1412,6 +1420,11 @@ pub fn plugin_places(session: tauri::State<'_, Mutex<Session>>) -> Answer<Places
     Ok(Places { lists, folders })
 }
 
+#[tauri::command(async)]
+pub fn plugins_met(session: tauri::State<'_, Mutex<Session>>) -> Answer<()> {
+    held(&session).keep(|config| config.plugins_met = Some(true))
+}
+
 #[tauri::command]
 pub fn plugins_community(
     on: bool,
@@ -1453,6 +1466,9 @@ fn community_turned(
     approved: &crate::plugin_bridge::Approved,
     live: Option<&crate::plugin_frame::Live>,
 ) -> Answer<Vec<String>> {
+    if on && !COMMUNITY_PLUGINS {
+        return Err(Refusal::of("communityOff"));
+    }
     // Held throughout, so a list being opened meanwhile never brings one back.
     let mut now = held(session);
     now.keep(|config| config.plugins_community = Some(on))?;

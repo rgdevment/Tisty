@@ -410,7 +410,7 @@ impl Asked<'_> {
             Mode::AppendEntries => false,
             Mode::Free | Mode::None => return Err(Refused::Unfit.into()),
         };
-        let words = body(&asked.text).map_err(|_| Fault::invalid("text"))?;
+        let words = body(&asked.text)?;
         let note = match asked.note && !dated {
             true => return Err(Fault::invalid("note")),
             false => asked.note,

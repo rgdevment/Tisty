@@ -264,9 +264,16 @@ const lastStep = () => {
   return no === null ? "gone" : no.disabled ? "writing" : "open";
 };
 
-// A first run asks for a language, a mode and agents: answered in Spanish, alone, with no agents.
+const PLUGINS_STEP = '[data-testid="welcome-plugins-next"]';
+
+// A first run asks for a language, a mode and agents: answered in Spanish, alone, with no agents. A window built with the
+// plugins on presents them before the agents.
 export const welcomed = async (browser) => {
-  for (const id of ["welcome-tongue-es", "welcome-alone", "welcome-not-now", "welcome-agents-no"]) await pressed(browser, id);
+  for (const id of ["welcome-tongue-es", "welcome-alone", "welcome-not-now"]) await pressed(browser, id);
+  const next = await browser.$(`${PLUGINS_STEP}, [data-testid="welcome-agents-no"]`);
+  await next.waitForClickable({ timeout: SLOW });
+  if (await browser.$(PLUGINS_STEP).isExisting()) await pressed(browser, "welcome-plugins-next");
+  await pressed(browser, "welcome-agents-no");
   // The last answer sows the lists before the window is free, and the guide is written after: how long each took is told.
   const asked = Date.now();
   await browser.waitUntil(async () => (await browser.execute(lastStep)) !== "open", {
