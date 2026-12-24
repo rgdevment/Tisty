@@ -1,10 +1,12 @@
 use std::sync::Mutex;
 use std::sync::atomic::Ordering;
 
+use objc2::sel;
 use tauri::menu::{AboutMetadata, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Manager, RunEvent, WebviewWindow, Wry};
 use tisty_core::witness::{self, Fact, channel};
 
+use super::pasting::asked_of_the_focus;
 use crate::platform::{Current, Lifecycle};
 use crate::to_window::ToWindow;
 use crate::viewing::{Views, docs_named, show, to_docs, told_of_edits, told_of_tasks, wanted};
@@ -64,9 +66,7 @@ fn menu_heard(app: &AppHandle, event: &MenuEvent) {
 }
 
 /// Select All acts in the window that has the focus: by the page's own steps where it listens, as the system's elsewhere.
-const CHOOSE_ALL: &str = "(() => { const own = window.tistyAllChosen; if (own) return own(); \
-const at = document.activeElement; \
-if (at && /^(INPUT|TEXTAREA)$/.test(at.tagName)) at.select(); else document.execCommand('selectAll'); })()";
+const CHOOSE_ALL: &str = include_str!("choose_all.js");
 
 fn chosen_all(app: &AppHandle) {
     let focused = app
@@ -74,7 +74,27 @@ fn chosen_all(app: &AppHandle) {
         .into_values()
         .find(|one| one.is_focused().unwrap_or(false));
     if let Some(window) = focused {
-        let _ = window.eval(CHOOSE_ALL);
+        let app = app.clone();
+        let _ = window.eval_with_callback(CHOOSE_ALL, move |said| {
+            if left_to_webkit(&said) {
+                chosen_by_webkit(&app);
+            }
+        });
+    }
+}
+
+fn left_to_webkit(said: &str) -> bool {
+    said == "true"
+}
+
+fn chosen_by_webkit(app: &AppHandle) {
+    let sent = app.run_on_main_thread(|| asked_of_the_focus(sel!(selectAll:)));
+    if let Err(e) = sent {
+        witness::warn(
+            channel::WINDOW,
+            "the menu's select all never reached the plugin",
+            &[("why", Fact::Why(e.to_string()))],
+        );
     }
 }
 
@@ -182,3 +202,7 @@ fn heard_links(app: &AppHandle, links: &[url::Url]) {
         );
     }
 }
+
+#[cfg(test)]
+#[path = "lifecycle_test.rs"]
+mod tests;

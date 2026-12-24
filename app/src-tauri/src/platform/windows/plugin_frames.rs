@@ -13,6 +13,11 @@ impl PluginFrames for Current {
         true
     }
 
+    // WebView2 asks about a frame apart from the window, and Tauri listens to the window's question alone.
+    fn frames_ask_the_window(&self) -> bool {
+        false
+    }
+
     // WebView2 serves a registered scheme behind `http://<scheme>.localhost`.
     fn scheme_origin(&self, scheme: &str) -> String {
         format!("http://{scheme}.localhost")
