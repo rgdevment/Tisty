@@ -3,8 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentDoc, NamedDoc, Place, Proposal, Said } from "../agentDocs";
 import { adopt, t } from "../locales";
-import AgentCard, { AgentButtons, AgentProposalLeft, AgentTrail } from "../ui/AgentCard";
+import AgentCard, { AgentButtons, AgentTrail } from "../ui/AgentCard";
 import { AGENTS_CHANGED } from "../ui/AgentsKeeper";
+import { ProposalLeft } from "../ui/ProposalAsk";
 import { useAgentShelf } from "../ui/useAgentCard";
 
 const ipc = vi.hoisted(() => ({
@@ -1625,7 +1626,7 @@ function Left({ doc, locked, on }: { doc: AgentDoc; locked: boolean; on: Hands }
     locked,
     ...on,
   };
-  return <AgentProposalLeft card={card} shelf={shelf} />;
+  return <ProposalLeft card={card} shelf={shelf} />;
 }
 
 describe("a proposal left waiting while Agents is off", () => {

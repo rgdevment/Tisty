@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OpenPlugin } from "../api/pluginOpened";
 import type { Filed } from "../core";
@@ -15,7 +15,12 @@ vi.mock("../desk", async (real) => ({
   useDeskActs: () => ({ papersChanged: () => {} }),
 }));
 
-const ipc = vi.hoisted(() => ({ card: null as unknown, proposed: true, asked: 0 }));
+const ipc = vi.hoisted(() => ({
+  card: null as unknown,
+  proposed: true,
+  asked: 0,
+  settled: [] as string[],
+}));
 
 vi.mock("../featureFlags", async (real) => ({
   ...(await real<typeof import("../featureFlags")>()),
@@ -39,58 +44,61 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({
 }));
 
 vi.mock("@tauri-apps/api/core", async () => ({
-  invoke: (await import("./opened")).opening((cmd: string) => {
-    switch (cmd) {
-      case "plugin_card":
-        ipc.asked += 1;
-        return Promise.resolve(ipc.card);
-      case "doc_read":
-        return Promise.resolve(RULE);
-      case "doc_backable":
-        return Promise.resolve(false);
-      case "capture_known":
-        return Promise.resolve({ lists: [], tags: [] });
-      case "read":
-        return Promise.resolve({ title: "", tags: [], spans: [], offers: [] });
-      case "agent_hook_look_wsl":
-        return Promise.resolve([]);
-      case "agent_doc":
-        return Promise.resolve({
-          kind: "rule",
-          level: "claude",
-          named: "Claude",
-          name: "CLAUDE.md",
-          label: "Reglas",
-          code: false,
-          folderOff: false,
-          here: "applied",
-          print: "p1",
-          proposal: ipc.proposed
-            ? {
-                print: "q1",
-                via: "Claude Code",
-                at: "2026-11-19T10:42:00Z",
-                stale: false,
-                unfit: null,
-                against: null,
-                signals: [],
-                lines: [{ side: "file", text: "Tests always." }],
-              }
-            : null,
-          called: { title: "CLAUDE.md", of: { is: "mine" } },
-          rivals: [],
-          places: [],
-          own: { about: null, fields: [], raw: null },
-          missed: [],
-          unasked: [],
-          absent: [],
-          copyTo: [],
-          clipboard: false,
-        });
-      default:
-        return Promise.resolve(null);
-    }
-  }),
+  invoke: (await import("./opened")).opening(
+    (cmd: string, { asked }: { asked?: { do: string } } = {}) => {
+      switch (cmd) {
+        case "plugin_card":
+          ipc.asked += 1;
+          return Promise.resolve(ipc.card);
+        case "doc_read":
+          return Promise.resolve(RULE);
+        case "doc_backable":
+          return Promise.resolve(false);
+        case "capture_known":
+          return Promise.resolve({ lists: [], tags: [] });
+        case "read":
+          return Promise.resolve({ title: "", tags: [], spans: [], offers: [] });
+        case "agent_hook_look_wsl":
+          return Promise.resolve([]);
+        case "agent_doc":
+          if (asked?.do) ipc.settled.push(asked.do);
+          return Promise.resolve({
+            kind: "rule",
+            level: "claude",
+            named: "Claude",
+            name: "CLAUDE.md",
+            label: "Reglas",
+            code: false,
+            folderOff: false,
+            here: "applied",
+            print: "p1",
+            proposal: ipc.proposed
+              ? {
+                  print: "q1",
+                  via: "Claude Code",
+                  at: "2026-11-19T10:42:00Z",
+                  stale: false,
+                  unfit: null,
+                  against: null,
+                  signals: [],
+                  lines: [{ side: "file", text: "Tests always." }],
+                }
+              : null,
+            called: { title: "CLAUDE.md", of: { is: "mine" } },
+            rivals: [],
+            places: [],
+            own: { about: null, fields: [], raw: null },
+            missed: [],
+            unasked: [],
+            absent: [],
+            copyTo: [],
+            clipboard: false,
+          });
+        default:
+          return Promise.resolve(null);
+      }
+    },
+  ),
 }));
 
 vi.mock("../ui/Sheet", () => ({
@@ -115,6 +123,7 @@ beforeEach(() => {
   ipc.card = null;
   ipc.proposed = true;
   ipc.asked = 0;
+  ipc.settled = [];
   tellWent(["agents"]);
 });
 afterEach(() => {
@@ -160,6 +169,58 @@ describe("an agent's document with a proposal while Agents is off", () => {
     expect(screen.getByRole("region", proposal)).toBeTruthy();
     expect(screen.queryByText(t("agentProposalsOff"))).toBeNull();
   });
+});
+
+describe("an agent's document with a proposal, whatever becomes of the plugins", () => {
+  const signed = { plugin: "board", card: "file", entry: "card.html", official: false };
+  const official: OpenPlugin = {
+    ...board,
+    id: "agents",
+    name: "Agents",
+    provenance: "reviewedToChangeTisty",
+  };
+  const states: [string, readonly "agents"[], OpenPlugin[], unknown][] = [
+    ["Agents turned off or removed", ["agents"], [], null],
+    ["Agents stopped, and no other plugin", [], [], null],
+    [
+      "Agents running, and its card",
+      [],
+      [official],
+      { ...signed, plugin: "agents", official: true },
+    ],
+    ["Agents running, and Tisty chosen", [], [official], null],
+    ["Agents off, and another plugin showing the folder", ["agents"], [board], signed],
+    ["Agents stopped, and another plugin showing the folder", [], [board], signed],
+  ];
+
+  it.each(states)(
+    "is approved and discarded by the person with %s",
+    async (_, went, open, card) => {
+      ipc.card = card;
+      tellWent(went);
+      setOpen(open);
+      render(docs());
+      const region = await screen.findByRole(
+        "region",
+        { name: t("agentProposalLabel") },
+        { timeout: 3000 },
+      );
+      expect(region.closest("[data-card]")).toBeNull();
+
+      await act(async () =>
+        within(region)
+          .getByRole("button", { name: t("agentApproveChange") })
+          .click(),
+      );
+      await waitFor(() => expect(ipc.settled).toEqual(["approve"]));
+      await act(async () =>
+        within(region)
+          .getByRole("button", { name: t("agentDiscardChange") })
+          .click(),
+      );
+      await waitFor(() => expect(ipc.settled).toEqual(["approve", "discard"]));
+    },
+  );
 });
 
 describe("the card of another plugin over an agent's document while Agents is off", () => {

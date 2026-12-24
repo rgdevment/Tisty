@@ -21,6 +21,7 @@ const ipc = vi.hoisted(() => ({
   copied: [] as unknown[],
   refusal: null as unknown,
   card: null as unknown,
+  ways: [] as unknown[],
   // Rust tells each place from the home folder.
   told: (at: string) => at.replace("/home/me", "{home}"),
   hold: undefined as Promise<void> | undefined,
@@ -54,6 +55,7 @@ vi.mock("@tauri-apps/api/core", () => ({
     }
     if (cmd === "plugin_card_place")
       return args?.among.find((one) => ipc.told(one) === args.at) ?? null;
+    if (cmd === "plugin_sheet_ways") return ipc.ways;
     if (cmd !== "plugin_card") return null;
     await ipc.hold;
     return ipc.card;
@@ -399,11 +401,7 @@ describe("the card of a plugin over an agents document", () => {
   });
 
   const folderWay = async (plugin: string | undefined) => {
-    ipc.replies = {
-      plugin_sheet_ways: async () => [
-        { kind: FOLDER, plugin, plain: plugin === undefined, others: [], fresh: [] },
-      ],
-    };
+    ipc.ways = [{ kind: FOLDER, plugin, plain: plugin === undefined, others: [], fresh: [] }];
     await act(() => seeWays([official()]));
   };
 
@@ -430,6 +428,7 @@ describe("the card of a plugin over an agents document", () => {
       known = done;
     });
     ipc.card = null;
+  ipc.ways = [];
     render(<Shown />);
     expect(facts()).toBeNull();
 
