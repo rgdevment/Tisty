@@ -30,24 +30,31 @@ const rest = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 /** Keeps on this computer what is written and not sent. */
 export function drafts(screen: Screen): Drafts {
-  let known: Draft = null;
+  // Nothing is written over what was kept until it was read once.
+  let known: Draft | undefined;
   let last: Promise<void> = Promise.resolve();
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const read = async () => {
     if (screen.isSending()) return;
-    const kept = await call("store.get", { key: KEY }).then(
-      ({ value }) => asDraft(value),
-      () => known,
-    );
+    const { value } = await call("store.get", { key: KEY });
+    const kept = asDraft(value);
+    // An entry sent meanwhile stays in the box until it is known what became of it, and so does what was found.
+    if (screen.isSending()) {
+      if (known !== undefined && !isSame(kept, known)) known = undefined;
+      return;
+    }
     const mine = screen.now();
-    const next = woven(known, kept, mine);
+    const next = woven(known ?? null, kept, mine);
     known = kept;
     if (!isSame(next, mine)) screen.show(next);
   };
   const write = async () => {
-    const mine = screen.now();
+    let mine = screen.now();
     try {
+      if (known === undefined) await read();
+      if (known === undefined) return;
+      mine = screen.now();
       if (!isSame(mine, known)) {
         await (mine
           ? call("store.set", { key: KEY, value: mine })
@@ -59,6 +66,7 @@ export function drafts(screen: Screen): Drafts {
       screen.tell(mine && why);
     }
   };
+  const look = () => read().catch(() => undefined);
   // One at a time: a reading that ended after a later writing would bring back older words.
   const inTurn = (work: () => Promise<void>) => {
     last = last.then(work);
@@ -69,11 +77,11 @@ export function drafts(screen: Screen): Drafts {
     return inTurn(write);
   };
   return {
-    look: () => inTurn(read),
+    look: () => inTurn(look),
     soon() {
       clearTimeout(timer);
       timer = setTimeout(() => {
-        void inTurn(read);
+        void inTurn(look);
         void now();
       }, PAUSE_MS);
     },

@@ -178,7 +178,7 @@ for (const [why, said] of [
 test("without the place to keep it, the diary is written as ever and says nothing of it", async (t) => {
   const { mine, frame, text, send, trouble } = await sheet(t, { without: ["store.own"] });
   await text.fill("Rain");
-  await eventually(() => asked(mine, "store.set").length > 0, "it is tried");
+  await eventually(() => asked(mine, "store.get").length > 1, "it is tried");
   await frame.waitForTimeout(100);
   assert.equal(await trouble.isHidden(), true);
   await send.click();
@@ -201,4 +201,59 @@ test("a draft that could not be forgotten is not said to be lost, since the box 
   await eventually(() => asked(mine, "store.delete").length > 0, "it is tried");
   await frame.waitForTimeout(100);
   assert.equal(await trouble.isHidden(), true);
+});
+
+test("a draft that may not be kept is not nagged about", async (t) => {
+  const { mine, frame, text, trouble } = await diary(t, place(), {
+    "store.set": refuses("denied"),
+  });
+  await text.fill("Rain");
+  await eventually(() => asked(mine, "store.set").length > 0, "it is tried");
+  await frame.waitForTimeout(100);
+  assert.equal(await trouble.isHidden(), true);
+});
+
+test("a draft that could not be read is never written over, and comes back once it can", async (t) => {
+  const mine = place({ text: "Yesterday", note: false });
+  let refusing = true;
+  const { frame, text, trouble, draft } = await diary(t, mine, {
+    "store.get": (asks: { key: string }) =>
+      refusing ? refuses("failed")() : mine.answers["store.get"](asks),
+  });
+  await text.fill("Rain");
+  await turn(frame, "blur");
+  await trouble.filter({ hasText: words.draftLost }).waitFor();
+  assert.equal(draft(), "Yesterday");
+
+  refusing = false;
+  await turn(frame, "blur");
+  await shows({ text }, "Yesterday\nRain");
+  await eventually(() => draft() === "Yesterday\nRain", "both are kept");
+  assert.equal(await trouble.isHidden(), true);
+});
+
+test("a draft found while an entry goes never takes the place of the entry", async (t) => {
+  const mine = place();
+  const old = { text: "Old", note: false };
+  const read = Promise.withResolvers<{ value: unknown }>();
+  const entry = Promise.withResolvers<void>();
+  let late = false;
+  const page = await diary(t, mine, {
+    "store.get": (asks: { key: string }) => (late ? read.promise : mine.answers["store.get"](asks)),
+    "docs.addEntry": () => entry.promise.then(refuses("failed")),
+  });
+  await eventually(() => asked(page.mine, "store.get").length > 0, "it is read");
+  late = true;
+  mine.has.set("draft", old);
+  await turn(page.frame, "focus");
+  await page.text.fill("Rain");
+  await page.send.click();
+  read.resolve({ value: old });
+  await page.frame.waitForTimeout(200);
+  assert.equal(await page.text.inputValue(), "Rain");
+
+  entry.resolve();
+  await page.trouble.filter({ hasText: words.lost }).waitFor();
+  await shows(page, "Old\nRain");
+  await eventually(() => page.draft() === "Old\nRain", "both are kept");
 });
