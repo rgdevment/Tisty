@@ -5,18 +5,27 @@ const LATELY_MS = 250;
 const KNOWN_WITHIN_MS = 30;
 // A frame busy when it was pressed says so late, once the keys went back.
 const PRESSED_LATE_MS = 2_000;
+// Whoever enters with a screen reader tries again at a person's pace, and a page that takes the keys, at its own.
+const HURRIED_MS = 1_000;
 const INSISTS_AT = 3;
-const INSISTING_MS = 10_000;
+const HURRYING_MS = 10_000;
+const BACKS_AT_MOST = 10;
+const A_MINUTE_MS = 60_000;
 const WRITTEN_IN = "input, textarea, [contenteditable]:not([contenteditable='false'])";
 
 const NEVER = Number.NEGATIVE_INFINITY;
 const lately = (at: number, ms = LATELY_MS) => performance.now() - at < ms;
 
+interface Back {
+  readonly at: number;
+  readonly hurried: boolean;
+}
+
 interface Guard {
+  readonly trusted: boolean;
   readonly onInsisted: () => void;
-  readonly backs: number[];
+  readonly backs: Back[];
   pressedAt: number;
-  backAt: number;
 }
 
 const guards = new Map<Element, Guard>();
@@ -50,8 +59,8 @@ const settles = (at: Element | null) => {
   placedAt = performance.now();
 };
 
-const meant = ({ pressedAt }: Guard) =>
-  (pressedAt > placedAt && lately(pressedAt)) || lately(walkedAt) || !written(place);
+const meant = ({ trusted, pressedAt }: Guard) =>
+  trusted || (pressedAt > placedAt && lately(pressedAt)) || lately(walkedAt) || !written(place);
 
 /** Gives the keys to something because Tisty means to. */
 export const givesTheKeys = (to: HTMLElement) => {
@@ -59,17 +68,23 @@ export const givesTheKeys = (to: HTMLElement) => {
   settles(to);
 };
 
-const judged = (frame: Element, guard: Guard) => {
+const insists = (backs: readonly Back[]) =>
+  backs.length > BACKS_AT_MOST ||
+  backs.filter(({ at, hurried }) => hurried && lately(at, HURRYING_MS)).length >= INSISTS_AT;
+
+const judged = (frame: Element, guard: Guard, came: number) => {
   judging = undefined;
   if (innermost(document) !== frame) return looks();
   if (meant(guard) || !written(place)) return settles(frame);
-  const now = performance.now();
   const { backs } = guard;
-  while (backs.length && now - backs[0] > INSISTING_MS) backs.shift();
-  backs.push(now);
-  guard.backAt = now;
+  while (backs.length && !lately(backs[0].at, A_MINUTE_MS)) backs.shift();
+  const last = backs[backs.length - 1];
+  backs.push({
+    at: performance.now(),
+    hurried: last !== undefined && came - last.at < HURRIED_MS,
+  });
   givesTheKeys(place);
-  if (backs.length >= INSISTS_AT) guard.onInsisted();
+  if (insists(backs)) guard.onInsisted();
 };
 
 const looks = () => {
@@ -86,7 +101,7 @@ const looks = () => {
   if (!guard || now === place || meant(guard)) return settles(now);
   if (judging?.frame === now) return;
   clearTimeout(judging?.timer);
-  judging = { frame: now, timer: setTimeout(judged, ON_ITS_WAY_MS, now, guard) };
+  judging = { frame: now, timer: setTimeout(judged, ON_ITS_WAY_MS, now, guard, performance.now()) };
 };
 
 /** The person went on to the next stop with the Tab key, in a frame that hears its own keys. */
@@ -96,8 +111,8 @@ export const walks = () => {
 
 const pressedOn = (frame: Element, guard: Guard) => {
   guard.pressedAt = performance.now();
-  if (!lately(guard.backAt, PRESSED_LATE_MS)) return;
-  guard.backAt = NEVER;
+  const last = guard.backs[guard.backs.length - 1];
+  if (!last || !lately(last.at, PRESSED_LATE_MS)) return;
   guard.backs.pop();
   givesTheKeys(frame as HTMLElement);
 };
@@ -128,9 +143,14 @@ export interface KeysKept {
 }
 
 // WebKit lets any frame take the focus, and Chromium one that was just pressed: a page that did so by itself would read
-// what the person goes on writing elsewhere. So it goes back, unless they pressed, walked there or Tisty gave it.
-export function keysKept(frame: HTMLIFrameElement, onInsisted: () => void): KeysKept {
-  const guard: Guard = { onInsisted, backs: [], pressedAt: NEVER, backAt: NEVER };
+// what the person goes on writing elsewhere. So it goes back, unless they pressed, walked there or Tisty gave it. One of
+// Tisty's own is trusted with it: a screen reader takes the focus into a frame just as such a page does.
+export function keysKept(
+  frame: HTMLIFrameElement,
+  trusted: boolean,
+  onInsisted: () => void,
+): KeysKept {
+  const guard: Guard = { trusted, onInsisted, backs: [], pressedAt: NEVER };
   guards.set(frame, guard);
   watches(frame.ownerDocument);
   looks();

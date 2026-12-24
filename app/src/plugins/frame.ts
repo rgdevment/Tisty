@@ -1,4 +1,4 @@
-import type { CardTold, Hello, PageKind, SheetTold } from "tisty-api";
+import type { CardTold, Hello, OpenPlugin, PageKind, SheetTold } from "tisty-api";
 import { platform } from "tisty-platform";
 import { API_VERSION } from "./api";
 import { BRIDGE_VERSION, type Bridge, openBridge, type Wiring } from "./bridge";
@@ -6,7 +6,8 @@ import { kindsOf } from "./events";
 import { failed, held, watched } from "./health";
 import { theHall } from "./hearing";
 import { holdsClicks } from "./heldClick";
-import { ownPlace } from "./homes";
+import { isTistys, ownPlace } from "./homes";
+import { openPlugins } from "./host";
 import { hearsKeys } from "./keyed";
 import { keysKept, walks } from "./keysKept";
 import { follows, onChange, tellsLacking } from "./lacking";
@@ -56,6 +57,8 @@ export function mountPlugin(
     near?: string;
     sheet?: SheetTold;
     card?: CardTold;
+    /** Who it is, in a window that holds no list of the open ones. */
+    from?: OpenPlugin;
   },
   wiring: Wiring,
   lookFrom: HTMLElement = document.documentElement,
@@ -153,7 +156,8 @@ export function mountPlugin(
     frame.contentWindow?.postMessage(hello, "*", [channel.port2]); // NOSONAR
   });
 
-  const keys = keysKept(frame, () => {
+  const from = plugin.from ?? openPlugins().find((one) => one.id === plugin.id);
+  const keys = keysKept(frame, isTistys(from), () => {
     void failed(plugin.id, "flooded");
     bridge.stop();
   });

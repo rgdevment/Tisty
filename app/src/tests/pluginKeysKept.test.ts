@@ -12,9 +12,9 @@ const sealed = (into: Element = document.body) => {
   Object.defineProperty(frame, "contentDocument", { get: () => null });
   return frame;
 };
-const guarded = (into?: Element) => {
+const guarded = (into?: Element, trusted = false) => {
   const frame = sealed(into);
-  const keys = kept.keysKept(frame, insisted);
+  const keys = kept.keysKept(frame, trusted, insisted);
   stops.push(keys.stop);
   return { frame, keys };
 };
@@ -210,14 +210,24 @@ describe("a frame that takes the keys by itself", () => {
 
     passed(1_500);
     one.keys.pressed();
+
+    expect(has()).toBe(one.frame);
+  });
+
+  it("is not counted as hurrying for the time whose press was told late", () => {
+    const one = guarded();
+    const field = writing();
+    takes(one);
+    one.keys.pressed();
     expect(has()).toBe(one.frame);
 
-    for (let turn = 0; turn < 2; turn += 1) {
+    for (let turn = 0; turn < 3; turn += 1) {
       field.focus();
-      passed(300);
+      passed(10);
       takes(one);
       expect(has()).toBe(field);
     }
+
     expect(insisted).not.toHaveBeenCalled();
   });
 
@@ -244,29 +254,101 @@ describe("a frame that takes the keys by itself", () => {
     expect(has()).toBe(other);
   });
 
-  it("is told on once when it takes them a third time within ten seconds", () => {
+  const times = (one: ReturnType<typeof guarded>, many: number, apart: number) => {
+    for (let turn = 0; turn < many; turn += 1) {
+      passed(apart);
+      takes(one);
+    }
+  };
+
+  it("is told on once when it hurries back a third time, within a second each", () => {
     const one = guarded();
     writing();
 
-    takes(one);
-    takes(one);
+    times(one, 3, 999);
     expect(insisted).not.toHaveBeenCalled();
-    takes(one);
+    times(one, 1, 999);
 
     expect(insisted).toHaveBeenCalledOnce();
   });
 
-  it("is not told on when the times are far apart", () => {
+  it("is not told on for hurrying when it lets a second pass each time", () => {
     const one = guarded();
     const field = writing();
 
-    for (let turn = 0; turn < 4; turn += 1) {
-      takes(one);
-      passed(6_000);
-    }
+    times(one, 6, 1_000);
 
     expect(has()).toBe(field);
     expect(insisted).not.toHaveBeenCalled();
+  });
+
+  it("is not told on when its hurried times are more than ten seconds apart", () => {
+    const one = guarded();
+    writing();
+
+    for (let round = 0; round < 3; round += 1) {
+      times(one, 1, 11_000);
+      times(one, 1, 10);
+    }
+
+    expect(insisted).not.toHaveBeenCalled();
+  });
+
+  it("is given the keys back ten times in a minute at a slow pace, and told on the eleventh", () => {
+    const one = guarded();
+    const field = writing();
+
+    times(one, 10, 1_500);
+    expect(insisted).not.toHaveBeenCalled();
+    times(one, 1, 1_500);
+
+    expect(has()).toBe(field);
+    expect(insisted).toHaveBeenCalledOnce();
+  });
+
+  it("is never told on at a pace that stays under ten a minute", () => {
+    const one = guarded();
+    const field = writing();
+
+    times(one, 25, 7_000);
+
+    expect(has()).toBe(field);
+    expect(insisted).not.toHaveBeenCalled();
+  });
+
+  it("has one time less against it for a press told late", () => {
+    const one = guarded();
+    const field = writing();
+    times(one, 10, 1_500);
+
+    one.keys.pressed();
+    field.focus();
+    times(one, 1, 1_500);
+
+    expect(has()).toBe(field);
+    expect(insisted).not.toHaveBeenCalled();
+  });
+
+  it("keeps them always when it is one of Tisty's own", () => {
+    const one = guarded(undefined, true);
+    writing();
+
+    takes(one);
+
+    expect(has()).toBe(one.frame);
+    expect(insisted).not.toHaveBeenCalled();
+  });
+
+  it("gives them back to one of Tisty's own when it takes them from it", () => {
+    const ours = guarded(undefined, true);
+    const theirs = guarded();
+    writing();
+    takes(ours);
+    passed(10);
+
+    takes(theirs);
+
+    expect(has()).toBe(ours.frame);
   });
 
   it.each([

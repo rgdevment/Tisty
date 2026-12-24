@@ -1,3 +1,4 @@
+import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api/events", () => ({ onTold: vi.fn(async () => () => undefined) }));
@@ -11,6 +12,7 @@ vi.mock("../featureFlags", () => ({ PLUGINS: true }));
 
 import { pluginFailed, pluginsHear } from "../api/plugins";
 import { mountPlugin, type PluginFrame } from "../plugins/frame";
+import { setOpen } from "../plugins/host";
 import { ACTED, KEYS_SAID, PRESSED, STEPPED, TURNED } from "../plugins/keyed";
 
 const mounted: PluginFrame[] = [];
@@ -170,12 +172,49 @@ describe("a frame that takes the keys the person did not give it", () => {
 
     await takes(one.frame, say);
     await takes(one.frame, say);
+    await takes(one.frame, say);
     expect(document.activeElement).toBe(field);
     expect(one.bridge.stopped).toBe(false);
     await takes(one.frame, say);
 
     expect(one.bridge.stopped).toBe(true);
     expect(told).toHaveBeenCalledExactlyOnceWith("kanban-board", "flooded");
+  });
+
+  const tistys = {
+    id: "kanban-board",
+    name: "Kanban",
+    granted: [],
+    provenance: "reviewedToChangeTisty",
+    together: true,
+  } as unknown as OpenPlugin;
+
+  it.each([
+    ["one of Tisty's own in the open list keeps them", [tistys], undefined, true],
+    ["one of Tisty's own told by whoever mounts it keeps them", [], tistys, true],
+    [
+      "a community one in the open list does not",
+      [{ ...tistys, together: false }],
+      undefined,
+      false,
+    ],
+  ])("is watched by who it is: %s", async (_who, open, from, keeps) => {
+    setOpen(open as OpenPlugin[]);
+    const into = document.createElement("div");
+    document.body.append(into);
+    const one = mountPlugin(
+      into,
+      { id: "kanban-board", page: "main", ...(from ? { from } : {}) },
+      { methods: {}, grants: new Map() },
+    );
+    mounted.push(one);
+    const say = keyed(one.frame);
+    const field = writing();
+
+    await takes(one.frame, say);
+    setOpen(null);
+
+    expect(document.activeElement).toBe(keeps ? one.frame : field);
   });
 
   it("keeps them when its page says the person walked there with Tab", async () => {

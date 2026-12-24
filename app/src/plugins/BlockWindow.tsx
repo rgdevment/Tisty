@@ -212,7 +212,7 @@ export default function BlockWindow({ shown }: Readonly<{ shown: BlockShowing }>
     void forgetItems(plugin.id);
     const frame = mountPlugin(
       room.current,
-      { id: plugin.id, page: "block-window", entry: shown.window },
+      { id: plugin.id, page: "block-window", entry: shown.window, from: plugin },
       {
         methods,
         grants: grantsOf(plugin),

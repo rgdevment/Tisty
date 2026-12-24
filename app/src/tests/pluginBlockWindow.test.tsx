@@ -182,6 +182,7 @@ describe("BlockWindow", () => {
       id: "charts",
       page: "block-window",
       entry: "window.html",
+      from: expect.objectContaining({ id: "charts" }),
     });
     expect([...mounts[0].wiring.grants.keys()]).toEqual(["ui.blocks", "blocks.write"]);
   });
