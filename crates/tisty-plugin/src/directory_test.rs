@@ -1,5 +1,5 @@
 use super::*;
-use crate::samples::{ISSUED, SAMPLES, UNTIL, entry, index, list, sample};
+use crate::samples::{ISSUED, SAMPLES, UNTIL, entry, index, list, release, sample};
 
 fn directory(issued: u64, entries: Vec<Entry>) -> Directory {
     Directory {
@@ -40,6 +40,262 @@ fn refused_entry(changed: impl FnOnce(&mut Entry)) -> Fault {
     opened_with(vec![one]).unwrap_err()
 }
 
+fn refused_release(changed: impl FnOnce(&mut Release)) -> Fault {
+    refused_entry(|one| changed(&mut one.versions[0]))
+}
+
+fn with_versions(all: impl IntoIterator<Item = Release>) -> Entry {
+    Entry {
+        versions: all.into_iter().collect(),
+        ..entry("kanban-board")
+    }
+}
+
+fn at(version: &str, system: Platform) -> crate::runs::Here {
+    crate::runs::Here {
+        version: Version::parse(version).unwrap(),
+        system: Some(system),
+    }
+}
+
+fn windows() -> crate::runs::Here {
+    at("1.61.0", Platform::Windows)
+}
+
+type Changed = fn(&mut Release);
+type Offered = (String, Option<(String, Back)>);
+
+fn offers(directory: &Directory, here: &crate::runs::Here) -> Result<Offered, Refusal> {
+    match directory.offer(&directory.entries[0], here).unwrap() {
+        Offer::Release { release, newer } => Ok((
+            release.version.clone(),
+            newer.map(|one| (one.version, one.why)),
+        )),
+        Offer::None { why, .. } => Err(why),
+    }
+}
+
+fn offer_of(all: Vec<Release>, here: &crate::runs::Here) -> Result<Offered, Refusal> {
+    offers(&opened_with(vec![with_versions(all)]).unwrap(), here)
+}
+
+fn needing(version: &str, changed: impl FnOnce(&mut Release)) -> Release {
+    let mut one = release(version);
+    changed(&mut one);
+    one
+}
+
+#[test]
+fn the_newest_version_that_opens_is_offered_whatever_the_order_they_come_in() {
+    let all = ["1.9.0", "1.10.0", "1.2.0"].map(release).to_vec();
+
+    assert_eq!(offer_of(all, &windows()), Ok(("1.10.0".to_owned(), None)));
+}
+
+#[test]
+fn an_older_version_is_offered_when_the_newest_needs_what_this_computer_lacks_and_says_what() {
+    let lacking: [(Changed, Refusal); 7] = [
+        (
+            |one| one.tisty = ">=1.62.0".to_owned(),
+            Refusal::OtherTisty("1.62.0".to_owned()),
+        ),
+        (
+            |one| one.api = "2.0.0".to_owned(),
+            Refusal::ApiAhead(Version::new(2, 0, 0)),
+        ),
+        (
+            |one| one.platforms = vec!["macos".to_owned()],
+            Refusal::OtherSystem("macOS".to_owned()),
+        ),
+        (
+            |one| one.platforms = vec!["android".to_owned()],
+            Refusal::OtherSystem("android".to_owned()),
+        ),
+        (
+            |one| one.platforms = ["windows", "android"].map(str::to_owned).to_vec(),
+            Refusal::BadField("platforms"),
+        ),
+        (
+            |one| one.permissions = asking("made.up"),
+            Refusal::UnknownPermission("made.up".to_owned()),
+        ),
+        (
+            |one| {
+                one.permissions = vec![Shown {
+                    id: "editor.inside".to_owned(),
+                    required: true,
+                }]
+            },
+            Refusal::NotYet("editor.inside".to_owned()),
+        ),
+    ];
+    for (changed, why) in lacking {
+        let all = vec![needing("2.0.0", changed), release("1.0.0")];
+
+        assert_eq!(
+            offer_of(all, &windows()),
+            Ok((
+                "1.0.0".to_owned(),
+                Some(("2.0.0".to_owned(), Back::Refused(why.clone())))
+            ))
+        );
+        assert_eq!(
+            offer_of(vec![needing("2.0.0", changed)], &windows()),
+            Err(why)
+        );
+    }
+}
+
+#[test]
+fn a_version_that_says_what_it_needs_in_a_way_of_a_later_tisty_is_only_not_offered() {
+    let later: [fn(&mut Release); 3] = [
+        |one| one.tisty = ">=1.62.0, <3".to_owned(),
+        |one| one.tisty = "whatever comes".to_owned(),
+        |one| one.api = "two".to_owned(),
+    ];
+    for changed in later {
+        let (version, newer) = offer_of(
+            vec![needing("2.0.0", changed), release("1.0.0")],
+            &windows(),
+        )
+        .unwrap();
+
+        assert_eq!(version, "1.0.0");
+        assert_eq!(newer.unwrap().0, "2.0.0");
+    }
+}
+
+#[test]
+fn a_permission_tisty_does_not_serve_yet_keeps_a_version_back_even_as_optional() {
+    let optional = |one: &mut Release| {
+        one.permissions = vec![Shown {
+            id: "editor.inside".to_owned(),
+            required: false,
+        }]
+    };
+
+    let all = vec![needing("2.0.0", optional), release("1.0.0")];
+    let (version, newer) = offer_of(all, &windows()).unwrap();
+    assert_eq!(version, "1.0.0");
+    assert!(newer.is_some());
+}
+
+#[test]
+fn a_trial_version_is_offered_only_where_no_finished_one_opens() {
+    let elsewhere = |one: &mut Release| one.platforms = vec!["macos".to_owned()];
+    let offered = |all| offer_of(all, &windows());
+
+    assert_eq!(
+        offered(vec![release("1.1.0-beta.1"), release("1.0.0")]),
+        Ok(("1.0.0".to_owned(), None))
+    );
+    assert_eq!(
+        offered(vec![release("1.1.0-beta.1"), needing("1.0.0", elsewhere)]),
+        Ok(("1.1.0-beta.1".to_owned(), None))
+    );
+    assert_eq!(
+        offered(vec![release("1.1.0-beta.1"), needing("1.1.0", elsewhere)]),
+        Ok((
+            "1.1.0-beta.1".to_owned(),
+            Some((
+                "1.1.0".to_owned(),
+                Back::Refused(Refusal::OtherSystem("macOS".to_owned()))
+            ))
+        ))
+    );
+}
+
+#[test]
+fn a_withdrawal_holds_for_its_version_however_it_was_built() {
+    let opened = opened_without(
+        vec![with_versions(["1.0.0", "2.0.0+5"].map(release))],
+        vec![gone("kanban-board", &["2.0.0"])],
+    )
+    .unwrap();
+
+    assert_eq!(offers(&opened, &windows()).unwrap().0, "1.0.0");
+    assert!(opened.pauses("kanban-board", "2.0.0+7").is_some());
+    assert!(opened.pauses("kanban-board", "2.0.1").is_none());
+}
+
+#[test]
+fn a_mac_is_offered_the_last_version_that_ran_on_one() {
+    let only_windows = |one: &mut Release| one.platforms = vec!["windows".to_owned()];
+    let all = || vec![needing("2.0.0", only_windows), release("1.0.0")];
+
+    let (on_a_mac, _) = offer_of(all(), &at("1.61.0", Platform::Macos)).unwrap();
+    let (on_windows, _) = offer_of(all(), &windows()).unwrap();
+
+    assert_eq!((on_a_mac.as_str(), on_windows.as_str()), ("1.0.0", "2.0.0"));
+}
+
+#[test]
+fn a_withdrawn_version_is_never_offered_and_the_one_before_it_is() {
+    let all = || vec![with_versions(["1.0.0", "2.0.0"].map(release))];
+    let said = |withdrawn| offers(&opened_without(all(), withdrawn).unwrap(), &windows());
+    let behind = |version: &str| {
+        Ok((
+            "1.0.0".to_owned(),
+            Some((version.to_owned(), Back::Withdrawn)),
+        ))
+    };
+
+    assert_eq!(
+        said(vec![gone("kanban-board", &["2.0.0"])]),
+        behind("2.0.0")
+    );
+    assert_eq!(
+        said(vec![gone("kanban-board", &["2.0.0", "3.0.0"])]),
+        behind("3.0.0")
+    );
+    assert_eq!(
+        said(vec![gone("kanban-board", &["1.0.0"])]),
+        Ok(("2.0.0".to_owned(), None))
+    );
+    assert_eq!(
+        said(vec![gone("daily-notes", &["2.0.0"])]),
+        Ok(("2.0.0".to_owned(), None))
+    );
+}
+
+#[test]
+fn one_with_every_version_withdrawn_is_left_out() {
+    for versions in [&["1.0.0", "2.0.0"][..], &["*"]] {
+        let all = vec![with_versions(["1.0.0", "2.0.0"].map(release))];
+
+        let opened = opened_without(all, vec![gone("kanban-board", versions)]).unwrap();
+
+        assert_eq!(opened.entries, Vec::new());
+    }
+}
+
+#[test]
+fn an_entry_brings_from_one_to_ten_versions_and_none_twice() {
+    let many = |most: u64| with_versions((0..most).map(|n| release(&format!("1.{n}.0"))));
+    let refused = |one| matches!(opened_with(vec![one]), Err(Fault::BadEntry(_)));
+
+    assert!(opened_with(vec![many(10)]).is_ok());
+    assert!(refused(many(11)));
+    assert!(refused(many(0)));
+    assert!(refused(with_versions(["1.0.0", "1.0.0"].map(release))));
+    assert!(refused(with_versions(["1.0.0+a", "1.0.0+b"].map(release))));
+}
+
+#[test]
+fn a_version_with_no_place_to_run_or_with_words_too_long_to_show_is_refused() {
+    let broken: [fn(&mut Release); 6] = [
+        |one| one.platforms = Vec::new(),
+        |one| one.platforms = vec!["windows".to_owned(); MOST_PLATFORMS + 1],
+        |one| one.platforms = vec!["a".repeat(LONGEST_NEED + 1)],
+        |one| one.tisty = String::new(),
+        |one| one.api = "1".repeat(LONGEST_NEED + 1),
+        |one| one.print = "B".repeat(64),
+    ];
+    for changed in broken {
+        assert!(matches!(refused_release(changed), Fault::BadEntry(_)));
+    }
+}
+
 #[test]
 fn an_empty_directory_opens() {
     assert_eq!(opened_with(Vec::new()).unwrap().entries, Vec::new());
@@ -75,7 +331,7 @@ fn an_entry_with_a_bad_id_is_refused() {
 #[test]
 fn an_entry_with_a_bad_version_is_refused() {
     assert!(matches!(
-        refused_entry(|one| one.version = "one".to_owned()),
+        refused_release(|one| one.version = "one".to_owned()),
         Fault::BadEntry(_)
     ));
 }
@@ -91,7 +347,7 @@ fn an_entry_with_a_blank_name_is_refused() {
 #[test]
 fn an_entry_whose_zip_is_not_https_is_refused() {
     assert!(matches!(
-        refused_entry(|one| one.zip = "http://example.com/a.zip".to_owned()),
+        refused_release(|one| one.zip = "http://example.com/a.zip".to_owned()),
         Fault::BadEntry(_)
     ));
 }
@@ -99,7 +355,7 @@ fn an_entry_whose_zip_is_not_https_is_refused() {
 #[test]
 fn an_entry_whose_zip_names_a_port_is_refused() {
     assert!(matches!(
-        refused_entry(|one| one.zip = "https://example.com:8443/a.zip".to_owned()),
+        refused_release(|one| one.zip = "https://example.com:8443/a.zip".to_owned()),
         Fault::BadEntry(_)
     ));
 }
@@ -107,7 +363,7 @@ fn an_entry_whose_zip_names_a_port_is_refused() {
 #[test]
 fn an_entry_whose_zip_carries_a_login_is_refused() {
     assert!(matches!(
-        refused_entry(|one| one.zip = "https://me:secret@example.com/a.zip".to_owned()),
+        refused_release(|one| one.zip = "https://me:secret@example.com/a.zip".to_owned()),
         Fault::BadEntry(_)
     ));
 }
@@ -115,7 +371,7 @@ fn an_entry_whose_zip_carries_a_login_is_refused() {
 #[test]
 fn an_entry_with_an_uppercase_sha256_is_refused() {
     assert!(matches!(
-        refused_entry(|one| one.sha256 = "A".repeat(64)),
+        refused_release(|one| one.sha256 = "A".repeat(64)),
         Fault::BadEntry(_)
     ));
 }
@@ -123,7 +379,7 @@ fn an_entry_with_an_uppercase_sha256_is_refused() {
 #[test]
 fn an_entry_with_a_short_sha256_is_refused() {
     assert!(matches!(
-        refused_entry(|one| one.sha256 = "a".repeat(63)),
+        refused_release(|one| one.sha256 = "a".repeat(63)),
         Fault::BadEntry(_)
     ));
 }
@@ -160,20 +416,10 @@ fn asking(id: &str) -> Vec<Shown> {
 }
 
 #[test]
-fn an_entry_asking_for_a_permission_of_a_later_tisty_is_left_out_and_the_rest_stays() {
-    let mut later = entry("later-one");
-    later.permissions.extend(asking("made.up"));
-
-    let opened = opened_with(vec![later, entry("kanban-board")]).unwrap();
-
-    assert_eq!(opened.entries, vec![entry("kanban-board")]);
-}
-
-#[test]
 fn an_entry_whose_permission_is_no_plain_text_is_refused() {
     for id in ["", "made\nup", &"a".repeat(61)] {
         assert!(matches!(
-            refused_entry(|one| one.permissions = asking(id)),
+            refused_release(|one| one.permissions = asking(id)),
             Fault::BadEntry(_)
         ));
     }
@@ -210,11 +456,17 @@ fn a_version_both_offered_and_withdrawn_is_not_offered() {
 }
 
 #[test]
-fn an_index_with_nothing_withdrawn_says_what_it_said_before_there_was_a_word_for_it() {
+fn an_index_with_nothing_withdrawn_has_to_say_so() {
     let body = serde_json::to_string(&directory(5, Vec::new())).unwrap();
 
-    assert_eq!(body, r#"{"issued":5,"entries":[]}"#);
+    assert_eq!(body, r#"{"issued":5,"entries":[],"withdrawn":[]}"#);
     assert_eq!(opened_body(&body).unwrap(), directory(5, Vec::new()));
+    for said in [
+        r#"{"issued":5,"entries":[]}"#,
+        r#"{"issued":5,"entries":[],"withdraw":[]}"#,
+    ] {
+        assert!(serde_json::from_str::<Directory>(said).is_err(), "{said}");
+    }
 }
 
 #[test]
@@ -287,7 +539,7 @@ fn more_withdrawals_than_the_most_are_refused() {
 #[test]
 fn an_entry_of_size_zero_is_refused() {
     assert!(matches!(
-        refused_entry(|one| one.size = 0),
+        refused_release(|one| one.size = 0),
         Fault::BadEntry(_)
     ));
 }
@@ -295,17 +547,16 @@ fn an_entry_of_size_zero_is_refused() {
 #[test]
 fn an_entry_bigger_than_the_packed_limit_is_refused() {
     assert!(matches!(
-        refused_entry(|one| one.size = LIMITS.packed_bytes + 1),
+        refused_release(|one| one.size = LIMITS.packed_bytes + 1),
         Fault::BadEntry(_)
     ));
 }
 
 #[test]
 fn an_entry_of_exactly_the_packed_limit_opens() {
-    let mut one = entry("kanban-board");
-    one.size = LIMITS.packed_bytes;
+    let one = needing("1.0.0", |one| one.size = LIMITS.packed_bytes);
 
-    assert!(opened_with(vec![one]).is_ok());
+    assert!(opened_with(vec![with_versions([one])]).is_ok());
 }
 
 #[test]
@@ -318,7 +569,7 @@ fn two_entries_with_one_id_are_refused() {
 #[test]
 fn delivered_holds_only_for_the_exact_size_and_hash() {
     let bytes = b"the package";
-    let mut one = entry("kanban-board");
+    let mut one = release("1.0.0");
     one.size = bytes.len() as u64;
     one.sha256 = crate::package::sha256(bytes);
 
@@ -549,20 +800,6 @@ fn an_index_never_offers_one_of_tistys_own() {
 }
 
 #[test]
-fn an_entry_names_what_its_versions_print() {
-    for prints in [
-        Vec::new(),
-        vec!["B".repeat(64)],
-        vec!["b".repeat(64); MOST_PRINTS + 1],
-    ] {
-        assert!(matches!(
-            refused_entry(|one| one.prints = prints),
-            Fault::BadEntry(_)
-        ));
-    }
-}
-
-#[test]
 fn a_seal_is_beside_its_package() {
     assert_eq!(
         seal_of("https://example.com/a.zip"),
@@ -571,8 +808,49 @@ fn a_seal_is_beside_its_package() {
 }
 
 #[test]
-fn an_unknown_field_in_the_body_is_unreadable() {
-    let body = r#"{"issued":5,"entries":[],"extra":1}"#;
+fn a_field_of_a_later_index_is_passed_over_wherever_it_comes() {
+    let plain = Directory {
+        withdrawn: vec![gone("daily-notes", &["*"])],
+        ..directory(5, vec![entry("kanban-board")])
+    };
+    for place in [
+        "",
+        "/entries/0",
+        "/entries/0/versions/0",
+        "/entries/0/versions/0/permissions/0",
+        "/withdrawn/0",
+    ] {
+        let mut said = serde_json::to_value(&plain).unwrap();
+        said.pointer_mut(place).unwrap()["later"] = serde_json::json!({ "a": [1] });
 
-    assert!(serde_json::from_str::<Directory>(body).is_err());
+        assert_eq!(opened_body(&said.to_string()).unwrap(), plain, "{place}");
+    }
+}
+
+#[test]
+fn a_version_that_leaves_out_what_it_needs_or_asks_is_no_index() {
+    let whole = serde_json::to_value(directory(5, vec![entry("kanban-board")])).unwrap();
+    let fields = whole["entries"][0]["versions"][0].as_object().unwrap();
+    assert_eq!(fields.len(), 9);
+    for field in fields.keys() {
+        let mut said = whole.clone();
+        let version = said.pointer_mut("/entries/0/versions/0").unwrap();
+        version.as_object_mut().unwrap().remove(field);
+
+        assert!(
+            serde_json::from_value::<Directory>(said).is_err(),
+            "{field}"
+        );
+    }
+}
+
+#[test]
+fn what_carries_the_signature_takes_no_other_field() {
+    let mut said: serde_json::Value = serde_json::from_slice(&index("list", "index")).unwrap();
+    said["later"] = 1.into();
+
+    assert_eq!(
+        Here::with("list").fault(said.to_string().as_bytes()),
+        Fault::Unreadable
+    );
 }
