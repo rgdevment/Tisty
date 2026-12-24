@@ -38,9 +38,9 @@ pub enum Provenance {
 impl Provenance {
     pub fn allows(self, rule: &Rule) -> bool {
         match self {
-            Self::Loose => rule.class <= Class::Medium,
             Self::Listed => rule.class <= Class::Risky,
-            Self::Reviewed => !rule.changes_tisty,
+            // Nobody reviewed a loose one: what holds it back is the person, who accepts each risk on its own.
+            Self::Loose | Self::Reviewed => !rule.changes_tisty,
             Self::ReviewedToChangeTisty => true,
         }
     }

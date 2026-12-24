@@ -114,7 +114,7 @@ fn resolving_an_agents_file_is_critical_takes_no_narrowing_and_changes_nothing_i
     assert_eq!(rule.narrowing, Narrowing::Nothing);
     assert!(!rule.optional_only);
     assert!(!rule.changes_tisty);
-    assert!(!crate::trust::Provenance::Loose.allows(rule));
+    assert!(crate::trust::Provenance::Loose.allows(rule));
     assert!(crate::trust::Provenance::Reviewed.allows(rule));
 }
 

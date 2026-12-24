@@ -349,33 +349,34 @@ fn a_package_whose_id_is_already_recorded_is_already_installed() {
 }
 
 #[test]
-fn a_critical_permission_required_of_a_loose_package_is_over_the_ceiling() {
-    let folder = loose(&[perm("processes.run", true)]);
+fn a_loose_package_that_has_to_change_tisty_is_over_the_ceiling() {
+    let folder = loose(&[perm("settings.tisty", true)]);
     let cache = tempfile::tempdir().unwrap();
 
     let (looked, judged) = looked_at(folder.path(), true, cache.path());
 
     assert_eq!(said(&looked)["code"], "overCeiling");
-    assert_eq!(said(&looked)["about"], "processes.run");
+    assert_eq!(said(&looked)["about"], "settings.tisty");
     assert!(judged.is_none());
 }
 
 #[test]
-fn a_risky_permission_asked_optionally_by_a_loose_package_is_withheld_and_not_warned() {
+fn a_loose_package_is_offered_its_risks_and_held_back_from_changing_tisty() {
     let folder = loose(&[
-        perm("store.own", true),
+        perm("processes.run", true),
         r#"{"id":"network.fetch","why":"It needs it.","required":false,"hosts":["api.example.com"]}"#
             .to_owned(),
+        perm("settings.tisty", false),
     ]);
     let cache = tempfile::tempdir().unwrap();
 
     let (looked, _) = looked_at(folder.path(), true, cache.path());
 
     let card = said(&looked);
-    assert_eq!(card["withheld"][0]["id"], "network.fetch");
-    assert_eq!(card["withheld"][0]["class"], "risky");
-    assert_eq!(card["optional"].as_array().unwrap().len(), 0);
-    assert!(card["warnedRequired"].is_null());
+    assert_eq!(card["warnedRequired"]["ids"][0], "processes.run");
+    assert_eq!(card["optional"][0]["id"], "network.fetch");
+    assert_eq!(card["withheld"][0]["id"], "settings.tisty");
+    assert_eq!(card["withheld"].as_array().unwrap().len(), 1);
 }
 
 #[test]
@@ -391,6 +392,35 @@ fn a_folder_is_loose_even_with_a_seal_beside_what_it_holds() {
 
     assert_eq!(said(&looked)["provenance"], "loose");
     assert!(judged.is_some());
+}
+
+#[test]
+fn a_loose_package_installs_only_with_each_risk_accepted_whatever_the_window_sends() {
+    let (_folder, judged) = judged_loose(&[
+        perm("store.own", true),
+        perm("processes.run", true),
+        perm("platform.wsl", true),
+    ]);
+    let cache = tempfile::tempdir().unwrap();
+    let key = |id: &str| key_of(id, &Reach::Everything);
+    let installing = |accepted: &[&str]| {
+        let marked = Marked {
+            taken: Vec::new(),
+            accepted: accepted.iter().map(|id| key(id)).collect(),
+            within: BTreeMap::new(),
+        };
+        chosen_record(&judged, &marked, true, cache.path(), &State::default())
+    };
+
+    for some in [&[][..], &["processes.run"], &["platform.wsl"]] {
+        let unread = installing(some).unwrap_err();
+        assert_eq!(unread.code, "warningUnread", "{some:?}");
+    }
+    let record = installing(&["processes.run", "platform.wsl"]).unwrap();
+    assert_eq!(
+        granted_ids(&record),
+        ["store.own", "processes.run", "platform.wsl"]
+    );
 }
 
 #[test]
@@ -1544,16 +1574,12 @@ fn a_zip_with_more_than_one_thing_at_its_top_or_its_manifest_further_down_is_no_
 }
 
 #[test]
-fn a_zip_with_a_listing_of_the_directory_is_loose_and_never_above_the_medium_ceiling() {
+fn a_zip_with_a_listing_of_the_directory_is_loose_and_never_changes_tisty() {
     let cache = tempfile::tempdir().unwrap();
     let (folder, _) = judged_listed(&[perm("store.own", true)]);
     let (_room, at) = zip_of(folder.path());
-    let (risky, _) = judged_listed(&[
-        perm("store.own", true),
-        r#"{"id":"network.fetch","required":true,"why":"It needs it.","hosts":["api.example.com"]}"#
-            .to_owned(),
-    ]);
-    let (_other, over) = zip_of(risky.path());
+    let changing = loose(&[perm("store.own", true), perm("docs.protect", true)]);
+    let (_other, over) = zip_of(changing.path());
 
     let (looked, _) = looked_at(&at, true, cache.path());
     let (refused, judged) = looked_at(&over, true, cache.path());
@@ -1887,13 +1913,14 @@ fn a_critical_permission_turns_on_only_within_the_ceiling_and_once_its_warning_w
         switched(kept, &key, true, read, None, &state)
     };
 
-    for provenance in [Provenance::Loose, Provenance::Listed] {
-        assert_eq!(switch(provenance, true).unwrap_err().code, "notOffered");
+    let above = switch(Provenance::Listed, true).unwrap_err();
+    assert_eq!(above.code, "notOffered");
+    for provenance in [Provenance::Loose, Provenance::Reviewed] {
+        let unread = switch(provenance, false).unwrap_err();
+        assert_eq!(unread.code, "warningUnread");
+        let after = switch(provenance, true).unwrap();
+        assert_eq!(granted_ids(&after), ["linked.read"]);
     }
-    let unread = switch(Provenance::Reviewed, false).unwrap_err();
-    assert_eq!(unread.code, "warningUnread");
-    let after = switch(Provenance::Reviewed, true).unwrap();
-    assert_eq!(granted_ids(&after), ["linked.read"]);
 }
 
 #[test]

@@ -117,10 +117,10 @@ fn a_permission_turned_off_is_in_settings_and_one_never_asked_for_is_not() {
 
 #[test]
 fn a_permission_above_the_ceiling_can_never_be_given() {
-    let mut loose = record(&["linked.read"], &["linked.read"], &[]);
-    loose.provenance = Provenance::Loose;
+    let mut listed = record(&["linked.read"], &["linked.read"], &[]);
+    listed.provenance = Provenance::Listed;
     assert_eq!(
-        person(&loose, Method::LinkedGet).map(|one| one.ask),
+        person(&listed, Method::LinkedGet).map(|one| one.ask),
         Some(Ask::Never)
     );
 }

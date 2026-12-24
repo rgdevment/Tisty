@@ -296,14 +296,14 @@ fn an_optional_left_off_can_be_allowed_later_within_the_ceiling() {
 
 #[test]
 fn an_optional_over_the_ceiling_cannot_be_allowed() {
-    let (a, b) = (perm("store.own", true), perm("sync.run", false));
+    let (a, b) = (perm("store.own", true), perm("docs.protect", false));
     let record = installed(&loose("1.0.0", &[&a, &b]), Path::All);
     let over = record.declared[1].clone();
 
     assert!(record.off().is_empty());
     assert_eq!(
         allow(record, &over, true),
-        Err(Refusal::NotOffered("sync.run".to_owned()))
+        Err(Refusal::NotOffered("docs.protect".to_owned()))
     );
 }
 

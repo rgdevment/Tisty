@@ -57,22 +57,36 @@ fn a_loose_plugin_with_medium_permissions_is_offered_all_of_them() {
 }
 
 #[test]
-fn a_loose_plugin_requiring_a_risky_permission_is_over_the_ceiling() {
-    assert_eq!(
-        admitted(&[one("sync.run", true)], Provenance::Loose),
-        Err(over("sync.run", Class::Risky, Provenance::Loose))
-    );
-}
-
-#[test]
-fn an_optional_risky_permission_is_withheld_and_the_plugin_installs() {
+fn a_loose_plugin_may_require_risky_and_critical_permissions() {
     let admission = admitted(
-        &[one("store.own", true), one("sync.run", false)],
+        &[one("sync.run", true), one("platform.wsl", true)],
         Provenance::Loose,
     )
     .unwrap();
 
-    assert_eq!(ids(admission.withheld().iter()), ["sync.run"]);
+    assert_eq!(admission.provenance(), Provenance::Loose);
+    assert_eq!(ids(admission.required()), ["sync.run", "platform.wsl"]);
+}
+
+#[test]
+fn a_loose_plugin_requiring_to_change_tisty_is_over_the_ceiling() {
+    for id in ["settings.tisty", "docs.protect"] {
+        assert_eq!(
+            admitted(&[one(id, true)], Provenance::Loose),
+            Err(over(id, Class::Critical, Provenance::Loose))
+        );
+    }
+}
+
+#[test]
+fn an_optional_change_to_tisty_is_withheld_and_the_loose_plugin_installs() {
+    let admission = admitted(
+        &[one("store.own", true), one("docs.protect", false)],
+        Provenance::Loose,
+    )
+    .unwrap();
+
+    assert_eq!(ids(admission.withheld().iter()), ["docs.protect"]);
     assert_eq!(ids(admission.required()), ["store.own"]);
     assert_eq!(ids(admission.optional()), Vec::<&str>::new());
 }
@@ -322,7 +336,7 @@ fn a_plugin_without_a_guide_holds_none() {
 }
 
 #[test]
-fn mcp_guide_is_risky_so_a_loose_plugin_may_not_require_it_and_a_listed_one_may() {
+fn a_loose_plugin_and_a_listed_one_may_require_mcp_guide() {
     let extra = [("guide.md", b"# Hi".as_slice())];
     assert_eq!(
         admitted_guided(
@@ -332,7 +346,7 @@ fn mcp_guide_is_risky_so_a_loose_plugin_may_not_require_it_and_a_listed_one_may(
             Provenance::Loose
         )
         .map(|one| one.provenance()),
-        Err(over("mcp.guide", Class::Risky, Provenance::Loose))
+        Ok(Provenance::Loose)
     );
     assert_eq!(
         admitted_guided(

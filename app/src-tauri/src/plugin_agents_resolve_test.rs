@@ -295,9 +295,9 @@ fn without_agents_resolve_the_three_are_denied_before_anything_is_looked_at() {
     let desk = outside("diff-permission");
     let mut reads = plugin("diff-permission");
     reads.granted.retain(|one| one.id != PERMISSION);
-    let mut loose = plugin("diff-permission");
-    loose.provenance = Provenance::Loose;
-    for record in [&reads, &loose] {
+    let mut listed = plugin("diff-permission");
+    listed.provenance = Provenance::Listed;
+    for record in [&reads, &listed] {
         for method in [
             Method::AgentsGetDiff,
             Method::AgentsGetCopy,

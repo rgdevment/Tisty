@@ -41,7 +41,7 @@ fn all_grants_every_offered_permission_and_declares_the_withheld_too() {
     let (a, b, c) = (
         perm("store.own", true),
         perm("tasks.write", false),
-        perm("sync.run", false),
+        perm("docs.protect", false),
     );
     let admission = loose(&[&a, &b, &c]);
     assert_eq!(admission.withheld().len(), 1);
@@ -51,7 +51,40 @@ fn all_grants_every_offered_permission_and_declares_the_withheld_too() {
     assert_eq!(ids(&record.granted), ["store.own", "tasks.write"]);
     assert_eq!(
         ids(&record.declared),
-        ["store.own", "tasks.write", "sync.run"]
+        ["store.own", "tasks.write", "docs.protect"]
+    );
+}
+
+#[test]
+fn a_loose_plugin_installs_only_once_each_risk_is_accepted_on_its_own() {
+    let (a, b, c) = (
+        perm("store.own", true),
+        perm("sync.run", true),
+        perm("platform.wsl", true),
+    );
+    let admission = loose(&[&a, &b, &c]);
+    let every: Vec<Grant> = admission.offered().iter().map(Grant::of).collect();
+    let accepting = |some: &[usize]| {
+        let accepted: Vec<Grant> = some.iter().map(|at| every[*at].clone()).collect();
+        choose_each(&admission, &every, &accepted, &[]).map(|one| one.granted.len())
+    };
+    let unread = |id: &str| Err(Refusal::WarningUnread(id.to_owned()));
+
+    assert_eq!(accepting(&[]), unread("sync.run"));
+    assert_eq!(accepting(&[1]), unread("platform.wsl"));
+    assert_eq!(accepting(&[2]), unread("sync.run"));
+    assert_eq!(accepting(&[1, 2]), Ok(3));
+}
+
+#[test]
+fn leaving_out_a_required_risk_does_not_install_a_loose_plugin_without_it() {
+    let (a, b) = (perm("store.own", true), perm("platform.wsl", true));
+    let admission = loose(&[&a, &b]);
+    let marked: Vec<Grant> = admission.offered().iter().take(1).map(Grant::of).collect();
+
+    assert_eq!(
+        choose_each(&admission, &marked, &marked, &[]),
+        Err(Refusal::WarningUnread("platform.wsl".to_owned()))
     );
 }
 
@@ -227,7 +260,7 @@ fn a_fresh_install_keeps_what_the_manifest_states() {
 
 #[test]
 fn a_withheld_permission_keeps_its_why_too() {
-    let (a, b) = (perm("store.own", true), perm("sync.run", false));
+    let (a, b) = (perm("store.own", true), perm("docs.protect", false));
     let admission = loose(&[&a, &b]);
     assert_eq!(admission.withheld().len(), 1);
 

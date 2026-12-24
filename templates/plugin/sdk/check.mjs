@@ -202,7 +202,7 @@ export async function checked(folder, { judge = null, official = false } = {}) {
   }
   console.log(`     ${told.id} ${told.version}, ${told.license}, ${Math.ceil(told.weight / 1024)} KB of ${told.most / 1024} KB zipped`);
   const reviewed = official ? [] : told.permissions.filter((one) => ["risky", "critical"].includes(one.class));
-  for (const one of reviewed) console.log(`     ${one.id} is ${one.class}: a person decides on it before the plugin is listed, and from a folder Tisty does not give it`);
+  for (const one of reviewed) console.log(`     ${one.id} is ${one.class}: a person decides on it before the plugin is listed, and from a folder whoever installs it accepts it on its own`);
   for (const [tongue, ids] of Object.entries(told.unsaid)) {
     console.log(`!    a person who uses Tisty in "${tongue}" reads in the manifest's words why it asks for ${ids.join(", ")}: say it under "permissions" in locales/${tongue}.json`);
   }
