@@ -41,7 +41,7 @@ Homebrew loads a tap that is not its own only once you trust it. So the first ti
 ```console
 $ brew tap rgment-dev/tap
 $ brew trust rgment-dev/tap
-$ brew install --cask tisty
+$ brew install --cask rgment-dev/tap/tisty
 ```
 
 After that, Tisty keeps itself up to date.

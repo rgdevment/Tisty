@@ -41,7 +41,7 @@ Homebrew carga un tap que no es suyo solo cuando confías en él. Por eso, la pr
 ```console
 $ brew tap rgment-dev/tap
 $ brew trust rgment-dev/tap
-$ brew install --cask tisty
+$ brew install --cask rgment-dev/tap/tisty
 ```
 
 Después, Tisty se actualiza solo.

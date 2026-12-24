@@ -63,7 +63,7 @@ winget install rgdevment.Tisty
 **macOS** — Homebrew (add and trust the tap once):
 
 ```console
-brew tap rgment-dev/tap && brew trust rgment-dev/tap && brew install --cask tisty
+brew tap rgment-dev/tap && brew trust rgment-dev/tap && brew install --cask rgment-dev/tap/tisty
 ```
 
 Requires Windows 10 (1809+) or 11 (x64) · macOS 13.3+ (Apple Silicon or Intel).
