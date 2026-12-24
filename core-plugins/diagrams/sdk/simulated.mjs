@@ -7,6 +7,7 @@ import { RULES } from "./rules.mjs";
 
 // As long as Tisty waits for a page before it counts it as stopped.
 export const ANSWER_MS = 10_000;
+const EVENTUALLY_MS = 5_000;
 const SEAL = join(import.meta.dirname, "seal.js");
 
 // Tisty takes no larger tree of the sidebar than this, whatever its rows say.
@@ -125,7 +126,7 @@ export const helloIn = (language, page = "view", permissions = []) => ({
   page,
   permissions,
   look: lookIn(language),
-  ...(page === "sheet" && { sheet: SHEET }),
+  ...(page === "sheet" && { sheet: { ...SHEET } }),
   ...(page === "card" && { card: CARD }),
 });
 const pageOf = (entry, { views = [], sheets = [], cards = [], blocks }) => {
@@ -163,7 +164,7 @@ export const refuses = (why, data = COMES_WITH[why]) => () => {
   throw new Refused(why, data);
 };
 
-export function held({ address, hello, inDocument }) {
+export function held({ address, hello, inDocument, isWhole }) {
   let into = document.body;
   if (inDocument) {
     const sheet = document.createElement("iframe");
@@ -175,6 +176,8 @@ export function held({ address, hello, inDocument }) {
   frame.setAttribute("allow", "");
   frame.style.colorScheme = hello.look.dark ? "dark" : "light";
   frame.referrerPolicy = "no-referrer";
+  // As the window shows it: beside the sidebar and under the header, which leaves somewhere to press outside of it.
+  if (isWhole) Object.assign(frame.style, { position: "fixed", left: "240px", top: "44px", width: "calc(100% - 240px)", height: "calc(100% - 44px)", border: "0" });
   const { port1, port2 } = new MessageChannel();
   const [answers, asked] = [new Map(), []];
   let [hungry, loads] = [null, 0];
@@ -339,7 +342,7 @@ export async function simulated({ built, told, without = [], answers = {}, langu
     for (;;) taken(page, entry, await page.evaluate(() => window.tisty.next())).catch(() => {});
   };
 
-  const open = async (entry) => {
+  const open = async (entry, { sheet } = {}) => {
     const page = await browser.newPage();
     pages.push(page);
     await page.addInitScript({ path: SEAL });
@@ -349,7 +352,12 @@ export async function simulated({ built, told, without = [], answers = {}, langu
     page.on("pageerror", (one) => said.add(String(one)));
     await page.goto(`${server.origin}/`);
     const inDocument = told.contributes.blocks.some((one) => one.entry === entry);
-    await page.evaluate(held, { address: server.own + entry, hello: helloIn(language, pageOf(entry, told.contributes), [...granted]), inDocument });
+    const kind = pageOf(entry, told.contributes);
+    const hello = helloIn(language, kind, [...granted]);
+    if (sheet && !hello.sheet) throw new Error(`${entry} is not the page of a sheet`);
+    if (sheet) Object.assign(hello.sheet, sheet.doc === null && { title: null }, sheet);
+    const isWhole = ["view", "block-window"].includes(kind) || told.contributes.sheets?.some((one) => one.entry === entry && one.layout === "own");
+    await page.evaluate(held, { address: server.own + entry, hello, inDocument, isWhole });
     hearing(page, entry).catch(() => {});
     const loaded = (await within(ANSWER_MS, page.evaluate(() => window.tisty.loaded))) === true;
     return {
@@ -381,6 +389,17 @@ export async function simulated({ built, told, without = [], answers = {}, langu
   return { open, close, calls, scripts };
 }
 
+/// Looks again until it is so: what a page asks of Tisty, or draws, comes a moment after what set it off.
+export async function eventually(isSo, what) {
+  let isOver = false;
+  const looking = async () => {
+    while (!isOver && !(await isSo())) await new Promise((done) => setTimeout(done, 20));
+    return true;
+  };
+  const came = await within(EVENTUALLY_MS, looking()).finally(() => (isOver = true));
+  if (!came) throw new Error(`it never came to be that ${what}`);
+}
+
 let told = 0;
 
 export async function tisty(t, { without = [], answers = {}, language = "en", uses = {} } = {}) {
@@ -406,9 +425,9 @@ export async function tisty(t, { without = [], answers = {}, language = "en", us
       }
     }
   });
-  const open = async (entry) => {
+  const open = async (entry, how) => {
     if (!Object.hasOwn(reading.told.headers, entry)) throw new Error(`the package has no ${entry}`);
-    const one = await mine.open(entry);
+    const one = await mine.open(entry, how);
     if (!one.loaded || !(await one.ask("ping", null))) throw new Error(`${entry} did not answer Tisty: ${[...one.said].join("; ") || "it said nothing"}`);
     opened.push(entry);
     return one;
@@ -422,8 +441,9 @@ export async function tisty(t, { without = [], answers = {}, language = "en", us
   };
   return {
     calls: mine.calls,
-    open: async (entry) => {
-      const one = await open(entry);
+    asked: (method) => mine.calls.filter((one) => one.method === method),
+    open: async (entry, how) => {
+      const one = await open(entry, how);
       views.set(one.frame, one);
       return one.frame;
     },

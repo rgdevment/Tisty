@@ -52,8 +52,10 @@ export function mapsOf(built) {
   const maps = new Map();
   for (const name of filesIn(built).filter((one) => /\.m?js\.map$/.test(one))) {
     const code = join(built, name.slice(0, -4));
-    maps.set(name.slice(0, -4), JSON.parse(readFileSync(join(built, name), "utf8")));
-    if (!existsSync(code) || !/\/\/# sourceMappingURL=/.test(readFileSync(code, "utf8"))) rmSync(join(built, name));
+    const isShipped = existsSync(code);
+    // The build leaves the map of a worker it wrote inside another file, and no file of its own.
+    if (isShipped) maps.set(name.slice(0, -4), JSON.parse(readFileSync(join(built, name), "utf8")));
+    if (!isShipped || !/\/\/# sourceMappingURL=/.test(readFileSync(code, "utf8"))) rmSync(join(built, name));
   }
   return maps;
 }

@@ -1,6 +1,6 @@
 import type { TestContext } from "node:test";
 import type { Frame } from "playwright-core";
-import type { Look, PluginMethods, Refusal, TistyMethods } from "tisty-api";
+import type { Hello, Look, PluginMethods, Refusal, TistyMethods } from "tisty-api";
 
 type Refuses = () => never;
 type Answer<M extends keyof TistyMethods> =
@@ -28,8 +28,10 @@ export interface Told {
 export interface Mine {
   /** What the plugin asked Tisty, in order. */
   readonly calls: readonly Asked[];
-  /** Opens a page of the package. */
-  open(entry: string): Promise<Frame>;
+  /** What it asked of one call, in order. */
+  asked(method: keyof TistyMethods): readonly Asked[];
+  /** Opens a page of the package. A sheet may show another document, or none yet: `{ sheet: { doc: null } }`. */
+  open(entry: string, how?: { sheet?: Partial<NonNullable<Hello["sheet"]>> }): Promise<Frame>;
   /** Asks a page what Tisty would. */
   ask<M extends keyof PluginMethods>(
     page: Frame,
@@ -51,6 +53,9 @@ export function tisty(
     uses?: Readonly<Record<string, string>>;
   },
 ): Promise<Mine>;
+
+/** Waits until it is so, for five seconds at most: what a page asks or draws comes a moment after what set it off. */
+export function eventually(isSo: () => boolean | Promise<boolean>, what: string): Promise<void>;
 
 /** An answer that refuses the call. */
 export function refuses(why: Refusal, data?: object): Refuses;
