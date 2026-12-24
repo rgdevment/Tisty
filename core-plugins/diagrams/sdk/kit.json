@@ -1,7 +1,7 @@
 {
   "api": "1.0.0",
   "files": {
-    "README.md": "acf7a82ba91af3b268cc3fc073200815e5232be19588a563d97d3dbddda37b5b",
+    "README.md": "aaa1417248d19a0f7c9e8f9178cc2f84e919a244c537ea6e1b0e2797421bc80f",
     "api.d.ts": "33bdcb5c6f453eacdd7c6b11af95e47c491d683974ac0b1ddf5d524816169691",
     "base.mjs": "6615e4c725aed13f88b6f501660784d7f8c355f76eec6ea93238dffbf8201197",
     "bridge.ts": "ca08680e7af50e39dcdf5210a0db00394906e1d36b96731c62476169381d402b",
