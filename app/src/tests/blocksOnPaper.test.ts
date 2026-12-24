@@ -55,6 +55,15 @@ const charts = {
   },
 };
 const official = { ...charts, lentEverywhere: true };
+// A diagram is drawn only while some plugin draws its fence.
+const drawer = {
+  ...official,
+  id: "diagrams",
+  contributes: {
+    ...charts.contributes,
+    blocks: [{ language: "mermaid", title: "Diagram", entry: "b.html" }],
+  },
+};
 
 beforeEach(() => {
   setOpen([official]);
@@ -210,6 +219,7 @@ describe("a plugin's block on paper", () => {
 
 describe("a plugin's block in Word", () => {
   it("goes with its language, apart from a diagram that says the same, and once", async () => {
+    setOpen([official, drawer]);
     const source = "graph TD";
     const body = `<figure class="diagram"><pre><code>${source}</code></pre></figure>${FENCE("charts", `${source}\n`)}${FENCE("charts", `${source}\n`)}${FENCE("rust", source)}`;
     const out = await drawingsForWord(["x"], {
@@ -243,6 +253,7 @@ describe("a plugin's block in Word", () => {
   });
 
   it("leaves as its code what could not be drawn, without losing the diagrams", async () => {
+    setOpen([official, drawer]);
     const body = `<figure class="diagram"><pre><code>d</code></pre></figure>${FENCE("charts", "a")}`;
     const ways = { drawn: async () => body, draw: async () => "<svg/>", raster: async () => "d" };
     const only = [{ source: "d", png: "d" }];

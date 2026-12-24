@@ -3,6 +3,7 @@ import type { OpenPlugin } from "../api/pluginOpened";
 import { docDrawn } from "../core";
 import { PLUGINS } from "../featureFlags";
 import { languageOf } from "../plugins/blocks";
+import { drawsMermaid } from "../plugins/handed";
 import { type LentPages, lentAnywhere } from "../plugins/lending";
 import {
   type BlockSource,
@@ -74,6 +75,7 @@ type Ways = {
   /** A plugin's drawing, which already says its size. */
   readonly shot?: Raster;
   readonly lent?: LentPages;
+  readonly file?: string;
 };
 
 // The room between the margins of the page `to_word` writes, in pixels.
@@ -94,6 +96,7 @@ export const drawingsForWord = async (
     pictures = PLUGINS ? blockPictures : undefined,
     shot = shotOf,
     lent = [],
+    file,
   }: Ways = {},
 ): Promise<Drawing[]> => {
   const out: Drawing[] = [];
@@ -103,7 +106,7 @@ export const drawingsForWord = async (
   for (const [at, body] of bodies.entries()) {
     const html = await drawn(body).catch(() => "");
     const page = new DOMParser().parseFromString(html, "text/html");
-    for (const figure of page.querySelectorAll("figure.diagram")) {
+    for (const figure of drawsMermaid(file) ? page.querySelectorAll("figure.diagram") : []) {
       const source = drawnKey(sourceOf(figure));
       if (!source || seen.has(source)) continue;
       seen.add(source);

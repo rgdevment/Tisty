@@ -19,7 +19,7 @@ import { askAgain, serve, showing } from "../inUse";
 import { locale, t, told } from "../locales";
 import type { Held, PiecePlace } from "../pieceWindow";
 import { type BlockReach, blockOpens, pluginBlocks } from "../plugins/blocks";
-import { diagramsWait } from "../plugins/handed";
+import { drawsMermaid } from "../plugins/handed";
 import { lentAnywhere } from "../plugins/lending";
 import { pictured } from "../previews";
 import { plainly } from "../refusal";
@@ -51,6 +51,7 @@ import { type Lending, lend, notWidget } from "./widgeting";
 export type Anchor = { x: number; y: number; top?: number; right?: number };
 
 export type Reaching = {
+  readonly file?: string;
   readonly body: string;
   readonly onDoc: (file: string, heading?: string) => void;
   readonly onTask?: (id: string) => void;
@@ -340,7 +341,7 @@ export const worn = (page: Document, live: () => boolean, reach?: Reaching): Wor
     locale: locale(),
     live,
     writable,
-    drawsLater: diagramsWait(),
+    diagramsAsCode: !drawsMermaid(reach?.file),
     brought: () => {
       held = pictures(page, live, { more: Boolean(reach?.onMore) });
       lent = [

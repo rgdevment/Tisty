@@ -21,15 +21,7 @@ import { mountPlugin, type PluginFrame } from "./frame";
 import { type Gesture, handOf, oneGesture } from "./gesture";
 import { reopened, stopAll } from "./health";
 import { ownPlace } from "./homes";
-import {
-  awaitPlugins,
-  COMMAND_METHOD,
-  grantsOf,
-  openPlugins,
-  setOpen,
-  setRunner,
-  useHosted,
-} from "./host";
+import { COMMAND_METHOD, grantsOf, openPlugins, setOpen, setRunner, useHosted } from "./host";
 import { forgetItems, readItems } from "./items";
 import { answersKeys } from "./keyed";
 import { lookAgain } from "./lacking";
@@ -274,7 +266,6 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
         await noted(pluginLoaded());
       }
     };
-    awaitPlugins();
     setTurns(new Set());
     void openedWith(load)
       .catch((): readonly OpenPlugin[] => [])

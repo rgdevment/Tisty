@@ -1,4 +1,4 @@
-import { diagrams } from "tisty-editor/read";
+import { asCode, diagrams, finished } from "tisty-editor/read";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OpenPlugin } from "../api/pluginOpened";
 
@@ -22,16 +22,16 @@ vi.mock("../plugins/frame", () => ({
   },
 }));
 
-const side = vi.hoisted(() => ({ handed: true }));
-vi.mock("../plugins/handed", async (whole) => {
-  const real = await whole<typeof import("../plugins/handed")>();
-  const { pluginsComing } = await import("../plugins/host");
-  return { ...real, diagramsWait: () => side.handed && pluginsComing() };
-});
+vi.mock("../featureFlags", async (whole) => ({
+  ...(await whole<typeof import("../featureFlags")>()),
+  PLUGINS: true,
+}));
 
 import { holdsPluginBlock, pluginBlocks, pluginBlocksAgain } from "../plugins/blocks";
-import { awaitPlugins, setOpen } from "../plugins/host";
-import { worn } from "../ui/dressing";
+import { drawsMermaid, guideFiles } from "../plugins/handed";
+import { setOpen } from "../plugins/host";
+import { type Reaching, worn } from "../ui/dressing";
+import { drawingsForWord } from "../ui/wordDrawings";
 
 const block = (language: string) => ({ language, title: "Diagrama", entry: "b.html" });
 const official = {
@@ -72,7 +72,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   setOpen(null);
-  side.handed = true;
+  guideFiles([]);
   document.body.innerHTML = "";
 });
 
@@ -91,7 +91,7 @@ describe("a diagram of the page and the plugin of diagrams", () => {
     expect(await read(1)).toMatchObject({ language: "mmd", source: "pie title Gastos" });
   });
 
-  it("is only drawn by Tisty with no plugin, with no button on it", async () => {
+  it("is drawn by the engine alone, with no button on it", async () => {
     const page = pageWith(TWO);
     expect(pluginBlocks(page, [])).toEqual([]);
     await drawnByTisty();
@@ -137,27 +137,93 @@ describe("a diagram of the page and the plugin of diagrams", () => {
     expect(figures()).toEqual(DRAWN);
   });
 
-  const dressed = async () => {
-    worn(pageWith(TWO), () => true);
-    await vi.waitFor(() => expect(document.querySelectorAll("figure.drawn")).toHaveLength(2));
-  };
+  const asWritten = () =>
+    Array.from(document.querySelectorAll("figure"), (one) => ({
+      kind: one.className,
+      at: one.getAttribute("data-at"),
+      fence: one.querySelector("pre > code")?.className ?? null,
+      says: one.querySelector("pre > code")?.textContent ?? null,
+    }));
+  const CODE = [
+    { kind: "code", at: "0-30", fence: "language-mermaid", says: "gantt" },
+    { kind: "code", at: "32-60", fence: "language-mmd", says: "pie title Gastos" },
+  ];
+  const settled = () => new Promise((done) => setTimeout(done, 50));
 
-  it("waits, before the window hears which plugins are open, for whoever is to draw it", async () => {
-    awaitPlugins();
+  it("reads as a code block while no plugin draws it, with nothing of what it says changed", async () => {
+    setOpen([]);
+    worn(pageWith(TWO), () => true);
+    await settled();
+
+    expect(asWritten()).toEqual(CODE);
+    expect(document.querySelector("svg")).toBeNull();
+  });
+
+  it("never shows Tisty's drawing while the plugins are still on their way", async () => {
     const page = pageWith(TWO);
     worn(page, () => true);
-    await new Promise((done) => setTimeout(done, 50));
-    expect(figures().map(({ says }) => says)).toEqual([null, null]);
+    await settled();
+    expect(asWritten()).toEqual(CODE);
 
     setOpen([official]);
     expect(pluginBlocksAgain(page, [official])).toHaveLength(2);
+    expect(document.querySelector("svg")).toBeNull();
     expect(await read(0)).toMatchObject({ source: "gantt" });
   });
 
-  it("waits for nobody in a window that brings no plugins, nor while Tisty keeps its diagrams", async () => {
-    await dressed();
-    awaitPlugins();
-    side.handed = false;
-    await dressed();
+  it("goes back to code when the plugin is paused, and to the plugin when it is on again", async () => {
+    setOpen([official]);
+    const page = pageWith(TWO);
+    expect(pluginBlocks(page, [official])).toHaveLength(2);
+
+    setOpen([]);
+    expect(pluginBlocksAgain(page, [])).toEqual([]);
+    asCode(page);
+    expect(asWritten()).toEqual(CODE);
+
+    setOpen([official]);
+    expect(pluginBlocksAgain(page, [official])).toHaveLength(2);
+    expect(await read(mounts.length - 2)).toMatchObject({ language: "mermaid", source: "gantt" });
+    expect(await read(mounts.length - 1)).toMatchObject({
+      language: "mmd",
+      source: "pie title Gastos",
+    });
+    expect(document.querySelector("svg")).toBeNull();
+  });
+
+  it("stays drawn in what Tisty wrote itself", async () => {
+    setOpen([]);
+    guideFiles(["guide.md"]);
+    worn(pageWith(TWO), () => true, { file: "guide.md" } as Reaching);
+
+    await vi.waitFor(() => expect(document.querySelectorAll("figure.drawn")).toHaveLength(2));
+  });
+
+  it("travels as code when it is shared without the plugin", async () => {
+    const draw = vi.fn();
+
+    const { html, notDrawn } = await finished(TWO, draw, undefined, !drawsMermaid());
+
+    expect(draw).not.toHaveBeenCalled();
+    expect(notDrawn).toBe(0);
+    const page = new DOMParser().parseFromString(html, "text/html");
+    expect(
+      Array.from(page.querySelectorAll("figure.code pre > code"), (one) => one.textContent),
+    ).toEqual(["gantt", "pie title Gastos"]);
+    expect(page.querySelector("figure.diagram, svg, [class*='language-']")).toBeNull();
+  });
+
+  it("goes into Word as code, with no picture of it", async () => {
+    setOpen([]);
+    const draw = vi.fn();
+
+    const drawings = await drawingsForWord(["x"], {
+      drawn: async () => TWO,
+      draw,
+      pictures: undefined,
+    });
+
+    expect(draw).not.toHaveBeenCalled();
+    expect(drawings).toEqual([]);
   });
 });

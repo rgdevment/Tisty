@@ -2,6 +2,7 @@ import { fencesIn, finished } from "tisty-editor/read";
 import { finishingAnswered, finishingAsked, type Unfinished } from "./api/app";
 import { pluginsInForce } from "./api/plugins";
 import { PLUGINS } from "./featureFlags";
+import { drawsMermaid } from "./plugins/handed";
 import { lentAmong } from "./plugins/lending";
 import {
   type BlockSource,
@@ -42,7 +43,7 @@ export const finishWhatIsAsked = async (): Promise<void> => {
     const fenced = await fencedBy(asked).catch(() => undefined);
     const answers = [];
     for (const [at, { name, html }] of asked.entries())
-      answers.push({ name, ...(await finished(html, undefined, fenced?.(at))) });
+      answers.push({ name, ...(await finished(html, undefined, fenced?.(at), !drawsMermaid())) });
     await finishingAnswered(answers);
   } catch {
     await finishingAnswered(null);

@@ -1,4 +1,5 @@
 export {
+  asCode,
   alone,
   asking,
   BOXES,

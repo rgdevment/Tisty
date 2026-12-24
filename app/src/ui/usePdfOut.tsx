@@ -18,6 +18,7 @@ import type { Dateline } from "./webPage";
 export interface Book {
   readonly bodies: string[];
   readonly lent?: LentPages;
+  readonly file?: string;
 }
 
 interface Asked {
@@ -63,7 +64,8 @@ export const usePdfOut = (asked: Asked) => {
   const leaves = async (): Promise<Book | null> => {
     const read = await book();
     if (!open || !read) return null;
-    return { bodies: [body, ...read.written], lent: await lentTo(open.file, read.pages) };
+    const lent = await lentTo(open.file, read.pages);
+    return { bodies: [body, ...read.written], lent, file: open.file };
   };
 
   const blobOf = async (stamp: Stamp): Promise<Blob | null> => {
@@ -77,7 +79,7 @@ export const usePdfOut = (asked: Asked) => {
       writtenAcrossOf(leaf, landscape),
     );
     const sheet = { leaf, landscape, stamp, design, ...seen, dateline };
-    return pdfOf(read.bodies, sheet, read.lent);
+    return pdfOf(read.bodies, sheet, read.lent, read.file);
   };
 
   const see = async (chosen: Stamping) => {

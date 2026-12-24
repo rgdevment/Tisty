@@ -4,6 +4,12 @@ vi.mock("../core", () => ({ docDrawn: vi.fn() }));
 
 import { drawingsForWord, drawnKey, sized } from "../ui/wordDrawings";
 
+// These hold what Tisty does with a diagram it draws, whoever is open.
+vi.mock("../plugins/handed", async (whole) => ({
+  ...(await whole<typeof import("../plugins/handed")>()),
+  drawsMermaid: () => true,
+}));
+
 const figure = (source: string) =>
   `<figure class="diagram"><pre><code>${source.replace(/>/g, "&gt;")}</code></pre></figure>`;
 
