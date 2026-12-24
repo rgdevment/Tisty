@@ -538,6 +538,34 @@ fn a_question_mark_inside_a_query_hides_no_secret_and_leaves_none_behind() {
 }
 
 #[test]
+fn a_secret_goes_whole_and_what_is_beside_it_stays_where_it_was() {
+    for (said, left) in [
+        (
+            "https://e.com/a?password=Hunter2?Xy9Zsecret&tab=1",
+            "https://e.com/a?tab=1",
+        ),
+        (
+            "https://e.com/a?next=/home?token=Abc123XyZ987&id=7",
+            "https://e.com/a?next=/home&id=7",
+        ),
+        (
+            "https://e.com/#?tab=2&token=Abc123XyZ987",
+            "https://e.com/#?tab=2",
+        ),
+        ("https://e.com/#?token=Abc123XyZ987", "https://e.com/"),
+        (
+            "https://e.com/?&&a=ñ??b&token=Abc123XyZ987&",
+            "https://e.com/?&&a=ñ??b&",
+        ),
+    ] {
+        assert_eq!(without_params(said, secret_named), left);
+        assert_eq!(without_someone(said), left);
+        assert_eq!(secret_params(said).len(), 1, "{said}");
+        assert!(!names_someone(left), "{left}");
+    }
+}
+
+#[test]
 fn weak_names_are_weakly_secret_and_strong_ones_are_not() {
     for weak in [
         "code=1",

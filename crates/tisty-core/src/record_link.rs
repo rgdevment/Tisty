@@ -130,10 +130,8 @@ pub fn names_someone(url: &str) -> bool {
     });
     let (_, query, fragment) = cut(url);
     before_host
-        || [query, fragment]
-            .into_iter()
-            .flatten()
-            .any(|part| params(part).any(|(_, one)| secret_named(one)))
+        || in_each([('?', query), ('#', fragment)])
+            .any(|(mark, part)| !named(mark, part, secret_named).is_empty())
 }
 
 /// The link without what stands before its host, cut at the host's own `@`, nor its secrets.
@@ -158,7 +156,7 @@ pub fn without_someone(url: &str) -> String {
     let mut out = format!("{head}{host}{path}");
     for (mark, part) in [('?', query), ('#', fragment)] {
         if let Some(kept) = part
-            .map(|one| kept_params(one, secret_named))
+            .map(|one| kept_params(mark, one, secret_named))
             .filter(|one| !one.is_empty())
         {
             out.push(mark);
@@ -172,17 +170,14 @@ pub fn without_someone(url: &str) -> String {
 /// as written, and a link that loses nothing comes back untouched.
 pub fn without_params(url: &str, drop: impl Fn(&str) -> bool) -> String {
     let (path, query, fragment) = cut(url);
-    if ![query, fragment]
-        .into_iter()
-        .flatten()
-        .any(|part| params(part).any(|(_, one)| drop(one)))
-    {
+    let parts = [('?', query), ('#', fragment)];
+    if !in_each(parts).any(|(mark, part)| !named(mark, part, &drop).is_empty()) {
         return url.to_string();
     }
     let mut out = path.to_string();
     for (mark, part) in [('?', query), ('#', fragment)] {
         if let Some(kept) = part
-            .map(|part| kept_params(part, &drop))
+            .map(|part| kept_params(mark, part, &drop))
             .filter(|one| !one.is_empty())
         {
             out.push(mark);
@@ -195,48 +190,52 @@ pub fn without_params(url: &str, drop: impl Fn(&str) -> bool) -> String {
 /// The parameters of a link's query and fragment whose name says they hold a secret, as written.
 pub fn secret_params(url: &str) -> Vec<&str> {
     let (_, query, fragment) = cut(url);
-    [query, fragment]
-        .into_iter()
-        .flatten()
-        .flat_map(params)
-        .map(|(_, one)| one)
-        .filter(|one| secret_named(one))
+    in_each([('?', query), ('#', fragment)])
+        .flat_map(|(mark, part)| named(mark, part, secret_named))
         .collect()
 }
 
-// Each with the mark before it. A `?` parts them too: `#/settings?tab=1` is a route before its parameters, and an address
-// inside a parameter may bring one of its own.
-fn params(part: &str) -> impl Iterator<Item = (Option<char>, &str)> {
-    let mut from = 0;
-    let marks = part
-        .char_indices()
-        .filter(|(_, one)| matches!(one, '&' | '?'));
-    let ends = marks.map(|(at, _)| at).chain([part.len()]);
-    ends.map(move |end| {
-        let mark = part[..from].chars().next_back();
-        let one = &part[from..end];
-        from = (end + 1).min(part.len());
-        (mark, one)
-    })
+fn in_each(parts: [(char, Option<&str>); 2]) -> impl Iterator<Item = (char, &str)> {
+    parts
+        .into_iter()
+        .filter_map(|(mark, part)| part.map(|part| (mark, part)))
 }
 
-fn kept_params(part: &str, drop: impl Fn(&str) -> bool) -> String {
-    let mut out = String::with_capacity(part.len());
-    let mut opened = false;
-    for (mark, one) in params(part) {
-        opened |= mark == Some('?');
-        if drop(one) {
-            continue;
-        }
-        match mark {
-            Some(_) if opened && !out.is_empty() => out.push('?'),
-            Some(mark) if !out.is_empty() => out.push(mark),
-            _ => {}
-        }
-        opened = false;
-        out.push_str(one);
+// Only a fragment may be a route of its own before its parameters, as `#/settings?tab=1`.
+fn routed(mark: char, part: &str) -> (&str, &str) {
+    match part.find('?').filter(|_| mark == '#') {
+        Some(at) => part.split_at(at + 1),
+        None => ("", part),
     }
-    out
+}
+
+// An address inside a parameter may bring some of its own after a `?`, and goes whole with the parameter it is in.
+fn named(mark: char, part: &str, is_one: impl Fn(&str) -> bool) -> Vec<&str> {
+    let mut found = Vec::new();
+    for param in routed(mark, part).1.split('&') {
+        match is_one(param) {
+            true => found.push(param),
+            false => found.extend(param.split('?').skip(1).filter(|one| is_one(one))),
+        }
+    }
+    found
+}
+
+fn kept_params(mark: char, part: &str, drop: impl Fn(&str) -> bool) -> String {
+    let (route, params) = routed(mark, part);
+    let kept: Vec<String> = params
+        .split('&')
+        .filter(|param| !drop(param))
+        .map(|param| {
+            let inside = param.split('?').enumerate();
+            let kept = inside.filter(|(at, one)| *at == 0 || !drop(one));
+            kept.map(|(_, one)| one).collect::<Vec<_>>().join("?")
+        })
+        .collect();
+    match kept.is_empty() {
+        true => route.trim_end_matches('?').to_string(),
+        false => format!("{route}{}", kept.join("&")),
+    }
 }
 
 /// The link without a name or password before its host.

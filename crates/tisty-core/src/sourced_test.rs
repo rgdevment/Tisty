@@ -170,3 +170,35 @@ fn a_page_with_a_password_or_a_key_is_none_and_one_with_a_weak_name_is_kept() {
         assert_eq!(page(said), None, "{said}");
     }
 }
+
+#[test]
+fn what_an_older_version_kept_still_names_its_page_and_only_a_place_or_tracking_is_set_apart() {
+    for (one, same) in [
+        (
+            "https://app.example.com/#/a?",
+            "https://app.example.com/#/a?utm_source=mail",
+        ),
+        (
+            "https://e.com/#?tab=2",
+            "https://e.com/#?tab=2&utm_source=mail",
+        ),
+        ("https://e.com/x", "https://e.com/x#Echobox=1700000001"),
+        ("https://e.com/x#xtor=RSS-1", "https://e.com/x/#install"),
+        (
+            "https://e.com/s#gid=1",
+            "https://e.com/s#gid=1:~:text=Total",
+        ),
+    ] {
+        assert_eq!(alike(one), alike(same));
+    }
+    for (one, other) in [
+        (
+            "https://e.com/s#gid=1:~:text=Total",
+            "https://e.com/s#gid=2:~:text=Total",
+        ),
+        ("https://app.example.com/#/a", "https://app.example.com/#/b"),
+        ("https://app.example.com/#!a", "https://app.example.com/#!b"),
+    ] {
+        assert_ne!(alike(one), alike(other));
+    }
+}
