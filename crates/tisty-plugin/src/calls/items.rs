@@ -106,6 +106,7 @@ mod told {
     use crate::calls::contract::{Described, Example, Text, Who};
 
     impl Described for UiSetItems {
+        const MAY: &'static [&'static str] = &["ui.blocks", "ui.commands"];
         const TEXT: Text = Text {
             summary: "Shows, hides, disables, marks or counts the plugin's own entries.",
             description: "Only what its manifest declares, and never its words: titles and reasons come from the manifest. It lasts while the plugin is on, so a plugin says it again when it starts. What is in a block's window changes from the page of that window and only there: each window has its own.",

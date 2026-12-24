@@ -1,19 +1,24 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "vite";
-import { atOdds, ended, judgedBy, misplaced, mistyped, named, rebuilt, unmatched, untyped } from "../templates/plugin/tisty/check.mjs";
-import { covered, mapsOf, ran, ranInNode, tied, together } from "../templates/plugin/tisty/coverage.mjs";
-import { dead, formsIn } from "../templates/plugin/tisty/forms.mjs";
-import { opened } from "../templates/plugin/tisty/pages.mjs";
-import { read } from "../templates/plugin/tisty/reading.mjs";
-import { RULES } from "../templates/plugin/tisty/rules.mjs";
-import { ANSWERS as ANSWERED, answering, BY_NAME, helloIn, refuses, simulated } from "../templates/plugin/tisty/simulated.mjs";
-import { idle, oneWay, thin } from "../templates/plugin/tisty/testing.mjs";
-import { typesIn } from "./plugin-kit.mjs";
+import { disordered } from "../templates/plugin/sdk/base.mjs";
+import { atOdds, ended, judgedBy, leaving, misplaced, mistyped, named, OFFICIAL, rebuilt, unmatched, untyped } from "../templates/plugin/sdk/check.mjs";
+import { covered, mapsOf, ran, ranInNode, tied, together } from "../templates/plugin/sdk/coverage.mjs";
+import { dead, formsIn } from "../templates/plugin/sdk/forms.mjs";
+import { printsOf, touched } from "../templates/plugin/sdk/kit.mjs";
+import { opened } from "../templates/plugin/sdk/pages.mjs";
+import { misnamed, read } from "../templates/plugin/sdk/reading.mjs";
+import { RULES } from "../templates/plugin/sdk/rules.mjs";
+import { ANSWERS as ANSWERED, answering, BY_NAME, helloIn, refuses, simulated } from "../templates/plugin/sdk/simulated.mjs";
+import { idle, oneWay, thin } from "../templates/plugin/sdk/testing.mjs";
+import { newest, replaced, updated } from "../templates/plugin/sdk/update.mjs";
+import { copiesOf, typesIn } from "./plugin-kit.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
@@ -50,9 +55,9 @@ test("a repository with the whole structure has nothing misplaced", () => {
 });
 
 test("each file and folder that is missing is named", () => {
-  const wrong = misplaced(repository("bare", ["LICENSE", "src/index.ts", "locales/en.json", "tests/unit/open.test.ts"]));
+  const wrong = misplaced(repository("bare", ["LICENSE", "README.md", "locales/en.json", "tests/unit/open.test.ts"]));
   assert.ok(wrong.includes("LICENSE is missing"));
-  assert.ok(wrong.includes("src/index.ts is missing"));
+  assert.ok(wrong.includes("README.md is missing"));
   assert.ok(wrong.some((one) => one.startsWith("locales/")));
   assert.ok(wrong.some((one) => one.startsWith("tests/")));
 });
@@ -70,13 +75,21 @@ test("a folder that holds no test or no english locale is named", () => {
   ]);
 });
 
+test("a test Node would leave out is named, and one beside the three kinds is not", () => {
+  const folder = repository("drawn");
+  write(join(folder, "tests"), { "unit/deep/wall.test.tsx": "", "wall.test.tsx": "" });
+  const wrong = misplaced(folder);
+  assert.equal(wrong.length, 1);
+  assert.match(wrong[0], /^tests\/unit\/deep\/wall\.test\.tsx would never run/);
+});
+
 test("a name that is a folder where a file belongs is missing", () => {
   const folder = repository("odd", ["LICENSE"]);
   mkdirSync(join(folder, "LICENSE"));
   assert.deepEqual(misplaced(folder), ["LICENSE is missing"]);
 });
 
-const scripts = { build: "node build.mjs", test: "node --test" };
+const scripts = { types: "tsc -p .", build: "node build.mjs", test: "node --test" };
 
 test("a manifest and a package.json that agree have nothing at odds", () => {
   assert.deepEqual(atOdds({ version: "1.0.0", license: "MIT" }, { version: "1.0.0", license: "MIT", scripts }), []);
@@ -90,10 +103,10 @@ test("a version or a licence that differs is told with both values", () => {
   ]);
 });
 
-test("a build or test script that is missing is named", () => {
+test("a script of types, of build or of tests that is missing is named", () => {
   const said = { version: "1", license: "MIT" };
-  assert.deepEqual(atOdds(said, { ...said }), ["package.json has no build script", "package.json has no test script"]);
-  assert.deepEqual(atOdds(said, { ...said, scripts: { build: "x" } }), ["package.json has no test script"]);
+  assert.deepEqual(atOdds(said, { ...said }), ["package.json has no types script", "package.json has no build script", "package.json has no test script"]);
+  assert.deepEqual(atOdds(said, { ...said, scripts: { types: "x", build: "x" } }), ["package.json has no test script"]);
 });
 
 const METHODS = {
@@ -156,6 +169,18 @@ test("what no permission opens may be called with none", () => {
   assert.deepEqual(unmatched(told([]), calling("permissions.check")), []);
 });
 
+test("what goes away is told with what to use instead, and what stays is not", () => {
+  const gone = {
+    calls: { "tasks.list": { since: "1.1", instead: "tasks.search" } },
+    permissions: { "tasks.read": { since: "1.2", instead: "tasks.see" } },
+  };
+  const [call, permission, ...rest] = leaving(told(["tasks.read", "linked.read"]), calling("tasks.list", "linked.get"), gone);
+  assert.equal(rest.length, 0);
+  assert.match(call, /^the package calls tasks\.list, .* since 1\.1: use tasks\.search$/);
+  assert.match(permission, /^manifest\.json asks for tasks\.read, .* since 1\.2: use tasks\.see$/);
+  assert.deepEqual(leaving(told(["tasks.read"]), calling("constructor"), {}), []);
+});
+
 test("a permission that nothing calls is spare", () => {
   const [wrong, ...rest] = unmatched(told(["tasks.read"]), calling());
   assert.equal(rest.length, 0);
@@ -210,6 +235,13 @@ test("a call that needs two permissions is refused without the second, in the ch
     const said = await answer("index.html", method, {});
     assert.deepEqual([said.error, said.data?.lacks.permission], ["denied", second], method);
   }
+});
+
+test("a permission only part of a call needs may be asked for or not, and is spare without that call", () => {
+  const judged = (ids, ...calls) => unmatched({ ...told(ids), methods: RULES.methods, also: RULES.also, may: RULES.may }, calling(...calls));
+  assert.deepEqual(judged(["docs.write"], "docs.moveEntry"), []);
+  assert.deepEqual(judged(["docs.write", "tasks.write"], "docs.moveEntry"), []);
+  assert.match(judged(["docs.write", "tasks.write"], "docs.append").join(), /asks for tasks\.write and the package calls none/);
 });
 
 test("tasks.read and docs.read are not spare beside links.read", () => {
@@ -275,7 +307,7 @@ const page = (script = "") => `<!doctype html><title>x</title><script type="modu
 const view = (code = "") => ({ "view.html": page(), "view.js": ANSWERS + code });
 
 const packed = (name, files, contributes = {}) => {
-  const built = write(join(scratch, name), files);
+  const built = write(join(scratch, name), { "manifest.json": "{}", ...files });
   const kind = (path) => (path.endsWith(".html") ? "text/html; charset=utf-8" : "text/javascript; charset=utf-8");
   return {
     built,
@@ -341,7 +373,7 @@ results["a block that hears its document"] = drawing("page-block-parent", "paren
 
 test("a block opens inside a document, whose page is not Tisty", async () => {
   assert.deepEqual(await results["a block that hears Tisty"], []);
-  assert.deepEqual(await results["a block that hears its document"], ["block.html: did not answer Tisty in 5 s"]);
+  assert.deepEqual(await results["a block that hears its document"], ["block.html: did not answer Tisty in 10 s"]);
 });
 
 const WRITES = `window.addEventListener("message", (event) => {
@@ -376,7 +408,7 @@ for (const [name, text] of [
   ["a rejection nobody handles", /rejected boom/],
   ["a script from another host", /example\.invalid|Content Security Policy/i],
   ["an inline script", /Content Security Policy|inline/i],
-  ["a page that never answers", /did not answer Tisty in 5 s/],
+  ["a page that never answers", /did not answer Tisty in 10 s/],
   ["a page that goes elsewhere", /went to another page/],
 ]) {
   test(`${name} fails with a line naming the page`, async () => {
@@ -393,7 +425,7 @@ test("a page that speaks to Tisty in anything but JSON-RPC text fails with a lin
 });
 
 test("a command nobody answers fails with a line naming the page and the command", async () => {
-  assert.deepEqual(await results["a command nobody answers"], ["index.html: did not answer the command add in 5 s"]);
+  assert.deepEqual(await results["a command nobody answers"], ["index.html: did not answer the command add in 10 s"]);
 });
 
 const why = "It needs it.";
@@ -468,8 +500,9 @@ for (const [name, one] of Object.entries(PACKAGES)) {
 for (const [name, one, text] of [
   ["a page that is not there", { without: ["view.html"] }, /has no view\.html, which Tisty opens/],
   ["a permission Tisty does not have", { manifest: { permissions: asks("ui.views", "tasks.burn") } }, /tasks\.burn/],
-  ["an id of Tisty's", { manifest: { id: RULES.reserved[0] } }, /belongs to a plugin of Tisty/],
   ["a code language for an id", { manifest: { id: "python" } }, /is a code language Tisty colours/],
+  ["a last Tisty it runs on", { manifest: { tisty: ">=1.60.0, <2.0.0" } }, /only the first Tisty the plugin runs on/],
+  ["a last Tisty it runs on, implied", { manifest: { tisty: "^1.60.0" } }, /only the first Tisty the plugin runs on/],
   ["a view it does not ask to add", { manifest: { permissions: asks("tasks.read") } }, /contributes views and does not ask for ui\.views/],
   ["a mode of the capture it does not ask to add", { manifest: { contributes: { captures: [CAPTURE] } } }, /contributes captures and does not ask for ui\.capture/],
   ["a sheet whose page is not there", { manifest: { permissions: [SHOWS], contributes: { sheets: [SHEET] } }, without: ["sheet.html"] }, /has no sheet\.html, which Tisty opens/],
@@ -496,6 +529,19 @@ for (const [name, one, text] of [
     assert.ok((await binary(built)).refused);
   });
 }
+
+test("an id of Tisty's is for its own plugins alone, and they take no other", async () => {
+  const [own] = RULES.reserved;
+  assert.match(misnamed(own).join(), /belongs to a plugin of Tisty/);
+  assert.match(misnamed("open-tasks", true).join(), /is not one of Tisty's own/);
+  assert.deepEqual([misnamed("open-tasks"), misnamed(own, true)], [[], []]);
+
+  const built = packageOf("official", { manifest: { id: own } });
+  const official = judgedBy("cargo", ["run", "-q", "-p", "tisty-check-plugin", "--", OFFICIAL], ROOT);
+  assert.equal(read(built).told.id, own);
+  assert.match((await binary(built)).refused.join(), /belongs to a plugin of Tisty/);
+  assert.equal((await official(built)).told.id, own);
+});
 
 test("a package over what it may weigh is refused", () => {
   const files = { "big.js": Buffer.from(Array.from({ length: RULES.limits.packed_bytes + 9 }, () => Math.floor(Math.random() * 256))) };
@@ -528,7 +574,7 @@ test("the API becomes one file of types under its own licence, and nothing it ta
 
 test("the simulated Tisty answers every call a plugin may make", () => {
   const left = Object.keys(RULES.methods).filter((one) => !Object.hasOwn(ANSWERED, one) && !BY_NAME.includes(one));
-  assert.deepEqual(left, [], "give each an answer in ANSWERS of tisty/simulated.mjs, or name it in BY_NAME when it reads one thing by its id");
+  assert.deepEqual(left, [], "give each an answer in ANSWERS of sdk/simulated.mjs, or name it in BY_NAME when it reads one thing by its id");
   assert.deepEqual([...Object.keys(ANSWERED), ...BY_NAME].filter((one) => !Object.hasOwn(RULES.methods, one)), []);
 });
 
@@ -696,6 +742,13 @@ test("a map left to measure leaves the package, and one the package ships stays"
   assert.ok(existsSync(join(measured("ships", { shipped: true }).built, "view.js.map")));
 });
 
+test("the map of a worker that travels inside another file is taken out and measures nothing", () => {
+  const { built } = measured("inline-worker");
+  write(built, { "assets/layout.worker-a1.js.map": JSON.stringify({ sources: ["../../src/view.ts"], mappings: "AAAA" }) });
+  assert.deepEqual([...mapsOf(built).keys()], []);
+  assert.ok(!existsSync(join(built, "assets/layout.worker-a1.js.map")));
+});
+
 test("half the lines are too few, and what could not be measured is never told as enough", () => {
   const { folder, built, maps, scripts } = measured("thin");
   const node = new Map([["unit", new Map()]]);
@@ -706,6 +759,74 @@ test("half the lines are too few, and what could not be measured is never told a
   assert.match(thin(folder, built, maps, { node, seen: [] }).wrong[0], /no page of the plugin could be measured/);
   const elsewhere = new Map([["view.js", { sources: ["../lib/a.ts"], mappings: "AAAA" }]]);
   assert.match(thin(folder, built, elsewhere, { node, seen: [{ scripts }] }).wrong[0], /name nothing of src/);
+});
+
+test("what Tisty copied from its own is named and left out of the count, and its neighbours are not", () => {
+  const { folder, built, scripts } = measured("copies");
+  write(folder, { "src/studio/draw.ts": "own();\nleft();\n", "src/studios.ts": "left();\n" });
+  const maps = new Map([["view.js", { sources: ["../src/view.ts", "../src/studio/draw.ts", "../src/studios.ts"], mappings: "AAAA,MCAA,OCAA" }]]);
+  const node = new Map([["unit", new Map()]]);
+  const told = (copies) => thin(folder, built, maps, { node, seen: [{ scripts }] }, copies).told;
+  assert.match(told([])[0], /^\d+ % of the 3 lines/);
+  assert.match(told(["src/studio"])[0], /^src\/studio\/ is a copy of Tisty's own code/);
+  assert.match(told(["src/studio"])[1], /^\d+ % of the 2 lines/);
+  const wrong = (copies) => thin(folder, built, maps, { node, seen: [{ scripts }] }, copies).wrong[0];
+  assert.match(wrong(["src/studio/"]), /names src\/studio\/ in tistyCopies, and nothing of it goes/);
+});
+
+const LEAVES = `
+import { isPlacing, made, place } from "./draw.js";
+const told = [];
+const box = (name) => made("textarea", { ariaLabel: name, onblur: () => told.push([name, isPlacing()]) });
+const [first, second] = [box("first"), box("second")];
+place(document.body, [first, second]);
+window.takeSecond = () => {
+  place(document.body, [first]);
+  return [...told, isPlacing()];
+};`;
+
+test("a page tells the focus that place took from the one the person took", async () => {
+  const draw = stripTypeScriptTypes(readFileSync(new URL("../templates/plugin/sdk/draw.ts", import.meta.url), "utf8"));
+  const { built, told } = packed("leaves", { ...view(), "view.html": page(`<script type="module" src="./leaves.js"></script>`), "draw.js": draw, "leaves.js": LEAVES });
+  const mine = await simulated({ built, told });
+  try {
+    const { frame, said } = await mine.open("view.html");
+    await frame.getByLabel("first").click();
+    await frame.getByLabel("second").click();
+    assert.deepEqual(await frame.evaluate(() => window.takeSecond()), [["first", false], ["second", true], false], [...said].join("; "));
+  } finally {
+    await mine.close();
+  }
+});
+
+test("an address that is no address is one the plugin does not have, and the tests go on", async () => {
+  const { built, told } = packed("strays", view());
+  const mine = await simulated({ built, told });
+  try {
+    const { frame } = await mine.open("view.html");
+    await frame.evaluate(() => fetch(new URL("100%.png", document.baseURI)).catch(() => {}));
+    assert.ok((await mine.open("view.html")).loaded);
+  } finally {
+    await mine.close();
+  }
+});
+
+const BORROWS = `import(new URL("@uses/mermaid@12/library.js", document.baseURI)).then(({ default: lent }) => lent.render("a", "b")).then(({ svg }) => { document.body.innerHTML = svg; }, () => { document.body.textContent = "none"; });`;
+
+test("a library Tisty lends is there for the plugin that declares it: enough to open, or the one the test gives", async () => {
+  const lent = write(join(scratch, "lent"), { "library.js": 'export { default } from "./chunk.js";', "chunk.js": 'export default { render: async () => ({ svg: "<svg id=real></svg>" }) };' });
+  const drawn = async (name, uses, how) => {
+    const { built, told } = packed(name, { ...view(BORROWS), "manifest.json": JSON.stringify({ uses }) });
+    const mine = await simulated({ built, told, ...how });
+    const { frame } = await mine.open("view.html");
+    await frame.waitForFunction(() => document.body.innerHTML !== "");
+    const said = await frame.evaluate(() => document.querySelector("svg")?.outerHTML ?? document.body.textContent);
+    await mine.close();
+    return said;
+  };
+  assert.match(await drawn("lends", ["mermaid@12"]), /<svg[^>]*viewBox/);
+  assert.match(await drawn("lends-real", ["mermaid@12"], { uses: { "mermaid@12": join(lent, "library.js") } }), /id="real"/);
+  await assert.rejects(drawn("undeclared", [], { uses: { "mermaid@12": join(lent, "library.js") } }), /does not declare mermaid@12/);
 });
 
 test("what Node ran is told only of src/", () => {
@@ -843,4 +964,237 @@ test("each call has to be seen answered and denied, and by the integration tests
     "tests/integration/ never has linked.ask denied: open the plugin without linked.status and linked.read and linked.write and linked.resolve",
   ]);
   assert.deepEqual(oneWay(calling("permissions.check"), METHODS, [by("integration", ["permissions.check", null])]), []);
+});
+
+const ORDERED = {
+  "src/index.html": "",
+  "src/index.ts": 'import { onCommands } from "../sdk/bridge.ts";\nimport { add } from "./handlers/add.ts";\n',
+  "src/view.html": "",
+  "src/view.ts": 'import { draw } from "./ui/list.ts";\nimport "../sdk/look.css";\n',
+  "src/handlers/add.ts": 'import { create } from "../api/tasks.ts";\nimport { words } from "../words/index.ts";\n',
+  "src/api/tasks.ts": 'import type { TaskCard } from "tisty-api";\nimport { call } from "../../sdk/bridge.ts";\n',
+  "src/ui/list.ts": 'import { sorted } from "../core/sorted.ts";\nimport "./list.css";\n',
+  "src/core/sorted.ts": 'import type { TaskCard } from "tisty-api";\nimport Sigma from "sigma";\n',
+  "src/words/index.ts": "",
+};
+const OPENS_VIEW = { contributes: { views: [{ id: "open", entry: "view.html" }] } };
+
+test("a plugin with each part in its place has nothing out of order", () => {
+  assert.deepEqual(disordered(write(join(scratch, "ordered"), ORDERED), OPENS_VIEW), []);
+});
+
+test("a part that takes from where it may not is told, with where it may", () => {
+  const folder = write(join(scratch, "crossed"), {
+    ...ORDERED,
+    "src/ui/list.ts": 'import { create } from "../api/tasks.ts";\nimport { call } from "../../sdk/bridge.ts";\n',
+    "src/core/sorted.ts": 'import { words } from "../words/index.ts";\n',
+    "src/handlers/add.ts": 'import { draw } from "../view.ts";\n',
+  });
+  assert.deepEqual(disordered(folder, OPENS_VIEW), [
+    "src/core/sorted.ts takes ../words/index.ts, and src/core/ takes only from core/",
+    "src/handlers/add.ts takes ../view.ts, and src/handlers/ takes only from handlers/, api/, core/, words/, sdk/",
+    "src/ui/list.ts takes ../api/tasks.ts, and src/ui/ takes only from ui/, core/, words/, sdk/draw.ts",
+    "src/ui/list.ts takes ../../sdk/bridge.ts, and src/ui/ takes only from ui/, core/, words/, sdk/draw.ts",
+  ]);
+});
+
+test("a page takes its own stylesheet, a layer may be named by its folder, and a handler may decline", () => {
+  const folder = write(join(scratch, "allowed"), {
+    ...ORDERED,
+    "src/view.css": "",
+    "src/view.ts": 'import "./view.css";\nimport { sorted } from "./core";\n',
+    "src/ui/list.ts": 'import { sorted } from "../core";\nimport { place } from "../../sdk/draw.ts";\n',
+    "src/handlers/add.ts": 'import { decline, Refused } from "../../sdk/bridge.ts";\n',
+  });
+  assert.deepEqual(disordered(folder, OPENS_VIEW), []);
+});
+
+test("only api/ asks Tisty by the name of a call", () => {
+  const folder = write(join(scratch, "calls"), {
+    ...ORDERED,
+    "src/handlers/add.ts": 'import {\n  Refused,\n  call,\n} from "../../sdk/bridge.ts";\n',
+    "src/index.ts": 'import { call as ask } from "../sdk/bridge";\n',
+  });
+  const wrong = disordered(folder, OPENS_VIEW);
+  assert.equal(wrong.length, 2);
+  for (const one of wrong) assert.match(one, /takes call from sdk\/, which only src\/api\/ may/);
+});
+
+test("a folder of another name, code that is no page and a page nobody opens are told", () => {
+  const folder = write(join(scratch, "loose"), { ...ORDERED, "src/utils/one.ts": "", "src/helper.ts": "", "src/old.html": "", "src/old.ts": "" });
+  const wrong = disordered(folder, OPENS_VIEW);
+  assert.equal(wrong.length, 3);
+  assert.match(wrong[0], /^src\/utils\/ is not one of the folders/);
+  assert.match(wrong[1], /^src\/helper\.ts is no page/);
+  assert.match(wrong[2], /^src\/old\.html is a page that manifest\.json never opens/);
+});
+
+const kitIn = (name, files) => {
+  const kit = write(join(scratch, name), files);
+  writeFileSync(join(kit, "kit.json"), JSON.stringify({ files: printsOf(kit) }));
+  return kit;
+};
+
+test("a kit as Tisty left it is untouched, with its lines ended in either way", () => {
+  const kit = kitIn("kit whole", { "bridge.ts": "one\ntwo\n" });
+  assert.deepEqual(touched(kit), []);
+  writeFileSync(join(kit, "bridge.ts"), "one\r\ntwo\r\n");
+  writeFileSync(join(kit, ".DS_Store"), "Finder's");
+  assert.deepEqual(touched(kit), []);
+});
+
+test("each file of the kit that was changed, taken away or added is told", () => {
+  const kit = kitIn("kit touched", { "bridge.ts": "one", "line.ts": "two", "look.css": "three" });
+  writeFileSync(join(kit, "bridge.ts"), "mine");
+  rmSync(join(kit, "line.ts"));
+  writeFileSync(join(kit, "own.ts"), "mine");
+  const wrong = touched(kit);
+  assert.equal(wrong.length, 3);
+  assert.match(wrong[0], /^sdk\/bridge\.ts was changed/);
+  assert.match(wrong[1], /^sdk\/line\.ts is missing/);
+  assert.match(wrong[2], /^sdk\/own\.ts is not Tisty's/);
+  rmSync(join(kit, "kit.json"));
+  assert.match(touched(kit)[0], /^sdk\/kit\.json is not there/);
+  writeFileSync(join(kit, "kit.json"), "<<<<<<< mine");
+  assert.match(touched(kit)[0], /^sdk\/kit\.json is not there, or cannot be read/);
+});
+
+test("each plugin of Tisty that has a sdk/ carries the kit whole, and nothing else in it", () => {
+  const root = write(join(scratch, "officials"), {
+    "biome.json": "{}",
+    "diary/sdk/bridge.ts": "old",
+    "diary/sdk/own.ts": "",
+    "diary/sdk/.DS_Store": "",
+    "ideas/manifest.json": "{}",
+  });
+  const at = (name) => join(root, "diary", "sdk", name);
+  assert.deepEqual(copiesOf({ "bridge.ts": "new", "line.ts": "line" }, root), {
+    files: { [at("bridge.ts")]: "new", [at("line.ts")]: "line" },
+    spare: [at("own.ts")],
+  });
+});
+
+test("the kit follows the newest version published with its major, and none while there is none", () => {
+  const refs = ["1.2.0", "1.10.1", "1.10.0", "2.0.0"].map((one) => `abc\trefs/tags/plugin-api-v${one}`).join("\n");
+  assert.equal(newest(refs, 1), "plugin-api-v1.10.1");
+  assert.equal(newest(refs, 2), "plugin-api-v2.0.0");
+  assert.equal(newest("abc\trefs/tags/v1.60.0\n", 1), undefined);
+});
+
+const inGit = (at, ...args) => {
+  const said = spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", "-c", "core.hooksPath=", "-C", at, ...args], { encoding: "utf8" });
+  assert.equal(said.status, 0, said.stderr);
+};
+
+const publishedKit = (name, files) => {
+  const tisty = join(scratch, name);
+  const kit = join(tisty, "templates/plugin/sdk");
+  kitIn(`${name}/templates/plugin/sdk`, files);
+  inGit(tisty, "init", "--quiet", "--initial-branch", "main");
+  inGit(tisty, "config", "uploadpack.allowFilter", "true");
+  const publish = (tag) => {
+    inGit(tisty, "add", ".");
+    inGit(tisty, "commit", "--quiet", "--allow-empty", "-m", tag ?? "main");
+    if (tag) inGit(tisty, "tag", tag);
+  };
+  return { kit, publish, from: pathToFileURL(tisty).href };
+};
+const apiIs = (api) => JSON.stringify({ api });
+const textOf = (kit, name = "bridge.ts") => readFileSync(join(kit, name), "utf8");
+
+test("update brings the kit Tisty published, whatever its files, and says what it changed", () => {
+  const { kit, publish, from } = publishedKit("tisty itself", { "rules.json": apiIs("1.1.0"), "bridge.ts": "new", "more.ts": "" });
+  publish("plugin-api-v1.1.0");
+  const mine = kitIn("mine/sdk", { "rules.json": apiIs("1.0.0"), "bridge.ts": "old", "gone.ts": "" });
+  const [ref, changed] = ["plugin-api-v1.1.0", ["bridge.ts", "gone.ts", "kit.json", "more.ts", "rules.json"]];
+  assert.deepEqual(updated(mine, { from, only: "look" }), { is: "behind", ref, changed });
+  assert.equal(textOf(mine), "old");
+  assert.deepEqual(updated(mine, { from }), { is: "brought", ref, changed });
+  assert.deepEqual(printsOf(mine), printsOf(kit));
+  assert.deepEqual(touched(mine), []);
+  assert.deepEqual(updated(mine, { from }), { is: "current", ref });
+});
+
+test("update stops at a file of Tisty's the author wrote in, and never takes one of their own", () => {
+  const { publish, from } = publishedKit("edited", { "rules.json": apiIs("1.1.0"), "bridge.ts": "new", "taken.ts": "new" });
+  publish("plugin-api-v1.1.0");
+  const mine = kitIn("by hand/sdk", { "rules.json": apiIs("1.0.0"), "bridge.ts": "old", "gone.ts": "" });
+  const own = { "bridge.ts": "by hand", "taken.ts": "mine", "own.ts": "mine", ".notes.md": "mine" };
+  write(mine, own);
+  assert.deepEqual(updated(mine, { from }), { is: "edited", ref: "plugin-api-v1.1.0", edited: ["bridge.ts", "taken.ts"] });
+  for (const [name, text] of Object.entries(own)) assert.equal(textOf(mine, name), text);
+
+  assert.equal(updated(mine, { from, anyway: true }).is, "brought");
+  assert.deepEqual(["bridge.ts", "taken.ts", "own.ts", ".notes.md"].map((name) => textOf(mine, name)), ["new", "new", "mine", "mine"]);
+  assert.ok(!existsSync(join(mine, "gone.ts")));
+
+  writeFileSync(join(mine, "bridge.ts"), "again");
+  assert.deepEqual(updated(mine, { from }).edited, ["bridge.ts"]);
+  rmSync(join(mine, "kit.json"));
+  assert.deepEqual(updated(mine, { from }).edited, ["bridge.ts"]);
+  assert.equal(updated(mine, { from, anyway: true }).is, "brought");
+  assert.deepEqual(touched(mine), ["sdk/own.ts is not Tisty's"]);
+});
+
+test("a kit copied before its version was published is brought to the one that was", () => {
+  const { publish, from } = publishedKit("early", { "rules.json": apiIs("1.0.0"), "bridge.ts": "published" });
+  publish("plugin-api-v1.0.0");
+  const mine = kitIn("copied/sdk", { "rules.json": apiIs("1.0.0"), "bridge.ts": "before" });
+  assert.deepEqual(updated(mine, { from }), { is: "brought", ref: "plugin-api-v1.0.0", changed: ["bridge.ts", "kit.json"] });
+  writeFileSync(join(mine, "kit.json"), "<<<<<<< mine");
+  assert.deepEqual(updated(mine, { from }), { is: "brought", ref: "plugin-api-v1.0.0", changed: ["kit.json"] });
+  assert.deepEqual(touched(mine), []);
+});
+
+test("update takes nothing from main: until a version is published it says so and touches nothing", () => {
+  const { publish, from } = publishedKit("unpublished", { "rules.json": apiIs("1.5.0"), "bridge.ts": "of main" });
+  publish();
+  publish("plugin-api-v2.0.0");
+  const mine = kitIn("alone/sdk", { "rules.json": apiIs("1.0.0"), "bridge.ts": "mine" });
+  assert.deepEqual(updated(mine, { from, anyway: true }), { is: "unpublished", api: "1.0.0" });
+  assert.equal(textOf(mine), "mine");
+});
+
+test("update never goes back to an older kit", () => {
+  const { publish, from } = publishedKit("older", { "rules.json": apiIs("1.9.0"), "bridge.ts": "older" });
+  publish("plugin-api-v1.9.0");
+  const mine = kitIn("ahead/sdk", { "rules.json": apiIs("1.10.0"), "bridge.ts": "newer" });
+  assert.deepEqual(updated(mine, { from, anyway: true }), { is: "ahead", ref: "plugin-api-v1.9.0" });
+  assert.equal(textOf(mine), "newer");
+});
+
+test("update refuses a kit that did not come whole, and changes nothing", () => {
+  const { kit, publish, from } = publishedKit("broken", { "rules.json": apiIs("1.1.0"), "bridge.ts": "new" });
+  writeFileSync(join(kit, "bridge.ts"), "cut sho");
+  publish("plugin-api-v1.1.0");
+  const mine = kitIn("whole/sdk", { "rules.json": apiIs("1.0.0"), "bridge.ts": "old" });
+  assert.throws(() => updated(mine, { from }), /did not come whole, and nothing was changed/);
+  assert.equal(textOf(mine), "old");
+});
+
+test("an update that stops half way, at a file it cannot write, leaves everything as it was", () => {
+  const mine = kitIn("half/sdk", { "bridge.ts": "old", "gone.ts": "old" });
+  writeFileSync(join(mine, ".notes.md"), "mine");
+  const theirs = kitIn("half-new", { "added.ts": "", "bridge.ts": "new", "z/stuck.ts": "new" });
+  // A file where a folder has to go, which fails on the way in and on the way back.
+  writeFileSync(join(mine, "z"), "mine");
+  const before = printsOf(mine);
+  assert.throws(() => replaced(mine, theirs, ["added.ts", "bridge.ts", "gone.ts", "z/stuck.ts"]), /\. sdk\/ is as it was$/);
+  assert.deepEqual(printsOf(mine), before);
+  assert.equal(textOf(mine, ".notes.md"), "mine");
+});
+
+test("run from a hook of git, update asks nothing of the author's repository", () => {
+  const { publish, from } = publishedKit("hooked", { "rules.json": apiIs("1.1.0"), "bridge.ts": "new" });
+  publish("plugin-api-v1.1.0");
+  const author = join(scratch, "author");
+  write(author, { "src/index.ts": "" });
+  cpSync(fileURLToPath(new URL("../templates/plugin/sdk", import.meta.url)), join(author, "sdk"), { recursive: true });
+  inGit(author, "init", "--quiet");
+  const env = { ...process.env, GIT_DIR: join(author, ".git"), GIT_INDEX_FILE: join(author, ".git", "index") };
+  const said = spawnSync(process.execPath, [join(author, "sdk", "update.mjs"), "--check", "--from", from], { cwd: author, encoding: "utf8", env });
+  assert.equal(said.status, 0, said.stderr);
+  assert.match(said.stdout, /sdk\/ is not the one of plugin-api-v1\.1\.0/);
+  const sparse = spawnSync("git", ["-C", author, "config", "core.sparseCheckout"], { encoding: "utf8" });
+  assert.equal(sparse.stdout.trim(), "");
 });

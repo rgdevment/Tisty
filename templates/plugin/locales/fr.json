@@ -1,10 +1,12 @@
 {
   "name": "Tâches ouvertes",
-  "description": "Affiche les tâches ouvertes et ajoute une tâche pour les revoir.",
+  "description": "Affiche les tâches ouvertes qui t'attendent et celles qui attendent tes agents, et en ajoute une pour les revoir.",
   "permissions": {
-    "tasks.read": "Afficher les tâches ouvertes.",
+    "tasks.read": "Afficher tes tâches ouvertes et celles de tes agents.",
+    "events.hear": "Garder la liste à jour quand une tâche change.",
     "tasks.write": "Ajouter une tâche pour revoir celles qui sont ouvertes.",
     "ui.commands": "Ajouter la commande qui crée la tâche de revue.",
+    "ui.open": "Ouvrir une tâche de la liste quand tu appuies dessus.",
     "ui.views": "Ajouter la vue des tâches ouvertes."
   },
   "commands": { "add-review": "Ajouter une tâche pour revoir les tâches ouvertes" },

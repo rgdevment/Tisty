@@ -266,6 +266,13 @@ class ClassifyTest(unittest.TestCase):
             self.assertTrue(scope["rust"], path)
             self.assertTrue(scope["rust_os"], path)
 
+    def test_the_kit_a_plugin_of_tisty_carries_runs_the_template_that_holds_it_and_no_rust(self) -> None:
+        scope, unclassified = ci_scope.classify(["core-plugins/diary/sdk/bridge.ts"], "pull_request")
+        self.assertEqual(unclassified, [])
+        self.assertTrue(scope["template"])
+        self.assertTrue(scope["window"])
+        self.assertFalse(scope["rust"])
+
     def test_a_plugin_s_code_and_build_run_the_window_without_rust(self) -> None:
         scope, unclassified = ci_scope.classify(
             [
@@ -452,6 +459,8 @@ class ClassifyTest(unittest.TestCase):
             "scripts/check-plugin.mjs",
             "scripts/plugin-kit.mjs",
             "scripts/plugin-away.mjs",
+            "scripts/plugin-create.test.mjs",
+            "templates/create/create.mjs",
             "scripts/community.mjs",
             "crates/tisty-plugin/src/bridge.rs",
             "packages/tisty-api/types.d.ts",
@@ -470,7 +479,7 @@ class ClassifyTest(unittest.TestCase):
         )
 
     def test_what_the_template_checks_with_runs_the_window_too(self) -> None:
-        scope, unclassified = ci_scope.classify(["templates/plugin/tisty/deps.mjs"], "pull_request")
+        scope, unclassified = ci_scope.classify(["templates/plugin/sdk/deps.mjs"], "pull_request")
         self.assertEqual(unclassified, [])
         self.assertTrue(scope["template"])
         self.assertTrue(scope["window"])

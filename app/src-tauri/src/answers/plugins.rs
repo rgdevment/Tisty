@@ -164,7 +164,8 @@ pub struct Listed {
 /// Every refusal of the core lands on a word the window has a text for: a new one does not build until it does.
 pub fn code(refused: &Refused) -> (&'static str, Option<String>) {
     match refused {
-        Refused::OtherTisty(asked) => ("tistyOther", Some(asked.clone())),
+        Refused::OtherTisty(first) => ("tistyOther", Some(first.clone())),
+        Refused::TistyEnds(said) => ("tistyEnds", Some(said.clone())),
         Refused::OtherSystem(systems) => ("systemOther", Some(systems.clone())),
         Refused::MissingField(field) => ("missing", Some(field.clone())),
         Refused::BadLicense(license) => ("license", Some(license.clone())),

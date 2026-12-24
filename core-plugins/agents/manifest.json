@@ -9,7 +9,7 @@
     "url": "https://github.com/rgdevment"
   },
   "repository": "https://github.com/rgdevment/Tisty",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "tisty": ">=1.61.0",
   "platforms": ["windows", "macos"],
   "sleeps": true,

@@ -20,7 +20,7 @@ const declared = new Map(
 
 // Where a plugin starts from: what it calls and answers, its two files and what its pages are sent.
 const STARTS =
-  /(?:Methods|Changed|Args|Answer|Data)$|^(?:PluginManifest|PluginLocale|Hello|Look|Refusal|BlockDecided|BlockPicture)$/;
+  /(?:Methods|Changed|Args|Answer|Data)$|^(?:PluginManifest|PluginLocale|TistyCall|Hello|Look|Refusal|BlockDecided|BlockPicture)$/;
 
 describe("the public API", () => {
   it("carries no value a plugin could run, only types", async () => {

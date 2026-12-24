@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const ipc = vi.hoisted(() => ({ call: vi.fn(), cancel: vi.fn(async () => undefined) }));
@@ -12,6 +12,8 @@ vi.mock("../api/plugins", () => ({
   pluginCancel: ipc.cancel,
 }));
 
+import { isWrite } from "../../../templates/plugin/sdk/line";
+import { patienceFor } from "../../../templates/plugin/sdk/patience";
 import { CALL_TIMEOUT_MS, type Methods, openBridge, TURN_TIMEOUT_MS } from "../plugins/bridge";
 import { reads } from "../plugins/methods";
 import { unsettled } from "../saving";
@@ -206,18 +208,14 @@ describe("what a plugin writes, one call right after another", () => {
   });
 
   it("is answered before the library of a plugin gives up on a read", () => {
-    const library = readFileSync("../templates/plugin/src/bridge.ts", "utf8");
-    const waits = Number(/LATEST_ANSWER_MS = ([\d_]+)/.exec(library)?.[1].replace(/_/g, ""));
-
-    expect(waits).toBeGreaterThan(TURN_TIMEOUT_MS + CALL_TIMEOUT_MS);
+    expect(patienceFor("tasks.list")).toBeGreaterThan(TURN_TIMEOUT_MS + CALL_TIMEOUT_MS);
   });
 
   it("is waited for by the library of a plugin and by Tisty's own, all that Tisty writes and nothing else", () => {
     const lasting = Object.keys(reads("p")).filter((name) => reads("p")[name].lasting);
+    expect(lasting).not.toEqual([]);
+    expect(Object.keys(reads("p")).filter(isWrite)).toEqual(lasting);
 
-    const template = readFileSync("../templates/plugin/src/bridge.ts", "utf8");
-    const writes = new RegExp(/const WRITES = \/(.*)\/;/.exec(template)?.[1] ?? "never^");
-    expect(Object.keys(reads("p")).filter((name) => writes.test(name))).toEqual(lasting);
     const contract: { methods: { name: string; "x-tisty-limits": object }[] } = JSON.parse(
       readFileSync("../packages/tisty-api/contract/openrpc.json", "utf8"),
     );
@@ -226,7 +224,10 @@ describe("what a plugin writes, one call right after another", () => {
       .map((one) => one.name);
     expect(Object.keys(reads("p")).filter((name) => endless.includes(name))).toEqual(lasting);
     for (const own of ["agents", "brain", "diagrams", "diary", "ideas"]) {
-      const code = readFileSync(`../core-plugins/${own}/src/bridge.ts`, "utf8");
+      const at = ["tisty", "src"]
+        .map((folder) => `../core-plugins/${own}/${folder}/bridge.ts`)
+        .find((one) => existsSync(one));
+      const code = readFileSync(at ?? "", "utf8");
       expect(code, own).toMatch(/patienceFor\(method\)/);
     }
   });

@@ -40,6 +40,20 @@ pub enum Narrowing {
     RequiredType,
 }
 
+impl Narrowing {
+    /// The field of a permission in the manifest that says what it is narrowed to.
+    pub fn field(self) -> Option<&'static str> {
+        match self {
+            Self::Nothing => None,
+            Self::OptionalList => Some("list"),
+            Self::OptionalFolder => Some("folder"),
+            Self::RequiredHosts => Some("hosts"),
+            Self::RequiredEvent => Some("event"),
+            Self::RequiredType => Some("kind"),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Rule {
     pub id: &'static str,

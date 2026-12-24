@@ -241,6 +241,7 @@ impl Described for LinkedPropose {
 }
 
 impl Described for LinkedResolve {
+    const MAY: &'static [&'static str] = &["docs.write"];
     const ASKS_THE_PERSON: bool = true;
     const TEXT: Text = Text {
         summary: "Asks the person to settle files the plugin wrote that moved outside Tisty.",

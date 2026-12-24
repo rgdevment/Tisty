@@ -419,9 +419,11 @@ fn the_english_words_of_each_official_are_its_manifest_s_own() {
 }
 
 #[test]
-fn each_official_manifest_is_under_the_license_of_tisty() {
+fn each_official_manifest_is_under_its_license() {
     for id in IDS {
-        assert_eq!(manifest_of(id).license, "AGPL-3.0-only", "{id}");
+        let free = ["agents", "diary", "ideas"].contains(&id);
+        let license = if free { "MIT" } else { "AGPL-3.0-only" };
+        assert_eq!(manifest_of(id).license, license, "{id}");
     }
 }
 

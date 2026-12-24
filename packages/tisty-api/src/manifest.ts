@@ -91,7 +91,7 @@ export interface PluginManifest {
   readonly author: { readonly name: string; readonly url: string };
   readonly repository: string;
   readonly license: PluginLicense;
-  // The versions of Tisty it runs on; two bounds are parted by a comma: ">=1.60.0, <3.0.0".
+  // The first Tisty it runs on, as ">=1.60.0". It never says a last one: every later Tisty with the same major number runs it.
   readonly tisty: string;
   readonly api: string;
   readonly platforms: readonly PluginPlatform[];

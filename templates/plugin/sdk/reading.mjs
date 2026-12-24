@@ -26,6 +26,8 @@ const MAIN = "index.html";
 const zipped = (name, bytes) => deflateRawSync(bytes).length + 76 + 2 * Buffer.byteLength(name);
 const CLOSING = 22;
 
+// From when, never until when: every later Tisty with the same major number runs it.
+const FIRST = /^>=\s*\d+(?:\.\d+(?:\.\d+(?:-[\dA-Za-z.-]+)?)?)?$/;
 const STARTS = /^starts\/[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
 const TONGUES = ["es", "en", "fr"];
 
@@ -84,6 +86,13 @@ function unstartable(contributes, bytes, limits) {
   return wrong;
 }
 
+/// Whether the id is one this plugin may have: Tisty keeps some for its own, which take no other.
+export function misnamed(id, official = false) {
+  const own = RULES.reserved.includes(id);
+  if (own === official) return [];
+  return [own ? `the id "${id}" belongs to a plugin of Tisty` : `the id "${id}" is not one of Tisty's own`];
+}
+
 export function read(built) {
   const refused = [];
   const names = filesIn(built);
@@ -100,8 +109,9 @@ export function read(built) {
   if (total > limits.total_bytes) refused.push(`the package holds ${total} bytes, over the ${limits.total_bytes} it may`);
   if (names.length > limits.files) refused.push(`the package has ${names.length} files, over the ${limits.files} it may`);
   for (const [name, one] of bytes) if (one.length > limits.file_bytes) refused.push(`${name} is over ${limits.file_bytes} bytes`);
-  if (RULES.reserved.includes(said.id)) refused.push(`the id "${said.id}" belongs to a plugin of Tisty`);
   if (RULES.languages.includes(said.id)) refused.push(`the id "${said.id}" is a code language Tisty colours`);
+
+  if (!FIRST.test(said.tisty)) refused.push(`manifest.json says "${said.tisty}" as its tisty, and it says only the first Tisty the plugin runs on, as ">=1.60.0"`);
 
   const asks = new Set(said.permissions.map((one) => one.id));
   const known = new Map(RULES.permissions.map((one) => [one.id, one]));
@@ -148,6 +158,7 @@ export function read(built) {
       headers: Object.fromEntries(names.filter((name) => name.split("/").every((one) => SERVED.test(one))).map((name) => [name, headers(name)])),
       methods: RULES.methods,
       also: RULES.also,
+      may: RULES.may,
     },
   };
 }

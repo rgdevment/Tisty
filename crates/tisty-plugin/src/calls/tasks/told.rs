@@ -81,6 +81,7 @@ impl Described for TasksList {
 }
 
 impl Described for TasksGet {
+    const MAY: &'static [&'static str] = &["docs.read"];
     const TEXT: Text = Text {
         summary: "Reads one task whole: its description, its steps and its page.",
         description: "An open one or a done one.",

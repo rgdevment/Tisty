@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
@@ -61,5 +61,3 @@ const notices = Object.entries(lock.packages)
     return `${path.replace(/^.*node_modules\//, "")} ${version}\n\n${readFileSync(join(here, path, licence), "utf8").trim()}\n`;
   });
 if (notices.length > 0) writeFileSync(join(out, "NOTICES.txt"), notices.join("\n---\n\n"));
-
-if (!existsSync(join(out, "index.html"))) throw new Error("src/index.html is the page that hears the commands");

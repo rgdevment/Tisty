@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use semver::{Version, VersionReq};
+use semver::{Op, Version, VersionReq};
 use serde::{Deserialize, Serialize};
 
 use crate::Refusal;
@@ -17,13 +17,13 @@ use crate::share;
 use crate::targets;
 use crate::theme::{self, SaidTheme, Theme};
 
-const LONGEST_ID: usize = 40;
-const LONGEST_NAME: usize = 60;
-const LONGEST_DESCRIPTION: usize = 300;
+pub(crate) const LONGEST_ID: usize = 40;
+pub(crate) const LONGEST_NAME: usize = 60;
+pub(crate) const LONGEST_DESCRIPTION: usize = 300;
 pub(crate) const LONGEST_WHY: usize = 200;
-const LONGEST_RANGE: usize = 60;
-const LONGEST_ADDRESS: usize = 300;
-const LONGEST_PLACE: usize = 200;
+pub(crate) const LONGEST_RANGE: usize = 60;
+pub(crate) const LONGEST_ADDRESS: usize = 300;
+pub(crate) const LONGEST_PLACE: usize = 200;
 const LONGEST_HOST: usize = 253;
 pub const DIARY: &str = "diary";
 const WRITE: &str = "docs.write";
@@ -39,7 +39,7 @@ pub struct Manifest {
     pub author: Author,
     pub repository: String,
     pub license: String,
-    /// The versions of Tisty it runs on.
+    /// The first Tisty it runs on.
     pub tisty: VersionReq,
     pub platforms: Vec<Platform>,
     pub permissions: Vec<Permission>,
@@ -107,18 +107,30 @@ pub enum Reach {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
-struct Said {
+pub(crate) struct Said {
+    #[cfg_attr(feature = "contract", schemars(required))]
     id: Option<String>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     name: Option<String>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     version: Option<String>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     api: Option<String>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     description: Option<String>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     author: Option<SaidAuthor>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     repository: Option<String>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     license: Option<String>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     tisty: Option<String>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     platforms: Option<Vec<String>>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     permissions: Option<Vec<SaidPermission>>,
     #[serde(default)]
     uses: Vec<String>,
@@ -130,23 +142,29 @@ struct Said {
     sleeps: bool,
     #[serde(default)]
     theme: Option<SaidTheme>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     contributes: Option<SaidContributes>,
     #[serde(default)]
     documents: Vec<SaidDocument>,
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 struct SaidAuthor {
+    #[cfg_attr(feature = "contract", schemars(required))]
     name: Option<String>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     url: Option<String>,
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 struct SaidPermission {
     id: String,
     required: bool,
+    #[cfg_attr(feature = "contract", schemars(required))]
     why: Option<String>,
     #[serde(default)]
     class: Option<String>,
@@ -169,6 +187,7 @@ pub fn read(bytes: &[u8]) -> Result<Manifest, Refusal> {
 }
 
 pub(crate) fn read_with(bytes: &[u8], shared: &[Library]) -> Result<Manifest, Refusal> {
+    made_for(bytes)?;
     let said: Said =
         serde_json::from_slice(bytes).map_err(|e| Refusal::Unreadable(e.to_string()))?;
     let id = required(said.id, "id")?;
@@ -245,6 +264,22 @@ pub(crate) fn read_with(bytes: &[u8], shared: &[Library]) -> Result<Manifest, Re
     })
 }
 
+#[derive(Deserialize)]
+struct MadeFor {
+    api: Option<String>,
+}
+
+// Read alone and first: one made for a newer API may carry what this Tisty cannot read, and it is not broken for that.
+fn made_for(bytes: &[u8]) -> Result<(), Refusal> {
+    let Ok(MadeFor { api: Some(said) }) = serde_json::from_slice(bytes) else {
+        return Ok(());
+    };
+    match api::served(&said) {
+        Err(why @ (Refusal::ApiAhead(_) | Refusal::ApiMajor(_))) => Err(why),
+        _ => Ok(()),
+    }
+}
+
 // Said by name, so whoever wrote the manifest knows what to add.
 pub(crate) fn required<T>(said: Option<T>, field: &str) -> Result<T, Refusal> {
     said.ok_or_else(|| Refusal::MissingField(field.to_owned()))
@@ -277,12 +312,16 @@ fn address(said: String, field: &'static str) -> Result<String, Refusal> {
     }
 }
 
-// Short, because the person reads it when this Tisty is not in it.
+// From when, never until when: any end would turn the plugin off as Tisty updates, with the API it was made for still served.
 fn tisty(said: &str) -> Result<VersionReq, Refusal> {
-    VersionReq::parse(said)
+    let asked = VersionReq::parse(said)
         .ok()
         .filter(|_| said.len() <= LONGEST_RANGE)
-        .ok_or(Refusal::BadField("tisty"))
+        .ok_or(Refusal::BadField("tisty"))?;
+    match asked.comparators.as_slice() {
+        [first] if first.op == Op::GreaterEq => Ok(asked),
+        _ => Err(Refusal::TistyEnds(said.to_owned())),
+    }
 }
 
 fn platforms(said: &[String]) -> Result<Vec<Platform>, Refusal> {
@@ -377,14 +416,7 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
             }),
         };
     }
-    let takes = match rule.narrowing {
-        Narrowing::Nothing => None,
-        Narrowing::OptionalList => Some("list"),
-        Narrowing::OptionalFolder => Some("folder"),
-        Narrowing::RequiredHosts => Some("hosts"),
-        Narrowing::RequiredEvent => Some("event"),
-        Narrowing::RequiredType => Some("kind"),
-    };
+    let takes = rule.narrowing.field();
     if let Some((field, _)) = given
         .iter()
         .find(|(field, present)| *present && Some(*field) != takes)

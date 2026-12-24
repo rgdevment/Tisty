@@ -71,6 +71,7 @@ mod told {
     use crate::calls::{Partly, Refused};
 
     impl Described for DocsListBlocks {
+        const MAY: &'static [&'static str] = &["docs.locked"];
         const ALSO: &'static [&'static str] = &["ui.blocks"];
         const TEXT: Text = Text {
             summary: "Finds the plugin's own blocks in the documents it reads.",

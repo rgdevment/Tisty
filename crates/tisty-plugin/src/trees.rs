@@ -9,13 +9,14 @@ pub const PERMISSION: &str = "ui.trees";
 pub const SLOT: &str = "{name}";
 
 const KIND: &str = "trees";
-const MOST: usize = 1;
-const MOST_SECTIONS: usize = 12;
-const MOST_STATES: usize = 20;
-const MOST_NOTES: usize = 10;
-const MOST_ACTIONS: usize = 10;
+pub(crate) const MOST: usize = 1;
+pub(crate) const MOST_SECTIONS: usize = 12;
+pub(crate) const MOST_STATES: usize = 20;
+pub(crate) const MOST_NOTES: usize = 10;
+pub(crate) const MOST_ACTIONS: usize = 10;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum Tone {
     Ok,
@@ -26,6 +27,7 @@ pub enum Tone {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct Titled {
     pub id: String,
@@ -33,6 +35,7 @@ pub struct Titled {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct Stated {
     pub id: String,
@@ -41,6 +44,7 @@ pub struct Stated {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct Action {
     pub id: String,
@@ -63,6 +67,7 @@ pub struct Tree {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub(crate) struct SaidTree {
     id: String,

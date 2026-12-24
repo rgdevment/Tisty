@@ -135,6 +135,17 @@ fn a_call_that_needs_a_second_permission_is_told_with_it() {
 }
 
 #[test]
+fn a_permission_only_part_of_a_call_needs_is_told_apart_from_what_it_always_needs() {
+    let dir = good("open-tasks", &[TASKS, COMMANDS, VIEWS], all_systems());
+    let said = told(dir.path(), From::Community).unwrap();
+
+    assert_eq!(said.may["docs.moveEntry"], ["tasks.write"]);
+    assert_eq!(said.may["agents.getHook"], ["platform.wsl", "docs.read"]);
+    assert!(!said.also.contains_key("docs.moveEntry"));
+    assert!(!said.may.contains_key("tasks.create"));
+}
+
+#[test]
 fn any_linked_permission_opens_check_and_ask_with_the_least_first() {
     let dir = good("open-tasks", &[COMMANDS, VIEWS], all_systems());
     let said = told(dir.path(), From::Community).unwrap();
@@ -410,4 +421,28 @@ fn the_reasons_a_language_lacks_are_told_and_nothing_is_refused_for_it() {
 
     assert_eq!(said.unsaid["es"], ["ui.views"]);
     assert_eq!(said.unsaid["fr"], ["tasks.read", "ui.commands", "ui.views"]);
+}
+
+#[test]
+fn what_goes_away_is_told_apart_calls_from_permissions_with_what_to_use() {
+    let gone = |name, instead| Going {
+        name,
+        since: "1.1",
+        instead,
+    };
+    let said = Deprecated::of(
+        &[gone("docs.old", "docs.list")],
+        &[
+            (PERMISSIONS, gone("docs.all", "docs.read")),
+            ("libraries", gone("mermaid@12", "mermaid@13")),
+        ],
+    );
+
+    assert_eq!(
+        serde_json::to_value(said).unwrap(),
+        serde_json::json!({
+            "calls": { "docs.old": { "since": "1.1", "instead": "docs.list" } },
+            "permissions": { "docs.all": { "since": "1.1", "instead": "docs.read" } },
+        })
+    );
 }

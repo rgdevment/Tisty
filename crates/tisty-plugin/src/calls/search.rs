@@ -105,6 +105,7 @@ mod told {
     const LIMITS: &[(&str, u64)] = &[("callsAtOnce", 1), ("callsEvery10Seconds", 20)];
 
     impl Described for DocsSearch {
+        const MAY: &'static [&'static str] = &["docs.locked"];
         const TEXT: Text = Text {
             summary: "Searches the documents the plugin reads, best match first.",
             description: "It looks in titles and words with Tisty's own search, and never says that something out of reach matched. A locked or archived document is found only with docs.locked.",
@@ -141,6 +142,7 @@ mod told {
     }
 
     impl Described for TasksSearch {
+        const MAY: &'static [&'static str] = &["docs.read"];
         const TEXT: Text = Text {
             summary: "Searches the tasks the plugin reads, open and done, in the order the window shows them.",
             description: "It finds a task by what tasks.get tells of it: its title, description, tags, steps and, where docs.read reaches it, its page. It never says that something out of reach matched.",

@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.4.3",
   "description": "Tisty's official Agents, built as a plugin package.",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "check": "tsc -p .",

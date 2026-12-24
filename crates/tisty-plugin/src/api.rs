@@ -2,7 +2,7 @@ use semver::Version;
 
 use crate::Refusal;
 
-// Each major Tisty still serves, with the newest minor it knows: v1 stays one major after v2 arrives.
+// The major Tisty shares with its API and the newest minor it knows: every 1.x serves all of 1.x, and 2 promises nothing to 1.
 pub const SERVED: &[(u64, u64)] = &[(1, 0)];
 
 pub fn served(said: &str) -> Result<Version, Refusal> {
@@ -16,7 +16,11 @@ pub fn served(said: &str) -> Result<Version, Refusal> {
 
 pub fn serves(api: &Version, served: &[(u64, u64)]) -> Result<(), Refusal> {
     let Some(&(_, newest_minor)) = served.iter().find(|(major, _)| *major == api.major) else {
-        return Err(Refusal::ApiMajor(api.clone()));
+        let ahead = served.iter().all(|(major, _)| *major < api.major);
+        return Err(match ahead {
+            true => Refusal::ApiAhead(api.clone()),
+            false => Refusal::ApiMajor(api.clone()),
+        });
     };
     if api.minor > newest_minor {
         return Err(Refusal::ApiAhead(api.clone()));

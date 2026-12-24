@@ -10,10 +10,11 @@ pub const OWN: &str = "ui.sheets";
 pub const OTHERS: &str = "ui.sheets-others";
 
 const KIND: &str = "sheets";
-const MOST: usize = 5;
-const MOST_CHOICES: usize = 3;
+pub(crate) const MOST: usize = 5;
+pub(crate) const MOST_CHOICES: usize = 3;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum Layout {
     Own,
@@ -30,6 +31,7 @@ pub struct Sheet {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub(crate) struct SaidSheet {
     kind: String,

@@ -3,7 +3,7 @@
   "extends": ["../app/biome.json"],
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true, "root": ".." },
   "files": {
-    "includes": ["**/*.ts", "**/*.tsx", "**/*.css", "**/*.json", "!*/package"]
+    "includes": ["**/*.ts", "**/*.tsx", "**/*.css", "**/*.json", "!*/package", "!*/sdk"]
   },
   "overrides": [
     {

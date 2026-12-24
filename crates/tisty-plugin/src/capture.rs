@@ -9,7 +9,7 @@ use crate::record::Installed;
 pub const PERMISSION: &str = "ui.capture";
 
 const KIND: &str = "captures";
-const MOST: usize = 5;
+pub(crate) const MOST: usize = 5;
 // What a mode may hold its own words to, and what any of them takes at most: past it the words stay where they are.
 pub const LONGEST: usize = 100_000;
 const LONGEST_ANSWER: usize = 200;
@@ -29,6 +29,7 @@ pub struct Capture {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub(crate) struct SaidCapture {
     id: String,

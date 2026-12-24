@@ -22,6 +22,8 @@ export const steps = ({ quick, bash }) => [
   ["no program of Tisty carries what writes the contract", "node", ["scripts/contract-apart.mjs"]],
   ["what the plugin template carries of Tisty is up to date", "node", ["scripts/plugin-kit.mjs", "--check"]],
   ["the check a plugin's author runs does what its tests say", "node", ["--test", "scripts/check-plugin.test.mjs"]],
+  ["the bridge a plugin talks to Tisty by does what its tests say", "node", ["--test", "scripts/plugin-bridge.test.mjs"]],
+  ["the command that starts a plugin does what its tests say", "node", ["--test", "scripts/plugin-create.test.mjs"]],
   ["the list of plugin keys goes into the feed as its tests say", "node", ["--test", "scripts/feed-plugin-keys.test.mjs"]],
   ["the plugin template passes the check its author runs", "node", ["scripts/check-plugin.mjs", "templates/plugin"]],
   ["the plugin template checks in a folder of its own, with no Tisty around it", "node", ["scripts/plugin-away.mjs"]],

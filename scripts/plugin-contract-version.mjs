@@ -5,8 +5,10 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const CONTRACT = "packages/tisty-api/contract/openrpc.json";
+const KIT = "templates/plugin/sdk/kit.json";
 const TAG = /refs\/tags\/(plugin-api-v(\d+)\.(\d+)\.(\d+))$/;
-const TEXT = new Set(["description", "title", "examples", "$comment", "x-tisty-since"]);
+const TEXT = new Set(["description", "title", "examples", "$comment", "x-tisty-since", "x-tisty-deprecated"]);
+const RISKS = ["minimal", "medium", "risky", "critical"];
 const UNIONS = ["anyOf", "oneOf"];
 const MOST = ["maxLength", "maxItems", "maximum", "exclusiveMaximum", "maxProperties"];
 const LEAST = ["minLength", "minItems", "minimum", "exclusiveMinimum", "minProperties"];
@@ -29,6 +31,7 @@ const METHOD = new Set([
   "x-implemented-by",
   "x-tisty-args",
   "x-tisty-asks-the-person",
+  "x-tisty-deprecated",
   "x-tisty-errors",
   "x-tisty-limits",
   "x-tisty-permissions",
@@ -333,18 +336,21 @@ const enough = (held, { needs, of, also = [] }) => {
   return main && also.every(({ id }) => held.has(id));
 };
 
-const inOrder = ({ needs, of, also = [] }) => ({ needs, of: byId(of), also: byId(also) });
+const inOrder = ({ needs, of, also = [], may = [] }) => ({ needs, of: byId(of), also: byId(also), may: byId(may) });
 const byId = (rules) => rules.toSorted((a, b) => (a.id < b.id ? -1 : 1));
 
-const permissions = (was, now, changes) => {
+const permissions = (was, now, changes, grew) => {
   if (same(inOrder(was), inOrder(now))) return;
+  const held = was.needs === "any" && was.of.length > 1 ? [] : was.of;
+  const known = new Set([...held, ...(was.also ?? []), ...(was.may ?? [])].map(({ id }) => id));
+  for (const { id } of now.may ?? []) if (!grew && !known.has(id)) changes.breaks(`part of it may no longer be done without ${id}`);
   const also = (was.also ?? []).map(({ id }) => id);
   const ids = was.of.map(({ id }) => id);
   const holders = was.needs === "any" && ids.length > 0 ? ids.map((id) => [id, ...also]) : [[...ids, ...also]];
   const left = holders.find((held) => !enough(new Set(held), now));
   if (left) changes.breaks(`who holds ${left.join(" and ") || "no permission"} may no longer call it`);
   else changes.adds("its permission changes");
-  const reach = (one) => new Map([...one.of, ...(one.also ?? [])].map(({ id, risk, ...rest }) => [id, rest]));
+  const reach = (one) => new Map([...one.of, ...(one.also ?? []), ...(one.may ?? [])].map(({ id, risk, ...rest }) => [id, rest]));
   const [before, after] = [reach(was), reach(now)];
   for (const [id, rest] of after) {
     if (before.has(id) && !same(before.get(id), rest)) changes.breaks(`${id} reaches something else`);
@@ -374,8 +380,9 @@ const ofMethod = (was, now, changes) => {
   const answeredByPlugin = was["x-implemented-by"].includes("plugin");
   changes.value(was["x-tisty-args"], now["x-tisty-args"], "arguments", !answeredByPlugin);
   changes.value(was.result.schema, now.result.schema, "answer", answeredByPlugin);
+  const grew = changes.found.adds.length > 0;
   limits(was["x-tisty-limits"], now["x-tisty-limits"], changes);
-  permissions(was["x-tisty-permissions"], now["x-tisty-permissions"], changes);
+  permissions(was["x-tisty-permissions"], now["x-tisty-permissions"], changes, grew);
   refusals(was["x-tisty-errors"], now["x-tisty-errors"], changes);
   if (!same(was["x-implemented-by"].toSorted(), now["x-implemented-by"].toSorted())) changes.breaks("somebody else answers it");
   if (was["x-tisty-since"] !== now["x-tisty-since"]) changes.breaks("it says it came in another version");
@@ -385,6 +392,58 @@ const ofMethod = (was, now, changes) => {
   if (!was.deprecated && now.deprecated) changes.adds("it is announced as going away");
   for (const key of new Set([...Object.keys(was), ...Object.keys(now)])) {
     if (!METHOD.has(key) && !same(was[key], now[key])) changes.breaks(`it changes its ${key}`);
+  }
+};
+
+const reachOf = (was, now) => {
+  if (same(was, now)) return "same";
+  if (!was) return now.needed ? "narrower" : "wider";
+  return now && now.by === was.by && was.needed && !now.needed ? "wider" : "narrower";
+};
+
+const permissionOf = (id, was, now, changes, announced) => {
+  if (!now) {
+    changes.breaks(`${id} is gone`);
+    if (!announced) changes.found.unannounced.push(id);
+    return;
+  }
+  const risk = RISKS.indexOf(now.risk) - RISKS.indexOf(was.risk);
+  if (risk > 0) changes.breaks(`${id} goes from ${was.risk} to ${now.risk}`);
+  if (risk < 0) changes.adds(`${id} goes from ${was.risk} to ${now.risk}`);
+  const reach = reachOf(was.reach, now.reach);
+  if (reach === "narrower") changes.breaks(`${id} is narrowed another way`);
+  if (reach === "wider") changes.adds(`${id} is narrowed another way`);
+  for (const [key, told] of [
+    ["optionalOnly", "asked for only as optional"],
+    ["notYet", "served"],
+    ["changesTisty", "kept for Tisty's own plugins"],
+  ]) {
+    if (Boolean(was[key]) === Boolean(now[key])) continue;
+    const said = `${id} is ${Boolean(now[key]) === (key !== "notYet") ? "now" : "no longer"} ${told}`;
+    if (now[key]) changes.breaks(said);
+    else changes.adds(said);
+  }
+};
+
+// A plugin sends its manifest, so it is judged as the arguments of a call are.
+const ofManifest = (was, now, changes) => {
+  changes.value(was.fields, now.fields, "manifest.json", true);
+  // Before what follows adds anything, or a first limit on something old would pass as that of something new.
+  limits(was.limits, now.limits, changes);
+  const announced = (of, one) => Boolean(was.going[of]?.[one]);
+  for (const [kind, words] of Object.entries(was.words)) {
+    for (const word of words.filter((one) => !now.words[kind]?.includes(one))) {
+      changes.breaks(`${kind} no longer takes ${word}`);
+      if (!announced(kind, word)) changes.found.unannounced.push(`${word} in ${kind}`);
+    }
+  }
+  for (const [kind, words] of Object.entries(now.words)) {
+    for (const word of words.filter((one) => !was.words[kind]?.includes(one))) changes.adds(`${kind} also takes ${word}`);
+  }
+  for (const [id, one] of Object.entries(was.permissions)) permissionOf(id, one, now.permissions[id], changes, announced("permissions", id));
+  for (const id of Object.keys(now.permissions)) if (!(id in was.permissions)) changes.adds(`${id} is a new permission`);
+  for (const [of, all] of Object.entries(now.going)) {
+    for (const one of Object.keys(all).filter((each) => !announced(of, each))) changes.adds(`${one} in ${of} is announced as going away`);
   }
 };
 
@@ -424,6 +483,10 @@ export const compared = (was, now) => {
   if (greeted && !greets) all.breaks.push("the greeting: it is gone");
   if (greeted && greets) under("the greeting", (changes) => changes.value(greeted, greets, "what it says", false));
   if (!greeted && greets) all.adds.push("the greeting: it is new");
+  const [asked, asks] = [was["x-tisty-manifest"], now["x-tisty-manifest"]];
+  if (asked && !asks) all.breaks.push("the manifest: it is gone");
+  if (asked && asks) under("the manifest", (changes) => ofManifest(asked, asks, changes));
+  if (!asked && asks) all.adds.push("the manifest: it is new");
   const [words, known] = [now.components.errors, was.components.errors];
   for (const [word, one] of Object.entries(known)) {
     if (!same(one, words[word])) all.breaks.push(`the refusal ${word}: ${words[word] ? "its number or its word changes" : "it is gone"}`);
@@ -459,6 +522,12 @@ export const judged = (was, now) => {
   return wrong;
 };
 
+/// The kit goes to who writes a plugin only with a version, so a change of its files takes one.
+export const kitJudged = (was, now) =>
+  same(was.files, now.files) || isAfter(numbersIn(now.api), numbersIn(was.api))
+    ? []
+    : [`what a plugin carries of Tisty changed since ${was.api}, and nobody would get it: it takes a new version of the contract, a patch at least`];
+
 export const newestTag = (lines) =>
   lines
     .map((line) => TAG.exec(line))
@@ -486,7 +555,11 @@ const checked = () => {
   git("fetch", "--quiet", "--no-tags", ...depth, "origin", `refs/tags/${tag}`);
   const was = JSON.parse(git("show", `FETCH_HEAD:${CONTRACT}`));
   const now = JSON.parse(readFileSync(join(root, CONTRACT), "utf8"));
-  const wrong = judged(was, now);
+  const kitThen = spawnSync("git", ["show", `FETCH_HEAD:${KIT}`], { encoding: "utf8" });
+  const wrong = [
+    ...judged(was, now),
+    ...(kitThen.status === 0 ? kitJudged(JSON.parse(kitThen.stdout), JSON.parse(readFileSync(join(root, KIT), "utf8"))) : []),
+  ];
   const mark = process.env.GITHUB_ACTIONS ? "::error::" : "x  ";
   for (const one of wrong) console.error(`${mark}${one}`);
   if (wrong.length > 0) process.exitCode = 1;

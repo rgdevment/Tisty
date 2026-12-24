@@ -11,6 +11,7 @@ use tisty_plugin::calls::Refused;
 use tisty_plugin::calls::trees;
 use tisty_plugin::contributes::{Contributes, MAIN_ENTRY};
 use tisty_plugin::create;
+use tisty_plugin::going::{CALLS, Going, IN_MANIFEST, PERMISSIONS};
 use tisty_plugin::locale;
 use tisty_plugin::manifest::Manifest;
 use tisty_plugin::package::Package;
@@ -51,6 +52,7 @@ struct Told {
     headers: BTreeMap<String, BTreeMap<&'static str, String>>,
     methods: BTreeMap<&'static str, Vec<&'static str>>,
     also: BTreeMap<String, Vec<String>>,
+    may: BTreeMap<String, Vec<String>>,
 }
 
 #[derive(Serialize)]
@@ -69,6 +71,9 @@ struct Rules {
     methods: BTreeMap<&'static str, Vec<&'static str>>,
     /// The permissions a call asks for on top of any that opens it.
     also: BTreeMap<String, Vec<String>>,
+    /// The permissions only part of a call asks for: whoever leaves that part alone goes without them.
+    may: BTreeMap<String, Vec<String>>,
+    deprecated: Deprecated,
     refusals: BTreeMap<&'static str, i32>,
     licenses: Vec<String>,
     reserved: &'static [&'static str],
@@ -77,6 +82,26 @@ struct Rules {
     /// Sent with each file, and what each ending is served as; any other is under the empty one.
     headers: BTreeMap<&'static str, String>,
     kinds: BTreeMap<&'static str, String>,
+}
+
+/// What the next major version lets go of, since when, and what to use instead.
+#[derive(Serialize)]
+struct Deprecated {
+    calls: BTreeMap<&'static str, Going>,
+    permissions: BTreeMap<&'static str, Going>,
+}
+
+impl Deprecated {
+    fn of(calls: &[Going], in_manifest: &[(&str, Going)]) -> Self {
+        Self {
+            calls: calls.iter().map(|one| (one.name, *one)).collect(),
+            permissions: in_manifest
+                .iter()
+                .filter(|(of, _)| *of == PERMISSIONS)
+                .map(|(_, one)| (one.name, *one))
+                .collect(),
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -130,6 +155,8 @@ fn rules() -> Result<Rules, String> {
             .collect(),
         methods: methods(),
         also: also()?,
+        may: may()?,
+        deprecated: Deprecated::of(CALLS, IN_MANIFEST),
         refusals: Refused::ALL
             .iter()
             .map(|one| (one.word(), one.number()))
@@ -233,25 +260,38 @@ fn entries(said: &Manifest, contents: &BTreeMap<String, Vec<u8>>) -> Result<Vec<
     }
 }
 
+fn ids(said: &serde_json::Value) -> Vec<String> {
+    let each = said.as_array().into_iter().flatten();
+    each.filter_map(|one| one["id"].as_str().map(str::to_owned))
+        .collect()
+}
+
 fn also() -> Result<BTreeMap<String, Vec<String>>, String> {
-    let contract = calls::contract::openrpc()?;
-    let ids = |said: &serde_json::Value| -> Vec<String> {
-        let each = said.as_array().into_iter().flatten();
-        each.filter_map(|one| one["id"].as_str().map(str::to_owned))
-            .collect()
-    };
-    let mut all = BTreeMap::new();
-    for method in contract["methods"].as_array().into_iter().flatten() {
-        let permissions = &method["x-tisty-permissions"];
+    beside(|permissions| {
         let mut more = ids(&permissions["also"]);
         if permissions["needs"] == "all" {
             more.extend(ids(&permissions["of"]).into_iter().skip(1));
         }
-        if let Some(name) = method["name"].as_str().filter(|_| !more.is_empty()) {
-            all.insert(name.to_owned(), more);
-        }
-    }
-    Ok(all)
+        more
+    })
+}
+
+fn may() -> Result<BTreeMap<String, Vec<String>>, String> {
+    beside(|permissions| ids(&permissions["may"]))
+}
+
+fn beside(
+    more: impl Fn(&serde_json::Value) -> Vec<String>,
+) -> Result<BTreeMap<String, Vec<String>>, String> {
+    let contract = calls::contract::openrpc()?;
+    let each = contract["methods"].as_array().into_iter().flatten();
+    Ok(each
+        .filter_map(|method| {
+            let more = more(&method["x-tisty-permissions"]);
+            let name = method["name"].as_str().filter(|_| !more.is_empty())?;
+            Some((name.to_owned(), more))
+        })
+        .collect())
 }
 
 fn told(built: &Path, from: From) -> Result<Told, String> {
@@ -290,6 +330,7 @@ fn told(built: &Path, from: From) -> Result<Told, String> {
             .collect(),
         methods: methods(),
         also: also()?,
+        may: may()?,
     })
 }
 

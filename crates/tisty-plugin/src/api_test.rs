@@ -11,14 +11,22 @@ fn a_patch_above_zero_is_served() {
 }
 
 #[test]
-fn a_major_tisty_does_not_serve_is_refused() {
+fn a_major_tisty_no_longer_serves_is_refused() {
     assert_eq!(
-        served("2.0.0"),
-        Err(Refusal::ApiMajor(Version::new(2, 0, 0)))
+        serves(&Version::new(1, 9, 0), &[(2, 0)]),
+        Err(Refusal::ApiMajor(Version::new(1, 9, 0)))
     );
     assert_eq!(
         served("0.9.0"),
         Err(Refusal::ApiMajor(Version::new(0, 9, 0)))
+    );
+}
+
+#[test]
+fn a_major_newer_than_tisty_knows_is_ahead() {
+    assert_eq!(
+        served("2.0.0"),
+        Err(Refusal::ApiAhead(Version::new(2, 0, 0)))
     );
 }
 

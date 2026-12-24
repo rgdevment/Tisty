@@ -534,6 +534,107 @@
       "tasks.read"
     ]
   },
+  "may": {
+    "agents.addLead": [
+      "docs.read"
+    ],
+    "agents.copyRule": [
+      "docs.read"
+    ],
+    "agents.createHook": [
+      "docs.read"
+    ],
+    "agents.createRule": [
+      "docs.read"
+    ],
+    "agents.createSkill": [
+      "docs.read"
+    ],
+    "agents.get": [
+      "docs.read"
+    ],
+    "agents.getCopy": [
+      "docs.read",
+      "docs.locked"
+    ],
+    "agents.getDiff": [
+      "docs.read",
+      "docs.locked"
+    ],
+    "agents.getHook": [
+      "platform.wsl",
+      "docs.read"
+    ],
+    "agents.getMeters": [
+      "platform.wsl",
+      "docs.read"
+    ],
+    "agents.getReaders": [
+      "docs.read"
+    ],
+    "agents.keep": [
+      "docs.read"
+    ],
+    "agents.list": [
+      "docs.read"
+    ],
+    "agents.listHooks": [
+      "docs.read"
+    ],
+    "agents.moveSkill": [
+      "docs.read"
+    ],
+    "agents.runHook": [
+      "platform.wsl",
+      "docs.read"
+    ],
+    "agents.setHere": [
+      "docs.read"
+    ],
+    "agents.setHook": [
+      "platform.wsl",
+      "docs.read"
+    ],
+    "agents.setHookEntry": [
+      "docs.read"
+    ],
+    "docs.get": [
+      "docs.locked"
+    ],
+    "docs.list": [
+      "docs.locked"
+    ],
+    "docs.listBlocks": [
+      "docs.locked"
+    ],
+    "docs.moveEntry": [
+      "tasks.write"
+    ],
+    "docs.search": [
+      "docs.locked"
+    ],
+    "linked.resolve": [
+      "docs.write"
+    ],
+    "notices.show": [
+      "ui.open",
+      "ui.views"
+    ],
+    "tasks.get": [
+      "docs.read"
+    ],
+    "tasks.search": [
+      "docs.read"
+    ],
+    "ui.setItems": [
+      "ui.blocks",
+      "ui.commands"
+    ]
+  },
+  "deprecated": {
+    "calls": {},
+    "permissions": {}
+  },
   "refusals": {
     "absent": 15,
     "agents-off": 5,

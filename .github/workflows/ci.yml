@@ -1164,7 +1164,7 @@ jobs:
       - name: The contract keeps what its last published version promised
         run: node scripts/plugin-contract-version.mjs
       - run: node scripts/contract-apart.mjs
-      - run: node --test scripts/check-plugin.test.mjs scripts/community.test.mjs scripts/feed-plugin-keys.test.mjs
+      - run: node --test scripts/check-plugin.test.mjs scripts/plugin-bridge.test.mjs scripts/plugin-create.test.mjs scripts/community.test.mjs scripts/feed-plugin-keys.test.mjs
       - run: node scripts/check-plugin.mjs templates/plugin
 
   # The same template in the hands of someone with no clone of Tisty and no Rust, on the systems a plugin is written for; the owner's own pull requests leave macOS to main.

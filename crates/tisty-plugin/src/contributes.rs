@@ -19,13 +19,13 @@ use crate::trees::{self, SaidTree, Tree};
 // The page that answers a plugin's commands and bar items, says its rows in the sidebar, and takes what is captured in its modes: it runs behind the window, never shown.
 pub const MAIN_ENTRY: &str = "index.html";
 
-const MOST_COMMANDS: usize = 30;
+pub(crate) const MOST_COMMANDS: usize = 30;
 pub const MOST_VIEWS: usize = 5;
-const MOST_BLOCKS: usize = 10;
-const LONGEST_KEY: usize = 40;
-const LONGEST_TITLE: usize = 60;
-const LONGEST_ENTRY: usize = 200;
-const LONGEST_STARTER: usize = 2_000;
+pub(crate) const MOST_BLOCKS: usize = 10;
+pub(crate) const LONGEST_KEY: usize = 40;
+pub(crate) const LONGEST_TITLE: usize = 60;
+pub(crate) const LONGEST_ENTRY: usize = 200;
+pub(crate) const LONGEST_STARTER: usize = 2_000;
 
 pub const ICONS: &[&str] = &[
     "puzzle",
@@ -136,6 +136,7 @@ impl Contributes {
 }
 
 #[derive(Default, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub(crate) struct SaidContributes {
     #[serde(default)]
@@ -161,6 +162,7 @@ pub(crate) struct SaidContributes {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 struct SaidCommand {
     id: String,
@@ -168,6 +170,7 @@ struct SaidCommand {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 struct SaidView {
     id: String,
@@ -177,6 +180,7 @@ struct SaidView {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 struct SaidBlock {
     language: String,

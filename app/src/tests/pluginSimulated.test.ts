@@ -1,11 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import rules from "../../../templates/plugin/tisty/rules.json";
-// @ts-expect-error
-import * as template from "../../../templates/plugin/tisty/simulated.mjs";
+import rules from "../../../templates/plugin/sdk/rules.json";
+import * as template from "../../../templates/plugin/sdk/simulated.mjs";
 import { BridgeRefusal, type Methods, openBridge } from "../plugins/bridge";
 import { mountPlugin, pluginAddress } from "../plugins/frame";
 
-const { answering, held, helloIn, refuses, wired } = template;
+// What it is made of is no part of what its types offer to who writes a plugin.
+interface Inner {
+  answering(how: object): (entry: string, method: unknown, args?: unknown) => Promise<object>;
+  held(how: { address: string; hello: object; inDocument: boolean }): void;
+  helloIn(language: string): object;
+  wired(said: object): object;
+}
+const { answering, held, helloIn, wired } = template as unknown as Inner;
+const { refuses } = template;
 
 const METHODS: Record<string, readonly string[]> = rules.methods;
 const GRANTED = ["tasks.read", "store.own"];
