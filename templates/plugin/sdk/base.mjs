@@ -16,7 +16,11 @@ const TAKES = {
 const LAYERS = Object.keys(TAKES);
 const PAGE = [...LAYERS, "sdk"];
 const CODE = /\.[cm]?[jt]sx?$/;
-const FROM_BRIDGE = /import\s*\{([^}]*)\}\s*from\s*["'][^"']*sdk\/bridge(?:\.ts)?["']/g;
+const BRIDGE = String.raw`["'][^"']*sdk\/bridge(?:\.ts)?["']`;
+const FROM_BRIDGE = new RegExp(String.raw`\b(import|export)\s*(\*(?:\s*as\s+[\w$]+)?|\{[^}]*\})\s*from\s*${BRIDGE}`, "g");
+const LATER_BRIDGE = new RegExp(String.raw`\bimport\s*\(\s*${BRIDGE}`);
+const COMMENTS = /\/\*[\s\S]*?\*\/|\/\/.*$/gm;
+const DRAWS = /^(?:react|react-dom|preact|solid-js|svelte|vue)(?:\/|$)/;
 const listed = (names) => names.map((one) => (FOR_UI.includes(one) ? one : `${one}/`)).join(", ");
 
 const layerOf = (path) => {
@@ -27,7 +31,26 @@ const layerOf = (path) => {
   return rest.length > 0 || LAYERS.includes(layer) ? layer : "page";
 };
 
-const calls = (code) => [...code.matchAll(FROM_BRIDGE)].some(([, names]) => names.split(",").some((one) => /^\s*call\b/.test(one)));
+const hasCall = (names) => names.startsWith("*") || names.slice(1, -1).split(",").some((one) => /^\s*call\b/.test(one));
+
+function callTaken(name, from, code) {
+  const taken = [...code.matchAll(FROM_BRIDGE)].filter(([, , names]) => hasCall(names));
+  const wrong = [];
+  if (from !== "api" && (LATER_BRIDGE.test(code) || taken.some(([, how]) => how === "import"))) wrong.push(`${name} takes call from sdk/, which only src/api/ may: give the call a name there`);
+  if (taken.some(([, how]) => how === "export")) wrong.push(`${name} hands on call from sdk/, and then anyone could take it: give the call a name in src/api/`);
+  return wrong;
+}
+
+// A name the file gives to something of its own is not the page's: a rule may well read a document of Tisty.
+const isPages = (code, name) =>
+  new RegExp(String.raw`(?<![.\w$])${name}\.[\w$]`).test(code) && !new RegExp(String.raw`(?:\b(?:const|let|var)\s+|[({,]\s*)${name}\s*(?:[,:}=?]|\)\s*=>|of\b)`).test(code);
+
+function screenIn(name, code) {
+  const said = code.replace(COMMENTS, "");
+  return [...["document", "window"].filter((one) => isPages(said, one)), ...importsIn(said).filter((one) => DRAWS.test(one))].map(
+    (one) => `${name} takes ${one}, and src/core/ knows nothing of the screen: a value in, a value out`,
+  );
+}
 
 function crossed(folder, name) {
   const from = layerOf(name);
@@ -39,11 +62,12 @@ function crossed(folder, name) {
     // A page has its own look and pictures beside it.
     return takes.includes(to) || (FOR_UI.includes(to) && takes.includes("sdk")) || (from === "page" && to === "page" && /\.\w+$/.test(one) && !CODE.test(one));
   };
-  const asks = from !== "api" && takes.includes("sdk") && calls(code) ? [`${name} takes call from sdk/, which only src/api/ may: give the call a name there`] : [];
+  const asks = takes.includes("sdk") ? callTaken(name, from, code) : [];
+  const screen = from === "core" ? screenIn(name, code) : [];
   const taken = importsIn(code)
     .filter((one) => one.startsWith(".") && !mayTake(one))
     .map((one) => `${name} takes ${one}, and ${from === "page" ? "a page" : `src/${from}/`} takes only from ${listed(takes)}`);
-  return [...asks, ...taken];
+  return [...asks, ...screen, ...taken];
 }
 
 /// What is out of the place every plugin has for it, or takes from where it may not.
