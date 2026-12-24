@@ -15,7 +15,7 @@ import { printsOf, touched } from "../templates/plugin/sdk/kit.mjs";
 import { opened } from "../templates/plugin/sdk/pages.mjs";
 import { misnamed, read } from "../templates/plugin/sdk/reading.mjs";
 import { RULES } from "../templates/plugin/sdk/rules.mjs";
-import { ANSWERS as ANSWERED, answering, BY_NAME, helloIn, refuses, simulated } from "../templates/plugin/sdk/simulated.mjs";
+import { ANSWERS as ANSWERED, answering, BY_NAME, helloIn, kept, refuses, simulated } from "../templates/plugin/sdk/simulated.mjs";
 import { idle, oneWay, thin } from "../templates/plugin/sdk/testing.mjs";
 import { newest, replaced, updated } from "../templates/plugin/sdk/update.mjs";
 import { copiesOf, typesIn } from "./plugin-kit.mjs";
@@ -737,10 +737,12 @@ test("a page of the simulated Tisty has only the calls Tisty gives that page", a
   }
 });
 
-test("a file that is two pages of a plugin has the calls of both", async () => {
+test("a file that is two pages of a plugin has the calls of the one it is opened as", async () => {
   const blocks = [{ entry: "block.html", window: "block.html" }];
   const ask = answering({ told: { ...FULL, contributes: { ...FULL.contributes, blocks } }, granted: everything });
-  for (const [method, args] of [["block.update", { source: "a" }], ["block.resize", { height: 90 }]]) assert.ok((await ask("block.html", method, args)).ok, method);
+  const said = async (method, args, page) => (await ask("block.html", method, args, undefined, page)).error ?? "ok";
+  assert.deepEqual([await said("block.update", { source: "a" }), await said("block.resize", { height: 90 })], ["unknown", "ok"]);
+  assert.deepEqual([await said("block.update", { source: "a" }, "block-window"), await said("block.resize", { height: 90 }, "block-window")], ["ok", "unknown"]);
 });
 
 test("what says more or less than Tisty takes is refused with the reason Tisty gives", async () => {
@@ -763,6 +765,30 @@ test("what says more or less than Tisty takes is refused with the reason Tisty g
   assert.ok((await ask("view.html", "tasks.search", { query: "a", limit: 50 })).ok);
   assert.ok((await ask("view.html", "store.set", { key: "a", value: "a".repeat(100) })).ok);
   assert.ok((await ask("board.html", "block.update", { source: "a".repeat(200_000) })).ok);
+});
+
+test("the simulated Tisty remembers what a plugin keeps, each test its own", async () => {
+  const [ask, other] = [asking(kept()), asking(kept())];
+  const told = async (who, method, args = {}) => (await who("view.html", method, args)).value;
+  const list = ["a", { b: 1 }];
+  await told(ask, "store.set", { key: "doc", value: list });
+  list.push("later");
+  assert.deepEqual(await told(ask, "store.get", { key: "doc" }), { value: ["a", { b: 1 }] });
+  assert.deepEqual(await told(other, "store.get", { key: "doc" }), { value: null });
+  assert.deepEqual(await told(ask, "store.list"), { items: ["doc"], next: null });
+  assert.deepEqual(await told(ask, "store.delete", { key: "doc" }), { deleted: true });
+  assert.deepEqual(await told(ask, "store.delete", { key: "doc" }), { deleted: false });
+  assert.deepEqual(await told(ask, "store.get", { key: "doc" }), { value: null });
+});
+
+test("the guide names each thing a plugin may add, with a permission Tisty has", () => {
+  const guide = readFileSync(join(ROOT, "templates/plugin/sdk/README.md"), "utf8").replaceAll("\r\n", "\n");
+  const rows = guide.split("## What it can add\n")[1].split("\n## ")[0].split("\n").filter((one) => one.startsWith("| `") && !one.startsWith("| `contributes`"));
+  const words = (text) => [...text.matchAll(/`([^`]+)`/g)].map(([, one]) => one);
+  const { contributes } = JSON.parse(readFileSync(join(ROOT, "packages/tisty-api/contract/openrpc.json"), "utf8"))["x-tisty-manifest"].fields.properties;
+  assert.deepEqual(rows.flatMap((one) => words(one.split("|")[1])).sort(), Object.keys(contributes.properties).sort());
+  const known = new Set(RULES.permissions.map((one) => one.id));
+  for (const one of rows) for (const id of words(one.split("|")[4])) assert.ok(known.has(id), `${id} is no permission`);
 });
 
 test("a block that takes only proposals refuses to be written", async () => {

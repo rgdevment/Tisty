@@ -9,6 +9,7 @@ published, and stops at a file you changed.
 - To change how something looks, write it in your own style sheet. Yours always
   wins over `look.css`.
 
+- [What it can add](#what-it-can-add)
 - [Make it yours](#make-it-yours)
 - [Where each thing goes](#where-each-thing-goes)
 - [Talk to Tisty](#talk-to-tisty)
@@ -23,14 +24,90 @@ published, and stops at a file you changed.
 - [What is in this folder](#what-is-in-this-folder)
 - [License](#license)
 
+## What it can add
+
+Choose first where the person will find it. Each one goes in `contributes`, in
+`manifest.json`, under a permission of its own:
+
+| `contributes` | Where the person finds it | What your code gets | It asks for |
+| :-- | :-- | :-- | :-- |
+| `commands` | The palette | `command.run` in `index`, with the `doc` they are reading, if any | `ui.commands` |
+| `bars` | The menu of a document, a task, a folder, a list or your own entry in the sidebar, as `where` says | One of your `commands` runs, with the `doc`, `task`, `folder`, `list` or `view` | `ui.bars`, `ui.commands`, and `docs.read` or `tasks.read` to see what it is on |
+| `views` | An entry in the sidebar, with a number beside it if you like, that opens a page | Nothing: the page reads what it shows | `ui.views` |
+| `blocks` | Inside a document, in the place of a code fence of your own | `block.get` gives its text; its window writes it back with `blocks.write` | `ui.blocks` |
+| `create` | The menus that make a document or insert in one | Nothing: Tisty writes one of your files of `starts/` | `ui.blocks` |
+| `settings` | Settings › Plugins, drawn by Tisty | `settings.get`, and `settings.changed` | `settings.own` |
+| `sheets` | A whole document of one type, yours or another's | `hello` and `sheet.changed` say which | `ui.sheets` and `docs.read`; for another's, `ui.sheets-others`, `docs.read` and `docs.write` |
+| `captures` | A mode of the quick capture | `capture.keep`, with what they wrote | `ui.capture` |
+| `cards`, `trees` | Only over the documents of the AGENTS folder, and in its rows of the sidebar | `hello` and `card.changed`; `tree.show` draws the rows | `ui.cards` and `docs.read`; `ui.trees` |
+
+`PluginManifest`, in `api.d.ts`, names the type of each, with the rest it takes.
+The icons are in `rules.json`, under `manifest`.
+
+- **Which document is open is never told**, and no call asks it. Your code gets
+  an `id` when the person runs a command, and may follow that document from then
+  on.
+- **A command opens no view and shows no words of its own.** It answers with
+  what it did: a task or a text written, a number beside your entry
+  (`ui.setItems`, up to 9,999), or a notice (`notices.show`, one in 30 seconds
+  and 30 a day).
+- **When a command throws**, Tisty tells the person that your plugin did not do
+  it and to try again, and not why.
+- **Your pages do not hear each other.** Pass it on with `store.set`, and read
+  it again when the page is shown.
+
+An option in the menu of a document takes these in the manifest, and a handler
+that is told which one:
+
+```json
+"commands": [{ "id": "count", "title": "Count its words" }],
+"bars": [{ "id": "count", "title": "Count its words", "where": "doc", "command": "count" }]
+```
+
+```ts
+onCommands({ count: ({ doc }) => count(doc) }); // no doc: it was run from elsewhere
+
+// In a file of api/. What does not fit in `body` goes on with next, sent as after.
+const { title, body, next } = await call("docs.get", { id: doc });
+```
+
+To follow it from then on, ask for `events.hear` of `docs` and read it again when
+`events.changed` comes: it does once what the person writes is saved. What Tisty
+works out of a document, such as how many words it has or what cites it, is in
+`links.getCard`, under `links.read`.
+
+### A block
+
+It stands in a document in the place of a fence whose language is your id, a
+colon and a name, and what is in the fence is all it has:
+
+````text
+```my-plugin:steps
+[x] Buy paint
+[ ] Paint
+```
+````
+
+- `entry` is its page in the document. It reads the fence with `block.get`, says
+  its height with `block.resize` and draws again on `block.changed`. **It cannot
+  write**, and neither can a press on it: `block.open` opens the window.
+- `window` is another page, where the block is worked on. It writes the fence with
+  `block.update`, under `blocks.write`, or shows the person the change with
+  `block.propose` when `block.get` says `asks`. Tisty then draws the block in the
+  document again, with the new words.
+- `picture` is a third one, out of sight, that answers `block.draw` for paper and
+  for the documents that leave Tisty.
+- `starter` is what the fence holds when the person inserts a new one.
+
 ## Make it yours
 
 1. Run `npm create tisty-plugin my-plugin`, and `git init` and `npm install` in
    that folder. Its name is the id of your plugin.
 2. In `manifest.json`, write what it does in `description`, and your page and
    repository if you left them out. `package.json` says the same version and
-   license.
-3. Write the README anew: it travels in your package.
+   license, and has a `description` too.
+3. Write the README anew: it travels in your package. Of `src/`, `locales/` and
+   `tests/` keep the shape and write the rest over: `sdk/` needs none of it.
 4. Change what the plugin adds, in `contributes`, and what it asks for, in
    `permissions`. A person reads each `why` before they give it, so ask for
    little and say what for. What it can do without is `"required": false`.
@@ -49,9 +126,10 @@ documents.
 
 ## Where each thing goes
 
-A plugin has no server of its own. Behind the window runs `index`, never shown,
-which hears what Tisty asks; on screen, a page for each view, sheet, card or
-block of the manifest. All they do goes through Tisty.
+A plugin has no server of its own. On screen it has a page for each view, sheet,
+card or block of the manifest. Behind the window runs `index`, never shown, which
+hears what Tisty asks: a plugin that adds no commands, captures or `trees`, and
+hears of nothing out of sight, goes without it. All they do goes through Tisty.
 
 Tisty opens `index` when it is needed and closes it a minute after its last call,
 so what it holds only in memory is lost, a timer or a draft included: keep it
@@ -90,7 +168,8 @@ onAsked("events.changed", refresh); // anything else Tisty asks of a page
 
 `TistyMethods` and `PluginMethods`, in `api.d.ts`, hold every call, with what it
 takes, what it gives and the permission it needs. All of the above comes from
-`sdk/bridge.ts`.
+`sdk/bridge.ts`. How long or how big each argument may be is in `rules.json`,
+under `calls`, and the Tisty of your tests refuses what passes it.
 
 ### When it says no
 
@@ -111,8 +190,8 @@ takes, what it gives and the permission it needs. All of the above comes from
 - A read gives up after 35 seconds, more than Tisty takes to refuse one that is
   late. What writes, and what waits for the person, never gives up: made again,
   it would be done twice.
-- Two that write do give up. What `network.fetch` sends may have arrived though it
-  is refused as `failed`, after eight seconds. A `block.update` refused as
+- Two that write do give up. What `network.fetch` sends may have arrived though
+  it is refused as `failed`, after eight seconds. A `block.update` refused as
   `timeout` may still be written.
 - What you write to one place is written in the order you sent it. A page sends
   16 at a time, and Tisty keeps up to 256 of a plugin in line: the next one is
@@ -193,7 +272,9 @@ failed.
   for each language Tisty speaks, `en`, `es` and `fr`.
 - `src/words/` is what your pages say once open.
 
-Each reason goes under `permissions`, by its id. If you ask for one permission
+Each title goes by the id of what it names, under `commands`, `views`, `bars` and
+so on, as `PluginLocale` says in `api.d.ts`. Each reason goes under `permissions`,
+by its id. If you ask for one permission
 twice, add what narrows it, as the manifest writes it:
 
 ```json
@@ -210,28 +291,33 @@ Every plugin has the three kinds, as `*.test.ts` for Node's own test runner:
 - `tests/unit/`: your rules and your words, with no page.
 - `tests/integration/`: each call to Tisty, once answered and once denied,
   because a person may take any permission away.
-- `tests/e2e/`: what a person does from beginning to end, on a Tisty that
-  remembers.
+- `tests/e2e/`: what a person does from beginning to end.
 
 The last two open the package your build left, in a real browser, under Tisty's
 isolation and with your permissions; a block opens inside a document. That Tisty
 is `simulated.mjs`. It is not the app: what only Tisty can show, look at in
 Tisty. A permission that only part of a call needs is not missed here either:
-refuse that part yourself, with `answers`.
+refuse that part yourself, with `answers`. So do with a call no one can reach
+once its permission is gone: `refuses("denied")`.
 
 ```ts
 const mine = await tisty(t, { without: ["tasks.write"], answers: { "tasks.list": TASKS } });
 const view = await mine.open("view.html"); // a frame of Playwright's
 await mine.command("add-review"); // whether the plugin did it
+await mine.command("count", { doc: "2026-01-01-notes.md" }); // on a document
 await mine.ask(view, "events.changed", { kind: "tasks", items: [], more: true });
+const index = await mine.open("index.html"); // the page that runs the commands
 mine.calls; // what it asked Tisty, and what was refused
 ```
 
 `answers` gives a value, or a function of the arguments; `refuses("busy")`
 refuses a call with that reason. Your editor tells you when an answer is not one
 Tisty gives. A call you give no answer to gets the one of a Tisty with nothing
-written yet. A library named in `uses` draws a square, unless you give its file:
-`uses: { "mermaid@12": "path/to/library.js" }`.
+written yet, which refuses as `missing` what is asked by its id. It remembers
+what you keep with `store.set`, and nothing else: for a task, a document or a
+block that changes, answer from a value of your test, as the one in `tests/e2e/`
+does. A library named in `uses` draws a square, unless you give
+its file: `uses: { "mermaid@12": "path/to/library.js" }`.
 
 Run `npm run build` and then `npm test` while you write them. They have to run
 80 % of your code: of the lines of `src/` that go in the package, those that ran

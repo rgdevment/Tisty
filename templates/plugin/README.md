@@ -50,6 +50,8 @@ something changed, and `view.ts` reads and draws again.
 - It has no server and no code outside its pages. What needs one is Tisty's.
 - It reaches no file, no network and no other plugin, save what a permission of
   its manifest opens and the person gives.
+- It is not told which document you have open. It gets one when you run a command
+  on it, from its menu or from the palette.
 - It does not keep anything by itself: what has to last goes to Tisty.
 - It does not choose how Tisty looks: it wears the look of now, through
   `sdk/look.css`, and speaks the language of Tisty, from `src/words/`.
@@ -69,8 +71,9 @@ npm run update   # brings the last sdk/ Tisty published, for you to look at
 To see it, open Settings › Plugins in Tisty, turn on "Allow community plugins",
 choose "Install it from its folder" and pick `package/`.
 
-How to make it yours, talk to Tisty, test it and offer it to others is in
-[sdk/README.md](sdk/README.md).
+What else a plugin can add and where you would see it, how to make this one
+yours, test it and offer it to others is in [sdk/README.md](sdk/README.md). Start
+there with [What it can add](sdk/README.md#what-it-can-add).
 
 ## License
 
