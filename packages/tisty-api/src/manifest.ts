@@ -75,7 +75,8 @@ export interface PluginDocument {
   readonly policy?: {
     readonly agents?: "closed" | "ask" | "open";
     readonly share?: "never" | "yes";
-    // Whether plugins see them. "own" is for the one that declares the type alone, and "hidden" for none, not even it.
+    // Whether plugins see them. "own" is for the one that declares the type
+    // and those given docs.private for it, and "hidden" for none, not even it.
     readonly plugins?: "hidden" | "own" | "visible";
     // What counts them; each once.
     readonly indices?: readonly ("brain" | "alike" | "review" | "forgotten")[];

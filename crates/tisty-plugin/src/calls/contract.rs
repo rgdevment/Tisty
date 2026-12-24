@@ -323,7 +323,10 @@ const PAGES: &[(&str, &str)] = &[
     ("block-window", "The window of its own of a block."),
     ("block-picture", "A block drawn as an image, out of sight."),
     ("sheet", "A document of a type the plugin shows whole."),
-    ("card", "A card beside a document."),
+    (
+        "card",
+        "A card over a document of the AGENTS folder, and over no other.",
+    ),
 ];
 
 fn page_kind() -> Value {
@@ -350,11 +353,11 @@ fn hello() -> Value {
             },
             "look": of("LookChangedArgs", "How Tisty looks now. look.changed tells the next one."),
             "near": {
-                "description": "The task, the document or the tag a view was opened to show, as links.getCard takes it. Left out in any other page.",
+                "description": "The task, the document or the tag to start beside, as links.getCard takes it. Only the official view of the brain gets it: no other view is opened from a document.",
                 "type": "string",
             },
             "sheet": of("SheetChangedArgs", "The document a sheet shows. Only in a sheet."),
-            "card": of("CardChangedArgs", "The document a card is beside. Only in a card."),
+            "card": of("CardChangedArgs", "The document a card is over. Only in a card."),
         },
         "required": ["kind", "api", "page", "permissions", "look"],
     })

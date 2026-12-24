@@ -14,7 +14,10 @@ export type Answer = "done" | "declined";
 
 /** How a question to the person ended. */
 export interface Answered {
-  /** Done when they said yes and it was done; declined when they said no, which is no error. */
+  /**
+   * Done when they said yes and it was done; declined when they said no, which is no error, or when
+   * it could not be done, which Tisty has already told them.
+   */
   readonly answer: Answer;
 }
 
@@ -250,7 +253,7 @@ export interface ItemChange {
    * are.
    */
   readonly active?: boolean;
-  /** The number beside it. 0 or null shows none. */
+  /** The number beside it, up to 9,999. 0 or null shows none. */
   readonly count?: number | null;
   /**
    * Whether the option stays in its place and only says the reason the manifest gives. Only for a
@@ -303,12 +306,9 @@ export type LinkedAnswer =
   | "done"
   /** The person said no, or left this one out. */
   | "declined"
-  /**
-   * The file or its document moved while the person looked. It is told only of one asked for among
-   * others.
-   */
+  /** The person said yes, but the file or its document had moved while they looked. */
   | "changed"
-  /** It could not be written. It is told only of one asked for among others. */
+  /** The person said yes, but it could not be written. */
   | "failed"
   /**
    * It was not asked for: the document may not go there or holds a password or a key Tisty knows,
@@ -607,7 +607,7 @@ export type PageKind =
   | "block-picture"
   /** A document of a type the plugin shows whole. */
   | "sheet"
-  /** A card beside a document. */
+  /** A card over a document of the AGENTS folder, and over no other. */
   | "card";
 
 /** How a script ended. */

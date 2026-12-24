@@ -298,13 +298,15 @@ pub struct SkillFolder {
 pub struct AgentMade {
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "Done when the person said yes and it was made.")
+        schemars(
+            description = "Done when the person said yes and it was made. Declined when they said no, or when it could not be made, which Tisty has already told them."
+        )
     )]
     pub answer: Answer,
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "The id of the document it went into. Null when they said no, or when docs.read does not reach it."
+            description = "The id of the document it went into. Null when nothing was made, or when docs.read does not reach it."
         )
     )]
     pub id: Option<String>,

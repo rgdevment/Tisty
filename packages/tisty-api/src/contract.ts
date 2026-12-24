@@ -790,10 +790,10 @@ export interface PluginMethods {
   /**
    * Tells the plugin that something changed, here or on another computer. It says how things ended,
    * not each step, and it opens the page out of sight to say it, save to a plugin with views and no
-   * commands, trees or awake, which hears only in the ones open. Read once when a page opens. Of a
-   * kind it may not read it hears nothing, and of documents and folders only when one it may read
-   * changed. While the page has not answered one, the next ones of its kind are told together.
-   * Permission `events.hear` (minimal). Since 1.0.
+   * commands, trees, awake or share.provider, which hears only in the ones open. Read once when a
+   * page opens. Of a kind it may not read it hears nothing, and of documents and folders only when
+   * one it may read changed. While the page has not answered one, the next ones of its kind are
+   * told together. Permission `events.hear` (minimal). Since 1.0.
    */
   "events.changed": { args: EventsChangedArgs; value: null };
   /**
@@ -806,16 +806,17 @@ export interface PluginMethods {
    */
   "capture.keep": { args: CaptureKeepArgs; value: null };
   /**
-   * Tells a card to look at its document again. It comes when any of these changes, and with the
-   * same ones when the words or the files of the document did. The first ones come in the hello of
-   * the page, as card. Another document is another page. Permission `ui.cards` (minimal). Since
-   * 1.0.
+   * Tells the card over a document of the AGENTS folder to look at it again. It comes when any of
+   * these changes, and with the same ones when the words or the files of the document did. The
+   * first ones come in the hello of the page, as card. Another document is another page. Permission
+   * `ui.cards` (minimal). Since 1.0.
    */
   "card.changed": { args: CardChangedArgs; value: null };
   /**
    * Runs one of the plugin's commands, which the person chose. Answer when it is done, with null
-   * unless it opened a menu. Until then the plugin may open and ask what a click of the person lets
-   * it. Permission `ui.commands` (minimal). Since 1.0.
+   * unless it opened a menu. If it fails, Tisty tells the person that the plugin did not do it,
+   * without the reason. Until then the plugin may open and ask what a click of the person lets it.
+   * Permission `ui.commands` (minimal). Since 1.0.
    */
   "command.run": { args: CommandRunArgs; value: CommandDone | null };
   /**

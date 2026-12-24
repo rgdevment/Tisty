@@ -59,7 +59,7 @@ pub struct NoticesShow {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "What it says, shown on one line. The heading is the plugin's name, which Tisty writes.",
+            description = "What it says, up to 120 characters and shown on one line. The heading is the plugin's name, which Tisty writes.",
             length(min = 1, max = LONGEST_NOTICE)
         )
     )]

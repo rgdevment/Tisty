@@ -219,11 +219,14 @@ export interface AgentLine {
 
 /** How making something of Agents ended. */
 export interface AgentMade {
-  /** Done when the person said yes and it was made. */
+  /**
+   * Done when the person said yes and it was made. Declined when they said no, or when it could not
+   * be made, which Tisty has already told them.
+   */
   readonly answer: Answer;
   /**
-   * The id of the document it went into. Null when they said no, or when docs.read does not reach
-   * it.
+   * The id of the document it went into. Null when nothing was made, or when docs.read does not
+   * reach it.
    */
   readonly id: string | null;
 }
@@ -1657,7 +1660,10 @@ export interface CommandRunArgs {
   readonly command: string;
   /** The value of the option the person took in the + of a section of tree.show. */
   readonly choice?: string;
-  /** The id of the document it was run on. It comes only when the plugin may read it. */
+  /**
+   * The id of the document it was run on, or of the one the person was reading when they chose it
+   * in the palette. It comes only when the plugin may read it.
+   */
   readonly doc?: string;
   /** The id of the folder it was run on. It comes only when the plugin may read it. */
   readonly folder?: string;
@@ -1807,11 +1813,11 @@ export interface Hello {
   readonly page: PageKind;
   /** The permissions the person gave the plugin. */
   readonly permissions: readonly string[];
-  /** The document a card is beside. Only in a card. */
+  /** The document a card is over. Only in a card. */
   readonly card?: CardChangedArgs;
   /**
-   * The task, the document or the tag a view was opened to show, as links.getCard takes it. Left
-   * out in any other page.
+   * The task, the document or the tag to start beside, as links.getCard takes it. Only the official
+   * view of the brain gets it: no other view is opened from a document.
    */
   readonly near?: string;
   /** The document a sheet shows. Only in a sheet. */
@@ -1909,7 +1915,10 @@ export interface NetworkFetchArgs {
 }
 
 export interface NoticesShowArgs {
-  /** What it says, shown on one line. The heading is the plugin's name, which Tisty writes. */
+  /**
+   * What it says, up to 120 characters and shown on one line. The heading is the plugin's name,
+   * which Tisty writes.
+   */
   readonly text: string;
   /** Where it takes the person when it is pressed. Left out, it brings Tisty to the front. */
   readonly open?: NoticeOpens;
@@ -2042,7 +2051,7 @@ export interface TasksAddNoteArgs {
 }
 
 export interface TasksCreateArgs {
-  /** What the task says, with no control characters. */
+  /** What the task says, up to 500 characters and with no control ones. */
   readonly title: string;
   /** The day it is for, as 2026-12-21, or 2026-12-21T09:30 with an hour in this computer's zone. */
   readonly day?: string;
@@ -2050,7 +2059,7 @@ export interface TasksCreateArgs {
   readonly deadline?: string;
   /** The id of the list it goes in. Left out, the task goes in no list. */
   readonly list?: string;
-  /** Its first steps, in order. */
+  /** Its first steps, in order: up to 50, each up to 500 characters. */
   readonly steps?: readonly string[];
 }
 
@@ -2486,6 +2495,11 @@ export interface LeftOut {
 
 /** A task or a document with what is beside it, naming only what the plugin reaches. */
 export interface LinkCard {
+  /**
+   * The tisty:// link of a task, a document or a page, as Tisty copies it for the person. Null for
+   * a tag or a file, and when it could not be known.
+   */
+  readonly address: string | null;
   /** The tasks made from it. */
   readonly born: readonly Near[];
   /** How many bytes a document has, or null. */
@@ -3673,10 +3687,10 @@ export interface PluginMethods {
   /**
    * Tells the plugin that something changed, here or on another computer. It says how things ended,
    * not each step, and it opens the page out of sight to say it, save to a plugin with views and no
-   * commands, trees or awake, which hears only in the ones open. Read once when a page opens. Of a
-   * kind it may not read it hears nothing, and of documents and folders only when one it may read
-   * changed. While the page has not answered one, the next ones of its kind are told together.
-   * Permission `events.hear` (minimal). Since 1.0.
+   * commands, trees, awake or share.provider, which hears only in the ones open. Read once when a
+   * page opens. Of a kind it may not read it hears nothing, and of documents and folders only when
+   * one it may read changed. While the page has not answered one, the next ones of its kind are
+   * told together. Permission `events.hear` (minimal). Since 1.0.
    */
   "events.changed": { args: EventsChangedArgs; value: null };
   /**
@@ -3689,16 +3703,17 @@ export interface PluginMethods {
    */
   "capture.keep": { args: CaptureKeepArgs; value: null };
   /**
-   * Tells a card to look at its document again. It comes when any of these changes, and with the
-   * same ones when the words or the files of the document did. The first ones come in the hello of
-   * the page, as card. Another document is another page. Permission `ui.cards` (minimal). Since
-   * 1.0.
+   * Tells the card over a document of the AGENTS folder to look at it again. It comes when any of
+   * these changes, and with the same ones when the words or the files of the document did. The
+   * first ones come in the hello of the page, as card. Another document is another page. Permission
+   * `ui.cards` (minimal). Since 1.0.
    */
   "card.changed": { args: CardChangedArgs; value: null };
   /**
    * Runs one of the plugin's commands, which the person chose. Answer when it is done, with null
-   * unless it opened a menu. Until then the plugin may open and ask what a click of the person lets
-   * it. Permission `ui.commands` (minimal). Since 1.0.
+   * unless it opened a menu. If it fails, Tisty tells the person that the plugin did not do it,
+   * without the reason. Until then the plugin may open and ask what a click of the person lets it.
+   * Permission `ui.commands` (minimal). Since 1.0.
    */
   "command.run": { args: CommandRunArgs; value: CommandDone | null };
   /**
@@ -4038,7 +4053,8 @@ export interface PluginDocument {
   readonly policy?: {
     readonly agents?: "closed" | "ask" | "open";
     readonly share?: "never" | "yes";
-    // Whether plugins see them. "own" is for the one that declares the type alone, and "hidden" for none, not even it.
+    // Whether plugins see them. "own" is for the one that declares the type
+    // and those given docs.private for it, and "hidden" for none, not even it.
     readonly plugins?: "hidden" | "own" | "visible";
     // What counts them; each once.
     readonly indices?: readonly ("brain" | "alike" | "review" | "forgotten")[];
@@ -4110,7 +4126,10 @@ export type Answer = "done" | "declined";
 
 /** How a question to the person ended. */
 export interface Answered {
-  /** Done when they said yes and it was done; declined when they said no, which is no error. */
+  /**
+   * Done when they said yes and it was done; declined when they said no, which is no error, or when
+   * it could not be done, which Tisty has already told them.
+   */
   readonly answer: Answer;
 }
 
@@ -4346,7 +4365,7 @@ export interface ItemChange {
    * are.
    */
   readonly active?: boolean;
-  /** The number beside it. 0 or null shows none. */
+  /** The number beside it, up to 9,999. 0 or null shows none. */
   readonly count?: number | null;
   /**
    * Whether the option stays in its place and only says the reason the manifest gives. Only for a
@@ -4399,12 +4418,9 @@ export type LinkedAnswer =
   | "done"
   /** The person said no, or left this one out. */
   | "declined"
-  /**
-   * The file or its document moved while the person looked. It is told only of one asked for among
-   * others.
-   */
+  /** The person said yes, but the file or its document had moved while they looked. */
   | "changed"
-  /** It could not be written. It is told only of one asked for among others. */
+  /** The person said yes, but it could not be written. */
   | "failed"
   /**
    * It was not asked for: the document may not go there or holds a password or a key Tisty knows,
@@ -4703,7 +4719,7 @@ export type PageKind =
   | "block-picture"
   /** A document of a type the plugin shows whole. */
   | "sheet"
-  /** A card beside a document. */
+  /** A card over a document of the AGENTS folder, and over no other. */
   | "card";
 
 /** How a script ended. */
