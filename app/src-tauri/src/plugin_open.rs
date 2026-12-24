@@ -101,10 +101,10 @@ fn record(cache: &Path, id: &str) -> Option<Installed> {
     (record.id == id && record.standing(SERVED) == Standing::Ready).then_some(record)
 }
 
-// What the person approves at this moment, for a plugin still on and not stopped for failing.
+// What the person approves at this moment, for a plugin still on and that nothing keeps out.
 pub fn record_now(cache: &Path, id: &str) -> Option<Installed> {
-    let stopped = crate::plugin_health::marks(cache).stopped(id).is_some();
-    record(cache, id).filter(|_| !stopped)
+    let marks = crate::plugin_health::marks(cache);
+    record(cache, id).filter(|record| !marks.keeps_out(record))
 }
 
 fn records(cache: &Path) -> Vec<Installed> {
@@ -274,11 +274,11 @@ pub(crate) fn heard(record: &Installed) -> Vec<String> {
 }
 
 pub fn listed(cache: &Path, backs: Backs<'_>) -> Vec<(Installed, Opened)> {
-    // One that stopped for failing stays out until the person turns it on again.
-    let stopped = crate::plugin_health::marks(cache);
+    // One that stopped for failing, or that the directory withdrew, stays out until the person turns it on again.
+    let marks = crate::plugin_health::marks(cache);
     records(cache)
         .into_iter()
-        .filter(|record| stopped.stopped(&record.id).is_none())
+        .filter(|record| !marks.keeps_out(record))
         .filter_map(|record| opened(cache, &record, backs).map(|one| (record, one)))
         .collect()
 }

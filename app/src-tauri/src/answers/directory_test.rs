@@ -450,3 +450,38 @@ fn a_package_from_the_directory_is_never_taken_without_a_seal_that_holds() {
         assert!(judged.is_none(), "{seal}");
     }
 }
+
+#[test]
+fn updating_the_directory_pauses_an_installed_one_withdrawn_for_security_once_and_tells_its_name() {
+    let cache = tempfile::tempdir().unwrap();
+    let records = cache.path().join(tisty_plugin::record::RECORDS);
+    std::fs::create_dir_all(&records).unwrap();
+    let record = serde_json::json!({
+        "id": "kanban-board", "name": "Kanban", "version": "1.0.0", "api": "1.0.0", "print": "abc",
+        "provenance": "listed", "declared": [], "granted": []
+    });
+    std::fs::write(records.join("kanban-board.json"), record.to_string()).unwrap();
+    let directory: Directory = serde_json::from_value(serde_json::json!({
+        "issued": 5, "entries": [], "withdrawn": [{
+            "id": "kanban-board", "versions": ["*"], "reason": "security",
+            "why": "It sent the titles of tasks away.", "on": "2026-12-21"
+        }]
+    }))
+    .unwrap();
+    let names = || -> Vec<String> {
+        let paused = withdrawn(cache.path(), &directory).unwrap();
+        paused.into_iter().map(|one| one.name).collect()
+    };
+    let installed = || super::super::plugins::installed(cache.path()).remove(0);
+
+    shelf("ready", Some(&directory), true, cache.path());
+    assert!(!crate::plugin_health::marks(cache.path()).keeps_out(&installed()));
+
+    assert_eq!(names(), ["Kanban"]);
+    assert!(crate::plugin_health::marks(cache.path()).keeps_out(&installed()));
+    assert!(names().is_empty());
+
+    assert!(crate::plugin_health::cleared(cache.path(), "kanban-board").unwrap());
+    assert!(names().is_empty());
+    assert!(!crate::plugin_health::marks(cache.path()).keeps_out(&installed()));
+}

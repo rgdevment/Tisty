@@ -59,9 +59,10 @@ const mount = async (opened: Shelf) => {
   ipc.open = opened;
   const onCard = vi.fn();
   const onClose = vi.fn();
-  render(<PluginExplorer onCard={onCard} onClose={onClose} />);
+  const onPaused = vi.fn();
+  render(<PluginExplorer onCard={onCard} onClose={onClose} onPaused={onPaused} />);
   await waitFor(() => expect(called("directory_open")).toHaveLength(1));
-  return { onCard, onClose };
+  return { onCard, onClose, onPaused };
 };
 
 const choose = async (name: string) => {
@@ -164,6 +165,19 @@ describe("The plugin explorer", () => {
 
     await waitFor(() => expect(screen.getByRole("status").textContent).toBe(t(word)));
     expect(called("directory_refresh")).toHaveLength(2);
+  });
+
+  it("names what the update paused, and says so to whoever keeps the list", async () => {
+    ipc.refresh = { ...shelf([]), paused: ["Kanban Board", "Mood"] };
+    const { onPaused } = await mount(shelf([entry()]));
+    expect(onPaused).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: t("explorerRefresh") }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain(fill("explorerPaused", "Kanban Board · Mood"));
+    expect(alert.textContent).toContain(t("explorerPausedWhy"));
+    expect(onPaused).toHaveBeenCalledTimes(1);
   });
 
   it("takes the answer back when the next update fails", async () => {

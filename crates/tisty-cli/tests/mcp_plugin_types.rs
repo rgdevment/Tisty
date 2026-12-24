@@ -26,8 +26,7 @@ const TOLD: &str = "The plugin `kanban-board` declares this type of document and
                     \"kanban-board\"`).";
 const TAIL: &str = "Its guide: `workspace_help` (`kind: \"plugins\"`, `topic: \"kanban-board\"`).";
 const UNVOUCHED: &str = "Tisty cannot vouch for the copy of that plugin on this computer";
-const SETTLED: &str = "Tell the person: they reinstall that plugin or remove it, in Settings › Plugins. \
-                       Nothing was written.";
+const SETTLED: &str = "Tell the person: Settings › Plugins says why, and there they turn it on again, reinstall it or remove it. Nothing was written.";
 
 fn marked(body: &str) -> String {
     format!("---\nkind: {KIND}\n---\n\n{body}")
