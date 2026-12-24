@@ -50,9 +50,9 @@ export function useSaving(source: string, asks: boolean, block: Block) {
   };
 
   useEffect(() => {
-    block.onDecided(({ accepted, source: says }) => {
+    block.onDecided(({ answer, source: says }) => {
       setSaving(false);
-      if (accepted) {
+      if (answer === "done") {
         setTheirs(null);
         setKept(asRead(says));
       } else if (asRead(says) !== kept) setTheirs(says);

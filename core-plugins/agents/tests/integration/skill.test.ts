@@ -9,6 +9,7 @@ import {
   DOC,
   factOf,
   offered,
+  onScreen,
   radio,
   says,
   sent,
@@ -32,9 +33,12 @@ describe("a skill", () => {
       .locator("code[title$='SKILL.md']")
       .evaluateAll((all) => all.map((one) => one.closest("div")?.textContent ?? ""));
     assert.equal(folders.length, 2);
-    assert.ok(folders[0]?.includes("~/.claude/skillsIn sync"), folders[0]);
+    assert.ok(folders[0]?.includes(`${onScreen("~/.claude/skills")}In sync`), folders[0]);
     assert.ok(folders[0]?.includes("Claude Code1.5 kB · None yet"), folders[0]);
-    assert.ok(folders[1]?.includes("~/.agents/skillsAbout to be written"), folders[1]);
+    assert.ok(
+      folders[1]?.includes(`${onScreen("~/.agents/skills")}About to be written`),
+      folders[1],
+    );
     assert.ok(folders[1]?.includes("CodexGeminiOne copy they read together · 1.5 kB"), folders[1]);
     assert.equal(
       await factOf(frame, "Use"),
@@ -91,7 +95,7 @@ describe("a skill", () => {
         { name: "tidy", from: "global", to: "claude" },
       ],
     );
-    await says(frame, "~/claude");
+    await says(frame, onScreen("~/claude"));
     assert.equal(await save.isDisabled(), false);
 
     world.answer = "declined";
@@ -173,7 +177,7 @@ describe("the menu of a skill's folder", () => {
     });
     await becomes(
       () => sent(mine, "card.openMenu"),
-      [{ path: shown.places[1]?.path, x: at.left, y: at.bottom + BELOW }],
+      [{ kind: "agent-place", path: shown.places[1]?.path, x: at.left, y: at.bottom + BELOW }],
     );
   });
 

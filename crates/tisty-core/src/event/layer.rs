@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use super::{Event, Op};
-use crate::model::TaskId;
+use crate::model::{DocId, FolderId, TaskId};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Layer {
@@ -120,6 +120,48 @@ impl Op {
     }
 }
 
+enum Paper {
+    Doc(DocId),
+    Folder(FolderId),
+}
+
+impl Op {
+    fn about_which(&self) -> Option<Paper> {
+        Some(match self {
+            Op::FolderAdd { id, .. }
+            | Op::FolderRename { id, .. }
+            | Op::FolderLook { id, .. }
+            | Op::FolderMove { id, .. }
+            | Op::FolderDelete { id }
+            | Op::FolderArchive { id }
+            | Op::FolderUnarchive { id }
+            | Op::FolderGuard { id, .. } => Paper::Folder(*id),
+            Op::DocAdd { id, .. }
+            | Op::DocMove { id, .. }
+            | Op::DocSaid { id, .. }
+            | Op::DocDelete { id }
+            | Op::DocArchive { id }
+            | Op::DocUnarchive { id }
+            | Op::DocTrash { id, .. }
+            | Op::DocRestore { id }
+            | Op::DocPurge { id, .. }
+            | Op::DocFlag { id, .. }
+            | Op::DocUnflag { id }
+            | Op::IdeaFlag { id, .. }
+            | Op::IdeaUnflag { id, .. }
+            | Op::DocCompacted { id, .. }
+            | Op::DocUncompacted { id }
+            | Op::DocGist { id, .. }
+            | Op::DocProposal { id, .. }
+            | Op::DocLock { id }
+            | Op::DocUnlock { id }
+            | Op::DocSigned { id, .. }
+            | Op::DocTongue { id, .. } => Paper::Doc(*id),
+            _ => return None,
+        })
+    }
+}
+
 const MOST_READ: u64 = 4 * 1024 * 1024;
 
 fn lengths(print: &str) -> Vec<(PathBuf, u64)> {
@@ -137,13 +179,18 @@ fn lengths(print: &str) -> Vec<(PathBuf, u64)> {
 pub struct Written {
     pub layers: BTreeSet<Layer>,
     pub tasks: BTreeSet<TaskId>,
+    pub docs: BTreeSet<DocId>,
+    pub folders: BTreeSet<FolderId>,
     pub unnamed: bool,
+    /// A segment nobody read: anything may have been written, documents too.
+    pub unread: bool,
 }
 
 impl Written {
     fn whole(&mut self) {
         self.layers.extend([Layer::Tasks, Layer::Docs]);
         self.unnamed = true;
+        self.unread = true;
     }
 
     fn took(&mut self, event: &Event) {
@@ -165,7 +212,15 @@ impl Written {
                 self.tasks.insert(task);
             }
             (Layer::Tasks, _) => self.unnamed = true,
-            (Layer::Docs, _) => {}
+            (Layer::Docs, _) => match event.op.about_which() {
+                Some(Paper::Doc(id)) => {
+                    self.docs.insert(id);
+                }
+                Some(Paper::Folder(id)) => {
+                    self.folders.insert(id);
+                }
+                None => self.unread = true,
+            },
         }
     }
 }

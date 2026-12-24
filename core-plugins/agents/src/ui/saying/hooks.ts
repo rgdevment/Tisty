@@ -10,6 +10,7 @@ import type {
 import { hookAgentNamed } from "../../core/assistants.ts";
 import { type Distro, isShort, SHORT_ON_EVERY_TOOL } from "../../core/hook-rules.ts";
 import type { Word, Words } from "../../words/index.ts";
+import { placeSaid } from "./places.ts";
 
 const TOOLS_WORD: Record<HookTools, Word> = {
   any: "agentHookToolsAny",
@@ -97,5 +98,5 @@ const ORIGINAL_WORD: Readonly<Record<HookEntry["state"], Word | null>> = {
 
 export function originalSaid({ agent, path, state }: HookEntry, { fill }: Words): string | null {
   const word = ORIGINAL_WORD[state];
-  return word ? fill(word, hookAgentNamed(agent), path) : null;
+  return word ? fill(word, hookAgentNamed(agent), placeSaid(path)) : null;
 }

@@ -5,7 +5,7 @@ use crate::manifest::{self, Manifest};
 use crate::package::Package;
 use crate::permission::{Class, Rule};
 use crate::sealed::{Broken, Key, Sealed, worded};
-use crate::{RESERVED_IDS, Refusal};
+use crate::{Refusal, reserved};
 
 const SEAL: &str = "tisty.plugin.seal.v1";
 pub const SEAL_AT_MOST: usize = 32 << 10;
@@ -114,7 +114,7 @@ fn sealed(
         return Err(SealFault::Unreadable);
     }
     let seal: Sealed = serde_json::from_slice(seal).map_err(|_| SealFault::Unreadable)?;
-    if RESERVED_IDS.contains(&manifest.id.as_str()) {
+    if reserved(&manifest.id) {
         return Err(SealFault::Reserved);
     }
     let keys = trust.keys.ok_or(SealFault::NoKey)?;

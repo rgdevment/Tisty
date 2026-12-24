@@ -22,7 +22,6 @@ pub mod guide;
 pub mod health;
 pub mod install;
 pub mod keys;
-pub mod languages;
 pub mod libraries;
 pub mod license;
 pub mod locale;
@@ -63,6 +62,13 @@ use crate::trust::{Provenance, SealFault, Vouched};
 
 // Ids of Tisty's own plugins: anyone else claiming one would pass for them.
 pub const RESERVED_IDS: &[&str] = &["tisty", "agents", "brainsty", "diary", "ideas", "diagrams"];
+/// How the id of any other plugin of Tisty's own starts, so that one that comes later takes nobody's.
+pub const RESERVED_PREFIX: &str = "tisty-";
+
+/// An id only a plugin of Tisty's own may have.
+pub fn reserved(id: &str) -> bool {
+    RESERVED_IDS.contains(&id) || id.starts_with(RESERVED_PREFIX)
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Refusal {
@@ -90,14 +96,19 @@ pub enum Refusal {
     BadLicense(String),
     #[error("Tisty brings no library called {0:?}")]
     UnknownLibrary(String),
-    #[error("the package bundles {0}, which Tisty brings: it is declared in uses instead")]
+    #[error(
+        "Tisty lends {library} only to a plugin that draws its {fence} blocks: this one carries its own copy, under bundles"
+    )]
+    NotLent {
+        library: &'static str,
+        fence: &'static str,
+    },
+    #[error("the package bundles {0}, which Tisty lends it: it is declared in uses instead")]
     BundlesShared(String),
     #[error("the plugin bundles libraries and does not ask for libraries.bundled")]
     BundlesUnasked,
     #[error("the id {0:?} is not 3 to 40 lowercase letters, digits and single dashes")]
     BadId(String),
-    #[error("the id {0:?} is a code language Tisty colours")]
-    LanguageId(String),
     #[error("the name {0:?} is empty, too long or carries control characters")]
     BadName(String),
     #[error("the description is empty, too long or carries control characters")]
@@ -120,12 +131,6 @@ pub enum Refusal {
     OtherSystem(String),
     #[error("Tisty has no permission called {0:?}")]
     UnknownPermission(String),
-    #[error("{id} is declared {declared:?}, but Tisty holds it {}", class.name())]
-    WrongClass {
-        id: String,
-        declared: String,
-        class: Class,
-    },
     #[error("the id {0:?} belongs to a plugin of Tisty, which comes only in its installer")]
     ReservedId(String),
     #[error("the name {0:?} could pass for Tisty or for one of its own plugins")]
@@ -190,7 +195,7 @@ pub enum Refusal {
         class: Class,
         provenance: Provenance,
     },
-    #[error("{0} is required, and Tisty serves nothing under it yet")]
+    #[error("this version of Tisty does not offer the permission {0} yet")]
     NotYet(String),
     #[error("mcp.guide is asked for and the package has no guide.md")]
     GuideMissing,
@@ -229,7 +234,6 @@ pub struct Admission {
     locales: locale::Locales,
     offered: Vec<Permission>,
     withheld: Vec<Permission>,
-    waiting: Vec<Permission>,
 }
 
 impl Admission {
@@ -276,14 +280,10 @@ impl Admission {
     pub fn withheld(&self) -> &[Permission] {
         &self.withheld
     }
-
-    pub fn waiting(&self) -> &[Permission] {
-        &self.waiting
-    }
 }
 
 pub(crate) fn is_official(id: &str, provenance: Provenance) -> bool {
-    RESERVED_IDS.contains(&id) && provenance == Provenance::ReviewedToChangeTisty
+    reserved(id) && provenance == Provenance::ReviewedToChangeTisty
 }
 
 fn names_of<'a>(
@@ -291,7 +291,13 @@ fn names_of<'a>(
     locales: &'a locale::Locales,
 ) -> impl Iterator<Item = &'a str> {
     let said = locales.values().filter_map(|one| one.name.as_deref());
-    std::iter::once(manifest.name.as_str()).chain(said)
+    // Tisty writes the title of a block at the head of its window, where its own name would stand.
+    let blocks = manifest.contributes.blocks.iter();
+    let titles = locales.values().flat_map(|one| one.blocks.values());
+    std::iter::once(manifest.name.as_str())
+        .chain(said)
+        .chain(blocks.map(|one| one.title.as_str()))
+        .chain(titles.map(String::as_str))
 }
 
 pub fn admit(package: &Package, vouched: impl Into<Vouched>) -> Result<Admission, Refusal> {
@@ -306,7 +312,7 @@ pub fn admit_on(
 ) -> Result<Admission, Refusal> {
     let manifest = manifest::read(package.manifest())?;
     let Vouched { provenance, by } = vouched.into();
-    if RESERVED_IDS.contains(&manifest.id.as_str()) && !is_official(&manifest.id, provenance) {
+    if reserved(&manifest.id) && !is_official(&manifest.id, provenance) {
         return Err(Refusal::ReservedId(manifest.id));
     }
     Stated::of(&manifest).fits(here)?;
@@ -322,7 +328,6 @@ pub fn admit_on(
     }
     create::judged(&manifest, package)?;
     if let Some(missing) = manifest
-        .contributes
         .entries()
         .into_iter()
         .find(|entry| !package.files().contains_key(*entry))
@@ -331,7 +336,6 @@ pub fn admit_on(
     }
     let mut offered = Vec::new();
     let mut withheld = Vec::new();
-    let mut waiting = Vec::new();
     let mut unserved = None;
     for permission in &manifest.permissions {
         let id = permission.rule.id;
@@ -345,9 +349,8 @@ pub fn admit_on(
                     provenance,
                 });
             }
-            (true, false, true) => unserved = unserved.or(Some(id)),
-            (false, _, false) => withheld.push(permission.clone()),
-            (true, false, false) => waiting.push(permission.clone()),
+            (_, false, _) => unserved = unserved.or(Some(id)),
+            (false, true, false) => withheld.push(permission.clone()),
         }
     }
     if let Some(id) = unserved {
@@ -362,7 +365,6 @@ pub fn admit_on(
         locales,
         offered,
         withheld,
-        waiting,
     })
 }
 

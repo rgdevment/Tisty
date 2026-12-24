@@ -177,6 +177,55 @@ fn a_loose_plugin_claims_no_seal_and_one_of_tistys_own_needs_its_print() {
 }
 
 #[test]
+fn an_id_that_starts_as_tisty_s_own_is_not_backed_as_loose() {
+    let later = package("tisty-notes", "1.0.0", b"x");
+    let print = later.print();
+    let held = |provenance, prints: Prints<'_>| {
+        let against = Against {
+            roots: None,
+            keys: None,
+            prints,
+        };
+        backs(
+            &record("tisty-notes", &later, provenance),
+            &later,
+            None,
+            &against,
+        )
+    };
+
+    assert!(!held(Provenance::Loose, &[("tisty-notes", &print)]));
+    assert!(held(
+        Provenance::ReviewedToChangeTisty,
+        &[("tisty-notes", &print)]
+    ));
+}
+
+#[test]
+fn a_theme_that_lost_its_contrast_does_not_unback_what_was_approved() {
+    let faded = Package::from_contents(BTreeMap::from([(
+        "manifest.json".to_owned(),
+        String::from_utf8(kanban().manifest().to_vec())
+            .unwrap()
+            .replacen('{', r##"{"theme":{"light":{"bg":"#ffffff","panel":"#ffffff","rail":"#ffffff","desk":"#ffffff","sheet":"#ffffff","ink":"#ffffff","soft":"#57575c","faint":"#67676b","accent":"#0060e3"}},"##, 1)
+            .into_bytes(),
+    )]))
+    .unwrap();
+    let against = Against {
+        roots: None,
+        keys: None,
+        prints: &[],
+    };
+
+    assert!(backs(
+        &record("kanban-board", &faded, Provenance::Loose),
+        &faded,
+        None,
+        &against
+    ));
+}
+
+#[test]
 fn it_is_kept_beside_the_record_and_goes_with_it() {
     let home = tempfile::tempdir().unwrap();
     let kanban = backing("list", "listed");

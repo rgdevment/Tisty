@@ -17,7 +17,7 @@ import {
   text,
 } from "../agents.ts";
 
-const PATH = "~/.claude/CLAUDE.md";
+const PATH = "{home}/.claude/CLAUDE.md";
 const both = (shared = 1) => outside({ state: { kind: "both" }, shared });
 const edited = () => ({ shown: doc({ places: [outside()] }), lines: changed });
 const LONG = "too long to show every line";
@@ -74,7 +74,7 @@ describe("a file changed outside Tisty", () => {
     ["goes to every assistant", { level: "global", places: [outside()] }],
     [
       "is written in two places",
-      { level: "claude", places: [outside(), place({ path: "~/b.md" })] },
+      { level: "claude", places: [outside(), place({ path: "{home}/b.md" })] },
     ],
   ] as const)
     it(`does not bring in a long file when its document ${how}`, async (t) => {

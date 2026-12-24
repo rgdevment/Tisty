@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { asked, becomes, card, DOC, doc, factOf, place, says, sent } from "../agents.ts";
+import { asked, becomes, card, DOC, doc, factOf, onScreen, place, says, sent } from "../agents.ts";
 
 describe("a rule", () => {
   it("says who reads it, its path, size, copies and format", async (t) => {
@@ -11,12 +11,14 @@ describe("a rule", () => {
     const shown = doc({ places: [place({ readers: ["Claude Code", "Codex"], copies })] });
     const { mine, frame, press } = await card(t, { shown });
     assert.equal(await factOf(frame, "Read by"), "Claude Code, Codex");
-    assert.match((await factOf(frame, "Written to")) ?? "", /~\/\.claude\/CLAUDE\.md/);
+    assert.ok((await factOf(frame, "Written to"))?.includes(onScreen("~/.claude/CLAUDE.md")));
     assert.equal(await factOf(frame, "Size"), "1.5 kB");
     assert.equal(await factOf(frame, "File copies"), "2 on this computer · See");
     assert.equal(await factOf(frame, "Format"), "Markdown · LF");
     await press("Copy the path");
-    assert.deepEqual(sent(mine, "card.copyPath"), [{ path: "~/.claude/CLAUDE.md" }]);
+    assert.deepEqual(sent(mine, "card.copyPath"), [
+      { kind: "agent-place", path: "{home}/.claude/CLAUDE.md" },
+    ]);
     assert.deepEqual(sent(mine, "ui.copy"), []);
   });
 

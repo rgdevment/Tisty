@@ -58,6 +58,7 @@ const row = (): Row => ({
   standing: "ready",
   why: null,
   about: null,
+  repository: null,
   failed: false,
   stopped: false,
   granted: [],

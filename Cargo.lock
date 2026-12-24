@@ -5999,6 +5999,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "tisty-core",
+ "tisty-markdown",
  "ulid",
  "unicode-normalization",
  "url",

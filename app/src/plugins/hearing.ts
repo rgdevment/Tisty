@@ -3,7 +3,7 @@ import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginsHear } from "../api/plugins";
 import { PLUGINS } from "../featureFlags";
 import type { Bridge } from "./bridge";
-import { type EventKind, type Hall, isEventKind, kindsOf, openHall } from "./events";
+import { type EventKind, type Hall, kindsOf, openHall, UNSAID } from "./events";
 
 type Unlisten = () => void;
 
@@ -66,9 +66,10 @@ export function hearTheCore(timeoutMs?: number): Hall {
 const heardFrom = (hall: Hall): Promise<Unlisten[]> =>
   Promise.all([
     onTold("saved", (said) => {
-      const { kinds = [], tasks = {} } = said.payload ?? {};
+      const { kinds = [], tasks = {}, docs = [] } = said.payload ?? {};
+      const reached = { tasks, docs: Object.fromEntries(docs.map((id) => [id, UNSAID])) };
       for (const kind of kinds)
-        if (isEventKind(kind)) hall.tell(kind, kind === "tasks" ? tasks : undefined);
+        if (kind === "tasks" || kind === "docs") hall.tell(kind, reached[kind]);
     }),
     onTold("brain", () => hall.tell("links")),
     onTold("brought", () => hall.tell("sync")),

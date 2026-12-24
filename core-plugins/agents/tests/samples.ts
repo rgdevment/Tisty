@@ -33,7 +33,7 @@ export const look = (over: Partial<Look> = {}): Look =>
 export const place = (over: Partial<Place> = {}): Place => ({
   agent: "claude",
   name: "Claude Code",
-  path: "~/.claude/CLAUDE.md",
+  path: "{home}/.claude/CLAUDE.md",
   state: { kind: "synced" },
   shared: 1,
   changedAt: null,
@@ -102,7 +102,7 @@ export const hookLook = (over: Partial<HookLook> = {}): HookLook => ({
     {
       agent: "claude-code",
       name: "Claude Code",
-      path: "~/.claude/settings.json",
+      path: "{home}/.claude/settings.json",
       state: "there",
       sought: null,
       trustedByHand: false,
@@ -208,12 +208,12 @@ export const skillDoc = (over: Partial<AgentDoc> = {}) =>
     name: "tidy/SKILL.md",
     here: "away",
     places: [
-      place({ path: "~/.claude/skills/tidy/SKILL.md", folder: "~/.claude/skills" }),
+      place({ path: "{home}/.claude/skills/tidy/SKILL.md", folder: "{home}/.claude/skills" }),
       place({
         agent: "codex",
         name: "Codex",
-        path: "~/.agents/skills/tidy/SKILL.md",
-        folder: "~/.agents/skills",
+        path: "{home}/.agents/skills/tidy/SKILL.md",
+        folder: "{home}/.agents/skills",
         state: { kind: "pending" },
         readers: ["Codex", "Gemini"],
       }),

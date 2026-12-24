@@ -46,13 +46,14 @@ fn an_empty_directory_opens() {
 }
 
 #[test]
-fn an_entry_that_goes_by_a_language_or_by_a_name_of_tistys_is_left_out() {
+fn an_entry_under_a_reserved_id_or_a_name_of_tistys_is_left_out_and_a_language_stays() {
     let named = |id: &str, name: &str| Entry {
         name: name.to_owned(),
         ..entry(id)
     };
     let all = vec![
         named("python", "Snakes"),
+        named("tisty-notes", "Notes"),
         named("notes-daily", "Diary"),
         named("kanban-board", "Board"),
     ];
@@ -60,7 +61,7 @@ fn an_entry_that_goes_by_a_language_or_by_a_name_of_tistys_is_left_out() {
     let left = opened_with(all).unwrap().entries;
 
     let ids: Vec<&str> = left.iter().map(|one| one.id.as_str()).collect();
-    assert_eq!(ids, ["kanban-board"]);
+    assert_eq!(ids, ["python", "kanban-board"]);
 }
 
 #[test]

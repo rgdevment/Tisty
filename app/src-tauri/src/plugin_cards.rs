@@ -9,7 +9,7 @@ use tisty_plugin::manifest::Root;
 use tisty_plugin::record::Installed;
 
 use crate::answers::agents_sync;
-use crate::plugin_agents::from_home;
+use crate::plugin_agents::named_places::place_named;
 use crate::plugin_bridge::{Approved, doc_reached};
 use crate::plugin_open::Opened;
 use crate::wiring::agents::Homes;
@@ -85,14 +85,14 @@ pub fn plugin_card(
     cards.for_doc(&approved, &state, kept)
 }
 
-// A plugin knows each place from the home folder, and the window by its whole path.
+// A plugin knows each place from a folder it can name, and the window by its whole path.
 #[tauri::command(async)]
 pub fn plugin_card_place(at: String, among: Vec<String>) -> Option<String> {
     place_told(&agents_sync::homes().ok()?, &at, among)
 }
 
 fn place_told(homes: &Homes, at: &str, among: Vec<String>) -> Option<String> {
-    among.into_iter().find(|one| from_home(homes, one) == at)
+    among.into_iter().find(|one| place_named(homes, one) == at)
 }
 
 #[cfg(test)]

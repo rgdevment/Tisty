@@ -78,7 +78,7 @@ export const answersOf = (world: World): Answers => {
     "agents.getDiff": () => ({ items: [...world.lines], more: world.more }),
     "agents.getCopy": { body: { text: "the whole file", cut: false } },
     "agents.planSkill": ({ to }) => ({
-      items: [{ folder: `~/${to}`, readers: ["Claude Code"], change: "add" }],
+      items: [{ folder: `{home}/${to}`, readers: ["Claude Code"], change: "add" }],
       next: null,
     }),
     "agents.keep": done,
@@ -234,3 +234,7 @@ export async function card(t: TestContext, over: Partial<World> = {}, how: How =
     shut,
   };
 }
+
+/** A path as the card says it, with the slashes of the system the tests run on. */
+export const onScreen = (path: string): string =>
+  process.platform === "win32" ? path.replaceAll("/", "\\") : path;

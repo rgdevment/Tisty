@@ -353,7 +353,10 @@ describe("the palette", () => {
     const all = actions(a);
     const view = all.find((one) => one.key === "plugin:both-kinds:main");
     const command = all.find((one) => one.key === "plugin:both-kinds:both-kinds-cmd");
-    expect(view).toMatchObject({ label: "View both-kinds", words: "Name both-kinds" });
+    expect(view).toMatchObject({
+      label: "View both-kinds · Name both-kinds",
+      words: "Name both-kinds",
+    });
     expect(command).toMatchObject({ label: "Command both-kinds" });
     expect(command?.group).toBe("Plugins");
     expect(view?.group).toBe(all.find((one) => one.key === "today")?.group);

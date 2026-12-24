@@ -66,7 +66,8 @@ fn a_word_with_a_text_is_sent_as_that_text() {
 }
 
 #[test]
-fn a_save_is_sent_as_the_kinds_it_wrote_and_the_tasks_each_plugin_may_read() {
+fn a_save_is_sent_as_the_kinds_it_wrote_the_tasks_each_plugin_may_read_and_who_reaches_its_documents()
+ {
     let changes = Partly {
         items: vec![TaskChange {
             id: "01JH2Z8Q4W3N7RV5KX0M9TCDEF".to_owned(),
@@ -77,6 +78,7 @@ fn a_save_is_sent_as_the_kinds_it_wrote_and_the_tasks_each_plugin_may_read() {
     let word = ToWindow::Saved(Saved {
         kinds: vec!["tasks", "docs"],
         tasks: BTreeMap::from([("kanban-board".to_owned(), changes)]),
+        docs: vec!["kanban-board".to_owned()],
     });
     assert_eq!(word.name(), "saved");
     assert_eq!(
@@ -89,6 +91,7 @@ fn a_save_is_sent_as_the_kinds_it_wrote_and_the_tasks_each_plugin_may_read() {
                     "more": false,
                 },
             },
+            "docs": ["kanban-board"],
         })
     );
 }

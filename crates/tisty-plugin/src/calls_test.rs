@@ -410,7 +410,7 @@ fn every_call_of_a_block_refuses_an_argument_it_does_not_know() {
     refused_naming::<BlockPropose>(json!({ "source": "a", "more": 1 }), "more");
     refused_naming::<BlockUpdate>(json!({ "source": "a", "over": "b" }), "over");
     refused_naming::<BlockDecided>(
-        json!({ "accepted": true, "source": "a", "more": 1 }),
+        json!({ "answer": "done", "source": "a", "more": 1 }),
         "more",
     );
     refused_naming::<BlockChanged>(json!({ "source": "a", "more": 1 }), "more");
@@ -631,7 +631,7 @@ fn the_blocks_are_asked_for_in_one_language_or_in_all() {
 
 use super::tasks::{
     LONGEST_NOTE, TaskStatus, TasksAddNote, TasksGet, TasksList, TasksListLists, TasksListNotes,
-    TasksListRecords, TasksUpdate, TasksUpdateSteps,
+    TasksListRecords,
 };
 
 fn refused_at<C: Call>(args: Value) -> Option<Fault> {
@@ -640,21 +640,11 @@ fn refused_at<C: Call>(args: Value) -> Option<Fault> {
 
 #[test]
 fn every_argument_of_a_task_write_with_a_wrong_type_is_named() {
-    let writes: [(Check, Value, &[&str]); 4] = [
+    let writes: [(Check, Value, &[&str]); 2] = [
         (
             refused_at::<TasksCreate>,
             json!({ "title": "a" }),
             &["title", "list", "steps", "day", "deadline"],
-        ),
-        (
-            refused_at::<TasksUpdate>,
-            json!({ "id": ULID }),
-            &["id", "title", "list", "day", "deadline"],
-        ),
-        (
-            refused_at::<TasksUpdateSteps>,
-            json!({ "task": ULID }),
-            &["task", "add", "tick", "untick"],
         ),
         (
             refused_at::<TasksAddNote>,
@@ -675,35 +665,8 @@ fn every_argument_of_a_task_write_with_a_wrong_type_is_named() {
 }
 
 #[test]
-fn only_the_days_of_a_task_update_take_null() {
-    for field in ["day", "deadline"] {
-        let mut args = json!({ "id": ULID });
-        args[field] = Value::Null;
-        assert_eq!(refused_at::<TasksUpdate>(args), None, "{field}");
-    }
-    for field in ["id", "title", "list"] {
-        let mut args = json!({ "id": ULID });
-        args[field] = Value::Null;
-        assert_eq!(refused_at::<TasksUpdate>(args), Some(invalid_at(field)));
-    }
-    for field in ["add", "tick", "untick"] {
-        let mut args = json!({ "task": ULID });
-        args[field] = Value::Null;
-        assert_eq!(
-            refused_at::<TasksUpdateSteps>(args),
-            Some(invalid_at(field))
-        );
-    }
-}
-
-#[test]
 fn a_task_call_missing_what_it_needs_names_it() {
     assert_eq!(refused_at::<TasksGet>(json!({})), Some(invalid_at("id")));
-    assert_eq!(refused_at::<TasksUpdate>(json!({})), Some(invalid_at("id")));
-    assert_eq!(
-        refused_at::<TasksUpdateSteps>(json!({})),
-        Some(invalid_at("task"))
-    );
     assert_eq!(
         refused_at::<TasksAddNote>(json!({ "task": ULID })),
         Some(invalid_at("text"))
@@ -729,8 +692,6 @@ fn no_call_of_the_tasks_area_takes_an_unknown_argument() {
         refused_at::<TasksGet>(extra(json!({ "id": ULID }))),
         refused_at::<TasksListLists>(extra(json!({}))),
         refused_at::<TasksCreate>(extra(json!({ "title": "a" }))),
-        refused_at::<TasksUpdate>(extra(json!({ "id": ULID }))),
-        refused_at::<TasksUpdateSteps>(extra(json!({ "task": ULID }))),
         refused_at::<TasksAddNote>(extra(json!({ "task": ULID, "text": "a" }))),
         refused_at::<TasksListNotes>(extra(json!({ "task": ULID }))),
         refused_at::<TasksListRecords>(extra(json!({ "task": ULID }))),

@@ -89,6 +89,8 @@
   const asksMenu = (event, key) => menus && (key === 'ContextMenu' || (key === 'F10' && apply(shiftOf, event, [])))
   // A step to the next button is a press, and leaves nothing done in the page.
   const stepped = () => apply(say, port1, ['stepped'])
+  // Told apart from a key, which a page that took the focus by itself would hear too.
+  const pressed = () => apply(say, port1, ['pressed'])
   const idle = (key) =>
     key === 'Escape' || key === 'Shift' || key === 'Control' || key === 'Alt' || key === 'AltGraph' || key === 'Meta'
 
@@ -129,6 +131,7 @@
       if (!real(event)) return
       asking = false
       touch()
+      pressed()
     },
     true,
   )
@@ -148,10 +151,16 @@
       if (!real(event) || apply(now, clock, []) - touched <= ACTIVE_MS) return
       if (!activeOf || !apply(activeOf, activation, [])) return
       touch()
+      pressed()
       acted()
     },
     true,
   )
+  const turned = (event) => {
+    if (real(event)) apply(say, port1, ['turned'])
+  }
+  self.addEventListener('focus', turned)
+  self.addEventListener('blur', turned)
   self.addEventListener(
     'contextmenu',
     (event) => {

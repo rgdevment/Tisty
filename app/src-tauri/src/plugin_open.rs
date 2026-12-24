@@ -4,10 +4,10 @@ use std::sync::Mutex;
 
 use serde::Serialize;
 use tisty_markdown::diagrams::handed_over;
-use tisty_plugin::Refusal;
 use tisty_plugin::api::SERVED;
 use tisty_plugin::approved::{self, keeps_shut};
 use tisty_plugin::backing::Backs;
+use tisty_plugin::bridge::{PRIVATE, holds};
 use tisty_plugin::bundled::Settled;
 use tisty_plugin::contributes::Contributes;
 use tisty_plugin::fences;
@@ -45,8 +45,7 @@ pub struct Opened {
     // Its blocks are drawn in every document, whatever is kept from plugins there: Tisty's own only.
     #[serde(rename = "lentEverywhere", skip_serializing_if = "std::ops::Not::not")]
     pub lent_everywhere: bool,
-    // Its page out of sight may close while nobody uses it, as its manifest says.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    // Its page out of sight closes while nobody uses it, unless its manifest keeps it awake.
     pub sleeps: bool,
     // Tisty's own: their frames share an address, and with it a process, until one of them hangs.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -140,15 +139,6 @@ pub(crate) fn as_said(cache: &Path, record: &Installed, backs: Backs<'_>) -> boo
     approved::package(cache, record).is_some_and(|(_, package)| backs(record, &package))
 }
 
-// The library it declares as this Tisty no longer brings it: it never opens until its author catches up.
-pub(crate) fn unshared(cache: &Path, record: &Installed) -> Option<String> {
-    let manifest = cache.join(PACKAGES).join(&record.id).join("manifest.json");
-    match tisty_plugin::manifest::read(&std::fs::read(manifest).ok()?) {
-        Err(Refusal::UnknownLibrary(library)) => Some(library),
-        _ => None,
-    }
-}
-
 // One whose level nothing backs is not opened at all: never let down to a lower one, which would hide what happened.
 pub(crate) fn opened(cache: &Path, record: &Installed, backs: Backs<'_>) -> Option<Opened> {
     let (mut manifest, package) =
@@ -184,7 +174,7 @@ pub(crate) fn opened(cache: &Path, record: &Installed, backs: Backs<'_>) -> Opti
         contributes: manifest.contributes,
         granted,
         off: record.off().iter().map(|one| one.id.clone()).collect(),
-        sleeps: manifest.sleeps,
+        sleeps: !manifest.awake,
         hears: heard(record),
         theme: manifest.theme.as_ref().map(painted),
         uses: manifest.uses,
@@ -258,13 +248,32 @@ fn shared_out(
     }
 }
 
+// To hear that something changed, and nothing else of it, would still tell when the person writes.
+fn may_read(record: &Installed, kind: &str) -> bool {
+    let reads: &[&str] = match kind {
+        "tasks" => &["tasks.read"],
+        "docs" => &["docs.read", PRIVATE],
+        "links" => &["links.read"],
+        _ => &[
+            "tasks.read",
+            "docs.read",
+            PRIVATE,
+            "links.read",
+            "agents.read",
+        ],
+    };
+    reads.iter().any(|one| holds(record, one))
+}
+
 pub(crate) fn heard(record: &Installed) -> Vec<String> {
     let mut kinds: Vec<String> = record
         .granted
         .iter()
         .filter(|grant| grant.id == HEAR && record.within_ceiling(grant))
         .filter_map(|grant| match &grant.reach {
-            Reach::Event(kind) if EVENTS.contains(&kind.as_str()) => Some(kind.clone()),
+            Reach::Event(kind) if EVENTS.contains(&kind.as_str()) && may_read(record, kind) => {
+                Some(kind.clone())
+            }
             _ => None,
         })
         .collect();

@@ -112,45 +112,25 @@ fn a_reviewed_plugin_may_require_critical_but_not_to_change_tisty() {
 }
 
 #[test]
-fn a_reviewed_plugin_has_an_optional_change_to_tisty_withheld() {
-    let admission = admitted(&[one("docs.protect", false)], Provenance::Reviewed).unwrap();
-
-    assert_eq!(ids(admission.withheld().iter()), ["docs.protect"]);
-}
-
-#[test]
-fn a_review_to_change_tisty_is_past_the_ceiling_on_changing_it() {
-    let admission = admitted(
-        &[one("settings.tisty", false), one("docs.protect", false)],
-        Provenance::ReviewedToChangeTisty,
-    )
-    .unwrap();
-
-    assert_eq!(admission.provenance(), Provenance::ReviewedToChangeTisty);
-    assert!(admission.withheld().is_empty());
-    assert_eq!(
-        ids(admission.waiting().iter()),
-        ["settings.tisty", "docs.protect"]
-    );
-}
-
-#[test]
-fn what_tisty_serves_nothing_under_yet_is_never_offered() {
+fn what_tisty_serves_nothing_under_yet_is_refused_required_or_optional() {
     for rule in permission::TABLE
         .iter()
         .filter(|rule| !bridge::served(rule.id))
     {
         let most = Provenance::ReviewedToChangeTisty;
-
-        assert_eq!(
-            admitted(&[one(rule.id, true)], most),
-            Err(Refusal::NotYet(rule.id.to_owned())),
-            "required, it does not install"
-        );
-        let admission = admitted(&[one("store.own", true), one(rule.id, false)], most).unwrap();
-        assert_eq!(ids(admission.offered().iter()), ["store.own"]);
-        assert_eq!(ids(admission.waiting().iter()), [rule.id]);
-        assert!(admission.withheld().is_empty(), "{}", rule.id);
+        for required in [true, false] {
+            if required && rule.optional_only {
+                continue;
+            }
+            let refused = Refusal::NotYet(rule.id.to_owned());
+            assert!(refused.to_string().contains(rule.id), "{refused}");
+            assert_eq!(
+                admitted(&[one("store.own", true), one(rule.id, required)], most),
+                Err(refused),
+                "{} required: {required}",
+                rule.id
+            );
+        }
     }
 }
 
@@ -160,9 +140,10 @@ fn past_the_ceiling_is_said_before_not_served_yet() {
         admitted(&[one("mcp.guard", true)], Provenance::Listed),
         Err(over("mcp.guard", Class::Critical, Provenance::Listed))
     );
-    let admission = admitted(&[one("mcp.guard", false)], Provenance::Listed).unwrap();
-    assert_eq!(ids(admission.withheld().iter()), ["mcp.guard"]);
-    assert!(admission.waiting().is_empty());
+    assert_eq!(
+        admitted(&[one("mcp.guard", false)], Provenance::Listed),
+        Err(Refusal::NotYet("mcp.guard".to_owned()))
+    );
 }
 
 #[test]
@@ -200,7 +181,15 @@ fn the_offered_permissions_keep_the_manifest_order() {
 
 #[test]
 fn an_official_id_is_admitted_only_as_tistys_own() {
-    for id in ["agents", "brainsty", "tisty", "diary", "ideas", "diagrams"] {
+    for id in [
+        "agents",
+        "brainsty",
+        "tisty",
+        "diary",
+        "ideas",
+        "diagrams",
+        "tisty-notes",
+    ] {
         for seal in [Provenance::Loose, Provenance::Listed, Provenance::Reviewed] {
             assert_eq!(
                 admitted_as(id, &[], seal).map(|one| one.provenance()),
@@ -564,20 +553,26 @@ fn an_official_goes_by_its_own_name() {
 }
 
 #[test]
-fn a_plugin_named_after_a_language_tisty_colours_is_refused_whatever_its_review() {
+fn a_plugin_may_be_named_after_a_code_language_and_draws_only_under_its_name() {
     for id in ["json", "python", "toml", "shell"] {
-        for language in [id, "mermaid"] {
-            assert_eq!(
-                manifest::read(&drawing(id, language)).map(|one| one.id),
-                Err(Refusal::LanguageId(id.to_owned()))
-            );
-        }
+        let own = format!("{id}:{id}");
+        assert_eq!(
+            manifest::read(&drawing(id, &own)).map(|one| one.id),
+            Ok(id.to_owned())
+        );
+        assert!(
+            matches!(
+                manifest::read(&drawing(id, id)),
+                Err(Refusal::BadContribution { .. })
+            ),
+            "{id}"
+        );
     }
 }
 
 #[test]
-fn a_plugin_never_draws_the_blocks_of_a_language_tisty_colours() {
-    for language in ["json", "py", "kanban-board:json"] {
+fn a_plugin_never_draws_the_blocks_of_a_bare_language() {
+    for language in ["json", "py", "kanban-board", "kanban-board:json"] {
         let read = manifest::read(&drawing("kanban-board", language));
         assert_eq!(read.is_ok(), language.contains(':'), "{language}");
     }
@@ -605,4 +600,34 @@ fn an_update_without_the_review_its_older_version_had_is_refused_by_admit() {
         admitted_drawing("kanban-board", "mermaid", Provenance::Loose).map(|one| one.provenance()),
         Err(Refusal::ReviewedFence("mermaid"))
     );
+}
+
+fn admitted_titling(title: &str, said: &str, seal: Provenance) -> Result<Admission, Refusal> {
+    let manifest = String::from_utf8(drawing("kanban-board", "kanban-board:chart"))
+        .unwrap()
+        .replace(r#""title":"Chart""#, &format!(r#""title":"{title}""#));
+    let words = serde_json::json!({ "blocks": { "kanban-board:chart": said } });
+    admitted_guided(
+        "kanban-board",
+        &[one("ui.blocks", true)],
+        &[
+            ("manifest.json", manifest.as_bytes()),
+            ("chart.html", b"<p>x</p>"),
+            ("locales/es.json", &serde_json::to_vec(&words).unwrap()),
+        ],
+        seal,
+    )
+}
+
+#[test]
+fn a_block_titled_as_tisty_is_refused_in_the_manifest_and_in_a_translation() {
+    for provenance in [Provenance::Loose, Provenance::Listed, Provenance::Reviewed] {
+        for (title, said) in [("Tisty", "Grafico"), ("Chart", "Tisty")] {
+            assert_eq!(
+                admitted_titling(title, said, provenance).map(|one| one.provenance()),
+                Err(Refusal::TistysName("Tisty".to_owned()))
+            );
+        }
+        assert!(admitted_titling("Chart", "Grafico", provenance).is_ok());
+    }
 }

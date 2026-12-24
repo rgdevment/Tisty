@@ -71,8 +71,6 @@ export const SENDS = {
 // Written by Tisty in Rust as this computer's agent, held to its door; the person is told of each.
 export const WRITES = {
   "tasks.create": "tasks.write",
-  "tasks.update": "tasks.write",
-  "tasks.updateSteps": "tasks.write",
   "tasks.addNote": "tasks.write",
 } as const;
 

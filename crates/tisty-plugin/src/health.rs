@@ -4,9 +4,9 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::RESERVED_IDS;
 use crate::directory::{Directory, Reason};
 use crate::record::Installed;
+use crate::reserved;
 
 // Three in a row stop a plugin: one slow answer is a bad moment, three are a plugin that stopped working.
 pub const FAILURES_BEFORE_STOP: u8 = 3;
@@ -57,7 +57,7 @@ impl Health {
         self.failures_in_a_row = self.failures_in_a_row.saturating_add(1);
         if self.failures_in_a_row < FAILURES_BEFORE_STOP {
             Failed::Again
-        } else if RESERVED_IDS.contains(&id) && !self.bundled_back {
+        } else if reserved(id) && !self.bundled_back {
             self.bundled_back = true;
             self.failures_in_a_row = 0;
             Failed::BundledBack

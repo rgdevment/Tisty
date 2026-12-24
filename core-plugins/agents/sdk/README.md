@@ -52,6 +52,10 @@ A plugin has no server of its own. Behind the window runs `index`, never shown,
 which hears what Tisty asks; on screen, a page for each view, sheet, card or
 block of the manifest. All they do goes through Tisty.
 
+Tisty opens `index` when it is needed and closes it a minute after its last call,
+so what it holds only in memory is lost, a timer or a draft included: keep it
+with `store.set`, or say `"awake": true` in the manifest to be open all along.
+
 | Folder of `src/` | What it does | What it takes from |
 | :-- | :-- | :-- |
 | the pages | Join the rest, and hold no work of their own | all of them, and `sdk/` |

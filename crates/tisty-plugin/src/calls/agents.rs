@@ -241,7 +241,7 @@ pub struct AgentsGetCopy {
     pub id: Text<LONGEST_NAME>,
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "The file, as agents.get tells it, from ~.")
+        schemars(description = "The file, as path in AgentPlace names it.")
     )]
     pub path: Text<LONGEST_NAME>,
     #[serde(default)]
@@ -267,7 +267,7 @@ pub struct AgentsGetDiff {
     pub id: Text<LONGEST_NAME>,
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "The file, as agents.get tells it, from ~.")
+        schemars(description = "The file, as path in AgentPlace names it.")
     )]
     pub path: Text<LONGEST_NAME>,
 }
@@ -309,7 +309,7 @@ pub struct AgentsKeep {
     pub id: Text<LONGEST_NAME>,
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "The file, as agents.get tells it, from ~.")
+        schemars(description = "The file, as path in AgentPlace names it.")
     )]
     pub path: Text<LONGEST_NAME>,
     #[cfg_attr(feature = "contract", schemars(description = "Which side stays."))]

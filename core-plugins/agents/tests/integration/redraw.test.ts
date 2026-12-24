@@ -19,6 +19,7 @@ import {
   hookDoc,
   hookLook,
   offered,
+  onScreen,
   outside,
   place,
   radio,
@@ -76,7 +77,7 @@ async function changing(t: TestContext) {
   await one.frame.page().keyboard.press("Enter");
   await one.frame.page().keyboard.press("Tab");
   await one.frame.page().keyboard.press("ArrowDown");
-  await becomes(() => plan(one.frame), ["~/claude"]);
+  await becomes(() => plan(one.frame), [onScreen("~/claude")]);
   return one;
 }
 
@@ -86,10 +87,10 @@ describe("told again while the person is in it", () => {
     const { frame } = one;
     await toldAgain(one, skillDoc);
     assert.match(await chosen(frame), /^Only Claude Code/);
-    assert.deepEqual(await plan(frame), ["~/claude"]);
+    assert.deepEqual(await plan(frame), [onScreen("~/claude")]);
     await frame.page().keyboard.press("ArrowDown");
     assert.match(await chosen(frame), /^Only the shared folder/);
-    await becomes(() => plan(frame), ["~/codex"]);
+    await becomes(() => plan(frame), [onScreen("~/codex")]);
     await toldAgain(one, skillDoc);
     assert.match(await chosen(frame), /^Only the shared folder/);
   });
@@ -101,7 +102,7 @@ describe("told again while the person is in it", () => {
     assert.ok((await chosen(frame)).startsWith(es.skillWhomClaude), await chosen(frame));
     assert.equal(await radio(frame, es.skillWhomClaude).isChecked(), true);
     assert.equal(await button(frame, es.skillSave).isDisabled(), false);
-    assert.deepEqual(await plan(frame), ["~/claude"]);
+    assert.deepEqual(await plan(frame), [onScreen("~/claude")]);
   });
 
   it("keeps the focus on a link, and Enter still works", async (t) => {
@@ -162,7 +163,7 @@ describe("told again while the person is in it", () => {
 
   it("leaves nothing of the first document open on another, where Escape does nothing", async (t) => {
     const copies = [{ copy: 1, bytes: 10, pinned: false }];
-    const skill = skillDoc({ places: [outside({ copies, folder: "~/.claude/skills" })] });
+    const skill = skillDoc({ places: [outside({ copies, folder: "{home}/.claude/skills" })] });
     const byId = (world: World) => ({
       "agents.get": ({ id }: { id: string }) => (id === DOC ? world.shown : skill),
     });

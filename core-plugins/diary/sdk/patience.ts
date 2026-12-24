@@ -46,8 +46,6 @@ const NEVER_LATE: Readonly<Record<string, readonly string[]>> = {
   tasks: [
     "addNote",
     "create",
-    "update",
-    "updateSteps",
   ],
   ui: [
     "save",

@@ -1,4 +1,4 @@
-import type { AgentPlace, AgentPlaceState, AgentWhom } from "tisty-api";
+import type { AgentDoc, AgentPlace, AgentPlaceState, AgentWhom } from "tisty-api";
 import { each, made, name, place, say } from "../../sdk/draw.ts";
 import { readersOf, whomOf, wroteOf } from "../core/places.ts";
 import { skillOf } from "../core/skill-head.ts";
@@ -10,6 +10,7 @@ import { glyph, type Icon } from "./icons.ts";
 import { keptCopies } from "./kept-copies.ts";
 import { button, chips, fact, readOnly, sometimes } from "./parts.ts";
 import { copiesSaid, formatOf, forWhom, noteOf, sizeOf, syncsOf } from "./saying/facts.ts";
+import { fileSaid } from "./saying/places.ts";
 import { costSaid, unseenSaid, usesSaid } from "./saying/skills.ts";
 import { whomAsk } from "./whom-ask.ts";
 
@@ -67,7 +68,7 @@ function seen(path: string, tools: With) {
 /** One folder a skill is written in. */
 function folder({ path }: AgentPlace, tools: With) {
   const { act } = tools;
-  const at = made("code", { title: path });
+  const at = made("code", { title: fileSaid(path) });
   const pill = made("span");
   const copyPath = small("copy", () => act.copyPath(path));
   const more = small("more", (one) => {
@@ -88,7 +89,7 @@ function folder({ path }: AgentPlace, tools: With) {
     const { doc } = read;
     const [word, tone, icon] = STATE[now.state.kind];
     const kept = copies(now, all);
-    say(at, now.folder || path);
+    say(at, fileSaid(now.folder || path));
     pill.className = `pill ${tone}`;
     readOnly(pill, [glyph(icon, 12), words.t(word)]);
     place(head, [
@@ -114,7 +115,7 @@ function folder({ path }: AgentPlace, tools: With) {
 function file({ path }: AgentPlace, tools: With) {
   const { act } = tools;
   const [atLabel, copiesLabel] = [made("dt"), made("dt")];
-  const at = made("code", { title: path }, path);
+  const at = made("code", { title: fileSaid(path) }, fileSaid(path));
   const copyPath = small("copy", () => act.copyPath(path));
   const row = made("span", { className: "path" });
   const note = made("small");
@@ -259,10 +260,10 @@ export function facts(tools: With) {
   const asHook = hookFacts(tools);
   const [format, wrote, syncs] = [fact(), fact(), fact()];
   const own = each(
-    ([name]: readonly [string, string]) => name,
+    ({ name }: AgentDoc["own"]["fields"][number]) => name,
     () => {
       const draw = fact();
-      return ([label, value]) => draw({ label, value, small: true });
+      return ({ name: label, value }) => draw({ label, value, small: true });
     },
   );
   const raw = made("pre");

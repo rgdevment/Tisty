@@ -80,6 +80,14 @@ fn with_nobody_chosen_only_tistys_own_draws() {
 }
 
 #[test]
+fn one_whose_id_starts_as_tisty_s_own_draws_like_the_others_of_its_own() {
+    assert_eq!(
+        drawer(&["a", "tisty-charts"], None, |_| true),
+        Some("tisty-charts")
+    );
+}
+
+#[test]
 fn one_the_person_chose_draws_instead_of_tistys_own() {
     assert_eq!(drawer(&["a", "diagrams"], Some("a"), |_| true), Some("a"));
 }

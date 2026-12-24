@@ -32,6 +32,16 @@ fn an_official_that_keeps_failing_brings_back_the_copy_in_the_installer() {
 }
 
 #[test]
+fn one_whose_id_starts_as_tisty_s_own_is_brought_back_as_an_official() {
+    let mut health = Health::default();
+    for _ in 1..FAILURES_BEFORE_STOP {
+        health.failed("tisty-notes");
+    }
+
+    assert_eq!(health.failed("tisty-notes"), Failed::BundledBack);
+}
+
+#[test]
 fn an_official_whose_installer_copy_keeps_failing_is_stopped() {
     let mut health = Health::default();
     for _ in 1..FAILURES_BEFORE_STOP {

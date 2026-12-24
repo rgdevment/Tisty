@@ -15,7 +15,10 @@ let partedAt: number | null = null;
 let moves = Date.now() % 2 ** 31;
 const moved = new Map<string, number>();
 
-const shares = (one: Together) => one.together === true && !moved.has(one.id);
+/** Whether Rust judged it one of Tisty's own, by who it came from and never by its name alone. */
+export const isTistys = (one: Together | undefined): boolean => one?.together === true;
+
+const shares = (one: Together) => isTistys(one) && !moved.has(one.id);
 
 /** The place of its own where a plugin's frames load, or none for the one Tisty's own share. What shares a place shares a process, and hangs as one. */
 export const ownPlace = (id: string): string | undefined => {

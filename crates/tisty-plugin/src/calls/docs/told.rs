@@ -116,7 +116,7 @@ impl Described for DocsGet {
 impl Described for DocsListFolders {
     const TEXT: Text = Text {
         summary: "Lists the folders the plugin reaches.",
-        description: "In the person's order, all at once. With docs.private alone, the ones that hold a document of its type.",
+        description: "In the person's order. With docs.private alone, the ones that hold a document of its type.",
         who: Who::Tisty,
         since: "1.0",
         result: "folders",
@@ -240,7 +240,7 @@ impl Described for DocsAppend {
 impl Described for DocsAddEntry {
     const TEXT: Text = Text {
         summary: "Adds an entry to a type, the way that type is written.",
-        description: "Under today for a type written by days, or one more for a type written by entries. The type says whose word an entry is: the person's own, through an official plugin, or the plugin's. An idea or a note holds up to 140 characters.",
+        description: "Under today for a type written by days, or one more for a type written by entries. Through an official plugin an entry is the person's own word; through any other it is the plugin's, and in the diary its words go under the minute and the plugin's name. An idea or a note holds up to 140 characters.",
         who: Who::Tisty,
         since: "1.0",
         result: "written",
@@ -362,7 +362,7 @@ impl Described for DocsMoveEntry {
     const MAY: &'static [&'static str] = &["tasks.write"];
     const TEXT: Text = Text {
         summary: "Moves an entry from a document written by entries, such as the ideas, to a task, another document or the diary.",
-        description: "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write. Through an official plugin it stays the person's own word, and in the diary it always is. Another plugin may take it only to a document that already has ideas.",
+        description: "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write, and is the person's. Through an official plugin it stays the person's own word; through any other it is told as the plugin's. Another plugin may take it only to a document that already has ideas.",
         who: Who::Tisty,
         since: "1.0",
         result: "moved",
@@ -402,7 +402,7 @@ impl Described for DocsMoveEntry {
             ),
             (
                 Refused::Busy,
-                "One of the documents is being written by someone else right now.",
+                "One of the documents is being written by someone else right now, or the plugin changed the tasks too many times in a while.",
             ),
         ],
         limits: &[],

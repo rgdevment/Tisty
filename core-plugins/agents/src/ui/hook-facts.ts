@@ -12,15 +12,16 @@ import { hookTry } from "./hook-try.ts";
 import { button, fact, line, readOnly, sometimes } from "./parts.ts";
 import { syncsOf } from "./saying/facts.ts";
 import { DISTRO_WORD, STATE_WORD, standsSaid, warningsOf } from "./saying/hooks.ts";
+import { placeSaid } from "./saying/places.ts";
 
-function placeSaid(one: HookPlace, words: Words): HTMLElement {
+function placed(one: HookPlace, words: Words): HTMLElement {
   const byHand = one.state === "there" && one.trustedByHand;
   return made(
     "li",
     {},
     made("span", { className: "name" }, one.name),
     made("span", {}, " · ", standsSaid(one, words)),
-    ...(one.path ? [made("code", {}, one.path)] : []),
+    ...(one.path ? [made("code", {}, placeSaid(one.path))] : []),
     ...(byHand ? [made("small", { className: "amber" }, words.t("agentGroupHooksCodex"))] : []),
   );
 }
@@ -46,7 +47,7 @@ function checked(distro: Distro | undefined, tools: With) {
     );
     readOnly(
       places,
-      look.places.map((at) => placeSaid(at, words)),
+      look.places.map((at) => placed(at, words)),
     );
     place(says, [warnings, places, tries(mayTry ? [look, now] : null)]);
     return one;

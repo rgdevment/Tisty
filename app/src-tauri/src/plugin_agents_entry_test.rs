@@ -131,7 +131,7 @@ fn what_names_no_entry_is_refused() {
         assert_eq!(ask(bad), Err(Refused::Invalid), "{key}");
     }
     let mut away = good.clone();
-    away["path"] = json!("~/.claude/other.json");
+    away["path"] = json!("{home}/.claude/other.json");
     assert_eq!(ask(away), Err(Refused::Missing));
     let mut blind = plugin("entry-invalid");
     blind.granted.retain(|one| one.id != "docs.read");

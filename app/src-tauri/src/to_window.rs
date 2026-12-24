@@ -18,6 +18,8 @@ use crate::viewing::Stirred;
 pub(crate) struct Saved {
     pub kinds: Vec<&'static str>,
     pub tasks: BTreeMap<String, Partly<TaskChange>>,
+    /// The plugins that reach a document or a folder of those saved.
+    pub docs: Vec<String>,
 }
 
 // Untagged, so each word carries its payload alone, as `app/src/api/events.ts` reads it.

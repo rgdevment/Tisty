@@ -6,6 +6,7 @@ import type { Word, Words } from "../words/index.ts";
 import type { Now, With } from "./actions.ts";
 import type { Fold } from "./folding.ts";
 import { chips, readOnly, unread } from "./parts.ts";
+import { fileSaid } from "./saying/places.ts";
 
 const CHOICES: readonly { to: AgentWhom; label: Word; said: Word }[] = [
   { to: "global", label: "agentForAll", said: "skillWhomAllSaid" },
@@ -24,7 +25,12 @@ function planned({ change, folder, readers }: SkillFolder, { t }: Words): HTMLEl
   return made(
     "li",
     { className: change },
-    made("div", {}, made("span", {}, sign), made("code", { title: folder }, folder)),
+    made(
+      "div",
+      {},
+      made("span", {}, sign),
+      made("code", { title: fileSaid(folder) }, fileSaid(folder)),
+    ),
     made("div", { className: "chips" }, ...chips(readers), made("small", {}, t(word))),
   );
 }

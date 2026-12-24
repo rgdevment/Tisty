@@ -477,6 +477,24 @@ describe("when Tisty's own are parted", () => {
   });
 });
 
+describe("whether a plugin is one of Tisty's own", () => {
+  it.each([
+    ["one Rust said runs with the others", own("kanban"), true],
+    [
+      "one with the provenance and no word of running with them",
+      community("kanban", { provenance: "reviewedToChangeTisty" }),
+      false,
+    ],
+    ["a loose one with an official's name", community("agents", { provenance: "loose" }), false],
+    ["none", undefined, false],
+  ])("is told by that word alone: %s", async (_which, plugin, ours) => {
+    await on("windows");
+    const { isTistys } = await import("../plugins/homes");
+
+    expect(isTistys(plugin)).toBe(ours);
+  });
+});
+
 describe("a page that sleeps while Tisty's own are parted", () => {
   const room = Element.prototype as unknown as { moveBefore?: (one: Node) => void };
   beforeEach(() => {

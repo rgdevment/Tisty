@@ -53,6 +53,7 @@ const row = (over: Partial<Row>): Row => ({
   standing: "ready",
   why: null,
   about: null,
+  repository: null,
   failed: false,
   stopped: false,
   turnedOff: false,

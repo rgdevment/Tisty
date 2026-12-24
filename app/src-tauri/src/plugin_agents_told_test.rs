@@ -2,7 +2,7 @@ use serde_json::{Value, json};
 use tisty_core::api::mcp::hook_meter::{Signal, SignalKind, measured};
 use tisty_core::api::syncing::agents::Hand;
 use tisty_core::hook_runs::{Outcome, Run};
-use tisty_plugin::calls::agents::cards::{AgentHand, AgentHere, AgentPlaceState};
+use tisty_plugin::calls::agents::cards::{AgentHand, AgentHere, AgentPlaceState, AgentPlaceWhy};
 use tisty_plugin::calls::agents::meters::{
     MeterAdvice, MeterCap, MeterLevel, MeterOutcome, MeterPartKind, MeterSignalKind, MeterWhy,
 };
@@ -29,7 +29,11 @@ fn a_folder_of_a_plan_is_added_kept_or_left() {
         readers: vec!["Claude".to_owned()],
         change,
     };
-    let told = plan(&[row("+"), row("="), row("-")]).unwrap();
+    let told = plan(&[row("+"), row("="), row("-")], |at| {
+        at.replacen('~', "{home}", 1)
+    })
+    .unwrap();
+    assert!(told.iter().all(|one| one.folder == "{home}/.claude/skills"));
     let changes: Vec<SkillChange> = told.iter().map(|one| one.change).collect();
     assert_eq!(
         changes,
@@ -247,7 +251,7 @@ fn every_hand_that_wrote_is_one_the_contract_declares() {
 #[test]
 fn everything_a_place_can_say_is_declared() {
     use agent_docs::Said;
-    let why = || "why".to_owned();
+    let why = || "the long sentence of Tisty".to_owned();
     for said in [
         Said::Synced,
         Said::Pending,
@@ -263,9 +267,15 @@ fn everything_a_place_can_say_is_declared() {
         Said::NoConsent,
         Said::Empty,
         Said::Linked,
-        Said::Broken { why: why() },
+        Said::Broken {
+            why: why(),
+            word: "no-card",
+        },
         Said::Fronted,
-        Said::Unreadable { why: why() },
+        Said::Unreadable {
+            why: why(),
+            word: "not-text",
+        },
     ] {
         let same = match &said {
             Said::Synced => AgentPlaceState::Synced,
@@ -279,14 +289,43 @@ fn everything_a_place_can_say_is_declared() {
             Said::NoConsent => AgentPlaceState::NoConsent,
             Said::Empty => AgentPlaceState::Empty,
             Said::Linked => AgentPlaceState::Linked,
-            Said::Broken { why } => AgentPlaceState::Broken { why: why.clone() },
+            Said::Broken { .. } => AgentPlaceState::Broken {
+                why: AgentPlaceWhy::NoCard,
+            },
             Said::Fronted => AgentPlaceState::Fronted,
-            Said::Unreadable { why } => AgentPlaceState::Unreadable { why: why.clone() },
+            Said::Unreadable { .. } => AgentPlaceState::Unreadable {
+                why: AgentPlaceWhy::NotText,
+            },
         };
         let mut told = serde_json::to_value(&said).unwrap();
-        renamed(&mut told, &[("state", "kind")]);
+        renamed(&mut told, &[("state", "kind"), ("word", "why")]);
         dashed(&mut told["kind"]);
         assert_eq!(declared::<AgentPlaceState>(&told), same);
+    }
+}
+
+#[test]
+fn every_reason_a_file_stops_at_is_one_word_of_the_contract() {
+    use agent_docs::Said;
+    use tisty_core::api::syncing::agents::{Refused as Why, Standing};
+
+    for (why, word) in [
+        (Why::Name, AgentPlaceWhy::Name),
+        (Why::NoCard, AgentPlaceWhy::NoCard),
+        (Why::BrokenFence, AgentPlaceWhy::BrokenFence),
+        (Why::NotText, AgentPlaceWhy::NotText),
+        (Why::TooBig, AgentPlaceWhy::TooBig),
+        (Why::Secret("key".to_owned()), AgentPlaceWhy::Secret),
+        (Why::Linked, AgentPlaceWhy::Linked),
+        (Why::Foreign, AgentPlaceWhy::Foreign),
+        (Why::Io("denied".to_owned()), AgentPlaceWhy::Failed),
+        (Why::Changed, AgentPlaceWhy::Failed),
+    ] {
+        let Said::Unreadable { word: said, .. } = agent_docs::said(Standing::Unreadable(why), 0)
+        else {
+            panic!("not unreadable");
+        };
+        assert_eq!(declared::<AgentPlaceWhy>(&said), word);
     }
 }
 

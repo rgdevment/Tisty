@@ -389,7 +389,7 @@ pub fn watch(
             let mut kept: Option<jiff::Timestamp> = None;
             watching.alone = only_the_main_window_writes(&app);
             #[cfg(tisty_flag = "plugins")]
-            waiting.begins(plugins_hear, &watching);
+            waiting.begins(plugins_hear, &mut watching);
 
             let Some((owed, read, stirred)) = survived(
                 || watching.owed(&paths, since, now),
@@ -432,8 +432,8 @@ pub fn watch(
             since = if read { onward(now, kept) } else { since };
             // Last, so nothing of the person's waits for the session to read the store again.
             #[cfg(tisty_flag = "plugins")]
-            waiting.ends(&watching, |written, stood| {
-                crate::plugin_events::tell(&app, written, stood, &watching.state)
+            waiting.ends(&mut watching, |written, stood, states| {
+                crate::plugin_events::tell(&app, written, stood, states)
             });
         }
     });
@@ -483,9 +483,23 @@ impl Untold {
         };
         if !self.papers.is_empty() && self.papers != watching.papers {
             written.layers.insert(tisty_core::event::Layer::Docs);
+            let files = moved_between(&self.papers, &watching.papers);
+            let kept = watching.state.docs.values().chain(watching.left_docs());
+            let named = kept.filter(|kept| files.contains(kept.file.as_str()));
+            written.docs.extend(named.map(|kept| kept.id));
         }
         written
     }
+}
+
+#[cfg(tisty_flag = "plugins")]
+fn moved_between<'a>(was: &'a str, now: &'a str) -> std::collections::HashSet<&'a str> {
+    let told =
+        |print: &'a str| -> std::collections::HashSet<&'a str> { print.split('|').collect() };
+    let (was, now) = (told(was), told(now));
+    was.symmetric_difference(&now)
+        .filter_map(|one| Some(one.split_once(':')?.0))
+        .collect()
 }
 
 /// What the plugins are still to be told, kept over every round in which it could not be.
@@ -495,27 +509,40 @@ struct Waiting(Option<Untold>);
 
 #[cfg(tisty_flag = "plugins")]
 impl Waiting {
-    fn begins(&mut self, hear: bool, watching: &Watching) {
+    fn begins(&mut self, hear: bool, watching: &mut Watching) {
+        watching.hears = hear;
         self.0 = match hear {
             true => self.0.take().or_else(|| Some(Untold::since(watching))),
             false => None,
         };
+        if !hear {
+            watching.left = None;
+        }
     }
 
     fn ends(
         &mut self,
-        watching: &Watching,
-        tell: impl FnOnce(&tisty_core::event::Written, &crate::plugin_events::Stands) -> bool,
+        watching: &mut Watching,
+        tell: impl FnOnce(
+            &tisty_core::event::Written,
+            &crate::plugin_events::Stands,
+            (&tisty_core::State, &tisty_core::State),
+        ) -> bool,
     ) {
         let Some(since) = &self.0 else { return };
+        let states = (
+            watching.left.as_ref().unwrap_or(&watching.state),
+            &watching.state,
+        );
         let told = survived(
-            || tell(&since.written(watching), &since.stood),
+            || tell(&since.written(watching), &since.stood, states),
             channel::HERALD,
             "the plugins could not be told of a save",
             &[],
         );
         if told == Some(true) {
             self.0 = None;
+            watching.left = None;
         }
     }
 }
@@ -536,6 +563,11 @@ struct Watching {
     known: bool,
     own: Own,
     alone: bool,
+    #[cfg(tisty_flag = "plugins")]
+    hears: bool,
+    /// The state the plugins were last told of, kept only until they hear of the next one.
+    #[cfg(tisty_flag = "plugins")]
+    left: Option<tisty_core::State>,
     /// The store moved by this window's own answered writes alone, which may still have moved its documents.
     glanced: bool,
     #[cfg(tisty_flag = "relay")]
@@ -563,6 +595,10 @@ impl Watching {
             // Reminders need titles and times, not bodies; the window keeps the cache current.
             match tisty_core::cache::summarised(&paths.store(), paths.cache()) {
                 Ok(state) => {
+                    #[cfg(tisty_flag = "plugins")]
+                    if self.hears && self.left.is_none() {
+                        self.left = Some(std::mem::take(&mut self.state));
+                    }
                     self.state = state;
                     self.known = true;
                     let echo = match self.alone {
@@ -585,6 +621,11 @@ impl Watching {
         self.looked = true;
         let owed = herald::owed(&self.state, since, now, &jiff::tz::TimeZone::system());
         (owed, read, stirred)
+    }
+
+    #[cfg(tisty_flag = "plugins")]
+    fn left_docs(&self) -> impl Iterator<Item = &tisty_core::model::Kept> {
+        self.left.iter().flat_map(|state| state.docs.values())
     }
 
     #[cfg(tisty_flag = "relay")]

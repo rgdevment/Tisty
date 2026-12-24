@@ -16,7 +16,7 @@ import {
   skillDoc,
 } from "../agents.ts";
 
-const PATH = "~/.claude/CLAUDE.md";
+const PATH = "{home}/.claude/CLAUDE.md";
 const copies = [
   { copy: 1, bytes: 10, pinned: true },
   { copy: 2, bytes: 20, pinned: false },
@@ -55,7 +55,7 @@ describe("the kept copies of a file", () => {
   });
 
   it("are also seen from the folder of a skill", async (t) => {
-    const shown = skillDoc({ places: [place({ copies, folder: "~/.claude/skills" })] });
+    const shown = skillDoc({ places: [place({ copies, folder: "{home}/.claude/skills" })] });
     const { frame, press } = await card(t, { shown });
     await press("See");
     assert.equal((await items(frame)).length, 3);

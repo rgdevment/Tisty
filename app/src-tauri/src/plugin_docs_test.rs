@@ -778,22 +778,83 @@ fn the_version_before_a_plugins_write_is_kept_and_can_be_brought_back() {
 }
 
 #[test]
-fn an_entry_of_the_diary_or_of_ideas_is_signed_as_the_persons_own() {
+fn an_entry_an_official_adds_to_the_diary_or_to_ideas_is_signed_as_the_persons_own() {
     let room = room();
     room.sign_as("Mario");
     let before = room.log().len();
 
     let page = room.diary(&official("diary", Reach::Diary), "A thing");
-    let sheet = room.jot(&scribe(), "Ideas", "An idea");
+    let sheet = room.jot(&official("ideas", Reach::Everything), "Ideas", "An idea");
 
     let log = room.log();
     assert!(log[before..].iter().all(|event| event.via.is_none()));
+    let text = room.text_of(&page.as_ref().unwrap().said);
+    assert!(!text.contains(" · "), "{text}");
     assert_eq!(noted_via(&room), None);
     let now = crate::held(&room.session);
     for said in [page.unwrap().said, sheet.unwrap().said] {
         let kept = doc_named(&now.state, said["id"].as_str().unwrap()).unwrap();
         assert_eq!(kept.edited_by.as_deref(), Some("Mario"));
     }
+}
+
+#[test]
+fn an_entry_a_community_plugin_adds_to_the_diary_or_to_ideas_is_signed_by_it_and_never_by_the_person()
+ {
+    for (who, entry) in [
+        (diary_only(), json!({"kind": "diary", "text": "A thing"})),
+        (
+            diary_only(),
+            json!({"kind": "diary", "text": "A thing", "note": true}),
+        ),
+        (
+            scribe(),
+            json!({"kind": "ideas", "title": "Ideas", "text": "A thing"}),
+        ),
+    ] {
+        let room = room();
+        room.sign_as("Mario");
+        let before = room.log().len();
+
+        let written = room.run(&who, Method::DocsAddEntry, entry.clone()).unwrap();
+
+        assert!(written.told, "{entry}");
+        let via = Some(through_plugin(WRITER));
+        let log = room.log();
+        assert!(log.len() > before);
+        for one in &log[before..] {
+            assert_eq!(one.via, via, "{entry} {one:?}");
+        }
+        let now = crate::held(&room.session);
+        let kept = doc_named(&now.state, written.said["id"].as_str().unwrap()).unwrap();
+        assert_eq!(kept.edited_by, None, "{entry}");
+        assert_eq!(kept.wrote_via, via, "{entry}");
+    }
+}
+
+#[test]
+fn the_words_a_community_plugin_adds_to_a_day_carry_its_name_on_the_page() {
+    let room = room();
+    room.diary(&official("diary", Reach::Diary), "Mine")
+        .unwrap();
+
+    let said = room.diary(&diary_only(), "A thing").unwrap().said;
+
+    let text = room.text_of(&said);
+    let lines: Vec<&str> = text.lines().filter(|line| !line.is_empty()).collect();
+    let [.., mine, signature, words] = lines[..] else {
+        panic!("{text}");
+    };
+    assert_eq!((mine, words), ("Mine", "A thing"));
+    assert_eq!(
+        tisty_core::api::tasks::assistant_notes::signed(&format!("{signature}\n{words}")).len(),
+        1,
+        "{text}"
+    );
+    assert!(
+        signature.ends_with(&format!(" · {}", diary_only().name)),
+        "{text}"
+    );
 }
 
 #[test]
@@ -1516,7 +1577,7 @@ fn what_a_community_plugin_writes_there_is_its_own_and_keeps_only_the_persons_wo
  {
     let room = room();
     let who = scribe();
-    let doc = ideas_sheet(&room, &who);
+    let doc = ideas_sheet(&room, &official("ideas", Reach::Everything));
     let before = room.log().len();
 
     let versions = typed_on(&room, &who, &doc);

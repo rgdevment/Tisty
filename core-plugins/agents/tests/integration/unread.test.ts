@@ -15,6 +15,7 @@ import {
   hookDoc,
   hookLook,
   offered,
+  onScreen,
   outside,
   quiet,
   radio,
@@ -81,7 +82,7 @@ describe("a hook of which it cannot be read how it stands", () => {
 
 type Planned = TistyMethods["agents.planSkill"]["value"];
 const planned: Planned = {
-  items: [{ folder: "~/all", readers: ["Claude Code"], change: "add" }],
+  items: [{ folder: "{home}/all", readers: ["Claude Code"], change: "add" }],
   next: null,
 };
 
@@ -97,7 +98,7 @@ describe("what a change of whom a skill is for would write", () => {
 
     broken = false;
     await press("Try again");
-    await says(frame, "~/all");
+    await says(frame, onScreen("~/all"));
     assert.deepEqual(await alerts(frame), []);
     assert.equal(await button(frame, "Save").isDisabled(), false);
     const choice = { name: "tidy", from: "codex", to: "global" };
@@ -124,7 +125,8 @@ describe("a choice whose plan is slow to come", () => {
   it("cannot be saved while what is shown is of the choice before", async (t) => {
     let arrive = () => {};
     const slow = new Promise<Planned>((done) => {
-      arrive = () => done({ ...planned, items: [{ ...planned.items[0], folder: "~/claude" }] });
+      arrive = () =>
+        done({ ...planned, items: [{ ...planned.items[0], folder: "{home}/claude" }] });
     });
     const answers = {
       "agents.planSkill": ({ to }: { to: string }) => (to === "claude" ? slow : planned),
@@ -140,7 +142,7 @@ describe("a choice whose plan is slow to come", () => {
     await becomes(() => sent(mine, "agents.planSkill").length, 2);
     assert.equal(await button(frame, "Save").isDisabled(), true);
     arrive();
-    await says(frame, "~/claude");
+    await says(frame, onScreen("~/claude"));
     await becomes(() => button(frame, "Save").isDisabled(), false);
   });
 });
@@ -162,7 +164,7 @@ describe("drawn again", () => {
     ["unknown", failed],
   ] as const)
     it(`asks neither how a file differs nor what would be written, once ${how}`, async (t) => {
-      const shown = skillDoc({ places: [outside({ folder: "~/.claude/skills" })] });
+      const shown = skillDoc({ places: [outside({ folder: "{home}/.claude/skills" })] });
       const answers = { "agents.planSkill": answer };
       const { mine, frame, press } = await card(t, { shown, lines: changed }, { answers });
       await press("Change");

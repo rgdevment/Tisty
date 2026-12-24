@@ -52,8 +52,18 @@ pub fn rows(all: &[agent_rows::Row]) -> Result<Vec<AgentRow>, Refused> {
     each(all, |one| renamed(one, &[("file", "id")]))
 }
 
-pub fn plan(all: &[agent_skills::PlanRow]) -> Result<Vec<SkillFolder>, Refused> {
+fn placed(at: &mut Value, place: &impl Fn(&str) -> String) {
+    if let Some(named) = at.as_str().map(place) {
+        *at = Value::String(named);
+    }
+}
+
+pub fn plan(
+    all: &[agent_skills::PlanRow],
+    place: impl Fn(&str) -> String,
+) -> Result<Vec<SkillFolder>, Refused> {
     each(all, |one| {
+        placed(&mut one["folder"], &place);
         let change = match one["change"].as_str() {
             Some("+") => "add",
             Some("-") => "leave",
@@ -127,12 +137,15 @@ pub fn skill_meters(
 /// person, which only Tisty shows. `place` is told each place on the disk.
 pub fn card(
     card: &agent_docs::AgentDoc,
-    place: impl Fn(&Value) -> Value,
+    place: impl Fn(&str) -> String,
 ) -> Result<AgentDoc, Refused> {
     let mut card = said(card)?;
     dashed(&mut card["here"]);
     renamed(&mut card, &[("named", "levelName")]);
     owned(&mut card["called"]);
+    for field in inside(&mut card["own"], "fields") {
+        paired(field, ["name", "value"]);
+    }
     for rival in inside(&mut card, "rivals") {
         owned(rival);
     }
@@ -146,14 +159,15 @@ pub fn card(
             ("kept", "copies"),
         ];
         renamed(one, &names);
-        renamed(&mut one["state"], &[("state", "kind")]);
+        renamed(&mut one["state"], &[("state", "kind"), ("word", "why")]);
         dashed(&mut one["state"]["kind"]);
         for copy in inside(one, "copies") {
             renamed(copy, &[("n", "copy")]);
         }
-        one["path"] = place(&one["path"]);
-        if !one["theirs"].is_null() {
-            one["theirs"]["unit"] = place(&one["theirs"]["unit"]);
+        placed(&mut one["path"], &place);
+        placed(&mut one["folder"], &place);
+        if one["theirs"].is_object() {
+            placed(&mut one["theirs"]["unit"], &place);
         }
     }
     for signed in ["proposal", "wrote"] {
@@ -166,8 +180,19 @@ pub fn card(
             Some(_) => "unfit".into(),
         };
         card["proposal"]["unfit"] = unfit;
+        paired(&mut card["proposal"]["retimed"], ["from", "to"]);
     }
     as_declared(&card)
+}
+
+fn paired(one: &mut Value, names: [&str; 2]) {
+    if let Some(pair) = one.as_array() {
+        *one = names
+            .iter()
+            .zip(pair)
+            .map(|(name, said)| ((*name).to_owned(), said.clone()))
+            .collect();
+    }
 }
 
 fn owned(one: &mut Value) {

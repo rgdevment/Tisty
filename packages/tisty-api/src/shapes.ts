@@ -40,6 +40,15 @@ export type Became =
   /** It was deleted, hidden or dropped, or left what the plugin may read; never which. */
   | "removed";
 
+/** How a proposal of a block ended. */
+export type BlockAnswer =
+  /** The person said yes and it was written. */
+  | "done"
+  /** The person said no. */
+  | "declined"
+  /** The person said yes and it could not be written. Tisty told them why. */
+  | "failed";
+
 /** A block, as its document says it. */
 export interface BlockSaid {
   /** The language its fence is written in. */
@@ -75,6 +84,11 @@ export type By =
   | "system"
   /** This system has no such thing. */
   | "nowhere";
+
+/** What a card points at. */
+export type CardThing =
+  /** One place of a document of Agents, by the path agents.get tells it in. */
+  "agent-place";
 
 /** How a round of sync ended. */
 export type Carried =

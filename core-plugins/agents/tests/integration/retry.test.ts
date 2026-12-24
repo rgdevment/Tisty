@@ -35,7 +35,7 @@ function flaky<T>(good: T) {
 
 type Planned = TistyMethods["agents.planSkill"]["value"];
 const planned: Planned = {
-  items: [{ folder: "~/all", readers: ["Claude Code"], change: "add" }],
+  items: [{ folder: "{home}/all", readers: ["Claude Code"], change: "add" }],
   next: null,
 };
 

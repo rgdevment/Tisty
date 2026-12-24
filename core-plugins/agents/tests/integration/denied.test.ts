@@ -66,7 +66,7 @@ const writes: readonly (readonly [string, () => Partial<World>, readonly string[
       shown: hookDoc(),
       hooked: hookLook({
         state: "registered",
-        originals: [{ agent: "claude-code", path: "~/s.json", state: "offer" }],
+        originals: [{ agent: "claude-code", path: "{home}/s.json", state: "offer" }],
       }),
     }),
     ["Take out Claude Code's entry"],

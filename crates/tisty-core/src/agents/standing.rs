@@ -43,7 +43,7 @@ pub enum Standing {
     Foreign {
         changed: bool,
     },
-    Unreadable(String),
+    Unreadable(Refused),
 }
 
 impl Target {
@@ -253,7 +253,7 @@ fn judged(ledger: &Ledger, target: &Target) -> (Standing, Seen) {
     }
     let now = match on_disk(&target.at) {
         Ok(now) => now,
-        Err(why) => return (Standing::Unreadable(why.to_string()), None),
+        Err(why) => return (Standing::Unreadable(why), None),
     };
     let there = now.as_deref().map(printed);
     (weighed(ledger, target, &wanted, now), there)
@@ -509,7 +509,7 @@ pub fn round(data: &Path, ledger: &mut Ledger, targets: &[Target]) -> Vec<Standi
                     Standing::Wrote
                 }
                 Err(Refused::Changed) => standing(ledger, target),
-                Err(why) => Standing::Unreadable(why.to_string()),
+                Err(why) => Standing::Unreadable(why),
             },
             (Standing::UpToDate, _) if target.unproven || target.stale_in(ledger) => {
                 super::kept::say_anew(data, &target.at, &target.origin());

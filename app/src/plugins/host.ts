@@ -18,6 +18,10 @@ export const COMMAND_METHOD = "command.run";
 
 const NOTHING: Contributes = { commands: [], views: [], bars: [], blocks: [], settings: [] };
 
+/** Whether Tisty itself answers for it, by where it came from and never by its name. */
+export const official = ({ provenance }: OpenPlugin): boolean =>
+  provenance === "reviewedToChangeTisty";
+
 // A ui permission the person did not grant turns its kind off, whatever the manifest says.
 export function offered(plugin: OpenPlugin): Contributes {
   const has = (permission: string) => plugin.granted.includes(permission);
@@ -200,10 +204,6 @@ export const drawsTheBrain = (
   plugins: readonly OpenPlugin[],
   ready: boolean = BRAIN_VIEW_READY,
 ): boolean => brainViewOf(plugins, ready) !== undefined;
-
-/** Whether Tisty itself answers for it, by where it came from and never by its name. */
-export const isOfficial = ({ provenance }: Pick<OpenPlugin, "provenance">): boolean =>
-  provenance === "reviewedToChangeTisty";
 
 /** What a view is called and whose it is, said once when both have the same name. */
 export const viewNames = ({ plugin, item }: Shown<PluginView>): readonly string[] =>

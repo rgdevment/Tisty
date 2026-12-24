@@ -6,7 +6,8 @@ import { writesAgents, writesHooks } from "./agentsProposing";
 import { allAhead, allowedOf } from "./ahead";
 import { mountPlugin } from "./frame";
 import { handWhile, oneGesture } from "./gesture";
-import { grantsOf, isOfficial, useHosted, viewNames, viewOf } from "./host";
+import { grantsOf, official, useHosted, viewNames, viewOf } from "./host";
+import { givesTheKeys } from "./keysKept";
 import { asksTargets } from "./linkedAsking";
 import { proposes } from "./linkedProposing";
 import { reads } from "./methods";
@@ -28,7 +29,7 @@ const focusOnceLoaded = (frame: HTMLIFrameElement) => {
   const from = page.activeElement;
   const loaded = () => {
     const now = page.activeElement;
-    if (now === from || now === page.body) frame.focus({ preventScroll: true });
+    if (now === from || now === page.body) givesTheKeys(frame);
   };
   frame.addEventListener("load", loaded, { once: true });
 };
@@ -162,7 +163,7 @@ export default function PluginStage({
           data-tauri-drag-region
           className="absolute inset-x-0 top-0 z-10 flex h-11 items-center justify-end pr-[120px] pl-4"
         >
-          {!isOfficial(shown.plugin) && <WhoseView name={shown.plugin.name} />}
+          {!official(shown.plugin) && <WhoseView name={shown.plugin.name} />}
         </div>
       ) : (
         <header className="flex items-baseline gap-2 px-6 pt-5 pb-3">

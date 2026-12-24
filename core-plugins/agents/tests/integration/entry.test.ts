@@ -17,7 +17,7 @@ import {
   type World,
 } from "../agents.ts";
 
-const PATH = "~/.claude/settings.json";
+const PATH = "{home}/.claude/settings.json";
 type State = HookLook["originals"][number]["state"];
 const from = (state: State) =>
   hookLook({ state: "registered", originals: [{ agent: "claude-code", path: PATH, state }] });
@@ -85,7 +85,7 @@ describe("the entry a hook came from", () => {
     world.hooked = from("offer");
     const locked = await open();
     await tell({ locked: true }, locked);
-    await says(locked, `Claude Code still has this script in ${PATH}`);
+    await says(locked, `Claude Code still has this script in ~/.claude/settings.json`);
     assert.ok((await text(locked)).includes("so it runs twice"));
     assert.deepEqual(await buttons(locked), []);
   });

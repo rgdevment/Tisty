@@ -8,9 +8,9 @@ import { textOf } from "./docs.ts";
 
 export const resize = (height: number) => call("card.resize", { height });
 export const copyText = (text: string) => call("ui.copy", { text });
-export const copyPath = (path: string) => call("card.copyPath", { path });
+export const copyPath = (path: string) => call("card.copyPath", { kind: "agent-place", path });
 export const openMenu = (path: string, x: number, y: number) =>
-  call("card.openMenu", { path, x, y });
+  call("card.openMenu", { kind: "agent-place", path, x, y });
 
 const metered = () => meters().catch(() => null);
 

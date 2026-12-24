@@ -10,6 +10,7 @@ use tisty_plugin::calls::{Fault, read};
 use tisty_plugin::record::Installed;
 
 use super::hooks::{called, reached, refused, seen};
+use super::named_places::hook_named;
 use super::tickets::Tickets;
 use super::write::Written;
 use crate::answers::hooks_original::{self, Original};
@@ -113,7 +114,7 @@ fn worked_out(
     let all = hooks_original::originals_of(session, place, &wish.file).map_err(refused)?;
     let its: Vec<&Original> = all
         .iter()
-        .filter(|one| one.agent == wish.agent && place.shown(Path::new(&one.at)) == wish.at)
+        .filter(|one| one.agent == wish.agent && hook_named(place, Path::new(&one.at)) == wish.at)
         .collect();
     // A file may run the script from several entries: the one that can still be changed so is the one meant.
     let fits = |one: &&&Original| match wish.does {

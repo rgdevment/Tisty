@@ -116,7 +116,7 @@ export function openCard(
     ({ told }: Shown & Pick<Now, "read">) => told.doc,
     ({ told }) => {
       const show = body({ act: actionsOf(told.doc), fold, redraw });
-      return (now) => show(now, now.trouble, now.told.rowsAbove);
+      return (now) => show(now, now.trouble, now.told.rowsAbove === true);
     },
   );
   const draw = (shown: Shown) => {

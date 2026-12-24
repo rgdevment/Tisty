@@ -180,8 +180,6 @@ fn only_what_changes_something_of_the_person_or_of_the_plugin_waits() {
         Method::DocsUnflag,
         Method::DocsMoveEntry,
         Method::TasksCreate,
-        Method::TasksUpdate,
-        Method::TasksUpdateSteps,
         Method::TasksAddNote,
         Method::StoreSet,
         Method::StoreDelete,

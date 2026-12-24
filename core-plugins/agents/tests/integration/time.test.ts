@@ -71,7 +71,7 @@ describe("the card as time goes by", () => {
     assert.deepEqual(heights(), []);
     const places = [
       place({ copies: copiesOf(3) }),
-      place({ path: "~/b.md", copies: copiesOf(MANY) }),
+      place({ path: "{home}/b.md", copies: copiesOf(MANY) }),
     ];
     waiting[0]?.(doc({ places }));
     await eventually(() => heights().length === 1, "it says its height");

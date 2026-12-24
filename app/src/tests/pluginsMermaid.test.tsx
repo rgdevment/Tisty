@@ -158,12 +158,14 @@ describe("the mermaid picker in Settings > Plugins", () => {
   });
 });
 
-describe("the refusal of a plugin that goes by a code language", () => {
-  it("names the language, in each language", () => {
+describe("the refusal of a plugin that wants Tisty's mermaid and does not draw its blocks", () => {
+  it("names the library and says it can bring its own, in each language", () => {
     for (const tongue of ["en", "es", "fr"] as const) {
       adopt(tongue);
-      expect(refusedAs("languageId", "python")).toBe(fill("pluginNoLanguageId", "python"));
-      expect(refusedAs("languageId", "python")).toContain("python");
+      expect(refusedAs("libraryLent", "mermaid@12")).toBe(
+        fill("pluginNoLibraryLent", "mermaid@12"),
+      );
+      expect(refusedAs("libraryLent", "mermaid@12")).toContain("mermaid@12");
     }
   });
 });

@@ -46,7 +46,7 @@ const offers = async (frame: Frame) => {
 const rule = () => ({
   shown: doc({
     copyTo: ["codex"],
-    places: [outside(), place({ path: "~/.gemini/GEMINI.md", state: { kind: "unled" } })],
+    places: [outside(), place({ path: "{home}/.gemini/GEMINI.md", state: { kind: "unled" } })],
   }),
   lines: changed,
 });
@@ -106,7 +106,7 @@ describe("what writes", () => {
     const posted = await sentWithTheClick(frame, "Overwrite with Tisty");
     assert.deepEqual(posted.find((one) => one.method === "agents.keep")?.params, {
       id: DOC,
-      path: "~/.claude/CLAUDE.md",
+      path: "{home}/.claude/CLAUDE.md",
       keep: "tisty",
     });
   });

@@ -12,6 +12,7 @@ import {
   hookDoc,
   hookLook,
   offered,
+  onScreen,
   place,
   radio,
   says,
@@ -21,9 +22,9 @@ import {
   type World,
 } from "../agents.ts";
 
-const FOLDER = "~/.claude/skills";
+const FOLDER = "{home}/.claude/skills";
 const PATH = `${FOLDER}/tidy/SKILL.md`;
-const SHARED = "~/.agents/skills";
+const SHARED = "{home}/.agents/skills";
 const inClaude = (state: AgentPlace["state"]) => place({ path: PATH, folder: FOLDER, state });
 const shared = () =>
   place({
@@ -81,14 +82,14 @@ test("a skill of the shared folder is given to all and shows its new folders", a
   });
   const { frame, press } = await card(t, { shown: own, body: skillBody() }, { answers: given });
   const folders = () => frame.locator(".folder code").allTextContents();
-  assert.deepEqual(await folders(), [SHARED]);
+  assert.deepEqual(await folders(), [onScreen("~/.agents/skills")]);
 
   await press("Give it to all");
   assert.equal(await radio(frame, "All your agents").isChecked(), true);
   await says(frame, "Written: a new copy");
   await press("Save");
 
-  await becomes(folders, [FOLDER, SHARED]);
+  await becomes(folders, [onScreen("~/.claude/skills"), onScreen("~/.agents/skills")]);
   assert.ok((await factOf(frame, "For whom"))?.startsWith("All your agents"));
   assert.equal(await offered(frame, "Save"), false);
   assert.equal(await offered(frame, "Give it to all"), false);

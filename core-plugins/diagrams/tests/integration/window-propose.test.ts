@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
+import type { BlockDecidedArgs } from "tisty-api";
 import { refuses } from "../../sdk/simulated.mjs";
 import { en } from "../../src/words/en.ts";
 import { diagramWindow, eventually, quiet, SEQUENCE } from "../diagrams.ts";
@@ -9,8 +10,8 @@ const THEIRS = `${SEQUENCE}  B->>A: theirs\n`;
 
 async function asking(t: TestContext, how: Parameters<typeof diagramWindow>[1] = {}) {
   const page = await diagramWindow(t, { asks: true, ...how });
-  const decide = (accepted: boolean, source: string) =>
-    page.mine.ask(page.frame, "block.decided", { accepted, source });
+  const decide = (answer: BlockDecidedArgs["answer"], source: string) =>
+    page.mine.ask(page.frame, "block.decided", { answer, source });
   const propose = async () => {
     await page.text.fill(MINE);
     await page.saveable(true);
@@ -36,7 +37,7 @@ test("it is saved once the person accepts", async (t) => {
   const page = await asking(t);
   await page.propose();
 
-  await page.decide(true, MINE);
+  await page.decide("done", MINE);
 
   await page.says(null);
   assert.equal(page.nothingToSave(), true);
@@ -47,7 +48,7 @@ test("a refusal over the same words leaves it unsaved, to be proposed again", as
   const page = await asking(t);
   await page.propose();
 
-  await page.decide(false, SEQUENCE);
+  await page.decide("declined", SEQUENCE);
 
   await page.saveable(true);
   assert.equal(await page.alert.count(), 0);
@@ -60,7 +61,7 @@ test("a refusal that says other words offers the document's", async (t) => {
   const page = await asking(t);
   await page.propose();
 
-  await page.decide(false, THEIRS);
+  await page.decide("declined", THEIRS);
 
   await page.alert.waitFor();
   assert.equal(await page.alert.textContent(), en.moved);
@@ -74,7 +75,7 @@ test("a refusal that says other words offers the document's", async (t) => {
 test("taking the document's words leaves nothing to save and proposes nothing", async (t) => {
   const page = await asking(t);
   await page.propose();
-  await page.decide(false, THEIRS);
+  await page.decide("declined", THEIRS);
 
   await page.button(en.takeTheirs).click();
 
@@ -88,13 +89,13 @@ test("taking the document's words leaves nothing to save and proposes nothing", 
 test("keeping mine proposes it again, and it is saved once accepted", async (t) => {
   const page = await asking(t);
   await page.propose();
-  await page.decide(false, THEIRS);
+  await page.decide("declined", THEIRS);
 
   await page.button(en.keepMine).click();
   await eventually(() => page.proposals().length === 2, "not proposed again");
   assert.deepEqual(page.writes(), []);
   assert.equal(page.holds(), MINE);
-  await page.decide(true, MINE);
+  await page.decide("done", MINE);
 
   await page.says(null);
   await page.alert.waitFor({ state: "detached" });
