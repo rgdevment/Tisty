@@ -52,12 +52,8 @@ test("a file name that only starts with core counts zero", () => {
   assert.equal(pastApiIn(`import { x } from "../coreish";`), 0);
 });
 
-test("the files of Brainsty belong to it", () => {
-  assert.equal(pluginOf("brainsty.ts"), "brainsty");
-  assert.equal(pluginOf("ui/brainsty/looks.ts"), "brainsty");
-  assert.equal(pluginOf("ui/BrainstyView.tsx"), "brainsty");
-  assert.equal(pluginOf("ui/SideBrainsty.tsx"), "brainsty");
-  assert.equal(pluginOf("ui/brainstyLoaded.ts"), "brainsty");
+test("the row Tisty keeps for Brainsty while it is shut is the core's", () => {
+  assert.equal(pluginOf("ui/SideBrainsty.tsx"), undefined);
 });
 
 test("the files of Agents belong to it", () => {
@@ -90,16 +86,16 @@ test("a file of the core belongs to no plugin", () => {
 });
 
 const at = fileURLToPath(new URL("../src/ui/Docs.tsx", import.meta.url));
-const known = new Set(["ui/BrainstyView.tsx", "ui/SideBrainsty.tsx", "ui/brainsty/looks.ts", "ui/Stage.tsx"]);
+const known = new Set(["ui/AgentsKeeper.tsx", "ui/AgentsDropping.tsx", "ui/AgentCard.tsx", "ui/Stage.tsx"]);
 const exists = (path) => known.has(path);
 
 test("an import of an entry point counts zero", () => {
-  assert.equal(insidesIn(`import BrainstyView from "./BrainstyView";`, at, exists), 0);
-  assert.equal(insidesIn(`import SideBrainsty from "./SideBrainsty";`, at, exists), 0);
+  assert.equal(insidesIn(`import AgentsKeeper from "./AgentsKeeper";`, at, exists), 0);
+  assert.equal(insidesIn(`import AgentsDropping from "./AgentsDropping";`, at, exists), 0);
 });
 
 test("an import of the insides of a plugin counts one", () => {
-  assert.equal(insidesIn(`import { AGENTS_HUE } from "./brainsty/looks";`, at, exists), 1);
+  assert.equal(insidesIn(`import AgentCard from "./AgentCard";`, at, exists), 1);
 });
 
 test("an import of the core or of a library counts zero", () => {
@@ -108,13 +104,13 @@ test("an import of the core or of a library counts zero", () => {
 });
 
 test("an import of a file that does not exist counts zero", () => {
-  assert.equal(insidesIn(`import x from "./brainsty/gone";`, at, exists), 0);
+  assert.equal(insidesIn(`import x from "./AgentGone";`, at, exists), 0);
 });
 
 test("an entry point and the insides add up to the insides only", () => {
   assert.equal(
     insidesIn(
-      `import BrainstyView from "./BrainstyView";\nimport { AGENTS_HUE } from "./brainsty/looks";`,
+      `import AgentsKeeper from "./AgentsKeeper";\nimport AgentCard from "./AgentCard";`,
       at,
       exists,
     ),
@@ -226,10 +222,10 @@ test("only Diagrams names its own package, however it is imported", () => {
 
 test("an official plugin that takes another is named, its entry points included", () => {
   const notes = fileURLToPath(new URL("../src/ui/Notes.tsx", import.meta.url));
-  const all = new Set(["diary.ts", "notes.ts", "api/documents.ts", "ui/SideBrainsty.tsx"]);
+  const all = new Set(["diary.ts", "notes.ts", "api/documents.ts", "ui/AgentsDropping.tsx"]);
   const others = (code) => othersIn(code, notes, (path) => all.has(path));
   assert.deepEqual(others(`import { diaryFileIdea } from "../diary";`), ["diary.ts"]);
-  assert.deepEqual(others(`import SideBrainsty from "./SideBrainsty";`), ["ui/SideBrainsty.tsx"]);
+  assert.deepEqual(others(`import AgentsDropping from "./AgentsDropping";`), ["ui/AgentsDropping.tsx"]);
   assert.deepEqual(others(`import { ordered } from "../notes";\nimport { jot } from "../api/documents";`), []);
 });
 

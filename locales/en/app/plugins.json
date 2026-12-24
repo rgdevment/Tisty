@@ -424,6 +424,8 @@
   "pluginTurnOn": "Turn on again",
   "pluginTurnedOff": "Off",
   "pluginTurnedOffWhy": "You turned it off. Your tasks and documents stay as they are.",
+  "pluginNotOpen": "The {{name}} plugin is not open",
+  "pluginNotRead": "Its copy could not be read. If trying again does not help, close Tisty and open it: it puts its own copy back.",
   "pluginShut": "{{name}} closed",
   "pluginWithdrawnSecurity": "It was withdrawn from the directory for security: “{{name}}”. You choose whether to turn it on or remove it.",
   "pluginWithdrawnTerms": "It was withdrawn from the directory for breaking its terms: “{{name}}”. You choose whether to turn it on or remove it.",

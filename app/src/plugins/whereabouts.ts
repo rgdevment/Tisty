@@ -1,0 +1,98 @@
+import { useEffect, useState } from "react";
+import { type Kept, pluginConfigure, pluginKept, pluginTurnOn } from "../api/pluginKeeping";
+import type { OpenPlugin } from "../api/pluginOpened";
+import { pluginViewKey, useHidden } from "../hiding";
+import { t } from "../locales";
+import { reopened } from "./health";
+import { BRAIN_PLUGIN, useHosted } from "./host";
+import { lackedBy, shutFor, stoppedNow, turnedOffNow } from "./keeping";
+import { type Official, useWent } from "./went";
+
+// A wait this short is over before it is worth a word.
+export const QUIET_WAIT_MS = 300;
+
+// Told once for the whole opening, so what waits does not start its silence anew when another part takes over.
+export function useQuiet(open: boolean): boolean {
+  const [quiet, setQuiet] = useState(true);
+  useEffect(() => {
+    if (!open) return setQuiet(true);
+    const timer = setTimeout(() => setQuiet(false), QUIET_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [open]);
+  return quiet;
+}
+
+/**
+ * Where one of Tisty's own plugins stands: `shut` is one the person wants and that does not run, which they are told
+ * with a way back; `gone` is one they turned off or removed, and nothing of it is shown.
+ */
+export type Whereabouts = "open" | "opening" | "shut" | "gone";
+
+export const whereaboutsOf = (
+  id: Official,
+  { plugins, loaded }: { readonly plugins: readonly OpenPlugin[]; readonly loaded: boolean },
+  went: boolean,
+): Whereabouts => {
+  if (plugins.some((one) => one.id === id)) return "open";
+  if (went) return "gone";
+  return loaded ? "shut" : "opening";
+};
+
+export const useWhereabouts = (id: Official): Whereabouts => {
+  const hosted = useHosted();
+  return whereaboutsOf(id, hosted, useWent(id));
+};
+
+/** Whether the sidebar keeps a row for Brainsty of its own: while it opens or is shut, since its plugin brings none then. */
+export const useBrainRow = (): boolean => {
+  const at = useWhereabouts(BRAIN_PLUGIN);
+  const hidden = useHidden().some((key) => key.startsWith(pluginViewKey(BRAIN_PLUGIN, "")));
+  return !hidden && (at === "opening" || at === "shut");
+};
+
+export interface WayBack {
+  readonly label: string;
+  readonly go: () => Promise<unknown>;
+}
+
+export const wayBack = (plugin: string, { row, paused }: Kept): WayBack => {
+  if (stoppedNow(row, paused) || turnedOffNow(row, paused))
+    return { label: t("pluginTurnOn"), go: () => pluginTurnOn(plugin).then(reopened) };
+  const [lacked] = paused ? [] : lackedBy(row);
+  return lacked
+    ? { label: t("pluginLacksAsk"), go: () => pluginConfigure(plugin, lacked.id) }
+    : { label: t("pluginConfigure"), go: () => pluginConfigure(plugin) };
+};
+
+export interface Shutting extends WayBack {
+  /** What its settings call it, once they are read. */
+  readonly name?: string;
+  readonly whys: readonly string[];
+}
+
+const again = (): WayBack => ({ label: t("tryAgain"), go: reopened });
+
+/** Why it is shut and how to have it back, read anew each time the list of open plugins changes. */
+export function useShutting(plugin: Official): Shutting | null {
+  const { plugins } = useHosted();
+  const [found, setFound] = useState<Shutting | null>(null);
+  useEffect(() => {
+    let here = true;
+    void pluginKept(plugin)
+      .catch(() => null)
+      .then((kept) => {
+        if (!here) return;
+        const whys = kept ? shutFor(kept.row, kept.paused).map(({ why }) => why) : [];
+        const back = kept && whys.length > 0 ? wayBack(plugin, kept) : again();
+        setFound({
+          ...back,
+          name: kept?.row.name,
+          whys: whys.length ? whys : [t("pluginNotRead")],
+        });
+      });
+    return () => {
+      here = false;
+    };
+  }, [plugin, plugins]);
+  return found;
+}

@@ -424,6 +424,8 @@
   "pluginTurnOn": "Volver a encender",
   "pluginTurnedOff": "Apagado",
   "pluginTurnedOffWhy": "Lo apagaste tú. Tus tareas y documentos quedan como están.",
+  "pluginNotOpen": "El complemento {{name}} no está abierto",
+  "pluginNotRead": "No se pudo leer su copia. Si reintentar no ayuda, cierra Tisty y ábrelo: repone la suya.",
   "pluginShut": "{{name}} se cerró",
   "pluginWithdrawnSecurity": "Se retiró del directorio por seguridad: «{{name}}». Tú decides si lo enciendes o lo eliminas.",
   "pluginWithdrawnTerms": "Se retiró del directorio por incumplir los términos: «{{name}}». Tú decides si lo enciendes o lo eliminas.",

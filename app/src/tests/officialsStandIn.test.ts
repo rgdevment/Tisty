@@ -4,14 +4,14 @@ import type { OpenPlugin } from "../api/pluginOpened";
 import { useAgentsWork } from "../plugins/agentsWork";
 import { drawsMermaid, tistyDrawsMermaid, useTistyDrawsMermaid } from "../plugins/handed";
 import { setOpen } from "../plugins/host";
-import { useNativeBrain } from "../plugins/nativeBrain";
 import { type Official, tellWent, useWent } from "../plugins/went";
+import { useBrainRow } from "../plugins/whereabouts";
 
 vi.mock("../featureFlags", async (real) => ({
   ...(await real<typeof import("../featureFlags")>()),
   PLUGINS: true,
 }));
-vi.mock("../officialPlugins", () => ({ BRAINSTY_PLUGIN: true, AGENTS_PLUGIN: true }));
+vi.mock("../officialPlugins", () => ({ AGENTS_PLUGIN: true }));
 
 const drawing = (id: string): OpenPlugin => ({
   id,
@@ -27,7 +27,7 @@ const drawing = (id: string): OpenPlugin => ({
 
 const tistysOwn: Record<Official, () => boolean> = {
   agents: useAgentsWork,
-  brainsty: useNativeBrain,
+  brainsty: useBrainRow,
   diagrams: useTistyDrawsMermaid,
   diary: () => !useWent("diary"),
   ideas: () => !useWent("ideas"),

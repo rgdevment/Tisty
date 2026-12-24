@@ -424,6 +424,8 @@
   "pluginTurnOn": "Réactiver",
   "pluginTurnedOff": "Désactivée",
   "pluginTurnedOffWhy": "Tu l'as désactivée. Tes tâches et tes documents restent tels quels.",
+  "pluginNotOpen": "L'extension {{name}} n'est pas ouverte",
+  "pluginNotRead": "Sa copie n'a pas pu être lue. Si réessayer n'aide pas, ferme Tisty et rouvre-le : il remet la sienne.",
   "pluginShut": "{{name}} s'est fermée",
   "pluginWithdrawnSecurity": "Elle a été retirée de l'annuaire pour raison de sécurité : « {{name}} ». À toi de choisir de la réactiver ou de la retirer.",
   "pluginWithdrawnTerms": "Elle a été retirée de l'annuaire pour non-respect des conditions : « {{name}} ». À toi de choisir de la réactiver ou de la retirer.",

@@ -3,7 +3,6 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const PLUGINS = {
-  brainsty: /^(ui\/brainsty\/|ui\/(Brainsty|BrainstyView|SideBrainsty)\.tsx$|ui\/brainstyLoaded\.ts$|brainsty\.ts$)/,
   agents:
     /^(ui\/)?(Agent|Agents|agent|agents|useAgent|Hook|Hooks|hook|Skill|Skills|skill|UserHooks|userHooks|BringHooks|NewHookAsk|HomeSkills|TistySkills|DistroAgents|WelcomeAgents|knownAgents)[A-Za-z]*\.tsx?$/,
   diagrams: /^(diagrams\.ts$|drawing\.ts$|ui\/drawing\/|ui\/(DiagramFinder|DiagramMaking)\.tsx$)/,
@@ -16,8 +15,6 @@ export const PACKAGES = { "tisty-diagrams": "diagrams" };
 
 // The core opens a plugin only here, behind its flag in `officialPlugins.ts`.
 export const ENTRIES = new Set([
-  "ui/BrainstyView.tsx",
-  "ui/SideBrainsty.tsx",
   "ui/AgentsKeeper.tsx",
   "ui/AgentsDropping.tsx",
 ]);

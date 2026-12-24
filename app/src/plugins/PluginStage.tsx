@@ -37,6 +37,10 @@ const focusOnceLoaded = (frame: HTMLIFrameElement) => {
 
 const NEAR = "links.getNetwork";
 
+const inAField = (target: EventTarget | null): boolean =>
+  target instanceof Element &&
+  target.closest("input, textarea, select, [contenteditable]") !== null;
+
 // On a ground of its own, so the page under it can neither cover it nor lose it in its colours.
 const WhoseView = ({ name }: { readonly name: string }) => (
   <span
@@ -55,6 +59,8 @@ interface Props {
   readonly waited?: boolean;
   readonly onGone: () => void;
   readonly onLeave?: () => void;
+  // Whether Escape leaves it from anywhere in the window, and not only from inside its page.
+  readonly escapes?: boolean;
 }
 
 export default function PluginStage({
@@ -64,6 +70,7 @@ export default function PluginStage({
   waited = false,
   onGone,
   onLeave,
+  escapes = false,
 }: Props) {
   const into = useRef<HTMLDivElement>(null);
   const [covered, setCovered] = useState(true);
@@ -83,6 +90,19 @@ export default function PluginStage({
     if (plugin) void tellsShut(plugin);
     gone.current();
   }, [loaded, shown, plugin]);
+
+  const seen = shown !== undefined;
+  useEffect(() => {
+    if (!escapes || !seen) return;
+    // Heard after the rest of the window, so a menu or a dialog open over the view shuts first.
+    const leave = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || inAField(e.target)) return;
+      e.preventDefault();
+      leaving.current?.();
+    };
+    window.addEventListener("keydown", leave);
+    return () => window.removeEventListener("keydown", leave);
+  }, [escapes, seen]);
 
   const owner = shown?.plugin;
   const { known, near } = useBeside(owner?.id, asked);

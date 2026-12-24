@@ -1,23 +1,13 @@
 import { useEffect, useState } from "react";
-import { pluginConfigure, pluginTurnOn } from "../api/pluginKeeping";
 import { fill, t } from "../locales";
 import { CornerNote, noteTitle, noteWhy } from "../ui/CornerStack";
-import { reopened } from "./health";
 import { useHosted } from "./host";
-import { lackedBy, shutFor, stoppedNow, troubleOf, turnedOffNow } from "./keeping";
+import { shutFor, troubleOf } from "./keeping";
 import { dismissShut, looksAgain, type ShutNow, useShut } from "./shut";
-
-const wayBack = ({ plugin, kept: { row, paused } }: ShutNow) => {
-  if (stoppedNow(row, paused) || turnedOffNow(row, paused))
-    return { label: t("pluginTurnOn"), go: () => pluginTurnOn(plugin).then(reopened) };
-  const [lacked] = paused ? [] : lackedBy(row);
-  return lacked
-    ? { label: t("pluginLacksAsk"), go: () => pluginConfigure(plugin, lacked.id) }
-    : { label: t("pluginConfigure"), go: () => pluginConfigure(plugin) };
-};
+import { wayBack } from "./whereabouts";
 
 function One({ one }: Readonly<{ one: ShutNow }>) {
-  const { label, go } = wayBack(one);
+  const { label, go } = wayBack(one.plugin, one.kept);
   const [trouble, setTrouble] = useState<string | null>(null);
   const goes = () => {
     setTrouble(null);

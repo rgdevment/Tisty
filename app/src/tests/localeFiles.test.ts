@@ -314,7 +314,7 @@ describe("provider variants", () => {
 describe("fill", () => {
   it("keeps $& and $1 literally in the name", () => {
     adopt("en");
-    expect(fill("brainstyCounted", "a$&b", "c$1d")).toBe("a$&b nodes · c$1d connections");
+    expect(fill("pluginNotOpen", "a$&b$1")).toBe("The a$&b$1 plugin is not open");
   });
 });
 

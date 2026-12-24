@@ -3,7 +3,7 @@ import type { PluginView } from "tisty-api";
 import { t } from "../locales";
 import Glyph from "../ui/Glyph";
 import Joining from "../ui/Joining";
-import { QUIET_WAIT_MS } from "./nativeBrain";
+import { QUIET_WAIT_MS } from "./whereabouts";
 
 // Once seen it stays this long, so a view that comes right after does not make it blink.
 export const SEEN_AT_LEAST_MS = 300;

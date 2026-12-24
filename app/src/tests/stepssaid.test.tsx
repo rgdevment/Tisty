@@ -1,9 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { Card, Neuron } from "../brainsty";
 import type { Task } from "../core";
 import { fill, t } from "../locales";
-import { factsOf } from "../ui/brainsty/cardFacts";
 import Detail from "../ui/Detail";
 import TaskList from "../ui/TaskList";
 
@@ -92,21 +90,6 @@ describe("steps an agent said done, waiting on the person", () => {
 
     const shown = await screen.findByTitle(waiting);
     expect(shown.parentElement?.textContent).toBe("0/2◆1 · 1 to confirm");
-  });
-
-  it("are counted apart on Brainsty's card, the same as in the row", () => {
-    const neuron: Neuron = { id: "A", kind: "task", title: "renew the passport", state: "open" };
-    const card: Card = { id: "A", kind: "task", title: "renew the passport", state: "open" };
-    const steps = (more: Partial<Card>) =>
-      factsOf(neuron, { ...card, ...more }).find(
-        ([label]) => label === t("brainstyFactSteps"),
-      )?.[1];
-
-    expect(steps({ steps: [1, 3], steps_said: 1 })).toBe(
-      `${fill("brainstyFactStepsDone", "1", "3")} · ${waiting}`,
-    );
-    expect(steps({ steps: [1, 3] })).toBe(fill("brainstyFactStepsDone", "1", "3"));
-    expect(steps({})).toBeUndefined();
   });
 });
 

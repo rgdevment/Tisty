@@ -184,27 +184,11 @@ export const isTistysDiagram = ({ plugin, item }: Shown<{ readonly language: str
 
 export const BRAIN_PLUGIN = "brainsty";
 
-// Until the brain plugin does all the native brain view does, its view stays out of sight.
-export const BRAIN_VIEW_READY: boolean = true;
+export const viewsOf = (plugins: readonly OpenPlugin[]): Shown<PluginView>[] =>
+  plugins.flatMap((plugin) => offered(plugin).views.map((item) => ({ plugin, item })));
 
-export const viewsOf = (
-  plugins: readonly OpenPlugin[],
-  ready: boolean = BRAIN_VIEW_READY,
-): Shown<PluginView>[] =>
-  plugins
-    .filter((plugin) => ready || plugin.id !== BRAIN_PLUGIN)
-    .flatMap((plugin) => offered(plugin).views.map((item) => ({ plugin, item })));
-
-export const brainViewOf = (
-  plugins: readonly OpenPlugin[],
-  ready: boolean = BRAIN_VIEW_READY,
-): Shown<PluginView> | undefined =>
-  ready ? viewsOf(plugins, ready).find((one) => one.plugin.id === BRAIN_PLUGIN) : undefined;
-
-export const drawsTheBrain = (
-  plugins: readonly OpenPlugin[],
-  ready: boolean = BRAIN_VIEW_READY,
-): boolean => brainViewOf(plugins, ready) !== undefined;
+export const brainViewOf = (plugins: readonly OpenPlugin[]): Shown<PluginView> | undefined =>
+  viewsOf(plugins).find((one) => one.plugin.id === BRAIN_PLUGIN);
 
 /** What a plugin says it is, in the spoken language or in English; nothing when it wrote none. */
 export const aboutOf = ({ locales }: OpenPlugin, chain: readonly string[] = chainOf()) =>
