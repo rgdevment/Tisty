@@ -1285,7 +1285,7 @@ describe("writing the code of a plugin's block in its place on the page", () => 
     expect(area()).toBeNull();
     expect(text).toBe(theirs);
     expect(aside).toEqual([theirs.replace("theirs", "a b mine")]);
-    expect(lost).toEqual([t("inPlaceAside")]);
+    expect(lost).toEqual([]);
     expect(core.changed[core.changed.length - 1][1]).toBe("theirs\n");
   });
 
@@ -1341,7 +1341,7 @@ describe("writing the code of a plugin's block in its place on the page", () => 
     writing = null;
     await flush();
     expect(aside).toEqual([CHART.replace("a b", "a b mine")]);
-    expect(lost).toEqual([t("inPlaceAside")]);
+    expect(lost).toEqual([]);
   });
 
   it("tells whoever closes Tisty that its own words are not in the page yet", async () => {

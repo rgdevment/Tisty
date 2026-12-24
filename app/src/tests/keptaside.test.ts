@@ -60,7 +60,7 @@ describe("words a save refused for good", () => {
     letAsideGo("guardado");
   });
 
-  const shownFor = (id: string) => renderHook(() => useAside(id)).result.current;
+  const shownFor = (id: string) => renderHook(() => useAside(id)).result.current?.words;
 
   it("are offered one after another, and none takes the place of another", () => {
     setAside("dos", "leche");

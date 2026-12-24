@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { t } from "../locales";
 import type { Seat } from "../ui/pageWriter";
-import { homeHands } from "../ui/sheetHome";
+import { asideTold, homeHands } from "../ui/sheetHome";
 
 const homed = (
   over: {
@@ -116,7 +116,16 @@ it("keeps aside the late words that no longer find their place, where their docu
   for (const over of [{ now: "otra cosa\n" }, { here: false, last: "otra cosa\n" }]) {
     const { late, lost } = homed({ ...over, aside });
     late("uno\n", "dos\n");
-    expect(lost).toHaveBeenCalledWith(t("inPlaceAside"));
+    expect(lost).not.toHaveBeenCalled();
   }
   expect(aside.mock.calls).toEqual([["dos\n"], ["dos\n"]]);
+});
+
+it("tells of words kept aside only whoever has left their page, which offers them back itself", () => {
+  const [keep, told] = [vi.fn(), vi.fn()];
+  asideTold(keep, () => false, told)("uno\n");
+  expect(told).not.toHaveBeenCalled();
+  asideTold(keep, () => true, told)("dos\n");
+  expect(told.mock.calls).toEqual([[t("inPlaceAside")]]);
+  expect(keep.mock.calls).toEqual([["uno\n"], ["dos\n"]]);
 });

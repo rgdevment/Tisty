@@ -189,7 +189,6 @@ export const inPlaceOn = (
           );
     one.aside(over ?? atItsEnd(text, one.held, one.place.language, now));
     if (says !== null && one.block.isConnected) drawnAs(one, says, () => one.block.isConnected);
-    hands.lost?.(t("inPlaceAside"));
     return true;
   };
 

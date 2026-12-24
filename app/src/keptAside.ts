@@ -46,7 +46,9 @@ export const asideForgotten = (id: string): void => {
   if (rest.length < all.length) aside.put(Object.fromEntries(rest));
 };
 
-export const useAside = (id: string): string | undefined => {
+/** The words to offer back, and whether a save refused them or the person left them in a block. */
+export const useAside = (id: string): { words: string; refused: boolean } | undefined => {
   const kept = useStored(aside);
-  return kept[id] ?? kept[id + NEXT];
+  const words = kept[id] ?? kept[id + NEXT];
+  return words === undefined ? undefined : { words, refused: kept[id] !== undefined };
 };

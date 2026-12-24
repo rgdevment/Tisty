@@ -17,10 +17,11 @@ interface Props {
 }
 
 export default function KeptAside({ file, style, writable, onPutBack, onError }: Readonly<Props>) {
-  const words = useAside(file);
+  const kept = useAside(file);
   const [shown, setShown] = useState(false);
   const [copiedNow, setCopiedNow] = useState(false);
-  if (words === undefined) return null;
+  if (!kept) return null;
+  const { words, refused } = kept;
   const discard = async () => {
     if (!(await sure(t("asideDiscardSure")))) return;
     setShown(false);
@@ -34,7 +35,7 @@ export default function KeptAside({ file, style, writable, onPutBack, onError }:
   return (
     <>
       <div role="status" onMouseDown={keepsWords} style={style} className={BAR}>
-        <span className="text-soft">{t("asideKept")}</span>
+        <span className="text-soft">{t(refused ? "asideKept" : "asideLeft")}</span>
         <button type="button" onClick={() => setShown(true)} className={MILD}>
           {t("asideRecover")}
         </button>

@@ -66,6 +66,8 @@ it("words of an open block with no place left in a task's page wait there to be 
   await screen.findByText("sheet:theirs");
   sheets[sheets.length - 1].onAside?.("t_one-0001", "mine\n");
 
+  expect(await screen.findByText(t("asideLeft"))).toBeTruthy();
+  expect(screen.queryByText(t("asideKept"))).toBeNull();
   fireEvent.click(await screen.findByText(t("asideRecover")));
   fireEvent.click(await screen.findByText(t("asidePutBack")));
 

@@ -15,6 +15,14 @@ export const keptHome = (home: Home, now: string, was: string, next: string): bo
   return laid !== null;
 };
 
+/** Keeps words aside. Their own page offers them back, so only whoever has left it is told. */
+export const asideTold =
+  (keep: (words: string) => void, away: () => boolean, told: (notice: string) => void) =>
+  (words: string): void => {
+    keep(words);
+    if (away()) told(t("inPlaceAside"));
+  };
+
 type Reach = {
   readonly home: Home;
   readonly seat: Seat | null;
@@ -33,8 +41,8 @@ export const homeHands = (reach: Reach): Pick<Hands, "write" | "late"> => {
   const landed = (was: string, next: string) =>
     seat?.current?.((now) => laidOver(was, next, now)) ?? false;
   const unplaced = (words: string) => {
-    aside?.(words);
-    lost(t(aside ? "inPlaceAside" : "inPlaceMoved"));
+    if (aside) aside(words);
+    else lost(t("inPlaceMoved"));
   };
   const kept = (was: string, words: string) => {
     // Another sheet may show the same document by now, and what it says is newer than these words.

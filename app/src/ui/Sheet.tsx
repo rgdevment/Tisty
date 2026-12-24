@@ -23,6 +23,7 @@ import {
 import { BOXES, bytesAt, charsAt, heads, stepLine, steppedTitle } from "tisty-editor/read";
 import { pluginBlock } from "../api/plugins";
 import { copied, copyAttached, type Mend, opened } from "../core";
+import { useDeskActsIfAny } from "../desk";
 import { viewDiagram } from "../drawing";
 import { CATCHES, takesFiles } from "../dropped";
 import { PLUGINS } from "../featureFlags";
@@ -80,7 +81,7 @@ import { seatedChoices, useSeated } from "./seated";
 import { ASIDE_MARGIN, settles } from "./seeking";
 import { editorAsking } from "./sheetAsking";
 import { caretPlaced, pageHeard, useCaretWish, useWordsBackHere } from "./sheetCaret";
-import { type Home, homeHands, keptHome } from "./sheetHome";
+import { asideTold, type Home, homeHands, keptHome } from "./sheetHome";
 import { cameInto, cameTo, caretHeadIn, caretTopIn, openedAt } from "./sheetMarkdown";
 import { pageMenuOf } from "./sheetPageMenu";
 import type { SheetProps as Props } from "./sheetProps";
@@ -106,6 +107,7 @@ const sourceIn = (text: string, at: number) => {
 
 // Pictures, diagrams and the sheets they push down can arrive this long after a page is drawn.
 const HELD_FOR = 4000;
+const AWAY_SAID_MS = 8000;
 // The Insert menu is as wide as its rows need, its shortcuts in one row over them, and its list scrolls past this.
 const INSERT_WIDE = 320;
 const INSERT_TALL = 440;
@@ -779,6 +781,14 @@ export default function Sheet(props: Readonly<Props>) {
     const named = said.current.file;
     return keep && named ? (words: string) => keep(named, words) : null;
   };
+  const acts = useDeskActsIfAny();
+  const blockAside = () => {
+    const keep = asideNow();
+    const named = said.current.file;
+    const away = () => !room.current || said.current.file !== named;
+    const told = (notice: string) => (acts ? acts.noted(notice, AWAY_SAID_MS) : lost(notice));
+    return keep && asideTold(keep, away, told);
+  };
 
   const lateLanded = (next: (now: string) => string | null) => {
     const now = reading || open.current ? null : next(latest.current);
@@ -982,7 +992,7 @@ export default function Sheet(props: Readonly<Props>) {
     pasted: (files) => said.current.asking?.pasted?.(files) ?? Promise.resolve(""),
     seat: () => seated.current,
     lost,
-    aside: asideNow,
+    aside: blockAside,
     translator: HOST,
     elsewhere: () => tables.walking(),
   };
@@ -1005,7 +1015,7 @@ export default function Sheet(props: Readonly<Props>) {
     const ours = () => said.current.file === file;
     const seat = seated.current;
     const homed = homeHands({
-      ...{ home: home.current, seat, ours, written, lost, aside: asideNow() },
+      ...{ home: home.current, seat, ours, written, lost, aside: blockAside() },
       here: () => seated.current === seat,
       text: () => latest.current,
       told: (words) => said.current.onWrite(words),
