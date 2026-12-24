@@ -301,7 +301,7 @@ Si no, arranca dos veces el servidor de Tisty y ve cada herramienta repetida.
 
 El código del plugin y sus issues están en [mcp-plugins](https://github.com/rgdevment/mcp-plugins).
 
-Tisty también está en los directorios donde los agentes buscan servidores: el MCP Registry oficial como `io.github.rgdevment/tisty`, el [GitHub MCP Registry](https://github.com/mcp/rgdevment/tisty), [npm](https://www.npmjs.com/package/tisty-mcp), [Glama](https://glama.ai/mcp/servers/rgdevment/Tisty) y [MCP Market](https://mcpmarket.com/server/tisty).
+Tisty también está en los directorios donde los agentes buscan servidores: el MCP Registry oficial como `io.github.rgment-dev/tisty`, el [GitHub MCP Registry](https://github.com/mcp/rgdevment/tisty), [npm](https://www.npmjs.com/package/tisty-mcp), [Glama](https://glama.ai/mcp/servers/rgment-dev/Tisty) y [MCP Market](https://mcpmarket.com/server/tisty).
 
 ### Agentes dentro de WSL
 
