@@ -138,10 +138,9 @@ export default function Quick() {
         })
         .catch((e) => setError(saidPlainly(e)))
         // After the language is known, so each mode is said in it. Without them, Tisty's own are still there.
-        .then(() => pluginCaptures())
-        .then((open) => setAdded(modesOf(open)))
-        .catch(() => setAdded([]))
-        .then(seeWent);
+        .then(() => Promise.all([pluginCaptures(), seeWent()]))
+        .then(([open]) => setAdded(modesOf(open)))
+        .catch(() => setAdded([]));
 
     const stop = window.onFocusChanged(({ payload: focused }) => {
       if (!focused) {

@@ -217,10 +217,27 @@ describe.skipIf(!BRAINSTY_PLUGIN)("Brainsty opened before the plugins are known"
   it("goes back to the tasks when the person turned the plugin off, and reads no network", async () => {
     await openedBefore();
     await act(async () => tellWent(["brain"]));
+    await loads([]);
 
     expect(await screen.findByText("buy bread")).toBeTruthy();
     expect(screen.queryByRole("button", { name: t("brainsty") })).toBeNull();
     expect([frames(), readings()]).toEqual([0, []]);
+  });
+
+  it("says why it closed when it was in front of the person, and only then", async () => {
+    await openedBefore();
+    await loads([brain]);
+    expect(frames()).toBe(1);
+
+    await act(async () => {
+      tellWent(["brain"]);
+      setOpen([]);
+    });
+
+    expect(await screen.findByText("buy bread")).toBeTruthy();
+    expect(frames()).toBe(0);
+    expect(ipc.calls.some(({ cmd }) => cmd === "plugin_kept")).toBe(true);
+    expect(readings()).toEqual(["plugin_call"]);
   });
 
   it("has no entry from the start when the plugin was off already", async () => {

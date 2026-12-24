@@ -1019,7 +1019,7 @@ export default function Docs({
               data-keeps-writing=""
               className="absolute top-2 left-full z-10 ml-3"
             />
-            {sheetHere.mounted && (
+            {sheetHere.mounted && !(diaryWent && sheetHere.mounted.layout === "days") && (
               <SheetBorder
                 plugin={sheetHere.mounted.plugin}
                 plain={sheetHere.plain}
