@@ -159,10 +159,7 @@ fn indexed(offering: &[Installed]) -> String {
         out.push_str("No plugin installed here offers a guide to agents.");
     }
     for record in offering {
-        out.push_str(&format!(
-            "- `{}`: {} ({:?})\n",
-            record.id, record.name, record.provenance
-        ));
+        out.push_str(&format!("- `{}` ({:?})\n", record.id, record.provenance));
     }
     out.trim_end().to_owned()
 }
@@ -176,15 +173,15 @@ fn read_guide(paths: &Paths, record: &Installed, lang: Option<&str>) -> Result<S
         true => held(paths, record)?.guides().get(&file).cloned(),
         false => std::fs::read(paths.plugins().join(PACKAGES).join(&record.id).join(&file)).ok(),
     }
-    .ok_or_else(|| format!("The guide of «{}» is missing on disk.", record.name))?;
+    .ok_or_else(|| format!("The guide of `{}` is missing on disk.", record.id))?;
     as_approved(record, &file, &bytes)
 }
 
 fn as_approved(record: &Installed, file: &str, bytes: &[u8]) -> Result<String, String> {
     if record.guides.get(file) != Some(&sha256(bytes)) {
         return Err(format!(
-            "The guide of «{}» changed since it was approved, so it is not served.",
-            record.name
+            "The guide of `{}` changed since it was approved, so it is not served.",
+            record.id
         ));
     }
     guide::read(file, bytes).map_err(|why| why.to_string())
@@ -206,7 +203,7 @@ fn sections(text: &str) -> Vec<(String, String, String)> {
 }
 
 fn answer(record: &Installed, text: &str, section: Option<&str>) -> String {
-    let framed = |said: &str| guide::framed(&record.name, &record.id, record.provenance, said);
+    let framed = |said: &str| guide::framed(&record.id, record.provenance, said);
     let parts = sections(text);
     match section {
         Some(asked) if asked.eq_ignore_ascii_case("whole") => framed(text),
@@ -216,8 +213,8 @@ fn answer(record: &Installed, text: &str, section: Option<&str>) -> String {
         {
             Some((_, _, body)) => framed(body),
             None => format!(
-                "The guide of «{}» has no section called {:?}.\n\n{}",
-                record.name,
+                "The guide of `{}` has no section called {:?}.\n\n{}",
+                record.id,
                 super::quoting::clip(asked),
                 outline(record, &parts)
             ),
@@ -235,17 +232,11 @@ fn outline(record: &Installed, parts: &[(String, String, String)]) -> String {
         })
         .collect();
     format!(
-        "The guide of «{}» (`{}`), written by its author, by section. Ask `workspace_help` \
+        "The guide of `{}`, written by its author, by section. Ask `workspace_help` \
          (`kind: \"plugins\"`) for the one you need now, or `\"{}/whole\"`.\n\n{}",
-        record.name,
         record.id,
         record.id,
-        guide::framed(
-            &record.name,
-            &record.id,
-            record.provenance,
-            &lines.join("\n")
-        )
+        guide::framed(&record.id, record.provenance, &lines.join("\n"))
     )
 }
 
