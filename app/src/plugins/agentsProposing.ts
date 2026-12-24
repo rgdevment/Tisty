@@ -75,7 +75,7 @@ async function changed(
     MAKES.includes(method) ? { answer, id } : { answer };
   const claim = await hand.claimToAsk();
   if (!claim) throw handless();
-  if (saidEnough(plugin.id)) return ended("declined");
+  if (saidEnough(plugin)) return ended("declined");
   const looked = (await called(plugin.id, method, args, signal)) as Looked;
   if (looked.kind === "settled") return ended("done");
   if (looked.kind === "form") {
@@ -89,18 +89,18 @@ async function changed(
     const form = { kind: "form", plugin: plugin.name, from: plugin, makes, told, save } as Asked;
     await waiting(askPerson(form, async () => undefined, signal));
     if (made) {
-      saidYes(plugin.id);
+      saidYes(plugin);
       hand.agreed();
       return ended("done", made.told ? made.id : null);
     }
     if (!signal?.aborted) {
-      saidNo(plugin.id, []);
+      saidNo(plugin, []);
       hand.refused();
     }
     return ended("declined");
   }
   const { ticket, print, ...shown } = looked;
-  if (saidNoTo(plugin.id, print)) return ended("declined");
+  if (saidNoTo(plugin, print)) return ended("declined");
   // A command may have ended while Rust looked, or the gesture gone to another call.
   if (!claim()) throw handless();
   let done: { id: string | null } | undefined;
@@ -115,12 +115,12 @@ async function changed(
   };
   await waiting(askPerson({ ...shown, plugin: plugin.name, from: plugin }, write, signal));
   if (done) {
-    saidYes(plugin.id);
+    saidYes(plugin);
     hand.agreed();
     return ended("done", done.id);
   }
   if (!signal?.aborted) {
-    saidNo(plugin.id, print, failed);
+    saidNo(plugin, print, failed);
     hand.refused();
   }
   return ended("declined");
