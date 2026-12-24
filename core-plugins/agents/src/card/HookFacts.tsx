@@ -45,7 +45,9 @@ function Detail({ look, children }: Readonly<{ look: HookLook; children?: ReactN
             <li key={one.agent} className="[overflow-wrap:anywhere]">
               <span className="font-medium">{one.name}</span>
               <span className="text-soft"> · {standsSaid(one)}</span>
-              {one.at && <code className="block font-mono text-[11.5px] text-faint">{one.at}</code>}
+              {one.path && (
+                <code className="block font-mono text-[11.5px] text-faint">{one.path}</code>
+              )}
               {one.state === "there" && one.trustedByHand && (
                 <span className="block text-hue-amber">{t("agentGroupHooksCodex")}</span>
               )}
@@ -204,7 +206,7 @@ export default function HookFacts({ id, read, rights, hands }: Props) {
       {registrable(look.state) && <Runs hook={hook} />}
       {look.originals.map((one) => (
         <HookEntry
-          key={`${one.agent}:${one.at}`}
+          key={`${one.agent}:${one.path}`}
           id={id}
           one={one}
           acts={rights.hooks}

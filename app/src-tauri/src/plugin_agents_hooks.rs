@@ -454,7 +454,7 @@ fn whole(
             Ok(HookPlace {
                 agent: row.agent.clone(),
                 name: row.name.clone(),
-                at: there.as_ref().unwrap_or(place).shown(Path::new(&row.at)),
+                path: there.as_ref().unwrap_or(place).shown(Path::new(&row.at)),
                 state: worded_as(stands(row))?,
                 sought: row.sought.clone().filter(|_| stands(row) == NOT_INSTALLED),
                 trusted_by_hand: row.trusted_by_hand,
@@ -465,7 +465,7 @@ fn whole(
         .into_iter()
         .map(|one| {
             Ok(HookEntry {
-                at: place.shown(Path::new(&one.at)),
+                path: place.shown(Path::new(&one.at)),
                 agent: one.agent,
                 state: worded_as(one.state)?,
             })

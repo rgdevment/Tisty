@@ -95,7 +95,7 @@ impl Room {
         let who = writer(kind);
         let method = Method::DocsAddEntry;
         let mut args = args;
-        args["type"] = json!(kind);
+        args["kind"] = json!(kind);
         let said = crate::plugin_docs::call(&self.session, &who, method, &args, &|| false)
             .unwrap()
             .said;

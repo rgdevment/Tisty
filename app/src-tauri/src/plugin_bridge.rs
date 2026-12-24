@@ -895,8 +895,8 @@ fn planned(
         | Method::NoticesShow => Err(Refused::Unknown.into()),
         Method::AgentsCheck
         | Method::AgentsList
-        | Method::AgentsListWaiting
-        | Method::AgentsListReaders
+        | Method::AgentsGetWaiting
+        | Method::AgentsGetReaders
         | Method::AgentsPlanSkill
         | Method::AgentsGetMeters
         | Method::AgentsGet

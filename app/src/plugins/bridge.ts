@@ -10,7 +10,7 @@ export const PAGE_GONE = "page gone";
 export const CALL_TIMEOUT_MS = 10_000;
 export const TURN_TIMEOUT_MS = 20_000;
 export const MOST_PENDING = LIMITS.callsAtOnce;
-export const MOST_PER_SECOND = LIMITS.messagesPerSecond;
+export const MOST_PER_SECOND = LIMITS.messagesASecond;
 const LONGEST_METHOD = 64;
 const LARGEST_MESSAGE: number = LIMITS.messageCharacters;
 // One a little too long is read to say so by its id; past this, reading it would hold the window.

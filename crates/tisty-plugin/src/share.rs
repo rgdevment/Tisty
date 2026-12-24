@@ -2,7 +2,7 @@ use crate::manifest::{Reach, host_well_formed};
 use crate::record::{Grant, Installed, Standing};
 
 pub const PROVIDER: &str = "share.provider";
-pub const NETWORK: &str = "network";
+pub const NETWORK: &str = "network.fetch";
 
 pub const LONGEST_TITLE: usize = 500;
 pub const LONGEST_TEXT: usize = 950_000;

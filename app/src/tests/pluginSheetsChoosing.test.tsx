@@ -38,7 +38,7 @@ const plugin = (id: string, over: Partial<OpenPlugin> = {}): OpenPlugin => ({
       { kind: "diary", entry: "diary.html", layout: "days", menu: ["add", "ghost", "find"] },
     ],
   },
-  granted: ["ui.sheets.others", "ui.commands"],
+  granted: ["ui.sheets-others", "ui.commands"],
   ...over,
 });
 
@@ -333,7 +333,7 @@ describe("the commands a sheet adds to the menu of the diary", () => {
   });
 
   it("are none for a holder without permission for the commands", async () => {
-    const quiet = plugin("scribe", { granted: ["ui.sheets.others"] });
+    const quiet = plugin("scribe", { granted: ["ui.sheets-others"] });
     await showing([way()], [quiet]);
 
     expect(sheetChoices("diary", vi.fn())).toEqual([]);

@@ -5,8 +5,8 @@ use serde_json::{Map, Value, json};
 use super::agents::{
     AgentsAddLead, AgentsCheck, AgentsCopyRule, AgentsCreateHook, AgentsCreateRule,
     AgentsCreateSkill, AgentsGet, AgentsGetCopy, AgentsGetDiff, AgentsGetHook, AgentsGetMeters,
-    AgentsKeep, AgentsList, AgentsListHooks, AgentsListReaders, AgentsListSessions,
-    AgentsListWaiting, AgentsMoveSkill, AgentsOpenImport, AgentsPlanSkill, AgentsRunHook,
+    AgentsGetReaders, AgentsGetWaiting, AgentsKeep, AgentsList, AgentsListHooks,
+    AgentsListSessions, AgentsMoveSkill, AgentsOpenImport, AgentsPlanSkill, AgentsRunHook,
     AgentsSetHere, AgentsSetHook, AgentsSetHookEntry,
 };
 use super::asks::{NoticesShow, ProcessesRun};
@@ -54,7 +54,7 @@ use crate::permission::{Narrowing, Rule, rule_of};
 const OPENRPC: &str = "1.3.2";
 const SCHEMAS: &str = "/components/schemas";
 const REFUSAL: &str = "Refusal";
-const WHERE_IT_LIVES: &str = "This API lives in Tisty: Rust and the window answer every call. The tisty-api package holds only its types and this contract, with nothing to run. An answer, or what Tisty tells a plugin, may bring more in a later version of the same major number: another field, or another value in a list of words. Read what you know and leave the rest. A message longer than messageCharacters is refused as too-big; one eight times as long, or more than messagesPerSecond in one second, and Tisty lets the page go.";
+const WHERE_IT_LIVES: &str = "This API lives in Tisty: Rust and the window answer every call. The tisty-api package holds only its types and this contract, with nothing to run. An answer, or what Tisty tells a plugin, may bring more in a later version of the same major number: another field, or another value in a list of words. Read what you know and leave the rest. A message longer than messageCharacters is refused as too-big; one eight times as long, or more than messagesASecond in one second, and Tisty lets the page go.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Who {
@@ -156,7 +156,7 @@ fn reach(rule: &Rule) -> Option<&'static str> {
         Narrowing::OptionalFolder => Some("folder"),
         Narrowing::RequiredHosts => Some("hosts"),
         Narrowing::RequiredEvent => Some("event"),
-        Narrowing::RequiredType => Some("type"),
+        Narrowing::RequiredType => Some("kind"),
     }
 }
 
@@ -519,7 +519,7 @@ impl Made {
             "x-tisty-hello": { "$ref": format!("#{SCHEMAS}/Hello") },
             "x-tisty-limits": {
                 "messageCharacters": LONGEST_MESSAGE,
-                "messagesPerSecond": MOST_PER_SECOND,
+                "messagesASecond": MOST_PER_SECOND,
                 "callsAtOnce": MOST_AT_ONCE,
             },
             "x-tisty-errors": any_call,
@@ -548,9 +548,9 @@ pub fn openrpc() -> Result<Value, String> {
     made.method::<AgentsKeep>()?;
     made.method::<AgentsList>()?;
     made.method::<AgentsListHooks>()?;
-    made.method::<AgentsListReaders>()?;
+    made.method::<AgentsGetReaders>()?;
     made.method::<AgentsListSessions>()?;
-    made.method::<AgentsListWaiting>()?;
+    made.method::<AgentsGetWaiting>()?;
     made.method::<AgentsMoveSkill>()?;
     made.method::<AgentsOpenImport>()?;
     made.method::<AgentsPlanSkill>()?;

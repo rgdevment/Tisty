@@ -1,4 +1,4 @@
-import type { CaptureKeepArgs, PluginCapture, PluginCaptureWords } from "tisty-api";
+import type { PluginCapture, PluginCaptureWords } from "tisty-api";
 import { brainstormOf } from "../api/documents";
 import { chainOf } from "../locales";
 import { stored } from "../stored";
@@ -20,9 +20,11 @@ export interface CaptureModes {
   >;
 }
 
-export interface CaptureHanded extends CaptureKeepArgs {
+export interface CaptureHanded {
   readonly ticket: string;
   readonly plugin: string;
+  readonly mode: string;
+  readonly text: string;
 }
 
 export type CaptureEnded =

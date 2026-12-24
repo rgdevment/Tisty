@@ -11,7 +11,10 @@ fn every_id_of_the_table_is_unique() {
 
 #[test]
 fn a_known_id_finds_its_rule_and_an_unknown_one_does_not() {
-    assert_eq!(rule_of("network").map(|one| one.class), Some(Class::Risky));
+    assert_eq!(
+        rule_of("network.fetch").map(|one| one.class),
+        Some(Class::Risky)
+    );
     assert_eq!(rule_of("tasks.read").map(|one| one.id), Some("tasks.read"));
     assert!(rule_of("tasks.delete").is_none());
     assert!(rule_of("").is_none());

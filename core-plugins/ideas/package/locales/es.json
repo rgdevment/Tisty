@@ -9,10 +9,10 @@
     }
   },
   "permissions": {
-    "ui.sheets.others": "Mostrar tus ideas como notas en un muro.",
+    "ui.sheets-others": "Mostrar tus ideas como notas en un muro.",
     "docs.read": "Abrir tus ideas y nombrar los documentos a los que puedes anexar una.",
     "docs.write": "Guardar lo que cambias en Ideas y anexar una idea al documento que elijas.",
-    "docs.write type:diary": "Llevar una idea a la página de hoy de tu diario.",
+    "docs.write kind:diary": "Llevar una idea a la página de hoy de tu diario.",
     "tasks.write": "Convertir una idea en tarea.",
     "tasks.read": "Nombrar y abrir la tarea a la que se movió una idea. Lee solo esa, nunca tu lista.",
     "ui.open": "Abrir la tarea o el documento al que se movió una idea.",

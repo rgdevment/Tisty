@@ -5,12 +5,12 @@ import type { ThemeToken } from "./look";
 // "block" is the header of the window of its blocks, which Tisty draws: up to three buttons, the last one the main one.
 export type BarPlace = "doc" | "task" | "folder" | "list" | "view" | "block";
 
-// What must hold for an option to show; Tisty judges it and the plugin is not asked. `types` are "doc", "diary", "ideas"
+// What must hold for an option to show; Tisty judges it and the plugin is not asked. `kinds` are "doc", "diary", "ideas"
 // or the plugin's own, and with `locked` goes only on a document. `archived` goes on a document, a folder or a list.
 // A locked or archived document is read only with docs.locked, and a private one, as the diary is at first, only with
 // docs.private: without it, an option for them never shows.
 export interface BarWhen {
-  readonly types?: readonly string[];
+  readonly kinds?: readonly string[];
   readonly locked?: boolean;
   readonly archived?: boolean;
 }
@@ -94,7 +94,7 @@ export interface PluginCapture {
 }
 
 // The page that shows the documents of a type: one the plugin declares, under ui.sheets, or one it does not, under the
-// risky ui.sheets.others, which a loose package may not hold. Each kind is asked for by a permission of its own. With
+// risky ui.sheets-others, which a loose package may not hold. Each kind is asked for by a permission of its own. With
 // "own" the page draws the document; with "days", for a type written by days, Tisty draws them and the page sits above
 // them and says its height with `sheet.resize`. Tisty always draws who shows it and a way out to the document as any other,
 // and opens it so when the plugin may not read it, or write it where the type is not its own.

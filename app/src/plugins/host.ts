@@ -42,7 +42,7 @@ export function offered(plugin: OpenPlugin): Contributes {
     blocks: has("ui.blocks") ? blocks : [],
     settings: has("settings.own") ? settings : [],
     captures: has("ui.capture") ? captures : [],
-    sheets: has("ui.sheets") || has("ui.sheets.others") ? sheets : [],
+    sheets: has("ui.sheets") || has("ui.sheets-others") ? sheets : [],
     create: has("ui.blocks") ? create : [],
     trees: has("ui.trees") ? trees : [],
     cards: has("ui.cards") ? cards : [],

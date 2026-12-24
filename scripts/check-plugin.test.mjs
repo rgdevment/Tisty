@@ -417,7 +417,7 @@ const HEARS = { id: "events.hear", required: true, why, event: "tasks" };
 const COMMAND = { id: "add", title: "Add" };
 const CAPTURE = { id: "idea", title: "Idea", icon: "leaf", hint: "What came to mind", to: "Your ideas" };
 const SHEET = { kind: "diary", entry: "sheet.html", layout: "days" };
-const SHOWS = { ...asks("ui.sheets.others")[0], type: "diary" };
+const SHOWS = { ...asks("ui.sheets-others")[0], kind: "diary" };
 const CARD = { id: "file", title: "Files", root: "agents", entry: "card.html" };
 const IN_AGENTS = { ...asks("docs.read")[0], root: "agents" };
 const START = { id: "blank", title: "Blank", source: "starts/x.mmd" };
@@ -441,9 +441,9 @@ const PACKAGES = {
   },
   "one permission asked twice, each with its own reason": {
     manifest: {
-      permissions: [...asks("ui.views"), { ...HEARS }, { ...HEARS, event: "docs" }, { id: "docs.write", type: "diary", required: false, why: "It needs it." }, { id: "docs.write", root: "agents", required: false, why: "It needs it." }],
+      permissions: [...asks("ui.views"), { ...HEARS }, { ...HEARS, event: "docs" }, { id: "docs.write", kind: "diary", required: false, why: "It needs it." }, { id: "docs.write", root: "agents", required: false, why: "It needs it." }],
     },
-    files: { "locales/fr.json": '{"permissions":{"events.hear":"Il en a besoin.","events.hear event:docs":"Il en a besoin.","docs.write type:diary":"Il en a besoin."}}' },
+    files: { "locales/fr.json": '{"permissions":{"events.hear":"Il en a besoin.","events.hear event:docs":"Il en a besoin.","docs.write kind:diary":"Il en a besoin."}}' },
   },
   "a view that hears too": { manifest: { permissions: [...asks("ui.views"), HEARS] } },
 };
@@ -473,7 +473,7 @@ for (const [name, one, text] of [
   ["a view it does not ask to add", { manifest: { permissions: asks("tasks.read") } }, /contributes views and does not ask for ui\.views/],
   ["a mode of the capture it does not ask to add", { manifest: { contributes: { captures: [CAPTURE] } } }, /contributes captures and does not ask for ui\.capture/],
   ["a sheet whose page is not there", { manifest: { permissions: [SHOWS], contributes: { sheets: [SHEET] } }, without: ["sheet.html"] }, /has no sheet\.html, which Tisty opens/],
-  ["a sheet it does not ask to show", { manifest: { contributes: { sheets: [SHEET] } } }, /ui\.sheets\.others/],
+  ["a sheet it does not ask to show", { manifest: { contributes: { sheets: [SHEET] } } }, /ui\.sheets-others/],
   ["a card it does not ask to show", { manifest: { permissions: [IN_AGENTS], contributes: { cards: [CARD] } } }, /contributes cards and does not ask for ui\.cards/],
   ["a card in a folder it does not read", { manifest: { permissions: asks("ui.cards"), contributes: { cards: [CARD] } } }, /card file stands in a folder the plugin does not ask to read/],
   ["a card in a folder it reads only in part", { manifest: { permissions: [...asks("ui.cards"), { ...asks("docs.read")[0], folder: "Recipes" }], contributes: { cards: [CARD] } } }, /card file stands in a folder the plugin does not ask to read/],

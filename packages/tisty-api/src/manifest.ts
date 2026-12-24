@@ -40,7 +40,7 @@ export interface PluginPermission {
   readonly event?: "tasks" | "docs" | "links" | "sync";
   // The one type of document `docs.private` reads or `ui.sheets` shows, `diary` or a plugin's `id/name`. Required there.
   // `diary` with `docs.write` writes in the diary, and in nothing else.
-  readonly type?: string;
+  readonly kind?: string;
 }
 
 // A production library the package carries: each one in its lockfile, never a devDependency.

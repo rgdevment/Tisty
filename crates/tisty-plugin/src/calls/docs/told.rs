@@ -275,7 +275,7 @@ impl Described for DocsAddEntry {
     fn examples() -> Vec<Example<<Self as Call>::Value>> {
         vec![Example {
             name: "An idea",
-            args: json!({ "type": "ideas", "title": "Ideas", "text": "A map of every bus stop." }),
+            args: json!({ "kind": "ideas", "title": "Ideas", "text": "A map of every bus stop." }),
             value: written(),
         }]
     }
@@ -350,7 +350,7 @@ impl Described for DocsUnflag {
     fn examples() -> Vec<Example<<Self as Call>::Value>> {
         vec![Example {
             name: "A mark that was seen",
-            args: json!({ "id": DOC, "heading": "2026-12-21 09:30 · teal", "text": "A map of every bus stop." }),
+            args: json!({ "doc": DOC, "heading": "2026-12-21 09:30 · teal", "text": "A map of every bus stop." }),
             value: written(),
         }]
     }
@@ -408,7 +408,7 @@ impl Described for DocsMoveEntry {
     fn examples() -> Vec<Example<<Self as Call>::Value>> {
         vec![Example {
             name: "An idea that becomes a task",
-            args: json!({ "id": DOC, "print": PRINT, "heading": "2026-12-21 09:30 · teal", "kind": "task", "to": FOLDER }),
+            args: json!({ "doc": DOC, "print": PRINT, "heading": "2026-12-21 09:30 · teal", "kind": "task", "to": FOLDER }),
             value: EntryMoved {
                 id: "01JH2Z8Q4W3N7RV5KX0M9TCDEF".to_owned(),
                 removed: true,

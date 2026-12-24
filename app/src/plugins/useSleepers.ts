@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { OpenPlugin } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { tongueNow } from "../locales";
 import { type Bridge, BridgeRefusal } from "./bridge";
 import { hearsFor } from "./hearing";

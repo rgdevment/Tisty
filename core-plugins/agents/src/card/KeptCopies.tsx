@@ -29,7 +29,7 @@ function KeptRow({
   const [text, setText] = useState<string | null>(null);
   const turn = () => {
     if (text !== null) return setText(null);
-    fileOf(id, place.at, one.copy)
+    fileOf(id, place.path, one.copy)
       .then((body) => setText(body.text))
       .catch(hands.unread);
   };
@@ -42,7 +42,7 @@ function KeptRow({
           <Link
             label={t("agentCopyBack")}
             disabled={hands.busy}
-            onClick={() => void hands.ask(() => putBack(id, place.at, one.copy))}
+            onClick={() => void hands.ask(() => putBack(id, place.path, one.copy))}
           />
         )}
       </div>

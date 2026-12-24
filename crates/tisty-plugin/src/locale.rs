@@ -114,11 +114,11 @@ pub fn named<'a>(locales: &'a Locales, name: &'a str, tongue: &str) -> &'a str {
 fn narrowed(id: &str, reach: &Reach) -> Option<String> {
     let by = match reach {
         Reach::Everything | Reach::Hosts(_) => return None,
-        Reach::Diary => format!("type:{DIARY}"),
+        Reach::Diary => format!("kind:{DIARY}"),
         Reach::Root(Root::Agents) => "root:agents".to_owned(),
         Reach::List(list) => format!("list:{list}"),
         Reach::Folder(folder) => format!("folder:{folder}"),
-        Reach::Type(kind) => format!("type:{kind}"),
+        Reach::Type(kind) => format!("kind:{kind}"),
         Reach::Event(event) => format!("event:{event}"),
     };
     Some(format!("{id} {by}"))

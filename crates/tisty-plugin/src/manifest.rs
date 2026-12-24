@@ -160,7 +160,7 @@ struct SaidPermission {
     hosts: Option<Vec<String>>,
     #[serde(default)]
     event: Option<String>,
-    #[serde(default, rename = "type")]
+    #[serde(default)]
     kind: Option<String>,
 }
 
@@ -363,9 +363,9 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
         ("folder", said.folder.is_some()),
         ("hosts", said.hosts.is_some()),
         ("event", said.event.is_some()),
-        ("type", said.kind.is_some()),
+        ("kind", said.kind.is_some()),
     ];
-    // The diary is named by its type to write in it too, never by the name of a folder.
+    // The diary is named by its kind to write in it too, never by the name of a folder.
     if rule.id == WRITE && said.kind.as_deref() == Some(DIARY) {
         let alone =
             said.root.is_none() && given.iter().filter(|(_, present)| *present).count() == 1;
@@ -373,7 +373,7 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
             true => Ok(Reach::Diary),
             false => Err(Refusal::Unfitting {
                 id: rule.id.to_owned(),
-                field: "type",
+                field: "kind",
             }),
         };
     }
@@ -383,7 +383,7 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
         Narrowing::OptionalFolder => Some("folder"),
         Narrowing::RequiredHosts => Some("hosts"),
         Narrowing::RequiredEvent => Some("event"),
-        Narrowing::RequiredType => Some("type"),
+        Narrowing::RequiredType => Some("kind"),
     };
     if let Some((field, _)) = given
         .iter()
@@ -438,7 +438,7 @@ fn reach(rule: &'static Rule, said: &SaidPermission) -> Result<Reach, Refusal> {
             .as_deref()
             .filter(|kind| type_well_formed(kind))
             .map(|kind| Reach::Type(kind.to_owned()))
-            .ok_or_else(|| unfitting("type")),
+            .ok_or_else(|| unfitting("kind")),
     }
 }
 

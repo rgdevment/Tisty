@@ -99,7 +99,7 @@ pub fn network(read: brainsty::Network) -> Option<Network> {
             nodes: out.nodes,
             edges: out.edges,
         }),
-        alike: read.alike.into_iter().map(guess).collect(),
+        guessed: read.alike.into_iter().map(guess).collect(),
         groups: Vec::new(),
     })
 }

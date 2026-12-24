@@ -173,11 +173,11 @@ const skillDoc = (over: Partial<AgentDoc> = {}) =>
     name: "tidy/SKILL.md",
     here: "away",
     places: [
-      place({ at: "~/.claude/skills/tidy/SKILL.md", folder: "~/.claude/skills" }),
+      place({ path: "~/.claude/skills/tidy/SKILL.md", folder: "~/.claude/skills" }),
       place({
         agent: "codex",
         name: "Codex",
-        at: "~/.agents/skills/tidy/SKILL.md",
+        path: "~/.agents/skills/tidy/SKILL.md",
         folder: "~/.agents/skills",
         state: { kind: "pending" },
         readers: ["Codex", "Gemini"],
@@ -217,7 +217,7 @@ describe("a rule", () => {
     expect(fact("File copies")).toBe("2 on this computer · See");
     expect(fact("Format")).toBe("Markdown · LF");
     await press("Copy the path");
-    expect(sent("card.copyPath")).toEqual([{ at: "~/.claude/CLAUDE.md" }]);
+    expect(sent("card.copyPath")).toEqual([{ path: "~/.claude/CLAUDE.md" }]);
     expect(sent("ui.copy")).toEqual([]);
   });
 
@@ -306,7 +306,7 @@ describe("a skill", () => {
 
     answer = "declined";
     await press("Save");
-    expect(asked).toEqual([{ method: "agents.moveSkill", args: { ids: ["d1"], to: "claude" } }]);
+    expect(asked).toEqual([{ method: "agents.moveSkill", args: { id: "d1", to: "claude" } }]);
     expect(button("Save")).toBeDefined();
 
     answer = "done";
@@ -322,7 +322,7 @@ describe("a skill", () => {
     expect(sent("agents.planSkill")).toEqual([{ name: "tidy", from: "codex", to: "global" }]);
     expect(button("Give it to all")).toBeUndefined();
     await press("Save");
-    expect(asked).toEqual([{ method: "agents.moveSkill", args: { ids: ["d1"], to: "global" } }]);
+    expect(asked).toEqual([{ method: "agents.moveSkill", args: { id: "d1", to: "global" } }]);
   });
 
   it("has no such link when it is already for everyone", async () => {
@@ -341,13 +341,13 @@ describe("a file changed outside Tisty", () => {
 
   it("says how many lines differ, compares them and shows the whole file", async () => {
     await started();
-    expect(sent("agents.getDiff")).toEqual([{ id: "d1", at: "~/.claude/CLAUDE.md" }]);
+    expect(sent("agents.getDiff")).toEqual([{ id: "d1", path: "~/.claude/CLAUDE.md" }]);
     expect(text()).toContain("Lines that differ: 2");
     expect(document.querySelector("pre")).toBeNull();
     await press("See the file");
     expect(document.querySelector("pre")?.textContent).toContain("+ three");
     await press("The whole file");
-    expect(sent("agents.getCopy")).toEqual([{ id: "d1", at: "~/.claude/CLAUDE.md" }]);
+    expect(sent("agents.getCopy")).toEqual([{ id: "d1", path: "~/.claude/CLAUDE.md" }]);
     expect(document.querySelector("pre")?.textContent).toBe("the whole file");
   });
 
@@ -358,7 +358,7 @@ describe("a file changed outside Tisty", () => {
     await started();
     await press(name);
     expect(asked).toEqual([
-      { method: "agents.keep", args: { id: "d1", at: "~/.claude/CLAUDE.md", keep: side } },
+      { method: "agents.keep", args: { id: "d1", path: "~/.claude/CLAUDE.md", keep: side } },
     ]);
   });
 
@@ -371,7 +371,10 @@ describe("a file changed outside Tisty", () => {
 
   it.each([
     ["goes to every assistant", { level: "global", places: [outside()] }],
-    ["is written in two places", { level: "claude", places: [outside(), place({ at: "~/b.md" })] }],
+    [
+      "is written in two places",
+      { level: "claude", places: [outside(), place({ path: "~/b.md" })] },
+    ],
   ])("does not bring in a long file when its document %s", async (_, over) => {
     more = true;
     shown = doc(over);
@@ -482,7 +485,7 @@ describe("the kept copies of a file", () => {
     await started();
     await press("See");
     await press(inRow(1, "See"));
-    expect(sent("agents.getCopy")).toEqual([{ id: "d1", at: "~/.claude/CLAUDE.md", copy: 2 }]);
+    expect(sent("agents.getCopy")).toEqual([{ id: "d1", path: "~/.claude/CLAUDE.md", copy: 2 }]);
     expect(document.querySelector("li pre")?.textContent).toBe("the whole file");
     await press(inRow(1, "See"));
     expect(document.querySelector("li pre")).toBeNull();
@@ -490,7 +493,7 @@ describe("the kept copies of a file", () => {
     expect(asked).toEqual([
       {
         method: "agents.keep",
-        args: { id: "d1", at: "~/.claude/CLAUDE.md", keep: "copy", copy: 1 },
+        args: { id: "d1", path: "~/.claude/CLAUDE.md", keep: "copy", copy: 1 },
       },
     ]);
   });
@@ -639,7 +642,7 @@ describe("what writes", () => {
   const rule = () =>
     doc({
       copyTo: ["codex"],
-      places: [outside(), place({ at: "~/.gemini/GEMINI.md", state: { kind: "unled" } })],
+      places: [outside(), place({ path: "~/.gemini/GEMINI.md", state: { kind: "unled" } })],
     });
 
   it.each([
@@ -692,7 +695,7 @@ describe("what writes", () => {
       button("Overwrite with Tisty").click();
       expect(bridge.callForYes).toHaveBeenCalledWith("agents.keep", {
         id: "d1",
-        at: "~/.claude/CLAUDE.md",
+        path: "~/.claude/CLAUDE.md",
         keep: "tisty",
       });
     });
@@ -924,12 +927,12 @@ describe("Escape and closing", () => {
 describe("the entry a hook came from", () => {
   const from = (state: HookLook["originals"][number]["state"]) => {
     shown = hookDoc();
-    const at = "~/.claude/settings.json";
-    hooked = hookLook({ state: "registered", originals: [{ agent: "claude-code", at, state }] });
+    const path = "~/.claude/settings.json";
+    hooked = hookLook({ state: "registered", originals: [{ agent: "claude-code", path, state }] });
   };
   const entry = (what: string) => ({
     method: "agents.setHookEntry",
-    args: { id: "d1", agent: "claude-code", at: "~/.claude/settings.json", do: what },
+    args: { id: "d1", agent: "claude-code", path: "~/.claude/settings.json", do: what },
   });
 
   it.each([
@@ -1067,7 +1070,7 @@ describe("the menu of a skill's folder", () => {
     const second = more()[1];
     second.getBoundingClientRect = () => ({ left: 300, bottom: 80 }) as DOMRect;
     await act(async () => second.click());
-    expect(sent("card.openMenu")).toEqual([{ at: shown?.places[1].at, x: 300, y: 84 }]);
+    expect(sent("card.openMenu")).toEqual([{ path: shown?.places[1].path, x: 300, y: 84 }]);
   });
 
   it("is not there with the folder off or a place not allowed", async () => {

@@ -73,7 +73,7 @@ describe("the page above the days", () => {
     await started();
     write("It rained");
     await vi.waitFor(() =>
-      expect(bridge.addEntry).toHaveBeenCalledWith({ type: "diary", text: "It rained" }),
+      expect(bridge.addEntry).toHaveBeenCalledWith({ kind: "diary", text: "It rained" }),
     );
     await vi.waitFor(() => expect(document.querySelector("textarea")?.value).toBe(""));
     expect(bridge.open).not.toHaveBeenCalled();
@@ -99,7 +99,7 @@ describe("the page above the days", () => {
     (document.querySelector(".stick") as HTMLButtonElement).click();
     write("Bread");
     await vi.waitFor(() =>
-      expect(bridge.addEntry).toHaveBeenCalledWith({ type: "diary", text: "Bread", note: true }),
+      expect(bridge.addEntry).toHaveBeenCalledWith({ kind: "diary", text: "Bread", note: true }),
     );
   });
 

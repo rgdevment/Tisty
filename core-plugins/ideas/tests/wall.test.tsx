@@ -553,7 +553,7 @@ describe("ideas an assistant marked", () => {
     expect(note("Milk").textContent).toContain("Already bought");
     expect(note("Milk").querySelector(".corner")?.getAttribute("title")).toContain("Robin");
     await press(button("Remove the mark", note("Milk")));
-    expect(asked("docs.unflag")[0]?.args).toMatchObject({ id: "sheet", text: "Milk" });
+    expect(asked("docs.unflag")[0]?.args).toMatchObject({ doc: "sheet", text: "Milk" });
     expect(document.querySelector(".bar")).toBeNull();
   });
 

@@ -41,7 +41,7 @@ fn all_grants_every_offered_permission_and_declares_the_withheld_too() {
     let (a, b, c) = (
         perm("store.own", true),
         perm("tasks.write", false),
-        perm("sync.round", false),
+        perm("sync.run", false),
     );
     let admission = loose(&[&a, &b, &c]);
     assert_eq!(admission.withheld().len(), 1);
@@ -51,7 +51,7 @@ fn all_grants_every_offered_permission_and_declares_the_withheld_too() {
     assert_eq!(ids(&record.granted), ["store.own", "tasks.write"]);
     assert_eq!(
         ids(&record.declared),
-        ["store.own", "tasks.write", "sync.round"]
+        ["store.own", "tasks.write", "sync.run"]
     );
 }
 
@@ -77,10 +77,10 @@ fn dont_install_returns_nothing() {
 
 #[test]
 fn a_risky_permission_chosen_without_the_warning_is_refused() {
-    let (a, b) = (perm("store.own", true), perm("sync.round", true));
+    let (a, b) = (perm("store.own", true), perm("sync.run", true));
     assert_eq!(
         choose(&listed_with(&[&a, &b]), Path::All, false, &[]),
-        Err(Refusal::WarningUnread("sync.round".to_owned()))
+        Err(Refusal::WarningUnread("sync.run".to_owned()))
     );
 }
 
@@ -96,11 +96,11 @@ fn a_critical_permission_chosen_without_the_warning_is_refused() {
 
 #[test]
 fn a_risky_permission_installs_once_the_warning_is_read() {
-    let a = perm("sync.round", true);
+    let a = perm("sync.run", true);
     let record = choose(&listed_with(&[&a]), Path::All, true, &[])
         .unwrap()
         .unwrap();
-    assert_eq!(ids(&record.granted), ["sync.round"]);
+    assert_eq!(ids(&record.granted), ["sync.run"]);
 }
 
 #[test]
@@ -115,7 +115,7 @@ fn medium_and_minimal_permissions_need_no_warning() {
 
 #[test]
 fn required_only_with_just_a_risky_optional_needs_no_warning() {
-    let (a, b) = (perm("store.own", true), perm("sync.round", false));
+    let (a, b) = (perm("store.own", true), perm("sync.run", false));
     let record = choose(&listed_with(&[&a, &b]), Path::RequiredOnly, false, &[])
         .unwrap()
         .unwrap();
@@ -227,7 +227,7 @@ fn a_fresh_install_keeps_what_the_manifest_states() {
 
 #[test]
 fn a_withheld_permission_keeps_its_why_too() {
-    let (a, b) = (perm("store.own", true), perm("sync.round", false));
+    let (a, b) = (perm("store.own", true), perm("sync.run", false));
     let admission = loose(&[&a, &b]);
     assert_eq!(admission.withheld().len(), 1);
 
@@ -241,7 +241,7 @@ fn a_withheld_permission_keeps_its_why_too() {
 fn each_risky_permission_taken_is_accepted_on_its_own() {
     let admission = listed_with(&[
         &perm("store.own", true),
-        &perm("sync.round", false),
+        &perm("sync.run", false),
         &perm("share.provider", false),
     ]);
     let risky: Vec<Grant> = admission

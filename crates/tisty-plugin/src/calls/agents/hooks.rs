@@ -404,7 +404,7 @@ pub struct HookPlace {
     #[cfg_attr(feature = "contract", schemars(description = "Its name."))]
     pub name: String,
     #[cfg_attr(feature = "contract", schemars(description = "The file, from ~."))]
-    pub at: String,
+    pub path: String,
     #[cfg_attr(feature = "contract", schemars(description = "How it stands."))]
     pub state: HookPlaceState,
     #[cfg_attr(
@@ -557,7 +557,7 @@ pub struct HookEntry {
     )]
     pub agent: String,
     #[cfg_attr(feature = "contract", schemars(description = "The file, from ~."))]
-    pub at: String,
+    pub path: String,
     #[cfg_attr(feature = "contract", schemars(description = "How it stands."))]
     pub state: HookEntryState,
 }

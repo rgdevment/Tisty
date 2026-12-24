@@ -507,8 +507,6 @@ export interface Near {
 
 /** The links between what the plugin reaches. */
 export interface Network {
-  /** What Tisty guesses goes together. */
-  readonly alike: readonly Guess[];
   /**
    * The links, each as numbers. The first three are the places in nodes of what links and of what
    * is linked, and the kind, which is 0 for a citation, 1 for a mention, 2 for what holds what, 3
@@ -518,6 +516,8 @@ export interface Network {
   readonly edges: readonly (readonly [number, number, number, ...number[]])[];
   /** The folders and the lists the nodes are in. */
   readonly groups: readonly LinkGroup[];
+  /** What Tisty guesses goes together. */
+  readonly guessed: readonly Guess[];
   /** How much did not fit, or null when all did. */
   readonly leftOut: LeftOut | null;
   /** The place in nodes of the one to start beside, or null. */

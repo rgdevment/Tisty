@@ -96,7 +96,7 @@ export function keeper(
       await flush();
       if (waiting.length > 0 || !doc?.print) throw new Refused("changed");
       const made = await call<Move["value"]>("docs.moveEntry", {
-        id,
+        doc: id,
         heading,
         text,
         print: doc.print,

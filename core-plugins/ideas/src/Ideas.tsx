@@ -149,7 +149,7 @@ export default function Ideas({ sheet, turn, words, language, readsTasks }: Prop
 
   const unmark = async (gone: readonly Note[]) => {
     for (const { heading, text } of gone)
-      await call("docs.unflag", { id, heading, text }).catch(unlessGone);
+      await call("docs.unflag", { doc: id, heading, text }).catch(unlessGone);
     await keep.current?.look();
   };
   const dropMarked = async (gone: readonly Note[], among?: Among) => {

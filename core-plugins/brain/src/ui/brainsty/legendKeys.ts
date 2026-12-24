@@ -93,7 +93,7 @@ export function legendOf(network: Network, groups: readonly Group[], palette: Pa
     return { tie, color: look.color, size: look.size, dashed: look.gap > 0 };
   });
 
-  const alike = network.alike.length
+  const alike = network.guessed.length
     ? { color: rgba(palette.hues.amber, alphaOf(1)), size: WIDTH }
     : null;
 

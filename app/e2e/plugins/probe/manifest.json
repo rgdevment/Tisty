@@ -21,7 +21,7 @@
     { "id": "docs.read", "required": false, "why": "Check what it reads of documents." },
     { "id": "blocks.write", "required": false, "why": "Check that a block writes its own fence." },
     { "id": "share.provider", "required": false, "why": "Check that it can offer another way to share." },
-    { "id": "network", "required": false, "hosts": ["probe.example.com"], "why": "Check that a request reaches its one host." }
+    { "id": "network.fetch", "required": false, "hosts": ["probe.example.com"], "why": "Check that a request reaches its one host." }
   ],
   "contributes": {
     "commands": [{ "id": "count-docs", "title": "Count documents" }],

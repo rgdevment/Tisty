@@ -136,8 +136,8 @@ pub struct CommandRun {
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CaptureKeep {
-    #[schemars(description = "The id of the mode, as the manifest names it.")]
-    pub mode: String,
+    #[schemars(description = "The id of the mode, as captures names it in the manifest.")]
+    pub capture: String,
     #[schemars(description = "What the person wrote.")]
     pub text: String,
 }
@@ -280,7 +280,7 @@ impl Described for CaptureKeep {
     fn examples() -> Vec<Example<()>> {
         vec![Example {
             name: "A few words",
-            args: json!({ "mode": "stop", "text": "The 210 no longer passes by the school." }),
+            args: json!({ "capture": "stop", "text": "The 210 no longer passes by the school." }),
             value: (),
         }]
     }

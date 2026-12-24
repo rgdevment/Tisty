@@ -262,7 +262,7 @@ pub struct Network {
         feature = "contract",
         schemars(description = "What Tisty guesses goes together.")
     )]
-    pub alike: Vec<Guess>,
+    pub guessed: Vec<Guess>,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "The folders and the lists the nodes are in.")

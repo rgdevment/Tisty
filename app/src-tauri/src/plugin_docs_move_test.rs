@@ -66,7 +66,7 @@ impl Room {
     fn asked(&self, sheet: &Doc, entry: &str, kind: &str, to: Option<String>) -> Value {
         let print = tisty_core::docs::print_of_text(&self.body(sheet));
         let mut args = json!({
-            "id": sheet.file,
+            "doc": sheet.file,
             "heading": entry,
             "print": print,
             "kind": kind,
@@ -245,7 +245,7 @@ fn an_idea_moved_to_the_diary_arrives_today_with_its_day_and_colour() {
 #[test]
 fn an_official_that_does_not_show_the_ideas_is_told_as_any_other_plugin() {
     let mut who = shower();
-    who.granted.retain(|one| one.id != "ui.sheets.others");
+    who.granted.retain(|one| one.id != "ui.sheets-others");
     for kind in ["task", "doc", "diary"] {
         let room = seated();
         let sheet = room.sheet(SHEET);
@@ -472,7 +472,7 @@ fn two_different_ideas_under_one_heading_move_nothing() {
 
 fn moved_by_words(room: &Room, sheet: &Doc, text: Value) -> Result<Value, Refused> {
     let args = json!({
-        "id": sheet.file,
+        "doc": sheet.file,
         "heading": SECOND,
         "text": text,
         "print": tisty_core::docs::print_of_text(&room.body(sheet)),
@@ -772,7 +772,7 @@ fn an_idea_that_arrived_but_could_not_leave_is_told_and_announced() {
             false
         };
         let args = json!({
-            "id": sheet.file,
+            "doc": sheet.file,
             "heading": SECOND,
             "print": tisty_core::docs::print_of_text(SHEET),
             "kind": "doc",

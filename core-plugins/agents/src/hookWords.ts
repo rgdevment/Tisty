@@ -109,7 +109,7 @@ const ORIGINAL_WORD: Readonly<Record<HookEntry["state"], Word | null>> = {
   link: "agentHookOriginalLinked",
 };
 
-export const originalSaid = ({ agent, at, state }: HookEntry): string | null => {
+export const originalSaid = ({ agent, path, state }: HookEntry): string | null => {
   const word = ORIGINAL_WORD[state];
-  return word ? fill(word, hookAgentNamed(agent), at) : null;
+  return word ? fill(word, hookAgentNamed(agent), path) : null;
 };

@@ -14,7 +14,7 @@ fn new_skill(name: &str, about: &str, to: &str) -> Value {
 }
 
 fn moved(file: &str, to: &str) -> Value {
-    json!({ "ids": [file], "to": to })
+    json!({ "id": file, "to": to })
 }
 
 fn brought() -> Room {
@@ -388,18 +388,15 @@ fn a_move_to_the_level_a_skill_already_has_is_settled() {
 }
 
 #[test]
-fn a_move_takes_exactly_one_document_in_a_list() {
+fn a_move_takes_exactly_one_document() {
     let (room, one, two) = shared_skill();
-    let lab = lab("move-ids", room);
+    let lab = lab("move-id", room);
 
-    for ids in [json!([]), json!([one, two]), json!(one), json!([1])] {
+    for id in [json!([]), json!([one, two]), json!([one]), json!(1)] {
         assert_eq!(
-            lab.asks(
-                Method::AgentsMoveSkill,
-                json!({ "ids": ids, "to": "claude" })
-            ),
+            lab.asks(Method::AgentsMoveSkill, json!({ "id": id, "to": "claude" })),
             Err(Refused::Invalid),
-            "{ids}"
+            "{id}"
         );
     }
 }

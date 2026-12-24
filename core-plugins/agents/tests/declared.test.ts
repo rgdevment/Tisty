@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { TreeRow } from "tisty-api";
 import { beforeEach, describe, expect, it } from "vitest";
 import { adopt } from "../src/locales";
-import type { TreeRow } from "../src/provisional";
 import { hookState, treeOf } from "../src/rows";
 import { docCard, folder, hook, hookLook, meter, row, state } from "./made";
 
@@ -32,16 +32,18 @@ const full = () =>
   });
 
 const every = (rows: readonly TreeRow[]): TreeRow[] =>
-  rows.flatMap((one) => [one, ...("rows" in one ? every(one.rows) : [])]);
+  rows.flatMap((one) => [one, ...(one.rows ? every(one.rows) : [])]);
 
 beforeEach(() => adopt("en"));
 
 describe("what the manifest declares", () => {
   it("covers every section, action, state and note a row may name", () => {
     const rows = every(full());
-    const sections = rows.flatMap((one) => ("section" in one ? [one.section] : []));
-    const actions = rows.flatMap((one) => ("section" in one && one.add ? [one.add.action] : []));
-    const notes = rows.flatMap((one) => ("doc" in one && one.note ? [one.note.id] : []));
+    const sections = rows.flatMap((one) => (one.kind === "section" ? [one.id] : []));
+    const actions = rows.flatMap((one) =>
+      one.kind === "section" && one.add ? [one.add.action] : [],
+    );
+    const notes = rows.flatMap((one) => (one.kind === "doc" && one.note ? [one.note.id] : []));
     expect([...new Set(sections)].sort()).toEqual(ids(tree.sections).sort());
     expect([...new Set(actions)].sort()).toEqual(ids(tree.actions).sort());
     expect([...new Set(notes)].sort()).toEqual(ids(tree.notes).sort());

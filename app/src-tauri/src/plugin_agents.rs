@@ -10,7 +10,7 @@ use tisty_plugin::calls::agents::cards::AgentDoc;
 use tisty_plugin::calls::agents::meters::AgentsMeters;
 use tisty_plugin::calls::agents::rows::{AgentWhom, AgentsReaders, AgentsWaiting};
 use tisty_plugin::calls::agents::{
-    AgentsCheck, AgentsGet, AgentsGetMeters, AgentsList, AgentsListReaders, AgentsListWaiting,
+    AgentsCheck, AgentsGet, AgentsGetMeters, AgentsGetReaders, AgentsGetWaiting, AgentsList,
     AgentsOpenImport, AgentsPlanSkill,
 };
 use tisty_plugin::calls::{Fault, Listed, read};
@@ -48,8 +48,8 @@ pub const fn answers(method: Method) -> bool {
             method,
             Method::AgentsCheck
                 | Method::AgentsList
-                | Method::AgentsListWaiting
-                | Method::AgentsListReaders
+                | Method::AgentsGetWaiting
+                | Method::AgentsGetReaders
                 | Method::AgentsPlanSkill
                 | Method::AgentsGetMeters
                 | Method::AgentsGet
@@ -126,8 +126,8 @@ fn answered(
             let only = only.0.map(|all| all.into_iter().collect());
             json(&Listed::whole(told::rows(&rows(session, record, only))?))?
         }
-        Method::AgentsListWaiting => {
-            let AgentsListWaiting {} = read(args)?;
+        Method::AgentsGetWaiting => {
+            let AgentsGetWaiting {} = read(args)?;
             let session = held(session);
             json(&AgentsWaiting {
                 files: agents_takeable::takeable(&session, homes, here)
@@ -138,8 +138,8 @@ fn answered(
                     .collect(),
             })?
         }
-        Method::AgentsListReaders => {
-            let AgentsListReaders {} = read(args)?;
+        Method::AgentsGetReaders => {
+            let AgentsGetReaders {} = read(args)?;
             let named = Named::of(&rows(session, record, None));
             let session = held(session);
             let mut readers = agents_readers::readers_said(&session, homes, here);

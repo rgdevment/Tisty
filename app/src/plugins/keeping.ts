@@ -19,7 +19,7 @@ const keyOf = (prefix: string, parts: string[]): string => prefix + parts.map(ca
 const known = (key: string): key is Word => t(key as Word) !== key;
 
 export const canOf = (id: string): string => {
-  const key = keyOf("pluginCan", id.split("."));
+  const key = keyOf("pluginCan", id.split(/[.-]/));
   return known(key) ? t(key) : id;
 };
 
@@ -87,7 +87,8 @@ export const mustPick = (asked: Asked): boolean =>
   asked.chosen !== null && asked.reach !== "everything";
 
 export const mayLeave = (asked: readonly Asked[]): boolean =>
-  asked.some((one) => one.id === "ui.sheets.others") && asked.some((one) => one.id === "network");
+  asked.some((one) => one.id === "ui.sheets-others") &&
+  asked.some((one) => one.id === "network.fetch");
 
 const suggested = (asked: Asked): string | undefined => {
   const reach = asked.reach;

@@ -1,6 +1,6 @@
 import { act, cleanup, render } from "@testing-library/react";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 
 interface Made {
   id: string;
@@ -148,7 +148,7 @@ describe("the page of a plugin that says it sleeps", () => {
     const contributes: OpenPlugin["contributes"] = {
       commands: [{ id: "run", title: "Run" }],
       views: [],
-      bars: [{ id: "b", title: "Bar", where: "tasks", command: "run" }],
+      bars: [{ id: "b", title: "Bar", where: "task", command: "run" }],
       blocks: [],
     };
     const granted = ["ui.commands", "ui.bars"];
@@ -156,7 +156,7 @@ describe("the page of a plugin that says it sleeps", () => {
 
     act(() =>
       withBars(
-        "tasks",
+        "task",
         "t1",
         {},
         () => {},

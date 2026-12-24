@@ -248,8 +248,6 @@ export type AgentOf =
 export interface AgentPlace {
   /** The id of the assistant. */
   readonly agent: string;
-  /** The file, from ~. */
-  readonly at: string;
   /** How many bytes it holds, or null when there is none. */
   readonly bytes: number | null;
   /** When the file last changed, or null when that is not known. */
@@ -264,6 +262,8 @@ export interface AgentPlace {
   readonly heldBy: readonly string[];
   /** Its name. */
   readonly name: string;
+  /** The file, from ~. */
+  readonly path: string;
   /** The names of the assistants that read it. */
   readonly readers: readonly string[];
   /** How many documents make up the file. */
@@ -557,7 +557,7 @@ export interface HookEntry {
   /** The id of the assistant. */
   readonly agent: string;
   /** The file, from ~. */
-  readonly at: string;
+  readonly path: string;
   /** How it stands. */
   readonly state: HookEntryState;
 }
@@ -769,10 +769,10 @@ export interface HookMeter {
 export interface HookPlace {
   /** The id of the assistant. */
   readonly agent: string;
-  /** The file, from ~. */
-  readonly at: string;
   /** Its name. */
   readonly name: string;
+  /** The file, from ~. */
+  readonly path: string;
   /** The command Tisty looked for when the assistant is not installed, or null otherwise. */
   readonly sought: string | null;
   /** How it stands. */
@@ -1336,19 +1336,19 @@ export interface AgentsGetArgs {
 }
 
 export interface AgentsGetCopyArgs {
-  /** The file, as agents.get tells it, from ~. */
-  readonly at: string;
   /** The id of the document, as agents.list or agents.listHooks gives it. */
   readonly id: string;
+  /** The file, as agents.get tells it, from ~. */
+  readonly path: string;
   /** The number of a copy kept of it, as agents.get tells it. Left out, the file as it is now. */
   readonly copy?: number;
 }
 
 export interface AgentsGetDiffArgs {
-  /** The file, as agents.get tells it, from ~. */
-  readonly at: string;
   /** The id of the document, as agents.list or agents.listHooks gives it. */
   readonly id: string;
+  /** The file, as agents.get tells it, from ~. */
+  readonly path: string;
 }
 
 export interface AgentsGetHookArgs {
@@ -1363,13 +1363,17 @@ export interface AgentsGetHookArgs {
 
 export type AgentsGetMetersArgs = Record<string, never>;
 
+export type AgentsGetReadersArgs = Record<string, never>;
+
+export type AgentsGetWaitingArgs = Record<string, never>;
+
 export interface AgentsKeepArgs {
-  /** The file, as agents.get tells it, from ~. */
-  readonly at: string;
   /** The id of the document, as agents.list or agents.listHooks gives it. */
   readonly id: string;
   /** Which side stays. */
   readonly keep: AgentKeep;
+  /** The file, as agents.get tells it, from ~. */
+  readonly path: string;
   /**
    * The number of the copy, as agents.get tells it. Only to put one back, and then it is needed.
    */
@@ -1386,18 +1390,14 @@ export interface AgentsListHooksArgs {
   readonly kind: HookKind;
 }
 
-export type AgentsListReadersArgs = Record<string, never>;
-
 export interface AgentsListSessionsArgs {
   /** The id of the task. */
   readonly task: string;
 }
 
-export type AgentsListWaitingArgs = Record<string, never>;
-
 export interface AgentsMoveSkillArgs {
   /** The id of one document of the skill. One skill for each call. */
-  readonly ids: readonly [string];
+  readonly id: string;
   /** Whom it is for from now on. */
   readonly to: AgentWhom;
 }
@@ -1445,12 +1445,12 @@ export interface AgentsSetHookArgs {
 export interface AgentsSetHookEntryArgs {
   /** The id of the assistant, as agents.getHook tells it. */
   readonly agent: string;
-  /** The file, as agents.getHook tells it. */
-  readonly at: string;
   /** What to do with the entry. */
   readonly do: HookEntryDo;
   /** The id of the document of the hook. */
   readonly id: string;
+  /** The file, as agents.getHook tells it. */
+  readonly path: string;
 }
 
 export interface BlockChangedArgs {
@@ -1513,8 +1513,8 @@ export interface BlockUpdateArgs {
 }
 
 export interface CaptureKeepArgs {
-  /** The id of the mode, as the manifest names it. */
-  readonly mode: string;
+  /** The id of the mode, as captures names it in the manifest. */
+  readonly capture: string;
   /** What the person wrote. */
   readonly text: string;
 }
@@ -1535,13 +1535,13 @@ export interface CardChangedArgs {
 }
 
 export interface CardCopyPathArgs {
-  /** The place of the document whose path is copied, as agents.get tells it in at. */
-  readonly at: string;
+  /** The place of the document whose path is copied, as agents.get tells it in path. */
+  readonly path: string;
 }
 
 export interface CardOpenMenuArgs {
-  /** The place of the document the menu is of, as agents.get tells it in at. */
-  readonly at: string;
+  /** The place of the document the menu is of, as agents.get tells it in path. */
+  readonly path: string;
   /** How far from the left of the page it opens, in pixels, such as where the button pressed is. */
   readonly x: number;
   /** How far from the top of the page it opens, in pixels. */
@@ -1579,10 +1579,10 @@ export interface CommandRunArgs {
 }
 
 export interface DocsAddEntryArgs {
+  /** The type that takes the entry, such as diary or ideas. */
+  readonly kind: string;
   /** What the entry says. */
   readonly text: string;
-  /** The type that takes the entry, such as diary or ideas. */
-  readonly type: string;
   /**
    * In a type written by days, whether it is a short note stuck beside the day and not words of the
    * day.
@@ -1631,10 +1631,10 @@ export interface DocsListBlocksArgs {
 export type DocsListFoldersArgs = Record<string, never>;
 
 export interface DocsMoveEntryArgs {
+  /** The id of the document the entry is on, as docs.list gives it. */
+  readonly doc: string;
   /** The heading of the entry, as the document writes it. */
   readonly heading: string;
-  /** The id of the document the entry is on, as docs.list gives it. */
-  readonly id: string;
   /** What it becomes. */
   readonly kind: EntryGoes;
   /**
@@ -1664,10 +1664,10 @@ export interface DocsSearchArgs {
 }
 
 export interface DocsUnflagArgs {
+  /** The id of the document, as docs.list gives it. */
+  readonly doc: string;
   /** The heading of the idea, as ideasFlagged gives it. */
   readonly heading: string;
-  /** The id of the document, as docs.list gives it. */
-  readonly id: string;
   /** What the idea says, as ideasFlagged gives it. */
   readonly text: string;
 }
@@ -2592,8 +2592,6 @@ export interface Near {
 
 /** The links between what the plugin reaches. */
 export interface Network {
-  /** What Tisty guesses goes together. */
-  readonly alike: readonly Guess[];
   /**
    * The links, each as numbers. The first three are the places in nodes of what links and of what
    * is linked, and the kind, which is 0 for a citation, 1 for a mention, 2 for what holds what, 3
@@ -2603,6 +2601,8 @@ export interface Network {
   readonly edges: readonly (readonly [number, number, number, ...number[]])[];
   /** The folders and the lists the nodes are in. */
   readonly groups: readonly LinkGroup[];
+  /** What Tisty guesses goes together. */
+  readonly guessed: readonly Guess[];
   /** How much did not fit, or null when all did. */
   readonly leftOut: LeftOut | null;
   /** The place in nodes of the one to start beside, or null. */
@@ -3085,7 +3085,7 @@ export interface TistyMethods {
    * empty until the person says yes to Agents on this computer. Permission `agents.read` (medium).
    * Since 1.0.
    */
-  "agents.listReaders": { args: AgentsListReadersArgs; value: AgentsReaders };
+  "agents.getReaders": { args: AgentsGetReadersArgs; value: AgentsReaders };
   /**
    * Tells which assistants worked on a task. The task has to be one tasks.read reaches. Permission
    * `agents.sessions` (medium) and `tasks.read` (minimal). Since 1.0.
@@ -3096,7 +3096,7 @@ export interface TistyMethods {
    * It names the files and says nothing of what they hold. To bring any, agents.openImport.
    * Permission `agents.read` (medium). Since 1.0.
    */
-  "agents.listWaiting": { args: AgentsListWaitingArgs; value: AgentsWaiting };
+  "agents.getWaiting": { args: AgentsGetWaitingArgs; value: AgentsWaiting };
   /**
    * Asks the person to change whom a skill is for. All its files move at once, or none. The copies
    * in the folders it leaves stay there, and so does a file already in its new place with other
@@ -3350,8 +3350,8 @@ export interface TistyMethods {
   "card.resize": { args: CardResizeArgs; value: null };
   /**
    * Sends a request to a host the person approved. Tisty sends it, since a frame reaches nothing by
-   * itself. A redirect is followed only to another approved host. Permission `network` (risky).
-   * Since 1.0.
+   * itself. A redirect is followed only to another approved host. Permission `network.fetch`
+   * (risky). Since 1.0.
    */
   "network.fetch": { args: NetworkFetchArgs; value: Fetched };
   /**
@@ -3400,13 +3400,13 @@ export interface TistyMethods {
    * sheet that draws the document itself has it. Say it at each change, before its docs.update, and
    * null once nothing is left. If the page goes before that write lands, Tisty makes it, under the
    * same rules; refused, the words wait for the person. Permission `ui.sheets` (medium) or
-   * `ui.sheets.others` (risky). Since 1.0.
+   * `ui.sheets-others` (risky). Since 1.0.
    */
   "sheet.hold": { args: SheetHoldArgs; value: null };
   /**
    * Makes the sheet as tall as what it draws. Only a sheet laid out by days has it. Past the limits
    * it stays at them, and one that keeps growing by itself is held where it got to. Tisty opens it
-   * at that height the next time. Permission `ui.sheets` (medium) or `ui.sheets.others` (risky).
+   * at that height the next time. Permission `ui.sheets` (medium) or `ui.sheets-others` (risky).
    * Since 1.0.
    */
   "sheet.resize": { args: SheetResizeArgs; value: null };
@@ -3433,13 +3433,13 @@ export interface TistyMethods {
   "store.list": { args: StoreListArgs; value: ListOfKey };
   /**
    * Tells how this computer syncs and when it last did. It never tells where, with whom or under
-   * which account. Permission `sync.status` (medium). Since 1.0.
+   * which account. Permission `sync.read` (medium). Since 1.0.
    */
   "sync.check": { args: SyncCheckArgs; value: SyncState };
   /**
    * Sets out a round of sync, both ways, as one of Tisty's own. Only while a command of the plugin
    * runs or its view is in front, and only when Tisty itself would sync. One held back or with
-   * nothing to sync through does not count for the day. Permission `sync.round` (risky). Since 1.0.
+   * nothing to sync through does not count for the day. Permission `sync.run` (risky). Since 1.0.
    */
   "sync.run": { args: SyncRunArgs; value: RoundRun };
   /**
@@ -3636,7 +3636,7 @@ export interface PluginMethods {
   /**
    * Tells a sheet to look at its document again. It comes when any of these changes, and with the
    * same ones when the document says something else: read it then with docs.get. The first ones
-   * come in the hello of the page, as sheet. Permission `ui.sheets` (medium) or `ui.sheets.others`
+   * come in the hello of the page, as sheet. Permission `ui.sheets` (medium) or `ui.sheets-others`
    * (risky). Since 1.0.
    */
   "sheet.changed": { args: SheetChangedArgs; value: null };
@@ -3648,12 +3648,12 @@ export interface PluginMethods {
 // "block" is the header of the window of its blocks, which Tisty draws: up to three buttons, the last one the main one.
 export type BarPlace = "doc" | "task" | "folder" | "list" | "view" | "block";
 
-// What must hold for an option to show; Tisty judges it and the plugin is not asked. `types` are "doc", "diary", "ideas"
+// What must hold for an option to show; Tisty judges it and the plugin is not asked. `kinds` are "doc", "diary", "ideas"
 // or the plugin's own, and with `locked` goes only on a document. `archived` goes on a document, a folder or a list.
 // A locked or archived document is read only with docs.locked, and a private one, as the diary is at first, only with
 // docs.private: without it, an option for them never shows.
 export interface BarWhen {
-  readonly types?: readonly string[];
+  readonly kinds?: readonly string[];
   readonly locked?: boolean;
   readonly archived?: boolean;
 }
@@ -3737,7 +3737,7 @@ export interface PluginCapture {
 }
 
 // The page that shows the documents of a type: one the plugin declares, under ui.sheets, or one it does not, under the
-// risky ui.sheets.others, which a loose package may not hold. Each kind is asked for by a permission of its own. With
+// risky ui.sheets-others, which a loose package may not hold. Each kind is asked for by a permission of its own. With
 // "own" the page draws the document; with "days", for a type written by days, Tisty draws them and the page sits above
 // them and says its height with `sheet.resize`. Tisty always draws who shows it and a way out to the document as any other,
 // and opens it so when the plugin may not read it, or write it where the type is not its own.
@@ -3880,7 +3880,7 @@ export interface PluginPermission {
   readonly event?: "tasks" | "docs" | "links" | "sync";
   // The one type of document `docs.private` reads or `ui.sheets` shows, `diary` or a plugin's `id/name`. Required there.
   // `diary` with `docs.write` writes in the diary, and in nothing else.
-  readonly type?: string;
+  readonly kind?: string;
 }
 
 // A production library the package carries: each one in its lockfile, never a devDependency.
@@ -4750,38 +4750,37 @@ export interface TreeNote {
 }
 
 /**
- * A row of the sidebar, drawn by Tisty: a section, a folder, a name over some documents, a
+ * A row of the sidebar, drawn by Tisty: a section, a folder, a group of documents under a name, a
  * document, or one Tisty draws by itself.
  */
 export type TreeRow =
   | {
+      /** The id of a section of the tree in the manifest, once in each place. */
+      readonly id: string;
+      readonly kind: "section";
       /** What it holds. */
       readonly rows: readonly TreeRow[];
-      /** The id of a section of the tree in the manifest, once in each place. */
-      readonly section: string;
       /** The + beside it. */
       readonly add?: TreeAdd;
-      readonly folder?: never;
       readonly name?: never;
-      readonly doc?: never;
       readonly note?: never;
       readonly state?: never;
-      readonly tisty?: never;
+      readonly row?: never;
     }
   | {
       /** The id of a folder under the root, once in the whole tree. */
-      readonly folder: string;
+      readonly id: string;
+      readonly kind: "folder";
       /** What it holds. Whatever else is in it goes after, drawn as Tisty would. */
       readonly rows: readonly TreeRow[];
       readonly add?: never;
-      readonly section?: never;
       readonly name?: never;
-      readonly doc?: never;
       readonly note?: never;
       readonly state?: never;
-      readonly tisty?: never;
+      readonly row?: never;
     }
   | {
+      readonly kind: "group";
       /**
        * The name of an agent or a skill, on one line. Over the files of one skill it folds, as a
        * skill does.
@@ -4790,19 +4789,18 @@ export type TreeRow =
       /** What goes under it. */
       readonly rows: readonly TreeRow[];
       readonly add?: never;
-      readonly section?: never;
-      readonly folder?: never;
-      readonly doc?: never;
+      readonly id?: never;
       readonly note?: never;
       readonly state?: never;
-      readonly tisty?: never;
+      readonly row?: never;
     }
   | {
       /**
        * The id of a document under the root, once in the whole tree. Its name, its menu and what
        * opens it are Tisty's.
        */
-      readonly doc: string;
+      readonly id: string;
+      readonly kind: "doc";
       /** The few words at its right. */
       readonly note?: TreeNote;
       /**
@@ -4812,20 +4810,17 @@ export type TreeRow =
       readonly state?: string;
       readonly add?: never;
       readonly rows?: never;
-      readonly section?: never;
-      readonly folder?: never;
       readonly name?: never;
-      readonly tisty?: never;
+      readonly row?: never;
     }
   | {
+      readonly kind: "tisty";
       /** Which one, once in each place. */
-      readonly tisty: TistyRow;
+      readonly row: TistyRow;
       readonly add?: never;
+      readonly id?: never;
       readonly rows?: never;
-      readonly section?: never;
-      readonly folder?: never;
       readonly name?: never;
-      readonly doc?: never;
       readonly note?: never;
       readonly state?: never;
     };

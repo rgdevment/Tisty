@@ -44,14 +44,14 @@ fn over(id: &str, class: Class, provenance: Provenance) -> Refusal {
 #[test]
 fn a_loose_plugin_with_medium_permissions_is_offered_all_of_them() {
     let admission = admitted(
-        &[one("tasks.write", true), one("sync.status", false)],
+        &[one("tasks.write", true), one("sync.read", false)],
         Provenance::Loose,
     )
     .unwrap();
 
     assert_eq!(admission.provenance(), Provenance::Loose);
     assert_eq!(ids(admission.required()), ["tasks.write"]);
-    assert_eq!(ids(admission.optional()), ["sync.status"]);
+    assert_eq!(ids(admission.optional()), ["sync.read"]);
     assert!(admission.withheld().is_empty());
     assert_eq!(admission.manifest().id, "kanban-board");
 }
@@ -59,30 +59,30 @@ fn a_loose_plugin_with_medium_permissions_is_offered_all_of_them() {
 #[test]
 fn a_loose_plugin_requiring_a_risky_permission_is_over_the_ceiling() {
     assert_eq!(
-        admitted(&[one("sync.round", true)], Provenance::Loose),
-        Err(over("sync.round", Class::Risky, Provenance::Loose))
+        admitted(&[one("sync.run", true)], Provenance::Loose),
+        Err(over("sync.run", Class::Risky, Provenance::Loose))
     );
 }
 
 #[test]
 fn an_optional_risky_permission_is_withheld_and_the_plugin_installs() {
     let admission = admitted(
-        &[one("store.own", true), one("sync.round", false)],
+        &[one("store.own", true), one("sync.run", false)],
         Provenance::Loose,
     )
     .unwrap();
 
-    assert_eq!(ids(admission.withheld().iter()), ["sync.round"]);
+    assert_eq!(ids(admission.withheld().iter()), ["sync.run"]);
     assert_eq!(ids(admission.required()), ["store.own"]);
     assert_eq!(ids(admission.optional()), Vec::<&str>::new());
 }
 
 #[test]
 fn a_listed_plugin_may_require_risky_but_not_critical() {
-    let admission = admitted(&[one("sync.round", true)], Provenance::Listed).unwrap();
+    let admission = admitted(&[one("sync.run", true)], Provenance::Listed).unwrap();
 
     assert_eq!(admission.provenance(), Provenance::Listed);
-    assert_eq!(ids(admission.required()), ["sync.round"]);
+    assert_eq!(ids(admission.required()), ["sync.run"]);
     assert_eq!(
         admitted(&[one("platform.wsl", true)], Provenance::Listed),
         Err(over("platform.wsl", Class::Critical, Provenance::Listed))

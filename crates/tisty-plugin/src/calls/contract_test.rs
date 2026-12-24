@@ -31,9 +31,9 @@ const EITHER: &[(&str, &[&str])] = &[
         "linked.check",
         &["linked.read", "linked.write", "linked.resolve"],
     ),
-    ("sheet.changed", &["ui.sheets.others"]),
-    ("sheet.hold", &["ui.sheets.others"]),
-    ("sheet.resize", &["ui.sheets.others"]),
+    ("sheet.changed", &["ui.sheets-others"]),
+    ("sheet.hold", &["ui.sheets-others"]),
+    ("sheet.resize", &["ui.sheets-others"]),
 ];
 
 const FAKE_TEXT: Text = Text {
@@ -521,8 +521,8 @@ fn every_param_has_a_description_and_the_required_ones_come_first() {
         "agents.addLead",
         "agents.check",
         "agents.getMeters",
-        "agents.listReaders",
-        "agents.listWaiting",
+        "agents.getReaders",
+        "agents.getWaiting",
         "agents.openImport",
         "block.get",
         "docs.listFolders",
@@ -816,7 +816,7 @@ fn asking_for_a_permission_takes_none_and_says_what_still_lacks() {
 fn the_contract_publishes_the_limits_the_window_reads() {
     assert_eq!(
         document()["x-tisty-limits"],
-        json!({"messageCharacters": 1_000_000, "messagesPerSecond": 200, "callsAtOnce": 32})
+        json!({"messageCharacters": 1_000_000, "messagesASecond": 200, "callsAtOnce": 32})
     );
 }
 

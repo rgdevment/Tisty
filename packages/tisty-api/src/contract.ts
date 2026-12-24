@@ -28,12 +28,12 @@ import type {
   AgentsGetDiffArgs,
   AgentsGetHookArgs,
   AgentsGetMetersArgs,
+  AgentsGetReadersArgs,
+  AgentsGetWaitingArgs,
   AgentsKeepArgs,
   AgentsListArgs,
   AgentsListHooksArgs,
-  AgentsListReadersArgs,
   AgentsListSessionsArgs,
-  AgentsListWaitingArgs,
   AgentsMoveSkillArgs,
   AgentsOpenImportArgs,
   AgentsPlanSkillArgs,
@@ -302,7 +302,7 @@ export interface TistyMethods {
    * empty until the person says yes to Agents on this computer. Permission `agents.read` (medium).
    * Since 1.0.
    */
-  "agents.listReaders": { args: AgentsListReadersArgs; value: AgentsReaders };
+  "agents.getReaders": { args: AgentsGetReadersArgs; value: AgentsReaders };
   /**
    * Tells which assistants worked on a task. The task has to be one tasks.read reaches. Permission
    * `agents.sessions` (medium) and `tasks.read` (minimal). Since 1.0.
@@ -313,7 +313,7 @@ export interface TistyMethods {
    * It names the files and says nothing of what they hold. To bring any, agents.openImport.
    * Permission `agents.read` (medium). Since 1.0.
    */
-  "agents.listWaiting": { args: AgentsListWaitingArgs; value: AgentsWaiting };
+  "agents.getWaiting": { args: AgentsGetWaitingArgs; value: AgentsWaiting };
   /**
    * Asks the person to change whom a skill is for. All its files move at once, or none. The copies
    * in the folders it leaves stay there, and so does a file already in its new place with other
@@ -567,8 +567,8 @@ export interface TistyMethods {
   "card.resize": { args: CardResizeArgs; value: null };
   /**
    * Sends a request to a host the person approved. Tisty sends it, since a frame reaches nothing by
-   * itself. A redirect is followed only to another approved host. Permission `network` (risky).
-   * Since 1.0.
+   * itself. A redirect is followed only to another approved host. Permission `network.fetch`
+   * (risky). Since 1.0.
    */
   "network.fetch": { args: NetworkFetchArgs; value: Fetched };
   /**
@@ -617,13 +617,13 @@ export interface TistyMethods {
    * sheet that draws the document itself has it. Say it at each change, before its docs.update, and
    * null once nothing is left. If the page goes before that write lands, Tisty makes it, under the
    * same rules; refused, the words wait for the person. Permission `ui.sheets` (medium) or
-   * `ui.sheets.others` (risky). Since 1.0.
+   * `ui.sheets-others` (risky). Since 1.0.
    */
   "sheet.hold": { args: SheetHoldArgs; value: null };
   /**
    * Makes the sheet as tall as what it draws. Only a sheet laid out by days has it. Past the limits
    * it stays at them, and one that keeps growing by itself is held where it got to. Tisty opens it
-   * at that height the next time. Permission `ui.sheets` (medium) or `ui.sheets.others` (risky).
+   * at that height the next time. Permission `ui.sheets` (medium) or `ui.sheets-others` (risky).
    * Since 1.0.
    */
   "sheet.resize": { args: SheetResizeArgs; value: null };
@@ -650,13 +650,13 @@ export interface TistyMethods {
   "store.list": { args: StoreListArgs; value: ListOfKey };
   /**
    * Tells how this computer syncs and when it last did. It never tells where, with whom or under
-   * which account. Permission `sync.status` (medium). Since 1.0.
+   * which account. Permission `sync.read` (medium). Since 1.0.
    */
   "sync.check": { args: SyncCheckArgs; value: SyncState };
   /**
    * Sets out a round of sync, both ways, as one of Tisty's own. Only while a command of the plugin
    * runs or its view is in front, and only when Tisty itself would sync. One held back or with
-   * nothing to sync through does not count for the day. Permission `sync.round` (risky). Since 1.0.
+   * nothing to sync through does not count for the day. Permission `sync.run` (risky). Since 1.0.
    */
   "sync.run": { args: SyncRunArgs; value: RoundRun };
   /**
@@ -853,7 +853,7 @@ export interface PluginMethods {
   /**
    * Tells a sheet to look at its document again. It comes when any of these changes, and with the
    * same ones when the document says something else: read it then with docs.get. The first ones
-   * come in the hello of the page, as sheet. Permission `ui.sheets` (medium) or `ui.sheets.others`
+   * come in the hello of the page, as sheet. Permission `ui.sheets` (medium) or `ui.sheets-others`
    * (risky). Since 1.0.
    */
   "sheet.changed": { args: SheetChangedArgs; value: null };

@@ -60,7 +60,7 @@ export function curvesShown(curves: readonly Curve[], showing: Showing): Shown[]
 }
 
 export function alikeOf(network: Network, node: number, hidden: readonly boolean[]): Alike[] {
-  const guesses = network.alike;
+  const guesses = network.guessed;
   const curves = curvesOf(guesses);
   return guesses
     .flatMap(({ from, to, shared }, n) => {

@@ -304,7 +304,7 @@ test("who implements a method, listed in another order, is free", () => {
   free({ by: ["tisty", "window"] }, { by: ["window", "tisty"] });
 });
 
-const LIMITS = { messageCharacters: 1_000_000, messagesPerSecond: 200, callsAtOnce: 32 };
+const LIMITS = { messageCharacters: 1_000_000, messagesASecond: 200, callsAtOnce: 32 };
 const HELLO = { $ref: "#/components/schemas/Hello" };
 const greeting = (properties, required = Object.keys(properties), { limits = LIMITS, hello = HELLO } = {}) => ({
   ...contract({ schemas: { Hello: obj(properties, required) } }),

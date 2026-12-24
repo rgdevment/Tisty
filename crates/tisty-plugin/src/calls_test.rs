@@ -800,9 +800,9 @@ fn calls_of_documents_and_links() -> [(Check, Value, Value); 12] {
         ),
         (
             refused_at::<DocsAddEntry>,
-            json!({ "type": "diary", "text": "a" }),
+            json!({ "kind": "diary", "text": "a" }),
             json!({
-                "type": text(),
+                "kind": text(),
                 "text": [7, true, {}, ["a"]],
                 "title": text(),
                 "note": [7, "true", {}, [true]],
@@ -815,8 +815,8 @@ fn calls_of_documents_and_links() -> [(Check, Value, Value); 12] {
         ),
         (
             refused_at::<DocsUnflag>,
-            json!({ "id": DOC, "heading": "h", "text": "a" }),
-            json!({ "id": text(), "heading": [7, true, {}, ["a"]], "text": [7, true, {}, ["a"]] }),
+            json!({ "doc": DOC, "heading": "h", "text": "a" }),
+            json!({ "doc": text(), "heading": [7, true, {}, ["a"]], "text": [7, true, {}, ["a"]] }),
         ),
         (
             refused_at::<LinksGetNetwork>,
@@ -886,9 +886,9 @@ fn the_text_of_a_write_keeps_its_leading_spaces_and_line_endings() {
     let said = "    code\r\n\r\n";
     let update = read::<DocsUpdate>(&json!({ "id": DOC, "print": "p", "text": said })).unwrap();
     let append = read::<DocsAppend>(&json!({ "id": DOC, "text": said })).unwrap();
-    let entry = read::<DocsAddEntry>(&json!({ "type": "diary", "text": said })).unwrap();
+    let entry = read::<DocsAddEntry>(&json!({ "kind": "diary", "text": said })).unwrap();
     let create = read::<DocsCreate>(&json!({ "text": said })).unwrap();
-    let unflag = read::<DocsUnflag>(&json!({ "id": DOC, "heading": "h", "text": said })).unwrap();
+    let unflag = read::<DocsUnflag>(&json!({ "doc": DOC, "heading": "h", "text": said })).unwrap();
     for text in [
         update.text,
         append.text,

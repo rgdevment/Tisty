@@ -62,7 +62,7 @@ const card = (over: Partial<Card> = {}): Card => ({
       reach: { folder: "Notes" },
     }),
   ],
-  withheld: [asking("sync.round", { required: false })],
+  withheld: [asking("sync.run", { required: false })],
   waiting: [],
   warnedRequired: null,
   linked: [],
@@ -428,9 +428,13 @@ describe("the install dialog", () => {
   });
 
   it("asks to accept each risky one it cannot work without, under it", async () => {
-    const net = asking("network", { class: "risky", reach: { hosts: ["a.com"] } });
+    const net = asking("network.fetch", { class: "risky", reach: { hosts: ["a.com"] } });
     mount(
-      card({ required: [net], optional: [], warnedRequired: { class: "risky", ids: ["network"] } }),
+      card({
+        required: [net],
+        optional: [],
+        warnedRequired: { class: "risky", ids: ["network.fetch"] },
+      }),
     );
     expect(blocked()).toBe(true);
     expect(screen.getByRole("alert").closest("[data-permission]")).toBeTruthy();

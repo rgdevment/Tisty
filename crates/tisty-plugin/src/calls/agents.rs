@@ -243,7 +243,7 @@ pub struct AgentsGetCopy {
         feature = "contract",
         schemars(description = "The file, as agents.get tells it, from ~.")
     )]
-    pub at: Text<LONGEST_NAME>,
+    pub path: Text<LONGEST_NAME>,
     #[serde(default)]
     #[cfg_attr(
         feature = "contract",
@@ -269,7 +269,7 @@ pub struct AgentsGetDiff {
         feature = "contract",
         schemars(description = "The file, as agents.get tells it, from ~.")
     )]
-    pub at: Text<LONGEST_NAME>,
+    pub path: Text<LONGEST_NAME>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -311,7 +311,7 @@ pub struct AgentsKeep {
         feature = "contract",
         schemars(description = "The file, as agents.get tells it, from ~.")
     )]
-    pub at: Text<LONGEST_NAME>,
+    pub path: Text<LONGEST_NAME>,
     #[cfg_attr(feature = "contract", schemars(description = "Which side stays."))]
     pub keep: AgentKeep,
     #[serde(default)]
@@ -347,7 +347,7 @@ pub struct AgentsListHooks {
 #[derive(Debug, Deserialize)]
 #[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
-pub struct AgentsListReaders {}
+pub struct AgentsGetReaders {}
 
 #[derive(Debug, Deserialize)]
 #[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
@@ -360,7 +360,7 @@ pub struct AgentsListSessions {
 #[derive(Debug, Deserialize)]
 #[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
-pub struct AgentsListWaiting {}
+pub struct AgentsGetWaiting {}
 
 #[derive(Debug, Deserialize)]
 #[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
@@ -370,7 +370,7 @@ pub struct AgentsMoveSkill {
         feature = "contract",
         schemars(description = "The id of one document of the skill. One skill for each call.")
     )]
-    pub ids: [Text<LONGEST_NAME>; 1],
+    pub id: Text<LONGEST_NAME>,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "Whom it is for from now on.")
@@ -478,7 +478,7 @@ pub struct AgentsSetHookEntry {
         feature = "contract",
         schemars(description = "The file, as agents.getHook tells it.")
     )]
-    pub at: Text<LONGEST_NAME>,
+    pub path: Text<LONGEST_NAME>,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "What to do with the entry.")
@@ -556,8 +556,8 @@ impl Call for AgentsListHooks {
     type Value = Listed<HookListed>;
 }
 
-impl Call for AgentsListReaders {
-    const NAME: &'static str = "agents.listReaders";
+impl Call for AgentsGetReaders {
+    const NAME: &'static str = "agents.getReaders";
     type Value = AgentsReaders;
 }
 
@@ -566,8 +566,8 @@ impl Call for AgentsListSessions {
     type Value = AgentSessions;
 }
 
-impl Call for AgentsListWaiting {
-    const NAME: &'static str = "agents.listWaiting";
+impl Call for AgentsGetWaiting {
+    const NAME: &'static str = "agents.getWaiting";
     type Value = AgentsWaiting;
 }
 

@@ -260,7 +260,7 @@ export function pageOf(method, contract, words) {
   const { of, also = [] } = method["x-tisty-permissions"];
   const permissions = [...of, ...also].flatMap(({ id, risk }) =>
     Object.entries(LANGUAGES).map(([tongue, name]) => {
-      const can = words[tongue]?.[`pluginCan${id.split(".").map(capital).join("")}`];
+      const can = words[tongue]?.[`pluginCan${id.split(/[.-]/).map(capital).join("")}`];
       const risky = words[tongue]?.[`pluginClass${capital(risk)}`];
       if (!can || !risky) throw new Error(`${id} has no words in ${tongue}`);
       return [`\`${id}\``, name, can, risky];

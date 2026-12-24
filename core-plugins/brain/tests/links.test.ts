@@ -28,7 +28,7 @@ const network: Network = {
   edges: [[0, 1, 0]],
   near: null,
   leftOut: null,
-  alike: [{ from: 0, to: 1, score: 0.62, shared: ["bus", "ride≈rides"] }],
+  guessed: [{ from: 0, to: 1, score: 0.62, shared: ["bus", "ride≈rides"] }],
   groups: [{ id: "home", name: "Home", color: "green", agents: false }],
 };
 
@@ -84,7 +84,7 @@ describe("what the view reads of the links", () => {
     const { groups, alike } = legendOf(network, network.groups, palette);
     expect(groups).toEqual([{ id: "home", name: "Home", color: "#118844", count: 1 }]);
     expect(alike).not.toBeNull();
-    expect(legendOf({ ...network, alike: [] }, network.groups, palette).alike).toBeNull();
+    expect(legendOf({ ...network, guessed: [] }, network.groups, palette).alike).toBeNull();
   });
 });
 

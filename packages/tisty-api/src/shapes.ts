@@ -779,38 +779,37 @@ export interface TreeNote {
 }
 
 /**
- * A row of the sidebar, drawn by Tisty: a section, a folder, a name over some documents, a
+ * A row of the sidebar, drawn by Tisty: a section, a folder, a group of documents under a name, a
  * document, or one Tisty draws by itself.
  */
 export type TreeRow =
   | {
+      /** The id of a section of the tree in the manifest, once in each place. */
+      readonly id: string;
+      readonly kind: "section";
       /** What it holds. */
       readonly rows: readonly TreeRow[];
-      /** The id of a section of the tree in the manifest, once in each place. */
-      readonly section: string;
       /** The + beside it. */
       readonly add?: TreeAdd;
-      readonly folder?: never;
       readonly name?: never;
-      readonly doc?: never;
       readonly note?: never;
       readonly state?: never;
-      readonly tisty?: never;
+      readonly row?: never;
     }
   | {
       /** The id of a folder under the root, once in the whole tree. */
-      readonly folder: string;
+      readonly id: string;
+      readonly kind: "folder";
       /** What it holds. Whatever else is in it goes after, drawn as Tisty would. */
       readonly rows: readonly TreeRow[];
       readonly add?: never;
-      readonly section?: never;
       readonly name?: never;
-      readonly doc?: never;
       readonly note?: never;
       readonly state?: never;
-      readonly tisty?: never;
+      readonly row?: never;
     }
   | {
+      readonly kind: "group";
       /**
        * The name of an agent or a skill, on one line. Over the files of one skill it folds, as a
        * skill does.
@@ -819,19 +818,18 @@ export type TreeRow =
       /** What goes under it. */
       readonly rows: readonly TreeRow[];
       readonly add?: never;
-      readonly section?: never;
-      readonly folder?: never;
-      readonly doc?: never;
+      readonly id?: never;
       readonly note?: never;
       readonly state?: never;
-      readonly tisty?: never;
+      readonly row?: never;
     }
   | {
       /**
        * The id of a document under the root, once in the whole tree. Its name, its menu and what
        * opens it are Tisty's.
        */
-      readonly doc: string;
+      readonly id: string;
+      readonly kind: "doc";
       /** The few words at its right. */
       readonly note?: TreeNote;
       /**
@@ -841,20 +839,17 @@ export type TreeRow =
       readonly state?: string;
       readonly add?: never;
       readonly rows?: never;
-      readonly section?: never;
-      readonly folder?: never;
       readonly name?: never;
-      readonly tisty?: never;
+      readonly row?: never;
     }
   | {
+      readonly kind: "tisty";
       /** Which one, once in each place. */
-      readonly tisty: TistyRow;
+      readonly row: TistyRow;
       readonly add?: never;
+      readonly id?: never;
       readonly rows?: never;
-      readonly section?: never;
-      readonly folder?: never;
       readonly name?: never;
-      readonly doc?: never;
       readonly note?: never;
       readonly state?: never;
     };

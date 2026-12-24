@@ -16,7 +16,7 @@ const PROVENANCES: [Provenance; 4] = [
 
 fn reach_of(id: &str) -> Reach {
     match id {
-        "network" => Reach::Hosts(vec!["example.com".to_owned()]),
+        "network.fetch" => Reach::Hosts(vec!["example.com".to_owned()]),
         "events.hear" => Reach::Event("tasks".to_owned()),
         _ => Reach::Everything,
     }

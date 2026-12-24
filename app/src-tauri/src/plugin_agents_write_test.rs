@@ -258,7 +258,7 @@ fn every_call() -> (Room, Vec<(Method, Value)>) {
         ),
         (
             Method::AgentsMoveSkill,
-            json!({ "ids": [skill], "to": "claude" }),
+            json!({ "id": skill, "to": "claude" }),
         ),
     ];
     (room, calls)

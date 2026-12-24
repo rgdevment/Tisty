@@ -78,18 +78,23 @@ pub fn answered(
     };
     Ok(match method {
         Method::AgentsKeep => {
-            let AgentsKeep { id, at, keep, copy } = read(args)?;
+            let AgentsKeep {
+                id,
+                path,
+                keep,
+                copy,
+            } = read(args)?;
             let asked = Asked {
                 file: id.into_string(),
-                at: at.into_string(),
+                at: path.into_string(),
                 side: side(keep, copy.0)?,
             };
             let session = fresh()?;
             said(&look(&session, record, homes, here, asked)?)?
         }
         Method::AgentsGetDiff => {
-            let AgentsGetDiff { id, at } = read(args)?;
-            let place = (id.as_str(), at.as_str());
+            let AgentsGetDiff { id, path } = read(args)?;
+            let place = (id.as_str(), path.as_str());
             let session = fresh()?;
             let spot = spot(&session, record, homes, here, place, Tells::File)?;
             let (lines, more) = differs(&session, record, &spot)?;
@@ -97,8 +102,8 @@ pub fn answered(
             said(&Partly { items, more })?
         }
         Method::AgentsGetCopy => {
-            let AgentsGetCopy { id, at, copy: n } = read(args)?;
-            let place = (id.as_str(), at.as_str());
+            let AgentsGetCopy { id, path, copy: n } = read(args)?;
+            let place = (id.as_str(), path.as_str());
             let session = fresh()?;
             let spot = spot(&session, record, homes, here, place, Tells::File)?;
             let text = copy(&session, record, &spot, n.0)?;

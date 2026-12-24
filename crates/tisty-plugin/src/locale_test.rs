@@ -520,7 +520,7 @@ fn a_reason_is_worded_only_for_an_option_that_gives_one() {
 }
 
 const ASKING: &str = r#"{"id":"ui.views","why":"It needs it.","required":true},{"id":"ui.commands","why":"It needs it.","required":true}"#;
-const TWICE: &str = r#"{"id":"docs.read","why":"Reads.","required":true},{"id":"docs.read","folder":"diary","why":"Reads one.","required":false},{"id":"docs.read","root":"agents","why":"Reads theirs.","required":false},{"id":"docs.write","type":"diary","why":"Writes.","required":false},{"id":"docs.write","folder":"agents","why":"Writes.","required":false},{"id":"docs.write","root":"agents","why":"Writes.","required":false},{"id":"tasks.read","list":"Inbox","why":"Lists.","required":false}"#;
+const TWICE: &str = r#"{"id":"docs.read","why":"Reads.","required":true},{"id":"docs.read","folder":"diary","why":"Reads one.","required":false},{"id":"docs.read","root":"agents","why":"Reads theirs.","required":false},{"id":"docs.write","kind":"diary","why":"Writes.","required":false},{"id":"docs.write","folder":"agents","why":"Writes.","required":false},{"id":"docs.write","root":"agents","why":"Writes.","required":false},{"id":"tasks.read","list":"Inbox","why":"Lists.","required":false}"#;
 
 fn asking_more(locales: &[(&str, &str)]) -> Result<Admission, Refusal> {
     let mut all = contents(locales);
@@ -552,7 +552,7 @@ fn why_it_asks_is_said_in_each_language_that_says_it() {
 fn a_permission_asked_twice_is_told_apart_by_what_narrows_it() {
     let admission = asking_more(&[(
         "locales/es.json",
-        r#"{"permissions":{"docs.read":"Lee.","docs.read folder:diary":"Lee una.","docs.write type:diary":"Escribe el diario.","tasks.read list:Inbox":"Lista."}}"#,
+        r#"{"permissions":{"docs.read":"Lee.","docs.read folder:diary":"Lee una.","docs.write kind:diary":"Escribe el diario.","tasks.read list:Inbox":"Lista."}}"#,
     )])
     .unwrap();
 
@@ -637,7 +637,7 @@ fn what_a_language_leaves_unsaid_is_named_and_english_is_never_missing() {
     );
 
     let all = r#"{"permissions":{"ui.views":"Oui.","ui.commands":"Oui."}}"#;
-    let twice = r#"{"permissions":{"ui.views":"Sí.","ui.commands":"Sí.","docs.read":"Sí.","docs.write type:diary":"Sí.","tasks.read":"Sí."}}"#;
+    let twice = r#"{"permissions":{"ui.views":"Sí.","ui.commands":"Sí.","docs.read":"Sí.","docs.write kind:diary":"Sí.","tasks.read":"Sí."}}"#;
     let some = asking_more(&[("locales/es.json", twice), ("locales/fr.json", all)]).unwrap();
     assert_eq!(
         unsaid(some.manifest(), some.locales())["es"],

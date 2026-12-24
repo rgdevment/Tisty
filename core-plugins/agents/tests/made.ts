@@ -28,7 +28,7 @@ export const look = (over: Partial<Look> = {}): Look =>
 export const place = (over: Partial<Place> = {}): Place => ({
   agent: "claude",
   name: "Claude Code",
-  at: "~/.claude/CLAUDE.md",
+  path: "~/.claude/CLAUDE.md",
   state: { kind: "synced" },
   shared: 1,
   changedAt: null,
@@ -95,7 +95,7 @@ export const hookLook = (over: Partial<HookLook> = {}): HookLook => ({
     {
       agent: "claude-code",
       name: "Claude Code",
-      at: "~/.claude/settings.json",
+      path: "~/.claude/settings.json",
       state: "there",
       sought: null,
       trustedByHand: false,

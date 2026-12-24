@@ -165,56 +165,66 @@ const PLUGIN: OpenPlugin = {
   },
 };
 
-const d = (id: string): TreeRow => ({ doc: `f-${id}` });
+const d = (id: string): TreeRow => ({ kind: "doc", id: `f-${id}` });
 
 const AS_TODAY: TreeRow[] = [
   {
-    folder: "G",
+    kind: "folder",
+    id: "G",
     rows: [
       {
-        section: "skills",
+        kind: "section",
+        id: "skills",
         add: { action: "new-skill" },
         rows: [
-          { doc: "f-s1", note: { id: "all" } },
-          { name: "pr", rows: [d("s2"), d("s3")] },
-          { tisty: "skill-readers" },
-          { tisty: "skills-short" },
+          { kind: "doc", id: "f-s1", note: { id: "all" } },
+          { kind: "group", name: "pr", rows: [d("s2"), d("s3")] },
+          { kind: "tisty", row: "skill-readers" },
+          { kind: "tisty", row: "skills-short" },
         ],
       },
       {
-        section: "rules",
+        kind: "section",
+        id: "rules",
         rows: [
-          { name: "All your agents", rows: [d("r2")] },
-          { name: "Claude", rows: [d("r1")] },
+          { kind: "group", name: "All your agents", rows: [d("r2")] },
+          { kind: "group", name: "Claude", rows: [d("r1")] },
         ],
       },
-      { section: "hooks", rows: [d("h1")] },
-      { tisty: "tisty-own" },
+      { kind: "section", id: "hooks", rows: [d("h1")] },
+      { kind: "tisty", row: "tisty-own" },
     ],
   },
   {
-    folder: "M",
+    kind: "folder",
+    id: "M",
     rows: [
       {
-        section: "skills",
+        kind: "section",
+        id: "skills",
         add: { action: "new-skill" },
-        rows: [{ tisty: "skills-unused" }, { doc: "f-m3", note: { id: "only", name: "Claude" } }],
+        rows: [
+          { kind: "tisty", row: "skills-unused" },
+          { kind: "doc", id: "f-m3", note: { id: "only", name: "Claude" } },
+        ],
       },
       {
-        section: "rules-memory",
+        kind: "section",
+        id: "rules-memory",
         rows: [
           {
-            folder: "MC",
+            kind: "folder",
+            id: "MC",
             rows: [
-              { section: "rule", rows: [d("m1")] },
-              { section: "memory", rows: [d("m2")] },
+              { kind: "section", id: "rule", rows: [d("m1")] },
+              { kind: "section", id: "memory", rows: [d("m2")] },
             ],
           },
         ],
       },
     ],
   },
-  { folder: "O", rows: [d("o1")] },
+  { kind: "folder", id: "O", rows: [d("o1")] },
 ];
 
 const show = (rows: readonly TreeRow[], more: Partial<TreeStanding> = {}) => {
@@ -309,7 +319,7 @@ describe("the rows of a plugin in the folder of Agents", () => {
   });
 
   it("puts at the end, and never hides, every document no row names", async () => {
-    await show([{ section: "rules", rows: [d("r1")] }]);
+    await show([{ kind: "section", id: "rules", rows: [d("r1")] }]);
     await drawn();
     for (const one of DOCS) expect(only(one.id), one.title).toHaveLength(1);
     const last = byRow("s1");
@@ -319,7 +329,7 @@ describe("the rows of a plugin in the folder of Agents", () => {
   });
 
   it("keeps what is left of a folder inside it, after what the plugin put there", async () => {
-    await show([{ folder: "G", rows: [d("r2")] }]);
+    await show([{ kind: "folder", id: "G", rows: [d("r2")] }]);
     await drawn();
     const inside = document.getElementById("holds-G") as HTMLElement;
     const names = [...inside.querySelectorAll("[data-row]")].map((one) =>
@@ -330,7 +340,7 @@ describe("the rows of a plugin in the folder of Agents", () => {
   });
 
   it("draws once a document said twice, and skips one it does not know", async () => {
-    await show([d("r1"), { name: "Claude", rows: [d("r1")] }, d("gone")]);
+    await show([d("r1"), { kind: "group", name: "Claude", rows: [d("r1")] }, d("gone")]);
     await drawn();
     expect(only("r1")).toHaveLength(1);
     expect(screen.queryByText("gone")).toBeNull();
@@ -348,8 +358,8 @@ describe("the rows of a plugin in the folder of Agents", () => {
     const newer = doc("m4", "raw newer", "MC");
     ipc.rows = [...ROWS, { ...row("m4", "memory", "claude", "memory/newer.md"), everyone: false }];
     await show([
-      { folder: "MC", rows: [{ section: "memory", rows: [d("m2")] }] },
-      { folder: "M", rows: [] },
+      { kind: "folder", id: "MC", rows: [{ kind: "section", id: "memory", rows: [d("m2")] }] },
+      { kind: "folder", id: "M", rows: [] },
     ]);
     await drawn({ ...PAPERS, docs: [...DOCS, newer] });
     await waitFor(() => expect(only("section:MC:memory")).toHaveLength(1));
@@ -362,7 +372,7 @@ describe("the rows of a plugin in the folder of Agents", () => {
 
   it("keeps out a folder the person hid, though a row names it", async () => {
     hide("M");
-    await show([d("r1"), { folder: "M", rows: [d("m1")] }]);
+    await show([d("r1"), { kind: "folder", id: "M", rows: [d("m1")] }]);
     const folds = {
       opened: new Set(["A", "C", "G", "M", "MC"]),
       setOpened: vi.fn(),
@@ -379,7 +389,7 @@ describe("the rows of a plugin in the folder of Agents", () => {
 
   it("says how a document stands, and that it is not confirmed once it changed", async () => {
     const rows: TreeRow[] = [
-      { doc: "f-r1", state: "synced", note: { id: "only", name: "Claude" } },
+      { kind: "doc", id: "f-r1", state: "synced", note: { id: "only", name: "Claude" } },
     ];
     await show(rows);
     await drawn();
@@ -393,7 +403,7 @@ describe("the rows of a plugin in the folder of Agents", () => {
   });
 
   it("puts a name with $ signs as it comes", async () => {
-    await show([{ doc: "f-r1", note: { id: "only", name: "$& $1" } }]);
+    await show([{ kind: "doc", id: "f-r1", note: { id: "only", name: "$& $1" } }]);
     await drawn();
     expect(byRow("r1").textContent).toContain("only $& $1");
   });
@@ -411,7 +421,7 @@ describe("the rows of a plugin in the folder of Agents", () => {
   });
 
   it("goes back to Tisty's own rows when the plugin leaves", async () => {
-    await show([{ section: "memory", rows: [d("r1")] }]);
+    await show([{ kind: "section", id: "memory", rows: [d("r1")] }]);
     await drawn();
     expect(only("section:G:skills")).toHaveLength(0);
     act(() => setOpen([]));
@@ -421,7 +431,7 @@ describe("the rows of a plugin in the folder of Agents", () => {
 
   it("takes no row without its permission, whatever Rust still says", async () => {
     setOpen([{ ...PLUGIN, granted: [] }]);
-    await show([{ section: "memory", rows: [d("r1")] }]);
+    await show([{ kind: "section", id: "memory", rows: [d("r1")] }]);
     await drawn();
     expect(only("section:G:skills")).toHaveLength(1);
     expect(only("section:A:plugin:memory")).toHaveLength(0);
@@ -448,9 +458,10 @@ describe("the rows of a plugin in the folder of Agents", () => {
     act(() => adopt("es"));
     await show([
       {
-        section: "rules",
+        kind: "section",
+        id: "rules",
         add: { action: "new-rule" },
-        rows: [{ doc: "f-r1", state: "synced", note: { id: "only", name: "Claude" } }],
+        rows: [{ kind: "doc", id: "f-r1", state: "synced", note: { id: "only", name: "Claude" } }],
       },
     ]);
     await drawn();
@@ -465,7 +476,7 @@ describe("the rows of a plugin in the folder of Agents", () => {
 
 describe("the + of a section a plugin put there", () => {
   const rules = (choices?: { name: string; value: string }[]): TreeRow[] => [
-    { section: "rules", add: { action: "new-rule", choices }, rows: [d("r1")] },
+    { kind: "section", id: "rules", add: { action: "new-rule", choices }, rows: [d("r1")] },
   ];
 
   it("runs its command at once when there is nothing to choose", async () => {
@@ -516,7 +527,9 @@ describe("the + of a section a plugin put there", () => {
 
 describe("a document dropped on a section a plugin put there", () => {
   it("goes to the folder the section is in, as if dropped on it", async () => {
-    await show([{ folder: "G", rows: [{ section: "rules", rows: [d("r1")] }] }]);
+    await show([
+      { kind: "folder", id: "G", rows: [{ kind: "section", id: "rules", rows: [d("r1")] }] },
+    ]);
     const onFile = vi.fn();
     const loose = doc("x", "loose one", "", { folder: null });
     await drawn({ ...PAPERS, docs: [...DOCS, loose] }, { onFile });
