@@ -213,8 +213,15 @@ pub fn let_go(
         match written {
             Ok(true) => gone.push(task),
             Ok(false) => {}
-            // The window has to hear of those that went already; this one waits for the next round.
-            Err(_) if !gone.is_empty() => break,
+            // The window has to hear of those that went already, so what is left stays beside the other.
+            Err(why) if !gone.is_empty() => {
+                crate::witness::warn(
+                    crate::witness::channel::SYNC,
+                    "a task made twice could not be let go, so both stay",
+                    &[("why", crate::witness::Fact::Why(why.to_string()))],
+                );
+                break;
+            }
             Err(why) => return Err(why),
         }
     }
