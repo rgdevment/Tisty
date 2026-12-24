@@ -152,3 +152,53 @@ fn what_an_assistant_writes_on_a_task_let_go_meanwhile_is_refused_and_not_lost()
     assert!(said.contains("was erased"), "{said}");
     assert_eq!(agent.read_all().unwrap().len(), before);
 }
+
+#[test]
+fn a_note_for_the_page_of_a_task_let_go_meanwhile_is_refused_and_leaves_no_page() {
+    let room = tempfile::tempdir().unwrap();
+    let paths = Paths::new(room.path().join("data"), room.path().join("config"));
+    let device = |id: &str| tisty_core::event::DeviceId(id.into());
+    let open = |id: &str| tisty_core::Store::open(paths.store(), device(id)).unwrap();
+    let mut agent = open("dev_agent");
+    let mut made = |title: &str| {
+        let id = Ulid::generate();
+        let d = tisty_core::event::TaskAdd::new(title, "a0");
+        let add = vec![tisty_core::Op::TaskAdd { id, d }];
+        agent.append_batch_tagged(add, false, false).unwrap();
+        id
+    };
+    let (gone, stands) = (made("pay the rent"), made("call the landlord"));
+    let before = State::replay(&agent.read_all().unwrap());
+    let delete = vec![tisty_core::Op::TaskDelete { id: gone }];
+    open("dev_person")
+        .append_batch_tagged(delete, false, false)
+        .unwrap();
+
+    for replace in [false, true] {
+        let said = super::super::task_notes::noted_on_page(
+            &paths,
+            &before,
+            &mut agent,
+            gone,
+            "the date moved",
+            None,
+            (replace, None),
+        );
+        let Err(Refused::Tool(said)) = said else {
+            panic!("a note for a task that went has to be refused");
+        };
+        assert!(said.contains("was erased"), "{said}");
+    }
+    assert!(tisty_core::api::documents::docs::all(&paths.docs()).is_empty());
+
+    let kept = super::super::task_notes::noted_on_page(
+        &paths,
+        &before,
+        &mut agent,
+        stands,
+        "the date moved",
+        None,
+        (false, None),
+    );
+    assert!(kept.is_ok(), "one that stands takes it");
+}
