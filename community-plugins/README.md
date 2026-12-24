@@ -49,6 +49,10 @@ a [question](https://github.com/rgment-dev/Tisty/issues/new?template=question.ym
 | It did not pass | Open its details, correct the plugin, and bring the new commit and tag to the pull request |
 | A moderator has to approve | Wait. The reason is there |
 | It passed, and the checks of the pull request have yet to | A maintainer starts them |
+| Nothing, after an hour | See whether you have five older plugins open |
+
+Of each author, only the five oldest plugins open are looked at. A sixth shows no
+state until one of them goes in or is closed, so close what you no longer propose.
 
 [tisty-plugins](https://github.com/rgment-dev/tisty-plugins) builds the plugin
 from that commit and checks it. Its code never runs in this repository.
