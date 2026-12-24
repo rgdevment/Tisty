@@ -1,3 +1,4 @@
+import type { Signal, SignalKind } from "./api/agentShapes";
 import { fill, t, type Word } from "./locales";
 import {
   type HookEvent,
@@ -32,3 +33,13 @@ export const triggerSaid = (trigger: HookTrigger): string =>
   ]
     .filter(Boolean)
     .join(" · ");
+
+const SIGNAL_WORD: Record<SignalKind, Word> = {
+  secret: "hookSafeSecret",
+  fetched: "hookSafeFetched",
+  network: "hookSafeNetwork",
+  credentials: "hookSafeCreds",
+  thirdParty: "agentHookFoundThirdParty",
+};
+
+export const signalSaid = (signal: Signal): string => t(SIGNAL_WORD[signal.kind]);

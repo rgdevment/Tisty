@@ -1,9 +1,9 @@
 import type { Proposal } from "../agentDocs";
 import { stamped } from "../format";
-import { signalSaid } from "../hookMeter";
+import { signalSaid } from "../hookWords";
 import { fill, t } from "../locales";
 import { useMinute } from "../today";
-import { Action } from "./AgentCardParts";
+import Action from "./Action";
 import ComparedLines from "./ComparedLines";
 import Glyph from "./Glyph";
 
@@ -17,12 +17,7 @@ interface Props {
 const watched = (proposal: Proposal): string =>
   proposal.via ? fill("agentProposalHookWatch", proposal.via) : t("agentProposalHookWatchSomeone");
 
-export default function AgentProposal({
-  proposal,
-  onApprove,
-  onApproveRegister,
-  onDiscard,
-}: Props) {
+export default function ProposalNote({ proposal, onApprove, onApproveRegister, onDiscard }: Props) {
   const minute = useMinute();
   const said = proposal.via ? fill("agentProposalBy", proposal.via) : t("agentProposalSomeone");
   const hook = proposal.against !== null;

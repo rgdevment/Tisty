@@ -3,7 +3,8 @@ import { type AgentDoc, type Place, type Said, touched } from "../agentDocs";
 import { skillOf } from "../agentFronts";
 import { fill, t } from "../locales";
 import { useMinute } from "../today";
-import { Action, AgentFacts, Link, LinkedFact } from "./AgentCardParts";
+import Action from "./Action";
+import { AgentFacts, Link, LinkedFact } from "./AgentCardParts";
 import { syncsOf } from "./agentFile";
 import { fileSide, tistySide } from "./agentSides";
 import { bringWord, reachesOthers } from "./FileChoice";
@@ -12,7 +13,8 @@ import { HookSeatFacts } from "./HookSeats";
 import OriginalEntries from "./OriginalEntries";
 import RuleCopies from "./RuleCopies";
 import { SkillChecks } from "./SkillUse";
-import type { CardHands, CardProps } from "./useAgentCard";
+import type { CardHands } from "./useAgentCard";
+import type { CardProps } from "./useProposal";
 
 const SAID_OF: Partial<Record<Said["state"], "agentBothSaid" | "agentUnprovenSaid">> = {
   both: "agentBothSaid",

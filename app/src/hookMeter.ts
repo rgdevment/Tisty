@@ -10,10 +10,10 @@ import type {
   MeterSlow as Slow,
 } from "tisty-api";
 import { AGENTS_CHANGED } from "./agentsSync";
-import type { Meter, Signal, SignalKind, Times, Tool } from "./api/agentShapes";
+import type { Meter, Times, Tool } from "./api/agentShapes";
 import { agentHookMeters, agentSkillUse } from "./api/linkedFiles";
 import { numbered, stamped } from "./format";
-import { TOOLS_WORD } from "./hookWords";
+import { signalSaid, TOOLS_WORD } from "./hookWords";
 import { type Counted, fill, locale, perCount, t, type Word } from "./locales";
 import { stored } from "./stored";
 import { type HookEvent, type HookTools, hookAgentNamed } from "./userHooks";
@@ -254,16 +254,6 @@ const PART_WORD: Record<PartKind, Word> = {
 };
 
 export const partNamed = (kind: PartKind): string => t(PART_WORD[kind]);
-
-const SIGNAL_WORD: Record<SignalKind, Word> = {
-  secret: "hookSafeSecret",
-  fetched: "hookSafeFetched",
-  network: "hookSafeNetwork",
-  credentials: "hookSafeCreds",
-  thirdParty: "agentHookFoundThirdParty",
-};
-
-export const signalSaid = (signal: Signal): string => t(SIGNAL_WORD[signal.kind]);
 
 const ADVICE_WORD: Record<Exclude<Advice, "narrow">, Word> = {
   verify: "hookDoVerify",

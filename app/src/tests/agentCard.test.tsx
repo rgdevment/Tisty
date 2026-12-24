@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentDoc, NamedDoc, Place, Proposal, Said } from "../agentDocs";
 import { adopt, t } from "../locales";
 import AgentCard, { AgentButtons, AgentTrail } from "../ui/AgentCard";
-import { ProposalLeft } from "../ui/AgentProposalAsk";
 import { AGENTS_CHANGED } from "../ui/AgentsKeeper";
+import { ProposalLeft } from "../ui/ProposalAsk";
 import { useAgentShelf } from "../ui/useAgentCard";
 import type { HookLook } from "../userHooks";
 
@@ -1661,7 +1661,6 @@ describe("an agent's proposal on a hook", () => {
 });
 
 function Left({ doc, locked, on }: { doc: AgentDoc; locked: boolean; on: Hands }) {
-  const shelf = useAgentShelf("claude-rule.md");
   const card = {
     doc,
     file: "claude-rule.md",
@@ -1670,7 +1669,7 @@ function Left({ doc, locked, on }: { doc: AgentDoc; locked: boolean; on: Hands }
     locked,
     ...on,
   };
-  return <ProposalLeft card={card} shelf={shelf} />;
+  return <ProposalLeft card={card} />;
 }
 
 describe("a proposal left waiting while Agents is off", () => {

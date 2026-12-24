@@ -39,7 +39,7 @@ export default function PluginSheets({ fail }: { fail: (word?: Heard) => void })
               <select
                 value={way.plugin ?? COMMON}
                 onChange={(event) => choose(way.kind, event.target.value)}
-                className="min-w-0 rounded-[10px] border border-line bg-bg px-2 py-1 text-[12.5px] font-normal"
+                className="w-44 min-w-0 rounded-[10px] border border-line bg-bg px-2 py-1 text-[12.5px] font-normal"
               >
                 <option value={COMMON}>{plainNamed(way.kind)}</option>
                 {[...(way.plugin ? [way.plugin] : []), ...way.others].map((id) => (

@@ -1,21 +1,21 @@
 import { t } from "../locales";
-import { HereNote } from "./AgentCardParts";
-import AgentProposal from "./AgentProposal";
-import { type AgentShelf, type CardHands, type CardProps, useAgentCard } from "./useAgentCard";
+import HereNote from "./HereNote";
+import ProposalNote from "./ProposalNote";
+import { type CardProps, type ProposalHands, useProposal } from "./useProposal";
 
 /** What an assistant proposed, for the person alone to approve or discard: no plugin draws it, and none has to run. */
 export default function ProposalAsk({
   hands,
   onRegister,
 }: {
-  hands: CardHands;
+  hands: ProposalHands;
   onRegister?: () => void;
 }) {
   const proposal = hands.props.doc.proposal;
   if (!proposal) return null;
   return (
     <>
-      <AgentProposal
+      <ProposalNote
         proposal={proposal}
         onApprove={hands.takes ? () => hands.approve(proposal) : undefined}
         onApproveRegister={
@@ -29,8 +29,8 @@ export default function ProposalAsk({
 }
 
 /** What an assistant proposed before the person turned Agents off, which is still theirs to approve or discard. */
-export function ProposalLeft({ card, shelf }: { card: CardProps; shelf: AgentShelf }) {
-  const hands = useAgentCard(card, shelf);
+export function ProposalLeft({ card }: { card: CardProps }) {
+  const hands = useProposal(card);
   const { doc } = card;
   if (!doc.proposal) return null;
   return (
