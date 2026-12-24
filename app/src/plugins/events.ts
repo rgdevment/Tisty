@@ -54,7 +54,7 @@ export function kindsOf(hears: readonly string[] | undefined): ReadonlySet<Event
 // One per frame: a plugin has a hidden page and its views, and each hears on its own; its health is the plugin's.
 export interface Listener {
   plugin: string;
-  bridge: Bridge;
+  bridge: Pick<Bridge, "call" | "stopped" | "heard">;
   hears: ReadonlySet<EventKind>;
 }
 

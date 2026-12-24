@@ -549,6 +549,7 @@ describe("the health of a delivery that never reached the frame", () => {
     stop: vi.fn(),
     stopped: false,
     heard: true,
+    usedAt: Number.NEGATIVE_INFINITY,
   });
 
   it("counts garbage a frame answers an event with, as unreadable", async () => {
@@ -583,6 +584,7 @@ describe("the health of a delivery that never reached the frame", () => {
         stop: vi.fn(),
         stopped: false,
         heard: true,
+        usedAt: Number.NEGATIVE_INFINITY,
       };
       hall.join("asleep#1", { plugin: "asleep", bridge: asleep, hears: new Set(["docs"]) });
       hall.tell("docs");

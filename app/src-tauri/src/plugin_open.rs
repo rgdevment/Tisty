@@ -46,6 +46,9 @@ pub struct Opened {
     // Its blocks are drawn in every document, whatever is kept from plugins there: Tisty's own only.
     #[serde(rename = "lentEverywhere", skip_serializing_if = "std::ops::Not::not")]
     pub lent_everywhere: bool,
+    // Its page out of sight may close while nobody uses it, as its manifest says.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub sleeps: bool,
     // Tisty's own: their frames share an address, and with it a process, until one of them hangs.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub together: bool,
@@ -182,6 +185,7 @@ pub(crate) fn opened(cache: &Path, record: &Installed, backs: Backs<'_>) -> Opti
         contributes: manifest.contributes,
         granted,
         off: record.off().iter().map(|one| one.id.clone()).collect(),
+        sleeps: manifest.sleeps,
         hears: heard(record),
         theme: manifest.theme.as_ref().map(painted),
         uses: manifest.uses,

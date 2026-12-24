@@ -1,7 +1,9 @@
+import type { OpenPlugin } from "tisty-api";
 import { onTold } from "../api/events";
 import { pluginsHear } from "../api/plugins";
 import { PLUGINS } from "../featureFlags";
-import { type EventKind, type Hall, openHall, UNSAID } from "./events";
+import type { Bridge } from "./bridge";
+import { type EventKind, type Hall, kindsOf, openHall, UNSAID } from "./events";
 
 type Unlisten = () => void;
 
@@ -11,6 +13,27 @@ let shared: Hall | null = null;
 export function theHall(): Hall {
   shared ??= hearTheCore();
   return shared;
+}
+
+/**
+ * Hears for a plugin whose page sleeps, awake or not: a page that heard for itself would miss what comes as it closes.
+ * `ask` opens the page, if it is closed, and keeps it open until it answers.
+ */
+export function hearsFor(
+  plugin: Pick<OpenPlugin, "id" | "hears">,
+  ask: Bridge["call"],
+  page: () => Bridge | undefined,
+): () => void {
+  const hears = kindsOf(plugin.hears);
+  if (hears.size === 0) return () => {};
+  const bridge = {
+    call: ask,
+    stopped: false,
+    get heard() {
+      return page()?.heard ?? false;
+    },
+  };
+  return theHall().join(plugin.id, { plugin: plugin.id, bridge, hears });
 }
 
 // The core is heard only while some plugin hears a kind, and told which kinds, so it does nothing more until then.
