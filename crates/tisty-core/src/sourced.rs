@@ -1,5 +1,5 @@
 use crate::agent::{a_link_with_a_password, a_secret_of_a_source, holds_a_secret};
-use crate::record_link::{is_web, secret_params, without_params, without_user};
+use crate::record_link::{decoded, is_web, secret_params, without_params, without_user};
 use crate::{State, TaskId};
 
 const TRACKING: [&str; 12] = [
@@ -48,8 +48,31 @@ pub fn page(source: &str) -> Option<String> {
     let said = Some(source.trim()).filter(|one| secure(one))?;
     let (page, dropped) = kept(said);
     let whole = is_web(&page) && !page.chars().any(|c| c.is_whitespace() || c.is_control());
-    let secret = secret_params(said).into_iter().any(holds_a_secret);
-    (dropped.is_empty() && !secret && secure(&page) && whole).then_some(page)
+    (dropped.is_empty() && !carries_a_key(said) && secure(&page) && whole).then_some(page)
+}
+
+// Each piece on its own, also of an address written inside this one: here nothing is taken out, so it may look too close.
+fn carries_a_key(link: &str) -> bool {
+    const INSIDE: usize = 3;
+    let Some(at) = link.find(['?', '#']) else {
+        return false;
+    };
+    let mut said = link[at..].to_string();
+    for _ in 0..=INSIDE {
+        let pieces = said.split(['?', '&', '#', ';']);
+        if pieces
+            .into_iter()
+            .any(|one| a_secret_of_a_source(one) || holds_a_secret(one))
+        {
+            return true;
+        }
+        let plain = decoded(&said);
+        if plain == said {
+            return false;
+        }
+        said = plain;
+    }
+    true
 }
 
 fn tracking(param: &str) -> bool {

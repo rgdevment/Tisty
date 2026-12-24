@@ -157,6 +157,8 @@ fn a_page_with_a_password_or_a_key_is_none_and_one_with_a_weak_name_is_kept() {
         "https://news.ycombinator.com/item?id=41234567",
         "https://www.youtube.com/watch?v=-kLm_3QzX7c&list=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf",
         "https://app.example.com/#/boards/7?card=12",
+        "https://e.com/index.php?/auth/token/list?id=5",
+        "https://e.com/login?next=https%3A%2F%2Fe.com%2Fhome%3Ftab%3D1",
     ] {
         assert_eq!(page(said).as_deref(), Some(said));
     }
@@ -164,6 +166,14 @@ fn a_page_with_a_password_or_a_key_is_none_and_one_with_a_weak_name_is_kept() {
         "https://app.example.com/invite?token=aaa",
         "https://me:Hunter2pass@example.org/x",
         "https://example.com/a?key=ghp_FAKEsecretTOKEN1234567890abcdefgh",
+        "https://e.com/login?token=9fA2kLm83QzX&next=/home?tab=1",
+        "https://e.com/a?password=Hunter2?Xy9Zsecret&tab=1",
+        "https://e.com/a?next=/home?password=Hunter2?Xy9Zsecret&id=7",
+        "https://app.example.com/cb#access_token=Abc123XyZ987&state=/home?tab=1",
+        "https://app.example.com/#/callback?x=1#access_token=Abc123XyZ987",
+        "https://e.com/x?auth=/login?token=Abc123XyZ987",
+        "https://e.com/login?next=https%3A%2F%2Fe.com%2Fcb%3Ftoken%3DAbc123XyZ987",
+        "https://e.com/login?next=https%253A%252F%252Fe.com%253Ftoken%253DAbc123XyZ987",
         "https://app.example.com/x?session=9fA2kLm83QzXc71VbN40pTrY",
         "https://app.example.com/back?code=4fA2kLm83QzXc71VbN40pTrYw",
     ] {

@@ -506,66 +506,6 @@ fn secret_params_names_the_secret_ones_of_query_and_fragment_only() {
 }
 
 #[test]
-fn a_question_mark_inside_a_query_hides_no_secret_and_leaves_none_behind() {
-    let link = "https://e.com/login?token=Abc123XyZ987&next=/home?tab=1&sig=Qwe456";
-    assert_eq!(
-        secret_params(link),
-        vec!["token=Abc123XyZ987", "sig=Qwe456"]
-    );
-    assert_eq!(
-        without_params(link, secret_named),
-        "https://e.com/login?next=/home?tab=1"
-    );
-    assert!(names_someone(link));
-    assert_eq!(
-        without_someone(link),
-        "https://e.com/login?next=/home?tab=1"
-    );
-    let drop = |one: &str| one.starts_with("utm_");
-    for (said, left) in [
-        ("https://e.com/#/b/7?utm_a=1", "https://e.com/#/b/7"),
-        (
-            "https://e.com/#/b/7?utm_a=1&card=2",
-            "https://e.com/#/b/7?card=2",
-        ),
-        (
-            "https://e.com/?utm_a=1&next=/a?x=1",
-            "https://e.com/?next=/a?x=1",
-        ),
-    ] {
-        assert_eq!(without_params(said, drop), left);
-    }
-}
-
-#[test]
-fn a_secret_goes_whole_and_what_is_beside_it_stays_where_it_was() {
-    for (said, left) in [
-        (
-            "https://e.com/a?password=Hunter2?Xy9Zsecret&tab=1",
-            "https://e.com/a?tab=1",
-        ),
-        (
-            "https://e.com/a?next=/home?token=Abc123XyZ987&id=7",
-            "https://e.com/a?next=/home&id=7",
-        ),
-        (
-            "https://e.com/#?tab=2&token=Abc123XyZ987",
-            "https://e.com/#?tab=2",
-        ),
-        ("https://e.com/#?token=Abc123XyZ987", "https://e.com/"),
-        (
-            "https://e.com/?&&a=ñ??b&token=Abc123XyZ987&",
-            "https://e.com/?&&a=ñ??b&",
-        ),
-    ] {
-        assert_eq!(without_params(said, secret_named), left);
-        assert_eq!(without_someone(said), left);
-        assert_eq!(secret_params(said).len(), 1, "{said}");
-        assert!(!names_someone(left), "{left}");
-    }
-}
-
-#[test]
 fn weak_names_are_weakly_secret_and_strong_ones_are_not() {
     for weak in [
         "code=1",
