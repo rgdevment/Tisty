@@ -1259,7 +1259,7 @@ the ones that will come, and for Tisty's own.
   and fetch nothing but its own package's files, from your disk. WebRTC is
   blocked in that frame and in any frame it makes, since that policy does not
   govern it. A plugin may declare the hosts it would talk to, behind the
-  `network` permission; with your yes, Tisty sends its requests for it, over
+  `network.fetch` permission; with your yes, Tisty sends its requests for it, over
   `https` and to those hosts alone, never to this computer or your own network,
   and follows a redirect only to another of them. Your router's own address on
   the internet counts as outside, so a host you approved could lead a connection
@@ -1268,9 +1268,9 @@ the ones that will come, and for Tisty's own.
   and Tisty's version, under that plugin's terms. Tisty adds no cookie and no
   account, and keeps no copy. Without that permission, a plugin sends nothing
   off this computer.
-- **How you sync.** With `sync.status`, a plugin sees whether this computer
+- **How you sync.** With `sync.read`, a plugin sees whether this computer
   syncs through a folder, a cloud or not at all, and when it last did: never
-  the place, the provider or the account. With `sync.round` it may set out a
+  the place, the provider or the account. With `sync.run` it may set out a
   round as Tisty does on its own, only while it acts for you (a command of
   its own or its view in front), once a minute and 30 times a day at most,
   and only when Tisty itself would sync: never while you paused it, while
@@ -1463,7 +1463,7 @@ the ones that will come, and for Tisty's own.
   them on this computer, in the window's own storage and never synced, and
   shows them to you again if it did not.
 - **Showing your documents its way.** With `ui.sheets`, a plugin shows the
-  documents of a type it declares, and with `ui.sheets.others`, those of another
+  documents of a type it declares, and with `ui.sheets-others`, those of another
   type, such as your ideas or your diary. Only a document it may read is handed
   to it, and Tisty always says who shows it and lets you open it as Markdown.
   What you wrote there and it had not saved is written when you leave, or kept
@@ -1471,7 +1471,7 @@ the ones that will come, and for Tisty's own.
   shows each type stays in `private/addon-sheets.json`, never synced.
 - **Sharing through a plugin.** Folio stays the way a document is shared
   unless you choose otherwise. A plugin may offer another way, with its own
-  servers, only with both `share.provider` and `network` to those hosts
+  servers, only with both `share.provider` and `network.fetch` to those hosts
   approved. You pick it in the Share dialog, which asks Folio nothing until
   Folio is the one you pick. The choice is kept in `private/share-ways.json` on
   this computer, never synced: the way new shares take, and for each document a

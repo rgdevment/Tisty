@@ -1,8 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { writeHtml, writeText } from "@tauri-apps/plugin-clipboard-manager";
-import type { OpenPlugin } from "tisty-api";
 import type { Finished } from "tisty-editor/read";
 import type { PieceShowing } from "../pieceWindow";
+import type { OpenPlugin } from "./pluginOpened";
 
 export interface Unfinished {
   name: string;

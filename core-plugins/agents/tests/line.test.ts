@@ -84,10 +84,12 @@ describe("the calls of a page of Agents", () => {
   });
 
   it("are not made again for any other refusal, and leave their place to the next", async () => {
-    bridge.call.mockImplementationOnce(refused("denied")).mockImplementationOnce(refused("closed"));
+    bridge.call
+      .mockImplementationOnce(refused("denied"))
+      .mockImplementationOnce(refused("agents-off"));
     const all = ["a", "b", "c", "d"].map((one) => ended(line.callInLine(one, {})));
     await rest(TAKES_MS * 2);
-    expect(await Promise.all(all)).toEqual(["denied", "closed", "c", "d"]);
+    expect(await Promise.all(all)).toEqual(["denied", "agents-off", "c", "d"]);
     expect(bridge.call).toHaveBeenCalledTimes(4);
   });
 });

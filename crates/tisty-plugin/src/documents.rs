@@ -14,6 +14,7 @@ const MOST: usize = 10;
 
 /// A type of document as its plugin declares it, in the shape Tisty's own types have in the core.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DocumentType {
     pub kind: String,
     /// What Settings calls it; it never travels in the log, so without the plugin the kind is shown.
@@ -71,7 +72,7 @@ pub struct Write {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct Place {
     pub makes: bool,
     pub takes_pages: bool,
@@ -133,7 +134,7 @@ pub struct Proposal {
 
 // Everything Tisty's own types say is read, so what a plugin cannot say yet is refused by its reason and not as an unknown field.
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub(crate) struct SaidDocument {
     kind: String,
     #[serde(default)]

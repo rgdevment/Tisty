@@ -1,5 +1,6 @@
-import type { CommandAsked, Contributes, OpenPlugin } from "tisty-api";
+import type { CommandRunArgs } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
+import type { Contributes, OpenPlugin } from "../api/pluginOpened";
 import {
   BRAIN_PLUGIN,
   BRAIN_VIEW_READY,
@@ -23,7 +24,7 @@ const contributes: Contributes = {
   views: [{ id: "main", title: "Main view", icon: "puzzle", entry: "view.html" }],
   bars: [
     { id: "b1", title: "Bar doc", where: "doc", command: "run" },
-    { id: "b2", title: "Bar tasks", where: "tasks", command: "run" },
+    { id: "b2", title: "Bar tasks", where: "task", command: "run" },
   ],
   blocks: [{ language: "x", title: "Block", entry: "b.html" }],
 };
@@ -113,7 +114,7 @@ describe("offered", () => {
     expect(offered(inBlock).bars.map((one) => one.id)).toEqual(["words", "send"]);
     setOpen([inBlock]);
     const seen = { locked: false, archived: false, by: { "block-one": "doc" } };
-    for (const where of ["doc", "tasks", "folder", "list", "view"] as const)
+    for (const where of ["doc", "task", "folder", "list", "view"] as const)
       expect(barChoices(where, seen, {}, vi.fn())).toEqual([]);
     expect(commandChoices({}, vi.fn())).toEqual([]);
   });
@@ -140,7 +141,7 @@ describe("offered", () => {
       offered({ ...plugin(granted), contributes: { ...contributes, sheets } }).sheets;
 
     expect(withSheets(["ui.sheets"])).toEqual(sheets);
-    expect(withSheets(["ui.sheets.others"])).toEqual(sheets);
+    expect(withSheets(["ui.sheets-others"])).toEqual(sheets);
     expect(withSheets(["ui.commands"])).toEqual([]);
   });
 
@@ -174,7 +175,7 @@ describe("the lists the window shows", () => {
 
   it("barOf lists the items of one place", () => {
     expect(barOf(plugins, "doc").map((one) => one.item.id)).toEqual(["b1"]);
-    expect(barOf(plugins, "tasks").map((one) => one.item.id)).toEqual(["b2"]);
+    expect(barOf(plugins, "task").map((one) => one.item.id)).toEqual(["b2"]);
     expect(barOf(plugins, "doc")[0]?.plugin).toBe(plugins[0]);
   });
 
@@ -289,7 +290,7 @@ describe("runCommand", () => {
 describe("menu choices", () => {
   const failWith = vi.fn();
   const seen = { locked: false, archived: false, by: { "first-one": "doc" } };
-  let runner: Mock<(plugin: string, asked: CommandAsked) => Promise<unknown>>;
+  let runner: Mock<(plugin: string, asked: CommandRunArgs) => Promise<unknown>>;
 
   beforeEach(() => {
     failWith.mockReset();
@@ -310,7 +311,7 @@ describe("menu choices", () => {
   });
 
   it("barChoices runs the item's command with the context", () => {
-    barChoices("tasks", seen, { task: "T1" }, failWith)[0]?.onPick?.();
+    barChoices("task", seen, { task: "T1" }, failWith)[0]?.onPick?.();
     expect(runner).toHaveBeenCalledWith("first-one", { task: "T1", command: "run" });
   });
 

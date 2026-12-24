@@ -13,8 +13,8 @@ use tisty_plugin::calls::{Fault, read};
 use tisty_plugin::record::Installed;
 use ulid::Ulid;
 
-use super::Refused;
-use super::lacks::{Ask, By, Lacks};
+use super::lacks::{self, Ask, By, Lacks};
+use super::{Refused, admitted};
 use crate::platform::{Current, Notice, Notices, Shows};
 use crate::to_window::ToWindow;
 use crate::{Session, held, native};
@@ -48,9 +48,7 @@ struct Asked {
 }
 
 fn asked(record: &Installed, args: &Value) -> Result<Asked, Fault> {
-    if !holds(record, Method::NoticesShow.permission()) {
-        return Err(Refused::Denied.into());
-    }
+    admitted(record, Method::NoticesShow)?;
     let said: NoticesShow = read(args)?;
     let line = one_line(&said.text);
     let text = title_said(&line);
@@ -70,7 +68,7 @@ fn opens(record: &Installed, said: NoticeOpens) -> Result<Opens, Refused> {
     };
     match holds(record, permission) {
         true => Ok(open),
-        false => Err(Refused::Denied),
+        false => Err(lacks::of(record, permission)),
     }
 }
 

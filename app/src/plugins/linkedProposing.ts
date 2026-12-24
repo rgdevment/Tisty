@@ -1,8 +1,9 @@
-import type { LinkedAnswer, OpenPlugin } from "tisty-api";
+import type { LinkedAnswer } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginAgentsYes, pluginLinkedYes } from "../api/plugins";
 import { askPerson, LeftOut, oneAtATime, type TogetherAsked, type WriteAsked } from "./asking";
 import { BridgeRefusal, type Methods, type Waiting } from "./bridge";
-import type { Claim, Hand } from "./gesture";
+import { type Claim, type Hand, handless } from "./gesture";
 import { called } from "./methods";
 import { saidEnough, saidNo, saidNoTo, saidYes, turnedDown } from "./noes";
 
@@ -43,7 +44,7 @@ async function changed(
   ended: (answer: LinkedAnswer) => Said = (answer) => endedAll(args, answer),
 ): Promise<Said> {
   const claim = await hand.claimToAsk();
-  if (!claim) throw new BridgeRefusal("denied");
+  if (!claim) throw handless();
   if (saidEnough(plugin.id)) return ended("declined");
   const looked = (await called(plugin.id, method, args, signal)) as Looked | Together;
   if (looked.kind === "settled") return ended("done");
@@ -52,7 +53,7 @@ async function changed(
   const { ticket, print, ...shown } = looked;
   if (saidNoTo(plugin.id, print)) return ended("declined");
   // A command may have ended while Rust looked, or the gesture gone to another call.
-  if (!claim()) throw new BridgeRefusal("denied");
+  if (!claim()) throw handless();
   let failed = false;
   const yes = await waiting(
     askPerson(
@@ -97,7 +98,7 @@ async function several(
     }
   };
   if (asks.length > 0) {
-    if (!claim()) throw new BridgeRefusal("denied");
+    if (!claim()) throw handless();
     await waiting(
       askPerson(
         {

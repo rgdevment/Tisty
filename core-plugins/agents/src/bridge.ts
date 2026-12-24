@@ -1,7 +1,7 @@
 import type { Hello, Look } from "tisty-api";
+import { patienceFor } from "tisty-api/patience";
 
 const BRIDGE_VERSION = 1;
-const CALL_TIMEOUT_MS = 10_000;
 
 type Heard = (said: never) => unknown;
 
@@ -21,10 +21,12 @@ const met = new Promise<Met>((done) => {
 
 export class Refused extends Error {
   readonly said: string | null;
+  readonly cause: string | null;
 
-  constructor(code: string, said: string | null = null) {
+  constructor(code: string, said: string | null = null, cause: string | null = null) {
     super(code);
     this.said = said;
+    this.cause = cause;
   }
 }
 
@@ -49,8 +51,9 @@ async function answer(port: MessagePort, id: number, method: string, params: unk
 
 const refusalOf = (error: unknown): Refused => {
   if (!isRecord(error)) return new Refused("failed");
-  const said = isRecord(error.data) ? error.data.said : null;
-  return new Refused(String(error.message ?? "failed"), typeof said === "string" ? said : null);
+  const { said, cause } = isRecord(error.data) ? error.data : {};
+  const word = (one: unknown) => (typeof one === "string" ? one : null);
+  return new Refused(String(error.message ?? "failed"), word(said), word(cause));
 };
 
 function settle(id: number, reply: Record<string, unknown>) {
@@ -118,7 +121,7 @@ const ask = async (method: string, args: unknown, within: number | null): Promis
 };
 
 export const call = <T>(method: string, args: unknown): Promise<T> =>
-  ask(method, args, CALL_TIMEOUT_MS) as Promise<T>;
+  ask(method, args, patienceFor(method)) as Promise<T>;
 
 /** For what waits on the person's yes, which takes as long as they do. */
 export const callForYes = <T>(method: string, args: unknown): Promise<T> =>

@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { refuses, tisty } from "../../tisty/simulated.mjs";
 
-const plants = { id: "1", title: "Water the plants", done: false, list: null };
-const rent = { id: "2", title: "Pay the rent", done: true, list: null };
-const home = { id: "3", title: "Call home", done: false, list: null };
+const plants = { id: "1", title: "Water the plants", closed: false, list: null };
+const rent = { id: "2", title: "Pay the rent", closed: true, list: null };
+const home = { id: "3", title: "Call home", closed: false, list: null };
 const TASKS = { items: [plants, rent], next: null };
 
 test("tasks.list answered: the view lists the open tasks", async (t) => {

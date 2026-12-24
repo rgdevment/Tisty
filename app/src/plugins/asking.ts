@@ -1,13 +1,13 @@
 import { useSyncExternalStore } from "react";
 import type {
-  AgentsWriteMethods,
+  AgentsCreateHookArgs,
+  AgentsCreateSkillArgs,
   HookEvent,
   HookTools,
   Lacks,
-  NewHook,
-  OpenPlugin,
 } from "tisty-api";
 import type { Line } from "../api/linkedFiles";
+import type { OpenPlugin } from "../api/pluginOpened";
 import type { FormMade, FormSaved } from "../api/plugins";
 import { BridgeRefusal } from "./bridge";
 
@@ -21,6 +21,8 @@ export interface Target {
 
 export const reached = (one: Target, marked: { includes(pattern: string): boolean }) =>
   marked.includes(one.pattern) || one.inside.some((wider) => marked.includes(wider));
+
+export type NewHook = Omit<AgentsCreateHookArgs, "kind" | "key"> & { readonly kind: "new" };
 
 export interface TargetsAsked {
   readonly kind: "targets";
@@ -136,7 +138,7 @@ export type FormAsked = {
   readonly plugin: string;
   save(saved: FormSaved): Promise<FormMade>;
 } & (
-  | { readonly makes: "skill"; readonly told: AgentsWriteMethods["agents.createSkill"]["args"] }
+  | { readonly makes: "skill"; readonly told: AgentsCreateSkillArgs }
   | { readonly makes: "hook"; readonly told: NewHook }
 );
 

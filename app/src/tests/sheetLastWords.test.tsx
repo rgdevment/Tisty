@@ -1,6 +1,6 @@
 import { act, cleanup, render } from "@testing-library/react";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 import type { Mounted } from "../api/pluginSheets";
 
 const ipc = vi.hoisted(() => ({ call: vi.fn(), cancel: vi.fn() }));
@@ -59,7 +59,7 @@ const owner: OpenPlugin = {
   name: "Ideas",
   hears: [],
   contributes: { commands: [], views: [], bars: [], blocks: [], sheets: [] },
-  granted: ["ui.sheets.others", "docs.read", "docs.write", "ui.open"],
+  granted: ["ui.sheets-others", "docs.read", "docs.write", "ui.open"],
 } as unknown as OpenPlugin;
 
 const mounted = {
@@ -308,7 +308,7 @@ describe("the last words of a page the person leaves at once", () => {
       says(`${disk.text}, less an entry`);
       return { id: "made", removed: true, title: "Buy milk" };
     });
-    const move = () => its.call("docs.moveEntry", { id: DOC, kind: "task" });
+    const move = () => its.call("docs.moveEntry", { doc: DOC, kind: "task" });
 
     await act(async () => void (await its.call("ui.open", { kind: "task", id: "made" })));
     expect(opens).not.toHaveBeenCalled();

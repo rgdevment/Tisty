@@ -46,6 +46,10 @@ mod schema {
             T::schema_name()
         }
 
+        fn schema_id() -> Cow<'static, str> {
+            T::schema_id()
+        }
+
         fn json_schema(made: &mut SchemaGenerator) -> Schema {
             T::json_schema(made)
         }

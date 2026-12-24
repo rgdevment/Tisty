@@ -1,19 +1,19 @@
 import type {
-  Advice,
-  Counts,
-  Day,
+  MeterAdvice as Advice,
+  MeterCounts as Counts,
+  MeterDay as Day,
   HookEvent,
   HookTools,
-  Meter,
-  Outcome,
-  PartKind,
-  Rest,
-  ScorePart,
-  Signal,
-  SignalKind,
-  Slow,
-  Times,
-  Tool,
+  HookMeter as Meter,
+  MeterOutcome as Outcome,
+  MeterPart as Part,
+  MeterPartKind as PartKind,
+  MeterRest as Rest,
+  MeterScorePart as ScorePart,
+  MeterSignal as Signal,
+  MeterSignalKind as SignalKind,
+  MeterSlow as Slow,
+  MeterTool as Tool,
 } from "tisty-api";
 import { hookAgentNamed } from "./assistants";
 import { numbered, stamped } from "./format";
@@ -119,7 +119,7 @@ export const versionGraded = (meter: Meter, name: string | null): string | null 
     : fill("hookScoreOf", String(graded.grade));
 };
 
-const currentTimes = (meter: Meter): Times =>
+const currentTimes = (meter: Meter): Omit<Part, "name"> =>
   meter.versions.find((one) => one.name !== null && one.name === meter.version) ?? meter;
 
 export const partSaid = (

@@ -2,7 +2,7 @@ import { Refused } from "./bridge";
 import { t, type Word } from "./locales";
 
 const WHY: Readonly<Record<string, Word>> = {
-  closed: "whyClosed",
+  "agents-off": "whyClosed",
   locked: "whyLocked",
   changed: "whyChanged",
   unfit: "whyUnfit",
@@ -16,6 +16,5 @@ const WHY: Readonly<Record<string, Word>> = {
 export const whyNot = (why: unknown): string =>
   why instanceof Refused ? (why.said ?? t(WHY[why.message] ?? "whyLost")) : t("whyLost");
 
-// What asks to read is only drawn with its permission, so a file denied then is one Tisty knows a secret in.
 export const whyUnread = (why: unknown): string =>
-  why instanceof Refused && why.message === "denied" ? t("whySecret") : whyNot(why);
+  why instanceof Refused && why.cause === "secret" ? t("whySecret") : whyNot(why);

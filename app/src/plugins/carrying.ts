@@ -1,4 +1,5 @@
-import type { ListOfKey, OpenPlugin } from "tisty-api";
+import type { ListOfKey } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginCall } from "../api/plugins";
 import { BRAIN_PLUGIN } from "./host";
 

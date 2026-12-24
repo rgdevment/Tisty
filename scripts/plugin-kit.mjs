@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { indexOf, numbersOf, pageOf, typesOf } from "./plugin-contract.mjs";
+import { indexOf, numbersOf, pageOf, typesOf, waitsOf } from "./plugin-contract.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const API = join(ROOT, "packages", "tisty-api");
@@ -15,10 +15,11 @@ export function typesIn(files, license) {
     .filter((name) => name !== "index.ts")
     .sort()
     .map((name) => files[name].replaceAll("\r\n", "\n").replace(IMPORT, "").trim());
-  const taken = code.find((one) => /^\s*(?:import|export [^;{]*\sfrom)\s/m.test(one));
+  const taken = code.find((one) => /^\s*(?:import\s|export\s+(?:type\s+)?(?:\*|\{[^}]*\})[^;]*?\sfrom\s)/m.test(one));
   if (taken) throw new Error(`the API takes something of its own that this does not carry:\n${taken.slice(0, 200)}`);
   return `// What a plugin may know of Tisty, types alone. Written by scripts/plugin-kit.mjs from packages/tisty-api: do not edit.
 // SPDX-License-Identifier: ${license}
+// An answer may bring more in a later version of the same major number, another field or another word: leave what you do not know.
 
 ${code.join("\n\n")}
 `;
@@ -31,8 +32,11 @@ What a Tisty plugin may call, and what Tisty answers: types alone, with nothing 
 - \`index.d.ts\`: the types.
 - \`openrpc.json\`: the contract they come from, in OpenRPC.
 
+An answer may bring more in a later version of the same major number: another field, or
+another value in a list of words. Read what you know and leave the rest.
+
 \`\`\`ts
-import type { PluginManifest, ReadMethods } from "tisty-api-types";
+import type { PluginManifest, TistyMethods } from "tisty-api-types";
 \`\`\`
 
 A plugin made from [Tisty's template](https://github.com/rgdevment/Tisty/tree/main/templates/plugin)
@@ -81,6 +85,7 @@ function made() {
   return {
     [join(API, "contract", "openrpc.json")]: said,
     ...Object.fromEntries(Object.entries(written).map(([name, code]) => [join(src, name), code])),
+    [join(API, "patience.ts")]: waitsOf(contract),
     [join(ROOT, "app", "src", "plugins", "api.ts")]: numbersOf(contract),
     [join(KIT, "api.d.ts")]: typesIn(files, license),
     [join(KIT, "rules.json")]: told("--rules"),

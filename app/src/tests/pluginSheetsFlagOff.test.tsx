@@ -1,6 +1,6 @@
 import { act, cleanup, render } from "@testing-library/react";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 
 const ipc = vi.hoisted(() => ({ calls: [] as string[] }));
 
@@ -29,7 +29,7 @@ const scribe: OpenPlugin = {
     blocks: [],
     sheets: [{ kind: "diary", entry: "diary.html", layout: "days" }],
   },
-  granted: ["ui.sheets.others"],
+  granted: ["ui.sheets-others"],
 };
 
 let here: ReturnType<typeof useSheetHere> | undefined;

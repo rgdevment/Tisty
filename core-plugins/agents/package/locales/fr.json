@@ -15,8 +15,8 @@
     "ui.commands": "Créer une règle, une skill ou un hook depuis la barre latérale.",
     "ui.open": "Ouvrir ce que tu viens de créer.",
     "ui.copy": "Copier le chemin d'un fichier, ou le texte d'une règle pour le coller dans Cursor.",
-    "events.hear on:docs": "Tenir la barre latérale à jour quand un document change.",
-    "events.hear on:sync": "Tenir la barre latérale à jour quand quelque chose arrive d'un autre ordinateur.",
+    "events.hear event:docs": "Tenir la barre latérale à jour quand un document change.",
+    "events.hear event:sync": "Tenir la barre latérale à jour quand quelque chose arrive d'un autre ordinateur.",
     "mcp.guide": "Expliquer aux assistants le fonctionnement du dossier AGENTS.",
     "libraries.bundled": "Dessiner la carte avec React."
   },

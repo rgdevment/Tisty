@@ -17,7 +17,7 @@ const NOT_APPROVED: (Refused, &str) = (
 const NOT_A_NAME: &str = "The file is not named from a base Tisty knows, such as {home}.";
 const NOT_ONE_BY_ONE: &str =
     "The changes are none, too many or not well formed, or two name the same file.";
-const ONE_ALONE: &str = "Of one file alone: something is wrong with the file there, without saying what, its document may not go there, or the plugin never wrote the file it would take away.";
+const ONE_ALONE: &str = "Of one file alone: something is wrong with the file there, without saying what, its document may not go there, the document holds a password or a key Tisty knows, or the plugin never wrote the file it would take away.";
 
 impl Described for LinkedListArgs {
     const TEXT: Text = Text {
@@ -66,9 +66,11 @@ impl Described for LinkedGet {
         since: "1.0",
         result: "file",
         refusals: &[
+            (Refused::Denied, "The plugin lacks the permission."),
+            (Refused::Changed, "The file changed while it was read."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, a link lies on the way, the file changed while it was read, or it holds a password or a key Tisty knows.",
+                Refused::Unfit,
+                "A link lies on the way, or it holds a password or a key Tisty knows.",
             ),
             (
                 Refused::Invalid,
@@ -104,7 +106,7 @@ impl Described for LinkedCheck {
     const OR: &'static [&'static str] = &["linked.read", "linked.write", "linked.resolve"];
     const TEXT: Text = Text {
         summary: "Tells how the files the plugin wrote outside Tisty stand.",
-        description: "It never says a word, a size or a print of what the file holds now. A file the person no longer approves is left out. They come all at once, so next is always null.",
+        description: "It never says a word, a size or a print of what the file holds now. A file the person no longer approves is left out. They come all at once.",
         who: Who::Tisty,
         since: "1.0",
         result: "files",
@@ -126,12 +128,12 @@ impl Described for LinkedCheck {
             value: Listed::whole(vec![LinkedStatus {
                 path: FILE.to_owned(),
                 doc: Some(DOC.to_owned()),
-                said: LinkedSaid::Outside {
+                state: LinkedState::Outside {
                     mine: true,
                     gone: false,
                 },
-                kept: vec![LinkedBackup {
-                    n: 1,
+                copies: vec![LinkedBackup {
+                    copy: 1,
                     bytes: 1_180,
                     pinned: false,
                     saved_at: Some("2026-10-04T09:12:00Z".to_owned()),
@@ -193,7 +195,7 @@ impl Described for LinkedPropose {
         refusals: &[
             (
                 Refused::Denied,
-                "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call. Of one file alone, also when its document is out of the plugin's reach, or holds a password or a key Tisty knows.",
+                "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call.",
             ),
             (Refused::Invalid, NOT_ONE_BY_ONE),
             NOT_APPROVED,
@@ -204,7 +206,7 @@ impl Described for LinkedPropose {
             ),
             (
                 Refused::Missing,
-                "Of one file alone: its document cannot be read.",
+                "Of one file alone: its document cannot be read, or is out of the reach of the plugin.",
             ),
             (
                 Refused::Barred,
@@ -249,7 +251,7 @@ impl Described for LinkedResolve {
         refusals: &[
             (
                 Refused::Denied,
-                "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call. Of one file alone, also when docs.write does not reach the document its words would go into.",
+                "The plugin lacks the permission, or no click or key of the person, nor a command they ran, is behind the call.",
             ),
             (Refused::Invalid, NOT_ONE_BY_ONE),
             NOT_APPROVED,
@@ -259,7 +261,7 @@ impl Described for LinkedResolve {
             ),
             (
                 Refused::Missing,
-                "Of one file alone: there is no copy with that number, or its document cannot be read.",
+                "Of one file alone: there is no copy with that number, or the document its words would go into cannot be read, or is out of the reach of docs.write.",
             ),
             (
                 Refused::TooBig,

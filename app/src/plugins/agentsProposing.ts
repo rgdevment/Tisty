@@ -1,4 +1,4 @@
-import type { OpenPlugin } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import {
   type AgentsWritten,
   type FormMade,
@@ -18,8 +18,8 @@ import {
   LeftOut,
   oneAtATime,
 } from "./asking";
-import { BridgeRefusal, type Methods, type Waiting } from "./bridge";
-import type { Hand } from "./gesture";
+import type { Methods, Waiting } from "./bridge";
+import { type Hand, handless } from "./gesture";
 import { called } from "./methods";
 import { saidEnough, saidNo, saidNoTo, saidYes } from "./noes";
 
@@ -74,12 +74,12 @@ async function changed(
   const ended = (answer: Ended["answer"], id: string | null = null): Ended =>
     MAKES.includes(method) ? { answer, id } : { answer };
   const claim = await hand.claimToAsk();
-  if (!claim) throw new BridgeRefusal("denied");
+  if (!claim) throw handless();
   if (saidEnough(plugin.id)) return ended("declined");
   const looked = (await called(plugin.id, method, args, signal)) as Looked;
   if (looked.kind === "settled") return ended("done");
   if (looked.kind === "form") {
-    if (!claim()) throw new BridgeRefusal("denied");
+    if (!claim()) throw handless();
     const { ticket, makes, told } = looked;
     let made: FormMade | undefined;
     const save = async (saved: FormSaved) => {
@@ -102,7 +102,7 @@ async function changed(
   const { ticket, print, ...shown } = looked;
   if (saidNoTo(plugin.id, print)) return ended("declined");
   // A command may have ended while Rust looked, or the gesture gone to another call.
-  if (!claim()) throw new BridgeRefusal("denied");
+  if (!claim()) throw handless();
   let done: { id: string | null } | undefined;
   let failed = false;
   const write = async () => {

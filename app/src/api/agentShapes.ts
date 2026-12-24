@@ -1,20 +1,19 @@
 import type {
+  AgentFound,
   AgentKind,
-  Backup,
-  Counts,
-  Day,
-  Graded,
-  Hand,
-  Line,
-  NamedDoc,
-  Outcome,
-  OwnFront,
-  Rest,
-  ScorePart,
-  Slow,
-  Theirs,
+  MeterCounts as Counts,
+  MeterDay as Day,
+  MeterGraded as Graded,
+  AgentHand as Hand,
+  AgentLine as Line,
+  MeterOutcome as Outcome,
+  AgentFront as OwnFront,
+  MeterRest as Rest,
+  MeterScorePart as ScorePart,
+  MeterSlow as Slow,
+  AgentTheirs as Theirs,
   AgentRow as ToldRow,
-  Wait,
+  MeterWait as Wait,
 } from "tisty-api";
 
 // What Rust answers this window. A plugin is told the same through "agents.*", with the names and words of its API.
@@ -34,6 +33,30 @@ export type Said =
   | { state: "broken"; why: string }
   | { state: "fronted" }
   | { state: "unreadable"; why: string };
+
+export interface Backup {
+  readonly n: number;
+  readonly bytes: number;
+  readonly pinned: boolean;
+}
+
+export type Whose =
+  | { readonly is: "everyone"; readonly name?: never }
+  | { readonly is: "mine"; readonly name?: never }
+  | { readonly is: "other"; readonly name: string };
+
+export interface NamedDoc {
+  readonly title: string;
+  readonly of: Whose;
+}
+
+export interface AgentsState {
+  readonly folder: string | null;
+  readonly held: number;
+  readonly consented: boolean;
+  readonly allOn: boolean;
+  readonly assistants: readonly AgentFound[];
+}
 
 export interface Place {
   readonly assistant: string;

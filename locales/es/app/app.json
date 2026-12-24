@@ -3656,6 +3656,7 @@
   "communityOff": "Los complementos de la comunidad están apagados. Actívalos en Configuración › Complementos.",
   "gone": "Eso ya no está aquí.",
   "denied": "Ese complemento no tiene permiso para hacerlo.",
+  "stopped": "El complemento se detuvo antes de terminar.",
   "busy": "Tisty sigue con otra petición igual. Espera a que termine.",
   "failed": "No funcionó. Inténtalo de nuevo.",
   "invalid": "Tisty no entendió esa petición.",

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { renderHook } from "@testing-library/react";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 import type { Papers } from "../core";
 import { type Hands, hereChoices } from "../docMenus";
 import { PLUGINS } from "../featureFlags";

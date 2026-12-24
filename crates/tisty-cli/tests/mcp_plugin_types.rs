@@ -44,7 +44,7 @@ fn declared(made_by: &str, mode: &str, rewrite: &str, attach: bool) -> Value {
     json!({
         "kind": KIND,
         "marker": {"field": "kind", "value": KIND},
-        "made_by": made_by,
+        "madeBy": made_by,
         "write": {"mode": mode, "signed": false, "rewrite": rewrite, "attach": attach},
     })
 }

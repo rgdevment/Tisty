@@ -50,6 +50,7 @@ struct Told {
     /// Each file a page can be given, and what it comes with.
     headers: BTreeMap<String, BTreeMap<&'static str, String>>,
     methods: BTreeMap<&'static str, Vec<&'static str>>,
+    also: BTreeMap<String, Vec<String>>,
 }
 
 #[derive(Serialize)]
@@ -66,6 +67,8 @@ struct Rules {
     api: String,
     permissions: Vec<Permitted>,
     methods: BTreeMap<&'static str, Vec<&'static str>>,
+    /// The permissions a call asks for on top of any that opens it.
+    also: BTreeMap<String, Vec<String>>,
     refusals: BTreeMap<&'static str, i32>,
     licenses: Vec<String>,
     reserved: &'static [&'static str],
@@ -100,7 +103,7 @@ struct Limited {
 
 const KIND: &str = "Content-Type";
 
-fn rules() -> Rules {
+fn rules() -> Result<Rules, String> {
     let policy = frame::policy(OWN);
     let sent = |name: &str| BTreeMap::from(frame::headers(&policy, Path::new(name)));
     let mut headers = sent("");
@@ -115,7 +118,7 @@ fn rules() -> Rules {
         );
     }
     let (major, minor) = SERVED[SERVED.len() - 1];
-    Rules {
+    Ok(Rules {
         api: format!("{major}.{minor}.0"),
         permissions: permission::TABLE
             .iter()
@@ -126,6 +129,7 @@ fn rules() -> Rules {
             })
             .collect(),
         methods: methods(),
+        also: also()?,
         refusals: Refused::ALL
             .iter()
             .map(|one| (one.word(), one.number()))
@@ -148,7 +152,7 @@ fn rules() -> Rules {
         },
         headers,
         kinds,
-    }
+    })
 }
 
 fn gather(root: &Path, at: &Path, into: &mut BTreeMap<String, Vec<u8>>) -> Result<(), String> {
@@ -229,6 +233,27 @@ fn entries(said: &Manifest, contents: &BTreeMap<String, Vec<u8>>) -> Result<Vec<
     }
 }
 
+fn also() -> Result<BTreeMap<String, Vec<String>>, String> {
+    let contract = calls::contract::openrpc()?;
+    let ids = |said: &serde_json::Value| -> Vec<String> {
+        let each = said.as_array().into_iter().flatten();
+        each.filter_map(|one| one["id"].as_str().map(str::to_owned))
+            .collect()
+    };
+    let mut all = BTreeMap::new();
+    for method in contract["methods"].as_array().into_iter().flatten() {
+        let permissions = &method["x-tisty-permissions"];
+        let mut more = ids(&permissions["also"]);
+        if permissions["needs"] == "all" {
+            more.extend(ids(&permissions["of"]).into_iter().skip(1));
+        }
+        if let Some(name) = method["name"].as_str().filter(|_| !more.is_empty()) {
+            all.insert(name.to_owned(), more);
+        }
+    }
+    Ok(all)
+}
+
 fn told(built: &Path, from: From) -> Result<Told, String> {
     let mut contents = BTreeMap::new();
     gather(built, built, &mut contents)?;
@@ -264,6 +289,7 @@ fn told(built: &Path, from: From) -> Result<Told, String> {
             })
             .collect(),
         methods: methods(),
+        also: also()?,
     })
 }
 
@@ -274,7 +300,9 @@ fn main() -> ExitCode {
             .and_then(|it| serde_json::to_string(&it).map_err(|e| e.to_string()))
     };
     let said = match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
-        [RULES] => serde_json::to_string_pretty(&rules()).map_err(|e| e.to_string()),
+        [RULES] => {
+            rules().and_then(|it| serde_json::to_string_pretty(&it).map_err(|e| e.to_string()))
+        }
         [CONTRACT] => calls::contract::openrpc()
             .and_then(|it| serde_json::to_string_pretty(&it).map_err(|e| e.to_string())),
         [built] if built != OFFICIAL => judged(built, From::Community),

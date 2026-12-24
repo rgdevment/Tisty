@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { openOf } from "../../src/open.ts";
 
-const task = (title: string, done = false) => ({ id: title, title, done, list: null });
+const task = (title: string, closed = false) => ({ id: title, title, closed, list: null });
 
 test("only the open tasks are left, by title", () => {
   const open = openOf([task("Water the plants"), task("Call home"), task("Pay the rent", true)]);

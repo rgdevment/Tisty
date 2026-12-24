@@ -217,11 +217,11 @@ fn a_plugin_copies_only_with_its_grant_and_while_open() {
     assert!(approved.open(record("bare", &["ui.open", "ui.save"])));
 
     assert!(may_copy(&approved, "granted").is_ok());
-    assert_eq!(code(may_copy(&approved, "bare")), Some("denied"));
-    assert_eq!(code(may_copy(&approved, "unknown")), Some("denied"));
+    assert_eq!(code(may_copy(&approved, "bare")), Some("stopped"));
+    assert_eq!(code(may_copy(&approved, "unknown")), Some("stopped"));
 
     approved.close("granted");
-    assert_eq!(code(may_copy(&approved, "granted")), Some("denied"));
+    assert_eq!(code(may_copy(&approved, "granted")), Some("stopped"));
 }
 
 #[test]
@@ -232,7 +232,7 @@ fn a_grant_to_copy_taken_back_while_open_is_not_honoured() {
 
     approved.renew(record("p", &[]));
 
-    assert_eq!(code(may_copy(&approved, "p")), Some("denied"));
+    assert_eq!(code(may_copy(&approved, "p")), Some("stopped"));
 }
 
 #[test]

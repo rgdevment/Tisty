@@ -242,15 +242,27 @@ fn without_either_permission_both_methods_are_denied() {
     let only_journal = holding(vec![grant(PERMISSION, Reach::Everything, None)]);
     let neither = holding(Vec::new());
 
-    for (name, record) in [
-        ("read", &only_read),
-        ("journal", &only_journal),
-        ("neither", &neither),
+    for (name, record, lacks) in [
+        ("read", &only_read, PERMISSION),
+        ("journal", &only_journal, "tasks.read"),
+        ("neither", &neither, PERMISSION),
     ] {
         for method in [Method::TasksListRecords, Method::TasksListNotes] {
+            // The method's own permission is asked by the bridge; the second one by the journal itself.
+            if record.granted.iter().any(|one| one.id == PERMISSION) {
+                let fault = super::answered(&state, record, method, &args).unwrap_err();
+                assert_eq!(
+                    fault,
+                    Fault::from(crate::plugin_bridge::lacks::of(record, lacks))
+                );
+            }
+            let planned = crate::plugin_bridge::plan(&state, record, method, &args);
             assert_eq!(
-                answered(&state, record, method, &args),
-                Err(Refused::Denied),
+                planned.err(),
+                match record.granted.iter().any(|one| one.id == PERMISSION) {
+                    true => Some(Refused::Denied),
+                    false => Some(crate::plugin_bridge::lacks::of(record, lacks)),
+                },
                 "{name} {method:?}"
             );
         }
@@ -279,7 +291,7 @@ fn a_task_outside_the_list_of_either_permission_is_denied() {
             let said = answered(&state, &record, method, &args);
             match reached {
                 true => assert!(said.is_ok(), "{method:?}"),
-                false => assert_eq!(said, Err(Refused::Denied), "{method:?}"),
+                false => assert_eq!(said, Err(Refused::Missing), "{method:?}"),
             }
         }
     }
@@ -299,7 +311,7 @@ fn a_task_in_no_list_is_denied_to_a_permission_kept_to_one_list() {
     ] {
         assert_eq!(
             answered(&state, &record, Method::TasksListNotes, &args),
-            Err(Refused::Denied)
+            Err(Refused::Missing)
         );
     }
 }
@@ -326,7 +338,7 @@ fn the_list_the_person_chose_narrows_the_journal_alone() {
     };
 
     assert!(asked(in_home).is_ok());
-    assert_eq!(asked(in_work), Err(Refused::Denied));
+    assert_eq!(asked(in_work), Err(Refused::Missing));
 }
 
 #[test]
@@ -342,7 +354,7 @@ fn a_hidden_dropped_or_unknown_task_is_denied() {
             let args = json!({"task": id.to_string()});
             assert_eq!(
                 answered(&state, &reader(), method, &args),
-                Err(Refused::Denied),
+                Err(Refused::Missing),
                 "{id} {method:?}"
             );
         }
@@ -421,7 +433,7 @@ fn a_record_is_given_with_every_field() {
             "why": "it was the last one",
             "at": at.to_string(),
             "by": "person",
-            "client": null,
+            "via": null,
             "step": step.to_string(),
         }]})
     );
@@ -660,9 +672,9 @@ fn the_person_is_told_by_person_with_no_client_even_with_a_via() {
     let cards = records_of(&state, mine);
 
     assert_eq!(page["items"][0]["by"], "person");
-    assert_eq!(page["items"][0]["client"], Value::Null);
+    assert_eq!(page["items"][0]["via"], Value::Null);
     assert_eq!(cards["items"][0]["by"], "person");
-    assert_eq!(cards["items"][0]["client"], Value::Null);
+    assert_eq!(cards["items"][0]["via"], Value::Null);
 }
 
 #[test]
@@ -683,9 +695,9 @@ fn an_assistant_is_told_by_agent_with_the_client_it_spoke_through() {
     let cards = records_of(&state, mine);
 
     assert_eq!(page["items"][0]["by"], "agent");
-    assert_eq!(page["items"][0]["client"], "Claude Code");
+    assert_eq!(page["items"][0]["via"], "Claude Code");
     assert_eq!(cards["items"][0]["by"], "agent");
-    assert_eq!(cards["items"][0]["client"], "Claude Code");
+    assert_eq!(cards["items"][0]["via"], "Claude Code");
 }
 
 #[test]
@@ -700,9 +712,9 @@ fn an_assistant_with_no_via_has_no_client() {
     let cards = records_of(&state, mine);
 
     assert_eq!(page["items"][0]["by"], "agent");
-    assert_eq!(page["items"][0]["client"], Value::Null);
+    assert_eq!(page["items"][0]["via"], Value::Null);
     assert_eq!(cards["items"][0]["by"], "agent");
-    assert_eq!(cards["items"][0]["client"], Value::Null);
+    assert_eq!(cards["items"][0]["via"], Value::Null);
 }
 
 #[test]
@@ -718,9 +730,9 @@ fn a_plugin_is_told_by_plugin_with_its_own_id_as_client() {
     let cards = records_of(&state, mine);
 
     assert_eq!(page["items"][0]["by"], "plugin");
-    assert_eq!(page["items"][0]["client"], "kanban-board");
+    assert_eq!(page["items"][0]["via"], "kanban-board");
     assert_eq!(cards["items"][0]["by"], "plugin");
-    assert_eq!(cards["items"][0]["client"], "kanban-board");
+    assert_eq!(cards["items"][0]["via"], "kanban-board");
 }
 
 #[test]
@@ -734,7 +746,7 @@ fn a_via_that_only_looks_like_a_plugin_from_a_person_is_still_the_person() {
     let page = notes_of(&state, mine, json!({})).unwrap();
 
     assert_eq!(page["items"][0]["by"], "person");
-    assert_eq!(page["items"][0]["client"], Value::Null);
+    assert_eq!(page["items"][0]["via"], Value::Null);
 }
 
 #[test]
@@ -964,13 +976,13 @@ fn an_assistant_that_has_left_still_signs_its_notes_and_records_as_before() {
     let cards = records_of(&state, mine);
 
     for told in [&page["items"], &cards["items"]] {
-        let (newest, oldest) = match told[0]["client"] == "kanban-board" {
+        let (newest, oldest) = match told[0]["via"] == "kanban-board" {
             true => (&told[0], &told[1]),
             false => (&told[1], &told[0]),
         };
         assert_eq!(newest["by"], "plugin");
         assert_eq!(oldest["by"], "agent");
-        assert_eq!(oldest["client"], "Claude Code");
+        assert_eq!(oldest["via"], "Claude Code");
     }
 }
 

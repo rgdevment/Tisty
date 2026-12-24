@@ -97,8 +97,8 @@ pub enum LinkedWhy {
         description = "Where a file stands against what Tisty last wrote there for the plugin."
     )
 )]
-#[serde(rename_all = "camelCase", tag = "state")]
-pub enum LinkedSaid {
+#[serde(rename_all = "camelCase", tag = "kind")]
+pub enum LinkedState {
     #[cfg_attr(
         feature = "contract",
         schemars(
@@ -163,7 +163,7 @@ pub struct LinkedBackup {
         feature = "contract",
         schemars(description = "Its number, to put it back with linked.resolve.")
     )]
-    pub n: u64,
+    pub copy: u64,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "How many bytes it holds.")
@@ -201,9 +201,9 @@ pub struct LinkedStatus {
     )]
     pub doc: Option<String>,
     #[cfg_attr(feature = "contract", schemars(description = "Where it stands."))]
-    pub said: LinkedSaid,
+    pub state: LinkedState,
     #[cfg_attr(feature = "contract", schemars(description = "The copies kept of it."))]
-    pub kept: Vec<LinkedBackup>,
+    pub copies: Vec<LinkedBackup>,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -262,7 +262,7 @@ pub enum LinkedAnswer {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "It was not asked for: the document may not go there, the plugin never wrote the file it would take away or settle, or something is wrong with the file there, without saying what. Among others, also a file past eachFileTogetherBytes, which may still be asked for alone."
+            description = "It was not asked for: the document may not go there or holds a password or a key Tisty knows, the plugin never wrote the file it would take away or settle, or something is wrong with the file there, without saying what. Among others, also a file past eachFileTogetherBytes, which may still be asked for alone."
         )
     )]
     Unfit,
@@ -275,7 +275,9 @@ pub enum LinkedAnswer {
     TooBig,
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "It was not asked for: the document or the copy is not there.")
+        schemars(
+            description = "It was not asked for: the document or the copy is not there, or is out of the plugin's reach."
+        )
     )]
     Missing,
     #[cfg_attr(
@@ -286,7 +288,7 @@ pub enum LinkedAnswer {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "It was not asked for: the document is out of the plugin's reach, or holds a password or a key Tisty knows."
+            description = "It was not asked for: the plugin lacks the permission for what it would do there."
         )
     )]
     Denied,

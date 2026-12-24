@@ -15,7 +15,7 @@ type Step = { x: Float32Array; y: Float32Array; done: boolean; iterations: numbe
 
 type Hands = { pick: (node: number) => void; open: (node: number) => void; clear: () => void };
 
-const bridge = vi.hoisted(() => ({ call: vi.fn(), copy: vi.fn(), ask: vi.fn() }));
+const bridge = vi.hoisted(() => ({ call: vi.fn(), copy: vi.fn(), ask: vi.fn(), open: vi.fn() }));
 vi.mock("../src/bridge", () => bridge);
 
 const sigma = vi.hoisted(() => ({
@@ -94,7 +94,7 @@ const guessing = networkOf({
     { id: "plans.md", kind: "doc", title: "Plans", state: "open" },
     { id: "01B", kind: "task", title: "buy milk", state: "open" },
   ],
-  alike: [
+  guessed: [
     { from: 1, to: 4, score: 0.6, shared: ["buy", "groceries"] },
     { from: 3, to: 1, score: 0.9, shared: ["plans", "bread"] },
     { from: 3, to: 4, score: 0.5, shared: ["bread"] },
@@ -213,8 +213,10 @@ beforeEach(() => {
   bridge.call.mockReset();
   bridge.ask.mockReset();
   bridge.copy.mockReset();
+  bridge.open.mockReset();
   bridge.ask.mockResolvedValue(undefined);
   bridge.copy.mockResolvedValue(undefined);
+  bridge.open.mockResolvedValue(undefined);
   bridge.call.mockImplementation((method: string) => {
     if (method === "links.getNetwork") return tisty.network();
     if (method === "links.getCard") return Promise.resolve(tisty.card);
@@ -238,10 +240,10 @@ beforeEach(() => {
     address: "tisty://doc/notes",
     bytes: 2400,
     words: 380,
-    wroteAt: "2026-11-18T15:00:00Z",
-    madeAt: "2026-11-02T15:00:00Z",
-    lang: "en",
-    book: { id: "plans.md", kind: "doc", title: "Plans" },
+    changedAt: "2026-11-18T15:00:00Z",
+    createdAt: "2026-11-02T15:00:00Z",
+    language: "en",
+    pageOf: { id: "plans.md", kind: "doc", title: "Plans" },
     tags: ["home"],
     citedBy: [{ id: "01A", kind: "task", title: "buy bread" }],
   };
@@ -600,11 +602,18 @@ describe("the card of a picked node", () => {
 
     await click(button(t("brainstyOpen"), preview));
     await click(button(t("brainstyShowInFolder"), preview));
-    expect(bridge.ask.mock.calls).toEqual([
-      ["ui.open", { kind: "file", id: MAP }],
-      ["ui.open", { kind: "file", id: MAP, inFolder: true }],
+    expect(bridge.open.mock.calls).toEqual([
+      [{ kind: "file", id: MAP }],
+      [{ kind: "file", id: MAP, inFolder: true }],
     ]);
     expect(onOpen).not.toHaveBeenCalled();
+    expect(preview.querySelector('[role="alert"]')).toBeNull();
+
+    for (const word of ["brainstyOpen", "brainstyShowInFolder"] as const) {
+      bridge.open.mockRejectedValueOnce(new Error("timeout"));
+      await click(button(t(word), preview));
+      expect(preview.querySelector('[role="alert"]')?.textContent).toBe(t("brainstyFailed"));
+    }
 
     await click(button("Notes", need(region(t("brainstyUsedIn"), preview))));
     expect(card("Notes")).toBeTruthy();

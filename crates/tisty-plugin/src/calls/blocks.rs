@@ -81,8 +81,9 @@ mod told {
             refusals: &[
                 (
                     Refused::Denied,
-                    "The plugin lacks one of the two permissions, or the language is not its own.",
+                    "The plugin lacks one of the two permissions.",
                 ),
+                (Refused::Missing, "The language is not the plugin's own."),
                 (Refused::Invalid, "The language is empty or not a text."),
                 (
                     Refused::Busy,
@@ -92,8 +93,8 @@ mod told {
             limits: &[
                 ("blocks", MOST_BLOCKS as u64),
                 ("sourceCharacters", MOST_CHARACTERS as u64),
-                ("runningAtATime", 1),
-                ("every10Seconds", 20),
+                ("callsAtOnce", 1),
+                ("callsEvery10Seconds", 20),
             ],
         };
 

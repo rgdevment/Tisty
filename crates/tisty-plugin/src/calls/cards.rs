@@ -22,10 +22,10 @@ pub struct CardResize {
 #[serde(deny_unknown_fields)]
 pub struct CardOpenMenu {
     #[schemars(
-        description = "The place of the document the menu is of, as agents.get tells it in at.",
+        description = "The place of the document the menu is of, as agents.get tells it in path.",
         length(min = 1, max = LONGEST_PLACE)
     )]
-    pub at: String,
+    pub path: String,
     #[schemars(
         description = "How far from the left of the page it opens, in pixels, such as where the button pressed is."
     )]
@@ -38,10 +38,10 @@ pub struct CardOpenMenu {
 #[serde(deny_unknown_fields)]
 pub struct CardCopyPath {
     #[schemars(
-        description = "The place of the document whose path is copied, as agents.get tells it in at.",
+        description = "The place of the document whose path is copied, as agents.get tells it in path.",
         length(min = 1, max = LONGEST_PLACE)
     )]
-    pub at: String,
+    pub path: String,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -95,7 +95,7 @@ impl Described for CardResize {
             ),
             (Refused::Invalid, "The height is not a number."),
         ],
-        limits: &[("tallest", TALLEST)],
+        limits: &[("heightMost", TALLEST)],
     };
 
     fn examples() -> Vec<Example<()>> {
@@ -135,7 +135,7 @@ impl Described for CardOpenMenu {
     fn examples() -> Vec<Example<()>> {
         vec![Example {
             name: "The button of a folder was pressed",
-            args: json!({ "at": "~/.claude/skills/review/SKILL.md", "x": 640, "y": 58 }),
+            args: json!({ "path": "~/.claude/skills/review/SKILL.md", "x": 640, "y": 58 }),
             value: (),
         }]
     }
@@ -155,7 +155,7 @@ impl Described for CardCopyPath {
                 "The plugin lacks one of the two permissions, this page is not a card, or no click or key of the person is behind the call.",
             ),
             (Refused::Missing, "The document has no such place."),
-            (Refused::Invalid, "at is not a text."),
+            (Refused::Invalid, "path is not a text."),
             (Refused::Failed, "The clipboard did not take it."),
         ],
         limits: &[],
@@ -164,7 +164,7 @@ impl Described for CardCopyPath {
     fn examples() -> Vec<Example<()>> {
         vec![Example {
             name: "The button beside a path was pressed",
-            args: json!({ "at": "~/.claude/CLAUDE.md" }),
+            args: json!({ "path": "~/.claude/CLAUDE.md" }),
             value: (),
         }]
     }

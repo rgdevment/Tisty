@@ -15,14 +15,15 @@ export default function Entry({
   const said = originalSaid(one);
   if (!said) return null;
   const named = hookAgentNamed(one.agent);
-  const turn = (what: EntryTurn) => void hands.ask(() => setHookEntry(id, one.agent, one.at, what));
+  const turn = (what: EntryTurn) =>
+    void hands.ask(() => setHookEntry(id, one.agent, one.path, what));
   const button = (label: string, what: EntryTurn) => (
     <Action label={label} disabled={hands.busy} onClick={() => turn(what)} />
   );
   const asked = one.state === "offer" || one.state === "put-back";
   return (
     <div className={`py-1.5 ${asked ? "text-ink" : "text-soft"}`}>
-      <dt className="sr-only">{one.at}</dt>
+      <dt className="sr-only">{one.path}</dt>
       <dd className="m-0">
         {said}
         {acts && one.state === "taken" && (

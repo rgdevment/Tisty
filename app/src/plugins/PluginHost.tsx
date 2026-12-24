@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { LinkGroup, OpenPlugin } from "tisty-api";
+import type { LinkGroup } from "tisty-api";
 import { onFocused, onTold } from "../api/events";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginLoaded, pluginLoading, pluginsOpened } from "../api/pluginStart";
 import { pluginCaptured, pluginsOpen } from "../api/plugins";
 import PluginAsking from "../ui/PluginAsking";
@@ -198,7 +199,7 @@ export default function PluginHost({ load = pluginsOpen, onOpen, onView, groups 
         const frame = (await placed(plugin))?.frame;
         if (!frame || frame.bridge.stopped) return { how: "off" };
         const within = frame.bridge.heard ? CALL_TIMEOUT_MS : OPENING_MS;
-        const asked = frame.bridge.call(CAPTURE_METHOD, { mode, text }, within);
+        const asked = frame.bridge.call(CAPTURE_METHOD, { capture: mode, text }, within);
         return endedAs(await tended(plugin, asked));
       } finally {
         release();

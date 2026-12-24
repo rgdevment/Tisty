@@ -204,9 +204,9 @@ fn each_kind_of_entry_needs_its_own_permission() {
     let bar = json!([{ "kind": "bar", "id": "send", "hidden": true }]);
     let view = json!([{ "kind": "view", "id": "board", "hidden": true }]);
     let print = room.record.print.clone();
-    for (held, opens, shut) in [
-        (&["ui.views"][..], &view, &bar),
-        (&["ui.bars", "ui.commands"][..], &bar, &view),
+    for (held, opens, shut, lacks) in [
+        (&["ui.views"][..], &view, &bar, "ui.bars"),
+        (&["ui.bars", "ui.commands"][..], &bar, &view, "ui.views"),
     ] {
         room.record = Installed {
             print: print.clone(),
@@ -215,7 +215,7 @@ fn each_kind_of_entry_needs_its_own_permission() {
         assert_eq!(room.set(opens.clone()), Ok(()), "{held:?}");
         assert_eq!(
             room.set(shut.clone()),
-            Err(Refused::Denied.into()),
+            Err(lacking(lacks, tisty_plugin::calls::Ask::Never).into()),
             "{held:?}"
         );
     }
@@ -223,7 +223,10 @@ fn each_kind_of_entry_needs_its_own_permission() {
         print,
         ..given("kanban", &["ui.bars"])
     };
-    assert_eq!(room.set(bar), Err(Refused::Denied.into()));
+    assert_eq!(
+        room.set(bar),
+        Err(lacking("ui.commands", tisty_plugin::calls::Ask::Never).into())
+    );
 }
 
 #[test]
@@ -408,7 +411,7 @@ fn a_menu_on_a_task_a_list_or_a_folder_tells_only_those_that_reach_it() {
     ];
 
     let of = |state: &State, at, id: Ulid| seen(state, &all, at, &id.to_string());
-    assert_eq!(who(of(&state, Bar::Tasks, task)), ["tasks"]);
+    assert_eq!(who(of(&state, Bar::Task, task)), ["tasks"]);
     assert_eq!(who(of(&state, Bar::List, list)), ["tasks"]);
     assert_eq!(who(of(&state, Bar::Folder, work)), ["docs"]);
     assert_eq!(of(&state, Bar::View, work), None);
@@ -532,17 +535,21 @@ fn what_is_in_a_block_window_needs_ui_bars_and_ui_blocks() {
     let print = room.record.print.clone();
     for (held, said) in [
         (&["ui.bars", "ui.blocks"][..], Ok(false)),
-        (&["ui.bars", "ui.commands"][..], Err(Refused::Denied.into())),
+        (
+            &["ui.bars", "ui.commands"][..],
+            Err(lacking("ui.blocks", tisty_plugin::calls::Ask::Never)),
+        ),
         (
             &["ui.blocks", "ui.commands"][..],
-            Err(Refused::Denied.into()),
+            Err(lacking("ui.bars", tisty_plugin::calls::Ask::Never)),
         ),
     ] {
         room.record = Installed {
             print: print.clone(),
             ..given("kanban", held)
         };
-        assert_eq!(room.set_from(ONE, share.clone(), now), said, "{held:?}");
+        let got = room.set_from(ONE, share.clone(), now);
+        assert_eq!(got, said.map_err(Refused::into), "{held:?}");
     }
 }
 
@@ -561,4 +568,12 @@ fn the_pace_of_one_window_is_never_spent_by_another() {
     assert_eq!(room.set_from(TWO, one, start), Ok(false));
     let view = json!([{ "kind": "view", "id": "board", "count": 1 }]);
     assert_eq!(room.set_at(view, start), Ok(()));
+}
+
+fn lacking(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
+    Refused::Lacks(tisty_plugin::calls::Lacks {
+        by: tisty_plugin::calls::By::Person,
+        permission,
+        ask,
+    })
 }

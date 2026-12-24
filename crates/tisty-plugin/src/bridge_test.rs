@@ -628,6 +628,7 @@ fn only_reading_documents_and_ones_own_entries_open_with_one_of_two() {
         [
             Method::DocsList,
             Method::DocsGet,
+            Method::DocsListFolders,
             Method::DocsSearch,
             Method::DocsListBlocks,
             Method::UiSetItems
@@ -669,8 +670,8 @@ fn every_method_has_exactly_one_name_and_each_name_maps_back_to_it() {
         Method::SettingsGet,
         Method::AgentsCheck,
         Method::AgentsList,
-        Method::AgentsListWaiting,
-        Method::AgentsListReaders,
+        Method::AgentsGetWaiting,
+        Method::AgentsGetReaders,
         Method::AgentsPlanSkill,
         Method::AgentsGetMeters,
         Method::TasksSearch,
@@ -825,7 +826,10 @@ fn a_folder_the_person_chose_never_reaches_the_diary_inside_it() {
 
 #[test]
 fn sync_status_and_the_network_are_served_and_wait_no_longer() {
-    for (name, permission) in [("sync.check", "sync.status"), ("network.fetch", "network")] {
+    for (name, permission) in [
+        ("sync.check", "sync.read"),
+        ("network.fetch", "network.fetch"),
+    ] {
         assert_eq!(Method::named(name).unwrap().permission(), permission);
         assert!(!NOT_YET.contains(&permission), "{permission}");
     }
@@ -968,8 +972,8 @@ fn the_settings_are_read_under_settings_own_and_it_is_no_longer_waiting() {
 
 #[test]
 fn a_round_is_set_out_by_the_window_and_waits_no_longer() {
-    assert!(IN_WINDOW.contains(&"sync.round"));
-    assert!(!NOT_YET.contains(&"sync.round"));
+    assert!(IN_WINDOW.contains(&"sync.run"));
+    assert!(!NOT_YET.contains(&"sync.run"));
     assert!(
         Method::named("sync.run").is_none(),
         "no bridge method sets a round out"
@@ -979,8 +983,8 @@ fn a_round_is_set_out_by_the_window_and_waits_no_longer() {
 const AGENTS: [(&str, Method); 6] = [
     ("agents.check", Method::AgentsCheck),
     ("agents.list", Method::AgentsList),
-    ("agents.listWaiting", Method::AgentsListWaiting),
-    ("agents.listReaders", Method::AgentsListReaders),
+    ("agents.getWaiting", Method::AgentsGetWaiting),
+    ("agents.getReaders", Method::AgentsGetReaders),
     ("agents.planSkill", Method::AgentsPlanSkill),
     ("agents.getMeters", Method::AgentsGetMeters),
 ];

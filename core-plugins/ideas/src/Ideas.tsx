@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { DocCard, Listed, SheetTold } from "tisty-api";
+import type { DocCard, SheetChangedArgs, TistyMethods } from "tisty-api";
 import {
   type Among,
   added,
@@ -30,7 +30,10 @@ async function everyDoc(): Promise<readonly DocCard[]> {
   const found: DocCard[] = [];
   let after: string | null = null;
   do {
-    const said: Listed<DocCard> = await call("docs.list", after ? { after } : {});
+    const said: TistyMethods["docs.list"]["value"] = await call(
+      "docs.list",
+      after ? { after } : {},
+    );
     found.push(...said.items);
     after = said.next;
   } while (after);
@@ -60,7 +63,7 @@ function Reason({ why: { before, to, after } }: { readonly why: Why }) {
 }
 
 interface Props {
-  readonly sheet: SheetTold;
+  readonly sheet: SheetChangedArgs;
   // Grows each time Tisty says the document moved.
   readonly turn: number;
   readonly words: Words;
@@ -149,7 +152,7 @@ export default function Ideas({ sheet, turn, words, language, readsTasks }: Prop
 
   const unmark = async (gone: readonly Note[]) => {
     for (const { heading, text } of gone)
-      await call("docs.unflag", { id, heading, text }).catch(unlessGone);
+      await call("docs.unflag", { doc: id, heading, text }).catch(unlessGone);
     await keep.current?.look();
   };
   const dropMarked = async (gone: readonly Note[], among?: Among) => {

@@ -1,6 +1,6 @@
 use serde_json::json;
 
-use super::cards::{Guess, LinkGroup, Near, Neuron, NodeKind, NodeState, UsedFile};
+use super::cards::{Guess, LinkGroup, Near, Node, NodeKind, NodeState, UsedFile};
 use super::*;
 use crate::calls::Refused;
 use crate::calls::contract::{Described, Example, Text, Who};
@@ -30,7 +30,7 @@ impl Described for LinksGetNetwork {
             args: json!({}),
             value: Some(Network {
                 nodes: vec![
-                    Neuron {
+                    Node {
                         id: TASK.to_owned(),
                         kind: NodeKind::Task,
                         title: "Buy the tickets".to_owned(),
@@ -38,7 +38,7 @@ impl Described for LinksGetNetwork {
                         state: Some(NodeState::Open),
                         day: Some("2026-12-21".to_owned()),
                     },
-                    Neuron {
+                    Node {
                         id: DOC.to_owned(),
                         kind: NodeKind::Doc,
                         title: "Trip to Valdivia".to_owned(),
@@ -50,7 +50,7 @@ impl Described for LinksGetNetwork {
                 edges: vec![[0, 1, 0]],
                 near: Some(0),
                 left_out: None,
-                alike: vec![Guess {
+                guessed: vec![Guess {
                     from: 0,
                     to: 1,
                     score: 0.62,
@@ -75,9 +75,10 @@ impl Described for LinksGetCard {
         since: "1.0",
         result: "card",
         refusals: &[
+            (Refused::Denied, "The plugin lacks the permission."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, or there is no such thing within its reach.",
+                Refused::Missing,
+                "There is no such thing, or it is out of the reach of the plugin.",
             ),
             (Refused::Invalid, "The id is missing, empty or too long."),
         ],
@@ -122,9 +123,10 @@ impl Described for LinksGetFile {
         since: "1.0",
         result: "file",
         refusals: &[
+            (Refused::Denied, "The plugin lacks the permission."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, or there is no such thing within its reach.",
+                Refused::Missing,
+                "There is no such thing, or it is out of the reach of the plugin.",
             ),
             (Refused::Invalid, "The id is missing, empty or too long."),
         ],
@@ -151,9 +153,10 @@ impl Described for LinksGetPreview {
         since: "1.0",
         result: "preview",
         refusals: &[
+            (Refused::Denied, "The plugin lacks the permission."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, or there is no such thing within its reach.",
+                Refused::Missing,
+                "There is no such thing, or it is out of the reach of the plugin.",
             ),
             (Refused::Invalid, "The id is missing, empty or too long."),
             (
@@ -161,7 +164,7 @@ impl Described for LinksGetPreview {
                 "The system does not let Tisty into the folder that holds it.",
             ),
         ],
-        limits: &[("pixelsWide", 640)],
+        limits: &[("widthMost", 640)],
     };
 
     fn examples() -> Vec<Example<<Self as Call>::Value>> {

@@ -9,7 +9,7 @@
     }
   },
   "permissions": {
-    "ui.sheets.others": "Montrer le journal avec l'endroit où écrire aujourd'hui.",
+    "ui.sheets-others": "Montrer le journal avec l'endroit où écrire aujourd'hui.",
     "docs.private": "Ouvrir le journal.",
     "docs.write": "Ajouter ce qui est écrit à la page du jour.",
     "ui.capture": "Ajouter le mode Journal à la saisie rapide.",

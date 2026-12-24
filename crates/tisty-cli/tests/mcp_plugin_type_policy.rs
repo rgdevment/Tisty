@@ -163,7 +163,7 @@ impl Served {
             "documents": [{
                 "kind": KIND,
                 "marker": {"field": "kind", "value": KIND},
-                "made_by": "agents",
+                "madeBy": "agents",
                 "write": {"mode": "free", "signed": false, "rewrite": "yes", "attach": false},
             }],
         });

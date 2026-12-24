@@ -1,7 +1,6 @@
 use serde::Serialize;
-use serde_json::Value;
 use tisty_plugin::record::Installed;
-use tisty_plugin::targets::{self, Bases, MOST};
+use tisty_plugin::targets::{self, Bases};
 
 use super::Refused;
 use super::lacks::Doors;
@@ -22,19 +21,6 @@ pub struct Approval {
     pub at: Option<String>,
     /// The other approved patterns that reach this one too: taking back this one alone cuts nothing off.
     pub inside: Vec<String>,
-}
-
-pub fn patterns(args: &Value) -> Result<Option<Vec<String>>, Refused> {
-    let said = match &args["patterns"] {
-        Value::Null => return Ok(None),
-        Value::Array(said) if said.len() <= MOST => said,
-        _ => return Err(Refused::Invalid),
-    };
-    said.iter()
-        .map(|one| one.as_str().map(str::to_owned))
-        .collect::<Option<Vec<_>>>()
-        .map(Some)
-        .ok_or(Refused::Invalid)
 }
 
 // Only among what the installed package names, and only what this computer has a place for.

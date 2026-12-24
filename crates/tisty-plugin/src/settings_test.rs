@@ -33,28 +33,28 @@ const NO_FOLDER: &dyn Fn(&str) -> bool = &|_| false;
 #[test]
 fn each_type_reads_with_its_default() {
     let toggle =
-        read_one(r#"{"id":"compact","type":"toggle","title":"Compact","default":true}"#).unwrap();
+        read_one(r#"{"id":"compact","kind":"toggle","title":"Compact","default":true}"#).unwrap();
     assert_eq!(toggle.default_value(), json!(true));
     let choice = read_one(
-        r#"{"id":"columns","type":"choice","title":"Columns","options":[{"id":"three","title":"Three"},{"id":"five","title":"Five"}]}"#,
+        r#"{"id":"columns","kind":"choice","title":"Columns","options":[{"id":"three","title":"Three"},{"id":"five","title":"Five"}]}"#,
     )
     .unwrap();
     assert_eq!(choice.default_value(), json!("three"));
-    let text = read_one(r#"{"id":"label","type":"text","title":"Label"}"#).unwrap();
+    let text = read_one(r#"{"id":"label","kind":"text","title":"Label"}"#).unwrap();
     assert_eq!(text.default_value(), json!(""));
     let number = read_one(
-        r#"{"id":"days","type":"number","title":"Days","min":1,"max":30,"step":1,"default":7,"hint":"How far ahead"}"#,
+        r#"{"id":"days","kind":"number","title":"Days","min":1,"max":30,"step":1,"default":7,"hint":"How far ahead"}"#,
     )
     .unwrap();
     assert_eq!(number.default_value(), json!(7));
     assert_eq!(number.hint.as_deref(), Some("How far ahead"));
-    let folder = read_one(r#"{"id":"home","type":"folder","title":"Where it lives"}"#).unwrap();
+    let folder = read_one(r#"{"id":"home","kind":"folder","title":"Where it lives"}"#).unwrap();
     assert_eq!(folder.default_value(), Value::Null);
 }
 
 #[test]
 fn settings_without_their_permission_do_not_install() {
-    let asked = manifest_with("", r#"{"id":"compact","type":"toggle","title":"Compact"}"#);
+    let asked = manifest_with("", r#"{"id":"compact","kind":"toggle","title":"Compact"}"#);
     assert!(matches!(
         asked,
         Err(Refusal::ContributionUnasked {
@@ -67,21 +67,21 @@ fn settings_without_their_permission_do_not_install() {
 #[test]
 fn a_setting_tisty_cannot_draw_does_not_install() {
     for bad in [
-        r#"{"id":"home","type":"path","title":"Home"}"#,
-        r#"{"id":"home","type":"folder","title":"Home","default":"C:/Users"}"#,
-        r#"{"id":"Bad_Id","type":"toggle","title":"Bad"}"#,
-        r#"{"id":"compact","type":"toggle","title":""}"#,
-        r#"{"id":"compact","type":"toggle","title":"Compact","default":"yes"}"#,
-        r#"{"id":"compact","type":"toggle","title":"Compact","min":1}"#,
-        r#"{"id":"columns","type":"choice","title":"Columns","options":[]}"#,
-        r#"{"id":"columns","type":"choice","title":"Columns","options":[{"id":"a","title":"A"},{"id":"a","title":"B"}]}"#,
-        r#"{"id":"columns","type":"choice","title":"Columns","options":[{"id":"a","title":"A"}],"default":"b"}"#,
-        r#"{"id":"label","type":"text","title":"Label","default":"two\nlines"}"#,
-        r#"{"id":"days","type":"number","title":"Days","max":30}"#,
-        r#"{"id":"days","type":"number","title":"Days","min":5,"max":1}"#,
-        r#"{"id":"days","type":"number","title":"Days","min":0,"max":10,"step":3,"default":4}"#,
-        r#"{"id":"days","type":"number","title":"Days","min":0,"max":10,"step":0}"#,
-        r#"{"id":"days","type":"number","title":"Days","min":0,"max":10000000000}"#,
+        r#"{"id":"home","kind":"path","title":"Home"}"#,
+        r#"{"id":"home","kind":"folder","title":"Home","default":"C:/Users"}"#,
+        r#"{"id":"Bad_Id","kind":"toggle","title":"Bad"}"#,
+        r#"{"id":"compact","kind":"toggle","title":""}"#,
+        r#"{"id":"compact","kind":"toggle","title":"Compact","default":"yes"}"#,
+        r#"{"id":"compact","kind":"toggle","title":"Compact","min":1}"#,
+        r#"{"id":"columns","kind":"choice","title":"Columns","options":[]}"#,
+        r#"{"id":"columns","kind":"choice","title":"Columns","options":[{"id":"a","title":"A"},{"id":"a","title":"B"}]}"#,
+        r#"{"id":"columns","kind":"choice","title":"Columns","options":[{"id":"a","title":"A"}],"default":"b"}"#,
+        r#"{"id":"label","kind":"text","title":"Label","default":"two\nlines"}"#,
+        r#"{"id":"days","kind":"number","title":"Days","max":30}"#,
+        r#"{"id":"days","kind":"number","title":"Days","min":5,"max":1}"#,
+        r#"{"id":"days","kind":"number","title":"Days","min":0,"max":10,"step":3,"default":4}"#,
+        r#"{"id":"days","kind":"number","title":"Days","min":0,"max":10,"step":0}"#,
+        r#"{"id":"days","kind":"number","title":"Days","min":0,"max":10000000000}"#,
     ] {
         assert!(refused(bad), "{bad}");
     }
@@ -89,11 +89,11 @@ fn a_setting_tisty_cannot_draw_does_not_install() {
         .map(|n| format!(r#"{{"id":"o{n}","title":"O"}}"#))
         .collect();
     assert!(refused(&format!(
-        r#"{{"id":"columns","type":"choice","title":"Columns","options":[{}]}}"#,
+        r#"{{"id":"columns","kind":"choice","title":"Columns","options":[{}]}}"#,
         many.join(",")
     )));
     let twenty_one: Vec<String> = (0..21)
-        .map(|n| format!(r#"{{"id":"s{n}","type":"toggle","title":"S"}}"#))
+        .map(|n| format!(r#"{{"id":"s{n}","kind":"toggle","title":"S"}}"#))
         .collect();
     assert!(matches!(
         manifest_with(ASKED, &twenty_one.join(",")),
@@ -107,11 +107,11 @@ fn a_setting_tisty_cannot_draw_does_not_install() {
 fn schema() -> Vec<Setting> {
     manifest_with(
         ASKED,
-        r#"{"id":"compact","type":"toggle","title":"Compact"},
-        {"id":"columns","type":"choice","title":"Columns","options":[{"id":"three","title":"Three"},{"id":"five","title":"Five"}]},
-        {"id":"label","type":"text","title":"Label"},
-        {"id":"days","type":"number","title":"Days","min":1,"max":30,"step":2,"default":7},
-        {"id":"home","type":"folder","title":"Where it lives"}"#,
+        r#"{"id":"compact","kind":"toggle","title":"Compact"},
+        {"id":"columns","kind":"choice","title":"Columns","options":[{"id":"three","title":"Three"},{"id":"five","title":"Five"}]},
+        {"id":"label","kind":"text","title":"Label"},
+        {"id":"days","kind":"number","title":"Days","min":1,"max":30,"step":2,"default":7},
+        {"id":"home","kind":"folder","title":"Where it lives"}"#,
     )
     .unwrap()
     .contributes

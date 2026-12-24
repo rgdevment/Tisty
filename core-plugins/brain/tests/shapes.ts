@@ -17,7 +17,7 @@ export const networkOf = ({ nodes, ...rest }: Parts): Network => ({
   edges: [],
   near: null,
   leftOut: null,
-  alike: [],
+  guessed: [],
   groups: [],
   ...rest,
   nodes: nodes.map(neuronOf),

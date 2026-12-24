@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use super::blocks::DocsListBlocks;
 use super::docs::{
     DocsAddEntry, DocsAppend, DocsCreate, DocsGet, DocsList, DocsListFolders, DocsUnflag,
-    DocsUpdate, LONGEST_DOC_ID,
+    DocsUpdate, IdeaReason, LONGEST_DOC_ID,
 };
 use super::links::{LinksGetCard, LinksGetFile, LinksGetNetwork, LinksGetPreview};
 use super::search::{DocsSearch, LONGEST_QUERY, MOST_FOUND, TasksSearch};
@@ -349,7 +349,7 @@ fn a_document_id_that_is_missing_empty_too_long_or_not_text_is_invalid() {
     }
 }
 
-const REFUSALS: [(Refused, &str, i32); 20] = [
+const REFUSALS: [(Refused, &str, i32); 21] = [
     (Refused::Unreadable, "unreadable", -32700),
     (Refused::Malformed, "malformed", -32600),
     (Refused::Unknown, "unknown", -32601),
@@ -359,7 +359,7 @@ const REFUSALS: [(Refused, &str, i32); 20] = [
     (Refused::Busy, "busy", 2),
     (Refused::Cancelled, "timeout", 3),
     (Refused::Stopped, "stopped", 4),
-    (Refused::Closed, "closed", 5),
+    (Refused::AgentsOff, "agents-off", 5),
     (Refused::Full, "full", 6),
     (Refused::Unapproved, "unapproved", 7),
     (Refused::Missing, "missing", 8),
@@ -370,6 +370,7 @@ const REFUSALS: [(Refused, &str, i32); 20] = [
     (Refused::Behind, "behind", 13),
     (Refused::Barred, "barred", 14),
     (Refused::Absent, "absent", 15),
+    (Refused::NotRunning, "not-running", 16),
 ];
 
 #[test]
@@ -799,9 +800,9 @@ fn calls_of_documents_and_links() -> [(Check, Value, Value); 12] {
         ),
         (
             refused_at::<DocsAddEntry>,
-            json!({ "type": "diary", "text": "a" }),
+            json!({ "kind": "diary", "text": "a" }),
             json!({
-                "type": text(),
+                "kind": text(),
                 "text": [7, true, {}, ["a"]],
                 "title": text(),
                 "note": [7, "true", {}, [true]],
@@ -814,8 +815,8 @@ fn calls_of_documents_and_links() -> [(Check, Value, Value); 12] {
         ),
         (
             refused_at::<DocsUnflag>,
-            json!({ "id": DOC, "heading": "h", "text": "a" }),
-            json!({ "id": text(), "heading": [7, true, {}, ["a"]], "text": [7, true, {}, ["a"]] }),
+            json!({ "doc": DOC, "heading": "h", "text": "a" }),
+            json!({ "doc": text(), "heading": [7, true, {}, ["a"]], "text": [7, true, {}, ["a"]] }),
         ),
         (
             refused_at::<LinksGetNetwork>,
@@ -885,9 +886,9 @@ fn the_text_of_a_write_keeps_its_leading_spaces_and_line_endings() {
     let said = "    code\r\n\r\n";
     let update = read::<DocsUpdate>(&json!({ "id": DOC, "print": "p", "text": said })).unwrap();
     let append = read::<DocsAppend>(&json!({ "id": DOC, "text": said })).unwrap();
-    let entry = read::<DocsAddEntry>(&json!({ "type": "diary", "text": said })).unwrap();
+    let entry = read::<DocsAddEntry>(&json!({ "kind": "diary", "text": said })).unwrap();
     let create = read::<DocsCreate>(&json!({ "text": said })).unwrap();
-    let unflag = read::<DocsUnflag>(&json!({ "id": DOC, "heading": "h", "text": said })).unwrap();
+    let unflag = read::<DocsUnflag>(&json!({ "doc": DOC, "heading": "h", "text": said })).unwrap();
     for text in [
         update.text,
         append.text,
@@ -926,4 +927,43 @@ fn tasks_are_searched_with_the_same_arguments_as_documents() {
         refused_at::<TasksSearch>(json!({})),
         Some(invalid_at("query"))
     );
+}
+
+#[test]
+fn a_mark_reason_is_told_by_its_closed_word_and_one_from_a_later_tisty_as_none() {
+    for (said, told) in [
+        ("duplicate_of", "duplicate"),
+        ("moved", "moved"),
+        ("superseded", "superseded"),
+        ("wrong", "wrong"),
+        ("obsolete", "obsolete"),
+        ("scratch", "scratch"),
+    ] {
+        let reason = IdeaReason::named(said).unwrap();
+        assert_eq!(serde_json::to_value(reason).unwrap(), told, "{said}");
+    }
+    for said in ["duplicate", "stale", ""] {
+        assert_eq!(IdeaReason::named(said), None, "{said}");
+    }
+}
+
+#[test]
+fn a_denial_says_what_it_lacks_and_an_unfit_answer_why() {
+    let denied = Fault::from(Refused::Lacks(Lacks::host()));
+    assert_eq!(
+        serde_json::to_value(denied).unwrap()["data"],
+        json!({"lacks": {"by": "person", "permission": "hosts", "ask": "never"}})
+    );
+    for (why, cause) in [
+        (Refused::For(Cause::Secret), "secret"),
+        (Refused::For(Cause::Link), "link"),
+        (Refused::For(Cause::Change), "change"),
+        (Refused::Unfit, "change"),
+    ] {
+        let said = serde_json::to_value(Fault::from(why)).unwrap();
+        assert_eq!(
+            (&said["message"], &said["data"]),
+            (&json!("unfit"), &json!({ "cause": cause }))
+        );
+    }
 }

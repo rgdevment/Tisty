@@ -14,7 +14,7 @@ fn card() -> TaskCard {
     TaskCard {
         id: TASK.to_owned(),
         title: "Vaccinate Rina".to_owned(),
-        done: false,
+        closed: false,
         list: Some(LIST.to_owned()),
         day: Some("2026-12-21T09:30".to_owned()),
         deadline: None,
@@ -42,7 +42,7 @@ fn hand() -> Hand {
     Hand {
         at: "2026-12-21T18:08:00Z".to_owned(),
         by: Author::Plugin,
-        client: Some("open-tasks".to_owned()),
+        via: Some("open-tasks".to_owned()),
         step: None,
     }
 }
@@ -88,9 +88,10 @@ impl Described for TasksGet {
         since: "1.0",
         result: "task",
         refusals: &[
+            (Refused::Denied, "The plugin lacks the permission."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, there is no such task, or it is out of its reach.",
+                Refused::Missing,
+                "There is no such task, or it is out of the reach of the plugin.",
             ),
             (Refused::Invalid, "The id is missing or is not one."),
         ],
@@ -151,16 +152,17 @@ impl Described for TasksCreate {
         since: "1.0",
         result: "written",
         refusals: &[
+            (Refused::Denied, "The plugin lacks the permission."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, or the list is out of its reach.",
+                Refused::Missing,
+                "There is no such list, or it is out of the reach of the plugin.",
             ),
             (
                 Refused::Invalid,
-                "The title is missing, a limit is passed, there is no such list, or no list is named by a plugin kept to one.",
+                "The title is missing, a limit is passed, or no list is named by a plugin kept to one.",
             ),
             (
-                Refused::Closed,
+                Refused::AgentsOff,
                 "The person turned assistants off in Settings, Agents.",
             ),
             (
@@ -188,16 +190,22 @@ impl Described for TasksUpdate {
         since: "1.0",
         result: "written",
         refusals: &[
+            (Refused::Denied, "The plugin lacks the permission."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, the task is closed, out of its reach or not there, or it is the person's, where a plugin only leaves notes.",
+                Refused::Unfit,
+                "The task is the person's, where a plugin only leaves notes, or it was said done and waits for their answer.",
+            ),
+            (Refused::Locked, "The task is closed."),
+            (
+                Refused::Missing,
+                "There is no such task, or it is out of the reach of the plugin.",
             ),
             (
                 Refused::Invalid,
-                "Nothing is asked to change, a limit is passed, or there is no such list.",
+                "Nothing is asked to change, or a limit is passed.",
             ),
             (
-                Refused::Closed,
+                Refused::AgentsOff,
                 "The person turned assistants off in Settings, Agents.",
             ),
             (
@@ -225,16 +233,22 @@ impl Described for TasksUpdateSteps {
         since: "1.0",
         result: "written",
         refusals: &[
+            (Refused::Denied, "The plugin lacks the permission."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, the task is closed, out of its reach or not there, or it is the person's, where a plugin only leaves notes.",
+                Refused::Unfit,
+                "The task is the person's, where a plugin only leaves notes, or it was said done and waits for their answer.",
+            ),
+            (Refused::Locked, "The task is closed."),
+            (
+                Refused::Missing,
+                "There is no such task, or it is out of the reach of the plugin.",
             ),
             (
                 Refused::Invalid,
                 "Nothing is asked, a limit is passed, or a step is not in the task.",
             ),
             (
-                Refused::Closed,
+                Refused::AgentsOff,
                 "The person turned assistants off in Settings, Agents.",
             ),
             (
@@ -262,13 +276,15 @@ impl Described for TasksAddNote {
         since: "1.0",
         result: "written",
         refusals: &[
+            (Refused::Denied, "The plugin lacks the permission."),
+            (Refused::Locked, "The task is closed."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, or the task is closed, out of its reach or not there.",
+                Refused::Missing,
+                "There is no such task, or it is out of the reach of the plugin.",
             ),
             (Refused::Invalid, "The text is missing or passes its limit."),
             (
-                Refused::Closed,
+                Refused::AgentsOff,
                 "The person turned assistants off in Settings, Agents.",
             ),
             (
@@ -299,9 +315,10 @@ impl Described for TasksListNotes {
         since: "1.0",
         result: "notes",
         refusals: &[
+            (Refused::Denied, "The plugin lacks either permission."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, there is no such task, or it is out of its reach.",
+                Refused::Missing,
+                "There is no such task, or it is out of the reach of the plugin.",
             ),
             (
                 Refused::Invalid,
@@ -340,9 +357,10 @@ impl Described for TasksListRecords {
         since: "1.0",
         result: "records",
         refusals: &[
+            (Refused::Denied, "The plugin lacks either permission."),
             (
-                Refused::Denied,
-                "The plugin lacks the permission, there is no such task, or it is out of its reach.",
+                Refused::Missing,
+                "There is no such task, or it is out of the reach of the plugin.",
             ),
             (Refused::Invalid, "The id is not one."),
         ],

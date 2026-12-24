@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { render, screen } from "@testing-library/react";
 import { createElement, type ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { THEME_TOKENS } from "../plugins/look";
+import { lookNow, THEME_TOKENS } from "../plugins/look";
 import Axis from "../ui/Axis";
 import { Loss } from "../ui/Banners";
 import Only from "../ui/Only";
@@ -284,6 +284,34 @@ describe("every look, tone and theme holds up where it is painted", () => {
     const [high, urgent] = ["high", "urgent"].map((name) => only(read(`--tisty-${name}`)).rgb);
     expect(ratio(high, urgent)).toBeGreaterThanOrEqual(1.35);
   });
+
+  it.each(COMBOS)(
+    "tells a plugin its shade, its block and its ink on the accent in $look/$tone/$theme",
+    (combo) => {
+      const read = resolver(combo);
+      const root = document.createElement("div");
+      root.dataset.theme = combo.theme;
+      for (const name of [
+        ...THEME_TOKENS.map((one) => `--tisty-${one}`),
+        "--look-shade",
+        "--look-block",
+      ])
+        root.style.setProperty(name, read(name));
+      document.body.append(root);
+      const look = lookNow(root);
+      root.remove();
+
+      expect(look.shade).toMatch(/^(inset )?0 [\d.]+(px)? .*rgb\(|^0 0 0 1px (#|rgb\()/);
+      expect(look.shade).not.toContain("var(");
+      expect(coloursIn(look.block)).toHaveLength(1);
+      expect(ratio(only(look.onAccent).rgb, only(look.theme.accent).rgb)).toBeGreaterThanOrEqual(
+        AA,
+      );
+      const ink = only(look.theme.ink).rgb;
+      for (const one of groundsOf(combo).filter(({ label }) => label.startsWith("block")))
+        expect(ratio(ink, one.rgb), one.label).toBeGreaterThanOrEqual(AA);
+    },
+  );
 
   it.each(COMBOS)("keeps the three greys apart in $look/$tone/$theme", (combo) => {
     const read = resolver(combo);

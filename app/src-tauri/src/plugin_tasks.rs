@@ -81,7 +81,7 @@ pub fn call(
     };
     let planned = planned(&state, record, agent.as_ref(), method, args);
     drop(state);
-    let (planned, agent) = (planned?, agent.ok_or(Refused::Closed)?);
+    let (planned, agent) = (planned?, agent.ok_or(Refused::AgentsOff)?);
     if stopped() {
         return Err(Refused::Cancelled.into());
     }
@@ -112,8 +112,7 @@ fn list_named(
     };
     match state.lists.get(&id) {
         Some(list) if !list.archived && reached(record, Some(id)) => Ok(Some(id)),
-        Some(_) => Err(Refused::Denied.into()),
-        None => Err(Fault::invalid("list")),
+        _ => Err(Refused::Missing.into()),
     }
 }
 
@@ -155,7 +154,7 @@ pub fn from_an_entry(
             _ => Refused::Failed.into(),
         });
     }
-    let agent = now.seated_agent().cloned().ok_or(Refused::Closed)?;
+    let agent = now.seated_agent().cloned().ok_or(Refused::AgentsOff)?;
     let mut asked = json!({ "title": text });
     if let Some(list) = there {
         asked["list"] = json!(list.to_string());
@@ -171,11 +170,12 @@ pub fn from_an_entry(
 }
 
 fn task_of<'a>(state: &'a State, record: &Installed, id: Id) -> Result<&'a Task, Refused> {
-    state
+    let task = state
         .tasks
         .get(&id.0)
-        .filter(|task| task.is_open() && !task.folded() && reached(record, task.list))
-        .ok_or(Refused::Denied)
+        .filter(|task| !task.folded() && reached(record, task.list))
+        .ok_or(Refused::Missing)?;
+    task.is_open().then_some(task).ok_or(Refused::Locked)
 }
 
 fn spec(day: Day) -> DateSpec {
@@ -368,7 +368,7 @@ pub fn planned(
     method: Method,
     args: &Value,
 ) -> Result<Planned, Fault> {
-    let agent = agent.ok_or(Refused::Closed)?;
+    let agent = agent.ok_or(Refused::AgentsOff)?;
     let planned = match method {
         Method::TasksCreate => created(state, record, args)?,
         Method::TasksUpdate => updated(state, record, args)?,
@@ -385,7 +385,7 @@ pub fn planned(
             && only_notes_on_the_persons(state, op)
             && waits_as_said(state, op)
     }) {
-        return Err(Refused::Denied.into());
+        return Err(Refused::Unfit.into());
     }
     Ok(changing(state, planned))
 }

@@ -312,10 +312,10 @@ fn closed_at_is_told_only_for_a_done_task() {
 
     let still_open = get(&state, tmp.path(), &record, open);
     assert_eq!(still_open["closedAt"], Value::Null);
-    assert_eq!(still_open["done"], false);
+    assert_eq!(still_open["closed"], false);
     let said = get(&state, tmp.path(), &record, closing);
     assert_eq!(said["closedAt"], closed.to_string());
-    assert_eq!(said["done"], true);
+    assert_eq!(said["closed"], true);
 }
 
 fn done(state: &mut State, title: &str, when: &str, due: Option<&str>, filled: bool) -> TaskId {
@@ -350,7 +350,7 @@ fn tasks_list_brings_the_open_ones_unless_asked_for_the_closed_and_never_a_dropp
     assert_eq!(items(&list(json!({"status": "open"}))), [open.to_string()]);
     let closed = list(json!({"status": "closed"}));
     assert_eq!(items(&closed), [first.to_string()]);
-    assert_eq!(closed["items"][0]["done"], true);
+    assert_eq!(closed["items"][0]["closed"], true);
 }
 
 #[test]
@@ -615,14 +615,14 @@ fn a_doc_card_is_named_by_its_file_and_tells_tags_language_dates_and_marks() {
     assert!(said.get("file").is_none());
     assert_eq!(said["kind"], "doc");
     assert_eq!(said["tags"], json!(["alpha"]));
-    assert_eq!(said["lang"], "es");
-    assert_eq!(said["madeAt"], made.to_string());
-    assert_eq!(said["wroteAt"], wrote.to_string());
+    assert_eq!(said["language"], "es");
+    assert_eq!(said["createdAt"], made.to_string());
+    assert_eq!(said["changedAt"], wrote.to_string());
     assert_eq!(said["flagged"], true);
     assert_eq!(said["locked"], false);
     assert_eq!(said["archived"], false);
     let said = card(bare);
-    assert_eq!(said["lang"], Value::Null);
+    assert_eq!(said["language"], Value::Null);
     assert_eq!(said["tags"], json!([]));
     assert_eq!(said["flagged"], false);
     assert_eq!(card(shut)["locked"], true);
@@ -709,7 +709,7 @@ fn docs_read_takes_the_public_name_of_a_document_and_a_ulid_is_denied() {
 
     assert_eq!(by_file["id"], file_of(&state, id));
     assert_eq!(by_file["body"]["text"], "# Same\n\nwords\n");
-    assert_eq!(by_id, Err(Refused::Denied));
+    assert_eq!(by_id, Err(Refused::Missing));
 }
 
 #[test]
@@ -728,8 +728,8 @@ fn a_file_out_of_reach_and_one_that_is_unknown_are_refused_alike() {
     let away_id = read(&state, tmp.path(), &only_top, &away.to_string());
     let unknown = read(&state, tmp.path(), &only_top, "pc-99");
 
-    assert_eq!(away_file, Err(Refused::Denied));
-    assert_eq!(away_id, Err(Refused::Denied));
+    assert_eq!(away_file, Err(Refused::Missing));
+    assert_eq!(away_id, Err(Refused::Missing));
     assert_eq!(unknown, away_file);
 }
 
@@ -924,7 +924,7 @@ fn a_page_of_a_task_out_of_reach_is_not_shown_and_the_task_is_denied() {
     assert!(!sight(&state, &only_home).shows(&file));
     let args = json!({"id": away.to_string()});
     let said = ask(&state, tmp.path(), &only_home, Method::TasksGet, args);
-    assert_eq!(said, Err(Refused::Denied));
+    assert_eq!(said, Err(Refused::Missing));
 }
 
 fn card_of(state: &State, record: &Installed, id: &str) -> Result<(), Refused> {
@@ -971,7 +971,7 @@ fn a_tag_worn_by_something_reached_is_not_refused_and_one_out_of_reach_or_unknow
     }
     for tag in ["#far", "#folded", "#onshut", "#nothingwearsit"] {
         let said = card_of(&state, &only_home, tag);
-        assert_eq!(said, Err(Refused::Denied), "{tag}");
+        assert_eq!(said, Err(Refused::Missing), "{tag}");
     }
     let with_locked = unlocked("tag-card-unlocked");
     assert_eq!(card_of(&state, &with_locked, "#onshut"), Ok(()));
@@ -993,7 +993,7 @@ fn a_tag_worn_only_by_a_page_the_plugin_may_not_read_is_denied() {
     );
 
     let said = card_of(&state, &tasks_only, "#onapage");
-    assert_eq!(said, Err(Refused::Denied));
+    assert_eq!(said, Err(Refused::Missing));
     assert_eq!(
         card_of(&state, &reader("tag-page-docs"), "#onapage"),
         Ok(())

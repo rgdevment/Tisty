@@ -11,8 +11,9 @@ const holding = new Map<() => boolean, string>();
 let lost: Map<string, string> | null = null;
 
 const docOf = (args: unknown): string | undefined => {
-  const id = (args as { id?: unknown } | null)?.id;
-  return typeof id === "string" ? id : undefined;
+  const { doc, id } = (args ?? {}) as { doc?: unknown; id?: unknown };
+  const named = doc ?? id;
+  return typeof named === "string" ? named : undefined;
 };
 
 const keyOf = (plugin: string, what: string) => `${plugin} ${what}`;

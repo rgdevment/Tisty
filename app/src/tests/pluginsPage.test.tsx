@@ -1,8 +1,8 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Asked, Listed, Looked, Row } from "../api/pluginKeeping";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { PLUGINS } from "../featureFlags";
 import { adopt, fill, t } from "../locales";
 import { held } from "../plugins/health";

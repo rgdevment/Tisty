@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
-import type { OpenPlugin, PluginView } from "tisty-api";
+import type { PluginView } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { type ItemNow, pluginItems, pluginItemsForget } from "../api/plugins";
 import { type Shown, viewsOf } from "./host";
 

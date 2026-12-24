@@ -56,8 +56,8 @@ fn a_valid_manifest_parses() {
         "repository":"https://example.com/kanban","license":"Apache-2.0","tisty":">=1.0.0, <2.0.0",
         "platforms":["linux","windows"],"contributes":{},"permissions":[
         {"id":"tasks.read","why":"To show your tasks.","required":true,"list":"Work"},
-        {"id":"network","why":"It needs it.","required":false,"hosts":["b.com","a.com"]},
-        {"id":"events.hear","why":"It needs it.","required":true,"on":"docs"}]}"#,
+        {"id":"network.fetch","why":"It needs it.","required":false,"hosts":["b.com","a.com"]},
+        {"id":"events.hear","why":"It needs it.","required":true,"event":"docs"}]}"#,
     )
     .unwrap();
 
@@ -176,10 +176,10 @@ fn a_permission_tisty_does_not_have_is_unknown() {
 fn a_class_that_differs_from_the_table_is_refused() {
     assert_eq!(
         perms(
-            r#"{"id":"network","why":"It needs it.","required":true,"class":"minimal","hosts":["x.com"]}"#
+            r#"{"id":"network.fetch","why":"It needs it.","required":true,"class":"minimal","hosts":["x.com"]}"#
         ),
         Err(Refusal::WrongClass {
-            id: "network".to_owned(),
+            id: "network.fetch".to_owned(),
             declared: "minimal".to_owned(),
             class: Class::Risky,
         })
@@ -197,7 +197,7 @@ fn a_class_word_that_does_not_exist_is_refused() {
 #[test]
 fn a_class_that_matches_the_table_is_accepted() {
     let manifest =
-        perms(r#"{"id":"network","why":"It needs it.","required":true,"class":"risky","hosts":["x.com"]}"#).unwrap();
+        perms(r#"{"id":"network.fetch","why":"It needs it.","required":true,"class":"risky","hosts":["x.com"]}"#).unwrap();
 
     assert_eq!(manifest.permissions[0].rule.class, Class::Risky);
 }
@@ -324,12 +324,12 @@ fn an_api_major_tisty_does_not_serve_is_refused() {
 #[test]
 fn network_needs_hosts() {
     assert_eq!(
-        perms(r#"{"id":"network","why":"It needs it.","required":true}"#),
-        Err(unfitting("network", "hosts"))
+        perms(r#"{"id":"network.fetch","why":"It needs it.","required":true}"#),
+        Err(unfitting("network.fetch", "hosts"))
     );
     assert_eq!(
-        perms(r#"{"id":"network","why":"It needs it.","required":true,"hosts":[]}"#),
-        Err(unfitting("network", "hosts"))
+        perms(r#"{"id":"network.fetch","why":"It needs it.","required":true,"hosts":[]}"#),
+        Err(unfitting("network.fetch", "hosts"))
     );
 }
 
@@ -349,7 +349,7 @@ fn a_host_that_is_not_a_plain_lowercase_name_is_refused() {
         "a..com",
     ] {
         let one = format!(
-            r#"{{"id":"network","why":"It needs it.","required":true,"hosts":["{host}"]}}"#
+            r#"{{"id":"network.fetch","why":"It needs it.","required":true,"hosts":["{host}"]}}"#
         );
         assert_eq!(
             perms(&one),
@@ -363,7 +363,7 @@ fn a_host_that_is_not_a_plain_lowercase_name_is_refused() {
 fn a_repeated_host_is_refused() {
     assert_eq!(
         perms(
-            r#"{"id":"network","why":"It needs it.","required":true,"hosts":["x.com","y.com","x.com"]}"#
+            r#"{"id":"network.fetch","why":"It needs it.","required":true,"hosts":["x.com","y.com","x.com"]}"#
         ),
         Err(Refusal::BadHost("x.com".to_owned()))
     );
@@ -401,14 +401,15 @@ fn a_list_or_folder_that_is_empty_is_unfitting() {
 fn hearing_events_needs_a_known_event() {
     assert_eq!(
         perms(r#"{"id":"events.hear","why":"It needs it.","required":true}"#),
-        Err(unfitting("events.hear", "on"))
+        Err(unfitting("events.hear", "event"))
     );
     assert_eq!(
-        perms(r#"{"id":"events.hear","why":"It needs it.","required":true,"on":"mail"}"#),
-        Err(unfitting("events.hear", "on"))
+        perms(r#"{"id":"events.hear","why":"It needs it.","required":true,"event":"mail"}"#),
+        Err(unfitting("events.hear", "event"))
     );
     assert!(
-        perms(r#"{"id":"events.hear","why":"It needs it.","required":true,"on":"sync"}"#).is_ok()
+        perms(r#"{"id":"events.hear","why":"It needs it.","required":true,"event":"sync"}"#)
+            .is_ok()
     );
 }
 
@@ -442,9 +443,9 @@ fn the_same_permission_on_two_different_lists_is_fine() {
 fn network_twice_with_different_hosts_is_refused() {
     assert_eq!(
         perms(
-            r#"{"id":"network","why":"It needs it.","required":true,"hosts":["a.com"]},{"id":"network","why":"It needs it.","required":false,"hosts":["b.com"]}"#
+            r#"{"id":"network.fetch","why":"It needs it.","required":true,"hosts":["a.com"]},{"id":"network.fetch","why":"It needs it.","required":false,"hosts":["b.com"]}"#
         ),
-        Err(Refusal::Repeated("network".to_owned()))
+        Err(Refusal::Repeated("network.fetch".to_owned()))
     );
 }
 
@@ -453,19 +454,44 @@ fn reach_of(permission: &str) -> Reach {
 }
 
 #[test]
-fn a_folder_named_diary_is_the_diary_to_docs_write_and_a_folder_like_any_other_to_docs_read() {
+fn a_folder_named_diary_is_a_folder_like_any_other_to_both() {
+    for id in ["docs.read", "docs.write"] {
+        let said =
+            format!(r#"{{"id":"{id}","why":"It needs it.","required":true,"folder":"diary"}}"#);
+        assert_eq!(reach_of(&said), Reach::Folder("diary".to_owned()), "{id}");
+    }
+}
+
+#[test]
+fn the_diary_is_asked_for_writing_by_its_kind() {
     assert_eq!(
-        reach_of(r#"{"id":"docs.read","why":"It needs it.","required":true,"folder":"diary"}"#),
-        Reach::Folder("diary".to_owned())
-    );
-    assert_eq!(
-        reach_of(r#"{"id":"docs.write","why":"It needs it.","required":true,"folder":"diary"}"#),
+        reach_of(r#"{"id":"docs.write","why":"It needs it.","required":true,"kind":"diary"}"#),
         Reach::Diary
     );
 }
 
+#[test]
+fn docs_write_takes_no_other_kind_and_the_diary_beside_nothing_else() {
+    for narrowing in [
+        r#""kind":"ideas""#,
+        r#""kind":"acme-notes/journal""#,
+        r#""kind":"Diary""#,
+        r#""kind":"diary","folder":"notes""#,
+        r#""kind":"diary","root":"agents""#,
+        r#""kind":"diary","list":"Inbox""#,
+    ] {
+        let said =
+            format!(r#"{{"id":"docs.write","why":"It needs it.","required":true,{narrowing}}}"#);
+        assert_eq!(
+            perms(&said),
+            Err(unfitting("docs.write", "kind")),
+            "{narrowing}"
+        );
+    }
+}
+
 fn private(kind: &str) -> String {
-    format!(r#"{{"id":"docs.private","why":"It needs it.","required":true,"type":{kind}}}"#)
+    format!(r#"{{"id":"docs.private","why":"It needs it.","required":true,"kind":{kind}}}"#)
 }
 
 #[test]
@@ -483,7 +509,7 @@ fn a_private_type_is_required_well_formed_and_only_for_docs_private() {
     let unfitting = |id: &str| {
         Err(Refusal::Unfitting {
             id: id.to_owned(),
-            field: "type",
+            field: "kind",
         })
     };
     for kind in [
@@ -498,7 +524,7 @@ fn a_private_type_is_required_well_formed_and_only_for_docs_private() {
         assert_eq!(perms(&private(kind)), unfitting("docs.private"), "{kind}");
     }
     assert_eq!(
-        perms(r#"{"id":"docs.read","why":"It needs it.","required":true,"type":"diary"}"#),
+        perms(r#"{"id":"docs.read","why":"It needs it.","required":true,"kind":"diary"}"#),
         unfitting("docs.read")
     );
 }
@@ -923,7 +949,7 @@ fn a_manifest_with_linked_a_theme_and_documents_still_reads_them() {
     all["documents"] = json!([{
         "kind": "kanban-board/minutes",
         "marker": {"field": "kind", "value": "kanban-board/minutes"},
-        "made_by": "person",
+        "madeBy": "person",
         "write": {"mode": "free", "signed": false, "rewrite": "yes", "attach": false},
     }]);
 

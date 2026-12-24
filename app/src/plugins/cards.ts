@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import type { OpenPlugin } from "tisty-api";
 import { type MountedCard, pluginCard } from "../api/pluginCards";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { PLUGINS } from "../featureFlags";
 import { stored } from "../stored";
 import { offered, useHosted } from "./host";

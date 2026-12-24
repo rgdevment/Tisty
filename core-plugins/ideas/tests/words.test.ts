@@ -73,25 +73,28 @@ describe("an idea an assistant marked", () => {
     const why = (over: Partial<MarkedIdea["mark"]>) =>
       said(whyOf(mark(over), { notes, docs, tasks }, words));
     expect(why({ reason: "wrong" })).toBe("Wrong");
-    expect(why({ reason: "duplicate_of", instead: "sheet#there" })).toBe("A copy of «Bread»");
-    expect(why({ reason: "moved", instead: "d1" })).toBe("Moved to «Trips»");
-    expect(why({ reason: "superseded", instead: "d2" })).toBe(
+    const doc = (id: string, heading: string | null = null) =>
+      ({ kind: "doc", id, heading }) as const;
+    const a = (id: string) => ({ kind: "task", id, heading: null }) as const;
+    expect(why({ reason: "duplicate", instead: doc("sheet", "there") })).toBe("A copy of «Bread»");
+    expect(why({ reason: "moved", instead: doc("d1") })).toBe("Moved to «Trips»");
+    expect(why({ reason: "superseded", instead: doc("d2") })).toBe(
       "Replaced by «something that no longer exists»",
     );
-    expect(why({ reason: "moved", instead: task })).toBe("Moved to «Buy milk»");
-    expect(why({ reason: "moved", instead: away })).toBe(
+    expect(why({ reason: "moved", instead: a(task) })).toBe("Moved to «Buy milk»");
+    expect(why({ reason: "moved", instead: a(away) })).toBe(
       "Moved to «something that no longer exists»",
     );
-    expect(why({ reason: "moved", instead: kept })).toBe("Moved to a task");
-    expect(why({ reason: "duplicate_of", instead: kept })).toBe("A copy of a task");
-    expect(why({ reason: "superseded", instead: kept })).toBe("Replaced by a task");
-    expect(why({ reason: "moved", instead: asked })).toBe("Moved to «…»");
+    expect(why({ reason: "moved", instead: a(kept) })).toBe("Moved to a task");
+    expect(why({ reason: "duplicate", instead: a(kept) })).toBe("A copy of a task");
+    expect(why({ reason: "superseded", instead: a(kept) })).toBe("Replaced by a task");
+    expect(why({ reason: "moved", instead: a(asked) })).toBe("Moved to «…»");
     const unread = { notes, docs: null, tasks: null };
-    const early = (instead: string) =>
+    const early = (instead: MarkedIdea["mark"]["instead"]) =>
       said(whyOf(mark({ reason: "moved", instead }), unread, words));
-    expect(early("d2")).toBe("Moved to «…»");
-    expect(early(task)).toBe("Moved to a task");
-    expect(why({ reason: "odd", via: "Robin" })).toBe("Robin says this idea has had its day");
+    expect(early(doc("d2"))).toBe("Moved to «…»");
+    expect(early(a(task))).toBe("Moved to a task");
+    expect(why({ reason: null, via: "Robin" })).toBe("Robin says this idea has had its day");
   });
 });
 
@@ -102,13 +105,13 @@ describe("Ideas in the quick capture", () => {
     bridge.hello.mockResolvedValue({ look: { language: "fr" } });
     await import("../src/index");
   });
-  const taken = (text: string) => bridge.hear.mock.calls[0]?.[1]({ mode: "idea", text });
+  const taken = (text: string) => bridge.hear.mock.calls[0]?.[1]({ capture: "idea", text });
 
   it("adds one more idea, on a sheet named in the person's language", async () => {
     bridge.addEntry.mockResolvedValue({ id: "sheet" });
     expect(await taken("Du pain")).toBeNull();
     expect(bridge.addEntry).toHaveBeenCalledWith({
-      type: "ideas",
+      kind: "ideas",
       text: "Du pain",
       title: "Idées",
     });

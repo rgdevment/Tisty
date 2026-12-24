@@ -5,7 +5,7 @@ use tisty_core::api::sharing::secrets_out::all_cut;
 use tisty_core::event::DeviceId;
 use tisty_core::model::{LogEntry, Record, RecordKind, RecordStage, Task, TaskId};
 use tisty_core::state::State;
-use tisty_plugin::bridge::{Method, Target, reaches};
+use tisty_plugin::bridge::{Method, Target, holds, reaches};
 use tisty_plugin::calls::tasks::journal::{LONGEST_NOTE_SHOWN, NOTES_AT_ONCE};
 use tisty_plugin::calls::tasks::{
     self, Author, Hand, TaskNote, TaskRecord, TasksListNotes, TasksListRecords,
@@ -13,9 +13,10 @@ use tisty_plugin::calls::tasks::{
 use tisty_plugin::calls::{Fault, Id, Listed};
 use tisty_plugin::record::Installed;
 
-use crate::plugin_bridge::{Refused, cut_at, json, list_of, task_reached};
+use crate::plugin_bridge::{Refused, cut_at, json, lacks, list_of, task_reached};
 
 const PERMISSION: &str = "tasks.journal";
+const READ: &str = "tasks.read";
 pub fn answered(
     state: &State,
     record: &Installed,
@@ -44,7 +45,7 @@ fn task_of<'a>(state: &'a State, record: &Installed, id: Id) -> Result<&'a Task,
     let list = list.as_deref();
     match reaches(record, PERMISSION, Target::Task { list }) {
         true => Ok(task),
-        false => Err(Refused::Denied),
+        false => Err(Refused::Missing),
     }
 }
 
@@ -53,11 +54,14 @@ pub fn task_read<'a>(
     record: &Installed,
     id: TaskId,
 ) -> Result<&'a Task, Refused> {
+    if !holds(record, READ) {
+        return Err(lacks::of(record, READ));
+    }
     state
         .tasks
         .get(&id)
         .filter(|task| !task.folded() && task_reached(record, task))
-        .ok_or(Refused::Denied)
+        .ok_or(Refused::Missing)
 }
 
 fn notes(state: &State, task: &Task, after: Option<Id>) -> Result<Listed<TaskNote>, Fault> {
@@ -93,7 +97,7 @@ fn note_card(state: &State, task: &Task, note: &LogEntry) -> TaskNote {
         hand: Hand {
             at: note.at.to_string(),
             by: author(state, note.by.as_ref(), note.via.as_deref()),
-            client: client(state, note.by.as_ref(), note.via.as_deref()),
+            via: client(state, note.by.as_ref(), note.via.as_deref()),
             step: note.step.map(|step| step.to_string()),
         },
     }
@@ -125,7 +129,7 @@ fn record_card(state: &State, one: &Record) -> TaskRecord {
         hand: Hand {
             at: one.at.to_string(),
             by: author(state, Some(&one.by), one.via.as_deref()),
-            client: client(state, Some(&one.by), one.via.as_deref()),
+            via: client(state, Some(&one.by), one.via.as_deref()),
             step: one.step.map(|step| step.to_string()),
         },
     }

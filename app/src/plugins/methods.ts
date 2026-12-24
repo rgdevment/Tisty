@@ -1,4 +1,4 @@
-import type { OpenPlugin } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { callToken, pluginCall, pluginCancel } from "../api/plugins";
 import { NUMBERS } from "./api";
 import { BridgeRefusal, type Methods, PAGE_GONE, type Refusal } from "./bridge";
@@ -20,7 +20,7 @@ export const READS = {
   "links.getFile": "links.read",
   "links.getPreview": "links.read",
   "platform.listWsl": "platform.wsl",
-  "sync.check": "sync.status",
+  "sync.check": "sync.read",
   "settings.get": "settings.own",
   "linked.list": "linked.read",
   "linked.get": "linked.read",
@@ -29,8 +29,8 @@ export const READS = {
   "agents.listSessions": "agents.sessions",
   "agents.check": "agents.read",
   "agents.list": "agents.read",
-  "agents.listWaiting": "agents.read",
-  "agents.listReaders": "agents.read",
+  "agents.getWaiting": "agents.read",
+  "agents.getReaders": "agents.read",
   "agents.planSkill": "agents.read",
   "agents.getMeters": "agents.read",
   "agents.get": "agents.read",
@@ -49,6 +49,7 @@ const LONGEST_ANSWER: Readonly<Record<string, number>> = {
 const BESIDE: Readonly<Record<string, string>> = {
   "docs.list": "docs.private",
   "docs.get": "docs.private",
+  "docs.listFolders": "docs.private",
   "docs.search": "docs.private",
   "docs.listBlocks": "docs.private",
   "ui.setItems": "ui.views",
@@ -64,7 +65,7 @@ export const KEEPS = {
 
 // Sent by Tisty in Rust, only to the hosts approved: no plugin's frame reaches the network itself.
 export const SENDS = {
-  "network.fetch": "network",
+  "network.fetch": "network.fetch",
 } as const;
 
 // Written by Tisty in Rust as this computer's agent, held to its door; the person is told of each.

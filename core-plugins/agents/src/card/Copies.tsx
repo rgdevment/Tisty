@@ -17,7 +17,7 @@ export default function Copies({
   const { doc, body } = read;
   if (doc.kind !== "rule" || doc.level !== "global") return null;
   const to = rights.write ? doc.copyTo : [];
-  const fronted = rights.copy && doc.places.some((one) => one.said.state === "fronted");
+  const fronted = rights.copy && doc.places.some((one) => one.state.kind === "fronted");
   const cursor = rights.copy && doc.clipboard;
   if (to.length === 0 && !cursor && !fronted) return null;
   const copy = (done: Word) => {

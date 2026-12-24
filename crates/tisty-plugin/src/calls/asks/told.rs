@@ -28,7 +28,7 @@ impl Described for NoticesShow {
             ),
             (Refused::Full, "The plugin showed 30 today."),
         ],
-        limits: &[("apartMs", 30_000), ("perDay", 30)],
+        limits: &[("apartMs", 30_000), ("callsADay", 30)],
     };
 
     fn examples() -> Vec<Example<<Self as Call>::Value>> {

@@ -1,4 +1,5 @@
-import type { BlockDrawArgs, OpenPlugin } from "tisty-api";
+import type { BlockDrawArgs } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { lit } from "../ui/lit";
 import { mountPlugin } from "./frame";
 import { blocksOf, grantsOf } from "./host";

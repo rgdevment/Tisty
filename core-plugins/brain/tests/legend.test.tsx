@@ -87,7 +87,7 @@ const groups: Group[] = [
 const theirs = networkOf({
   ...painted,
   nodes: [...painted.nodes, { id: "CLAUDE.md", kind: "doc", title: "CLAUDE", group: "a1" }],
-  alike: [{ from: 0, to: 2, score: 0.7, shared: ["bread"] }],
+  guessed: [{ from: 0, to: 2, score: 0.7, shared: ["bread"] }],
 });
 const agents: Group[] = [
   ...groups,

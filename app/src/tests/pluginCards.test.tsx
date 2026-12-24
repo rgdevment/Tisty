@@ -1,8 +1,8 @@
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentDoc, Place } from "../agentDocs";
 import type { MountedCard } from "../api/pluginCards";
+import type { OpenPlugin } from "../api/pluginOpened";
 
 interface Made {
   plugin: { id: string; page: string; entry?: string; card?: unknown };
@@ -445,7 +445,8 @@ describe("the menu of a folder a card asks Tisty to open", () => {
   const skill = (more: Partial<Place> = {}) =>
     doc({ kind: "skill", name: "review", places: [{ ...place, ...more }] });
   const at = "~/.claude/skills/review/SKILL.md";
-  const ask = (args: object) => last().methods["card.openMenu"].run({ at, x: 0, y: 0, ...args });
+  const ask = (args: object) =>
+    last().methods["card.openMenu"].run({ path: at, x: 0, y: 0, ...args });
   const menu = () => screen.queryByRole("menu");
   const pressed = (args: object = {}) =>
     act(async () => {
@@ -473,7 +474,10 @@ describe("the menu of a folder a card asks Tisty to open", () => {
 
   it("opens only for a click or a key of the person, once for each", async () => {
     await opened({ one: skill() });
-    await expect(ask({})).rejects.toMatchObject({ code: "denied" });
+    await expect(ask({})).rejects.toMatchObject({
+      code: "denied",
+      data: { lacks: { by: "person", permission: "gesture", ask: "now" } },
+    });
     expect(menu()).toBeNull();
 
     await pressed();
@@ -483,7 +487,7 @@ describe("the menu of a folder a card asks Tisty to open", () => {
   it("answers that a place of no part of the document is missing, and leaves the click unspent", async () => {
     await opened({ one: skill() });
     last().acted();
-    await expect(ask({ at: "~/.codex/hooks.json" })).rejects.toMatchObject({ code: "missing" });
+    await expect(ask({ path: "~/.codex/hooks.json" })).rejects.toMatchObject({ code: "missing" });
     expect(menu()).toBeNull();
 
     await act(async () => void (await ask({})));
@@ -522,7 +526,7 @@ describe("the menu of a folder a card asks Tisty to open", () => {
     expect(menu()).toBeNull();
   });
 
-  it.each([{ at: 3 }, { x: "1" }, { y: Number.NaN }])("refuses %o", async (wrong) => {
+  it.each([{ path: 3 }, { x: "1" }, { y: Number.NaN }])("refuses %o", async (wrong) => {
     await opened({ one: skill() });
     last().acted();
     await expect(ask(wrong)).rejects.toMatchObject({ code: "invalid" });
@@ -541,6 +545,34 @@ describe("the path of a place a card asks Tisty to copy", () => {
   const copy = (args: unknown) => last().methods["card.copyPath"].run(args);
   const code = async (args: unknown) =>
     ((await copy(args).catch((error) => error)) as { code?: string } | null)?.code;
+  const given = (over: Partial<OpenPlugin> = {}) =>
+    plugin({
+      id: "agents",
+      name: "Agents",
+      provenance: "reviewedToChangeTisty",
+      granted: ["ui.cards", "docs.read", "ui.copy"],
+      ...over,
+    });
+  beforeEach(() => setOpen([given()]));
+
+  it.each([
+    ["never", {}],
+    ["settings", { off: ["ui.copy"] }],
+  ])("is denied without ui.copy, asked %s, and spends no press", async (ask, over) => {
+    setOpen([given({ granted: ["ui.cards", "docs.read"], ...over })]);
+    await opened({ one: both() });
+    const at = "~/.claude/CLAUDE.md";
+    last().acted();
+
+    await expect(copy({ path: at })).rejects.toMatchObject({
+      code: "denied",
+      data: { lacks: { by: "person", permission: "ui.copy", ask } },
+    });
+    expect(ipc.copied).toEqual([]);
+    await act(async () => {
+      expect(await last().methods["card.openMenu"].run({ path: at, x: 0, y: 0 })).toBeNull();
+    });
+  });
 
   it.each([
     ["~/.claude/CLAUDE.md", AT],
@@ -550,25 +582,28 @@ describe("the path of a place a card asks Tisty to copy", () => {
     expect(last().methods["card.copyPath"].permission).toBe("ui.cards");
     last().acted();
 
-    expect(await copy({ at })).toBeNull();
+    expect(await copy({ path: at })).toBeNull();
     expect(ipc.copied).toEqual([{ id: "agents", content: { text } }]);
   });
 
   it("is copied only for a click or a key of the person, once for each", async () => {
     await opened({ one: both() });
     const at = "~/.claude/CLAUDE.md";
-    expect(await code({ at })).toBe("denied");
+    await expect(copy({ path: at })).rejects.toMatchObject({
+      code: "denied",
+      data: { lacks: { by: "person", permission: "gesture", ask: "now" } },
+    });
 
     last().acted();
-    const answers = await Promise.all([code({ at }), code({ at })]);
+    const answers = await Promise.all([code({ path: at }), code({ path: at })]);
     expect(answers.filter((one) => one === "denied")).toHaveLength(1);
     expect(ipc.copied).toHaveLength(1);
   });
 
   it.each([
-    ["missing", { at: "~/.codex/hooks.json" }],
-    ["missing", { at: AT }],
-    ["invalid", { at: 3 }],
+    ["missing", { path: "~/.codex/hooks.json" }],
+    ["missing", { path: AT }],
+    ["invalid", { path: 3 }],
     ["invalid", null],
   ])("is refused as %s for %o, and nothing is copied", async (why, args) => {
     await opened({ one: both() });
@@ -577,11 +612,15 @@ describe("the path of a place a card asks Tisty to copy", () => {
     expect(ipc.copied).toEqual([]);
   });
 
-  it.each(["failed", "denied"])("says it was %s, as Tisty told when it copied", async (why) => {
-    ipc.refusal = { code: why };
+  it.each([
+    ["failed", "failed"],
+    ["stopped", "stopped"],
+    ["denied", "failed"],
+  ])("passes on %s from the copy as %s", async (told, why) => {
+    ipc.refusal = { code: told };
     await opened({ one: both() });
     last().acted();
-    expect(await code({ at: "~/.claude/CLAUDE.md" })).toBe(why);
+    expect(await code({ path: "~/.claude/CLAUDE.md" })).toBe(why);
   });
 });
 

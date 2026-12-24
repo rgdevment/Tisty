@@ -31,7 +31,7 @@ export const ANSWERS = {
   "tasks.search": { items: [], more: false },
   "docs.search": { items: [], more: false },
   "docs.listBlocks": { items: [], more: false },
-  "links.getNetwork": { nodes: [], edges: [], near: null, leftOut: null, alike: [], groups: [] },
+  "links.getNetwork": { nodes: [], edges: [], near: null, leftOut: null, guessed: [], groups: [] },
   "links.getCard": null,
   "links.getPreview": null,
   "store.get": { value: null },
@@ -63,10 +63,10 @@ export const ANSWERS = {
   "linked.propose": { answer: "done", items: [] },
   "linked.resolve": { answer: "done", items: [] },
   "processes.run": { answer: "declined", code: null, error: null, timedOut: false, tookMs: null },
-  "agents.check": { folder: null, held: 0, consented: false, allOn: false, assistants: [], home: null },
+  "agents.check": { folder: null, held: 0, consented: false, allOn: false, agents: [], home: null },
   "agents.list": { items: [], next: null },
-  "agents.listWaiting": { files: null, memories: [] },
-  "agents.listReaders": { readers: [], short: [] },
+  "agents.getWaiting": { files: null, memories: [] },
+  "agents.getReaders": { readers: [], short: [] },
   "agents.planSkill": { items: [], next: null },
   "agents.get": null,
   "agents.getDiff": { items: [], more: false },
@@ -115,7 +115,7 @@ export const BY_NAME = ["tasks.get", "docs.get", "links.getFile", "linked.get", 
 
 const TOKENS = ["bg", "panel", "rail", "desk", "sheet", "ink", "soft", "faint", "accent", "line", "hair", "hover", "active", "accent-soft"];
 const HUES = ["red", "orange", "amber", "green", "teal", "blue", "indigo", "purple", "pink", "brown", "gray", "coral"];
-const SHEET = { doc: "2026-01-01-sheet.md", title: "Sheet", book: null, today: "2026-01-01", writable: true };
+const SHEET = { doc: "2026-01-01-sheet.md", title: "Sheet", pageOfTitle: null, today: "2026-01-01", writable: true };
 const CARD = { doc: "2026-01-01-card.md", locked: false, editing: false, rowsAbove: false };
 export const helloIn = (language, page = "view", permissions = []) => ({
   tisty: 1,
@@ -140,14 +140,26 @@ const lookIn = (language) => ({
   hues: Object.fromEntries(HUES.map((one) => [one, "#808080"])),
   urgent: "#808080",
   lift: "none",
+  shade: "none",
+  block: "#808080",
+  onAccent: "#ffffff",
   dark: false,
   language,
   size: 16,
 });
 
-class Refused extends Error {}
-export const refuses = (why) => () => {
-  throw new Refused(why);
+const COMES_WITH = {
+  denied: { lacks: { by: "person", permission: "gesture", ask: "now" } },
+  unfit: { cause: "change" },
+};
+class Refused extends Error {
+  constructor(why, data) {
+    super(why);
+    this.data = data;
+  }
+}
+export const refuses = (why, data = COMES_WITH[why]) => () => {
+  throw new Refused(why, data);
 };
 
 export function held({ address, hello, inDocument }) {
@@ -160,6 +172,7 @@ export function held({ address, hello, inDocument }) {
   const frame = into.ownerDocument.createElement("iframe");
   frame.setAttribute("sandbox", "allow-scripts");
   frame.setAttribute("allow", "");
+  frame.style.colorScheme = hello.look.dark ? "dark" : "light";
   frame.referrerPolicy = "no-referrer";
   const { port1, port2 } = new MessageChannel();
   const [answers, asked] = [new Map(), []];
@@ -248,9 +261,11 @@ export const answering = ({ told, granted, answers = {}, broken = [] }) => async
   if (typeof args !== "object" || args === null || Array.isArray(args)) return no("invalid");
   heard(args);
   const opens = told.methods[method];
-  if (opens.length > 0 && !opens.some((one) => granted.has(one))) {
-    const ask = told.permissions.some((one) => one.id === opens[0]) ? "settings" : "never";
-    return { ...no("denied"), data: { lacks: { by: "person", permission: opens[0], ask } } };
+  const shut = opens.length > 0 && !opens.some((one) => granted.has(one));
+  const lacked = shut ? opens[0] : told.also?.[method]?.find((one) => !granted.has(one));
+  if (lacked !== undefined) {
+    const ask = told.permissions.some((one) => one.id === lacked) ? "settings" : "never";
+    return { ...no("denied"), data: { lacks: { by: "person", permission: lacked, ask } } };
   }
   const block = told.contributes.blocks.find((one) => [one.entry, one.window, one.picture].includes(entry));
   const answer = Object.hasOwn(answers, method) ? answers[method] : BY_NAME.includes(method) ? refuses("missing") : ANSWERS[method];
@@ -260,7 +275,7 @@ export const answering = ({ told, granted, answers = {}, broken = [] }) => async
     return { ok: true, value: value ?? null };
   } catch (error) {
     if (!(error instanceof Refused)) broken.push(error);
-    return no(error instanceof Refused ? error.message : "failed");
+    return error instanceof Refused ? { ...no(error.message), data: error.data } : no("failed");
   }
 };
 

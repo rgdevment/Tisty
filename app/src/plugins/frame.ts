@@ -1,4 +1,4 @@
-import type { CardTold, Hello, PageKind, SheetTold } from "tisty-api";
+import type { CardChangedArgs, Hello, PageKind, SheetChangedArgs } from "tisty-api";
 import { platform } from "tisty-platform";
 import { API_VERSION } from "./api";
 import { BRIDGE_VERSION, type Bridge, openBridge, type Wiring } from "./bridge";
@@ -8,7 +8,7 @@ import { theHall } from "./hearing";
 import { holdsClicks } from "./heldClick";
 import { ownPlace } from "./homes";
 import { hearsKeys } from "./keyed";
-import { follows, onChange, tellsLacking } from "./lacking";
+import { follows, GESTURE, onChange, tellsLacking } from "./lacking";
 import { LOOK_METHOD, LOOK_TIMEOUT_MS, lookNow, onLook } from "./look";
 import { writes } from "./methods";
 import { asksPermissions } from "./permissions";
@@ -53,8 +53,8 @@ export function mountPlugin(
     entry?: string;
     hears?: readonly string[];
     near?: string;
-    sheet?: SheetTold;
-    card?: CardTold;
+    sheet?: SheetChangedArgs;
+    card?: CardChangedArgs;
   },
   wiring: Wiring,
   lookFrom: HTMLElement = document.documentElement,
@@ -65,6 +65,11 @@ export function mountPlugin(
   frame.setAttribute("allow", "");
   frame.referrerPolicy = "no-referrer";
   frame.setAttribute("aria-label", plugin.id);
+  // With another scheme than its page, the browser paints the frame opaque.
+  const wears = (dark: boolean) => {
+    frame.style.colorScheme = dark ? "dark" : "light";
+  };
+  wears(lookNow(lookFrom).dark);
 
   const channel = new MessageChannel();
   let mounted: PluginFrame | undefined;
@@ -85,6 +90,7 @@ export function mountPlugin(
       wiring.onLined?.(work, method, args);
     },
     onLacking: (method, args, lacks, acting) => {
+      if (lacks.permission === GESTURE) return;
       const said = (args as { path?: unknown } | null)?.path;
       const path = typeof said === "string" ? said : undefined;
       follows(plugin.id, method, path, lacks);
@@ -124,6 +130,7 @@ export function mountPlugin(
   });
   // A plugin that does not answer a change of look keeps the one it had; it is told again at the next.
   unwatch = onLook((look) => {
+    wears(look.dark);
     if (!bridge.stopped) void bridge.call(LOOK_METHOD, look, LOOK_TIMEOUT_MS).catch(() => {});
   }, lookFrom);
 

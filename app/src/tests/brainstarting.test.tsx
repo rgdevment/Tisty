@@ -1,8 +1,8 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
+import type { OpenPlugin } from "../api/pluginOpened";
 import type { Snapshot } from "../core";
 import { t } from "../locales";
 import { BRAINSTY_PLUGIN } from "../officialPlugins";

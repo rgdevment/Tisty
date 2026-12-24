@@ -29,7 +29,7 @@ const answer = async (method: string, args: Args) => {
   calls.push({ method, args });
   if (method === "agents.check") {
     await held;
-    if (broken) throw new Error("closed");
+    if (broken) throw new Error("agents-off");
     return state({ home: "mine" });
   }
   if (method === "agents.list") return { items: [row("a")], next: null };
@@ -100,7 +100,7 @@ describe("what the sidebar is told", () => {
 
     const [drawn] = asked("tree.show");
     const told = JSON.stringify(drawn.args);
-    for (const one of names) expect(told).toContain(`"doc":"${one}","state":"hook-on"`);
+    for (const one of names) expect(told).toContain(`"id":"${one}","state":"hook-on"`);
     expect(told).not.toContain("hook-failed");
   });
 
@@ -116,19 +116,32 @@ describe("what the sidebar is told", () => {
     expect(args.tree).toBe("agents");
     expect(args.rows).toMatchObject([
       {
-        folder: "g",
+        kind: "folder",
+        id: "g",
         rows: [
-          { section: "skills", add: { action: "skill-new" } },
-          { section: "rules", add: { action: "rule-new" } },
-          { section: "hooks", rows: [{ doc: "guard", state: "hook-warns" }] },
-          { tisty: "tisty-own" },
+          { kind: "section", id: "skills", add: { action: "skill-new" } },
+          { kind: "section", id: "rules", add: { action: "rule-new" } },
+          {
+            kind: "section",
+            id: "hooks",
+            rows: [{ kind: "doc", id: "guard", state: "hook-warns" }],
+          },
+          { kind: "tisty", row: "tisty-own" },
         ],
       },
       {
-        folder: "mine",
+        kind: "folder",
+        id: "mine",
         rows: [
-          { section: "skills", add: { action: "skill-new-here" } },
-          { section: "rules-memory", rows: [{ folder: "claude" }, { doc: "first" }] },
+          { kind: "section", id: "skills", add: { action: "skill-new-here" } },
+          {
+            kind: "section",
+            id: "rules-memory",
+            rows: [
+              { kind: "folder", id: "claude" },
+              { kind: "doc", id: "first" },
+            ],
+          },
         ],
       },
     ]);

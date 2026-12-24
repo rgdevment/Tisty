@@ -1,4 +1,4 @@
-import type { OpenPlugin } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { t } from "../locales";
 import { off } from "../ui/Rows";
 import { blocksOf, DIAGRAMS_PLUGIN, MERMAID } from "./host";

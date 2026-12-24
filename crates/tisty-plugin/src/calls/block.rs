@@ -312,10 +312,8 @@ impl Described for BlockUpdate {
         since: "1.0",
         result: "nothing",
         refusals: &[
-            (
-                Refused::Denied,
-                "The plugin lacks the permission, or this block takes only a proposal.",
-            ),
+            (Refused::Denied, "The plugin lacks the permission."),
+            (Refused::Unfit, "This block takes only a proposal."),
             (Refused::Invalid, "It is not a text that fits."),
             (
                 Refused::Busy,

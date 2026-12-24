@@ -194,14 +194,17 @@ describe("the calls it makes", () => {
 });
 
 describe("the time a call waits", () => {
-  it("is ten seconds, and a late answer changes nothing", async () => {
+  it("is Tisty's turn and its time to do it, and a late answer changes nothing", async () => {
     await met();
     const read = bridge.call("block.get", {});
     await vi.waitFor(() => expect(heard).toHaveLength(1));
 
-    vi.advanceTimersByTime(9_999);
+    const gaveUp = vi.fn();
+    void read.catch(gaveUp);
     const late = expect(read).rejects.toMatchObject({ code: "timeout" });
-    vi.advanceTimersByTime(1);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(gaveUp).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(5_000);
     await late;
 
     answered(heard[0].id, { source: "late" });

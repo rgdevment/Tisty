@@ -36,7 +36,7 @@ export const DISTRO_WORD: Record<HookLook["distros"][number]["state"], Word> = {
   changed: "agentHookChanged",
 };
 
-const STANDS_WORD: Record<HookPlace["stands"], Word> = {
+const STANDS_WORD: Record<HookPlace["state"], Word> = {
   there: "agentHookAgentOk",
   missing: "agentHookAgentMissing",
   astray: "agentHookAgentAstray",
@@ -48,17 +48,17 @@ const STANDS_WORD: Record<HookPlace["stands"], Word> = {
   "not-installed": "agentHookAgentNotInstalled",
 };
 
-export const standsSaid = ({ stands, sought }: HookPlace): string =>
-  stands === "not-installed" && sought
+export const standsSaid = ({ state, sought }: HookPlace): string =>
+  state === "not-installed" && sought
     ? fill("agentHookAgentNotFound", sought)
-    : t(STANDS_WORD[stands]);
+    : t(STANDS_WORD[state]);
 
 export const registrable = (state: HookState): boolean =>
   state === "registered" || state === "waiting" || state === "changed";
 
 export const runs = (state: HookState): boolean => state === "registered" || state === "changed";
 
-const strayed = (one: HookPlace): boolean => one.stands === "missing" || one.stands === "astray";
+const strayed = (one: HookPlace): boolean => one.state === "missing" || one.state === "astray";
 
 export const mends = (look: HookLook): boolean =>
   look.state === "registered" && (!look.kept || look.places.some(strayed));
@@ -85,10 +85,12 @@ const endedSaid = (code: number | null, event: HookEvent): string => {
     : fill("agentHookTriedPass", said);
 };
 
-export const triedSaid = (tried: HookTried, event: HookEvent, distro?: string): string => {
+export type Distro = Pick<HookLook["distros"][number], "id" | "name">;
+
+export const triedSaid = (tried: HookTried, event: HookEvent, distro?: Distro): string => {
   if (tried.needs)
     return distro
-      ? fill("agentHookTriedMissingWsl", tried.needs, distro)
+      ? fill("agentHookTriedMissingWsl", tried.needs, distro.name)
       : fill("agentHookTriedMissing", tried.needs);
   return tried.timedOut ? t("agentHookTriedLate") : endedSaid(tried.code, event);
 };
@@ -107,7 +109,7 @@ const ORIGINAL_WORD: Readonly<Record<HookEntry["state"], Word | null>> = {
   link: "agentHookOriginalLinked",
 };
 
-export const originalSaid = ({ agent, at, state }: HookEntry): string | null => {
+export const originalSaid = ({ agent, path, state }: HookEntry): string | null => {
   const word = ORIGINAL_WORD[state];
-  return word ? fill(word, hookAgentNamed(agent), at) : null;
+  return word ? fill(word, hookAgentNamed(agent), path) : null;
 };

@@ -5,5 +5,6 @@ export function wear(look: Look, root: HTMLElement = document.documentElement) {
     root.style.setProperty(`--tisty-${name}`, said);
   root.style.setProperty("--tisty-urgent", look.urgent);
   root.dataset.theme = look.dark ? "dark" : "light";
+  root.style.colorScheme = look.dark ? "dark" : "light";
   root.lang = look.language;
 }

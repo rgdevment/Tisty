@@ -130,7 +130,7 @@ export function holdOn(shown: Shown, methods: Record<string, Method>): Hold {
 
   return {
     say: async (args) => {
-      if (!writable()) throw new BridgeRefusal("denied");
+      if (!writable()) throw new BridgeRefusal("locked");
       const said = told(args);
       text = said === landed && sent === 0 ? null : said;
       basis = undefined;

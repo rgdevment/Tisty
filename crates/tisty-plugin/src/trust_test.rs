@@ -159,8 +159,8 @@ fn what_each_provenance_allows_follows_the_class_ceiling() {
     let rule = |id| crate::permission::rule_of(id).unwrap();
 
     assert!(Provenance::Loose.allows(rule("tasks.write")));
-    assert!(!Provenance::Loose.allows(rule("network")));
-    assert!(Provenance::Listed.allows(rule("network")));
+    assert!(!Provenance::Loose.allows(rule("network.fetch")));
+    assert!(Provenance::Listed.allows(rule("network.fetch")));
     assert!(!Provenance::Listed.allows(rule("mcp.guard")));
     assert!(Provenance::Reviewed.allows(rule("mcp.guard")));
     assert!(!Provenance::Reviewed.allows(rule("docs.protect")));

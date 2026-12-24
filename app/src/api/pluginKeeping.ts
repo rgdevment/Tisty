@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { OpenPlugin, PluginLocale } from "tisty-api";
+import type { PluginLocale } from "tisty-api";
+import type { OpenPlugin } from "./pluginOpened";
 
 export type Class = "minimal" | "medium" | "risky" | "critical";
 

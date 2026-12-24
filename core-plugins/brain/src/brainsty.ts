@@ -7,7 +7,7 @@ export type {
   LeftOut,
   Near,
   Network,
-  Neuron,
+  Node as Neuron,
   NodeKind as NeuronKind,
   NodeState,
 } from "tisty-api";

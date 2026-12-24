@@ -1,6 +1,6 @@
 import { act, cleanup, render } from "@testing-library/react";
-import type { OpenPlugin } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 
 const made = vi.hoisted(() => [] as { stop: ReturnType<typeof vi.fn> }[]);
 const use = vi.hoisted(() => ({ pending: false, last: Number.NEGATIVE_INFINITY }));

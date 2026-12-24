@@ -96,6 +96,44 @@ pub struct UnfitData {
     pub reason: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(
+    feature = "contract",
+    derive(schemars::JsonSchema),
+    schemars(description = "Why what a call names does not admit it.")
+)]
+#[serde(rename_all = "kebab-case")]
+pub enum Cause {
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "Its text holds a password or a key Tisty knows.")
+    )]
+    Secret,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(description = "A link lies on the way to the file.")
+    )]
+    Link,
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "By what it is, or as it stands, it does not take it. Of a file outside Tisty that the plugin may not read, nothing else is told."
+        )
+    )]
+    Change,
+}
+
+#[derive(Debug, Serialize)]
+#[cfg_attr(
+    feature = "contract",
+    derive(schemars::JsonSchema),
+    schemars(description = "What comes with a call Tisty finds unfit.")
+)]
+pub struct CauseData {
+    #[cfg_attr(feature = "contract", schemars(description = "Which of them it is."))]
+    pub cause: Cause,
+}
+
 #[cfg(feature = "contract")]
 #[derive(schemars::JsonSchema)]
 #[schemars(description = "What comes with every refusal.")]
@@ -115,6 +153,12 @@ impl From<Refused> for Fault {
                 data: serde_json::to_value(LacksData { lacks }).ok(),
                 reason: None,
             },
+            Refused::For(cause) => Self {
+                why: Refused::Unfit,
+                data: serde_json::to_value(CauseData { cause }).ok(),
+                reason: None,
+            },
+            Refused::Unfit => Self::from(Refused::For(Cause::Change)),
             why => Self {
                 why,
                 data: None,

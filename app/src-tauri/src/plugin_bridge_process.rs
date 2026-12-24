@@ -15,7 +15,7 @@ use tisty_plugin::calls::asks::{
     LONGEST_RUN_MS, ProcessesRun, RUN_MS, SCRIPT_AT_MOST, SHORTEST_RUN_MS,
 };
 use tisty_plugin::calls::docs::Body;
-use tisty_plugin::calls::read;
+use tisty_plugin::calls::{Cause, read};
 use tisty_plugin::record::Installed;
 
 use super::proposed::plain_to_see;
@@ -91,7 +91,10 @@ pub fn asked(args: &Value) -> Result<Asked, Fault> {
     if script.len() > SCRIPT_AT_MOST {
         return Err(Refused::TooBig.into());
     }
-    if breaks_unseen(&name, &script) || secret_in(script.as_bytes()).is_some() {
+    if secret_in(script.as_bytes()).is_some() {
+        return Err(Refused::For(Cause::Secret).into());
+    }
+    if breaks_unseen(&name, &script) {
         return Err(Refused::Unfit.into());
     }
     Ok(Asked {
@@ -306,7 +309,7 @@ pub async fn plugin_process_yes(
     ticket: String,
     call: String,
 ) -> Result<Ran, Fault> {
-    let record = approved.record(&id).ok_or(Refused::Denied)?;
+    let record = approved.record(&id).ok_or(Refused::Stopped)?;
     let place = calls.begin(&id, &call)?;
     held_run(app, record, place, Method::ProcessesRun, move |run| {
         let scratch = held(run.session).paths.plugin_runs();
@@ -325,7 +328,7 @@ pub async fn plugin_agents_try(
     ticket: String,
     call: String,
 ) -> Result<Ended, Fault> {
-    let record = approved.record(&id).ok_or(Refused::Denied)?;
+    let record = approved.record(&id).ok_or(Refused::Stopped)?;
     let place = calls.begin(&id, &call)?;
     held_run(app, record, place, Method::AgentsRunHook, move |run| {
         crate::plugin_agents::trying::run(run.session, run.record, &ticket, run.shown, run.stopped)

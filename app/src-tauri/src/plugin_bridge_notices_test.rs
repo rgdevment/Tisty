@@ -44,7 +44,10 @@ fn text_of(said: &str) -> Result<String, Fault> {
 #[test]
 fn without_its_permission_no_notice_is_shown() {
     let said = asked(&holding(&["ui.open"]), &json!({ "text": "Break" }));
-    assert_eq!(said, Err(Refused::Denied.into()));
+    assert_eq!(
+        said,
+        Err(unpermitted("notices.show", tisty_plugin::calls::Ask::Never).into())
+    );
 }
 
 #[test]
@@ -113,7 +116,9 @@ fn a_press_opens_only_what_the_plugin_could_open_itself() {
             &bare,
             &json!({ "text": "x", "open": { "kind": kind, "id": "x1" } }),
         );
-        assert_eq!(said, Err(Refused::Denied.into()), "{kind}");
+        let fault = said.unwrap_err();
+        assert_eq!(fault.why, Refused::Denied, "{kind}");
+        assert!(fault.data.is_some(), "{kind} does not say what it lacks");
     }
 }
 
@@ -276,4 +281,12 @@ fn an_address_names_a_plugin_only_by_the_id_of_the_last_notice_it_showed() {
     ] {
         assert_eq!(whose(&said), None, "{said}");
     }
+}
+
+fn unpermitted(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
+    Refused::Lacks(tisty_plugin::calls::Lacks {
+        by: tisty_plugin::calls::By::Person,
+        permission,
+        ask,
+    })
 }

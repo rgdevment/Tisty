@@ -6,7 +6,7 @@ import { t } from "../locales";
 import { mayAdd, type TreeShown } from "../plugins/trees";
 import type { SkillGroup } from "./agentRows";
 
-type TistyRow = Extract<TreeRow, { tisty: unknown }>["tisty"];
+type TistyRow = Extract<TreeRow, { kind: "tisty" }>["row"];
 
 export interface LaidAdd {
   readonly title: string;
@@ -96,8 +96,8 @@ export function layRows(
 
   const lay = (rows: readonly TreeRow[], folder: string): LaidRow[] =>
     rows.flatMap((row): LaidRow[] => {
-      if (row.doc !== undefined) {
-        const doc = byFile.get(row.doc);
+      if (row.kind === "doc") {
+        const doc = byFile.get(row.id);
         if (!doc || placed.has(doc.id)) return [];
         placed.add(doc.id);
         if (doc.folder !== folder) apart.add(doc.id);
@@ -113,16 +113,16 @@ export function layRows(
         });
         return [{ is: "doc", doc }];
       }
-      if (row.tisty !== undefined) return [{ is: "tisty", which: row.tisty }];
-      if (row.folder !== undefined) {
-        const at = byId.get(row.folder);
+      if (row.kind === "tisty") return [{ is: "tisty", which: row.row }];
+      if (row.kind === "folder") {
+        const at = byId.get(row.id);
         if (!at || at.id === root || own.has(at.id)) return [];
         own.add(at.id);
         return [{ is: "folder", folder: at, rows: lay(row.rows, at.id) }];
       }
       const inside = lay(row.rows, folder);
       const full = inside.some(holdsDocs);
-      if (row.name !== undefined) {
+      if (row.kind === "group") {
         const skill = skillOver(row.name, inside, agentRows);
         if (skill) return skill.docs.length === 1 ? inside : [{ is: "skill", skill }];
         if (!full) return [];
@@ -130,7 +130,7 @@ export function layRows(
         names.set(row.name, nth);
         return [{ is: "name", key: `name:${row.name}:${nth}`, name: row.name, rows: inside }];
       }
-      const section = tree.sections?.find((one) => one.id === row.section);
+      const section = tree.sections?.find((one) => one.id === row.id);
       const plus = add(row.add);
       if (!section || (!full && !plus)) return [];
       return [

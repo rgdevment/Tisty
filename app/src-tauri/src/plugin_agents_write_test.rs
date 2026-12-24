@@ -57,6 +57,7 @@ impl Lab {
             method,
             &args,
         )
+        .map_err(|fault| fault.why)
     }
 
     fn yes(&self, asked: &Value) -> Result<Written, Refused> {
@@ -257,7 +258,7 @@ fn every_call() -> (Room, Vec<(Method, Value)>) {
         ),
         (
             Method::AgentsMoveSkill,
-            json!({ "ids": [skill], "to": "claude" }),
+            json!({ "id": skill, "to": "claude" }),
         ),
     ];
     (room, calls)
@@ -400,7 +401,7 @@ fn a_rival_out_of_reach_that_would_lose_its_place_denies_the_question() {
 
     assert_eq!(
         lab.asks(Method::AgentsSetHere, here(&rival, true)),
-        Err(Refused::Denied)
+        Err(Refused::Missing)
     );
 }
 
@@ -454,7 +455,7 @@ fn without_docs_read_over_the_documents_touched_every_call_is_denied() {
     let before = lab.all();
 
     for (method, args) in calls {
-        assert_eq!(lab.asks(method, args), Err(Refused::Denied), "{method:?}");
+        assert_eq!(lab.asks(method, args), Err(Refused::Missing), "{method:?}");
     }
     assert_eq!(lab.all(), before);
 }
@@ -474,7 +475,7 @@ fn without_agents_write_every_call_is_denied_at_the_bridge() {
                 &args,
                 &|| false
             ),
-            Err(Refused::Denied.into()),
+            Err(lacking(method.permission(), tisty_plugin::calls::Ask::Settings).into()),
             "{method:?}"
         );
     }
@@ -492,7 +493,7 @@ fn a_hidden_document_is_denied_whether_asked_for_copied_or_copied_into() {
     ] {
         assert_eq!(
             hidden_source.asks(method, args),
-            Err(Refused::Denied),
+            Err(Refused::Missing),
             "{method:?}"
         );
     }
@@ -502,7 +503,7 @@ fn a_hidden_document_is_denied_whether_asked_for_copied_or_copied_into() {
     hide_from_plugins(&mut room, &into);
     assert_eq!(
         lab("hidden-into", room).asks(Method::AgentsCopyRule, to_codex(&file)),
-        Err(Refused::Denied)
+        Err(Refused::Missing)
     );
 }
 
@@ -514,7 +515,7 @@ fn a_hidden_rule_that_would_wake_with_the_lead_line_denies_it() {
 
     assert_eq!(
         lab("lead-hidden", room).asks(Method::AgentsAddLead, json!({})),
-        Err(Refused::Denied)
+        Err(Refused::Missing)
     );
 }
 
@@ -607,7 +608,7 @@ fn a_locked_destination_answers_locked_to_a_plugin_that_may_read_it() {
     let mut lab = lab("locked", room);
     assert_eq!(
         lab.asks(Method::AgentsCopyRule, to_codex(&file)),
-        Err(Refused::Denied)
+        Err(Refused::Missing)
     );
 
     lab.record
@@ -627,7 +628,11 @@ fn without_the_yes_to_agents_every_call_is_closed() {
     lab.withdraw_the_yes_to_agents();
 
     for (method, args) in calls {
-        assert_eq!(lab.asks(method, args), Err(Refused::Closed), "{method:?}");
+        assert_eq!(
+            lab.asks(method, args),
+            Err(Refused::AgentsOff),
+            "{method:?}"
+        );
     }
 }
 
@@ -638,7 +643,7 @@ fn an_assistant_turned_off_closes_the_calls_that_write_for_it() {
     off.turn_off("claude");
     assert_eq!(
         off.asks(Method::AgentsSetHere, here(&file, true)),
-        Err(Refused::Closed)
+        Err(Refused::AgentsOff)
     );
 
     let (room, file) = codex_room(true);
@@ -648,7 +653,11 @@ fn an_assistant_turned_off_closes_the_calls_that_write_for_it() {
         (Method::AgentsCreateRule, json!({ "to": "codex" })),
         (Method::AgentsCopyRule, to_codex(&file)),
     ] {
-        assert_eq!(off.asks(method, args), Err(Refused::Closed), "{method:?}");
+        assert_eq!(
+            off.asks(method, args),
+            Err(Refused::AgentsOff),
+            "{method:?}"
+        );
     }
 }
 
@@ -712,13 +721,13 @@ fn an_assistant_turned_off_between_the_question_and_the_yes_writes_nothing() {
         .asks(Method::AgentsSetHere, here(&file, true))
         .unwrap();
     applying.turn_off("claude");
-    applying.refuses_the_yes(&asked, Refused::Closed);
+    applying.refuses_the_yes(&asked, Refused::AgentsOff);
 
     let (room, file) = codex_room(false);
     let copy = lab("off-copy", room);
     let asked = copy.asks(Method::AgentsCopyRule, to_codex(&file)).unwrap();
     copy.turn_off("codex");
-    copy.refuses_the_yes(&asked, Refused::Closed);
+    copy.refuses_the_yes(&asked, Refused::AgentsOff);
 
     let lead = lab("off-lead", line_taken_out());
     let asked = lead.asks(Method::AgentsAddLead, json!({})).unwrap();
@@ -736,7 +745,10 @@ fn the_grant_taken_back_between_the_question_and_the_yes_denies_every_call() {
         lab.record.granted = granted.clone();
         let asked = lab.asks(method, args).unwrap();
         lab.record.granted.retain(|one| one.id == DOCS);
-        lab.refuses_the_yes(&asked, Refused::Denied);
+        lab.refuses_the_yes(
+            &asked,
+            lacking(method.permission(), tisty_plugin::calls::Ask::Settings),
+        );
     }
 }
 
@@ -1181,3 +1193,11 @@ fn a_yes_waiting_for_its_turn_when_its_plugin_is_taken_away_writes_nothing() {
 
 #[path = "plugin_agents_skills_test.rs"]
 mod skills;
+
+fn lacking(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
+    Refused::Lacks(tisty_plugin::calls::Lacks {
+        by: tisty_plugin::calls::By::Person,
+        permission,
+        ask,
+    })
+}

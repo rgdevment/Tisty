@@ -217,7 +217,7 @@ impl Sheets {
             sheet: Told {
                 doc: seen.then(|| kept.file.clone()),
                 title: kept.title.clone().filter(|_| seen),
-                book: book.and_then(|up| up.title.clone()),
+                page_of_title: book.and_then(|up| up.title.clone()),
                 today: today.to_string(),
                 writable,
             },

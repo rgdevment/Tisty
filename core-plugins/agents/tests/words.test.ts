@@ -13,9 +13,9 @@ const VOSEO =
 const held = (key: string, text: string) =>
   holes(text).filter((name) => !(key.endsWith("_one") && name === "count"));
 
-const reasonKey = (one: { id: string; on?: string }) =>
+const reasonKey = (one: { id: string; event?: string }) =>
   manifest.permissions.filter((other) => other.id === one.id).length > 1
-    ? `${one.id} on:${one.on}`
+    ? `${one.id} event:${one.event}`
     : one.id;
 
 const ids = (list: readonly { id: string }[]) => list.map((one) => one.id).sort();

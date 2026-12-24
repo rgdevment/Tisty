@@ -254,7 +254,7 @@ fn the_card_tells_the_types_of_document_it_declares_and_what_agents_are_held_to(
         serde_json::json!({
             "kind": format!("{ID}/{name}"),
             "marker": { "field": "kind", "value": format!("{ID}/{name}") },
-            "made_by": made_by,
+            "madeBy": made_by,
             "write": { "mode": mode, "signed": false, "rewrite": rewrite, "attach": attach },
         })
     };
@@ -364,7 +364,7 @@ fn a_critical_permission_required_of_a_loose_package_is_over_the_ceiling() {
 fn a_risky_permission_asked_optionally_by_a_loose_package_is_withheld_and_not_warned() {
     let folder = loose(&[
         perm("store.own", true),
-        r#"{"id":"network","why":"It needs it.","required":false,"hosts":["api.example.com"]}"#
+        r#"{"id":"network.fetch","why":"It needs it.","required":false,"hosts":["api.example.com"]}"#
             .to_owned(),
     ]);
     let cache = tempfile::tempdir().unwrap();
@@ -372,7 +372,7 @@ fn a_risky_permission_asked_optionally_by_a_loose_package_is_withheld_and_not_wa
     let (looked, _) = looked_at(folder.path(), true, cache.path());
 
     let card = said(&looked);
-    assert_eq!(card["withheld"][0]["id"], "network");
+    assert_eq!(card["withheld"][0]["id"], "network.fetch");
     assert_eq!(card["withheld"][0]["class"], "risky");
     assert_eq!(card["optional"].as_array().unwrap().len(), 0);
     assert!(card["warnedRequired"].is_null());
@@ -409,7 +409,7 @@ fn one_of_tistys_own_never_installs_from_a_folder() {
 fn a_listed_package_asking_a_risky_permission_warns_with_the_risky_class() {
     let (_folder, judged) = judged_listed(&[
         perm("store.own", true),
-        r#"{"id":"network","why":"It needs it.","required":false,"hosts":["api.example.com"]}"#
+        r#"{"id":"network.fetch","why":"It needs it.","required":false,"hosts":["api.example.com"]}"#
             .to_owned(),
     ]);
     let admission = &judged.admission;
@@ -418,7 +418,7 @@ fn a_listed_package_asking_a_risky_permission_warns_with_the_risky_class() {
     let required = warning(admission.is_official(), admission.required());
 
     assert_eq!(all.class, "risky");
-    assert_eq!(all.ids, ["network"]);
+    assert_eq!(all.ids, ["network.fetch"]);
     assert!(required.is_none());
 }
 
@@ -433,14 +433,14 @@ fn the_warning_takes_the_highest_class_among_the_risky_and_critical() {
     };
     let asked = [
         permission("store.own"),
-        permission("sync.round"),
+        permission("sync.run"),
         permission("sync.linked"),
     ];
 
     let warned = warning(false, asked.iter()).unwrap();
 
     assert_eq!(warned.class, "critical");
-    assert_eq!(warned.ids, ["sync.round", "sync.linked"]);
+    assert_eq!(warned.ids, ["sync.run", "sync.linked"]);
 }
 
 #[test]
@@ -633,7 +633,7 @@ fn only_what_was_marked_is_granted_beside_the_required() {
 fn a_risky_grant_whose_warning_was_not_read_is_refused() {
     let (_folder, judged) = judged_listed(&[
         perm("store.own", true),
-        r#"{"id":"network","why":"It needs it.","required":false,"hosts":["api.example.com"]}"#
+        r#"{"id":"network.fetch","why":"It needs it.","required":false,"hosts":["api.example.com"]}"#
             .to_owned(),
     ]);
     let cache = tempfile::tempdir().unwrap();
@@ -643,7 +643,7 @@ fn a_risky_grant_whose_warning_was_not_read_is_refused() {
     let required_only = chosen(&judged, "required", false, true, cache.path()).unwrap();
 
     assert_eq!(unread.code, "warningUnread");
-    assert_eq!(granted_ids(&read), ["store.own", "network"]);
+    assert_eq!(granted_ids(&read), ["store.own", "network.fetch"]);
     assert_eq!(granted_ids(&required_only), ["store.own"]);
 }
 
@@ -890,7 +890,7 @@ fn refusals_that_say_the_package_is_unsound_all_say_malformed() {
         Refused::GuideMissing,
         Refused::GuideUnasked,
         Refused::Unfitting {
-            id: "network".to_owned(),
+            id: "network.fetch".to_owned(),
             field: "hosts",
         },
     ] {
@@ -926,8 +926,8 @@ fn refusals_with_a_name_carry_it_as_what_they_are_about() {
         ("reviewedFence", Some("mermaid".to_owned()))
     );
     assert_eq!(
-        code(&Refused::WarningUnread("network".to_owned())),
-        ("warningUnread", Some("network".to_owned()))
+        code(&Refused::WarningUnread("network.fetch".to_owned())),
+        ("warningUnread", Some("network.fetch".to_owned()))
     );
     assert_eq!(
         code(&Refused::AlreadyInstalled(ID.to_owned())),
@@ -1550,7 +1550,7 @@ fn a_zip_with_a_listing_of_the_directory_is_loose_and_never_above_the_medium_cei
     let (_room, at) = zip_of(folder.path());
     let (risky, _) = judged_listed(&[
         perm("store.own", true),
-        r#"{"id":"network","required":true,"why":"It needs it.","hosts":["api.example.com"]}"#
+        r#"{"id":"network.fetch","required":true,"why":"It needs it.","hosts":["api.example.com"]}"#
             .to_owned(),
     ]);
     let (_other, over) = zip_of(risky.path());

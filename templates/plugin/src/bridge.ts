@@ -1,15 +1,14 @@
 import type {
-  CommandAsked,
+  CommandRunArgs,
   Hello,
   Look,
   PluginMethods,
-  ReadMethods,
   Refusal,
   RefusalData,
-  WriteMethods,
+  TistyMethods,
 } from "tisty-api";
 
-export type Methods = ReadMethods & WriteMethods;
+export type Methods = TistyMethods;
 
 const LATEST_ANSWER_MS = 35_000;
 // The person takes the time they need: given up on here, nobody would hear their yes.
@@ -153,8 +152,8 @@ export function onAsked<M extends keyof PluginMethods>(
   answers.set(method, (args) => run(args as PluginMethods[M]["args"]));
 }
 
-export function onCommand(run: (asked: CommandAsked) => unknown) {
-  answers.set("command.run", (args) => run(args as CommandAsked));
+export function onCommand(run: (asked: CommandRunArgs) => unknown) {
+  answers.set("command.run", (args) => run(args as CommandRunArgs));
 }
 
 export async function call<M extends keyof Methods>(

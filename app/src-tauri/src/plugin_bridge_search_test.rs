@@ -268,7 +268,7 @@ fn a_done_task_is_found_and_says_so() {
     );
 
     assert_eq!(said["items"][0]["id"], id.to_string());
-    assert_eq!(said["items"][0]["done"], true);
+    assert_eq!(said["items"][0]["closed"], true);
 }
 
 #[test]
@@ -624,7 +624,14 @@ fn a_call_without_the_permission_is_denied() {
         (&tasks_only, Method::DocsSearch),
     ] {
         let said = crate::plugin_bridge::plan(&state, record, method, &args);
-        assert_eq!(said.err(), Some(Refused::Denied), "{method:?}");
+        assert_eq!(
+            said.err(),
+            Some(lacking(
+                method.permission(),
+                tisty_plugin::calls::Ask::Never
+            )),
+            "{method:?}"
+        );
     }
 }
 
@@ -938,4 +945,12 @@ fn a_found_page_names_the_document_above_only_where_that_one_is_read_too() {
         };
         assert_eq!(one["pageOf"], above);
     }
+}
+
+fn lacking(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
+    Refused::Lacks(tisty_plugin::calls::Lacks {
+        by: tisty_plugin::calls::By::Person,
+        permission,
+        ask,
+    })
 }

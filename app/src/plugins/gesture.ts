@@ -1,3 +1,12 @@
+import { BridgeRefusal } from "./bridge";
+import { GESTURE } from "./lacking";
+
+/** Said to a call that needed the person's hand behind it and had none left. */
+export const handless = () =>
+  new BridgeRefusal("denied", {
+    data: { lacks: { by: "person", permission: GESTURE, ask: "now" } },
+  });
+
 export const GESTURE_MS = 1_000;
 // The gesture and the call it allows come through two ports, and WebKit was seen to hand over the call 15 ms sooner.
 export const ON_ITS_WAY_MS = 100;

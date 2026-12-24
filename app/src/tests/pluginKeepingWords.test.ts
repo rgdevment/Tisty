@@ -254,9 +254,9 @@ describe("what a way of installing takes", () => {
 
 describe("the warning on a single permission", () => {
   it("warns for a risky or critical one of a community plugin", () => {
-    expect(warningFor(false, asking({ id: "network", class: "risky" }))).toEqual({
+    expect(warningFor(false, asking({ id: "network.fetch", class: "risky" }))).toEqual({
       class: "risky",
-      ids: ["network"],
+      ids: ["network.fetch"],
     });
     expect(warningFor(false, asking({ id: "processes.run", class: "critical" }))?.class).toBe(
       "critical",

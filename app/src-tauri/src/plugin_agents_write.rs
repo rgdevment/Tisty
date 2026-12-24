@@ -10,11 +10,16 @@ use tisty_core::api::syncing::linked as files;
 use tisty_core::model::FolderId;
 use tisty_core::{Op, State};
 use tisty_plugin::bridge::{Kind as DocKind, Method, Target, reaches};
+use tisty_plugin::calls::agents::{
+    AgentsAddLead, AgentsCopyRule, AgentsCreateRule, AgentsCreateSkill, AgentsMoveSkill,
+    AgentsSetHere, LONGEST_ABOUT,
+};
+use tisty_plugin::calls::{Cause, Fault, read};
 use tisty_plugin::manifest::Root;
 use tisty_plugin::record::Installed;
 
 use super::form::Blank;
-use super::named;
+use super::level;
 use crate::answers::agent_docs::{global_folder, rule_for_all, rule_made};
 use crate::answers::agent_rule_copy::{self, copying};
 use crate::answers::agent_skills::{self, Moving};
@@ -31,8 +36,6 @@ use crate::{Refusal, Session, held};
 
 const DOCS: &str = "docs.read";
 const OWN: &str = "tisty";
-const SKILL: [&str; 3] = ["name", "about", "to"];
-const ABOUT_AT_MOST: usize = 1_000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Wish {
@@ -173,101 +176,93 @@ pub fn answered(
     here: &str,
     method: Method,
     args: &Value,
-) -> Result<Value, Refused> {
+) -> Result<Value, Fault> {
     let blank = blank(method, args)?;
     let mut session = held(session);
     session.reload().map_err(|_| Refused::Failed)?;
     if let Some(blank) = blank {
         let ledger = Ledger::open(session.paths.data(), here);
         return match ledger.consented() {
-            true => super::form::asked(&session, record, blank),
-            false => Err(Refused::Closed),
+            true => Ok(super::form::asked(&session, record, blank)?),
+            false => Err(Refused::AgentsOff.into()),
         };
     }
     let wish = wished(method, args)?;
     let desk = Desk::over(&session, record, homes, here);
     let Some(change) = desk.worked_out(wish)? else {
-        return said(&Looked::Settled);
+        return Ok(said(&Looked::Settled)?);
     };
     let ticket = ulid::Ulid::generate().to_string();
     let question = question(&ticket, homes, &change)?;
     waiting().insert(record.id.clone(), (ticket, change));
-    said(&question)
+    Ok(said(&question)?)
 }
 
 // A skill told in part: the person fills in the rest.
-fn blank(method: Method, args: &Value) -> Result<Option<Blank>, Refused> {
-    let whole = SKILL.iter().all(|key| args.get(key).is_some());
-    if method != Method::AgentsCreateSkill || whole {
+fn blank(method: Method, args: &Value) -> Result<Option<Blank>, Fault> {
+    if method != Method::AgentsCreateSkill {
         return Ok(None);
     }
-    let mut all = args.clone();
-    let told = all.as_object_mut().ok_or(Refused::Invalid)?;
+    let asked: AgentsCreateSkill = read(args)?;
+    if asked.name.0.is_some() && asked.about.0.is_some() && asked.to.0.is_some() {
+        return Ok(None);
+    }
     let free = || ulid::Ulid::generate().to_string().to_lowercase();
-    told.entry("name").or_insert_with(|| free().into());
-    told.entry("about").or_insert("-".into());
-    told.entry("to").or_insert(agents::GLOBAL.into());
-    let Wish::Skill {
-        name,
-        about,
-        to,
-        everyone,
-    } = wished(method, &all)?
-    else {
-        return Err(Refused::Invalid);
-    };
     Ok(Some(Blank::Skill {
         told: args.clone(),
-        name,
-        about,
-        to,
-        everyone,
+        name: asked.name.0.map_or_else(free, |name| name.into_string()),
+        about: asked.about.0.unwrap_or_else(|| "-".to_owned()),
+        to: asked.to.0.map_or(agents::GLOBAL, level).to_owned(),
+        everyone: asked.everyone.0.unwrap_or(true),
     }))
 }
 
-fn wished(method: Method, args: &Value) -> Result<Wish, Refused> {
-    let known: &[&str] = match method {
-        Method::AgentsSetHere => &["id", "here"],
-        Method::AgentsAddLead => &[],
-        Method::AgentsCreateRule => &["to"],
-        Method::AgentsCopyRule => &["id", "to"],
-        Method::AgentsCreateSkill => &["name", "about", "to", "everyone"],
-        Method::AgentsMoveSkill => &["ids", "to"],
-        _ => return Err(Refused::Unknown),
-    };
-    let all = args.as_object().ok_or(Refused::Invalid)?;
-    if !all.keys().all(|key| known.contains(&key.as_str())) {
-        return Err(Refused::Invalid);
-    }
-    let text = |key| Ok(named(args, key)?.ok_or(Refused::Invalid)?.to_owned());
+fn wished(method: Method, args: &Value) -> Result<Wish, Fault> {
     Ok(match method {
-        Method::AgentsSetHere => Wish::Here {
-            file: text("id")?,
-            here: args["here"].as_bool().ok_or(Refused::Invalid)?,
-        },
-        Method::AgentsCreateRule => Wish::Rule { to: text("to")? },
-        Method::AgentsCopyRule => Wish::Copy {
-            file: text("id")?,
-            to: text("to")?,
-        },
-        Method::AgentsCreateSkill => Wish::Skill {
-            name: text("name")?,
-            about: args["about"].as_str().ok_or(Refused::Invalid)?.to_owned(),
-            to: text("to")?,
-            everyone: match args.get("everyone") {
-                None => true,
-                Some(said) => said.as_bool().ok_or(Refused::Invalid)?,
-            },
-        },
+        Method::AgentsSetHere => {
+            let AgentsSetHere { id, here } = read(args)?;
+            Wish::Here {
+                file: id.into_string(),
+                here,
+            }
+        }
+        Method::AgentsAddLead => {
+            let AgentsAddLead {} = read(args)?;
+            Wish::Lead
+        }
+        Method::AgentsCreateRule => {
+            let AgentsCreateRule { to } = read(args)?;
+            Wish::Rule {
+                to: to.into_string(),
+            }
+        }
+        Method::AgentsCopyRule => {
+            let AgentsCopyRule { id, to } = read(args)?;
+            Wish::Copy {
+                file: id.into_string(),
+                to: to.into_string(),
+            }
+        }
+        Method::AgentsCreateSkill => {
+            let asked: AgentsCreateSkill = read(args)?;
+            let name = asked.name.0.ok_or_else(|| Fault::invalid("name"))?;
+            let to = asked.to.0.ok_or_else(|| Fault::invalid("to"))?;
+            Wish::Skill {
+                name: name.into_string(),
+                about: asked.about.0.ok_or_else(|| Fault::invalid("about"))?,
+                to: level(to).to_owned(),
+                everyone: asked.everyone.0.unwrap_or(true),
+            }
+        }
         // One at a time: the person reads what moves of a skill, and a list would hide the second behind the first.
-        Method::AgentsMoveSkill => match args["ids"].as_array().map(Vec::as_slice) {
-            Some([Value::String(file)]) => Wish::Move {
-                file: file.clone(),
-                to: text("to")?,
-            },
-            _ => return Err(Refused::Invalid),
-        },
-        _ => Wish::Lead,
+        Method::AgentsMoveSkill => {
+            let AgentsMoveSkill { id: file, to } = read(args)?;
+            Wish::Move {
+                file: file.into_string(),
+                to: level(to).to_owned(),
+            }
+        }
+        _ => return Err(Refused::Unknown.into()),
     })
 }
 
@@ -353,7 +348,7 @@ impl<'a> Desk<'a> {
 
     fn worked_out(&self, wish: Wish) -> Result<Option<Change>, Refused> {
         if !self.ledger.consented() {
-            return Err(Refused::Closed);
+            return Err(Refused::AgentsOff);
         }
         match wish.clone() {
             Wish::Here { file, here } => self.choice(wish, &file, here),
@@ -658,7 +653,7 @@ impl<'a> Desk<'a> {
             .filter(|file| !agents::builtin(file) && self.kept(file))
             .collect();
         if !told.iter().all(|file| self.reached(file)) {
-            return Err(Refused::Denied);
+            return Err(Refused::Missing);
         }
         let mut prints = BTreeMap::new();
         for file in told {
@@ -700,7 +695,7 @@ impl<'a> Desk<'a> {
 
     fn carried(&self, file: &str) -> Result<Card, Refused> {
         if !self.reached(file) {
-            return Err(Refused::Denied);
+            return Err(Refused::Missing);
         }
         let mut all = bodies(self.session).into_iter();
         all.find(|(one, _)| one == file)
@@ -719,7 +714,7 @@ impl<'a> Desk<'a> {
     fn awake(&self, level: &str) -> Result<(), Refused> {
         match level == agents::GLOBAL || self.ledger.syncs(level) {
             true => Ok(()),
-            false => Err(Refused::Closed),
+            false => Err(Refused::AgentsOff),
         }
     }
 
@@ -767,7 +762,7 @@ pub(super) fn made_in(state: &State, record: &Installed, at: FolderId) -> Result
     };
     match reaches(record, DOCS, target) {
         true => Ok(()),
-        false => Err(Refused::Denied),
+        false => Err(Refused::Missing),
     }
 }
 
@@ -779,12 +774,15 @@ pub(super) fn seeded(
     to: &str,
     everyone: bool,
 ) -> Result<String, Refused> {
-    let one_line = !about.contains(['\n', '\r']) && about.chars().count() <= ABOUT_AT_MOST;
+    let one_line = !about.contains(['\n', '\r']) && about.chars().count() <= LONGEST_ABOUT;
     if !one_line || !agent_skills::name_fits(name) {
         return Err(Refused::Invalid);
     }
-    if own(name) || tisty_core::api::mcp::agent::secret_in(about.as_bytes()).is_some() {
+    if own(name) {
         return Err(Refused::Unfit);
+    }
+    if tisty_core::api::mcp::agent::secret_in(about.as_bytes()).is_some() {
+        return Err(Refused::For(Cause::Secret));
     }
     let me = session.store.device();
     let seed = agent_skills::seeded(session, name, about, to, (!everyone).then_some(me));

@@ -126,8 +126,8 @@ describe("an idea that goes somewhere else", () => {
       id: "made",
     });
     expect(asked("docs.moveEntry")[0]?.args).toEqual({
-      id: "sheet",
-      entry: "today",
+      doc: "sheet",
+      heading: "today",
       text: "Bread",
       print: "print of ab",
       kind: "diary",

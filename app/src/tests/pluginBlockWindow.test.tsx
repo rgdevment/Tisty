@@ -859,10 +859,13 @@ describe("BlockWindow over an agent's own file", () => {
     expect(await methods()["block.get"].run(undefined)).toMatchObject({ asks: false });
   });
 
-  it("refuses block.update as denied without calling Rust", async () => {
+  it("refuses block.update as unfit by what the block is, without calling Rust", async () => {
     render(<BlockWindow shown={shown()} />);
     const write = methods()["block.update"];
-    await expect(write.run({ source: "new" })).rejects.toMatchObject({ code: "denied" });
+    await expect(write.run({ source: "new" })).rejects.toMatchObject({
+      code: "unfit",
+      data: { cause: "change" },
+    });
     await expect(write.run({ source: "new", over: "one\ntwo" })).rejects.toMatchObject({
       code: "invalid",
     });
@@ -1060,7 +1063,7 @@ describe("BlockWindow over an agent's own file", () => {
         message: expect.stringContaining("busy"),
       });
       await expect(methods()["block.update"].run({ source: "x" })).rejects.toMatchObject({
-        code: "denied",
+        code: "unfit",
       });
       await act(async () => refuse(container).click());
       expect(screen.queryByRole("alert")).toBeNull();

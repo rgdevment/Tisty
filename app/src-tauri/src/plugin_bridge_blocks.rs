@@ -7,7 +7,7 @@ use tisty_plugin::calls::blocks::{BlockFound, DocsListBlocks, MOST_BLOCKS, MOST_
 use tisty_plugin::calls::{Fault, Partly, Text};
 use tisty_plugin::record::Installed;
 
-use super::{Body, DocCard, Refused, cut, doc_card, doc_reached, json};
+use super::{Body, DocCard, Refused, admitted, cut, doc_card, doc_reached, json, lacks};
 use crate::diagramming::section_over;
 
 const DRAWS: &str = "ui.blocks";
@@ -27,8 +27,9 @@ pub fn asked(
 ) -> Result<Asked, Fault> {
     let reads = |one: &str| holds(record, one);
     let method = Method::DocsListBlocks;
-    if !(reads(method.permission()) || method.beside().is_some_and(reads)) || !reads(DRAWS) {
-        return Err(Refused::Denied.into());
+    admitted(record, method)?;
+    if !reads(DRAWS) {
+        return Err(lacks::of(record, DRAWS).into());
     }
     let DocsListBlocks { language } = tisty_plugin::calls::read(args)?;
     let language = language.0.map(Text::into_string);
@@ -56,7 +57,7 @@ pub fn found(
     if let Some(wanted) = &asked.language {
         languages.retain(|one| one == wanted);
         if languages.is_empty() {
-            return Err(Refused::Denied);
+            return Err(Refused::Missing);
         }
     }
     json(&gathered(asked.within, &languages, stopped, |file| {

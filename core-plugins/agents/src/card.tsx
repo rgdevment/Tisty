@@ -1,15 +1,14 @@
 import { createRoot } from "react-dom/client";
-import type { Hello, Look } from "tisty-api";
+import type { CardChangedArgs, Hello, Look } from "tisty-api";
 import "./card.css";
 import { call, hear, hello } from "./bridge";
 import Card from "./card/Card";
 import { wear } from "./look";
-import { CARD_CHANGED, CARD_RESIZE, type CardTold } from "./provisional";
 
 const TALLEST = 2400;
 const UNSAID = -1;
 
-type Met = Hello & { readonly card?: CardTold };
+type Met = Hello & { readonly card?: CardChangedArgs };
 
 export async function start(into: HTMLElement): Promise<void> {
   const met: Met = await hello();
@@ -24,7 +23,7 @@ export async function start(into: HTMLElement): Promise<void> {
     document.body.classList.toggle("taller", whole > TALLEST);
     if (now === height) return;
     height = now;
-    call(CARD_RESIZE, { height: now }).catch(() => {
+    call("card.resize", { height: now }).catch(() => {
       if (height === now) height = UNSAID;
     });
   };
@@ -45,7 +44,7 @@ export async function start(into: HTMLElement): Promise<void> {
     wear(look);
     draw();
   });
-  hear<CardTold>(CARD_CHANGED, (next) => {
+  hear<CardChangedArgs>("card.changed", (next) => {
     card = next;
     turn += 1;
     height = UNSAID;

@@ -2,7 +2,7 @@ use super::tests::{A, B, Doc, Room, asking, grant, plugin, removes, room, ticket
 use super::*;
 use serde_json::json;
 use tisty_core::Op;
-use tisty_plugin::calls::linked::LinkedSaid as Said;
+use tisty_plugin::calls::linked::LinkedState as Said;
 
 fn takes(path: &str) -> Value {
     json!({"path": path, "keep": "file"})
@@ -50,7 +50,7 @@ fn standing(room: &Room, who: &Installed, path: &str) -> Said {
     };
     let book = room.book(who);
     let told = led::status(&room.folder(who), &book, &asked, &bases, &|| false).unwrap();
-    told.into_iter().next().unwrap().said
+    told.into_iter().next().unwrap().state
 }
 
 #[test]
@@ -104,7 +104,10 @@ fn a_resolution_needs_the_permission_to_resolve_and_the_one_to_write_is_not_it()
     only_write.granted.retain(|one| one.id != "linked.resolve");
 
     for args in [takes(A), restores(A, 1), loose(A)] {
-        assert_eq!(room.resolve(&only_write, &args), Err(Refused::Denied));
+        assert_eq!(
+            room.resolve(&only_write, &args),
+            Err(lacking("linked.resolve", tisty_plugin::calls::Ask::Never))
+        );
     }
     assert!(at.exists());
     assert!(room.book(&who).doc(&at).is_some());
@@ -117,8 +120,14 @@ fn the_permission_to_resolve_does_not_let_a_plugin_write() {
     let mut who = resolver("r-only-resolve");
     who.granted.retain(|one| one.id != "linked.write");
 
-    assert_eq!(room.look(&who, &writes(&doc, A)), Err(Refused::Denied));
-    assert_eq!(room.look(&who, &removes(A)), Err(Refused::Denied));
+    assert_eq!(
+        room.look(&who, &writes(&doc, A)),
+        Err(lacking("linked.write", tisty_plugin::calls::Ask::Settings))
+    );
+    assert_eq!(
+        room.look(&who, &removes(A)),
+        Err(lacking("linked.write", tisty_plugin::calls::Ask::Settings))
+    );
 }
 
 #[test]
@@ -232,9 +241,9 @@ fn a_take_needs_the_right_to_write_that_document() {
     let mut reads = who.clone();
     reads.granted.retain(|one| one.id != "docs.write");
 
-    assert_eq!(room.resolve(&reads, &takes(A)), Err(Refused::Denied));
+    assert_eq!(room.resolve(&reads, &takes(A)), Err(Refused::Missing));
     let waiting = ticket(room.resolve(&who, &takes(A)));
-    assert_eq!(room.write(&reads, &waiting), Err(Refused::Denied));
+    assert_eq!(room.write(&reads, &waiting), Err(Refused::Missing));
 
     assert_eq!(body_of(&room, &doc), "# Voice\n\nwords\n");
     assert!(matches!(
@@ -357,7 +366,7 @@ fn a_take_that_would_change_what_the_document_is_is_unfit_and_nothing_changes() 
         // A document the diary holds is out of a wider reach altogether, before any mark is weighed.
         let refused = room.resolve(&who, &takes(A));
         let why = match n {
-            0 => Refused::Denied,
+            0 => Refused::Missing,
             _ => Refused::Unfit,
         };
         assert_eq!(refused, Err(why), "takes away {mark}");
@@ -412,7 +421,7 @@ fn a_locked_document_cannot_be_taken_into() {
         .commit(Op::DocLock { id })
         .unwrap();
 
-    assert_eq!(room.resolve(&who, &takes(A)), Err(Refused::Denied));
+    assert_eq!(room.resolve(&who, &takes(A)), Err(Refused::Missing));
     let mut opened = who.clone();
     opened.granted.push(grant("docs.locked"));
     assert_eq!(room.resolve(&opened, &takes(A)), Err(Refused::Unfit));
@@ -531,4 +540,12 @@ fn letting_go_of_one_file_keeps_the_others() {
 
     assert_eq!(room.book(&who).doc(&room.at("a.md")), None);
     assert!(room.book(&who).doc(&room.at("b.md")).is_some());
+}
+
+fn lacking(permission: &'static str, ask: tisty_plugin::calls::Ask) -> Refused {
+    Refused::Lacks(tisty_plugin::calls::Lacks {
+        by: tisty_plugin::calls::By::Person,
+        permission,
+        ask,
+    })
 }

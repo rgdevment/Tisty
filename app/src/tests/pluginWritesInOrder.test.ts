@@ -213,21 +213,21 @@ describe("what a plugin writes, one call right after another", () => {
   });
 
   it("is waited for by the library of a plugin and by Tisty's own, all that Tisty writes and nothing else", () => {
-    const listed = (at: string) => {
-      const said = /const WRITES: readonly string\[\] = \[([^\]]*)\]/.exec(
-        readFileSync(at, "utf8"),
-      );
-      return [...(said?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((one) => one[1]);
-    };
     const lasting = Object.keys(reads("p")).filter((name) => reads("p")[name].lasting);
 
     const template = readFileSync("../templates/plugin/src/bridge.ts", "utf8");
     const writes = new RegExp(/const WRITES = \/(.*)\/;/.exec(template)?.[1] ?? "never^");
     expect(Object.keys(reads("p")).filter((name) => writes.test(name))).toEqual(lasting);
-    for (const own of ["diary", "ideas"]) {
-      const asks = listed(`../core-plugins/${own}/src/bridge.ts`);
-      expect(asks).not.toEqual([]);
-      expect(asks.filter((name) => !lasting.includes(name))).toEqual([]);
+    const contract: { methods: { name: string; "x-tisty-limits": object }[] } = JSON.parse(
+      readFileSync("../packages/tisty-api/contract/openrpc.json", "utf8"),
+    );
+    const endless = contract.methods
+      .filter((one) => !("timeoutMs" in one["x-tisty-limits"]))
+      .map((one) => one.name);
+    expect(Object.keys(reads("p")).filter((name) => endless.includes(name))).toEqual(lasting);
+    for (const own of ["agents", "brain", "diagrams", "diary", "ideas"]) {
+      const code = readFileSync(`../core-plugins/${own}/src/bridge.ts`, "utf8");
+      expect(code, own).toMatch(/patienceFor\(method\)/);
     }
   });
 

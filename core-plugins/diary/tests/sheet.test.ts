@@ -1,4 +1,4 @@
-import type { Hello, Look, SheetTold } from "tisty-api";
+import type { Hello, Look, SheetChangedArgs } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const bridge = vi.hoisted(() => ({
@@ -18,10 +18,10 @@ const look = (over: object = {}) =>
     language: "en",
     ...over,
   }) as unknown as Look;
-const sheet = (doc: string | null): SheetTold => ({
+const sheet = (doc: string | null): SheetChangedArgs => ({
   doc,
   title: "December",
-  book: "Diary 2026",
+  pageOfTitle: "Diary 2026",
   today: "2026-12-22",
   writable: true,
 });
@@ -73,7 +73,7 @@ describe("the page above the days", () => {
     await started();
     write("It rained");
     await vi.waitFor(() =>
-      expect(bridge.addEntry).toHaveBeenCalledWith({ type: "diary", text: "It rained" }),
+      expect(bridge.addEntry).toHaveBeenCalledWith({ kind: "diary", text: "It rained" }),
     );
     await vi.waitFor(() => expect(document.querySelector("textarea")?.value).toBe(""));
     expect(bridge.open).not.toHaveBeenCalled();
@@ -99,7 +99,7 @@ describe("the page above the days", () => {
     (document.querySelector(".stick") as HTMLButtonElement).click();
     write("Bread");
     await vi.waitFor(() =>
-      expect(bridge.addEntry).toHaveBeenCalledWith({ type: "diary", text: "Bread", note: true }),
+      expect(bridge.addEntry).toHaveBeenCalledWith({ kind: "diary", text: "Bread", note: true }),
     );
   });
 
@@ -135,11 +135,13 @@ describe("the page above the days", () => {
     expect(root.style.getPropertyValue("--tisty-ink")).toBe("#111");
     expect(root.style.getPropertyValue("--tisty-urgent")).toBe("#c00");
     expect(root.dataset.theme).toBe("light");
+    expect(root.style.colorScheme).toBe("light");
 
     const text = document.querySelector("textarea") as HTMLTextAreaElement;
     text.value = "half";
     heard("look.changed")(look({ dark: true, language: "fr" }));
     expect(root.dataset.theme).toBe("dark");
+    expect(root.style.colorScheme).toBe("dark");
     expect(root.lang).toBe("fr");
     expect(text.placeholder).toBe("Que s'est-il passé aujourd'hui ?");
     expect(text.value).toBe("half");

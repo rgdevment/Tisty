@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import type { OpenPlugin, PluginBarItem } from "tisty-api";
+import type { PluginBarItem } from "tisty-api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 import type { ItemNow } from "../api/plugins";
 
 const pluginItems = vi.fn();

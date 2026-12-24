@@ -1,4 +1,9 @@
-import type { AgentDoc, Place, Said, Whom } from "tisty-api";
+import type {
+  AgentDoc,
+  AgentPlace as Place,
+  AgentPlaceState as Said,
+  AgentWhom as Whom,
+} from "tisty-api";
 import {
   backupsSaid,
   formatOf,
@@ -29,7 +34,7 @@ const AMBER = "text-hue-amber bg-hue-amber/10";
 const RED = "text-hue-red bg-hue-red/10";
 const QUIET = "text-soft bg-hover";
 
-const STATE: Record<Said["state"], { word: Word; tone: string; glyph: Icon }> = {
+const STATE: Record<Said["kind"], { word: Word; tone: string; glyph: Icon }> = {
   synced: { word: "agentSynced", tone: GREEN, glyph: "done" },
   pending: { word: "agentPending", tone: QUIET, glyph: "refresh" },
   held: { word: "agentHeldPill", tone: AMBER, glyph: "pause" },
@@ -94,7 +99,7 @@ function SeeKept({
   rights,
   fold,
 }: Readonly<{ place: Place; rights: Rights; fold: Fold<true> }>) {
-  if (place.kept.length === 0 || !rights.see) return null;
+  if (place.copies.length === 0 || !rights.see) return null;
   const open = fold.open !== null;
   return (
     <>
@@ -117,7 +122,7 @@ function Folder({
   hands,
 }: Readonly<{ id: string; doc: AgentDoc; place: Place; rights: Rights; hands: Hands }>) {
   const fold = useFold<true>();
-  const state = STATE[place.said.state];
+  const state = STATE[place.state.kind];
   const told = [
     place.readers.length > 1 && t("agentTogether"),
     sizeOf(doc, place)?.value,
@@ -126,20 +131,20 @@ function Folder({
   return (
     <div className="border-b border-hair py-2 last:border-b-0">
       <dt className="flex items-center gap-1.5">
-        <code className="min-w-0 flex-1 truncate font-mono text-[11.5px]" title={place.at}>
-          {place.folder || place.at}
+        <code className="min-w-0 flex-1 truncate font-mono text-[11.5px]" title={place.path}>
+          {place.folder || place.path}
         </code>
         <Pill tone={state.tone} glyph={state.glyph}>
           {t(state.word)}
         </Pill>
-        {rights.copy && <CopyPath at={place.at} hands={hands} />}
-        {!doc.folderOff && place.said.state !== "no-consent" && (
-          <CopyMore at={place.at} hands={hands} />
+        {rights.copy && <CopyPath at={place.path} hands={hands} />}
+        {!doc.folderOff && place.state.kind !== "no-consent" && (
+          <CopyMore at={place.path} hands={hands} />
         )}
       </dt>
       <dd className="m-0">
         <div className="mt-1 flex flex-wrap items-center gap-1">
-          <Chips names={place.readers.length > 0 ? place.readers : [place.named]} />
+          <Chips names={place.readers.length > 0 ? place.readers : [place.name]} />
         </div>
         <p className="mt-1 text-[11.5px] text-faint">
           {told.filter(Boolean).join(" · ")}
@@ -160,7 +165,7 @@ function FileRows({
 }: Readonly<{ id: string; doc: AgentDoc; place: Place; rights: Rights; hands: Hands }>) {
   const fold = useFold<true>();
   const single = doc.places.length === 1;
-  const named = (alone: Word, many: Word) => (single ? t(alone) : fill(many, place.named));
+  const named = (alone: Word, many: Word) => (single ? t(alone) : fill(many, place.name));
   const note = noteOf(doc, place);
   const size = sizeOf(doc, place);
   return (
@@ -169,10 +174,10 @@ function FileRows({
         <dt className="shrink-0 text-soft">{named("agentFileAt", "agentFileAtFor")}</dt>
         <dd className="m-0 min-w-0 text-right text-ink">
           <span className="flex items-center justify-end gap-1.5">
-            <code className="min-w-0 truncate font-mono text-[11.5px]" title={place.at}>
-              {place.at}
+            <code className="min-w-0 truncate font-mono text-[11.5px]" title={place.path}>
+              {place.path}
             </code>
-            {rights.copy && <CopyPath at={place.at} hands={hands} />}
+            {rights.copy && <CopyPath at={place.path} hands={hands} />}
           </span>
           {note && <span className="block text-[11.5px] text-faint">{note}</span>}
         </dd>
@@ -233,7 +238,7 @@ function SkillRows({ id, read, rights, hands }: Props) {
       {listed("agentUnasked", doc.unasked)}
       {listed("agentAbsent", doc.absent)}
       {doc.places.map((one) => (
-        <Folder key={one.at} id={id} doc={doc} place={one} rights={rights} hands={hands} />
+        <Folder key={one.path} id={id} doc={doc} place={one} rights={rights} hands={hands} />
       ))}
     </>
   );
@@ -290,7 +295,7 @@ export default function Facts(props: Props) {
           )}
           {doc.places.map((one) => (
             <FileRows
-              key={one.at}
+              key={one.path}
               id={props.id}
               doc={doc}
               place={one}

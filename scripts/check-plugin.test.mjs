@@ -11,7 +11,7 @@ import { dead, formsIn } from "../templates/plugin/tisty/forms.mjs";
 import { opened } from "../templates/plugin/tisty/pages.mjs";
 import { read } from "../templates/plugin/tisty/reading.mjs";
 import { RULES } from "../templates/plugin/tisty/rules.mjs";
-import { ANSWERS as ANSWERED, BY_NAME, helloIn, simulated } from "../templates/plugin/tisty/simulated.mjs";
+import { ANSWERS as ANSWERED, answering, BY_NAME, helloIn, refuses, simulated } from "../templates/plugin/tisty/simulated.mjs";
 import { idle, oneWay, thin } from "../templates/plugin/tisty/testing.mjs";
 import { typesIn } from "./plugin-kit.mjs";
 
@@ -188,6 +188,28 @@ test("ui.setItems is opened by a view or by an option of a menu", () => {
   assert.deepEqual(unmatched(told(["ui.views"], board), calling("ui.setItems")), []);
   assert.deepEqual(unmatched(told(["ui.bars"], { bars: [{ id: "a" }] }), calling("ui.setItems")), []);
   assert.match(unmatched(told([]), calling("ui.setItems"))[0], /does not ask for ui\.bars or ui\.views/);
+});
+
+test("a call that needs two permissions is refused without the second, in the check and in the simulated Tisty", async () => {
+  const pairs = [
+    ["agents.listSessions", "agents.sessions", "tasks.read"],
+    ["card.copyPath", "ui.cards", "ui.copy"],
+    ["docs.listBlocks", "docs.read", "ui.blocks"],
+    ["tasks.listNotes", "tasks.journal", "tasks.read"],
+    ["tasks.listRecords", "tasks.journal", "tasks.read"],
+  ];
+  for (const [method, first, second] of pairs) {
+    const only = { ...told([first], { blocks: [{ id: "a" }] }), methods: RULES.methods, also: RULES.also };
+    assert.ok(
+      unmatched(only, calling(method)).some((wrong) => wrong.includes(`does not ask for ${second}`)),
+      method,
+    );
+    const both = { ...told([first, second], { blocks: [{ id: "a" }] }), methods: RULES.methods, also: RULES.also };
+    assert.deepEqual(unmatched(both, calling(method)).filter((wrong) => wrong.includes(method) || wrong.includes(second)), [], method);
+    const answer = answering({ told: both, granted: new Set([first]) });
+    const said = await answer("index.html", method, {});
+    assert.deepEqual([said.error, said.data?.lacks.permission], ["denied", second], method);
+  }
 });
 
 test("tasks.read and docs.read are not spare beside links.read", () => {
@@ -391,11 +413,11 @@ const MANIFEST = {
   contributes: { views: [{ id: "open", title: "Open", icon: "list", entry: "view.html" }] },
 };
 const BLOCK = { language: "demo-plugin", title: "Chess", entry: "block.html", window: "board.html", picture: "paper.html" };
-const HEARS = { id: "events.hear", required: true, why, on: "tasks" };
+const HEARS = { id: "events.hear", required: true, why, event: "tasks" };
 const COMMAND = { id: "add", title: "Add" };
 const CAPTURE = { id: "idea", title: "Idea", icon: "leaf", hint: "What came to mind", to: "Your ideas" };
 const SHEET = { kind: "diary", entry: "sheet.html", layout: "days" };
-const SHOWS = { ...asks("ui.sheets.others")[0], type: "diary" };
+const SHOWS = { ...asks("ui.sheets-others")[0], kind: "diary" };
 const CARD = { id: "file", title: "Files", root: "agents", entry: "card.html" };
 const IN_AGENTS = { ...asks("docs.read")[0], root: "agents" };
 const START = { id: "blank", title: "Blank", source: "starts/x.mmd" };
@@ -419,9 +441,9 @@ const PACKAGES = {
   },
   "one permission asked twice, each with its own reason": {
     manifest: {
-      permissions: [...asks("ui.views"), { ...HEARS }, { ...HEARS, on: "docs" }, { id: "docs.write", folder: "diary", required: false, why: "It needs it." }, { id: "docs.write", root: "agents", required: false, why: "It needs it." }],
+      permissions: [...asks("ui.views"), { ...HEARS }, { ...HEARS, event: "docs" }, { id: "docs.write", kind: "diary", required: false, why: "It needs it." }, { id: "docs.write", root: "agents", required: false, why: "It needs it." }],
     },
-    files: { "locales/fr.json": '{"permissions":{"events.hear":"Il en a besoin.","events.hear on:docs":"Il en a besoin.","docs.write folder:diary":"Il en a besoin."}}' },
+    files: { "locales/fr.json": '{"permissions":{"events.hear":"Il en a besoin.","events.hear event:docs":"Il en a besoin.","docs.write kind:diary":"Il en a besoin."}}' },
   },
   "a view that hears too": { manifest: { permissions: [...asks("ui.views"), HEARS] } },
 };
@@ -451,7 +473,7 @@ for (const [name, one, text] of [
   ["a view it does not ask to add", { manifest: { permissions: asks("tasks.read") } }, /contributes views and does not ask for ui\.views/],
   ["a mode of the capture it does not ask to add", { manifest: { contributes: { captures: [CAPTURE] } } }, /contributes captures and does not ask for ui\.capture/],
   ["a sheet whose page is not there", { manifest: { permissions: [SHOWS], contributes: { sheets: [SHEET] } }, without: ["sheet.html"] }, /has no sheet\.html, which Tisty opens/],
-  ["a sheet it does not ask to show", { manifest: { contributes: { sheets: [SHEET] } } }, /ui\.sheets\.others/],
+  ["a sheet it does not ask to show", { manifest: { contributes: { sheets: [SHEET] } } }, /ui\.sheets-others/],
   ["a card it does not ask to show", { manifest: { permissions: [IN_AGENTS], contributes: { cards: [CARD] } } }, /contributes cards and does not ask for ui\.cards/],
   ["a card in a folder it does not read", { manifest: { permissions: asks("ui.cards"), contributes: { cards: [CARD] } } }, /card file stands in a folder the plugin does not ask to read/],
   ["a card in a folder it reads only in part", { manifest: { permissions: [...asks("ui.cards"), { ...asks("docs.read")[0], folder: "Recipes" }], contributes: { cards: [CARD] } } }, /card file stands in a folder the plugin does not ask to read/],
@@ -510,16 +532,12 @@ test("the simulated Tisty answers every call a plugin may make", () => {
   assert.deepEqual([...Object.keys(ANSWERED), ...BY_NAME].filter((one) => !Object.hasOwn(RULES.methods, one)), []);
 });
 
-const API = readFileSync(join(ROOT, "templates/plugin/tisty/api.d.ts"), "utf8");
-const groups = [...new Set([...API.matchAll(/^export interface (\w+Methods) /gm)].map(([, name]) => name))];
-const WITH_NO_TYPE = ["ui.copy", "ui.open"];
 const againstApi = (answers, hello = helloIn("en"), refusals = ["denied", "failed", "invalid", "missing", "unknown"]) =>
   mistyped(
     ROOT,
     "simulated",
-    (types) => `import type { Hello, Refusal, ${groups.join(", ")} } from ${types};
-type All = ${groups.join(" & ")} & Record<${WITH_NO_TYPE.map((one) => JSON.stringify(one)).join(" | ")}, { value: null }>;
-export const answers: { readonly [M in keyof All]?: All[M]["value"] } = ${JSON.stringify(answers)};
+    (types) => `import type { Hello, Refusal, TistyMethods } from ${types};
+export const answers: { readonly [M in keyof TistyMethods]?: TistyMethods[M]["value"] } = ${JSON.stringify(answers)};
 export const hello: Hello = ${JSON.stringify(hello)};
 export const refusals: readonly Refusal[] = ${JSON.stringify(refusals)};
 `,
@@ -527,8 +545,8 @@ export const refusals: readonly Refusal[] = ${JSON.stringify(refusals)};
 const given = Object.fromEntries(Object.entries(ANSWERED).map(([name, one]) => [name, typeof one === "function" ? one(null, { language: "x" }) : one]));
 
 test("what the simulated Tisty answers and says is what the types of the API say", () => {
-  assert.ok(groups.length > 5, groups.join());
   assert.deepEqual(againstApi(given), []);
+  assert.match(againstApi({ ...given, "tasks.burn": null }).join("\n"), /tasks\.burn/);
   assert.match(againstApi({ ...given, "tasks.list": [] }).join("\n"), /next/);
   assert.match(againstApi({ ...given, "sync.run": { carried: "off", more: 1 } }).join("\n"), /more/);
   assert.match(againstApi(given, { ...helloIn("en"), look: { ...helloIn("en").look, lift: 0 } }).join("\n"), /number/);
@@ -579,6 +597,16 @@ const BESIDE = `window.addEventListener("message", (event) => {
   call(2, "store.get", []);
   call(3, "store.get", {});
 });`;
+
+test("a refusal of the simulated Tisty brings what the API says comes with it", async () => {
+  const told = { methods: { "tasks.list": [], "docs.get": [], "tasks.create": [] }, permissions: [], contributes: { blocks: [] } };
+  const answers = { "tasks.list": refuses("denied"), "docs.get": refuses("unfit"), "tasks.create": refuses("unfit", { cause: "secret" }) };
+  const ask = answering({ told, granted: new Set(), answers });
+  const said = async (method) => await ask("view.html", method);
+  assert.deepEqual(await said("tasks.list"), { ok: false, error: "denied", data: { lacks: { by: "person", permission: "gesture", ask: "now" } } });
+  assert.deepEqual(await said("docs.get"), { ok: false, error: "unfit", data: { cause: "change" } });
+  assert.deepEqual(await said("tasks.create"), { ok: false, error: "unfit", data: { cause: "secret" } });
+});
 
 test("a call that takes long holds back no other, a broken one is invalid, and a page a test closes is let go", async (t) => {
   const { built, told } = packed("page-beside", { "view.html": page(), "view.js": BESIDE });

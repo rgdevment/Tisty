@@ -8,33 +8,6 @@ use super::*;
 use crate::bridge::{FREE, METHODS, PLUGIN_METHODS};
 use crate::calls::{Ask, By, Lacks};
 
-const UNDECLARED: &[&str] = &[
-    "agents.addLead",
-    "agents.check",
-    "agents.copyRule",
-    "agents.createHook",
-    "agents.createRule",
-    "agents.createSkill",
-    "agents.get",
-    "agents.getCopy",
-    "agents.getDiff",
-    "agents.getHook",
-    "agents.getMeters",
-    "agents.keep",
-    "agents.list",
-    "agents.listHooks",
-    "agents.listReaders",
-    "agents.listSessions",
-    "agents.listWaiting",
-    "agents.moveSkill",
-    "agents.openImport",
-    "agents.planSkill",
-    "agents.runHook",
-    "agents.setHere",
-    "agents.setHook",
-    "agents.setHookEntry",
-];
-
 fn document() -> Value {
     openrpc().unwrap()
 }
@@ -58,9 +31,9 @@ const EITHER: &[(&str, &[&str])] = &[
         "linked.check",
         &["linked.read", "linked.write", "linked.resolve"],
     ),
-    ("sheet.changed", &["ui.sheets.others"]),
-    ("sheet.hold", &["ui.sheets.others"]),
-    ("sheet.resize", &["ui.sheets.others"]),
+    ("sheet.changed", &["ui.sheets-others"]),
+    ("sheet.hold", &["ui.sheets-others"]),
+    ("sheet.resize", &["ui.sheets-others"]),
 ];
 
 const FAKE_TEXT: Text = Text {
@@ -142,19 +115,9 @@ fn declared_names(document: &Value) -> BTreeSet<&str> {
         .collect()
 }
 
-fn uncovered<'a>(
-    served: &BTreeSet<&'a str>,
-    declared: &BTreeSet<&str>,
-    listed: &BTreeSet<&'a str>,
-) -> (Vec<&'a str>, Vec<&'a str>) {
-    let missing: BTreeSet<&str> = served
-        .iter()
-        .copied()
-        .filter(|name| !declared.contains(name))
-        .collect();
-    let unlisted = missing.difference(listed).copied().collect();
-    let stale = listed.difference(&missing).copied().collect();
-    (unlisted, stale)
+fn undeclared<'a>(served: &BTreeSet<&'a str>, declared: &BTreeSet<&str>) -> Vec<&'a str> {
+    let left = served.iter().copied();
+    left.filter(|name| !declared.contains(name)).collect()
 }
 
 fn served() -> BTreeSet<&'static str> {
@@ -168,34 +131,20 @@ fn served() -> BTreeSet<&'static str> {
 }
 
 #[test]
-fn every_method_of_the_bridge_is_declared_or_listed_as_undeclared() {
+fn every_method_of_the_bridge_is_declared() {
     let document = document();
     let declared = declared_names(&document);
     let served = served();
-    let listed: BTreeSet<&str> = UNDECLARED.iter().copied().collect();
-    let (unlisted, stale) = uncovered(&served, &declared, &listed);
-    assert!(
-        unlisted.is_empty() && stale.is_empty(),
-        "{} of {} methods declared.\nNot declared and not listed (declare it, or add it to UNDECLARED): {unlisted:?}\nListed but declared already or not a method (take it off UNDECLARED): {stale:?}",
-        served
-            .iter()
-            .filter(|name| declared.contains(*name))
-            .count(),
-        served.len(),
-    );
+    assert_eq!(undeclared(&served, &declared), Vec::<&str>::new());
 }
 
 #[test]
-fn the_coverage_check_names_a_method_left_out_and_one_listed_in_vain() {
+fn the_coverage_check_names_a_method_left_out() {
     let document = document();
     let mut declared = declared_names(&document);
     let served = served();
-    let mut listed: BTreeSet<&str> = UNDECLARED.iter().copied().collect();
     declared.remove("tasks.addNote");
-    listed.insert("tasks.create");
-    let (unlisted, stale) = uncovered(&served, &declared, &listed);
-    assert_eq!(unlisted, ["tasks.addNote"]);
-    assert_eq!(stale, ["tasks.create"]);
+    assert_eq!(undeclared(&served, &declared), ["tasks.addNote"]);
 }
 
 #[test]
@@ -221,7 +170,7 @@ fn ten_methods_of_the_tasks_area_are_declared() {
 }
 
 #[test]
-fn only_the_journal_and_the_path_of_a_card_ask_for_two_permissions_at_once() {
+fn only_the_journal_the_sessions_and_the_path_of_a_card_ask_for_two_permissions_at_once() {
     let document = document();
     for method in document["methods"].as_array().unwrap() {
         let name = method["name"].as_str().unwrap();
@@ -235,6 +184,10 @@ fn only_the_journal_and_the_path_of_a_card_ask_for_two_permissions_at_once() {
         match name {
             "tasks.listNotes" | "tasks.listRecords" => {
                 assert_eq!(ids, ["tasks.journal", "tasks.read"], "{name}");
+                assert_eq!(asked["needs"], "all", "{name}");
+            }
+            "agents.listSessions" => {
+                assert_eq!(ids, ["agents.sessions", "tasks.read"], "{name}");
                 assert_eq!(asked["needs"], "all", "{name}");
             }
             "card.copyPath" => {
@@ -265,11 +218,6 @@ fn listing_blocks_asks_for_reading_documents_one_way_or_another_and_for_drawing_
             assert_eq!(asked.get("also"), None, "{}", method["name"]);
         }
     }
-}
-
-#[test]
-fn the_undeclared_list_is_in_order_and_names_each_method_once() {
-    assert!(UNDECLARED.windows(2).all(|pair| pair[0] < pair[1]));
 }
 
 #[test]
@@ -353,7 +301,7 @@ fn every_published_word_keeps_its_number() {
         ("busy", 2),
         ("timeout", 3),
         ("stopped", 4),
-        ("closed", 5),
+        ("agents-off", 5),
         ("full", 6),
         ("unapproved", 7),
         ("missing", 8),
@@ -366,6 +314,7 @@ fn every_published_word_keeps_its_number() {
         ("behind", 13),
         ("barred", 14),
         ("absent", 15),
+        ("not-running", 16),
     ]);
     let document = document();
     let published: BTreeMap<&str, i64> = document["components"]["errors"]
@@ -439,25 +388,31 @@ fn every_refusal_says_itself_an_invalid_one_names_a_field_and_a_lacking_one_what
         let name = reference.strip_prefix("#/components/schemas/").unwrap();
         document["components"]["schemas"][name].clone()
     };
-    let own = [
-        "absent", "barred", "busy", "changed", "denied", "full", "invalid", "unfit",
-    ];
+    let own = ["absent", "barred", "busy", "changed", "full", "invalid"];
     for (word, schema) in data {
-        let said = match own.contains(&word.as_str()) {
-            true => &schema["anyOf"][1],
-            false => schema,
+        let said = match word.as_str() {
+            "denied" => &schema["allOf"][1],
+            "unfit" => &schema["anyOf"][0]["allOf"][1],
+            word if own.contains(&word) => &schema["anyOf"][1],
+            _ => schema,
         };
         assert_eq!(named(said)["properties"]["said"]["type"], "string");
         assert_eq!(named(said)["required"], json!(["said"]), "{word}");
     }
     let shape = |word: &str| named(&data[word]["anyOf"][0]["allOf"][0]);
     let theirs = |word: &str| named(&data[word]["anyOf"][0]);
-    assert_eq!(theirs("unfit")["required"], json!(["reason"]));
+    assert_eq!(
+        named(&data["unfit"]["anyOf"][1])["required"],
+        json!(["reason"])
+    );
+    assert_eq!(shape("unfit")["required"], json!(["cause"]));
+    // A denial never comes without what it lacks.
+    let denied = named(&data["denied"]["allOf"][0]);
+    assert_eq!(denied["required"], json!(["lacks"]));
+    assert!(denied["properties"]["lacks"].is_object());
     assert_eq!(shape("invalid")["properties"]["field"]["type"], "string");
     assert_eq!(shape("changed")["properties"]["print"]["type"], "string");
-    for word in ["barred", "denied"] {
-        assert!(shape(word)["properties"]["lacks"].is_object(), "{word}");
-    }
+    assert!(shape("barred")["properties"]["lacks"].is_object());
     assert!(theirs("absent")["properties"]["lacks"].is_object());
 }
 
@@ -563,6 +518,12 @@ fn the_errors_published_are_the_told_ones_with_their_numbers() {
 #[test]
 fn every_param_has_a_description_and_the_required_ones_come_first() {
     let bare = [
+        "agents.addLead",
+        "agents.check",
+        "agents.getMeters",
+        "agents.getReaders",
+        "agents.getWaiting",
+        "agents.openImport",
         "block.get",
         "docs.listFolders",
         "linked.list",
@@ -694,6 +655,18 @@ fn what_asks_the_person_tells_no_wait_and_says_so() {
     assert_eq!(
         asks,
         [
+            "agents.addLead",
+            "agents.copyRule",
+            "agents.createHook",
+            "agents.createRule",
+            "agents.createSkill",
+            "agents.keep",
+            "agents.moveSkill",
+            "agents.openImport",
+            "agents.runHook",
+            "agents.setHere",
+            "agents.setHook",
+            "agents.setHookEntry",
             "linked.ask",
             "linked.propose",
             "linked.resolve",
@@ -819,9 +792,9 @@ fn a_sheet_is_told_every_field_even_one_that_is_null() {
 
     assert_eq!(
         required,
-        BTreeSet::from(["book", "doc", "title", "today", "writable"])
+        BTreeSet::from(["doc", "pageOfTitle", "title", "today", "writable"])
     );
-    for name in ["book", "doc", "title"] {
+    for name in ["pageOfTitle", "doc", "title"] {
         let one = told["properties"][name].to_string();
         assert!(one.contains("null"), "{name}: {one}");
     }
@@ -837,4 +810,55 @@ fn asking_for_a_permission_takes_none_and_says_what_still_lacks() {
     }
     let lacks = &document["components"]["schemas"]["Lacking"]["properties"]["lacks"];
     assert!(lacks.to_string().contains("null"), "{lacks}");
+}
+
+#[test]
+fn the_contract_publishes_the_limits_the_window_reads() {
+    assert_eq!(
+        document()["x-tisty-limits"],
+        json!({"messageCharacters": 1_000_000, "messagesASecond": 200, "callsAtOnce": 32})
+    );
+}
+
+#[test]
+fn the_greeting_is_declared_with_every_page_a_plugin_has() {
+    let document = document();
+    assert_eq!(
+        document["x-tisty-hello"]["$ref"],
+        "#/components/schemas/Hello"
+    );
+    let schemas = &document["components"]["schemas"];
+    assert_eq!(
+        schemas["Hello"]["required"],
+        json!(["tisty", "kind", "api", "page", "permissions", "look"])
+    );
+    let pages: Vec<&str> = schemas["PageKind"]["oneOf"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["const"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        pages,
+        [
+            "main",
+            "view",
+            "block",
+            "block-window",
+            "block-picture",
+            "sheet",
+            "card"
+        ]
+    );
+}
+
+#[test]
+fn the_contract_says_an_answer_may_grow() {
+    let document = document();
+    let said = document["info"]["description"].as_str().unwrap();
+    assert!(
+        said.contains("may bring more in a later version of the same major number"),
+        "{said}"
+    );
+    assert!(said.contains("Read what you know and leave the rest."));
 }

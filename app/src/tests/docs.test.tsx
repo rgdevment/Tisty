@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { OpenPlugin } from "tisty-api";
 import { dictionaryOf, sayIn } from "tisty-diagrams/read";
 import type { Asking } from "tisty-editor/edit";
 import { MARKED_FOR } from "tisty-editor/edit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import diagrams from "../../../core-plugins/diagrams/manifest.json";
+import type { OpenPlugin } from "../api/pluginOpened";
 import type { Filed } from "../core";
 import { PLUGINS } from "../featureFlags";
 import { focused, focusTo } from "../focusing";

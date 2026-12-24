@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import type { Look, SheetTold } from "tisty-api";
+import type { Look, SheetChangedArgs } from "tisty-api";
 import "./sheet.css";
 import { hear, hello } from "./bridge";
 import Ideas from "./Ideas";
@@ -9,7 +9,7 @@ import { wordsIn } from "./words";
 export async function start(into: HTMLElement): Promise<void> {
   const met = await hello();
   let look: Look = met.look;
-  let sheet: SheetTold | undefined = met.sheet;
+  let sheet: SheetChangedArgs | undefined = met.sheet;
   const readsTasks = met.permissions.includes("tasks.read");
   let turn = 0;
   const root = createRoot(into);

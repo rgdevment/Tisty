@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { OpenPlugin } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginBlocksLent } from "../api/plugins";
 import { PLUGINS } from "../featureFlags";
 import { blocksOf, openPlugins, useHosted } from "./host";

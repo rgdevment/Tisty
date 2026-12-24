@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
-import type { OpenPlugin, PluginTree } from "tisty-api";
+import type { PluginTree } from "tisty-api";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginTrees, type TreeStanding } from "../api/pluginTrees";
 import { PLUGINS } from "../featureFlags";
 import { fill } from "../locales";

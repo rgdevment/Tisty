@@ -29,7 +29,7 @@ const CLOSING = 22;
 const STARTS = /^starts\/[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
 const TONGUES = ["es", "en", "fr"];
 
-const TOLD_APART = ["list", "folder", "root", "on", "type"];
+const TOLD_APART = ["list", "folder", "root", "event", "kind"];
 
 // Which reasons have no words in a language Tisty speaks: English is the manifest's own.
 function unsaid(permissions, locales) {
@@ -118,8 +118,8 @@ export function read(built) {
     if (added(contributes, kind).length > 0 && !asks.has(id)) refused.push(`manifest.json contributes ${kind} and does not ask for ${id}`);
   }
   for (const { kind } of added(contributes, "sheets")) {
-    const id = kind.startsWith(`${said.id}/`) ? "ui.sheets" : "ui.sheets.others";
-    if (!said.permissions.some((one) => one.id === id && one.type === kind)) refused.push(`manifest.json shows ${kind} and does not ask for ${id} with that type`);
+    const id = kind.startsWith(`${said.id}/`) ? "ui.sheets" : "ui.sheets-others";
+    if (!said.permissions.some((one) => one.id === id && one.kind === kind)) refused.push(`manifest.json shows ${kind} and does not ask for ${id} with that kind`);
   }
   for (const { id, root } of added(contributes, "cards")) {
     if (!said.permissions.some((one) => one.id === "docs.read" && one.folder === undefined && (one.root ?? root) === root)) refused.push(`card ${id} stands in a folder the plugin does not ask to read`);
@@ -147,6 +147,7 @@ export function read(built) {
       entries: [...entries].sort(),
       headers: Object.fromEntries(names.filter((name) => name.split("/").every((one) => SERVED.test(one))).map((name) => [name, headers(name)])),
       methods: RULES.methods,
+      also: RULES.also,
     },
   };
 }

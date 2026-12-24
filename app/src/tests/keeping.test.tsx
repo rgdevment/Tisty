@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import type { OpenPlugin } from "tisty-api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { heard, toldAside } from "../coming";
 import { credit } from "../crediting";
 import { PICK_UP_AND_RELAY, PLUGINS } from "../featureFlags";
@@ -4030,7 +4030,7 @@ describe("the settings search index", () => {
         blocks: [],
         sheets: [{ kind: "diary", entry: "sheet.html", layout: "days", menu: [] }],
       },
-      granted: ["ui.sheets.others"],
+      granted: ["ui.sheets-others"],
     };
     const prior = ipc.answer;
     ipc.answer = (cmd, args) =>

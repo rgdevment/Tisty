@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { CommandDone } from "tisty-api";
 import type { BlockShowing } from "../api/app";
 import { onToldHere } from "../api/events";
 import type { Line } from "../api/linkedFiles";
@@ -37,6 +38,12 @@ const ARMED_AFTER_MS = 700;
 // A menu stays open for as long as the person looks at it, and its command with it.
 const MENU_OPEN_MS = 3_600_000;
 const LAST_WORDS_MS = 2_000;
+
+const asksBack = (answer: unknown): boolean => {
+  const said: Partial<Record<keyof CommandDone, unknown>> =
+    typeof answer === "object" && answer !== null ? answer : {};
+  return said.back === true;
+};
 
 const said = (args: unknown): string => {
   const { source } = argued(args, ["source"]);
@@ -157,7 +164,7 @@ export default function BlockWindow({ shown, onAgain }: Props) {
         permission: WRITES,
         run: async (args) => {
           const now = said(args);
-          if (shown.asks) throw new BridgeRefusal("denied");
+          if (shown.asks) throw new BridgeRefusal("unfit", { data: { cause: "change" } });
           // The diff the person is reading must stay true to the block until they decide.
           if (pending.current !== null || writing.current) throw new BridgeRefusal("busy");
           writing.current = true;
@@ -243,7 +250,7 @@ export default function BlockWindow({ shown, onAgain }: Props) {
       if (menu) {
         frame.frame.focus();
         const closed = await frame.bridge.call(COMMAND_METHOD, { command, left }, MENU_OPEN_MS);
-        return (closed as { back?: unknown } | null)?.back === true;
+        return asksBack(closed);
       }
       running += 1;
       try {

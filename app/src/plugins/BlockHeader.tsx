@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from "react";
-import type { OpenPlugin, PluginBarItem } from "tisty-api";
+import type { PluginBarItem } from "tisty-api";
 import type { BlockShowing } from "../api/app";
+import type { OpenPlugin } from "../api/pluginOpened";
 import { t } from "../locales";
 import { letterOf, modKey } from "../ui/macKeys";
 import { button, tinted } from "../ui/viewer/Glyphs";

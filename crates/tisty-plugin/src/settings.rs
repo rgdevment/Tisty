@@ -25,7 +25,7 @@ pub struct Choice {
 
 // Closed: Tisty draws each with its own control, and a folder is one of Tisty's, never a path on the disk.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "lowercase")]
+#[serde(tag = "kind", rename_all = "lowercase")]
 pub enum Kind {
     Toggle {
         default: bool,
@@ -60,7 +60,6 @@ pub struct Setting {
 #[serde(deny_unknown_fields)]
 pub(crate) struct SaidSetting {
     id: String,
-    #[serde(rename = "type")]
     kind: String,
     title: String,
     #[serde(default)]
@@ -102,7 +101,7 @@ pub fn text_fits(said: &str) -> bool {
 
 fn only(extra: bool) -> Result<(), &'static str> {
     if extra {
-        Err("it carries a field its type does not take")
+        Err("it carries a field its kind does not take")
     } else {
         Ok(())
     }
@@ -191,7 +190,7 @@ fn kind_of(said: &SaidSetting) -> Result<Kind, &'static str> {
         "text" => only(options || numbers).and_then(|()| text(said)),
         "number" => only(options).and_then(|()| number(said)),
         "folder" => only(options || numbers || said.default.is_some()).map(|()| Kind::Folder),
-        _ => Err("its type is not one Tisty draws"),
+        _ => Err("its kind is not one Tisty draws"),
     }
 }
 
