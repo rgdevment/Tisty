@@ -154,8 +154,9 @@ test("two pages written at once lose nothing", async (t) => {
 });
 
 for (const [why, said] of [
-  ["too-big", words.draftTooLong],
-  ["full", words.draftTooLong],
+  ["too-big", words.draftReasons["too-big"]],
+  ["full", words.draftReasons.full],
+  ["busy", words.draftLost],
   ["failed", words.draftLost],
 ] as const) {
   test(`a draft refused as ${why} is said, and its words stay on the screen`, async (t) => {

@@ -179,3 +179,20 @@ fn the_icons_and_hues_of_a_folder_are_published() {
     assert_eq!(words["folderIcons"], json!(tisty_markdown::vocab::ICONS));
     assert_eq!(words["folderHues"], json!(tisty_markdown::vocab::HUES));
 }
+
+#[test]
+fn how_much_a_plugin_says_to_be_found_is_frozen_and_the_list_of_categories_is_not() {
+    let told = told();
+    for (limit, most) in [
+        ("aboutCharacters", 1000),
+        ("categoriesMost", 2),
+        ("keywordCharacters", 30),
+        ("keywordsMost", 8),
+    ] {
+        assert_eq!(told["limits"][limit], json!(most), "{limit}");
+    }
+    for field in ["about", "categories", "keywords"] {
+        assert!(told["fields"]["properties"].get(field).is_some(), "{field}");
+    }
+    assert!(told["words"].get("categories").is_none());
+}

@@ -10,5 +10,6 @@ export const en = {
   overdue: (day: string) => `Overdue · ${day}`,
   retry: "Try again",
   failed: "Your tasks could not be read.",
+  notOpened: "That task could not be opened.",
   review: (tasks: number) => `Review my open tasks (${tasks})`,
 };

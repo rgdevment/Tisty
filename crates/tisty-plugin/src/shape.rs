@@ -15,8 +15,8 @@ use crate::manifest::Said;
 use crate::permission::{EVENTS, Narrowing, Rule, TABLE};
 use crate::theme::Token;
 use crate::{
-    RESERVED_IDS, RESERVED_PREFIX, ahead, bars, capture, cards, contributes, create, documents,
-    libraries, license, manifest, settings, sheets, targets, trees, views,
+    RESERVED_IDS, RESERVED_PREFIX, ahead, bars, capture, cards, classified, contributes, create,
+    documents, libraries, license, manifest, settings, sheets, targets, trees, views,
 };
 
 const PLATFORMS: [&str; 3] = ["windows", "macos", "linux"];
@@ -88,6 +88,7 @@ fn refuses() -> Value {
 
 fn limits() -> Map<String, Value> {
     let all = [
+        ("aboutCharacters", json!(classified::LONGEST_ABOUT)),
         ("actionsMost", json!(trees::MOST_ACTIONS)),
         ("addressCharacters", json!(manifest::LONGEST_ADDRESS)),
         ("aheadMost", json!(ahead::MOST_AHEAD)),
@@ -98,6 +99,8 @@ fn limits() -> Map<String, Value> {
         ("captureCharacters", json!(capture::LONGEST)),
         ("capturesMost", json!(capture::MOST)),
         ("cardsMost", json!(cards::MOST)),
+        ("categoriesMost", json!(classified::MOST_CATEGORIES)),
+        ("categoryCharacters", json!(classified::LONGEST_CATEGORY)),
         ("commandsMost", json!(contributes::MOST_COMMANDS)),
         ("createMost", json!(create::MOST)),
         (
@@ -111,6 +114,8 @@ fn limits() -> Map<String, Value> {
         ("folderCharacters", json!(create::LONGEST_FOLDER)),
         ("idCharacters", json!(manifest::LONGEST_ID)),
         ("keyCharacters", json!(contributes::LONGEST_KEY)),
+        ("keywordCharacters", json!(classified::LONGEST_KEYWORD)),
+        ("keywordsMost", json!(classified::MOST_KEYWORDS)),
         ("kindsMost", json!(bars::MOST_TYPES)),
         ("linkedMost", json!(targets::MOST)),
         ("nameCharacters", json!(manifest::LONGEST_NAME)),
