@@ -1,5 +1,5 @@
+import { pluginStoppedByTisty } from "../api/plugins";
 import { stored, useStored } from "../stored";
-import { openPlugins } from "./host";
 import { holdsWordsOf } from "./writing";
 
 /** What a page asked to write and Tisty could not, with that page gone: nobody else is left to tell the person. */
@@ -11,8 +11,6 @@ export interface Unlanded {
   // What it was to replace, which a later write that lands makes good.
   readonly over: string | null;
 }
-
-const ON_PURPOSE: ReadonlySet<unknown> = new Set(["stopped", "timeout"]);
 
 // A value of the plugin itself, or words that are still where they were.
 const SAYS_NOTHING = /^(?:store\.|docs\.(?:moveEntry|unflag)$)/;
@@ -50,15 +48,40 @@ const replaced = (plugin: string, over: string | null): readonly Unlanded[] =>
 
 const argsOf = (args: unknown) => (args ?? {}) as Record<string, unknown>;
 
-export function unlanded(plugin: string, method: string, args: unknown, why: unknown): void {
-  if (ON_PURPOSE.has((why as { code?: unknown } | null)?.code)) return;
+const codeOf = (why: unknown) => (why as { code?: unknown } | null)?.code;
+
+export const wasStopped = (why: unknown): boolean => codeOf(why) === "stopped";
+
+const asking = new Map<string, Promise<boolean>>();
+
+const stoppedByTisty = (plugin: string): Promise<boolean> => {
+  const asked =
+    asking.get(plugin) ??
+    pluginStoppedByTisty(plugin)
+      .catch(() => true)
+      .finally(() => asking.delete(plugin));
+  asking.set(plugin, asked);
+  return asked;
+};
+
+export function unlanded(
+  { id: plugin, name }: { readonly id: string; readonly name: string },
+  method: string,
+  args: unknown,
+  why: unknown,
+  failed = false,
+): void {
+  if (codeOf(why) === "timeout") return;
   const said = argsOf(args);
   // The sheet still holds newer words of that document, and lands them or keeps them aside itself.
   if (method === "docs.update" && holdsWordsOf(plugin, String(said.id))) return;
   const over = overWhat(method, said);
   const words = SAYS_NOTHING.test(method) ? null : wordsIn(said);
-  const name = openPlugins().find((one) => one.id === plugin)?.name ?? plugin;
-  kept.put({ all: [...replaced(plugin, over), { plugin, name, words, over }] });
+  const tell = () => {
+    kept.put({ all: [...replaced(plugin, over), { plugin, name, words, over }] });
+  };
+  if (failed || !wasStopped(why)) tell();
+  else void stoppedByTisty(plugin).then((so) => (so ? tell() : undefined));
 }
 
 export function landed(plugin: string, method: string, args: unknown): void {

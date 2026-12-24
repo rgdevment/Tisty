@@ -147,12 +147,13 @@ pub fn told(
         Failed::Again => Told::Again,
         Failed::BundledBack => Told::Restored,
         Failed::Stopped => {
+            // Marked first: a write refused by the close asks who stopped it. Unwritten, it is still stopped for as long
+            // as Tisty runs: the bridge and the frames let it go below.
+            let _ = marked(cache, id, fault);
             approved.close(id);
             if let Some(live) = live {
                 live.close(id);
             }
-            // Unwritten, it is still stopped for as long as Tisty runs: the bridge and the frames let it go above.
-            let _ = marked(cache, id, fault);
             Told::Stopped
         }
     }
@@ -288,6 +289,24 @@ pub fn plugin_turn_on(
     forgotten(&warding, &id);
     plugin_setup::tell(&app, window.label(), Changed::of(&id));
     Ok(())
+}
+
+// Turned off with the community or removed, it is none of these: what it had not written goes with it, as the person asked.
+fn stopped_by_tisty(cache: &Path, approved: &Approved, id: &str) -> bool {
+    tisty_plugin::approved::record(cache, id)
+        .is_some_and(|record| marks(cache).keeps_out(&record) || approved.fell(id))
+}
+
+#[tauri::command]
+pub fn plugin_stopped_by_tisty(
+    window: tauri::WebviewWindow,
+    session: tauri::State<'_, Mutex<Session>>,
+    approved: tauri::State<'_, Approved>,
+    id: String,
+) -> Answer<bool> {
+    plugin_setup::main_or_its_blocks(&window, &id)?;
+    let cache = held(&session).paths.plugins();
+    Ok(stopped_by_tisty(&cache, &approved, &id))
 }
 
 // Only an event or a command answered in time says a plugin works; a ping answered says only that it is there.

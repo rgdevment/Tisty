@@ -13,7 +13,7 @@ const READS = /\.(?:list|get|search|check|plan|fetch)/;
 
 export const isRead = (method: string): boolean => READS.test(method);
 export const isWrite = (method: string): boolean =>
-  /^(?:docs|store|tasks)\./.test(method) && patienceFor(method) === null;
+  /^(?:block|docs|store|tasks)\./.test(method) && patienceFor(method) === null;
 
 // Each says all there is to say, so a later one takes the place of an earlier one that Tisty was busy for.
 export const isReplaced = (method: string): boolean =>

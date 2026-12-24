@@ -21,7 +21,7 @@ import {
   SETTINGS_PERMISSION,
   SETTINGS_TIMEOUT_MS,
 } from "./settingsTold";
-import { landed, unlanded } from "./unlanded";
+import { landed, unlanded, wasStopped } from "./unlanded";
 import { fullOf, writing } from "./writing";
 
 const originAt = (place?: string) => platform.abilities.schemeOrigin("tisty-plugin", place);
@@ -87,6 +87,10 @@ export function mountPlugin(
   let unfollowed = () => {};
   let unheld = () => {};
   let unkept = () => {};
+  let failing = false;
+  // Taken now: once Tisty stops it, it is in no list any more.
+  const from = plugin.from ?? openPlugins().find((one) => one.id === plugin.id);
+  const who = { id: plugin.id, name: from?.name ?? plugin.id };
   const bridge = openBridge(channel.port1, {
     ...wiring,
     methods: { ...wiring.methods, ...asksPermissions(plugin.id, wiring) },
@@ -97,7 +101,9 @@ export function mountPlugin(
         work.then(
           () => landed(plugin.id, method, args),
           (why) => {
-            if (bridge.stopped || wiring.away?.()) unlanded(plugin.id, method, args, why);
+            // Stopped by Tisty, its page is about to go too, though this window may not have heard yet.
+            if (bridge.stopped || wiring.away?.() || wasStopped(why))
+              unlanded(who, method, args, why, failing);
           },
         );
       }
@@ -112,6 +118,7 @@ export function mountPlugin(
       if (option && acting) tellsLacking({ plugin: plugin.id, method, option, path, lacks });
     },
     onStopped: (fault) => {
+      failing = fault !== undefined;
       unwatch();
       letGo();
       unpinged();
@@ -168,7 +175,6 @@ export function mountPlugin(
     frame.contentWindow?.postMessage(hello, "*", [channel.port2]); // NOSONAR
   });
 
-  const from = plugin.from ?? openPlugins().find((one) => one.id === plugin.id);
   const keys = keysKept(frame, isTistys(from), () => bridge.stop("flooded"));
   unkept = keys.stop;
   unkeyed = hearsKeys(frame, plugin.page, {

@@ -166,6 +166,21 @@ function Tags({ tags }: { tags: string[] }) {
   );
 }
 
+function Newest({ entry, newest }: { entry: Shelved; newest: NonNullable<Shelved["newest"]> }) {
+  const withdrawn = newest.code === "withdrawn";
+  const title = withdrawn ? "explorerNewerWithdrawn" : "explorerNewer";
+  return (
+    <div className="mt-3">
+      <Note
+        kind={withdrawn ? "warn" : "na"}
+        title={entry.opens ? fill(title, newest.version) : t("explorerNoneRuns")}
+      >
+        {withdrawn ? t("explorerNewerBefore") : refusedAs(newest.code, newest.about)}
+      </Note>
+    </div>
+  );
+}
+
 interface ChosenProps {
   entry: Shelved;
   busy: boolean;
@@ -193,6 +208,7 @@ function Chosen({ entry, busy, onBack, onInstall, trouble }: ChosenProps) {
       </p>
       {entry.description && <p className="mt-2 text-[13px] leading-relaxed">{entry.description}</p>}
       <Tags tags={entry.tags} />
+      {entry.installed === null && entry.newest && <Newest entry={entry} newest={entry.newest} />}
       {entry.permissions.length > 0 && (
         <>
           <h4 className="mt-4 text-[12.5px] font-semibold text-soft">{t("explorerAsks")}</h4>
@@ -220,7 +236,7 @@ function Chosen({ entry, busy, onBack, onInstall, trouble }: ChosenProps) {
         <button
           type="button"
           onClick={() => onInstall(entry)}
-          disabled={busy || entry.installed !== null}
+          disabled={busy || entry.installed !== null || !entry.opens}
           className={strong}
         >
           {entry.installed === null
