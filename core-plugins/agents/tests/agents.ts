@@ -180,7 +180,6 @@ export interface How {
   readonly rowsAbove?: boolean;
 }
 
-/** A card of the plugin, open and read, with the hands a person has on it. */
 export async function card(t: TestContext, over: Partial<World> = {}, how: How = {}) {
   const world = worldOf(over);
   const { language, without, locked = false, rowsAbove = false } = how;

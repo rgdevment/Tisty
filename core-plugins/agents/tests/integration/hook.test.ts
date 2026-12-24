@@ -90,6 +90,34 @@ describe("a hook", () => {
     await says(frame, "Cursor · Not installed here");
   });
 
+  it("says first that the door is closed, and what a Droid hook would override", async (t) => {
+    const [seat] = hookLook().places;
+    assert.ok(seat);
+    const droid = {
+      ...seat,
+      agent: "factory",
+      name: "Factory Droid",
+      path: "{home}/.factory/hooks.json",
+      state: "would-override" as const,
+      wouldOverride: { why: "emptied" as const, event: "PreToolUse" },
+    };
+    const hooked = hookLook({ doorOpen: false, needs: "py", places: [droid], distros: [ubuntu] });
+    const { frame, press } = await card(t, { shown, hooked });
+    const firsts = () => frame.locator(".checked .amber:first-child").allTextContents();
+    const shut = "The agents' door is closed, so the hook lets everything through without running";
+
+    await press("Verify");
+    await becomes(firsts, [shut]);
+    await says(
+      frame,
+      "Factory Droid · Your ~/.factory/hooks.json leaves PreToolUse as an empty list, so take that list out and try again.",
+    );
+    assert.ok(!(await text(frame)).includes("Written your own way"));
+
+    await press("Verify", 1);
+    await becomes(firsts, [shut, shut]);
+  });
+
   it("shows its score and opens the details", async (t) => {
     const hooked = hookLook({ state: "registered" });
     const { frame, press } = await card(t, { shown, hooked, meters: metered() });

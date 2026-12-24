@@ -133,6 +133,22 @@ describe("the rules and the + of each section", () => {
     );
   });
 
+  for (const [how, rows] of [
+    ["with no rule of its own", []],
+    ["though it holds a rule", [row("c", { level: "claude" })]],
+  ] as const)
+    it(`offers no new rule for a paused assistant, ${how}`, () => {
+      const agents = [
+        { id: "claude", name: "claude", on: false },
+        { id: "codex", name: "codex", on: true },
+      ];
+      const seen = tree({ state: state({ agents }), rows, makes: ALL });
+      assert.deepStrictEqual(
+        sectionIn(seen, "rules")?.add?.choices?.map((one) => one.value),
+        ["global", "codex"],
+      );
+    });
+
   it("offers to make a skill and a hook even with none, and nothing when it may not", () => {
     const made = tree({ makes: ALL });
     assert.deepStrictEqual(sectionIn(made, "skills"), {
@@ -186,6 +202,20 @@ describe("the hooks of the sidebar", () => {
       hookState(seenHook({ distros: [{ id: "{u}", name: "U", state: "waiting", kept: true }] })),
       "hook-waits",
     );
+  });
+
+  it("says it does not run while the agents' door is closed, whatever else it says", () => {
+    const doorOpen = false;
+    const lost = [{ id: "{u}", name: "U", state: "changed" as const, kept: false }];
+    const warning = { slow: true, unchecked: 0, most: null, lastAt: null };
+    for (const one of [
+      seenHook({ doorOpen }),
+      seenHook({ doorOpen, state: "waiting" }),
+      seenHook({ doorOpen, kept: false }),
+      seenHook({ doorOpen, distros: lost }),
+      { ...seenHook({ doorOpen }), meter: meter({ warning }) },
+    ])
+      assert.equal(hookState(one), "hook-off");
   });
 
   it("says it warns or is on once registered everywhere", () => {

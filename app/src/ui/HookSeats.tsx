@@ -37,6 +37,14 @@ const REGISTER_ASKED = "tisty:hook-register-asked";
 export const askHookRegister = (file: string) =>
   window.dispatchEvent(new CustomEvent(REGISTER_ASKED, { detail: file }));
 
+const lookTold = (now: HookLook) =>
+  window.dispatchEvent(new CustomEvent(HOOK_LOOKED, { detail: now }));
+
+const settled = (now: HookLook) => {
+  lookTold(now);
+  window.dispatchEvent(new Event(AGENTS_CHANGED));
+};
+
 const cameSaid = (came: NonNullable<HookLook["came"]>, now: Date): string =>
   came.via
     ? fill("agentHookCame", came.via, stamped(came.at, now))
@@ -218,6 +226,60 @@ function RegisterAsk({
         </button>
       </div>
     </Modal>
+  );
+}
+
+/** The question to register a hook, and what its yes does: `onDone` hears how it stands, or `onFailed` why it could not be. */
+function HookRegister({
+  look,
+  seat,
+  onClose,
+  onDone,
+  onFailed,
+}: Readonly<{
+  look: HookLook;
+  seat: Seat;
+  onClose: () => void;
+  onDone: (now: HookLook) => void;
+  onFailed: (problem: unknown) => void;
+}>) {
+  const register = () => {
+    onClose();
+    hookRegister(look.file, look.print, seat.distro ?? undefined)
+      .then(onDone)
+      .catch(onFailed);
+  };
+  return <RegisterAsk look={look} seat={seat} onYes={register} onClose={onClose} />;
+}
+
+/** Asks to register a hook here each time an approval does, whoever draws the rest of its card. */
+export function HookRegisterAsked({
+  file,
+  onFailed,
+}: Readonly<{ file: string; onFailed: (problem: unknown) => void }>) {
+  const [look, setLook] = useState<HookLook | null>(null);
+  const failed = useRef(onFailed);
+  failed.current = onFailed;
+  useEffect(() => {
+    const asked = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== file) return;
+      hookLook(file)
+        .then(setLook)
+        .catch((problem) => failed.current(problem));
+    };
+    window.addEventListener(REGISTER_ASKED, asked);
+    return () => window.removeEventListener(REGISTER_ASKED, asked);
+  }, [file]);
+  if (!look) return null;
+  return createPortal(
+    <HookRegister
+      look={look}
+      seat={hereSeat(look)}
+      onClose={() => setLook(null)}
+      onDone={settled}
+      onFailed={onFailed}
+    />,
+    document.body,
   );
 }
 
@@ -407,7 +469,7 @@ export function useHookLook(file: string, again?: string) {
   }, [file]);
   const told = useCallback((now: HookLook) => {
     setLook(now);
-    window.dispatchEvent(new CustomEvent(HOOK_LOOKED, { detail: now }));
+    lookTold(now);
   }, []);
   const looked = useCallback(() => {
     setTrouble(null);
@@ -425,11 +487,11 @@ export function useHookLook(file: string, again?: string) {
   useEffect(() => {
     looked();
   }, [looked, again]);
-  return { look, trouble, setTrouble, looked, told };
+  return { look, trouble, setTrouble, looked };
 }
 
-function useHookSeats(file: string, writable: boolean, again?: string) {
-  const { look, trouble, setTrouble, looked, told } = useHookLook(file, again);
+function useHookSeats(file: string, again?: string) {
+  const { look, trouble, setTrouble, looked } = useHookLook(file, again);
   const [open, setOpen] = useState<{
     which: Which;
     seat: Seat;
@@ -450,16 +512,6 @@ function useHookSeats(file: string, writable: boolean, again?: string) {
       })
       .catch(failed(distro));
   };
-  const settled = (now: HookLook) => {
-    told(now);
-    window.dispatchEvent(new Event(AGENTS_CHANGED));
-  };
-  const register = (shown: HookLook, seat: Seat) => {
-    setOpen(null);
-    hookRegister(shown.file, shown.print, seat.distro ?? undefined)
-      .then(settled)
-      .catch(failed(seat.distro));
-  };
   const dropped = (shown: HookLook, seat: Seat, back: boolean) => {
     setOpen(null);
     hookUnregister(shown.file, seat.distro ?? undefined, back)
@@ -477,25 +529,16 @@ function useHookSeats(file: string, writable: boolean, again?: string) {
       );
   };
   const close = () => setOpen(null);
-  const opening = useRef(opened);
-  opening.current = opened;
-  useEffect(() => {
-    if (!writable) return;
-    const asked = (e: Event) => {
-      if ((e as CustomEvent<string>).detail === file) opening.current("register");
-    };
-    window.addEventListener(REGISTER_ASKED, asked);
-    return () => window.removeEventListener(REGISTER_ASKED, asked);
-  }, [file, writable]);
   const windows =
     look && open
       ? createPortal(
           open.which === "register" ? (
-            <RegisterAsk
+            <HookRegister
               look={look}
               seat={open.seat}
-              onYes={() => register(look, open.seat)}
               onClose={close}
+              onDone={settled}
+              onFailed={failed(open.seat.distro)}
             />
           ) : open.which === "unregister" ? (
             <UnregisterAsk
@@ -550,7 +593,7 @@ export function HookSeatFacts({
   again,
 }: Readonly<{ file: string; writable: boolean; fallback: string; again?: string }>) {
   const minute = useMinute();
-  const { look, trouble, opened, windows } = useHookSeats(file, writable, again);
+  const { look, trouble, opened, windows } = useHookSeats(file, again);
   const troubleIn = (distro: string | null) =>
     trouble?.distro === distro ? trouble.said : undefined;
   return (
