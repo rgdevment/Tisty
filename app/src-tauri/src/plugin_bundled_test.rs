@@ -10,11 +10,12 @@ fn listed(cache: &Path) -> Vec<(Installed, Opened)> {
 }
 
 fn carried() -> PathBuf {
-    let laid = Path::new(env!("CARGO_MANIFEST_DIR")).join("officials");
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let room = tempfile::tempdir().unwrap().keep();
     for id in OFFICIALS {
         let mut contents = BTreeMap::new();
-        read(&laid.join(id), "", &mut contents).unwrap();
+        let built = repo.join("app/src-tauri/officials").join(id);
+        read(&built, "", &mut contents).unwrap();
         for (name, bytes) in &contents {
             let file = room.join(id).join(name);
             std::fs::create_dir_all(file.parent().unwrap()).unwrap();
