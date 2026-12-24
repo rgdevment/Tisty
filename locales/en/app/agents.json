@@ -511,7 +511,6 @@
   "agentProposalBy": "An agent ({{name}}) proposes a change",
   "agentProposalSomeone": "An agent proposes a change",
   "agentProposalPill": "Proposal",
-  "agentProposalsOff": "The Agents plugin is turned off or removed. You can still approve or discard what was already waiting, but nothing reaches your agents' files until you turn it on in Settings › Plugins.",
   "agentProposalLead": "Nothing of it reaches your agents' files until you approve it. What it changes in the approved text:",
   "agentProposalStale": "It was proposed over an earlier version, so approving it may undo a change made since.",
   "agentProposalApproved": "Approved",

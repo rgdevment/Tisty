@@ -511,7 +511,6 @@
   "agentProposalBy": "Un agent ({{name}}) propose un changement",
   "agentProposalSomeone": "Un agent propose un changement",
   "agentProposalPill": "Proposition",
-  "agentProposalsOff": "L'extension Agents est désactivée ou retirée. Tu peux encore approuver ou écarter ce qui attendait déjà, mais rien n'arrive dans les fichiers de tes agents tant que tu ne l'actives pas dans Réglages › Extensions.",
   "agentProposalLead": "Rien de tout cela n'atteint les fichiers de tes agents tant que tu ne l'as pas approuvé. Ce que ça change dans le texte approuvé :",
   "agentProposalStale": "Elle a été proposée sur une version antérieure, donc l'approuver peut défaire un changement fait depuis.",
   "agentProposalApproved": "Approuvé",

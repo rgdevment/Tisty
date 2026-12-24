@@ -485,6 +485,7 @@
   "pluginSaidFull": "This plugin reached the limit of what it may keep, or do in a day.",
   "pluginSaidAgentsOff": "Agents are turned off in Settings › Agents, and without them a plugin does not change your tasks either.",
   "pluginWentAgents": "The Agents plugin is turned off or removed, so Tisty writes nothing in your agents' files. Turn it on in Settings › Plugins.",
+  "agentProposalsOff": "The Agents plugin is turned off or removed. You can still approve or discard what was already waiting, but nothing reaches your agents' files until you turn it on in Settings › Plugins.",
   "pluginSaidNotRunning": "That is not running, and Tisty does not start it only to read it.",
   "pluginSaidFailed": "It could not be done. Try again.",
   "pluginSaidStopped": "The plugin stopped before it finished.",
