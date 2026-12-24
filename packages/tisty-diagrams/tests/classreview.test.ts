@@ -1,4 +1,3 @@
-import { Position } from "@xyflow/system";
 import mermaid from "mermaid";
 import { beforeAll, describe, expect, it } from "vitest";
 import { type Classes, readClasses, writeClasses } from "../src/classes";
@@ -12,6 +11,7 @@ import {
 import { endWordAt } from "../src/flowroutes";
 import { nodeStyled } from "../src/flowstyles";
 import { classLaid } from "../src/scenes";
+import { Position } from "../src/smoothstep";
 
 const valid = async (source: string) =>
   Boolean(await mermaid.parse(source, { suppressErrors: true }));
