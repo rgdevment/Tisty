@@ -35,7 +35,6 @@ import { useHosted } from "../plugins/host";
 import { isOn, refusedAs, saidOf, troubleOf } from "../plugins/keeping";
 import MermaidPicker from "../plugins/MermaidPicker";
 import { asksNothing, NOTHING_NEW, updated } from "../plugins/updating";
-import { settingAt } from "../settingsRows";
 import { sure } from "../sure";
 import type { Word } from "./Card";
 import Modal from "./Modal";
@@ -379,7 +378,7 @@ interface AddingProps {
 
 function Adding({ disabled, onExplore, onInstall }: AddingProps) {
   return (
-    <div {...settingAt("pluginsAdd")} className="mt-3">
+    <div data-adding="" className="mt-3">
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
