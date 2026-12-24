@@ -1,7 +1,7 @@
 {
   "id": "ideas",
   "name": "Ideas",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "api": "1.0.0",
   "description": "Loose ideas on one sheet: jot them, sort them, and turn each into a task or file it where it belongs.",
   "author": {
@@ -54,28 +54,6 @@
       "id": "ui.capture",
       "required": true,
       "why": "Add the Idea mode to the quick capture."
-    },
-    {
-      "id": "libraries.bundled",
-      "required": true,
-      "why": "Draw the wall with React."
-    }
-  ],
-  "bundles": [
-    {
-      "name": "react",
-      "version": "19.3.1",
-      "license": "MIT"
-    },
-    {
-      "name": "react-dom",
-      "version": "19.3.1",
-      "license": "MIT"
-    },
-    {
-      "name": "scheduler",
-      "version": "0.28.0",
-      "license": "MIT"
     }
   ],
   "contributes": {
