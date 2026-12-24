@@ -694,8 +694,10 @@ export interface TistyMethods {
   /**
    * Creates a task of the person's in a list the plugin reaches. From then on the plugin only
    * leaves notes on it, as on any other of theirs. A plugin kept to one list has to name it. Tisty
-   * writes it as this computer's agent, signed by the plugin, and tells the person. Permission
-   * `tasks.write` (medium). Since 1.0.
+   * writes it as this computer's agent, signed by the plugin, and tells the person. With a source
+   * that has a task already, open or done, it writes nothing and gives that one back; one the
+   * person deleted or dropped is not made again. Two computers that both make it before either
+   * syncs may leave two. Permission `tasks.write` (medium). Since 1.0.
    */
   "tasks.create": { args: TasksCreateArgs; value: TaskWritten };
   /**

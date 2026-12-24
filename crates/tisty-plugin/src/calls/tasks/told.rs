@@ -38,9 +38,10 @@ impl TaskCard {
     }
 }
 
-fn written() -> TaskWritten {
+fn written(created: bool) -> TaskWritten {
     TaskWritten {
-        id: TASK.to_owned(),
+        id: Some(TASK.to_owned()),
+        created,
     }
 }
 
@@ -154,7 +155,7 @@ impl Described for TasksListLists {
 impl Described for TasksCreate {
     const TEXT: Text = Text {
         summary: "Creates a task of the person's in a list the plugin reaches.",
-        description: "From then on the plugin only leaves notes on it, as on any other of theirs. A plugin kept to one list has to name it. Tisty writes it as this computer's agent, signed by the plugin, and tells the person.",
+        description: "From then on the plugin only leaves notes on it, as on any other of theirs. A plugin kept to one list has to name it. Tisty writes it as this computer's agent, signed by the plugin, and tells the person. With a source that has a task already, open or done, it writes nothing and gives that one back; one the person deleted or dropped is not made again. Two computers that both make it before either syncs may leave two.",
         who: Who::Tisty,
         since: "1.0",
         result: "written",
@@ -166,7 +167,7 @@ impl Described for TasksCreate {
             ),
             (
                 Refused::Invalid,
-                "The title is missing, a limit is passed, or no list is named by a plugin kept to one.",
+                "The title is missing, a limit is passed, the source is no https:// page, or no list is named by a plugin kept to one.",
             ),
             (
                 Refused::AgentsOff,
@@ -182,11 +183,18 @@ impl Described for TasksCreate {
     };
 
     fn examples() -> Vec<Example<<Self as Call>::Value>> {
-        vec![Example {
-            name: "A task with two steps",
-            args: json!({ "title": "Vaccinate Rina", "steps": ["Book the visit", "Bring her card"], "day": "2026-12-21T09:30" }),
-            value: written(),
-        }]
+        vec![
+            Example {
+                name: "A task with two steps",
+                args: json!({ "title": "Vaccinate Rina", "steps": ["Book the visit", "Bring her card"], "day": "2026-12-21T09:30" }),
+                value: written(true),
+            },
+            Example {
+                name: "One whose page has a task already",
+                args: json!({ "title": "Review the change", "source": "https://github.com/you/calendar/pull/7" }),
+                value: written(false),
+            },
+        ]
     }
 }
 

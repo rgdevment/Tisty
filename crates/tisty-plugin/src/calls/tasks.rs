@@ -13,6 +13,7 @@ pub use journal::{Author, Hand, RecordKind, RecordStage, TaskNote, TaskRecord};
 pub const LONGEST_TITLE: usize = 500;
 pub const LONGEST_STEP: usize = 500;
 pub const LONGEST_NOTE: usize = 10_000;
+pub const LONGEST_SOURCE: usize = 2_000;
 pub const MOST_STEPS: usize = 50;
 
 #[derive(Debug, Clone, Copy, Default, Deserialize, Serialize, PartialEq, Eq)]
@@ -125,6 +126,14 @@ pub struct TasksCreate {
         schemars(description = "The day it is due by, written as day is.")
     )]
     pub deadline: Maybe<Day>,
+    #[serde(default)]
+    #[cfg_attr(
+        feature = "contract",
+        schemars(
+            description = "The https:// page the task comes from, up to 2000 characters. A page makes one task: with one already, nothing is written and created is false. Tisty keeps it without tracking, passwords or keys, and takes GitHub's ways to write a page as one."
+        )
+    )]
+    pub source: Maybe<Text<LONGEST_SOURCE>>,
 }
 
 #[derive(Debug, Deserialize)]

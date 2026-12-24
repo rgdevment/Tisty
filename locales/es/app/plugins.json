@@ -96,7 +96,7 @@
   "pluginAllowTitle": "¿Permitir a {{name}} {{other}}?",
   "pluginAllow": "Permitir",
   "pluginCanTasksRead": "Leer tus tareas",
-  "pluginCanTasksWrite": "Crear tareas y dejar notas en las tuyas",
+  "pluginCanTasksWrite": "Crear tareas, saber si una página web ya tiene una y dejar notas en las tuyas",
   "pluginCanTasksJournal": "Ver los PR, issues y notas de tus tareas",
   "pluginCanDocsRead": "Leer tus documentos",
   "pluginCanDocsPrivate": "Leer documentos que otros complementos no ven",

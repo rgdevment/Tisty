@@ -1,11 +1,11 @@
-use tisty_core::api::mcp::agent::{a_link_with_a_password, a_secret_of_a_source};
-use tisty_core::api::tasks::record_link::{secret_params, without_params, without_user};
-use tisty_core::{State, Task, TaskId};
+use crate::agent::{a_link_with_a_password, a_secret_of_a_source};
+use crate::record_link::{keepable, secret_params, without_params, without_user};
+use crate::{State, Task, TaskId};
 
 const TRACKING: [&str; 4] = ["notification_referrer_id", "ref_src", "fbclid", "gclid"];
 
 /// The source as it is kept: GitHub's other spellings as its page, without tracking or secrets.
-pub(super) fn kept(source: &str) -> (String, Vec<String>) {
+pub fn kept(source: &str) -> (String, Vec<String>) {
     let one = source.trim();
     let one = github_page(one).unwrap_or_else(|| one.to_string());
     let mut dropped: Vec<String> = secret_params(&one)
@@ -23,6 +23,16 @@ pub(super) fn kept(source: &str) -> (String, Vec<String>) {
         tracking(param) || a_secret_of_a_source(param)
     });
     (one, dropped)
+}
+
+/// The web page a source names, as it is kept, or none when it is not one over https.
+pub fn page(source: &str) -> Option<String> {
+    let secure = |one: &str| {
+        one.get(..8)
+            .is_some_and(|scheme| scheme.eq_ignore_ascii_case("https://"))
+    };
+    let said = Some(source.trim()).filter(|one| secure(one))?;
+    Some(kept(said).0).filter(|one| secure(one) && keepable(one))
 }
 
 fn tracking(param: &str) -> bool {
@@ -106,7 +116,7 @@ fn short_page(said: &str) -> Option<String> {
 
 /// «sereno#1», «sereno: #1» and «Sereno #1» name the same message, and a second filing of one
 /// is a duplicate however it was written.
-pub(super) fn alike(source: &str) -> String {
+pub fn alike(source: &str) -> String {
     let one = kept(source).0.to_lowercase();
     if let Some(page) = web_page(&one) {
         return page;
@@ -158,7 +168,7 @@ fn web_page(link: &str) -> Option<String> {
 }
 
 // Spellings of one source filed apart before they were read alike: the live one answers for all.
-pub(super) fn already(state: &State, source: &str) -> Option<TaskId> {
+pub fn already(state: &State, source: &str) -> Option<TaskId> {
     let want = one_number(&alike(source));
     state
         .sourced

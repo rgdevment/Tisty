@@ -96,7 +96,7 @@
   "pluginAllowTitle": "Allow {{name}} to {{other}}?",
   "pluginAllow": "Allow",
   "pluginCanTasksRead": "Read your tasks",
-  "pluginCanTasksWrite": "Create tasks and leave notes on yours",
+  "pluginCanTasksWrite": "Create tasks, know whether a web page has one already, and leave notes on yours",
   "pluginCanTasksJournal": "See the PRs, issues and notes of your tasks",
   "pluginCanDocsRead": "Read your documents",
   "pluginCanDocsPrivate": "Read documents other plugins do not see",

@@ -47,7 +47,7 @@ export const ANSWERS = {
   "sync.check": { mode: "off", lastAt: null },
   "sync.run": { carried: "off" },
   "network.fetch": { status: 200, headers: {}, body: { text: "", cut: false } },
-  "tasks.create": TASK,
+  "tasks.create": { ...TASK, created: true },
   "tasks.addNote": { id: "01K00000000000000000000001" },
   "tasks.listNotes": { items: [], next: null },
   "tasks.listRecords": { items: [], next: null },

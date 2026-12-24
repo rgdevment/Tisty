@@ -2102,6 +2102,12 @@ export interface TasksCreateArgs {
   readonly deadline?: string;
   /** The id of the list it goes in. Left out, the task goes in no list. */
   readonly list?: string;
+  /**
+   * The https:// page the task comes from, up to 2000 characters. A page makes one task: with one
+   * already, nothing is written and created is false. Tisty keeps it without tracking, passwords or
+   * keys, and takes GitHub's ways to write a page as one.
+   */
+  readonly source?: string;
   /** Its first steps, in order: up to 50, each up to 500 characters. */
   readonly steps?: readonly string[];
 }
@@ -3089,10 +3095,15 @@ export type TaskStatus =
   /** Those done. One that was dropped is never told. */
   | "closed";
 
-/** The task that was written. */
+/** The task that was written, or the one its source already had. */
 export interface TaskWritten {
-  /** The id of the task. */
-  readonly id: string;
+  /** Whether it was written now. Always true without source. */
+  readonly created: boolean;
+  /**
+   * The id of the task, or null when there is one already that the plugin does not reach, or that
+   * the person let go.
+   */
+  readonly id: string | null;
 }
 
 /** The same document in another language. */
@@ -3634,8 +3645,10 @@ export interface TistyMethods {
   /**
    * Creates a task of the person's in a list the plugin reaches. From then on the plugin only
    * leaves notes on it, as on any other of theirs. A plugin kept to one list has to name it. Tisty
-   * writes it as this computer's agent, signed by the plugin, and tells the person. Permission
-   * `tasks.write` (medium). Since 1.0.
+   * writes it as this computer's agent, signed by the plugin, and tells the person. With a source
+   * that has a task already, open or done, it writes nothing and gives that one back; one the
+   * person deleted or dropped is not made again. Two computers that both make it before either
+   * syncs may leave two. Permission `tasks.write` (medium). Since 1.0.
    */
   "tasks.create": { args: TasksCreateArgs; value: TaskWritten };
   /**
