@@ -245,7 +245,7 @@ function Chosen({ entry, busy, onBack, onInstall, trouble }: ChosenProps) {
           className={strong}
         >
           {entry.installed === null
-            ? t("explorerInstall")
+            ? t("pluginInstallGo")
             : fill("explorerInstalledAt", entry.installed)}
         </button>
       </div>
@@ -273,10 +273,16 @@ function Entries({ entries, onChoose }: EntriesProps) {
             <span className="flex items-baseline gap-2">
               <span className="min-w-0 truncate text-[13px] font-semibold">{entry.name}</span>
               {entry.official && <PluginMark official from="reviewedToChangeTisty" />}
-              {entry.installed !== null && (
+              {entry.installed !== null ? (
                 <span className="ml-auto shrink-0 text-[11.5px] text-faint">
                   {fill("explorerInstalledAt", entry.installed)}
                 </span>
+              ) : (
+                entry.opens && (
+                  <span className="ml-auto shrink-0 text-[12.5px] font-medium text-accent">
+                    {t("pluginInstallGo")}
+                  </span>
+                )
               )}
             </span>
             {entry.description && (

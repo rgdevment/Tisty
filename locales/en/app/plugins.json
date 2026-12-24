@@ -420,7 +420,6 @@
   "explorerCommunityOff": "Turn on community plugins to see the directory.",
   "explorerNone": "Nothing matches that search.",
   "explorerBack": "Back to the list",
-  "explorerInstall": "See what it asks",
   "explorerNewer": "There is a newer one, {{name}}",
   "explorerNewerWithdrawn": "{{name}} was withdrawn from the directory",
   "explorerNewerBefore": "Tisty offers you an earlier version.",
