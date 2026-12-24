@@ -97,6 +97,13 @@ describe("what Tisty refuses on the card", () => {
       assert.equal(await count(frame, "dl"), 0);
     });
 
+  it("says only why when its words are denied", async (t) => {
+    const { mine, frame } = await card(t, {}, { answers: { "docs.get": no } });
+    await refused(mine, "docs.get");
+    await says(frame, DENIED);
+    assert.equal(await count(frame, "dl"), 0);
+  });
+
   it("says nothing of how a hook runs without agents.hooks", async (t) => {
     const { mine, frame } = await card(t, ran(), { without: ["agents.hooks"] });
     assert.deepEqual(called(mine, "agents.getHook"), []);
