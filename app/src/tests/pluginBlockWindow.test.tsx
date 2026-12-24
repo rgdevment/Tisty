@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BlockShowing } from "../api/app";
@@ -5,7 +6,7 @@ import { t } from "../locales";
 import { NUMBERS } from "../plugins/api";
 import BlockWindow, { linesBetween } from "../plugins/BlockWindow";
 import { pluginBlocks } from "../plugins/blocks";
-import { type Bridge, BridgeRefusal } from "../plugins/bridge";
+import { type Bridge, BridgeRefusal, CALL_TIMEOUT_MS } from "../plugins/bridge";
 import { held } from "../plugins/health";
 import {
   framing,
@@ -242,6 +243,25 @@ describe("BlockWindow", () => {
     expect(await screen.findByRole("alert")).toBeTruthy();
   });
 
+  it("a write that another program holds up is said with no promise to try again", async () => {
+    pluginBlock.mockRejectedValueOnce({ code: "documentHeldOpen" });
+    render(<BlockWindow shown={shown()} />);
+    await expect(methods()["block.update"].run({ source: "new" })).rejects.toBeInstanceOf(
+      BridgeRefusal,
+    );
+    expect((await screen.findByRole("alert")).textContent).toBe(t("pluginSaidHeld"));
+  });
+
+  it("an accept that another program holds up is said with no promise to try again", async () => {
+    pluginBlock.mockRejectedValueOnce({ code: "documentHeldOpen" });
+    const { container } = render(<BlockWindow shown={shown()} />);
+    await act(async () => {
+      await methods()["block.propose"].run({ source: "q" });
+    });
+    await accepted(container);
+    expect((await screen.findByRole("alert")).textContent).toBe(t("pluginSaidHeld"));
+  });
+
   it("block.propose answers at once, shows the dialog inside .tisty-own with the diff, and does not write", async () => {
     const { container } = render(<BlockWindow shown={shown()} />);
     const propose = methods()["block.propose"];
@@ -351,6 +371,18 @@ describe("BlockWindow", () => {
     expect(mounts[0].call).toHaveBeenCalledWith("block.decided", { answer: "done", source: "q" });
   });
 
+  it("cuts by the clock every call the contract gives a time limit, and no other", () => {
+    const contract: { methods: { name: string; "x-tisty-limits": object }[] } = JSON.parse(
+      readFileSync("../packages/tisty-api/contract/openrpc.json", "utf8"),
+    );
+    render(<BlockWindow shown={shown()} />);
+    const here = contract.methods.filter(({ name }) => name in methods());
+    const endless = here.filter((one) => !("timeoutMs" in one["x-tisty-limits"]));
+    const uncut = here.filter(({ name }) => methods()[name].lasting || methods()[name].patient);
+    expect(uncut.map((one) => one.name)).toContain("block.update");
+    expect(uncut).toEqual(endless);
+  });
+
   it("one write at a time: a write or a proposal asked meanwhile is refused as busy", async () => {
     let finish: () => void = () => {};
     pluginBlock.mockReturnValueOnce(new Promise<null>((resolve) => (finish = () => resolve(null))));
@@ -429,6 +461,69 @@ describe("BlockWindow", () => {
       expect(answer).not.toMatch(/Laptop|Ann/);
     },
   );
+
+  describe("a write that takes longer than any other call may", () => {
+    afterEach(() => vi.useRealTimers());
+
+    const slowly = async () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      let land = (_: string | null) => {};
+      let fail = (_: unknown) => {};
+      pluginBlock.mockReturnValueOnce(
+        new Promise<string | null>((done, refuse) => {
+          land = done;
+          fail = refuse;
+        }),
+      );
+      framing.overAPort = true;
+      render(<BlockWindow shown={shown()} />);
+      const port = mounts[0].page as MessagePort;
+      const answers: { id: number; result?: unknown; error?: { message: string } }[] = [];
+      port.onmessage = ({ data }) => answers.push(JSON.parse(data));
+      const ask = (id: number, method: string, params: object) =>
+        port.postMessage(JSON.stringify({ jsonrpc: "2.0", id, method, params }));
+      ask(1, "block.update", { source: "new" });
+      await vi.waitFor(() => expect(pluginBlock).toHaveBeenCalledTimes(1));
+      await act(async () => vi.advanceTimersByTime(6 * CALL_TIMEOUT_MS));
+      // Whatever had been said before this answer would have come before it.
+      ask(2, "block.get", {});
+      await vi.waitFor(() => expect(answers.map((one) => one.id)).toContain(2));
+      expect(answers.map((one) => one.id)).toEqual([2]);
+      const answered = async () => {
+        await vi.waitFor(() => expect(answers).toHaveLength(2));
+        port.close();
+        return answers[1];
+      };
+      return { land, fail, answered };
+    };
+
+    it("is told as written once it is", async () => {
+      const { land, answered } = await slowly();
+
+      await act(async () => land(null));
+
+      expect(await answered()).toMatchObject({ id: 1, result: null });
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("is told as failed only once it has failed, and said in the window", async () => {
+      const { fail, answered } = await slowly();
+      expect(screen.queryByRole("alert")).toBeNull();
+
+      await act(async () => fail({ code: "documentHeldOpen" }));
+
+      expect((await answered()).error?.message).toBe("failed");
+      expect(screen.getByRole("alert").textContent).toBe(t("pluginSaidHeld"));
+    });
+
+    it("is told as changed when the block said something else by then", async () => {
+      const { land, answered } = await slowly();
+
+      await act(async () => land("theirs"));
+
+      expect((await answered()).error?.message).toBe("changed");
+    });
+  });
 
   it("can write again after one Rust refused", async () => {
     pluginBlock.mockRejectedValueOnce(new Error("moved"));

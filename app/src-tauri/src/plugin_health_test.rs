@@ -307,6 +307,73 @@ fn a_window_that_missed_the_stop_is_told_to_let_go_until_the_person_turns_it_on(
     );
 }
 
+fn kept_record(cache: &Path, id: &str) {
+    let records = cache.join(tisty_plugin::record::RECORDS);
+    std::fs::create_dir_all(&records).unwrap();
+    let said = serde_json::to_vec(&record(id)).unwrap();
+    std::fs::write(records.join(format!("{id}.json")), said).unwrap();
+}
+
+#[test]
+fn only_a_failure_or_a_withdrawal_is_tisty_stopping_it() {
+    let home = tempfile::tempdir().unwrap();
+    let cache = home.path();
+    let approved = Approved::default();
+    kept_record(cache, "kanban-board");
+    assert!(!stopped_by_tisty(cache, &approved, "kanban-board"));
+
+    marked(cache, "kanban-board", Fault::Silent).unwrap();
+    assert!(stopped_by_tisty(cache, &approved, "kanban-board"));
+    assert!(cleared(cache, "kanban-board").unwrap());
+    assert!(!stopped_by_tisty(cache, &approved, "kanban-board"));
+
+    let directory: Directory = serde_json::from_value(serde_json::json!({
+        "issued": 5, "entries": [], "withdrawn": [{
+            "id": "kanban-board", "versions": ["*"], "reason": "security",
+            "why": "It sent the titles of tasks away.", "on": "2026-12-21"
+        }]
+    }))
+    .unwrap();
+    withdrawn(cache, vec![record("kanban-board")], &directory).unwrap();
+    assert!(stopped_by_tisty(cache, &approved, "kanban-board"));
+
+    std::fs::remove_dir_all(cache.join(tisty_plugin::record::RECORDS)).unwrap();
+    assert!(!stopped_by_tisty(cache, &approved, "kanban-board"));
+}
+
+#[test]
+fn one_a_new_list_leaves_out_was_stopped_by_tisty_and_one_the_person_closed_was_not() {
+    let home = tempfile::tempdir().unwrap();
+    let cache = home.path();
+    kept_record(cache, "kanban-board");
+    let by_tisty = |approved: &Approved| stopped_by_tisty(cache, approved, "kanban-board");
+    let nothing = || Vec::<Installed>::new();
+
+    let (approved, _) = opened("kanban-board");
+    approved.keep(nothing());
+    assert!(by_tisty(&approved));
+    approved.keep([record("kanban-board")]);
+    assert!(!by_tisty(&approved));
+
+    approved.catch_up(|_| None);
+    assert!(by_tisty(&approved));
+
+    let (approved, _) = opened("kanban-board");
+    assert_eq!(approved.close_community(), ["kanban-board"]);
+    approved.keep(nothing());
+    assert!(!by_tisty(&approved));
+
+    let (approved, _) = opened("kanban-board");
+    let taken_back = |kept: &Installed| {
+        let mut now = kept.clone();
+        now.granted.clear();
+        Some(now)
+    };
+    approved.catch_up(taken_back);
+    assert!(approved.record("kanban-board").is_none());
+    assert!(!by_tisty(&approved));
+}
+
 #[test]
 fn clearing_a_cache_with_no_marks_writes_nothing() {
     let cache = tempfile::tempdir().unwrap();

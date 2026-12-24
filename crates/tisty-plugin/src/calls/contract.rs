@@ -168,7 +168,8 @@ fn asked_for(rule: &Rule) -> Value {
 fn writes(name: &str) -> bool {
     matches!(
         name,
-        "docs.update"
+        "block.update"
+            | "docs.update"
             | "docs.append"
             | "docs.addEntry"
             | "docs.create"
