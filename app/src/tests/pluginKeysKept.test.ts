@@ -406,3 +406,41 @@ describe("the last frame gone", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+describe("a wait that outlives the page it began on", () => {
+  const taken = (ms: number) => {
+    vi.stubGlobal("document", undefined);
+    try {
+      passed(ms);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  };
+
+  it("throws nothing when the person was between places", () => {
+    guarded();
+    const field = writing();
+    field.blur();
+    window.dispatchEvent(new Event("blur"));
+
+    expect(() => taken(200)).not.toThrow();
+  });
+
+  it("throws nothing when a frame had just said the keys turned", () => {
+    const one = guarded();
+    one.keys.turned();
+
+    expect(() => taken(200)).not.toThrow();
+  });
+
+  it("still gives the keys back when a frame was being judged", () => {
+    const one = guarded();
+    const field = writing();
+    one.frame.focus();
+    window.dispatchEvent(new Event("focus"));
+
+    expect(() => taken(100)).not.toThrow();
+
+    expect(has()).toBe(field);
+  });
+});
