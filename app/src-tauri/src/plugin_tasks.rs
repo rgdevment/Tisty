@@ -3,6 +3,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
+use tisty_core::api::tasks::capture::Plan;
 use tisty_core::event::{LogAdd, StepAdd, TaskAdd};
 use tisty_core::model::{DateSpec, ListId};
 use tisty_core::{DeviceId, Op, Paths, Pen, State, Store, Task, TaskId};
@@ -183,25 +184,25 @@ pub fn from_an_entry(
     })?;
     let at = Instant::now();
     now.paced.asked(record, at)?;
-    if persons {
-        let spoken = tisty_core::model::spoken(now.locale.as_deref());
-        let made = crate::answers::tasks::from_an_idea(now, text, &spoken, there);
-        return made.map_err(|why| match why.code {
-            "untitled" | "pastDeadline" => Refused::Unfit.into(),
+    let spoken = tisty_core::model::spoken(now.locale.as_deref());
+    let unmade = |why: Refusal| -> Fault {
+        match why.code {
+            "untitled" | "pastDeadline" | "pastEnd" => Refused::Unfit.into(),
             "storeBusy" => Refused::Busy.into(),
             _ => Refused::Failed.into(),
-        });
+        }
+    };
+    if persons {
+        return crate::answers::tasks::from_an_idea(now, text, &spoken, there).map_err(unmade);
     }
     let agent = now.seated_agent().cloned().ok_or(Refused::AgentsOff)?;
-    let mut asked = json!({ "title": text });
-    if let Some(list) = there {
-        asked["list"] = json!(list.to_string());
-    }
-    let method = Method::TasksCreate;
-    let planned = planned(&now.state, record, Some(&agent), method, &asked)?;
+    let plan = crate::answers::tasks::planned_from_an_idea(&now.state, text, &spoken, there, false)
+        .map_err(unmade)?;
+    let (planned, title) = signed_by_a_plugin(plan)?;
+    let planned = let_in(&now.state, &agent, planned)?;
     let made = Made {
         id: planned.about,
-        title: text.trim().to_owned(),
+        title,
     };
     written(&now.paths, &agent, record, planned).inspect_err(|fault| {
         if fault.why == Refused::Busy {
@@ -209,6 +210,19 @@ pub fn from_an_entry(
         }
     })?;
     Ok(made)
+}
+
+fn signed_by_a_plugin(plan: Plan) -> Result<(Planned, String), Fault> {
+    let Plan { task, mut ops } = plan;
+    let added = ops.iter_mut().find_map(|op| match op {
+        Op::TaskAdd { d, .. } => Some(d),
+        _ => None,
+    });
+    let added = added.ok_or(Refused::Failed)?;
+    added.for_person = true;
+    let title = added.title.clone();
+    tisty_plugin::calls::read::<TasksCreate>(&json!({ "title": title }))?;
+    Ok((Planned::on(task, ops), title))
 }
 
 fn task_of<'a>(state: &'a State, record: &Installed, id: Id) -> Result<&'a Task, Refused> {
@@ -300,7 +314,11 @@ pub fn planned(
         Method::TasksAddNote => noted(state, record, args)?,
         _ => return Err(Refused::Unknown.into()),
     };
-    // The same door the MCP is held to decides, so a plugin never has more than an assistant.
+    let_in(state, agent, planned)
+}
+
+// The same door the MCP is held to decides, so a plugin never has more than an assistant.
+fn let_in(state: &State, agent: &DeviceId, planned: Planned) -> Result<Planned, Fault> {
     if !planned.ops.iter().all(|op| state.door_lets(agent, op)) {
         return Err(Refused::Unfit.into());
     }

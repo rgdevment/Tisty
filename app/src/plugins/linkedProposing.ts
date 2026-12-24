@@ -172,7 +172,7 @@ export function proposes(plugin: OpenPlugin, hand: Hand): Methods {
             pluginAgentsYes,
             (answer) => [{ path: "", answer }],
           );
-          return { answer: kept?.answer === "done" ? "done" : "declined" };
+          return { answer: outcomeOf([kept]) };
         }),
     },
   };

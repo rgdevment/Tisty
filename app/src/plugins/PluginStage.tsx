@@ -4,6 +4,7 @@ import { fill, t } from "../locales";
 import { importsAgents } from "./agentsImporting";
 import { writesAgents, writesHooks } from "./agentsProposing";
 import { allAhead, allowedOf } from "./ahead";
+import { useBeside } from "./besideOf";
 import { mountPlugin } from "./frame";
 import { handWhile, oneGesture } from "./gesture";
 import { grantsOf, official, useHosted, viewNames, viewOf } from "./host";
@@ -59,7 +60,7 @@ interface Props {
 export default function PluginStage({
   plugin,
   view,
-  near,
+  near: asked,
   waited = false,
   onGone,
   onLeave,
@@ -84,6 +85,7 @@ export default function PluginStage({
   }, [loaded, shown, plugin]);
 
   const owner = shown?.plugin;
+  const { known, near } = useBeside(owner?.id, asked);
   const entry = shown?.item.entry;
   const ownHeader = shown?.item.header === "own";
   const opening = shown?.item.opening ?? "tisty";
@@ -91,7 +93,7 @@ export default function PluginStage({
   asks.current = shown?.item.ahead ?? [];
   // biome-ignore lint/correctness/useExhaustiveDependencies: opened again, it is another page
   useEffect(() => {
-    if (!owner || !entry || !into.current) return;
+    if (!owner || !entry || !known || !into.current) return;
     setStopped(false);
     // A view the person already left may not move the window when its answer comes late.
     let here = true;
@@ -162,7 +164,7 @@ export default function PluginStage({
       ahead.stop();
       mounted.stop();
     };
-  }, [owner, entry, near, ownHeader, opening, times]);
+  }, [owner, entry, known, near, ownHeader, opening, times]);
 
   if (!shown) return null;
   const [title, whose] = viewNames(shown);

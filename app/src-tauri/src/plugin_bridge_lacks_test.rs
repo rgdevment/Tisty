@@ -574,6 +574,20 @@ fn what_tells_nothing_new_goes_to_any_plugin_and_a_place_on_this_computer_to_non
         told(crate::Refusal::of("docComing"), &loose),
         json!({ "code": 13, "message": "behind", "reason": { "code": "docComing" } })
     );
+    for code in [
+        "compactionUnjudged",
+        "agentHookNoAgent",
+        "agentHookChangedSince",
+    ] {
+        assert_eq!(
+            told(crate::Refusal::of(code), &loose)["reason"]["code"],
+            code
+        );
+    }
+    assert_eq!(
+        told(crate::Refusal::about("agentHookNotFound", "claude"), &loose)["reason"],
+        json!({ "code": "agentHookNotFound", "name": "claude" })
+    );
     assert_eq!(
         told(crate::Refusal::about("internalNamed", "C:/secret"), &loose),
         json!({ "code": -32603, "message": "failed" })

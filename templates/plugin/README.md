@@ -39,7 +39,8 @@ checked by `npm run check`.
 3. `sdk/bridge.ts` sends the call as a message, the one way out a page has.
 4. Tisty looks at whether you gave the plugin `ui.open`, opens the task and
    answers. If you did not, it tells you and offers it.
-5. The answer comes back to `view.ts`: it was done, or it was refused and why.
+5. The answer comes back to `view.ts`: it was done, or it was not. What Tisty did
+   not tell you by itself, `view.ts` says above the list, and you can try again.
 
 A command goes the other way: Tisty tells `src/index.ts`, which gives it to its
 file in `src/handlers/`. That one adds the task, Tisty tells every page that

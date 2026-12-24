@@ -16,7 +16,7 @@ const KIND: &str = "cards";
 pub(crate) const MOST: usize = 5;
 
 /// What a card may have asked for before its page is there: only reads of the document it is of, whose id Tisty gives.
-const AHEAD: &[(&str, Fits)] = &[
+pub(crate) const AHEAD: &[(&str, Fits)] = &[
     (docs::DocsGet::NAME, fits::<docs::DocsGet>),
     (links::LinksGetCard::NAME, fits::<links::LinksGetCard>),
     (agents::AgentsGet::NAME, fits::<agents::AgentsGet>),

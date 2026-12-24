@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BlockShowing } from "../api/app";
@@ -379,6 +380,18 @@ describe("BlockWindow", () => {
     await act(async () => finish());
     expect(mounts[0].call).toHaveBeenCalledTimes(1);
     expect(mounts[0].call).toHaveBeenCalledWith("block.decided", { answer: "done", source: "q" });
+  });
+
+  it("cuts by the clock every call the contract gives a time limit, and no other", () => {
+    const contract: { methods: { name: string; "x-tisty-limits": object }[] } = JSON.parse(
+      readFileSync("../packages/tisty-api/contract/openrpc.json", "utf8"),
+    );
+    render(<BlockWindow shown={shown()} />);
+    const here = contract.methods.filter(({ name }) => name in methods());
+    const endless = here.filter((one) => !("timeoutMs" in one["x-tisty-limits"]));
+    const uncut = here.filter(({ name }) => methods()[name].lasting || methods()[name].patient);
+    expect(uncut.map((one) => one.name)).toContain("block.update");
+    expect(uncut).toEqual(endless);
   });
 
   it("one write at a time: a write or a proposal asked meanwhile is refused as busy", async () => {
