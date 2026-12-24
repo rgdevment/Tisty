@@ -964,7 +964,7 @@ fn every_word_of_a_found_hook_and_of_its_entry_is_declared() {
     }
     for word in [
         "taken",
-        "putBack",
+        "left-out",
         "changed",
         "waiting",
         "twice",

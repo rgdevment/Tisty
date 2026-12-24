@@ -995,7 +995,8 @@ fn more_writes_than_the_pace_lets_in_all_land_in_the_order_they_were_sent() {
         for title in &titles {
             let args = json!({ "title": title });
             let make = |_| std::future::ready(call(&session, &record, method, &args, &|| false));
-            let said = until_free(&calls, (&record.id, title), patience(method), make).await;
+            let said =
+                until_free(&calls, (&record.id, title), patience(&record, method), make).await;
             assert!(said.is_ok(), "{title}: {:?}", said.err());
         }
     };

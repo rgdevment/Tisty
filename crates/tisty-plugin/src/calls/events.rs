@@ -43,7 +43,7 @@ impl Call for EventsChanged {
 impl Described for EventsChanged {
     const TEXT: Text = Text {
         summary: "Tells the plugin that something changed, here or on another computer.",
-        description: "It says how things ended, not each step, and only while a page of the plugin is open: read once when it opens. Of a kind it may not read it hears nothing, and of documents and folders only when one it may read changed. While the page has not answered one, the next ones of its kind are told together.",
+        description: "It says how things ended, not each step, and it opens the page out of sight to say it, save to a plugin with views and no commands, trees or awake, which hears only in the ones open. Read once when a page opens. Of a kind it may not read it hears nothing, and of documents and folders only when one it may read changed. While the page has not answered one, the next ones of its kind are told together.",
         who: Who::Plugin,
         since: "1.0",
         result: "nothing",

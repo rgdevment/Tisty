@@ -25,7 +25,6 @@ const HOOK: &str = "2026-12-03-guard.md";
 const PRINT: &str = "5f1d7a84db00d2fce00b31a7fc73224f";
 
 impl Described for AgentsAddLead {
-    const MAY: &'static [&'static str] = &["docs.read"];
     const ASKS_THE_PERSON: bool = true;
     const TEXT: Words = Words {
         summary: "Asks the person to put back the line Gemini reads the shared rules through.",
@@ -74,7 +73,6 @@ impl Described for AgentsAddLead {
 }
 
 impl Described for AgentsCheck {
-    const ALSO: &'static [&'static str] = &["docs.read"];
     const TEXT: Words = Words {
         summary: "Tells whether Agents is on in this computer, and which assistants it found.",
         description: "It looks inside no folder of an assistant before the person says yes to Agents here.",
@@ -116,7 +114,6 @@ impl Described for AgentsCheck {
 }
 
 impl Described for AgentsCopyRule {
-    const MAY: &'static [&'static str] = &["docs.read"];
     const ASKS_THE_PERSON: bool = true;
     const TEXT: Words = Words {
         summary: "Asks the person to add the words of a shared rule at the end of an assistant's own rule.",
@@ -170,7 +167,6 @@ impl Described for AgentsCopyRule {
 }
 
 impl Described for AgentsCreateHook {
-    const MAY: &'static [&'static str] = &["docs.read"];
     const ASKS_THE_PERSON: bool = true;
     const TEXT: Words = Words {
         summary: "Asks the person to make a hook, or to bring one found in a file of an assistant.",
@@ -237,7 +233,6 @@ impl Described for AgentsCreateHook {
 }
 
 impl Described for AgentsCreateRule {
-    const MAY: &'static [&'static str] = &["docs.read"];
     const ASKS_THE_PERSON: bool = true;
     const TEXT: Words = Words {
         summary: "Asks the person to make an empty rule.",
@@ -288,7 +283,6 @@ impl Described for AgentsCreateRule {
 }
 
 impl Described for AgentsCreateSkill {
-    const MAY: &'static [&'static str] = &["docs.read"];
     const ASKS_THE_PERSON: bool = true;
     const TEXT: Words = Words {
         summary: "Asks the person to make a skill.",
@@ -352,7 +346,7 @@ impl Described for AgentsCreateSkill {
 }
 
 impl Described for AgentsGet {
-    const MAY: &'static [&'static str] = &["docs.read"];
+    const MAY: &'static [&'static str] = &["docs.locked"];
     const TEXT: Words = Words {
         summary: "Tells how a document of Agents stands in each file it is written to on this computer.",
         description: "It is null when the document carries nothing of an assistant. What a file outside Tisty says is told by agents.getDiff, and the words that wait for the person only Tisty shows.",
@@ -430,7 +424,7 @@ impl Described for AgentsGet {
 }
 
 impl Described for AgentsGetCopy {
-    const MAY: &'static [&'static str] = &["docs.read", "docs.locked"];
+    const MAY: &'static [&'static str] = &["docs.locked"];
     const TEXT: Words = Words {
         summary: "Gives the whole text of a file of an assistant, or of a copy kept of it.",
         description: "Nothing with a password or a key Tisty knows is given. A copy remembers the documents its words came from, and docs.read must reach them all. When nobody can tell which, as for one an earlier Tisty kept, or one of them was deleted for good, it takes docs.locked. Such a copy may hold words of a kind plugins are not shown.",
@@ -479,7 +473,7 @@ impl Described for AgentsGetCopy {
 }
 
 impl Described for AgentsGetDiff {
-    const MAY: &'static [&'static str] = &["docs.read", "docs.locked"];
+    const MAY: &'static [&'static str] = &["docs.locked"];
     const TEXT: Words = Words {
         summary: "Compares what a file of an assistant says now with what Tisty would write there.",
         description: "Nothing comes when both agree. There are more when either is longer than the lines compared.",
@@ -526,7 +520,7 @@ impl Described for AgentsGetDiff {
 }
 
 impl Described for AgentsGetHook {
-    const MAY: &'static [&'static str] = &["platform.wsl", "docs.read"];
+    const MAY: &'static [&'static str] = &["platform.wsl"];
     const TEXT: Words = Words {
         summary: "Gives a hook of Tisty whole, with how it stands in each assistant.",
         description: "A distribution that is not running is never started for it.",
@@ -568,7 +562,7 @@ impl Described for AgentsGetHook {
                 places: vec![HookPlace {
                     agent: "claude".to_owned(),
                     name: "Claude Code".to_owned(),
-                    path: "{home}/.claude/settings.json".to_owned(),
+                    path: Some("{home}/.claude/settings.json".to_owned()),
                     state: HookPlaceState::There,
                     sought: None,
                     trusted_by_hand: false,
@@ -581,7 +575,7 @@ impl Described for AgentsGetHook {
 }
 
 impl Described for AgentsGetMeters {
-    const MAY: &'static [&'static str] = &["platform.wsl", "docs.read"];
+    const MAY: &'static [&'static str] = &["platform.wsl"];
     const TEXT: Words = Words {
         summary: "Tells how often each hook and each skill ran in the last month.",
         description: "Only of the ones whose document docs.read reaches. The WSL distributions of a hook come only with platform.wsl.",
@@ -663,7 +657,6 @@ impl Described for AgentsGetMeters {
 }
 
 impl Described for AgentsKeep {
-    const MAY: &'static [&'static str] = &["docs.read"];
     const ASKS_THE_PERSON: bool = true;
     const TEXT: Words = Words {
         summary: "Asks the person which side stays when a file of an assistant and its document say something else.",
@@ -722,7 +715,7 @@ impl Described for AgentsKeep {
 }
 
 impl Described for AgentsList {
-    const MAY: &'static [&'static str] = &["docs.read"];
+    const MAY: &'static [&'static str] = &["docs.locked"];
     const TEXT: Words = Words {
         summary: "Lists the documents of the AGENTS folder that carry something of an assistant.",
         description: "They come in the order the person gave them in the sidebar. A document docs.read does not reach is left out.",
@@ -754,7 +747,6 @@ impl Described for AgentsList {
 }
 
 impl Described for AgentsListHooks {
-    const MAY: &'static [&'static str] = &["docs.read"];
     const TEXT: Words = Words {
         summary: "Lists the hooks of Tisty, or the ones found in the files of the assistants.",
         description: "One of Tisty whose document docs.read does not reach is left out.",
@@ -792,8 +784,8 @@ impl Described for AgentsListHooks {
                 args: json!({"kind": "found"}),
                 value: Listed::whole(vec![HookListed::Found {
                     key: PRINT.to_owned(),
-                    name: "lint.py".to_owned(),
-                    command: Some("python3 ~/hooks/lint.py".to_owned()),
+                    name: Some("lint.py".to_owned()),
+                    command: Some("python3 {home}/hooks/lint.py".to_owned()),
                     agents: vec!["claude".to_owned()],
                     event: Some(HookEvent::AfterTool),
                     tools: Some(HookTools::Write),
@@ -809,7 +801,6 @@ impl Described for AgentsListHooks {
 }
 
 impl Described for AgentsGetReaders {
-    const ALSO: &'static [&'static str] = &["docs.read"];
     const TEXT: Words = Words {
         summary: "Tells which assistants read the skills that are for all, and which skills fall short.",
         description: "It comes empty until the person says yes to Agents on this computer.",
@@ -846,7 +837,6 @@ impl Described for AgentsGetReaders {
 }
 
 impl Described for AgentsListSessions {
-    const ALSO: &'static [&'static str] = &["tasks.read"];
     const TEXT: Words = Words {
         summary: "Tells which assistants worked on a task.",
         description: "The task has to be one tasks.read reaches.",
@@ -888,7 +878,6 @@ impl Described for AgentsListSessions {
 }
 
 impl Described for AgentsGetWaiting {
-    const ALSO: &'static [&'static str] = &["docs.read"];
     const TEXT: Words = Words {
         summary: "Tells what the assistants have on this computer that could still come into the AGENTS folder.",
         description: "It names the files and says nothing of what they hold. To bring any, agents.openImport.",
@@ -915,7 +904,6 @@ impl Described for AgentsGetWaiting {
 }
 
 impl Described for AgentsMoveSkill {
-    const MAY: &'static [&'static str] = &["docs.read"];
     const ASKS_THE_PERSON: bool = true;
     const TEXT: Words = Words {
         summary: "Asks the person to change whom a skill is for.",
@@ -1001,7 +989,6 @@ impl Described for AgentsOpenImport {
 }
 
 impl Described for AgentsPlanSkill {
-    const ALSO: &'static [&'static str] = &["docs.read"];
     const TEXT: Words = Words {
         summary: "Tells the folders a skill would be written to, against where it is now.",
         description: "It writes nothing.",
@@ -1035,7 +1022,7 @@ impl Described for AgentsPlanSkill {
 }
 
 impl Described for AgentsRunHook {
-    const MAY: &'static [&'static str] = &["platform.wsl", "docs.read"];
+    const MAY: &'static [&'static str] = &["platform.wsl"];
     const ASKS_THE_PERSON: bool = true;
     const TEXT: Words = Words {
         summary: "Asks the person to run a hook once for real, with a sample of what an assistant would send.",
@@ -1099,7 +1086,6 @@ impl Described for AgentsRunHook {
 }
 
 impl Described for AgentsSetHere {
-    const MAY: &'static [&'static str] = &["docs.read"];
     const ASKS_THE_PERSON: bool = true;
     const TEXT: Words = Words {
         summary: "Asks the person whether a rule or a skill applies on this computer.",
@@ -1152,7 +1138,7 @@ impl Described for AgentsSetHere {
 }
 
 impl Described for AgentsSetHook {
-    const MAY: &'static [&'static str] = &["platform.wsl", "docs.read"];
+    const MAY: &'static [&'static str] = &["platform.wsl"];
     const ASKS_THE_PERSON: bool = true;
     const TEXT: Words = Words {
         summary: "Asks the person to register a hook in the assistants it names, or to take it out of them.",
@@ -1197,7 +1183,6 @@ impl Described for AgentsSetHook {
 }
 
 impl Described for AgentsSetHookEntry {
-    const MAY: &'static [&'static str] = &["docs.read"];
     const ASKS_THE_PERSON: bool = true;
     const TEXT: Words = Words {
         summary: "Asks the person to take out the entry a hook was brought from, once Tisty runs it, or to put it back.",

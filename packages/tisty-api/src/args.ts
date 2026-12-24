@@ -52,7 +52,7 @@ export interface AgentsCreateHookArgs {
    * needed.
    */
   readonly key?: string;
-  /** Its name, as a file. Only with new, as all that follows. */
+  /** Its name, as a file. Only with new, as every other but kind and key. */
   readonly name?: string;
   /** How many seconds it may take. */
   readonly timeoutSeconds?: number;

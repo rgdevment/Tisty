@@ -69,8 +69,6 @@ pub enum NodeState {
     schemars(description = "How the days of an open task stand today.")
 )]
 pub enum Due {
-    #[cfg_attr(feature = "contract", schemars(description = "It has none."))]
-    Undated,
     #[cfg_attr(
         feature = "contract",
         schemars(description = "They are still to come.")
@@ -482,11 +480,6 @@ pub struct LinkCard {
     pub place: Option<String>,
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "Its tisty:// link, or null.")
-    )]
-    pub address: Option<String>,
-    #[cfg_attr(
-        feature = "contract",
         schemars(
             description = "How the days of a task stand today, or null for a document, a task with none and one that is not open."
         )
@@ -671,7 +664,6 @@ impl LinkCard {
             title,
             state,
             place: None,
-            address: None,
             standing: None,
             priority: None,
             day: None,

@@ -55,7 +55,7 @@ pub struct ShareMade {
     )]
     pub share: String,
     #[schemars(
-        description = "An https address with no port and no user, on a host approved under network. Tisty refuses any other.",
+        description = "An https address with no port and no user, on a host approved for network.fetch. Tisty refuses any other.",
         length(max = LONGEST_LINK)
     )]
     pub link: String,
@@ -253,7 +253,7 @@ impl Call for ShareDelete {
 impl Described for ShareDelete {
     const TEXT: Text = Text {
         summary: "Asks the plugin to stop a share, so its link opens nothing.",
-        description: "It is asked even of a plugin that lost its hosts, as stopping sends nothing out. A share the service no longer holds is stopped already: answer as done.",
+        description: "It is asked even of a plugin that lost its hosts, and then network.fetch answers denied. Answer only once the service stopped it, since Tisty forgets the share: refuse it as busy when you could not. A share the service no longer holds is stopped already: answer as done.",
         who: Who::Plugin,
         since: "1.0",
         result: "nothing",

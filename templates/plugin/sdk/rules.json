@@ -434,36 +434,10 @@
     ]
   },
   "also": {
-    "agents.check": [
-      "docs.read"
-    ],
-    "agents.getReaders": [
-      "docs.read"
-    ],
-    "agents.getWaiting": [
-      "docs.read"
-    ],
-    "agents.listSessions": [
-      "tasks.read"
-    ],
-    "agents.planSkill": [
-      "docs.read"
-    ],
-    "card.copyPath": [
-      "ui.copy"
-    ],
-    "docs.listBlocks": [
-      "ui.blocks"
-    ],
-    "tasks.listNotes": [
-      "tasks.read"
-    ],
-    "tasks.listRecords": [
-      "tasks.read"
-    ]
-  },
-  "may": {
     "agents.addLead": [
+      "docs.read"
+    ],
+    "agents.check": [
       "docs.read"
     ],
     "agents.copyRule": [
@@ -482,19 +456,21 @@
       "docs.read"
     ],
     "agents.getCopy": [
-      "docs.read",
-      "docs.locked"
+      "docs.read"
     ],
     "agents.getDiff": [
-      "docs.read",
-      "docs.locked"
+      "docs.read"
     ],
     "agents.getHook": [
-      "platform.wsl",
       "docs.read"
     ],
     "agents.getMeters": [
-      "platform.wsl",
+      "docs.read"
+    ],
+    "agents.getReaders": [
+      "docs.read"
+    ],
+    "agents.getWaiting": [
       "docs.read"
     ],
     "agents.keep": [
@@ -506,22 +482,64 @@
     "agents.listHooks": [
       "docs.read"
     ],
+    "agents.listSessions": [
+      "tasks.read"
+    ],
     "agents.moveSkill": [
       "docs.read"
     ],
+    "agents.planSkill": [
+      "docs.read"
+    ],
     "agents.runHook": [
-      "platform.wsl",
       "docs.read"
     ],
     "agents.setHere": [
       "docs.read"
     ],
     "agents.setHook": [
-      "platform.wsl",
       "docs.read"
     ],
     "agents.setHookEntry": [
       "docs.read"
+    ],
+    "card.copyPath": [
+      "ui.copy"
+    ],
+    "docs.listBlocks": [
+      "ui.blocks"
+    ],
+    "tasks.listNotes": [
+      "tasks.read"
+    ],
+    "tasks.listRecords": [
+      "tasks.read"
+    ]
+  },
+  "may": {
+    "agents.get": [
+      "docs.locked"
+    ],
+    "agents.getCopy": [
+      "docs.locked"
+    ],
+    "agents.getDiff": [
+      "docs.locked"
+    ],
+    "agents.getHook": [
+      "platform.wsl"
+    ],
+    "agents.getMeters": [
+      "platform.wsl"
+    ],
+    "agents.list": [
+      "docs.locked"
+    ],
+    "agents.runHook": [
+      "platform.wsl"
+    ],
+    "agents.setHook": [
+      "platform.wsl"
     ],
     "docs.get": [
       "docs.locked"

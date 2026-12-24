@@ -188,8 +188,10 @@ fn only_these_calls_ask_for_two_permissions_at_once() {
                 assert_eq!(ids, ["agents.sessions", "tasks.read"], "{name}");
                 assert_eq!(asked["needs"], "all", "{name}");
             }
-            "agents.check" | "agents.getReaders" | "agents.getWaiting" | "agents.planSkill" => {
-                assert_eq!(ids, ["agents.read", "docs.read"], "{name}");
+            "agents.openImport" => assert_eq!(ids, ["agents.import"]),
+            _ if name.starts_with("agents.") => {
+                assert_eq!(ids.len(), 2, "{name}");
+                assert_eq!(ids[1], "docs.read", "{name}");
                 assert_eq!(asked["needs"], "all", "{name}");
             }
             "card.copyPath" => {
@@ -198,6 +200,27 @@ fn only_these_calls_ask_for_two_permissions_at_once() {
             }
             _ => assert!(ids.len() <= 1 || asked["needs"] == "any", "{name}"),
         }
+    }
+}
+
+#[test]
+fn what_tisty_tells_a_plugin_is_open_to_more_fields_and_what_a_plugin_sends_is_not() {
+    let document = document();
+    let schemas = document["components"]["schemas"].as_object().unwrap();
+    for method in document["methods"].as_array().unwrap() {
+        let args = method["x-tisty-args"]["$ref"].as_str().unwrap();
+        let one = &schemas[args.rsplit('/').next().unwrap()];
+        let told = method["x-implemented-by"][0] == "plugin";
+        let closed = serde_json::to_string(one)
+            .unwrap()
+            .contains("\"additionalProperties\":false");
+        assert!(!(told && closed), "{}", method["name"]);
+        if !told {
+            assert!(closed, "{}", method["name"]);
+        }
+    }
+    for name in ["Hues", "Theme"] {
+        assert_eq!(schemas[name].get("additionalProperties"), None, "{name}");
     }
 }
 

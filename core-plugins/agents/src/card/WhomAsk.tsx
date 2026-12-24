@@ -10,7 +10,7 @@ import type { Hands } from "./useCard";
 const CHOICES: readonly { to: Whom; label: Word; said: Word }[] = [
   { to: "global", label: "agentForAll", said: "skillWhomAllSaid" },
   { to: "claude", label: "skillWhomClaude", said: "skillWhomClaudeSaid" },
-  { to: "codex", label: "skillWhomShared", said: "skillWhomSharedSaid" },
+  { to: "shared", label: "skillWhomShared", said: "skillWhomSharedSaid" },
 ];
 
 const SIGN = {
@@ -20,7 +20,7 @@ const SIGN = {
 } as const;
 
 export const whomOf = (level: string): Whom =>
-  level === "global" || level === "claude" ? level : "codex";
+  level === "global" || level === "claude" ? level : "shared";
 
 function Plan({ rows }: Readonly<{ rows: readonly PlanRow[] }>) {
   if (rows.length === 0) return <p className="mt-1 text-soft">{t("skillWrittenNone")}</p>;

@@ -1,4 +1,4 @@
-import type { LinkedAnswer } from "tisty-api";
+import type { LinkedAnswer, LinkedOutcome } from "tisty-api";
 import type { OpenPlugin } from "../api/pluginOpened";
 import { pluginAgentsYes, pluginLinkedYes } from "../api/plugins";
 import { askPerson, LeftOut, oneAtATime, type TogetherAsked, type WriteAsked } from "./asking";
@@ -136,6 +136,13 @@ function endedAs(one: Among, tried: ReadonlyMap<string, LinkedAnswer>): LinkedAn
   return tried.get(one.ticket) ?? "declined";
 }
 
+const outcomeOf = (items: Said): LinkedOutcome => {
+  const ends = (["done", "declined"] as const).find((end) =>
+    items.some((one) => one.answer === end),
+  );
+  return ends ?? "failed";
+};
+
 export function proposes(plugin: OpenPlugin, hand: Hand): Methods {
   const asks = (method: string, permission: string): Methods => ({
     [method]: {
@@ -144,8 +151,7 @@ export function proposes(plugin: OpenPlugin, hand: Hand): Methods {
       run: (args, signal, waiting) =>
         oneAtATime(plugin.id, async () => {
           const items = await changed(plugin, hand, method, args, signal, waiting);
-          const done = items.some((one) => one.answer === "done");
-          return { answer: done ? "done" : "declined", items };
+          return { answer: outcomeOf(items), items };
         }),
     },
   });

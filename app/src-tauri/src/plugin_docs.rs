@@ -72,10 +72,7 @@ pub fn call(
     let written = match method {
         Method::DocsUpdate => said.rewritten(&read(args)?),
         Method::DocsAppend => said.appended(&read(args)?),
-        Method::DocsAddEntry => said.added(&read(args)?).map_err(|fault| match fault.why {
-            Refused::TooBig => Refused::Unfit.into(),
-            _ => fault,
-        }),
+        Method::DocsAddEntry => said.added(&read(args)?),
         Method::DocsCreate => said.created(&read(args)?),
         Method::DocsUnflag => said.unflagged(read(args)?),
         Method::DocsMoveEntry => said.moved(&read(args)?),
@@ -423,7 +420,7 @@ impl Asked<'_> {
             None => note.then_some(brainstorm::IDEA_AT_MOST),
         };
         if most.is_some_and(|most| too_long(words, most)) {
-            return Err(Fault::invalid("text"));
+            return Err(Refused::TooBig.into());
         }
         let title = match asked.title.0.as_ref().map(|title| title.as_str()) {
             Some(title) if title.chars().any(char::is_control) => {
@@ -485,7 +482,12 @@ impl Asked<'_> {
                 }
             }
         };
-        let (file, was) = self.signing(&mut now, persons, make)?;
+        let made = self.signing(&mut now, persons, make);
+        let (file, was) = made.map_err(|fault| match fault.why {
+            // The document can hold no more, whatever the length of what was sent.
+            Refused::TooBig => Refused::Unfit.into(),
+            _ => fault,
+        })?;
         // It is written already: refused for the look back, it would be written again.
         let whole = docs::read(&root, &file).unwrap_or_else(|_| was.clone());
         written(&file, &was, &whole, !persons)

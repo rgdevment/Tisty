@@ -6,7 +6,6 @@ export const card: LinkCard = {
   title: "Buy the tickets",
   state: "open",
   place: "Home",
-  address: "tisty://task?id=t1",
   standing: "due-soon",
   priority: null,
   day: "2026-12-21",

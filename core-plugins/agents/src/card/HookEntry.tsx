@@ -21,7 +21,7 @@ export default function Entry({
   const button = (label: string, what: EntryTurn) => (
     <Action label={label} disabled={hands.busy} onClick={() => turn(what)} />
   );
-  const asked = one.state === "offer" || one.state === "put-back";
+  const asked = one.state === "offer" || one.state === "left-out";
   return (
     <div className={`py-1.5 ${asked ? "text-ink" : "text-soft"}`}>
       <dt className="sr-only">{placeSaid(one.path)}</dt>
@@ -40,7 +40,7 @@ export default function Entry({
         {acts && one.state === "offer" && (
           <div className="mt-1.5 flex">{button(fill("agentHookOriginalTake", named), "take")}</div>
         )}
-        {acts && one.state === "put-back" && (
+        {acts && one.state === "left-out" && (
           <>
             <p className="mt-1.5">{fill("agentHookOriginalPutBackAsk", named)}</p>
             <div className="mt-1.5 flex flex-wrap gap-2">

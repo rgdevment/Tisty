@@ -237,7 +237,6 @@ beforeEach(() => {
     kind: "doc",
     title: "Notes",
     state: "open",
-    address: "tisty://doc/notes",
     bytes: 2400,
     words: 380,
     changedAt: "2026-11-18T15:00:00Z",
@@ -458,7 +457,7 @@ describe("the card of a picked node", () => {
     expect(preview.textContent).toContain("EN");
     expect(preview.textContent).toContain("#home");
     expect(preview.textContent).toContain("Plans");
-    expect(preview.textContent).toContain("tisty://doc/notes");
+    expect(preview.textContent).toContain("Copy link");
     expect(region(t("brainstyTiesTitle"), preview)?.textContent).toContain(t("brainstyTies_cite"));
     expect(asked("links.getCard")).toEqual([{ id: "notes.md" }]);
     expect(sigma.lit.at(-1)).toEqual([0, 1]);
@@ -507,7 +506,6 @@ describe("the card of a picked node", () => {
       title: "buy bread",
       state: "open",
       standing: "late",
-      address: "tisty://task?id=01A",
       day: "2026-11-18",
       deadline: "2026-11-20",
       steps: { done: 2, total: 5, saidDone: 1 },

@@ -256,13 +256,13 @@ fn every_state_of_the_core_is_told_in_kebab_case() {
 #[test]
 fn every_standing_of_the_core_is_told_in_kebab_case() {
     for (standing, word) in [
-        (Standing::Undated, "undated"),
-        (Standing::Ahead, "ahead"),
-        (Standing::Today, "today"),
-        (Standing::Late, "late"),
-        (Standing::Underway, "underway"),
-        (Standing::DueSoon, "due-soon"),
-        (Standing::Overdue, "overdue"),
+        (Standing::Undated, Value::Null),
+        (Standing::Ahead, "ahead".into()),
+        (Standing::Today, "today".into()),
+        (Standing::Late, "late".into()),
+        (Standing::Underway, "underway".into()),
+        (Standing::DueSoon, "due-soon".into()),
+        (Standing::Overdue, "overdue".into()),
     ] {
         let mut read = read_card("task", "open", Facts::Task(TaskFacts::default()));
         read.standing = Some(standing);
