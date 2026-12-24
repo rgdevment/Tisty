@@ -220,9 +220,33 @@ fn own(resources: &Path, tongue: &str, cache: &Path) -> Vec<Shelved> {
     OFFICIALS.into_iter().filter_map(one).collect()
 }
 
-fn own_about(resources: &Path, id: &str, tongue: &str) -> Option<String> {
-    let (manifest, locales) = crate::plugin_bundled::carried(resources, id)?;
-    locale::about(&locales, manifest.about.as_deref(), tongue).map(str::to_owned)
+fn offered_version(directory: &Directory, id: &str) -> Option<semver::Version> {
+    let entry = directory.entries.iter().find(|one| one.id == id)?;
+    match directory.offer(entry, &Here::now())? {
+        Offer::Release { release, .. } => semver::Version::parse(&release.version).ok(),
+        Offer::None { .. } => None,
+    }
+}
+
+// One of Tisty's own says it from the version that is shown: the index's when newer than the copy that came with it.
+fn about_of(
+    id: &str,
+    tongue: &str,
+    resources: Option<&Path>,
+    offered: Option<&semver::Version>,
+    long: impl Fn() -> Option<Abouts>,
+) -> Option<String> {
+    let of_index = || long().and_then(|all| all.of(id, tongue).map(str::to_owned));
+    let own = resources
+        .filter(|_| OFFICIALS.contains(&id))
+        .and_then(|resources| crate::plugin_bundled::carried(resources, id));
+    let Some((manifest, locales)) = own else {
+        return of_index();
+    };
+    offered
+        .filter(|version| **version > manifest.version)
+        .and_then(|_| of_index())
+        .or_else(|| locale::about(&locales, manifest.about.as_deref(), tongue).map(str::to_owned))
 }
 
 // One of Tisty's own is offered once: from the index where that one is newer, and always in Tisty's words for it.
@@ -528,6 +552,7 @@ pub async fn directory_about(
     session: tauri::State<'_, Mutex<Session>>,
     browsing: tauri::State<'_, Browsing>,
 ) -> Answer<Option<String>> {
+    use tauri::Manager;
     let (cache, tongue) = {
         let now = held(&session);
         (
@@ -535,24 +560,21 @@ pub async fn directory_about(
             crate::native::lang(now.locale.as_deref()),
         )
     };
-    if OFFICIALS.contains(&id.as_str()) {
-        use tauri::Manager;
-        let Ok(resources) = app.path().resource_dir() else {
-            return Ok(None);
-        };
-        return elsewhere(move || own_about(&resources, &id, tongue)).await;
-    }
-    let named = browsing
-        .0
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .as_ref()
-        .and_then(|directory| directory.abouts.clone());
-    let Some(named) = named else {
-        return Ok(None);
+    let resources = app.path().resource_dir().ok();
+    let (named, offered) = {
+        let browsed = browsing
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let directory = browsed.as_ref();
+        (
+            directory.and_then(|one| one.abouts.clone()),
+            directory.and_then(|one| offered_version(one, &id)),
+        )
     };
     elsewhere(move || {
-        abouts_kept(&cache, &named).and_then(|all| all.of(&id, tongue).map(str::to_owned))
+        let long = || abouts_kept(&cache, named.as_ref()?);
+        about_of(&id, tongue, resources.as_deref(), offered.as_ref(), long)
     })
     .await
 }

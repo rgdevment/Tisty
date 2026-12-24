@@ -541,7 +541,7 @@ fn a_cache_that_does_not_exist_creates_no_home_folder() {
     assert!(!home.exists());
 }
 
-fn resources_with(carried: PathBuf) -> PathBuf {
+pub(crate) fn resources_with(carried: PathBuf) -> PathBuf {
     let resources = tempfile::tempdir().unwrap().keep();
     std::fs::rename(carried, resources.join(CARRIED)).unwrap();
     resources

@@ -970,3 +970,42 @@ fn one_of_tistys_own_withdrawn_from_the_index_waits_for_the_person_and_is_paused
     assert!(!keeps_out());
     assert!(withdrawn(cache.path(), &made).unwrap().is_empty());
 }
+
+#[test]
+fn the_long_text_of_one_of_tistys_own_is_the_one_of_the_version_shown() {
+    use crate::plugin_bundled::tests::{carried, resources_with};
+    let resources = resources_with(carried());
+    let long = || serde_json::from_str(r#"{"brainsty":{"about":"Of the index."}}"#).ok();
+    let offered = |version: &str| {
+        let release = Release {
+            version: version.to_owned(),
+            ..release_for(b"x")
+        };
+        offered_version(
+            &directory_of(vec![entry_of("brainsty", vec![release])]),
+            "brainsty",
+        )
+    };
+    let told = |version: &str| {
+        let offered = offered(version);
+        assert!(offered.is_some());
+        about_of("brainsty", "en", Some(&resources), offered.as_ref(), long).unwrap()
+    };
+    let own = own_about(&resources);
+
+    assert_eq!(told("99.0.0"), "Of the index.");
+    assert_eq!(told("0.0.1"), own);
+    let bare = about_of("brainsty", "en", Some(&resources), None, long);
+    assert_eq!(bare.unwrap(), own);
+    let newer = offered("99.0.0");
+    let missing = about_of("brainsty", "en", Some(&resources), newer.as_ref(), || None);
+    assert_eq!(missing.unwrap(), own);
+    let another = about_of("kanban-board", "en", Some(&resources), newer.as_ref(), long);
+    assert_eq!(another, None);
+}
+
+fn own_about(resources: &Path) -> String {
+    let (manifest, locales) = crate::plugin_bundled::carried(resources, "brainsty").unwrap();
+    let said = locale::about(&locales, manifest.about.as_deref(), "en");
+    said.unwrap().to_owned()
+}
