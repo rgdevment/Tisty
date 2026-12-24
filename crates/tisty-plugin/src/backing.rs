@@ -55,7 +55,9 @@ pub fn backs(
     }
     let reserved = reserved(id);
     match record.provenance {
-        Provenance::Loose => !reserved,
+        Provenance::Loose => {
+            !reserved && !against.keys.is_some_and(|keys| keys.has_taken_back(&print))
+        }
         Provenance::Listed | Provenance::Reviewed => {
             !reserved
                 && kept
@@ -97,11 +99,12 @@ impl<'a> Judge<'a> {
     }
 
     pub fn backs(&self, record: &Installed, package: &Package) -> bool {
-        // Checking a signature is slow, so the keys are opened once for every plugin and only when one of them has a seal.
-        let sealed = matches!(record.provenance, Provenance::Listed | Provenance::Reviewed);
+        // Checking a signature is slow, so the keys are opened once for every plugin and only when one of them is not Tisty's own.
+        let own = record.provenance == Provenance::ReviewedToChangeTisty;
+        let sealed = !own && record.provenance != Provenance::Loose;
         let against = Against {
             roots: self.roots,
-            keys: sealed.then(|| self.keys()).flatten(),
+            keys: (!own).then(|| self.keys()).flatten(),
             prints: self.prints,
         };
         let kept = sealed.then(|| kept(self.home, &record.id)).flatten();

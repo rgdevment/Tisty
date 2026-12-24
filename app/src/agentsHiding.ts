@@ -1,12 +1,13 @@
 import { AGENTS_CHANGED, type AgentsStage, agentsTurn } from "./agentsSync";
 import { hide, hideChoice, isHidden } from "./hiding";
 import { t } from "./locales";
+import { hasWent } from "./plugins/went";
 import { sure } from "./sure";
 import type { Choice } from "./ui/Menu";
 
 /// Agents is never hidden and syncing, so an unknown stage asks too.
 export const hideAgents = async (keys: string[], stage: AgentsStage | null): Promise<boolean> => {
-  if (stage !== "brought" && stage !== "unbrought") {
+  if (stage !== "brought" && stage !== "unbrought" && !hasWent("agents")) {
     const yes = await sure(t("agentsHideFirst"), { yes: t("agentsHideStop"), no: t("cancel") });
     if (!yes) return false;
     await agentsTurn(null, false);

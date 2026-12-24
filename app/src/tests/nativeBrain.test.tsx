@@ -3,10 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OpenPlugin } from "../api/pluginOpened";
 import { hide, pluginViewKey, showAll } from "../hiding";
 import { BRAIN_PLUGIN, setOpen } from "../plugins/host";
-import { useNativeBrain } from "../plugins/nativeBrain";
+import { PLUGINS_WITHIN_MS, useBrainDrawer, useNativeBrain } from "../plugins/nativeBrain";
+import { tellWent } from "../plugins/went";
 
 const flags = vi.hoisted(() => ({ PLUGINS: true, BRAINSTY_PLUGIN: true }));
-vi.mock("../featureFlags", () => ({
+vi.mock("../featureFlags", async (real) => ({
+  ...(await real<typeof import("../featureFlags")>()),
   get PLUGINS() {
     return flags.PLUGINS;
   },
@@ -37,6 +39,7 @@ beforeEach(() => {
   setOpen(null);
 });
 afterEach(() => {
+  tellWent([]);
   showAll();
   setOpen(null);
 });
@@ -75,5 +78,42 @@ describe("the native entry of the brain", () => {
     expect(result.current).toBe(false);
     flags.PLUGINS = false;
     expect(renderHook(() => useNativeBrain()).result.current).toBe(false);
+  });
+});
+
+describe("the brain once the person turned its plugin off or removed it", () => {
+  it("has no entry of Tisty's in its place, and gets the plugin's back when it is on again", () => {
+    const entry = renderHook(() => useNativeBrain()).result;
+    const drawer = renderHook(() => useBrainDrawer(true)).result;
+    act(() => {
+      setOpen([]);
+      tellWent(["brain"]);
+    });
+    expect([entry.current, drawer.current]).toEqual([false, "gone"]);
+
+    act(() => {
+      tellWent([]);
+      setOpen([brain]);
+    });
+    expect([entry.current, drawer.current]).toEqual([false, "plugin"]);
+  });
+
+  it("is still drawn by Tisty when the plugin only stopped, or another official went", () => {
+    const entry = renderHook(() => useNativeBrain()).result;
+    const drawer = renderHook(() => useBrainDrawer(true)).result;
+    act(() => {
+      setOpen([]);
+      tellWent(["diary", "ideas"]);
+    });
+    expect([entry.current, drawer.current]).toEqual([true, "native"]);
+  });
+
+  it("is not drawn by Tisty either when the plugins are late", () => {
+    vi.useFakeTimers();
+    tellWent(["brain"]);
+    const { result } = renderHook(() => useBrainDrawer(true));
+    act(() => vi.advanceTimersByTime(PLUGINS_WITHIN_MS));
+    expect(result.current).toBe("gone");
+    vi.useRealTimers();
   });
 });

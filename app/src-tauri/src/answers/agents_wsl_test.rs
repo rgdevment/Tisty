@@ -444,3 +444,33 @@ fn a_round_in_a_distro_takes_away_a_skill_an_earlier_release_wrote_there() {
     );
     assert!(!agents::shipped_copy(&ledger, &at));
 }
+
+#[test]
+fn a_distro_keeps_its_rules_as_they_are_and_still_gets_tistys_skills_while_agents_is_gone() {
+    let mut room = approved_here();
+    let distro = distro();
+    let mut ledger = distro_ledger(&room);
+    ledger.consent(true);
+    round(&room, &distro, &mut ledger);
+    let rules = distro.files();
+    let gone = room
+        .session
+        .paths
+        .plugins()
+        .join(tisty_plugin::record::REMOVED);
+    std::fs::create_dir_all(&gone).unwrap();
+    std::fs::write(gone.join(crate::plugin_native::AGENTS), b"").unwrap();
+    put_away(&mut room, "Short answers.");
+    ledger.take_tisty_skills(true);
+    let mine = Ledger::open(room.session.paths.data(), HERE);
+
+    let told = round_in(&room.session, &distro.homes, &mine, &mut ledger, &shipped());
+
+    let now = distro.files();
+    assert!(now.len() > rules.len());
+    if crate::plugin_native::plugins_run_here() {
+        assert!(rules.iter().all(|one| now.contains(one)));
+        assert!(told.loose.is_empty());
+        assert!(told.told.iter().all(|one| one.standing == "wrote"));
+    }
+}

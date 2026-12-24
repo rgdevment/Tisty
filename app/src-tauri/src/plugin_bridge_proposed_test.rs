@@ -251,19 +251,6 @@ fn without_the_permission_to_write_it_is_denied() {
 }
 
 #[test]
-fn a_permission_the_trust_of_the_plugin_does_not_allow_is_denied() {
-    let room = room();
-    let doc = room.doc("# Voice\n\nhello");
-    let mut who = plugin("p-loose");
-    who.provenance = Provenance::Loose;
-
-    assert_eq!(
-        room.look(&who, &writes(&doc, A)),
-        Err(lacking("linked.write", tisty_plugin::calls::Ask::Never))
-    );
-}
-
-#[test]
 fn a_plugin_never_writes_its_own_record_nor_anything_of_tisty_however_wide_its_approval() {
     let room = room();
     let doc = room.doc("# Voice\n\nhello");

@@ -1,7 +1,8 @@
+import { anyDocumentType } from "./anyDocumentType";
 import { materialHere } from "./backing";
 import { COMMUNITY_PLUGINS, PICK_UP_AND_RELAY, PLUGINS } from "./featureFlags";
 import { t } from "./locales";
-import { AGENTS_PLUGIN } from "./officialPlugins";
+import { agentsWork } from "./plugins/agentsWork";
 import { anySheetWay } from "./plugins/sheets";
 import { GROUPS, pageOf, shown } from "./settingsPages";
 import type { Chosen, Tab } from "./views";
@@ -111,13 +112,13 @@ export const ROWS = {
   site: row("about", "helpOnSite", "helpOnSiteWhy"),
   support: row("about", "supportTitle", "supportWhy"),
   tools: row("about", "otherTools"),
-  pluginsCommunity: row("plugins", "pluginsCommunity", "pluginsCommunityWhy"),
-  pluginsAdd: row("plugins", "pluginsAdd", "pluginsInstallWhy", [
+  // What is under its switch is drawn only while it is on, so looking for that leads to the switch.
+  pluginsCommunity: row("plugins", "pluginsCommunity", "pluginsCommunityWhy", [
     "pluginsExplore",
     "pluginsInstall",
     "pluginsInstallZip",
   ]),
-  pluginsInstalled: row("plugins", "pluginsInstalled"),
+  pluginsOfficial: row("plugins", "pluginsOfficial"),
   pluginSheets: row("plugins", "pluginSheets", "pluginSheetsWhy"),
   docTypes: row("plugins", "docTypes", "docTypesWhy"),
 } satisfies Record<string, Row>;
@@ -127,16 +128,17 @@ export type RowId = keyof typeof ROWS;
 export const ROW_IDS = Object.keys(ROWS) as RowId[];
 
 // The AGENTS folder's shelf asks its keeper, which only the Agents plugin mounts.
-export const shelfOffered = (shelf: Shelf): boolean => shelf !== "folder" || AGENTS_PLUGIN;
+export const shelfOffered = (shelf: Shelf): boolean => shelf !== "folder" || agentsWork();
 
 /// Whether the row is drawn here and now, so search never sends the person to one that is not there.
-export const offered = (id: RowId): boolean => {
+export const offered = (id: RowId, types = anyDocumentType()): boolean => {
   if (id === "relay" && !PICK_UP_AND_RELAY) return false;
   if (id === "diaryReach" && !PLUGINS) return false;
-  if ((id === "pluginsCommunity" || id === "pluginsAdd") && !COMMUNITY_PLUGINS) return false;
+  if (id === "pluginsCommunity" && !COMMUNITY_PLUGINS) return false;
   if (id === "translucent" && !(materialHere() && letsThrough(dressNow().look))) return false;
   if (id === "windowTone" && !toneOf(dressNow())) return false;
   if (id === "pluginSheets" && !anySheetWay()) return false;
+  if (id === "docTypes" && !types) return false;
   if (id === "rightBar" && !OFFERED.rightBar) return false;
   if (!shown(ROWS[id].page)) return false;
   const shelf = ROWS[id].shelf;
@@ -181,11 +183,11 @@ export interface Hit {
   page: string;
 }
 
-export const found = (asked: string): Hit[] => {
+export const found = (asked: string, types = anyDocumentType()): Hit[] => {
   const words = plain(asked).split(" ").filter(Boolean);
   if (words.length === 0) return [];
   return ROW_IDS.filter((id) => {
-    if (!offered(id)) return false;
+    if (!offered(id, types)) return false;
     const said = spoken(ROWS[id]);
     return words.every((word) => said.includes(word));
   })

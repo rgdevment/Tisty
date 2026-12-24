@@ -3,9 +3,11 @@ import { adopt } from "../locales";
 import { mountPlugin } from "../plugins/frame";
 
 const wiring = () => ({ methods: {}, grants: new Map() });
+const stops: (() => void)[] = [];
 const flush = () => new Promise<void>((done) => setTimeout(done, 0));
 
 afterEach(() => {
+  for (const stop of stops.splice(0)) stop();
   document.body.replaceChildren();
   document.documentElement.removeAttribute("data-theme");
   document.documentElement.removeAttribute("style");
@@ -16,6 +18,7 @@ function mounted(near?: string) {
   const into = document.createElement("div");
   document.body.append(into);
   const plugin = mountPlugin(into, { id: "abc", page: "view", near }, wiring());
+  stops.push(plugin.stop);
   const post = vi
     .spyOn(plugin.frame.contentWindow as Window, "postMessage")
     .mockImplementation(() => {});

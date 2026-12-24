@@ -297,27 +297,23 @@ fn without_agents_resolve_the_three_are_denied_before_anything_is_looked_at() {
     let desk = outside("diff-permission");
     let mut reads = plugin("diff-permission");
     reads.granted.retain(|one| one.id != PERMISSION);
-    let mut loose = plugin("diff-permission");
-    loose.provenance = Provenance::Loose;
-    for record in [&reads, &loose] {
-        for method in [
-            Method::AgentsGetDiff,
-            Method::AgentsGetCopy,
-            Method::AgentsKeep,
-        ] {
-            let said = crate::plugin_bridge::call_until(
-                &desk.lent.session,
-                record,
-                method,
-                &desk.args("file"),
-                &|| false,
-            );
-            assert_eq!(
-                said.map_err(|fault| fault.why),
-                Err(Refused::Denied),
-                "{method:?}"
-            );
-        }
+    for method in [
+        Method::AgentsGetDiff,
+        Method::AgentsGetCopy,
+        Method::AgentsKeep,
+    ] {
+        let said = crate::plugin_bridge::call_until(
+            &desk.lent.session,
+            &reads,
+            method,
+            &desk.args("file"),
+            &|| false,
+        );
+        assert_eq!(
+            said.map_err(|fault| fault.why),
+            Err(Refused::Denied),
+            "{method:?}"
+        );
     }
 }
 

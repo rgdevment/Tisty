@@ -190,6 +190,12 @@ fn taking_agents_away_leaves_the_hook_it_registered_and_its_script_as_they_were(
 
     assert_eq!(lab.everything(), before);
     assert_eq!(lab.look()["state"], "registered");
+
+    if crate::plugin_native::plugins_run_here() {
+        let mut ledger = Ledger::open(paths.data(), crate::answers::agents_sync::tests::HERE);
+        agents_sync::round_now(&held(&lab.lent.session), &lab.lent.homes, &mut ledger);
+        assert_eq!(lab.everything(), before);
+    }
 }
 
 #[test]

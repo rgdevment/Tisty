@@ -2,6 +2,7 @@ use std::io::ErrorKind;
 use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 
+use tisty_core::config::Config;
 use tisty_plugin::approved::off_mark;
 use tisty_plugin::directory::Directory;
 use tisty_plugin::health::{Failed, Fault, HEALTH, Marks, Ward};
@@ -192,6 +193,12 @@ pub fn plugin_failed(
     Ok(now.said())
 }
 
+pub fn marked_off(cache: &Path, id: &str) -> std::io::Result<()> {
+    let mark = off_mark(cache, id).ok_or(ErrorKind::InvalidInput)?;
+    std::fs::create_dir_all(cache.join(TURNED_OFF))?;
+    std::fs::write(mark, b"")
+}
+
 /// The person turns one off: it leaves the bridge and the frames now, and no start opens it until it is turned on.
 pub fn turned_off(
     cache: &Path,
@@ -199,9 +206,7 @@ pub fn turned_off(
     live: Option<&Live>,
     id: &str,
 ) -> std::io::Result<()> {
-    let mark = off_mark(cache, id).ok_or(ErrorKind::InvalidInput)?;
-    std::fs::create_dir_all(cache.join(TURNED_OFF))?;
-    std::fs::write(mark, b"")?;
+    marked_off(cache, id)?;
     approved.close(id);
     if let Some(live) = live {
         live.close(id);
@@ -230,6 +235,39 @@ pub fn plugin_turn_off(
     Ok(())
 }
 
+/// Out of the list of Settings, or back in it: it turns nothing on or off.
+#[tauri::command(async)]
+pub fn plugin_hide(
+    window: tauri::WebviewWindow,
+    session: tauri::State<'_, Mutex<Session>>,
+    id: String,
+    on: bool,
+) -> Answer<()> {
+    plugin_setup::main_or_its_own(&window, &id)?;
+    let mut now = held(&session);
+    let cache = now.paths.plugins();
+    let record = tisty_plugin::approved::record(&cache, &id).ok_or_else(|| Refusal::of("gone"))?;
+    // Any other is removed instead: out of the list, nobody would remember it is still here.
+    if on && !record.is_official() {
+        return Err(Refusal::of("invalid"));
+    }
+    now.keep(|config| hide(config, &id, on))
+}
+
+pub fn hidden(config: &Config, id: &str) -> bool {
+    let all = config.plugins_hidden.as_deref().unwrap_or_default();
+    all.iter().any(|one| one == id)
+}
+
+fn hide(config: &mut Config, id: &str, on: bool) {
+    let mut all = config.plugins_hidden.take().unwrap_or_default();
+    all.retain(|one| one != id);
+    if on {
+        all.push(id.to_owned());
+    }
+    config.plugins_hidden = (!all.is_empty()).then_some(all);
+}
+
 // The person turns on again a plugin Tisty stopped or paused, or one they turned off: it starts from no failures and opens at the next list.
 #[tauri::command]
 pub fn plugin_turn_on(
@@ -240,8 +278,13 @@ pub fn plugin_turn_on(
     id: String,
 ) -> Answer<()> {
     plugin_setup::main_or_its_own(&window, &id)?;
-    let cache = held(&session).paths.plugins();
+    let mut now = held(&session);
+    let cache = now.paths.plugins();
     cleared(&cache, &id).map_err(|_| Refusal::of("unwritable"))?;
+    if hidden(&now.config, &id) {
+        now.keep(|config| hide(config, &id, false))?;
+    }
+    drop(now);
     forgotten(&warding, &id);
     plugin_setup::tell(&app, window.label(), Changed::of(&id));
     Ok(())

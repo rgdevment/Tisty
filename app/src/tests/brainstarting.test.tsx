@@ -9,6 +9,7 @@ import { BRAINSTY_PLUGIN } from "../officialPlugins";
 import { setOpen } from "../plugins/host";
 import { PLUGINS_WITHIN_MS, QUIET_WAIT_MS, useQuiet } from "../plugins/nativeBrain";
 import { OPENS_WITHIN_MS } from "../plugins/PluginStage";
+import { tellWent } from "../plugins/went";
 import { BrainOpening } from "../ui/BrainstyView";
 
 Object.defineProperty(window, "innerWidth", { configurable: true, value: 1440 });
@@ -17,6 +18,7 @@ type Listed = { done: (open: OpenPlugin[]) => void; fail: () => void };
 const ipc = vi.hoisted(() => ({
   calls: [] as { cmd: string; args: Record<string, unknown> }[],
   listing: [] as unknown[],
+  went: [] as string[],
 }));
 
 vi.mock("../featureFlags", async (real) => ({
@@ -93,6 +95,8 @@ function answer(cmd: string): Promise<unknown> {
       return new Promise((done, refuse) =>
         ipc.listing.push({ done, fail: () => refuse(new Error("unreadable")) }),
       );
+    case "officials_went":
+      return Promise.resolve(ipc.went);
     case "settle_in":
       return Promise.resolve({ ran: false, brought: false, agrees: true });
     case "docs":
@@ -143,11 +147,13 @@ beforeEach(() => {
   localStorage.clear();
   ipc.calls = [];
   ipc.listing = [];
+  ipc.went = [];
   setOpen(null);
 });
 afterEach(() => {
   vi.useRealTimers();
   setOpen(null);
+  tellWent([]);
 });
 
 describe.skipIf(!BRAINSTY_PLUGIN)("Brainsty opened before the plugins are known", () => {
@@ -206,6 +212,39 @@ describe.skipIf(!BRAINSTY_PLUGIN)("Brainsty opened before the plugins are known"
 
     expect(screen.getByText(t("brainstyEmpty"))).toBeTruthy();
     expect([frames(), readings()]).toEqual([0, ["brain_network"]]);
+  });
+
+  it("goes back to the tasks when the person turned the plugin off, and reads no network", async () => {
+    await openedBefore();
+    await act(async () => tellWent(["brain"]));
+    await loads([]);
+
+    expect(await screen.findByText("buy bread")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: t("brainsty") })).toBeNull();
+    expect([frames(), readings()]).toEqual([0, []]);
+  });
+
+  it("says why it closed when it was in front of the person, and only then", async () => {
+    await openedBefore();
+    await loads([brain]);
+    expect(frames()).toBe(1);
+
+    await act(async () => {
+      tellWent(["brain"]);
+      setOpen([]);
+    });
+
+    expect(await screen.findByText("buy bread")).toBeTruthy();
+    expect(frames()).toBe(0);
+    expect(ipc.calls.some(({ cmd }) => cmd === "plugin_kept")).toBe(true);
+    expect(readings()).toEqual(["plugin_call"]);
+  });
+
+  it("has no entry from the start when the plugin was off already", async () => {
+    ipc.went = ["brain"];
+    render(<App />);
+    await screen.findByText("buy bread");
+    expect(screen.queryByRole("button", { name: t("brainsty") })).toBeNull();
   });
 
   it("opens the plugin's view the next time, once a late one was left", async () => {

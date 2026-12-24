@@ -60,6 +60,7 @@ mod mcp_torn;
 mod mcp_versions;
 mod mcp_widened_surface;
 mod mcp_without_officials;
+mod only_the_person_installs;
 mod paths_without_appdata;
 mod person;
 mod plugged;

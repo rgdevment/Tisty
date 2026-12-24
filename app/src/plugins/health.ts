@@ -3,6 +3,7 @@ import type { Bridge, Fault } from "./bridge";
 import { openedWith } from "./carrying";
 import { movesOut, partsOnSilence } from "./homes";
 import { openPlugins, setOpen } from "./host";
+import { askWent, tellWent } from "./went";
 
 // The watch asks each frame that talks to Tisty whether it is still there; any answer will do.
 export const PING_METHOD = "ping";
@@ -38,10 +39,11 @@ export function letGo(id: string): void {
 // What the person just changed holds at once, without a restart: the open list is asked for anew,
 // and a plugin no longer in it stops wherever it still has a frame.
 export async function reopened(): Promise<void> {
-  const open = await openedWith(pluginsOpen);
+  const [open, went] = await Promise.all([openedWith(pluginsOpen), askWent()]);
   // One with no frame here may have hung in another window, so it moves out too.
   const were = new Set([...frames.keys(), ...openPlugins().map((one) => one.id)]);
   for (const id of were) if (!open.some((one) => one.id === id)) stopAll(id);
+  tellWent(went);
   setOpen(open);
 }
 

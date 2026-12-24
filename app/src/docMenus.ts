@@ -36,11 +36,12 @@ import { agentsKeys, BRAINSTORM, hideChoice } from "./hiding";
 import { waysOut } from "./leaving";
 import { fill, perCount, t, type Word } from "./locales";
 import { measureChoice, widens } from "./measureMenu";
-import { AGENTS_PLUGIN } from "./officialPlugins";
 import { folderPlace, type Place, placeOf, type Rule, rulesOf } from "./places";
+import { agentsWork } from "./plugins/agentsWork";
 import { askedAs, type Creating } from "./plugins/creating";
 import { tistyDrawsMermaid } from "./plugins/handed";
 import { createsOf, isTistysDiagram, openPlugins } from "./plugins/host";
+import { hasWent } from "./plugins/went";
 import { plainly } from "./refusal";
 import { tongueChoices } from "./tongueMenus";
 import { openTrash } from "./trashing";
@@ -147,8 +148,8 @@ const newDocChoice = (h: Hands, folder: string | undefined, label: Word = "newDo
 // The rules of AGENTS: a new document there is a rule, and other files come in through «Bring another file».
 // Bringing, syncing and looking again ask the AGENTS keeper, which only the Agents plugin mounts.
 const agentsHere = (h: Hands, folder: string | undefined, off = false): Choice[] => [
-  { ...newDocChoice(h, folder, "agentsNewRule"), off },
-  ...(AGENTS_PLUGIN
+  { ...newDocChoice(h, folder, hasWent("agents") ? "newDoc" : "agentsNewRule"), off },
+  ...(agentsWork()
     ? [{ key: "agentsMore", icon: "↧", label: t("agentsMoreTitle"), off, onPick: bringMoreAgents }]
     : []),
 ];
@@ -236,9 +237,9 @@ export const stageFor = (
 
 const agentsRootChoices = (folder: Folded, h: Hands, stage: AgentsStage | null): Choice[] => {
   const hiding = { ...agentsHideChoice(agentsKeys(folder.id), stage, h), apart: false };
-  if (stage === "unbrought") return [hiding];
-  if (stage === "brought") return AGENTS_PLUGIN ? [syncChoice(), rescanChoice(), hiding] : [hiding];
-  return AGENTS_PLUGIN ? [unsyncChoice(h), rescanChoice(), hiding] : [unsyncChoice(h), hiding];
+  if (stage === "unbrought" || hasWent("agents")) return [hiding];
+  if (stage === "brought") return agentsWork() ? [syncChoice(), rescanChoice(), hiding] : [hiding];
+  return agentsWork() ? [unsyncChoice(h), rescanChoice(), hiding] : [unsyncChoice(h), hiding];
 };
 
 const underRoot = (folder: Folded, folders: readonly Folded[], root: string | undefined) => {
@@ -259,7 +260,7 @@ const assistantOf = (
   stage: AgentsStage | null,
   state: AgentsState | null,
 ): Assistant | undefined => {
-  if (stage !== "syncs" || !state) return undefined;
+  if (stage !== "syncs" || !state || hasWent("agents")) return undefined;
   const top = underRoot(folder, h.papers.folders, agentsRoot(h.papers.folders)?.id);
   if (!top || ofAnother(top) || top.agents?.computer) return undefined;
   return state.assistants.find((one) => one.name === top.name);

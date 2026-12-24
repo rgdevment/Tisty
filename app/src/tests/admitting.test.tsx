@@ -1,6 +1,6 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Invited } from "../admitting";
 import type { Admitted, Newcomer } from "../core";
 import { LetMeIn, LetThemIn } from "../ui/Admitting";
@@ -46,7 +46,25 @@ const letItIn = (): HTMLElement => {
   return all[all.length - 1];
 };
 
-const later = (ms: number) => act(() => new Promise((done) => setTimeout(done, ms)));
+// These tests move the clock themselves, so how fast the computer is never decides what they see.
+const ownClock = () => {
+  beforeEach(() => {
+    vi.useFakeTimers({
+      toFake: ["Date", "setTimeout", "clearTimeout", "setInterval", "clearInterval"],
+      now: new Date("2026-01-02T10:00:00Z"),
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+};
+
+const later = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+const press = async (name: string) => {
+  fireEvent.click(screen.getByRole("button", { name }));
+  await later(0);
+};
 
 beforeEach(() => {
   ipc.calls.length = 0;
@@ -57,18 +75,26 @@ beforeEach(() => {
 });
 
 describe("a new computer asking to come in", () => {
+  ownClock();
+
   it("waits, shows the code to type on the other computer, and trusts it once taken there", async () => {
-    const onIn = vi.fn();
-    render(<LetMeIn onReconnect={() => {}} onClose={() => {}} onIn={onIn} />);
-    expect(await screen.findByText(/This computer waits here meanwhile/)).toBeTruthy();
+    render(<LetMeIn onReconnect={() => {}} onClose={() => {}} onIn={() => {}} />);
+    await later(0);
+    expect(screen.getByText(/This computer waits here meanwhile/)).toBeTruthy();
     expect(sent("admitting_ask")).toHaveLength(1);
 
     ipc.shown = { step: "compare", code: CODE, by: "Mac de la oficina" } satisfies Admitted;
     await later(3100);
     expect(screen.getByText(CODE)).toBeTruthy();
     expect(screen.getByText(/Type these twenty digits on «Mac de la oficina»/)).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "It took them" }));
+    await press("It took them");
     expect(sent("admitting_trust")[0]?.args.code).toBe(CODE);
+  });
+
+  it("says once that this computer has the key", async () => {
+    const onIn = vi.fn();
+    render(<LetMeIn onReconnect={() => {}} onClose={() => {}} onIn={onIn} />);
+    await later(0);
 
     ipc.shown = { step: "done", code: null, by: null } satisfies Admitted;
     await later(3100);
@@ -77,49 +103,52 @@ describe("a new computer asking to come in", () => {
     ).toBeTruthy();
     await later(3100);
     expect(onIn).toHaveBeenCalledTimes(1);
-  }, 20_000);
+  });
 
   it("hands nothing over when the other computer did not take the digits, and gives the ask up when closed", async () => {
     ipc.shown = { step: "compare", code: CODE, by: "Mac" } satisfies Admitted;
     const onClose = vi.fn();
     render(<LetMeIn onReconnect={() => {}} onClose={onClose} onIn={() => {}} />);
-    await userEvent.click(await screen.findByRole("button", { name: "It did not take them" }));
+    await later(0);
+    await press("It did not take them");
 
     expect(screen.getByText(/nothing was handed over/)).toBeTruthy();
     expect(sent("admitting_trust")).toHaveLength(0);
-    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    await waitFor(() => expect(sent("admitting_cancel")).toHaveLength(1));
+    await press("Cancel");
+    expect(sent("admitting_cancel")).toHaveLength(1);
     expect(onClose).toHaveBeenCalled();
   });
 });
 
 describe("a new computer asking to come in with the access gone", () => {
+  ownClock();
+
   for (const cmd of ["admitting_ask", "admitting_shown"])
     it(`says so, offers to reconnect and stops asking (${cmd})`, async () => {
       ipc.refuse = { cmd, code: "cloudLost" };
       const onReconnect = vi.fn();
       render(<LetMeIn onReconnect={onReconnect} onClose={() => {}} onIn={() => {}} />);
+      await later(0);
 
-      expect((await screen.findByRole("alert")).textContent).toMatch(
-        /OneDrive no longer lets Tisty in/,
-      );
+      expect(screen.getByRole("alert").textContent).toMatch(/OneDrive no longer lets Tisty in/);
       expect(screen.queryByText(/This computer waits here meanwhile/)).toBeNull();
       const asked = ipc.calls.length;
       await later(3100);
       expect(ipc.calls.length).toBe(asked);
-      await userEvent.click(screen.getByRole("button", { name: "Reconnect" }));
+      await press("Reconnect");
       expect(onReconnect).toHaveBeenCalled();
-    }, 20_000);
+    });
 
   it("goes on asking when the cloud is only out of reach", async () => {
     ipc.refuse = { cmd: "admitting_shown", code: "admitNotNow" };
     render(<LetMeIn onReconnect={() => {}} onClose={() => {}} onIn={() => {}} />);
+    await later(0);
 
-    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("alert")).toBeTruthy();
     await later(3100);
     expect(sent("admitting_shown").length).toBeGreaterThan(1);
     expect(screen.queryByRole("button", { name: "Reconnect" })).toBeNull();
-  }, 20_000);
+  });
 });
 
 describe("letting a new computer in from one that reads the cloud", () => {
@@ -207,13 +236,16 @@ describe("letting a new computer in from one that reads the cloud", () => {
 });
 
 describe("letting a phone in with a QR", () => {
+  ownClock();
+
   it("shows the QR, then says the phone joined once the computer let it in", async () => {
     render(<LetThemIn onClose={() => {}} />);
+    await later(0);
 
-    const qr = await screen.findByRole("img", { name: "QR code to let a phone in" });
+    const qr = screen.getByRole("img", { name: "QR code to let a phone in" });
     expect(qr.getAttribute("src")).toMatch(/^data:image\/svg\+xml/);
     expect(sent("admitting_invite")).toHaveLength(1);
-    expect(screen.getByText(/It works once and expires in 5:0\d/)).toBeTruthy();
+    expect(screen.getByText(/It works once and expires in 5:00/)).toBeTruthy();
 
     ipc.invited = { step: "joined", name: "Pixel" } satisfies Invited;
     await later(3100);
@@ -226,11 +258,12 @@ describe("letting a phone in with a QR", () => {
     const asked = sent("admitting_invited").length;
     await later(3100);
     expect(sent("admitting_invited")).toHaveLength(asked);
-  }, 20_000);
+  });
 
   it("says the code expired and offers another one that asks for a new QR", async () => {
     render(<LetThemIn onClose={() => {}} />);
-    await screen.findByRole("img", { name: "QR code to let a phone in" });
+    await later(0);
+    screen.getByRole("img", { name: "QR code to let a phone in" });
 
     ipc.invited = { step: "expired", name: null } satisfies Invited;
     await later(3100);
@@ -238,27 +271,29 @@ describe("letting a phone in with a QR", () => {
     expect(screen.getByText("This code expired and no longer works.")).toBeTruthy();
     expect(screen.queryByRole("img", { name: "QR code to let a phone in" })).toBeNull();
     ipc.invited = { step: "showing", name: null };
-    await userEvent.click(screen.getByRole("button", { name: "Show another code" }));
+    await press("Show another code");
 
-    expect(await screen.findByRole("img", { name: "QR code to let a phone in" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "QR code to let a phone in" })).toBeTruthy();
     expect(sent("admitting_invite")).toHaveLength(2);
-  }, 20_000);
+  });
 
   it("takes the QR away when the window closes", async () => {
     const view = render(<LetThemIn onClose={() => {}} />);
-    await screen.findByRole("img", { name: "QR code to let a phone in" });
+    await later(0);
+    screen.getByRole("img", { name: "QR code to let a phone in" });
     expect(sent("admitting_uninvite")).toHaveLength(0);
 
     view.unmount();
 
-    await waitFor(() => expect(sent("admitting_uninvite")).toHaveLength(1));
+    expect(sent("admitting_uninvite")).toHaveLength(1);
   });
 
   it("says why no QR could be made", async () => {
     ipc.refuse = { cmd: "admitting_invite", code: "admitNoKey" };
     render(<LetThemIn onClose={() => {}} />);
+    await later(0);
 
-    expect((await screen.findAllByRole("alert")).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("alert").length).toBeGreaterThan(0);
     expect(screen.queryByRole("img", { name: "QR code to let a phone in" })).toBeNull();
   });
 });

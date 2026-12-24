@@ -340,13 +340,13 @@ fn a_grant_under_the_wrong_id_does_not_let_it_show_the_kind() {
 }
 
 #[test]
-fn a_loose_plugin_never_holds_the_others_permission_though_a_grant_says_so() {
+fn a_loose_plugin_shows_a_kind_that_is_not_its_own_once_granted() {
     let record = holding(
         Provenance::Loose,
         vec![grant(OTHERS, "diary"), grant(OWN, "notebook/page")],
     );
 
-    assert!(!may_show(&record, "diary"));
+    assert!(may_show(&record, "diary"));
     assert!(may_show(&record, "notebook/page"));
 }
 

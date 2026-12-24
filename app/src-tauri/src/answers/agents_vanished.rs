@@ -2,7 +2,7 @@ use std::sync::Mutex;
 
 use tisty_core::api::syncing::agents::{self, Ledger};
 
-use super::agents_sync::{Rounded, gated, here, homes, joined_here, round_now};
+use super::agents_sync::{Rounded, asked_to_write, gated, here, homes, joined_here, round_now};
 use crate::wiring::agents::{self as places, Homes};
 use crate::{Answer, Session, held};
 
@@ -49,6 +49,7 @@ pub(crate) fn restored_here(session: &Session, homes: &Homes, here: &str) -> Res
 pub fn agents_restore(session: tauri::State<'_, Mutex<Session>>) -> Answer<Restored> {
     let homes = homes()?;
     let mut session = held(&session);
+    asked_to_write(&session)?;
     joined_here(&mut session)?;
     Ok(restored_here(&session, &homes, &here()))
 }

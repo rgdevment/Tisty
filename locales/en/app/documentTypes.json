@@ -1,7 +1,6 @@
 {
   "docTypes": "Types of document",
   "docTypesWhy": "The types your plugins declare. What you decide here holds even if you remove the plugin.",
-  "docTypesNone": "No plugin declares types of document.",
   "docTypesFrom": "You can decide from {{name}}. Until then they are documents like any other.",
   "docTypesBehind": "Deciding waits for all your computers to run Tisty 1.61 or newer. Still on an older Tisty: {{name}}.",
   "docTypeOf": "From {{name}}",

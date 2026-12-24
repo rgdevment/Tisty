@@ -4,7 +4,9 @@ use std::sync::Mutex;
 
 use tisty_core::api::syncing::agents::{self, Bundled, Gate, Ledger};
 
-use super::agents_sync::{Rounded, here, loose_in, refused, root_of, rounded};
+use super::agents_sync::{
+    Rounded, agents_write, asked_to_write, here, loose_in, refused, root_of, rounded,
+};
 use super::tisty_skills::{bundled_here, retired, shipping, unwritten};
 use crate::wiring::agents::{self as places, Homes};
 use crate::{Answer, Refusal, Session, held, wiring};
@@ -75,9 +77,17 @@ pub(crate) fn round_in(
     if !ledger.tisty_skills() {
         unwritten(session, homes, ledger, &placed);
     }
-    let mut round = rounded(data, ledger, &placed);
+    let documents = agents_write(session);
+    let going: Vec<places::Placed> = placed
+        .iter()
+        .filter(|one| documents || one.target.shipped())
+        .cloned()
+        .collect();
+    let mut round = rounded(data, ledger, &going);
     retired(data, homes, ledger, |_| placed.clone(), &shipping());
-    round.loose = taken_away(session, homes, &gate, ledger, &placed);
+    if documents || !ledger.consented() {
+        round.loose = taken_away(session, homes, &gate, ledger, &placed);
+    }
     round
 }
 
@@ -176,6 +186,9 @@ pub fn agents_wsl_set(
     wake: bool,
 ) -> Answer<InDistro> {
     let session = held(&session);
+    if agents == Some(true) {
+        asked_to_write(&session)?;
+    }
     let data = session.paths.data();
     let mut ledger = ledger_of(data, &name)?;
     if let Some(on) = agents {

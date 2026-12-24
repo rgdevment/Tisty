@@ -1,3 +1,5 @@
+use super::asked::granted;
+use super::rows::standing;
 use super::*;
 use tisty_core::State;
 use tisty_core::model::{Folder, List};
@@ -122,6 +124,7 @@ fn chosen(
         },
         accepted: if warning_read { every } else { Vec::new() },
         within: BTreeMap::new(),
+        unverified: true,
     };
     chosen_record(judged, &marked, community, cache, &state)
 }
@@ -349,21 +352,21 @@ fn a_package_whose_id_is_already_recorded_is_already_installed() {
 }
 
 #[test]
-fn a_critical_permission_required_of_a_loose_package_is_over_the_ceiling() {
-    let folder = loose(&[perm("processes.run", true)]);
+fn a_loose_package_that_has_to_change_tisty_is_over_the_ceiling() {
+    let folder = loose(&[perm("settings.tisty", true)]);
     let cache = tempfile::tempdir().unwrap();
 
     let (looked, judged) = looked_at(folder.path(), true, cache.path());
 
     assert_eq!(said(&looked)["code"], "overCeiling");
-    assert_eq!(said(&looked)["about"], "processes.run");
+    assert_eq!(said(&looked)["about"], "settings.tisty");
     assert!(judged.is_none());
 }
 
 #[test]
-fn a_risky_permission_asked_optionally_by_a_loose_package_is_withheld_and_not_warned() {
+fn a_loose_package_is_offered_its_risks_and_nothing_is_held_back() {
     let folder = loose(&[
-        perm("store.own", true),
+        perm("processes.run", true),
         r#"{"id":"network.fetch","why":"It needs it.","required":false,"hosts":["api.example.com"]}"#
             .to_owned(),
     ]);
@@ -372,10 +375,9 @@ fn a_risky_permission_asked_optionally_by_a_loose_package_is_withheld_and_not_wa
     let (looked, _) = looked_at(folder.path(), true, cache.path());
 
     let card = said(&looked);
-    assert_eq!(card["withheld"][0]["id"], "network.fetch");
-    assert_eq!(card["withheld"][0]["class"], "risky");
-    assert_eq!(card["optional"].as_array().unwrap().len(), 0);
-    assert!(card["warnedRequired"].is_null());
+    assert_eq!(card["warnedRequired"]["ids"][0], "processes.run");
+    assert_eq!(card["optional"][0]["id"], "network.fetch");
+    assert!(card["withheld"].as_array().unwrap().is_empty());
 }
 
 #[test]
@@ -391,6 +393,79 @@ fn a_folder_is_loose_even_with_a_seal_beside_what_it_holds() {
 
     assert_eq!(said(&looked)["provenance"], "loose");
     assert!(judged.is_some());
+}
+
+#[test]
+fn a_package_taken_back_does_not_come_in_loose_from_a_folder_nor_a_zip() {
+    let folder = loose(&[perm("processes.run", true)]);
+    let (_room, zipped) = zip_of(folder.path());
+    let cache = tempfile::tempdir().unwrap();
+    let print = looked_at(folder.path(), true, cache.path())
+        .1
+        .unwrap()
+        .package
+        .print();
+    let keys = tisty_plugin::keys::Keys {
+        packages: vec![print],
+        ..crate::plugin_samples::samples().list("list")
+    };
+    let trust = Trust {
+        keys: Some(&keys),
+        now: 1,
+    };
+
+    for at in [folder.path(), &zipped] {
+        let (looked, judged) = looked_trusting(at, true, cache.path(), trust);
+
+        assert_eq!(said(&looked)["code"], "sealTakenBack");
+        assert!(judged.is_none());
+    }
+}
+
+#[test]
+fn a_loose_package_installs_only_with_each_risk_accepted_whatever_the_window_sends() {
+    let (_folder, judged) = judged_loose(&[
+        perm("store.own", true),
+        perm("processes.run", true),
+        perm("platform.wsl", true),
+    ]);
+    let cache = tempfile::tempdir().unwrap();
+    let key = |id: &str| key_of(id, &Reach::Everything);
+    let installing = |accepted: &[&str]| {
+        let marked = Marked {
+            taken: Vec::new(),
+            accepted: accepted.iter().map(|id| key(id)).collect(),
+            within: BTreeMap::new(),
+            unverified: true,
+        };
+        chosen_record(&judged, &marked, true, cache.path(), &State::default())
+    };
+
+    for some in [&[][..], &["processes.run"], &["platform.wsl"]] {
+        let unread = installing(some).unwrap_err();
+        assert_eq!(unread.code, "warningUnread", "{some:?}");
+    }
+    let record = installing(&["processes.run", "platform.wsl"]).unwrap();
+    assert_eq!(
+        granted_ids(&record),
+        ["store.own", "processes.run", "platform.wsl"]
+    );
+}
+
+#[test]
+fn a_loose_package_installs_only_past_the_last_warning() {
+    let (_folder, judged) = judged_loose(&[perm("store.own", true)]);
+    let cache = tempfile::tempdir().unwrap();
+    let install = |unverified| {
+        let marked = Marked {
+            unverified,
+            ..Marked::default()
+        };
+        chosen_record(&judged, &marked, true, cache.path(), &State::default())
+    };
+
+    assert_eq!(install(false).unwrap_err().code, "unverified");
+    assert_eq!(granted_ids(&install(true).unwrap()), ["store.own"]);
 }
 
 #[test]
@@ -613,6 +688,7 @@ fn only_what_was_marked_is_granted_beside_the_required() {
     let taking = |id: &str| {
         let marked = Marked {
             taken: vec![key_of(id, &Reach::Everything)],
+            unverified: true,
             ..Marked::default()
         };
         chosen_record(&judged, &marked, true, cache.path(), &state)
@@ -669,6 +745,7 @@ fn a_pick_for_a_list_that_is_gone_refuses_the_install() {
 
     let marked = Marked {
         within,
+        unverified: true,
         ..Marked::default()
     };
 
@@ -847,6 +924,18 @@ fn a_doubted_plugin_is_read_again_unless_its_new_version_waits_for_an_answer() {
 
     std::fs::remove_file(&file).unwrap();
     assert_eq!(judged(&stale, true, false).unwrap_err().code, "gone");
+}
+
+#[test]
+fn a_row_tells_what_its_package_says_and_nothing_once_the_package_is_another() {
+    let (cache, file) = linked_cache();
+    let mut record: Installed = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+
+    let said = says_of(cache.path(), &record, "es").unwrap();
+    assert_eq!((&*said.description, &*said.author), ("A board.", "Ana"));
+
+    record.print = "another".to_owned();
+    assert_eq!(says_of(cache.path(), &record, "es"), None);
 }
 
 #[test]
@@ -1540,16 +1629,12 @@ fn a_zip_with_more_than_one_thing_at_its_top_or_its_manifest_further_down_is_no_
 }
 
 #[test]
-fn a_zip_with_a_listing_of_the_directory_is_loose_and_never_above_the_medium_ceiling() {
+fn a_zip_with_a_listing_of_the_directory_is_loose_and_never_changes_tisty() {
     let cache = tempfile::tempdir().unwrap();
     let (folder, _) = judged_listed(&[perm("store.own", true)]);
     let (_room, at) = zip_of(folder.path());
-    let (risky, _) = judged_listed(&[
-        perm("store.own", true),
-        r#"{"id":"network.fetch","required":true,"why":"It needs it.","hosts":["api.example.com"]}"#
-            .to_owned(),
-    ]);
-    let (_other, over) = zip_of(risky.path());
+    let changing = loose(&[perm("store.own", true), perm("docs.protect", true)]);
+    let (_other, over) = zip_of(changing.path());
 
     let (looked, _) = looked_at(&at, true, cache.path());
     let (refused, judged) = looked_at(&over, true, cache.path());
@@ -1874,7 +1959,7 @@ fn only_what_is_asked_and_off_turns_on_and_only_what_is_on_turns_off() {
 }
 
 #[test]
-fn a_critical_permission_turns_on_only_within_the_ceiling_and_once_its_warning_was_read() {
+fn a_critical_permission_turns_on_only_once_its_warning_was_read() {
     let (state, _, _) = world();
     let key = key_of("linked.read", &Reach::Everything);
     let switch = |provenance, read| {
@@ -1883,13 +1968,12 @@ fn a_critical_permission_turns_on_only_within_the_ceiling_and_once_its_warning_w
         switched(kept, &key, true, read, None, &state)
     };
 
-    for provenance in [Provenance::Loose, Provenance::Listed] {
-        assert_eq!(switch(provenance, true).unwrap_err().code, "notOffered");
+    for provenance in [Provenance::Loose, Provenance::Listed, Provenance::Reviewed] {
+        let unread = switch(provenance, false).unwrap_err();
+        assert_eq!(unread.code, "warningUnread");
+        let after = switch(provenance, true).unwrap();
+        assert_eq!(granted_ids(&after), ["linked.read"]);
     }
-    let unread = switch(Provenance::Reviewed, false).unwrap_err();
-    assert_eq!(unread.code, "warningUnread");
-    let after = switch(Provenance::Reviewed, true).unwrap();
-    assert_eq!(granted_ids(&after), ["linked.read"]);
 }
 
 #[test]

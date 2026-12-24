@@ -694,18 +694,15 @@ fn hooks_are_told_only_for_the_documents_named_and_never_without_a_file() {
 }
 
 #[test]
-fn the_seats_of_a_hook_are_told_only_with_platform_wsl_within_its_ceiling() {
+fn the_seats_of_a_hook_are_told_only_with_platform_wsl() {
     let named = named_files(&["a", "b"]);
     let with = hooks_told(all_hooks(), &wsl_told(), &named);
     assert_eq!(with.len(), 2);
     assert!(with.iter().all(|one| one.meter.seats.len() == 2));
 
-    let loose = holding(vec![grant("platform.wsl", Reach::Everything)]);
-    for record in [status(), loose] {
-        let without = hooks_told(all_hooks(), &record, &named);
-        assert_eq!(without.len(), 2);
-        assert!(without.iter().all(|one| one.meter.seats.is_empty()));
-    }
+    let without = hooks_told(all_hooks(), &status(), &named);
+    assert_eq!(without.len(), 2);
+    assert!(without.iter().all(|one| one.meter.seats.is_empty()));
 }
 
 #[test]

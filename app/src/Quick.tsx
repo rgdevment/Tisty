@@ -24,6 +24,7 @@ import {
   unkept,
   withUnkept,
 } from "./plugins/captures";
+import { type Official, seeWent, useAllWent } from "./plugins/went";
 import { said } from "./quadrants";
 import { type Refusal, saidPlainly } from "./refusal";
 import { useStored } from "./stored";
@@ -38,6 +39,12 @@ const invited = (): string => (winksNow() ? t("taskWink") : turnOf(every(), Math
 type Mode = OwnMode | ModeKey;
 
 const MODES: readonly OwnMode[] = ["task", "idea", "diary"];
+
+// The mode of an official the person turned off or removed goes with it.
+const NEEDS: Partial<Record<OwnMode, Official>> = { idea: "ideas", diary: "diary" };
+
+const ownModes = (went: readonly Official[]): readonly OwnMode[] =>
+  MODES.filter((one) => !went.some((official) => official === NEEDS[one]));
 
 const turned = (modes: readonly Mode[], was: Mode, back: boolean): Mode =>
   modes[(modes.indexOf(was) + (back ? modes.length - 1 : 1)) % modes.length] ?? "task";
@@ -72,8 +79,9 @@ export default function Quick() {
   const plugged = withUnkept(added, held);
   const stands = standing(added);
   const standIns = [...stands.values()];
+  const ours = ownModes(useAllWent());
   const modes: readonly Mode[] = [
-    ...MODES.map((one) => stands.get(one) ?? one),
+    ...ours.map((one) => stands.get(one) ?? one),
     ...plugged.map((one) => one.key).filter((key) => !standIns.includes(key)),
   ];
   const modesNow = useRef(modes);
@@ -96,6 +104,8 @@ export default function Quick() {
   const finished = useRef((_said: string) => {});
   const modeNow = useRef<Mode>("task");
   modeNow.current = mode;
+  const oursNow = useRef(ours);
+  oursNow.current = ours;
   const placeNow = useRef<Mode>("task");
   placeNow.current = place;
   roundNow.current = round;
@@ -128,8 +138,8 @@ export default function Quick() {
         })
         .catch((e) => setError(saidPlainly(e)))
         // After the language is known, so each mode is said in it. Without them, Tisty's own are still there.
-        .then(() => pluginCaptures())
-        .then((open) => setAdded(modesOf(open)))
+        .then(() => Promise.all([pluginCaptures(), seeWent()]))
+        .then(([open]) => setAdded(modesOf(open)))
         .catch(() => setAdded([]));
 
     const stop = window.onFocusChanged(({ payload: focused }) => {
@@ -157,11 +167,12 @@ export default function Quick() {
 
     const opened = onTold("door", ({ payload }) => {
       const asked: Mode = payload.door === "idea" ? "idea" : "task";
-      if (payload.again && placeNow.current === asked) {
+      const lands = asked === "idea" && !oursNow.current.includes(asked) ? "task" : asked;
+      if (payload.again && placeNow.current === lands) {
         away();
         return;
       }
-      setMode(asked);
+      setMode(lands);
       setWhere("unset");
       setKept(undefined);
       setError(null);
@@ -247,6 +258,7 @@ export default function Quick() {
           mode={mode}
           place={place}
           modes={modes}
+          ours={ours.length}
           plugged={plugged}
           gone={gone}
           keys={keys}
@@ -350,6 +362,7 @@ function Modes({
   mode,
   place,
   modes,
+  ours,
   plugged,
   gone,
   keys,
@@ -358,6 +371,7 @@ function Modes({
   mode: Mode;
   place: Mode;
   modes: readonly Mode[];
+  ours: number;
   plugged: readonly CaptureMode[];
   gone: (one?: CaptureMode) => boolean;
   keys: string | null;
@@ -370,7 +384,7 @@ function Modes({
     <div className="mb-2 flex items-center gap-1 px-1 text-[11.5px]">
       {modes.map((one, at) => {
         const added = plugged.find((mode) => mode.key === one);
-        const extra = at >= MODES.length;
+        const extra = at >= ours;
         const called = isPluginMode(one) ? (added?.title ?? "") : t(NAMED[one]);
         return (
           <button
@@ -380,7 +394,11 @@ function Modes({
             title={
               added && extra
                 ? `${added.name} · ${added.to}`
-                : t(modes.length > MODES.length ? "modeNext" : "modeSwitch")
+                : t(
+                    modes.length === MODES.length && ours === MODES.length
+                      ? "modeSwitch"
+                      : "modeNext",
+                  )
             }
             onClick={() => onSwitch(one)}
             className={`${extra ? "max-w-32 shrink truncate " : ""}${pill(one === mode)}`}

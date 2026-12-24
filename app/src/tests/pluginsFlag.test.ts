@@ -4,7 +4,8 @@ import { adopt } from "../locales";
 
 const loaded = async (plugins: boolean, community = plugins) => {
   vi.resetModules();
-  vi.doMock("../featureFlags", () => ({
+  vi.doMock("../featureFlags", async (real) => ({
+    ...(await real<typeof import("../featureFlags")>()),
     PICK_UP_AND_RELAY: false,
     PHONE_JOINING: false,
     PLUGINS: plugins,
@@ -46,7 +47,7 @@ describe("the plugins page behind its flag", () => {
 
     expect(shown("plugins")).toBe(false);
     expect(offered("pluginsCommunity")).toBe(false);
-    expect(offered("pluginsInstalled")).toBe(false);
+    expect(offered("pluginsOfficial")).toBe(false);
     expect(TABS).not.toContain("plugins");
     expect(GROUPS.flatMap((one) => one.pages)).not.toContain("plugins");
     expect(found("community").map((one) => one.id)).not.toContain("pluginsCommunity");
@@ -60,23 +61,22 @@ describe("the plugins page behind its flag", () => {
     expect(TABS).toContain("plugins");
     expect(GROUPS.find((one) => one.pages.includes("plugins"))?.label).toBe("tabData");
     expect(found("community").map((one) => one.id)).toContain("pluginsCommunity");
-    expect(found("install it from its folder").map((one) => one.id)).toContain("pluginsAdd");
+    expect(found("install it from its folder").map((one) => one.id)).toContain("pluginsCommunity");
   });
 
   it("keeps what is Tisty's own and leaves out adding others while community plugins are off", async () => {
     const { shown, found, offered } = await loaded(true, false);
 
     expect(shown("plugins")).toBe(true);
-    expect(offered("pluginsInstalled")).toBe(true);
+    expect(offered("pluginsOfficial")).toBe(true);
     expect(offered("pluginsCommunity")).toBe(false);
-    expect(offered("pluginsAdd")).toBe(false);
     expect(found("community").map((one) => one.id)).not.toContain("pluginsCommunity");
     expect(found("install it from its folder")).toEqual([]);
   });
 
   it("finds the card of the sheets only while a plugin opens one, as the page draws it", async () => {
     const { found, seeWays } = await loaded(true);
-    const ids = () => found("sheets").map((one) => one.id);
+    const ids = () => found("markdown").map((one) => one.id);
     expect(ids()).not.toContain("pluginSheets");
 
     await seeWays([scribe]);

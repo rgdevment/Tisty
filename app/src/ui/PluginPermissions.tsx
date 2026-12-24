@@ -4,6 +4,7 @@ import { t } from "../locales";
 import { allowing, canOf, mayLeave, mustPick, warningFor } from "../plugins/keeping";
 import Modal from "./Modal";
 import PluginAsked, { PluginMayLeave, PluginWarned } from "./PluginAsked";
+import PluginTerms from "./PluginTerms";
 import { Group, Knob, mild, strong } from "./Rows";
 
 export interface Pointed {
@@ -120,7 +121,12 @@ export function Allowing({ row, asked, places, onClose, onAllow }: AllowingProps
       </ul>
       {mayLeave([...row.granted, asked]) && <PluginMayLeave />}
       {warning && <PluginWarned warning={warning} read={read} onRead={setRead} />}
-      <div className="mt-5 flex justify-end gap-2">
+      <div className="mt-5 flex items-center justify-end gap-2">
+        {warning && (
+          <span className="min-w-0 flex-1">
+            <PluginTerms />
+          </span>
+        )}
         <button type="button" onClick={onClose} className={mild}>
           {t("cancel")}
         </button>

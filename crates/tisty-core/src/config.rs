@@ -462,6 +462,9 @@ pub struct Config {
     /// The person was shown the official plugins on this computer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plugins_met: Option<bool>,
+    /// The official plugins the person took out of the list in Settings. Only that list reads it: what keeps one off is its own mark.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plugins_hidden: Option<Vec<String>>,
     /// Which plugin draws the mermaid fences: the one the person chose, or the first that drew them here.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plugins_mermaid: Option<String>,
@@ -595,6 +598,7 @@ impl Config {
             quiet: None,
             plugins_community: None,
             plugins_met: None,
+            plugins_hidden: None,
             plugins_mermaid: None,
             plugins_directory: None,
             checked_at: None,
