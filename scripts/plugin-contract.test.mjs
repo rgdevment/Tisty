@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
-import { indexOf, numbersOf, pageOf, typeOf, typesOf } from "./plugin-contract.mjs";
+import { indexOf, numbersOf, pageOf, typeOf, typesOf, waitsOf } from "./plugin-contract.mjs";
 import { packageOf } from "./plugin-kit.mjs";
 
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
@@ -199,6 +199,18 @@ test("the package of the types carries them with the contract, at its version, a
   for (const one of ["main", "bin", "scripts", "dependencies", "private"]) assert.equal(manifest[one], undefined, one);
   assert.equal(files["index.d.ts"], types);
   assert.doesNotMatch(types, /^(?:export )?(?:const|let|function|class|enum) /m);
+});
+
+test("a plugin waits as long as it takes for what asks the person or writes, and for the rest a set time", async () => {
+  const code = waitsOf(contract).replaceAll(/: (?:Readonly<Record<string, readonly string\[\]>>|string|number \| null)(?= =|\))/g, "").replace(/\): number \| null =>/, ") =>");
+  const { patienceFor } = await import(`data:text/javascript,${encodeURIComponent(code)}`);
+  const called = contract.methods.filter((one) => !one["x-implemented-by"].includes("plugin"));
+  const endless = called.filter((one) => patienceFor(one.name) === null).map((one) => one.name);
+  assert.deepEqual(endless, called.filter((one) => !("timeoutMs" in one["x-tisty-limits"])).map((one) => one.name));
+  for (const one of ["agents.keep", "docs.addEntry", "store.set", "ui.save"]) assert.ok(endless.includes(one), one);
+  assert.equal(patienceFor("docs.get"), 35_000);
+  assert.equal(patienceFor("nobody.knows"), 35_000);
+  assert.doesNotMatch(code, /["'`]\w+\.\w+["'`]/);
 });
 
 test("each file of the types takes from the others only what it names", () => {

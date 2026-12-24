@@ -19,6 +19,7 @@
                     "group": [
                       "**",
                       "!tisty-api",
+                      "!tisty-api/patience",
                       "!./**",
                       "!../**",
                       "!react",
@@ -58,6 +59,7 @@
                     "group": [
                       "**",
                       "!tisty-api",
+                      "!tisty-api/patience",
                       "!./**",
                       "!../**",
                       "!graphology",
@@ -101,6 +103,7 @@
                     "group": [
                       "**",
                       "!tisty-api",
+                      "!tisty-api/patience",
                       "!./**",
                       "!../**",
                       "!@xyflow/react",
@@ -143,6 +146,7 @@
                     "group": [
                       "**",
                       "!tisty-api",
+                      "!tisty-api/patience",
                       "!./**",
                       "!../**",
                       "!react",
@@ -182,7 +186,7 @@
           "options": {
             "patterns": [
               {
-                "group": ["**", "!tisty-api", "!./**", "!../**"],
+                "group": ["**", "!tisty-api", "!tisty-api/patience", "!./**", "!../**"],
                 "message": "A plugin takes from Tisty only tisty-api, and its own files."
               },
               {

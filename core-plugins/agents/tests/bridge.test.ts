@@ -86,14 +86,18 @@ describe("the line of Agents to Tisty", () => {
     expect(await second).toBe("rows");
   });
 
-  it("gives up on a call after 10 seconds, and waits for a yes as long as it takes", async () => {
+  it("gives Tisty its turn and its time before giving up on a call, and waits for a yes as long as it takes", async () => {
     const port = await met();
     vi.useFakeTimers();
     const settled = vi.fn();
-    const lost = expect(bridge.call("agents.check", {})).rejects.toThrow("timeout");
+    const slow = vi.fn();
+    const reading = bridge.call("agents.check", {});
+    void reading.catch(slow);
+    const lost = expect(reading).rejects.toThrow("timeout");
     const yes = bridge.callForYes("agents.addLead", {});
     void yes.then(settled, settled);
-    await vi.advanceTimersByTimeAsync(9_999);
+    await vi.advanceTimersByTimeAsync(34_999);
+    expect(slow).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     await lost;
     await vi.advanceTimersByTimeAsync(3_600_000);

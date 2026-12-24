@@ -69,7 +69,7 @@ export function amissIn(name, manifest, lock, sources, uses = []) {
   const shared = uses.map((one) => one.slice(0, one.lastIndexOf("@")));
   for (const [file, code] of sources) {
     for (const from of importsIn(code)) {
-      if (from === OWN_API) continue;
+      if (bare(from) === OWN_API) continue;
       if (from.startsWith(".")) {
         const landed = posix.normalize(posix.join(posix.dirname(file), from));
         if (!landed.startsWith(`${name}/`)) said(`${file} imports ${from}, outside its own folder`);
