@@ -185,6 +185,7 @@ const CHANGES: &[(&str, u64)] = &[
 ];
 
 impl Described for LinkedPropose {
+    const MAY: &'static [&'static str] = &["docs.read"];
     const ASKS_THE_PERSON: bool = true;
     const TEXT: Text = Text {
         summary: "Asks the person to write documents into files outside Tisty, or to take away files the plugin wrote.",
@@ -241,7 +242,7 @@ impl Described for LinkedPropose {
 }
 
 impl Described for LinkedResolve {
-    const MAY: &'static [&'static str] = &["docs.write"];
+    const MAY: &'static [&'static str] = &["docs.read", "docs.write"];
     const ASKS_THE_PERSON: bool = true;
     const TEXT: Text = Text {
         summary: "Asks the person to settle files the plugin wrote that moved outside Tisty.",

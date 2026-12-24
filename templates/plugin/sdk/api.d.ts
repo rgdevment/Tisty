@@ -3409,14 +3409,15 @@ export interface TistyMethods {
    * be written stops no other. One alone that cannot be asked for is refused as a call, and ends as
    * done or declined. It is asked for as linked.ask is. A change the person said no to is not asked
    * for again, and after three noes in a row nothing is until Tisty opens again: both are answered
-   * as declined. Permission `linked.write` (critical). Since 1.0.
+   * as declined. Permission `linked.write` (critical). Part of it needs `docs.read` (minimal) too.
+   * Since 1.0.
    */
   "linked.propose": { args: LinkedProposeArgs; value: LinkedChanged };
   /**
    * Asks the person to settle files the plugin wrote that moved outside Tisty. They are asked for,
    * and end, as those of linked.propose. To write the document over the file again, propose it.
    * Leaving a file as it is, with neither, asks nothing. Permission `linked.resolve` (critical).
-   * Part of it needs `docs.write` (medium) too. Since 1.0.
+   * Part of it needs `docs.read` (minimal) and `docs.write` (medium) too. Since 1.0.
    */
   "linked.resolve": { args: LinkedResolveArgs; value: LinkedChanged };
   /**
