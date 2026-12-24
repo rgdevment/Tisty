@@ -1,7 +1,7 @@
 {
   "id": "agents",
   "name": "Agents",
-  "version": "0.4.4",
+  "version": "0.5.0",
   "api": "1.0.0",
   "description": "Rules, skills, hooks and memory for every assistant, kept in the AGENTS folder and written to each one's files only after you approve them.",
   "author": {
@@ -21,12 +21,6 @@
       "why": "Read the rules, skills and hooks kept in the AGENTS folder."
     },
     {
-      "id": "docs.write",
-      "required": true,
-      "root": "agents",
-      "why": "Bring into the AGENTS folder what an assistant's file says once you accept it."
-    },
-    {
       "id": "docs.locked",
       "required": false,
       "why": "Show your locked rules, skills and hooks too, without changing them."
@@ -44,12 +38,12 @@
     {
       "id": "agents.write",
       "required": true,
-      "why": "Make, copy and move rules and skills, and apply here what came from another computer."
+      "why": "Make, copy and move rules and skills, and write them to your assistants' files. It also takes a skill out of this computer: it deletes its unchanged copies, with a backup."
     },
     {
       "id": "agents.hooks",
       "required": true,
-      "why": "Register your hooks in your assistants, take them out and say how each one stands."
+      "why": "Register your hooks in your assistants' files and take them out. It also runs a hook on this computer when you try it, and deletes or puts back the entry you had written yourself."
     },
     {
       "id": "platform.wsl",
@@ -97,28 +91,6 @@
       "id": "mcp.guide",
       "required": true,
       "why": "Explain to assistants how the AGENTS folder works."
-    },
-    {
-      "id": "libraries.bundled",
-      "required": true,
-      "why": "Draw the card with React."
-    }
-  ],
-  "bundles": [
-    {
-      "name": "react",
-      "version": "19.3.1",
-      "license": "MIT"
-    },
-    {
-      "name": "react-dom",
-      "version": "19.3.1",
-      "license": "MIT"
-    },
-    {
-      "name": "scheduler",
-      "version": "0.28.0",
-      "license": "MIT"
     }
   ],
   "contributes": {

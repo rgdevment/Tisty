@@ -1,0 +1,51 @@
+/* What is amiss, and a file changed outside Tisty */
+
+.warning,
+.fronted,
+.trouble,
+.copying {
+  margin-top: 12px;
+  font-size: 12.5px;
+}
+
+.warning {
+  color: var(--tisty-hue-amber);
+}
+
+.warning .action {
+  margin-top: 8px;
+}
+
+.fronted {
+  color: var(--tisty-soft);
+}
+
+.trouble {
+  color: var(--tisty-urgent);
+}
+
+.copying .actions {
+  margin-top: 0;
+}
+
+.copying > p {
+  margin-top: 6px;
+  color: var(--tisty-soft);
+}
+
+#root > .unread {
+  padding: 8px 0;
+  color: var(--tisty-urgent);
+  font-size: 12.5px;
+}
+
+.trouble .action,
+#root > .unread .action {
+  margin-top: 8px;
+}
+
+#root > .unread.goes-on {
+  padding: 8px 14px;
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: var(--tisty-desk);
+}

@@ -1,0 +1,835 @@
+{
+  "api": "1.0.0",
+  "permissions": [
+    {
+      "id": "tasks.read",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
+      "id": "tasks.write",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
+      "id": "tasks.journal",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
+      "id": "docs.read",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
+      "id": "docs.private",
+      "class": "risky",
+      "not_yet": false
+    },
+    {
+      "id": "docs.write",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
+      "id": "blocks.write",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
+      "id": "docs.locked",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
+      "id": "links.read",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
+      "id": "events.hear",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
+      "id": "store.own",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
+      "id": "settings.own",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
+      "id": "libraries.bundled",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
+      "id": "ui.commands",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
+      "id": "ui.views",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
+      "id": "ui.bars",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
+      "id": "ui.blocks",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
+      "id": "ui.open",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
+      "id": "ui.sheets",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
+      "id": "ui.sheets-others",
+      "class": "risky",
+      "not_yet": false
+    },
+    {
+      "id": "ui.trees",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
+      "id": "ui.copy",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
+      "id": "ui.save",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
+      "id": "ui.cards",
+      "class": "minimal",
+      "not_yet": false
+    },
+    {
+      "id": "ui.capture",
+      "class": "risky",
+      "not_yet": false
+    },
+    {
+      "id": "notices.show",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
+      "id": "sync.read",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
+      "id": "sync.run",
+      "class": "risky",
+      "not_yet": false
+    },
+    {
+      "id": "sync.linked",
+      "class": "critical",
+      "not_yet": true
+    },
+    {
+      "id": "share.folio",
+      "class": "risky",
+      "not_yet": true
+    },
+    {
+      "id": "share.provider",
+      "class": "risky",
+      "not_yet": false
+    },
+    {
+      "id": "network.fetch",
+      "class": "risky",
+      "not_yet": false
+    },
+    {
+      "id": "mcp.guide",
+      "class": "risky",
+      "not_yet": false
+    },
+    {
+      "id": "mcp.tools",
+      "class": "risky",
+      "not_yet": true
+    },
+    {
+      "id": "mcp.guard",
+      "class": "critical",
+      "not_yet": true
+    },
+    {
+      "id": "linked.status",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
+      "id": "linked.read",
+      "class": "critical",
+      "not_yet": false
+    },
+    {
+      "id": "linked.write",
+      "class": "critical",
+      "not_yet": false
+    },
+    {
+      "id": "linked.resolve",
+      "class": "critical",
+      "not_yet": false
+    },
+    {
+      "id": "agents.read",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
+      "id": "agents.resolve",
+      "class": "critical",
+      "not_yet": false
+    },
+    {
+      "id": "agents.write",
+      "class": "critical",
+      "not_yet": false
+    },
+    {
+      "id": "agents.hooks",
+      "class": "critical",
+      "not_yet": false
+    },
+    {
+      "id": "agents.import",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
+      "id": "agents.sessions",
+      "class": "medium",
+      "not_yet": false
+    },
+    {
+      "id": "processes.run",
+      "class": "critical",
+      "not_yet": false
+    },
+    {
+      "id": "platform.wsl",
+      "class": "critical",
+      "not_yet": false
+    },
+    {
+      "id": "editor.inside",
+      "class": "critical",
+      "not_yet": true
+    },
+    {
+      "id": "settings.tisty",
+      "class": "critical",
+      "not_yet": true
+    },
+    {
+      "id": "docs.protect",
+      "class": "critical",
+      "not_yet": true
+    }
+  ],
+  "methods": {
+    "agents.addLead": [
+      "agents.write"
+    ],
+    "agents.check": [
+      "agents.read"
+    ],
+    "agents.copyRule": [
+      "agents.write"
+    ],
+    "agents.createHook": [
+      "agents.hooks"
+    ],
+    "agents.createRule": [
+      "agents.write"
+    ],
+    "agents.createSkill": [
+      "agents.write"
+    ],
+    "agents.get": [
+      "agents.read"
+    ],
+    "agents.getCopy": [
+      "agents.resolve"
+    ],
+    "agents.getDiff": [
+      "agents.resolve"
+    ],
+    "agents.getHook": [
+      "agents.hooks"
+    ],
+    "agents.getMeters": [
+      "agents.read"
+    ],
+    "agents.getReaders": [
+      "agents.read"
+    ],
+    "agents.getWaiting": [
+      "agents.read"
+    ],
+    "agents.keep": [
+      "agents.resolve"
+    ],
+    "agents.list": [
+      "agents.read"
+    ],
+    "agents.listHooks": [
+      "agents.hooks"
+    ],
+    "agents.listSessions": [
+      "agents.sessions"
+    ],
+    "agents.moveSkill": [
+      "agents.write"
+    ],
+    "agents.openImport": [
+      "agents.import"
+    ],
+    "agents.planSkill": [
+      "agents.read"
+    ],
+    "agents.runHook": [
+      "agents.hooks"
+    ],
+    "agents.setHere": [
+      "agents.write"
+    ],
+    "agents.setHook": [
+      "agents.hooks"
+    ],
+    "agents.setHookEntry": [
+      "agents.hooks"
+    ],
+    "block.get": [
+      "ui.blocks"
+    ],
+    "block.hold": [
+      "ui.blocks"
+    ],
+    "block.open": [
+      "ui.blocks"
+    ],
+    "block.propose": [
+      "ui.blocks"
+    ],
+    "block.resize": [
+      "ui.blocks"
+    ],
+    "block.setDrawing": [
+      "ui.blocks"
+    ],
+    "block.update": [
+      "blocks.write"
+    ],
+    "card.copyPath": [
+      "ui.cards"
+    ],
+    "card.openMenu": [
+      "ui.cards"
+    ],
+    "card.resize": [
+      "ui.cards"
+    ],
+    "docs.addEntry": [
+      "docs.write"
+    ],
+    "docs.append": [
+      "docs.write"
+    ],
+    "docs.create": [
+      "docs.write"
+    ],
+    "docs.get": [
+      "docs.read"
+    ],
+    "docs.list": [
+      "docs.read"
+    ],
+    "docs.listBlocks": [
+      "docs.read"
+    ],
+    "docs.listFolders": [
+      "docs.read"
+    ],
+    "docs.moveEntry": [
+      "docs.write"
+    ],
+    "docs.search": [
+      "docs.read"
+    ],
+    "docs.unflag": [
+      "docs.write"
+    ],
+    "docs.update": [
+      "docs.write"
+    ],
+    "linked.ask": [
+      "linked.status",
+      "linked.read",
+      "linked.write",
+      "linked.resolve"
+    ],
+    "linked.check": [
+      "linked.status",
+      "linked.read",
+      "linked.write",
+      "linked.resolve"
+    ],
+    "linked.get": [
+      "linked.read"
+    ],
+    "linked.list": [
+      "linked.read"
+    ],
+    "linked.propose": [
+      "linked.write"
+    ],
+    "linked.resolve": [
+      "linked.resolve"
+    ],
+    "links.getCard": [
+      "links.read"
+    ],
+    "links.getFile": [
+      "links.read"
+    ],
+    "links.getNetwork": [
+      "links.read"
+    ],
+    "links.getPreview": [
+      "links.read"
+    ],
+    "network.fetch": [
+      "network.fetch"
+    ],
+    "notices.show": [
+      "notices.show"
+    ],
+    "permissions.ask": [],
+    "permissions.check": [],
+    "platform.listWsl": [
+      "platform.wsl"
+    ],
+    "processes.run": [
+      "processes.run"
+    ],
+    "settings.get": [
+      "settings.own"
+    ],
+    "sheet.hold": [
+      "ui.sheets",
+      "ui.sheets-others"
+    ],
+    "sheet.resize": [
+      "ui.sheets",
+      "ui.sheets-others"
+    ],
+    "store.delete": [
+      "store.own"
+    ],
+    "store.get": [
+      "store.own"
+    ],
+    "store.list": [
+      "store.own"
+    ],
+    "store.set": [
+      "store.own"
+    ],
+    "sync.check": [
+      "sync.read"
+    ],
+    "sync.run": [
+      "sync.run"
+    ],
+    "tasks.addNote": [
+      "tasks.write"
+    ],
+    "tasks.create": [
+      "tasks.write"
+    ],
+    "tasks.get": [
+      "tasks.read"
+    ],
+    "tasks.list": [
+      "tasks.read"
+    ],
+    "tasks.listLists": [
+      "tasks.read"
+    ],
+    "tasks.listNotes": [
+      "tasks.journal"
+    ],
+    "tasks.listRecords": [
+      "tasks.journal"
+    ],
+    "tasks.search": [
+      "tasks.read"
+    ],
+    "tasks.update": [
+      "tasks.write"
+    ],
+    "tasks.updateSteps": [
+      "tasks.write"
+    ],
+    "tree.show": [
+      "ui.trees"
+    ],
+    "ui.copy": [
+      "ui.copy"
+    ],
+    "ui.leave": [
+      "ui.views"
+    ],
+    "ui.open": [
+      "ui.open"
+    ],
+    "ui.save": [
+      "ui.save"
+    ],
+    "ui.setItems": [
+      "ui.bars",
+      "ui.views"
+    ]
+  },
+  "also": {
+    "agents.listSessions": [
+      "tasks.read"
+    ],
+    "card.copyPath": [
+      "ui.copy"
+    ],
+    "docs.listBlocks": [
+      "ui.blocks"
+    ],
+    "tasks.listNotes": [
+      "tasks.read"
+    ],
+    "tasks.listRecords": [
+      "tasks.read"
+    ]
+  },
+  "may": {
+    "agents.addLead": [
+      "docs.read"
+    ],
+    "agents.copyRule": [
+      "docs.read"
+    ],
+    "agents.createHook": [
+      "docs.read"
+    ],
+    "agents.createRule": [
+      "docs.read"
+    ],
+    "agents.createSkill": [
+      "docs.read"
+    ],
+    "agents.get": [
+      "docs.read"
+    ],
+    "agents.getCopy": [
+      "docs.read",
+      "docs.locked"
+    ],
+    "agents.getDiff": [
+      "docs.read",
+      "docs.locked"
+    ],
+    "agents.getHook": [
+      "platform.wsl",
+      "docs.read"
+    ],
+    "agents.getMeters": [
+      "platform.wsl",
+      "docs.read"
+    ],
+    "agents.getReaders": [
+      "docs.read"
+    ],
+    "agents.keep": [
+      "docs.read"
+    ],
+    "agents.list": [
+      "docs.read"
+    ],
+    "agents.listHooks": [
+      "docs.read"
+    ],
+    "agents.moveSkill": [
+      "docs.read"
+    ],
+    "agents.runHook": [
+      "platform.wsl",
+      "docs.read"
+    ],
+    "agents.setHere": [
+      "docs.read"
+    ],
+    "agents.setHook": [
+      "platform.wsl",
+      "docs.read"
+    ],
+    "agents.setHookEntry": [
+      "docs.read"
+    ],
+    "docs.get": [
+      "docs.locked"
+    ],
+    "docs.list": [
+      "docs.locked"
+    ],
+    "docs.listBlocks": [
+      "docs.locked"
+    ],
+    "docs.moveEntry": [
+      "tasks.write"
+    ],
+    "docs.search": [
+      "docs.locked"
+    ],
+    "linked.resolve": [
+      "docs.write"
+    ],
+    "notices.show": [
+      "ui.open",
+      "ui.views"
+    ],
+    "tasks.get": [
+      "docs.read"
+    ],
+    "tasks.search": [
+      "docs.read"
+    ],
+    "ui.setItems": [
+      "ui.blocks",
+      "ui.commands"
+    ]
+  },
+  "deprecated": {
+    "calls": {},
+    "permissions": {}
+  },
+  "refusals": {
+    "absent": 15,
+    "agents-off": 5,
+    "barred": 14,
+    "behind": 13,
+    "busy": 2,
+    "changed": 11,
+    "denied": 1,
+    "failed": -32603,
+    "full": 6,
+    "invalid": -32602,
+    "locked": 12,
+    "malformed": -32600,
+    "missing": 8,
+    "not-running": 16,
+    "stopped": 4,
+    "timeout": 3,
+    "too-big": 9,
+    "unapproved": 7,
+    "unfit": 10,
+    "unknown": -32601,
+    "unreadable": -32700
+  },
+  "licenses": [
+    "MIT",
+    "ISC",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "Apache-2.0",
+    "MPL-2.0",
+    "LGPL-3.0",
+    "GPL-3.0",
+    "AGPL-3.0",
+    "LGPL-3.0-only",
+    "LGPL-3.0-or-later",
+    "GPL-3.0-only",
+    "GPL-3.0-or-later",
+    "AGPL-3.0-only",
+    "AGPL-3.0-or-later"
+  ],
+  "reserved": [
+    "tisty",
+    "agents",
+    "brainsty",
+    "diary",
+    "ideas",
+    "diagrams"
+  ],
+  "languages": [
+    "arduino",
+    "atom",
+    "bash",
+    "c",
+    "c#",
+    "c++",
+    "cc",
+    "cjs",
+    "console",
+    "cpp",
+    "cs",
+    "csharp",
+    "css",
+    "cts",
+    "cxx",
+    "diff",
+    "gemspec",
+    "go",
+    "golang",
+    "gql",
+    "graphql",
+    "gyp",
+    "h",
+    "h++",
+    "hh",
+    "hpp",
+    "html",
+    "hxx",
+    "ini",
+    "ino",
+    "ipython",
+    "irb",
+    "java",
+    "javascript",
+    "js",
+    "json",
+    "json5",
+    "jsonc",
+    "jsp",
+    "jsx",
+    "kotlin",
+    "kt",
+    "kts",
+    "less",
+    "lua",
+    "mak",
+    "make",
+    "makefile",
+    "markdown",
+    "md",
+    "mjs",
+    "mk",
+    "mkd",
+    "mkdown",
+    "mm",
+    "mts",
+    "obj-c",
+    "obj-c++",
+    "objc",
+    "objective-c++",
+    "objectivec",
+    "patch",
+    "perl",
+    "php",
+    "php-template",
+    "pl",
+    "plaintext",
+    "plist",
+    "pluto",
+    "pm",
+    "podspec",
+    "py",
+    "pycon",
+    "python",
+    "python-repl",
+    "r",
+    "rb",
+    "rs",
+    "rss",
+    "ruby",
+    "rust",
+    "scss",
+    "sh",
+    "shell",
+    "shellsession",
+    "sql",
+    "svg",
+    "swift",
+    "text",
+    "thor",
+    "toml",
+    "ts",
+    "tsx",
+    "txt",
+    "typescript",
+    "vb",
+    "vbnet",
+    "wasm",
+    "wsf",
+    "xhtml",
+    "xjb",
+    "xml",
+    "xsd",
+    "xsl",
+    "yaml",
+    "yml",
+    "zsh"
+  ],
+  "limits": {
+    "packed_bytes": 2097152,
+    "total_bytes": 134217728,
+    "file_bytes": 33554432,
+    "files": 2000,
+    "creates": 3,
+    "starts": 12,
+    "start_bytes": 16384,
+    "tree_rows": 500,
+    "tree_levels": 5,
+    "tree_bytes": 65536,
+    "tree_calls_a_second": 4
+  },
+  "headers": {
+    "Access-Control-Allow-Origin": "*",
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "default-src 'none'; script-src {own} 'wasm-unsafe-eval'; worker-src blob:; style-src {own} 'unsafe-inline'; img-src {own} data: blob:; font-src {own}; media-src {own} blob:; connect-src {own}; frame-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; webrtc 'block'; sandbox allow-scripts",
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff"
+  },
+  "kinds": {
+    "": "application/octet-stream",
+    "css": "text/css; charset=utf-8",
+    "gif": "image/gif",
+    "html": "text/html; charset=utf-8",
+    "jpeg": "image/jpeg",
+    "jpg": "image/jpeg",
+    "js": "text/javascript; charset=utf-8",
+    "json": "application/json",
+    "md": "text/plain; charset=utf-8",
+    "mjs": "text/javascript; charset=utf-8",
+    "png": "image/png",
+    "svg": "image/svg+xml",
+    "ttf": "font/ttf",
+    "txt": "text/plain; charset=utf-8",
+    "wasm": "application/wasm",
+    "webp": "image/webp",
+    "woff": "font/woff",
+    "woff2": "font/woff2"
+  }
+}

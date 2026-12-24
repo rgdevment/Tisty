@@ -1,41 +1,36 @@
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import react from "@vitejs/plugin-react";
-import tailwindcss from "@tailwindcss/vite";
 import { build } from "vite";
 
-const here = dirname(fileURLToPath(import.meta.url));
+const here = longNamed(dirname(fileURLToPath(import.meta.url)));
 const out = join(here, "package");
 
-const CARRIED = [
-  "manifest.json",
-  "guide.md",
-  "guide.en.md",
-  "guide.fr.md",
-  "LICENSE",
-  "README.md",
-  "locales/es.json",
-  "locales/en.json",
-  "locales/fr.json",
-];
+function longNamed(path) {
+  try {
+    const real = realpathSync.native(path);
+    return real.startsWith("\\\\") ? path : real;
+  } catch {
+    return path;
+  }
+}
 
-rmSync(out, { recursive: true, force: true });
+const pages = readdirSync(join(here, "src")).filter((name) => name.endsWith(".html"));
+
 await build({
   root: join(here, "src"),
   base: "./",
-  logLevel: "warn",
   configFile: false,
-  plugins: [react(), tailwindcss()],
+  logLevel: "warn",
   build: {
     outDir: out,
     emptyOutDir: true,
     target: "es2022",
     modulePreload: false,
     assetsInlineLimit: 0,
-    sourcemap: false,
+    sourcemap: process.env.TISTY_MAPS ? "hidden" : false,
     rolldownOptions: {
-      input: { index: join(here, "src/index.html"), card: join(here, "src/card.html") },
+      input: pages.map((name) => join(here, "src", name)),
       output: {
         entryFileNames: "[name].js",
         chunkFileNames: "[name].js",
@@ -44,22 +39,29 @@ await build({
     },
   },
 });
-for (const name of CARRIED) {
+
+const carried = [
+  "manifest.json",
+  "LICENSE",
+  "README.md",
+  ...readdirSync(here).filter((name) => /^guide(\.[a-z]+)?\.md$/.test(name)),
+  ...readdirSync(join(here, "locales")).map((name) => `locales/${name}`),
+];
+for (const name of carried) {
   mkdirSync(dirname(join(out, name)), { recursive: true });
   copyFileSync(join(here, name), join(out, name));
 }
 
-// The minified pages drop the packages' licence headers, so their notices travel beside them.
 const lock = JSON.parse(readFileSync(join(here, "package-lock.json"), "utf8"));
 const notices = Object.entries(lock.packages)
   .filter(([path, one]) => path && !one.dev && !one.link)
-  .map(([path, one]) => ({ path, name: path.replace(/^.*node_modules\//, ""), version: one.version }))
-  .sort((one, other) => (one.name < other.name ? -1 : 1))
-  .map(({ path, name, version }) => {
-    const licence = readdirSync(join(here, path)).find((file) => /^(licen[cs]e|copying)/i.test(file));
-    if (!licence) throw new Error(`${name} ships no licence file to carry`);
-    const text = readFileSync(join(here, path, licence), "utf8").replace(/\r\n/g, "\n").trim();
-    return `${name} ${version}\n\n${text}\n`;
+  .map(([path, { version }]) => {
+    const licence = readdirSync(join(here, path)).find((name) => /^(licen[cs]e|copying)/i.test(name));
+    if (!licence) throw new Error(`${path} ships no licence file to carry`);
+    return `${path.replace(/^.*node_modules\//, "")} ${version}\n\n${readFileSync(join(here, path, licence), "utf8").trim()}\n`;
   });
-const copied = readFileSync(join(here, "icons-notice.txt"), "utf8").replace(/\r\n/g, "\n");
-writeFileSync(join(out, "NOTICES.txt"), [...notices, copied].join("\n---\n\n"));
+// The icons are drawn in the code, so their notice is carried by hand.
+notices.push(readFileSync(join(here, "icons-notice.txt"), "utf8").replace(/\r\n/g, "\n"));
+writeFileSync(join(out, "NOTICES.txt"), notices.join("\n---\n\n"));
+
+if (!existsSync(join(out, "index.html"))) throw new Error("src/index.html is the page that hears the commands");
