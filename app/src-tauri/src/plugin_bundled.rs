@@ -383,6 +383,7 @@ pub fn named(resources: &Path, record: &Installed, tongue: &str) -> String {
 }
 
 // The person asked for it back: the mark goes, and the installer's copy is laid down with only what it requires.
+// It comes back turned off, and is marked so first: Agents, on for an instant, could write in the files of an agent.
 pub fn restored(resources: &Path, cache: &Path, id: &str) -> Result<Settled, String> {
     let _alone = alone();
     if !OFFICIALS.contains(&id) {
@@ -390,6 +391,9 @@ pub fn restored(resources: &Path, cache: &Path, id: &str) -> Result<Settled, Str
     }
     if !resources.join(CARRIED).join(id).is_dir() {
         return Err("the installer carries no copy to lay down".to_owned());
+    }
+    if is_removed(cache, id) {
+        crate::plugin_health::marked_off(cache, id).map_err(|why| why.to_string())?;
     }
     unmark_removed(cache, id).map_err(|why| why.to_string())?;
     let settled = laid_down(&resources.join(CARRIED), cache, id, PRINTS, true)

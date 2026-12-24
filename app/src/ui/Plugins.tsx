@@ -154,11 +154,11 @@ export default function Plugins({ tell, fail }: Props) {
           fill(row.turnedOff ? "pluginHid" : "pluginHidOff", row.name),
         )
       : void remove(row);
-  // Shown again, it is off until the person turns it on, also one removed before hiding was there.
+  // Either way it comes back off, until the person turns it on.
   const show = (one: Row | Away) =>
     doing(
       "plugins",
-      "hidden" in one ? pluginHide(one.id, false) : pluginRestore(one.id).then(() => stop(one.id)),
+      "hidden" in one ? pluginHide(one.id, false) : pluginRestore(one.id).then(reopened),
       fill("pluginShown", one.name),
     );
 

@@ -84,6 +84,7 @@ fn what_the_person_turned_off_stays_off_when_the_copy_is_repaired_or_brought_bac
             std::fs::remove_file(record(cache)).unwrap();
             std::fs::remove_dir_all(package(cache)).unwrap();
             restored(&resources, cache, "brain").unwrap();
+            crate::plugin_health::cleared(cache, "brain").unwrap();
         },
     ];
 
@@ -508,7 +509,7 @@ fn marking_an_official_removed_keeps_it_from_coming_back_at_the_next_settle() {
 }
 
 #[test]
-fn restoring_a_removed_official_installs_it_and_clears_the_mark() {
+fn restoring_a_removed_official_installs_it_turned_off_and_clears_the_mark() {
     let cache = tempfile::tempdir().unwrap();
     let resources = resources_with(carried());
     mark_removed(cache.path(), "brain").unwrap();
@@ -517,6 +518,10 @@ fn restoring_a_removed_official_installs_it_and_clears_the_mark() {
 
     assert!(matches!(settled, Settled::Installed(_)), "{settled:?}");
     assert!(!cache.path().join(REMOVED).join("brain").exists());
+    assert!(tisty_plugin::approved::is_turned_off(cache.path(), "brain"));
+    assert!(listed(cache.path()).is_empty());
+
+    crate::plugin_health::cleared(cache.path(), "brain").unwrap();
     assert_eq!(listed(cache.path()).len(), 1);
     assert_eq!(
         settle_one(&resources.join(CARRIED), cache.path(), "brain", PRINTS).unwrap(),

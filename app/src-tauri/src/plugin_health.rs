@@ -193,6 +193,12 @@ pub fn plugin_failed(
     Ok(now.said())
 }
 
+pub fn marked_off(cache: &Path, id: &str) -> std::io::Result<()> {
+    let mark = off_mark(cache, id).ok_or(ErrorKind::InvalidInput)?;
+    std::fs::create_dir_all(cache.join(TURNED_OFF))?;
+    std::fs::write(mark, b"")
+}
+
 /// The person turns one off: it leaves the bridge and the frames now, and no start opens it until it is turned on.
 pub fn turned_off(
     cache: &Path,
@@ -200,9 +206,7 @@ pub fn turned_off(
     live: Option<&Live>,
     id: &str,
 ) -> std::io::Result<()> {
-    let mark = off_mark(cache, id).ok_or(ErrorKind::InvalidInput)?;
-    std::fs::create_dir_all(cache.join(TURNED_OFF))?;
-    std::fs::write(mark, b"")?;
+    marked_off(cache, id)?;
     approved.close(id);
     if let Some(live) = live {
         live.close(id);
