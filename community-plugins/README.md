@@ -99,6 +99,8 @@ What it holds to:
   it, and never its name, which another account can take later. A new folder is
   named after the account, and from then on takes a new plugin only from a number
   it already has.
+- The address in `repository` is the one GitHub gives to `repositoryId`, and a
+  result counts only for the repository and the account it was made for.
 - An id Tisty keeps for its own plugins, as `agents` or any that starts with
   `tisty-`, goes in only from a repository of Tisty's account, by its number.
 - What Tisty's account proposes under one of those ids waits here for no other
@@ -106,8 +108,12 @@ What it holds to:
 - The class of each permission is the one of `templates/plugin/sdk/rules.json`
   on `main`, or the one `tisty-plugins` found when that is higher.
 - The moderators are those of `moderators.json` in `tisty-plugins`, by the number
-  of their account. Nobody approves their own, and with the list out of reach
-  nothing goes in.
+  of their account. Nobody approves their own.
+- A version that `withdrawn.json` of `tisty-plugins` names never goes in.
+- With either list out of reach nothing goes in, and the round ends in red. One
+  pull request that cannot be read is told in its log, and turns nothing red.
+- The oldest go first, and of each author at most five plugins and thirty pull
+  requests a round, so nobody spends the calls to GitHub of all.
 - What passed by older rules than the ones `tisty-plugins` has today waits to be
   checked again.
 - What `main` has of that plugin has to be what the pull request started from, so
@@ -116,5 +122,6 @@ What it holds to:
   before it signs it: one that went in and cannot be signed would be stuck. The
   approval of Tisty's own plugins is the one thing asked for there and not here.
 - GitHub decides on its own required checks, and starts no run on `main` for what
-  this merges.
+  this merges. A release takes the CI of the last commit that touched anything
+  else.
 - Every folder here is taken as a plugin, so an example goes in the tests.

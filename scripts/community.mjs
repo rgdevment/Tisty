@@ -15,6 +15,9 @@ const CONTEXT = "Community plugin";
 const LONGEST_SAID = 140;
 const HEAVIEST = 256 << 10;
 const LONGEST_CALL_MS = 60_000;
+// Of one account in one round, so nobody spends the calls GitHub gives to all.
+const MOST_READ = 30;
+const MOST_PROPOSED = 5;
 
 const PROPOSED = /^community-plugins\/([a-z0-9-]{1,39})\/([a-z][a-z0-9-]{1,38}[a-z0-9])\/(?:manifest|source)\.json$/;
 // Windows makes no folder by these names, and Tisty's repository could not be cloned there.
@@ -78,15 +81,18 @@ export function amiss({ id, entries, manifest, source }, rules) {
   return wrong;
 }
 
+const addressed = (repository) => repository.slice("https://github.com/".length).replace(/\/$/, "").replace(/\.git$/i, "").toLowerCase();
+
 /// Whether it is in the folder of its author. The number of the account says who that is, since a name can change hands.
-export function misplaced({ account, id, accountId, isNew, owner, elsewhere, neighbours }) {
+export function misplaced({ account, id, accountId, repository, isNew, home, elsewhere, neighbours }) {
   if (elsewhere) return `that id is in ${FOLDER}/${elsewhere}/ already: change it there, or choose another`;
   if (DEVICE.test(account) || DEVICE.test(id)) return "Windows takes no folder with that name";
-  if (!owner) return "the repositoryId in source.json is not the number of a public repository";
-  if (owner.id !== accountId) return "the accountId in source.json is not the number of the account that owns the repository";
+  if (!home) return "the repositoryId in source.json is not the number of a public repository";
+  if (home.owner.id !== accountId) return "the accountId in source.json is not the number of the account that owns the repository";
+  if (home.full_name.toLowerCase() !== addressed(repository)) return "the repository in manifest.json is not the one source.json gives the number of";
   if (!isNew) return null;
   if (neighbours.length > 0) return neighbours.includes(accountId) ? null : "that folder is of another account: open an issue, and a person looks at it";
-  const own = owner.login.toLowerCase();
+  const own = home.owner.login.toLowerCase();
   return own === account ? null : `it goes in ${FOLDER}/${own}/, by the name of the account that owns the repository`;
 }
 
@@ -140,20 +146,31 @@ export function whyAPerson({ now, before, ours, result, author, official }) {
   return null;
 }
 
-export function decided({ now, before, ours, print, result, today, moderators, reviews, author, head, checks, official }) {
+const isWithdrawn = ({ id, version }, withdrawn) => withdrawn.some((one) => one.id === id && ["*", version].some((it) => one.versions.includes(it)));
+
+const isAbout = (result, { print, now: { manifest, source } }) =>
+  result.v === 1 &&
+  result.id === manifest.id &&
+  result.version === manifest.version &&
+  result.manifest === print &&
+  ["commit", "repositoryId", "accountId"].every((one) => result[one] === source[one]);
+
+export function decided({ now, before, ours, print, result, today, withdrawn, moderators, reviews, author, head, checks, official }) {
   if (before && compared(now.manifest.version, before.manifest.version) <= 0) return stop("its version has to be higher than the one Tisty already has");
   if (!result) return wait("it is being built and checked");
-  const same = result.v === 1 && result.id === now.manifest.id && result.version === now.manifest.version && result.manifest === print && result.commit === now.source.commit;
-  if (!same) return wait("its result is not about this version");
+  if (!isAbout(result, { print, now })) return wait("its result is not about this version");
   if (!today || result.tisty !== today) return wait("it is being checked again by the rules of today");
   if (result.verdict === "failed") return stop("it did not pass: the details say why");
   if (result.verdict !== "passed" || !RISKS.includes(result.class) || !KNOWN_OWNERS.includes(result.owner)) return wait("a check did not answer, and it is tried again");
+  if (!withdrawn) return wait("the list of what was withdrawn could not be read");
+  if (isWithdrawn(now.manifest, withdrawn)) return stop("that version was withdrawn: a change needs a new one");
   if (!moderators) return wait("the list of moderators could not be read");
   const { refused, approved } = reviewed(reviews(), moderators, { author, head });
   if (refused) return stop("a moderator asked for changes");
   const why = whyAPerson({ now, before, ours, result, author, official });
   if (why && !approved) return wait(`a moderator has to approve its last commit: ${why}`);
   const going = checks();
+  if (going === "elsewhere") return stop("it has to go into main");
   if (going === "dirty") return stop("it conflicts with main: bring main into it");
   if (going === "unknown") return wait("it passed, and GitHub has yet to say whether it can go in");
   if (!READY.has(going)) return wait("it passed, and the checks of this pull request have yet to");
@@ -205,15 +222,15 @@ function standing(hub) {
 
 const elsewhereIn = (plugins, { account, id }) => plugins.find(([where, one]) => one === id && where !== account)?.[0];
 
-function whereabouts(hub, { account, id }, { plugins, inside }, { isNew, source: { repositoryId, accountId } }) {
+function whereabouts(hub, { account, id }, { plugins, inside }, { isNew, now: { manifest: { repository }, source: { repositoryId, accountId } } }) {
   const elsewhere = elsewhereIn(plugins, { account, id });
-  const owner = elsewhere ? null : hub.get(`repositories/${repositoryId}`, { missing: null })?.owner;
+  const home = elsewhere ? null : hub.get(`repositories/${repositoryId}`, { missing: null });
   const beside = isNew && !elsewhere ? plugins.filter(([where]) => where === account) : [];
   const neighbours = beside.map((one) => {
     const [, source] = bothOf(hub, inside(one.join("/")));
     return parsed(source.toString("utf8"))?.accountId;
   });
-  return misplaced({ account, id, accountId, isNew, owner, elsewhere, neighbours });
+  return misplaced({ account, id, accountId, repository, isNew, home, elsewhere, neighbours });
 }
 
 function read(hub, head, main, rules) {
@@ -232,7 +249,7 @@ function read(hub, head, main, rules) {
   const [was, from] = bothOf(hub, there).map((one) => parsed(one.toString("utf8")));
   if (there.length > 0 && !(was && from)) return { id, answer: wait("what main has of it could not be read, and a person looks at it") };
   const now = { manifest: JSON.parse(manifest), source: JSON.parse(source) };
-  const why = whereabouts(hub, proposed, main, { isNew: there.length === 0, source: now.source });
+  const why = whereabouts(hub, proposed, main, { isNew: there.length === 0, now });
   if (why) return { id, answer: stop(why) };
   return {
     account,
@@ -244,8 +261,8 @@ function read(hub, head, main, rules) {
   };
 }
 
-function theirs(hub, { id, print, now }) {
-  const said = hub.get(`repos/${TECHNICAL}/contents/${id}/${print}-${now.source.commit}.json?ref=results`, { raw: true, missing: null });
+function theirs(hub, { id, print, now: { source: { commit, repositoryId, accountId } } }) {
+  const said = hub.get(`repos/${TECHNICAL}/contents/${id}/${print}-${commit}-${repositoryId}-${accountId}.json?ref=results`, { raw: true, missing: null });
   return said === null ? null : parsed(said);
 }
 
@@ -254,13 +271,25 @@ function rulesOfToday(hub) {
   return COMMIT.test(said) ? said : null;
 }
 
-function whoModerates(hub) {
+function listOf(hub, name, holds) {
   try {
-    const ids = JSON.parse(hub.get(`repos/${TECHNICAL}/contents/moderators.json?ref=main`, { raw: true })).map((one) => one.id);
-    return ids.length > 0 && ids.every(Number.isSafeInteger) ? ids : null;
+    const said = JSON.parse(hub.get(`repos/${TECHNICAL}/contents/${name}?ref=main`, { raw: true }));
+    return Array.isArray(said) && said.every(holds) ? said : null;
   } catch {
     return null;
   }
+}
+
+function whoModerates(hub) {
+  const said = listOf(hub, "moderators.json", (one) => Number.isSafeInteger(one?.id));
+  return said?.length > 0 ? said.map((one) => one.id) : null;
+}
+
+const whatWasWithdrawn = (hub) => listOf(hub, "withdrawn.json", (one) => typeof one?.id === "string" && Array.isArray(one.versions) && one.versions.every((it) => typeof it === "string"));
+
+function goingInto(hub, number) {
+  const { base, mergeable_state: state } = hub.get(tisty(`pulls/${number}`));
+  return base.ref === "main" ? state : "elsewhere";
 }
 
 function told(hub, head, { state, said }, link) {
@@ -280,16 +309,27 @@ export function look(hub, number, rules) {
   return { ok: false, said: [`a proposal adds or changes ${FILES.join(" and ")} of one plugin in ${FOLDER}/<account>/<id>/, in lowercase, and touches nothing else`] };
 }
 
+/// Whether it had all that every proposal needs. One that cannot be read is told, and is no failure of the round.
 export function round(hub, rules) {
-  const [today, moderators] = [rulesOfToday(hub), whoModerates(hub)];
-  let [main, failed] = [null, 0];
-  const taken = new Set();
-  const pulls = hub.every(tisty("pulls?state=open&base=main&per_page=100")).filter((one) => !one.draft);
+  const [today, moderators, withdrawn] = [rulesOfToday(hub), whoModerates(hub), whatWasWithdrawn(hub)];
+  const lacking = Object.entries({ "tisty.commit": today, "moderators.json": moderators, "withdrawn.json": withdrawn }).filter(([, one]) => !one);
+  for (const [name] of lacking) console.log(`::error::nothing goes in, since ${name} of ${TECHNICAL} could not be read`);
+  let main = null;
+  const [taken, turns] = [new Set(), new Map()];
+  const pulls = hub.every(tisty("pulls?state=open&base=main&sort=created&direction=asc&per_page=100")).filter((one) => !one.draft);
   for (const { number, user, head: { sha: head } } of pulls) {
+    const turn = turns.get(user?.id) ?? { read: 0, proposed: 0 };
+    turns.set(user?.id, turn);
+    if (turn.read === MOST_READ || turn.proposed === MOST_PROPOSED) {
+      console.log(`${number}: waits for the older ones of its author`);
+      continue;
+    }
+    turn.read += 1;
+    main ??= standing(hub);
     try {
-      main ??= standing(hub);
       const one = read(hub, head, main, rules);
       if (!one.id) continue;
+      turn.proposed += 1;
       const result = one.answer ? null : theirs(hub, one);
       let answer =
         one.answer ??
@@ -298,11 +338,12 @@ export function round(hub, rules) {
           ours: risk(one.now.manifest, rules),
           result,
           today,
+          withdrawn,
           moderators,
           reviews: () => hub.every(tisty(`pulls/${number}/reviews?per_page=100`)),
           author: user?.id,
           head,
-          checks: () => hub.get(tisty(`pulls/${number}`)).mergeable_state,
+          checks: () => goingInto(hub, number),
         });
       // Two folders never conflict for GitHub, and it may still tell of main as it was before the last merge.
       if (answer.state === "merge" && (taken.has(one.id) || elsewhereIn(standing(hub).plugins, one))) answer = wait("a plugin with that id has just gone in, and it is looked at again");
@@ -313,11 +354,10 @@ export function round(hub, rules) {
       taken.add(one.id);
       main = null;
     } catch (error) {
-      failed += 1;
       console.log(`::warning::pull request ${number}: ${error.message}`);
     }
   }
-  return failed;
+  return lacking.length === 0;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
@@ -328,7 +368,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     for (const one of said) console.log(ok ? `ok ${one}` : `::error::${one}`);
     process.exitCode = ok ? 0 : 1;
   } else if (what === "round") {
-    if (existsSync(fileURLToPath(new URL(TERMS, HERE)))) process.exitCode = round(GITHUB_ITSELF, rules) > 0 ? 1 : 0;
+    if (existsSync(fileURLToPath(new URL(TERMS, HERE)))) process.exitCode = round(GITHUB_ITSELF, rules) ? 0 : 1;
     else console.log(`nothing is taken in while main has no ${TERMS}`);
   } else {
     console.error("node scripts/community.mjs look <pull request> | round");
