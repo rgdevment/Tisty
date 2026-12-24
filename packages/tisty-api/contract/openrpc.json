@@ -10112,7 +10112,7 @@
   "info": {
     "description": "This API lives in Tisty: Rust and the window answer every call. The tisty-api package holds only its types and this contract, with nothing to run. An answer, or what Tisty tells a plugin, may bring more in a later version of the same major number: another field, or another value in a list of words. Read what you know and leave the rest. A message longer than messageCharacters is refused as too-big; one eight times as long, or more than messagesASecond in one second, and Tisty lets the page go.",
     "license": {
-      "name": "AGPL-3.0-only"
+      "name": "MIT"
     },
     "title": "Tisty plugin API",
     "version": "1.0.0"
@@ -10184,6 +10184,13 @@
       },
       "x-tisty-limits": {},
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -10369,6 +10376,13 @@
       },
       "x-tisty-limits": {},
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -10556,6 +10570,13 @@
         "timeoutSecondsMost": 600
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -10653,6 +10674,13 @@
       },
       "x-tisty-limits": {},
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -10800,6 +10828,13 @@
         "aboutCharacters": 1000
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -10811,7 +10846,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It is null when the document carries nothing of an assistant. What a file outside Tisty says takes agents.resolve, and the words that wait for the person only Tisty shows.",
+      "description": "It is null when the document carries nothing of an assistant. What a file outside Tisty says is told by agents.getDiff, and the words that wait for the person only Tisty shows.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -10946,6 +10981,13 @@
         "timeoutMs": 10000
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -11071,6 +11113,17 @@
         "timeoutMs": 10000
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          },
+          {
+            "id": "docs.locked",
+            "risk": "medium"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -11182,6 +11235,17 @@
         "timeoutMs": 10000
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          },
+          {
+            "id": "docs.locked",
+            "risk": "medium"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -11303,6 +11367,17 @@
         "timeoutMs": 10000
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "platform.wsl",
+            "risk": "critical"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -11428,6 +11503,17 @@
         "timeoutMs": 10000
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "platform.wsl",
+            "risk": "critical"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -11589,6 +11675,13 @@
         "lines": 2000
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -11676,6 +11769,13 @@
         "timeoutMs": 10000
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -11802,6 +11902,13 @@
         "timeoutMs": 10000
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -11877,6 +11984,13 @@
         "timeoutMs": 10000
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -12146,6 +12260,13 @@
       },
       "x-tisty-limits": {},
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -12440,6 +12561,17 @@
       },
       "x-tisty-limits": {},
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "platform.wsl",
+            "risk": "critical"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -12548,6 +12680,13 @@
       },
       "x-tisty-limits": {},
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -12658,6 +12797,17 @@
       },
       "x-tisty-limits": {},
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "platform.wsl",
+            "risk": "critical"
+          },
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -12786,6 +12936,13 @@
       },
       "x-tisty-limits": {},
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -13703,6 +13860,12 @@
         "timeoutMs": 10000
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "docs.locked",
+            "risk": "medium"
+          }
+        ],
         "needs": "any",
         "of": [
           {
@@ -13829,6 +13992,12 @@
         "timeoutMs": 10000
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "docs.locked",
+            "risk": "medium"
+          }
+        ],
         "needs": "any",
         "of": [
           {
@@ -14684,6 +14853,13 @@
         "runningAtOnce": 4
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "tasks.write",
+            "reach": "list",
+            "risk": "medium"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -14801,6 +14977,12 @@
         "timeoutMs": 10000
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "docs.locked",
+            "risk": "medium"
+          }
+        ],
         "needs": "any",
         "of": [
           {
@@ -14926,6 +15108,12 @@
           {
             "id": "ui.blocks",
             "risk": "minimal"
+          }
+        ],
+        "may": [
+          {
+            "id": "docs.locked",
+            "risk": "medium"
           }
         ],
         "needs": "any",
@@ -15676,6 +15864,13 @@
         "togetherBytes": 4194304
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "docs.write",
+            "reach": "folder",
+            "risk": "medium"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -17156,6 +17351,16 @@
         "timeoutMs": 10000
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "ui.open",
+            "risk": "minimal"
+          },
+          {
+            "id": "ui.views",
+            "risk": "minimal"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -19189,6 +19394,13 @@
         "timeoutMs": 10000
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -20130,6 +20342,13 @@
         "timeoutMs": 10000
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "docs.read",
+            "reach": "folder",
+            "risk": "minimal"
+          }
+        ],
         "needs": "all",
         "of": [
           {
@@ -20873,6 +21092,16 @@
         "timeoutMs": 10000
       },
       "x-tisty-permissions": {
+        "may": [
+          {
+            "id": "ui.blocks",
+            "risk": "minimal"
+          },
+          {
+            "id": "ui.commands",
+            "risk": "minimal"
+          }
+        ],
         "needs": "any",
         "of": [
           {
@@ -21054,5 +21283,1295 @@
     "callsAtOnce": 32,
     "messageCharacters": 1000000,
     "messagesASecond": 200
+  },
+  "x-tisty-manifest": {
+    "fields": {
+      "additionalProperties": false,
+      "properties": {
+        "api": {
+          "type": "string"
+        },
+        "author": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "url"
+          ],
+          "type": "object"
+        },
+        "bundles": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "license": {
+                "type": "string"
+              },
+              "modified": {
+                "default": false,
+                "type": "boolean"
+              },
+              "name": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "version",
+              "license"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "contributes": {
+          "additionalProperties": false,
+          "properties": {
+            "bars": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "command": {
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "icon": {
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "menu": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "reason": {
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "when": {
+                    "additionalProperties": false,
+                    "default": null,
+                    "description": "What must hold for an option to show, judged by Tisty without asking the plugin.",
+                    "properties": {
+                      "archived": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "kinds": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "locked": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      }
+                    },
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "where": {
+                    "enum": [
+                      "doc",
+                      "task",
+                      "folder",
+                      "list",
+                      "view",
+                      "block"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "where"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "blocks": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "entry": {
+                    "type": "string"
+                  },
+                  "language": {
+                    "type": "string"
+                  },
+                  "picture": {
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "starter": {
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "window": {
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "language",
+                  "title",
+                  "entry"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "captures": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "hint": {
+                    "type": "string"
+                  },
+                  "icon": {
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "most": {
+                    "default": null,
+                    "format": "uint",
+                    "minimum": 0,
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "icon",
+                  "hint",
+                  "to"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "cards": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "entry": {
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "root": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "root",
+                  "entry"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "commands": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "title"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "create": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "folder": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "hue": {
+                        "default": null,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "icon": {
+                        "default": null,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "title": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "title"
+                    ],
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "language": {
+                    "type": "string"
+                  },
+                  "starts": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "title",
+                        "source"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "language",
+                  "starts"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "settings": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "default": {
+                    "default": null
+                  },
+                  "hint": {
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string"
+                  },
+                  "max": {
+                    "default": null,
+                    "format": "int64",
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "min": {
+                    "default": null,
+                    "format": "int64",
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "options": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "title"
+                      ],
+                      "type": "object"
+                    },
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
+                  "step": {
+                    "default": null,
+                    "format": "int64",
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "title"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "sheets": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "entry": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string"
+                  },
+                  "layout": {
+                    "enum": [
+                      "own",
+                      "days"
+                    ],
+                    "type": "string"
+                  },
+                  "menu": {
+                    "default": [],
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "entry",
+                  "layout"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "trees": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "actions": {
+                    "default": [],
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "command": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "title",
+                        "command"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "notes": {
+                    "default": [],
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "title"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "root": {
+                    "type": "string"
+                  },
+                  "sections": {
+                    "default": [],
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "title"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "states": {
+                    "default": [],
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "tone": {
+                          "enum": [
+                            "ok",
+                            "warns",
+                            "waits",
+                            "failed",
+                            "off"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "title",
+                        "tone"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "id",
+                  "root"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "views": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "entry": {
+                    "type": "string"
+                  },
+                  "icon": {
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "icon",
+                  "entry"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "description": {
+          "type": "string"
+        },
+        "documents": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "madeBy": {
+                "enum": [
+                  "person",
+                  "agents",
+                  "plugin"
+                ],
+                "type": "string"
+              },
+              "marker": {
+                "additionalProperties": false,
+                "properties": {
+                  "field": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "field",
+                  "value"
+                ],
+                "type": "object"
+              },
+              "place": {
+                "additionalProperties": false,
+                "default": null,
+                "properties": {
+                  "copies": {
+                    "type": "boolean"
+                  },
+                  "goes": {
+                    "type": "boolean"
+                  },
+                  "makes": {
+                    "type": "boolean"
+                  },
+                  "moves": {
+                    "type": "boolean"
+                  },
+                  "takesPages": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "makes",
+                  "takesPages",
+                  "moves",
+                  "copies",
+                  "goes"
+                ],
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "policy": {
+                "additionalProperties": false,
+                "default": {},
+                "properties": {
+                  "agents": {
+                    "enum": [
+                      "closed",
+                      "ask",
+                      "open",
+                      null
+                    ],
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "indices": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
+                  "notes": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "plugins": {
+                    "enum": [
+                      "hidden",
+                      "own",
+                      "visible",
+                      null
+                    ],
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "share": {
+                    "enum": [
+                      "never",
+                      "yes",
+                      null
+                    ],
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "type": "object"
+              },
+              "title": {
+                "default": null,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "write": {
+                "additionalProperties": false,
+                "properties": {
+                  "attach": {
+                    "type": "boolean"
+                  },
+                  "mode": {
+                    "enum": [
+                      "free",
+                      "append-dated",
+                      "append-entries",
+                      "none"
+                    ],
+                    "type": "string"
+                  },
+                  "persons": {
+                    "type": "boolean"
+                  },
+                  "rewrite": {
+                    "enum": [
+                      "yes",
+                      "no",
+                      "keep-entries"
+                    ],
+                    "type": "string"
+                  },
+                  "signed": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "mode",
+                  "signed",
+                  "rewrite",
+                  "attach"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "kind",
+              "marker",
+              "madeBy",
+              "write"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "id": {
+          "type": "string"
+        },
+        "license": {
+          "type": "string"
+        },
+        "linked": {
+          "default": null,
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "permissions": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "class": {
+                "default": null,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "event": {
+                "default": null,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "folder": {
+                "default": null,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "hosts": {
+                "default": null,
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "array",
+                  "null"
+                ]
+              },
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "default": null,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "list": {
+                "default": null,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "root": {
+                "default": null,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "why": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "required",
+              "why"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "platforms": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "repository": {
+          "type": "string"
+        },
+        "sleeps": {
+          "default": false,
+          "type": "boolean"
+        },
+        "theme": {
+          "additionalProperties": false,
+          "properties": {
+            "dark": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "default": {},
+              "type": "object"
+            },
+            "light": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "default": {},
+              "type": "object"
+            }
+          },
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "tisty": {
+          "type": "string"
+        },
+        "uses": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "version",
+        "api",
+        "description",
+        "author",
+        "repository",
+        "license",
+        "tisty",
+        "platforms",
+        "permissions",
+        "contributes"
+      ],
+      "title": "Said",
+      "type": "object"
+    },
+    "going": {},
+    "limits": {
+      "actionsMost": 10,
+      "addressCharacters": 300,
+      "barsMost": 20,
+      "blocksMost": 10,
+      "bundlesMost": 200,
+      "buttonsMost": 3,
+      "captureCharacters": 100000,
+      "capturesMost": 5,
+      "cardsMost": 5,
+      "commandsMost": 30,
+      "createMost": 3,
+      "descriptionCharacters": 300,
+      "documentsMost": 10,
+      "entryCharacters": 200,
+      "fileBytes": 33554432,
+      "files": 2000,
+      "folderCharacters": 40,
+      "idCharacters": 40,
+      "keyCharacters": 40,
+      "kindsMost": 10,
+      "linkedMost": 128,
+      "nameCharacters": 60,
+      "notesMost": 10,
+      "optionsMost": 12,
+      "packedBytes": 2097152,
+      "placeCharacters": 200,
+      "sectionsMost": 12,
+      "settingHintCharacters": 200,
+      "settingNumberMost": 1000000000,
+      "settingTextCharacters": 200,
+      "settingTitleCharacters": 60,
+      "settingsMost": 20,
+      "sheetMenuMost": 3,
+      "sheetsMost": 5,
+      "startBytes": 16384,
+      "starterCharacters": 2000,
+      "startsMost": 12,
+      "statesMost": 20,
+      "tistyCharacters": 60,
+      "titleCharacters": 60,
+      "totalBytes": 134217728,
+      "treesMost": 1,
+      "usesMost": 20,
+      "viewsMost": 5,
+      "whyCharacters": 200
+    },
+    "permissions": {
+      "agents.hooks": {
+        "risk": "critical"
+      },
+      "agents.import": {
+        "risk": "medium"
+      },
+      "agents.read": {
+        "risk": "medium"
+      },
+      "agents.resolve": {
+        "risk": "critical"
+      },
+      "agents.sessions": {
+        "optionalOnly": true,
+        "risk": "medium"
+      },
+      "agents.write": {
+        "risk": "critical"
+      },
+      "blocks.write": {
+        "risk": "medium"
+      },
+      "docs.locked": {
+        "optionalOnly": true,
+        "risk": "medium"
+      },
+      "docs.private": {
+        "reach": {
+          "by": "kind",
+          "needed": true
+        },
+        "risk": "risky"
+      },
+      "docs.protect": {
+        "changesTisty": true,
+        "notYet": true,
+        "risk": "critical"
+      },
+      "docs.read": {
+        "reach": {
+          "by": "folder",
+          "needed": false
+        },
+        "risk": "minimal"
+      },
+      "docs.write": {
+        "reach": {
+          "by": "folder",
+          "needed": false
+        },
+        "risk": "medium"
+      },
+      "editor.inside": {
+        "notYet": true,
+        "risk": "critical"
+      },
+      "events.hear": {
+        "reach": {
+          "by": "event",
+          "needed": true
+        },
+        "risk": "minimal"
+      },
+      "libraries.bundled": {
+        "risk": "minimal"
+      },
+      "linked.read": {
+        "risk": "critical"
+      },
+      "linked.resolve": {
+        "risk": "critical"
+      },
+      "linked.status": {
+        "risk": "medium"
+      },
+      "linked.write": {
+        "risk": "critical"
+      },
+      "links.read": {
+        "risk": "minimal"
+      },
+      "mcp.guard": {
+        "notYet": true,
+        "risk": "critical"
+      },
+      "mcp.guide": {
+        "risk": "risky"
+      },
+      "mcp.tools": {
+        "notYet": true,
+        "risk": "risky"
+      },
+      "network.fetch": {
+        "reach": {
+          "by": "hosts",
+          "needed": true
+        },
+        "risk": "risky"
+      },
+      "notices.show": {
+        "optionalOnly": true,
+        "risk": "medium"
+      },
+      "platform.wsl": {
+        "risk": "critical"
+      },
+      "processes.run": {
+        "risk": "critical"
+      },
+      "settings.own": {
+        "risk": "minimal"
+      },
+      "settings.tisty": {
+        "changesTisty": true,
+        "notYet": true,
+        "risk": "critical"
+      },
+      "share.folio": {
+        "notYet": true,
+        "risk": "risky"
+      },
+      "share.provider": {
+        "risk": "risky"
+      },
+      "store.own": {
+        "risk": "minimal"
+      },
+      "sync.linked": {
+        "notYet": true,
+        "risk": "critical"
+      },
+      "sync.read": {
+        "risk": "medium"
+      },
+      "sync.run": {
+        "risk": "risky"
+      },
+      "tasks.journal": {
+        "reach": {
+          "by": "list",
+          "needed": false
+        },
+        "risk": "medium"
+      },
+      "tasks.read": {
+        "reach": {
+          "by": "list",
+          "needed": false
+        },
+        "risk": "minimal"
+      },
+      "tasks.write": {
+        "reach": {
+          "by": "list",
+          "needed": false
+        },
+        "risk": "medium"
+      },
+      "ui.bars": {
+        "risk": "minimal"
+      },
+      "ui.blocks": {
+        "risk": "minimal"
+      },
+      "ui.capture": {
+        "risk": "risky"
+      },
+      "ui.cards": {
+        "risk": "minimal"
+      },
+      "ui.commands": {
+        "risk": "minimal"
+      },
+      "ui.copy": {
+        "risk": "medium"
+      },
+      "ui.open": {
+        "risk": "minimal"
+      },
+      "ui.save": {
+        "risk": "medium"
+      },
+      "ui.sheets": {
+        "reach": {
+          "by": "kind",
+          "needed": true
+        },
+        "risk": "medium"
+      },
+      "ui.sheets-others": {
+        "reach": {
+          "by": "kind",
+          "needed": true
+        },
+        "risk": "risky"
+      },
+      "ui.trees": {
+        "risk": "minimal"
+      },
+      "ui.views": {
+        "risk": "minimal"
+      }
+    },
+    "words": {
+      "events": [
+        "tasks",
+        "docs",
+        "links",
+        "sync"
+      ],
+      "icons": [
+        "puzzle",
+        "grid",
+        "list",
+        "chart",
+        "calendar",
+        "star",
+        "bolt",
+        "book",
+        "layout",
+        "code",
+        "table",
+        "kanban",
+        "flag",
+        "tag",
+        "clock",
+        "map",
+        "bell",
+        "pencil",
+        "leaf",
+        "network",
+        "robot",
+        "idea",
+        "book-heart",
+        "graph"
+      ],
+      "indices": [
+        "brain",
+        "alike",
+        "review",
+        "forgotten"
+      ],
+      "libraries": [
+        "mermaid@12"
+      ],
+      "licenses": [
+        "MIT",
+        "ISC",
+        "BSD-2-Clause",
+        "BSD-3-Clause",
+        "Apache-2.0",
+        "MPL-2.0",
+        "LGPL-3.0",
+        "GPL-3.0",
+        "AGPL-3.0",
+        "LGPL-3.0-only",
+        "LGPL-3.0-or-later",
+        "GPL-3.0-only",
+        "GPL-3.0-or-later",
+        "AGPL-3.0-only",
+        "AGPL-3.0-or-later"
+      ],
+      "locales": [
+        "es",
+        "en",
+        "fr"
+      ],
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "roots": [
+        "agents"
+      ],
+      "settings": [
+        "toggle",
+        "choice",
+        "text",
+        "number",
+        "folder"
+      ],
+      "theme": [
+        "bg",
+        "panel",
+        "rail",
+        "desk",
+        "sheet",
+        "ink",
+        "soft",
+        "faint",
+        "accent",
+        "line",
+        "hair",
+        "hover",
+        "active",
+        "accent-soft"
+      ]
+    }
   }
 }

@@ -759,15 +759,15 @@ fn a_package_written_again_replaces_the_one_before() {
 
 #[test]
 fn a_record_with_an_api_this_tisty_no_longer_serves_is_disabled() {
-    let kept = record(ID, "2.0.0", Provenance::Loose);
+    let kept = record(ID, "0.9.0", Provenance::Loose);
 
     assert_eq!(
         standing(&kept, true, false, true),
-        ("disabled", Some("apiOther"), Some("2.0.0".to_owned()))
+        ("disabled", Some("apiOther"), Some("0.9.0".to_owned()))
     );
     assert_eq!(
         standing(&kept, false, false, true),
-        ("disabled", Some("apiOther"), Some("2.0.0".to_owned()))
+        ("disabled", Some("apiOther"), Some("0.9.0".to_owned()))
     );
 }
 
@@ -820,7 +820,7 @@ fn a_plugin_nothing_backs_waits_and_says_why_whatever_else_is_on() {
             );
         }
     }
-    let old = record(ID, "2.0.0", Provenance::Loose);
+    let old = record(ID, "0.9.0", Provenance::Loose);
     assert_eq!(standing(&old, true, false, false).1, Some("apiOther"));
 }
 
@@ -2055,8 +2055,12 @@ fn a_folder_for_another_system_is_refused_naming_the_systems() {
 #[test]
 fn the_refusals_for_another_tisty_and_system_say_what_they_are_about() {
     assert_eq!(
-        code(&Refused::OtherTisty(">=1.70.0".to_owned())),
-        ("tistyOther", Some(">=1.70.0".to_owned()))
+        code(&Refused::OtherTisty("1.70.0".to_owned())),
+        ("tistyOther", Some("1.70.0".to_owned()))
+    );
+    assert_eq!(
+        code(&Refused::TistyEnds("<2.0.0".to_owned())),
+        ("tistyEnds", Some("<2.0.0".to_owned()))
     );
     assert_eq!(
         code(&Refused::OtherSystem("Windows, macOS".to_owned())),

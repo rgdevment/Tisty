@@ -181,6 +181,7 @@ impl Theme {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub(crate) struct SaidTheme {
     #[serde(default)]

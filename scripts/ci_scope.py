@@ -96,9 +96,11 @@ RUST_ISOLATED_CRATES = (
 TEMPLATE_PREFIXES = (
     "templates/",
     "scripts/check-plugin",
+    "scripts/plugin-bridge",
     "scripts/community.",
     "scripts/plugin-kit.mjs",
     "scripts/plugin-away.mjs",
+    "scripts/plugin-create",
     "scripts/plugin-contract",
     "scripts/contract-apart",
     "scripts/fixtures/openrpc/",
@@ -188,11 +190,11 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         if path.endswith(".md"):
             _mark(scope, "markdown")
         # What an author checks a plugin with is what the window's own check on core-plugins/ uses.
-        if path.startswith("templates/plugin/tisty/"):
+        if path.startswith("templates/plugin/sdk/"):
             _mark(scope, "window")
         return True
 
-    if path.startswith(("scripts/check-plugin", "scripts/plugin-kit.mjs", "scripts/plugin-away.mjs")):
+    if path.startswith(("scripts/check-plugin", "scripts/plugin-kit.mjs", "scripts/plugin-away.mjs", "scripts/plugin-create")):
         _mark(scope, "workflows")
         return True
 
@@ -423,7 +425,9 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         _mark(scope, "window")
         # The Rust tests read what a plugin ships (manifest, guides, built package, review); its code and build stay the window's.
         shipped = path.split("/")
-        if shipped[0] == "core-plugins" and len(shipped) >= 3 and shipped[2] not in ("src", "build.mjs", "package.json", "package-lock.json", "tsconfig.json"):
+        if len(shipped) >= 3 and shipped[2] == "sdk":
+            _mark(scope, "template")
+        if shipped[0] == "core-plugins" and len(shipped) >= 3 and shipped[2] not in ("src", "sdk", "build.mjs", "package.json", "package-lock.json", "tsconfig.json"):
             _mark(scope, "rust", "rust_os")
         return True
 

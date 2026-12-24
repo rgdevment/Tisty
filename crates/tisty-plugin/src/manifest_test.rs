@@ -53,7 +53,7 @@ fn a_valid_manifest_parses() {
     let manifest = read(
         br#"{"id":"kanban-board","name":"Kanban","version":"1.2.3","api":"1.0.5",
         "description":"A board.","author":{"name":"Ana","url":"https://example.com/ana"},
-        "repository":"https://example.com/kanban","license":"Apache-2.0","tisty":">=1.0.0, <2.0.0",
+        "repository":"https://example.com/kanban","license":"Apache-2.0","tisty":">=1.0.0",
         "platforms":["linux","windows"],"contributes":{},"permissions":[
         {"id":"tasks.read","why":"To show your tasks.","required":true,"list":"Work"},
         {"id":"network.fetch","why":"It needs it.","required":false,"hosts":["b.com","a.com"]},
@@ -69,10 +69,7 @@ fn a_valid_manifest_parses() {
     assert_eq!(manifest.author.url, "https://example.com/ana");
     assert_eq!(manifest.repository, "https://example.com/kanban");
     assert_eq!(manifest.license, "Apache-2.0");
-    assert_eq!(
-        manifest.tisty,
-        VersionReq::parse(">=1.0.0, <2.0.0").unwrap()
-    );
+    assert_eq!(manifest.tisty, VersionReq::parse(">=1.0.0").unwrap());
     assert_eq!(manifest.platforms, [Platform::Linux, Platform::Windows]);
     assert!(manifest.uses.is_empty());
     assert!(manifest.bundles.is_empty());
@@ -314,10 +311,46 @@ fn a_version_that_is_not_semver_is_refused() {
 }
 
 #[test]
-fn an_api_major_tisty_does_not_serve_is_refused() {
+fn one_made_for_a_newer_api_is_ahead_whatever_else_it_carries() {
+    for api in ["1.1.0", "2.0.0"] {
+        for (at, more) in [
+            ("/brandNew", json!({ "of": "tomorrow" })),
+            ("/contributes/brandNew", json!([1])),
+            ("/permissions", json!([{ "id": "brand.new", "until": 3 }])),
+            ("/id", json!(7)),
+        ] {
+            let mut said = complete();
+            said["api"] = json!(api);
+            let (inside, key) = at.rsplit_once('/').unwrap();
+            said.pointer_mut(inside).unwrap()[key] = more;
+
+            assert!(
+                matches!(read(said.to_string().as_bytes()), Err(Refusal::ApiAhead(_))),
+                "{api} {at}"
+            );
+        }
+    }
+}
+
+#[test]
+fn one_broken_for_the_api_it_names_is_still_broken() {
+    let mut said = complete();
+    said["brandNew"] = json!(true);
     assert!(matches!(
-        read(&head("abc", "Name", "1.0.0", "2.0.0")),
-        Err(Refusal::ApiMajor(_))
+        read(said.to_string().as_bytes()),
+        Err(Refusal::Unreadable(_))
+    ));
+
+    for api in [json!("1.0"), json!(1), json!(null)] {
+        said["api"] = api;
+        assert!(matches!(
+            read(said.to_string().as_bytes()),
+            Err(Refusal::Unreadable(_))
+        ));
+    }
+    assert!(matches!(
+        read(br#"{"api":"9.0.0","#),
+        Err(Refusal::Unreadable(_))
     ));
 }
 
@@ -880,22 +913,43 @@ fn a_tisty_range_that_is_not_one_is_refused() {
 }
 
 #[test]
-fn a_tisty_range_over_sixty_characters_is_refused() {
-    let longest = format!(">=1.0.0{}, <33", ", <2.0.0".repeat(6));
+fn a_first_tisty_over_sixty_characters_is_refused() {
+    let longest = format!(">=1.0.0-{}", "a".repeat(52));
     assert_eq!(longest.len(), 60);
     assert!(set("/tisty", json!(longest)).is_ok());
 
-    let over = format!("{longest}3");
-    assert_eq!(over.len(), 61);
+    let over = format!("{longest}a");
     assert_eq!(set("/tisty", json!(over)), Err(Refusal::BadField("tisty")));
 }
 
 #[test]
-fn a_tisty_range_is_kept_as_said() {
-    for range in ["*", ">=1.0.0", "^1.2", ">=1.0.0, <2.0.0", "1"] {
-        let manifest = set("/tisty", json!(range)).unwrap();
+fn the_first_tisty_is_kept_as_said() {
+    for first in [">=1.0.0", ">=1.61", ">= 1.61.0", ">=1.61.0-rc.1"] {
+        let manifest = set("/tisty", json!(first)).unwrap();
 
-        assert_eq!(manifest.tisty, VersionReq::parse(range).unwrap(), "{range}");
+        assert_eq!(manifest.tisty, VersionReq::parse(first).unwrap(), "{first}");
+    }
+}
+
+#[test]
+fn a_tisty_with_an_end_said_or_implied_is_refused_with_its_why() {
+    for range in [
+        ">=1.0.0, <2.0.0",
+        ">=1.0.0, >=1.1.0",
+        "<2.0.0",
+        ">1.0.0",
+        "^1.2",
+        "~1.2.3",
+        "=1.2.3",
+        "1.*",
+        "1",
+        "*",
+    ] {
+        assert_eq!(
+            set("/tisty", json!(range)),
+            Err(Refusal::TistyEnds(range.to_owned())),
+            "{range}"
+        );
     }
 }
 

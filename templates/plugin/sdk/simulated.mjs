@@ -1,11 +1,12 @@
 import { once } from "node:events";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { join, relative } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { read } from "./reading.mjs";
 import { RULES } from "./rules.mjs";
 
-export const ANSWER_MS = 5_000;
+// As long as Tisty waits for a page before it counts it as stopped.
+export const ANSWER_MS = 10_000;
 const SEAL = join(import.meta.dirname, "seal.js");
 
 // Tisty takes no larger tree of the sidebar than this, whatever its rows say.
@@ -135,7 +136,7 @@ const pageOf = (entry, { views = [], sheets = [], cards = [], blocks }) => {
   if (blocks.some((one) => one.picture === entry)) return "block-picture";
   return entry === "index.html" && !views.some((one) => one.entry === entry) ? "main" : "view";
 };
-const lookIn = (language) => ({
+export const lookIn = (language) => ({
   theme: Object.fromEntries(TOKENS.map((one) => [one, "#808080"])),
   hues: Object.fromEntries(HUES.map((one) => [one, "#808080"])),
   urgent: "#808080",
@@ -232,12 +233,32 @@ async function launched(args) {
   throw new Error(`no Chromium, Edge or Chrome opens here: run npx playwright-core install chromium\n${missing.join("\n")}`);
 }
 
-async function served(built, told) {
+// Enough of a library Tisty lends for a page to open and draw something.
+const LENT = {
+  "mermaid@12": `export default { initialize() {}, render: async () => ({ svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0h10v10z"/></svg>' }) };`,
+};
+
+function lending(built, uses) {
+  const declared = JSON.parse(readFileSync(join(built, "manifest.json"), "utf8")).uses ?? [];
+  for (const name of Object.keys(uses)) if (!declared.includes(name)) throw new Error(`manifest.json does not declare ${name} in its uses`);
+  return (path) => {
+    const [, name, file] = /^@uses\/([^/]+)\/(.+)$/.exec(path) ?? [];
+    if (!declared.includes(name)) return null;
+    if (!Object.hasOwn(uses, name)) return file === "library.js" ? (LENT[name] ?? null) : null;
+    const at = file === "library.js" ? resolve(uses[name]) : join(dirname(resolve(uses[name])), file);
+    return existsSync(at) ? readFileSync(at) : null;
+  };
+}
+
+async function served(built, told, uses) {
+  const lent = lending(built, uses);
   let own = "";
   const server = createServer((request, response) => {
     const { pathname } = new URL(request.url, "http://127.0.0.1");
     const path = pathname.startsWith(`/${told.id}/`) ? pathname.slice(told.id.length + 2) : null;
     if (pathname === "/") return response.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><title>Tisty</title>");
+    const library = path === null ? null : lent(decodeURI(path));
+    if (library !== null) return response.writeHead(200, { ...RULES.headers, "Content-Type": RULES.kinds.js }).end(library);
     if (path === null || !Object.hasOwn(told.headers, path)) {
       return response.writeHead(pathname === "/favicon.ico" ? 204 : 404).end();
     }
@@ -292,10 +313,10 @@ const within = (ms, doing) => {
   return Promise.race([doing, over]).finally(() => clearTimeout(late));
 };
 
-export async function simulated({ built, told, without = [], answers = {}, language = "en", measured = false }) {
+export async function simulated({ built, told, without = [], answers = {}, language = "en", uses = {}, measured = false }) {
   const granted = new Set(told.permissions.map((one) => one.id).filter((id) => !without.includes(id)));
   const [calls, scripts, broken, pages] = [[], [], [], []];
-  const server = await served(built, told);
+  const server = await served(built, told, uses);
   let browser;
   try {
     browser = await launched(measured ? MEASURED : []);
@@ -362,7 +383,7 @@ export async function simulated({ built, told, without = [], answers = {}, langu
 
 let told = 0;
 
-export async function tisty(t, { without = [], answers = {}, language = "en" } = {}) {
+export async function tisty(t, { without = [], answers = {}, language = "en", uses = {} } = {}) {
   const built = join(process.cwd(), "package");
   const reading = read(built);
   if (reading.refused) throw new Error(`Tisty would refuse the package: ${reading.refused.join("; ")}`);
@@ -370,7 +391,7 @@ export async function tisty(t, { without = [], answers = {}, language = "en" } =
   for (const id of without) if (!asks.includes(id)) throw new Error(`manifest.json does not ask for ${id}, so nobody can take it away`);
   for (const name of Object.keys(answers)) if (!Object.hasOwn(reading.told.methods, name)) throw new Error(`Tisty has no call named ${name}`);
   const seen = process.env.TISTY_SEEN;
-  const mine = await simulated({ built, told: reading.told, without, answers, language, measured: Boolean(seen) });
+  const mine = await simulated({ built, told: reading.told, without, answers, language, uses, measured: Boolean(seen) });
   const opened = [];
   t.after(async () => {
     try {

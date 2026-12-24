@@ -39,6 +39,7 @@ fn written() -> DocWritten {
 }
 
 impl Described for DocsList {
+    const MAY: &'static [&'static str] = &["docs.locked"];
     const TEXT: Text = Text {
         summary: "Lists the documents the plugin reaches.",
         description: "Up to 500 at a time, oldest first, without their words. A locked or archived one comes only with docs.locked. A folder that is not there, or out of its reach, gives none.",
@@ -68,6 +69,7 @@ impl Described for DocsList {
 }
 
 impl Described for DocsGet {
+    const MAY: &'static [&'static str] = &["docs.locked"];
     const TEXT: Text = Text {
         summary: "Reads one document the plugin reaches.",
         description: "A locked or archived document is read only with docs.locked.",
@@ -357,6 +359,7 @@ impl Described for DocsUnflag {
 }
 
 impl Described for DocsMoveEntry {
+    const MAY: &'static [&'static str] = &["tasks.write"];
     const TEXT: Text = Text {
         summary: "Moves an entry from a document written by entries, such as the ideas, to a task, another document or the diary.",
         description: "It is written there first and taken off here next, so it may be in both places, never in none: removed says which. A task also needs tasks.write. Through an official plugin it stays the person's own word, and in the diary it always is. Another plugin may take it only to a document that already has ideas.",

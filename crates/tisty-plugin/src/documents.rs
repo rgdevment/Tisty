@@ -10,7 +10,7 @@ use crate::contributes::{bad, key_well_formed, keyed, title};
 pub const FIELD: &str = "kind";
 
 const KIND: &str = "documents";
-const MOST: usize = 10;
+pub(crate) const MOST: usize = 10;
 
 /// A type of document as its plugin declares it, in the shape Tisty's own types have in the core.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -29,6 +29,7 @@ pub struct DocumentType {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct Marker {
     pub field: String,
@@ -36,6 +37,7 @@ pub struct Marker {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum Maker {
     Person,
@@ -44,6 +46,7 @@ pub enum Maker {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(rename_all = "kebab-case")]
 pub enum Mode {
     Free,
@@ -53,6 +56,7 @@ pub enum Mode {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(rename_all = "kebab-case")]
 pub enum Rewrite {
     Yes,
@@ -61,6 +65,7 @@ pub enum Rewrite {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct Write {
     pub mode: Mode,
@@ -72,6 +77,7 @@ pub struct Write {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct Place {
     pub makes: bool,
@@ -92,6 +98,7 @@ impl Place {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum Agents {
     Closed,
@@ -100,6 +107,7 @@ pub enum Agents {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum Share {
     Never,
@@ -107,6 +115,7 @@ pub enum Share {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum Plugins {
     Hidden,
@@ -118,6 +127,7 @@ pub enum Plugins {
 pub const INDICES: [&str; 4] = ["brain", "alike", "review", "forgotten"];
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct Proposal {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -134,6 +144,7 @@ pub struct Proposal {
 
 // Everything Tisty's own types say is read, so what a plugin cannot say yet is refused by its reason and not as an unknown field.
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub(crate) struct SaidDocument {
     kind: String,
@@ -147,10 +158,13 @@ pub(crate) struct SaidDocument {
     #[serde(default)]
     policy: Proposal,
     #[serde(default)]
+    #[cfg_attr(feature = "contract", schemars(skip))]
     name: Option<IgnoredAny>,
     #[serde(default)]
+    #[cfg_attr(feature = "contract", schemars(skip))]
     entries: Option<IgnoredAny>,
     #[serde(default)]
+    #[cfg_attr(feature = "contract", schemars(skip))]
     texts: Option<IgnoredAny>,
 }
 

@@ -268,7 +268,7 @@ export function round(hub, rules) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const rules = JSON.parse(readFileSync(new URL("templates/plugin/tisty/rules.json", HERE), "utf8"));
+  const rules = JSON.parse(readFileSync(new URL("templates/plugin/sdk/rules.json", HERE), "utf8"));
   const [what, number] = process.argv.slice(2);
   if (what === "look" && /^\d+$/.test(number ?? "")) {
     const { ok, said } = look(GITHUB_ITSELF, number, rules);

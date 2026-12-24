@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer, type Plugin } from "vite";
@@ -14,6 +14,11 @@ const host = process.env.TAURI_DEV_HOST;
 
 const app = dirname(fileURLToPath(import.meta.url));
 const repository = dirname(app);
+const officials = join(repository, "core-plugins");
+// Those on the template's base carry its kit, whose check runs their tests in Node, on the package it built.
+const onTheBase = (existsSync(officials) ? readdirSync(officials) : []).filter((id) =>
+  existsSync(join(officials, id, "sdk")),
+);
 // Found by walking up, so a copy of the app in a mutation sandbox still reads the repository's languages.
 const locales = (function up(from: string): string {
   const here = join(from, "locales");
@@ -110,7 +115,11 @@ export default defineConfig(async ({ command }) => ({
       "../packages/*/tests/**/*.test.ts?(x)",
       "../core-plugins/*/tests/**/*.test.ts?(x)",
     ],
-    exclude: ["../packages/tisty-light-viewer/**", "**/node_modules/**"],
+    exclude: [
+      "../packages/tisty-light-viewer/**",
+      "**/node_modules/**",
+      ...onTheBase.map((id) => `../core-plugins/${id}/tests/{unit,integration,e2e}/**`),
+    ],
     env: { TZ: "UTC" },
     testTimeout: 30000,
     coverage: {

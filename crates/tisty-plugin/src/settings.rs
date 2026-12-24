@@ -10,12 +10,12 @@ use crate::manifest::hidden_or_reordering;
 // The person's choices for one plugin: the plugin reads them and never writes them.
 pub const PERMISSION: &str = "settings.own";
 pub const FOLDER: &str = "addon-settings";
-const MOST: usize = 20;
-const MOST_OPTIONS: usize = 12;
+pub(crate) const MOST: usize = 20;
+pub(crate) const MOST_OPTIONS: usize = 12;
 pub const LONGEST_TEXT: usize = 200;
-const LONGEST_TITLE: usize = 60;
-const LONGEST_HINT: usize = 200;
-const LARGEST_NUMBER: i64 = 1_000_000_000;
+pub(crate) const LONGEST_TITLE: usize = 60;
+pub(crate) const LONGEST_HINT: usize = 200;
+pub(crate) const LARGEST_NUMBER: i64 = 1_000_000_000;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Choice {
@@ -57,6 +57,7 @@ pub struct Setting {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub(crate) struct SaidSetting {
     id: String,
@@ -77,6 +78,7 @@ pub(crate) struct SaidSetting {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 struct SaidChoice {
     id: String,

@@ -316,7 +316,7 @@ fn an_api_that_is_not_served_is_said_before_the_system() {
 
     assert_eq!(
         one.standing(&[(1, 0)]),
-        Standing::Disabled(Refusal::ApiMajor(Version::new(2, 0, 0)))
+        Standing::Disabled(Refusal::ApiAhead(Version::new(2, 0, 0)))
     );
 }
 

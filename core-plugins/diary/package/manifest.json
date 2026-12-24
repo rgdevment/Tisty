@@ -6,7 +6,7 @@
   "description": "Your diary: write what happened today, stick short notes on the day, and keep it all as Markdown.",
   "author": { "name": "Mario Hidalgo", "url": "https://github.com/rgdevment" },
   "repository": "https://github.com/rgdevment/Tisty",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "tisty": ">=1.61.0",
   "platforms": ["windows", "macos"],
   "permissions": [

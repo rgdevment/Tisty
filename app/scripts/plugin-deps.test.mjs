@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { amissIn, importsIn, LICENCES, sourcesOf, unsaid } from "../../templates/plugin/tisty/deps.mjs";
+import { amissIn, importsIn, LICENCES, sourcesOf, unsaid } from "../../templates/plugin/sdk/deps.mjs";
 import { amiss } from "./plugin-deps.mjs";
 
 const manifest = (extra = {}) => ({

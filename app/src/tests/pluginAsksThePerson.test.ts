@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { ASKS_THE_PERSON } from "../../../templates/plugin/src/bridge";
+import { isWrite } from "../../../templates/plugin/sdk/line";
+import { patienceFor } from "../../../templates/plugin/sdk/patience";
 import type { OpenPlugin } from "../api/pluginOpened";
 import { importsAgents } from "../plugins/agentsImporting";
 import { writesAgents, writesHooks } from "../plugins/agentsProposing";
@@ -49,8 +50,11 @@ const patient = tables
   .sort();
 
 describe("the methods that ask the person", () => {
-  it("are the ones the template's call never gives up on", () => {
-    expect(patient).toEqual([...ASKS_THE_PERSON].sort());
+  it("are the ones a plugin never gives up on, beside the ones that write", () => {
+    const lasting = CONTRACT.methods
+      .map(({ name }) => name)
+      .filter((name) => patienceFor(name) === null && !isWrite(name));
+    expect(lasting.sort()).toEqual(patient);
   });
 
   it("are the ones the contract marks, among those it declares", () => {

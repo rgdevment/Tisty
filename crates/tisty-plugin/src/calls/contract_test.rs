@@ -453,7 +453,7 @@ fn events_changed_is_declared_as_answered_by_the_plugin() {
 }
 
 fn carried_under(why: Refused, word: &str) {
-    let mut made = Made::new();
+    let mut made = Made::new(CALLS);
     made.data(why, |generator| generator.subschema_for::<Extra>());
     let document = made.whole().unwrap();
     let data = document["x-tisty-error-data"].as_object().unwrap();
@@ -679,25 +679,25 @@ fn what_asks_the_person_tells_no_wait_and_says_so() {
 
 #[test]
 fn a_method_with_an_empty_text_is_an_error() {
-    assert!(Made::new().method::<NoSummary>().is_err());
-    assert!(Made::new().method::<NoRefusalText>().is_err());
+    assert!(Made::new(CALLS).method::<NoSummary>().is_err());
+    assert!(Made::new(CALLS).method::<NoRefusalText>().is_err());
 }
 
 #[test]
 fn a_method_without_an_example_is_an_error() {
-    let why = Made::new().method::<NoExample>().unwrap_err();
+    let why = Made::new(CALLS).method::<NoExample>().unwrap_err();
     assert!(why.contains("no example"), "{why}");
 }
 
 #[test]
 fn a_method_whose_example_its_own_arguments_refuse_is_an_error() {
-    let why = Made::new().method::<BadExample>().unwrap_err();
+    let why = Made::new(CALLS).method::<BadExample>().unwrap_err();
     assert!(why.contains("refuses its example"), "{why}");
 }
 
 #[test]
 fn a_well_told_fake_method_is_accepted() {
-    let mut made = Made::new();
+    let mut made = Made::new(CALLS);
     made.method::<Fine>().unwrap();
     assert_eq!(made.methods.len(), 1);
 }
@@ -861,4 +861,44 @@ fn the_contract_says_an_answer_may_grow() {
         "{said}"
     );
     assert!(said.contains("Read what you know and leave the rest."));
+}
+
+const GONE: &[Going] = &[Going {
+    name: "docs.list",
+    since: "1.1",
+    instead: "docs.search",
+}];
+
+#[test]
+fn a_call_that_goes_away_says_since_when_and_what_to_use() {
+    let document = made(GONE).unwrap();
+
+    let gone = method_of(&document, "docs.list");
+    assert_eq!(gone["deprecated"], true);
+    assert_eq!(
+        gone["x-tisty-deprecated"],
+        json!({ "since": "1.1", "instead": "docs.search" })
+    );
+    assert!(method_of(&document, "docs.get").get("deprecated").is_none());
+    assert_eq!(way_out("it", &document), Ok(()));
+}
+
+#[test]
+fn what_goes_away_with_nothing_to_use_instead_stops_the_contract() {
+    for said in [
+        json!({ "properties": { "folder": { "type": "string", "deprecated": true } } }),
+        json!([{ "deprecated": true, "x-tisty-deprecated": { "since": "1.1" } }]),
+    ] {
+        assert!(way_out("it", &said).is_err(), "{said}");
+    }
+}
+
+#[test]
+fn every_call_said_to_go_away_is_a_call_and_so_is_none_twice() {
+    let document = document();
+    let mut seen = BTreeSet::new();
+    for one in CALLS {
+        method_of(&document, one.name);
+        assert!(seen.insert(one.name), "{}", one.name);
+    }
 }

@@ -7,13 +7,14 @@ use crate::documents::DocumentType;
 
 const KIND: &str = "bars";
 pub const MOST: usize = 20;
-const MOST_TYPES: usize = 10;
-const MOST_BUTTONS: usize = 3;
+pub(crate) const MOST_TYPES: usize = 10;
+pub(crate) const MOST_BUTTONS: usize = 3;
 /// Where a title of a block's window says the name of the document, which Tisty writes and the plugin never learns.
 const DOCUMENT: &str = "{document}";
 const OF_TISTY: [&str; 3] = ["doc", "diary", "ideas"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum Bar {
     Doc,
@@ -26,6 +27,8 @@ pub enum Bar {
 
 /// What must hold for an option to show, judged by Tisty without asking the plugin.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
+#[cfg_attr(feature = "contract", schemars(deny_unknown_fields))]
 pub struct When {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub kinds: Vec<String>,
@@ -57,6 +60,7 @@ pub struct BarItem {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub(crate) struct SaidBar {
     id: String,
@@ -70,6 +74,7 @@ pub(crate) struct SaidBar {
     #[serde(default)]
     icon: Option<String>,
     #[serde(default)]
+    #[cfg_attr(feature = "contract", schemars(with = "Option<When>"))]
     when: Option<Map<String, Value>>,
     #[serde(default)]
     reason: Option<String>,

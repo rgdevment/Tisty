@@ -49,7 +49,9 @@ use super::{
 };
 use crate::api::SERVED;
 use crate::bridge::{FREE, Method, PLUGIN_METHODS, WINDOW_METHODS};
-use crate::permission::{Narrowing, Rule, rule_of};
+use crate::going::{CALLS, Going};
+use crate::permission::{Rule, rule_of};
+use crate::shape;
 
 const OPENRPC: &str = "1.3.2";
 const SCHEMAS: &str = "/components/schemas";
@@ -88,6 +90,8 @@ where
     const TEXT: Text;
     const OR: &'static [&'static str] = &[];
     const ALSO: &'static [&'static str] = &[];
+    /// What only part of the call needs, as one of the places it writes to.
+    const MAY: &'static [&'static str] = &[];
     const ASKS_THE_PERSON: bool = false;
 
     fn examples() -> Vec<Example<Self::Value>>;
@@ -149,20 +153,9 @@ fn permission(name: &str) -> Result<Option<&'static Rule>, String> {
     .transpose()
 }
 
-fn reach(rule: &Rule) -> Option<&'static str> {
-    match rule.narrowing {
-        Narrowing::Nothing => None,
-        Narrowing::OptionalList => Some("list"),
-        Narrowing::OptionalFolder => Some("folder"),
-        Narrowing::RequiredHosts => Some("hosts"),
-        Narrowing::RequiredEvent => Some("event"),
-        Narrowing::RequiredType => Some("kind"),
-    }
-}
-
 fn asked_for(rule: &Rule) -> Value {
     let mut said = json!({ "id": rule.id, "risk": rule.class.name() });
-    if let Some(reach) = reach(rule) {
+    if let Some(reach) = rule.narrowing.field() {
         said["reach"] = json!(reach);
     }
     said
@@ -335,6 +328,7 @@ fn refusal() -> Value {
 }
 
 struct Made {
+    going: &'static [Going],
     asked: SchemaGenerator,
     given: SchemaGenerator,
     args: Map<String, Value>,
@@ -343,9 +337,10 @@ struct Made {
 }
 
 impl Made {
-    fn new() -> Self {
+    fn new(going: &'static [Going]) -> Self {
         let settings = || SchemaSettings::draft07().with(|it| it.definitions_path = SCHEMAS.into());
         Self {
+            going,
             asked: settings().for_deserialize().into_generator(),
             given: settings().for_serialize().into_generator(),
             args: Map::new(),
@@ -406,6 +401,10 @@ impl Made {
         let mut permissions = json!({ "needs": needs, "of": said(of) });
         if !also.is_empty() {
             permissions["also"] = said(also);
+        }
+        let may = rules(C::MAY)?;
+        if !may.is_empty() {
+            permissions["may"] = said(may);
         }
         told(name, text.summary)?;
         let type_name = C::schema_name();
@@ -470,6 +469,10 @@ impl Made {
         if C::ASKS_THE_PERSON {
             method["x-tisty-asks-the-person"] = json!(true);
         }
+        if let Some(going) = self.going.iter().find(|one| one.name == name) {
+            method["deprecated"] = json!(true);
+            method["x-tisty-deprecated"] = json!(going);
+        }
         self.methods.push(method);
         Ok(())
     }
@@ -512,7 +515,7 @@ impl Made {
                 "title": "Tisty plugin API",
                 "description": WHERE_IT_LIVES,
                 "version": format!("{major}.{minor}.0"),
-                "license": { "name": "AGPL-3.0-only" },
+                "license": { "name": "MIT" },
             },
             "methods": self.methods,
             "components": { "schemas": schemas, "errors": errors },
@@ -524,12 +527,39 @@ impl Made {
             },
             "x-tisty-errors": any_call,
             "x-tisty-error-data": self.data,
+            "x-tisty-manifest": shape::told(),
         }))
     }
 }
 
+// One that goes away and does not say what to use instead leaves whoever uses it with no way out.
+fn way_out(at: &str, said: &Value) -> Result<(), String> {
+    match said {
+        Value::Array(all) => all.iter().try_for_each(|one| way_out(at, one)),
+        Value::Object(all) => {
+            let going = &said["x-tisty-deprecated"];
+            let named = ["since", "instead"]
+                .iter()
+                .all(|key| going[key].is_string());
+            if said["deprecated"] == true && !named {
+                return Err(format!(
+                    "{at} goes away and does not say what to use instead"
+                ));
+            }
+            all.iter().try_for_each(|(key, one)| way_out(key, one))
+        }
+        _ => Ok(()),
+    }
+}
+
 pub fn openrpc() -> Result<Value, String> {
-    let mut made = Made::new();
+    let said = made(CALLS)?;
+    way_out("the contract", &said)?;
+    Ok(said)
+}
+
+fn made(going: &'static [Going]) -> Result<Value, String> {
+    let mut made = Made::new(going);
     for (why, schema) in DATA {
         made.data(*why, *schema);
     }

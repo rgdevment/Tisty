@@ -15,7 +15,7 @@ pub const LONGEST_START: usize = 16 * 1024;
 
 const KIND: &str = "create";
 const LONGEST_PATH: usize = 120;
-const LONGEST_FOLDER: usize = 40;
+pub(crate) const LONGEST_FOLDER: usize = 40;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Create {
@@ -44,6 +44,7 @@ pub struct Start {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub(crate) struct SaidCreate {
     id: String,
@@ -55,6 +56,7 @@ pub(crate) struct SaidCreate {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 struct SaidHome {
     title: String,
@@ -65,6 +67,7 @@ struct SaidHome {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 struct SaidStart {
     id: String,

@@ -33,3 +33,14 @@ test("a manifest under templates is left out, as it is for whoever starts from i
   const said = { "templates/plugin/package.json": '{ "license": "MIT" }', "other/package.json": '{ "license": "MIT" }' };
   assert.deepEqual(undeclared(Object.keys(said), (path) => said[path]), ["other/package.json"]);
 });
+
+test("what a plugin is made with says MIT", () => {
+  assert.ok(saysItsLicence("packages/tisty-api/package.json", '{ "license": "MIT" }'));
+  assert.ok(!saysItsLicence("packages/tisty-api/package.json", '{ "license": "AGPL-3.0-only" }'));
+  assert.ok(!saysItsLicence("packages/tisty-editor/package.json", '{ "license": "MIT" }'));
+});
+
+test("the plugins of Tisty anyone may start from say MIT, and the ones that carry its studio and its network do not", () => {
+  for (const id of ["agents", "diary", "ideas"]) assert.ok(saysItsLicence(`core-plugins/${id}/package.json`, '{ "license": "MIT" }'), id);
+  for (const id of ["brain", "diagrams"]) assert.ok(!saysItsLicence(`core-plugins/${id}/package.json`, '{ "license": "MIT" }'), id);
+});

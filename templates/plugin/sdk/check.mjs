@@ -3,16 +3,21 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, s
 import { createRequire } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { disordered } from "./base.mjs";
 import { mapsOf } from "./coverage.mjs";
 import { amissIn, sourcesOf, unsaid } from "./deps.mjs";
 import { dead, formsIn } from "./forms.mjs";
+import { touched } from "./kit.mjs";
 import { opened } from "./pages.mjs";
-import { ADDS, added, read, real } from "./reading.mjs";
-import { idle, KINDS, oneWay, tested, testsIn, thin } from "./testing.mjs";
+import { ADDS, added, misnamed, read, real } from "./reading.mjs";
+import { RULES } from "./rules.mjs";
+import { idle, KINDS, leftOut, oneWay, tested, testsIn, thin } from "./testing.mjs";
 
+/// Tisty checks its own plugins by this word, and refuses any other said to be one.
+export const OFFICIAL = "--official";
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 
-const FILES = ["manifest.json", "package.json", "package-lock.json", "src/index.ts", "LICENSE", "README.md"];
+const FILES = ["manifest.json", "package.json", "package-lock.json", "LICENSE", "README.md"];
 const FOLDERS = ["src", "locales", "tests"];
 
 export function misplaced(folder) {
@@ -23,6 +28,7 @@ export function misplaced(folder) {
     ...FILES.filter((name) => !is(name, "isFile")).map((name) => `${name} is missing`),
     ...FOLDERS.filter((name) => !is(name, "isDirectory")).map((name) => `${name}/ is missing`),
     ...(is("tests", "isDirectory") ? KINDS.filter((kind) => testsIn(folder, kind).length === 0).map((kind) => `tests/${kind}/ has no *.test.ts`) : []),
+    ...leftOut(folder).map((name) => `${name} would never run: Node takes *.test.ts, so test what it draws in the page your build left`),
     ...(is("locales", "isDirectory") && !holds("locales", /^en\.json$/)
       ? ["locales/ has no en.json, the language Tisty falls back to"]
       : []),
@@ -33,7 +39,7 @@ export function atOdds(manifest, npm) {
   const wrong = ["version", "license"]
     .filter((field) => manifest[field] !== npm[field])
     .map((field) => `manifest.json says the ${field} is ${manifest[field]}, and package.json ${npm[field]}`);
-  for (const script of ["build", "test"]) {
+  for (const script of ["types", "build", "test"]) {
     if (!npm.scripts?.[script]) wrong.push(`package.json has no ${script} script`);
   }
   return wrong;
@@ -63,7 +69,7 @@ export function unmatched(told, calls) {
     const spare = (why) => wrong.push(`manifest.json asks for ${id} and ${why}`);
     const kind = ADDS[id];
     const own = Object.keys(told.methods).filter((name) => told.methods[name][0] === id);
-    const needed = [...calls].some((name) => told.also?.[name]?.includes(id));
+    const needed = [...calls].some((name) => [told.also, told.may].some((all) => all?.[name]?.includes(id)));
     if (notYet) spare("this Tisty opens nothing with it yet: take it out until it does");
     else if (kind && added(told.contributes, kind).length === 0) spare(`contributes no ${kind}: add one to contributes, or take the permission out`);
     else if (id === "docs.locked" && !asked.has("docs.read")) spare("not for docs.read, which it widens: ask for both, or for neither");
@@ -73,6 +79,15 @@ export function unmatched(told, calls) {
     }
   }
   return wrong;
+}
+
+/// What the plugin uses that the next major version of Tisty lets go of. It works until then, so it fails nothing.
+export function leaving(told, calls, { calls: gone = {}, permissions = {} } = RULES.deprecated ?? {}) {
+  const said = (name, { since, instead }, how) => `${how} ${name}, which goes away in the next major version of Tisty, said since ${since}: use ${instead}`;
+  return [
+    ...[...calls].filter((one) => Object.hasOwn(gone, one)).map((one) => said(one, gone[one], "the package calls")),
+    ...told.permissions.filter(({ id }) => Object.hasOwn(permissions, id)).map(({ id }) => said(id, permissions[id], "manifest.json asks for")),
+  ];
 }
 
 const run = (cwd, command, args, more = {}) => {
@@ -139,9 +154,10 @@ const UNREAD =
 
 const json = (path) => JSON.parse(readFileSync(path, "utf8"));
 
-export async function checked(folder, judge = null) {
+export async function checked(folder, { judge = null, official = false } = {}) {
   const failed = [];
   const unchecked = [];
+  const warned = [];
   const step = (name, wrong) => {
     console.log(`${wrong.length > 0 ? "x " : "ok"} ${name}`);
     for (const one of wrong) console.log(`     ${one}`);
@@ -149,22 +165,26 @@ export async function checked(folder, judge = null) {
     return wrong.length === 0;
   };
 
-  if (!step("it has the structure of a plugin", misplaced(folder))) return { failed, unchecked };
+  if (!step("it has the structure of a plugin", misplaced(folder))) return { failed, unchecked, warned };
   const [manifest, npm, lock] = ["manifest.json", "package.json", "package-lock.json"].map((name) => json(join(folder, name)));
   const id = String(manifest.id);
   step("manifest.json and package.json say the same", atOdds(manifest, npm));
+  step("each part is in its place, and takes only from where it may", disordered(folder, manifest));
+  const written = existsSync(join(folder, "sdk")) ? touched(join(folder, "sdk")) : [];
+  if (official) step("sdk/ is as Tisty left it", written);
+  else warned.push(...written.map((one) => `${one}. What is yours goes in src/: npm run update writes in sdk/`));
   step("it takes only what package.json names, under licences that fit, and declares what it bundles", [
     ...unsaid(id, manifest, readdirSync(folder), lock),
     ...amissIn(id, npm, lock, sourcesOf(folder, id), manifest.uses),
   ]);
 
   const passes = (name, args, env) => step(name, run(folder, "npm", args, env) ? [] : [`npm ${args.join(" ")} failed`]);
-  if (!passes("it installs, with no install script run", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"])) return { failed, unchecked };
-  if (npm.scripts?.types && !passes("its types hold", ["run", "types"])) return { failed, unchecked };
-  if (!step("manifest.json has every field it must, and none Tisty does not know", untyped(folder, manifest))) return { failed, unchecked };
+  if (!passes("it installs, with no install script run", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"])) return { failed, unchecked, warned };
+  if (!passes("its types hold", ["run", "types"])) return { failed, unchecked, warned };
+  if (!step("manifest.json has every field it must, and none Tisty does not know", untyped(folder, manifest))) return { failed, unchecked, warned };
   const { done, left } = rebuilt(folder, () => passes("it builds", ["run", "build"], { TISTY_MAPS: "1" }));
-  if (!done) return { failed, unchecked };
-  if (!step("its build leaves package/", left ? [] : ["package/manifest.json is missing"])) return { failed, unchecked };
+  if (!done) return { failed, unchecked, warned };
+  if (!step("its build leaves package/", left ? [] : ["package/manifest.json is missing"])) return { failed, unchecked, warned };
 
   const built = join(folder, "package");
   const maps = mapsOf(built);
@@ -175,36 +195,37 @@ export async function checked(folder, judge = null) {
 
   const { told, refused } = judge ? await judge(built) : read(built);
   const taken = judge ? "Tisty takes the package" : "it weighs what it may, and its permissions and pages are there";
-  if (!step(taken, refused ?? [])) return { failed, unchecked };
+  if (!step(taken, [...(judge ? [] : misnamed(id, official)), ...(refused ?? [])])) return { failed, unchecked, warned };
   if (!judge) {
     unchecked.push(UNREAD);
     console.log(`-- not checked: ${UNREAD}`);
   }
   console.log(`     ${told.id} ${told.version}, ${told.license}, ${Math.ceil(told.weight / 1024)} KB of ${told.most / 1024} KB zipped`);
-  const reviewed = told.permissions.filter((one) => ["risky", "critical"].includes(one.class));
+  const reviewed = official ? [] : told.permissions.filter((one) => ["risky", "critical"].includes(one.class));
   for (const one of reviewed) console.log(`     ${one.id} is ${one.class}: a person decides on it before the plugin is listed, and from a folder Tisty does not give it`);
   for (const [tongue, ids] of Object.entries(told.unsaid)) {
     console.log(`!    a person who uses Tisty in "${tongue}" reads in the manifest's words why it asks for ${ids.join(", ")}: say it under "permissions" in locales/${tongue}.json`);
   }
-  if (told.contributes.blocks.some((one) => one.language === "mermaid")) {
+  if (!official && told.contributes.blocks.some((one) => one.language === "mermaid")) {
     console.log("     it draws the mermaid fence: a person decides on it before the plugin is listed, and from a folder Tisty refuses it");
   }
 
   const pages = Object.keys(told.headers).filter((path) => path.endsWith(".html"));
-  const warned = dead(formsIn(folder, built, pages, maps));
+  warned.push(...dead(formsIn(folder, built, pages, maps)));
 
   const codes = Object.keys(told.headers)
     .filter((path) => /\.(?:m?js|html)$/.test(path))
     .map((path) => readFileSync(join(built, path), "utf8"));
   const calls = named(codes, told.methods);
   step("it asks for what it uses, and uses what it asks for", unmatched(told, calls));
+  warned.push(...leaving(told, calls));
   console.log("     A method whose name is put together while it runs is not seen here. This checks quality; what protects a person is Tisty, which refuses every call without its permission.");
 
   const tests = tested(folder);
   if (step("its unit, integration and e2e tests pass", tests.failed)) {
     step("each kind of test runs the plugin", idle(tests));
     step("its integration tests see each call answered, and denied", oneWay(calls, told.methods, tests.seen));
-    const { wrong, told: ran = [] } = thin(folder, built, maps, tests);
+    const { wrong, told: ran = [] } = thin(folder, built, maps, tests, official ? npm.tistyCopies : []);
     step("its tests run enough of its code", wrong);
     for (const one of ran) console.log(`     ${one}`);
   }
@@ -223,8 +244,8 @@ export function ended({ failed, unchecked, warned = [] }) {
   };
 }
 
-export async function told(folder, judge) {
-  const { said, code } = ended(await checked(resolve(folder), judge));
+export async function told(folder, how) {
+  const { said, code } = ended(await checked(resolve(folder), how));
   console.log(`\n${said}`);
   process.exitCode = code;
 }
@@ -233,10 +254,11 @@ if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.
   const args = process.argv.slice(2);
   const at = args.indexOf("--binary");
   const binary = at < 0 ? null : args.splice(at, 2)[1];
-  const folder = args[0] ?? ".";
+  const official = args.includes(OFFICIAL);
+  const [folder = "."] = args.filter((one) => one !== OFFICIAL);
   if ((at >= 0 && !(binary && existsSync(binary))) || !existsSync(folder)) {
-    console.error("node tisty/check.mjs [the plugin's folder] [--binary <a built tisty-check-plugin>]");
+    console.error("node sdk/check.mjs [the plugin's folder] [--binary <a built tisty-check-plugin>]");
     process.exit(2);
   }
-  await told(folder, binary ? judgedBy(resolve(binary)) : null);
+  await told(folder, { official, judge: binary ? judgedBy(resolve(binary), official ? [OFFICIAL] : []) : null });
 }

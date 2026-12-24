@@ -1,11 +1,7 @@
-import { call, onCommand } from "./bridge.ts";
-import { openOf } from "./open.ts";
-import { everyTask } from "./tasks.ts";
-import { wordsOf } from "./words.ts";
+import { onCommands } from "../sdk/bridge.ts";
+import { addReview } from "./handlers/add-review.ts";
+import { wordsIn } from "./words/index.ts";
 
-onCommand(async ({ command }) => {
-  if (command !== "add-review") throw new Error(`no command called ${command}`);
-  const open = openOf(await everyTask());
-  const words = wordsOf(document.documentElement.lang);
-  await call("tasks.create", { title: words.review(open.length) });
+onCommands({
+  "add-review": () => addReview(wordsIn(document.documentElement.lang)),
 });

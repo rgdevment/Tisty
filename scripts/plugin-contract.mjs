@@ -14,11 +14,17 @@ const wrapped = (text, most) => {
   return lines;
 };
 
-const comment = (text, pad = "") => {
-  if (!text) return "";
-  const one = `${pad}/** ${text} */`;
-  if (one.length <= LONGEST_LINE) return `${one}\n`;
-  const lines = wrapped(text, LONGEST_LINE - pad.length - 3);
+const goingIn = (schema) => {
+  const going = schema?.["x-tisty-deprecated"];
+  return going ? `Since ${going.since}: use ${going.instead}.` : "";
+};
+
+const comment = (text, pad = "", schema = undefined) => {
+  const going = goingIn(schema);
+  if (!text && !going) return "";
+  const one = `${pad}/** ${text || `@deprecated ${going}`} */`;
+  if ((!text || !going) && one.length <= LONGEST_LINE) return `${one}\n`;
+  const lines = [text, going && `@deprecated ${going}`].filter(Boolean).flatMap((said) => wrapped(said, LONGEST_LINE - pad.length - 3));
   return `${pad}/**\n${lines.map((line) => `${pad} * ${line}\n`).join("")}${pad} */\n`;
 };
 
@@ -69,16 +75,16 @@ const key = (name) => (/^[A-Za-z_$][\w$]*$/.test(name) ? name : JSON.stringify(n
 function fields(schema, at, pad, absent = []) {
   const said = named(schema).map(
     ({ name, one, needed }) =>
-      `${comment(one.description, pad)}${pad}readonly ${key(name)}${needed ? "" : "?"}: ${typeOf(one, `${at}.${name}`)};\n`,
+      `${comment(one.description, pad, one)}${pad}readonly ${key(name)}${needed ? "" : "?"}: ${typeOf(one, `${at}.${name}`)};\n`,
   );
   return [...said, ...absent.map((name) => `${pad}readonly ${key(name)}?: never;\n`)].join("");
 }
 
 function declared(name, schema) {
-  const text = comment(schema.description);
+  const text = comment(schema.description, "", schema);
   const shapes = shapesOf(schema);
   if (shapes?.every((one) => one.const !== undefined)) {
-    const words = shapes.map((one) => `${comment(one.description, "  ")}  | ${JSON.stringify(one.const)}`);
+    const words = shapes.map((one) => `${comment(one.description, "  ", one)}  | ${JSON.stringify(one.const)}`);
     return `${text}export type ${name} =\n${words.join("\n")};\n`;
   }
   if (!shapes) {
@@ -94,17 +100,18 @@ function declared(name, schema) {
   const every = [...new Set(shapes.flatMap((one) => Object.keys(one.properties ?? {})))];
   const each = shapes.map((one) => {
     const absent = every.filter((field) => !(field in (one.properties ?? {})));
-    return `${comment(one.description, "  ")}  | {\n${fields(one, name, "      ", absent)}    }`;
+    return `${comment(one.description, "  ", one)}  | {\n${fields(one, name, "      ", absent)}    }`;
   });
   return `${text}export type ${name} =\n${each.join("\n")};\n`;
 }
 
 const permissionsOf = (method) => {
-  const { needs, of, also = [] } = method["x-tisty-permissions"];
+  const { needs, of, also = [], may = [] } = method["x-tisty-permissions"];
   if (of.length === 0) return "No permission.";
   const each = (some, by) => some.map(({ id, risk }) => `\`${id}\` (${risk})`).join(by);
   const besides = also.length > 0 ? `, and also ${each(also, " and ")}` : "";
-  return `Permission ${each(of, needs === "any" ? " or " : " and ")}${besides}.`;
+  const partly = may.length > 0 ? `. Part of it needs ${each(may, " and ")} too` : "";
+  return `Permission ${each(of, needs === "any" ? " or " : " and ")}${besides}${partly}.`;
 };
 
 const byPlugin = (method) => method["x-implemented-by"].includes("plugin");
@@ -184,7 +191,7 @@ function callsOf(contract) {
     const args = refName(one["x-tisty-args"].$ref);
     const flat = `  ${key(one.name)}: { args: ${args}; value: ${value} };`;
     const whole = `  ${key(one.name)}: {\n    args: ${args};\n    value: ${value};\n  };`;
-    return `${comment(said, "  ")}${flat.length <= LONGEST_LINE ? flat : whole}\n`;
+    return `${comment(said, "  ", one)}${flat.length <= LONGEST_LINE ? flat : whole}\n`;
   };
   const data = Object.entries(contract["x-tisty-error-data"]).map(([word, schema]) => `  readonly ${/^\w+$/.test(word) ? word : JSON.stringify(word)}: ${typeOf(schema, word)};\n`);
   if (data.length > 0) types.push(`export interface RefusalData {\n${data.join("")}}\n`);
@@ -193,7 +200,24 @@ function callsOf(contract) {
     contract.methods.filter((one) => !byPlugin(one)),
   );
   mapOf("PluginMethods", contract.methods.filter(byPlugin));
+  types.push(callOf(contract.methods.filter((one) => one["x-tisty-deprecated"] && !byPlugin(one))));
   return types.join("\n");
+}
+
+// An editor strikes out a call by its own signature, never by the entry of `TistyMethods` its name picks.
+function callOf(going) {
+  const each = going.map((one) => {
+    const [args, value] = [refName(one["x-tisty-args"].$ref), typeOf(one.result.schema, one.name)];
+    return `${comment("", "  ", one)}  (method: ${JSON.stringify(one.name)}, args: ${args}): Promise<${value}>;\n`;
+  });
+  return `/** How a plugin calls Tisty: what goes away in the next major version is marked, with what to use. */
+export interface TistyCall {
+${each.join("")}  <M extends keyof TistyMethods>(
+    method: M,
+    args: TistyMethods[M]["args"],
+  ): Promise<TistyMethods[M]["value"]>;
+}
+`;
 }
 
 const cell = (text) => String(text).replaceAll("|", "\\|");
@@ -217,7 +241,7 @@ function answered(schema, contract, before = "") {
     const at = `${before}${name}`;
     const inner = answered(one, contract, `${at}.`);
     const type = inner.length > 0 ? "object" : typeOf(one, at);
-    return [[`\`${at}\``, `\`${type}\``, one.description], ...inner];
+    return [[`\`${at}\``, `\`${type}\``, [goingIn(one) && `**It goes away.** ${goingIn(one)}`, one.description].filter(Boolean).join(" ")], ...inner];
   });
 }
 
@@ -286,8 +310,8 @@ const UNTIMED =
 
 export function pageOf(method, contract, words) {
   const capital = (said) => said[0].toUpperCase() + said.slice(1);
-  const { of, also = [] } = method["x-tisty-permissions"];
-  const permissions = [...of, ...also].flatMap(({ id, risk }) =>
+  const { of, also = [], may = [] } = method["x-tisty-permissions"];
+  const permissions = [...of, ...also, ...may].flatMap(({ id, risk }) =>
     Object.entries(LANGUAGES).map(([tongue, name]) => {
       const can = words[tongue]?.[`pluginCan${id.split(/[.-]/).map(capital).join("")}`];
       const risky = words[tongue]?.[`pluginClass${capital(risk)}`];
@@ -304,7 +328,7 @@ export function pageOf(method, contract, words) {
       `\`${typeOf(one, name)}\``,
       needed ? "yes" : "no",
       limitOf(one),
-      one.description,
+      [goingIn(one) && `**It goes away.** ${goingIn(one)}`, one.description].filter(Boolean).join(" "),
     ]),
   );
   const asks = method["x-tisty-asks-the-person"] === true;
@@ -317,6 +341,7 @@ export function pageOf(method, contract, words) {
     `# ${method.name}`,
     wrapped(`${method.summary} ${method.description}`, LONGEST_PROSE).join("\n"),
     `${permissionsOf(method)} Since API ${method["x-tisty-since"]}.`,
+    ...(goingIn(method) ? [`**It goes away in the next major version.** ${goingIn(method)}`] : []),
     table(["Permission", "Language", "What the person reads", "Risk"], permissions),
     "## Arguments",
     ...(shapes.length > 1 ? ["One of these shapes, never two at once."] : []),

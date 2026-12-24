@@ -9,6 +9,10 @@ export const LEAST = 80;
 const LONGEST_TEST_MS = 60_000;
 const TEST = /\.test\.[cm]?[jt]s$/;
 
+/// The tests Node leaves out without a word, since it reads no JSX.
+export const leftOut = (folder) =>
+  KINDS.flatMap((kind) => (existsSync(join(folder, "tests", kind)) ? filesIn(join(folder, "tests", kind)) : []).filter((one) => /\.test\.[jt]sx$/.test(one)).map((one) => `tests/${kind}/${one}`));
+
 export const testsIn = (folder, kind) =>
   existsSync(join(folder, "tests", kind)) ? filesIn(join(folder, "tests", kind)).filter((one) => TEST.test(one)).map((one) => `tests/${kind}/${one}`) : [];
 
@@ -49,17 +53,19 @@ export function oneWay(calls, methods, seen) {
   ]);
 }
 
-export function thin(folder, built, maps, { node, seen }) {
+/// Whether the tests run enough of its code. What Tisty copied from its own, and tests where it comes from, is told and not counted.
+export function thin(folder, built, maps, { node, seen }, copies = []) {
   if (maps.size === 0) return { wrong: ["the build leaves no source map when TISTY_MAPS is set, so nothing can be measured: see build.mjs in Tisty's template"] };
   const scripts = seen.flatMap((one) => one.scripts);
   if (scripts.length === 0) return { wrong: ["no page of the plugin could be measured in the browser"] };
   const inNode = new Map();
   for (const one of node.values()) for (const [name, runs] of one) inNode.set(name, [...(inNode.get(name) ?? []), ...runs]);
-  const files = covered(folder, built, maps, scripts, inNode);
+  const files = covered(folder, built, maps, scripts, inNode).filter(({ name }) => !copies.some((one) => name.startsWith(`${one}/`)));
   const lines = files.reduce((sum, one) => sum + one.lines, 0);
   if (lines === 0) return { wrong: ["the source maps of the build name nothing of src/, so nothing can be measured"] };
   const left = files.reduce((sum, one) => sum + one.left.length, 0);
   const told = [
+    ...copies.map((one) => `${one}/ is a copy of Tisty's own code, tested there and left out of the count`),
     `${Math.floor((100 * (lines - left)) / lines)} % of the ${lines} lines of src/ that go in the package`,
     ...files.filter((one) => one.left.length > 0).map((one) => `${one.name} never runs ${together(one.left)}`),
   ];

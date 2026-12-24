@@ -1,34 +1,37 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { tisty } from "../../tisty/simulated.mjs";
+import { tisty } from "../../sdk/simulated.mjs";
+import { task } from "../tasks.ts";
 
-test("a person sees their tasks, runs the command and finds the new one", async (t) => {
-  const tasks = ["Call home", "Water the plants"].map((title) => ({
-    id: title,
-    title,
-    done: false,
-    list: null,
-  }));
+test("a person sees their tasks, runs the command and the new one shows up by itself", async (t) => {
+  const tasks = [
+    task("Correr las pruebas", { owner: "agent" }),
+    task("Llamar a casa"),
+    task("Pagar el arriendo", { deadline: "2026-12-31" }),
+  ];
   const mine = await tisty(t, {
     language: "es",
     answers: {
       "tasks.list": () => ({ items: tasks, next: null }),
-      "tasks.create": ({ title }: { title: string }) => {
-        tasks.push({ id: title, title, done: false, list: null });
-        return { id: title };
+      "tasks.create": ({ title }) => {
+        const made = task(title);
+        tasks.push(made);
+        return { id: made.id };
       },
     },
   });
 
-  const before = await mine.open("view.html");
-  await before.getByText("Tareas abiertas: 2").waitFor();
-  assert.equal(await mine.command("add-review"), true);
+  const view = await mine.open("view.html");
+  await view.getByText("3 tareas abiertas").waitFor();
 
-  const after = await mine.open("view.html");
-  await after.getByText("Tareas abiertas: 3").waitFor();
-  assert.deepEqual(await after.getByRole("listitem").allTextContents(), [
-    "Call home",
-    "Revisar mis tareas abiertas (2)",
-    "Water the plants",
+  assert.equal(await mine.command("add-review"), true);
+  await mine.ask(view, "events.changed", { kind: "tasks", items: [], more: true });
+
+  await view.getByText("4 tareas abiertas").waitFor();
+  assert.deepEqual(await view.getByRole("listitem").locator("button").allTextContents(), [
+    "Pagar el arriendo",
+    "Llamar a casa",
+    "Revisar mis tareas abiertas (3)",
+    "Correr las pruebas",
   ]);
 });

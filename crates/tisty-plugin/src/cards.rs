@@ -10,7 +10,7 @@ pub const PERMISSION: &str = "ui.cards";
 pub const TALLEST: u64 = 2_400;
 
 const KIND: &str = "cards";
-const MOST: usize = 5;
+pub(crate) const MOST: usize = 5;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Card {
@@ -21,6 +21,7 @@ pub struct Card {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub(crate) struct SaidCard {
     id: String,

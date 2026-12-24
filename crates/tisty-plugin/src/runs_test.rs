@@ -40,28 +40,43 @@ fn grant(id: &str, reach: Reach) -> Grant {
 }
 
 #[test]
-fn a_tisty_inside_the_range_fits_and_one_outside_does_not() {
-    let stated = running(">=1.61.0, <2.0.0");
+fn the_first_tisty_and_every_later_one_fit_and_an_older_one_does_not() {
+    let stated = running(">=1.61.0");
 
-    assert_eq!(stated.fits(&here("1.70.0", None)), Ok(()));
-    assert_eq!(
-        stated.fits(&here("2.0.0", None)),
-        Err(Refusal::OtherTisty(">=1.61.0, <2.0.0".to_owned()))
-    );
+    for version in ["1.61.0", "1.61.1", "1.70.0", "1.999.0"] {
+        assert_eq!(stated.fits(&here(version, None)), Ok(()), "{version}");
+    }
     assert_eq!(
         stated.fits(&here("1.60.9", None)),
-        Err(Refusal::OtherTisty(">=1.61.0, <2.0.0".to_owned()))
+        Err(Refusal::OtherTisty("1.61.0".to_owned()))
     );
 }
 
 #[test]
-fn both_bounds_of_a_range_are_held() {
+fn a_first_tisty_said_short_is_the_whole_one() {
+    assert_eq!(running(">=1.61").fits(&here("1.61.0", None)), Ok(()));
+    assert_eq!(
+        running(">=1.61").fits(&here("1.60.9", None)),
+        Err(Refusal::OtherTisty("1.61.0".to_owned()))
+    );
+}
+
+#[test]
+fn an_end_kept_in_an_old_record_turns_nothing_off() {
     let stated = running(">=1.61.0, <1.70.0");
 
-    assert_eq!(stated.fits(&here("1.61.0", None)), Ok(()));
-    assert_eq!(stated.fits(&here("1.69.9", None)), Ok(()));
-    assert!(stated.fits(&here("1.70.0", None)).is_err());
-    assert!(stated.fits(&here("1.60.0", None)).is_err());
+    assert_eq!(stated.fits(&here("1.70.0", None)), Ok(()));
+    assert_eq!(
+        stated.fits(&here("1.60.0", None)),
+        Err(Refusal::OtherTisty("1.61.0".to_owned()))
+    );
+    for range in ["^1.61", "~1.61.0", "=1.61.0", "<1.61.0", "*"] {
+        assert_eq!(
+            running(range).fits(&here("1.70.0", None)),
+            Ok(()),
+            "{range}"
+        );
+    }
 }
 
 #[test]
@@ -75,19 +90,16 @@ fn a_pre_release_counts_as_its_release() {
 }
 
 #[test]
-fn a_range_that_names_a_pre_release_holds_it() {
-    for range in ["=1.61.0-rc.1", "<=1.61.0-rc.1", ">=1.61.0-rc.1"] {
-        assert_eq!(
-            running(range).fits(&here("1.61.0-rc.1", None)),
-            Ok(()),
-            "{range}"
-        );
-    }
-    assert!(running("<1.61.0").fits(&here("1.61.0-rc.1", None)).is_err());
+fn a_first_tisty_may_be_a_pre_release() {
+    let stated = running(">=1.61.0-rc.1");
+
+    assert_eq!(stated.fits(&here("1.61.0-rc.1", None)), Ok(()));
+    assert_eq!(stated.fits(&here("1.61.0", None)), Ok(()));
+    assert!(stated.fits(&here("1.60.0", None)).is_err());
 }
 
 #[test]
-fn an_unstamped_build_is_held_to_no_range() {
+fn an_unstamped_build_is_held_to_no_first_one() {
     assert_eq!(running(">=9.0.0").fits(&here("0.1.0", None)), Ok(()));
     assert!(running(">=9.0.0").fits(&here("0.1.1", None)).is_err());
 }
@@ -127,7 +139,7 @@ fn a_record_that_stated_nothing_fits_anywhere() {
 }
 
 #[test]
-fn the_system_is_checked_before_the_range() {
+fn the_system_is_checked_before_the_version() {
     let stated = Stated {
         tisty: Some(VersionReq::parse(">=9.0.0").unwrap()),
         platforms: vec![Platform::Windows],
@@ -228,16 +240,13 @@ fn the_system_under_this_tisty_is_one_of_the_three() {
 #[test]
 fn of_keeps_what_a_manifest_says() {
     let manifest = crate::manifest::read(
-        br#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0","description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0, <3.0.0","platforms":["linux","macos"],"contributes":{},"permissions":[{"id":"tasks.read","why":"For work.","required":true,"list":"Work"},{"id":"tasks.read","why":"For home.","required":false,"list":"Home"}]}"#,
+        br#"{"id":"kanban-board","name":"Kanban","version":"1.0.0","api":"1.0.0","description":"A board.","author":{"name":"Ana","url":"https://example.com"},"repository":"https://example.com/kanban","license":"MIT","tisty":">=1.0.0","platforms":["linux","macos"],"contributes":{},"permissions":[{"id":"tasks.read","why":"For work.","required":true,"list":"Work"},{"id":"tasks.read","why":"For home.","required":false,"list":"Home"}]}"#,
     )
     .unwrap();
 
     let stated = Stated::of(&manifest);
 
-    assert_eq!(
-        stated.tisty,
-        Some(VersionReq::parse(">=1.0.0, <3.0.0").unwrap())
-    );
+    assert_eq!(stated.tisty, Some(VersionReq::parse(">=1.0.0").unwrap()));
     assert_eq!(stated.platforms, [Platform::Linux, Platform::Macos]);
     assert_eq!(
         stated.whys,

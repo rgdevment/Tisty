@@ -81,15 +81,15 @@ describe("the words a plugin permission is told in", () => {
 
   it("says in English and Spanish which systems and which Tisty a plugin runs on", () => {
     expect(refusedAs("systemOther", "macOS")).toBe("It runs on macOS, not on this system.");
-    expect(refusedAs("tistyOther", ">=1.70.0")).toBe(
-      "It runs on Tisty >=1.70.0, and yours is not in that range.",
+    expect(refusedAs("tistyOther", "1.70.0")).toBe(
+      "It needs Tisty 1.70.0 or newer. Update Tisty first.",
     );
 
     adopt("es");
 
     expect(refusedAs("systemOther", "macOS")).toBe("Funciona en macOS, no en este sistema.");
-    expect(refusedAs("tistyOther", ">=1.70.0")).toBe(
-      "Funciona con Tisty >=1.70.0, y el tuyo no está en ese rango.",
+    expect(refusedAs("tistyOther", "1.70.0")).toBe(
+      "Necesita Tisty 1.70.0 o una versión más nueva. Actualiza Tisty primero.",
     );
   });
 

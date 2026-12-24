@@ -15,6 +15,8 @@ pub mod directory;
 pub mod documents;
 pub mod fences;
 pub mod frame;
+#[cfg(feature = "contract")]
+pub mod going;
 pub mod guide;
 pub mod health;
 pub mod install;
@@ -36,6 +38,8 @@ pub mod safe;
 mod samples;
 pub mod sealed;
 pub mod settings;
+#[cfg(feature = "contract")]
+mod shape;
 pub mod share;
 pub mod sheets;
 pub mod targets;
@@ -100,12 +104,16 @@ pub enum Refusal {
     BadVersion(String),
     #[error("the api {0:?} is not a plain SemVer version")]
     ApiUnreadable(String),
-    #[error("Tisty does not serve major {} of the api", .0.major)]
+    #[error("the plugin was made for major {} of the api, which this Tisty no longer serves", .0.major)]
     ApiMajor(Version),
     #[error("the api {0} is newer than this Tisty")]
     ApiAhead(Version),
-    #[error("the plugin runs on Tisty {0}, and this one is not in it")]
+    #[error("the plugin runs on Tisty {0} or newer, and this one is older")]
     OtherTisty(String),
+    #[error(
+        "the manifest's tisty says only the first Tisty the plugin runs on, as \">=1.60.0\", and {0:?} is not that: every later one with the same major number runs it too"
+    )]
+    TistyEnds(String),
     #[error("the plugin runs on {0}, not on this system")]
     OtherSystem(String),
     #[error("Tisty has no permission called {0:?}")]

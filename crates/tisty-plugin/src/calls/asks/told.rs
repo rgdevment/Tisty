@@ -7,6 +7,7 @@ use crate::calls::contract::{Described, Example, Text as Words, Who};
 const SCRIPT: &str = "npm run build\n";
 
 impl Described for NoticesShow {
+    const MAY: &'static [&'static str] = &["ui.open", "ui.views"];
     const TEXT: Words = Words {
         summary: "Shows a notice of the system under the plugin's own name.",
         description: "None goes out while the person writes in focus mode. A newer one of the plugin takes the place of the last.",

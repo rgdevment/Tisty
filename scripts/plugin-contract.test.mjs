@@ -9,6 +9,7 @@ import { packageOf } from "./plugin-kit.mjs";
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 const json = (path) => JSON.parse(readFileSync(at(path), "utf8"));
 const contract = json("../packages/tisty-api/contract/openrpc.json");
+const rules = json("../templates/plugin/sdk/rules.json");
 const words = Object.fromEntries(["en", "es", "fr"].map((tongue) => [tongue, json(`../locales/${tongue}/app/plugins.json`)]));
 
 const JSON_SCHEMA = "https://meta.open-rpc.org/json-schema";
@@ -50,6 +51,36 @@ test("a method that needs one of two permissions and a third besides says so in 
   const page = pageOf(blocks, contract, words);
   assert.ok(page.includes(said));
   for (const id of ["docs.read", "docs.private", "ui.blocks"]) assert.ok(page.includes(`| \`${id}\` | English |`), id);
+});
+
+test("a permission only part of a method needs is said apart, in its type and on its page", () => {
+  const move = contract.methods.find((one) => one.name === "docs.moveEntry");
+  const said = "Permission `docs.write` (medium). Part of it needs `tasks.write` (medium) too.";
+  assert.ok(wholeOf(contract).replaceAll(/\n\s+\* /g, " ").includes(said));
+  const page = pageOf(move, contract, words);
+  assert.ok(page.includes(said));
+  assert.ok(page.includes("| `tasks.write` | English |"));
+});
+
+test("a call whose words name another permission declares it, so the check of a plugin counts it as used", () => {
+  const ids = rules.permissions.map(({ id }) => id);
+  const said = (one, seen) => {
+    if (typeof one === "string") return [one];
+    if (one === null || typeof one !== "object") return [];
+    return Object.entries(one).flatMap(([key, value]) => {
+      if (key !== "$ref") return said(value, seen);
+      if (seen.has(value)) return [];
+      seen.add(value);
+      return said(contract.components.schemas[value.split("/").at(-1)], seen);
+    });
+  };
+  for (const { name, summary, description, result, ...rest } of contract.methods) {
+    const { of, also = [], may = [] } = rest["x-tisty-permissions"];
+    const declared = new Set([...of, ...also, ...may].map(({ id }) => id));
+    const text = said([summary, description, rest["x-tisty-errors"], rest["x-tisty-args"], result.schema], new Set()).join("\n");
+    const named = ids.filter((id) => new RegExp(`\\b${id.replace(".", "\\.")}\\b`).test(text));
+    assert.deepEqual(named.filter((id) => !declared.has(id)), [], name);
+  }
 });
 
 test("every example is what its own schemas say", () => {
@@ -188,13 +219,13 @@ test("arguments with nothing to name are typed as an empty object", () => {
 });
 
 test("the package of the types carries them with the contract, at its version, and nothing to run", () => {
-  const types = readFileSync(at("../templates/plugin/tisty/api.d.ts"), "utf8");
-  const files = packageOf(types, JSON.stringify(contract), "AGPL-3.0-only");
+  const types = readFileSync(at("../templates/plugin/sdk/api.d.ts"), "utf8");
+  const files = packageOf(types, JSON.stringify(contract), "MIT");
   const manifest = JSON.parse(files["package.json"]);
 
   assert.deepEqual(Object.keys(files).sort(), ["README.md", "index.d.ts", "openrpc.json", "package.json"]);
   assert.equal(manifest.version, contract.info.version);
-  assert.equal(manifest.license, "AGPL-3.0-only");
+  assert.equal(manifest.license, "MIT");
   assert.deepEqual(manifest.files, ["index.d.ts", "openrpc.json"]);
   for (const one of ["main", "bin", "scripts", "dependencies", "private"]) assert.equal(manifest[one], undefined, one);
   assert.equal(files["index.d.ts"], types);
@@ -265,4 +296,58 @@ test("the page of a call that asks the person gives no time limit, and any other
   assert.ok(page("tasks.list").includes(`| \`timeoutMs\` | ${most} |`), page("tasks.list"));
   assert.ok(page("tasks.list").includes("| `timeout` |"), page("tasks.list"));
   assert.ok(!page("tasks.list").includes("Tisty answers once the person has"), page("tasks.list"));
+});
+
+const going = (said) => {
+  const copy = structuredClone(said);
+  const old = { deprecated: true, "x-tisty-deprecated": { since: "1.1", instead: "docs.search" } };
+  Object.assign(copy.methods.find((one) => one.name === "docs.list"), old);
+  Object.assign(copy.components.schemas.DocsListArgs.properties.folder, { ...old, "x-tisty-deprecated": { since: "1.2", instead: "folders" } });
+  return copy;
+};
+
+test("what goes away is struck out where it is written: its call and its argument, with what to use", () => {
+  const types = Object.values(typesOf(going(contract))).join("\n");
+  const call = /export interface TistyCall \{\n([\s\S]*?)\n\}/;
+  assert.match(types, /\* @deprecated Since 1\.1: use docs\.search\.\n\s+\*\/\n\s+"docs\.list"/);
+  assert.match(types, /\* @deprecated Since 1\.2: use folders\.\n\s+\*\/\n\s+readonly folder/);
+  assert.ok(call.exec(types)[1].startsWith('  /** @deprecated Since 1.1: use docs.search. */\n  (method: "docs.list", args: DocsListArgs): Promise<'));
+  assert.doesNotMatch(wholeOf(contract), /@deprecated/);
+  assert.equal(call.exec(wholeOf(contract))[1].match(/method: /g).length, 1);
+});
+
+test("an editor marks a call that goes away and no other", async () => {
+  const { default: ts } = await import("typescript-api");
+  const files = {
+    "api.ts": `${Object.values(typesOf(going(contract))).join("\n").replaceAll(/^import type [^;]*;$/gm, "")}
+interface Look {}
+interface LinkGroup {}`,
+    "plugin.ts": 'import type { TistyCall } from "./api";\ndeclare const call: TistyCall;\ncall("docs.list", {});\ncall("docs.get", { id: "" });\ncall("docs.list", { folder: "x" });\n',
+  };
+  const host = {
+    getScriptFileNames: () => Object.keys(files),
+    getScriptVersion: () => "1",
+    getScriptSnapshot: (name) => {
+      const text = files[name] ?? ts.sys.readFile(name);
+      return text === undefined ? undefined : ts.ScriptSnapshot.fromString(text);
+    },
+    getCurrentDirectory: () => "",
+    getCompilationSettings: () => ({ strict: true, target: ts.ScriptTarget.ES2022, types: [] }),
+    getDefaultLibFileName: ts.getDefaultLibFilePath,
+    fileExists: (name) => name in files || ts.sys.fileExists(name),
+    readFile: (name) => files[name] ?? ts.sys.readFile(name),
+  };
+  const editor = ts.createLanguageService(host);
+  const lines = editor
+    .getSuggestionDiagnostics("plugin.ts")
+    .filter((one) => one.reportsDeprecated)
+    .map((one) => files["plugin.ts"].slice(0, one.start).split("\n").length);
+  assert.deepEqual(lines, [3, 5]);
+});
+
+test("the page of what goes away says it, with what to use", () => {
+  const said = going(contract);
+  const page = pageOf(said.methods.find((one) => one.name === "docs.list"), said, words);
+  assert.ok(page.includes("**It goes away in the next major version.** Since 1.1: use docs.search."));
+  assert.ok(page.includes("**It goes away.** Since 1.2: use folders."));
 });

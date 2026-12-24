@@ -11,8 +11,8 @@ pub const PERMISSION: &str = "libraries.bundled";
 // Under a plugin's own address, where its frames load what it declares. No package may hold it.
 pub const SEGMENT: &str = "@uses";
 
-const MOST_USED: usize = 20;
-const MOST_BUNDLED: usize = 200;
+pub(crate) const MOST_USED: usize = 20;
+pub(crate) const MOST_BUNDLED: usize = 200;
 const LONGEST_NAME: usize = 214;
 
 /// A library Tisty brings once, for every plugin that declares it.
@@ -57,10 +57,14 @@ pub struct Bundled {
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(feature = "contract", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub(crate) struct SaidBundled {
+    #[cfg_attr(feature = "contract", schemars(required))]
     name: Option<String>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     version: Option<String>,
+    #[cfg_attr(feature = "contract", schemars(required))]
     license: Option<String>,
     #[serde(default)]
     modified: bool,
