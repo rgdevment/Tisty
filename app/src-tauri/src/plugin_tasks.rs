@@ -1,10 +1,13 @@
+use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 use tisty_core::event::{LogAdd, StepAdd, StepRef, TaskAdd, TaskMove, TaskPatch};
 use tisty_core::model::{DateSpec, ListId};
 use tisty_core::{DeviceId, Op, Paths, Pen, State, Store, Task, TaskId};
 use tisty_plugin::bridge::{Method, Target, reaches};
+use tisty_plugin::calls::items::{A_WHILE_MS, MOST_AT_A_TIME};
 use tisty_plugin::calls::tasks::{
     LONGEST_STEP, TaskWritten, TasksAddNote, TasksCreate, TasksUpdate, TasksUpdateSteps,
 };
@@ -20,6 +23,26 @@ use crate::to_window::ToWindow;
 use crate::{Session, held};
 
 pub const PERMISSION: &str = "tasks.write";
+const A_WHILE: Duration = Duration::from_millis(A_WHILE_MS);
+
+/// When each plugin that is not Tisty's own asked to write in the tasks, so none fills them faster than a person reads.
+#[derive(Debug, Default)]
+pub struct Pace(BTreeMap<String, VecDeque<Instant>>);
+
+impl Pace {
+    fn asked(&mut self, record: &Installed, now: Instant) -> Result<(), Refused> {
+        if record.is_official() {
+            return Ok(());
+        }
+        let begun = self.0.entry(record.id.clone()).or_default();
+        begun.retain(|at| now.saturating_duration_since(*at) < A_WHILE);
+        if begun.len() >= MOST_AT_A_TIME {
+            return Err(Refused::Busy);
+        }
+        begun.push_back(now);
+        Ok(())
+    }
+}
 
 #[derive(Debug)]
 pub struct Planned {
@@ -75,7 +98,8 @@ pub fn call(
     admitted(record, method)?;
     caught_up(session)?;
     let (state, paths, agent) = {
-        let session = held(session);
+        let mut session = held(session);
+        session.paced.asked(record, Instant::now())?;
         let agent = session.seated_agent().cloned();
         (Arc::clone(&session.state), session.paths.clone(), agent)
     };
@@ -146,6 +170,7 @@ pub fn from_an_entry(
         Refused::Invalid => Fault::invalid("to"),
         _ => fault,
     })?;
+    now.paced.asked(record, Instant::now())?;
     if persons {
         let spoken = tisty_core::model::spoken(now.locale.as_deref());
         let made = crate::answers::tasks::from_an_idea(now, text, &spoken, there);

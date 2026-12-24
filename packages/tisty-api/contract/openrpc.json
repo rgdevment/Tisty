@@ -7663,7 +7663,7 @@
       },
       "x-tisty-errors": {
         "behind": "Another of the person's computers may hold something newer of the diary.",
-        "busy": "One of the documents is being written by someone else right now.",
+        "busy": "One of the documents is being written by someone else right now, or the plugin changed the tasks too many times in a while.",
         "changed": "The document says something else than print names. What it says now is in data.print.",
         "closed": "The task would be an assistant's, and the person turned assistants off in Settings, Agents.",
         "denied": "The plugin lacks the permission, tasks.write for a task among them, or one of the two is out of its reach or not there.",
@@ -12180,6 +12180,9 @@
         },
         {
           "$ref": "#/components/errors/behind"
+        },
+        {
+          "$ref": "#/components/errors/busy"
         }
       ],
       "examples": [
@@ -12285,12 +12288,15 @@
       },
       "x-tisty-errors": {
         "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
+        "busy": "It changed the tasks too many times in a while.",
         "closed": "The person turned assistants off in Settings, Agents.",
         "denied": "The plugin lacks the permission, or the list is out of its reach.",
         "invalid": "The title is missing, a limit is passed, there is no such list, or no list is named by a plugin kept to one."
       },
       "x-tisty-limits": {
-        "runningAtOnce": 4
+        "callsInAWhile": 20,
+        "runningAtOnce": 4,
+        "whileMs": 10000
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -12318,6 +12324,9 @@
         },
         {
           "$ref": "#/components/errors/behind"
+        },
+        {
+          "$ref": "#/components/errors/busy"
         }
       ],
       "examples": [
@@ -12421,12 +12430,15 @@
       },
       "x-tisty-errors": {
         "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
+        "busy": "It changed the tasks too many times in a while.",
         "closed": "The person turned assistants off in Settings, Agents.",
         "denied": "The plugin lacks the permission, the task is closed, out of its reach or not there, or it is the person's, where a plugin only leaves notes.",
         "invalid": "Nothing is asked to change, a limit is passed, or there is no such list."
       },
       "x-tisty-limits": {
-        "runningAtOnce": 4
+        "callsInAWhile": 20,
+        "runningAtOnce": 4,
+        "whileMs": 10000
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -12454,6 +12466,9 @@
         },
         {
           "$ref": "#/components/errors/behind"
+        },
+        {
+          "$ref": "#/components/errors/busy"
         }
       ],
       "examples": [
@@ -12558,12 +12573,15 @@
       },
       "x-tisty-errors": {
         "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
+        "busy": "It changed the tasks too many times in a while.",
         "closed": "The person turned assistants off in Settings, Agents.",
         "denied": "The plugin lacks the permission, the task is closed, out of its reach or not there, or it is the person's, where a plugin only leaves notes.",
         "invalid": "Nothing is asked, a limit is passed, or a step is not in the task."
       },
       "x-tisty-limits": {
-        "runningAtOnce": 4
+        "callsInAWhile": 20,
+        "runningAtOnce": 4,
+        "whileMs": 10000
       },
       "x-tisty-permissions": {
         "needs": "all",
@@ -12591,6 +12609,9 @@
         },
         {
           "$ref": "#/components/errors/behind"
+        },
+        {
+          "$ref": "#/components/errors/busy"
         }
       ],
       "examples": [
@@ -12657,12 +12678,15 @@
       },
       "x-tisty-errors": {
         "behind": "The person's computers do not run the same Tisty, and nothing is written until they do.",
+        "busy": "It changed the tasks too many times in a while.",
         "closed": "The person turned assistants off in Settings, Agents.",
         "denied": "The plugin lacks the permission, or the task is closed, out of its reach or not there.",
         "invalid": "The text is missing or passes its limit."
       },
       "x-tisty-limits": {
-        "runningAtOnce": 4
+        "callsInAWhile": 20,
+        "runningAtOnce": 4,
+        "whileMs": 10000
       },
       "x-tisty-permissions": {
         "needs": "all",

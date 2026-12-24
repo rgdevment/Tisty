@@ -394,7 +394,7 @@ impl Described for DocsMoveEntry {
             ),
             (
                 Refused::Busy,
-                "One of the documents is being written by someone else right now.",
+                "One of the documents is being written by someone else right now, or the plugin changed the tasks too many times in a while.",
             ),
         ],
         limits: &[],
