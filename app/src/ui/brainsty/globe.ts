@@ -121,6 +121,7 @@ export interface Spinning {
   framed: (key: string) => { x: number; y: number } | undefined;
   nearness: (key: string) => number;
   moved: () => void;
+  drew: () => void;
 }
 
 interface Laid {
@@ -160,15 +161,8 @@ export function spinning(sigma: Spinnable, keys: () => readonly string[]): Spinn
   return {
     turn: (next) => {
       turn = next;
-      if (next) {
-        if (!laid) {
-          const fresh = laidFrom(sigma, keys());
-          laid = fresh.laid.slot.size > 0 ? fresh.laid : null;
-          radius = fresh.radius;
-        }
-        trig = trigOf(next);
-      }
-      sewn.set(next, radius);
+      if (next) trig = trigOf(next);
+      if (!next || laid) sewn.set(next, radius);
       sigma.scheduleRender();
     },
     turned,
@@ -185,6 +179,16 @@ export function spinning(sigma: Spinnable, keys: () => readonly string[]): Spinn
     },
     moved: () => {
       laid = null;
+    },
+    // Between a resize or a new layout and the next drawing, sigma holds the places raw, not in its own frame.
+    drew: () => {
+      if (!turn || laid) return;
+      const fresh = laidFrom(sigma, keys());
+      if (fresh.laid.slot.size === 0) return;
+      laid = fresh.laid;
+      radius = fresh.radius;
+      sewn.set(turn, radius);
+      sigma.scheduleRender();
     },
   };
 }

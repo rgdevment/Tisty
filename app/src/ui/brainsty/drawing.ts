@@ -232,6 +232,7 @@ export function drawNetwork(
   let waiting: (() => void) | null = null;
   const drew = () => {
     framed = true;
+    spin.drew();
     const look = waiting;
     waiting = null;
     look?.();
