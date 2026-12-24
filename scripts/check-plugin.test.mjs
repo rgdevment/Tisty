@@ -655,6 +655,20 @@ test("what the simulated Tisty answers and says is what the types of the API say
   assert.match(againstApi(given, helloIn("en"), ["forbidden"]).join("\n"), /forbidden/);
 });
 
+test("the simulated Tisty gives each setting its default, as Tisty does when nobody chose one", async () => {
+  const settings = [
+    { id: "on", kind: "toggle", default: true },
+    { id: "off", kind: "toggle" },
+    { id: "way", kind: "choice", options: [{ id: "a", title: "A" }, { id: "b", title: "B" }] },
+    { id: "words", kind: "text", default: "x" },
+    { id: "days", kind: "number", min: 3, max: 9, step: 1 },
+    { id: "where", kind: "folder" },
+  ];
+  const told = { contributes: { ...NONE, settings }, permissions: [], methods: { "settings.get": [] } };
+  const said = await answering({ told, granted: new Set() })("index.html", "settings.get");
+  assert.deepEqual(said, { ok: true, value: { on: true, off: false, way: "a", words: "x", days: 3, where: null } });
+});
+
 const ASKS = `window.addEventListener("message", (event) => {
   const port = event.ports[0];
   if (!port) return;

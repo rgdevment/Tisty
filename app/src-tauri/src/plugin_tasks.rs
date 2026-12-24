@@ -13,7 +13,7 @@ use tisty_plugin::calls::items::{A_WHILE_MS, MOST_AT_A_TIME};
 use tisty_plugin::calls::tasks::{
     LONGEST_STEP, NoteWritten, TaskWritten, TasksAddNote, TasksCreate,
 };
-use tisty_plugin::calls::{Day, Fault, Id, Text};
+use tisty_plugin::calls::{Day, Fault, Id, Line};
 use tisty_plugin::record::Installed;
 use ulid::Ulid;
 
@@ -263,7 +263,7 @@ fn spec(day: Day) -> DateSpec {
     }
 }
 
-fn steps_of(task: TaskId, texts: impl IntoIterator<Item = Text<LONGEST_STEP>>) -> Vec<Op> {
+fn steps_of(task: TaskId, texts: impl IntoIterator<Item = Line<LONGEST_STEP>>) -> Vec<Op> {
     let mut order = tisty_core::order::first();
     texts
         .into_iter()

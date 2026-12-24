@@ -1,4 +1,4 @@
-use crate::agent::{a_link_with_a_password, a_secret_of_a_source, holds_a_secret};
+use crate::agent::{a_link_with_a_password, a_secret_of_a_source};
 use crate::record_link::{is_web, secret_params, without_params, without_user};
 use crate::{State, TaskId};
 
@@ -25,8 +25,12 @@ pub fn kept(source: &str) -> (String, Vec<String>) {
     (one, dropped)
 }
 
-/// The web page a source names, as it is kept, or none when it is not one over https. One with a password or a key is
-/// none either: without it, it could be another page.
+const LONGEST_VALUE: usize = 12;
+const LONGEST_NUMBER: usize = 20;
+const LONGEST_NAME: usize = 16;
+
+/// The web page a source names, without its place in it, or none when it is not one over https. One that could hold a
+/// password or a key is none either: without it, it could be another page.
 pub fn page(source: &str) -> Option<String> {
     let secure = |one: &str| {
         one.get(..8)
@@ -34,9 +38,42 @@ pub fn page(source: &str) -> Option<String> {
     };
     let said = Some(source.trim()).filter(|one| secure(one))?;
     let (page, dropped) = kept(said);
-    let whole = is_web(&page) && !page.chars().any(|c| c.is_whitespace() || c.is_control());
-    let secret = secret_params(said).into_iter().any(holds_a_secret);
-    (dropped.is_empty() && !secret && secure(&page) && whole).then_some(page)
+    let page = without_its_place(&page);
+    let whole = is_web(page) && !page.chars().any(|c| c.is_whitespace() || c.is_control());
+    (dropped.is_empty() && params(page).all(names_a_page) && secure(page) && whole)
+        .then(|| page.to_owned())
+}
+
+// After the `#`, only a route names a page.
+fn is_a_route(place: &str) -> bool {
+    place.contains('/') || place.starts_with('!')
+}
+
+fn without_its_place(page: &str) -> &str {
+    match page.split_once('#') {
+        Some((before, place)) if !is_a_route(place) => before,
+        _ => page,
+    }
+}
+
+fn params(page: &str) -> impl Iterator<Item = &str> {
+    page.split('#')
+        .filter_map(|part| part.split_once('?'))
+        .flat_map(|(_, query)| query.split(['&', '?']))
+        .filter(|param| !param.is_empty())
+}
+
+// Said by what fits and not by the names of keys, since a key can go under any name.
+fn names_a_page(param: &str) -> bool {
+    let (name, value) = param.split_once('=').unwrap_or(("", param));
+    let plain = |one: &str| {
+        one.bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"._-".contains(&byte))
+    };
+    let number = value.len() <= LONGEST_NUMBER && value.bytes().all(|one| one.is_ascii_digit());
+    plain(name)
+        && name.len() <= LONGEST_NAME
+        && (number || (plain(value) && value.len() <= LONGEST_VALUE))
 }
 
 fn tracking(param: &str) -> bool {
@@ -168,7 +205,7 @@ fn web_page(link: &str) -> Option<String> {
         .or_else(|| link.strip_prefix("http://"))?;
     let scheme = &link[..link.len() - rest.len()];
     if let Some((_, route)) = rest.split_once('#')
-        && (route.contains('/') || route.starts_with('!'))
+        && is_a_route(route)
     {
         return Some(link.to_string());
     }

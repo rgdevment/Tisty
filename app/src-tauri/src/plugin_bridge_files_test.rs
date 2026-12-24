@@ -128,22 +128,19 @@ fn a_photo_comes_back_made_anew_and_no_wider_than_a_card() {
 }
 
 #[test]
-fn a_small_drawing_goes_as_it_is_and_only_as_the_picture_its_ending_says() {
+fn what_cannot_be_made_anew_has_no_picture_and_its_file_never_goes_out() {
     let tmp = tempfile::tempdir().unwrap();
     let svg = b"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\"/>";
-    laid(tmp.path(), "attachments/plan-1a2b3c4d.svg", svg);
-    laid(tmp.path(), "attachments/notes-1a2b3c4d.txt", b"plain words");
-
-    let said = thumb("attachments/plan-1a2b3c4d.svg", tmp.path(), None).unwrap();
-
-    assert_eq!(decoded(&said, "image/svg+xml"), svg);
-    assert_eq!(
-        thumb("attachments/notes-1a2b3c4d.txt", tmp.path(), None),
-        None
-    );
-    assert_eq!(drawn_as_is("a/b.AVIF"), Some("image/avif"));
-    assert_eq!(drawn_as_is("a/b.png"), None);
-    assert_eq!(drawn_as_is("a/no-ending"), None);
+    for (id, holds) in [
+        ("attachments/plan-1a2b3c4d.svg", svg.as_slice()),
+        ("attachments/trip-1a2b3c4d.avif", b"\0\0\0\x1cftypavif"),
+        ("attachments/fake-1a2b3c4d.webp", b"plain words"),
+        ("attachments/fake-1a2b3c4d.gif", b"plain words"),
+        ("attachments/notes-1a2b3c4d.txt", b"plain words"),
+    ] {
+        laid(tmp.path(), id, holds);
+        assert_eq!(thumb(id, tmp.path(), None), None, "{id}");
+    }
 }
 
 #[test]

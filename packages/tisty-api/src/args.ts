@@ -702,7 +702,7 @@ export interface TasksAddNoteArgs {
 }
 
 export interface TasksCreateArgs {
-  /** What the task says, up to 500 characters and with no control ones. */
+  /** What the task says, in one line of up to 500 characters. */
   readonly title: string;
   /** The day it is for, as 2026-12-21, or 2026-12-21T09:30 with an hour in this computer's zone. */
   readonly day?: string;
@@ -712,11 +712,13 @@ export interface TasksCreateArgs {
   readonly list?: string;
   /**
    * The https:// page the task comes from, up to 2000 characters. A page makes one task: with one
-   * already, nothing is written and created is false. One with a password or a key in it is
-   * refused. Tisty keeps it without tracking, and takes GitHub's ways to write a page as one.
+   * already, nothing is written and created is false. Tisty keeps it without tracking or its place
+   * in the page, and takes GitHub's ways to write a page as one. One that could hold a password or
+   * a key is refused: after the ?, each value is a number, or up to 12 letters, digits, dots,
+   * dashes or underscores.
    */
   readonly source?: string;
-  /** Its first steps, in order: up to 50, each up to 500 characters. */
+  /** Its first steps, in order: up to 50, each one line of up to 500 characters. */
   readonly steps?: readonly string[];
 }
 

@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::{Call, Day, Few, Id, Listed, Maybe, Text, WholeDay};
+use super::{Call, Day, Few, Id, Line, Listed, Maybe, Text, WholeDay};
 
 pub mod cards;
 pub mod journal;
@@ -93,11 +93,9 @@ pub struct TasksListLists {}
 pub struct TasksCreate {
     #[cfg_attr(
         feature = "contract",
-        schemars(
-            description = "What the task says, up to 500 characters and with no control ones."
-        )
+        schemars(description = "What the task says, in one line of up to 500 characters.")
     )]
-    pub title: Text<LONGEST_TITLE>,
+    pub title: Line<LONGEST_TITLE>,
     #[serde(default)]
     #[cfg_attr(
         feature = "contract",
@@ -109,9 +107,11 @@ pub struct TasksCreate {
     #[serde(default)]
     #[cfg_attr(
         feature = "contract",
-        schemars(description = "Its first steps, in order: up to 50, each up to 500 characters.")
+        schemars(
+            description = "Its first steps, in order: up to 50, each one line of up to 500 characters."
+        )
     )]
-    pub steps: Few<Text<LONGEST_STEP>, MOST_STEPS>,
+    pub steps: Few<Line<LONGEST_STEP>, MOST_STEPS>,
     #[serde(default)]
     #[cfg_attr(
         feature = "contract",
@@ -130,7 +130,7 @@ pub struct TasksCreate {
     #[cfg_attr(
         feature = "contract",
         schemars(
-            description = "The https:// page the task comes from, up to 2000 characters. A page makes one task: with one already, nothing is written and created is false. One with a password or a key in it is refused. Tisty keeps it without tracking, and takes GitHub's ways to write a page as one."
+            description = "The https:// page the task comes from, up to 2000 characters. A page makes one task: with one already, nothing is written and created is false. Tisty keeps it without tracking or its place in the page, and takes GitHub's ways to write a page as one. One that could hold a password or a key is refused: after the ?, each value is a number, or up to 12 letters, digits, dots, dashes or underscores."
         )
     )]
     pub source: Maybe<Text<LONGEST_SOURCE>>,

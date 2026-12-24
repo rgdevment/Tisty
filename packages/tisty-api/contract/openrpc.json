@@ -9666,13 +9666,13 @@
             "type": "string"
           },
           "source": {
-            "description": "The https:// page the task comes from, up to 2000 characters. A page makes one task: with one already, nothing is written and created is false. One with a password or a key in it is refused. Tisty keeps it without tracking, and takes GitHub's ways to write a page as one.",
+            "description": "The https:// page the task comes from, up to 2000 characters. A page makes one task: with one already, nothing is written and created is false. Tisty keeps it without tracking or its place in the page, and takes GitHub's ways to write a page as one. One that could hold a password or a key is refused: after the ?, each value is a number, or up to 12 letters, digits, dots, dashes or underscores.",
             "maxLength": 2000,
             "minLength": 1,
             "type": "string"
           },
           "steps": {
-            "description": "Its first steps, in order: up to 50, each up to 500 characters.",
+            "description": "Its first steps, in order: up to 50, each one line of up to 500 characters.",
             "items": {
               "maxLength": 500,
               "minLength": 1,
@@ -9682,7 +9682,7 @@
             "type": "array"
           },
           "title": {
-            "description": "What the task says, up to 500 characters and with no control ones.",
+            "description": "What the task says, in one line of up to 500 characters.",
             "maxLength": 500,
             "minLength": 1,
             "type": "string"
@@ -16476,7 +16476,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "It is null for what is no picture, or is not on this computer.",
+      "description": "Tisty draws it anew from the picture, and never hands over the file. It is null for what is no picture, for one Tisty cannot draw anew, as an SVG or an AVIF, and for a file that is not on this computer.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -19850,7 +19850,7 @@
       "paramStructure": "by-name",
       "params": [
         {
-          "description": "What the task says, up to 500 characters and with no control ones.",
+          "description": "What the task says, in one line of up to 500 characters.",
           "name": "title",
           "required": true,
           "schema": {
@@ -19887,7 +19887,7 @@
           }
         },
         {
-          "description": "The https:// page the task comes from, up to 2000 characters. A page makes one task: with one already, nothing is written and created is false. One with a password or a key in it is refused. Tisty keeps it without tracking, and takes GitHub's ways to write a page as one.",
+          "description": "The https:// page the task comes from, up to 2000 characters. A page makes one task: with one already, nothing is written and created is false. Tisty keeps it without tracking or its place in the page, and takes GitHub's ways to write a page as one. One that could hold a password or a key is refused: after the ?, each value is a number, or up to 12 letters, digits, dots, dashes or underscores.",
           "name": "source",
           "required": false,
           "schema": {
@@ -19897,7 +19897,7 @@
           }
         },
         {
-          "description": "Its first steps, in order: up to 50, each up to 500 characters.",
+          "description": "Its first steps, in order: up to 50, each one line of up to 500 characters.",
           "name": "steps",
           "required": false,
           "schema": {

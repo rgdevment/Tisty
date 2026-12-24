@@ -556,8 +556,10 @@ export interface TistyMethods {
    */
   "links.getFile": { args: LinksGetFileArgs; value: FileFacts };
   /**
-   * Reads a small picture of a file beside something the plugin reaches. It is null for what is no
-   * picture, or is not on this computer. Permission `links.read` (minimal). Since 1.0.
+   * Reads a small picture of a file beside something the plugin reaches. Tisty draws it anew from
+   * the picture, and never hands over the file. It is null for what is no picture, for one Tisty
+   * cannot draw anew, as an SVG or an AVIF, and for a file that is not on this computer. Permission
+   * `links.read` (minimal). Since 1.0.
    */
   "links.getPreview": { args: LinksGetPreviewArgs; value: Preview | null };
   /**

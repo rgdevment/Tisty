@@ -44,9 +44,10 @@ Choose first where the person will find it. Each one goes in `contributes`, in
 `PluginManifest`, in `api.d.ts`, names the type of each, with the rest it takes.
 The icons are in `rules.json`, under `manifest`.
 
-- **Which document is open is never told**, and no call asks it. Your code gets
-  an `id` when the person runs a command, and may follow that document from then
-  on.
+- **Which document is open is told only as a page opens or a command runs**, and
+  only when your plugin may read it: a view gets it in `near`, and a command gets
+  an `id`. No call asks it, and nothing tells you when the person moves to
+  another.
 - **A command opens no view and shows no words of its own.** It answers with
   what it did: a task or a text written, a number beside your entry
   (`ui.setItems`, up to 9,999), or a notice (`notices.show`, one in 30 seconds
@@ -119,9 +120,9 @@ A plugin that explains itself to assistants adds a `guide.md` and asks for
 `mcp.guide`. One without the other is refused. It holds up to 24,000 characters,
 and `guide.es.md`, `guide.en.md` and `guide.fr.md` say it in each language.
 
-From a folder or a `.zip` Tisty takes only minimal and medium permissions. A
-plugin that asks for a risky or a critical one as required installs once Tisty
-has reviewed it; `npm run check` tells you which of yours are.
+From a folder or a `.zip`, whoever installs your plugin accepts each risky or
+critical permission on its own. To be listed in Community, a person of Tisty
+decides on those first; `npm run check` tells you which of yours are.
 
 After a change, build again, remove the plugin in Settings › Plugins and install
 the folder again. Removing it deletes what it saved, not your tasks or

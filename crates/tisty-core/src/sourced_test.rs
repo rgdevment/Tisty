@@ -150,10 +150,15 @@ fn a_page_differs_from_another_by_one_letter_past_its_host_and_not_on_github() {
 }
 
 #[test]
-fn a_page_with_a_password_or_a_key_is_none_and_one_with_a_weak_name_is_kept() {
+fn a_page_is_kept_only_when_all_that_follows_its_address_could_hold_no_key() {
     for said in [
         "https://docs.google.com/spreadsheet/ccc?key=0AbcDEF",
         "https://example.com/errors?code=200",
+        "https://news.ycombinator.com/item?id=41234567",
+        "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42",
+        "https://bugs.example.org/show_bug.cgi?id=1890123",
+        "https://chat.example.com/?message=1234567890123456789",
+        "https://app.example.com/#/boards/7?card=12",
     ] {
         assert_eq!(page(said).as_deref(), Some(said));
     }
@@ -163,7 +168,17 @@ fn a_page_with_a_password_or_a_key_is_none_and_one_with_a_weak_name_is_kept() {
         "https://example.com/a?key=ghp_FAKEsecretTOKEN1234567890abcdefgh",
         "https://app.example.com/x?session=9fA2kLm83QzXc71VbN40pTrY",
         "https://app.example.com/back?code=4fA2kLm83QzXc71VbN40pTrYw",
+        "https://app.example.com/x?anything=9fA2kLm83QzXc71VbN40pTrY",
+        "https://app.example.com/x?9fA2kLm83QzXc71VbN40pTrY",
+        "https://app.example.com/x?9fA2kLm83QzXc71VbN40pTrY=1",
+        "https://app.example.com/#/open?s=9fA2kLm83QzXc71VbN40pTrY",
+        "https://example.com/?q=is%3Aopen",
+        "https://example.com/#access_token=9fA2kLm83QzXc71VbN40pTrY",
     ] {
         assert_eq!(page(said), None, "{said}");
     }
+    assert_eq!(
+        page("https://example.com/guide?utm_source=mail#Install").as_deref(),
+        Some("https://example.com/guide")
+    );
 }
