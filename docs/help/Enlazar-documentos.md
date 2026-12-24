@@ -14,7 +14,7 @@ En esta página ves cómo:
 Citar una tarea dentro de un documento, y crear una desde ahí, está en [[Tareas en documentos|Tareas-en-documentos]].
 Todo lo que enlazas entra en [[la red de Brainsty|Red-de-Brainsty]].
 
-![El menú que abren dos corchetes en la ficha de Rina, antes de escribir nada más: los documentos que puedes enlazar, uno por línea](https://raw.githubusercontent.com/rgdevment/Tisty/main/app/src-tauri/resources/guide/es/enlazar.png)
+![El menú que abren dos corchetes en la ficha de Rina, antes de escribir nada más: los documentos que puedes enlazar, uno por línea](https://raw.githubusercontent.com/rgment-dev/Tisty/main/app/src-tauri/resources/guide/es/enlazar.png)
 
 ## Cuándo te sirve
 
@@ -87,7 +87,7 @@ El enlace no se rompe: abre el documento al comienzo.
 Te sirve para confirmar que es el que buscabas.
 O para leer un dato rápido sin perder el lugar donde estabas escribiendo.
 
-![La vista previa del enlace a «Veterinaria», abierta sobre la ficha de Rina: sus secciones Vacunas, Horarios y Contacto](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/help/es-vista-previa.png)
+![La vista previa del enlace a «Veterinaria», abierta sobre la ficha de Rina: sus secciones Vacunas, Horarios y Contacto](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/help/es-vista-previa.png)
 
 **Para abrirlo, en un documento que puedes escribir**
 
@@ -107,7 +107,7 @@ Basta un clic.
 4. En un documento, ves también bajo qué sección lo hace («En: Vacunas»).
 5. Un clic abre ese documento en esa sección.
 
-![El panel junto a «¿Qué es Tisty?»: arriba su índice y, debajo, Enlazado desde con 4 documentos, cada uno con la sección donde lo enlaza, como «Brainsty: todo unido», «En: La red»](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/help/es-enlazado-desde.png)
+![El panel junto a «¿Qué es Tisty?»: arriba su índice y, debajo, Enlazado desde con 4 documentos, cada uno con la sección donde lo enlaza, como «Brainsty: todo unido», «En: La red»](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/help/es-enlazado-desde.png)
 
 - **Cuenta las dos formas.** Un enlace dentro de una frase es una mención. Una tarjeta, sola en su párrafo, es una cita. Las dos aparecen aquí. La página de una tarea tiene la misma fila.
 - **Se arma en segundo plano.** Tisty lee cómo se enlazan tus documentos sin frenar lo que haces. Un enlace recién escrito aparece a los pocos segundos.

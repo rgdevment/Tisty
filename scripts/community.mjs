@@ -4,8 +4,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = new URL("../", import.meta.url);
-const TISTY = "rgdevment/Tisty";
-const TECHNICAL = "rgdevment/tisty-plugins";
+const TISTY = "rgment-dev/Tisty";
+const TECHNICAL = "rgment-dev/tisty-plugins";
 const FOLDER = "community-plugins";
 const FILES = ["manifest.json", "source.json"];
 const TERMS = "PLUGIN_TERMS.md";

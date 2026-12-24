@@ -39,8 +39,8 @@ Homebrew carga un tap que no es suyo solo cuando confías en él. Por eso, la pr
 2. Escribe estas tres líneas:
 
 ```console
-$ brew tap rgdevment/tap
-$ brew trust rgdevment/tap
+$ brew tap rgment-dev/tap
+$ brew trust rgment-dev/tap
 $ brew install --cask tisty
 ```
 
@@ -49,7 +49,7 @@ La fórmula `tisty-cli`, que instalaba solo la línea de comandos, ya no se publ
 
 ## Descarga directa
 
-[GitHub Releases](https://github.com/rgdevment/Tisty/releases/latest) tiene los instaladores firmados:
+[GitHub Releases](https://github.com/rgment-dev/Tisty/releases/latest) tiene los instaladores firmados:
 
 - Windows: `.exe`
 - macOS: `.dmg`, uno por chip: `aarch64` para Apple Silicon y `x86_64` para Intel.
@@ -63,7 +63,7 @@ Sí.
 - El `.exe` de Windows está firmado con un certificado propio, que Windows no conoce. SmartScreen puede decir *Windows protegió tu PC*: elige **Más información › Ejecutar de todas formas**. La copia de la Microsoft Store se abre sin ese aviso.
 - Además, Tisty se niega a instalar una actualización que no esté firmada con una clave compilada dentro de la copia que estás usando.
 
-Qué licencia aplica a cada versión se explica en [DISTRIBUTION.md](https://github.com/rgdevment/Tisty/blob/main/docs/DISTRIBUTION.md).
+Qué licencia aplica a cada versión se explica en [DISTRIBUTION.md](https://github.com/rgment-dev/Tisty/blob/main/docs/DISTRIBUTION.md).
 
 ## La primera vez que se abre
 

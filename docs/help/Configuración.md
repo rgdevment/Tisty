@@ -589,7 +589,7 @@ Esta página puede esperar: la puerta abierta no hace nada mientras ningún agen
 
 **Si algo anda mal**
 
-**Reportar un problema**, con **Preparar…**: arma un solo archivo de texto con lo necesario para entender un fallo: la versión, el sistema, cifras, lo que falló agrupado y las últimas líneas del registro que no son rutina. Es tan corto que cabe pegado en el formulario [Bug report](https://github.com/rgdevment/Tisty/issues/new?template=bug_report.yml) de GitHub. **Ver el informe que saldría** lo muestra; **Copiarlo** y **Guardar el informe…** usan ese mismo texto, que se guarda como `tisty-report-<fecha>.txt`. Nunca lleva lo que escribiste, los nombres de tus listas o etiquetas ni rutas reales. Lo lees antes de compartirlo. No se envía nada.
+**Reportar un problema**, con **Preparar…**: arma un solo archivo de texto con lo necesario para entender un fallo: la versión, el sistema, cifras, lo que falló agrupado y las últimas líneas del registro que no son rutina. Es tan corto que cabe pegado en el formulario [Bug report](https://github.com/rgment-dev/Tisty/issues/new?template=bug_report.yml) de GitHub. **Ver el informe que saldría** lo muestra; **Copiarlo** y **Guardar el informe…** usan ese mismo texto, que se guarda como `tisty-report-<fecha>.txt`. Nunca lleva lo que escribiste, los nombres de tus listas o etiquetas ni rutas reales. Lo lees antes de compartirlo. No se envía nada.
 
 ### Ayuda y acerca de
 
@@ -693,7 +693,7 @@ Lo que se puede deshacer, o es un paso dentro de un diálogo guiado, sigue con u
 - mover un solo adjunto a la papelera;
 - y borrar las copias de la nube vieja al mudarte.
 
-![La ventana Restaurar desde un archivo, con sus tres frases, la casilla Entiendo que no se puede deshacer sin marcar y el botón Restaurar todavía en gris](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/help/settings/es-02-restaurar.png)
+![La ventana Restaurar desde un archivo, con sus tres frases, la casilla Entiendo que no se puede deshacer sin marcar y el botón Restaurar todavía en gris](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/help/settings/es-02-restaurar.png)
 
 **Ejemplo: Lucas quiere volver al viernes**
 
@@ -726,7 +726,7 @@ Si usas un lector de pantalla, lo anuncia en cuanto aparece.
 
 Siempre lleva debajo la nota que dice por qué y, si se puede, el botón que lo destraba.
 
-![La página Tareas y avisos, con Recordatorios importantes en gris y debajo la nota Falta algo que pide encender Una notificación del sistema, con el botón Encenderla](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/help/settings/es-01-notas.png)
+![La página Tareas y avisos, con Recordatorios importantes en gris y debajo la nota Falta algo que pide encender Una notificación del sistema, con el botón Encenderla](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/help/settings/es-01-notas.png)
 
 **Cada nota, fila por fila**
 

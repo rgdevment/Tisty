@@ -19,7 +19,7 @@ launcher that connect assistants to it, and the website
 
 Folio by Tisty, the service that shares a document by link, is not covered
 here: it is a separate service, with its own terms and policies in
-[its own repository](https://github.com/rgdevment/Folio-by-Tisty).
+[its own repository](https://github.com/rgment-dev/Folio-by-Tisty).
 
 ## The licence comes first
 

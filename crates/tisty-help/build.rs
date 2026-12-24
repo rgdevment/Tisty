@@ -112,7 +112,7 @@ fn entry(out: &mut String, help: &Path, home: &str, one: Option<&Listed>, order:
     );
 }
 
-const OURS: &str = "https://raw.githubusercontent.com/rgdevment/Tisty/main/";
+const OURS: &str = "https://raw.githubusercontent.com/rgment-dev/Tisty/main/";
 
 fn weighed(out: &mut String, help: &Path) {
     let root = help.join("../..");

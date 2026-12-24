@@ -88,7 +88,7 @@ Jot it down like this, without opening the window or choosing a folder:
 - The idea's shortcut stays off until you choose it, since `Ctrl` + `Alt` is AltGr on many keyboards.
 - Without the keyboard, click the **+** at the end of the row of views. It opens the same capture.
 
-![Ideas as sticky notes in colours, each with its date and minute, written by hand: Photos of the Patagonia trip in the diary, Rina's calendar with colors by type of visit, Measure the token cost of each MCP tool](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-ideas-light.webp)
+![Ideas as sticky notes in colours, each with its date and minute, written by hand: Photos of the Patagonia trip in the diary, Rina's calendar with colors by type of visit, Measure the token cost of each MCP tool](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/en-ideas-light.webp)
 
 **It shows as notes stuck on a sheet**
 
@@ -153,7 +153,7 @@ It is not a note a day, which would be 365 documents a year. It is one book a ye
 Today is on top.
 A day you did not write never appears.
 
-![The Diary on Friday 20: the box What happened today? on top and, below it, the line of days, 19, 17, 15, 12, 8 and 3, each with what was written and the tasks closed that day folded, such as 2 tasks closed; in the sidebar, Diary 2026 with a page a month](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-diary-light.webp)
+![The Diary on Friday 20: the box What happened today? on top and, below it, the line of days, 19, 17, 15, 12, 8 and 3, each with what was written and the tasks closed that day folded, such as 2 tasks closed; in the sidebar, Diary 2026 with a page a month](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/en-diary-light.webp)
 
 **Writing today**
 
@@ -907,7 +907,7 @@ More in [A day with your agent](Agents-and-MCP#a-day-with-your-agent).
 
 ## Sharing
 
-![Share what you know, encrypted: encrypted on your computer before it leaves and signed by you, it opens in any browser with no account and is gone after the days without use you choose](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/web/en-08-folio.png)
+![Share what you know, encrypted: encrypted on your computer before it leaves and signed by you, it opens in any browser with no account and is gone after the days without use you choose](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/web/en-08-folio.png)
 
 When somebody else needs what you know (your PO, the QA joining the project, another team), you hand them the document.
 Sharing goes through Folio, a service apart from Tisty.

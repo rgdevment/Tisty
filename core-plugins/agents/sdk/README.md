@@ -379,7 +379,7 @@ declare each one in `bundles`, those they bring too, with its exact version and
 its license, and ask for `libraries.bundled`. The zipped package is at most 2
 MB. The licenses Tisty knows to fit the AGPL-3.0 are in `licenses`, in
 `rules.json`; if yours fits and is not there, ask for it in [Tisty's
-issues](https://github.com/rgdevment/Tisty/issues).
+issues](https://github.com/rgment-dev/Tisty/issues).
 
 ## Keep up with Tisty
 
@@ -405,12 +405,12 @@ every Tisty 1 from then on: nothing is taken out or made narrower before Tisty
 2. Set `version` in `manifest.json` and `package.json`, commit, and push a tag
    named after it: `v1.0.0` for `1.0.0`. Tisty takes the commit of that tag, and
    builds the plugin from your code, not from what you upload.
-3. Open an issue in [Tisty's repository](https://github.com/rgdevment/Tisty)
+3. Open an issue in [Tisty's repository](https://github.com/rgment-dev/Tisty)
    that says which plugin it is and what it does. One serves for all its
    versions.
 4. Open a pull request there, with `Refs #` and the number of that issue. What
    goes in it, and what happens then, is in
-   [community-plugins](https://github.com/rgdevment/Tisty/blob/main/community-plugins/README.md).
+   [community-plugins](https://github.com/rgment-dev/Tisty/blob/main/community-plugins/README.md).
    It does not take plugins yet: until it does, yours installs from its folder
    or its `.zip`.
 

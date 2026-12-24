@@ -27,7 +27,7 @@ Nada queda enterrado en un chat. Cada etapa queda en Tisty, en tu equipo.
 Puedes seguirla mientras ocurre y revisarla después.
 Cuando el agente dice que una tarea está lista, eres tú quien la cierra.
 
-![No más chats en blanco, abre la puerta MCP: tu agente crea tareas, anota bitácoras con fecha y hora, documenta lo que aprende y retoma donde quedó, mientras el contexto se queda en tu disco](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/web/es-05-agente.png)
+![No más chats en blanco, abre la puerta MCP: tu agente crea tareas, anota bitácoras con fecha y hora, documenta lo que aprende y retoma donde quedó, mientras el contexto se queda en tu disco](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/web/es-05-agente.png)
 
 ## Cómo funciona la puerta
 
@@ -268,7 +268,7 @@ El lanzador necesita Node.js.
 En Claude Code:
 
 ```console
-/plugin install tisty --marketplace rgdevment/mcp-plugins
+/plugin install tisty --marketplace rgment-dev/mcp-plugins
 ```
 
 Cualquier otro agente que arranque un servidor con un comando, como Cursor, Cline o Claude Desktop, toma el mismo lanzador desde npm:
@@ -299,7 +299,7 @@ Lo cuenta [Con el plugin de Tisty](Hooks-y-skills#con-el-plugin-de-tisty).
 Con el plugin o desde **Configuración › Agentes**, no con las dos.
 Si no, arranca dos veces el servidor de Tisty y ve cada herramienta repetida.
 
-El código del plugin y sus issues están en [mcp-plugins](https://github.com/rgdevment/mcp-plugins).
+El código del plugin y sus issues están en [mcp-plugins](https://github.com/rgment-dev/mcp-plugins).
 
 Tisty también está en los directorios donde los agentes buscan servidores: el MCP Registry oficial como `io.github.rgdevment/tisty`, el [GitHub MCP Registry](https://github.com/mcp/rgdevment/tisty), [npm](https://www.npmjs.com/package/tisty-mcp), [Glama](https://glama.ai/mcp/servers/rgdevment/Tisty) y [MCP Market](https://mcpmarket.com/server/tisty).
 

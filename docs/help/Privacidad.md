@@ -2,17 +2,17 @@
 
 Hoy Tisty no envía estadísticas de uso; si algún día eso cambia, te lo preguntará antes. Tampoco guarda nada tuyo en un servidor.
 
-Hay una excepción, y la decides tú: un documento que compartes por link va, sellado, a [Folio](https://github.com/rgdevment/Folio-by-Tisty), un servicio aparte.
+Hay una excepción, y la decides tú: un documento que compartes por link va, sellado, a [Folio](https://github.com/rgment-dev/Folio-by-Tisty), un servicio aparte.
 
 - Sin cuenta.
 - Sin anuncios.
 - Sin reportes de fallos.
 
-Lo que hace hoy no es una promesa que tengas que creer: es una propiedad del código, que es [público](https://github.com/rgdevment/Tisty). Si quieres, pásale un monitor de red.
+Lo que hace hoy no es una promesa que tengas que creer: es una propiedad del código, que es [público](https://github.com/rgment-dev/Tisty). Si quieres, pásale un monitor de red.
 
-Esta página es un resumen. Cada detalle, incluidas las partes que no tranquilizan, está en [PRIVACY.md](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md) (en inglés), el único lugar donde se mantiene. El razonamiento de seguridad está en [SECURITY.md](https://github.com/rgdevment/Tisty/blob/main/SECURITY.md).
+Esta página es un resumen. Cada detalle, incluidas las partes que no tranquilizan, está en [PRIVACY.md](https://github.com/rgment-dev/Tisty/blob/main/PRIVACY.md) (en inglés), el único lugar donde se mantiene. El razonamiento de seguridad está en [SECURITY.md](https://github.com/rgment-dev/Tisty/blob/main/SECURITY.md).
 
-![Software por convicción, no por suscripción: sin cuenta, sin suscripción, sin telemetría, y tus archivos se quedan en tu equipo](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/web/es-10-cierre.png)
+![Software por convicción, no por suscripción: sin cuenta, sin suscripción, sin telemetría, y tus archivos se quedan en tu equipo](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/web/es-10-cierre.png)
 
 ## Qué se guarda
 
@@ -29,7 +29,7 @@ Junto a ellos, solo en este equipo, Tisty guarda cachés que puede rehacer, su p
 > [!WARNING]
 > **Un registro que solo crece no olvida.** Si una contraseña termina en una tarea, borrar la tarea la quita de lo que ves, no de la historia que hay debajo, ni de los equipos y la nube a los que ya llegó. Deja los secretos fuera, o en `private/`.
 
-[Todo lo que se guarda, y dónde](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#what-is-stored-and-how).
+[Todo lo que se guarda, y dónde](https://github.com/rgment-dev/Tisty/blob/main/PRIVACY.md#what-is-stored-and-how).
 
 ## Quién puede alcanzar tus datos
 
@@ -47,7 +47,7 @@ Depende de dónde guardes tus cosas:
 | **Una tarea que guardas en tu calendario** | Google, Microsoft o el Calendario de Apple, según sus términos |
 | **Un documento que compartes con un complemento en vez de Folio** (cuando se puedan instalar complementos) | Los servidores que ese complemento nombró y tú aprobaste, según sus términos |
 
-[Cada opción en detalle](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#the-part-that-is-not-everything-stays-local).
+[Cada opción en detalle](https://github.com/rgment-dev/Tisty/blob/main/PRIVACY.md#the-part-that-is-not-everything-stays-local).
 
 ## Las peticiones de red que hace Tisty
 
@@ -55,7 +55,7 @@ Depende de dónde guardes tus cosas:
 
 **Todo lo demás espera por ti**: **Actualizar** (o la descarga que sigue sola si activas **Instalar actualizaciones automáticamente**), la vista previa de un link, la guía de Markdown, las imágenes de la ayuda, las imágenes de un archivo abierto desde fuera y compartir por link.
 
-[Cada petición, qué pide, cuándo y cada cuánto](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#the-request-tisty-makes-on-its-own).
+[Cada petición, qué pide, cuándo y cada cuánto](https://github.com/rgment-dev/Tisty/blob/main/PRIVACY.md#the-request-tisty-makes-on-its-own).
 
 ## Actualizaciones
 
@@ -64,10 +64,10 @@ Tisty busca una versión nueva en este orden, y pasa a la siguiente dirección s
 1. Tu fuente propia, si pusiste una en *Ayuda y acerca de* › **Fuente propia de actualizaciones**.
 2. `www.tisty.app/update/`.
 3. `rgment.dev/update/tisty/`.
-4. `raw.githubusercontent.com/rgdevment/Tisty/manifest/`.
+4. `raw.githubusercontent.com/rgment-dev/Tisty/manifest/`.
 5. Las direcciones que anunció un manifiesto firmado.
 
-Una copia de la Microsoft Store pregunta a Windows y al catálogo público de la tienda, al abrir Tisty y cada seis horas. Usa estas direcciones solo si el catálogo no responde. [Cómo funciona](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#if-tisty-came-from-the-microsoft-store).
+Una copia de la Microsoft Store pregunta a Windows y al catálogo público de la tienda, al abrir Tisty y cada seis horas. Usa estas direcciones solo si el catálogo no responde. [Cómo funciona](https://github.com/rgment-dev/Tisty/blob/main/PRIVACY.md#if-tisty-came-from-the-microsoft-store).
 
 - **Qué ve cada una**: la dirección de red de este equipo y `tisty/<versión>`. Nada más.
 - **Quién es**: los dos dominios pasan por Cloudflare y redirigen a GitHub; raw y las descargas son de GitHub. Quien mantiene Tisty ve cuántas consultas de versión llegan, por versión y país.
@@ -75,7 +75,7 @@ Una copia de la Microsoft Store pregunta a Windows y al catálogo público de la
 - **Todo va firmado**: el manifiesto y los archivos del canal con SLH-DSA y con Ed25519, las dos, y el instalador con su propia clave. Un archivo con una firma que no es válida nunca se usa, así que una dirección equivocada solo puede fallar.
 - **Para desactivarlo**: apaga **Buscar actualizaciones automáticamente** en *Ayuda y acerca de*. Tisty solo pregunta cuando presionas **Buscar actualizaciones**.
 
-[Cada petición en detalle](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#the-request-tisty-makes-on-its-own).
+[Cada petición en detalle](https://github.com/rgment-dev/Tisty/blob/main/PRIVACY.md#the-request-tisty-makes-on-its-own).
 
 ## Tu identidad al compartir
 
@@ -83,19 +83,19 @@ Un par de llaves que Tisty crea en este equipo firma cada documento que comparte
 
 Tu documento se cifra en este equipo antes de salir, y la llave que lo abre viaja en el link, después del `#`, que nunca llega a Folio. Tu frase de 24 palabras es el respaldo de esa identidad: guárdala fuera de Tisty, y nadie de Tisty ni de Folio te la pedirá nunca.
 
-[Qué ve Folio](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#sharing-by-link).
+[Qué ve Folio](https://github.com/rgment-dev/Tisty/blob/main/PRIVACY.md#sharing-by-link).
 
 ## Tus agentes en la carpeta Agentes
 
 La carpeta **Agentes** guarda las reglas, skills y memoria de tus agentes como documentos. **Traer** solo copia los archivos que marcas; **Sincronizar** además escribe, en este equipo, los archivos que lee cada agente, y cada agente envía lo que lee al servicio con el que trabaja. No hace ninguna petición de red, deja fuera los archivos de ajustes de tus agentes (salvo uno que una skill lleve en su propia carpeta) y los archivos de credenciales que reconoce por su nombre o su forma, y nunca escribe encima de un cambio hecho fuera.
 
-[Qué lee, cuándo y qué viaja](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#your-assistants-files-in-agents) · [Cómo usarla](Carpeta-AGENTS).
+[Qué lee, cuándo y qué viaja](https://github.com/rgment-dev/Tisty/blob/main/PRIVACY.md#your-assistants-files-in-agents) · [Cómo usarla](Carpeta-AGENTS).
 
 ## Los agentes que conectas
 
 **Configuración › Agentes › Conectados** lee los archivos de ajustes de tus agentes en este equipo, para mostrar cómo está cada uno, y escribe la entrada y los hooks de Tisty cuando haces clic. Al abrir la ventana con la puerta abierta, también pone al día los hooks que escribió un Tisty anterior, y te dice en qué agentes. Los hooks de Tisty leen el paso que da un agente, no la conversación: en Codex y Copilot CLI miran cada mensaje que envías solo para buscar el nombre de una skill. Guardan en este equipo marcas y las líneas que miden tus hooks y skills, hasta 30 días, y la carpeta de un repositorio desde el que un agente hizo push.
 
-[Qué archivos, cuándo y para qué](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#the-agents-you-connect) · [La puerta que le abres a un agente](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#the-door-you-can-open-for-an-assistant).
+[Qué archivos, cuándo y para qué](https://github.com/rgment-dev/Tisty/blob/main/PRIVACY.md#the-agents-you-connect) · [La puerta que le abres a un agente](https://github.com/rgment-dev/Tisty/blob/main/PRIVACY.md#the-door-you-can-open-for-an-assistant).
 
 ## Complementos
 
@@ -109,7 +109,7 @@ Todavía no se pueden instalar complementos. Para los que vendrán, y para los p
 - **El directorio de la comunidad.** Explorarlo y buscar en él ocurre en tu equipo. Solo pide la lista firmada a GitHub, o a la dirección que pongas, cuando presionas **Actualizar el directorio**, y el paquete y su firma a la dirección del propio complemento cuando presionas **Instalar**. Ninguna petición lleva nada tuyo, aunque quien responde ve tu dirección de red. Si la lista dice que una versión que tienes instalada se retiró por seguridad, o por incumplir los términos, Tisty la pausa en tu equipo y te dice el motivo, y tú decides si la enciendes otra vez o la quitas. Ninguna versión lo pide todavía.
 - **Tus agentes leen sus guías.** Cuando un agente lo pide, `tisty mcp` lee la guía de cada complemento al que permitiste ofrecer una, desde este equipo, y la sirve solo mientras coincida con lo que aprobaste.
 
-[Qué lee y qué envía cada uno](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#plugins).
+[Qué lee y qué envía cada uno](https://github.com/rgment-dev/Tisty/blob/main/PRIVACY.md#plugins).
 
 ## Sin IA
 

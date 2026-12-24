@@ -8,7 +8,7 @@ This is the reason Tisty exists: months later you search for how you solved some
 There is its page with what you wrote along the way, how it went, the steps and the documents you leaned on.
 The page is put away with the task. It reads, but takes no more writing. It comes back if you reopen the task.
 
-![The Archive since February 2026: the bars of each month, the counts of closed tasks, stories, routine turns, trace and longest run, and the stories grouped by month, such as Compare supermarket spending against the budget and Review the incident logs looking for personal data, closed by an agent](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-archive-light.webp)
+![The Archive since February 2026: the bars of each month, the counts of closed tasks, stories, routine turns, trace and longest run, and the stories grouped by month, such as Compare supermarket spending against the budget and Review the incident logs looking for personal data, closed by an agent](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/en-archive-light.webp)
 
 ## Completing, dropping, erasing
 

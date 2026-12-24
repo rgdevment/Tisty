@@ -3,7 +3,7 @@
   "private": true,
   "homepage": "https://www.tisty.app/",
   "license": "AGPL-3.0-only",
-  "repository": "github:rgdevment/Tisty",
+  "repository": "github:rgment-dev/Tisty",
   "packageManager": "pnpm@12.15.0",
   "devDependencies": {
     "@babel/core": "^7.29.0",

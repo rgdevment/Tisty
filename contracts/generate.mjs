@@ -402,7 +402,7 @@ const files = {
       version: VERSION,
       description: "What a Tisty document and task are. Generated from Tisty's contracts.",
       license: "AGPL-3.0-only",
-      repository: { type: "git", url: "git+https://github.com/rgdevment/Tisty.git", directory: "contracts/dist/typescript" },
+      repository: { type: "git", url: "git+https://github.com/rgment-dev/Tisty.git", directory: "contracts/dist/typescript" },
       type: "module",
       main: "index.js",
       types: "index.d.ts",

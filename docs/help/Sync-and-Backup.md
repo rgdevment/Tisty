@@ -391,7 +391,7 @@ You can see it on your server. Leave it to Tisty: what you change there by hand 
 
 ## Encrypting your cloud
 
-![On your disk, and in your cloud encrypted if you want: 24 words only you keep encrypt what goes to your cloud, and off your computers nobody reads it, not your provider, not Tisty](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/web/en-09-data.png)
+![On your disk, and in your cloud encrypted if you want: 24 words only you keep encrypt what goes to your cloud, and off your computers nobody reads it, not your provider, not Tisty](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/web/en-09-data.png)
 
 Since 1.36, what Tisty keeps in your Google Drive, your OneDrive or your WebDAV server can be encrypted.
 

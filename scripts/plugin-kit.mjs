@@ -42,7 +42,7 @@ another value in a list of words. Read what you know and leave the rest.
 import type { PluginManifest, TistyMethods } from "tisty-api-types";
 \`\`\`
 
-A plugin made from [Tisty's template](https://github.com/rgdevment/Tisty/tree/main/templates/plugin)
+A plugin made from [Tisty's template](https://github.com/rgment-dev/Tisty/tree/main/templates/plugin)
 already carries these types, and needs no package.
 `;
 
@@ -53,8 +53,8 @@ export function packageOf(types, contract, license) {
     version: JSON.parse(contract).info.version,
     description: "The types of what a Tisty plugin may call, with nothing to run.",
     license,
-    homepage: "https://github.com/rgdevment/Tisty/tree/main/templates/plugin",
-    repository: { type: "git", url: "git+https://github.com/rgdevment/Tisty.git", directory: "packages/tisty-api" },
+    homepage: "https://github.com/rgment-dev/Tisty/tree/main/templates/plugin",
+    repository: { type: "git", url: "git+https://github.com/rgment-dev/Tisty.git", directory: "packages/tisty-api" },
     types: "./index.d.ts",
     exports: { ".": { types: "./index.d.ts" }, "./openrpc.json": "./openrpc.json" },
     files: ["index.d.ts", "openrpc.json"],

@@ -16,11 +16,11 @@ tasks, by hand and at your own pace.<br/>
 
 **English** · [Español](https://www.tisty.app/es/)
 
-[![Latest release](https://img.shields.io/github/v/release/rgdevment/Tisty?style=flat-square&label=Latest&color=D9A13B)](https://github.com/rgdevment/Tisty/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/rgment-dev/Tisty?style=flat-square&label=Latest&color=D9A13B)](https://github.com/rgment-dev/Tisty/releases/latest)
 [![MCP Official Registry](https://img.shields.io/badge/MCP-Official_Registry-D9A13B?style=flat-square)](#connect-your-agent)
 ![Platform: Windows and macOS](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS-D9A13B?style=flat-square)
 [![Licence AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-lightgrey?style=flat-square)](#licence)
-[![Sponsor Tisty on GitHub](https://img.shields.io/badge/Sponsor-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/rgdevment)
+[![Sponsor Tisty on GitHub](https://img.shields.io/badge/Sponsor-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/rgment-dev)
 [![Buy me a coffee](https://img.shields.io/badge/Coffee-FFDD00?style=flat-square&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/rgdevment)
 
 <img src="assets/screens/hero/en-hero.webp" width="92%"
@@ -38,7 +38,7 @@ tasks, by hand and at your own pace.<br/>
 [![macOS Homebrew](https://img.shields.io/badge/macOS-Homebrew-FBB040?style=for-the-badge&logo=homebrew&logoColor=black)](#quick-install)
 
 <p><sub>Prefer a direct download?
-<a href="https://github.com/rgdevment/Tisty/releases/latest">GitHub Releases</a>
+<a href="https://github.com/rgment-dev/Tisty/releases/latest">GitHub Releases</a>
 carries signed installers (.exe / .dmg) ·
 <a href="https://www.tisty.app/">www.tisty.app</a></sub></p>
 
@@ -63,7 +63,7 @@ winget install rgdevment.Tisty
 **macOS** — Homebrew (add and trust the tap once):
 
 ```console
-brew tap rgdevment/tap && brew trust rgdevment/tap && brew install --cask tisty
+brew tap rgment-dev/tap && brew trust rgment-dev/tap && brew install --cask tisty
 ```
 
 Requires Windows 10 (1809+) or 11 (x64) · macOS 13.3+ (Apple Silicon or Intel).
@@ -85,7 +85,7 @@ afternoon, read on your computer with no AI.
 Prefer to do it from Claude Code (2.1.275 or later)? This plugin connects it:
 
 ```console
-/plugin install tisty --marketplace rgdevment/mcp-plugins
+/plugin install tisty --marketplace rgment-dev/mcp-plugins
 ```
 
 Any other agent that starts an MCP server by command takes this (VS Code says
@@ -117,7 +117,7 @@ more: [Agents and MCP guide](https://www.tisty.app/docs/agents-and-mcp/).
   with `cat`, search them with `grep`, open them in any editor.
 - **Two computers, no server of mine.** Sync through your own Google Drive,
   OneDrive or WebDAV, encrypted if you want, or through a folder you already
-  sync. [Folio](https://github.com/rgdevment/Folio-by-Tisty) hands a document to
+  sync. [Folio](https://github.com/rgment-dev/Folio-by-Tisty) hands a document to
   someone else, end-to-end encrypted.
 
 Ideas, a diary, diagrams, the priorities matrix and your agents' rules in one
@@ -156,7 +156,7 @@ search by meaning, take notes on their own or live inside one repo. The
 ## Contributing & Translating
 
 Every pull request starts from an
-[issue](https://github.com/rgdevment/Tisty/issues/new/choose). Then read
+[issue](https://github.com/rgment-dev/Tisty/issues/new/choose). Then read
 [CONTRIBUTING.md](CONTRIBUTING.md), or give your coding agent
 [AGENTS.md](AGENTS.md); everyone follows the
 [Code of Conduct](CODE_OF_CONDUCT.md).
@@ -187,12 +187,12 @@ and [locales/README.md](locales/README.md).
 
 ## Project Health
 
-[![Build status](https://img.shields.io/github/actions/workflow/status/rgdevment/Tisty/ci.yml?style=flat-square&logo=github-actions&label=Build)](https://github.com/rgdevment/Tisty/actions/workflows/ci.yml)
-[![Mutation score](https://img.shields.io/endpoint?style=flat-square&url=https%3A%2F%2Fraw.githubusercontent.com%2Frgdevment%2FTisty%2Fscore%2Fmutants.json)](https://github.com/rgdevment/Tisty/actions/workflows/mutants-sweep.yml)
+[![Build status](https://img.shields.io/github/actions/workflow/status/rgment-dev/Tisty/ci.yml?style=flat-square&logo=github-actions&label=Build)](https://github.com/rgment-dev/Tisty/actions/workflows/ci.yml)
+[![Mutation score](https://img.shields.io/endpoint?style=flat-square&url=https%3A%2F%2Fraw.githubusercontent.com%2Frgment-dev%2FTisty%2Fscore%2Fmutants.json)](https://github.com/rgment-dev/Tisty/actions/workflows/mutants-sweep.yml)
 [![Mutation score of the window logic](https://img.shields.io/endpoint?style=flat-square&label=window%20logic&url=https%3A%2F%2Fbadge-api.stryker-mutator.io%2Fgithub.com%2Frgdevment%2FTisty%2Fmain)](https://dashboard.stryker-mutator.io/reports/github.com/rgdevment/Tisty/main)
 [![Quality gate](https://img.shields.io/sonar/quality_gate/rgdevment_Tisty?server=https%3A%2F%2Fsonarcloud.io&style=flat-square&logo=sonarcloud&label=Quality%20Gate)](https://sonarcloud.io/summary/overall?id=rgdevment_Tisty)
 [![Coverage](https://img.shields.io/sonar/coverage/rgdevment_Tisty?server=https%3A%2F%2Fsonarcloud.io&style=flat-square&logo=sonarcloud&label=Coverage)](https://sonarcloud.io/component_measures?id=rgdevment_Tisty&metric=coverage)
-[![CodeQL analysis](https://img.shields.io/github/actions/workflow/status/rgdevment/Tisty/codeql.yml?style=flat-square&logo=github&label=CodeQL)](https://github.com/rgdevment/Tisty/actions/workflows/codeql.yml)
+[![CodeQL analysis](https://img.shields.io/github/actions/workflow/status/rgment-dev/Tisty/codeql.yml?style=flat-square&logo=github&label=CodeQL)](https://github.com/rgment-dev/Tisty/actions/workflows/codeql.yml)
 [![M8ven Score](https://m8ven.ai/badge/mcp/rgdevment/tisty?variant=verified)](https://m8ven.ai/mcp/rgdevment/tisty)
 [![Tisty on Glama](https://glama.ai/mcp/servers/rgdevment/Tisty/badges/score.svg)](https://glama.ai/mcp/servers/rgdevment/Tisty)
 

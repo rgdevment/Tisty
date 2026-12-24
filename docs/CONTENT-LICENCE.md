@@ -33,7 +33,7 @@ Say who made it, link to where it is, name the licence and say whether you
 changed it. One line is enough:
 
 ```text
-Tisty's help, by Mario Hidalgo García (rgdevment), https://github.com/rgdevment/Tisty, CC BY 4.0
+Tisty's help, by Mario Hidalgo García (rgdevment), https://github.com/rgment-dev/Tisty, CC BY 4.0
 ```
 
 If you changed it, add that you did. Nothing in that line may suggest that I

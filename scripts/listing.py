@@ -7,7 +7,7 @@ import urllib.request
 
 VERSION = os.environ["VERSION"]
 AT = os.environ.get("LISTING", "server.json")
-REPO = os.environ.get("REPO", "rgdevment/Tisty")
+REPO = os.environ.get("REPO", "rgment-dev/Tisty")
 NPM = "https://registry.npmjs.org"
 
 listing = json.load(io.open(AT, encoding="utf-8"))

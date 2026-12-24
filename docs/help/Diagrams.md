@@ -5,7 +5,7 @@ It is a few lines of text that Tisty draws. GitHub, Notion, Obsidian or an agent
 You can write them yourself, but you don't have to: the diagram window draws it with you and saves the result as that same text.
 On the page it is drawn light or dark with the window, redrawn when you switch, and legible at any width.
 
-![The diagram window over the guide: the shapes on the left, the flowchart Will you do it, or read it again? in the middle, and on the right the Mermaid text that goes into the document, live](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-diagram-light.webp)
+![The diagram window over the guide: the shapes on the left, the flowchart Will you do it, or read it again? in the middle, and on the right the Mermaid text that goes into the document, live](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/en-diagram-light.webp)
 
 How each kind of diagram is written is in the Tisty Markdown guide: [diagrams, formulas and widgets](https://markdown.tisty.app/diagrams-formulas-and-widgets).
 

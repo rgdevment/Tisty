@@ -10,7 +10,7 @@ pub const OURS: [&str; 3] = [
     "https://rgment.dev/update/tisty/",
     RAW,
 ];
-pub const RAW: &str = "https://raw.githubusercontent.com/rgdevment/Tisty/manifest/";
+pub const RAW: &str = "https://raw.githubusercontent.com/rgment-dev/Tisty/manifest/";
 const MANIFEST: &str = "release-manifest.json";
 pub const LATEST: &str = "latest.json";
 pub const CANDIDATE: &str = "candidate.json";

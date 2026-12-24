@@ -12,7 +12,7 @@ This page covers opening it, what each shape and each line means, moving through
 - The ties it draws are the ones you make as you write: [[Linking documents|Linking-Documents]] and [[Tasks in documents|Tasks-in-Documents]].
 - Your agent reads the same network as an index: [[How an agent works|How-an-Agent-Works]].
 
-![Tisty's window with the sidebar on the left, Brainsty marked in it and the Diary open below; in the content panel, the network zoomed out: at the top the count, «1,931 nodes · 2,811 connections», each document and each task in the colour of its folder or its list, documents as squares and tasks as circles, the network turned a little like a globe, and at the bottom left the Legend, folded](https://raw.githubusercontent.com/rgdevment/Tisty/main/app/src-tauri/resources/guide/en/network.png)
+![Tisty's window with the sidebar on the left, Brainsty marked in it and the Diary open below; in the content panel, the network zoomed out: at the top the count, «1,931 nodes · 2,811 connections», each document and each task in the colour of its folder or its list, documents as squares and tasks as circles, the network turned a little like a globe, and at the bottom left the Legend, folded](https://raw.githubusercontent.com/rgment-dev/Tisty/main/app/src-tauri/resources/guide/en/network.png)
 
 ## When it helps
 
@@ -153,13 +153,13 @@ Each sample is drawn with the same brush as the network, so what you see in the 
 
 A folder with no colour, like **Recipes**, is not on the list: its documents show in the documents' tone.
 
-![The Legend open in the bottom left corner of the network: at the top the Travellers and Turning switches, with their dot lit; What it is with Document, Page, Task, Tag and File; Colour: its folder or list with Work, Home, Finance, Tisty Project, Health and Family, «35 more» and «Without a colour, it takes its kind's tone.»; State with Under way, Done and Archived; Lines, up close with Cites, Mentions, Part of (a page, a part), Tagged and Uses a file](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/help/en-legend.png)
+![The Legend open in the bottom left corner of the network: at the top the Travellers and Turning switches, with their dot lit; What it is with Document, Page, Task, Tag and File; Colour: its folder or list with Work, Home, Finance, Tisty Project, Health and Family, «35 more» and «Without a colour, it takes its kind's tone.»; State with Under way, Done and Archived; Lines, up close with Cites, Mentions, Part of (a page, a part), Tagged and Uses a file](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/help/en-legend.png)
 
 ## The living network
 
 While you look at it, the network moves: it turns, and travellers walk its lines. It comes that way. If you would rather have it still, you turn that off from the legend.
 
-![The Tisty window with Brainsty open, in dark: the sidebar with the tasks for today and the Library, and beside it the living network, 1,931 nodes and 2,811 connections, turning slowly like a globe while travellers of light walk its lines, with the Legend folded at the bottom left](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-brainsty-living-dark.webp)
+![The Tisty window with Brainsty open, in dark: the sidebar with the tasks for today and the Library, and beside it the living network, 1,931 nodes and 2,811 connections, turning slowly like a globe while travellers of light walk its lines, with the Legend folded at the bottom left](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/app/en-brainsty-living-dark.webp)
 
 **The turning**
 
@@ -320,7 +320,7 @@ At the foot, **Open**.
 
 For instance, you pick the clip of «roof-quote.pdf». Its card says **Type** PDF, **Size** 240 kB, **Modified** on Tuesday, and under **Used in**, the task «Ask for the roof quote» and the document «House repairs».
 
-![«Rina's record» picked up close in Brainsty, in the content panel beside the sidebar: around it, each node drawn as its icon in its folder or list colour (a document's sheet, a task's box, a file's clip) and Rina's photo as a thumbnail; at the bottom left, the Legend open; on the right, its card: «Document · Health · 7 connections», the rows Last written, Created and Size with its words, the rina tag, Connections with 6 mentions and 1 tag, Pointing here with «Go to the vet for Rina's vaccine» and «Saturday walks», the Link with Copy link and the Open button](https://raw.githubusercontent.com/rgdevment/Tisty/main/app/src-tauri/resources/guide/en/network-near.png)
+![«Rina's record» picked up close in Brainsty, in the content panel beside the sidebar: around it, each node drawn as its icon in its folder or list colour (a document's sheet, a task's box, a file's clip) and Rina's photo as a thumbnail; at the bottom left, the Legend open; on the right, its card: «Document · Health · 7 connections», the rows Last written, Created and Size with its words, the rina tag, Connections with 6 mentions and 1 tag, Pointing here with «Go to the vet for Rina's vaccine» and «Saturday walks», the Link with Copy link and the Open button](https://raw.githubusercontent.com/rgment-dev/Tisty/main/app/src-tauri/resources/guide/en/network-near.png)
 
 ## Searching
 
@@ -349,7 +349,7 @@ With any filter set, the funnel is tinted and **Show everything** appears, which
 
 **Show AGENTS** stands apart: it neither tints the funnel nor goes off with **Show everything**.
 
-![Brainsty in the content panel with Filters open: under Show, everything on, from Documents to Archived; under Touched, Last 30 days; under Tag, Any tag; the funnel tinted and Show everything; below, the Legend open, with Alike in amber, and beside it the network with what remains](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/help/en-filters.png)
+![Brainsty in the content panel with Filters open: under Show, everything on, from Documents to Archived; under Touched, Last 30 days; under Tag, Any tag; the funnel tinted and Show everything; below, the Legend open, with Alike in amber, and beside it the network with what remains](https://raw.githubusercontent.com/rgment-dev/Tisty/main/assets/screens/help/en-filters.png)
 
 ## With the keyboard
 

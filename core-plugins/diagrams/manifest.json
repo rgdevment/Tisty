@@ -6,9 +6,9 @@
   "description": "Draws the Mermaid diagrams in your documents, with a window to work on them.",
   "author": {
     "name": "Mario Hidalgo",
-    "url": "https://github.com/rgdevment"
+    "url": "https://github.com/rgment-dev"
   },
-  "repository": "https://github.com/rgdevment/Tisty",
+  "repository": "https://github.com/rgment-dev/Tisty",
   "license": "AGPL-3.0-only",
   "tisty": ">=1.61.0",
   "platforms": ["windows", "macos"],
