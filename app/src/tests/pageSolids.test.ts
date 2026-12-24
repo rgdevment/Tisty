@@ -23,6 +23,7 @@ const opened = () => {
   Object.defineProperty(sheet, "isContentEditable", { value: true });
   document.addEventListener("keydown", unnavigated);
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => BODY,
     write: () => {},
     shown: () => {},

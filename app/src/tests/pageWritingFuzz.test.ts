@@ -166,6 +166,7 @@ const caretOf = (setup: Setup) => {
 };
 
 const handsOf = (read: () => string, write: (next: string) => void): Hands => ({
+  aside: () => () => {},
   text: read,
   write,
   shown: () => {},

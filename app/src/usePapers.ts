@@ -22,7 +22,7 @@ import type { Start } from "./diagrams";
 import { viewDiagram } from "./drawing";
 import { dropLater } from "./dropLater";
 import { folderDropAsked, folderDropped } from "./folderDropping";
-import { letAsideGo } from "./keptAside";
+import { asideForgotten } from "./keptAside";
 import { leftBehind } from "./leftBehind";
 import { fill, t } from "./locales";
 import { drafted, draftedBy, placeOf } from "./making";
@@ -47,7 +47,7 @@ export const pageHome = (at: string): Promise<string | null | undefined> =>
 
 const gone = (file: string) => {
   cut(file);
-  letAsideGo(file);
+  asideForgotten(file);
 };
 
 interface Hands {

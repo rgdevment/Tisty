@@ -1,13 +1,20 @@
 import { expect, it, vi } from "vitest";
 import { t } from "../locales";
 import type { Seat } from "../ui/pageWriter";
-import { homeHands } from "../ui/sheetHome";
+import { asideTold, homeHands } from "../ui/sheetHome";
 
 const homed = (
   over: { here?: boolean; ours?: boolean; keep?: boolean; now?: string | null; last?: string } = {},
 ) => {
   const { here = true, ours = true, keep = true, now = null, last } = over;
-  const said = { written: vi.fn(), kept: vi.fn(), told: vi.fn(), lost: vi.fn(), landed: vi.fn() };
+  const said = {
+    written: vi.fn(),
+    kept: vi.fn(),
+    told: vi.fn(),
+    lost: vi.fn(),
+    landed: vi.fn(),
+    aside: vi.fn(),
+  };
   const seat: Seat = {
     current:
       now === null
@@ -28,6 +35,7 @@ const homed = (
     written: said.written,
     told: said.told,
     lost: said.lost,
+    aside: said.aside,
   });
   return { ...said, write: hands.write, late: hands.late ?? (() => {}) };
 };
@@ -40,10 +48,11 @@ it("writes on the page while the sheet still shows the document", () => {
 });
 
 it("keeps the words in their own document once the sheet shows another", () => {
-  const { write, late, written, kept } = homed({ here: false, ours: false });
+  const { write, late, written, kept, aside } = homed({ here: false, ours: false });
   write("dos\n");
   late("uno\n", "tres\n");
-  expect(kept.mock.calls).toEqual([["dos\n"], ["tres\n"]]);
+  expect(kept.mock.calls).toEqual([["dos\n"]]);
+  expect(aside.mock.calls).toEqual([["tres\n"]]);
   expect(written).not.toHaveBeenCalled();
 });
 
@@ -75,19 +84,26 @@ it("keeps what was typed on the document after the late words were asked for", (
   expect(kept.mock.calls).toEqual([["antes\n\nuno más\n"]]);
 });
 
-it("saves nothing over a document left saying something else, and says so", () => {
-  const { late, kept, lost } = homed({ here: false, last: "otra cosa\n" });
+it("lays late words over the late words before them, whose sheet is gone", () => {
+  const { late, kept } = homed({ here: false, last: "uno\n" });
+  late("uno\n", "uno\ndos\n");
+  late("uno\ndos\n", "uno\ndos\ntres\n");
+  expect(kept.mock.calls).toEqual([["uno\ndos\n"], ["uno\ndos\ntres\n"]]);
+});
+
+it("saves nothing over a document left saying something else, and keeps the words aside", () => {
+  const { late, kept, aside } = homed({ here: false, last: "otra cosa\n" });
   late("uno\n", "dos\n");
   expect(kept).not.toHaveBeenCalled();
-  expect(lost).toHaveBeenCalledWith(t("inPlaceUnwritten"));
+  expect(aside.mock.calls).toEqual([["dos\n"]]);
 });
 
 it("never saves over a sheet that shows the same document with words these no longer fit in", () => {
-  const { write, kept, landed, lost } = homed({ here: false, now: "otra cosa\n" });
+  const { write, kept, landed, aside } = homed({ here: false, now: "otra cosa\n" });
   write("dos\n");
   expect(kept).not.toHaveBeenCalled();
   expect(landed).not.toHaveBeenCalled();
-  expect(lost).toHaveBeenCalledWith(t("inPlaceUnwritten"));
+  expect(aside.mock.calls).toEqual([["dos\n"]]);
 });
 
 it("lays late words over what the page says by then", () => {
@@ -96,9 +112,18 @@ it("lays late words over what the page says by then", () => {
   expect(landed).toHaveBeenCalledWith("antes\n\nuno más\n");
 });
 
-it("says so when late words no longer find their place", () => {
-  const { late, landed, lost } = homed({ now: "otra cosa\n" });
+it("keeps late words aside when they no longer find their place", () => {
+  const { late, landed, aside } = homed({ now: "otra cosa\n" });
   late("uno\n", "dos\n");
   expect(landed).not.toHaveBeenCalled();
-  expect(lost).toHaveBeenCalledWith(t("inPlaceUnwritten"));
+  expect(aside.mock.calls).toEqual([["dos\n"]]);
+});
+
+it("tells of words kept aside only whoever has left their page, which offers them back itself", () => {
+  const [keep, told] = [vi.fn(), vi.fn()];
+  asideTold(keep, () => false, told)("uno\n");
+  expect(told).not.toHaveBeenCalled();
+  asideTold(keep, () => true, told)("dos\n");
+  expect(told.mock.calls).toEqual([[t("inPlaceAside")]]);
+  expect(keep.mock.calls).toEqual([["uno\n"], ["dos\n"]]);
 });

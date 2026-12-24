@@ -10,7 +10,8 @@ export const cameTo = (view: EditorView | undefined) => {
   });
 };
 
-export const cameInto = (writing: EditorView, now: string) => {
+/** Words that come whole into the Markdown view: from elsewhere, or put there by the person, whose Ctrl+Z takes them back. */
+export const cameInto = (writing: EditorView, now: string, theirOwn = false) => {
   const kept = writing.state.sliceDoc();
   const theirsInItsLineEnds = now.replace(/\r?\n$/, "").replace(/\r?\n/g, writing.state.lineBreak);
   const span = spanOf(kept, theirsInItsLineEnds);
@@ -20,11 +21,8 @@ export const cameInto = (writing: EditorView, now: string) => {
     insert: span.insert,
   };
   if (changes.from === changes.to && !changes.insert) return null;
-  writing.dispatch({
-    changes,
-    userEvent: "outside",
-    annotations: Transaction.addToHistory.of(false),
-  });
+  const asOutside = { userEvent: "outside", annotations: Transaction.addToHistory.of(false) };
+  writing.dispatch({ changes, ...(theirOwn ? { userEvent: "input" } : asOutside) });
   return { from: changes.from, to: changes.from + inEditor(span.insert, span.insert.length) };
 };
 
