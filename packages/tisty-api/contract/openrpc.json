@@ -13979,8 +13979,7 @@
         "unfit": "This block takes only a proposal."
       },
       "x-tisty-limits": {
-        "sourceCharacters": 200000,
-        "timeoutMs": 10000
+        "sourceCharacters": 200000
       },
       "x-tisty-permissions": {
         "needs": "all",

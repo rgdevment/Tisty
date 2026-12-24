@@ -1,4 +1,4 @@
-use crate::agent::{a_link_with_a_password, a_secret_of_a_source};
+use crate::agent::{a_link_with_a_password, a_secret_of_a_source, holds_a_secret};
 use crate::record_link::{is_web, secret_params, without_params, without_user};
 use crate::{State, TaskId};
 
@@ -35,7 +35,8 @@ pub fn page(source: &str) -> Option<String> {
     let said = Some(source.trim()).filter(|one| secure(one))?;
     let (page, dropped) = kept(said);
     let whole = is_web(&page) && !page.chars().any(|c| c.is_whitespace() || c.is_control());
-    (dropped.is_empty() && secure(&page) && whole).then_some(page)
+    let secret = secret_params(said).into_iter().any(holds_a_secret);
+    (dropped.is_empty() && !secret && secure(&page) && whole).then_some(page)
 }
 
 fn tracking(param: &str) -> bool {

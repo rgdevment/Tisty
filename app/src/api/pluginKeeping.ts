@@ -54,6 +54,8 @@ export interface Card {
   documents: DocumentType[];
   /** What its package says of it by language, its name and description among it. */
   locales?: Record<string, PluginLocale>;
+  /** The version it takes the place of: then what it asks and says is only what is new. */
+  replaces?: string | null;
 }
 
 /** A type of document the plugin declares, and what it holds agents to in documents with its mark. */
@@ -129,6 +131,21 @@ export const pluginLook = (at: string): Promise<Looked> => invoke("plugin_look",
 export const pluginInstall = (print: string, marked: Marked): Promise<string> =>
   invoke("plugin_install", { print, marked });
 
+/** The version looked at takes the place of the one installed, which stays whole if anything goes wrong. */
+export const pluginUpdate = (print: string, marked: Marked): Promise<void> =>
+  invoke("plugin_update", { print, marked });
+
+/** A newer version in the directory of one installed from it. */
+export interface Ahead {
+  id: string;
+  version: string;
+  /** Whether it asks for more than it was given; null when only the package can tell. */
+  asks: boolean | null;
+}
+
+/** Read from the directory already on this computer: it asks nothing of the network. */
+export const pluginsAhead = (): Promise<Ahead[]> => invoke("plugins_ahead");
+
 export const pluginsListed = (): Promise<Listed> => invoke("plugins_listed");
 
 export const pluginRemove = (id: string): Promise<void> => invoke("plugin_remove", { id });
@@ -199,6 +216,10 @@ export interface Shelved {
   tags: string[];
   permissions: { id: string; required: boolean; class: Class }[];
   installed: string | null;
+  /** Whether any version runs here: `version` is the newest that does, or the newest of all when none does. */
+  opens: boolean;
+  /** The newest of all, when it cannot be installed here, and why. */
+  newest: { version: string; code: string; about: string | null } | null;
 }
 
 export type ShelfStanding = "ready" | "empty" | "noDirectory";
