@@ -1,6 +1,20 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { asked, card, count, DOC, hookDoc, hookLook, offered, says, text } from "../agents.ts";
+import {
+  asked,
+  button,
+  card,
+  count,
+  DOC,
+  eventually,
+  hookDoc,
+  hookLook,
+  offered,
+  says,
+  sent,
+  text,
+  type World,
+} from "../agents.ts";
 
 const TRIED = {
   code: 2,
@@ -53,6 +67,34 @@ describe("trying a hook once", () => {
     await press("Try it once");
     assert.equal(await count(frame, STATUS), 0);
   });
+
+  for (const [answer, told] of [
+    ["done", 1],
+    ["declined", 0],
+  ] as const)
+    it(`tells of a try answered ${answer} before the card is read again`, async (t) => {
+      let hold = false;
+      let release = () => {};
+      const answers = (world: World) => ({
+        "agents.get": () =>
+          hold
+            ? new Promise<World["shown"]>((done) => {
+                release = () => done(world.shown);
+              })
+            : world.shown,
+      });
+      const { mine, frame, press } = await card(t, { shown, ran: TRIED, answer }, { answers });
+      await press("Verify");
+      const reads = sent(mine, "agents.get").length;
+      hold = true;
+      await press("Try it once");
+      await eventually(() => sent(mine, "agents.get").length > reads, "the card is being read");
+      assert.equal(await button(frame, "Try it once").isDisabled(), true);
+      assert.equal(await count(frame, STATUS), told);
+      release();
+      await eventually(() => button(frame, "Try it once").isEnabled(), "the card is read");
+      assert.equal(await count(frame, STATUS), told);
+    });
 
   it("runs in the distro its details are of", async (t) => {
     const distros = [{ id: "{u}", name: "Ubuntu", state: "waiting" as const, kept: true }];

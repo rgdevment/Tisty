@@ -54,7 +54,7 @@ export function whomAsk({ act }: With, fold: Fold<AgentWhom>) {
   const written = made("p", { className: "about" });
   const none = made("p", { className: "none" });
   const list = made("ul", { className: "plan" });
-  const unseen = unread("trouble", () => fold.open && fold.show(fold.open));
+  const unseen = unread("trouble", act.retry);
   const note = made("p", { className: "note" });
   const cancel = made("button", { type: "button", onclick: () => fold.close() });
   const save = made("button", {
@@ -67,8 +67,8 @@ export function whomAsk({ act }: With, fold: Fold<AgentWhom>) {
   const foot = made("div", { className: "actions" }, cancel, save);
   const one = made("div", { className: "whom" });
 
-  const shown = ({ folders, unseen: why }: Plan, { t }: Words): HTMLElement => {
-    if (why) return unseen({ what: t("skillPlanUnread"), why }, t("retry"));
+  const shown = ({ folders, unseen: why }: Plan, busy: boolean, { t }: Words): HTMLElement => {
+    if (why) return unseen({ what: t("skillPlanUnread"), why }, busy, t("retry"));
     return folders.length > 0 ? list : none;
   };
 
@@ -79,14 +79,14 @@ export function whomAsk({ act }: With, fold: Fold<AgentWhom>) {
     say(none, words.t("skillWrittenNone"));
     readOnly(
       list,
-      (plan?.folders ?? []).map((row) => planned(row, words)),
+      (plan?.answer?.folders ?? []).map((row) => planned(row, words)),
     );
     say(note, words.t("skillWhomNote"));
     say(cancel, words.t("cancel"));
     say(save, words.t("skillSave"));
-    const isSeen = plan?.to === picked && plan.unseen === null;
+    const isSeen = plan?.isNow && plan.answer?.unseen === null;
     save.disabled = picked === whomOf(read.doc.level) || busy || !isSeen;
-    place(one, [all, written, plan && shown(plan, words), note, foot]);
+    place(one, [all, written, plan?.answer ? shown(plan.answer, busy, words) : null, note, foot]);
     return one;
   };
 }

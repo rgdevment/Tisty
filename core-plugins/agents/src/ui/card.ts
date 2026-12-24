@@ -75,7 +75,11 @@ function body(tools: With) {
       rows(now, goesOn),
       why ? trouble : null,
       now.hookUnread
-        ? hookUnread({ what: words.t("agentHookUnread"), why: now.hookUnread }, words.t("retry"))
+        ? hookUnread(
+            { what: words.t("agentHookUnread"), why: now.hookUnread },
+            now.busy,
+            words.t("retry"),
+          )
         : null,
       inState("fronted").length > 0 ? fronted : null,
       waiting.length > 0 ? held : null,
@@ -119,7 +123,7 @@ export function openCard(
     const { told, read, trouble, busy, words } = shown;
     if (busy && !last?.busy) focus.remember();
     last = shown;
-    const why = trouble && failed[told.rowsAbove ? 1 : 0]({ why: trouble }, words.t("retry"));
+    const why = trouble && failed[told.rowsAbove ? 1 : 0]({ why: trouble }, busy, words.t("retry"));
     place(into, read ? bodies([{ ...shown, read }]) : [why || null]);
     if (!busy) focus.giveBack();
     drawn();

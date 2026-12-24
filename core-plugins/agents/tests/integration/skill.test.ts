@@ -106,6 +106,37 @@ describe("a skill", () => {
     await becomes(() => offered(frame, "Save"), false);
   });
 
+  it("waits for the plan from where it was moved to before it can be saved", async (t) => {
+    let hold = false;
+    let release = () => {};
+    const planned = { items: [], next: null };
+    const answers = {
+      "agents.planSkill": () =>
+        hold
+          ? new Promise<typeof planned>((done) => {
+              release = () => done(planned);
+            })
+          : planned,
+    };
+    const shown = skillDoc({ level: "codex" });
+    const { mine, frame, world, press, tell } = await card(t, { shown }, { answers });
+    const save = button(frame, "Save");
+    await press("Give it to all");
+    assert.equal(await save.isDisabled(), false);
+
+    hold = true;
+    world.shown = skillDoc({ level: "claude" });
+    await tell();
+    await becomes(() => sent(mine, "agents.planSkill").at(-1), {
+      name: "tidy",
+      from: "claude",
+      to: "global",
+    });
+    assert.equal(await save.isDisabled(), true);
+    release();
+    await becomes(() => save.isDisabled(), false);
+  });
+
   it("offers one not for everyone to give it to all, with «all» already chosen", async (t) => {
     const { mine, frame, press } = await card(t, { shown: skillDoc({ level: "codex" }) });
     await press("Give it to all");

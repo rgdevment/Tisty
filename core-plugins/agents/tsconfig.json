@@ -1,24 +1,15 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": [
-      "ES2024",
-      "DOM",
-      "DOM.Iterable"
-    ],
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
-    "types": [
-      "node",
-      "vite/client"
-    ],
+    "types": ["node", "vite/client"],
     "paths": {
-      "tisty-api": [
-        "./sdk/api.d.ts"
-      ]
+      "tisty-api": ["./sdk/api.d.ts"]
     },
     "noEmit": true,
     "strict": true,
@@ -28,11 +19,5 @@
     "skipLibCheck": true,
     "resolveJsonModule": true
   },
-  "include": [
-    "src",
-    "tests/unit",
-    "tests/integration",
-    "tests/e2e",
-    "sdk/*.ts"
-  ]
+  "include": ["src", "tests/unit", "tests/integration", "tests/e2e", "sdk/*.ts"]
 }

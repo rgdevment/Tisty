@@ -54,11 +54,19 @@ export function unread(className: string, retry: () => void) {
   const [what, why] = [made("p"), made("p")];
   const again = button("action", retry, "refresh");
   const one = made("div", { role: "alert" });
-  return (said: { readonly what?: string; readonly why: string }, label: string): HTMLElement => {
+  let waited = false;
+  return (
+    said: { readonly what?: string; readonly why: string },
+    busy: boolean,
+    label: string,
+  ): HTMLElement => {
     one.className = className;
     say(what, said.what ?? "");
-    say(why, said.why);
-    place(one, [said.what ? what : null, why, again.draw({ label })]);
+    // The same reason a second time is written anew, or whoever hears the page would not know it failed again.
+    if (waited && !busy) why.textContent = said.why;
+    else say(why, said.why);
+    waited = busy;
+    place(one, [said.what ? what : null, why, again.draw({ label, disabled: busy })]);
     return one;
   };
 }

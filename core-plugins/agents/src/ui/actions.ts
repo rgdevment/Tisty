@@ -1,4 +1,5 @@
 import type { AgentWhom, HookEntry, HookLook, HookTried } from "tisty-api";
+import type { Asked } from "../core/asking.ts";
 import type { CardRead, Compared, Plan, Rights } from "../core/card.ts";
 import type { Distro } from "../core/hook-rules.ts";
 import type { Words } from "../words/index.ts";
@@ -9,7 +10,7 @@ import type { Folding } from "./folding.ts";
  * has told them why it could not.
  */
 export interface Actions {
-  /** Reads the card again, after it could not be. */
+  /** Reads again what could not be read. */
   retry(): void;
   addLead(): Promise<boolean>;
   bringIn(path: string): Promise<boolean>;
@@ -20,7 +21,8 @@ export interface Actions {
   takeOutHere(): Promise<boolean>;
   setHook(on: boolean, distro?: Distro): Promise<boolean>;
   setEntry(one: HookEntry, what: "take" | "return" | "forget"): Promise<boolean>;
-  tryHook(distro?: Distro): Promise<HookTried | null>;
+  /** Runs a hook once. `ended` hears how, as soon as it does. */
+  tryHook(ended: (tried: HookTried) => void, distro?: Distro): void;
   fileOf(path: string, copy?: number): Promise<string | null>;
   hookIn(distro: Distro): Promise<HookLook | null>;
   /** Thinks of giving the skill to someone else, or null once they no longer do. */
@@ -46,9 +48,9 @@ export interface Now {
   readonly hookUnread: string | null;
   /** Whether something asked is still on its way. */
   readonly busy: boolean;
-  /** How each file that moved outside differs, by its path, once it has been compared. */
-  compared(path: string): Compared | null;
-  /** What the choice they are thinking of would change, once it is known. */
-  readonly plan: Plan | null;
+  /** How each file that moved outside differs, by its path, once it is compared. */
+  compared(path: string): Asked<Compared> | null;
+  /** What the choice they are thinking of would change. */
+  readonly plan: Asked<Plan> | null;
   readonly words: Words;
 }

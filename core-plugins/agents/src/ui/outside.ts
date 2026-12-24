@@ -82,7 +82,7 @@ const NOTHING: Compared = { lines: [], cut: false, unseen: null };
 /** A file changed outside Tisty: how it differs, and which side the person keeps. */
 export function outside({ path }: AgentPlace, tools: With) {
   const { act } = tools;
-  let last = NOTHING;
+  let since: string | undefined;
   const whole: { text: string | null } = { text: null };
   const brings = button("action", () => void act.bringIn(path), "download");
   const overwrites = button("action", () => void act.overwrite(path), "upload");
@@ -100,9 +100,10 @@ export function outside({ path }: AgentPlace, tools: With) {
 
   return (now: AgentPlace, { read, rights, busy, compared, words }: Now): HTMLElement => {
     const { doc } = read;
-    const found = compared(path) ?? NOTHING;
-    if (found !== last) whole.text = null;
-    last = found;
+    const asked = compared(path);
+    const found = asked?.answer ?? NOTHING;
+    if (asked?.since !== since) whole.text = null;
+    since = asked?.since;
     const { t, fill } = words;
     const isBoth = now.state.kind === "both";
     const isGone = now.state.kind === "outside" && now.state.gone;

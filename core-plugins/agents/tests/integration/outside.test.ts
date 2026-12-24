@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { AgentLine } from "tisty-api";
 import {
   asked,
   becomes,
@@ -33,6 +34,22 @@ describe("a file changed outside Tisty", () => {
     await press("The whole file");
     assert.deepEqual(sent(mine, "agents.getCopy"), [{ id: DOC, path: PATH }]);
     await becomes(() => frame.locator("pre").textContent(), "the whole file");
+  });
+
+  it("goes on showing the whole file when how it differs arrives after it", async (t) => {
+    let arrive = () => {};
+    const pending = new Promise<{ items: AgentLine[]; more: boolean }>((done) => {
+      arrive = () => done({ items: [...changed], more: false });
+    });
+    const answers = { "agents.getDiff": () => pending };
+    const { frame, press } = await card(t, edited(), { answers });
+    await press("See the file");
+    await press("The whole file");
+    await becomes(() => frame.locator("pre").textContent(), "the whole file");
+    assert.equal((await text(frame)).includes("Lines that differ"), false);
+    arrive();
+    await says(frame, "Lines that differ: 2");
+    assert.equal(await frame.locator("pre").textContent(), "the whole file");
   });
 
   for (const [name, side] of [

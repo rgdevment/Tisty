@@ -1,7 +1,6 @@
 import type {
   AgentDoc,
   AgentLine,
-  AgentWhom,
   CardChangedArgs,
   HookLook,
   HookMeter,
@@ -37,8 +36,6 @@ export interface Compared {
 
 /** What would change in each folder if a skill were for someone else. */
 export interface Plan {
-  /** Whom it would be for. */
-  readonly to: AgentWhom;
   readonly folders: readonly SkillFolder[];
   /** Why it could not be known, or null. */
   readonly unseen: string | null;

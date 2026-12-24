@@ -55,9 +55,9 @@ async function compare(id: string, path: string): Promise<Compared> {
 
 async function planOf(name: string, to: AgentWhom, from: AgentWhom): Promise<Plan> {
   try {
-    return { to, folders: await agents.planOf(name, to, from), unseen: null };
+    return { folders: await agents.planOf(name, to, from), unseen: null };
   } catch (why) {
-    return { to, folders: [], unseen: said(why) };
+    return { folders: [], unseen: said(why) };
   }
 }
 
@@ -100,8 +100,8 @@ export async function start(into: HTMLElement): Promise<void> {
   const drawn = () => {
     if (now() || trouble()) size.measure();
   };
-  const act = (id: string) => actionsOf(id, page, { draw, reread, choose });
-  const show = openCard(into, act, () => void reread(), drawn);
+  const act = (id: string) => actionsOf(id, page, { draw, reread, retry, choose });
+  const show = openCard(into, act, () => void retry(), drawn);
   const draw = () => {
     const { told, granted, busy } = page;
     if (!told) return;
@@ -113,10 +113,11 @@ export async function start(into: HTMLElement): Promise<void> {
     const why = { trouble: trouble(), hookUnread };
     show({ told, read, ...why, rights, busy, compared, plan, words: words() });
   };
+  let further = Promise.resolve();
   const compares = asking(compare, draw);
   const plans = asking(planOf, draw);
   /** Reads what the card says beyond the document: how its files differ, and what they think of doing with it. */
-  const lookFurther = () => {
+  const lookFurther = async () => {
     const read = now();
     if (!read?.card || !page.told) return;
     const { doc } = read.card;
@@ -125,16 +126,16 @@ export async function start(into: HTMLElement): Promise<void> {
     for (const { path, state, changedAt } of differ) {
       const isGone = state.kind === "outside" && state.gone;
       const since = JSON.stringify([isGone, page.turn, changedAt, doc.print]);
-      compares.want(path, since, read.id, path);
+      void compares.want(path, since, read.id, path);
     }
     if (!page.to) return plans.keep([]);
     const about = [folderOf(doc), page.to, whomOf(doc.level)] as const;
-    plans.want(PLAN, String([...about, page.tries]), ...about);
+    await plans.want(PLAN, String([...about, page.tries]), ...about);
   };
   const choose = (to: AgentWhom | null) => {
     page.to = to;
-    if (plans.of(PLAN)?.unseen) page.tries += 1;
-    lookFurther();
+    further = lookFurther();
+    draw();
   };
   const reads = latest(
     async (id: string) => {
@@ -144,7 +145,7 @@ export async function start(into: HTMLElement): Promise<void> {
     (read) => {
       page.read = read;
       page.unread = null;
-      lookFurther();
+      further = lookFurther();
       draw();
     },
     (why) => {
@@ -154,6 +155,15 @@ export async function start(into: HTMLElement): Promise<void> {
   );
   const reread = async () => {
     if (page.told) await reads(page.told.doc);
+  };
+  const retry = async () => {
+    page.busy = true;
+    if (plans.of(PLAN)?.answer?.unseen) page.tries += 1;
+    draw();
+    await reread();
+    await further;
+    page.busy = false;
+    draw();
   };
   const look = (told: CardChangedArgs) => {
     if (told.doc !== page.told?.doc) {
@@ -177,7 +187,7 @@ export async function start(into: HTMLElement): Promise<void> {
   const { permissions, card } = await hello;
   page.granted = permissions;
   if (page.told) {
-    lookFurther();
+    further = lookFurther();
     draw();
   } else if (card) look(card);
 }
@@ -185,11 +195,12 @@ export async function start(into: HTMLElement): Promise<void> {
 interface Drawing {
   draw(): void;
   reread(): Promise<void>;
+  retry(): Promise<void>;
   choose(to: AgentWhom | null): void;
 }
 
 /** What a person can do on the card of this document. */
-function actionsOf(id: string, page: Page, { draw, reread, choose }: Drawing): Actions {
+function actionsOf(id: string, page: Page, { draw, reread, retry, choose }: Drawing): Actions {
   const refuse = (why: string) => {
     page.refused = why;
     draw();
@@ -227,7 +238,7 @@ function actionsOf(id: string, page: Page, { draw, reread, choose }: Drawing): A
 
   return {
     choose,
-    retry: () => void reread(),
+    retry: () => void retry(),
     addLead: () => done(agents.addLead()),
     bringIn: (path) => done(agents.keep(id, path, "file")),
     overwrite: (path) => done(agents.keep(id, path, "tisty")),
@@ -237,7 +248,11 @@ function actionsOf(id: string, page: Page, { draw, reread, choose }: Drawing): A
     takeOutHere: () => done(agents.setHere(id, false)),
     setHook: (on, distro) => done(agents.setHook(id, on, distro?.id)),
     setEntry: (one, what) => done(agents.setHookEntry(id, one, what)),
-    tryHook: (distro) => ask(agents.runHook(id, distro?.id)),
+    tryHook(ended, distro) {
+      const question = agents.runHook(id, distro?.id);
+      question.then((tried) => tried.answer === "done" && ended(tried)).catch(() => undefined);
+      void ask(question);
+    },
     fileOf: (path, copy) => shown(agents.fileOf(id, path, copy)),
     async hookIn(distro) {
       try {

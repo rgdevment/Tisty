@@ -8,10 +8,11 @@ import { triedSaid } from "./saying/hooks.ts";
 /** Runs a hook once, and tells how it ended. */
 export function hookTry(distro: Distro | undefined, { act, redraw }: With) {
   let tried: HookTried | null = null;
-  const run = button("action", async () => {
-    tried = (await act.tryHook(distro)) ?? tried;
+  const heard = (ended: HookTried) => {
+    tried = ended;
     redraw();
-  });
+  };
+  const run = button("action", () => act.tryHook(heard, distro));
   const ended = made("p", { className: "about" });
   const error = made("pre", { className: "scroller" });
   const cut = made("p");
