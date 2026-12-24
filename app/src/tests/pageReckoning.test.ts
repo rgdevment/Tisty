@@ -78,6 +78,7 @@ describe("the core told each key alone, whatever the page goes through", () => {
     let text = BODY;
     document.body.innerHTML = `<article class="page">${PLACED}</article>`;
     const page = writtenOn(document, {
+      aside: () => () => {},
       text: () => text,
       write: (next) => {
         text = next;

@@ -2,8 +2,8 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentDoc, NamedDoc, Place, Proposal, Said } from "../agentDocs";
-import { adopt } from "../locales";
-import AgentCard, { AgentButtons, AgentTrail } from "../ui/AgentCard";
+import { adopt, t } from "../locales";
+import AgentCard, { AgentButtons, AgentProposalLeft, AgentTrail } from "../ui/AgentCard";
 import { AGENTS_CHANGED } from "../ui/AgentsKeeper";
 import { useAgentShelf } from "../ui/useAgentCard";
 
@@ -1612,5 +1612,98 @@ describe("an agent's proposal on a hook", () => {
     expect(screen.getByRole("button", { name: "Approve the change" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Approve and register here" })).toBeNull();
     expect(screen.queryByText(/proposes this script/)).toBeNull();
+  });
+});
+
+function Left({ doc, locked, on }: { doc: AgentDoc; locked: boolean; on: Hands }) {
+  const shelf = useAgentShelf("claude-rule.md");
+  const card = {
+    doc,
+    file: "claude-rule.md",
+    id: "01R",
+    editing: false,
+    locked,
+    ...on,
+  };
+  return <AgentProposalLeft card={card} shelf={shelf} />;
+}
+
+describe("a proposal left waiting while Agents is off", () => {
+  const PROPOSAL: Proposal = {
+    print: "q1",
+    via: "Claude Code",
+    at: "2026-11-19T10:42:00Z",
+    stale: false,
+    unfit: null,
+    against: null,
+    signals: [],
+    lines: [{ side: "file", text: "Tests always." }],
+  };
+
+  const left = (doc: AgentDoc, locked = false) =>
+    render(<Left doc={doc} locked={locked} on={{ ...hands(), onEarlier: vi.fn() }} />);
+  const button = (word: Parameters<typeof t>[0]) => screen.queryByRole("button", { name: t(word) });
+
+  it("shows the notice and the proposal, and no card", () => {
+    left(card([place({ state: "synced" })], { proposal: PROPOSAL }));
+    expect(screen.getByText(t("agentProposalsOff"))).toBeTruthy();
+    const region = screen.getByRole("region", { name: t("agentProposalLabel") });
+    expect(region.textContent).toContain("Tests always.");
+    expect(screen.queryByText(AT)).toBeNull();
+    expect(button("agentAgree")).toBeNull();
+  });
+
+  it("approves the proposal over the approved text", async () => {
+    left(card([], { proposal: PROPOSAL }));
+    await userEvent.click(screen.getByRole("button", { name: t("agentApproveChange") }));
+    await waitFor(() => expect(sent("agent_doc")).toHaveLength(1));
+    expect(sent("agent_doc")[0].args).toEqual({
+      file: "claude-rule.md",
+      asked: { do: "approve", print: "q1", over: "p1" },
+    });
+  });
+
+  it("discards the proposal", async () => {
+    left(card([], { proposal: PROPOSAL }));
+    await userEvent.click(screen.getByRole("button", { name: t("agentDiscardChange") }));
+    await waitFor(() => expect(sent("agent_doc")).toHaveLength(1));
+    expect(sent("agent_doc")[0].args).toEqual({
+      file: "claude-rule.md",
+      asked: { do: "discard", print: "q1" },
+    });
+  });
+
+  it("never offers to approve a hook and register it here", () => {
+    left(card([], { kind: "hook", proposal: { ...PROPOSAL, against: "approved" } }));
+    expect(button("agentApproveChange")).toBeTruthy();
+    expect(button("agentApproveRegister")).toBeNull();
+  });
+
+  it("offers to approve the text only where it was never approved", async () => {
+    left(card([], { here: "notAgreed", proposal: PROPOSAL }));
+    await userEvent.click(screen.getByRole("button", { name: t("agentAgree") }));
+    await waitFor(() => expect(sent("agent_doc")).toHaveLength(1));
+    expect(sent("agent_doc")[0].args).toEqual({
+      file: "claude-rule.md",
+      asked: { do: "agree", print: "p1" },
+    });
+    for (const here of ["applied", "waiting", "apart", "declined"] as const) {
+      cleanup();
+      left(card([], { here, proposal: PROPOSAL }));
+      expect(screen.queryByRole("status")).toBeNull();
+      expect(button("agentAgree")).toBeNull();
+    }
+  });
+
+  it("only discards while the document is locked, and says why", () => {
+    left(card([], { proposal: PROPOSAL }), true);
+    expect(button("agentApproveChange")).toBeNull();
+    expect(button("agentDiscardChange")).toBeTruthy();
+    expect(screen.getByText(t("agentLockedActs"))).toBeTruthy();
+  });
+
+  it("renders nothing with no proposal", () => {
+    const { container } = left(card([place(OUTSIDE)], { here: "notAgreed" }));
+    expect(container.innerHTML).toBe("");
   });
 });

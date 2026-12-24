@@ -131,7 +131,12 @@ export type Cause =
    * By what it is, or as it stands, it does not take it. Of a file outside Tisty that the plugin
    * may not read, nothing else is told.
    */
-  | "change";
+  | "change"
+  /**
+   * The person has saved no secret there, or saved it for another host. Tell them, and offer to
+   * open the plugin's settings.
+   */
+  | "unset";
 
 /** What comes with a call Tisty finds unfit. */
 export interface CauseData {
@@ -710,6 +715,56 @@ export interface SaidData {
 
 /** The kinds of file a plugin may save: none that a system runs. */
 export type SaveKind = "png" | "jpg" | "svg" | "csv" | "txt" | "md";
+
+/** A header that servers read a key from. In any other, one could tell it back. */
+export type SecretHeader =
+  | "authorization"
+  | "api-key"
+  | "dd-api-key"
+  | "ocp-apim-subscription-key"
+  | "private-token"
+  | "x-access-token"
+  | "x-api-key"
+  | "x-auth-token"
+  | "x-figma-token"
+  | "x-goog-api-key"
+  | "x-rapidapi-key"
+  | "x-redmine-api-key"
+  | "x-shopify-access-token"
+  | "x-subscription-token"
+  | "x-vault-token"
+  | "xi-api-key";
+
+/**
+ * How Tisty sends a secret the person saved, in a header of its own. The plugin names it and never
+ * sees it.
+ */
+export type SecretSent =
+  /** In authorization, after the word Bearer. */
+  | {
+      readonly as: "bearer";
+      /** The id of a secret in the manifest's settings. */
+      readonly setting: string;
+      readonly user?: never;
+      readonly name?: never;
+    }
+  /** In authorization, as the password of a user, after the word Basic. */
+  | {
+      readonly as: "basic";
+      /** The id of a secret in the manifest's settings. */
+      readonly setting: string;
+      /** Whose password it is, with no colon in it. */
+      readonly user: string;
+      readonly name?: never;
+    }
+  /** As the whole of a header. */
+  | {
+      readonly as: "header";
+      readonly name: SecretHeader;
+      /** The id of a secret in the manifest's settings. */
+      readonly setting: string;
+      readonly user?: never;
+    };
 
 /** What the plugin shared. */
 export interface ShareMade {

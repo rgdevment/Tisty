@@ -195,6 +195,9 @@ const writtenIn = (page: Document) => {
     },
     near: (...asked) => drawing(heldBack(docPlacedNear(...asked))),
     dressed: () => {},
+    // A field a case leaves open goes with its page; words of any other that find no place are told as an error.
+    late: () => {},
+    aside: () => (words) => void errors.push(`kept aside: ${words}`),
     translated: (_html, plain) => Promise.resolve(plain),
     // The bench's core answers only drawings: pasted words land as they came, as when the core cannot translate them.
     translator: {

@@ -2598,6 +2598,11 @@
             "const": "change",
             "description": "By what it is, or as it stands, it does not take it. Of a file outside Tisty that the plugin may not read, nothing else is told.",
             "type": "string"
+          },
+          {
+            "const": "unset",
+            "description": "The person has saved no secret there, or saved it for another host. Tell them, and offer to open the plugin's settings.",
+            "type": "string"
           }
         ]
       },
@@ -7712,6 +7717,10 @@
             "$ref": "#/components/schemas/Verb",
             "description": "What the request does. Left out, it is GET."
           },
+          "secret": {
+            "$ref": "#/components/schemas/SecretSent",
+            "description": "A secret of the plugin's settings to send with it. Only to the host that setting names, and a redirect to another is not followed. Where the answer repeats one of 20 characters or more, Tisty puts [secret] in its place."
+          },
           "url": {
             "description": "An https address, on its own port and with no user in it, of a host the person approved.",
             "maxLength": 4096,
@@ -8348,6 +8357,107 @@
           "md"
         ],
         "type": "string"
+      },
+      "SecretHeader": {
+        "description": "A header that servers read a key from. In any other, one could tell it back.",
+        "enum": [
+          "authorization",
+          "api-key",
+          "dd-api-key",
+          "ocp-apim-subscription-key",
+          "private-token",
+          "x-access-token",
+          "x-api-key",
+          "x-auth-token",
+          "x-figma-token",
+          "x-goog-api-key",
+          "x-rapidapi-key",
+          "x-redmine-api-key",
+          "x-shopify-access-token",
+          "x-subscription-token",
+          "x-vault-token",
+          "xi-api-key"
+        ],
+        "type": "string"
+      },
+      "SecretSent": {
+        "description": "How Tisty sends a secret the person saved, in a header of its own. The plugin names it and never sees it.",
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "description": "In authorization, after the word Bearer.",
+            "properties": {
+              "as": {
+                "const": "bearer",
+                "type": "string"
+              },
+              "setting": {
+                "description": "The id of a secret in the manifest's settings.",
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "as",
+              "setting"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "In authorization, as the password of a user, after the word Basic.",
+            "properties": {
+              "as": {
+                "const": "basic",
+                "type": "string"
+              },
+              "setting": {
+                "description": "The id of a secret in the manifest's settings.",
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              "user": {
+                "description": "Whose password it is, with no colon in it.",
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "as",
+              "setting",
+              "user"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "description": "As the whole of a header.",
+            "properties": {
+              "as": {
+                "const": "header",
+                "type": "string"
+              },
+              "name": {
+                "$ref": "#/components/schemas/SecretHeader"
+              },
+              "setting": {
+                "description": "The id of a secret in the manifest's settings.",
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "as",
+              "setting",
+              "name"
+            ],
+            "type": "object"
+          }
+        ]
       },
       "Section": {
         "description": "A heading and what is under it.",
@@ -17399,13 +17509,16 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Tisty sends it, since a frame reaches nothing by itself. A redirect is followed only to another approved host. One that fails may have reached the host all the same, so think before sending it again.",
+      "description": "Tisty sends it, since a frame reaches nothing by itself. A redirect is followed only to another approved host, and with a secret only to its own: to any other, the answer is the redirect itself, with its location. One that fails may have reached the host all the same, so think before sending it again.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
         },
         {
           "$ref": "#/components/errors/invalid"
+        },
+        {
+          "$ref": "#/components/errors/unfit"
         },
         {
           "$ref": "#/components/errors/too-big"
@@ -17430,6 +17543,35 @@
             {
               "name": "url",
               "value": "https://api.example.com/stops"
+            }
+          ],
+          "result": {
+            "name": "answer",
+            "value": {
+              "body": {
+                "cut": false,
+                "text": "[]"
+              },
+              "headers": {
+                "content-type": "application/json"
+              },
+              "status": 200
+            }
+          }
+        },
+        {
+          "name": "With a secret the person saved",
+          "params": [
+            {
+              "name": "secret",
+              "value": {
+                "as": "bearer",
+                "setting": "token"
+              }
+            },
+            {
+              "name": "url",
+              "value": "https://api.example.com/mine"
             }
           ],
           "result": {
@@ -17486,6 +17628,14 @@
           "schema": {
             "$ref": "#/components/schemas/Verb"
           }
+        },
+        {
+          "description": "A secret of the plugin's settings to send with it. Only to the host that setting names, and a redirect to another is not followed. Where the answer repeats one of 20 characters or more, Tisty puts [secret] in its place.",
+          "name": "secret",
+          "required": false,
+          "schema": {
+            "$ref": "#/components/schemas/SecretSent"
+          }
         }
       ],
       "result": {
@@ -17510,8 +17660,9 @@
         "busy": "Two requests of the plugin are under way, or four of every plugin together.",
         "denied": "The plugin lacks the permission, or the host is not one the person approved.",
         "failed": "There was no whole answer within answerMs, or the host could not be reached.",
-        "invalid": "The address is not one, a header is Tisty's to say or passes a limit, or GET or HEAD has a body.",
-        "too-big": "What it sends passes the limit."
+        "invalid": "The address is not one, a header is Tisty's to say or passes a limit, GET or HEAD has a body, or the secret is not in the settings, is for another host, goes in a header the call already gives, or in one no server reads a key from.",
+        "too-big": "What it sends passes the limit.",
+        "unfit": "The person has not saved the secret, or saved it for another host."
       },
       "x-tisty-limits": {
         "answerMs": 8000,
@@ -18194,7 +18345,7 @@
       "x-tisty-since": "1.0"
     },
     {
-      "description": "Every setting its manifest names, each with its default where nothing was chosen. What each may be is told by its kind in the manifest: true or false for a toggle, a text for a choice or a text, a number for a number. Only the person writes them. When one changes, Tisty calls the plugin with settings.changed.",
+      "description": "Every setting its manifest names, each with its default where nothing was chosen. What each may be is told by its kind in the manifest: true or false for a toggle, a text for a choice or a text, a number for a number, the id of a folder or a list, or null with none. Of a secret, only true or false: whether there is one for its host. Only the person writes them. When one changes, Tisty calls the plugin with settings.changed.",
       "errors": [
         {
           "$ref": "#/components/errors/denied"
@@ -21725,6 +21876,13 @@
                       "null"
                     ]
                   },
+                  "host": {
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "id": {
                     "type": "string"
                   },
@@ -22333,6 +22491,7 @@
       "sectionsMost": 12,
       "settingHintCharacters": 200,
       "settingNumberMost": 1000000000,
+      "settingSecretCharacters": 4000,
       "settingTextCharacters": 200,
       "settingTitleCharacters": 60,
       "settingsMost": 20,
@@ -24259,7 +24418,9 @@
         "choice",
         "text",
         "number",
-        "folder"
+        "folder",
+        "list",
+        "secret"
       ],
       "theme": [
         "bg",

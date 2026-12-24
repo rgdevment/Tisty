@@ -21,6 +21,7 @@ import type {
   OpenKind,
   PageKind,
   SaveKind,
+  SecretSent,
   TaskChange,
   Theme,
   TreeRow,
@@ -563,6 +564,12 @@ export interface NetworkFetchArgs {
   readonly headers?: Readonly<Record<string, string>>;
   /** What the request does. Left out, it is GET. */
   readonly method?: Verb;
+  /**
+   * A secret of the plugin's settings to send with it. Only to the host that setting names, and a
+   * redirect to another is not followed. Where the answer repeats one of 20 characters or more,
+   * Tisty puts [secret] in its place.
+   */
+  readonly secret?: SecretSent;
 }
 
 export interface NoticesShowArgs {

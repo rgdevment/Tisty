@@ -31,6 +31,7 @@ const opened = (near: Hands["near"]) => {
   let text = "# Hola\n\nQu tal\n";
   document.body.innerHTML = `<article class="page">${TITLE}${lineOf("Qu tal")}</article>`;
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => text,
     write: (next) => {
       text = next;

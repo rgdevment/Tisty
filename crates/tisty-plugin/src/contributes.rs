@@ -11,7 +11,8 @@ use crate::create::{self, Create, SaidCreate};
 use crate::documents::DocumentType;
 use crate::fences;
 use crate::manifest::{Permission, Reach, Root, hidden_or_reordering};
-use crate::settings::{self, SaidSetting, Setting};
+use crate::settings::{self, Kind, SaidSetting, Setting};
+use crate::share;
 use crate::sheets::{self, SaidSheet, Sheet};
 use crate::trees::{self, SaidTree, Tree};
 pub use crate::views::View;
@@ -198,6 +199,7 @@ pub(crate) fn read(
     asked(trees::PERMISSION, "trees", !said.trees.is_empty())?;
     asked(cards::PERMISSION, "cards", !said.cards.is_empty())?;
     let settings = settings::read(said.settings)?;
+    hosted(&settings, permissions)?;
     let captures = capture::read(said.captures)?;
 
     let commands = keyed(said.commands, "commands", MOST_COMMANDS, |one| {
@@ -259,6 +261,26 @@ pub(crate) fn read(
         create,
         trees,
         cards,
+    })
+}
+
+// A secret goes only to the host it names, so one the plugin does not ask to reach would never be sent.
+fn hosted(settings: &[Setting], permissions: &[Permission]) -> Result<(), Refusal> {
+    let reached = |host: &String| {
+        permissions
+            .iter()
+            .filter(|one| one.rule.id == share::NETWORK)
+            .any(|one| matches!(&one.reach, Reach::Hosts(hosts) if hosts.contains(host)))
+    };
+    let astray = settings
+        .iter()
+        .find(|one| matches!(&one.kind, Kind::Secret { host } if !reached(host)));
+    astray.map_or(Ok(()), |one| {
+        Err(bad(
+            "settings",
+            &one.id,
+            "its host is not one the plugin asks to reach",
+        ))
     })
 }
 

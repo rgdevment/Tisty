@@ -585,9 +585,10 @@ export interface TistyMethods {
   "card.resize": { args: CardResizeArgs; value: null };
   /**
    * Sends a request to a host the person approved. Tisty sends it, since a frame reaches nothing by
-   * itself. A redirect is followed only to another approved host. One that fails may have reached
-   * the host all the same, so think before sending it again. Permission `network.fetch` (risky).
-   * Since 1.0.
+   * itself. A redirect is followed only to another approved host, and with a secret only to its
+   * own: to any other, the answer is the redirect itself, with its location. One that fails may
+   * have reached the host all the same, so think before sending it again. Permission
+   * `network.fetch` (risky). Since 1.0.
    */
   "network.fetch": { args: NetworkFetchArgs; value: Fetched };
   /**
@@ -625,9 +626,10 @@ export interface TistyMethods {
   /**
    * Reads what the person chose for this plugin. Every setting its manifest names, each with its
    * default where nothing was chosen. What each may be is told by its kind in the manifest: true or
-   * false for a toggle, a text for a choice or a text, a number for a number. Only the person
-   * writes them. When one changes, Tisty calls the plugin with settings.changed. Permission
-   * `settings.own` (minimal). Since 1.0.
+   * false for a toggle, a text for a choice or a text, a number for a number, the id of a folder or
+   * a list, or null with none. Of a secret, only true or false: whether there is one for its host.
+   * Only the person writes them. When one changes, Tisty calls the plugin with settings.changed.
+   * Permission `settings.own` (minimal). Since 1.0.
    */
   "settings.get": { args: SettingsGetArgs; value: Readonly<Record<string, unknown>> };
   /**

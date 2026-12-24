@@ -429,6 +429,7 @@ const writer = (body = BODY, more: Partial<Hands> = {}) => {
   const said: string[] = [];
   let text = body;
   writing = writtenOn(pageOf(), {
+    aside: () => () => {},
     text: () => text,
     write: (next) => {
       text = next;

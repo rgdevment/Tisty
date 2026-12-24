@@ -5,7 +5,7 @@ use serde_json::{Map, Value};
 
 use crate::Refusal;
 use crate::contributes::{bad, key_well_formed, keyed};
-use crate::manifest::hidden_or_reordering;
+use crate::manifest::{hidden_or_reordering, host_well_formed};
 
 // The person's choices for one plugin: the plugin reads them and never writes them.
 pub const PERMISSION: &str = "settings.own";
@@ -13,6 +13,7 @@ pub const FOLDER: &str = "addon-settings";
 pub(crate) const MOST: usize = 20;
 pub(crate) const MOST_OPTIONS: usize = 12;
 pub const LONGEST_TEXT: usize = 200;
+pub const LONGEST_SECRET: usize = 4_000;
 pub(crate) const LONGEST_TITLE: usize = 60;
 pub(crate) const LONGEST_HINT: usize = 200;
 pub(crate) const LARGEST_NUMBER: i64 = 1_000_000_000;
@@ -23,7 +24,7 @@ pub struct Choice {
     pub title: String,
 }
 
-// Closed: Tisty draws each with its own control, and a folder is one of Tisty's, never a path on the disk.
+// Closed: Tisty draws each with its own control. A folder or a list is one of Tisty's, and a secret is only whether there is one.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum Kind {
@@ -44,6 +45,10 @@ pub enum Kind {
         default: i64,
     },
     Folder,
+    List,
+    Secret {
+        host: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -75,6 +80,8 @@ pub(crate) struct SaidSetting {
     max: Option<i64>,
     #[serde(default)]
     step: Option<i64>,
+    #[serde(default)]
+    host: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -99,6 +106,14 @@ pub fn text_fits(said: &str) -> bool {
         && !said
             .chars()
             .any(|c| c.is_control() || hidden_or_reordering(c))
+}
+
+/// What Tisty keeps for the person and sends in a header: one line, so it can never end that header and begin another.
+pub fn secret_fits(said: &str) -> bool {
+    !said.is_empty()
+        && said.trim() == said
+        && said.chars().count() <= LONGEST_SECRET
+        && !said.chars().any(char::is_control)
 }
 
 fn only(extra: bool) -> Result<(), &'static str> {
@@ -183,7 +198,18 @@ fn number(said: &SaidSetting) -> Result<Kind, &'static str> {
     })
 }
 
+fn secret(said: &SaidSetting) -> Result<Kind, &'static str> {
+    match &said.host {
+        Some(host) if host_well_formed(host) => Ok(Kind::Secret { host: host.clone() }),
+        Some(_) => Err("its host is not a well formed name"),
+        None => Err("it does not say the host it is for"),
+    }
+}
+
 fn kind_of(said: &SaidSetting) -> Result<Kind, &'static str> {
+    if said.kind != "secret" {
+        only(said.host.is_some())?;
+    }
     let numbers = said.min.is_some() || said.max.is_some() || said.step.is_some();
     let options = said.options.is_some();
     match said.kind.as_str() {
@@ -192,6 +218,8 @@ fn kind_of(said: &SaidSetting) -> Result<Kind, &'static str> {
         "text" => only(options || numbers).and_then(|()| text(said)),
         "number" => only(options).and_then(|()| number(said)),
         "folder" => only(options || numbers || said.default.is_some()).map(|()| Kind::Folder),
+        "list" => only(options || numbers || said.default.is_some()).map(|()| Kind::List),
+        "secret" => only(options || numbers || said.default.is_some()).and_then(|()| secret(said)),
         _ => Err("its kind is not one Tisty draws"),
     }
 }
@@ -229,19 +257,30 @@ pub(crate) fn read(said: Vec<SaidSetting>) -> Result<Vec<Setting>, Refusal> {
     })
 }
 
+/// What is here now for a setting to name: the folders, the lists the plugin reaches, and the secrets the person saved.
+pub struct Here<'a> {
+    pub folders: &'a dyn Fn(&str) -> bool,
+    pub lists: &'a dyn Fn(&str) -> bool,
+    pub saved: &'a dyn Fn(&str, &str) -> bool,
+}
+
 impl Setting {
     pub fn default_value(&self) -> Value {
         match &self.kind {
             Kind::Toggle { default } => Value::Bool(*default),
             Kind::Choice { default, .. } | Kind::Text { default } => Value::String(default.clone()),
             Kind::Number { default, .. } => Value::from(*default),
-            Kind::Folder => Value::Null,
+            Kind::Folder | Kind::List => Value::Null,
+            Kind::Secret { .. } => Value::Bool(false),
         }
     }
 
-    pub fn takes(&self, value: &Value, folders: &dyn Fn(&str) -> bool) -> bool {
+    // A secret takes nothing here: what the person writes never goes into the file of the choices.
+    pub fn takes(&self, value: &Value, here: &Here<'_>) -> bool {
         match (&self.kind, value) {
-            (Kind::Toggle { .. }, Value::Bool(_)) | (Kind::Folder, Value::Null) => true,
+            (Kind::Toggle { .. }, Value::Bool(_)) | (Kind::Folder | Kind::List, Value::Null) => {
+                true
+            }
             (Kind::Choice { options, .. }, Value::String(one)) => {
                 options.iter().any(|option| &option.id == one)
             }
@@ -249,13 +288,14 @@ impl Setting {
             (Kind::Number { min, max, step, .. }, Value::Number(one)) => one
                 .as_i64()
                 .is_some_and(|n| (*min..=*max).contains(&n) && (n - min) % step == 0),
-            (Kind::Folder, Value::String(one)) => folders(one),
+            (Kind::Folder, Value::String(one)) => (here.folders)(one),
+            (Kind::List, Value::String(one)) => (here.lists)(one),
             _ => false,
         }
     }
 }
 
-// What no longer fits the schema, or names a folder gone since, reads as its default.
+// What no longer fits the schema, or names a folder or a list gone since, reads as its default.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Chosen(BTreeMap<String, Value>);
 
@@ -270,32 +310,29 @@ impl Chosen {
         serde_json::to_vec(&self.0).unwrap_or_default()
     }
 
-    pub fn held(&self, settings: &[Setting], folders: &dyn Fn(&str) -> bool) -> Map<String, Value> {
+    pub fn held(&self, settings: &[Setting], here: &Here<'_>) -> Map<String, Value> {
         settings
             .iter()
             .map(|one| {
-                let value = self
-                    .0
-                    .get(&one.id)
-                    .filter(|value| one.takes(value, folders))
-                    .cloned()
-                    .unwrap_or_else(|| one.default_value());
+                let value = match &one.kind {
+                    Kind::Secret { host } => Value::Bool((here.saved)(&one.id, host)),
+                    _ => self
+                        .0
+                        .get(&one.id)
+                        .filter(|value| one.takes(value, here))
+                        .cloned()
+                        .unwrap_or_else(|| one.default_value()),
+                };
                 (one.id.clone(), value)
             })
             .collect()
     }
 
-    pub fn set(
-        &mut self,
-        settings: &[Setting],
-        id: &str,
-        value: Value,
-        folders: &dyn Fn(&str) -> bool,
-    ) -> bool {
+    pub fn set(&mut self, settings: &[Setting], id: &str, value: Value, here: &Here<'_>) -> bool {
         let Some(setting) = settings.iter().find(|one| one.id == id) else {
             return false;
         };
-        if !setting.takes(&value, folders) {
+        if !setting.takes(&value, here) {
             return false;
         }
         self.0

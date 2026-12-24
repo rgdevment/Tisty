@@ -1278,10 +1278,26 @@ the ones that will come, and for Tisty's own.
   through, and the plugin learns only whether anything moved.
 - **Its settings are yours.** With `settings.own`, a plugin declares a few
   settings that Tisty draws in Settings › Plugins with its own controls: a
-  switch, a list of options, one line of text, a number, or one of your
-  folders in Tisty, never a place on the disk. Only you change them, and the
-  plugin only reads them. They stay on this computer, beside its own store,
-  are never synced, never written into a document, and go when you remove it.
+  switch, a list of options, one line of text, a number, one of your folders in
+  Tisty, never a place on the disk, or one of the lists it may read. Only you
+  change them, and the plugin only reads them. They stay on this computer,
+  beside its own store, are never synced, never written into a document, and go
+  when you remove it.
+- **A key you save for a plugin.** A setting may ask for a key or a password
+  for one site, which it names under the field. Tisty keeps it on this
+  computer, in the system keychain on macOS and, on Windows, in a file sealed
+  with DPAPI for your user, beside the cloud tokens. `private/addon-secrets/`
+  only notes which keys there are and for which site. The key is never synced,
+  put in a Tisty backup or written in its log, and Tisty shows it to nobody
+  again: not to you, and never to the plugin, which only learns that there is
+  one. When the plugin asks, Tisty sends it to that site alone, over `https`.
+  The plugin reads what the site answers, so a site that repeats the key there
+  could tell it: [SECURITY.md](SECURITY.md) says when Tisty can hide it.
+  It goes when you press **Remove** or remove the plugin. On a Mac, dragging
+  Tisty to the Trash leaves it in the keychain, so remove the plugin first, or
+  delete it there. If a new version names another site, the key is not sent
+  there: you save it again. If you take back the plugin's permission to have
+  settings, the key stays here but is sent nowhere until you give it back.
 - **It reads only what you approved.** A plugin reads tasks and documents
   through the window, and Tisty checks each call against the lists or folders
   you approved for it. Locked and archived documents need a permission of

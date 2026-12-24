@@ -132,7 +132,7 @@ impl Described for StoreList {
 impl Described for SettingsGet {
     const TEXT: Text = Text {
         summary: "Reads what the person chose for this plugin.",
-        description: "Every setting its manifest names, each with its default where nothing was chosen. What each may be is told by its kind in the manifest: true or false for a toggle, a text for a choice or a text, a number for a number. Only the person writes them. When one changes, Tisty calls the plugin with settings.changed.",
+        description: "Every setting its manifest names, each with its default where nothing was chosen. What each may be is told by its kind in the manifest: true or false for a toggle, a text for a choice or a text, a number for a number, the id of a folder or a list, or null with none. Of a secret, only true or false: whether there is one for its host. Only the person writes them. When one changes, Tisty calls the plugin with settings.changed.",
         who: Who::Tisty,
         since: "1.0",
         result: "settings",

@@ -28,7 +28,9 @@ vi.mock("@tauri-apps/api/core", () => ({
 
 describe("the title a page lends the blocks of its plugins", () => {
   it("is the document's as it stands when asked, not as it was drawn", async () => {
-    const sheet = (label: string) => <Sheet value="words" label={label} onWrite={() => {}} />;
+    const sheet = (label: string) => (
+      <Sheet onAside={() => {}} value="words" label={label} onWrite={() => {}} />
+    );
     const view = render(sheet("First"));
     const frame = await waitFor(() => {
       const found = Array.from(view.container.querySelectorAll("iframe")).find((one) =>

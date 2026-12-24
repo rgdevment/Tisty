@@ -48,7 +48,8 @@ package/          what the build leaves, byte by byte what the installer carries
 `src/ui/studio/` and `src/words/studio/` are Tisty's own diagram studio, copied
 from `packages/tisty-diagrams` and `locales/`. Tisty still carries its own. When
 it no longer does, that one goes and this stays as the only one, to be laid out
-as the rest of the plugin.
+as the rest of the plugin. There it is under AGPL-3.0-only, as the
+rest of Tisty; its author gives this copy under this plugin's license.
 
 Until then, change it in `packages/tisty-diagrams` first and bring it here whole:
 `app/src/tests/diagramsPluginStudio.test.ts` fails when the two part. Three files
@@ -83,5 +84,12 @@ repository, and is the same as in `templates/plugin`.
 
 ## License
 
-[AGPL-3.0-only](LICENSE), as Tisty is. The licences of its libraries go in the
-package, in `NOTICES.txt`.
+[MIT with the AI Reciprocity Terms 1.0](LICENSE). `sdk/` is the template's, and
+stays under MIT alone.
+
+The licences of its libraries go in the package, in `NOTICES.txt`.
+
+The French words began in the translation of Tisty by
+[sebasconvert-tech](https://github.com/sebasconvert-tech).
+
+AI reciprocity (training, research, and study): see [ART.md](ART.md).

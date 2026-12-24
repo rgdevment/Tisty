@@ -56,6 +56,7 @@ const writer = (body = BODY, more: Partial<Hands> = {}) => {
   let text = body;
   menus.length = 0;
   writing = writtenOn(pageOf(), {
+    aside: () => () => {},
     text: () => text,
     write: (next) => {
       text = next;
@@ -715,6 +716,7 @@ describe("more of writing on the page the core draws", () => {
     const said: string[] = [];
     let text = BODY;
     writing = writtenOn(pageOf(), {
+      aside: () => () => {},
       text: () => text,
       write: (next) => {
         text = next;

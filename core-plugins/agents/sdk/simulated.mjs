@@ -26,8 +26,15 @@ export function treeFits(rows) {
 
 const TASK = { id: "01K00000000000000000000000" };
 // What Tisty gives of a setting whose manifest says no default.
-const UNSET = { toggle: () => false, choice: (one) => one.options[0].id, text: () => "", number: (one) => one.min, folder: () => null };
+const UNSET = { toggle: () => false, choice: (one) => one.options[0].id, text: () => "", number: (one) => one.min, folder: () => null, list: () => null, secret: () => false };
 const WRITTEN = { ...TASK, print: "0".repeat(64) };
+const FETCHED = { status: 200, headers: {}, body: { text: "", cut: false } };
+// Nobody has saved a secret here, and one asked for by another name, or for another host, is never sent.
+const unsent = ({ url, secret }, settings) => {
+  const one = settings.find(({ id, kind }) => kind === "secret" && id === secret.setting);
+  const isFor = one !== undefined && URL.canParse(url) && new URL(url).hostname === one.host;
+  return isFor ? refuses("unfit", { cause: "unset" })() : refuses("invalid", { field: "secret" })();
+};
 export const ANSWERS = {
   "tasks.list": { items: [], next: null },
   "tasks.listLists": { items: [], next: null },
@@ -48,7 +55,7 @@ export const ANSWERS = {
   "platform.listWsl": { items: [], next: null },
   "sync.check": { mode: "off", lastAt: null },
   "sync.run": { carried: "off" },
-  "network.fetch": { status: 200, headers: {}, body: { text: "", cut: false } },
+  "network.fetch": (asked, { settings = [] }) => (asked?.secret ? unsent(asked, settings) : FETCHED),
   "tasks.create": { ...TASK, created: true },
   "tasks.addNote": { id: "01K00000000000000000000001" },
   "tasks.listNotes": { items: [], next: null },

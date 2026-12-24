@@ -11,6 +11,7 @@ published, and stops at a file you changed.
 
 - [What it can add](#what-it-can-add)
 - [Make it yours](#make-it-yours)
+- [Let it be found](#let-it-be-found)
 - [Where each thing goes](#where-each-thing-goes)
 - [Talk to Tisty](#talk-to-tisty)
 - [Draw](#draw)
@@ -36,7 +37,7 @@ Choose first where the person will find it. Each one goes in `contributes`, in
 | `views` | An entry in the sidebar, with a number beside it if you like, that opens a page | Nothing: the page reads what it shows | `ui.views` |
 | `blocks` | Inside a document, in the place of a code fence of your own | `block.get` gives its text; only a window of its own may write it | `ui.blocks`, and `blocks.write` to write |
 | `create` | The menus that make a document or insert in one | Nothing: Tisty writes one of your files of `starts/` | `ui.blocks` |
-| `settings` | Settings › Plugins, drawn by Tisty | `settings.get`, and `settings.changed` | `settings.own` |
+| `settings` | Settings › Plugins, drawn by Tisty | `settings.get`, and `settings.changed`. Of a `secret`, only whether there is one: `network.fetch` sends it | `settings.own`; a secret also needs `network.fetch` |
 | `sheets` | A whole document of one type, yours or another's | `hello` and `sheet.changed` say which | `ui.sheets` and `docs.read`; for another's, `ui.sheets-others`, `docs.read` and `docs.write` |
 | `captures` | A mode of the quick capture | `capture.keep`, with what they wrote | `ui.capture` |
 | `cards`, `trees` | Only over the documents of the AGENTS folder, and in its rows of the sidebar | `hello` and `card.changed`; `tree.show` draws the rows | `ui.cards` and `docs.read`; `ui.trees` |
@@ -110,9 +111,10 @@ colon and a name, and what is in the fence is all it has:
 2. In `manifest.json`, write what it does in `description`, and your page and
    repository if you left them out. `package.json` says the same version and
    license, and has a `description` too.
-3. Write the README anew: it travels in your package. Of `src/`, `locales/` and
+3. There too, say how it is found: see [Let it be found](#let-it-be-found).
+4. Write the README anew: it travels in your package. Of `src/`, `locales/` and
    `tests/` keep the shape and write the rest over: `sdk/` needs none of it.
-4. Change what the plugin adds, in `contributes`, and what it asks for, in
+5. Change what the plugin adds, in `contributes`, and what it asks for, in
    `permissions`. A person reads each `why` before they give it, so ask for
    little and say what for. What it can do without is `"required": false`.
 
@@ -127,6 +129,21 @@ decides on those first; `npm run check` tells you which of yours are.
 After a change, build again, remove the plugin in Settings › Plugins and install
 the folder again. Removing it deletes what it saved, not your tasks or
 documents.
+
+## Let it be found
+
+Four fields of `manifest.json` say what your plugin is before anyone installs it:
+
+- `description`: one line, for the list.
+- `categories`: one or two of those in `categories`, in `rules.json`. Tisty writes
+  their names. `npm run check` asks for them, and fails for one that is not there.
+- `keywords`: up to 8 words of yours, for whoever searches. What no category says
+  goes here, as `git`.
+- `about`: what it does, for whoever wants to read more, in up to 1,000 characters
+  of plain text. A blank line parts its paragraphs.
+
+`keywords` and `about` are optional, and go in `locales/` for each language, as
+`description` does.
 
 ## Where each thing goes
 
@@ -182,8 +199,28 @@ under `calls`. What passes it is refused as `too-big` or as `invalid`, as each
 call says, in Tisty and in the one of your tests.
 
 A task made from a web page takes its address as `source`, and one page makes one
-task. Tisty keeps the address whole in the task, where the person reads it: never
-send one with a key in it, or a link that works once.
+task: a page that has one already gives it back, with `created` as `false`. Tisty
+keeps the address whole in the task, where the person reads it: never send one
+with a key in it, or a link that works once. It is rare, but if two computers
+make the task of one page almost at once, before they sync, both may stay.
+
+A setting of kind `list` lets the person choose one of the lists your plugin
+reaches: `settings.get` gives its id, or `null` until they do.
+
+A key or a password goes in a setting of kind `secret`, never in one of `text`,
+which your code would read. It names one `host`, which has to be among those of
+`network.fetch`, and Tisty sends it there for you:
+
+```ts
+await call("network.fetch", {
+  url: "https://api.example.com/user",
+  secret: { as: "bearer", setting: "token" },
+});
+```
+
+`settings.get` says only `true` or `false` of it. With none saved, or one saved
+for another host, the call is refused as `unfit`, of cause `unset`: tell the
+person, and offer to open your settings.
 
 ### When it says no
 
@@ -358,12 +395,19 @@ what you keep with `store.set`, and nothing else: for a task, a document or a
 block that changes, answer from a value of your test, as the one in `tests/e2e/`
 does. A library named in `uses` draws a square, unless you give its file:
 `uses: { "mermaid@12": "path/to/library.js" }`. A sheet with no document yet is
-`mine.open("sheet.html", { sheet: { doc: null } })`.
+`mine.open("sheet.html", { sheet: { doc: null } })`. Nobody has saved a secret
+there, so `network.fetch` with one is refused as `unfit`, of cause `unset`: to
+test it saved, answer that call yourself. So do with `tasks.create`, to test a
+page that has a task already.
 
 Run `npm run build` and then `npm test` while you write them. They have to run
 80 % of your code: of the lines of `src/` that go in the package, those that ran
 in any of the three. Libraries and this folder do not count, and code that runs
 in a worker counts only when a unit test runs it.
+
+`npm run check` stops a test that takes over five minutes, and it fails. Node 22
+counts a whole file so, all its tests together; a later one, each test. Split a
+file that comes close: a busy computer opens each browser slowly.
 
 ## Check it
 
@@ -444,8 +488,8 @@ These go in your package:
 These only help you write it:
 
 - `api.d.ts`: the types of what a plugin may call and what Tisty answers.
-- `rules.json`: the permissions, the calls each one opens, the licenses and the
-  limits.
+- `rules.json`: the permissions, the calls each one opens, the categories, the
+  licenses and the limits.
 - `simulated.mjs` and `seal.js`: the Tisty your tests open the plugin in.
 - `notices.mjs`: the licenses of what your package carries, for `build.mjs`.
 - `check.mjs` and the files beside it: what `npm run check` runs.
@@ -455,4 +499,10 @@ These only help you write it:
 
 This folder is MIT, as the rest of the template. The license of your plugin is yours
 to choose, among those in `licenses`, in `rules.json`. Say the same one in
-`manifest.json`, `package.json` and `LICENSE`.
+`manifest.json`, `package.json` and `LICENSE`. If you want whoever trains an AI
+on your plugin to leave it as open as you did, the
+[AI Reciprocity Terms](https://rgment.dev/art) add that to several of them.
+
+That list can grow with no new version of the API. If yours came in later, say in
+`tisty` the first Tisty that takes it: an older one tells the person that the
+plugin needs a newer Tisty.

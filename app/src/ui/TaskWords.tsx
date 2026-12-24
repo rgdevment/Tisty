@@ -16,6 +16,7 @@ import { useSigning } from "../crediting";
 import { WROTE } from "../detailing";
 import { type Draft, draftOf, fromDisk, keepDraft, letDraftGo, taskKey } from "../drafts";
 import { stamped } from "../format";
+import { setAsideToo } from "../keptAside";
 import { fill, t } from "../locales";
 import { backoff, beat } from "../pacing";
 import {
@@ -31,11 +32,13 @@ import {
 import { sure } from "../sure";
 import type { StepsSeen } from "./dressing";
 import { useKeptHeight } from "./heights";
+import KeptAside from "./KeptAside";
 import type { CardsShown } from "./liveCards";
 import type { Viewing } from "./liveSheet";
 import type { Seat } from "./pageWriter";
 import Skeleton from "./Skeleton";
 import { type LoadedSheet, sheetLoaded } from "./sheetLoaded";
+import type { PutsBack } from "./sheetProps";
 import { StirredBar } from "./Tidied";
 import { useTaskAsks } from "./taskAsking";
 import { useEarlier } from "./useEarlier";
@@ -618,6 +621,7 @@ function Written({
     flush();
   }, []);
 
+  const inPage = useRef<PutsBack>(null);
   const wrote = (next: string) => {
     setText(next);
     typed.current = next;
@@ -681,11 +685,22 @@ function Written({
           </button>
         </div>
       )}
+      {!clash && (
+        <KeptAside
+          key={key}
+          file={key}
+          style={{ paddingInline: 0 }}
+          writable={!doc.held}
+          onPutBack={(words) => inPage.current?.(words) || wrote(words)}
+          onError={(problem) => onError?.(problem)}
+        />
+      )}
       <Sheet
         file={doc.file || `unwritten:${task.id}`}
         fileNow={() => file.current}
         lentFile={lentFile}
         seat={seat}
+        putsBack={inPage}
         value={text}
         label={label}
         reading={doc.held}
@@ -695,6 +710,7 @@ function Written({
         view={view}
         onWrite={wrote}
         onKeep={keptLate}
+        onAside={(words) => setAsideToo(key, words)}
         onSettle={onSettle ? settled : undefined}
         onFail={onError}
         onDoc={onDoc}

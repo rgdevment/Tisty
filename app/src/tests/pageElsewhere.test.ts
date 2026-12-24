@@ -22,6 +22,7 @@ const opened = (away: boolean, near: Hands["near"]) => {
   let text = BODY;
   document.body.innerHTML = `<article class="page" contenteditable="true" tabindex="0">${PLACED}</article>`;
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => text,
     write: (next) => {
       text = next;

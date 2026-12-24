@@ -48,7 +48,7 @@ import {
   withPaper,
   withSheets,
 } from "../front";
-import { setAside } from "../keptAside";
+import { setAsideToo } from "../keptAside";
 import { caretFor, caretLeft } from "../lastDoc";
 import { asideRoom, docFrom } from "../layout";
 import { fill, perCount, t } from "../locales";
@@ -71,7 +71,7 @@ import { sure } from "../sure";
 import { chooseTongue, datedAll, dressAll, tonguesOf, twinOf } from "../tongues";
 import { type Clash, opening, type Read, remembered } from "../weaving";
 import { useDress } from "../windowLook";
-import AgentCard, { AgentButtons, AgentTrail } from "./AgentCard";
+import AgentCard, { AgentButtons, AgentProposalLeft, AgentTrail } from "./AgentCard";
 import { changedIn, MARK_FADES } from "./anchoring";
 import Beside, { trailed } from "./Beside";
 import Contents from "./Contents";
@@ -92,6 +92,7 @@ import Ribbon, { Onward } from "./Ribbon";
 import { ClashBar, SaveLine, StuckBar } from "./SaveBars";
 import SideTurn from "./SideTurn";
 import { type LoadedSheet, sheetLoaded } from "./sheetLoaded";
+import type { PutsBack } from "./sheetProps";
 import { pageFor } from "./sheets";
 import { sizedPapers } from "./sizedPapers";
 import { useSlashAsks } from "./slashAsks";
@@ -489,6 +490,10 @@ export default function Docs({
 
   const footSaid = useFootSaid(body, packed);
 
+  const inPage = useRef<PutsBack>(null);
+  const putBack = (words: string) => {
+    if (!words.startsWith(head) || !inPage.current?.(words.slice(head.length))) wrote(words);
+  };
   const wrote = (text: string) => {
     if (!open || bolted) return;
     typed.current = Date.now();
@@ -790,7 +795,9 @@ export default function Docs({
       </div>
     )
   );
-  const agentCard = cardFor(agent, own, { locked: bolted, flush, held, reread, onError });
+  const cardPage = { locked: bolted, flush, held, reread, onError };
+  const agentCard = cardFor(agent, own, cardPage);
+  const proposalLeft = agentsWent && carded.doc?.proposal ? cardFor(carded, own, cardPage) : null;
   const wall = { maxWidth: `${across}px` };
   const sheetOf = useMemo(
     () => (sheets ? sheetFor(leaf, landscape, t("sheetsBreak")) : undefined),
@@ -1154,6 +1161,11 @@ export default function Docs({
                           onRewrite={rewrote}
                         />
                       </>
+                    ) : proposalLeft ? (
+                      <>
+                        {placed}
+                        <AgentProposalLeft card={proposalLeft} shelf={shelf} />
+                      </>
                     ) : (
                       placed
                     )
@@ -1197,8 +1209,9 @@ export default function Docs({
                   }
                   onOpen={(reference) => opened(reference).catch((e) => onError(saidPlainly(e)))}
                   onWrite={head ? (text) => wrote(head + text) : wrote}
+                  putsBack={inPage}
                   onKeep={(words) => keptLate(open.file, head + words)}
-                  onAside={setAside}
+                  onAside={(words) => setAsideToo(open.file, head + words)}
                   onOutline={setHeads}
                   onInsert={(put) => {
                     const named =
@@ -1252,7 +1265,7 @@ export default function Docs({
             file={open.file}
             style={wall}
             writable={!still}
-            onPutBack={wrote}
+            onPutBack={putBack}
             onError={onError}
           />
         )}
