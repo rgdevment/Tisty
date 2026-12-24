@@ -228,7 +228,10 @@ fn written(
             },
         });
     }
-    store.write_batch(ops).map_err(|e| e.to_string())?;
+    let written = store.write_unless(ops, |events| State::gone_from(events, id));
+    if written.map_err(|e| e.to_string())?.is_none() {
+        return Err("the task was erased meanwhile, so its state was not kept".into());
+    }
     let made = page.is_none().then(|| {
         let (held, _) = opened(paths).ok()?;
         let owner = task_docs::owner(&held, id);

@@ -1,5 +1,4 @@
 use serde_json::{Value, json};
-use tisty_core::Pen;
 use tisty_core::model::{Task, TaskId};
 use tisty_core::{Paths, State, Store};
 
@@ -82,7 +81,9 @@ pub(super) fn noted_on_page(
         .as_deref()
         .and_then(|file| docs::read_notes_left(paths.data(), file));
     let mut left = None;
+    let mut reached = false;
     let written = task_docs::noted_beside(paths, store, id, |was, _| {
+        reached = true;
         let now = match replace {
             true => assistant_notes::rewritten(was, &note, lang),
             false => assistant_notes::noted(was, &note, lang),
@@ -90,7 +91,8 @@ pub(super) fn noted_on_page(
         left = assistant_notes::left_by_assistants(was, &now, known.as_deref());
         Some(now)
     });
-    if written.is_ok() {
+    // A task that went meanwhile has no page to reach, and that is no failure of the page's own.
+    if written.is_ok() && reached {
         notes_left(paths, owner, page.as_deref(), left.as_deref());
         let mut kept = json!({ "task": id.to_string(), "title": title, "replaced": replace });
         let page = page.or_else(|| {
@@ -148,9 +150,7 @@ pub(super) fn noted_on_page(
     let zone = jiff::tz::TimeZone::system().iana_name().map(str::to_string);
     let noted = ulid::Ulid::generate();
     let d = tisty_core::event::LogAdd::new(noted, body.trim()).in_zone(zone);
-    store
-        .write_one(tisty_core::Op::TaskLog { id, d })
-        .map_err(hitch)?;
+    super::looking::landing(store, id, vec![tisty_core::Op::TaskLog { id, d }])?;
     Ok(told(
         format!(
             "{title:?}'s page could not be written just now, so the note is in its History, \

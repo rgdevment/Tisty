@@ -529,6 +529,24 @@ fn a_note_written_through_the_store_carries_the_plugin_and_the_agent_device() {
 }
 
 #[test]
+fn a_note_on_a_task_that_went_while_it_was_planned_is_refused_instead_of_lost() {
+    let (_tmp, paths) = stored();
+    let (_home, id) = seeded(&paths);
+    let (state, before) = replayed(&paths);
+    let args = json!({"task": id.to_string(), "text": "the landlord moved the date"});
+    let record = writer();
+    let said = planned(&state, &record, Some(&agent()), Method::TasksAddNote, &args).unwrap();
+
+    let person = DeviceId("dev_person".into());
+    let mut store = Store::open(paths.store(), person).unwrap();
+    store.append(Op::TaskDelete { id }).unwrap();
+
+    let refused = written(&paths, &agent(), &record, said).err().unwrap();
+    assert_eq!(refused.why, Refused::Missing);
+    assert_eq!(replayed(&paths).1.len(), before.len() + 1);
+}
+
+#[test]
 fn a_task_created_through_the_store_replays_with_its_steps_in_the_list() {
     let (_tmp, paths) = stored();
     let (home, _task) = seeded(&paths);
