@@ -606,3 +606,33 @@ fn an_update_without_the_review_its_older_version_had_is_refused_by_admit() {
         Err(Refusal::ReviewedFence("mermaid"))
     );
 }
+
+fn admitted_titling(title: &str, said: &str, seal: Provenance) -> Result<Admission, Refusal> {
+    let manifest = String::from_utf8(drawing("kanban-board", "kanban-board:chart"))
+        .unwrap()
+        .replace(r#""title":"Chart""#, &format!(r#""title":"{title}""#));
+    let words = serde_json::json!({ "blocks": { "kanban-board:chart": said } });
+    admitted_guided(
+        "kanban-board",
+        &[one("ui.blocks", true)],
+        &[
+            ("manifest.json", manifest.as_bytes()),
+            ("chart.html", b"<p>x</p>"),
+            ("locales/es.json", &serde_json::to_vec(&words).unwrap()),
+        ],
+        seal,
+    )
+}
+
+#[test]
+fn a_block_titled_as_tisty_is_refused_in_the_manifest_and_in_a_translation() {
+    for provenance in [Provenance::Loose, Provenance::Listed, Provenance::Reviewed] {
+        for (title, said) in [("Tisty", "Grafico"), ("Chart", "Tisty")] {
+            assert_eq!(
+                admitted_titling(title, said, provenance).map(|one| one.provenance()),
+                Err(Refusal::TistysName("Tisty".to_owned()))
+            );
+        }
+        assert!(admitted_titling("Chart", "Grafico", provenance).is_ok());
+    }
+}
