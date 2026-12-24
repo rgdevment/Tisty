@@ -28,7 +28,11 @@ fn refused(setting: &str) -> bool {
     )
 }
 
-const NO_FOLDER: &dyn Fn(&str) -> bool = &|_| false;
+const NOTHING: Here<'static> = Here {
+    folders: &|_| false,
+    lists: &|_| false,
+    saved: &|_, _| false,
+};
 
 #[test]
 fn each_type_reads_with_its_default() {
@@ -121,12 +125,15 @@ fn schema() -> Vec<Setting> {
 #[test]
 fn only_a_value_its_type_takes_is_kept() {
     let settings = schema();
-    let folders = |id: &str| id == "01HQFOLDER";
+    let here = Here {
+        folders: &|id| id == "01HQFOLDER",
+        ..NOTHING
+    };
     let mut chosen = Chosen::default();
-    assert!(chosen.set(&settings, "compact", json!(true), &folders));
-    assert!(chosen.set(&settings, "columns", json!("five"), &folders));
-    assert!(chosen.set(&settings, "days", json!(9), &folders));
-    assert!(chosen.set(&settings, "home", json!("01HQFOLDER"), &folders));
+    assert!(chosen.set(&settings, "compact", json!(true), &here));
+    assert!(chosen.set(&settings, "columns", json!("five"), &here));
+    assert!(chosen.set(&settings, "days", json!(9), &here));
+    assert!(chosen.set(&settings, "home", json!("01HQFOLDER"), &here));
     for (id, value) in [
         ("compact", json!("true")),
         ("columns", json!("seven")),
@@ -140,11 +147,11 @@ fn only_a_value_its_type_takes_is_kept() {
         ("nobody", json!(true)),
     ] {
         assert!(
-            !chosen.set(&settings, id, value.clone(), &folders),
+            !chosen.set(&settings, id, value.clone(), &here),
             "{id} {value}"
         );
     }
-    let held = chosen.held(&settings, &folders);
+    let held = chosen.held(&settings, &here);
     assert_eq!(held["compact"], json!(true));
     assert_eq!(held["columns"], json!("five"));
     assert_eq!(held["days"], json!(9));
@@ -156,13 +163,13 @@ fn only_a_value_its_type_takes_is_kept() {
 fn what_no_longer_fits_reads_as_its_default() {
     let settings = schema();
     let kept = Chosen::read(br#"{"columns":"seven","days":8,"home":"01HQFOLDER","gone":1}"#);
-    let held = kept.held(&settings, NO_FOLDER);
+    let held = kept.held(&settings, &NOTHING);
     assert_eq!(held["columns"], json!("three"));
     assert_eq!(held["days"], json!(7));
     assert_eq!(held["home"], Value::Null);
     assert!(!held.contains_key("gone"));
     assert_eq!(
-        Chosen::read(b"not json").held(&settings, NO_FOLDER)["compact"],
+        Chosen::read(b"not json").held(&settings, &NOTHING)["compact"],
         json!(false)
     );
 }
@@ -172,8 +179,8 @@ fn a_text_that_looks_like_a_mark_is_only_a_text() {
     let settings = schema();
     let mut chosen = Chosen::default();
     let marks = "agent: claude/rule/CLAUDE.md kind: diary";
-    assert!(chosen.set(&settings, "label", json!(marks), NO_FOLDER));
-    assert!(!chosen.set(&settings, "label", json!("---\nagent: x\n---"), NO_FOLDER));
+    assert!(chosen.set(&settings, "label", json!(marks), &NOTHING));
+    assert!(!chosen.set(&settings, "label", json!("---\nagent: x\n---"), &NOTHING));
     let written: Value = serde_json::from_slice(&chosen.written()).unwrap();
     assert_eq!(written, json!({ "label": marks }));
 }
@@ -182,7 +189,69 @@ fn a_text_that_looks_like_a_mark_is_only_a_text() {
 fn setting_one_lets_go_of_what_the_plugin_no_longer_declares() {
     let settings = schema();
     let mut chosen = Chosen::read(br#"{"gone":true,"compact":true}"#);
-    assert!(chosen.set(&settings, "days", json!(11), NO_FOLDER));
+    assert!(chosen.set(&settings, "days", json!(11), &NOTHING));
     let written: Value = serde_json::from_slice(&chosen.written()).unwrap();
     assert_eq!(written, json!({ "compact": true, "days": 11 }));
+}
+
+const REACHES: &str = r#"{"id":"settings.own","why":"It needs it.","required":true},{"id":"network.fetch","why":"It asks there.","required":true,"hosts":["api.example.com"]}"#;
+
+fn one_reaching(setting: &str) -> Result<Setting, Refusal> {
+    manifest_with(REACHES, setting).map(|one| one.contributes.settings[0].clone())
+}
+
+#[test]
+fn a_secret_names_a_host_the_plugin_asks_to_reach() {
+    let secret =
+        one_reaching(r#"{"id":"token","kind":"secret","title":"Token","host":"api.example.com"}"#)
+            .unwrap();
+    assert_eq!(secret.default_value(), json!(false));
+    for bad in [
+        r#"{"id":"token","kind":"secret","title":"Token"}"#,
+        r#"{"id":"token","kind":"secret","title":"Token","host":"evil.example.net"}"#,
+        r#"{"id":"token","kind":"secret","title":"Token","host":"localhost"}"#,
+        r#"{"id":"token","kind":"secret","title":"Token","host":"https://api.example.com"}"#,
+        r#"{"id":"token","kind":"secret","title":"Token","host":"api.example.com","default":"x"}"#,
+        r#"{"id":"token","kind":"text","title":"Token","host":"api.example.com"}"#,
+        r#"{"id":"into","kind":"list","title":"Into","host":"api.example.com"}"#,
+        r#"{"id":"into","kind":"list","title":"Into","default":"01HQLIST"}"#,
+    ] {
+        assert!(one_reaching(bad).is_err(), "{bad}");
+    }
+    assert!(refused(
+        r#"{"id":"token","kind":"secret","title":"Token","host":"api.example.com"}"#
+    ));
+}
+
+#[test]
+fn a_secret_is_only_told_as_there_being_one_for_its_host() {
+    let settings = [one_reaching(
+        r#"{"id":"token","kind":"secret","title":"Token","host":"api.example.com"}"#,
+    )
+    .unwrap()];
+    let here = Here {
+        saved: &|setting, host| setting == "token" && host == "api.example.com",
+        ..NOTHING
+    };
+    let mut chosen = Chosen::read(br#"{"token":"written as a text by an older version"}"#);
+    assert_eq!(chosen.held(&settings, &here)["token"], json!(true));
+    assert_eq!(chosen.held(&settings, &NOTHING)["token"], json!(false));
+    assert!(!chosen.set(&settings, "token", json!("x"), &here));
+    assert!(!chosen.set(&settings, "token", json!(true), &here));
+}
+
+#[test]
+fn a_list_is_one_the_plugin_reaches_or_none() {
+    let settings = [read_one(r#"{"id":"into","kind":"list","title":"Into"}"#).unwrap()];
+    let here = Here {
+        lists: &|id| id == "01HQLIST",
+        ..NOTHING
+    };
+    let mut chosen = Chosen::default();
+    assert_eq!(chosen.held(&settings, &here)["into"], Value::Null);
+    assert!(chosen.set(&settings, "into", json!("01HQLIST"), &here));
+    assert!(!chosen.set(&settings, "into", json!("01HQOTHER"), &here));
+    assert_eq!(chosen.held(&settings, &here)["into"], json!("01HQLIST"));
+    assert_eq!(chosen.held(&settings, &NOTHING)["into"], Value::Null);
+    assert!(chosen.set(&settings, "into", Value::Null, &here));
 }

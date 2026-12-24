@@ -1,6 +1,6 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.rgdevment/tisty",
+  "name": "io.github.rgment-dev/tisty",
   "title": "Tisty",
   "description": "Shared working memory for you and your AI agent: notes, documents and tasks in local Markdown.",
   "websiteUrl": "https://www.tisty.app/",

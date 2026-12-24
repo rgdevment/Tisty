@@ -480,6 +480,17 @@ fn a_plugin_kept_to_one_list_never_writes_in_another_the_words_name() {
 }
 
 #[test]
+fn an_idea_of_two_lines_between_quotes_is_a_task_that_says_it_in_one() {
+    let room = seated();
+    let sheet = room.sheet(&worded("\"Call the plumber\nabout the sink\""));
+    let kept = room.shift(&guest(), &sheet, SECOND, "task", None).unwrap();
+    assert_eq!(
+        room.task(&kept.said).title,
+        "Call the plumber about the sink"
+    );
+}
+
+#[test]
 fn an_old_print_is_changed_and_nothing_is_written() {
     for kind in ["task", "doc", "diary"] {
         let room = seated();

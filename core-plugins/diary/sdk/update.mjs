@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { KIT, leftIn, printOf, printsOf, touched } from "./kit.mjs";
 import { real } from "./reading.mjs";
 
-const REPOSITORY = "https://github.com/rgment-dev/Tisty";
+const REPOSITORY = "https://github.com/rgdevment/Tisty";
 const PLACE = "templates/plugin/sdk";
 const TAG = /refs\/tags\/(plugin-api-v(\d+)\.(\d+)\.(\d+))$/;
 // Set by git for its hooks, they would turn what is asked of the copy into something done to the author's repository.

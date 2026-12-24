@@ -70,6 +70,17 @@ export const pluginSettingSet = (
   value: SettingValue,
 ): Promise<SettingsHeld> => invoke("plugin_setting_set", { id, setting, value });
 
+/** Null lets go of it. What comes back says only whether there is one. */
+export const pluginSecretSet = (
+  id: string,
+  setting: string,
+  value: string | null,
+): Promise<SettingsHeld> => invoke("plugin_secret_set", { id, setting, value });
+
+/** The ids of the lists the plugin reads or writes tasks in. */
+export const pluginSettingLists = (id: string): Promise<string[]> =>
+  invoke("plugin_setting_lists", { id });
+
 export const pluginCancel = (id: string, call: string): Promise<void> =>
   invoke("plugin_cancel", { id, call });
 

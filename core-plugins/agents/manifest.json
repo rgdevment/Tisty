@@ -1,15 +1,18 @@
 {
   "id": "agents",
   "name": "Agents",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "api": "1.0.0",
   "description": "Rules, skills, hooks and memory for every assistant, kept in the AGENTS folder and written to each one's files only after you approve them.",
+  "categories": ["agents", "developers"],
+  "keywords": ["rules", "skills", "hooks", "memory", "assistants", "AGENTS.md"],
+  "about": "The rules, skills, hooks and memory of your assistants, in one place.\n\nOver each file you see whom it reaches, where it is written, whether it is up to date and how much it is used. When one changed outside Tisty, you compare both sides and choose which stays.\n\nNothing is written in an assistant's files until you approve what Tisty shows you. If you turn it off, what was already written stays as it is. It never connects to the internet.",
   "author": {
     "name": "Mario Hidalgo",
     "url": "https://github.com/rgment-dev"
   },
   "repository": "https://github.com/rgment-dev/Tisty",
-  "license": "MIT",
+  "license": "MIT AND LicenseRef-ART-1.0",
   "tisty": ">=1.61.0",
   "platforms": ["windows", "macos"],
   "permissions": [

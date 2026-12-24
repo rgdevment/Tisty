@@ -1955,6 +1955,12 @@ export interface NetworkFetchArgs {
   readonly headers?: Readonly<Record<string, string>>;
   /** What the request does. Left out, it is GET. */
   readonly method?: Verb;
+  /**
+   * A secret of the plugin's settings to send with it. Only to the host that setting names, and a
+   * redirect to another is not followed. Where the answer repeats one of 20 characters or more,
+   * Tisty puts [secret] in its place.
+   */
+  readonly secret?: SecretSent;
 }
 
 export interface NoticesShowArgs {
@@ -2094,7 +2100,7 @@ export interface TasksAddNoteArgs {
 }
 
 export interface TasksCreateArgs {
-  /** What the task says, up to 500 characters and with no control ones. */
+  /** What the task says, in one line of up to 500 characters. */
   readonly title: string;
   /** The day it is for, as 2026-12-21, or 2026-12-21T09:30 with an hour in this computer's zone. */
   readonly day?: string;
@@ -2102,7 +2108,15 @@ export interface TasksCreateArgs {
   readonly deadline?: string;
   /** The id of the list it goes in. Left out, the task goes in no list. */
   readonly list?: string;
-  /** Its first steps, in order: up to 50, each up to 500 characters. */
+  /**
+   * The https:// page the task comes from, up to 2000 characters. A page makes one task: with one
+   * already, nothing is written and created is false. Tisty takes away only what tracks, and takes
+   * GitHub's ways to write a page as one. The rest is kept whole in the task, where the person
+   * reads it, so never send a page with a key in it or a link that works once: one where Tisty sees
+   * a password or a key is refused.
+   */
+  readonly source?: string;
+  /** Its first steps, in order: up to 50, each one line of up to 500 characters. */
   readonly steps?: readonly string[];
 }
 
@@ -3089,10 +3103,15 @@ export type TaskStatus =
   /** Those done. One that was dropped is never told. */
   | "closed";
 
-/** The task that was written. */
+/** The task that was written, or the one its source already had. */
 export interface TaskWritten {
-  /** The id of the task. */
-  readonly id: string;
+  /** Whether it was written now. Always true without source. */
+  readonly created: boolean;
+  /**
+   * The id of the task, or null when there is one already that the plugin does not reach, or that
+   * the person let go.
+   */
+  readonly id: string | null;
 }
 
 /** The same document in another language. */
@@ -3496,8 +3515,10 @@ export interface TistyMethods {
    */
   "links.getFile": { args: LinksGetFileArgs; value: FileFacts };
   /**
-   * Reads a small picture of a file beside something the plugin reaches. It is null for what is no
-   * picture, or is not on this computer. Permission `links.read` (minimal). Since 1.0.
+   * Reads a small picture of a file beside something the plugin reaches. Tisty draws it anew from
+   * the picture, and never hands over the file. It is null for what is no picture, for one Tisty
+   * cannot draw anew, as an SVG or an AVIF, and for a file that is not on this computer. Permission
+   * `links.read` (minimal). Since 1.0.
    */
   "links.getPreview": { args: LinksGetPreviewArgs; value: Preview | null };
   /**
@@ -3523,9 +3544,10 @@ export interface TistyMethods {
   "card.resize": { args: CardResizeArgs; value: null };
   /**
    * Sends a request to a host the person approved. Tisty sends it, since a frame reaches nothing by
-   * itself. A redirect is followed only to another approved host. One that fails may have reached
-   * the host all the same, so think before sending it again. Permission `network.fetch` (risky).
-   * Since 1.0.
+   * itself. A redirect is followed only to another approved host, and with a secret only to its
+   * own: to any other, the answer is the redirect itself, with its location. One that fails may
+   * have reached the host all the same, so think before sending it again. Permission
+   * `network.fetch` (risky). Since 1.0.
    */
   "network.fetch": { args: NetworkFetchArgs; value: Fetched };
   /**
@@ -3563,9 +3585,10 @@ export interface TistyMethods {
   /**
    * Reads what the person chose for this plugin. Every setting its manifest names, each with its
    * default where nothing was chosen. What each may be is told by its kind in the manifest: true or
-   * false for a toggle, a text for a choice or a text, a number for a number. Only the person
-   * writes them. When one changes, Tisty calls the plugin with settings.changed. Permission
-   * `settings.own` (minimal). Since 1.0.
+   * false for a toggle, a text for a choice or a text, a number for a number, the id of a folder or
+   * a list, or null with none. Of a secret, only true or false: whether there is one for its host.
+   * Only the person writes them. When one changes, Tisty calls the plugin with settings.changed.
+   * Permission `settings.own` (minimal). Since 1.0.
    */
   "settings.get": { args: SettingsGetArgs; value: Readonly<Record<string, unknown>> };
   /**
@@ -3634,8 +3657,11 @@ export interface TistyMethods {
   /**
    * Creates a task of the person's in a list the plugin reaches. From then on the plugin only
    * leaves notes on it, as on any other of theirs. A plugin kept to one list has to name it. Tisty
-   * writes it as this computer's agent, signed by the plugin, and tells the person. Permission
-   * `tasks.write` (medium). Since 1.0.
+   * writes it as this computer's agent, signed by the plugin, and tells the person. With a source
+   * that has a task already, open or done, it writes nothing and gives that one back; one the
+   * person deleted or dropped is not made again. Where two computers make it before either syncs,
+   * Tisty may keep only one, or leave both: called again with the same source, it gives back one
+   * that stands. Permission `tasks.write` (medium). Since 1.0.
    */
   "tasks.create": { args: TasksCreateArgs; value: TaskWritten };
   /**
@@ -3928,7 +3954,9 @@ export interface PluginChoice {
   readonly title: string;
 }
 
-// The person's choices, drawn by Tisty in Settings, Plugins under settings.own; a folder is one of Tisty's, by its id.
+// The person's choices, drawn by Tisty in Settings, Plugins under settings.own; a folder or a list is one of
+// Tisty's, by its id, and only a list the plugin reads or writes tasks in. A secret is kept by the system and never told to
+// the plugin, which names it in `network.fetch` for Tisty to send in a header, and only to `host`, one of its approved hosts.
 export type PluginSetting = {
   readonly id: string;
   readonly title: string;
@@ -3945,6 +3973,8 @@ export type PluginSetting = {
       readonly default: number;
     }
   | { readonly kind: "folder" }
+  | { readonly kind: "list" }
+  | { readonly kind: "secret"; readonly host: string }
 );
 
 // A mode of the quick capture, beside Tisty's own, under ui.capture. The window, its keys and the field are Tisty's:
@@ -4346,7 +4376,12 @@ export type Cause =
    * By what it is, or as it stands, it does not take it. Of a file outside Tisty that the plugin
    * may not read, nothing else is told.
    */
-  | "change";
+  | "change"
+  /**
+   * The person has saved no secret there, or saved it for another host. Tell them, and offer to
+   * open the plugin's settings.
+   */
+  | "unset";
 
 /** What comes with a call Tisty finds unfit. */
 export interface CauseData {
@@ -4925,6 +4960,56 @@ export interface SaidData {
 
 /** The kinds of file a plugin may save: none that a system runs. */
 export type SaveKind = "png" | "jpg" | "svg" | "csv" | "txt" | "md";
+
+/** A header that servers read a key from. In any other, one could tell it back. */
+export type SecretHeader =
+  | "authorization"
+  | "api-key"
+  | "dd-api-key"
+  | "ocp-apim-subscription-key"
+  | "private-token"
+  | "x-access-token"
+  | "x-api-key"
+  | "x-auth-token"
+  | "x-figma-token"
+  | "x-goog-api-key"
+  | "x-rapidapi-key"
+  | "x-redmine-api-key"
+  | "x-shopify-access-token"
+  | "x-subscription-token"
+  | "x-vault-token"
+  | "xi-api-key";
+
+/**
+ * How Tisty sends a secret the person saved, in a header of its own. The plugin names it and never
+ * sees it.
+ */
+export type SecretSent =
+  /** In authorization, after the word Bearer. */
+  | {
+      readonly as: "bearer";
+      /** The id of a secret in the manifest's settings. */
+      readonly setting: string;
+      readonly user?: never;
+      readonly name?: never;
+    }
+  /** In authorization, as the password of a user, after the word Basic. */
+  | {
+      readonly as: "basic";
+      /** The id of a secret in the manifest's settings. */
+      readonly setting: string;
+      /** Whose password it is, with no colon in it. */
+      readonly user: string;
+      readonly name?: never;
+    }
+  /** As the whole of a header. */
+  | {
+      readonly as: "header";
+      readonly name: SecretHeader;
+      /** The id of a secret in the manifest's settings. */
+      readonly setting: string;
+      readonly user?: never;
+    };
 
 /** What the plugin shared. */
 export interface ShareMade {

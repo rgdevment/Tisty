@@ -15,6 +15,8 @@ const RULES = {
   ],
   reserved: ["tisty"],
   reserved_prefix: "tisty-",
+  categories: ["planning", "personal", "writing"],
+  manifest: { limits: { categoriesMost: 2 } },
 };
 const HEAD = "a".repeat(40);
 const MAIN = "b".repeat(40);
@@ -28,6 +30,7 @@ const manifestOf = (more = {}) => ({
   id: "chess-board",
   version: "1.1.0",
   repository: "https://github.com/ana/chess",
+  categories: ["personal"],
   permissions: [{ id: "tasks.read" }],
   ...more,
 });
@@ -140,6 +143,7 @@ test("each thing that is not written as it has to is told", () => {
     [manifestOf({ repository: "https://example.com/chess" }), sourceOf(), /repository in manifest/],
     [manifestOf({ permissions: [{ id: "tasks.burn" }] }), sourceOf(), /permission Tisty does not have/],
     [manifestOf({ permissions: "all" }), sourceOf(), /permission Tisty does not have/],
+    ...[undefined, [], "personal", ["chess"], ["personal", "personal"], ["personal", "planning", "writing"]].map((categories) => [manifestOf({ categories }), sourceOf(), /one or two of the categories/]),
     [manifestOf(), sourceOf({ commit: "main" }), /40 characters/],
     [manifestOf(), sourceOf({ repositoryId: "7" }), /repositoryId/],
     [manifestOf(), sourceOf({ branch: "x" }), /and nothing else/],

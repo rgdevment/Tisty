@@ -6,7 +6,8 @@ import { filesIn } from "./reading.mjs";
 
 export const KINDS = ["unit", "integration", "e2e"];
 export const LEAST = 80;
-const LONGEST_TEST_MS = 60_000;
+// Node 22 counts a whole file by it, and opening a browser for each test is slow on a busy computer.
+const LONGEST_MS = 300_000;
 const TEST = /\.test\.[cm]?[jt]s$/;
 
 /// The tests Node leaves out without a word, since it reads no JSX.
@@ -24,14 +25,14 @@ export function besideKinds(folder) {
 export const testsIn = (folder, kind) =>
   existsSync(join(folder, "tests", kind)) ? filesIn(join(folder, "tests", kind)).filter((one) => TEST.test(one)).map((one) => `tests/${kind}/${one}`) : [];
 
-export function tested(folder) {
+export function tested(folder, longest = LONGEST_MS) {
   const room = join(folder, "node_modules", ".tisty", "tests");
   rmSync(room, { recursive: true, force: true });
   const failed = [];
   const node = new Map();
   for (const kind of KINDS) {
     const { NODE_TEST_CONTEXT: _, ...env } = process.env;
-    const said = spawnSync(process.execPath, ["--test", `--test-timeout=${LONGEST_TEST_MS}`, ...testsIn(folder, kind)], {
+    const said = spawnSync(process.execPath, ["--test", `--test-timeout=${longest}`, ...testsIn(folder, kind)], {
       cwd: folder,
       stdio: "inherit",
       env: { ...env, NODE_V8_COVERAGE: join(room, kind), TISTY_SEEN: join(room, "seen") },
