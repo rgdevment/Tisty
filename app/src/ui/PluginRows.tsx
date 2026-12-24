@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import type { PausedUpdate, Row } from "../api/pluginKeeping";
+import type { Ahead, PausedUpdate, Row } from "../api/pluginKeeping";
 import { fill, t, type Word } from "../locales";
 import { OFFICIAL_ICONS } from "../officialIcons";
 import { OFFICIAL_WHY } from "../officialWords";
@@ -23,11 +23,16 @@ export interface Acts {
   readonly onConfigure: (row: Row) => void;
   /** Hides one of Tisty's own; removes any other. */
   readonly onAway: (row: Row) => void;
+  readonly onUpdate: (row: Row) => void;
 }
 
 interface Props extends Acts {
   readonly rows: readonly Row[];
   readonly paused: readonly PausedUpdate[];
+  /** The ones with a newer version in the directory. */
+  readonly ahead: readonly Ahead[];
+  /** The one whose newer version is being downloaded. */
+  readonly bringing?: string | null;
   readonly working: boolean;
   /** Turned off with every one of the community, they still show how each will stand. */
   readonly still?: boolean;
@@ -70,7 +75,10 @@ const saidBy = (row: Row): string => {
   return [whyOf(row), row.official ? null : from].filter(Boolean).join(" ");
 };
 
-function PluginRow({ row, paused, working, still, onTurn, onConfigure, onAway }: RowProps) {
+function PluginRow(props: RowProps) {
+  const { row, paused, ahead, bringing, working, still, onTurn, onConfigure, onAway, onUpdate } =
+    props;
+  const newer = still ? undefined : ahead.find((one) => one.id === row.id);
   const on = still ? row.turnedOff !== true : isOn(row, paused);
   const why = still ? [] : shutFor(row, paused).filter((one) => one.state !== "pluginTurnedOff");
   return (
@@ -89,7 +97,16 @@ function PluginRow({ row, paused, working, still, onTurn, onConfigure, onAway }:
             {why.map((one) => (
               <Told key={`${one.state} ${one.why}`} {...one} />
             ))}
-            {!still && <PluginElsewhere row={row} paused={paused} />}
+            {!still && !newer && <PluginElsewhere row={row} paused={paused} />}
+            {newer && (
+              <span role="status" className="mt-1 block text-[11.5px] leading-relaxed text-soft">
+                <span className="font-semibold text-accent">
+                  {fill("pluginAhead", newer.version)}
+                </span>
+                {newer.asks !== null &&
+                  ` · ${t(newer.asks ? "pluginAheadMore" : "pluginAheadSame")}`}
+              </span>
+            )}
           </span>
           <span className="flex shrink-0 items-center gap-2">
             {paused && !still && (
@@ -100,6 +117,28 @@ function PluginRow({ row, paused, working, still, onTurn, onConfigure, onAway }:
                 className={mild}
               >
                 {t("pluginPausedLook")}
+              </button>
+            )}
+            {newer && (
+              <button
+                type="button"
+                aria-label={
+                  bringing === row.id
+                    ? undefined
+                    : fill(newer.asks ? "pluginUpdateLookNamed" : "pluginUpdateNamed", row.name)
+                }
+                aria-busy={bringing === row.id}
+                onClick={() => onUpdate(row)}
+                disabled={working}
+                className={mild}
+              >
+                {t(
+                  bringing === row.id
+                    ? "helpPicturesBringing"
+                    : newer.asks
+                      ? "pluginPausedLook"
+                      : "pluginUpdate",
+                )}
               </button>
             )}
             <More row={row} working={working} onConfigure={onConfigure} onAway={onAway} />

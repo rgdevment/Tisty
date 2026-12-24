@@ -1124,8 +1124,7 @@
     },
     "block.update": {
       "limits": {
-        "sourceCharacters": 200000,
-        "timeoutMs": 10000
+        "sourceCharacters": 200000
       },
       "arguments": {
         "source": {

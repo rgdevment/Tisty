@@ -45,6 +45,11 @@ const innermost = (page: Document): Element | null => {
   return inside ? innermost(inside) : at;
 };
 
+const outermost = (page: Document): Document => {
+  const around = page.defaultView?.frameElement?.ownerDocument;
+  return around ? outermost(around) : page;
+};
+
 const written = (at: Element | null): at is HTMLElement =>
   at?.isConnected === true && (at.localName === "iframe" || at.matches(WRITTEN_IN));
 
@@ -72,9 +77,9 @@ const insists = (backs: readonly Back[]) =>
   backs.length > BACKS_AT_MOST ||
   backs.filter(({ at, hurried }) => hurried && lately(at, HURRYING_MS)).length >= INSISTS_AT;
 
-const judged = (frame: Element, guard: Guard, came: number) => {
+const judged = (page: Document, frame: Element, guard: Guard, came: number) => {
   judging = undefined;
-  if (innermost(document) !== frame) return looks();
+  if (innermost(page) !== frame) return looks(page);
   if (meant(guard) || !written(place)) return settles(frame);
   const { backs } = guard;
   while (backs.length && !lately(backs[0].at, A_MINUTE_MS)) backs.shift();
@@ -87,22 +92,25 @@ const judged = (frame: Element, guard: Guard, came: number) => {
   if (insists(backs)) guard.onInsisted();
 };
 
-const looks = () => {
+const looks = (page: Document) => {
   if (guards.size === 0) return;
   // While another program is in front the engines forget where the keys were, and the person did not.
-  if (!document.hasFocus()) return;
-  const now = innermost(document);
+  if (!page.hasFocus()) return;
+  const now = innermost(page);
   clearTimeout(leaving);
   // On its way from one place to another the focus is nowhere for a moment, which is not where the person went.
   if (nowhere(now)) {
-    leaving = setTimeout(() => nowhere(innermost(document)) && settles(now), ON_ITS_WAY_MS);
+    leaving = setTimeout(() => nowhere(innermost(page)) && settles(now), ON_ITS_WAY_MS);
     return;
   }
   const guard = now && guards.get(now);
   if (!guard || now === place || meant(guard)) return settles(now);
   if (judging?.frame === now) return;
   clearTimeout(judging?.timer);
-  judging = { frame: now, timer: setTimeout(judged, ON_ITS_WAY_MS, now, guard, performance.now()) };
+  judging = {
+    frame: now,
+    timer: setTimeout(judged, ON_ITS_WAY_MS, page, now, guard, performance.now()),
+  };
 };
 
 /** The person went on to the next stop with the Tab key, in a frame that hears its own keys. */
@@ -128,9 +136,10 @@ function watches(page: Document) {
   const view = page.defaultView;
   if (!view || watched.has(page)) return;
   watched.add(page);
-  view.addEventListener("focusin", looks, true);
-  view.addEventListener("focus", looks);
-  view.addEventListener("blur", looks);
+  const looksAgain = () => looks(outermost(page));
+  view.addEventListener("focusin", looksAgain, true);
+  view.addEventListener("focus", looksAgain);
+  view.addEventListener("blur", looksAgain);
   view.addEventListener("pointerdown", pressedAround, true);
   view.addEventListener("keydown", ({ key }) => key === "Tab" && walks(), true);
 }
@@ -154,12 +163,13 @@ export function keysKept(
   const guard: Guard = { trusted, onInsisted, backs: [], pressedAt: NEVER };
   guards.set(frame, guard);
   watches(frame.ownerDocument);
-  looks();
+  looks(outermost(frame.ownerDocument));
   return {
     pressed: () => pressedOn(frame, guard),
     turned() {
-      looks();
-      setTimeout(looks, KNOWN_WITHIN_MS);
+      const page = outermost(frame.ownerDocument);
+      looks(page);
+      setTimeout(looks, KNOWN_WITHIN_MS, page);
     },
     stop() {
       guards.delete(frame);

@@ -63,6 +63,12 @@ fn opens(views: &Views, label: &str, plugin: &str) -> bool {
         )
 }
 
+pub fn main_or_its_blocks(window: &tauri::WebviewWindow, plugin: &str) -> Answer<()> {
+    opens(&window.state::<Views>(), window.label(), plugin)
+        .then_some(())
+        .ok_or_else(|| Refusal::of("notAllowed"))
+}
+
 pub fn main_or_its_own(window: &tauri::WebviewWindow, plugin: &str) -> Answer<()> {
     judged(&window.state::<Views>(), window.label(), Some(plugin))
 }
@@ -124,6 +130,13 @@ pub fn tell(app: &AppHandle, asker: &str, changed: Changed) {
 /// Every window lets go of the frames it holds of it: one left hung would stop it again once it is turned on.
 pub fn tell_stopped(app: &AppHandle, plugin: &str) {
     let labels = told_stopped(&app.state::<Views>(), plugin);
+    said(app, labels, Changed::stopped(plugin));
+}
+
+/// Another version took its place: every window but the asker, which let go of its frames before asking, starts them anew.
+pub fn tell_replaced(app: &AppHandle, asker: &str, plugin: &str) {
+    let mut labels = told_stopped(&app.state::<Views>(), plugin);
+    labels.retain(|label| label != asker);
     said(app, labels, Changed::stopped(plugin));
 }
 

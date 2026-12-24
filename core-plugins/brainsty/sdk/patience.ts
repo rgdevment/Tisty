@@ -20,6 +20,9 @@ const NEVER_LATE: Readonly<Record<string, readonly string[]>> = {
     "setHook",
     "setHookEntry",
   ],
+  block: [
+    "update",
+  ],
   docs: [
     "addEntry",
     "append",
