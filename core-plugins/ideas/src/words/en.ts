@@ -49,7 +49,8 @@ export const en = {
   unkept: "What you changed could not be kept. Copy it before you leave this sheet",
   unread: "The sheet could not be read",
   retry: "Try again",
-  tooLong: "This sheet is so long that it can only be read here. To change it, choose “See it as Markdown” above",
+  tooLong:
+    "This sheet is so long that it can only be read here. To change it, choose “See it as Markdown” above",
   takesNoMore: "Your sheet of ideas takes no more for now. Open it to see why",
   reasons: {
     locked: "This document is locked or in the archive. Unlock it before writing in it",

@@ -49,7 +49,8 @@ export const fr: Words = {
   unkept: "Impossible de garder tes changements. Copie-les avant de quitter cette feuille",
   unread: "Impossible de lire la feuille",
   retry: "Réessayer",
-  tooLong: "Cette feuille est si longue qu'ici on peut seulement la lire. Pour la changer, choisis « Voir en Markdown » en haut",
+  tooLong:
+    "Cette feuille est si longue qu'ici on peut seulement la lire. Pour la changer, choisis « Voir en Markdown » en haut",
   takesNoMore: "Ta feuille d'idées n'en reçoit plus pour l'instant. Ouvre-la pour voir pourquoi",
   reasons: {
     locked: "Ce document est verrouillé ou dans les archives. Déverrouille-le avant d'y écrire",

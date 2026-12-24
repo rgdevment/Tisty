@@ -361,7 +361,8 @@ test("a long sheet written between two of its parts is read again from the start
   const { frame } = await opened(t, ideas, {
     answers: {
       "docs.get": (asks: { after?: string }) => {
-        if (asks.after === "40" && ideas.sheet.turn === 0) ideas.write(TWO.replace("Bread", "Rye bread"));
+        if (asks.after === "40" && ideas.sheet.turn === 0)
+          ideas.write(TWO.replace("Bread", "Rye bread"));
         return parts["docs.get"](asks);
       },
     },
