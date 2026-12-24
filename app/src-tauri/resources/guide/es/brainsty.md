@@ -38,7 +38,7 @@ Un clic solo deja el cursor ahí.
 
 ## Quién lo enlaza
 
-El panel junto a un documento tiene la fila **Enlazado desde**.
+El panel junto a un documento tiene, en **Datos**, la fila **Enlazado desde**.
 Ahí está cada documento y cada tarea que lo cita o lo menciona, con la sección donde lo hace.
 Un clic te lleva ahí.
 

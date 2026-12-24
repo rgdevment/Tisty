@@ -125,6 +125,13 @@ describe("the palette holds up where it is actually painted", () => {
     }
   });
 
+  it("lets green be read as text on the sheet and on the desk", () => {
+    for (const block of [LIGHT, DARK]) {
+      const grounds = ["bg", "rail", "desk", "sheet"].map((name) => declared(block, name).rgb);
+      expect(worst(declared(block, "hue-green").rgb, grounds)).toBeGreaterThanOrEqual(AA);
+    }
+  });
+
   it.each(["faint", "accent"])("shows %s as a shape on every plain ground", (name) => {
     for (const block of [LIGHT, DARK]) {
       const grounds = ["bg", "panel", "rail", "desk", "sheet"].map((n) => declared(block, n).rgb);

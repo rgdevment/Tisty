@@ -108,13 +108,13 @@ The [guide](https://markdown.tisty.app/what-is-outside-the-language) lists it.
 It makes a `.docx` with its headings, lists, tables, links, pens and pictures inside.
 Its code goes in Consolas, so it comes back in as code if you import it again.
 Each page and each page break starts a new sheet.
-Under the title goes [the document's date](Documents#the-documents-date), unless **Sheets** is on.
+Under the title goes [the document's date](Documents#the-documents-date), unless it is shown on sheets.
 
 ## Markdown to HTML
 
 In the document's menu, choose **Export**, then **Export as HTML…**.
 It makes one web page that travels alone: the document and its pages in order, with the look of the page and its pictures inside. Its widgets go as their code.
-Under the title goes the document's date, unless **Sheets** is on.
+Under the title goes the document's date, unless it is shown on sheets.
 
 ## Markdown to PDF
 

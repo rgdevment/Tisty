@@ -14,7 +14,7 @@ Si lee algo de lo que no está seguro, le pone la fecha y te lo dice en voz alta
 Los ejemplos salen de las pruebas del propio parser, que definen exactamente hasta dónde llega.
 Suponen que hoy es **miércoles 5 de agosto de 2026, 09:00**.
 
-![Las tareas de hoy, en el tema oscuro: la barra Agregar una tarea con sus pistas, etiqueta, lista, prioridad, fechas tal como se dicen, cada martes y / para elegir; Vencidas, Por vencer y Atrasadas, cada tarea con su fecha, prioridad, lista y etiquetas; e Instalador: probar la actualización desde la versión anterior abierta al lado de la lista](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/es-tareas-hoy-dark.webp)
+![Las tareas de hoy, en oscuro: la barra Agregar una tarea con sus pistas, etiqueta, lista, prioridad, fechas tal como se dicen, cada martes y / para elegir; Vencidas, Por vencer y Atrasadas, cada tarea con su fecha, prioridad, lista y etiquetas; e Instalador: probar la actualización desde la versión anterior abierta al lado de la lista](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/es-tareas-hoy-dark.webp)
 
 ## Días
 

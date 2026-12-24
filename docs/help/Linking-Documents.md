@@ -100,7 +100,7 @@ A click is enough.
 ## Who links to it: Linked from
 
 1. Open the document.
-2. In the panel beside it, find the **Linked from** row.
+2. In the panel beside it, under **Info** (as a Rail, under **Links**), find the **Linked from** row.
 3. You see every document and every task that cites or mentions it.
 4. In a document, you also see under which section it does («In: Vaccines»).
 5. A click opens that document at that section.
