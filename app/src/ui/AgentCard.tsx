@@ -249,8 +249,8 @@ export function AgentProposalLeft({ card, shelf }: { card: CardProps; shelf: Age
   if (!doc.proposal) return null;
   const proposal = doc.proposal;
   return (
-    <div className="mx-auto w-full max-w-[760px] px-4 pb-3">
-      <p className="mt-3 text-[12.5px] text-soft">{t("agentProposalsOff")}</p>
+    <div className="proposal-left">
+      <p className="px-3.5 text-[12.5px] text-soft">{t("agentProposalsOff")}</p>
       {doc.here === "notAgreed" && (
         <HereNote
           here={doc.here}
