@@ -13,6 +13,8 @@ const SEAL: &str = concat!(
     include_str!("plugin_seal.js"),
     include_str!("plugin_keys.js")
 );
+// Where a hint to connect ahead asks no rule, no words a frame writes into its page may carry one.
+const HINTLESS: &str = include_str!("plugin_hints.js");
 // Where the script names the origin of Tisty's window, the only page its port may go to.
 const WINDOW: &str = "{{window}}";
 const LONGEST_PATH: usize = 512;
@@ -228,16 +230,21 @@ fn shared(open: &Served, shelf: &Shelf, rest: &str) -> Option<(PathBuf, Vec<u8>)
     Some((PathBuf::from(file), bytes))
 }
 
-// A window whose frames could leave their page is served none.
+// A window whose frames could leave their page is served none, and where a frame could reach the network only Tisty's own.
 fn serve_in(
     window: &str,
     live: &Live,
     shelf: &Shelf,
     request: &Request<Vec<u8>>,
+    hints_held: bool,
 ) -> Response<Vec<u8>> {
-    match live.is_guarded(window) {
-        true => serve(live, shelf, request),
-        false => refused(StatusCode::NOT_FOUND),
+    let asked = request.uri().path().trim_start_matches('/');
+    let id = asked.split('/').next().unwrap_or_default();
+    let lets_in = hints_held || live.served(id).is_some_and(|open| open.together);
+    if live.is_guarded(window) && lets_in {
+        serve(live, shelf, request)
+    } else {
+        refused(StatusCode::NOT_FOUND)
     }
 }
 
@@ -277,14 +284,20 @@ fn answered(policy: &str, file: &Path, body: Vec<u8>) -> Response<Vec<u8>> {
         .unwrap_or_else(|_| refused(StatusCode::INTERNAL_SERVER_ERROR))
 }
 
-fn seal(window: &str) -> String {
-    SEAL.replace(WINDOW, window)
+fn seal(window: &str, hints_held: bool) -> String {
+    let sealed = SEAL.replace(WINDOW, window);
+    if hints_held {
+        sealed
+    } else {
+        HINTLESS.to_owned() + &sealed
+    }
 }
 
 // connect-src does not govern WebRTC, so a plugin's frames, and any frame they make, never get its constructors.
 pub fn sealing<R: tauri::Runtime>(window: &str) -> tauri::plugin::TauriPlugin<R> {
+    use crate::platform::{Current, PluginFrames};
     tauri::plugin::Builder::new("plugin-seal")
-        .js_init_script_on_all_frames(seal(window))
+        .js_init_script_on_all_frames(seal(window, Current.frames_kept_off_the_network()))
         .on_webview_ready(|webview| guarding(&webview))
         .build()
 }
@@ -331,7 +344,9 @@ pub fn served<R: tauri::Runtime>(building: tauri::Builder<R>, window: &str) -> t
                     read: &|at| Some(assets.get(format!("{LIBRARIES}/{at}"))?.bytes),
                     shared: SHARED,
                 };
-                responder.respond(serve_in(&window, &live, &shelf, &request));
+                use crate::platform::{Current, PluginFrames};
+                let hints_held = Current.frames_kept_off_the_network();
+                responder.respond(serve_in(&window, &live, &shelf, &request, hints_held));
             });
         })
 }

@@ -235,8 +235,9 @@ earlier release does not receive them. Always use the
   that guard to see a frame get through. If the guard cannot be put in place,
   no plugin loads, Tisty's own included. On a Mac older than macOS 15.5, WebKit
   still lets a frame connect out unasked, so only Tisty's own open there: each
-  is the very copy this Tisty was built with, and none asks for the network or
-  hints at a connection. Tisty comes
+  is the very copy this Tisty was built with, none asks for the network or hints
+  at a connection, and no hint written in a document you open reaches their
+  pages. Tisty comes
   with five plugins of its own, turned on and with all their permissions already
   given, and they follow these same rules. In Settings › Plugins you turn each
   one off, take its permissions back or remove it, and one you install again

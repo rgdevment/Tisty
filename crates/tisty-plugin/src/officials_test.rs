@@ -302,8 +302,15 @@ fn no_official_asks_for_the_network_nor_hints_at_a_connection() {
             "{id}"
         );
         let mut hints = Vec::new();
-        for part in ["src", "sdk", "package"] {
-            let at = plugin_dir(id).join(part);
+        let staged = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../app/src-tauri/officials")
+            .join(id);
+        for part in ["src", "sdk", "package", "staged"] {
+            let at = match part {
+                "staged" if !staged.is_dir() => continue,
+                "staged" => staged.clone(),
+                _ => plugin_dir(id).join(part),
+            };
             let mut written = BTreeMap::new();
             walk(&at, &at, &mut written);
             assert!(!written.is_empty(), "{id}/{part}");
@@ -318,14 +325,11 @@ fn no_official_asks_for_the_network_nor_hints_at_a_connection() {
             }
         }
         // React DOM ships both helpers in its bundle; a third mention would be somebody calling one.
-        let shipped = match id {
-            "diagrams" => vec![
-                ("package/window.js".to_owned(), "preconnect", 2),
-                ("package/window.js".to_owned(), "prefetch", 2),
-            ],
-            _ => Vec::new(),
-        };
-        assert_eq!(hints, shipped, "{id}");
+        hints.retain(|(at, _, times)| {
+            let bundled = id == "diagrams" && at.ends_with("/window.js") && !at.starts_with("src");
+            !(bundled && *times == 2)
+        });
+        assert_eq!(hints, Vec::new(), "{id}");
     }
 }
 

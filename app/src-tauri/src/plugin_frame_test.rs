@@ -604,16 +604,44 @@ fn a_file_changed_since_its_plugin_was_judged_is_not_served_nor_one_that_was_not
 
 #[test]
 fn the_script_in_every_frame_names_the_window_its_port_is_for() {
-    let said = seal("tauri://localhost");
+    let said = seal("tauri://localhost", true);
     assert!(said.contains("postMessage('tisty-keys', 'tauri://localhost', [port2])"));
     assert!(!said.contains(WINDOW));
+}
+
+#[test]
+fn a_frame_whose_hints_ask_no_rule_gets_the_script_that_keeps_them_out_of_its_words() {
+    assert!(!seal("tauri://localhost", true).contains("insertAdjacentHTML"));
+    let said = seal("tauri://localhost", false);
+    assert!(said.starts_with(HINTLESS));
+    assert!(said.ends_with(&seal("tauri://localhost", true)));
+}
+
+#[test]
+fn where_a_frame_could_reach_the_network_only_tistys_own_plugins_are_served() {
+    let (dir, live) = package();
+    live.guards("main", true);
+    let asked = ask(Method::GET, "/demo/index.html");
+    let status = |live: &Live, held| serve_in("main", live, &Shelf::EMPTY, &asked, held).status();
+
+    assert_eq!(status(&live, true), StatusCode::OK);
+    assert_eq!(status(&live, false), StatusCode::NOT_FOUND);
+    live.keep([(
+        "demo".to_owned(),
+        Served {
+            folder: dir.path().to_path_buf(),
+            together: true,
+            ..Served::default()
+        },
+    )]);
+    assert_eq!(status(&live, false), StatusCode::OK);
 }
 
 #[test]
 fn a_window_that_could_not_hold_its_frames_is_served_no_plugin() {
     let (_dir, live) = package();
     let asked = ask(Method::GET, "/demo/index.html");
-    let status = |window: &str| serve_in(window, &live, &Shelf::EMPTY, &asked).status();
+    let status = |window: &str| serve_in(window, &live, &Shelf::EMPTY, &asked, true).status();
 
     assert_eq!(status("main"), StatusCode::NOT_FOUND);
     live.guards("main", true);
