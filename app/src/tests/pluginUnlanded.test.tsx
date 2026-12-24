@@ -9,6 +9,9 @@ type Port = {
 const pages = vi.hoisted(() => [] as Port[]);
 const ipc = vi.hoisted(() => ({
   copied: [] as string[],
+  byTisty: false,
+  asked: 0,
+  failed: [] as string[],
   answers: [] as { done: (said: unknown) => void; refuse: (why: unknown) => void }[],
 }));
 
@@ -27,6 +30,14 @@ vi.mock("../api/plugins", () => ({
       ipc.answers.push({ done, refuse });
     }),
   pluginCancel: () => Promise.resolve(),
+  pluginFailed: (_: string, fault: string) => {
+    ipc.failed.push(fault);
+    return Promise.resolve("again");
+  },
+  pluginStoppedByTisty: () => {
+    ipc.asked += 1;
+    return Promise.resolve(ipc.byTisty);
+  },
 }));
 
 import { fill, t } from "../locales";
@@ -54,6 +65,7 @@ class Wire {
 
 const DIARY = { id: "diary", name: "Diary", hears: [], granted: ["docs.write", "store.own"] };
 const BUSY = { code: 2, message: "busy" };
+const STOPPED = { code: 3, message: "stopped" };
 let sure: string[] = [];
 let agrees = true;
 
@@ -73,7 +85,12 @@ const page = (away?: () => boolean) => {
     id += 1;
     port.postMessage(JSON.stringify({ jsonrpc: "2.0", id, method, params }));
   };
-  return { frame, ask, entry: (text: string) => ask("docs.addEntry", { kind: "diary", text }) };
+  return {
+    frame,
+    port,
+    ask,
+    entry: (text: string) => ask("docs.addEntry", { kind: "diary", text }),
+  };
 };
 
 const turn = () => act(() => new Promise<void>((done) => setTimeout(done)));
@@ -105,6 +122,9 @@ afterEach(() => {
   setOpen([]);
   ipc.answers = [];
   ipc.copied = [];
+  ipc.byTisty = false;
+  ipc.asked = 0;
+  ipc.failed = [];
   sure = [];
   agrees = true;
 });
@@ -161,6 +181,49 @@ describe("a write Tisty could not make", () => {
     await settles("refuse", { code: 3, message: "timeout" });
 
     expect(note()).toBeNull();
+  });
+
+  it("is told with every word that waited when it is Tisty who stopped the plugin, though its page still stood", async () => {
+    ipc.byTisty = true;
+    const { frame, entry } = page();
+    for (const text of ["One.", "Two."]) entry(text);
+    await turn();
+    act(() => setOpen([]));
+    await settles("refuse", STOPPED);
+    frame.stop();
+    await settles("refuse", STOPPED);
+
+    expect(note()?.textContent).toContain(fill("pluginUnlanded", "Diary"));
+    await copies();
+    expect(ipc.copied).toEqual(["One.\n\nTwo."]);
+  });
+
+  it("says nothing of what waited when the person turned the plugin off or removed it", async () => {
+    const { frame, entry } = page();
+    for (const text of ["One.", "Two."]) entry(text);
+    await turn();
+    frame.stop();
+    await settles("refuse", STOPPED);
+    await settles("refuse", STOPPED);
+
+    expect(ipc.asked).toBeGreaterThan(0);
+    expect(note()).toBeNull();
+  });
+
+  it("is told when a page let go for a failure had it still waiting, without asking who stopped it", async () => {
+    const { ask, entry, port } = page();
+    entry("One.");
+    entry("Two.");
+    ask("store.set", { key: "draft", value: 1 });
+    await turn();
+    port.postMessage("{ not json");
+    expect(ipc.failed).toEqual(["unreadable"]);
+    await settles("refuse", STOPPED);
+    await settles("refuse", STOPPED);
+
+    await copies();
+    expect(ipc.copied).toEqual(["One.\n\nTwo."]);
+    expect(ipc.asked).toBe(0);
   });
 
   it("gives back every entry lost in the order they were written, in one note", async () => {
