@@ -1,5 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { dayOne, daysOn, mondayOf, monthDays, monthsOn, rangeSaid, walk } from "../spreadDays";
+import type { Task } from "../core";
+import {
+  datedBefore,
+  dayOne,
+  daysOn,
+  mondayOf,
+  monthDays,
+  monthsOn,
+  rangeSaid,
+  walk,
+} from "../spreadDays";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -19,6 +29,18 @@ describe("the days of the spread", () => {
     ]);
     expect(monthsOn("2026-12-28", 1)).toBe("2027-01-01");
     expect(monthsOn("2027-01-31", -1)).toBe("2026-12-01");
+  });
+
+  it("lists what is dated before a day from the oldest to the newest", () => {
+    const keys = ["2027-01-02", "2026-09-30", "2027-01-03", "2026-12-31", "2026-10-01"];
+    const carried = new Map(keys.map((key) => [key, [{ id: key } as Task]]));
+
+    expect(datedBefore(carried, "2027-01-03").map(({ on }) => on)).toEqual([
+      "2026-09-30",
+      "2026-10-01",
+      "2026-12-31",
+      "2027-01-02",
+    ]);
   });
 
   it.each([
