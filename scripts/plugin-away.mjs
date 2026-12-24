@@ -1,8 +1,9 @@
-import { spawnSync } from "node:child_process";
+import { exec, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 
 // What someone with no clone of Tisty does: starts a plugin as npm create does it, and checks it there.
 const KIT = fileURLToPath(new URL("plugin-kit.mjs", import.meta.url));
@@ -29,13 +30,20 @@ function run(what, cwd) {
 run(`"${process.execPath}" "${KIT}" --create "${creator}"`, room);
 run("npm pack --silent", creator);
 const packed = join(creator, readdirSync(creator).find((name) => name.endsWith(".tgz")) ?? "nothing.tgz");
-run(`npm exec --yes --package="${packed}" -- create-tisty-plugin first-plugin --author Ana --github ana`, mine);
-const own = join(mine, "first-plugin");
-const said = existsSync(own) ? run("npm run check", own) : { status: 1, stdout: "", stderr: "npm create made no plugin" };
-console.log(`${said.stdout}${said.stderr}`);
+const STARTS = { "first-plugin": "", "my-diary": " --from diary" };
+for (const [id, from] of Object.entries(STARTS)) run(`npm exec --yes --package="${packed}" -- create-tisty-plugin ${id} --author Ana --github ana${from}`, mine);
+
+async function checks(id) {
+  const own = join(mine, id);
+  if (!existsSync(own)) return [`${id}: npm create made no plugin`];
+  const { code = 0, stdout, stderr } = await promisify(exec)("npm run check", { cwd: own, maxBuffer: 1 << 26 }).catch((why) => why);
+  console.log(`${stdout}${stderr}`);
+  return code === 0 && stdout.includes("Not checked, and Tisty may still refuse it") ? [] : [`${id} does not check out of Tisty's repository`];
+}
+const wrong = (await Promise.all(Object.keys(STARTS).map(checks))).flat();
 rmSync(room, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
-if (said.status !== 0 || !said.stdout.includes("Not checked, and Tisty may still refuse it")) {
-  console.error("x  a plugin just created does not check out of Tisty's repository");
+if (wrong.length > 0) {
+  for (const one of wrong) console.error(`x  ${one}`);
   process.exit(1);
 }
-console.log("ok a plugin just created installs, builds and checks in a folder of its own, and says what it could not check");
+console.log("ok a plugin just created, from the template or from the Diary, installs, builds and checks in a folder of its own, and says what it could not check");

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Snapshot, settleIn, snapshot, type Task } from "./core";
-import { adopt, t } from "./locales";
+import { adopt, t, tongueNow } from "./locales";
 import { saidPlainly } from "./refusal";
 import { inPlace, rowIn, settled, withTask } from "./rows";
 import { useTicked } from "./ticking";
@@ -29,11 +29,13 @@ export function useSnapshot({ seen, reach, setError }: Hands) {
   const fetched = useCallback(
     (anew: boolean) => {
       const began = merged.current;
+      const spoken = tongueNow();
       snapshot(asView(typeof asked === "string" ? { named: asked } : asked, reach))
         .then((fresh) => {
           // Asked before an answer was put in its row, it may not hold that answer yet.
           if (merged.current !== began) return void again.current(anew);
-          adopt(fresh.locale);
+          // A language chosen while it was on the way holds: the older one would draw the window anew and undo the person's step.
+          if (tongueNow() === spoken) adopt(fresh.locale);
           knowAgents(fresh.agents, {
             tag: fresh.agent_tag,
             hosts: fresh.hosts,
