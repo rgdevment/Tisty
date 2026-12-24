@@ -32,7 +32,7 @@ type Reach = {
   readonly written: (next: string) => void;
   readonly told: (words: string) => void;
   readonly lost: (notice: string) => void;
-  readonly aside: ((words: string) => void) | null;
+  readonly aside: (words: string) => void;
 };
 
 /** Writes for the document the words were typed on, whichever one the sheet shows when they arrive. */
@@ -40,15 +40,11 @@ export const homeHands = (reach: Reach): Pick<Hands, "write" | "late"> => {
   const { home, seat, text, here, ours, written, told, lost, aside } = reach;
   const landed = (was: string, next: string) =>
     seat?.current?.((now) => laidOver(was, next, now)) ?? false;
-  const unplaced = (words: string) => {
-    if (aside) aside(words);
-    else lost(t("inPlaceMoved"));
-  };
   const kept = (was: string, words: string) => {
     // Another sheet may show the same document by now, and what it says is newer than these words.
     const shown = seat?.current;
     if (shown || home.keep) {
-      if (!(shown ? landed(was, words) : keptHome(home, text(), was, words))) unplaced(words);
+      if (!(shown ? landed(was, words) : keptHome(home, text(), was, words))) aside(words);
     } else if (ours()) told(words);
     else lost(t("keyNoPlace"));
   };
@@ -56,7 +52,7 @@ export const homeHands = (reach: Reach): Pick<Hands, "write" | "late"> => {
     write: (next) => (here() ? written(next) : kept(home.last ?? text(), next)),
     late: (was, next) => {
       if (!here()) return kept(was, next);
-      if (!landed(was, next)) unplaced(next);
+      if (!landed(was, next)) aside(next);
     },
   };
 };

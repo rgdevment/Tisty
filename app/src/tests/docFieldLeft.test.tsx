@@ -44,10 +44,10 @@ const filed = (more: Partial<Filed> = {}): Filed => ({
   ...more,
 });
 
-const docs = (one: Filed) => (
+const docs = (one: Filed, open = "uno") => (
   <Docs
-    open="uno"
-    known={[one]}
+    open={open}
+    known={[one, filed({ id: "id-dos", file: "dos", title: "dos" })]}
     onKept={() => {}}
     onError={() => {}}
     onDoc={() => {}}
@@ -95,22 +95,36 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("a formula left open on a document that nobody can write any more", () => {
-  it("is written when the document can still be, as it is left", async () => {
+  const rested = () => act(() => new Promise((done) => setTimeout(done, DRAWN_ANEW_MS)));
+  const saved = () =>
+    ipc.calls
+      .filter((one) => one.cmd === "doc_write" && String(one.args.body).includes("x^2+1"))
+      .map((one) => one.args.id);
+
+  it.each([
+    ["at once, as the window goes", false, false],
+    ["once its words rested, as the window goes", true, false],
+    ["at once, for another document", false, true],
+    ["once its words rested, for another document", true, true],
+  ])("is saved in its own document when it is left %s", async (_, rests, elsewhere) => {
     const view = render(docs(filed()));
     await formulaOpen(view.container);
+    if (rests) await rested();
 
-    view.unmount();
+    if (elsewhere) view.rerender(docs(filed(), "dos"));
+    else view.unmount();
 
-    await waitFor(() => expect(holds("x^2+1")).toBe(true), SOON);
+    await waitFor(() => expect(saved()).toEqual(["uno"]), SOON);
+    expect(JSON.stringify({ ...localStorage })).not.toContain("tisty.aside");
   });
 
   it.each([
     ["is locked", { locked: true }],
-    ["is archived", { archived: true }],
+    ["is archived", { archived: true, away: true }],
   ])("is not lost when the document %s, though its words were ready to go in", async (_, more) => {
     const view = render(docs(filed()));
     await formulaOpen(view.container);
-    await act(() => new Promise((done) => setTimeout(done, DRAWN_ANEW_MS)));
+    await rested();
 
     view.rerender(docs(filed(more)));
 

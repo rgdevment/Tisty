@@ -25,11 +25,11 @@ export default function KeptAside({ file, style, writable, onPutBack, onError }:
   const discard = async () => {
     if (!(await sure(t("asideDiscardSure")))) return;
     setShown(false);
-    asideTaken(file);
+    asideTaken(file, words);
   };
   const putBack = () => {
     setShown(false);
-    asideTaken(file);
+    asideTaken(file, words);
     onPutBack(words);
   };
   return (

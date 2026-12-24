@@ -42,6 +42,7 @@ const opened = () => {
   document.body.innerHTML = `<article class="page">${PLACED}</article>`;
   let text = BODY;
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => text,
     write: (next) => {
       text = next;

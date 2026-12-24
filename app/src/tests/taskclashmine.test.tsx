@@ -32,7 +32,7 @@ vi.mock("../ui/Sheet", () => ({
 const sheets: {
   value: string;
   onWrite: (text: string) => void;
-  onAside?: (file: string, words: string) => void;
+  onAside?: (words: string) => void;
 }[] = [];
 const sent = (cmd: string) => ipc.calls.filter((one) => one.cmd === cmd);
 
@@ -64,7 +64,7 @@ it("words of an open block with no place left in a task's page wait there to be 
   ipc.doc = { file: "t_one-0001", body: "theirs\n", held: false };
   render(<TaskWords task={{ id: "one", title: "Rina's booster", status: "open" } as Task} />);
   await screen.findByText("sheet:theirs");
-  sheets[sheets.length - 1].onAside?.("t_one-0001", "mine\n");
+  sheets[sheets.length - 1].onAside?.("mine\n");
 
   expect(await screen.findByText(t("asideLeft"))).toBeTruthy();
   expect(screen.queryByText(t("asideKept"))).toBeNull();

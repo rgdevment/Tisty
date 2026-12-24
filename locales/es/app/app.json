@@ -1397,8 +1397,6 @@
   "inPlaceDiagram": "Código del diagrama. Esc vuelve al bloque",
   "inPlaceBlock": "Código del bloque. Esc vuelve al bloque",
   "inPlaceWidget": "Código del widget. Esc vuelve al bloque",
-  "inPlaceUnwritten": "No se pudo escribir: el código ya no se lee como esa fórmula o ese diagrama. Corrígelo y vuelve a salir con Esc",
-  "inPlaceMoved": "No se pudo escribir: el documento cambió en ese mismo sitio mientras escribías el bloque",
   "inPlaceUnread": "No se pudo escribir: el código ya no se lee como ese bloque. Corrígelo, o vuelve a salir con Esc y se guarda aparte",
   "inPlaceClash": "Este bloque cambió en otro sitio mientras lo escribías aquí. Si sales con Esc, lo tuyo se guarda aparte.",
   "inPlaceMine": "Guardar lo mío",

@@ -56,6 +56,7 @@ const writer = async (body: string, more: Record<string, unknown> = {}) => {
   document.body.innerHTML = '<article class="page"></article>';
   sheet().innerHTML = drawn(body);
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => mine.text,
     write: (next: string) => {
       mine.text = next;

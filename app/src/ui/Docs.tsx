@@ -1198,7 +1198,7 @@ export default function Docs({
                   onOpen={(reference) => opened(reference).catch((e) => onError(saidPlainly(e)))}
                   onWrite={head ? (text) => wrote(head + text) : wrote}
                   onKeep={(words) => keptLate(open.file, head + words)}
-                  onAside={(file, words) => setAsideToo(file, head + words)}
+                  onAside={(words) => setAsideToo(open.file, head + words)}
                   onOutline={setHeads}
                   onInsert={(put) => {
                     const named =

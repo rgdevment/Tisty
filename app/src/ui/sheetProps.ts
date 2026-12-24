@@ -31,7 +31,8 @@ export type SheetProps = {
   readonly onFail?: (problem: unknown) => void;
   /** Keeps the words of this file even after the sheet has gone on to another one. */
   readonly onKeep?: (words: string) => void;
-  readonly onAside?: (file: string, words: string) => void;
+  /** Keeps aside words this file has no place for: whoever shows a sheet offers them back too. */
+  readonly onAside: (words: string) => void;
   readonly onNote?: (text: string) => void;
   readonly onDoc?: (file: string, heading?: string) => void;
   readonly onTag?: (tag: string) => void;

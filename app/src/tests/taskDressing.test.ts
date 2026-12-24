@@ -96,6 +96,7 @@ const writtenThrough = async (one: Edited, base: Drawn, key: () => void) => {
   let text = base.t0;
   let dressings = 0;
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => text,
     write: (next) => {
       text = next;

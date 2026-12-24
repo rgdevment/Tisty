@@ -35,13 +35,17 @@ beforeEach(() => {
 describe("the loading skeleton of a sheet", () => {
   it("shows while the very first page is still being drawn", async () => {
     ipc.holding = true;
-    const view = render(<Sheet value="uno" label="Uno" file="uno.md" onWrite={() => {}} />);
+    const view = render(
+      <Sheet onAside={() => {}} value="uno" label="Uno" file="uno.md" onWrite={() => {}} />,
+    );
 
     await waitFor(() => expect(pulsing(view.container)).toBeTruthy());
   });
 
   it("stays away when the open document is switched, until the new page is drawn", async () => {
-    const view = render(<Sheet value="uno" label="Uno" file="uno.md" onWrite={() => {}} />);
+    const view = render(
+      <Sheet onAside={() => {}} value="uno" label="Uno" file="uno.md" onWrite={() => {}} />,
+    );
     const frame = await waitFor(() => {
       const found = view.container.querySelector("iframe");
       expect(found).toBeTruthy();
@@ -51,7 +55,9 @@ describe("the loading skeleton of a sheet", () => {
     await waitFor(() => expect(pulsing(view.container)).toBeNull());
 
     ipc.holding = true;
-    view.rerender(<Sheet value="dos" label="Uno" file="uno.en.md" onWrite={() => {}} />);
+    view.rerender(
+      <Sheet onAside={() => {}} value="dos" label="Uno" file="uno.en.md" onWrite={() => {}} />,
+    );
     await new Promise((settled) => setTimeout(settled, 50));
 
     expect(pulsing(view.container)).toBeNull();

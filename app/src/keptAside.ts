@@ -27,16 +27,25 @@ export const setAsideToo = (id: string, words: string): void => {
   setAside(free, words);
 };
 
-/** The person is done with the words shown: those kept behind them come next. */
-export const asideTaken = (id: string): void => {
-  if (asideWords(id) !== undefined) {
+/** The person is done with these words, whatever a save kept or let go while they were asked. */
+export const asideTaken = (id: string, words: string): void => {
+  const all = aside.current();
+  if (all[id] === words) {
     letAsideGo(id);
     return;
   }
-  const rest = { ...aside.current() };
-  let to = id + NEXT;
-  for (; rest[to + NEXT] !== undefined; to += NEXT) rest[to] = rest[to + NEXT];
-  delete rest[to];
+  const behind: string[] = [];
+  for (let at = id + NEXT; all[at] !== undefined; at += NEXT) behind.push(all[at]);
+  if (!behind.includes(words)) return;
+  const rest = Object.fromEntries(
+    Object.entries(all).filter(([one]) => !one.startsWith(id + NEXT)),
+  );
+  let at = id;
+  for (const one of behind) {
+    if (one === words) continue;
+    at += NEXT;
+    rest[at] = one;
+  }
   aside.put(rest);
 };
 

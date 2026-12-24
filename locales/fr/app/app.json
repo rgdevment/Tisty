@@ -1397,8 +1397,6 @@
   "inPlaceDiagram": "Code du diagramme. Échap revient au bloc",
   "inPlaceBlock": "Code du bloc. Échap revient au bloc",
   "inPlaceWidget": "Code du widget. Échap revient au bloc",
-  "inPlaceUnwritten": "Non écrit : le code ne se lit plus comme cette formule ou ce diagramme. Corrige-le et ressors avec Échap",
-  "inPlaceMoved": "Non écrit : le document a changé au même endroit pendant que tu écrivais le bloc",
   "inPlaceUnread": "Non écrit : le code ne se lit plus comme ce bloc. Corrige-le, ou ressors avec Échap et il est mis de côté",
   "inPlaceClash": "Ce bloc a changé ailleurs pendant que tu l'écrivais ici. Si tu sors avec Échap, le tien est mis de côté.",
   "inPlaceMine": "Enregistrer le mien",

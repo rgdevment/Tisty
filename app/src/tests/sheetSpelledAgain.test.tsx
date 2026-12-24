@@ -32,7 +32,9 @@ const loaded = async (frame: HTMLIFrameElement) => {
 };
 
 const learnedFromTheMenu = async () => {
-  const view = render(<Sheet value="prueva" label="Prueba" onWrite={() => {}} wholeable />);
+  const view = render(
+    <Sheet onAside={() => {}} value="prueva" label="Prueba" onWrite={() => {}} wholeable />,
+  );
   const frame = await waitFor(() => {
     const found = view.container.querySelector("iframe");
     expect(found).toBeTruthy();

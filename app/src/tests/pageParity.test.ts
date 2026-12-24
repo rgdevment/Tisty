@@ -32,6 +32,7 @@ const written = async (agent: string, body = BODY, placed = PLACED) => {
   const said: string[] = [];
   let text = body;
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => text,
     write: (next) => {
       text = next;

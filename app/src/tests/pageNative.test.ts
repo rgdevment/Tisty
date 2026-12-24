@@ -80,6 +80,7 @@ const opened = (html = PLACED, body = BODY, said: string | null = "on") => {
   else localStorage.setItem(SWITCH, said);
   document.body.innerHTML = `<article class="page">${html}</article>`;
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => text,
     write: (next) => {
       text = next;

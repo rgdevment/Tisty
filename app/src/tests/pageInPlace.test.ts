@@ -48,11 +48,17 @@ vi.mock("@tauri-apps/api/core", () => ({
       String(args.held),
       args.language as string | undefined,
     );
-    const one = found.find((it) => it.at === args.at) ?? found[Number(args.nth)];
-    if (cmd === "piece_in_place")
+    const nth = found[Number(args.nth)];
+    if (cmd === "piece_in_place") {
+      const one = found.find((it) => it.at === args.at) ?? nth;
       return (core.held ?? Promise.resolve()).then(() => (one ? one.body : null));
+    }
+    // As `still_sought`: where it stood and still saying the same, or in its turn when no other says it.
+    const alike = found.filter((it) => it.body === args.was);
+    const inTurn = alike.length === 1 && nth?.body === args.was ? nth : undefined;
+    const one = alike.find((it) => it.at === args.at) ?? inTurn;
     if (cmd === "piece_put_back") {
-      if (core.refuse || !one || one.body !== args.was) return Promise.resolve(null);
+      if (core.refuse || !one) return Promise.resolve(null);
       const text = String(args.text);
       const tongue = args.language ?? (args.held === "formula" ? "math" : "mermaid");
       const head = text.slice(0, one.at);
@@ -96,7 +102,6 @@ let said: string[] = [];
 let late: [string, string][] = [];
 let lost: string[] = [];
 let aside: string[] = [];
-let keeps = true;
 let text = "";
 
 const open = (body: string, drawn: "formula" | "diagram" = "formula", html?: string) => {
@@ -123,7 +128,7 @@ const open = (body: string, drawn: "formula" | "diagram" = "formula", html?: str
     acts: () => {},
     late: (was, next) => late.push([was, next]),
     lost: (notice) => lost.push(notice),
-    aside: () => (keeps ? (words) => void aside.push(words) : null),
+    aside: () => (words) => void aside.push(words),
   });
   return writing;
 };
@@ -168,7 +173,6 @@ beforeEach(() => {
   core.held = null;
   core.opens.clear();
   core.changed.length = 0;
-  keeps = true;
 });
 
 afterEach(() => {
@@ -324,14 +328,15 @@ describe("writing a formula in its place on the page", () => {
     expect(said).toEqual([]);
   });
 
-  it("writes a ready draft when the page stops", async () => {
+  it("hands over a ready draft when the page stops, as any other", async () => {
     const own = open(FORMULA);
     await opened();
     typeInto("+1");
     await vi.advanceTimersByTimeAsync(250);
     own.stop();
 
-    expect(said).toEqual([FORMULA.replace("x^2", "x^2+1")]);
+    expect(late).toEqual([[FORMULA, FORMULA.replace("x^2", "x^2+1")]]);
+    expect(said).toEqual([]);
     expect(area()).toBeNull();
   });
 
@@ -1350,17 +1355,6 @@ describe("writing the code of a plugin's block in its place on the page", () => 
     expect(await writing?.fieldHanded()).toBe(false);
     expect(area()?.value).toBe("a b mine");
     expect(aside).toEqual([]);
-  });
-
-  it("stays open, losing nothing, where the page keeps no words aside", async () => {
-    keeps = false;
-    await clashed();
-
-    key(area(), "Escape");
-    await flush();
-    expect(area()?.value).toBe("a b mine");
-    expect(notice()).not.toBeNull();
-    expect(lost).toEqual([t("inPlaceMoved")]);
   });
 
   it.each([

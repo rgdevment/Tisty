@@ -683,10 +683,10 @@ function Written({
           </button>
         </div>
       )}
-      {doc.file && !clash && (
+      {!clash && (
         <KeptAside
-          key={doc.file}
-          file={doc.file}
+          key={key}
+          file={key}
           style={{ paddingInline: 0 }}
           writable={!doc.held}
           onPutBack={wrote}
@@ -707,7 +707,7 @@ function Written({
         view={view}
         onWrite={wrote}
         onKeep={keptLate}
-        onAside={doc.file ? setAsideToo : undefined}
+        onAside={(words) => setAsideToo(key, words)}
         onSettle={onSettle ? settled : undefined}
         onFail={onError}
         onDoc={onDoc}

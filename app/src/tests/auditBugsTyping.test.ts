@@ -21,6 +21,7 @@ const opened = (
   const here = { text: body };
   document.body.innerHTML = `<article class="page">${placed}</article>`;
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => here.text,
     write: (next) => {
       here.text = next;
@@ -97,6 +98,7 @@ describe("a page written on while every key asks for a whole drawing", () => {
     document.body.innerHTML =
       '<article class="page"><p data-at="0-5"><span data-src="0-4">Hola</span></p></article>';
     writing = writtenOn(document, {
+      aside: () => () => {},
       text: () => text.value,
       write: (next) => {
         text.value = next;

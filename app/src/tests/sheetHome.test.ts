@@ -4,17 +4,17 @@ import type { Seat } from "../ui/pageWriter";
 import { asideTold, homeHands } from "../ui/sheetHome";
 
 const homed = (
-  over: {
-    here?: boolean;
-    ours?: boolean;
-    keep?: boolean;
-    now?: string | null;
-    last?: string;
-    aside?: (words: string) => void;
-  } = {},
+  over: { here?: boolean; ours?: boolean; keep?: boolean; now?: string | null; last?: string } = {},
 ) => {
   const { here = true, ours = true, keep = true, now = null, last } = over;
-  const said = { written: vi.fn(), kept: vi.fn(), told: vi.fn(), lost: vi.fn(), landed: vi.fn() };
+  const said = {
+    written: vi.fn(),
+    kept: vi.fn(),
+    told: vi.fn(),
+    lost: vi.fn(),
+    landed: vi.fn(),
+    aside: vi.fn(),
+  };
   const seat: Seat = {
     current:
       now === null
@@ -35,7 +35,7 @@ const homed = (
     written: said.written,
     told: said.told,
     lost: said.lost,
-    aside: over.aside ?? null,
+    aside: said.aside,
   });
   return { ...said, write: hands.write, late: hands.late ?? (() => {}) };
 };
@@ -83,19 +83,19 @@ it("keeps what was typed on the document after the late words were asked for", (
   expect(kept.mock.calls).toEqual([["antes\n\nuno más\n"]]);
 });
 
-it("saves nothing over a document left saying something else, and says so", () => {
-  const { late, kept, lost } = homed({ here: false, last: "otra cosa\n" });
+it("saves nothing over a document left saying something else, and keeps the words aside", () => {
+  const { late, kept, aside } = homed({ here: false, last: "otra cosa\n" });
   late("uno\n", "dos\n");
   expect(kept).not.toHaveBeenCalled();
-  expect(lost).toHaveBeenCalledWith(t("inPlaceMoved"));
+  expect(aside.mock.calls).toEqual([["dos\n"]]);
 });
 
 it("never saves over a sheet that shows the same document with words these no longer fit in", () => {
-  const { write, kept, landed, lost } = homed({ here: false, now: "otra cosa\n" });
+  const { write, kept, landed, aside } = homed({ here: false, now: "otra cosa\n" });
   write("dos\n");
   expect(kept).not.toHaveBeenCalled();
   expect(landed).not.toHaveBeenCalled();
-  expect(lost).toHaveBeenCalledWith(t("inPlaceMoved"));
+  expect(aside.mock.calls).toEqual([["dos\n"]]);
 });
 
 it("lays late words over what the page says by then", () => {
@@ -104,21 +104,11 @@ it("lays late words over what the page says by then", () => {
   expect(landed).toHaveBeenCalledWith("antes\n\nuno más\n");
 });
 
-it("says so when late words no longer find their place", () => {
-  const { late, landed, lost } = homed({ now: "otra cosa\n" });
+it("keeps late words aside when they no longer find their place", () => {
+  const { late, landed, aside } = homed({ now: "otra cosa\n" });
   late("uno\n", "dos\n");
   expect(landed).not.toHaveBeenCalled();
-  expect(lost).toHaveBeenCalledWith(t("inPlaceMoved"));
-});
-
-it("keeps aside the late words that no longer find their place, where their document keeps some", () => {
-  const aside = vi.fn();
-  for (const over of [{ now: "otra cosa\n" }, { here: false, last: "otra cosa\n" }]) {
-    const { late, lost } = homed({ ...over, aside });
-    late("uno\n", "dos\n");
-    expect(lost).not.toHaveBeenCalled();
-  }
-  expect(aside.mock.calls).toEqual([["dos\n"], ["dos\n"]]);
+  expect(aside.mock.calls).toEqual([["dos\n"]]);
 });
 
 it("tells of words kept aside only whoever has left their page, which offers them back itself", () => {

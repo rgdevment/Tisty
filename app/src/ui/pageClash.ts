@@ -7,16 +7,14 @@ type Span = readonly [number, number];
 
 const timesIn = (text: string, piece: string) => text.split(piece).length - 1;
 
-// It still begins where it did, and ends at the first line that closes it as before.
-const closedFrom = (
-  next: string,
-  from: number,
-  piece: string,
-  inBytes: (start: number, over: number) => Span,
-): Span | null => {
+// It still begins where it did, and ends at the first line that closes it as before. With a block more or
+// fewer, or with words another block had, what stands there may be that other one.
+const closedFrom = (was: string, next: string, from: number, piece: string): Span | null => {
   const closing = `\n${piece.trimEnd().split("\n").pop()}`;
   const at = next.indexOf(closing, from);
-  return at < 0 ? null : inBytes(from, at + closing.length);
+  if (at < 0 || timesIn(`\n${next}`, closing) !== timesIn(`\n${was}`, closing)) return null;
+  const end = at + closing.length;
+  return was.includes(next.slice(from, end)) ? null : [from, end];
 };
 
 /** Where a block goes when the text changes, in bytes. Null when its own words cannot tell it from another. */
@@ -32,8 +30,10 @@ export const spanAfter = (was: string, next: string, [at, until]: Span): Span | 
   if (change.to <= from) return inBytes(from + grown, end + grown);
   const piece = was.slice(from, end);
   // One of the same words fewer: the change was in the block itself, not in one written beside it.
-  if (timesIn(next, piece) < timesIn(was, piece))
-    return change.from > from ? closedFrom(next, from, piece, inBytes) : null;
+  if (timesIn(next, piece) < timesIn(was, piece)) {
+    const here = change.from > from ? closedFrom(was, next, from, piece) : null;
+    return here && inBytes(...here);
+  }
   const found = next.indexOf(piece);
   const alone = found >= 0 && next.indexOf(piece, found + 1) < 0;
   return alone ? inBytes(found, found + piece.length) : null;

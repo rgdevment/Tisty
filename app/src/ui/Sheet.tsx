@@ -776,18 +776,11 @@ export default function Sheet(props: Readonly<Props>) {
     () => (markdown ? open.current?.view : null) ?? null,
   );
   const lost = (notice: string) => (said.current.asking?.lost ?? said.current.onFail)?.(notice);
-  const asideNow = () => {
-    const keep = said.current.onAside;
-    const named = said.current.file;
-    return keep && named ? (words: string) => keep(named, words) : null;
-  };
   const acts = useDeskActsIfAny();
-  const blockAside = () => {
-    const keep = asideNow();
-    const named = said.current.file;
+  const blockAside = ({ onAside, file: named }: Props = said.current) => {
     const away = () => !room.current || said.current.file !== named;
     const told = (notice: string) => (acts ? acts.noted(notice, AWAY_SAID_MS) : lost(notice));
-    return keep && asideTold(keep, away, told);
+    return asideTold(onAside, away, told);
   };
 
   const lateLanded = (next: (now: string) => string | null) => {
@@ -918,7 +911,7 @@ export default function Sheet(props: Readonly<Props>) {
       const own = home.current;
       return own.keep ? (was, next) => keptHome(own, latest.current, was, next) : null;
     },
-    aside: asideNow,
+    aside: () => said.current.onAside,
     turned,
   });
 
@@ -992,7 +985,7 @@ export default function Sheet(props: Readonly<Props>) {
     pasted: (files) => said.current.asking?.pasted?.(files) ?? Promise.resolve(""),
     seat: () => seated.current,
     lost,
-    aside: blockAside,
+    aside: () => blockAside(),
     translator: HOST,
     elsewhere: () => tables.walking(),
   };
@@ -1015,7 +1008,7 @@ export default function Sheet(props: Readonly<Props>) {
     const ours = () => said.current.file === file;
     const seat = seated.current;
     const homed = homeHands({
-      ...{ home: home.current, seat, ours, written, lost, aside: blockAside() },
+      ...{ home: home.current, seat, ours, written, lost, aside: blockAside(props) },
       here: () => seated.current === seat,
       text: () => latest.current,
       told: (words) => said.current.onWrite(words),

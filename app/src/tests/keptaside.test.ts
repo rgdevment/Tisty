@@ -68,9 +68,22 @@ describe("words a save refused for good", () => {
 
     for (const words of ["leche", "huevos", "pan"]) {
       expect(shownFor("dos")).toBe(words);
-      asideTaken("dos");
+      asideTaken("dos", words);
     }
     expect(shownFor("dos")).toBeUndefined();
+  });
+
+  it("are let go by what they say, whatever a save kept or let go while the person was asked", () => {
+    setAsideToo("tres", "lo del bloque");
+    setAside("tres", "la página");
+    asideTaken("tres", "lo del bloque");
+    expect(shownFor("tres")).toBe("la página");
+
+    setAsideToo("tres", "lo del bloque");
+    letAsideGo("tres");
+    asideTaken("tres", "la página");
+    expect(shownFor("tres")).toBe("lo del bloque");
+    asideForgotten("tres");
   });
 
   it("outlive a save that is refused later and the one that lands after it", () => {

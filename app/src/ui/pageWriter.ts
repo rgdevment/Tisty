@@ -180,7 +180,7 @@ export type Hands = {
   readonly seat?: () => Seat | null;
   readonly lost?: (notice: string) => void;
   /** Keeps the document's words aside, and its page offers them back: it says so by itself. */
-  readonly aside?: () => ((words: string) => void) | null;
+  readonly aside: () => (words: string) => void;
   readonly text: () => string;
   readonly write: (next: string) => void;
   /** Words the core made of an open field once its page was gone, with the text they were asked on. */

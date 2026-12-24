@@ -374,7 +374,7 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
     rewrite: overWords(history.rewrite),
     outside: overWords((was: string, next: string) => {
       history.outside(was, next);
-      inPlace.heard(was, next);
+      inPlace.heard(was);
     }),
     choiceHeld: () => {
       const held = choiceHeld();
@@ -385,10 +385,7 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
     unitActed: fromHost(beside.unitActed),
     begin: fromHost(begun.begin),
     hintWords: fromHost(begun.hintWords),
-    heldAcross: overWords((was: string, next: string) => {
-      laying.heldAcross(was, next);
-      inPlace.heard(was, next);
-    }),
+    heldAcross: overWords(laying.heldAcross),
     choseAll: fromHost(() => keys.choseAll()),
     fieldHanded: inPlace.handedOver,
     fieldOpen: inPlace.writing,

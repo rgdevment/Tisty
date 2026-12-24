@@ -63,6 +63,7 @@ const onPage = (body: string, placed: string, translated?: (plain: string) => Pr
   worn(document, () => true, reach);
   wired(document, () => reach);
   writing = writtenOn(document, {
+    aside: () => () => {},
     text: () => text,
     write: (next) => {
       text = next;
