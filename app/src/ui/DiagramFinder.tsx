@@ -9,6 +9,7 @@ import type { Creating } from "../plugins/creating";
 import { MERMAID } from "../plugins/host";
 import { type LentIn, lentAnywhere, lentIn } from "../plugins/lending";
 import { blockPictures, pictureKey } from "../plugins/pictures";
+import { searchField } from "./searchField";
 import { darkNow } from "./theming";
 
 const titled = (one: FoundDiagram) => one.title.trim() || t("untitledDoc");
@@ -123,6 +124,7 @@ export default function DiagramFinder({
   return (
     <div className="flex flex-col">
       <input
+        {...searchField}
         ref={held}
         value={word}
         aria-label={sought}
