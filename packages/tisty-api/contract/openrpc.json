@@ -21289,6 +21289,13 @@
     "fields": {
       "additionalProperties": false,
       "properties": {
+        "about": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "api": {
           "type": "string"
         },
@@ -21336,6 +21343,13 @@
               "license"
             ],
             "type": "object"
+          },
+          "type": "array"
+        },
+        "categories": {
+          "default": [],
+          "items": {
+            "type": "string"
           },
           "type": "array"
         },
@@ -22084,6 +22098,13 @@
         "id": {
           "type": "string"
         },
+        "keywords": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "license": {
           "type": "string"
         },
@@ -22233,6 +22254,7 @@
     },
     "going": {},
     "limits": {
+      "aboutCharacters": 1000,
       "actionsMost": 10,
       "addressCharacters": 300,
       "aheadMost": 3,
@@ -22243,6 +22265,8 @@
       "captureCharacters": 100000,
       "capturesMost": 5,
       "cardsMost": 5,
+      "categoriesMost": 2,
+      "categoryCharacters": 30,
       "commandsMost": 30,
       "createMost": 3,
       "descriptionCharacters": 300,
@@ -22253,6 +22277,8 @@
       "folderCharacters": 40,
       "idCharacters": 40,
       "keyCharacters": 40,
+      "keywordCharacters": 30,
+      "keywordsMost": 8,
       "kindsMost": 10,
       "linkedMost": 128,
       "nameCharacters": 60,

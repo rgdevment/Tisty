@@ -91,6 +91,13 @@ export interface PluginManifest {
   readonly name: string;
   readonly version: string;
   readonly description: string;
+  // What it is filed under in Community: one or two of those `categories` lists in `sdk/rules.json`. Tisty passes over
+  // one it does not know.
+  readonly categories?: readonly string[];
+  // The words it is found by: up to 8, of up to 30 characters each.
+  readonly keywords?: readonly string[];
+  // What it does, at length: up to 1000 characters of plain text, where "\n" breaks a line.
+  readonly about?: string;
   readonly author: { readonly name: string; readonly url: string };
   readonly repository: string;
   readonly license: PluginLicense;

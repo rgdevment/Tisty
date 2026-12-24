@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::Refusal;
 use crate::bars::{self, BarItem};
+use crate::classified;
 use crate::guide::TONGUES;
 use crate::manifest::{DIARY, LONGEST_WHY, Manifest, Reach, Root, hidden_or_reordering};
 use crate::package::Package;
@@ -25,6 +26,11 @@ pub struct Said {
     pub name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    // Its own words to be found by in this language, which stand in for the manifest's.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub keywords: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub about: Option<String>,
     // Why it asks for each permission, by its id, or by its id and what narrows it: `events.hear event:tasks`.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub permissions: BTreeMap<String, String>,
@@ -410,6 +416,20 @@ fn one(file: &str, bytes: &[u8], manifest: &Manifest) -> Result<Said, Refusal> {
     {
         return Err(bad(
             "the description is empty, too long or carries control characters",
+        ));
+    }
+    if !classified::keywords_well_formed(&said.keywords) {
+        return Err(bad(
+            "its keywords are too many, repeated, empty, too long or carry control characters",
+        ));
+    }
+    if said
+        .about
+        .as_deref()
+        .is_some_and(|one| !classified::about_well_formed(one))
+    {
+        return Err(bad(
+            "about is empty, too long or carries control characters that are not line breaks",
         ));
     }
     reasoned(file, &said.permissions, manifest)?;

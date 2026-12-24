@@ -4060,6 +4060,9 @@ export interface PluginTreeWords {
 export interface PluginLocale {
   readonly name?: string;
   readonly description?: string;
+  // In place of the manifest's, under the same rules.
+  readonly keywords?: readonly string[];
+  readonly about?: string;
   // Why it asks for each permission, by its id. One asked for twice adds what narrows it, as in "events.hear event:tasks".
   readonly permissions?: Readonly<Record<string, string>>;
   readonly commands?: Readonly<Record<string, string>>;
@@ -4165,6 +4168,13 @@ export interface PluginManifest {
   readonly name: string;
   readonly version: string;
   readonly description: string;
+  // What it is filed under in Community: one or two of those `categories` lists in `sdk/rules.json`. Tisty passes over
+  // one it does not know.
+  readonly categories?: readonly string[];
+  // The words it is found by: up to 8, of up to 30 characters each.
+  readonly keywords?: readonly string[];
+  // What it does, at length: up to 1000 characters of plain text, where "\n" breaks a line.
+  readonly about?: string;
   readonly author: { readonly name: string; readonly url: string };
   readonly repository: string;
   readonly license: PluginLicense;

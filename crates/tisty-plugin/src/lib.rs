@@ -9,6 +9,7 @@ pub mod bundled;
 pub mod calls;
 pub mod capture;
 pub mod cards;
+pub mod classified;
 pub mod compiled;
 pub mod contributes;
 pub mod create;

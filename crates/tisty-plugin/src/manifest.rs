@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::Refusal;
 use crate::api;
 use crate::bars;
+use crate::classified;
 use crate::contributes::{self, Contributes, MAIN_ENTRY, SaidContributes, key_well_formed};
 use crate::documents::{self, DocumentType, SaidDocument};
 use crate::libraries::{self, Bundled, Library, SHARED, SaidBundled};
@@ -35,6 +36,12 @@ pub struct Manifest {
     pub version: Version,
     pub api: Version,
     pub description: String,
+    /// What it is filed under, of what this Tisty knows.
+    pub categories: Vec<String>,
+    /// The words it is found by.
+    pub keywords: Vec<String>,
+    /// What it says of itself at length: its author's own words, always shown as plain text.
+    pub about: Option<String>,
     pub author: Author,
     pub repository: String,
     pub license: String,
@@ -128,6 +135,12 @@ pub(crate) struct Said {
     api: Option<String>,
     #[cfg_attr(feature = "contract", schemars(required))]
     description: Option<String>,
+    #[serde(default)]
+    categories: Vec<String>,
+    #[serde(default)]
+    keywords: Vec<String>,
+    #[serde(default)]
+    about: Option<String>,
     #[cfg_attr(feature = "contract", schemars(required))]
     author: Option<SaidAuthor>,
     #[cfg_attr(feature = "contract", schemars(required))]
@@ -225,6 +238,18 @@ fn judged(
     if !text_well_formed(&description, LONGEST_DESCRIPTION) {
         return Err(Refusal::BadDescription);
     }
+    let categories =
+        classified::categories(said.categories).ok_or(Refusal::BadField("categories"))?;
+    if !classified::keywords_well_formed(&said.keywords) {
+        return Err(Refusal::BadField("keywords"));
+    }
+    if said
+        .about
+        .as_deref()
+        .is_some_and(|one| !classified::about_well_formed(one))
+    {
+        return Err(Refusal::BadField("about"));
+    }
     let author = author(required(said.author, "author")?)?;
     let repository = address(required(said.repository, "repository")?, "repository")?;
     let license = license::read(required(said.license, "license")?)?;
@@ -267,6 +292,9 @@ fn judged(
         version,
         api,
         description,
+        categories,
+        keywords: said.keywords,
+        about: said.about,
         author,
         repository,
         license,
