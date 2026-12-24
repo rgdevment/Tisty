@@ -133,6 +133,13 @@ pub fn tell_stopped(app: &AppHandle, plugin: &str) {
     said(app, labels, Changed::stopped(plugin));
 }
 
+/// Another version took its place: every window but the asker, which let go of its frames before asking, starts them anew.
+pub fn tell_replaced(app: &AppHandle, asker: &str, plugin: &str) {
+    let mut labels = told_stopped(&app.state::<Views>(), plugin);
+    labels.retain(|label| label != asker);
+    said(app, labels, Changed::stopped(plugin));
+}
+
 /// Told once its frames may load, so a window of its blocks that had stopped opens it again.
 pub fn tell_open<'a>(app: &AppHandle, plugins: impl IntoIterator<Item = &'a str>) {
     for plugin in plugins {

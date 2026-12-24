@@ -106,6 +106,11 @@ pub fn repository(cache: &Path, record: &Installed) -> Option<String> {
     manifest::repository(untouched(cache, record)?.manifest())
 }
 
+/// Who made an approved package. None when its files are no longer the ones approved.
+pub fn author(cache: &Path, record: &Installed) -> Option<String> {
+    manifest::author_name(untouched(cache, record)?.manifest())
+}
+
 /// Why this Tisty no longer reads an approved package whose files are all as they were. None when it does, or when they changed.
 pub fn refused(cache: &Path, record: &Installed) -> Option<Refusal> {
     manifest::read_again(untouched(cache, record)?.manifest()).err()

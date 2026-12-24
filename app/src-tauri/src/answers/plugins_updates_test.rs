@@ -1,0 +1,300 @@
+use super::updates::{Open, updated};
+use super::*;
+use crate::plugin_bridge::Approved;
+
+// Its folder goes last: Windows deletes none that still holds an open store.
+struct World {
+    session: Mutex<Session>,
+    approved: Approved,
+    folders: Vec<tempfile::TempDir>,
+    _tmp: tempfile::TempDir,
+}
+
+fn package_at(version: &str, author: &str, permissions: &[String]) -> tempfile::TempDir {
+    let folder = tempfile::tempdir().unwrap();
+    let text = manifest_text(ID, &permissions.join(","))
+        .replace(r#""version":"1.0.0""#, &format!(r#""version":"{version}""#))
+        .replace(r#""name":"Ana""#, &format!(r#""name":"{author}""#));
+    std::fs::write(folder.path().join("manifest.json"), text).unwrap();
+    std::fs::write(folder.path().join("app.js"), version).unwrap();
+    folder
+}
+
+fn answers(taken: &[&str], unverified: bool) -> Marked {
+    let keys: Vec<String> = taken.iter().map(|one| (*one).to_owned()).collect();
+    Marked {
+        taken: keys.clone(),
+        accepted: keys,
+        within: BTreeMap::new(),
+        unverified,
+    }
+}
+
+impl World {
+    fn with(permissions: &[String]) -> Self {
+        let tmp = tempfile::tempdir().unwrap();
+        let paths = tisty_core::Paths::new(tmp.path().join("data"), tmp.path().join("config"));
+        std::fs::create_dir_all(paths.docs()).unwrap();
+        let mut session = Session::at(paths).unwrap();
+        session.config.plugins_community = Some(true);
+        let mut world = Self {
+            _tmp: tmp,
+            session: Mutex::new(session),
+            approved: Approved::default(),
+            folders: Vec::new(),
+        };
+        let (_, judged) = world.look("1.0.0", "Ana", permissions);
+        let judged = judged.unwrap();
+        let record = chosen(&judged, "all", true, true, &world.cache()).unwrap();
+        written(&world.cache(), &record, &judged).unwrap();
+        world.approved.keep([record]);
+        world
+    }
+
+    fn cache(&self) -> PathBuf {
+        held(&self.session).paths.plugins()
+    }
+
+    fn look(
+        &mut self,
+        version: &str,
+        author: &str,
+        permissions: &[String],
+    ) -> (Looked, Option<Judged>) {
+        let folder = package_at(version, author, permissions);
+        let looked = looked_at(folder.path(), true, &self.cache());
+        self.folders.push(folder);
+        looked
+    }
+
+    fn update(&self, judged: &Judged, marked: &Marked) -> Answer<()> {
+        let open = Open {
+            approved: &self.approved,
+            live: None,
+        };
+        updated(&self.session, &open, judged, marked)
+    }
+
+    fn record(&self) -> Installed {
+        record_of(&self.cache(), ID).unwrap()
+    }
+
+    fn app(&self) -> String {
+        std::fs::read_to_string(self.cache().join(PACKAGES).join(ID).join("app.js")).unwrap()
+    }
+
+    fn is_as_it_was(&self) {
+        let incoming = self.cache().join(PACKAGES).join(format!(".{ID}.incoming"));
+        assert_eq!(self.app(), "1.0.0");
+        assert_eq!(self.record().version, "1.0.0");
+        assert_eq!(self.approved.records().len(), 1);
+        assert!(!incoming.exists());
+    }
+}
+
+#[cfg(tisty_flag = "community_plugins")]
+fn net() -> String {
+    r#"{"id":"network.fetch","why":"It needs it.","required":true,"hosts":["a.com"]}"#.to_owned()
+}
+
+#[cfg(tisty_flag = "community_plugins")]
+const NET: &str = r#"network.fetch {"hosts":["a.com"]}"#;
+
+#[cfg(tisty_flag = "community_plugins")]
+#[test]
+fn a_newer_version_that_asks_the_same_goes_in_with_nothing_to_answer_and_keeps_everything() {
+    let mut world = World::with(&[perm("store.own", true), perm("tasks.read", false)]);
+    let (cache, private) = (world.cache(), held(&world.session).paths.private());
+    let own = crate::plugin_own::file(&private, ID);
+    std::fs::create_dir_all(own.parent().unwrap()).unwrap();
+    std::fs::write(&own, "mine").unwrap();
+    crate::plugin_health::marked_off(&cache, ID).unwrap();
+
+    let (looked, judged) = world.look(
+        "1.1.0",
+        "Ana",
+        &[perm("store.own", true), perm("tasks.read", false)],
+    );
+    let card = said(&looked);
+    assert_eq!(card["replaces"], "1.0.0");
+    assert_eq!(card["required"], serde_json::json!([]));
+    assert_eq!(card["optional"], serde_json::json!([]));
+    world
+        .update(&judged.unwrap(), &answers(&[], false))
+        .unwrap();
+
+    let now = world.record();
+    assert_eq!(now.version, "1.1.0");
+    assert_eq!(granted_ids(&now), ["store.own", "tasks.read"]);
+    assert_eq!(world.app(), "1.1.0");
+    assert!(is_turned_off(&cache, ID));
+    assert_eq!(std::fs::read_to_string(own).unwrap(), "mine");
+    assert!(world.approved.records().is_empty());
+}
+
+#[cfg(tisty_flag = "community_plugins")]
+#[test]
+fn what_is_new_is_shown_alone_and_has_to_be_answered_as_when_installing() {
+    let mut world = World::with(&[perm("store.own", true)]);
+    let asked = [perm("store.own", true), net(), perm("tasks.read", false)];
+    let (looked, judged) = world.look("1.1.0", "Ana", &asked);
+    let judged = judged.unwrap();
+
+    let card = said(&looked);
+    let ids = |which: &str| -> Vec<String> {
+        let all = card[which].as_array().unwrap();
+        all.iter()
+            .map(|one| one["id"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    assert_eq!(ids("required"), ["network.fetch"]);
+    assert_eq!(ids("optional"), ["tasks.read"]);
+    assert_eq!(
+        card["warnedRequired"]["ids"],
+        serde_json::json!(["network.fetch"])
+    );
+
+    let refused = |marked: &Marked| world.update(&judged, marked).unwrap_err().code;
+    assert_eq!(refused(&answers(&[NET], false)), "unverified");
+    assert_eq!(refused(&answers(&[], true)), "notOffered");
+    let unread = Marked {
+        accepted: Vec::new(),
+        ..answers(&[NET], true)
+    };
+    assert_eq!(refused(&unread), "warningUnread");
+    assert_eq!(world.record().version, "1.0.0");
+    assert_eq!(world.app(), "1.0.0");
+    assert_eq!(world.approved.records().len(), 1);
+
+    world.update(&judged, &answers(&[NET], true)).unwrap();
+    assert_eq!(granted_ids(&world.record()), ["store.own", "network.fetch"]);
+}
+
+#[test]
+fn what_does_not_take_its_place_is_said_and_touches_nothing() {
+    let mut world = World::with(&[perm("store.own", true)]);
+    let was = world.record();
+    let same = [perm("store.own", true)];
+    for (version, author, code) in [
+        ("1.0.0", "Ana", "alreadyInstalled"),
+        ("0.9.0", "Ana", "notAnUpdate"),
+        ("1.1.0", "Leo", "otherAuthor"),
+    ] {
+        let (looked, judged) = world.look(version, author, &same);
+        assert_eq!(said(&looked)["code"], code);
+        assert!(judged.is_none());
+    }
+    assert_eq!(world.record(), was);
+}
+
+#[test]
+fn a_file_never_replaces_one_that_came_signed_from_the_directory() {
+    let mut world = World::with(&[perm("store.own", true)]);
+    let signed = Installed {
+        provenance: Provenance::Listed,
+        ..world.record()
+    };
+    recorded(&world.cache(), signed).unwrap();
+
+    let (looked, _) = world.look("1.1.0", "Ana", &[perm("store.own", true)]);
+
+    assert_eq!(said(&looked)["code"], "lowerProvenance");
+}
+
+#[test]
+fn one_whose_files_changed_is_not_updated_as_nobody_can_tell_whose_it_is() {
+    let mut world = World::with(&[perm("store.own", true)]);
+    std::fs::write(world.cache().join(PACKAGES).join(ID).join("app.js"), "else").unwrap();
+
+    let (looked, _) = world.look("1.1.0", "Ana", &[perm("store.own", true)]);
+
+    assert_eq!(said(&looked)["code"], "unbacked");
+}
+
+#[cfg(tisty_flag = "community_plugins")]
+#[test]
+fn a_permission_taken_back_after_looking_stays_taken_back() {
+    let both = [perm("store.own", true), perm("tasks.read", false)];
+    let mut world = World::with(&both);
+    let (_, judged) = world.look("1.1.0", "Ana", &both);
+    let mut without = world.record();
+    without.granted.retain(|one| one.id != "tasks.read");
+    recorded(&world.cache(), without).unwrap();
+
+    world
+        .update(&judged.unwrap(), &answers(&[], false))
+        .unwrap();
+
+    assert_eq!(granted_ids(&world.record()), ["store.own"]);
+}
+
+#[test]
+fn a_folder_that_changed_since_it_was_looked_at_leaves_the_one_before() {
+    let mut world = World::with(&[perm("store.own", true)]);
+    let (_, judged) = world.look("1.1.0", "Ana", &[perm("store.own", true)]);
+    std::fs::write(world.folders[1].path().join("app.js"), "else").unwrap();
+
+    let why = world
+        .update(&judged.unwrap(), &answers(&[], false))
+        .unwrap_err();
+
+    assert_eq!(why.code, "lookAgain");
+    world.is_as_it_was();
+}
+
+#[test]
+fn turning_community_plugins_off_after_looking_leaves_the_one_before() {
+    let mut world = World::with(&[perm("store.own", true)]);
+    let (_, judged) = world.look("1.1.0", "Ana", &[perm("store.own", true)]);
+    held(&world.session).config.plugins_community = Some(false);
+
+    let why = world
+        .update(&judged.unwrap(), &answers(&[], false))
+        .unwrap_err();
+
+    assert_eq!(why.code, "communityOff");
+    world.is_as_it_was();
+}
+
+#[cfg(not(tisty_flag = "community_plugins"))]
+#[test]
+fn a_build_that_takes_no_community_plugins_updates_none_and_leaves_the_one_before() {
+    let mut world = World::with(&[perm("store.own", true)]);
+    let (_, judged) = world.look("1.1.0", "Ana", &[perm("store.own", true)]);
+
+    let why = world
+        .update(&judged.unwrap(), &answers(&[], false))
+        .unwrap_err();
+
+    assert_eq!(why.code, "communityOff");
+    world.is_as_it_was();
+}
+
+#[cfg(tisty_flag = "community_plugins")]
+#[test]
+fn one_removed_or_replaced_after_looking_is_looked_at_again() {
+    let mut world = World::with(&[perm("store.own", true)]);
+    let (_, judged) = world.look("1.1.0", "Ana", &[perm("store.own", true)]);
+    let judged = judged.unwrap();
+    let other = Installed {
+        print: "other".to_owned(),
+        ..world.record()
+    };
+    recorded(&world.cache(), other).unwrap();
+    assert_eq!(
+        world
+            .update(&judged, &answers(&[], false))
+            .unwrap_err()
+            .code,
+        "lookAgain"
+    );
+
+    std::fs::remove_file(records_at(&world.cache()).join(format!("{ID}.json"))).unwrap();
+    assert_eq!(
+        world
+            .update(&judged, &answers(&[], false))
+            .unwrap_err()
+            .code,
+        "gone"
+    );
+}

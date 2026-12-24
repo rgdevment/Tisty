@@ -4,6 +4,7 @@ import { folded } from "../folding";
 import { t } from "../locales";
 import { tongueName } from "../tongues";
 import Modal from "./Modal";
+import { searchField } from "./searchField";
 
 interface Props {
   idea: string;
@@ -55,6 +56,7 @@ export default function FileIdea({ idea, known, own, onPick, onToday, onClose }:
     <Modal title={t("ideaFileTitle")} onClose={onClose}>
       <p className="mb-3 text-[12.5px] text-soft">{idea}</p>
       <input
+        {...searchField}
         autoFocus
         value={query}
         onChange={(e) => setQuery(e.target.value)}

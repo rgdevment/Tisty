@@ -573,3 +573,104 @@ fn a_required_permission_given_back_is_required_as_before() {
 
     assert_eq!(allow(short, &taken, false), Ok(whole));
 }
+
+fn hosts(all: &[&str], required: bool) -> String {
+    let all = serde_json::to_string(all).unwrap();
+    format!(r#"{{"id":"network.fetch","why":"It needs it.","required":{required},"hosts":{all}}}"#)
+}
+
+fn news(was: &Installed, next: &Admission) -> Incoming {
+    incoming(was, "Ana", next).unwrap()
+}
+
+#[test]
+fn the_same_or_less_asks_nothing_of_the_person_and_keeps_what_was_given() {
+    let (own, two) = (perm("store.own", true), hosts(&["a.com", "b.com"], true));
+    let was = installed(&loose("1.0.0", &[&own, &two]), Path::All);
+
+    for less in [
+        &two,
+        &hosts(&["b.com", "a.com"], true),
+        &hosts(&["b.com"], true),
+    ] {
+        let news = news(&was, &loose("1.1.0", &[&own, less]));
+
+        assert!(news.asks_nothing(), "{less}");
+        assert_eq!(ids(&news.record.granted), ["store.own", "network.fetch"]);
+    }
+}
+
+#[test]
+fn one_more_host_is_asked_for_whether_it_is_needed_or_not() {
+    let (own, one) = (perm("store.own", true), hosts(&["a.com"], true));
+    let was = installed(&loose("1.0.0", &[&own, &one]), Path::All);
+    let more = |required| {
+        news(
+            &was,
+            &loose("1.1.0", &[&own, &hosts(&["a.com", "b.com"], required)]),
+        )
+    };
+
+    assert_eq!(ids(&more(true).asks), ["network.fetch"]);
+    assert_eq!(ids(&more(false).offers), ["network.fetch"]);
+}
+
+#[test]
+fn a_new_optional_is_offered_and_one_already_left_off_is_not_asked_again() {
+    let (own, write) = (perm("store.own", true), perm("tasks.write", false));
+    let was = installed(&loose("1.0.0", &[&own, &write]), Path::RequiredOnly);
+    let read = perm("tasks.read", false);
+
+    let news = news(&was, &loose("1.1.0", &[&own, &write, &read]));
+
+    assert!(news.asks.is_empty());
+    assert_eq!(ids(&news.offers), ["tasks.read"]);
+    let record = news.answered(&[], &[]).unwrap();
+    assert_eq!(ids(&record.granted), ["store.own"]);
+}
+
+#[test]
+fn what_is_new_is_answered_one_by_one_and_each_risk_accepted() {
+    let own = perm("store.own", true);
+    let was = installed(&loose("1.0.0", &[&own]), Path::All);
+    let next = loose(
+        "1.1.0",
+        &[&own, &hosts(&["a.com"], true), &perm("tasks.read", false)],
+    );
+    let news = news(&was, &next);
+    let (net, read) = (news.asks.clone(), news.offers.clone());
+    let answered = |taken: &[Grant], accepted: &[Grant]| news.clone().answered(taken, accepted);
+
+    assert_eq!(
+        answered(&[], &[]),
+        Err(Refusal::NotOffered("network.fetch".to_owned()))
+    );
+    assert_eq!(
+        answered(&net, &[]),
+        Err(Refusal::WarningUnread("network.fetch".to_owned()))
+    );
+    let strange = Grant {
+        id: "processes.run".to_owned(),
+        ..read[0].clone()
+    };
+    assert_eq!(
+        answered(&[net[0].clone(), strange], &net),
+        Err(Refusal::NotOffered("processes.run".to_owned()))
+    );
+    let both = [net.clone(), read].concat();
+    assert_eq!(
+        ids(&answered(&both, &net).unwrap().granted),
+        ["store.own", "network.fetch", "tasks.read"]
+    );
+}
+
+#[test]
+fn one_by_another_author_never_takes_its_place() {
+    let own = perm("store.own", true);
+    let was = installed(&loose("1.0.0", &[&own]), Path::All);
+
+    assert_eq!(
+        incoming(&was, "Leo", &loose("1.1.0", &[&own])),
+        Err(Refusal::OtherAuthor("Ana".to_owned()))
+    );
+}

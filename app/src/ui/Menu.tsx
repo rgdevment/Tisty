@@ -22,6 +22,7 @@ import {
   stepped,
   typedTo,
 } from "./menuKeys";
+import { searchField } from "./searchField";
 
 export interface Choice {
   key: string;
@@ -555,6 +556,7 @@ export default function Menu({
 
   const head: ReactNode = sifting && (
     <input
+      {...searchField}
       ref={field}
       type="search"
       value={asked}

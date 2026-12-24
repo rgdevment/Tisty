@@ -187,6 +187,8 @@ pub enum Refusal {
         installed: Provenance,
         incoming: Provenance,
     },
+    #[error("the update is by {0}, not by the author of the plugin installed")]
+    OtherAuthor(String),
     #[error("the package's seal does not hold: {0:?}")]
     Seal(SealFault),
     #[error("{id} is required and {} is above what a {provenance:?} plugin may ask for", class.name())]

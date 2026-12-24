@@ -37,6 +37,8 @@ const entry = (over: Partial<Shelved> = {}): Shelved => ({
     { id: "docs.read", required: false, class: "medium" },
   ],
   installed: null,
+  opens: true,
+  newest: null,
   ...over,
 });
 
@@ -291,6 +293,57 @@ describe("The plugin explorer", () => {
     expect(alert).toBe(said);
     expect(alert).not.toContain("folder");
     expect(onCard).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "tistyOther",
+      "1.62.0",
+      "explorerNewer",
+      "It needs Tisty 1.62.0 or newer. Update Tisty first.",
+    ],
+    ["systemOther", "Windows", "explorerNewer", "It runs on Windows, not on this system."],
+    ["withdrawn", null, "explorerNewerWithdrawn", "Tisty offers you an earlier version."],
+  ] as const)(
+    "offers an older version saying why not the newest: %s",
+    async (code, about, title, why) => {
+      ipc.install = card satisfies Looked;
+      const { onCard } = await mount(shelf([entry({ newest: { version: "2.0.0", code, about } })]));
+      await choose("Kanban Board");
+
+      expect(screen.getByText(new RegExp(`${fill("pluginVersion", "1.0.0")} ·`))).toBeTruthy();
+      const note = document.querySelector("[data-note]")?.textContent;
+      expect(note).toContain(fill(title, "2.0.0"));
+      expect(note).toContain(why);
+      await userEvent.click(screen.getByRole("button", { name: t("explorerInstall") }));
+      await waitFor(() => expect(onCard).toHaveBeenCalledWith(card));
+    },
+  );
+
+  it("shows one with no version for this computer, says why and does not install it", async () => {
+    const newest = { version: "1.0.0", code: "apiAhead", about: "2.0.0" };
+    await mount(shelf([entry({ opens: false, newest })]));
+    await choose("Kanban Board");
+
+    const note = document.querySelector("[data-note]")?.textContent;
+    expect(note).toContain(t("explorerNoneRuns"));
+    expect(note).toContain(fill("pluginNoApiAhead", "2.0.0"));
+    const go = screen.getByRole("button", { name: t("explorerInstall") }) as HTMLButtonElement;
+    expect(go.disabled).toBe(true);
+    await userEvent.click(go);
+    expect(called("directory_install")).toHaveLength(0);
+  });
+
+  it("says nothing of a newer one when the newest is offered, or when it is already installed", async () => {
+    const newest = { version: "2.0.0", code: "tistyOther", about: "1.62.0" };
+    const all = [entry(), entry({ id: "mood", name: "Mood", installed: "1.0.0", newest })];
+    await mount(shelf(all));
+
+    for (const name of ["Kanban Board", "Mood"]) {
+      await choose(name);
+      expect(document.querySelector("[data-note]")).toBeNull();
+      await userEvent.click(screen.getByRole("button", { name: new RegExp(t("explorerBack")) }));
+    }
   });
 
   it("disables the button of an entry already installed", async () => {
