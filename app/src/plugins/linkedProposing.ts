@@ -45,13 +45,13 @@ async function changed(
 ): Promise<Said> {
   const claim = await hand.claimToAsk();
   if (!claim) throw handless();
-  if (saidEnough(plugin.id)) return ended("declined");
+  if (saidEnough(plugin)) return ended("declined");
   const looked = (await called(plugin.id, method, args, signal)) as Looked | Together;
   if (looked.kind === "settled") return ended("done");
   if (looked.kind === "together")
     return several(plugin, hand, claim, looked.files, signal, waiting);
   const { ticket, print, ...shown } = looked;
-  if (saidNoTo(plugin.id, print)) return ended("declined");
+  if (saidNoTo(plugin, print)) return ended("declined");
   // A command may have ended while Rust looked, or the gesture gone to another call.
   if (!claim()) throw handless();
   let failed = false;
@@ -67,10 +67,10 @@ async function changed(
     ),
   );
   if (yes) {
-    saidYes(plugin.id);
+    saidYes(plugin);
     hand.agreed();
   } else if (!signal?.aborted) {
-    saidNo(plugin.id, print, failed);
+    saidNo(plugin, print, failed);
     hand.refused();
   }
   return ended(yes === null ? "declined" : "done");
@@ -85,8 +85,7 @@ async function several(
   waiting: Waiting,
 ): Promise<Said> {
   const asks = files.filter(
-    (one): one is { path: string } & AskAmong =>
-      one.kind === "ask" && !saidNoTo(plugin.id, one.print),
+    (one): one is { path: string } & AskAmong => one.kind === "ask" && !saidNoTo(plugin, one.print),
   );
   const tried = new Map<string, LinkedAnswer>();
   const write = async (ticket: string) => {
@@ -116,12 +115,12 @@ async function several(
       ),
     );
     if (tried.size > 0) {
-      saidYes(plugin.id);
+      saidYes(plugin);
       hand.agreed();
-      for (const one of asks) if (!tried.has(one.ticket)) turnedDown(plugin.id, one.print);
+      for (const one of asks) if (!tried.has(one.ticket)) turnedDown(plugin, one.print);
     } else if (!signal?.aborted) {
       saidNo(
-        plugin.id,
+        plugin,
         asks.map((one) => one.print),
       );
       hand.refused();

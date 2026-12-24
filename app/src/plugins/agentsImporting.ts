@@ -23,7 +23,7 @@ async function imported(
 ): Promise<Ended> {
   const claim = await hand.claimToAsk();
   if (!claim) throw handless();
-  if (saidEnough(plugin.id)) return DECLINED;
+  if (saidEnough(plugin)) return DECLINED;
   await called(plugin.id, IMPORT_METHOD, args, signal);
   // A command may have ended while Rust looked, or the gesture gone to another call.
   if (!claim()) throw handless();
@@ -39,12 +39,12 @@ async function imported(
   await waiting(askPerson(asked, async () => undefined, signal));
   // What came in stays in, however the dialog closed.
   if (many > 0) {
-    saidYes(plugin.id);
+    saidYes(plugin);
     hand.agreed();
     return { answer: "done", brought: many };
   }
   if (!signal?.aborted) {
-    saidNo(plugin.id, []);
+    saidNo(plugin, []);
     hand.refused();
   }
   return DECLINED;
