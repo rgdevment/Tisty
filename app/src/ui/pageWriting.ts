@@ -160,8 +160,8 @@ export const writtenOn = (page: Document, hands: Hands): PageWriting => {
     if (!laid && lost && writer.kept === null && stood?.text === hands.text())
       writer.kept = { node: page.body, offset: -1, at: stood.at };
     laying.landed(caret.caretLaid, caretInSight);
-    // A whole drawing older than the words lays no caret, and writing the sheet anew took its focus.
-    if (writer.laidFrom !== null) caret.writable();
+    // A whole drawing older than the words, or with a block chosen, lays no caret, and writing the sheet anew took its focus.
+    if (writer.laidFrom !== null || (!laid && choosing.span())) caret.writable();
     offerLists();
     beside.rest();
     beside.besideLine();

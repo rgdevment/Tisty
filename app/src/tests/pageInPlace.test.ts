@@ -1328,6 +1328,20 @@ describe("writing the code of a plugin's block in its place on the page", () => 
     expect(text).toBe(CHART.replace("a b", "theirs"));
   });
 
+  it("keeps the keys on the page while a block just written stays chosen, though the whole of it is drawn anew", async () => {
+    await clashed();
+    button(t("inPlaceMine"))?.click();
+    await flush();
+
+    writing?.drawn();
+
+    document.body.innerHTML = String(document.body.innerHTML);
+    expect(document.activeElement).toBe(document.body);
+    writing?.drawn();
+
+    expect(document.activeElement).toBe(document.querySelector(".page"));
+  });
+
   it("goes on from the others when the person lets its own go", async () => {
     await clashed();
 
