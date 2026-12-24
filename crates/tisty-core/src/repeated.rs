@@ -146,6 +146,7 @@ fn left_out(folder: &Path, until: u64, dated_until: u64) -> Option<u64> {
             }
             if let Op::TaskAdd { id, .. } = &event.op
                 && event.via.as_deref().is_some_and(from_a_plugin)
+                && id.timestamp_ms() > until
                 && id.timestamp_ms() <= dated_until
             {
                 newest = newest.max(Some(id.timestamp_ms()));

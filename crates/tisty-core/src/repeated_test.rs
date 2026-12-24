@@ -409,6 +409,28 @@ fn a_date_ahead_from_another_computer_never_moves_what_is_kept_past_now() {
 }
 
 #[test]
+fn a_log_stamped_ahead_of_the_clock_is_not_said_again_each_round() {
+    let rounds = Rounds::new();
+    rounds.quiet();
+    std::thread::sleep(std::time::Duration::from_millis(5));
+    let mine = rounds.makes();
+    let all = crate::store::read_all(&rounds.store).unwrap();
+    let mut ahead = all.last().unwrap().clone();
+    ahead.timestamp = jiff::Timestamp::now() + jiff::SignedDuration::from_hours(1);
+    let task = ulid::Ulid::generate();
+    let d = TaskAdd::new("Review the change", "a0");
+    (ahead.device, ahead.batch) = (id("dev_mine"), None);
+    ahead.via = Some(crate::agent::through_plugin("board"));
+    ahead.op = Op::TaskAdd { id: task, d };
+    let mut store = Store::open(&rounds.store, id("dev_mine")).unwrap();
+    store.write_event(&ahead).unwrap();
+
+    assert_eq!(rounds.quiet(), 1);
+    assert!(rounds.covers(mine) && rounds.covers(task));
+    assert_eq!(rounds.quiet(), 0);
+}
+
+#[test]
 fn an_assistant_made_while_a_round_runs_counts_as_it_ends() {
     let rounds = Rounds::new();
     rounds.quiet();
