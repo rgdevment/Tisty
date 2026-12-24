@@ -9,7 +9,7 @@ import { handWhile, oneGesture } from "./gesture";
 import { PING_METHOD } from "./health";
 import { ownPlace } from "./homes";
 import { grantsOf, useHosted } from "./host";
-import { reads } from "./methods";
+import { reads, WRITES } from "./methods";
 import { copies, opens, wentBy } from "./opening";
 import { holdOn } from "./sheetHold";
 import { keepsFocus, outOfSight } from "./sheetLeaving";
@@ -35,7 +35,8 @@ const sizedAsLast = (framed: () => HTMLIFrameElement, page: string): Method["run
   };
 };
 
-// What a sheet asked in line and has not ended, so leaving it waits for that instead of taking it back.
+// What a sheet asked to write and has not ended, so whoever opens the document next reads it all. Its tasks wait their
+// own turn, which may be long, and hold no document.
 const underWay = () => {
   const going = new Set<Promise<unknown>>();
   return {
@@ -151,7 +152,9 @@ export default function PluginSheet({ file, mounted, body, onFailed }: Props) {
         away: () => !here,
         hand,
         onActed: gesture.made,
-        onLined: going.add,
+        onLined: (work, method) => {
+          if (!(method in WRITES)) going.add(work);
+        },
         onStopped: (fault) => {
           if (here && fault) gone.current(owner.name);
         },

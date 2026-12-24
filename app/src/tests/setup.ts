@@ -1,5 +1,5 @@
 import { cleanup } from "@testing-library/react";
-import { afterEach, beforeAll, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, vi } from "vitest";
 import { adopt } from "../locales";
 
 vi.mock("@tauri-apps/api/event", () => ({
@@ -55,4 +55,9 @@ afterEach(() => {
   if (vi.isFakeTimers()) {
     vi.advanceTimersByTime(50);
   }
+});
+
+// The longer ones that are still waiting when the file ends would fire with no page left.
+afterAll(() => {
+  if (vi.isFakeTimers()) vi.clearAllTimers();
 });
