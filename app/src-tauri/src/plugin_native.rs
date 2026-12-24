@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use tisty_plugin::approved::{is_removed, is_turned_off};
+use tisty_plugin::approved;
 
 use crate::platform::{Current, PluginFrames};
 
@@ -18,7 +18,7 @@ pub fn went(plugins: &Path, id: &str) -> bool {
 }
 
 fn went_where(plugins_run: bool, plugins: &Path, id: &str) -> bool {
-    plugins_run && (is_turned_off(plugins, id) || is_removed(plugins, id))
+    plugins_run && approved::went(plugins, id)
 }
 
 /// The officials that went, for the window to leave out what is their own.

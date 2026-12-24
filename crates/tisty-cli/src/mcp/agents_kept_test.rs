@@ -168,7 +168,7 @@ fn a_document_in_agents_without_the_agent_key_is_left_open_like_any_other() {
 #[test]
 fn a_folder_in_agents_or_named_like_it_is_never_touched_by_folder() {
     let shelf = shelf();
-    let refused = |at, name: &str| folder_left_out(&shelf.state, at, name).is_err();
+    let refused = |at, name: &str| folder_left_out(&shelf.paths, &shelf.state, at, name).is_err();
     assert!(refused(Some(shelf.root), "AGENTS"));
     assert!(refused(Some(shelf.claude), "Claude"));
     assert!(refused(None, "ÁGENTS"));

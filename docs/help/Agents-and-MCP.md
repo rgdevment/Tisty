@@ -300,7 +300,7 @@ Otherwise it runs Tisty's server twice and sees every tool twice.
 
 The plugin's source and its issues are in [mcp-plugins](https://github.com/rgdevment/mcp-plugins).
 
-Tisty is also listed where agents look for servers: the official MCP Registry as `io.github.rgdevment/tisty`, the [GitHub MCP Registry](https://github.com/mcp/rgdevment/tisty), [npm](https://www.npmjs.com/package/tisty-mcp), [Glama](https://glama.ai/mcp/servers/rgdevment/Tisty) and [MCP Market](https://mcpmarket.com/server/tisty).
+Tisty is also listed where agents look for servers: the official MCP Registry as `io.github.rgment-dev/tisty`, the [GitHub MCP Registry](https://github.com/mcp/rgdevment/tisty), [npm](https://www.npmjs.com/package/tisty-mcp), [Glama](https://glama.ai/mcp/servers/rgment-dev/Tisty) and [MCP Market](https://mcpmarket.com/server/tisty).
 
 ### Agents inside WSL
 
