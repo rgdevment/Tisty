@@ -242,6 +242,36 @@ function Notices({
   );
 }
 
+/** What an assistant proposed before the person turned Agents off, which is still theirs to approve or discard. */
+export function AgentProposalLeft({ card, shelf }: { card: CardProps; shelf: AgentShelf }) {
+  const hands = useAgentCard(card, shelf);
+  const { doc } = card;
+  if (!doc.proposal) return null;
+  const proposal = doc.proposal;
+  return (
+    <div className="mx-auto w-full max-w-[760px] px-4 pb-3">
+      <p className="mt-3 text-[12.5px] text-soft">{t("agentProposalsOff")}</p>
+      {doc.here === "notAgreed" && (
+        <HereNote
+          here={doc.here}
+          called={doc.called}
+          rivals={doc.rivals}
+          agreeing={doc.agreeing}
+          onTake={hands.take}
+          onAgree={hands.agree}
+          onSettle={hands.settle}
+        />
+      )}
+      <AgentProposal
+        proposal={proposal}
+        onApprove={hands.takes ? () => hands.approve(proposal) : undefined}
+        onDiscard={() => hands.discard(proposal)}
+      />
+      {!hands.takes && <p className="mt-3 text-[12.5px] text-hue-amber">{t("agentLockedActs")}</p>}
+    </div>
+  );
+}
+
 function Files({ hands }: { hands: CardHands }) {
   const { doc } = hands.props;
   return (

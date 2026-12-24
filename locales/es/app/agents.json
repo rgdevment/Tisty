@@ -511,6 +511,7 @@
   "agentProposalBy": "Un agente ({{name}}) propone un cambio",
   "agentProposalSomeone": "Un agente propone un cambio",
   "agentProposalPill": "Propuesta",
+  "agentProposalsOff": "El complemento Agentes está apagado o quitado. Puedes aprobar o descartar lo que ya esperaba, pero nada llega a los archivos de tus agentes hasta que lo enciendas en Configuración › Complementos.",
   "agentProposalLead": "Nada de esto llega a los archivos de tus agentes hasta que lo apruebes. Lo que cambia en el texto aprobado:",
   "agentProposalStale": "Se propuso sobre una versión anterior, así que aprobarla puede deshacer un cambio hecho después.",
   "agentProposalApproved": "Aprobado",

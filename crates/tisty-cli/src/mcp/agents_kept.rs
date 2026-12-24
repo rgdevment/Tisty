@@ -15,22 +15,31 @@ pub(super) fn proposed_or_left(
         return Ok(None);
     }
     let state = tisty_core::cache::project(&paths.store(), paths.cache()).map_err(super::hitch)?;
+    let off = went(paths);
     if super::drafting::asks(name, args) {
+        if off {
+            return Err(Refused::Tool(format!("Nothing was proposed. {OFF}")));
+        }
         return super::drafting::drafted(paths, &state, args).map(Some);
     }
     let mut named = documents_named(args).filter_map(|said| kept_in_agents(paths, &state, said));
     if let Some((kept, exactly)) = named.next() {
-        if exactly && super::proposing::takes(name, args) {
+        if exactly && super::proposing::takes(name, args) && !off {
             return super::proposing::proposed(paths, &state, name, args, &kept.file).map(Some);
         }
-        return Err(document_kept(kept));
+        return Err(document_kept(paths, kept));
     }
     let into_agents = places_named(name, args).any(|said| place_in_agents(&state, &said))
         || named_alone(name, args).is_some_and(|said| meant_in_agents(&state, &said));
     if into_agents || makes_agents(name, args) {
-        return Err(folder_kept());
+        return Err(folder_kept(paths));
     }
     Ok(None)
+}
+
+/// The person turned the Agents plugin off or removed it, so nothing new waits for them to approve.
+pub(super) fn went(paths: &Paths) -> bool {
+    cfg!(tisty_flag = "plugins") && tisty_plugin::approved::went(&paths.plugins(), "agents")
 }
 
 /// Only a document with the `agent:` key is kept so, and one holding a page that has it: any other in AGENTS is as
@@ -40,7 +49,7 @@ pub(super) fn left_out(paths: &Paths, state: &State, kept: &Kept) -> Result<(), 
     let owns = agents::owning(&docs, state);
     let own_page = || state.pages_of(kept.id).into_iter().any(&owns);
     if owns(kept) {
-        return Err(document_kept(kept));
+        return Err(document_kept(paths, kept));
     }
     match own_page() {
         true => Err(refused(
@@ -55,9 +64,9 @@ pub(super) fn left_out(paths: &Paths, state: &State, kept: &Kept) -> Result<(), 
 }
 
 /// Nothing comes into AGENTS through the tools: no page hung under a document there, no language beside one.
-pub(super) fn nothing_brought(state: &State, up: &Kept) -> Result<(), Refused> {
+pub(super) fn nothing_brought(paths: &Paths, state: &State, up: &Kept) -> Result<(), Refused> {
     match agents::holds(state, up) {
-        true => Err(folder_kept()),
+        true => Err(folder_kept(paths)),
         false => Ok(()),
     }
 }
@@ -79,13 +88,14 @@ pub(super) fn agent_line_kept(before: &str, after: &str) -> Result<(), Refused> 
 }
 
 pub(super) fn folder_left_out(
+    paths: &Paths,
     state: &State,
     at: Option<FolderId>,
     named: &str,
 ) -> Result<(), Refused> {
     let inside = at.is_some_and(|at| agents::holds_folder(state, at));
     match inside || loosely(named) == loosely(agents::FOLDER) {
-        true => Err(folder_kept()),
+        true => Err(folder_kept(paths)),
         false => Ok(()),
     }
 }
@@ -99,13 +109,24 @@ const TELL: &str = "To make a new rule, skill, hook or memory there, propose it 
                     and `agent`; to change one, `doc_edit` on it. The person places, approves and \
                     applies it in the window; anything else, tell them and they do it from there.";
 
-fn document_kept(kept: &Kept) -> Refused {
-    let title = kept.title.clone().unwrap_or_else(|| kept.file.clone());
-    refused(&format!("the document {title:?}"), PROPOSE)
+const OFF: &str = "The person turned off or removed the Agents plugin, so an assistant's files take no \
+                   proposal now. Tell them what you would change, and that they can turn Agents on \
+                   in Settings › Plugins; once it is on, propose it again.";
+
+fn then<'a>(paths: &Paths, on: &'a str) -> &'a str {
+    match went(paths) {
+        true => OFF,
+        false => on,
+    }
 }
 
-fn folder_kept() -> Refused {
-    refused(&format!("the folder {}", agents::FOLDER), TELL)
+fn document_kept(paths: &Paths, kept: &Kept) -> Refused {
+    let title = kept.title.clone().unwrap_or_else(|| kept.file.clone());
+    refused(&format!("the document {title:?}"), then(paths, PROPOSE))
+}
+
+fn folder_kept(paths: &Paths) -> Refused {
+    refused(&format!("the folder {}", agents::FOLDER), then(paths, TELL))
 }
 
 fn refused(what: &str, then: &str) -> Refused {
