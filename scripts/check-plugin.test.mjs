@@ -14,7 +14,7 @@ import { dead, formsIn } from "../templates/plugin/sdk/forms.mjs";
 import { printsOf, touched } from "../templates/plugin/sdk/kit.mjs";
 import { noticesOf } from "../templates/plugin/sdk/notices.mjs";
 import { opened } from "../templates/plugin/sdk/pages.mjs";
-import { misnamed, read, tooEarly } from "../templates/plugin/sdk/reading.mjs";
+import { misnamed, read, tooEarly, unfiled } from "../templates/plugin/sdk/reading.mjs";
 import { RULES } from "../templates/plugin/sdk/rules.mjs";
 import { ANSWERS as ANSWERED, answering, BY_NAME, eventually, helloIn, kept, refuses, simulated, tisty } from "../templates/plugin/sdk/simulated.mjs";
 import { besideKinds, idle, oneWay, thin } from "../templates/plugin/sdk/testing.mjs";
@@ -564,6 +564,13 @@ for (const [name, one, text] of [
   ["a title that is too long", { manifest: { permissions: asks("ui.commands"), contributes: { commands: [{ ...COMMAND, title: "a".repeat(61) }] } } }, /the title of add of commands has 61 characters, over the 60/],
   ["a reason that is too long", { manifest: { permissions: [{ ...asks("ui.views")[0], why: "a".repeat(201) }] } }, /the why of ui\.views has 201 characters, over the 200/],
   ["more commands than it may", { manifest: { permissions: asks("ui.commands"), contributes: { commands: Array.from({ length: 31 }, (_, at) => ({ ...COMMAND, id: `c${at}` })) } } }, /has 31 in contributes\.commands, over the 30/],
+  ["more categories than it may", { manifest: { categories: ["writing", "personal", "planning"] } }, /has 3 in categories, over the 2/],
+  ["more keywords than it may", { manifest: { keywords: Array.from({ length: 9 }, (_, at) => `k${at}`) } }, /manifest\.json has 9 in keywords, over the 8/],
+  ["a keyword said twice", { manifest: { keywords: ["Git", "git"] } }, /manifest\.json says one of its keywords twice/],
+  ["a keyword that is too long", { manifest: { keywords: ["é".repeat(31)] } }, /the keyword "é+" of manifest\.json has 31 characters, over the 30/],
+  ["an about that is too long", { manifest: { about: "é".repeat(1001) } }, /the about of manifest\.json has 1001 characters, over the 1000/],
+  ["a translated keyword that is too long", { files: { "locales/es.json": JSON.stringify({ keywords: ["a".repeat(31)] }) } }, /of locales\/es\.json has 31 characters/],
+  ["a translated about that is too long", { files: { "locales/fr.json": JSON.stringify({ about: "a".repeat(1001) }) } }, /the about of locales\/fr\.json has 1001 characters/],
   ["a translation with a comma too many", { files: { "locales/es.json": '{"name":"Uno",}' } }, /locales\/es\.json is not the JSON Tisty reads/],
   ["a translation that holds nothing", { files: { "locales/fr.json": "null" } }, /locales\/fr\.json is not the JSON Tisty reads/],
   ["a translated start that is too long", creating([CREATE], { "starts/x.mmd": "a\n", "starts/x.es.mmd": "a".repeat(RULES.limits.start_bytes + 1) }), /starts\/x\.es\.mmd is over 16384 bytes/],
@@ -574,6 +581,24 @@ for (const [name, one, text] of [
     assert.ok((await binary(built)).refused);
   });
 }
+
+test("as much as it may say to be found is taken with and without Tisty's program", async () => {
+  const keywords = Array.from({ length: 8 }, (_, at) => `${at}`.padEnd(30, "é"));
+  const about = `One.\n\n${"é".repeat(994)}`;
+  const files = { "locales/es.json": JSON.stringify({ keywords, about }) };
+  const built = packageOf("found by all it may", { manifest: { categories: RULES.categories.slice(0, 2), keywords, about }, files });
+  assert.equal(read(built).refused, undefined);
+  assert.equal((await binary(built)).refused, undefined);
+});
+
+test("a plugin says what it is filed under, in one or two of the categories Tisty has", () => {
+  assert.deepEqual(unfiled({ categories: ["writing", "personal"] }), []);
+  assert.match(unfiled({}).join(), /has no categories: say one or two of developers, writing,/);
+  assert.match(unfiled({ categories: [] }).join(), /has no categories/);
+  const [only, ...rest] = unfiled({ categories: ["writing", "git"] });
+  assert.match(only, /says "git" among its categories, which is none of Tisty's/);
+  assert.deepEqual(rest, []);
+});
 
 test("a folder with an icon and a colour of Tisty's is taken with and without its program", async () => {
   const built = packageOf("a folder of its own", creating([{ ...CREATE, folder: { title: "Charts", icon: RULES.manifest.folder_icons[0], hue: RULES.manifest.folder_hues[0] } }]));

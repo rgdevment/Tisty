@@ -1,6 +1,8 @@
 {
   "name": "Tareas abiertas",
   "description": "Muestra las tareas abiertas que esperan por ti y por tus agentes, y agrega una para revisarlas.",
+  "keywords": ["tareas", "agentes", "vencidas"],
+  "about": "Muestra las tareas abiertas que esperan por ti y por tus agentes, primero las más próximas y con las vencidas marcadas. Presiona una para abrirla.\n\nAgrega una tarea solo cuando se lo pides, no cambia ninguna otra y no envía nada afuera.",
   "permissions": {
     "tasks.read": "Mostrar tus tareas abiertas y las de tus agentes.",
     "events.hear": "Mantener la lista al día cuando cambia una tarea.",

@@ -9,7 +9,7 @@ import { amissIn, sourcesOf, unsaid } from "./deps.mjs";
 import { dead, formsIn } from "./forms.mjs";
 import { touched } from "./kit.mjs";
 import { opened } from "./pages.mjs";
-import { ADDS, added, misnamed, read, real, tooEarly } from "./reading.mjs";
+import { ADDS, added, misnamed, read, real, tooEarly, unfiled } from "./reading.mjs";
 import { RULES } from "./rules.mjs";
 import { besideKinds, idle, KINDS, leftOut, oneWay, tested, testsIn, thin } from "./testing.mjs";
 
@@ -199,13 +199,15 @@ export async function checked(folder, { judge = null, official = false } = {}) {
   if (!passes("its types hold", ["run", "types"])) return { failed, unchecked, warned };
   if (!step("manifest.json has every field it must, and none Tisty does not know", untyped(folder, manifest))) return { failed, unchecked, warned };
   step("the first Tisty it runs on has the API it is written for", tooEarly(manifest));
+  step("it says what it is filed under", unfiled(manifest));
   const { done, left } = rebuilt(folder, () => passes("it builds", ["run", "build"], { TISTY_MAPS: "1" }));
   if (!done) return { failed, unchecked, warned };
   if (!step("its build leaves package/", left ? [] : ["package/manifest.json is missing"])) return { failed, unchecked, warned };
 
   const built = join(folder, "package");
   const maps = mapsOf(built);
-  const stale = ["manifest.json", "LICENSE"].filter(
+  // An annex the licence names goes wherever the licence does.
+  const stale = ["manifest.json", "LICENSE", ...["ART.md"].filter((name) => existsSync(join(folder, name)))].filter(
     (name) => !existsSync(join(built, name)) || !readFileSync(join(built, name)).equals(readFileSync(join(folder, name))),
   );
   step("package/ carries its manifest and its licence", stale.map((name) => `package/${name} is not the ${name} of the repository`));

@@ -36,6 +36,8 @@ export function proposing(files) {
 
 export const aboutPlugins = (files) => files.some((one) => [one.filename, one.previous_filename].some((path) => path?.startsWith(`${FOLDER}/`) && path.split("/").length > 2));
 
+const filed = (said, known, most) => Array.isArray(said) && said.length > 0 && said.length <= most && said.every((one) => known.includes(one));
+
 const isText = (rule, said) => typeof said === "string" && rule.test(said);
 
 const parsed = (text) => {
@@ -62,6 +64,7 @@ export function amiss({ id, entries, manifest, source }, rules) {
   if (rules.reserved.includes(id) || id.startsWith(rules.reserved_prefix)) wrong.push("that id belongs to a plugin of Tisty");
   if (!isText(VERSION, said.version)) wrong.push("the version in manifest.json is not one like 1.2.3");
   if (!isText(GITHUB, said.repository)) wrong.push("the repository in manifest.json is not a public one on GitHub");
+  if (!filed(said.categories, rules.categories, rules.manifest.limits.categoriesMost)) wrong.push("manifest.json has to say one or two of the categories of Tisty");
   if (risk(said, rules) < 0) wrong.push("manifest.json asks for a permission Tisty does not have");
   return wrong;
 }

@@ -11,6 +11,7 @@ published, and stops at a file you changed.
 
 - [What it can add](#what-it-can-add)
 - [Make it yours](#make-it-yours)
+- [Let it be found](#let-it-be-found)
 - [Where each thing goes](#where-each-thing-goes)
 - [Talk to Tisty](#talk-to-tisty)
 - [Draw](#draw)
@@ -109,9 +110,10 @@ colon and a name, and what is in the fence is all it has:
 2. In `manifest.json`, write what it does in `description`, and your page and
    repository if you left them out. `package.json` says the same version and
    license, and has a `description` too.
-3. Write the README anew: it travels in your package. Of `src/`, `locales/` and
+3. There too, say how it is found: see [Let it be found](#let-it-be-found).
+4. Write the README anew: it travels in your package. Of `src/`, `locales/` and
    `tests/` keep the shape and write the rest over: `sdk/` needs none of it.
-4. Change what the plugin adds, in `contributes`, and what it asks for, in
+5. Change what the plugin adds, in `contributes`, and what it asks for, in
    `permissions`. A person reads each `why` before they give it, so ask for
    little and say what for. What it can do without is `"required": false`.
 
@@ -119,13 +121,28 @@ A plugin that explains itself to assistants adds a `guide.md` and asks for
 `mcp.guide`. One without the other is refused. It holds up to 24,000 characters,
 and `guide.es.md`, `guide.en.md` and `guide.fr.md` say it in each language.
 
-From a folder or a `.zip` Tisty takes only minimal and medium permissions. A
-plugin that asks for a risky or a critical one as required installs once Tisty
-has reviewed it; `npm run check` tells you which of yours are.
+From a folder or a `.zip`, whoever installs it accepts each risky or critical
+permission on its own, after a warning; `npm run check` tells you which of yours
+are. In the directory, a person decides on them before the plugin is listed.
 
 After a change, build again, remove the plugin in Settings › Plugins and install
 the folder again. Removing it deletes what it saved, not your tasks or
 documents.
+
+## Let it be found
+
+Four fields of `manifest.json` say what your plugin is before anyone installs it:
+
+- `description`: one line, for the list.
+- `categories`: one or two of those in `categories`, in `rules.json`. Tisty writes
+  their names. `npm run check` asks for them, and fails for one that is not there.
+- `keywords`: up to 8 words of yours, for whoever searches. What no category says
+  goes here, as `git`.
+- `about`: what it does, for whoever wants to read more, in up to 1,000 characters
+  of plain text. A blank line parts its paragraphs.
+
+`keywords` and `about` are optional, and go in `locales/` for each language, as
+`description` does.
 
 ## Where each thing goes
 
@@ -440,8 +457,8 @@ These go in your package:
 These only help you write it:
 
 - `api.d.ts`: the types of what a plugin may call and what Tisty answers.
-- `rules.json`: the permissions, the calls each one opens, the licenses and the
-  limits.
+- `rules.json`: the permissions, the calls each one opens, the categories, the
+  licenses and the limits.
 - `simulated.mjs` and `seal.js`: the Tisty your tests open the plugin in.
 - `notices.mjs`: the licenses of what your package carries, for `build.mjs`.
 - `check.mjs` and the files beside it: what `npm run check` runs.
@@ -451,4 +468,10 @@ These only help you write it:
 
 This folder is MIT, as the rest of the template. The license of your plugin is yours
 to choose, among those in `licenses`, in `rules.json`. Say the same one in
-`manifest.json`, `package.json` and `LICENSE`.
+`manifest.json`, `package.json` and `LICENSE`. If you want whoever trains an AI
+on your plugin to leave it as open as you did, the
+[AI Reciprocity Terms](https://rgment.dev/art) add that to several of them.
+
+That list can grow with no new version of the API. If yours came in later, say in
+`tisty` the first Tisty that takes it: an older one tells the person that the
+plugin needs a newer Tisty.
