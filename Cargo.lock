@@ -5819,6 +5819,7 @@ dependencies = [
  "proptest",
  "qrcode",
  "reqwest",
+ "rfd",
  "rustls",
  "rustls-native-certs",
  "schannel",

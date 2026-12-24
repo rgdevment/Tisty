@@ -106,6 +106,8 @@ percent-encoding = "2"
 tokio = { version = "1", default-features = false, features = ["net", "rt-multi-thread", "time"] }
 # Already in the tree through Tauri, whose own call never says whether the material was laid.
 window-vibrancy = "0.8.1"
+# Already in the tree through Tauri's own dialog, which tells Escape and the second button as one.
+rfd = { version = "0.18", default-features = false, features = ["common-controls-v6"] }
 
 [features]
 # The WKWebView isolation probe: AppKit runs a window on the main thread only, which libtest never lends a test.
