@@ -875,11 +875,7 @@ fn each_reason_alone_puts_the_copy_of_the_installer_back_and_nothing_else_does()
     );
     assert!(goes_back(&taken_back, |_| (), |_| ()), "it was taken back");
     assert!(
-        goes_back(
-            &now,
-            |said| said["stated"] = serde_json::json!({ "tisty": ">=99.0.0" }),
-            |_| ()
-        ),
+        goes_back(&now, |said| said["api"] = "1.99.0".into(), |_| ()),
         "it is for a later Tisty"
     );
 
